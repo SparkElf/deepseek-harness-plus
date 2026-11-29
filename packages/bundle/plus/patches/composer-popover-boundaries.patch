@@ -1,5 +1,5 @@
 diff --git a/apps/web/tests/access-confirmation.e2e.ts b/apps/web/tests/access-confirmation.e2e.ts
-index bb9b3d20..450a69d2 100644
+index bb9b3d2065..450a69d2bc 100644
 --- a/apps/web/tests/access-confirmation.e2e.ts
 +++ b/apps/web/tests/access-confirmation.e2e.ts
 @@ -151,6 +151,12 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
@@ -16,10 +16,10 @@ index bb9b3d20..450a69d2 100644
      const dialog = page.getByRole('dialog', { name: '确认启用完全权限？' })
      await dialog.waitFor({ timeout: 10_000 })
 diff --git a/apps/web/tests/default-model.e2e.ts b/apps/web/tests/default-model.e2e.ts
-index afd89b3c..5a568f38 100644
+index ed8a2443f3..e94d04536b 100644
 --- a/apps/web/tests/default-model.e2e.ts
 +++ b/apps/web/tests/default-model.e2e.ts
-@@ -482,6 +482,13 @@ describe('web e2e: the composer model switch is the default for later sessions',
+@@ -490,6 +490,13 @@ describe('web e2e: the composer model switch is the default for later sessions',
      await trigger.waitFor({ timeout: 15_000 })
      expect(await trigger.evaluate(element => getComputedStyle(element).fontWeight)).toBe('400')
      await trigger.click()
@@ -34,7 +34,7 @@ index afd89b3c..5a568f38 100644
      const composerBounds = await page.locator('[data-composer-card]').first().boundingBox()
      expect(modelMenuBounds!.width).toBeLessThan(composerBounds!.width)
 diff --git a/packages/client/ui-layout/README.md b/packages/client/ui-layout/README.md
-index 8a204762..b91e932d 100644
+index 36913ce454..7b5454f6ba 100644
 --- a/packages/client/ui-layout/README.md
 +++ b/packages/client/ui-layout/README.md
 @@ -62,7 +62,7 @@ The root registration supplies folded-landscape posture through an injected obse
@@ -47,22 +47,23 @@ index 8a204762..b91e932d 100644
  </details>
  
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index 23e71c9c..50e1d3a9 100644
+index a4f29603ba..9a86d41290 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -39,7 +39,7 @@ export type AppFrameProps =
+@@ -48,7 +48,7 @@ function inertProps(inert: boolean): object {
  
  /** Center column grid item (session-body building block). */
  function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
--  return <div className={css.centerCol} {...{ inert: props.inert ? '' : undefined }}>{props.children}</div>
-+  return <div className={css.centerCol} data-dsh-center-col {...{ inert: props.inert ? '' : undefined }}>{props.children}</div>
+-  return <div className={css.centerCol} {...inertProps(props.inert)}>{props.children}</div>
++  return <div className={css.centerCol} data-dsh-center-col {...inertProps(props.inert)}>{props.children}</div>
  }
  
  /** Subscribe to the main key without subscribing the column frame to each panel id. */
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
+index 2fbec9f039..8385944dad 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-@@ -93,11 +93,19 @@
+@@ -96,11 +96,19 @@ export function ModelSelect(
    const lastActionRef = useRef<'load' | 'select'>('load')
    const [toast, setToast] = useState<{ seq: number; text: string } | null>(null)
    const toastSeq = useRef(0)
@@ -82,7 +83,7 @@ diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/pac
    const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
    const id = useId()
    const anchorStyle: CSSProperties & Record<'--dsh-model-anchor', string> = {
-@@ -538,7 +546,9 @@
+@@ -541,7 +549,9 @@ export function ModelSelect(
            tabIndex={pane.kind === 'detail' ? -1 : undefined}
            id={`${id}-menu`}
            className={clsx(css.menu, (pane.kind === 'root' || pane.kind === 'detail') && css.settingsMenu)}

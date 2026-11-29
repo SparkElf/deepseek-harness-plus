@@ -1,11 +1,11 @@
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-index 29c3d52c..b4a456e9 100644
+index 132864b8e4..f1dff2dc80 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-@@ -340,3 +340,64 @@
-    ui-web base.css's `body > :not(#root)` subtraction covers it wherever it
-    overlaps a chrome row's drag — including above every column, which an in-root
-    overlay could not promise once a chrome row declares drag itself. */
+@@ -340,6 +340,67 @@
+   }
+ }
+ 
 +
 +/*
 + * A phone has no room for the desktop two-column shell. The rail keeps its 188px and the panel is
@@ -67,3 +67,6 @@ index 29c3d52c..b4a456e9 100644
 +
 +  /* Takes the space the rail leaves and scrolls its own options. */
 +  .content {
+ /* Visually-hidden text seat (close button accessible name from slot content). */
+ .hiddenLabel {
+   position: absolute;

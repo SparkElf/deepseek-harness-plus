@@ -85,7 +85,6 @@ export const PATCHED_WORKSPACES = [
   // has to take its replacement build rather than the official one: a source patch cannot
   // reach a published package, which carries built lib/ and no src/.
   'packages/bundle/web-app',
-  'packages/bundle/base',
   'packages/host/open-in-app',
   'packages/llm/llm-pi-ai',
   'packages/session/session-format-v0-to-v1',
@@ -97,7 +96,7 @@ export const PATCHED_WORKSPACES = [
   'packages/compaction/compaction-image-offload',
   'packages/session-query/session-query',
   'packages/client/ui-conversation',
-  'packages/core/tool-executor-ptc',
+  'packages/core/tool-registry-ptc',
   'packages/client/ui-sidebar-right',
 ]
 
