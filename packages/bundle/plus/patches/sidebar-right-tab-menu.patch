@@ -1,14 +1,14 @@
 diff --git a/packages/client/ui-sidebar-right/src/client/index.ts b/packages/client/ui-sidebar-right/src/client/index.ts
-index 1f3d3781..2c56ebc9 100644
+index 9410b7ce09..fab6b676c0 100644
 --- a/packages/client/ui-sidebar-right/src/client/index.ts
 +++ b/packages/client/ui-sidebar-right/src/client/index.ts
 @@ -1,5 +1,4 @@
- import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+ import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 -import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
  import { TabMenuContent } from './shell/TabMenuContent.tsx'
  import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  /**
-@@ -138,24 +137,6 @@ export function apply(ctx: ClientContext): void {
+@@ -141,24 +140,6 @@ export function apply(ctx: ClientContext): void {
    ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
      name: 'contextMenu.icon', key: 'sidebar.close',
    }, IconCloseOutlineRegular)), 'sidebar: menu icon')
@@ -34,7 +34,7 @@ index 1f3d3781..2c56ebc9 100644
      name: 'contextMenu.content', key: 'tab',
      children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
 diff --git a/packages/client/ui-sidebar-right/src/client/locales.ts b/packages/client/ui-sidebar-right/src/client/locales.ts
-index 44b137b2..1f4b1904 100644
+index 44b137b25c..1f4b190402 100644
 --- a/packages/client/ui-sidebar-right/src/client/locales.ts
 +++ b/packages/client/ui-sidebar-right/src/client/locales.ts
 @@ -8,9 +8,6 @@

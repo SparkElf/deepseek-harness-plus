@@ -1,7 +1,7 @@
-diff --git a/packages/core/tool-executor-ptc/src/ts-types.ts b/packages/core/tool-executor-ptc/src/ts-types.ts
-index 8026c847..4c0f622f 100644
---- a/packages/core/tool-executor-ptc/src/ts-types.ts
-+++ b/packages/core/tool-executor-ptc/src/ts-types.ts
+diff --git a/packages/core/tool-registry-ptc/src/ts-types.ts b/packages/core/tool-registry-ptc/src/ts-types.ts
+index 63f90e6d6b..92222706a4 100644
+--- a/packages/core/tool-registry-ptc/src/ts-types.ts
++++ b/packages/core/tool-registry-ptc/src/ts-types.ts
 @@ -8,7 +8,7 @@
  
  import type { ToolSchema } from '@deepseek-ai/dsh-llm'
@@ -29,14 +29,14 @@ index 8026c847..4c0f622f 100644
      return flattenTypeDocument(renderSupportedSchema(schema, indent))
    } catch {
      return 'unknown'
-diff --git a/packages/core/tool-executor-ptc/tests/ts-types.spec.ts b/packages/core/tool-executor-ptc/tests/ts-types.spec.ts
-index 2ec79e97..a345818f 100644
---- a/packages/core/tool-executor-ptc/tests/ts-types.spec.ts
-+++ b/packages/core/tool-executor-ptc/tests/ts-types.spec.ts
+diff --git a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts b/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
+index 0d5e9794a0..aa78b3b6d3 100644
+--- a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
++++ b/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
 @@ -1,6 +1,7 @@
  import { describe, expect, it } from 'vitest'
- import { jsonSchemaToTs, renderToolsSdk } from '@deepseek-ai/dsh-tool-executor-ptc/src/ts-types.ts'
- import type { ToolSdkSchema } from '@deepseek-ai/dsh-tool-executor-ptc/src/ts-types.ts'
+ import { jsonSchemaToTs, renderToolsSdk } from '@deepseek-ai/dsh-tool-registry-ptc/src/ts-types.ts'
+ import type { ToolSdkSchema } from '@deepseek-ai/dsh-tool-registry-ptc/src/ts-types.ts'
 +import { assertSupportedJsonSchema } from '@deepseek-ai/dsh-tools/src/json-schema.ts'
  import type { JsonSchemaNode } from '@deepseek-ai/dsh-tools/src/json-schema.ts'
  import { parameterSchemaSpecToJsonSchema } from '@deepseek-ai/dsh-tools'
@@ -90,7 +90,7 @@ index 2ec79e97..a345818f 100644
      const cases: unknown[] = [
        undefined,
 diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/json-schema.ts
-index c064fb29..573cdd69 100644
+index c064fb294c..573cdd69c0 100644
 --- a/packages/core/tools/src/json-schema.ts
 +++ b/packages/core/tools/src/json-schema.ts
 @@ -84,6 +84,14 @@ const CONSTRAINT_KEYWORDS = new Set([

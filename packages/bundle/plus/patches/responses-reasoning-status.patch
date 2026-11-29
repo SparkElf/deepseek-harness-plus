@@ -1,11 +1,11 @@
 diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.module.css b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
-index a232a690..ff7e7bf4 100644
+index cee971859e..f605bfc81b 100644
 --- a/packages/client/ui-settings-models/src/client/ModelsSection.module.css
 +++ b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
 @@ -470,6 +470,31 @@
-   padding-top: 12px;
- }
-
+   min-width: 180px;
+   gap: 6px;
+   height: 44px;
 +.settingToggle {
 +  display: flex;
 +  align-items: center;
@@ -31,24 +31,24 @@ index a232a690..ff7e7bf4 100644
 +  cursor: not-allowed;
 +}
 +
- .modelCatalog {
-   position: relative;
-   display: flex;
+   border: 1px dashed var(--dsw-alias-border-l3);
+   border-radius: var(--dsw-radius-xl);
+ }
 diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
-index 6dc2fb3b..e99773b8 100644
+index b0cf3c8a1e..a818b5c7f9 100644
 --- a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
 +++ b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
-@@ -50,6 +50,9 @@ type EditorLayout = 'deepseek' | 'pi-ai' | 'unknown'
-
-
-
+@@ -57,6 +57,9 @@ type EditorLayout = 'deepseek' | 'pi-ai' | 'unknown'
+ 
+ 
+ 
 +/** Leaf path of the curated OpenAI Responses compatibility setting. */
 +const OMIT_REASONING_INPUT_STATUS_PATH = ['responsesCompatibility', 'omitReasoningInputStatus'] as const
 +
  /** Props of {@link ProviderEditor}. */
  export interface ProviderEditorProps {
    /** Provider route id. */
-@@ -219,6 +222,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -234,6 +237,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
    const root = useMemo(() => schema.rehydrate(namespace.schema), [namespace.schema, schema])
    const node = useMemo(() => schema.nodeAtPath(root, settingsPath), [root, schema, settingsPath])
    const fallback = schema.getPath(namespace.value, settingsPath)
@@ -57,9 +57,9 @@ index 6dc2fb3b..e99773b8 100644
 +    [...settingsPath, ...OMIT_REASONING_INPUT_STATUS_PATH],
 +  ) === true
    const disabled = props.readOnly || busy
-   const layout = layoutOf(namespace.ns)
-   const keyRef = refFor(schema, namespace, settingsPath, props.provider)
-@@ -235,6 +242,11 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+   const adapterNs = props.adapterNs ?? namespace.ns
+   const layout = layoutOf(adapterNs)
+@@ -251,6 +258,11 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
      const value = schema.getPath(source, [key])
      return typeof value === 'string' && value.trim().length > 0 ? value : undefined
    }
@@ -71,38 +71,38 @@ index 6dc2fb3b..e99773b8 100644
    const setField = (key: string, next: string | undefined): void => {
      // A value of nothing but whitespace is cleared, not stored: `stringAt`
      // already reports it as absent, so the field would otherwise render empty
-@@ -294,7 +306,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
-     ? 'keyRequired' as const
+@@ -311,7 +323,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
      : undefined
    const shownKeyFailure = credentialRequiredFailure ?? keyFailure
+   const keyRequirementQuiet = protocolKeyMissing && !refused.keyMissing
 -  // An edited-but-unsaved endpoint, and a key typed but not yet stored.
 +  const omitReasoningInputStatus = schema.hasPath(draft, OMIT_REASONING_INPUT_STATUS_PATH)
 +    ? schema.getPath(draft, OMIT_REASONING_INPUT_STATUS_PATH) === true
 +    : schema.getPath(fallback, OMIT_REASONING_INPUT_STATUS_PATH) === true
    const probeBaseURL = stringAt(draft, 'baseURL') ?? stringAt(fallback, 'baseURL')
    const probe = {
-     settingsNs: namespace.ns,
-@@ -579,7 +593,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
-                     value={probeApi ?? ''}
-                     aria-label={t('customApi')}
-                     disabled={disabled}
--                    onChange={(event) => { setField('api', event.target.value) }}
-+                    onChange={(event) => {
-+                      const selectedApi = event.target.value
-+                      setDraft((current) => {
-+                        const next = schema.setPath(current, ['api'], selectedApi)
-+                        return selectedApi === 'openai-responses'
-+                          ? next
-+                          : disableOmitReasoningInputStatus(next)
-+                      })
-+                    }}
-                   >
-                     {/* A profile naming no protocol — hand-written into
-                         cordis.patch.yml with no model to need one — selects
-@@ -611,6 +633,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
-                   }}
-                 />
-               )}
+     settingsNs: adapterNs,
+@@ -619,7 +633,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+                         value={probeApi ?? ''}
+                         aria-label={t('customApi')}
+                         disabled={disabled}
+-                        onChange={(event) => { setField('api', event.target.value) }}
++                        onChange={(event) => {
++                        const selectedApi = event.target.value
++                        setDraft((current) => {
++                          const next = schema.setPath(current, ['api'], selectedApi)
++                          return selectedApi === 'openai-responses'
++                            ? next
++                            : disableOmitReasoningInputStatus(next)
++                        })
++                      }}
+                       >
+                         {/* A profile naming no protocol — hand-written into
+                             cordis.patch.yml with no model to need one — selects
+@@ -628,6 +650,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+                             reader announces it either way, and an empty one is
+                             announced as a choice with no identity. */}
+                         {probeApi === undefined ? <option value="">{t('customApiUnset')}</option> : null}
 +            {family === 'pi-ai' && probeApi === 'openai-responses'
 +              ? (
 +                <label className={styles['settingToggle']}>
@@ -121,14 +121,14 @@ index 6dc2fb3b..e99773b8 100644
 +                </label>
 +              )
 +              : null}
-             {/* Both families edit the same rows through the same contract; only
-                 the extras differ — DeepSeek's inherited capacities, pi-ai's
-                 endpoint interrogation. */}
+                         {protocols.map(choice => <option key={choice} value={choice}>{protocolLabel(t, choice)}</option>)}
+                       </select>
+                     </div>
 diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
-index 5dec1bda..f596cd47 100644
+index 40d230cc13..375304afe7 100644
 --- a/packages/client/ui-settings-models/src/client/locales.ts
 +++ b/packages/client/ui-settings-models/src/client/locales.ts
-@@ -156,6 +156,7 @@ export const en = {
+@@ -155,6 +155,7 @@ export const en = {
    protocolOpenAiResponses: 'OpenAI Responses',
    protocolAnthropicMessages: 'Anthropic Messages',
    protocolGemini: 'Gemini API',
@@ -136,7 +136,7 @@ index 5dec1bda..f596cd47 100644
    customNeedsBaseUrl: 'A custom provider needs a base URL.',
    customBaseUrlInvalid: 'Enter a valid HTTP or HTTPS URL.',
    customNeedsModels: 'A custom provider needs at least one model.',
-@@ -336,7 +337,8 @@ export const zh: { [Key in keyof typeof en]: string } = {
+@@ -334,7 +335,8 @@ export const zh: { [Key in keyof typeof en]: string } = {
    protocolOpenAiResponses: 'OpenAI Responses',
    protocolAnthropicMessages: 'Anthropic Messages',
    protocolGemini: 'Gemini API',
@@ -146,7 +146,7 @@ index 5dec1bda..f596cd47 100644
    customBaseUrlInvalid: '请输入有效的 HTTP 或 HTTPS 地址。',
    customNeedsModels: '自定义模型 API 至少需要一个模型。',
    customBaseUrlPlaceholder: 'https://gateway.example/v1',
-@@ -513,6 +515,7 @@ export const ja = {
+@@ -510,6 +512,7 @@ export const ja = {
    'protocolOpenAiResponses': 'OpenAI Responses',
    'protocolAnthropicMessages': 'Anthropic Messages',
    'protocolGemini': 'Gemini API',
@@ -154,7 +154,7 @@ index 5dec1bda..f596cd47 100644
    'customNeedsBaseUrl': 'カスタムプロバイダーにはベースURLが必要です。',
    'customBaseUrlInvalid': '有効なHTTPまたはHTTPSのURLを入力してください。',
    'customNeedsModels': 'カスタムプロバイダーには少なくとも1つのモデルが必要です。',
-@@ -690,6 +693,7 @@ export const es = {
+@@ -686,6 +689,7 @@ export const es = {
    protocolOpenAiResponses: 'Respuestas de OpenAI',
    protocolAnthropicMessages: 'Mensajes antrópicos',
    protocolGemini: 'Gemini API',
@@ -162,7 +162,7 @@ index 5dec1bda..f596cd47 100644
    customNeedsBaseUrl: 'Un proveedor personalizado necesita una URL base.',
    customBaseUrlInvalid: 'Ingrese una URL HTTP o HTTPS válida.',
    customNeedsModels: 'Un proveedor personalizado necesita al menos un modelo.',
-@@ -867,6 +871,7 @@ export const fr = {
+@@ -862,6 +866,7 @@ export const fr = {
    protocolOpenAiResponses: 'Réponses OpenAI',
    protocolAnthropicMessages: 'Messages anthropiques',
    protocolGemini: 'Gemini API',
@@ -170,7 +170,7 @@ index 5dec1bda..f596cd47 100644
    customNeedsBaseUrl: "Un fournisseur personnalisé a besoin d'une URL de base.",
    customBaseUrlInvalid: 'Saisissez une URL HTTP ou HTTPS valide.',
    customNeedsModels: "Un fournisseur personnalisé a besoin d'au moins un modèle.",
-@@ -1044,6 +1049,7 @@ export const de = {
+@@ -1038,6 +1043,7 @@ export const de = {
    protocolOpenAiResponses: 'OpenAI-Antworten',
    protocolAnthropicMessages: 'Anthropische Botschaften',
    protocolGemini: 'Gemini API',
@@ -178,7 +178,7 @@ index 5dec1bda..f596cd47 100644
    customNeedsBaseUrl: 'Ein benutzerdefinierter Anbieter benötigt eine Basis-URL.',
    customBaseUrlInvalid: 'Geben Sie eine gültige HTTP- oder HTTPS-URL ein.',
    customNeedsModels: 'Ein benutzerdefinierter Anbieter benötigt mindestens ein Modell.',
-@@ -1221,6 +1227,7 @@ export const ru = {
+@@ -1214,6 +1220,7 @@ export const ru = {
    protocolOpenAiResponses: 'Ответы OpenAI',
    protocolAnthropicMessages: 'Антропные сообщения',
    protocolGemini: 'Gemini API',
@@ -186,7 +186,7 @@ index 5dec1bda..f596cd47 100644
    customNeedsBaseUrl: 'Пользовательскому поставщику нужен базовый URL-адрес.',
    customBaseUrlInvalid: 'Введите действительный URL-адрес HTTP или HTTPS.',
    customNeedsModels: 'Пользовательскому поставщику нужна хотя бы одна модель.',
-@@ -1398,6 +1405,7 @@ export const pt = {
+@@ -1390,6 +1397,7 @@ export const pt = {
    protocolOpenAiResponses: 'Respostas OpenAI',
    protocolAnthropicMessages: 'Mensagens Antrópicas',
    protocolGemini: 'Gemini API',
@@ -195,9 +195,10 @@ index 5dec1bda..f596cd47 100644
    customBaseUrlInvalid: 'Insira um URL HTTP ou HTTPS válido.',
    customNeedsModels: 'Um provedor personalizado precisa de pelo menos um modelo.',
 diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/adapter.ts
+index e456b89db9..37247bfbe1 100644
 --- a/packages/llm/llm-pi-ai/src/adapter.ts
 +++ b/packages/llm/llm-pi-ai/src/adapter.ts
-@@ -58,7 +58,7 @@
+@@ -58,7 +58,7 @@ import type {
  import type { AttachmentStore, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
  import { brandString } from '@deepseek-ai/dsh-brand'
  import { idleWatchdog, timeoutOf } from '@deepseek-ai/dsh-timeout'
@@ -206,7 +207,7 @@ diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/
  import { requestImageTarget, toPiContext } from './context.ts'
  import { resolveImageRequestBudget } from './image-policy.ts'
  import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
-@@ -146,9 +146,76 @@
+@@ -146,9 +146,76 @@ export interface PiAiAuthInjection {
    authContext: AuthContext
  }
  
@@ -283,7 +284,7 @@ diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/
    reasoning: ModelThinkingLevel | undefined,
    apiKey: string | undefined,
  ): SimpleStreamOptions {
-@@ -161,6 +228,7 @@
+@@ -161,6 +228,7 @@ function profileOptions(
      ...profile.transport === undefined ? {} : { transport: profile.transport },
      ...profile.timeoutMs === undefined ? {} : { timeoutMs: profile.timeoutMs },
      ...profile.websocketConnectTimeoutMs === undefined ? {} : { websocketConnectTimeoutMs: profile.websocketConnectTimeoutMs },
@@ -291,7 +292,7 @@ diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/
      // The agent recovery layer owns visible attempts; one adapter call is one SDK attempt.
      maxRetries: 0,
    }
-@@ -471,7 +539,7 @@
+@@ -471,7 +539,7 @@ export class PiAiAdapter extends LlmAdapter {
          this.config.onThinkingOmitted?.({ provider: options.provider, model: options.model, count })
        })
        const events = snapshot.models.streamSimple(model, context, {
@@ -301,13 +302,13 @@ diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/
          ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
          ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
 diff --git a/packages/llm/llm-pi-ai/src/catalog.ts b/packages/llm/llm-pi-ai/src/catalog.ts
-index b2103095..cd903ab0 100644
+index b210309574..cd903ab055 100644
 --- a/packages/llm/llm-pi-ai/src/catalog.ts
 +++ b/packages/llm/llm-pi-ai/src/catalog.ts
 @@ -600,6 +600,29 @@ function assertOfferedCompatFields(
    }
  }
-
+ 
 +/**
 + * How one model's `reasoning.summary` leaves for an OpenAI Responses upstream.
 + *
@@ -349,7 +350,7 @@ index b2103095..cd903ab0 100644
 +   */
 +  reasoningSummary?: PiAiReasoningSummary
  }
-
+ 
  /**
 @@ -957,6 +990,7 @@ export function resolveRouteModels(
        maxTokens,
@@ -360,10 +361,10 @@ index b2103095..cd903ab0 100644
    }
    const models: Model<Api>[] = []
 diff --git a/packages/llm/llm-pi-ai/src/config.ts b/packages/llm/llm-pi-ai/src/config.ts
-index 9de6c441..3f918b9b 100644
+index 3225942f4f..affe226e60 100644
 --- a/packages/llm/llm-pi-ai/src/config.ts
 +++ b/packages/llm/llm-pi-ai/src/config.ts
-@@ -29,6 +29,7 @@ import {
+@@ -31,6 +31,7 @@ import {
    MODALITIES,
    PiAiCatalogError,
    resolveRouteModels,
@@ -371,14 +372,14 @@ index 9de6c441..3f918b9b 100644
    SUPPORTED_THINKING_FORMATS,
    THINKING_LEVELS,
    THINKING_TOKEN_BUDGET_FIELDS,
-@@ -98,9 +99,16 @@ export type {
+@@ -99,9 +100,16 @@ export type {
    PiAiModelOverride,
    PiAiModelProfile,
    PiAiReasoningEfforts,
 +  PiAiReasoningSummary,
    PiAiThinkingFormat,
  } from './catalog.ts'
-
+ 
 +/** OpenAI Responses input-item adjustments for compatible gateways. */
 +export interface PiAiResponsesCompatibility {
 +  /** Omit response-only status metadata from replayed reasoning input items. */
@@ -388,7 +389,7 @@ index 9de6c441..3f918b9b 100644
  /** Configuration for one pi-ai provider route; the `providers` dict key IS the route. */
  export interface PiAiProviderProfile {
    /** Credential reference (environment-variable name) resolved per request through `ctx.credentials`. */
-@@ -138,6 +146,8 @@ export interface PiAiProviderProfile {
+@@ -139,6 +147,8 @@ export interface PiAiProviderProfile {
     * refused rather than left looking applied.
     */
    compat?: PiAiCompatProfile
@@ -397,18 +398,18 @@ index 9de6c441..3f918b9b 100644
    /**
     * Context capacity for a model this route lists that neither the entry nor
     * the installed catalog sizes (default 1,000,000). A guess by construction, so
-@@ -342,6 +352,7 @@ const modelFields = {
+@@ -360,6 +370,7 @@ const modelFields = {
    // installed catalog's capability", while `false` disables reasoning.
    reasoningEfforts: z.union([z.const(false), reasoningEfforts]),
    compat: compatProfile,
 +  reasoningSummary: z.union(REASONING_SUMMARIES),
  }
-
+ 
  const modelProfile: z<PiAiModelProfile> = z.object({
-@@ -352,6 +363,10 @@ const modelProfile: z<PiAiModelProfile> = z.object({
+@@ -370,6 +381,10 @@ const modelProfile: z<PiAiModelProfile> = z.object({
  /** A {@link modelProfile} whose id lives in the `modelOverrides` dict key. */
  const modelOverride: z<PiAiModelOverride> = z.object(modelFields)
-
+ 
 +const responsesCompatibility: z<PiAiResponsesCompatibility> = z.object({
 +  omitReasoningInputStatus: z.boolean(),
 +})
@@ -416,7 +417,7 @@ index 9de6c441..3f918b9b 100644
  const profile = z.object({
    apiKeyEnv: z.string().role('credential-ref'),
    displayName: z.string(),
-@@ -360,6 +375,7 @@ const profile = z.object({
+@@ -378,6 +393,7 @@ const profile = z.object({
    models: z.array(modelProfile),
    modelOverrides: z.dict(modelOverride),
    compat: compatProfile,
@@ -424,7 +425,7 @@ index 9de6c441..3f918b9b 100644
    defaultContextWindow: z.number().step(1).min(1).default(DEFAULT_CONTEXT_WINDOW),
    defaultMaxTokens: z.number().step(1).min(1).default(DEFAULT_MAX_TOKENS),
    defaultInput: z.array(z.union(MODALITIES)).default([...DEFAULT_INPUT]),
-@@ -457,6 +473,11 @@ export function resolveProfiles(
+@@ -509,6 +525,11 @@ export function resolveProfiles(
        throw new Error(`llm-pi-ai: provider "${provider}" has an empty displayName`)
      }
      assertValidHeaders(provider, source.headers)
