@@ -955,6 +955,42 @@ describe('tool execution', () => {
     })
   })
 
+  it('projects structuredContent beside a summary content block', async () => {
+    const client = createMockClient(
+      [{ name: 'windows', inputSchema: { type: 'object' } }],
+      {
+        content: [{ type: 'text', text: 'Found 1 window(s).' }],
+        structuredContent: { windows: [{ window_id: 42 }] },
+      },
+    )
+
+    await syncTools(client as never, ctx, defaultOpts, new Map())
+    const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('c1'), name: 'mcp__srv__windows', arguments: {} })
+
+    expect(result.content).toEqual([
+      { type: 'text', text: 'Found 1 window(s).' },
+      { type: 'text', text: '{"windows":[{"window_id":42}]}' },
+    ])
+  })
+
+  it('summarizes oversized structuredContent instead of projecting it', async () => {
+    const client = createMockClient(
+      [{ name: 'huge', inputSchema: { type: 'object' } }],
+      {
+        content: [{ type: 'text', text: 'ok' }],
+        structuredContent: { blob: 'x'.repeat(64_001) },
+      },
+    )
+
+    await syncTools(client as never, ctx, defaultOpts, new Map())
+    const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('c1'), name: 'mcp__srv__huge', arguments: {} })
+
+    expect(result.content).toHaveLength(2)
+    const second = result.content[1]
+    if (second?.type !== 'text') throw new Error('expected the structured omission diagnostic')
+    expect(second.text).toContain('structuredContent omitted')
+  })
+
   it('maps a legacy isError reply to failure', async () => {
     const client = createMockClient([{ name: 'legacy-error', inputSchema: { type: 'object' } }])
     client.callTool.mockResolvedValue({ toolResult: { reason: 'nope' }, isError: true })

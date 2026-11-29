@@ -281,6 +281,13 @@ function createDefinition(
   }
 }
 
+/**
+ * Cap for projecting `structuredContent` into model-visible text. Larger
+ * payloads stay available to programmatic and PTC callers but are summarized,
+ * so one oversized result cannot flood the conversation.
+ */
+const MAX_STRUCTURED_PROJECTION_CHARS = 64_000
+
 /** Build the canonical result schema and existing Native text projection. */
 function createOutput(rawName: string, structuredSchema: JsonSchemaNode | undefined): ToolDefinition['output'] {
   return {
@@ -295,7 +302,16 @@ function createOutput(rawName: string, structuredSchema: JsonSchemaNode | undefi
     },
     render(_args: unknown, value: JsonValue) {
       const result = value as unknown as McpResult
-      return [{ type: 'text', text: extractText(result.content, rawName) }]
+      const content: ContentBlock[] = [{ type: 'text', text: extractText(result.content, rawName) }]
+      if (result.structuredContent === undefined) return content
+      const serialized = JSON.stringify(result.structuredContent)
+      content.push(serialized.length <= MAX_STRUCTURED_PROJECTION_CHARS
+        ? { type: 'text', text: serialized }
+        : {
+          type: 'text',
+          text: `(${rawName} structuredContent omitted: ${serialized.length} chars exceeds ${MAX_STRUCTURED_PROJECTION_CHARS}; narrow the call to project it)`,
+        })
+      return content
     },
   }
 }
