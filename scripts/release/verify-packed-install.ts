@@ -40,6 +40,11 @@ function consumerEnvironment(consumerRoot: string): NodeJS.ProcessEnv {
   environment.DSH_HOME = resolve(consumerRoot, '.dsh')
   environment.DSH_AGENTS_HOME = resolve(consumerRoot, '.agents')
   environment.DSH_TELEMETRY_DISABLED = '1'
+  // Production consumers install profiles with pnpm, which treats peer ranges as
+  // advisory. npm's strict resolver otherwise rejects the cordis peer mix every
+  // current profile carries (official ~4.1.0 beside base-era >=4.2.0-alpha.1),
+  // failing the install this gate exists to drive rather than a real defect.
+  environment.npm_config_legacy_peer_deps = 'true'
   return environment
 }
 
