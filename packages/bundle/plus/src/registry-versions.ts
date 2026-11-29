@@ -35,8 +35,12 @@ export function publishedVersions(name: string, registry = 'https://registry.npm
   } catch {
     return []
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return []
-  const times = parsed as Record<string, unknown>
+  if (parsed === null || typeof parsed !== 'object') return []
+  // Some npm builds wrap `view <pkg> time --json` in a one-element array; the
+  // object inside carries the same version-to-time table.
+  const unwrapped = Array.isArray(parsed) ? parsed[0] : parsed
+  if (unwrapped === null || typeof unwrapped !== 'object' || Array.isArray(unwrapped)) return []
+  const times = unwrapped as Record<string, unknown>
   const entries: PublishedVersion[] = []
   for (const [version, time] of Object.entries(times)) {
     // `created` and `modified` are registry bookkeeping, not releases.
