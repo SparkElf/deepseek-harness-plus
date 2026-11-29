@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.114",
+  "version": "0.2.9-alpha.115",
   "publishConfig": {
     "access": "public"
   },
@@ -143,7 +143,7 @@
         "@sparkelf/dsh-dataops-im": "0.1.2",
         "@deepseek-ai/dsh-error": "0.2.3-alpha.3",
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
-        "@sparkelf/dsh-right-bg-anim": "1.1.0"
+        "@sparkelf/dsh-right-bg-anim": "1.1.1"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -561,7 +561,8 @@
           "@sparkelf/dsh-quant",
           "@sparkelf/dsh-artifact-app",
           "@deepseek-ai/dsh-timeline",
-          "@deepseek-ai/dsh-client-ui-connectors"
+          "@deepseek-ai/dsh-client-ui-connectors",
+          "@sparkelf/dsh-knowledge-base"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -582,7 +583,8 @@
           "@sparkelf/dsh-artifact-app",
           "@sparkelf/dsh-web-runtime-compat",
           "@sparkelf/dsh-client-ui-skill-center",
-          "dshmarket"
+          "dshmarket",
+          "@sparkelf/dsh-knowledge-base"
         ],
         "omit": []
       },
@@ -679,8 +681,7 @@
           "@sparkelf/dsh-dataops-account",
           "@anysearch/anysearch-dsh",
           "@deepseek-ai/dsh-timeline",
-          "@deepseek-ai/dsh-client-ui-connectors",
-          "dshmarket"
+          "@deepseek-ai/dsh-client-ui-connectors"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -725,8 +726,7 @@
           "@sparkelf/dsh-dataops-account",
           "@sparkelf/dsh-dataops-im",
           "@anysearch/anysearch-dsh",
-          "@sparkelf/dsh-web-runtime-compat",
-          "dshmarket"
+          "@sparkelf/dsh-web-runtime-compat"
         ],
         "omit": [
           "@deepseek-ai/dsh-computer-use",

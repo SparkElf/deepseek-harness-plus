@@ -57,7 +57,7 @@ for (let index = 0; index < MODULES.length; index += 1) {
 }
 
 const bundle = [
-  "window.__ModuleLoader__.load({ id: 'dsh-right-bg-anim', factory: (require) => {",
+  "window.__ModuleLoader__.load({ id: '@sparkelf/dsh-right-bg-anim', factory: (require) => {",
   'var module = { exports: {} };',
   'var exports = module.exports;',
   parts.join('\n\n'),
