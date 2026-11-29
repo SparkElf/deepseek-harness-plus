@@ -57,6 +57,8 @@
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
         "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-timeline",
+        "@deepseek-ai/dsh-client-ui-connectors",
         "@sparkelf/dsh-mineru",
         "@sparkelf/dsh-officecli",
         "dshmarket",
@@ -93,6 +95,8 @@
         "@sparkelf/dsh-quant": "0.91.0-sparkelf.14",
         "@sparkelf/dsh-task-bus": "0.2.1",
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-timeline": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-client-ui-connectors": "0.2.3-alpha.3",
         "@sparkelf/dsh-genui": "0.15.0-sparkelf.3",
         "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.3",
         "@deepseek-ai/dsh-attachment": "0.2.3-alpha.3",
@@ -553,7 +557,9 @@
           "@sparkelf/dsh-right-bg-anim",
           "@sparkelf/dsh-mobile-bridge",
           "@sparkelf/dsh-quant",
-          "@sparkelf/dsh-artifact-app"
+          "@sparkelf/dsh-artifact-app",
+          "@deepseek-ai/dsh-timeline",
+          "@deepseek-ai/dsh-client-ui-connectors"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -604,7 +610,9 @@
           "@sparkelf/dsh-kb-citation",
           "@sparkelf/dsh-task-bus",
           "dsh-video-preview",
-          "@sparkelf/dsh-artifact-app"
+          "@sparkelf/dsh-artifact-app",
+          "@deepseek-ai/dsh-timeline",
+          "@deepseek-ai/dsh-client-ui-connectors"
         ],
         "packages": [
           "@sparkelf/dsh-api-client",
@@ -664,7 +672,9 @@
           "@sparkelf/dsh-task-bus",
           "@sparkelf/dsh-ocr",
           "@sparkelf/dsh-dataops-account",
-          "@anysearch/anysearch-dsh"
+          "@anysearch/anysearch-dsh",
+          "@deepseek-ai/dsh-timeline",
+          "@deepseek-ai/dsh-client-ui-connectors"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
