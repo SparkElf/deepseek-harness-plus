@@ -2,7 +2,7 @@
 // `choices`: a decision list. The contract worth pinning is that the trade-off
 // travels WITH the option (that is the reason the node exists — `radio` options
 // are bare strings), and that submitting never claims the work is done.
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { GenuiActionContext } from '../src/client/action-context.ts'
@@ -80,10 +80,16 @@ describe('ChoicesNode', () => {
       mode: 'single',
     })
     expect(container.textContent).toContain(t('block.choices.sent'))
+    expect(container.textContent).not.toContain(t('block.choices.noAction'))
 
     // Editing clears the "sent" line — the model acted on the previous answer.
     fireEvent.click(container.querySelectorAll<HTMLInputElement>('input')[0]!)
     expect(container.textContent).not.toContain(t('block.choices.sent'))
+  })
+
+  it('keeps checkboxes for a local multi-select list without a group', () => {
+    const { container } = render(<ChoicesNode node={{ ...base, mode: 'multi', max: 2, items: base.items.slice(0, 2) }} />)
+    expect([...container.querySelectorAll<HTMLInputElement>('input')].map(input => input.type)).toEqual(['checkbox', 'checkbox'])
   })
 
   it('multi mode toggles and respects the cap', () => {
@@ -96,11 +102,17 @@ describe('ChoicesNode', () => {
     expect(container.textContent).toContain(t('block.choices.sent'))
   })
 
-  it('stays local when no action is declared', () => {
-    const { container } = renderWithAction({ ...base, action: undefined })
+  it('warns before selection when no action is declared and disables an invalid submit', () => {
+    const { container, send } = renderWithAction({ ...base, action: undefined })
+    const button = screen.getByRole('button', { name: '就这么定' }) as HTMLButtonElement
+    expect(screen.getByRole('note').textContent).toBe(t('block.choices.noAction'))
+    expect(button.disabled).toBe(true)
     fireEvent.click(container.querySelectorAll<HTMLInputElement>('input')[0]!)
-    fireEvent.click(container.querySelector<HTMLButtonElement>('button')!)
-    expect(container.textContent).toContain(t('block.choices.sent'))
+    expect(container.querySelector<HTMLInputElement>('input')?.checked).toBe(true)
+    expect(button.disabled).toBe(true)
+    fireEvent.click(button)
+    expect(send).not.toHaveBeenCalled()
+    expect(container.textContent).not.toContain(t('block.choices.sent'))
   })
 })
 
@@ -126,6 +138,7 @@ describe('choices as a paper question (what retires radio)', () => {
     expect(setAnswer).toHaveBeenCalledWith('q1', '方案 A')
     // The paper's own submit node collects it; this node must not render one.
     expect(container.querySelector('button')).toBeNull()
+    expect(container.textContent).not.toContain(t('block.choices.noAction'))
   })
 
   it('locks the rows once the paper is graded', () => {
@@ -134,6 +147,26 @@ describe('choices as a paper question (what retires radio)', () => {
     const inputs = container.querySelectorAll<HTMLInputElement>('input')
     expect(inputs[0]?.disabled).toBe(true)
     expect(inputs[1]?.checked).toBe(true)
+  })
+
+  it('renders single-select controls even when the spec carries mode: multi', () => {
+    const answers = { answers: {}, multiAnswers: {}, fields: {}, secretFields: new Set(), invalidNumericFields: new Set(), registry: { members: new Map() }, locked: false, round: 0, setAnswer: vi.fn() } as never
+    const { container } = render(<ChoicesNode node={{ ...paper, mode: 'multi', max: 2 }} answers={answers} />)
+    const inputs = [...container.querySelectorAll<HTMLInputElement>('input')]
+    // A grouped list is graded from exactly one answer (submission-registry
+    // registers it as kind 'radio'), so checkbox rows would promise a
+    // multi-select that can never be recorded.
+    expect(inputs.map(input => input.type)).toEqual(['radio', 'radio'])
+    expect(container.querySelector('[role="radiogroup"]')).not.toBeNull()
+    expect(container.querySelector('[role="group"]')).toBeNull()
+    expect(container.querySelector('[data-genui-choices]')?.getAttribute('data-choice-mode')).toBe('single')
+  })
+
+  it('stays single-select in an export/panel context without block state', () => {
+    // No `answers` provider: the condition above keys on `group`, not on
+    // `paper`, so an exported document shows the same single-select contract.
+    const { container } = render(<ChoicesNode node={{ ...paper, mode: 'multi', max: 2 }} />)
+    expect([...container.querySelectorAll<HTMLInputElement>('input')].map(input => input.type)).toEqual(['radio', 'radio'])
   })
 
   it('is eligible for local grading through the submission registry', () => {
@@ -146,6 +179,29 @@ describe('choices as a paper question (what retires radio)', () => {
       answer: '方案 A',
       options: ['方案 A', '方案 B'],
     })
+  })
+})
+
+describe('a submit that cannot send', () => {
+  it('shows the local-only warning before any choice is made when submit is absent', () => {
+    const node: GenuiChoices = { ...base, submit: undefined, action: undefined }
+    const result = processGenuiSpec({ items: [node] })
+    expect(result.errors).toEqual([])
+    const { container, send } = renderWithAction(node)
+    expect(container.querySelector('button')).toBeNull()
+    expect(screen.getByRole('note').textContent).toBe(t('block.choices.noAction'))
+    fireEvent.click(container.querySelectorAll<HTMLInputElement>('input')[0]!)
+    expect(container.querySelector<HTMLInputElement>('input')?.checked).toBe(true)
+    expect(screen.getByRole('note').textContent).toBe(t('block.choices.noAction'))
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('is a validation error for the model to write submit without action', () => {
+    const result = processGenuiSpec({
+      items: [{ type: 'choices', submit: '先做这个', items: [{ label: 'A' }, { label: 'B' }] }],
+    })
+    expect(result.errors.join(' ')).toContain('requires action')
+    expect(result.errors.join(' ')).toContain('add a non-empty action')
   })
 })
 

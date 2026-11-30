@@ -1,7 +1,8 @@
+import { genuiMediaSrc } from '../media-overrides.ts'
 /**
  * Basic display family: avatar palette, and the local click-feedback button
  * (the actionable-button chip). Used by the render dispatcher.
- * @module @changfenhuang/dsh-genui/client/blocks/basic
+ * @module @sparkelf/dsh-genui/client/blocks/basic
  */
 import { renderInline } from '../inline.ts'
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -106,7 +107,7 @@ export const VideoNode = memo(function VideoNode({ node }: { node: GenuiVideo })
         : <video
             className={`${css.mediaPlayer} ${css.videoPlayer}`}
             src={node.src}
-            poster={node.poster}
+            poster={node.poster === undefined ? undefined : genuiMediaSrc(node.poster)}
             aria-label={node.alt ?? t('block.video')}
             controls
             preload="metadata"

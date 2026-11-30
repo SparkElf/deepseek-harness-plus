@@ -202,6 +202,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@deepseek-ai/dsh-working-directory`](https://github.com/deepseek-ai/deepseek-harness) | MIT |
 | [`@electron/notarize`](https://github.com/electron/notarize) | MIT |
 | [`@eslint/js`](https://github.com/eslint/eslint) | MIT |
+| [`@floating-ui/react`](https://github.com/floating-ui/floating-ui) | MIT |
 | [`@huanlin/dsh-plugin-better-locale`](https://github.com/HuanLinOTO/dsh-plugin-better-locale) | AGPL-3.0 |
 | [`@lexical/headless`](https://github.com/facebook/lexical) | MIT |
 | [`@modelcontextprotocol/server-everything`](https://github.com/modelcontextprotocol/servers) | MIT / Apache-2.0 |

@@ -28,7 +28,7 @@ async function fixture(t, version = '0.2.1-rc.3') {
   await mkdir(join(cli, 'lib'), { recursive: true })
   await writeFile(join(cli, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version }))
   await writeFile(join(cli, 'lib/bin.js'), '// synthetic, never executed\n')
-  const genuiTarball = join(root, 'genui.tgz'), bytes = pack('@changfenhuang/dsh-genui', '0.14.0')
+  const genuiTarball = join(root, 'genui.tgz'), bytes = pack('@sparkelf/dsh-genui', '0.14.0')
   await writeFile(genuiTarball, bytes)
   return { root, options: { dshRoot: join(root, 'host'), dshBin: join(cli, 'lib/bin.js'),
     genuiTarball, genuiTarballSha256: sha(bytes), artifactDir: join(root, 'artifacts'),

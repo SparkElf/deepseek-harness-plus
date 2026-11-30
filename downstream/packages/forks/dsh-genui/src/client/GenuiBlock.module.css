@@ -23,8 +23,8 @@
    Light mode uses no tint at all — see the token block below for why. */
 body[data-ds-dark-theme] .block,
 body[data-ds-dark-theme] .panel {
-  --dsl-g-surface: color-mix(in srgb, var(--dsw-alias-label-primary) 4%,
-    var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1, var(--dsw-alias-markdown-code-block, transparent))));
+  --dsl-g-surface: var(--dsh-genui-surface, color-mix(in srgb, var(--dsw-alias-label-primary) 4%,
+    var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1, var(--dsw-alias-markdown-code-block, transparent)))));
   --dsl-g-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.18);
   /* A hue over a near-black page loses more contrast than the same hue over
      white (the base colour is already dark), so the surface wash needs a
@@ -33,10 +33,19 @@ body[data-ds-dark-theme] .panel {
      weight was tuned separately. */
   --dsl-g-tint: 18%;
   --dsl-g-tint-quiet: 12%;
+  /* Dense semantic figures need more separation than a quiet surface wash.
+     Keep this local to blocks: tint-strong also controls focus/data accents.
+     Retain transparent compositing so a nested card or a skin remains the
+     backdrop, rather than pinning every figure to a host background layer. */
+  --dsl-g-blocks-tint: 28%;
+  --dsl-g-blocks-fill: 28%;
+  --dsl-g-blocks-border: 50%;
 }
 
 .block,
 .panel {
+  /* The layout breakpoints below key off THIS box's width, not the window's. */
+  container-type: inline-size;
   /* ── design tokens (design system v2) ──
      Declared on both the inline fence root and the session panel root: the
      panel header sits OUTSIDE the inner .block, so without the shared
@@ -102,6 +111,9 @@ body[data-ds-dark-theme] .panel {
   --dsl-g-tint: 12%;
   --dsl-g-tint-quiet: 8%;
   --dsl-g-tint-strong: 14%;
+  --dsl-g-blocks-tint: var(--dsl-g-tint);
+  --dsl-g-blocks-fill: var(--dsl-g-tint-strong);
+  --dsl-g-blocks-border: 30%;
   --dsl-g-font-mono: var(--ds-font-family-code, ui-monospace, 'SF Mono', monospace);
   /* Elevation is theme-specific, because the two themes lift a card off the
      page by OPPOSITE means:
@@ -119,8 +131,17 @@ body[data-ds-dark-theme] .panel {
      #159 as "every card is grey". The 1px border keeps its 12% weight and is
      drawn over the surface, so on white it resolves to a quiet #e2e2e3
      hairline instead of 0.10.0's #cdcdce. */
-  --dsl-g-surface: var(--dsw-alias-bg-layer-2,
-    var(--dsw-alias-bg-layer-1, var(--dsw-alias-markdown-code-block, #fff)));
+  /* `--dsh-genui-surface` is the skin's hook: a wallpaper / glass theme that
+     clears the host canvas can pin the surface (any colour, alpha allowed)
+     once on `:root` and get it everywhere. Without this indirection a skin
+     value is silently shadowed — this declaration lives on .block/.panel, so
+     the cascade never lets a :root one through.
+     Known limit (issue #398): with the default chain the surface is exactly
+     the host's layer colour. If a skin makes THAT colour translucent, the
+     inside of cards follows it; callout/tone washes stay readable because
+     they sit on top of the surface rather than replacing it. */
+  --dsl-g-surface: var(--dsh-genui-surface, var(--dsw-alias-bg-layer-2,
+    var(--dsw-alias-bg-layer-1, var(--dsw-alias-markdown-code-block, #fff))));
   /* Borders separate, shadows lift (design standard: "shadows over borders"):
      the outline stays quiet and the layered shadow carries the depth, with the
      first layer at the documented minimum `0 1px 3px rgba(0,0,0,0.10)`. */
@@ -156,6 +177,41 @@ body[data-ds-dark-theme] .panel {
   margin-bottom: var(--dsl-g-gap-sm);
 }
 
+/* A node gated by `enableWhen`: still on screen (the requirement stays
+   discoverable) but inert — the attribute blocks focus and input, and
+   pointer-events covers browsers without `inert`. Dimmed, not hidden. */
+.nodeGate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsl-g-gap-xs);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.nodeGateReason {
+  font-size: var(--dsl-g-font-meta);
+  color: var(--dsw-alias-label-tertiary);
+  pointer-events: none;
+}
+
+/* A node gated by `enableWhen`: still on screen (the requirement stays
+   discoverable) but inert — the attribute blocks focus and input, and
+   pointer-events covers browsers without `inert`. Dimmed, not hidden. */
+.nodeGate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsl-g-gap-xs);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.nodeGateReason {
+  font-size: var(--dsl-g-font-meta);
+  color: var(--dsw-alias-label-tertiary);
+  pointer-events: none;
+}
+
+
 /* ---------- layout primitives ---------- */
 
 .col { display: flex; flex-direction: column; gap: var(--dsl-g-gap-md); min-width: 0; }
@@ -179,11 +235,18 @@ body[data-ds-dark-theme] .panel {
    This keys off the CONTAINER, not the window: the same reply renders in a
    1100px chat column and a 320px side panel at the same window size, and a
    window breakpoint handed the narrow case the desktop layout.
-   `.block` / `.panel` declare the container (see the bottom of this file). */
-@media (max-width: 560px) {
+   `.block` / `.panel` declare the container below. */
+@container (max-width: 560px) {
   .grid { grid-template-columns: 1fr !important; }
+  /* A bento span was computed for a multi-column grid; on one column it would
+     push its child past the edge. */
+  .grid > [class*="gridSpan"] { grid-column: auto !important; }
   .row { flex-wrap: wrap; }
   .row > .card { flex-basis: 100%; }
+  /* A wrapped child must own the line. Percentage columns carry an inline
+     `flex: 0 1 50%`, which outranks a plain flex-basis rule; without this reset
+     a half-width block sits alone on its line with dead space beside it. */
+  .row > * { flex: 1 1 100% !important; }
 }
 .spacer { flex: 1; }
 .divider {
@@ -285,8 +348,9 @@ body[data-ds-dark-theme] .panel {
 /* CJK reads looser than Latin at the same size: 1.7 for body copy, 1.65 for
    secondary lines, and no letter-spacing on Chinese runs (0.02em inserts
    visible gaps between Han characters). */
-/* ~65ch keeps a comfortable reading measure when the block is wide. */
-.text.body { font-size: var(--dsl-g-font-body); line-height: 1.7; color: var(--dsw-alias-label-primary); text-wrap: pretty; max-width: 68ch; }
+/* Keep body copy fluid: `ch` measures the width of "0", so a 68ch cap
+   leaves only about half the available measure for full-width CJK glyphs. */
+.text.body { font-size: var(--dsl-g-font-body); line-height: 1.7; color: var(--dsw-alias-label-primary); text-wrap: pretty; max-width: 100%; }
 .text.muted { font-size: var(--dsl-g-font-title); line-height: 1.65; color: var(--dsw-alias-label-secondary); }
 .text.caption { font-size: var(--dsl-g-font-meta); line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 /* Display: the one-per-answer focal line (B1) — bigger than h1, carries the
@@ -297,7 +361,7 @@ body[data-ds-dark-theme] .panel {
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
-.text.center { text-align: center; }
+.text.center { margin-inline: auto; text-align: center; }
 .text.left { text-align: left; }
 .text.right { text-align: right; }
 
@@ -762,6 +826,10 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
 .tableWrap {
   border-radius: var(--dsl-g-radius-control);
   border: 1px solid var(--dsl-g-border-surface);
+  /* A table is a bare data grid by default (hairline box + 2.5% zebra). The
+     fill is opt-in for skins whose canvas is not opaque: they set this to
+     var(--dsh-genui-surface) to turn the grid into a panel (issue #398). */
+  background: var(--dsh-genui-surface-table, transparent);
   /* A table whose nowrap cells exceed the column width must scroll, not clip
      (mirrors the shell markdown table's .tableScroll pattern). */
   overflow-x: auto;
@@ -790,6 +858,25 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   vertical-align: middle;
+}
+/* `table.wrap: true` — prose layout: the table tracks the container and every
+   cell wraps, so a column of full sentences reads in place instead of
+   stretching the table into a horizontal scrollbar (#382). Opt-in because the
+   data-table voice above (nowrap + horizontal scroll on overflow, #326) is
+   still the right shape for short values.
+
+   `anywhere` lets long identifiers participate in intrinsic sizing; the
+   readable column floor prevents #326's one-glyph columns. When those floors
+   exceed the container, the existing wrapper scrolls. Direct ownership keeps
+   a detail's nested table independent. :where keeps explicit newline/code
+   whitespace rules below more specific than this default prose rule. */
+.tableWrapProse > .table { width: 100%; min-width: 0; table-layout: auto; }
+.tableWrapProse > .table > * > :where(tr) > * {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 6em;
+  vertical-align: top;
 }
 /* The first column is the row's name: give it the weight of a label so a
    table reads as "these rows, these values" instead of a uniform grid. */
@@ -835,10 +922,17 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
    automatic minimum size collapses, the column can then be sized below its
    content, and the still-unbroken text is painted over the next column (#280).
    Keep the cell's own line-breaking contract for every table section. */
-.table > thead > tr > th:not(.tdCode):not(.tdMultiline) .inlineCode,
-.table > tbody > tr:not(.detailRow) > td:not(.tdCode):not(.tdMultiline) .inlineCode,
-.table > tfoot > tr > td:not(.tdCode):not(.tdMultiline) .inlineCode {
+.tableWrap:not(.tableWrapProse) > .table > thead > tr > th:not(.tdCode):not(.tdMultiline) .inlineCode,
+.tableWrap:not(.tableWrapProse) > .table > tbody > tr:not(.detailRow) > td:not(.tdCode):not(.tdMultiline) .inlineCode,
+.tableWrap:not(.tableWrapProse) > .table > tfoot > tr > td:not(.tdCode):not(.tdMultiline) .inlineCode {
   white-space: pre;
+}
+/* Host markdown makes code chips inline-flex. Prose cells need an inline box
+   that can break across lines while retaining spaces and copied newlines. */
+.tableWrapProse > .table > * > :where(tr:not(.detailRow)) > * .inlineCode {
+  display: inline;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 /* Rich-text owners must paint the real newlines kept by renderInline. Scope
    this to prose/labels: table data keeps nowrap and code keeps pre-wrap. For
@@ -1099,10 +1193,27 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
   background: var(--dsl-g-surface);
   box-shadow: var(--dsl-g-shadow-card);
 }
-.calloutInfo { background: color-mix(in srgb, var(--dsl-g-accent) var(--dsl-g-tint), transparent); }
-.calloutSuccess { background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #3ecf8e) var(--dsl-g-tint), transparent); }
-.calloutWarning { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f5b83d) var(--dsl-g-tint), transparent); }
-.calloutError { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ff6b6b) var(--dsl-g-tint), transparent); }
+/* Tone = a wash ON TOP of the surface, never a replacement for it. Writing the
+   tint into `background` reset background-color to transparent, so on a canvas
+   that is not opaque (a wallpaper / glass skin) the callout showed the page
+   pattern through its own text (issue #398). `.callout` keeps the opaque
+   surface; the hue is painted over it as an image. */
+.calloutInfo {
+  --dsl-callout-wash: color-mix(in srgb, var(--dsl-g-accent) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-callout-wash), var(--dsl-callout-wash));
+}
+.calloutSuccess {
+  --dsl-callout-wash: color-mix(in srgb, var(--dsw-alias-state-success-primary, #3ecf8e) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-callout-wash), var(--dsl-callout-wash));
+}
+.calloutWarning {
+  --dsl-callout-wash: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f5b83d) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-callout-wash), var(--dsl-callout-wash));
+}
+.calloutError {
+  --dsl-callout-wash: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ff6b6b) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-callout-wash), var(--dsl-callout-wash));
+}
 .calloutInfo .calloutTitle { color: var(--dsw-alias-state-business-primary, #4f8ef7); }
 .calloutSuccess .calloutTitle { color: var(--dsw-alias-state-success-primary, #2f9e6b); }
 .calloutWarning .calloutTitle { color: var(--dsw-alias-state-warn-primary, #b8860b); }
@@ -1151,6 +1262,7 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
   display: grid;
   place-items: center;
   font-size: var(--dsl-g-font-meta);
+  line-height: 1;
   font-weight: 700;
   flex-shrink: 0;
   background: var(--dsl-g-surface);
@@ -1441,11 +1553,24 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
 }
 
-/* Card surface tones: tint + colored title, no bars. */
-.cardInfo { background: color-mix(in srgb, var(--dsl-g-accent) var(--dsl-g-tint), transparent); }
-.cardSuccess { background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #3ecf8e) var(--dsl-g-tint), transparent); }
-.cardWarning { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f5b83d) var(--dsl-g-tint), transparent); }
-.cardDanger { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ff6b6b) var(--dsl-g-tint), transparent); }
+/* Card surface tones: tint + colored title, no bars. Same rule as the callout
+   tones above — the wash layers over the card's own surface (issue #398). */
+.cardInfo {
+  --dsl-card-wash: color-mix(in srgb, var(--dsl-g-accent) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-card-wash), var(--dsl-card-wash));
+}
+.cardSuccess {
+  --dsl-card-wash: color-mix(in srgb, var(--dsw-alias-state-success-primary, #3ecf8e) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-card-wash), var(--dsl-card-wash));
+}
+.cardWarning {
+  --dsl-card-wash: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f5b83d) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-card-wash), var(--dsl-card-wash));
+}
+.cardDanger {
+  --dsl-card-wash: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ff6b6b) var(--dsl-g-tint), transparent);
+  background-image: linear-gradient(var(--dsl-card-wash), var(--dsl-card-wash));
+}
 .cardInfo > .cardTitle { color: var(--dsw-alias-state-business-primary, #4f8ef7); }
 .cardSuccess > .cardTitle { color: var(--dsw-alias-state-success-primary, #2f9e6b); }
 .cardWarning > .cardTitle { color: var(--dsw-alias-state-warn-primary, #b8860b); }
@@ -1810,6 +1935,23 @@ img.mediaPlayer { aspect-ratio: 16 / 9; object-fit: cover; background: var(--dsl
 .mermaidErr { color: var(--dsw-alias-state-error-primary, #ff6b6b); font-size: var(--dsl-g-font-meta); }
 .mermaidHint { color: var(--dsw-alias-label-tertiary); font-size: var(--dsl-g-font-meta); }
 
+/* ---------- 交互图解 ---------- */
+
+.diagramNode { cursor: pointer; outline: none; }
+.diagramNode:focus-visible { filter: drop-shadow(0 0 2px var(--dsl-g-accent)); }
+.diagramDetails {
+  display: grid;
+  gap: var(--dsl-g-gap-xs);
+  margin-top: var(--dsl-g-gap-sm);
+  padding: var(--dsl-g-gap-sm) var(--dsl-g-gap-md);
+  border: 1px solid var(--dsl-g-border);
+  border-radius: var(--dsl-g-radius-control);
+  background: var(--dsl-g-surface);
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsl-g-font-body);
+}
+.diagramDetailsHeading { color: var(--dsw-alias-label-tertiary); font-size: var(--dsl-g-font-meta); }
+
 /* ---------- scene3d ---------- */
 
 .scene3dWrap { display: flex; flex-direction: column; gap: var(--dsl-g-gap-sm); }
@@ -1993,7 +2135,11 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
   flex-direction: column;
   gap: var(--dsl-g-gap-md);
   padding: var(--dsl-g-gap-lg);
-  border: 1px solid var(--dsl-g-border);
+  /* Same surface as a card: the placeholder is announcing a block, and a block
+     in this product is an elevated surface. Without it the shimmer bars sit on
+     the page colour and the whole thing reads as a rectangle of nothing. */
+  background: var(--dsl-g-surface);
+  border: 1px solid var(--dsl-g-border-surface);
   border-radius: var(--dsl-g-radius-surface);
   background: var(--dsl-g-surface);
 }
@@ -2006,14 +2152,96 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
 .skeletonBars { display: flex; gap: var(--dsl-g-gap-sm); }
 .skeletonBars > span { display: block; height: 44px; border-radius: var(--dsl-g-radius-control); }
 .skeletonBlock { display: block; height: 76px; border-radius: var(--dsl-g-radius-control); }
+/* The known title is real text, not a bar: seeing the card's own heading keeps
+   the placeholder from reading as a different component. */
+.skeletonHeading {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  opacity: 0.75;
+}
+
+.skeletonRows { display: flex; flex-direction: column; gap: var(--dsl-g-gap-sm); }
+.skeletonRows > span { display: block; border-radius: var(--dsl-g-radius-pill); }
+
+.skeletonTable { display: flex; flex-direction: column; gap: 6px; }
+.skeletonRowHead,
+.skeletonRow { display: flex; gap: var(--dsl-g-gap-md); }
+.skeletonRowHead > span,
+.skeletonRow > span { display: block; height: 10px; border-radius: var(--dsl-g-radius-pill); }
+.skeletonRowHead { padding-bottom: 6px; border-bottom: 1px solid var(--dsl-g-border); }
+.skeletonRowHead > span { height: 8px; opacity: 0.85; }
+
+.skeletonChart { display: flex; gap: 6px; align-items: stretch; height: 96px; }
+.skeletonAxis { width: 22px; border-radius: var(--dsl-g-radius-control); }
+.skeletonChart .skeletonBars { flex: 1; align-items: flex-end; gap: var(--dsl-g-gap-md); }
+.skeletonChart .skeletonBars > span { flex: 1; border-radius: 4px 4px 2px 2px; }
+
+.skeletonStat { display: flex; flex-direction: column; gap: var(--dsl-g-gap-sm); }
+.skeletonStat > span { display: block; border-radius: var(--dsl-g-radius-control); }
+
+.skeletonDiagram { display: flex; align-items: center; gap: var(--dsl-g-gap-md); }
+.skeletonDiagram > span:first-child,
+.skeletonDiagram > span:last-child { display: block; border-radius: var(--dsl-g-radius-control); }
+.skeletonLink { flex: 1; height: 2px; border-radius: 2px; }
+
+.skeletonMedia {
+  display: block;
+  height: 132px;
+  border-radius: var(--dsl-g-radius-control);
+}
+
+/* An object placeholder (button/divider) has no surface: it is not a block. */
+.skeletonInline {
+  background: none;
+  border-color: transparent;
+  padding: var(--dsl-g-gap-sm) 0;
+}
+
+/* Donut charts arrive as a ring: the legend sits beside it, like the real one. */
+.skeletonDonut { display: flex; align-items: center; gap: var(--dsl-g-gap-lg); }
+.skeletonRing {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  /* A ring, not a white disc: same quiet fill as the other bars. */
+  border: 22px solid color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  box-sizing: border-box;
+  animation: dsl-skeletonPulse 1.4s ease-in-out infinite;
+}
+@keyframes dsl-skeletonPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.skeletonLegend { display: flex; flex-direction: column; gap: var(--dsl-g-gap-sm); flex: 1; }
+.skeletonLegend > span { display: block; height: 9px; border-radius: var(--dsl-g-radius-pill); }
+
+.skeletonControl { display: block; width: 132px; height: 30px; border-radius: var(--dsl-g-radius-control); }
+.skeletonRule { display: block; width: 100%; height: 1px; border-radius: 1px; }
+
 .skeletonTitle,
 .skeletonBars > span,
-.skeletonBlock {
+.skeletonBlock,
+.skeletonHeading + .skeletonBars,
+.skeletonRows > span,
+.skeletonRowHead > span,
+.skeletonRow > span,
+.skeletonAxis,
+.skeletonChart .skeletonBars > span,
+.skeletonStat > span,
+.skeletonDiagram > span,
+.skeletonLink,
+.skeletonMedia,
+.skeletonControl,
+.skeletonRule,
+.skeletonRing,
+.skeletonLegend > span {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent) 0%,
-    color-mix(in srgb, var(--dsw-alias-label-primary) 13%, transparent) 50%,
-    color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent) 100%
+    color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent) 0%,
+    color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent) 50%,
+    color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent) 100%
   );
   background-size: 200% 100%;
   animation: dsl-skeleton 1.4s ease-in-out infinite;
@@ -2023,16 +2251,32 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
   100% { background-position: -200% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .skeletonRing { animation: none; }
   .skeletonTitle,
   .skeletonBars > span,
-  .skeletonBlock { animation: none; }
+  .skeletonBlock,
+  .skeletonRows > span,
+  .skeletonRowHead > span,
+  .skeletonRow > span,
+  .skeletonAxis,
+  .skeletonStat > span,
+  .skeletonDiagram > span,
+  .skeletonMedia,
+  .skeletonControl { animation: none; }
 }
+
+/* The skeleton → component transition is animated in the DOM channel
+   (dom-fence: swapWithTransition) so it stays contained to the block: a
+   document-level View Transition cross-faded the whole page, which made the
+   prose below appear twice mid-flight. */
 
 /* ---------- staggered reveal ---------- */
 
+/* Keep content visible when a WebView defers or pauses an entrance
+   animation (for example, while the component is offscreen). */
 @keyframes genuiReveal {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(10px); }
+  to { transform: translateY(0); }
 }
 
 @keyframes genuiPopIn {
@@ -2041,7 +2285,7 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
 }
 
 .reveal {
-  animation: genuiReveal var(--dsl-g-dur-reveal) var(--dsl-g-ease-out) backwards;
+  animation: genuiReveal var(--dsl-g-dur-reveal) var(--dsl-g-ease-out);
 }
 
 /* "✓ 已触发" confirmation chip: appears next to the button without layout
@@ -2057,6 +2301,53 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
   .fill { transition: none; }
   .barFill { transition: none; }
   .switch, .switchKnob { transition: none; }
+}
+
+/* ---------- iOS Safari / WebKit 稳定渲染兜底 ----------
+   iOS Safari（WKWebView）在 container-type: inline-size 的尺寸容器内，
+   会把带 transform 动画的包装层和 overflow 滚动层提升为合成层；这类层在
+   某些滚动/离屏路径下会保留布局高度但整块不绘制（dsh-ui 的 table 表现为
+   空白一大块）。iOS 上退掉尺寸容器与入场 transform 动画，窄屏布局用媒体
+   查询兜底；桌面端仍走上面的容器查询与入场动画，观感不变。 */
+@supports (-webkit-touch-callout: none) {
+  .block { container-type: normal; }
+  .reveal { animation: none; }
+  /* 最后一道兜底：不再依赖横向滚动层，避免 iOS WebKit 对滚动容器的
+     合成层整块不绘制；窄表按容器宽度铺开，长文本换行显示。 */
+  @media (max-width: 760px) {
+    .tableWrap { overflow-x: visible; }
+    .table { width: 100%; min-width: 0; table-layout: fixed; font-size: var(--dsl-g-font-data); }
+    .table th, .table td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+  }
+}
+/* Narrow touch devices also use the mobile layout when the iOS feature
+   query is unavailable. Narrow desktop reply columns keep container queries. */
+@media (max-width: 760px) and (hover: none) and (pointer: coarse) {
+  .block { container-type: normal; }
+  .reveal { animation: none; }
+  .tableWrap { overflow-x: visible; }
+  .table { width: 100%; min-width: 0; table-layout: fixed; font-size: var(--dsl-g-font-data); }
+  .table th, .table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+/* 原 @container (max-width:560px) 的等价兜底：容器查询在窄屏已被关掉。 */
+@media (max-width: 560px) {
+  .grid { grid-template-columns: 1fr !important; }
+  .grid > [class*="gridSpan"] { grid-column: auto !important; }
+  .row { flex-wrap: wrap; }
+  .row > .card { flex-basis: 100%; }
+  .row > * { flex: 1 1 100% !important; }
 }
 
 /* ---------- thin scrollbars ----------
@@ -2563,7 +2854,7 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
   border-radius: 6px;
   /* Default fill is the accent wash: a block without an explicit colour must
      still read as a block, never as invisible text. */
-  background: color-mix(in srgb, var(--dsl-g-accent) var(--dsl-g-tint-strong), transparent);
+  background: color-mix(in srgb, var(--dsl-g-accent) var(--dsl-g-blocks-fill), transparent);
   color: var(--dsw-alias-label-primary);
   font-size: var(--dsl-g-font-meta);
   font-weight: 650;
@@ -2608,9 +2899,9 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
   font-weight: 600;
 }
 .blocksCell[data-tone] {
-  background: color-mix(in srgb, var(--dsl-g-tone, var(--dsl-g-accent)) var(--dsl-g-tint), transparent);
+  background: color-mix(in srgb, var(--dsl-g-tone, var(--dsl-g-accent)) var(--dsl-g-blocks-tint), transparent);
   color: var(--dsw-alias-label-primary);
-  border: 1px solid color-mix(in srgb, var(--dsl-g-tone, var(--dsl-g-accent)) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dsl-g-tone, var(--dsl-g-accent)) var(--dsl-g-blocks-border), transparent);
 }
 .blocksCell[data-tone="accent"] { --dsl-g-tone: var(--dsl-g-accent); }
 .blocksCell[data-tone="success"] { --dsl-g-tone: var(--dsw-alias-state-success-primary, #3ecf8e); }
@@ -2628,10 +2919,13 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
 
 /* `card.flat`: a printed block, not a floating card. Figures in the reference
    style are drawn flat — elevation on every nested panel was what made the
-   first pass read as a stack of chips. */
+   first pass read as a stack of chips.
+   The faint wash is the design, so the fill stays opt-in: a skin that clears
+   the canvas can raise it to a real surface without every host losing the
+   printed look (issue #398). */
 .card.cardFlat {
   box-shadow: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 2.5%, transparent);
+  background: var(--dsh-genui-surface-flat, color-mix(in srgb, var(--dsw-alias-label-primary) 2.5%, transparent));
   border-color: var(--dsl-g-border);
 }
 
@@ -2700,6 +2994,6 @@ button.ftNameBtn[aria-expanded] { cursor: pointer; }
    `transparent` and erase the highlight. */
 .blocksCell.blocksCellPlain[data-tone] {
   border: 0;
-  background: color-mix(in srgb, var(--dsl-g-tone, var(--dsl-g-accent)) var(--dsl-g-tint), transparent);
+  background: color-mix(in srgb, var(--dsl-g-tone, var(--dsl-g-accent)) var(--dsl-g-blocks-tint), transparent);
   border-radius: 10px;
 }

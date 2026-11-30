@@ -10,20 +10,19 @@
  * chunks arrive, so streaming re-renders stay consistent.
  *
  * Policy:
- * - Unknown node `type`s pass through untouched (plugin-registered custom
- *   components via `registerGenuiComponent` are opaque to this package).
+ * - Unsupported node types are rejected by validation and dropped by repair.
  * - Known types: required fields must have the right type or the node is
  *   dropped; numbers are clamped into range; strings truncated; arrays
  *   sliced to their caps; containers recursed with a depth budget.
  * - The whole spec carries a node budget; once exhausted, remaining siblings
  *   are elided.
  */
-import type { GenuiComparePanel, GenuiComputed, GenuiComputedFormat, GenuiComputedRef, GenuiFileTreeNode, GenuiList, GenuiNode, GenuiPlot, GenuiPlotSeries, GenuiScene3D, GenuiSpec, GenuiDiagram, GenuiDiagramTheme, GenuiDiagramKind } from './spec.ts'
+import type { GenuiWhen, GenuiComparePanel, GenuiComputed, GenuiComputedFormat, GenuiComputedRef, GenuiFileTreeNode, GenuiList, GenuiNode, GenuiPlot, GenuiPlotSeries, GenuiScene3D, GenuiSpec, GenuiDiagram, GenuiDiagramTheme, GenuiDiagramKind } from './spec.ts'
 import { isComponentRoot, wrapSingleComponentRoot } from './spec.ts'
 import {
-  BADGE_TONES, BUTTON_TONES, CALLOUT_TONES, CARD_TONES, CHART_KINDS, CHOICE_MODES, COMPARE_MODES, COMPONENT_SCHEMAS, HERO_TONES,
-  DIAGRAM_EDGE_KINDS, DIAGRAM_KINDS, DIAGRAM_NODE_TYPES, DIAGRAM_ROUTES, DIAGRAM_VARIANTS,
-  ECHART_PRESETS, FILE_TYPES, GENUI_NATIVE_TYPES, GENUI_SPEC_SCHEMA, INPUT_TYPES,
+  BADGE_TONES, BUTTON_TONES, CALLOUT_TONES, CARD_TONES, CHART_KINDS, CHOICE_MODES, COMPARE_MODES, COMPONENT_SCHEMAS, HERO_TONES, WHEN_OPS,
+  DIAGRAM_EDGE_KINDS, DIAGRAM_KINDS, DIAGRAM_NODE_TYPES, DIAGRAM_ROUTES, DIAGRAM_VARIANTS, POPOVER_PLACEMENTS, POPOVER_TRIGGERS,
+  DATE_PICKER_MODES, ECHART_PRESETS, FILE_TYPES, GENUI_NATIVE_TYPES, GENUI_SPEC_SCHEMA, INPUT_TYPES, getComponentSchema,
   ARROW_DIRS, BLOCKS_VARIANTS, BLOCK_CELL_TONES, ICON_TONES, MEDIA_ASPECT_RATIOS, MESH_SHAPES, PLOT_KINDS, PROGRESS_VARIANTS, ROW_JUSTIFY, TABLE_CELL_TYPES, TEXT_ALIGNS, TEXT_SIZES, TEXT_TONES,
 } from './genui-runtime/schema.ts'
 import type { ComponentFieldKind, ComponentRecordSchema, ComponentSchema } from './genui-runtime/schema.ts'
@@ -33,8 +32,10 @@ import type { GenuiDiagnostic } from './genui-runtime/diagnostics.ts'
 import { GENUI_LIMITS } from './genui-runtime/limits.ts'
 import { analyzeSubmissionRegistry } from './submission-registry.ts'
 import { isTableDetailReachable, prepareTableRows, tableRowsForDetails } from './table-details.ts'
+import { walkGenuiNodes } from './walk-spec.ts'
 import { color, enu, int, num, obj, opt, safeMediaSrc, str } from './genui-runtime/value-utils.ts'
 import { repairMap, validateMap } from './map-data.ts'
+import { isDatePickerValueValid, isIsoDate } from './date-picker.ts'
 import { classifyLinkTarget } from './file-link.ts'
 import { buildComputedGraph, getComputedInputIds, getDuplicateComputedInputIds, getComputedTemplateScope, getComputedChildNodeScope } from './computed.ts'
 import type { ComputedTemplateScope, ComputedNodeScope } from './computed.ts'
@@ -156,6 +157,8 @@ function validateNestedRecordSchemas(
     if (Array.isArray(nestedValue)) {
       const records = value.type === 'image-group' && field === 'items'
         ? nestedValue.slice(0, GENUI_LIMITS.maxImageGroupItems)
+        : value.type === 'entity-card' && field === 'metadata' ? nestedValue.slice(0, GENUI_LIMITS.maxEntityMetadata)
+        : value.type === 'entity-card' && field === 'actions' ? nestedValue.slice(0, GENUI_LIMITS.maxEntityActions)
         : value.type === 'map' && field === 'locations' ? nestedValue.slice(0, GENUI_LIMITS.maxMapLocations)
         : value.type === 'map' && field === 'routes' ? nestedValue.slice(0, GENUI_LIMITS.maxMapRoutes)
         : field === 'computed' ? nestedValue.slice(0, GENUI_LIMITS.maxComputedFields) : nestedValue
@@ -263,14 +266,43 @@ function sparkValues(v: unknown): number[] | undefined {
   return out.length >= 2 ? out : undefined
 }
 
-/** Layout hints are component-agnostic: `span` survives repair on ANY node
- *  (the renderer applies it inside a grid). Kept out of the per-case switches
- *  so a new component type cannot forget it. */
+/** Layout hints are component-agnostic: `span` and `when` survive repair on ANY
+ *  node (the renderer applies them inside a layout / before paint). Kept out of
+ *  the per-case switches so a new component type cannot forget them. */
 function repairNode(value: unknown, ctx: RepairCtx, depth: number): GenuiNode | null {
   const node = repairNodeFields(value, ctx, depth)
   if (node === null) return null
-  const span = int(obj(value)?.span, 2, 12)
-  return span === undefined ? node : ({ ...node, span } as GenuiNode)
+  const raw = obj(value)
+  const span = int(raw?.span, 2, 12)
+  const when = repairWhen(raw?.when)
+  const enableWhen = repairWhen(raw?.enableWhen)
+  const disabledReason = str(raw?.disabledReason, 200)
+  const extras = {
+    ...(span === undefined ? {} : { span }),
+    ...(when === undefined ? {} : { when }),
+    ...(enableWhen === undefined ? {} : { enableWhen }),
+    ...(disabledReason === undefined ? {} : { disabledReason }),
+  }
+  return Object.keys(extras).length === 0 ? node : ({ ...node, ...extras } as GenuiNode)
+}
+
+/** Repair a `when` clause; a malformed one is dropped (node stays visible). */
+function repairWhen(value: unknown): GenuiWhen | undefined {
+  const v = obj(value)
+  if (v === undefined) return undefined
+  const field = str(v.field, 80)
+  const op = enu(v.op, WHEN_OPS)
+  if (field === undefined || op === undefined) return undefined
+  const raw = v.value
+  const value_ = Array.isArray(raw)
+    ? (raw.length > 0 && raw.length <= 12
+      ? raw.filter(entry => typeof entry === 'string' || typeof entry === 'number')
+        .map(entry => (typeof entry === 'number' ? entry : str(entry, 120) ?? ''))
+        .filter(entry => entry !== '')
+      : undefined)
+    : (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw : undefined)
+  const value2 = Array.isArray(value_) && value_.length === 0 ? undefined : value_
+  return { field, op, ...(value2 === undefined ? {} : { value: value2 }) }
 }
 
 function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiNode | null {
@@ -383,6 +415,57 @@ function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiN
       })
       return { type: 'image-group', items, ...opt('title', str(v.title, GENUI_LIMITS.maxString)) }
     }
+    case 'editor': {
+      const id = str(v.id, 200)
+      const value = str(v.value, GENUI_LIMITS.maxEditorChars)
+      if (id === undefined || value === undefined) return null
+      return {
+        type: 'editor', id, value,
+        ...opt('label', str(v.label, GENUI_LIMITS.maxString)),
+        ...opt('placeholder', str(v.placeholder, GENUI_LIMITS.maxString)),
+        ...opt('rows', int(v.rows, 3, 24)),
+      }
+    }
+    case 'entity-card': {
+      const name = str(v.name, GENUI_LIMITS.maxString)
+      if (name === undefined) return null
+      const metadata = Array.isArray(v.metadata) ? v.metadata.slice(0, GENUI_LIMITS.maxEntityMetadata).flatMap(entry => {
+        const record = obj(entry)
+        const label = str(record?.label, 120)
+        const value = str(record?.value, GENUI_LIMITS.maxString)
+        return label === undefined || value === undefined ? [] : [{ label, value }]
+      }) : undefined
+      const actions = Array.isArray(v.actions) ? v.actions.slice(0, GENUI_LIMITS.maxEntityActions).flatMap(entry => {
+        const record = obj(entry)
+        const label = str(record?.label, 120)
+        const action = str(record?.action, 200)
+        if (label === undefined || action === undefined) return []
+        return [{ label, action, ...opt('tone', enu(record?.tone, BUTTON_TONES)) }]
+      }) : undefined
+      const image = safeMediaSrc(v.image)
+      const hrefTarget = classifyLinkTarget(v.href)
+      const href = hrefTarget.type === 'external' ? hrefTarget.href : hrefTarget.type === 'file' ? String(v.href).trim() : undefined
+      return {
+        type: 'entity-card', name,
+        ...opt('image', image),
+        ...opt('imageAlt', str(v.imageAlt, GENUI_LIMITS.maxString)),
+        ...opt('description', str(v.description, GENUI_LIMITS.maxString)),
+        ...opt('metadata', metadata),
+        ...opt('href', href),
+        ...opt('sourceLabel', str(v.sourceLabel, 120)),
+        ...opt('actions', actions),
+      }
+    }
+    case 'popover': {
+      const label = str(v.label, 200)
+      const content = str(v.content, GENUI_LIMITS.maxString)
+      if (label === undefined || content === undefined) return null
+      return {
+        type: 'popover', label, content,
+        ...opt('trigger', enu(v.trigger, POPOVER_TRIGGERS)),
+        ...opt('placement', enu(v.placement, POPOVER_PLACEMENTS)),
+      }
+    }
     case 'choices': {
       const source = Array.isArray(v.items) ? v.items.slice(0, 8) : []
       const items = source.flatMap(value => {
@@ -486,14 +569,37 @@ function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiN
         ...opt('id', str(v.id, 200)),
       }
     }
-    case 'select': {
+    case 'date-picker': {
+      return {
+        type: 'date-picker',
+        ...opt('label', str(v.label, GENUI_LIMITS.maxString)),
+        ...opt('mode', enu(v.mode, DATE_PICKER_MODES)),
+        ...opt('value', str(v.value, 21)),
+        ...opt('min', str(v.min, 10)),
+        ...opt('max', str(v.max, 10)),
+        ...opt('id', str(v.id, 200)),
+      }
+    }
+    case 'segmented-control': {
       const options = repairStrings(v.options, GENUI_LIMITS.maxOptions, GENUI_LIMITS.maxString)
+      if (options === undefined) return null
+      return {
+        type: 'segmented-control', options,
+        ...opt('label', str(v.label, GENUI_LIMITS.maxString)),
+        ...opt('value', str(v.value, GENUI_LIMITS.maxString)),
+        ...opt('id', str(v.id, 200)),
+        ...opt('action', str(v.action, 200)),
+      }
+    }
+    case 'select': {
+      const indices: number[] = []
+      const options = repairStrings(v.options, GENUI_LIMITS.maxOptions, GENUI_LIMITS.maxString, indices)
       if (options === undefined) return null
       return {
         type: 'select', options,
         ...opt('label', str(v.label, GENUI_LIMITS.maxString)),
         ...opt('action', str(v.action, 200)),
-        ...opt('selected', int(v.selected, 0, options.length - 1)),
+        ...opt('selected', repairOptionIndex(int(v.selected, 0, Array.isArray(v.options) ? v.options.length - 1 : 0), indices)),
         ...opt('id', str(v.id, 200)),
       }
     }
@@ -626,6 +732,7 @@ function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiN
         ...opt('types', types),
         ...opt('total', v.total === true ? true : undefined),
         ...opt('export', v.export === true ? true : undefined),
+        ...opt('wrap', v.wrap === true ? true : undefined),
         ...opt('filter', str(v.filter, 64)),
         ...opt('filterColumn', int(v.filterColumn, 0, GENUI_LIMITS.maxTableCols - 1)),
         ...opt('sortField', str(v.sortField, 64)),
@@ -687,8 +794,11 @@ function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiN
       return { type: 'diff', diffs }
     }
     case 'json': {
-      // Any JSON value is acceptable; only the node itself is validated.
-      if (!('value' in v)) return null
+      // Any JSON value is acceptable as long as the JSON tree can draw it:
+      // a deeper value overflows the block fingerprints (`JSON.stringify`) and
+      // the tree recursion at render time, so drop the node here instead of
+      // handing an unserializable payload to the renderer.
+      if (!('value' in v) || jsonValueTooDeep(v.value, GENUI_LIMITS.maxJsonDepth)) return null
       return { type: 'json', value: v.value }
     }
     case 'code': {
@@ -697,20 +807,20 @@ function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiN
       return { type: 'code', code, ...opt('lang', str(v.lang, 64)) }
     }
     case 'radio': {
-      const options = repairStrings(v.options, GENUI_LIMITS.maxOptions, GENUI_LIMITS.maxString)
+      const indices: number[] = []
+      const options = repairStrings(v.options, GENUI_LIMITS.maxOptions, GENUI_LIMITS.maxString, indices)
       if (options === undefined) return null
       return {
         type: 'radio', options,
         ...opt('label', str(v.label, GENUI_LIMITS.maxString)),
-        ...opt('selected', int(v.selected, 0, options.length - 1)),
+        ...opt('selected', repairOptionIndex(int(v.selected, 0, Array.isArray(v.options) ? v.options.length - 1 : 0), indices)),
         ...opt('action', str(v.action, 200)),
         ...opt('group', str(v.group, 200)),
         // answer: option index (number) or label (string); out-of-range
         // indices are DROPPED (clamping would silently grade against the
         // wrong option)
-        ...opt('answer', typeof v.answer === 'number' && Number.isFinite(v.answer)
-          && v.answer >= 0 && v.answer < options.length
-          ? Math.trunc(v.answer)
+        ...opt('answer', typeof v.answer === 'number'
+          ? repairOptionIndex(v.answer, indices)
           : typeof v.answer === 'string' ? v.answer.slice(0, 512) : undefined),
         ...opt('explanation', str(v.explanation, GENUI_LIMITS.maxString)),
       }
@@ -865,31 +975,59 @@ function repairNodeFields(value: unknown, ctx: RepairCtx, depth: number): GenuiN
       }
     }
     default:
-      // Plugin-registered custom node types are opaque to the guard: pass
-      // through unchanged (the renderer's default branch resolves them).
-      return value as GenuiNode
+      return null
   }
 }
 
 /* ---------------- per-type sub-repairers ---------------- */
 
-function repairStrings(v: unknown, cap: number, strCap: number): string[] | undefined {
+/** Whether an untrusted JSON payload nests deeper than the JSON tree can show.
+ *  Iterative on purpose: the value is model input, so a recursive depth check
+ *  would just move the stack overflow into the guard itself. */
+function jsonValueTooDeep(value: unknown, limit: number): boolean {
+  const stack: Array<[unknown, number]> = [[value, 0]]
+  while (stack.length > 0) {
+    const [current, depth] = stack.pop()!
+    if (depth > limit) return true
+    if (Array.isArray(current)) {
+      for (const entry of current) stack.push([entry, depth + 1])
+    } else if (current !== null && typeof current === 'object') {
+      for (const entry of Object.values(current)) stack.push([entry, depth + 1])
+    }
+  }
+  return false
+}
+
+/** Keep numeric selections tied to their original option, never its successor. */
+function repairOptionIndex(value: unknown, indices: readonly number[]): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return undefined
+  const repaired = indices.indexOf(Math.trunc(value))
+  return repaired < 0 ? undefined : repaired
+}
+
+function repairStrings(v: unknown, cap: number, strCap: number, indices?: number[]): string[] | undefined {
   if (!Array.isArray(v)) return undefined
   const out: string[] = []
-  for (const item of v) {
+  for (const [index, item] of v.entries()) {
     if (out.length >= cap) break
     if (typeof item === 'string') {
       out.push(item.slice(0, strCap))
+      indices?.push(index)
     } else if (item !== null && typeof item === 'object') {
       // 兼容模型误用对象数组（如把 ask_user_question 的 {label,description}
       // 格式错用到 select/radio 的 options）——提取可读字段，而不是静默丢
       // 掉整个选项，让用户看到「选项没列举出来」的空列表。
       const o = item as Record<string, unknown>
-      const s = typeof o.label === 'string' ? o.label
+      const label = typeof o.label === 'string' ? o.label
         : typeof o.value === 'string' ? o.value
         : typeof o.title === 'string' ? o.title
-        : JSON.stringify(item)
-      out.push(s.slice(0, strCap))
+        : undefined
+      // A junk object falls back to its JSON text as the label; an over-deep
+      // one cannot be stringified at all, so drop that option instead of
+      // throwing out of repair.
+      if (label === undefined && jsonValueTooDeep(item, GENUI_LIMITS.maxJsonDepth)) continue
+      out.push((label ?? JSON.stringify(item)).slice(0, strCap))
+      indices?.push(index)
     }
   }
   return out
@@ -991,7 +1129,7 @@ function repairTabs(v: unknown, ctx: RepairCtx, depth: number): Array<{ label: s
     const rawItems = o.items !== undefined ? o.items
       : o.content !== undefined ? (Array.isArray(o.content) ? o.content : [o.content])
       : undefined
-    out.push({ label, items: repairItems(rawItems, ctx, depth + 1) })
+    if (Array.isArray(rawItems)) out.push({ label, items: repairItems(rawItems, ctx, depth + 1) })
   }
   return out
 }
@@ -1142,6 +1280,7 @@ function repairDiagramNodes(v: unknown): GenuiDiagram['nodes'] | undefined {
     out.push({
       id, label,
       ...opt('sub', str(o.sub, 256)),
+      ...opt('description', str(o.description, GENUI_LIMITS.maxString)),
       ...opt('type', nodeType),
       ...opt('x', x),
       ...opt('y', y),
@@ -1209,7 +1348,13 @@ function repairDiagramZones(v: unknown): GenuiDiagram['zones'] | undefined {
 function repairDiagram(v: unknown): GenuiDiagram | null {
   const o = obj(v)
   if (o === undefined) return null
-  const kind = enu(o.kind, DIAGRAM_KINDS as unknown as readonly GenuiDiagramKind[])
+  // `kind` is optional on the wire: a fence built without it defaults to
+  // `flowchart` (column layout, no coordinates needed). An explicitly invalid
+  // kind still drops the node so the model gets the teaching warning instead
+  // of silently re-labelled geometry.
+  const kind = o.kind === undefined
+    ? 'flowchart'
+    : enu(o.kind, DIAGRAM_KINDS as unknown as readonly GenuiDiagramKind[])
   if (kind === undefined) return null
   const nodes = repairDiagramNodes(o.nodes)
   if (nodes === undefined) return null
@@ -1222,6 +1367,7 @@ function repairDiagram(v: unknown): GenuiDiagram | null {
     // from its input for no reason (and broke the "gallery survives the guard
     // unchanged" contract).
     type: 'diagram', kind, nodes, edges,
+    ...opt('id', str(o.id, 128)),
     ...opt('zones', zones.length > 0 ? zones : undefined),
     ...opt('variant', enu(o.variant, DIAGRAM_VARIANTS)),
     ...opt('title', str(o.title, 256)),
@@ -1672,6 +1818,56 @@ export function validateGenuiChartSemantics(value: unknown): string[] {
 /** 延后围栏中的追加项引用检查，由面板按顺序合并后执行。 */
 interface GenuiValidationOptions {
   deferPanelReferences?: boolean
+  /** The store already knows the operation mode independently of fence routing. */
+  panelOperation?: 'replace' | 'append'
+}
+
+function deferPanelReferences(spec: GenuiSpec, options: GenuiValidationOptions): boolean {
+  return options.panelOperation === 'append'
+    || (options.deferPanelReferences === true && spec.panel === true && spec.append === true)
+}
+
+/**
+ * 检查字段显隐条件之间的循环引用。
+ *
+ * @param spec - 修复后的 GenUI 文档。
+ * @returns 循环依赖错误列表。
+ */
+function validateWhenDependencyCycles(spec: GenuiSpec): string[] {
+  // 共享 submission registry 决定字段身份：新增的可提交控件自动参与循环检查。
+  const registry = analyzeSubmissionRegistry(spec).registry
+  const dependencies = new Map<string, Array<{ field: string; path: string }>>()
+  walkGenuiNodes(spec, (node, path, ancestorConditions) => {
+    const fieldId = 'id' in node && typeof node.id === 'string'
+      && registry.members.get(node.id)?.kind === 'field' ? node.id : undefined
+    const group = node.type === 'radio' || node.type === 'checkbox' || node.type === 'choices' ? node.group : undefined
+    const key = fieldId ?? group
+    if (key === undefined) return
+    const edges = dependencies.get(key) ?? []
+    for (const ancestor of ancestorConditions) edges.push({ field: ancestor.condition.field, path: ancestor.path })
+    if (node.when !== undefined) {
+      edges.push({ field: node.when.field, path: `${path}.when.field` })
+    }
+    dependencies.set(key, edges)
+  })
+  const errors: string[] = []
+  const visited = new Set<string>()
+  const active = new Set<string>()
+  const visit = (key: string): void => {
+    if (visited.has(key)) return
+    active.add(key)
+    for (const edge of dependencies.get(key) ?? []) {
+      if (active.has(edge.field)) {
+        errors.push(`${edge.path}: circular visibility dependency involving '${edge.field}'`)
+        continue
+      }
+      visit(edge.field)
+    }
+    active.delete(key)
+    visited.add(key)
+  }
+  dependencies.forEach((_edges, key) => visit(key))
+  return errors
 }
 
 /**
@@ -1735,8 +1931,9 @@ export function validateCanonicalGenuiSpec(value: unknown, options: GenuiValidat
   }
   const repaired = repairCanonicalGenuiSpec(v)
   if (repaired !== null) {
+    errors.push(...validateWhenDependencyCycles(repaired))
     // 追加项是增量；等较早的字段与公式可用后，再由面板顺序合并流程检查外部引用。
-    const append = options.deferPanelReferences === true && repaired.panel === true && repaired.append === true
+    const append = deferPanelReferences(repaired, options)
     const graph = buildComputedGraph(repaired.computed ?? [], getComputedInputIds(repaired), new Set(), append)
     for (const [id, error] of Object.entries(graph.errors)) errors.push(`spec.computed.${id}: ${error}`)
     validateComputedReferences(repaired.title, repaired.items, new Set((repaired.computed ?? []).map(field => field.id)), errors, append)
@@ -1766,7 +1963,7 @@ export function validateCanonicalGenuiSpec(value: unknown, options: GenuiValidat
   // Submission membership follows the rendered tree: policy-elided fields
   // cannot conflict with visible fields or require unavailable groups.
   if (errors.length === 0 && repaired !== null) errors.push(...analyzeSubmissionRegistry(repaired,
-    options.deferPanelReferences === true && repaired.panel === true && repaired.append === true).diagnostics)
+    deferPanelReferences(repaired, options)).diagnostics)
   if (repaired !== null) {
     for (const id of getDuplicateComputedInputIds(repaired)) {
       errors.push(`spec.items contains duplicate input field ID '${id}'`)
@@ -1792,6 +1989,8 @@ export function validateGenuiSpec(value: unknown): GenuiValidation {
 }
 
 export interface GenuiProcessResult {
+  /** Preserve the panel-delta validation mode when retrying partial repair. */
+  deferPanelReferences?: boolean
   /** Canonical alias-normalized input value. */
   value: unknown
   /** Alias-normalized value, provided as an explicit descriptive alias. */
@@ -1812,7 +2011,7 @@ export interface GenuiProcessResult {
   declaredNativeCount: number
   /** Native nodes present after repair, excluding custom and file-tree data. */
   renderedNativeCount: number
-  /** All rendered component nodes, including opaque custom nodes. */
+  /** All supported component nodes present after repair. */
   renderedTotalCount: number
 }
 
@@ -1821,8 +2020,7 @@ export interface GenuiProcessResult {
  *
  * The pipeline normalizes aliases, applies the existing deterministic repair
  * and security filters, validates the canonical input, and reports native
- * declarations that disappeared during repair. Custom nodes stay opaque and
- * do not participate in native unknown-field diagnostics.
+ * declarations that disappeared during repair. Unsupported types are errors.
  *
  * @param value - Raw GenUI spec or bare component.
  * @returns Canonical input, repaired output, diagnostics, and node counts.
@@ -1848,13 +2046,10 @@ export function processGenuiSpec(value: unknown, options: GenuiValidationOptions
   const uncappedPolicyNodeCount = countDeclaredGenuiNodes(normalized.value, GENUI_LIMITS.maxNodes + 1, { familyCaps: false, carouselCaps: true })
   const renderedNativeCount = repaired === null ? 0 : countRenderedNativeGenuiNodes(repaired)
   const renderedTotalCount = repaired === null ? 0 : countGenuiNodes(repaired)
-  // The shared public validator preserves its historical diagnostic for an
-  // unknown type. The processing pipeline is renderer-aware by contract:
-  // custom nodes stay opaque and must not fail native schema validation.
-  const errors = validation.errors.filter(error => !error.includes(': unknown type '))
+  const errors = [...validation.errors]
   if (repaired !== null && errors.length === 0) {
     errors.push(...analyzeSubmissionRegistry(repaired,
-      options.deferPanelReferences === true && repaired.panel === true && repaired.append === true).diagnostics)
+      deferPanelReferences(repaired, options)).diagnostics)
   }
   if (declaredNativeCount > renderedNativeCount) {
     errors.push(`repair dropped ${declaredNativeCount - renderedNativeCount} declared native node(s): declared ${declaredNativeCount}, rendered ${renderedNativeCount}`)
@@ -1896,6 +2091,7 @@ export function processGenuiSpec(value: unknown, options: GenuiValidationOptions
     })
   }
   return {
+    ...(options.deferPanelReferences === true ? { deferPanelReferences: true } : {}),
     value: normalized.value,
     normalized: normalized.value,
     repaired,
@@ -2035,7 +2231,7 @@ export function partialRepairGenuiSpec(processed: GenuiProcessResult): GenuiSpec
     indexes.sort((a, b) => b - a)
     for (const index of indexes) array.splice(index, 1)
   }
-  const retry = processGenuiSpec(pruned)
+  const retry = processGenuiSpec(pruned, { deferPanelReferences: processed.deferPanelReferences === true })
   if (!isRenderableProcess(retry) || retry.renderedNativeCount === 0) return null
   return retry.spec
 }
@@ -2163,24 +2359,14 @@ function validateChartNode(v: Record<string, unknown>, at: string, errors: strin
 }
 
 /** Validate table rows before repair can silently remove malformed cells. */
-function validateTableRows(value: unknown, columns: unknown, at: string, errors: string[]): void {
+function validateTableRows(value: unknown, at: string, errors: string[]): void {
   if (!Array.isArray(value)) return
-  // A row shorter than the header drops its trailing cells during repair, so
-  // every later cell shifts into the wrong column and the reader sees a table
-  // ranked by the wrong field. Only a declared header can be shifted under,
-  // which is why the check keys on it: a headerless body derives neutral
-  // column names (列1/列2/…), so a short row there reads as incomplete rather
-  // than as values filed under someone else's heading.
-  const expected = Array.isArray(columns) && columns.length > 0 ? columns.length : undefined
   for (let rowIndex = 0; rowIndex < value.length; rowIndex++) {
     const row = value[rowIndex]
     if (obj(row) !== undefined) continue
     if (!Array.isArray(row)) {
       errors.push(`${at}[${rowIndex}] must be an array or object`)
       continue
-    }
-    if (expected !== undefined && row.length !== expected) {
-      errors.push(`${at}[${rowIndex}] has ${row.length} cells but the table has ${expected} columns; every row must have exactly ${expected} cells`)
     }
     for (let cellIndex = 0; cellIndex < row.length; cellIndex++) {
       const cell = row[cellIndex]
@@ -2189,6 +2375,36 @@ function validateTableRows(value: unknown, columns: unknown, at: string, errors:
         errors.push(`${at}[${rowIndex}][${cellIndex}] must be a string or finite number`)
       }
     }
+  }
+}
+
+/** 按单日期或日期范围模式校验日期控件的数据。 */
+function validateDatePicker(value: Record<string, unknown>, at: string, errors: string[]): void {
+  const mode = value.mode === 'range' ? 'range' : 'single'
+  const minimum = value.min
+  const maximum = value.max
+  if (minimum !== undefined && !isIsoDate(minimum)) errors.push(`${at}.min must be a valid YYYY-MM-DD date`)
+  if (maximum !== undefined && !isIsoDate(maximum)) errors.push(`${at}.max must be a valid YYYY-MM-DD date`)
+  if (isIsoDate(minimum) && isIsoDate(maximum) && minimum > maximum) errors.push(`${at}.min must not be after max`)
+  if (value.value === undefined) return
+
+  const dates = mode === 'range' && typeof value.value === 'string' ? value.value.split('/') : [value.value]
+  if (mode === 'range' && dates.length !== 2) {
+    errors.push(`${at}.value must contain start/end dates in range mode`)
+    return
+  }
+  if (!dates.every(isIsoDate)) {
+    errors.push(`${at}.value must use valid YYYY-MM-DD dates`)
+    return
+  }
+  const dateValues = dates as string[]
+  const start = dateValues[0]!
+  const end = dateValues[1]
+  if (end !== undefined && start > end) errors.push(`${at}.value start date must not be after end date`)
+  if (isIsoDate(minimum) && dateValues.some(date => date < minimum)) errors.push(`${at}.value must not be before min`)
+  if (isIsoDate(maximum) && dateValues.some(date => date > maximum)) errors.push(`${at}.value must not be after max`)
+  if (typeof value.value === 'string' && !isDatePickerValueValid(value.value, mode, isIsoDate(minimum) ? minimum : undefined, isIsoDate(maximum) ? maximum : undefined)) {
+    errors.push(`${at}.value is outside the date-picker mode or range`)
   }
 }
 
@@ -2206,6 +2422,18 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
   if (typeof type !== 'string') {
     errors.push(`${at}: missing string 'type'`)
     return
+  }
+  // `when` / `enableWhen` are valid on any node, so they are checked before the
+  // per-type switch.
+  for (const key of ['when', 'enableWhen'] as const) {
+    if (v[key] === undefined) continue
+    const when = obj(v[key])
+    if (when === undefined) { errors.push(`${at}.${key}: must be an object`); continue }
+    if (typeof when.field !== 'string' || when.field.trim() === '') errors.push(`${at}.${key}.field: requires a field id or group (string)`)
+    if (enu(when.op, WHEN_OPS) === undefined) errors.push(`${at}.${key}.op: must be one of ${WHEN_OPS.join(' / ')}`)
+    if ((when.op === 'in' || when.op === 'not-in') && !Array.isArray(when.value)) {
+      errors.push(`${at}.${key}.value: '${String(when.op)}' requires an array`)
+    }
   }
   const isStr = (name: string): void => { if (v[name] !== undefined && typeof v[name] !== 'string') errors.push(`${at}: '${name}' must be a string`) }
   const isNum = (name: string): void => { if (v[name] !== undefined && (typeof v[name] !== 'number' || !Number.isFinite(v[name]))) errors.push(`${at}: '${name}' must be a finite number`) }
@@ -2241,6 +2469,12 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
         break
       }
       if (v.items.length > 8) errors.push(`${at}: 'choices' keeps at most 8 options`)
+      // Every choices submit must have an action so the selection can be sent.
+      // Prompt the model to supply action instead of silently dropping submit.
+      if (typeof v.submit === 'string' && v.submit.trim() !== ''
+        && (typeof v.action !== 'string' || v.action.trim() === '')) {
+        errors.push(`${at}: 'choices' with submit requires action — add a non-empty action to send the selection`)
+      }
       v.items.slice(0, 8).forEach((item: unknown, index: number) => {
         const choice = obj(item)
         if (choice === undefined || typeof choice.label !== 'string' || choice.label.trim() === '') {
@@ -2278,6 +2512,21 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
     case 'slider':
       isStr('label')
       isNum('min'); isNum('max'); isNum('step'); isNum('value')
+      break
+    case 'date-picker':
+      isStr('label'); isStr('value'); isStr('min'); isStr('max'); isStr('id')
+      validateDatePicker(v, at, errors)
+      break
+    case 'segmented-control':
+      isStr('label'); isStr('value'); isStr('id'); isStr('action')
+      if (!Array.isArray(v.options) || v.options.length === 0) {
+        errors.push(`${at}: type 'segmented-control' requires a non-empty options array`)
+      } else {
+        if (v.options.length > GENUI_LIMITS.maxOptions) errors.push(`${at}: 'segmented-control' keeps at most ${GENUI_LIMITS.maxOptions} options`)
+        if (v.options.some(option => typeof option !== 'string' || option.trim() === '')) errors.push(`${at}.options must contain non-empty strings`)
+        if (typeof v.value === 'string' && !v.options.includes(v.value)) errors.push(`${at}.value must match an option`)
+        if (new Set(v.options).size !== v.options.length) errors.push(`${at}.options must be unique`)
+      }
       break
     case 'input': case 'textarea':
       isStr('label'); isStr('placeholder'); isStr('value')
@@ -2359,7 +2608,7 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
           walk(detail, depth + 1, `${at}.details[${i}]`)
         }
       }
-      validateTableRows(v.rows, v.columns, `${at}.rows`, errors)
+      validateTableRows(v.rows, `${at}.rows`, errors)
       break
     case 'chart':
       validateChartNode(v, at, errors)
@@ -2399,6 +2648,9 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
       break
     case 'json':
       if (!('value' in v)) errors.push(`${at}: type 'json' requires value`)
+      else if (jsonValueTooDeep(v.value, GENUI_LIMITS.maxJsonDepth)) {
+        errors.push(`${at}.value nesting depth exceeds JSON limit ${GENUI_LIMITS.maxJsonDepth}; flatten or split the value`)
+      }
       break
     case 'code':
       if (typeof v.code !== 'string') errors.push(`${at}: type 'code' requires code (string)`)
@@ -2416,6 +2668,16 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
       break
     case 'copy':
       if (typeof v.text !== 'string') errors.push(`${at}: type 'copy' requires text (string)`)
+      break
+    case 'editor':
+      if (typeof v.id !== 'string' || typeof v.value !== 'string') errors.push(`${at}: type 'editor' requires id and value (strings)`)
+      else if (v.value.length > GENUI_LIMITS.maxEditorChars) errors.push(`${at}.value exceeds editor limit ${GENUI_LIMITS.maxEditorChars}`)
+      break
+    case 'entity-card':
+      if (typeof v.name !== 'string') errors.push(`${at}: type 'entity-card' requires name (string)`)
+      break
+    case 'popover':
+      if (typeof v.label !== 'string' || typeof v.content !== 'string') errors.push(`${at}: type 'popover' requires label and content (strings)`)
       break
     case 'svg':
       if (typeof v.code !== 'string') errors.push(`${at}: type 'svg' requires code (string)`)
@@ -2477,7 +2739,9 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
     case 'arrow':
       break
     case 'diagram':
-      if (typeof v.kind !== 'string') errors.push(`${at}: type 'diagram' requires kind (string)`)
+      // Missing `kind` is repaired to `flowchart` before rendering; only a
+      // present-but-wrong kind is a real error worth blocking the fence for.
+      if (v.kind !== undefined && typeof v.kind !== 'string') errors.push(`${at}: type 'diagram' requires kind (string)`)
       if (!Array.isArray(v.nodes)) errors.push(`${at}: type 'diagram' requires nodes (array)`)
       if (v.edges !== undefined && !Array.isArray(v.edges)) errors.push(`${at}: type 'diagram' requires edges (array) when present`)
       break
@@ -2493,18 +2757,14 @@ function validateNode(value: unknown, depth: number, at: string, errors: string[
       isNum('height')
       break
     default:
-      // Registered native types (icon/blocks/arrow/…) reach here because this
-      // switch is a second, hand-written table. Falling through to "unknown
-      // type" made validateGenuiSpec() answer false for perfectly valid specs
-      // — the render pipeline only survived because processGenuiSpec filters
-      // that one error string. Consult the schema instead: anything registered
-      // is validated by validateRegistryFields below, and only genuinely
-      // unregistered types are reported as custom-renderer unknowns.
+      // Registered types without hand-written checks use the schema below.
       if (!Object.hasOwn(COMPONENT_SCHEMAS, type)) {
-        errors.push(`${at}: unknown type '${type}' (custom renderer?)`)
+        const lower = type.toLowerCase()
+        const hint = GENUI_NATIVE_TYPES.has(lower) ? `; use '${lower}'` : '; use a type from COMPONENT_SCHEMAS'
+        errors.push(`${at}: unknown type '${type}'${hint}`)
       }
   }
-  const definition = COMPONENT_SCHEMAS[type]
+  const definition = getComponentSchema(type)
   if (definition !== undefined) {
     validateRegistryFields(v, at, definition, errors)
   }

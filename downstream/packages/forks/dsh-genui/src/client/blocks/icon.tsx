@@ -10,7 +10,7 @@
  * Lookup is two-tier (see icon-lazy): 64 common glyphs render synchronously,
  * the remaining 685 arrive from `lib/assets/icons.js` after a one-shot load.
  * An unknown name never breaks the block — it renders a neutral dot.
- * @module @changfenhuang/dsh-genui/client/blocks/icon
+ * @module @sparkelf/dsh-genui/client/blocks/icon
  */
 import { createElement, memo, useEffect, useState, type ReactNode } from 'react'
 import css from '../GenuiBlock.module.css'

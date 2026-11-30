@@ -7,8 +7,8 @@
  * Three repair layers behind two caller gates (streaming-safe vs settled-only):
  * - Tier-1 (`repairFenceJson`): heals the most common model JSON typos that
  *   do NOT change the body's structure — unescaped half-width quotes inside
- *   string values and trailing commas. Safe at any time (streaming included),
- *   adopted only when the WHOLE body parses afterwards.
+ *   string values, invalid escapes, and trailing commas. Safe at any time
+ *   (streaming included), adopted only when the WHOLE body parses afterwards.
  * - Tier-2 (`completeFenceJson`): heals structural incompleteness — missing
  *   closing quotes/brackets — by appending the missing terminators, and
  *   skips mismatched closers (a `]` mistyped as `}`, duplicated terminators).
@@ -22,6 +22,14 @@
  *   WHOLE body parses.
  * @module @sparkelf/dsh-genui/shared/fence-repair
  */
+
+/** A repaired JSON value plus any original source it could not consume. */
+export interface FenceJsonRepair {
+  text: string
+  repairs: number
+  /** Original content outside the adopted JSON root. Never silently discard it. */
+  unconsumedText?: string
+}
 
 /** A fence body counts as complete when it parses as a whole JSON value. */
 export function isCompleteJson(raw: string): boolean {
@@ -59,6 +67,7 @@ export function describeJsonFailure(raw: string): string | null {
  * 2. Trailing commas before `}` / `]` or at end of input.
  * 3. Valueless object keys immediately before a complete key-and-colon pair.
  * 4. CJK commas/colons in structural positions, never inside string content.
+ * 5. Invalid escape sequences inside strings, preserving the literal backslash.
  *
  * A shared grammar-aware scan distinguishes object keys from values and
  * checks the continuation after a potential string terminator. Ambiguous
@@ -154,7 +163,14 @@ function quoteCanClose(raw: string, index: number, key: boolean, scopes: JsonSco
   const skipSpace = (): void => { while (cursor < limit && isJsonSpace(raw[cursor])) cursor++ }
   skipSpace()
   if (cursor >= limit) return true
-  if (key) return jsonStructureAt(raw, cursor) === ':'
+  if (key) {
+    const next = jsonStructureAt(raw, cursor)
+    const scope = scopes[scopes.length - 1]
+    // A malformed member name may end at its object's closer even without a
+    // colon. Keep that syntax error visible instead of absorbing later nodes
+    // into the key and manufacturing a valid but semantically corrupted JSON.
+    return next === ':' || (scope?.closer === '}' && next === '}')
+  }
   let scopeIndex = scopes.length - 1
   if (jsonStructureAt(raw, cursor) === ':') return false
   while (raw[cursor] === '}' || raw[cursor] === ']') {
@@ -198,6 +214,14 @@ function quoteCanClose(raw: string, index: number, key: boolean, scopes: JsonSco
   return true
 }
 
+/** A final backslash may be an escape awaiting the next streamed character. */
+function isInvalidJsonEscape(raw: string, slash: number): boolean {
+  const next = raw[slash + 1]
+  if (next === undefined) return false
+  if (next === 'u') return !/^[0-9a-f]{4}$/i.test(raw.slice(slash + 2, slash + 6))
+  return !'"\\/bfnrt'.includes(next)
+}
+
 /** Both tiers share the same string-aware scan and quote decisions. */
 function scanFenceCandidate(raw: string, complete: boolean, contentQuotes: ReadonlySet<number>): RepairScan {
   let out = ''
@@ -224,7 +248,15 @@ function scanFenceCandidate(raw: string, complete: boolean, contentQuotes: Reado
       continue
     }
     if (inString) {
-      if (ch === '\\') { out += ch; escaped = true; continue }
+      if (ch === '\\') {
+        if (isInvalidJsonEscape(raw, i)) {
+          out += '\\'
+          repairs++
+        }
+        out += ch
+        escaped = true
+        continue
+      }
       if (ch !== '"') { out += ch; continue }
       let next = i + 1
       while (next < raw.length && isJsonSpace(raw[next])) next++
@@ -364,11 +396,11 @@ function originalJsonPrefix(raw: string): string | null {
  * iterative scan, not a recursive parser; no engine-specific error offset is
  * needed. Fixed attempts/lookahead give O(n) time and O(n) working storage.
  */
-function scanFenceJson(raw: string, complete: boolean): { text: string; repairs: number } | null {
+function scanFenceJson(raw: string, complete: boolean): FenceJsonRepair | null {
   // A genuine original root is authoritative. Never reinterpret its closing
   // quote to absorb a second object or prose, even during speculative repair.
   const original = originalJsonPrefix(raw)
-  if (original !== null) return complete ? { text: original, repairs: 1 } : null
+  if (original !== null) return complete ? repairedPrefix(original, 1, raw.slice(original.length)) : null
   const pending: number[][] = [[]]
   let prefix: { text: string; repairs: number; rawEnd: number } | null = null
   for (let attempt = 0; attempt < MAX_QUOTE_ATTEMPTS && pending.length > 0; attempt++) {
@@ -403,8 +435,12 @@ function scanFenceJson(raw: string, complete: boolean): { text: string; repairs:
   }
   // Balanced-prefix adoption remains strictly tier-2 / settled-only, and only
   // after whole-body repair attempts have failed.
-  if (prefix !== null) return { text: prefix.text, repairs: prefix.repairs }
+  if (prefix !== null) return repairedPrefix(prefix.text, prefix.repairs, raw.slice(prefix.rawEnd))
   return null
+}
+
+function repairedPrefix(text: string, repairs: number, remainder: string): FenceJsonRepair {
+  return remainder.trim() === '' ? { text, repairs } : { text, repairs, unconsumedText: remainder }
 }
 
 /**
@@ -699,7 +735,7 @@ function rewriteTetrisTableColumns(raw: string): { text: string; repairs: number
  * failed, and re-scanning the raw text could not compose the repairs.
  * Adopted only when the completed body parses as whole JSON.
  */
-export function completeFenceJson(raw: string): { text: string; repairs: number } | null {
+export function completeFenceJson(raw: string): FenceJsonRepair | null {
   try {
     JSON.parse(raw)
     return null
@@ -720,7 +756,11 @@ export function completeFenceJson(raw: string): { text: string; repairs: number 
     }
     const scanned = completeFenceJson(shaped.text)
     if (scanned === null) return null
-    return { text: scanned.text, repairs: scanned.repairs + shaped.repairs }
+    // Shape repair may change offsets. Keep an exact original suffix when
+    // possible; otherwise retain the whole original input for a safe fallback.
+    const remainder = scanned.unconsumedText
+    return repairedPrefix(scanned.text, scanned.repairs + shaped.repairs,
+      remainder === undefined ? '' : raw.endsWith(remainder) ? remainder : raw)
   }
   return scanFenceJson(raw, true)
 }
