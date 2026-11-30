@@ -772,8 +772,8 @@
     "@deepseek-ai/cordis": ">=4.0.1"
   },
   "devDependencies": {
-    "@sparkelf/dsh-genui": "0.9.9",
     "@deepseek-ai/cordis": "workspace:^",
+    "@sparkelf/dsh-genui": "0.15.0-sparkelf.3",
     "@types/semver": ">=7.7.1"
   },
   "bin": {
