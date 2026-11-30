@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-right-bg-anim",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "type": "module",
   "description": "DSH 装饰插件：仅在新会话的主内容区（侧边栏右侧）渲染透明流体薄膜与弹性网格，支持玻璃/调制双模式与明暗主题自适应，其他 UI 全部保持官方。",
   "license": "MIT",

@@ -119,7 +119,7 @@ function mountLayer(center, reducedMotion, store) {
     layer.dataset.mode = settings.mode
     layer.dataset.scheme = dark ? 'dark' : 'light'
     layer.toggleAttribute('data-enabled', settings.enabled)
-    field.setProfile(createWallpaperProfile({
+    field.setProfile?.(createWallpaperProfile({
       baseHex: readHostBackground(),
       dark: isDarkScheme(),
       mode: settings.mode,

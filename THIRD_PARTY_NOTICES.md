@@ -196,7 +196,6 @@ External packages **directly declared** for development, tests, types, or toolin
 | --- | --- |
 | [`@aws-sdk/client-s3`](https://github.com/aws/aws-sdk-js-v3) | Apache-2.0 |
 | [`@braintree/sanitize-url`](https://github.com/braintree/sanitize-url) | MIT |
-| [`@changfenhuang/dsh-genui`](https://github.com/omdsh-dev/dsh-genui) | MIT |
 | [`@cordisjs/plugin-loader`](https://github.com/cordiverse/cordis) | MIT |
 | [`@deepseek-ai/dsh-client-shortcuts`](https://github.com/deepseek-ai/deepseek-harness) | MIT |
 | [`@deepseek-ai/dsh-util-code-language`](https://github.com/deepseek-ai/deepseek-harness) | MIT |
