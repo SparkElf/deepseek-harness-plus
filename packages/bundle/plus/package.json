@@ -117,7 +117,7 @@
         "@sparkelf/dsh-artifact-app": "0.1.1",
         "@sparkelf/dsh-dataops-managed": "0.4.2",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
-        "@sparkelf/dsh-knowledge-base": "0.6.7",
+        "@sparkelf/dsh-knowledge-base": "0.6.8",
         "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.3",
         "dshmarket": "1.85.1",
         "@sparkelf/dsh-credential-manager": "0.1.3",
