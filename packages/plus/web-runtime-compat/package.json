@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-web-runtime-compat",
   "description": "Provide the pre-0.2.3 webRuntime service from webStartup for third-party bundles that still inject it",
-  "version": "0.2.9-alpha.119",
+  "version": "0.2.9-alpha.122",
   "publishConfig": {
     "access": "public"
   },
