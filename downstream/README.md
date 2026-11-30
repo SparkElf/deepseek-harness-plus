@@ -16,3 +16,22 @@ tools/downstream.mjs  sync/build-packages/apply/verify/image/publish entry point
 Run `node downstream/tools/downstream.mjs profile` to deploy the profile and `node downstream/tools/downstream.mjs doctor` to check clean-fork prerequisites.
 
 Current status: migration (26 migrated, 1 excluded, 0 blocked). The lock, release manifest, governance verify, package build, `apply` delegation, generated profile, and local smoke image are real; package migration is 26/27 plus 1 excluded legacy package; release-manifest.localPackages identifies the workspace overrides the image builder must prefer; `verify --strict-local` rejects only active local/profile pin mismatches; packages marked `override=disabled` keep the registry pin; the publish --dry-run validates migrated artifacts; remote publish remains fail-closed. See `PLUS-MONOREPO-GOVERNANCE.md` and `BUILD.md`.
+
+## Release build: applying third-party patches
+
+`dsh-plus apply` writes `patchedDependencies` into the profile workspace, but pnpm only
+applies a patch during an install. A release build therefore needs, in this order:
+
+1. `pnpm install` in the profile (materialise the dependency tree),
+2. `dsh-plus apply --dsh-root <release>` (writes `patchedDependencies`),
+3. `pnpm install` in the profile again — without it the declared patch is never applied,
+4. `python3 scripts/release/repair-release-links.py <release>` — a profile install prunes
+   the nested `node_modules` of `packages/`, `vendor/` and `apps/`, which makes the boot
+   interlock refuse with `Cannot find package @deepseek-ai/cordis-plugin-loader`.
+
+Measured on plus 0.2.9-alpha.120: skipping step 3 left `@anysearch/anysearch-dsh` without
+its `agents` inject and `web_search` failed; skipping step 4 left the release unbootable.
+
+The profile user layer is copied from a source profile and is applied AFTER the bundle
+patches, so a stale `searchProvider` row there overrides the distribution. Keep that
+source layer current when a provider changes.

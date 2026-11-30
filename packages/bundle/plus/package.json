@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.120",
+  "version": "0.2.9-alpha.121",
   "publishConfig": {
     "access": "public"
   },
@@ -612,6 +612,7 @@
           "@sparkelf/dsh-officecli",
           "@sparkelf/dsh-office-viewer-fonts",
           "@sparkelf/dsh-genui",
+          "@anysearch/anysearch-dsh",
           "@sparkelf/dsh-plugin-supervisor",
           "dsh-sql-workbench",
           "@sparkelf/dsh-ssh-manager",
@@ -659,7 +660,8 @@
           "@deepseek-ai/cordis-plugin-group",
           "@sparkelf/dsh-artifact-app",
           "@sparkelf/dsh-web-runtime-compat",
-          "dshmarket"
+          "dshmarket",
+          "@anysearch/anysearch-dsh"
         ],
         "omit": []
       },
