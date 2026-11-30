@@ -25,7 +25,7 @@ const PROJECT_ROOT = dirname(fileURLToPath(import.meta.url))
  * `react-dom/client` joins the list for the DOM render channel (pure-plugin
  * fence rendering on pristine hosts mounts its own React roots). */
 const EXTERNALS = [
-  'react', 'react/jsx-runtime', 'react-dom/client', '@deepseek-ai/cordis', '@deepseek-ai/dsh-client-ui-primitives',
+  'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis', '@deepseek-ai/dsh-client-ui-primitives',
 ]
 
 const CSS_VIRTUAL_PREFIX = '\0dsh-css:'

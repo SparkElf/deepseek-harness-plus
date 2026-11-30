@@ -6,6 +6,10 @@
   (`@changfenhuang/dsh-genui` -> `@sparkelf/dsh-genui`) and one line in
   `src/plugin/index.ts`: `tools?.schemas(scope)` -> `tools?.getAll(scope)`,
   because DSH 0.2.3-alpha.3 removed `ToolsService.schemas`.
+- `tsdown.config.ts` EXTERNALS adds bare `react-dom` (upstream omits it; 0.17's
+  `dom-fence.tsx` imports `flushSync` from it). Without it the bundle embeds
+  react-dom, whose internals read crashes under the DSH module loader
+  (`ReactCurrentBatchConfig` of undefined). The platform table seeds `react-dom`.
 - Base devDependencies are pinned to 0.2.3-alpha.3 (upstream pins 0.2.1-rc.3);
   `@floating-ui/react` is added because upstream 0.17 imports it without declaring it.
 - Test status on base 0.2.3-alpha.3: 2194 pass, 40 fail in four UPSTREAM files

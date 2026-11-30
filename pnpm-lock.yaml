@@ -3691,7 +3691,7 @@ importers:
         specifier: workspace:^
         version: link:../../../vendor/cordis
       '@sparkelf/dsh-genui':
-        specifier: 0.17.0-sparkelf.1
+        specifier: 0.17.0-sparkelf.2
         version: link:../../../downstream/packages/forks/dsh-genui
       '@types/semver':
         specifier: '>=7.7.1'

@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.122",
+  "version": "0.2.9-alpha.123",
   "publishConfig": {
     "access": "public"
   },
@@ -97,7 +97,7 @@
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.3",
         "@deepseek-ai/dsh-timeline": "0.2.3-alpha.3",
         "@deepseek-ai/dsh-client-ui-connectors": "0.2.3-alpha.3",
-        "@sparkelf/dsh-genui": "0.17.0-sparkelf.1",
+        "@sparkelf/dsh-genui": "0.17.0-sparkelf.2",
         "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.3",
         "@deepseek-ai/dsh-attachment": "0.2.3-alpha.3",
         "@deepseek-ai/dsh-compaction": "0.2.3-alpha.3",
@@ -765,7 +765,7 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:^",
-    "@sparkelf/dsh-genui": "0.17.0-sparkelf.1",
+    "@sparkelf/dsh-genui": "0.17.0-sparkelf.2",
     "@types/semver": ">=7.7.1"
   },
   "bin": {
