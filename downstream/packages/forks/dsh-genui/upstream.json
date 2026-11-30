@@ -1,14 +1,13 @@
 {
   "schemaVersion": 1,
-  "repo": "SparkElf/dsh-genui",
-  "ref": "refs/heads/main",
-  "commit": "5dcce64b9cc68244118171eb87b376c19fe26b11",
-  "commitDate": "2026-11-05T12:19:54+08:00",
-  "version": "0.15.0-sparkelf.3",
+  "repo": "omdsh-dev/dsh-genui",
+  "ref": "refs/tags/v0.17.0",
+  "commit": "a5c4232c9ea0caac118c388ed1b519e407bbd71b",
+  "version": "0.17.0",
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-genui",
-    "version": "0.15.0-sparkelf.3"
+    "version": "0.17.0-sparkelf.1"
   },
-  "source": "git main at 5dcce64 (release 0.15.0-sparkelf.3); published tarball package.json is identical"
+  "source": "upstream v0.17.0 verbatim; fork delta is the package scope rename plus one line: tools.schemas -> tools.getAll (removed in DSH 0.2.3-alpha.3)"
 }

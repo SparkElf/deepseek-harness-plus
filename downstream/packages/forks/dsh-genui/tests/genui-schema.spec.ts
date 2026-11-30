@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { partialRepairGenuiSpec, processGenuiSpec, repairGenuiSpec, validateGenuiSpec } from '../src/client/guard.ts'
 import { COMPONENT_SCHEMAS } from '../src/client/genui-runtime/schema.ts'
+import { GENUI_LIMITS } from '../src/client/genui-runtime/index.ts'
 import { normalizeGenuiSpec } from '../src/client/genui-runtime/normalize.ts'
 import { diagnoseUnknownGenuiFields } from '../src/client/genui-runtime/diagnostics.ts'
 import { validateRenderableChartSemantics } from '../src/plugin/chart-contract.ts'
@@ -15,35 +16,6 @@ describe('GenUI runtime schema normalization', () => {
       .toContain("items[0]: type 'chart' requires data or series (array)")
     expect(validateGenuiSpec({ items: [{ type: 'grid', items: [] }] }).ok).toBe(true)
     expect(repairGenuiSpec({ items: [{ type: 'grid', items: [] }] })?.items[0]).toEqual({ type: 'grid', cols: 1, items: [] })
-  })
-
-  it('rejects a table row whose cell count differs from the declared columns', () => {
-    // The demo case: seven headers, six cells per row. Repair drops nothing,
-    // so every later cell would render one column to the left.
-    const sixOfSeven = {
-      items: [{
-        type: 'table',
-        columns: ['排名', '收费站', '所属路段', '通行费收入', '占总额', '车流量', '单次均费'],
-        rows: [['1', '南宁东', '南宁至隆安', '28,556.1', '11.97%', '475.4']],
-      }],
-    }
-    expect(validateGenuiSpec(sixOfSeven).errors)
-      .toContain('items[0].rows[0] has 6 cells but the table has 7 columns; every row must have exactly 7 cells')
-    expect(processGenuiSpec(sixOfSeven).errors)
-      .toContain('items[0].rows[0] has 6 cells but the table has 7 columns; every row must have exactly 7 cells')
-
-    // A longer row is the same defect from the other side.
-    expect(validateGenuiSpec({
-      items: [{ type: 'table', columns: ['A', 'B'], rows: [['1', '2', '3']] }],
-    }).errors).toContain('items[0].rows[0] has 3 cells but the table has 2 columns; every row must have exactly 2 cells')
-
-    // Aligned rows stay valid, and a body-declared header defines the width.
-    expect(validateGenuiSpec({
-      items: [{ type: 'table', columns: ['A', 'B'], rows: [['1', '2'], ['3', '4']] }],
-    }).ok).toBe(true)
-    expect(validateGenuiSpec({
-      items: [{ type: 'table', rows: [['A', 'B'], ['1', '2']] }],
-    }).ok).toBe(true)
   })
 
   it('validates every root field kind from the root runtime schema', () => {
@@ -381,7 +353,7 @@ describe('GenUI runtime schema normalization', () => {
       .toContain("items[0]: type 'table' requires columns (array)")
   })
 
-  it('warns for native unknown fields but keeps custom nodes opaque', () => {
+  it('warns for native unknown fields and rejects unsupported types without interpreting their payload', () => {
     const native = diagnoseUnknownGenuiFields({ items: [
       { type: 'callout', content: 'x', typo: true },
       { type: 'custom-widget', typo: true, nested: { type: 'callout', kind: 'error' } },
@@ -392,10 +364,10 @@ describe('GenUI runtime schema normalization', () => {
       { type: 'callout', content: 'x', typo: true },
       { type: 'custom-widget', typo: true },
     ] })
-    expect(result.errors).toEqual([])
+    expect(result.errors.join(' ')).toContain("unknown type 'custom-widget'")
     expect(result.warnings.some(warning => warning.path === 'items[0].typo')).toBe(true)
     expect(result.warnings.some(warning => warning.path.includes('items[1]'))).toBe(false)
-    expect(result.repaired?.items[1]).toEqual({ type: 'custom-widget', typo: true })
+    expect(result.repaired?.items).toEqual([{ type: 'callout', content: 'x' }])
   })
 
   it('warns about unknown fields inside renderer-reachable table details', () => {
@@ -425,7 +397,8 @@ describe('GenUI runtime schema normalization', () => {
       }, {
         type: 'diagram',
         kind: 'flowchart',
-        nodes: [{ id: 'a', label: 'A', lable: 'typo' }],
+        id: 'selectedNode',
+        nodes: [{ id: 'a', label: 'A', description: 'Node detail', lable: 'typo' }],
         edges: [{ from: 'a', to: 'a', fro: 'typo' }],
         zones: [{ label: 'z', labell: 'typo' }],
         theme: { accent: '#fff', acccent: '#000' },
@@ -444,6 +417,8 @@ describe('GenUI runtime schema normalization', () => {
       'items[3].zones[0].labell',
       'items[3].theme.acccent',
     ]))
+    expect(warnings.some(warning => warning.path === 'items[3].id')).toBe(false)
+    expect(warnings.some(warning => warning.path === 'items[3].nodes[0].description')).toBe(false)
     expect(warnings.some(warning => warning.path.includes('custom-widget'))).toBe(false)
   })
 
@@ -454,7 +429,8 @@ describe('GenUI runtime schema normalization', () => {
     ] })
     expect(custom.declaredNativeCount).toBe(1)
     expect(custom.renderedNativeCount).toBe(0)
-    expect(custom.renderedTotalCount).toBe(1)
+    expect(custom.renderedTotalCount).toBe(0)
+    expect(custom.errors.join(' ')).toContain("unknown type 'custom-widget'")
     expect(custom.errors.some(error => error.includes('declared 1, rendered 0'))).toBe(true)
 
     const tree = processGenuiSpec({ items: [
@@ -577,5 +553,89 @@ describe('GenUI runtime schema normalization', () => {
       { type: 'callout', content: 'hello', tone: 'info' },
       { type: 'steps', steps: [{ title: 'one' }] },
     ] })
+  })
+})
+
+describe('GenUI pre-validation walks: depth guards', () => {
+  it.each(['file-tree', 'keyvalue'] as const)('rejects deeply nested record arrays without recursive normalization: %s', type => {
+    let nested: unknown = type === 'file-tree' ? { name: 'leaf' } : { key: 'a', value: 'b' }
+    for (let i = 0; i < 4000; i++) nested = [nested]
+    const raw = { items: [{ type, [type === 'file-tree' ? 'items' : 'pairs']: nested }] }
+    expect(() => normalizeGenuiSpec(raw)).not.toThrow()
+    const result = processGenuiSpec(raw)
+    expect(result.errors.length).toBeGreaterThan(0)
+    expect(() => JSON.stringify(result.spec)).not.toThrow()
+  })
+
+  it('rejects malformed arrays inside file-tree children while keeping normal siblings', () => {
+    let nested: unknown = { name: 'bad' }
+    for (let i = 0; i < 4000; i++) nested = [nested]
+    const result = processGenuiSpec({ items: [{ type: 'file-tree', items: [
+      { label: 'parent', children: [nested, { label: 'valid' }] },
+    ] }] })
+    expect(result.errors.length).toBeGreaterThan(0)
+    expect(result.spec?.items[0]).toEqual({ type: 'file-tree', items: [
+      { name: 'parent', type: 'dir', children: [{ name: 'valid' }] },
+    ] })
+  })
+
+  /** `depth` wrapping `col` nodes around `leaf`; the root item sits at depth 0. */
+  const chain = (depth: number, leaf: unknown = { type: 'text', content: 'leaf' }): Record<string, unknown> => {
+    let node: unknown = leaf
+    for (let i = 0; i < depth; i++) node = { type: 'col', items: [node] }
+    return node as Record<string, unknown>
+  }
+  const deepest = (root: unknown, steps: number): Record<string, unknown> => {
+    let node = root as Record<string, unknown>
+    for (let i = 0; i < steps; i++) node = (node.items as Record<string, unknown>[])[0]!
+    return node
+  }
+
+  it('normalizes exactly the rendered levels and leaves the over-deep tail untouched', () => {
+    // Depth 8 is the last level validation/repair keep, so its aliases must
+    // still be canonicalized (`items` → `options` on a select).
+    const atLimit = normalizeGenuiSpec({ items: [chain(GENUI_LIMITS.maxDepth, { type: 'select', items: ['a'] })] })
+    expect(deepest(atLimit.value, GENUI_LIMITS.maxDepth + 1).options).toEqual(['a'])
+    // Depth 9 is dropped by validation/repair: the guard returns that subtree
+    // as-is instead of walking it, and a 4k path must not blow the stack.
+    const overLimit = normalizeGenuiSpec({ items: [chain(GENUI_LIMITS.maxDepth + 1, { type: 'select', items: ['a'] })] })
+    expect(deepest(overLimit.value, GENUI_LIMITS.maxDepth + 2).items).toEqual(['a'])
+    expect(() => normalizeGenuiSpec({ items: [chain(4000)] })).not.toThrow()
+  })
+
+  it('accepts depth maxDepth and rejects the next level through the whole pipeline', () => {
+    const accepted = processGenuiSpec({ items: [chain(GENUI_LIMITS.maxDepth)] })
+    expect(accepted.errors).toEqual([])
+    expect(accepted.renderedNativeCount).toBe(GENUI_LIMITS.maxDepth + 1)
+    const rejected = processGenuiSpec({ items: [chain(GENUI_LIMITS.maxDepth + 1)] })
+    expect(rejected.errors.some(error => error.includes(`exceeds max depth ${GENUI_LIMITS.maxDepth}`))).toBe(true)
+    expect(rejected.renderedNativeCount).toBe(GENUI_LIMITS.maxDepth + 1)
+    expect(() => processGenuiSpec({ items: [chain(4000)] })).not.toThrow()
+  })
+
+  it('stops unknown-field diagnostics at maxDepth', () => {
+    const leaf = { type: 'text', content: 'leaf', bogus: 1 }
+    const atLimit = diagnoseUnknownGenuiFields({ items: [chain(GENUI_LIMITS.maxDepth, leaf)] })
+    expect(atLimit.some(warning => warning.path.endsWith('.bogus'))).toBe(true)
+    const overLimit = diagnoseUnknownGenuiFields({ items: [chain(GENUI_LIMITS.maxDepth + 1, leaf)] })
+    expect(overLimit.some(warning => warning.path.endsWith('.bogus'))).toBe(false)
+    expect(() => diagnoseUnknownGenuiFields({ items: [chain(4000, leaf)] })).not.toThrow()
+  })
+
+  it('stops the file-tree directory walk at maxTreeDepth', () => {
+    const tree = (levels: number): Record<string, unknown> => {
+      let node: Record<string, unknown> = { label: 'leaf' }
+      for (let level = 1; level < levels; level++) node = { label: `n${level}`, children: [node] }
+      return node
+    }
+    expect(() => processGenuiSpec({ items: [{ type: 'file-tree', items: [tree(4000)] }] })).not.toThrow()
+    const processed = processGenuiSpec({ items: [{ type: 'file-tree', items: [tree(GENUI_LIMITS.maxTreeDepth + 3)] }] })
+    let node = ((processed.spec!.items[0] as Record<string, unknown>).items as Record<string, unknown>[])[0]!
+    let level = 0
+    while (Array.isArray(node.children)) { node = (node.children as Record<string, unknown>[])[0]!; level += 1 }
+    // Repair keeps maxTreeDepth + 1 levels; the deepest kept directory keeps
+    // the `dir` marker the normalizer infers from its (now dropped) children.
+    expect(level).toBe(GENUI_LIMITS.maxTreeDepth)
+    expect(node.type).toBe('dir')
   })
 })

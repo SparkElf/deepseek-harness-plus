@@ -1,5 +1,6 @@
 import { GENUI_LIMITS } from './genui-runtime/index.ts'
 import type { GenuiSpec } from './spec.ts'
+import { isDatePickerValueValid } from './date-picker.ts'
 import { GENUI_CHECKBOX_VALUE } from './spec.ts'
 import { walkGenuiNodes } from './walk-spec.ts'
 
@@ -24,8 +25,9 @@ export interface CheckboxSubmissionMember {
 export interface FieldSubmissionMember {
   kind: 'field'
   key: string
-  fieldType: 'input' | 'textarea' | 'select' | 'slider' | 'map'
+  fieldType: 'input' | 'editor' | 'textarea' | 'select' | 'slider' | 'map' | 'diagram' | 'date-picker' | 'segmented-control'
   secret: boolean
+  datePicker?: { mode: 'single' | 'range'; min?: string; max?: string }
 }
 
 export interface SubmissionRegistry {
@@ -37,6 +39,8 @@ export interface SubmitInteractionState {
   multiAnswers: Record<string, string[]>
   fields: Record<string, string>
   secretFields: ReadonlySet<string>
+  /** Field ids / groups hidden by a `when` condition: out of scope entirely. */
+  hidden?: ReadonlySet<string>
 }
 
 export interface ResolvedSubmitState {
@@ -89,11 +93,18 @@ export function analyzeSubmissionRegistry(spec: GenuiSpec, allowExternalGroups =
         break
       case 'input':
       case 'textarea':
+      case 'editor':
       case 'select':
       case 'slider':
+      case 'date-picker':
+      case 'segmented-control':
       case 'map':
+      case 'diagram':
         if (node.id === undefined) return
-        member = { kind: 'field', key: node.id, fieldType: node.type, secret: node.type === 'input' && node.inputType === 'password' }
+        member = {
+          kind: 'field', key: node.id, fieldType: node.type, secret: node.type === 'input' && node.inputType === 'password',
+          ...(node.type === 'date-picker' ? { datePicker: { mode: node.mode ?? 'single', ...(node.min === undefined ? {} : { min: node.min }), ...(node.max === undefined ? {} : { max: node.max }) } } : {}),
+        }
         keyPath = `${path}.id`
         break
       default:
@@ -141,7 +152,11 @@ export function isSubmissionMemberAnswered(member: SubmissionMember, state: Subm
       if (member.secret) return false
       if (!Object.hasOwn(state.fields, member.key)) return false
       const value = state.fields[member.key]
-      return value !== undefined && value.trim() !== ''
+      if (value === undefined || value.trim() === '') return false
+      if (member.fieldType === 'date-picker') {
+        return isDatePickerValueValid(value, member.datePicker?.mode ?? 'single', member.datePicker?.min, member.datePicker?.max)
+      }
+      return true
     }
   }
 }
@@ -152,19 +167,28 @@ export function resolveSubmitState({ registry, groups, state }: {
   groups?: string[]
   state: SubmitInteractionState
 }): ResolvedSubmitState {
-  const hasUnknownMember = groups?.some(key => !registry.members.has(key)) ?? false
+  // Hidden members are out of scope entirely: a control the reader cannot see
+  // must neither count toward completion nor keep the submit disabled.
+  const hidden = state.hidden ?? new Set<string>()
+  // A member is identified by its own key (a group, or a field id).
+  const isHidden = (member: SubmissionMember): boolean => hidden.has(member.key)
+  const hasUnknownMember = groups?.some(key => !registry.members.has(key) && !hidden.has(key)) ?? false
   const scope = groups === undefined
-    ? [...registry.members.values()].filter(member => isSubmissionMemberAnswered(member, state))
+    ? [...registry.members.values()].filter(member => !isHidden(member) && isSubmissionMemberAnswered(member, state))
     : groups.flatMap(key => {
       const member = registry.members.get(key)
       return member === undefined ? [] : [member]
     })
   const answered = scope.filter(member => isSubmissionMemberAnswered(member, state)).length
-  const total = groups?.length ?? scope.length
+  const total = groups === undefined ? scope.length : groups.filter(key => !hidden.has(key)).length
   const scopeKeys = new Set(scope.map(member => member.key))
   const hasOutOfScopePayload = Object.keys(state.answers).some(key => !scopeKeys.has(key))
     || Object.keys(state.multiAnswers).some(key => !scopeKeys.has(key))
-    || Object.entries(state.fields).some(([key, value]) => value.trim() !== '' && !state.secretFields.has(key) && !scopeKeys.has(key))
+    || Object.entries(state.fields).some(([key, value]) => {
+      if (value.trim() === '' || state.secretFields.has(key) || scopeKeys.has(key)) return false
+      const member = registry.members.get(key)
+      return member?.kind !== 'field' || member.fieldType !== 'date-picker' || isSubmissionMemberAnswered(member, state)
+    })
   const localGradeEligible = !hasUnknownMember && scope.length > 0
     && scope.every(member => member.kind === 'radio')
     && scope.some(member => member.kind === 'radio' && member.answer !== undefined)

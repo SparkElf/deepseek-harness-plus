@@ -1,4 +1,3 @@
-// @ts-nocheck — DSH 0.2.3 slot/context type drift; runtime behavior is covered by tests.
 /**
  * /panel slash command + the default panel spec.
  *

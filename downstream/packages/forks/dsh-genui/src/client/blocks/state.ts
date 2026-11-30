@@ -3,7 +3,7 @@
  * registry (grouped radios / checkboxes → submit aggregation). Lives OUTSIDE
  * GenuiBlock.tsx so the per-family block modules can import the types without
  * a cycle back into the block shell.
- * @module @changfenhuang/dsh-genui/client/blocks/state
+ * @module @sparkelf/dsh-genui/client/blocks/state
  */
 import type { GenuiSpec } from '../spec.ts'
 import type { BlockInteractionState } from '../interaction-store.ts'
@@ -53,6 +53,11 @@ export interface AnswersState {
   secretFields: ReadonlySet<string>
   /** Numeric fields whose visible draft is not a valid decimal value. */
   invalidNumericFields: ReadonlySet<string>
+  /** Field ids / answer groups currently hidden by a `when` condition. Their
+   * values never enter a submit payload and never make a submit look unanswered. */
+  hidden: ReadonlySet<string>
+  /** 隐藏字段和答案组不会作为其他 `when` 条件的输入。 */
+  conditionHidden?: ReadonlySet<string>
   registry: SubmissionRegistry
   /** True after a local grading: questions are locked until 重新作答. */
   locked: boolean

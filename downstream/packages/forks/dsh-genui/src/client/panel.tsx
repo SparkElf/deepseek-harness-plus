@@ -1,4 +1,3 @@
-// @ts-nocheck — DSH 0.2.3 slot/context type drift; runtime behavior is covered by tests.
 /**
  * Session GenUI panel: the dock surface that renders the latest `render_ui`
  * spec IN PLACE. The toolview publishes every new result into the panel
