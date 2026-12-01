@@ -58,17 +58,17 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 ### Teammates
 
-Ask the Lead to create a teammate: give it a unique lowercase name such as `reviewer` and describe its job. A teammate starts fresh with no memory of the Lead's conversation, or as a fork that inherits the Lead's completed turns; the creation request chooses which. Teammate names are permanent — even a teammate whose creation failed keeps its name, and no name is ever reused.
+Ask the Lead to create a teammate: give it a unique name such as `reviewer` — one to thirty-two lower-case letters, digits, or hyphens starting with a letter, matching the subagent name rules — and describe its job. A teammate starts fresh with no memory of the Lead's conversation, or as a fork that inherits the Lead's completed turns; the creation request chooses which. Teammate names are permanent — even a teammate whose creation failed keeps its name, and no name is ever reused.
 
-The roster shows every member with its role (`lead` or `teammate`) and current status: `running`, `idle`, `inactive` (a member that exists but is not loaded), `provisioning`, or `failed`. A member that is not loaded receives its messages when it wakes.
+The roster shows every member with its role (`lead` or `teammate`) and current status: `running`, `idle`, `inactive` (a member that exists but is not loaded), `provisioning`, or `failed`. Teammates are managed subagents: a teammate that finishes its turn with an empty inbox settles and becomes `inactive`, and a later message cold-resumes it. A member that is not loaded receives its messages when it wakes.
 
-Each teammate also carries a durable LLM route. `spawn_teammate` accepts `provider`, `model`, and `reasoning_effort`; every omitted value is inherited from the Lead's current route, so the common case of changing only the model needs only `model`. The roster reports the durable `model` and `modelProvider` for loaded and inactive members alike. `update_teammate` changes the provider, model, or effort of an existing member; the change is durable, a live member adopts it on its next step, and an inactive member adopts it when it next resumes. Changing the provider or model without naming an effort restores the selected model's default effort.
+Each teammate also carries a durable LLM route. `spawn_teammate` accepts `provider`, `model`, and `reasoning_effort`; every omitted value is inherited from the Lead's current route, so the common case of changing only the model needs only `model`. The roster reports the durable `model` and `modelProvider` for loaded and inactive members alike. `update_teammate` changes the provider, model, or effort of an existing member; the change is recorded in the member's own Session log, a live member adopts it on its next step, and an inactive member adopts it when it next resumes. Changing the provider or model without naming an effort restores the selected model's default effort.
 
 Only the Lead can create, update, archive, or interrupt teammates.
 
 ### Archiving
 
-`archive_teammate` retires a teammate without deleting anything. An archived member leaves the default roster and cannot receive messages or interruption; its Session, conversation history, name, and roster slot remain, and `list_agents` can still show it with `include_archived: true`. Names are still never reused, and archived members still count toward `maxMembers`. Archiving a live teammate stops its current Activation after the archive record commits.
+`archive_teammate` retires a teammate without deleting anything. An archived member leaves the default roster and cannot receive messages or interruption; its Session, conversation history, name, and roster slot remain, and `list_agents` can still show it with `include_archived: true`. Names are still never reused, and archived members still count toward `maxMembers`. Archiving a live teammate releases its activation after the archive record commits: a spawn-owned activation is disposed directly, while a cold-resumed activation is interrupted and released by its idle settlement.
 
 ### Messages between teammates
 
@@ -120,8 +120,7 @@ The [Agent Teams Agent Note](../../../.agents/notes/implemented/feature/2026-08-
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: `Config` schema, service registration, recovery scheduling |
-| [`src/roster.ts`](src/roster.ts) | Team identity, membership resolution, provisioning, model-route changes, archival, and roster teardown |
-| [`src/model-selection.ts`](src/model-selection.ts) | Installs and releases Agent-scoped model-selection listeners for live members |
+| [`src/roster.ts`](src/roster.ts) | Team identity, membership resolution, provisioning over managed activations, model-route changes, archival, and roster teardown |
 | [`src/mailbox.ts`](src/mailbox.ts) | Durable queue, target-local dispatch, acknowledgement, and recovery |
 | [`src/task-board.ts`](src/task-board.ts) | Task CAS commands, DAG validation, and derived views |
 | [`src/journal.ts`](src/journal.ts) | Serialized Lead-log transactions and commit notification |
@@ -132,21 +131,21 @@ The [Agent Teams Agent Note](../../../.agents/notes/implemented/feature/2026-08-
 
 ### Team identity and roster
 
-Every ordinary runtime root is the implicit Lead of a Team whose `TeamId` equals its `SessionId`; there is no creation event, and durable state begins with the first member, message, or task record. `spawnTeammate()` first appends and flushes a `provisioning` member record, then asks the configured provider to create the reserved child; a provider failure appends a durable `failed` member. A fresh child starts with no Lead history; a fork child captures the Lead's completed-turn prefix once. Recovery reconciles an unterminated provisioning record against the child's independently persisted Session: a matching direct-parent and continuable descriptor plus a recorded initial user message produces `active`, and anything else produces `failed`. If recovery wins a same-process race, the creator accepts the terminal state or reports `TEAM_PROVISIONING_CONFLICT` and drains the child. Names are reserved by the first provisioning record and never reused.
+Every ordinary runtime root is the implicit Lead of a Team whose `TeamId` equals its `SessionId`; there is no creation event, and durable state begins with the first member, message, or task record. `spawnTeammate()` first appends and flushes a `provisioning` member record, then starts a managed activation through `ctx.subagents.startActivation()` under the reserved child id and name with `caller` delivery, so the Lead receives no automatic settlement notice; a start failure appends a durable `failed` member. A fresh child starts with no Lead history; a fork child captures the Lead's completed-turn prefix once. The roster retains the spawn-owned activation handle until its residency settles, and uses it for archival and teardown. Recovery reconciles an unterminated provisioning record against the child's independently persisted Session: a matching direct-parent and continuable descriptor plus a recorded initial agent-message produces `active`, and anything else produces `failed`. If recovery wins a same-process race, the creator accepts the terminal state or reports `TEAM_PROVISIONING_CONFLICT` and releases the child. Names are reserved by the first provisioning record and never reused.
 
 ### Member model routes
 
-The `provisioning` member record stores the effective LLM route (`modelProvider`, `model`, and optional `reasoningEffort`). Those fields are optional in the version-2 payload, so logs written before member model selection replay unchanged; such a legacy member reports only its live Session route. At creation the route is explicit or inherited from the Lead's latest request header, falling back to the Lead's creation options before its first request. `updateTeammate()` appends a new whole member snapshot under the Lead-log serializer. A live Agent receives the route through the Agent-scoped model-selection listeners installed by the service; an inactive member receives it when its Session starts, before its first queued prompt is admitted. The continuation descriptor still freezes the spawn-time route, so the durable Team route overrides it on every activation. Installed listeners are released with the Team runtime or the member Agent.
+The `provisioning` member record stores the effective LLM route (`modelProvider`, `model`, and optional `reasoningEffort`). Those fields are optional in the version-2 payload, so logs written before member model selection replay unchanged; such a legacy member reports only its live Session route. At creation the route is explicit or inherited from the Lead's current durable model choice, and the activation records it as the child's initial `model/selection`. `updateTeammate()` appends a new whole member snapshot under the Lead-log serializer, then records the same choice in the member's own Session through `ctx.subagents.selectModel()` under the Lead's ancestor authority. A live Agent adopts the recorded choice on its next step; an inactive member is restored for maintenance, records the choice, and releases, so the next resume reads it from its own log. A legacy roster row whose child Session was never created keeps its roster route alone. The shared model-switch notice is installed by the surrounding composition, not by this service.
 
 ### Archival
 
-`archiveTeammate()` commits `archived: true` as a whole member snapshot, then releases any live Activation. The projection treats archival as terminal: no later member event may change an archived row. Roster reads omit archived rows unless asked for them, and target resolution rejects them with `TEAM_MEMBER_ARCHIVED`. Mailbox dispatch never cold-resumes an archived target, so a message queued before archival stays queued instead of waking a retired member.
+`archiveTeammate()` commits `archived: true` as a whole member snapshot, then releases any live activation. A spawn-owned handle is disposed directly; a manager-owned cold resume has no public per-child disposal, so it is interrupted and its idle settlement releases it shortly after. The projection treats archival as terminal: no later member event may change an archived row. Roster reads omit archived rows unless asked for them, and target resolution rejects them with `TEAM_MEMBER_ARCHIVED`. Mailbox dispatch never cold-resumes an archived target, so a message queued before archival stays queued instead of waking a retired member.
 
 ### Durable mailbox
 
 `sendMessage()` validates peer membership, appends `team/message/queued`, and flushes before attempting delivery. The target message begins with `Team message <id> from <name>:` and keeps the same id and sender in `TeamMessageSource`. A target receipt is acknowledged with `team/message/delivered` only after the target Session durably holds the message identity in its pending inbox or recorded history. Immediate admissions are serialized per target in durable queue order; recovery dispatches queued-minus-delivered records in the same order. Delivery folds both live and persisted target inbox/history state before retrying, so a crash between inbox acceptance and model claim does not duplicate the message. The guarantee is process-local retry plus target-Session de-duplication, not cross-process exactly-once delivery.
 
-Lead delivery calls `Agent.steer()` directly. Teammate delivery uses the continuation owner's host-only Steer path, which preserves the Team sender source while authorizing the Lead-to-child edge and cold-resuming inactive targets. Sibling messages never impersonate the Lead through the public adjacent-Agent messaging operation.
+Lead delivery calls `Agent.steer()` directly with the `team-message` source. Teammate delivery uses `ctx.subagents.sendMessage()` from the Lead, which authorizes the Lead-to-child edge, cold-resumes inactive targets, and frames the content as an agent-message; the stable `Team message <id> from <name>:` block remains the de-duplication key across restarts. Sibling messages never impersonate the Lead through the public adjacent-Agent messaging operation.
 
 ### Shared task board
 
@@ -162,7 +161,7 @@ Team events are appended to the exact live Lead Session and flushed before the o
 
 ### Disposal
 
-Disposal closes admission, aborts and awaits admitted creation and mailbox-dispatch transactions, then asks the continuation owner to release the roster's exact live direct children and their descendants; non-Team continuable children of the Lead remain untouched. Cleanup failures make disposal fail visibly, bounded by `disposalTimeoutMs`.
+Disposal closes admission, aborts and awaits admitted creation and mailbox-dispatch transactions, then releases the roster's exact live direct children: spawn-owned activations are disposed, and manager-owned resumes are interrupted for idle settlement. The subagent tree's admission stays open so a reloaded Team service can spawn again; non-Team continuable children of the Lead remain untouched. Cleanup failures make disposal fail visibly, bounded by `disposalTimeoutMs`.
 
 </details>
 
@@ -229,7 +228,9 @@ These limits describe what a team cannot do yet or what needs special operationa
 - **Advisory write scopes** — Bash, formatters, code generators, and direct external writers can bypass filesystem version checks; Leads must coordinate ownership and review the final diff.
 - **Flat immutable roster** — only the Lead creates direct teammates; there is no nested Team, rename, unarchive, or name reuse.
 - **Archived members keep identity and mail** — archiving never deletes a Session, frees a name, or releases the member slot; a message queued before archival is never delivered to the retired member.
-- **Host-only resume bypasses Team routes** — a teammate Session resumed without a live Lead (for example, opened directly by a host) runs on the route frozen in its continuation descriptor, not on a later `update_teammate` route.
+- **Teammate names follow the subagent rules** — one to thirty-two lower-case letters, digits, or hyphens starting with a letter; the Lead pseudo-name `lead` is reserved.
+- **Route updates need a resumable member** — `update_teammate` on a cold member with pending inbox input is rejected until that input is consumed; a legacy row with no child Session keeps its roster route alone.
+- **Archived cold resumes release asynchronously** — a cold-resumed archived member is interrupted and released by idle settlement rather than disposed synchronously; already accepted input may still complete.
 - **No automatic ownership release** — idle, interruption, process exit, and failed work do not release a task owner.
 - **Mailbox is not cross-process exactly-once** — concurrent harness processes over one Team are unsupported.
 

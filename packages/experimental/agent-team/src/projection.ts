@@ -134,7 +134,7 @@ export interface TeamState {
   readonly tasks: TeamTaskSnapshot[]
   readonly messages: TeamMessageSnapshot[]
   readonly delivered: TeamMessageId[]
-  nextTaskNumber: number
+  readonly nextTaskNumber: number
 }
 
 /**
@@ -156,12 +156,6 @@ export function emptyTeamState(rootId: SessionId): TeamProjectionState {
 /** Checkpoint-safe state for the Team owned by the projected Session. */
 export interface TeamProjectionState extends TeamState {
   failure?: string
-}
-
-declare module '@deepseek-ai/dsh-session-projection/types' {
-  interface SessionProjectionStateMap {
-    agentTeam: TeamProjectionState
-  }
 }
 
 const teamProjectionEntrySchema = z.object({
@@ -222,23 +216,30 @@ function parseCurrentTeamEvent(event: TeamSessionEvent): TeamSessionEvent {
   }
 }
 
-function applyProjectionEvent(state: TeamProjectionState, event: SessionEvent): void {
-  if (state.failure !== undefined) return
-  if (!isTeamEvent(event)) return
+/** Replace one array slot, appending when the index is absent. */
+function replaceAt<T>(items: readonly T[], index: number, item: T): T[] {
+  const next = [...items]
+  if (index < 0) next.push(item)
+  else next[index] = item
+  return next
+}
+
+function applyProjectionEvent(state: TeamProjectionState, event: SessionEvent): TeamProjectionState {
+  if (state.failure !== undefined || !isTeamEvent(event)) return state
   try {
     const selector = parsePersisted(event.type, teamEventSelectorSchema, event.data)
-    if (selector.teamId !== state.id) return
+    if (selector.teamId !== state.id) return state
     if (selector.version !== 2) {
       throw new Error(`unsupported Agent Teams event version ${String(selector.version)}`)
     }
-    applyCurrentTeamEvent(state, parseCurrentTeamEvent(event))
+    return applyCurrentTeamEvent(state, parseCurrentTeamEvent(event))
   } catch (error: unknown) {
     /* v8 ignore next -- the owned Team transition throws Error instances. */
-    state.failure = error instanceof Error ? error.message : String(error)
+    return { ...state, failure: error instanceof Error ? error.message : String(error) }
   }
 }
 
-function applyCurrentTeamEvent(state: TeamState, event: TeamSessionEvent): void {
+function applyCurrentTeamEvent(state: TeamProjectionState, event: TeamSessionEvent): TeamProjectionState {
   switch (event.type) {
     case 'team/member': {
       const member = event.data.member
@@ -266,9 +267,7 @@ function applyCurrentTeamEvent(state: TeamState, event: TeamSessionEvent): void 
           throw new Error(`teammate "${member.name}" has an invalid ${prior.phase} -> ${member.phase} transition`)
         }
       }
-      if (index < 0) state.members.push(member)
-      else state.members[index] = member
-      break
+      return { ...state, members: replaceAt(state.members, index, member) }
     }
     case 'team/task': {
       const task = event.data.task
@@ -281,37 +280,34 @@ function applyCurrentTeamEvent(state: TeamState, event: TeamSessionEvent): void 
         throw new Error(`team task "${task.id}" revision is not contiguous`)
       }
       assertTaskGraphCandidate(state.tasks, task)
+      let nextTaskNumber = state.nextTaskNumber
       const match = numericTaskIdPattern.exec(task.id)
       if (match !== null) {
         const number = Number(match[1])
-        state.nextTaskNumber = Math.max(
-          state.nextTaskNumber,
+        nextTaskNumber = Math.max(
+          nextTaskNumber,
           number === Number.MAX_SAFE_INTEGER ? number : number + 1,
         )
       }
-      if (index < 0) state.tasks.push(task)
-      else state.tasks[index] = task
-      break
+      return { ...state, tasks: replaceAt(state.tasks, index, task), nextTaskNumber }
     }
     case 'team/message/queued': {
       const message = event.data.message
       if (state.messages.some(candidate => candidate.id === message.id)) {
         throw new Error(`team message "${message.id}" was queued twice`)
       }
-      state.messages.push(message)
-      break
+      return { ...state, messages: [...state.messages, message] }
     }
     case 'team/message/delivered': {
       const queued = state.messages.find(message => message.id === event.data.messageId)
       if (queued === undefined) throw new Error(`team message "${event.data.messageId}" was delivered before queueing`)
       if (queued.targetId !== event.data.targetId) throw new Error(`team message "${event.data.messageId}" target changed`)
       if (state.delivered.includes(event.data.messageId)) throw new Error(`team message "${event.data.messageId}" was delivered twice`)
-      state.delivered.push(event.data.messageId)
-      break
+      return { ...state, delivered: [...state.delivered, event.data.messageId] }
     }
     /* v8 ignore next 2 -- TeamEventType is closed and every member is handled above. */
     default:
-      return
+      return state
   }
 }
 
@@ -321,8 +317,5 @@ export const teamProjectionDefinition = {
   stateVersion: 3,
   stateSchema: teamProjectionEntrySchema,
   init: header => emptyTeamState(header.id),
-  apply: (state, event) => {
-    applyProjectionEvent(state, event)
-    return state
-  },
+  apply: applyProjectionEvent,
 } satisfies ProjectionDefinition<'agentTeam', TeamProjectionState>

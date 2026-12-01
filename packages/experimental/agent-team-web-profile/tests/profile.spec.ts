@@ -26,9 +26,12 @@ describe('Agent Teams Web profile bundle', () => {
     const parsed = yaml.load(
       readFileSync(resolve(root, manifest.dsh!.bundle!.patch!), 'utf8'),
       { schema: entryListSchema },
-    ) as { insert?: { id?: string; name?: string }[] }[]
+    ) as { id?: string; disabled?: boolean; insert?: { id?: string; name?: string }[] }[]
+    // The base web-app mounts the mirror Team UI under this id; the
+    // experimental layer disables it before inserting its own row.
+    expect(parsed.find(patch => patch.id === 'ui-agent-team')).toMatchObject({ disabled: true })
     expect(parsed.flatMap(patch => patch.insert ?? [])).toEqual([
-      { id: 'ui-agent-team', name: '@deepseek-ai/dsh-experimental-client-ui-agent-team' },
+      { id: 'experimental-ui-agent-team', name: '@deepseek-ai/dsh-experimental-client-ui-agent-team' },
     ])
   })
 })

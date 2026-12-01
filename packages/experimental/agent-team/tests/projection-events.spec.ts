@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SESSION_FORMAT_VERSION, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionEventMap, SessionEventType } from '@deepseek-ai/dsh-session'
 import { teamProjectionDefinition } from '../src/projection.ts'
 import type { TeamProjectionState, TeamState } from '../src/projection.ts'
@@ -20,7 +20,7 @@ function project(rootId: SessionId, events: readonly SessionEvent[]): TeamProjec
     id: rootId,
     createdAt: 0,
     isSeeded: false,
-  })
+  }, SessionLogOffset(0))
   for (const event of events) state = teamProjectionDefinition.apply(state, event)
   return state
 }

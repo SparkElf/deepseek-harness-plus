@@ -9,10 +9,11 @@ import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
-import JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SubagentService, { snapshotSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
 import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
 import TeamService, { TeamId, TeamMessageId } from '../src/index.ts'
 import type { TeamMailbox } from '../src/mailbox.ts'
 import { teamProjectionDefinition } from '../src/projection.ts'
@@ -30,7 +31,7 @@ function durable(agent: Agent): {
   tasks: TeamTaskSnapshot[]
   pendingMessages: TeamMessageSnapshot[]
 } {
-  let projected = teamProjectionDefinition.init(agent.session.header)
+  let projected = teamProjectionDefinition.init(agent.session.header, agent.session.inheritedEventCount)
   for (const event of agent.session.snapshotEvents()) projected = teamProjectionDefinition.apply(projected, event)
   if (projected.failure !== undefined) throw new Error(projected.failure)
   const state = projected
@@ -107,6 +108,7 @@ async function stack(
   const ctx = new Context()
   contexts.add(ctx)
   await mountAgentLoopTestDependencies(ctx)
+  await mountWorkingDirectoryFixture(ctx)
   await backend.mount(ctx, root)
   await ctx.plugin(TestSessionQuery)
   await ctx.plugin(AgentLoop, { agents: [] })
@@ -143,8 +145,6 @@ async function persistedChild(
     mode: 'continuable',
     provider: 'spawn',
     label: 'persisted child fixture',
-    agentProvider: 'mock',
-    agentModel: 'mock',
   })
   const child = ctx.sessions.create(childId, {
     meta: { parentSession: rootId, origin: 'subagent' },
@@ -195,15 +195,14 @@ for (const backend of backends) {
         first.ctx.sessions.flush(activeRoot.session),
         first.ctx.sessions.flush(failedRoot.session),
       ])
-      await first.ctx.subagents.startContinuable({
+      await first.ctx.subagents.startActivation({
         childId,
         provider: 'spawn',
         label: 'recoverable recovery',
-        request: {
-          prompt: [{ type: 'text', text: 'persist before active edge' }],
-          parent: activeRoot,
-        },
+        prompt: [{ type: 'text', text: 'persist before active edge' }],
+        parent: activeRoot,
         signal: SIGNAL,
+        delivery: 'caller',
       })
       await vi.waitFor(() => { expect(first.ctx.agents.get(childId)).toBeUndefined() }, { timeout: 5_000 })
       expect((await storedEvents(first.ctx, childId))
@@ -258,7 +257,7 @@ for (const backend of backends) {
       })
       const initial = createUserMessage({
         content: [{ type: 'text', text: 'durably pending initial task' }],
-        source: { kind: 'user' },
+        source: { kind: 'agent-message', form: 'relay', senderSessionId: rootId },
       })
       await persistedChild(first.ctx, rootId, childId, initial)
       await first.ctx.sessions.flush(root.session)
@@ -319,10 +318,14 @@ for (const backend of backends) {
       await vi.waitFor(() => { expect(durable(rootHandle.agent).pendingMessages).toEqual([]) })
 
       const child = await storedEvents(second.ctx, started.member.id)
-      const peerIds = child.flatMap(event => event.type === 'user/message'
-        && event.data.source.kind === 'team-message'
-        ? [event.data.source.messageId]
-        : [])
+      const peerIds = child.flatMap((event) => {
+        if (event.type !== 'user/message') return []
+        const block = event.data.content.find(candidate =>
+          candidate.type === 'text' && /^Team message .* from lead:$/u.test(candidate.text))
+        return block?.type === 'text'
+          ? [block.text.replace(/^Team message (.*) from lead:$/u, '$1')]
+          : []
+      })
       expect(peerIds).toEqual([queued.messageId])
 
       await rootHandle.dispose()
@@ -476,7 +479,10 @@ for (const backend of backends) {
         message: queued,
       })
       const pending = createUserMessage({
-        content: [{ type: 'text', text: 'already durable in target inbox' }],
+        content: [
+          { type: 'text', text: `Team message ${messageId} from lead:` },
+          { type: 'text', text: 'already durable in target inbox' },
+        ],
         source: {
           kind: 'team-message',
           teamId: TeamId(rootId),

@@ -4,17 +4,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent, AgentOptions } from '@deepseek-ai/dsh-agent'
+import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createUserMessage, LlmAdapter, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { SessionLogOffset, SessionId, type Session, type SessionEvent } from '@deepseek-ai/dsh-session'
-import JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SubagentService from '@deepseek-ai/dsh-subagent'
-import { deliverSubagentPrompt, type HostPromptDeliverer } from '@deepseek-ai/dsh-subagent/internal'
+import type { SubagentActivation } from '@deepseek-ai/dsh-subagent'
 import * as SubagentFork from '@deepseek-ai/dsh-subagent-fork-in-process'
 import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
 import TeamService, { TeamError, TeamId, TeamMessageId, TeamTaskId } from '../src/index.ts'
 import { TeamRuntimeLifecycle } from '../src/lifecycle.ts'
 import { teamProjectionDefinition } from '../src/projection.ts'
@@ -26,6 +28,7 @@ const roots: string[] = []
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
@@ -35,7 +38,7 @@ function durable(agent: Agent): {
   tasks: TeamTaskSnapshot[]
   pendingMessages: TeamMessageSnapshot[]
 } {
-  let projected = teamProjectionDefinition.init(agent.session.header)
+  let projected = teamProjectionDefinition.init(agent.session.header, agent.session.inheritedEventCount)
   for (const event of agent.session.snapshotEvents()) projected = teamProjectionDefinition.apply(projected, event)
   if (projected.failure !== undefined) throw new Error(projected.failure)
   const state = projected
@@ -63,6 +66,7 @@ async function setup(
 ) {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
+  await mountWorkingDirectoryFixture(ctx)
   const storageRoot = mkdtempSync(join(tmpdir(), 'dsh-team-'))
   roots.push(storageRoot)
   await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
@@ -71,6 +75,9 @@ async function setup(
   await ctx.plugin(SubagentService)
   await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
   await ctx.plugin(SubagentFork, { providerName: 'fork' })
+  // Shipped compositions install the model-switch notice per Agent; the fixture
+  // mirrors that so route updates exercise the same model-visible path.
+  ctx.on('agent/created', ({ agent }) => { installModelSelection(agent.ctx) })
   const teamFiber = await ctx.plugin(TeamService, config)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
@@ -82,13 +89,44 @@ function content(text: string) {
   return [{ type: 'text' as const, text }]
 }
 
+/** The stable sender-framed delivery line the mailbox de-duplicates on. */
+function framing(messageId: string, senderName: string): string {
+  return `Team message ${messageId} from ${senderName}:`
+}
+
+/** One framed delivery as the target Session records it. */
+function framedContent(messageId: string, senderName: string, text: string) {
+  return [...content(framing(messageId, senderName)), ...content(text)]
+}
+
+/** Extract the durable message id from a framed delivery's text blocks. */
+function framedMessageId(message: { content: readonly { type: string; text?: string }[] }): string | undefined {
+  for (const block of message.content) {
+    if (block.type !== 'text' || block.text === undefined) continue
+    const match = /^Team message (.*) from .*:$/u.exec(block.text)
+    if (match !== null) return match[1]
+  }
+  return undefined
+}
+
+/** One already-settled activation for creations whose child never stays live. */
+function settledActivation(childId: SessionId, name: string): SubagentActivation & { messageId: string } {
+  return {
+    childId,
+    name,
+    messageId: createUserMessage({ content: content('accepted'), source: { kind: 'user' } }).id,
+    result: Promise.resolve({ output: [], stopReason: 'completed' as const }),
+    dispose: () => Promise.resolve(),
+  }
+}
+
 interface TeamServiceInternals {
   readonly roster: {
     readonly inFlightCreations: Set<Promise<unknown>>
+    readonly activations: Map<SessionId, SubagentActivation>
     checkpointInitialPrompt(childId: SessionId, messageId: string, signal: AbortSignal): Promise<void>
     reconcileProvisioning(root: Agent, signal: AbortSignal): Promise<void>
     liveChildrenByRoot(): Map<Agent, SessionId[]>
-    installSelection(agent: Agent): void
     stopTeammates(root: Agent, childIds: readonly SessionId[]): Promise<void>
   }
   readonly mailbox: {
@@ -173,17 +211,16 @@ async function waitRunning(ctx: Context, id: SessionId): Promise<Agent> {
 }
 
 describe('Team identity and provisioning', () => {
-  it('rejects missing and failed authoritative Team projections', async () => {
+  it('rejects a failed authoritative Team projection', async () => {
     const first = await setup([])
     const journal = teamInternals(first.ctx).journal
-    const stateOf = first.ctx.sessionProjections.stateOf.bind(first.ctx.sessionProjections)
-    const stateOfSpy = vi.spyOn(first.ctx.sessionProjections, 'stateOf').mockImplementation((session, key) => (
-      key === 'agentTeam' ? undefined : stateOf(session, key)
-    ))
-    expect(() => journal.state(first.lead)).toThrow('Agent Teams projection is not registered')
-    stateOfSpy.mockImplementation((session, key) => key === 'agentTeam'
-      ? { ...teamProjectionDefinition.init(session.header), failure: 'failed Team projection' }
-      : stateOf(session, key))
+    const projection = (journal as unknown as {
+      projection: { stateOf(session: Session): unknown }
+    }).projection
+    const stateOf = projection.stateOf.bind(projection)
+    const stateOfSpy = vi.spyOn(projection, 'stateOf').mockImplementation(session => ({
+      ...(stateOf(session) as object), failure: 'failed Team projection',
+    }))
     expect(() => journal.state(first.lead)).toThrow('failed Team projection')
     stateOfSpy.mockRestore()
   })
@@ -203,16 +240,18 @@ describe('Team identity and provisioning', () => {
     }
   })
 
-  it('supports direct-constructor defaults and recovers roots that already exist', async () => {
+  it('supports plugin defaults and recovers roots that already exist', async () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx)
+    await mountWorkingDirectoryFixture(ctx)
     const storageRoot = mkdtempSync(join(tmpdir(), 'dsh-team-direct-'))
     roots.push(storageRoot)
     await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
     await ctx.plugin(AgentLoop, { agents: [] })
     await ctx.plugin(SubagentService)
     const lead = await ctx.agentLoop.create(SessionId('preexisting-lead'), {})
-    const service = new TeamService(ctx)
+    await ctx.plugin(TeamService)
+    const service = ctx.agentTeams
 
     expect(service.listMembers(lead)).toEqual([expect.objectContaining({
       name: 'lead',
@@ -374,7 +413,7 @@ describe('Team identity and provisioning', () => {
 
   it('records non-Error provider failures and contains a reversed provisioning settlement race', async () => {
     const first = await setup([])
-    vi.spyOn(first.ctx.subagents, 'startContinuable').mockRejectedValueOnce('string provider failure')
+    vi.spyOn(first.ctx.subagents, 'startActivation').mockRejectedValueOnce('string provider failure')
     await expect(spawn(first.ctx, first.lead, 'string-failure')).rejects.toBe('string provider failure')
     expect(first.ctx.agentTeams.listMembers(first.lead)[1]).toMatchObject({
       status: 'failed',
@@ -385,7 +424,7 @@ describe('Team identity and provisioning', () => {
     })).rejects.toMatchObject({ code: 'TEAM_MEMBER_NOT_FOUND' })
 
     const second = await setup([])
-    vi.spyOn(second.ctx.subagents, 'startContinuable').mockImplementationOnce(async () => {
+    vi.spyOn(second.ctx.subagents, 'startActivation').mockImplementationOnce(async () => {
       const provisioning = durable(second.lead).members[0]
       if (provisioning === undefined) throw new Error('missing provisioning edge')
       second.lead.session.append('team/member', {
@@ -402,11 +441,11 @@ describe('Team identity and provisioning', () => {
 
   it('cleans up a child when recovery settles its provisioning record first', async () => {
     const { ctx, lead } = await setup(['hang'])
-    const start = ctx.subagents.startContinuable.bind(ctx.subagents)
+    const start = ctx.subagents.startActivation.bind(ctx.subagents)
     const entered = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     let childId: SessionId | undefined
-    vi.spyOn(ctx.subagents, 'startContinuable').mockImplementation(async (spec) => {
+    vi.spyOn(ctx.subagents, 'startActivation').mockImplementation(async (spec) => {
       childId = spec.childId
       entered.resolve(undefined)
       await release.promise
@@ -428,10 +467,8 @@ describe('Team identity and provisioning', () => {
   it('handles a continuation that settles before the active roster view or conflict cleanup lookup', async () => {
     const first = await setup([])
     vi.spyOn(teamInternals(first.ctx).roster, 'checkpointInitialPrompt').mockResolvedValueOnce()
-    vi.spyOn(first.ctx.subagents, 'startContinuable').mockImplementationOnce(async spec => ({
-      childId: spec.childId!,
-      messageId: createUserMessage({ content: content('accepted'), source: { kind: 'user' } }).id,
-    }))
+    vi.spyOn(first.ctx.subagents, 'startActivation').mockImplementationOnce(async spec =>
+      settledActivation(spec.childId!, 'instant-worker'))
     const inactive = await spawn(first.ctx, first.lead, 'instant-worker')
     expect(inactive.member).toMatchObject({ status: 'inactive', diagnostics: [], model: 'mock' })
     expect(inactive.member).not.toHaveProperty('reasoningEffort')
@@ -440,13 +477,10 @@ describe('Team identity and provisioning', () => {
     vi.spyOn(teamInternals(second.ctx).roster, 'checkpointInitialPrompt').mockResolvedValueOnce()
     const entered = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
-    vi.spyOn(second.ctx.subagents, 'startContinuable').mockImplementationOnce(async (spec) => {
+    vi.spyOn(second.ctx.subagents, 'startActivation').mockImplementationOnce(async (spec) => {
       entered.resolve(undefined)
       await release.promise
-      return {
-        childId: spec.childId!,
-        messageId: createUserMessage({ content: content('accepted'), source: { kind: 'user' } }).id,
-      }
+      return settledActivation(spec.childId!, 'instant-conflict')
     })
     const spawning = spawn(second.ctx, second.lead, 'instant-conflict')
     const rejected = expect(spawning).rejects.toMatchObject({ code: 'TEAM_PROVISIONING_CONFLICT' })
@@ -458,7 +492,7 @@ describe('Team identity and provisioning', () => {
 
   it('validates names and permits only the Lead to create or interrupt teammates', async () => {
     const { ctx, lead } = await setup(['hang'])
-    for (const name of ['Lead', 'lead', '-bad', 'bad-', 'bad_name', 'x'.repeat(65)]) {
+    for (const name of ['Lead', 'lead', '-bad', 'bad-', 'bad_name', '9bad', 'x'.repeat(33)]) {
       await expect(spawn(ctx, lead, name)).rejects.toMatchObject({ code: 'TEAM_INVALID_MEMBER_NAME' })
     }
     const started = await spawn(ctx, lead, 'worker')
@@ -524,11 +558,13 @@ describe('Team identity and provisioning', () => {
 
   it('rejects stale Agent identities and non-Team subagent children', async () => {
     const { ctx, lead } = await setup([textResponse('done')])
-    const started = await ctx.subagents.startContinuable({
+    const started = await ctx.subagents.startActivation({
       provider: 'spawn',
       label: 'ordinary worker',
-      request: { prompt: content('ordinary'), parent: lead },
+      prompt: content('ordinary'),
+      parent: lead,
       signal: SIGNAL,
+      delivery: 'parent',
     })
     const live = ctx.agents.get(started.childId)
     if (live !== undefined) expect(ctx.agentTeams.tryMembership(live)).toBeUndefined()
@@ -554,11 +590,13 @@ describe('Team identity and provisioning', () => {
       sessionId: SessionId('temporary-parent'),
       agentOptions: { provider: 'mock', model: 'mock' },
     })
-    const started = await first.ctx.subagents.startContinuable({
+    const started = await first.ctx.subagents.startActivation({
       provider: 'spawn',
       label: 'ordinary child',
-      request: { prompt: content('finish'), parent: parent.agent },
+      prompt: content('finish'),
+      parent: parent.agent,
       signal: SIGNAL,
+      delivery: 'parent',
     })
     await waitNoAgent(first.ctx, started.childId)
     await parent.dispose()
@@ -860,7 +898,7 @@ describe('Team member model selection and archival', () => {
       .rejects.toMatchObject({ code: 'TEAM_MEMBER_PROVISIONING' })
   })
 
-  it('ignores the durable route for an archived member on session start and mailbox recovery', async () => {
+  it('ignores an archived member on mailbox recovery and releases its live activation', async () => {
     const { ctx, lead } = await setup(['hang'])
     const started = await spawn(ctx, lead, 'archived-live')
     await waitRunning(ctx, started.member.id)
@@ -874,7 +912,6 @@ describe('Team member model selection and archival', () => {
     await ctx.sessions.flush(lead.session)
     const worker = ctx.agents.get(started.member.id)
     if (worker === undefined) throw new Error('spawned member is not live')
-    teamInternals(ctx).roster.installSelection(worker)
     await teamInternals(ctx).mailbox.recoverFor(worker, SIGNAL)
     await teamInternals(ctx).roster.stopTeammates(lead, [started.member.id])
     await waitNoAgent(ctx, started.member.id)
@@ -1382,8 +1419,7 @@ describe('Team mailbox and waiting', () => {
     })
     expect(immediate.status).toBe('accepted')
     expect(durable(lead).pendingMessages).toEqual([])
-    expect(target.inbox.nextStep.some(item => item.source.kind === 'team-message'
-      && item.source.messageId === immediate.messageId)).toBe(true)
+    expect(target.inbox.nextStep.some(item => framedMessageId(item) === immediate.messageId)).toBe(true)
 
     const message: TeamMessageSnapshot = {
       id: TeamMessageId('live-pending-message'),
@@ -1399,7 +1435,7 @@ describe('Team mailbox and waiting', () => {
     })
     await ctx.sessions.flush(lead.session)
     target.inject(createUserMessage({
-      content: content('durable pending receipt'),
+      content: framedContent(message.id, 'lead', 'durable pending receipt'),
       source: {
         kind: 'team-message',
         teamId: TeamId(lead.id),
@@ -1419,8 +1455,7 @@ describe('Team mailbox and waiting', () => {
 
     expect(delivered).toBe(true)
     expect(flushed.slice(0, 2)).toEqual([target.id, lead.id])
-    expect(target.inbox.nextStep.filter(item => item.source.kind === 'team-message'
-      && item.source.messageId === message.id)).toHaveLength(1)
+    expect(target.inbox.nextStep.filter(item => framedMessageId(item) === message.id)).toHaveLength(1)
     expect(durable(lead).pendingMessages).toEqual([])
 
     const disappearing: TeamMessageSnapshot = {
@@ -1435,7 +1470,7 @@ describe('Team mailbox and waiting', () => {
     })
     await flush(lead.session)
     const disappearingInput = createUserMessage({
-      content: content('canceled before checkpoint'),
+      content: framedContent(disappearing.id, 'lead', 'canceled before checkpoint'),
       source: {
         kind: 'team-message',
         teamId: TeamId(lead.id),
@@ -1475,8 +1510,7 @@ describe('Team mailbox and waiting', () => {
     expect(first.status).toBe('accepted')
     expect(flushed).toEqual([lead.id, target.id, lead.id])
     expect(durable(lead).pendingMessages).toEqual([])
-    expect(target.inbox.nextStep.some(message => message.source.kind === 'team-message'
-      && message.source.messageId === first.messageId)).toBe(true)
+    expect(target.inbox.nextStep.some(message => framedMessageId(message) === first.messageId)).toBe(true)
 
     flushed.length = 0
     const second = await ctx.agentTeams.sendMessage(lead, {
@@ -1486,8 +1520,8 @@ describe('Team mailbox and waiting', () => {
     expect(second.status).toBe('accepted')
     expect(flushed).toEqual([lead.id, target.id, lead.id])
     expect(durable(lead).pendingMessages).toEqual([])
-    expect(target.inbox.nextStep.filter(message => message.source.kind === 'team-message'
-      && (message.source.messageId === first.messageId || message.source.messageId === second.messageId)))
+    expect(target.inbox.nextStep.filter(message =>
+      framedMessageId(message) === first.messageId || framedMessageId(message) === second.messageId))
       .toHaveLength(2)
 
     ctx.agentTeams.interrupt(lead, 'busy-target')
@@ -1502,8 +1536,8 @@ describe('Team mailbox and waiting', () => {
     const entered = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     const admitted: string[] = []
-    vi.spyOn(ctx.subagents as unknown as HostPromptDeliverer, deliverSubagentPrompt)
-      .mockImplementation(async (_parent, _childId, blocks, source) => {
+    vi.spyOn(ctx.subagents, 'sendMessage')
+      .mockImplementation(async (sender, _targetId, blocks, _options) => {
         const last = blocks.at(-1)
         const text = last?.type === 'text' ? last.text : ''
         admitted.push(text)
@@ -1511,7 +1545,10 @@ describe('Team mailbox and waiting', () => {
           entered.resolve(undefined)
           await release.promise
         }
-        const input = createUserMessage({ content: blocks, source })
+        const input = createUserMessage({
+          content: blocks,
+          source: { kind: 'agent-message', form: 'relay', senderSessionId: sender.id },
+        })
         target.inject(input)
         return input.id
       })
@@ -1565,9 +1602,10 @@ describe('Team mailbox and waiting', () => {
     const target = await waitRunning(ctx, started.member.id)
     await vi.waitFor(() => {
       const accepted = target.session.snapshotEvents().flatMap(event => event.type === 'agent/inbox/spliced'
-        ? event.data.inserted.flatMap(message => message.source.kind === 'team-message'
-          ? [message.source.messageId]
-          : [])
+        ? event.data.inserted.flatMap((message) => {
+          const id = framedMessageId(message)
+          return id === undefined ? [] : [id]
+        })
         : [])
       expect(accepted).toEqual([earlier.id, later.messageId])
     })
@@ -1594,7 +1632,7 @@ describe('Team mailbox and waiting', () => {
     })
     await ctx.sessions.flush(lead.session)
     live.session.append('user/message', createUserMessage({
-      content: content('different Team message first'),
+      content: framedContent(TeamMessageId('other-message'), 'lead', 'different Team message first'),
       source: {
         kind: 'team-message',
         teamId: TeamId(lead.id),
@@ -1604,7 +1642,7 @@ describe('Team mailbox and waiting', () => {
       },
     }), { surfaceOp: 'append' })
     live.session.append('user/message', createUserMessage({
-      content: content('already in live history'),
+      content: framedContent(message.id, 'lead', 'already in live history'),
       source: {
         kind: 'team-message',
         teamId: TeamId(lead.id),
@@ -1645,7 +1683,7 @@ describe('Team mailbox and waiting', () => {
     ctx.logger.warn = ((value: unknown) => { warnings.push(String(value)) }) as typeof ctx.logger.warn
     const failedAck = vi.spyOn(ctx.sessions, 'flush').mockRejectedValueOnce(new Error('acknowledgement flush failed'))
     live.session.append('user/message', createUserMessage({
-      content: content('acknowledgement failure'),
+      content: framedContent(wrongTarget.id, 'lead', 'acknowledgement failure'),
       source: {
         kind: 'team-message',
         teamId: TeamId(lead.id),
@@ -1668,8 +1706,7 @@ describe('Team mailbox and waiting', () => {
     expect(uncertain.status).toBe('queued')
     openRead.mockRestore()
 
-    vi.spyOn(ctx.subagents as unknown as HostPromptDeliverer, deliverSubagentPrompt)
-      .mockRejectedValueOnce(new Error('delivery unavailable'))
+    vi.spyOn(ctx.subagents, 'sendMessage').mockRejectedValueOnce(new Error('delivery unavailable'))
     const failed = await ctx.agentTeams.sendMessage(lead, {
       target: 'inactive-target', content: content('delivery failure'), signal: SIGNAL,
     })
@@ -1699,22 +1736,18 @@ describe('Team mailbox and waiting', () => {
 
     const stored = await storedEvents(ctx, betaStarted.member.id)
     const peerMessages = stored.filter(event => event.type === 'user/message'
-      && event.data.source.kind === 'team-message')
+      && framedMessageId(event.data) === first.messageId)
     expect(peerMessages.map((event) => {
       if (event.type !== 'user/message') return undefined
       const block = event.data.content.at(-1)
       return block?.type === 'text' ? block.text : undefined
     })).toEqual(['first update'])
     expect(peerMessages.map(event => event.type === 'user/message'
-      ? event.data.content[0]?.type === 'text' && event.data.content[0].text
-      : undefined)).toEqual([
-      expect.stringMatching(/^Team message .* from alpha:$/u),
-    ])
-    expect(peerMessages.map(event => event.type === 'user/message' && event.data.source.kind === 'team-message'
-      ? [event.data.source.messageId, event.data.source.senderName]
-      : undefined)).toEqual([
-      [first.messageId, 'alpha'],
-    ])
+      ? framedMessageId(event.data)
+      : undefined)).toEqual([first.messageId])
+    expect(peerMessages.map(event => event.type === 'user/message'
+      ? event.data.content.some(block => block.type === 'text' && block.text === framing(first.messageId, 'alpha'))
+      : undefined)).toEqual([true])
 
     ctx.agentTeams.interrupt(lead, 'alpha')
     await waitNoAgent(ctx, alpha.id)
@@ -1761,8 +1794,7 @@ describe('Team mailbox and waiting', () => {
     expect(followup.status).toBe('accepted')
     expect(ctx.agentTeams.interrupt(lead, 'worker')).toEqual({ previousStatus: 'running' })
     await vi.waitFor(() => { expect(worker.status).toBe('idle') })
-    expect(worker.inbox.nextStep.some(message => message.source.kind === 'team-message'
-      && message.source.messageId === followup.messageId)).toBe(true)
+    expect(worker.inbox.nextStep.some(message => framedMessageId(message) === followup.messageId)).toBe(true)
     worker.cancel({ kind: 'parent' })
     await waitNoAgent(ctx, worker.id)
   })
@@ -1770,6 +1802,7 @@ describe('Team mailbox and waiting', () => {
   it('waits for one change, supports cancellation, times out, and releases waiters on HMR disposal', async () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx)
+    await mountWorkingDirectoryFixture(ctx)
     const storageRoot = mkdtempSync(join(tmpdir(), 'dsh-team-wait-'))
     roots.push(storageRoot)
     await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
@@ -1857,11 +1890,11 @@ describe('Team mailbox and waiting', () => {
   it('closes creation admission and drains an in-flight spawn before unload completes', async () => {
     const { ctx, lead, teamFiber } = await setup(['hang'])
     const service = ctx.agentTeams
-    const start = ctx.subagents.startContinuable.bind(ctx.subagents)
+    const start = ctx.subagents.startActivation.bind(ctx.subagents)
     const entered = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     let childId: SessionId | undefined
-    vi.spyOn(ctx.subagents, 'startContinuable').mockImplementation(async (spec) => {
+    vi.spyOn(ctx.subagents, 'startActivation').mockImplementation(async (spec) => {
       childId = spec.childId
       entered.resolve(undefined)
       await release.promise
@@ -1923,7 +1956,7 @@ describe('Team mailbox and waiting', () => {
     expect(failures).toEqual([cyclic])
   })
 
-  it('disposes a live child even after its durable member edge becomes failed', async () => {
+  it('releases a live child even after its durable member edge becomes failed', async () => {
     const { ctx, lead } = await setup(['hang'])
     const childId = SessionId('failed-live-child')
     const member = {
@@ -1939,12 +1972,14 @@ describe('Team mailbox and waiting', () => {
       teamId: TeamId(lead.id),
       member,
     })
-    await ctx.subagents.startContinuable({
+    await ctx.subagents.startActivation({
       childId,
       provider: 'spawn',
       label: member.description,
-      request: { prompt: content('failed child task'), parent: lead },
+      prompt: content('failed child task'),
+      parent: lead,
       signal: SIGNAL,
+      delivery: 'caller',
     })
     await waitRunning(ctx, childId)
     lead.session.append('team/member', {
@@ -1961,7 +1996,9 @@ describe('Team mailbox and waiting', () => {
 
     const internal = ctx.agentTeams as unknown as { disposeRuntime(): Promise<void> }
     await internal.disposeRuntime()
-    expect(ctx.agents.get(childId)).toBeUndefined()
+    // A manager-owned resume has no spawn handle; interrupt plus idle settlement
+    // releases it shortly after the bounded release operation returns.
+    await waitNoAgent(ctx, childId)
   })
 
   it('aborts and awaits an admitted cold mailbox dispatch during disposal', async () => {
@@ -1971,14 +2008,14 @@ describe('Team mailbox and waiting', () => {
     const entered = Promise.withResolvers<undefined>()
     const aborted = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
-    vi.spyOn(ctx.subagents as unknown as HostPromptDeliverer, deliverSubagentPrompt)
-      .mockImplementation(async (_parent, _childId, _content, _source, signal) => {
+    vi.spyOn(ctx.subagents, 'sendMessage')
+      .mockImplementation(async (_sender, _targetId, _content, options) => {
         entered.resolve(undefined)
         return await new Promise<never>((_resolve, reject) => {
-          signal.addEventListener('abort', () => {
+          options.signal.addEventListener('abort', () => {
             aborted.resolve(undefined)
             void release.promise.then(() => {
-              const reason: unknown = signal.reason
+              const reason: unknown = options.signal.reason
               reject(reason instanceof Error ? reason : new Error(String(reason)))
             })
           }, { once: true })
@@ -2034,7 +2071,7 @@ describe('Team mailbox and waiting', () => {
       return flush(session)
     })
     lead.session.append('user/message', createUserMessage({
-      content: content('acknowledge before disposal'),
+      content: framedContent(message.id, message.senderName, 'acknowledge before disposal'),
       source: {
         kind: 'team-message',
         teamId: TeamId(lead.id),
@@ -2059,19 +2096,20 @@ describe('Team mailbox and waiting', () => {
     flushSpy.mockRestore()
   })
 
-  it('bounds Team runtime disposal when a continuation drain never settles', { timeout: 30_000 }, async () => {
+  it('bounds Team runtime disposal when an activation release never settles', { timeout: 30_000 }, async () => {
     const { ctx, lead, teamFiber } = await setup(['hang'], { disposalTimeoutMs: 25 })
     const started = await spawn(ctx, lead, 'stuck-worker')
     await waitRunning(ctx, started.member.id)
-    const drain = vi.spyOn(ctx.subagents, 'drainContinuableChildren')
-      .mockImplementation(() => new Promise(() => {}))
+    const activation = teamInternals(ctx).roster.activations.get(started.member.id)
+    if (activation === undefined) throw new Error('spawn did not retain its activation handle')
+    const dispose = vi.spyOn(activation, 'dispose').mockImplementation(() => new Promise(() => {}))
 
     const outcome = await Promise.race([
       teamFiber.dispose().then(() => 'disposed'),
       new Promise<'hung'>((resolve) => { setTimeout(() => { resolve('hung') }, 1_000) }),
     ])
     expect(outcome).toBe('disposed')
-    expect(drain).toHaveBeenCalledWith(lead, [started.member.id])
+    expect(dispose).toHaveBeenCalled()
     expect(ctx.get('agentTeams')).toBeUndefined()
   })
 
@@ -2145,7 +2183,9 @@ describe('Team mailbox and waiting', () => {
     const { ctx, lead, teamFiber } = await setup(['hang'])
     const started = await spawn(ctx, lead, 'failing-drain')
     await waitRunning(ctx, started.member.id)
-    vi.spyOn(ctx.subagents, 'drainContinuableDescendants').mockRejectedValueOnce(new Error('drain failure'))
+    const activation = teamInternals(ctx).roster.activations.get(started.member.id)
+    if (activation === undefined) throw new Error('spawn did not retain its activation handle')
+    vi.spyOn(activation, 'dispose').mockRejectedValueOnce(new Error('drain failure'))
 
     await teamFiber.dispose()
     expect(ctx.get('agentTeams')).toBeUndefined()

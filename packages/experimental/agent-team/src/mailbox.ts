@@ -5,10 +5,9 @@ import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, UserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import { steerHostSubagentPrompt } from '@deepseek-ai/dsh-subagent/internal'
 import { errorMessage, TeamError } from './error.ts'
 import type { TeamJournal } from './journal.ts'
 import type { TeamRuntimeLifecycle } from './lifecycle.ts'
@@ -71,7 +70,7 @@ export class TeamMailbox {
     const source = event.data.source
     const acknowledgement = Promise.resolve().then(async () => {
       const root = this.ctx.agents.get(brandString<SessionId>(source.teamId))
-      if (root !== undefined) await this.checkpointDelivered(root, session, source.messageId)
+      if (root !== undefined) await this.checkpointDelivered(root, session, source.messageId, source.senderName)
     }).catch((error: unknown) => {
       this.ctx.logger.warn(`Team message "${source.messageId}" acknowledgement failed: ${errorMessage(error)}`)
     })
@@ -237,24 +236,26 @@ export class TeamMailbox {
   private async dispatchOnce(root: Agent, message: TeamMessageSnapshot, signal: AbortSignal): Promise<boolean> {
     try {
       const target = message.targetId === root.id ? root : this.ctx.agents.get(message.targetId)
-      if (target !== undefined && this.targetRecorded(target.session, message.id)) {
-        return await this.checkpointDelivered(root, target.session, message.id)
-      }
-      const source = {
-        kind: 'team-message' as const,
-        teamId: TeamId(root.id),
-        messageId: message.id,
-        senderId: message.senderId,
-        senderName: message.senderName,
+      if (target !== undefined && this.targetRecorded(target.session, message.id, message.senderName)) {
+        return await this.checkpointDelivered(root, target.session, message.id, message.senderName)
       }
       const content = this.deliveryContent(message)
       if (message.targetId === root.id) {
-        const input = createUserMessage({ content, source })
+        const input = createUserMessage({
+          content,
+          source: {
+            kind: 'team-message' as const,
+            teamId: TeamId(root.id),
+            messageId: message.id,
+            senderId: message.senderId,
+            senderName: message.senderName,
+          },
+        })
         root.steer(input)
-        return await this.checkpointDelivered(root, root.session, message.id)
+        return await this.checkpointDelivered(root, root.session, message.id, message.senderName)
       }
       if (target === undefined) {
-        const recorded = await this.persistedTargetRecorded(message.targetId, message.id, signal)
+        const recorded = await this.persistedTargetRecorded(message.targetId, message.id, message.senderName, signal)
         if (recorded === undefined) return false
         if (recorded) {
           await this.markDelivered(root, message.id, message.targetId)
@@ -266,10 +267,13 @@ export class TeamMailbox {
           return false
         }
       }
-      await steerHostSubagentPrompt(this.ctx.subagents, root, message.targetId, content, source, signal)
-      return target === undefined
+      // The continuation runtime owns cold resume and inbox admission; the
+      // stable framing block keeps the delivery de-duplicable across restarts.
+      await this.ctx.subagents.sendMessage(root, message.targetId, content, { signal })
+      const session = this.ctx.sessions.get(message.targetId)
+      return session === undefined
         ? true
-        : await this.checkpointDelivered(root, target.session, message.id)
+        : await this.checkpointDelivered(root, session, message.id, message.senderName)
     } catch (error: unknown) {
       this.ctx.logger.warn(`team message "${message.id}" remains queued: ${errorMessage(error)}`)
       return false
@@ -281,9 +285,10 @@ export class TeamMailbox {
     root: Agent,
     target: Session,
     messageId: TeamMessageId,
+    senderName: string,
   ): Promise<boolean> {
     await this.ctx.sessions.flush(target)
-    if (!this.targetRecorded(target, messageId)) return false
+    if (!this.targetRecorded(target, messageId, senderName)) return false
     await this.markDelivered(root, messageId, target.id)
     return true
   }
@@ -304,32 +309,43 @@ export class TeamMailbox {
     })
   }
 
-  /** Whether a target Session already contains the durable message identity. */
-  private targetRecorded(session: Session, messageId: TeamMessageId): boolean {
+  /** Whether a target Session already contains the durable framed delivery. */
+  private targetRecorded(session: Session, messageId: TeamMessageId, senderName: string): boolean {
     const suffix = session.snapshotEvents(session.inheritedEventCount)
-    return messageAccepted(suffix, message => message.source.kind === 'team-message'
-      && message.source.messageId === messageId)
+    return this.framingRecorded(suffix, messageId, senderName)
+  }
+
+  /** Whether one event suffix contains the exact sender-framed delivery block. */
+  private framingRecorded(events: readonly SessionEvent[], messageId: TeamMessageId, senderName: string): boolean {
+    const framing = this.deliveryFraming(messageId, senderName)
+    return messageAccepted(events, (message: UserMessage) =>
+      message.content.some(block => block.type === 'text' && block.text === framing))
   }
 
   /** Frame peer content with stable sender and message identity for the receiving model. */
   private deliveryContent(message: TeamMessageSnapshot): ContentBlock[] {
     return [
-      { type: 'text', text: `Team message ${message.id} from ${message.senderName}:` },
+      { type: 'text', text: this.deliveryFraming(message.id, message.senderName) },
       ...structuredClone(message.content),
     ]
+  }
+
+  /** The stable de-duplication line every delivery carries verbatim. */
+  private deliveryFraming(messageId: TeamMessageId, senderName: string): string {
+    return `Team message ${messageId} from ${senderName}:`
   }
 
   /** Read an inactive target's durable log before cold resume; uncertainty keeps the mailbox queued. */
   private async persistedTargetRecorded(
     targetId: SessionId,
     messageId: TeamMessageId,
+    senderName: string,
     signal: AbortSignal,
   ): Promise<boolean | undefined> {
     try {
       const stored = await readPersistedSession(this.ctx.sessionPersistence, targetId, signal)
       const suffix = stored.events.slice(stored.inheritedEventCount)
-      return messageAccepted(suffix, message => message.source.kind === 'team-message'
-        && message.source.messageId === messageId)
+      return this.framingRecorded(suffix, messageId, senderName)
     } catch (error: unknown) {
       this.ctx.logger.warn(`cannot read Team message target "${targetId}": ${errorMessage(error)}`)
       return undefined

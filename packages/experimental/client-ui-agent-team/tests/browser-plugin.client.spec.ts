@@ -24,7 +24,6 @@ async function bench(options: {
   conflict?: boolean
   registrationFailure?: boolean
   remoteFailure?: 'view' | 'update'
-  refreshGate?: Promise<void>
 } = {}) {
   const ctx = new Context()
   const calls: { method: string; args: unknown[] }[] = []
@@ -85,25 +84,13 @@ async function bench(options: {
     },
   })
   const navigation: unknown[] = []
-  let current = options.addressed === true ? CHILD : SESSION
   ctx.provide('sessions', {
-    list: { getSnapshot: () => ({ current }) },
-    binding: (id: SessionId) => options.addressed === true && id === CHILD
-      ? { session: { getSnapshot: () => ({
-        subagent: {
-          address: {
-            parentSessionId: SESSION,
-            childSessionId: CHILD,
-            mode: 'continuable' as const,
-          },
-        },
-      }) } }
+    subagentAddress: (id: SessionId) => options.addressed === true && id === CHILD
+      ? { parentSessionId: SESSION, childSessionId: CHILD, mode: 'continuable' as const }
       : undefined,
-    refreshSubagents: (id: SessionId) => {
-      navigation.push(['refresh', id])
-      return options.refreshGate ?? Promise.resolve()
-    },
-    openSubagent: (address: unknown) => { navigation.push(['open', address]) },
+  })
+  ctx.provide('uiWorkspace', {
+    openSession: (target: unknown) => { navigation.push(['open', target]) },
   })
   ctx.provide('conversation', {})
   ctx.provide('locale', new LocaleRuntime(ctx))
@@ -137,14 +124,13 @@ async function bench(options: {
     remote,
     entry,
     collapseHeader,
-    select: (sessionId: SessionId) => { current = sessionId },
   }
 }
 
 describe('ui-team browser plugin', () => {
   it('registers one disposable header action with RPC-backed task operations', async () => {
     const b = await bench()
-    expect(inject).toEqual(['sessions', 'remote', 'slots', 'locale'])
+    expect(inject).toEqual(['sessions', 'remote', 'slots', 'locale', 'uiWorkspace'])
     expect(b.entry()).toMatchObject({
       options: { id: 'agent-team', order: 20 },
       locale: 'agent-team',
@@ -220,7 +206,7 @@ describe('ui-team browser plugin', () => {
     })
   })
 
-  it('refreshes the descriptor catalog before opening a continuable teammate address', async () => {
+  it('opens a continuable teammate address through workspace navigation', async () => {
     const b = await bench()
     const actions = (b.entry()!.inject as unknown as () => TeamActionInjected)()
     const member: TeamRosterMember = {
@@ -232,7 +218,6 @@ describe('ui-team browser plugin', () => {
     }
     await actions.openTeammate(SESSION, member)
     expect(b.navigation).toEqual([
-      ['refresh', SESSION],
       ['open', {
         parentSessionId: SESSION,
         childSessionId: CHILD,
@@ -254,31 +239,12 @@ describe('ui-team browser plugin', () => {
     })
     expect(b.calls[0]).toEqual({ method: 'agentTeams/view', args: [SESSION] })
     expect(b.navigation).toEqual([
-      ['refresh', SESSION],
       ['open', {
         parentSessionId: SESSION,
         childSessionId: CHILD,
         mode: 'continuable',
       }],
     ])
-  })
-
-  it('does not open a teammate after navigation switches during catalog refresh', async () => {
-    const refresh = Promise.withResolvers<undefined>()
-    const b = await bench({ refreshGate: refresh.promise })
-    const actions = (b.entry()!.inject as unknown as () => TeamActionInjected)()
-    const opening = actions.openTeammate(SESSION, {
-      id: CHILD,
-      name: 'worker',
-      role: 'teammate',
-      status: 'inactive',
-      diagnostics: [],
-    })
-    expect(b.navigation).toEqual([['refresh', SESSION]])
-    b.select('other-session' as SessionId)
-    refresh.resolve(undefined)
-    await opening
-    expect(b.navigation).toEqual([['refresh', SESSION]])
   })
 
   it('re-registers after the conversation header slot is collapsed and declared again', async () => {

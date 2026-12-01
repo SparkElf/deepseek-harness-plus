@@ -1,17 +1,17 @@
 /** Agent Teams service façade over roster, mailbox, task, and runtime lifecycle owners. */
 
-import { Context } from '@deepseek-ai/cordis'
+import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-session-persistence'
+import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { TeamActivity } from './activity.ts'
 import { errorMessage, TeamError } from './error.ts'
 import { TeamJournal } from './journal.ts'
 import { TeamRuntimeLifecycle } from './lifecycle.ts'
 import { TeamMailbox } from './mailbox.ts'
-import { TeamMemberModelSelection } from './model-selection.ts'
-import { teamProjectionDefinition } from './projection.ts'
+import { teamProjectionDefinition, type TeamProjectionState } from './projection.ts'
 import { TeamRoster } from './roster.ts'
 import type { TeamMembership } from './roster.ts'
 import { TeamTaskBoard } from './task-board.ts'
@@ -74,11 +74,11 @@ export class TeamService extends TypertRemoteService {
 
   private readonly activity: TeamActivity
   private readonly lifecycle: TeamRuntimeLifecycle
-  private readonly journal: TeamJournal
-  private readonly memberSelection: TeamMemberModelSelection
-  private readonly roster: TeamRoster
-  private readonly mailbox: TeamMailbox
-  private readonly tasks: TeamTaskBoard
+  private projection!: ProjectionHandle<TeamProjectionState>
+  private journal!: TeamJournal
+  private roster!: TeamRoster
+  private mailbox!: TeamMailbox
+  private tasks!: TeamTaskBoard
 
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'agentTeams')
@@ -98,15 +98,13 @@ export class TeamService extends TypertRemoteService {
 
     this.activity = new TeamActivity()
     this.lifecycle = new TeamRuntimeLifecycle(this.config.disposalTimeoutMs)
-    this.journal = new TeamJournal(ctx, (root) => { this.activity.notify(TeamId(root.id)) })
-    this.memberSelection = new TeamMemberModelSelection()
-    this.roster = new TeamRoster(
-      ctx,
-      this.journal,
-      this.lifecycle,
-      this.memberSelection,
-      this.config.maxMembers,
-    )
+  }
+
+  protected async [Service.init](): Promise<void> {
+    const ctx = this.ctx
+    this.projection = await ctx.sessionProjections.register(teamProjectionDefinition)
+    this.journal = new TeamJournal(ctx, this.projection, (root) => { this.activity.notify(TeamId(root.id)) })
+    this.roster = new TeamRoster(ctx, this.journal, this.lifecycle, this.config.maxMembers)
     this.mailbox = new TeamMailbox(
       ctx,
       this.journal,
@@ -118,29 +116,15 @@ export class TeamService extends TypertRemoteService {
     this.tasks = new TeamTaskBoard(this.journal, this.config.maxTasks)
 
     ctx.on('session/event', (session, event) => { this.mailbox.observeSessionEvent(session, event) })
-    ctx.on('agent/session-start', ({ agent }) => {
-      this.roster.installSelection(agent)
-      this.scheduleRecovery(agent)
-    })
-    ctx.on('agent/disposed', ({ agent }) => { this.memberSelection.forget(agent) })
+    ctx.on('agent/created', ({ agent }) => { this.scheduleRecovery(agent) })
     ctx.on('agent/status', ({ agent }) => {
       const membership = this.roster.tryMembership(agent)
       if (membership !== undefined) this.activity.notify(membership.id)
     })
-    ctx.effect(() => {
-      const disposeProjection = ctx.root.sessionProjections.register(teamProjectionDefinition)
-      return async () => {
-        try {
-          await this.disposeRuntime()
-        } finally {
-          disposeProjection()
-        }
-      }
-    }, 'agentTeams.runtimeLifecycle()')
-    for (const agent of ctx.agents.list()) {
-      this.roster.installSelection(agent)
-      this.scheduleRecovery(agent)
-    }
+    // The projection registration is effect-scoped to this fiber and releases
+    // after the runtime lifecycle effect, which disposes first in reverse order.
+    ctx.effect(() => async () => { await this.disposeRuntime() }, 'agentTeams.runtimeLifecycle()')
+    for (const agent of ctx.agents.list()) this.scheduleRecovery(agent)
   }
 
   /**
@@ -344,7 +328,6 @@ export class TeamService extends TypertRemoteService {
   private async disposeRuntime(): Promise<void> {
     this.lifecycle.close()
     this.activity.close()
-    this.memberSelection.dispose()
 
     const failures: unknown[] = []
     await this.lifecycle.settle(this.roster.pendingCreations(), failures)

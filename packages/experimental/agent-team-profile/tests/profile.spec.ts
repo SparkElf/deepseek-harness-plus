@@ -35,16 +35,17 @@ describe('Agent Teams profile bundle', () => {
       config?: Record<string, unknown>
       insert?: { id?: string; name?: string; config?: Record<string, unknown> }[]
     }[]
+    // The base mounts the mirror Team service and tools under these ids; the
+    // experimental layer disables them before inserting its own rows.
+    expect(patches.find(patch => patch.id === 'agent-team')).toMatchObject({ disabled: true })
+    expect(patches.find(patch => patch.id === 'tool-agent-team')).toMatchObject({ disabled: true })
     expect(patches.find(patch => patch.id === 'tool-subagent-control')).toMatchObject({ disabled: true })
-    expect(patches.find(patch => patch.id === 'tool-subagent-list-agents')).toMatchObject({ disabled: true })
-    expect(patches.find(patch => patch.id === 'tool-subagent')?.config).toMatchObject({ backgroundMode: 'one-shot' })
-    expect(patches.find(patch => patch.id === 'tool-subagent-fork')?.config).toMatchObject({ backgroundMode: 'one-shot' })
     const inserted = patches.flatMap(patch => patch.insert ?? [])
-    expect(inserted.find(entry => entry.id === 'agent-team')).toMatchObject({
+    expect(inserted.find(entry => entry.id === 'experimental-agent-team')).toMatchObject({
       name: '@deepseek-ai/dsh-experimental-agent-team',
       config: { maxMembers: 8 },
     })
-    expect(inserted.find(entry => entry.id === 'tool-agent-team')).toMatchObject({
+    expect(inserted.find(entry => entry.id === 'experimental-tool-agent-team')).toMatchObject({
       name: '@deepseek-ai/dsh-experimental-tool-agent-team',
       config: { freshProvider: 'spawn', forkProvider: 'fork' },
     })

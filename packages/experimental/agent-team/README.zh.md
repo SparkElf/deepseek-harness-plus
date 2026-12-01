@@ -58,7 +58,7 @@ kind: "package-reference"
 
 ### Teammate
 
-请 Lead 创建 teammate：给它一个唯一的小写名字（例如 `reviewer`）并描述其职责。teammate 可以 fresh 启动（不携带 Lead 对话的任何记忆），也可以作为 fork 启动（继承 Lead 已完成的轮次）；创建请求决定用哪种。teammate 名字是永久的——即使创建失败的 teammate 也保留其名字，任何名字都不会被复用。
+请 Lead 创建 teammate：给它一个唯一的名字（例如 `reviewer`）——1 到 32 个小写字母、数字或连字符，以字母开头，与 subagent 名字规则一致——并描述其职责。teammate 可以 fresh 启动（不携带 Lead 对话的任何记忆），也可以作为 fork 启动（继承 Lead 已完成的轮次）；创建请求决定用哪种。teammate 名字是永久的——即使创建失败的 teammate 也保留其名字，任何名字都不会被复用。
 
 roster 显示每个成员的职责（`lead` 或 `teammate`）与当前状态：`running`、`idle`、`inactive`（存在但未加载的成员）、`provisioning` 或 `failed`。未加载的成员会在唤醒后收到其消息。
 
@@ -68,7 +68,7 @@ roster 显示每个成员的职责（`lead` 或 `teammate`）与当前状态：`
 
 ### 归档
 
-`archive_teammate` 让 teammate 退役而不删除任何内容。归档成员离开默认 roster，也不能再收到消息或中断；其 Session、对话历史、名字与 roster 名额都会保留，`list_agents` 仍可通过 `include_archived: true` 显示它。名字仍然永不复用，归档成员也仍然占用 `maxMembers` 名额。归档 live teammate 时，会在归档记录提交后停止其当前 Activation。
+`archive_teammate` 让 teammate 退役而不删除任何内容。归档成员离开默认 roster，也不能再收到消息或中断；其 Session、对话历史、名字与 roster 名额都会保留，`list_agents` 仍可通过 `include_archived: true` 显示它。名字仍然永不复用，归档成员也仍然占用 `maxMembers` 名额。归档 live teammate 时，会在归档记录提交后释放其 activation：spawn 持有的 activation 直接 dispose，冷恢复得到的 activation 则被 interrupt 并由其 idle settlement 释放。
 
 ### teammate 之间的消息
 
@@ -120,8 +120,7 @@ Lead 可以停止 teammate 的当前轮次，而不会删除其排队的消息�
 | 文件 | 职责 |
 |---|---|
 | [`src/index.ts`](src/index.ts) | 插件入口：`Config` schema、服务注册、恢复调度 |
-| [`src/roster.ts`](src/roster.ts) | Team 身份、成员关系解析、provisioning、模型路由变更、归档与 roster 拆除 |
-| [`src/model-selection.ts`](src/model-selection.ts) | 为 live 成员安装并释放 Agent 作用域的 model-selection 监听器 |
+| [`src/roster.ts`](src/roster.ts) | Team 身份、成员关系解析、基于 managed activation 的 provisioning、模型路由变更、归档与 roster 拆除 |
 | [`src/mailbox.ts`](src/mailbox.ts) | 持久队列、目标本地投递、确认与恢复 |
 | [`src/task-board.ts`](src/task-board.ts) | 任务 CAS 命令、DAG 校验与派生视图 |
 | [`src/journal.ts`](src/journal.ts) | 串行化的 Lead 日志事务与提交通知 |
@@ -132,21 +131,21 @@ Lead 可以停止 teammate 的当前轮次，而不会删除其排队的消息�
 
 ### Team 身份与 roster
 
-每个普通运行时 root 都是一个隐式 Team 的 Lead，其 `TeamId` 等于 `SessionId`；不存在创建事件，持久状态从第一条成员、消息或任务记录开始。`spawnTeammate()` 先追加并 flush 一条 `provisioning` 成员记录，再要求配置的 provider 创建预留 child；provider 失败会追加一条持久的 `failed` 成员。fresh child 不携带 Lead 历史；fork child 只捕获一次 Lead 的已完成 turn 前缀。恢复把未终结的 provisioning 记录对照 child 独立持久化的 Session 进行对账：直接 parent 与 continuable descriptor 匹配、且初始用户消息已记录则产生 `active`，其他任何情况都产生 `failed`。如果恢复在同进程竞争中先完成，creator 会接受终态，或报告 `TEAM_PROVISIONING_CONFLICT` 并 drain 该 child。名字由第一条 provisioning 记录保留，且永不复用。
+每个普通运行时 root 都是一个隐式 Team 的 Lead，其 `TeamId` 等于 `SessionId`；不存在创建事件，持久状态从第一条成员、消息或任务记录开始。`spawnTeammate()` 先追加并 flush 一条 `provisioning` 成员记录，再以预留的 child id 与名字、`caller` delivery 通过 `ctx.subagents.startActivation()` 启动一个 managed activation，因此 Lead 不会收到自动 settlement 通知；启动失败会追加一条持久的 `failed` 成员。fresh child 不携带 Lead 历史；fork child 只捕获一次 Lead 的已完成 turn 前缀。roster 保留 spawn 持有的 activation 句柄直到其 residency settle，并用它做归档与拆除。恢复把未终结的 provisioning 记录对照 child 独立持久化的 Session 进行对账：直接 parent 与 continuable descriptor 匹配、且初始 agent-message 已记录则产生 `active`，其他任何情况都产生 `failed`。如果恢复在同进程竞争中先完成，creator 会接受终态，或报告 `TEAM_PROVISIONING_CONFLICT` 并释放该 child。名字由第一条 provisioning 记录保留，且永不复用。
 
 ### 成员模型路由
 
-`provisioning` 成员记录保存生效的 LLM 路由（`modelProvider`、`model` 与可选的 `reasoningEffort`）。这些字段在 version-2 payload 中是可选的，因此成员模型选择之前写入的日志可以原样回放；这类旧成员只报告其 live Session 路由。创建时路由可以显式指定，或从 Lead 最近的 request header 继承；Lead 尚未发起请求时回退到其创建 options。`updateTeammate()` 在 Lead 日志串行化器下追加一份新的完整成员快照。live Agent 通过服务安装的 Agent 作用域 model-selection 监听器接收该路由；inactive 成员在其 Session 启动时、首条排队 prompt 准入之前接收。continuation descriptor 仍冻结创建时的路由，因此持久 Team 路由会在每次激活时覆盖它。已安装的监听器随 Team 运行时或成员 Agent 一起释放。
+`provisioning` 成员记录保存生效的 LLM 路由（`modelProvider`、`model` 与可选的 `reasoningEffort`）。这些字段在 version-2 payload 中是可选的，因此成员模型选择之前写入的日志可以原样回放；这类旧成员只报告其 live Session 路由。创建时路由可以显式指定，或从 Lead 当前的持久模型选择继承，activation 会把它记录为 child 的初始 `model/selection`。`updateTeammate()` 在 Lead 日志串行化器下追加一份新的完整成员快照，再以 Lead 的 ancestor 授权通过 `ctx.subagents.selectModel()` 把同一选择记录进成员自己的 Session。live Agent 在下一步采用已记录的选择；inactive 成员会被 maintenance 恢复、记录选择后释放，因此下次恢复时从自己的日志读取。child Session 从未创建的旧 roster 行只保留其 roster 路由。共享的 model-switch 通知由外围 composition 安装，而非本服务。
 
 ### 归档
 
-`archiveTeammate()` 以完整成员快照提交 `archived: true`，然后释放任何 live Activation。投影把归档视为终态：之后的成员事件都不能修改已归档行。roster 读取默认省略归档行，除非显式要求；target 解析会以 `TEAM_MEMBER_ARCHIVED` 拒绝它们。mailbox 投递绝不会冷恢复已归档目标，因此归档前排队的消息会保持排队，而不会唤醒退役成员。
+`archiveTeammate()` 以完整成员快照提交 `archived: true`，然后释放任何 live activation。spawn 持有的句柄直接 dispose；manager 持有的冷恢复没有公开的逐 child disposal，因此被 interrupt 并由其 idle settlement 稍后释放。投影把归档视为终态：之后的成员事件都不能修改已归档行。roster 读取默认省略归档行，除非显式要求；target 解析会以 `TEAM_MEMBER_ARCHIVED` 拒绝它们。mailbox 投递绝不会冷恢复已归档目标，因此归档前排队的消息会保持排队，而不会唤醒退役成员。
 
 ### 持久 mailbox
 
 `sendMessage()` 校验 peer 成员关系，追加 `team/message/queued` 并在尝试投递前 flush。目标消息以 `Team message <id> from <name>:` 开头，并在 `TeamMessageSource` 中保留同一 id 与发送者。只有目标 Session 在 pending inbox 或已记录历史中持久持有消息身份后，才会以 `team/message/delivered` 确认投递。即时准入按目标与持久队列顺序串行化；恢复按同一顺序重新投递 queued-minus-delivered 记录。重试前会同时折叠 live 与持久目标 inbox／历史状态，因此 inbox 已接受但模型尚未 claim 时发生崩溃不会复制消息。该保证是进程内重试加 target Session 去重，而不是跨进程 exactly-once 投递。
 
-投递给 Lead 时直接调用 `Agent.steer()`。投递给 teammate 时使用 continuation owner 的 host-only Steer 路径；该路径会保留 Team 发送者 source，同时授权 Lead-to-child edge 并冷恢复 inactive target。sibling 消息绝不会通过公开的相邻 Agent 消息操作伪装成 Lead。
+投递给 Lead 时以 `team-message` source 直接调用 `Agent.steer()`。投递给 teammate 时从 Lead 调用 `ctx.subagents.sendMessage()`；它授权 Lead-to-child edge、冷恢复 inactive target，并把内容框定为 agent-message；稳定的 `Team message <id> from <name>:` 文本块仍是跨重启的去重键。sibling 消息绝不会通过公开的相邻 Agent 消息操作伪装成 Lead。
 
 ### 共享任务板
 
@@ -162,7 +161,7 @@ Team 事件追加到精确的 live Lead Session，并在操作报告成功或唤
 
 ### Dispose
 
-dispose 会关闭准入、中止并等待已获准的创建与 mailbox dispatch 事务，再让 continuation owner 释放 roster 中确切的 live direct child 及其后代；Lead 的非 Team continuable child 不受影响。cleanup 失败会让 dispose 明确失败，并以 `disposalTimeoutMs` 为上限。
+dispose 会关闭准入、中止并等待已获准的创建与 mailbox dispatch 事务，再释放 roster 中确切的 live direct child：spawn 持有的 activation 被 dispose，manager 持有的冷恢复被 interrupt 以等待 idle settlement。subagent tree 的准入保持开放，以便 reload 后的 Team 服务能再次 spawn；Lead 的非 Team continuable child 不受影响。cleanup 失败会让 dispose 明确失败，并以 `disposalTimeoutMs` 为上限。
 
 </details>
 
@@ -229,7 +228,9 @@ Peer 消息追加在 target 可复用历史前缀之后。冷恢复会先复用�
 - **write scope 仅作提示**——Bash、formatter、代码生成器与直接外部写入可以绕过文件版本检查；Lead 必须协调 owner 并检查最终 diff。
 - **扁平且不可变的 roster**——只有 Lead 可以创建直接 teammate；不支持嵌套 Team、重命名、取消归档或名字复用。
 - **归档成员保留身份与邮件**——归档绝不删除 Session、释放名字或释放成员名额；归档前排队的消息绝不会投递给退役成员。
-- **仅宿主恢复会绕过 Team 路由**——在没有 live Lead 的情况下恢复 teammate Session（例如由宿主直接打开）时，会使用其 continuation descriptor 中冻结的路由，而不是之后的 `update_teammate` 路由。
+- **teammate 名字遵循 subagent 规则**——1 到 32 个小写字母、数字或连字符，以字母开头；Lead 伪名字 `lead` 被保留。
+- **路由更新需要可恢复的成员**——对带有 pending inbox 输入的冷成员执行 `update_teammate` 会被拒绝，直到该输入被消费；没有 child Session 的旧行只保留其 roster 路由。
+- **归档的冷恢复异步释放**——冷恢复得到的归档成员被 interrupt 后由 idle settlement 释放，而非同步 dispose；已接受的输入仍可能完成。
 - **不会自动释放 owner**——idle、interrupt、进程退出与工作失败都不会释放任务 owner。
 - **mailbox 不保证跨进程 exactly-once**——不支持多个 harness 进程并发操作同一 Team。
 

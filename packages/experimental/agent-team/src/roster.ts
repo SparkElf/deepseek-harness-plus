@@ -1,4 +1,4 @@
-/** Team membership, continuable-child provisioning, and roster-owned teardown. */
+/** Team membership, teammate provisioning over managed activations, and roster-owned teardown. */
 
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
@@ -7,12 +7,11 @@ import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { MessageId } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { foldSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
-import type { ContinuableStart } from '@deepseek-ai/dsh-subagent'
+import { foldSubagentDescriptor, SubagentError } from '@deepseek-ai/dsh-subagent'
+import type { SubagentActivation } from '@deepseek-ai/dsh-subagent'
 import { errorMessage, TeamError } from './error.ts'
 import type { TeamJournal } from './journal.ts'
 import type { TeamRuntimeLifecycle } from './lifecycle.ts'
-import type { TeamMemberModelSelection } from './model-selection.ts'
 import { readPersistedSession } from './persisted.ts'
 import type { TeamState } from './projection.ts'
 import { messageAccepted } from './session-message.ts'
@@ -26,16 +25,12 @@ import type {
 } from './types.ts'
 import { requiredText } from './validation.ts'
 
-const MEMBER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
+const MEMBER_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u
 
-/** Resolve the Lead's current LLM route from its latest request header, then creation options. */
+/** Resolve the Lead's current durable LLM route. */
 function leadSelection(root: Agent): ModelSelection | undefined {
-  const config = root.session.requestHeader()?.config
-  const provider = config?.provider ?? root.options.provider
-  const model = config?.model ?? root.options.model
-  if (provider === undefined || model === undefined) return undefined
-  const reasoningEffort = config?.reasoningEffort ?? root.options.reasoningEffort
-  return { provider, model, ...reasoningEffort === undefined ? {} : { reasoningEffort } }
+  const current = root.model.current()
+  return current === undefined ? undefined : { ...current }
 }
 
 /** Convert one durable member route into a live model selection. */
@@ -175,22 +170,22 @@ export function resolveActiveMember(
   return { id: member.id, name }
 }
 
-/** Owns Team identities and the lifecycle of rostered continuable children. */
+/** Owns Team identities and the lifecycle of rostered teammate activations. */
 export class TeamRoster {
   private readonly inFlightCreations = new Set<Promise<unknown>>()
+  /** Spawn-owned activation handles, retained until their residency settles. */
+  private readonly activations = new Map<SessionId, SubagentActivation>()
 
   /**
    * @param ctx - Team service context with Agent, Session, persistence, and subagent services.
    * @param journal - authoritative Lead-log transaction owner.
    * @param lifecycle - shared Team runtime admission cutoff.
-   * @param selection - live Agent model-selection owner shared with the service.
    * @param maxMembers - maximum immutable roster entries per Team.
    */
   constructor(
     private readonly ctx: Context,
     private readonly journal: TeamJournal,
     private readonly lifecycle: TeamRuntimeLifecycle,
-    private readonly selection: TeamMemberModelSelection,
     private readonly maxMembers: number,
   ) {}
 
@@ -274,18 +269,6 @@ export class TeamRoster {
   }
 
   /**
-   * Install the durable route on one newly started member Agent.
-   * @param agent - exact live Agent whose Session just started.
-   */
-  installSelection(agent: Agent): void {
-    const membership = this.tryMembership(agent)
-    if (membership?.role !== 'teammate') return
-    const member = this.journal.state(membership.root).members.find(candidate => candidate.id === agent.id)
-    if (member === undefined || member.phase === 'failed' || member.archived === true) return
-    this.selection.apply(agent, memberSelection(member))
-  }
-
-  /**
    * Create one named, continuable direct child of the Team Lead.
    * @param caller - exact live Lead Agent.
    * @param request - immutable name, description, prompt, context mode, provider, and cancellation.
@@ -341,9 +324,9 @@ export class TeamRoster {
   }
 
   /**
-   * Change one teammate's durable LLM route. A live Agent applies the route to
-   * its next prompt assembly; an inactive member applies it when its Session
-   * starts again.
+   * Change one teammate's durable LLM route. The member's own Session records
+   * the choice, so a live Agent applies it to its next prompt assembly and a
+   * cold member restores it on resume.
    * @param caller - exact live Lead Agent.
    * @param request - target name and replacement provider, model, or effort.
    * @returns the committed member row.
@@ -376,14 +359,23 @@ export class TeamRoster {
       })
       return next
     })
-    const live = this.ctx.agents.get(member.id)
-    if (live !== undefined) this.selection.apply(live, memberSelection(member))
+    const route = memberSelection(member)
+    /* v8 ignore next -- updatedSelection always commits a complete provider and model. */
+    if (route !== undefined) {
+      try {
+        await this.ctx.subagents.selectModel(member.id, route, { kind: 'ancestor', agent: root }, this.lifecycle.signal)
+      } catch (error: unknown) {
+        // A legacy roster row may name a member whose child Session was never
+        // created; its durable roster route stands alone until a Session exists.
+        if (!(error instanceof SubagentError) || error.code !== 'NOT_RESUMABLE') throw error
+      }
+    }
     return this.memberView(member)
   }
 
   /**
    * Archive one teammate. The durable row keeps its Session, name, and member
-   * slot while leaving active roster reads; a live Activation is released
+   * slot while leaving active roster reads; a live activation is released
    * after the archive commits.
    * @param caller - exact live Lead Agent.
    * @param targetName - durable teammate name.
@@ -434,12 +426,15 @@ export class TeamRoster {
   }
 
   /**
-   * Release exact teammate Activations through the continuation lifecycle owner.
+   * Release exact teammate activations. A spawn-owned handle is disposed
+   * directly; a manager-owned resume is interrupted and its idle settlement
+   * releases it, because the continuation runtime exposes no per-child
+   * disposal for activations it restored itself.
    * @param root - exact live Team Lead authorizing release.
    * @param childIds - selected roster child ids.
    */
   async stopTeammates(root: Agent, childIds: readonly SessionId[]): Promise<void> {
-    await this.lifecycle.withTimeout(this.ctx.subagents.drainContinuableChildren(root, childIds))
+    await this.lifecycle.withTimeout(this.releaseTeammates(root, childIds))
   }
 
   /** Perform one creation admitted before the Team runtime disposal cutoff. */
@@ -481,22 +476,30 @@ export class TeamRoster {
       await this.journal.appendAndFlush(root, 'team/member', { version: 2, teamId: TeamId(root.id), member })
     })
 
-    let started: ContinuableStart
     try {
-      started = await this.ctx.subagents.startContinuable({
+      const started = await this.ctx.subagents.startActivation({
         childId,
         provider: request.provider,
         label: description,
-        request: {
-          prompt: request.prompt,
-          parent: root,
-          agentOptions: {
-            provider: route.provider,
-            model: route.model,
-            ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
-          },
+        name,
+        prompt: request.prompt,
+        parent: root,
+        agentOptions: {
+          provider: route.provider,
+          model: route.model,
+          ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
         },
+        // Teammates report through the durable mailbox; the Lead receives no
+        // automatic settlement notice and the task carries no result guidance.
+        delivery: 'caller',
         signal,
+      })
+      this.activations.set(childId, started)
+      void started.result.then(() => {
+        this.activations.delete(childId)
+      }, (error: unknown) => {
+        this.activations.delete(childId)
+        this.ctx.logger.warn(`teammate "${name}" activation failed: ${errorMessage(error)}`)
       })
       await this.checkpointInitialPrompt(childId, started.messageId, signal)
     } catch (error: unknown) {
@@ -610,7 +613,7 @@ export class TeamRoster {
         const loaded = await readPersistedSession(this.ctx.sessionPersistence, member.id, signal)
         const suffix = loaded.events.slice(loaded.inheritedEventCount)
         const descriptor = foldSubagentDescriptor(suffix)
-        const acceptedInitialPrompt = messageAccepted(suffix, message => message.source.kind === 'user')
+        const acceptedInitialPrompt = messageAccepted(suffix, message => message.source.kind === 'agent-message')
         if (loaded.header.parentSession === root.id
           && descriptor?.mode === 'continuable'
           && descriptor.provider === member.provider
@@ -639,6 +642,27 @@ export class TeamRoster {
         })
       })
     }
+  }
+
+  /** Dispose spawn-owned handles and interrupt manager-owned resumes for the selected ids. */
+  private async releaseTeammates(root: Agent, childIds: readonly SessionId[]): Promise<void> {
+    const failures: unknown[] = []
+    for (const id of childIds) {
+      const activation = this.activations.get(id)
+      if (activation !== undefined) {
+        this.activations.delete(id)
+        try {
+          await activation.dispose()
+        } catch (error: unknown) {
+          failures.push(error)
+        }
+        continue
+      }
+      if (this.ctx.agents.get(id) !== undefined) {
+        this.ctx.subagents.interrupt(id, { kind: 'ancestor', agent: root })
+      }
+    }
+    if (failures.length > 0) throw new AggregateError(failures, 'teammate activation release failed')
   }
 
   /** Build one runtime member row from its durable snapshot. */
@@ -681,11 +705,11 @@ export class TeamRoster {
     return member
   }
 
-  /** Validate a never-reused model-facing teammate name. */
+  /** Validate a never-reused model-facing teammate name against the subagent name rules. */
   private memberName(value: string): string {
-    if (!MEMBER_NAME.test(value) || value.length > 64 || value === 'lead') {
+    if (!MEMBER_NAME.test(value) || value.length > 32 || value === 'lead') {
       throw new TeamError(
-        'teammate name must be lower-kebab-case, at most 64 characters, and not "lead"',
+        'teammate name must be 1-32 lower-case letters, digits, or hyphens starting with a letter, and not "lead"',
         'TEAM_INVALID_MEMBER_NAME',
       )
     }

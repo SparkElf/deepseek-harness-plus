@@ -3,10 +3,12 @@
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionEventMap, SessionId } from '@deepseek-ai/dsh-session'
-import type { TeamEventType, TeamState } from './projection.ts'
+import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import { TeamError } from './error.ts'
+import type { TeamProjectionState, TeamState } from './projection.ts'
 
-type AppendTeamEvent = <T extends TeamEventType>(type: T, data: SessionEventMap[T]) => void
 type MutableTeamEventType = 'team/member' | 'team/task' | 'team/message/queued' | 'team/message/delivered'
+type AppendTeamEvent = <T extends MutableTeamEventType>(type: T, data: SessionEventMap[T]) => void
 
 /** Owns per-Lead transaction order and committed Team event publication. */
 export class TeamJournal {
@@ -14,10 +16,12 @@ export class TeamJournal {
 
   /**
    * @param ctx - Team service context with the injected Session service.
+   * @param projection - Team state registration owned by the Team service.
    * @param onCommit - synchronous notification after the Team event flush succeeds.
    */
   constructor(
     private readonly ctx: Context,
+    private readonly projection: ProjectionHandle<TeamProjectionState>,
     private readonly onCommit: (root: Agent) => void,
   ) {}
 
@@ -25,11 +29,11 @@ export class TeamJournal {
    * Read authoritative Team state for one exact live Lead.
    * @param root - exact live Team Lead.
    * @returns current projected state selected by the Lead Team id.
+   * @throws {TeamError} `TEAM_STATE_CORRUPT` when the durable Team projection has failed.
    */
   state(root: Agent): TeamState {
-    const projection = this.ctx.sessionProjections.stateOf(root.session, 'agentTeam')
-    if (projection === undefined) throw new Error('Agent Teams projection is not registered')
-    if (projection.failure !== undefined) throw new Error(projection.failure)
+    const projection = this.projection.stateOf(root.session)
+    if (projection.failure !== undefined) throw new TeamError(projection.failure, 'TEAM_STATE_CORRUPT')
     return projection
   }
 
@@ -56,18 +60,27 @@ export class TeamJournal {
    * @param root - exact live Lead whose Session owns the event.
    * @param type - Team event discriminant.
    * @param data - payload correlated with the event type.
+   * @throws {TeamError} `TEAM_PERSISTENCE_UNCONFIRMED` when the event is visible but durability is unknown.
    */
   async appendAndFlush<T extends MutableTeamEventType>(
     root: Agent,
     type: T,
     data: SessionEventMap[T],
   ): Promise<void> {
-    // Team events never enter the conversation surface. This narrower local
-    // capability removes Session.append's conditional surface argument while
-    // preserving the event-key/payload correlation.
+    // Team events never enter the conversation surface, so the generic
+    // conditional surface argument resolves to none for every Team type.
     const append = root.session.append.bind(root.session) as unknown as AppendTeamEvent
     append(type, data)
-    await this.ctx.sessions.flush(root.session)
+    try {
+      const participated = await this.ctx.sessions.flush(root.session)
+      if (!participated) throw new Error('No session durability listener participated')
+    } catch (error: unknown) {
+      throw new TeamError(
+        `Agent Teams ${type} event is visible, but persistence was not confirmed; read the Team state before retrying`,
+        'TEAM_PERSISTENCE_UNCONFIRMED',
+        { cause: error },
+      )
+    }
     this.onCommit(root)
   }
 }

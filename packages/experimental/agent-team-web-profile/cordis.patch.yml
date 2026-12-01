@@ -1,6 +1,11 @@
 # Experimental Agent Teams Web layer. Apply after dsh-web-app and the host-side
-# dsh-agent-team-profile so the browser mounts only when the Team service is present.
+# experimental Agent Teams profile: the mirror Team UI gives way to the
+# experimental roster and task-board action, which mounts only when the
+# experimental Team service is present.
+
+- id: ui-agent-team
+  disabled: true
 
 - insert:
-    - id: ui-agent-team
+    - id: experimental-ui-agent-team
       name: '@deepseek-ai/dsh-experimental-client-ui-agent-team'
