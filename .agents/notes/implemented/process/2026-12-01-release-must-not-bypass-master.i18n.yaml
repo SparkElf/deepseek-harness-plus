@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for 2026-12-01-release-must-not-bypass-master.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-01-release-must-not-bypass-master.md
+/release-must-not-bypass-master-source-base-sync-governance:
+  en: 2f105d758878334a
+  zh: c414934484f60ae7
+/release-must-not-bypass-master-source-base-sync-governance/context:
+  en: b374ae99dfc85158
+  zh: b0b9569dcc950499
+/release-must-not-bypass-master-source-base-sync-governance/decision:
+  en: ba086c4bfbe795d1
+  zh: eaff34277cbf9d74
+/release-must-not-bypass-master-source-base-sync-governance/consequences:
+  en: 1ab186ab8dad591f
+  zh: da8414acfcef7c8f
