@@ -42,19 +42,14 @@ afterEach(() => {
 })
 
 describe('release families', () => {
-  it('publishes Agent Teams while excluding private experimental packages', () => {
+  it('publishes every public experimental package and excludes private ones', () => {
     const members = releaseFamily('dsh').members(resolve(import.meta.dirname, '../..'))
-
-    expect(members
+    const experimental = members
       .filter(member => member.directory.startsWith('packages/experimental/'))
-      .map(member => member.name)).toEqual([
-      '@deepseek-ai/dsh-experimental-agent-team-profile',
-      '@deepseek-ai/dsh-experimental-agent-team-web-profile',
-      '@deepseek-ai/dsh-experimental-agent-team',
-      '@deepseek-ai/dsh-experimental-client-ui-agent-team',
-      '@deepseek-ai/dsh-experimental-tool-agent-team',
-    ])
-    expect(members.map(member => member.name)).not.toContain('@deepseek-ai/dsh-experimental-inspector')
+      .map(member => member.directory)
+    expect(experimental).toContain('packages/experimental/agent-team')
+    expect(experimental).toContain('packages/experimental/inspector')
+    expect(experimental).not.toContain('packages/experimental/code-runtime-python')
   })
 
   it('excludes private applications from the publish set', () => {
@@ -317,13 +312,21 @@ describe('release families', () => {
     ])
   })
 
-  it('applies the harness payload policy to dsh and keeps upstream payloads for vendored packages', () => {
+  it('requires the installed dsh payload, keeps the plus payload strict, and accepts upstream vendor payloads', () => {
     const dsh = releaseFamily('dsh')
+    const plus = releaseFamily('plus')
     const vendor = releaseFamily('vendor')
     const harness = member('packages/a/library', '@deepseek-ai/dsh-library')
+    const installed = member('apps/cli', '@deepseek-ai/dsh')
+    const plusLibrary = member('packages/plus/library', '@sparkelf/dsh-library')
     const vendored = member('vendor/cordis', '@deepseek-ai/cordis')
 
-    expect(() => { dsh.validatePayload(harness, ['package/lib/index.js', 'package/src/index.ts']) })
+    expect(() => { dsh.validatePayload(harness, ['package/lib/index.js', 'package/src/index.ts']) }).not.toThrow()
+    expect(() => { dsh.validatePayload(installed, ['package/lib/bin.js']) }).toThrow(/packed no documentation/)
+    expect(() => { dsh.validatePayload(installed, [
+      'package/lib/bin.js', 'package/docs/guide.md', 'package/docs/upgrade-guide/README.md', 'package/src/index.ts',
+    ]) }).not.toThrow()
+    expect(() => { plus.validatePayload(plusLibrary, ['package/lib/index.js', 'package/src/index.ts']) })
       .toThrow(/publishes source file/)
     expect(() => { vendor.validatePayload(vendored, ['package/lib/index.js', 'package/src/index.ts']) }).not.toThrow()
     expect(() => { vendor.validatePayload(vendored, []) }).toThrow(/empty tarball/)

@@ -4,7 +4,6 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   existsSync,
-  globSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -18,18 +17,11 @@ import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep 
 import { createInterface } from 'node:readline/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { PUBLIC_EXPERIMENTAL_PACKAGE_DIRECTORIES } from './experimental-package-policy.ts'
+import { discoverNpmBaselineManifests } from './npm-baseline-packages.ts'
 import { validateTarballPayload } from './publication-payload.ts'
 
 const DEFAULT_REGISTRY = 'https://registry.npm.harnessment.com'
 const DEFAULT_OUTPUT_DIRECTORY = '.artifacts/npm-baseline'
-const PACKAGE_PATTERNS = [
-  'vendor/*/package.json',
-  'packages/!(experimental)/*/package.json',
-  'patches/npm/*/package.json',
-  'apps/*/package.json',
-  ...PUBLIC_EXPERIMENTAL_PACKAGE_DIRECTORIES.map(directory => `${directory}/package.json`),
-] as const
 const DEPENDENCY_SECTIONS = [
   'dependencies',
   'devDependencies',
@@ -245,7 +237,7 @@ class WorkspacePackageSet {
   ) {}
 
   static discover(root: string): WorkspacePackageSet {
-    const manifestPaths = globSync(PACKAGE_PATTERNS, { cwd: root }).sort()
+    const manifestPaths = discoverNpmBaselineManifests(root)
     if (manifestPaths.length === 0) {
       throw new Error('no package manifests found under vendor/, packages/, or apps/')
     }
@@ -325,15 +317,15 @@ class ReleaseBundle {
         if (expected === undefined || !missingNames.delete(artifact.name)) {
           throw new Error(`unexpected or duplicate packed package: ${artifact.name}`)
         }
-        if (expected.origin === 'harness') {
-          validateTarballPayload(artifact.files, tarball)
-        }
         if (artifact.version !== version) {
           throw new Error(`${tarball} has version ${artifact.version}; expected ${version}`)
         }
         if (artifact.private === true) throw new Error(`${tarball} is still private`)
         if (containsWorkspaceProtocol(artifact.manifest)) {
           throw new Error(`${tarball} still contains a workspace: dependency`)
+        }
+        if (expected.origin === 'harness') {
+          validateTarballPayload(artifact.files, tarball)
         }
         validateInternalDependencyPins(artifact.manifest, internalNames, version, tarball)
         return packedPackage(artifact.name, resolve(directory, tarball), expected.origin)
@@ -401,15 +393,15 @@ class ReleaseBundle {
         throw new Error(`tarball checksum mismatch: ${pkg.tarball}`)
       }
       const artifact = inspectTarball(path, runner)
-      if (pkg.origin === 'harness') {
-        validateTarballPayload(artifact.files, pkg.tarball)
-      }
       if (artifact.name !== pkg.name || artifact.version !== this.manifest.version) {
         throw new Error(`tarball identity mismatch: ${pkg.tarball}`)
       }
       if (artifact.private === true) throw new Error(`${pkg.tarball} is still private`)
       if (containsWorkspaceProtocol(artifact.manifest)) {
         throw new Error(`${pkg.tarball} still contains a workspace: dependency`)
+      }
+      if (pkg.origin === 'harness') {
+        validateTarballPayload(artifact.files, pkg.tarball)
       }
       validateInternalDependencyPins(
         artifact.manifest,
@@ -568,8 +560,8 @@ class BaselinePackager {
         `publish-npm-baseline: building ${packageSet.packages.length} packages as ${plan.version}`,
       )
       this.runner.run('pnpm', ['run', 'build'], worktree.path)
-      this.runner.run('pnpm', ['run', 'publint'], worktree.path)
       this.runner.run('pnpm', ['run', 'verify-built-package-invariants'], worktree.path)
+      this.runner.run('pnpm', ['run', 'publint'], worktree.path)
       this.runner.run('pnpm', [
         '--filter', './vendor/**',
         '--filter', './packages/**',
@@ -776,9 +768,9 @@ interface InspectedTarball {
 }
 
 function inspectTarball(path: string, runner: CommandRunner): InspectedTarball {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     runner.capture('tar', ['-xOf', path, 'package/package.json'], dirname(path)),
-  ) as unknown
+  )
   if (!isRecord(manifest)) throw new Error(`${path} contains an invalid package.json`)
   return {
     name: expectString(manifest, 'name', path),

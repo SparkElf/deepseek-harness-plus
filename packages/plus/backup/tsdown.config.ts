@@ -1,7 +1,7 @@
 import { clientBundle } from '../../client/tsdown.client.ts'
 
 export default clientBundle(
-  '@sparkelf/dsh-plugin-backup',
+  import.meta.dirname,
   ['lib/types/index.js'],
   { hostPhase: true },
 )

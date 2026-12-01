@@ -15,7 +15,7 @@ import {
   officialClientBuildEnvironment,
   readClientBuildRecord,
 } from '../client-build-environment.ts'
-import { PUBLIC_EXPERIMENTAL_PACKAGE_DIRECTORIES } from '../experimental-package-policy.ts'
+import { isPublicExperimentalPackageDirectory } from '../experimental-package-policy.ts'
 import { validateTarballPayload } from '../publication-payload.ts'
 
 /**
@@ -366,7 +366,13 @@ class DshFamily extends ReleaseFamily {
   readonly patterns: readonly string[] = [
     'packages/!(experimental)/*/package.json',
     'apps/*/package.json',
-    ...PUBLIC_EXPERIMENTAL_PACKAGE_DIRECTORIES.map(directory => `${directory}/package.json`),
+    // Experimental packages join the family by default; the publication policy
+    // names the private directories the release omits.
+    ...globSync(['packages/experimental/*/package.json'], { cwd: resolve(import.meta.dirname, '../..') })
+      .map(manifestPath => manifestPath.replaceAll('\\', '/').slice(0, -'/package.json'.length))
+      .filter(directory => isPublicExperimentalPackageDirectory(directory))
+      .sort()
+      .map(directory => `${directory}/package.json`),
   ]
   readonly tagPrefix: string = 'dsh-v'
 
@@ -406,12 +412,24 @@ class DshFamily extends ReleaseFamily {
   }
 
   /**
-   * Reject source and declaration-map members, the repository's publication policy.
+   * Require the installed package to carry the documentation and source its
+   * manifest promises. `docs` exists only because `prepack` stages it, and a
+   * stale tree in the checkout would satisfy a weaker check, so the staged
+   * copy must be complete for the pack that publishes it.
    * @param member - the packed member.
    * @param files - every path inside its tarball.
    */
   validatePayload(member: ReleaseMember, files: readonly string[]): void {
-    validateTarballPayload(files, member.name)
+    if (member.name !== this.installedEntry.packageName) return
+    if (!files.some(file => file.startsWith('package/docs/') && file.endsWith('.md'))) {
+      throw new Error(`${member.name} packed no documentation`)
+    }
+    if (!files.includes('package/docs/upgrade-guide/README.md')) {
+      throw new Error(`${member.name} packed no upgrade guide index`)
+    }
+    if (!files.some(file => file.startsWith('package/src/') && file.endsWith('.ts'))) {
+      throw new Error(`${member.name} packed no source`)
+    }
   }
 
   readonly installedEntry: InstalledEntry | undefined = { packageName: '@deepseek-ai/dsh', binPath: 'lib/bin.js' }
@@ -430,6 +448,16 @@ class PlusFamily extends DshFamily {
   protected override ownsPackage(name: string): boolean { return name.startsWith('@sparkelf/') }
 
   protected override acceptsPackageName(name: string): boolean { return name.startsWith('@sparkelf/') }
+
+  /**
+   * The plus family keeps the fork payload policy: its packages publish built
+   * artifacts only, never source or map intermediates.
+   * @param member - the packed member.
+   * @param files - every path inside its tarball.
+   */
+  override validatePayload(member: ReleaseMember, files: readonly string[]): void {
+    validateTarballPayload(files, member.name)
+  }
 
   /**
    * Accept the two version lines this family publishes instead of one shared version.

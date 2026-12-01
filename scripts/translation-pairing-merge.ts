@@ -8,7 +8,7 @@ import {
   GIT_COMMAND_MAX_BUFFER,
   gitBlobHash,
   gitMergeInputPaths,
-  readGitIndexBlob,
+  readGitIndexBlobEntry,
   runGit,
   storeGitBlob,
 } from './translation-pairing-git.ts'
@@ -31,19 +31,22 @@ import {
   renderTranslationPairingRecord,
   translationPairPathsFromMeta,
   type TranslationPairPaths,
-  type TranslationPairingRecord,
 } from './translation-pairing-record.ts'
 
 const UNMERGED_ENTRY = /^(\d+) ([0-9a-f]+) ([123])\t([\s\S]+)$/
 
 /** A mechanically composed record and the exact merged owner contents it names. */
-export interface TranslationPairingMergeResult extends TranslationPairingRecord {
+export interface TranslationPairingMergeResult {
   /** Canonical generated sidecar text. */
   record: string
   /** Clean three-way merge of the English owner. */
   sourceContent: Buffer
+  /** Git blob hash of the merged English owner. */
+  sourceHash: string
   /** Clean three-way merge of the Simplified Chinese owner. */
   zhContent: Buffer
+  /** Git blob hash of the merged Simplified Chinese owner. */
+  zhHash: string
 }
 
 interface UnmergedStages {
@@ -155,17 +158,15 @@ function mergeBlobTriplet(
 }
 
 function loadRecordOwners(
-  root: string,
   label: string,
   content: string,
   paths: TranslationPairPaths,
 ): { source: Buffer; zh: Buffer } {
-  const record = parseTranslationPairingRecord(content, paths)
-  if (record === undefined) throw new Error(`${label} ${paths.meta} is not a valid two-hash pairing record`)
-  return {
-    source: readGitBlob(root, record.sourceHash, `${label} ${paths.source}`),
-    zh: readGitBlob(root, record.zhHash, `${label} ${paths.zh}`),
-  }
+  const record = parseTranslationPairingRecord(content)
+  if (record === undefined) throw new Error(`${label} ${paths.meta} is not a valid pairing record`)
+  // Section-hash records confirm translated blocks; they do not name recoverable
+  // owner blobs, so the blob-triplet composition below cannot read its inputs.
+  throw new Error(`${label} ${paths.meta} is a section-hash record; resolve this pair manually with verify-translation-pairing --write`)
 }
 
 function assertMergedPairStructure(
@@ -271,9 +272,9 @@ export function mergeTranslationPairingRecords(
     throw new Error(`${normalizedMeta} is excluded from the active bilingual documentation corpus`)
   }
   assertDefaultTextMerge(root, paths)
-  const ancestor = loadRecordOwners(root, 'ancestor', ancestorRecord, paths)
-  const current = loadRecordOwners(root, 'current', currentRecord, paths)
-  const other = loadRecordOwners(root, 'other', otherRecord, paths)
+  const ancestor = loadRecordOwners('ancestor', ancestorRecord, paths)
+  const current = loadRecordOwners('current', currentRecord, paths)
+  const other = loadRecordOwners('other', otherRecord, paths)
   const sourceContent = mergeBlobTriplet(root, paths.source, ancestor.source, current.source, other.source)
   const zhContent = mergeBlobTriplet(root, paths.zh, ancestor.zh, current.zh, other.zh)
   assertMergedPairStructure(root, paths, sourceContent, zhContent, isTranslationPairSource)
@@ -291,7 +292,7 @@ export function mergeTranslationPairingRecords(
 /** Read the repository manifest and return its active bilingual-source predicate. */
 export function repositoryTranslationPairSource(root: string): (sourcePath: string) => boolean {
   const path = 'scripts/translation-pairing.manifest.json'
-  const content = readGitIndexBlob(root, path)?.content ?? readFileSync(join(root, path))
+  const content = readGitIndexBlobEntry(root, path)?.content ?? readFileSync(join(root, path))
   const manifest = parseTranslationPairingManifest(
     content.toString('utf8'),
   )
@@ -375,10 +376,10 @@ export function resolveTranslationPairingConflicts(
         isTranslationPairSource,
       )
       const paths = translationPairPathsFromMeta(metaPath)
-      if (readGitIndexBlob(root, paths.source)?.objectId !== result.sourceHash) {
+      if (readGitIndexBlobEntry(root, paths.source)?.objectId !== result.sourceHash) {
         throw new Error(`${paths.source} staged merge does not match the pairing driver's clean merge`)
       }
-      if (readGitIndexBlob(root, paths.zh)?.objectId !== result.zhHash) {
+      if (readGitIndexBlobEntry(root, paths.zh)?.objectId !== result.zhHash) {
         throw new Error(`${paths.zh} staged merge does not match the pairing driver's clean merge`)
       }
       for (const [path, expected] of [[paths.source, result.sourceHash], [paths.zh, result.zhHash]] as const) {

@@ -1,7 +1,7 @@
 import { clientBundle } from '../../client/tsdown.client.ts'
 
 export default clientBundle(
-  '@sparkelf/dsh-client-ui-skill-center',
+  import.meta.dirname,
   ['lib/types/index.js'],
   { hostPhase: true },
 )
