@@ -62,7 +62,7 @@
     "@deepseek-ai/dsh-host-webserver": "workspace:^",
     "@deepseek-ai/dsh-settings": "workspace:^",
     "@deepseek-ai/dsh-workspace": "workspace:^",
-    "@types/react": "~18.3.1",
+    "@types/react": "~19.3.2",
     "@types/yauzl": "^2.10.3",
     "react": "^18.2.0"
   },

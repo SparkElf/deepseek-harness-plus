@@ -6,7 +6,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { BackupSection, type BackupSectionInjected } from './BackupSection.tsx'
@@ -15,7 +15,7 @@ import type { BackupSectionProgress } from './types.ts'
 import { en, zh, type SettingsBackupKey } from './locales.ts'
 import type { BackupScope } from '../types.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Backup section copy. */
     settingsBackup: SettingsBackupKey

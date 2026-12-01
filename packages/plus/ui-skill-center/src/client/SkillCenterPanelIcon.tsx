@@ -7,8 +7,8 @@
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillCenterPanelIcon
  */
 import type { ReactNode } from 'react'
-import { IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /**
  * Render the glyph at the size the sidebar asks for.

@@ -9,7 +9,7 @@
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/slot-contract
  */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /**
  * Owner props a contributed section receives.
@@ -22,7 +22,7 @@ export interface SkillCenterSectionOwnerProps {
   readonly query: string
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** A section contributed to the skill center page, below the skill list. */
     'skill-center.section': {

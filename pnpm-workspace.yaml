@@ -23,6 +23,11 @@ packages:
 linkWorkspacePackages: true
 
 overrides:
+  # The gfm/math mdast utilities keep a stale 2.0.3 lock while ui-primitives and
+  # read-aloud declare ^2.1.0; the two Extension types are incompatible and the
+  # client build fails. Every consumer range (^2.0.0 / ^2.1.0) admits 2.1.0, the
+  # single version a fresh resolution (the release mirror) converges to.
+  mdast-util-from-markdown: '2.1.0'
   # The SheetJS CDN is unreachable from this host; the tracked seed tarball is
   # byte-identical to xlsx-0.20.3.tgz published there (sha256 275220ad…c2a, see
   # images/workspace/seed/README.md and downstream/CLEAN-FORK.md).
