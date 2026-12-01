@@ -104,6 +104,55 @@ export function validateStoredEvents(
 }
 
 /**
+ * Async variant of {@link validateStoredEvents} that yields to the event loop every
+ * 256 events, so validating a large log does not block a search reconciliation budget.
+ * @param meta - the stored header the events belong to.
+ * @param events - exclusively owned decoded events; validated in place.
+ * @param location - the backend's artifact location for refusals, when one exists.
+ * @param signal - optional cancellation checked between batches.
+ * @returns the same array, validated and frozen.
+ */
+export async function validateStoredEventsAsync(
+  meta: SessionHeader,
+  events: SessionEvent[],
+  location?: SessionLocation,
+  signal?: AbortSignal,
+): Promise<SessionEvent[]> {
+  for (const [index, event] of events.entries()) {
+    if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) {
+      throw unsupported(
+        `session "${meta.id}" contains event type "${event.type}" (seq ${event.seq}) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness`,
+        location,
+      )
+    }
+    if (event.type === 'request/header') {
+      const data: unknown = event.data
+      if (typeof data === 'object' && data !== null
+        && (data as Record<string, unknown>)['reason'] === 'fallback') {
+        throw unsupported(
+          `session "${meta.id}" contains a request/header event (seq ${event.seq}) with the unsupported legacy reason "fallback"; refusing to interpret the log — it was written by a retired pre-release harness`,
+          location,
+        )
+      }
+    }
+    try {
+      events[index] = adoptSessionEvent(event)
+    } catch (error: unknown) {
+      if (error instanceof SessionFormatUnsupportedError) throw error
+      throw new SessionPersistenceCorruptionError(
+        `stored session "${meta.id}" failed validation: ${String(error)}`,
+        { cause: error },
+      )
+    }
+    if ((index + 1) % 256 === 0) {
+      signal?.throwIfAborted()
+      await new Promise<void>(resolve => setImmediate(resolve))
+    }
+  }
+  return events
+}
+
+/**
  * Validate and deep-snapshot a header passed to `create` in one traversal.
  * @param header - the caller's header.
  * @returns the detached lossless-JSON header.

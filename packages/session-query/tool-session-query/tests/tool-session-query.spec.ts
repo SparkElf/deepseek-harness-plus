@@ -1540,7 +1540,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     expect(warn).toHaveBeenCalledTimes(1)
   })
 
-  it('preserves stale-cursor diagnostics without transparently restarting', async () => {
+  it('surfaces stale-cursor diagnostics after a bounded transparent retry', async () => {
     const mounted = await mount({ maxSearchResults: 2 })
     const cursor = SessionSearchCursor('stale-next')
     FakeQuery.sessionSearch = request => request.cursor === undefined
@@ -1549,7 +1549,10 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     const result = await mounted.call('session_search', { query: 'needle' })
     expect(errorCode(result)).toBe('SESSION_QUERY_STALE_CURSOR')
     expect(text(result)).toContain('retry the complete search call')
-    expect(FakeQuery.sessionRequests).toHaveLength(2)
+    // The collection retries the whole page walk up to two extra times (three
+    // attempts) before surfacing the stale cursor; each attempt issues the
+    // first page plus the stale continuation, so six requests total.
+    expect(FakeQuery.sessionRequests).toHaveLength(6)
   })
 
   it('rejects a repeated internal cursor instead of looping', async () => {

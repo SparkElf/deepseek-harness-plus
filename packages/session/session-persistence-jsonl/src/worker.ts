@@ -1,8 +1,8 @@
 /** Worker entry for current-generation physical and logical verification. */
 
 import { parentPort, workerData } from 'node:worker_threads'
-import { verifyJsonlCurrentGeneration } from './generation.ts'
-import type { JsonlExpectedPrefix } from './generation.ts'
+import { readAndDecodeJsonlCurrent, verifyJsonlCurrentGeneration } from './generation.ts'
+import type { JsonlColdDecodeStage, JsonlExpectedPrefix } from './generation.ts'
 import type { JsonlCompression } from './format.ts'
 
 interface VerificationRequest {
@@ -33,9 +33,54 @@ function parseRequest(value: unknown): VerificationRequest {
 if (parentPort === null) throw new Error('migration verifier requires a parent port')
 const port = parentPort
 
-const request = parseRequest(workerData)
+interface DecodeRequest {
+  readonly kind: 'decode'
+  readonly path: string
+  readonly compression: JsonlCompression
+  readonly expectedId: string
+}
 
-async function verify(): Promise<void> {
+function isDecodeRequest(value: unknown): value is DecodeRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const request = value as Partial<DecodeRequest>
+  return request.kind === 'decode'
+    && typeof request.path === 'string'
+    && (request.compression === 'none' || request.compression === 'zstd')
+    && typeof request.expectedId === 'string'
+}
+
+async function decode(request: DecodeRequest): Promise<void> {
+  try {
+    const result = await readAndDecodeJsonlCurrent(request.path, request.compression, request.expectedId)
+    port.postMessage({ ok: true, result })
+  } catch (error: unknown) {
+    const failure = error instanceof Error ? error : new Error(String(error))
+    // The host rebuilds its exact refusal class from the failed phase, the
+    // error name, and any filesystem errno; a missing marker fails closed as
+    // parse damage.
+    const stage = (failure as { jsonlColdDecodeStage?: JsonlColdDecodeStage }).jsonlColdDecodeStage
+    const code = (failure as NodeJS.ErrnoException).code
+    port.postMessage({
+      ok: false,
+      message: failure.message,
+      stack: failure.stack,
+      name: failure.name,
+      stage: stage ?? 'parse',
+      ...(typeof code === 'string' ? { code } : {}),
+    })
+  } finally {
+    port.close()
+  }
+}
+
+if (isDecodeRequest(workerData)) {
+  void decode(workerData)
+} else {
+  const request = parseRequest(workerData)
+  void verify(request)
+}
+
+async function verify(request: VerificationRequest): Promise<void> {
   try {
     const result = await verifyJsonlCurrentGeneration(
       request.path,
@@ -52,5 +97,3 @@ async function verify(): Promise<void> {
     port.close()
   }
 }
-
-void verify()

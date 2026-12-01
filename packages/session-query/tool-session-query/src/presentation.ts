@@ -27,6 +27,7 @@ type AuthorizedDescendants = ReturnType<typeof workspaceAccess.authorizeDescenda
 interface SearchCollection<T> {
   readonly items: T[]
   readonly capped: boolean
+  readonly warning?: string | undefined
 }
 
 interface SessionSearchCallArgs {
