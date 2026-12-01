@@ -4443,9 +4443,6 @@ importers:
       '@sparkelf/dsh-plugin-mcp-credentials':
         specifier: 0.2.9-alpha.106
         version: 0.2.9-alpha.106(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)
-      dshmarket:
-        specifier: '>=1.66.7'
-        version: 1.66.7(@deepseek-ai/cordis@vendor+cordis)
       semver:
         specifier: '>=7.7.3'
         version: 7.8.5
@@ -12055,9 +12052,6 @@ importers:
       '@deepseek-ai/dsh-client-ui-workspace':
         specifier: workspace:^
         version: link:../../client/ui-workspace
-      '@deepseek-ai/dsh-client-ui-workspace':
-        specifier: workspace:^
-        version: link:../../client/ui-workspace
       '@deepseek-ai/dsh-experimental-agent-team':
         specifier: workspace:^
         version: link:../agent-team
@@ -15667,9 +15661,6 @@ importers:
       '@deepseek-ai/dsh-tool-testkit':
         specifier: workspace:^
         version: link:../../test-support/tool-testkit
-      '@deepseek-ai/dsh-tool-testkit':
-        specifier: workspace:^
-        version: link:../../test-support/tool-testkit
       '@deepseek-ai/dsh-tools':
         specifier: workspace:^
         version: link:../../core/tools
@@ -18886,8 +18877,8 @@ importers:
         specifier: ^1.12.0
         version: 1.29.0(zod@4.4.3)
       zod:
-        specifier: 4.6.6
-        version: 4.6.6
+        specifier: ^4.4.3
+        version: 4.4.3
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:^
@@ -32160,18 +32151,6 @@ packages:
     resolution: {integrity: sha512-AdmqL2cca8ygAOsM56PHvycPHvzyY4Gv7DTSH/5prkPs4R3mKIIEiwQAAtpeDS9cy0s4+VQfLb7a1uA6UHQ31Q==}
     engines: {node: '>=20'}
 
-  dshmarket@1.66.7:
-    resolution: {integrity: sha512-GeiZ+97aPscNPTR8tp3udV2F6uHIDbzFWcqIoJPW4paU7HuGVobHw9t4z9vbBqATh95Z/dz2YuERu8hwO05tAQ==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
-      '@deepseek-ai/dsh-settings': ^0.1.0-rc.7 || ^0.1.1-rc.2 || ^0.1.2-alpha.2 || ^0.2.0-rc.1
-      '@deepseek-ai/schemastery': ^3.18.1
-    peerDependenciesMeta:
-      '@deepseek-ai/dsh-settings':
-        optional: true
-      '@deepseek-ai/schemastery':
-        optional: true
-
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
@@ -45330,12 +45309,6 @@ snapshots:
 
   dsh-video-preview@0.1.4: {}
 
-  dshmarket@1.66.7(@deepseek-ai/cordis@vendor+cordis):
-    dependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
-      js-yaml: 4.3.1
-      undici: 7.30.2
-
   dts-resolver@3.0.0(oxc-resolver@11.20.0):
     optionalDependencies:
       oxc-resolver: 11.20.0
@@ -46012,10 +45985,6 @@ snapshots:
       strictdom: 1.0.1
 
   fdir@6.5.0(picomatch@4.0.4):
-  fdir@6.5.0(picomatch@4.0.7):
-    optionalDependencies:
-      picomatch: 4.0.7
-
     optionalDependencies:
       picomatch: 4.0.4
 
@@ -50078,8 +50047,8 @@ snapshots:
   vite@6.4.3(@types/node@22.20.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.22.4)(yaml@2.9.0):
     dependencies:
       esbuild: 0.25.12
-      fdir: 6.5.0(picomatch@4.0.7)
-      picomatch: 4.0.7
+      fdir: 6.5.0(picomatch@4.0.4)
+      picomatch: 4.0.4
       postcss: 8.5.15
       rollup: 4.62.2
       tinyglobby: 0.2.17

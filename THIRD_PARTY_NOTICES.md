@@ -134,7 +134,6 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`dsh-right-bg-anim`](https://github.com/forestlightelf/dsh-right-bg-anim) | MIT |
 | [`dsh-sql-workbench`](https://github.com/SparkElf/dsh-sql-workbench) | MIT |
 | [`dsh-video-preview`](https://github.com/zemul/dsh-video-preview) | MIT |
-| [`dshmarket`](https://github.com/dsh-market/dsh-market) | MIT |
 | [`e2b`](https://github.com/e2b-dev/e2b) | MIT |
 | [`echarts`](https://github.com/apache/echarts) | Apache-2.0 |
 | [`electron-updater`](https://github.com/electron-userland/electron-builder) | MIT |
