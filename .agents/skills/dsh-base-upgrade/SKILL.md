@@ -198,3 +198,6 @@ verified separately; a green host does not prove the container.
   fork, or a Plus entry.
 - `dsh-repo-release-pr` — repository rules and the `release:ship` sequence.
 - `dsh-supervisor-restart` — restart semantics and the profile guard.
+## 强制：基线升级必须先落 master（2026-12-01 事故后）
+
+Phase 3/4 之间增加硬步骤：把 fork 官方包源码刷新到新基线（含新增包/导出/依赖/locale）并**提交 master**，然后 `verify-plus-governance` 的 source==pin 检查绿，才允许 Phase 4 发行。只升 pin 不刷新源码 = 发行脱离真实代码，禁止。
