@@ -233,6 +233,12 @@ export interface SessionSearchPage<T> {
   items: readonly T[]
   /** Opaque continuation cursor, absent on the final page. */
   nextCursor?: SessionSearchCursor
+  /**
+   * Present when reconciliation could not finish (budget exceeded or a persistence
+   * observation failure) and the page was answered from the already-indexed corpus.
+   * Results may omit recently changed sessions; the caller should surface this hint.
+   */
+  warning?: string
 }
 
 /** Event-search results bound to the indexed target-session observation. */

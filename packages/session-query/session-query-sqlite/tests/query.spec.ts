@@ -3,16 +3,19 @@ import { SessionId } from '@deepseek-ai/dsh-session'
 import { SessionSearchCursor, type SessionQueryErrorCode } from '@deepseek-ai/dsh-session-query'
 import {
   buildEventWhere,
+  buildFtsQuery,
   buildSessionWhere,
+  CJK_SEPARATOR,
+  decodeMarkedText,
   FTS_HIGHLIGHT_END,
   FTS_HIGHLIGHT_START,
   makeSnippet,
   normalizeEventRequest,
   normalizeSessionRequest,
-  quoteFtsData,
   requestFingerprint,
   SQLITE_FTS5_OUTER_PREDICATE_LIMIT,
   SQLITE_MAX_PAGE_LIMIT,
+  tokenizeSearchText,
   type NormalizedEventRequest,
   type NormalizedSessionRequest,
 } from '../src/query.ts'
@@ -204,7 +207,32 @@ describe('SQLite search predicate compilation', () => {
 
 describe('SQLite query identity and presentation', () => {
   it('quotes all caller MATCH syntax as data', () => {
-    expect(quoteFtsData('say "needle" OR *')).toBe('"say ""needle"" OR *"')
+    // Terms are ANDed literal tokens; `OR` becomes data and a punctuation-only
+    // term (`*`) drops out, so no MATCH syntax ever executes.
+    expect(buildFtsQuery('say "needle" OR *')).toBe('"say" """needle""" "OR"')
+    expect(buildFtsQuery('*')).toBe('"*"')
+  })
+
+  it('expands CJK query runs into the bigrams the index stores', () => {
+    expect(buildFtsQuery('记忆插件')).toBe('"记忆" "忆插" "插件"')
+    expect(buildFtsQuery('记')).toBe('"记"')
+    expect(buildFtsQuery('内存 memory')).toBe('"内存" "memory"')
+  })
+
+  it('tokenizes CJK runs into unigram then bigram tokens', () => {
+    expect(tokenizeSearchText('记忆插件')).toBe(
+      `记${CJK_SEPARATOR}忆${CJK_SEPARATOR}插${CJK_SEPARATOR}件${CJK_SEPARATOR}`
+      + `记忆${CJK_SEPARATOR}忆插${CJK_SEPARATOR}插件${CJK_SEPARATOR}`,
+    )
+    expect(tokenizeSearchText('a 记忆 b')).toBe(`a 记${CJK_SEPARATOR}忆${CJK_SEPARATOR}记忆${CJK_SEPARATOR} b`)
+  })
+
+  it('decodes a complete marked CJK run back to readable text', () => {
+    const encoded = tokenizeSearchText('记忆插件')
+    const marked = encoded.replace(`记忆${CJK_SEPARATOR}`, `${FTS_HIGHLIGHT_START}记忆${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}`)
+    const { text, matchStart } = decodeMarkedText(marked)
+    expect(text).toBe('记忆插件')
+    expect(matchStart).toBe(0)
   })
 
   it('canonicalizes request and filter ordering in both scopes', () => {

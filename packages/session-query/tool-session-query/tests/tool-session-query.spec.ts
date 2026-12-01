@@ -416,6 +416,7 @@ describe('input validation and translation', () => {
         { kind: 'type', values: ['plugin/open-event'] },
         { kind: 'surface', values: ['shadowed'] },
       ],
+      limit: 100,
     })
   })
 
@@ -1276,7 +1277,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     const result = await mounted.call('session_search', { query: 'needle' })
     const output = text(result)
     expect(FakeQuery.sessionRequests).toHaveLength(3)
-    expect(FakeQuery.sessionRequests.every(request => request.limit === undefined)).toBe(true)
+    expect(FakeQuery.sessionRequests.every(request => request.limit === 2)).toBe(true)
     expect(FakeQuery.sessionRequests.map(request => request.cursor)).toEqual([undefined, c1, c2])
     expect(output).toContain('Session a — Alpha')
     expect(output).toContain('Session b — Beta')

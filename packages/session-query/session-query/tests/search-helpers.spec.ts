@@ -11,6 +11,7 @@ import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import {
   buildSessionEventRecords,
   buildSessionEventSearchDocuments,
+  buildSessionEventSearchDocumentsAsync,
   compileSessionTextFilter,
   extractSessionEventText,
   filterSessionEventDocuments,
@@ -310,4 +311,39 @@ it('registers exact and abstract search behavior under one ctx key', async () =>
     .resolves.toEqual({ session: session.header, items: [] })
   await fiber.dispose()
   expect(ctx.sessionQuery).toBeUndefined()
+})
+
+describe('async document extraction', () => {
+  it('yields to the event loop between batches so a large log does not block the thread', async () => {
+    const events: SessionEvent[] = Array.from({ length: 200 }, (_, index) => ({
+      type: 'user/message',
+      seq: SessionSeq(index),
+      time: index + 1,
+      data: createUserMessage({ content: [{ type: 'text', text: `needle event ${index}` }], source: { kind: 'user' } }),
+      surfaceOp: 'append',
+    }))
+    let ticks = 0
+    let building = true
+    const tick = (): void => { ticks += 1; if (building) setImmediate(tick) }
+    setImmediate(tick)
+    const documents = await buildSessionEventSearchDocumentsAsync(id, events, { batchSize: 10 })
+    building = false
+    expect(documents).toHaveLength(200)
+    // A synchronous extractor would block the loop and leave ticks at 0; yielding lets
+    // the interleaved macrotask run while extraction is still in progress.
+    expect(ticks).toBeGreaterThan(0)
+  })
+
+  it('produces the same documents as the synchronous builder', async () => {
+    const events: SessionEvent[] = Array.from({ length: 50 }, (_, index) => ({
+      type: 'user/message',
+      seq: SessionSeq(index),
+      time: index + 1,
+      data: createUserMessage({ content: [{ type: 'text', text: `记忆插件 ${index}` }], source: { kind: 'user' } }),
+      surfaceOp: 'append',
+    }))
+    const sync = buildSessionEventSearchDocuments(id, events)
+    const async = await buildSessionEventSearchDocumentsAsync(id, events, { batchSize: 7 })
+    expect(async).toEqual(sync)
+  })
 })

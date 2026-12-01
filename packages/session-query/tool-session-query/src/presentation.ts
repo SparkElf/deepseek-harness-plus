@@ -50,8 +50,13 @@ function formatSessionSearch(
   titles: CompleteTitleMap,
   authorizedParents: ReadonlySet<SessionId>,
 ): string {
-  if (collected.items.length === 0) return formatEmptySessionSearch()
+  if (collected.items.length === 0) {
+    return collected.warning === undefined
+      ? formatEmptySessionSearch()
+      : `${formatEmptySessionSearch()} ${collected.warning}`
+  }
   const lines = [`Session search results (${collected.items.length}):`]
+  if (collected.warning !== undefined) lines.push('', `Note: ${collected.warning}`)
   for (const [index, hit] of collected.items.entries()) {
     const parent = hit.header.parentSession === undefined
       ? 'root'
@@ -88,6 +93,7 @@ function formatEventSearch(
   collected: SearchCollection<SessionEventSearchHit>,
 ): string {
   const lines = [`Session ${sessionId} — ${workspaceAccess.titleText(title)}`]
+  if (collected.warning !== undefined) lines.push('', `Note: ${collected.warning}`)
   if (collected.items.length === 0) {
     lines.push('', 'No prior event matches found.')
     return lines.join('\n')

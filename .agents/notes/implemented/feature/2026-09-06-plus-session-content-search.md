@@ -30,5 +30,9 @@ The Plus Web system flow creates a Session whose second turn contains a term abs
 
 - Sidebar content search becomes available after its first-query initialization and remains warm across normal restarts.
 - The derived database adds local disk use and one-time reconciliation work proportional to retained history.
-- The patch does not skip malformed Sessions or add an alternate reader; it migrates only the two evidenced historical shapes and preserves official failure reporting for other unsupported records.
+- Unreadable stored logs (unsupported format or corrupt) are skipped with a warning naming the session, so one damaged log no longer disables search for the rest; the [bounded-observation note](../bug-fix/2026-11-30-session-search-bounded-observation.md) owns the current mechanism.
 - Archive state continues to hide a Session independently of whether its messages are indexed.
+
+## Related
+
+- [Bound session-search observation and survive unreadable logs](../bug-fix/2026-11-30-session-search-bounded-observation.md) — the current reconciliation mechanism: streaming fingerprints, per-session transactions, live-aware stability gate, bounded snippets, and skip-and-warn for unreadable logs.

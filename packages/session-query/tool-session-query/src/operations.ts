@@ -50,6 +50,7 @@ interface EventReadArgs extends EventTargetArgs {
 interface SearchCollection<T> {
   readonly items: T[]
   readonly capped: boolean
+  readonly warning?: string
 }
 
 async function executeSessionSearch(
@@ -96,6 +97,8 @@ async function executeSessionSearch(
         query,
         sessionFilters,
         eventFilters,
+        // Fetch the whole result bound in one reconcile instead of one per 20-row page.
+        limit: Math.min(maxResults, 100),
         ...cursor === undefined ? {} : { cursor },
       }, { signal: exec.signal })),
     hit => hit.header.id !== caller.id && workspaceAccess.recordAuthorized(hit, caller),
@@ -247,24 +250,27 @@ async function collectPages<T>(
   request: (cursor?: SessionSearchCursor) => Promise<{
     readonly items: readonly T[]
     readonly nextCursor?: SessionSearchCursor
+    readonly warning?: string
   }>,
   accept: (item: T) => boolean,
 ): Promise<SearchCollection<T>> {
   const items: T[] = []
   const seen = new Set<SessionSearchCursor>()
   let cursor: SessionSearchCursor | undefined
+  let warning: string | undefined
   while (true) {
     signal.throwIfAborted()
     const page = await request(cursor)
     signal.throwIfAborted()
+    warning ??= page.warning
     for (const item of page.items) {
       if (!accept(item)) continue
       if (items.length === maxResults) {
-        return { items, capped: true }
+        return { items, capped: true, warning }
       }
       items.push(item)
     }
-    if (page.nextCursor === undefined) return { items, capped: false }
+    if (page.nextCursor === undefined) return { items, capped: false, warning }
     if (seen.has(page.nextCursor)) {
       throw new SessionQueryError(
         'session-search provider repeated a continuation cursor',

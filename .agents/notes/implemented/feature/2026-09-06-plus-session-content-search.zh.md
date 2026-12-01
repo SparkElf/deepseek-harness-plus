@@ -30,5 +30,9 @@ Plus Web system flow创建一个第二轮含有首轮title所无词语的Session
 
 - 侧边栏内容搜索在首次查询初始化后可用，并在正常重启间保持warm。
 - Derived database增加本地磁盘占用及与保留history规模成比例的一次性对账工作。
-- Patch不跳过malformed Session，也不增加alternate reader；仅迁移两种已有证据的historical shapes，其他unsupported records仍走official failure reporting。
+- 不可读的存储日志（不支持的格式或损坏）会被跳过并记录点名该会话的告警，因此单个损坏日志不再禁用其余搜索；当前机制见[有界观察笔记](../bug-fix/2026-11-30-session-search-bounded-observation.zh.md)。
 - Archive state继续独立于message是否已索引而隐藏Session。
+
+## 相关
+
+- [有界化会话搜索观察并容忍不可读日志](../bug-fix/2026-11-30-session-search-bounded-observation.zh.md)——当前对账机制：流式 fingerprint、逐会话事务、实时感知稳定性闸门、有界摘录，以及对不可读日志的跳过+告警。

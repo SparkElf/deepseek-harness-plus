@@ -70,7 +70,7 @@ export {
 export { readColdSessionLog } from './cold-read.ts'
 export type { ColdSessionLog } from './cold-read.ts'
 export { extractSessionEventText } from './extraction.ts'
-export { buildSessionEventRecords, buildSessionEventSearchDocuments } from './documents.ts'
+export { buildSessionEventRecords, buildSessionEventSearchDocuments, buildSessionEventSearchDocumentsAsync, SESSION_DOCUMENT_EXTRACT_BATCH } from './documents.ts'
 export {
   compileSessionTextFilter,
   filterSessionEventDocuments,
