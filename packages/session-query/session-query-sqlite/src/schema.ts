@@ -5,7 +5,7 @@ import { mkdir, open } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 
 /** Current derived-index schema version. Incompatible versions reset in place. */
-export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 9
+export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 10
 
 /** SQLite application id protecting unrelated databases from derived resets. */
 export const SESSION_QUERY_SQLITE_APPLICATION_ID = 0x44534851
@@ -63,7 +63,9 @@ export async function openSearchDatabase(path: string, journalMode: JournalMode)
     }
     if (applicationId === SESSION_QUERY_SQLITE_APPLICATION_ID) {
       assertDerivedUserTables(actual, userTables)
-      if (version !== SESSION_QUERY_SQLITE_SCHEMA_VERSION) resetDerivedSchema(db, userTables)
+      if (version !== SESSION_QUERY_SQLITE_SCHEMA_VERSION && !migrateDerivedSchema(db, version)) {
+        resetDerivedSchema(db, userTables)
+      }
     }
     // Apply mutating pragmas only after refusing foreign or canonical files.
     // journalMode is a validated closed union, not caller-controlled SQL.
@@ -100,6 +102,23 @@ function resetDerivedSchema(db: DatabaseSync, userTables: readonly string[]): vo
   db.exec('PRAGMA user_version = 0')
 }
 
+/**
+ * Additive in-place migrations that avoid a full reindex. Returns true when the
+ * version gap was handled; false falls back to a derived reset.
+ */
+function migrateDerivedSchema(db: DatabaseSync, from: number): boolean {
+  // 9 -> 10 adds the folded-title column; existing rows keep their docs and backfill
+  // titles lazily on read, so a schema bump does not re-parse the whole corpus.
+  if (from === 9) {
+    const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
+    if (!columns.some(column => column.name === 'title')) {
+      db.exec('ALTER TABLE persisted_sessions ADD COLUMN title TEXT')
+    }
+    return true
+  }
+  return false
+}
+
 function ensurePersistentSchema(db: DatabaseSync): void {
   db.exec(`PRAGMA application_id = ${SESSION_QUERY_SQLITE_APPLICATION_ID}`)
   db.exec(`
@@ -119,6 +138,7 @@ function ensurePersistentSchema(db: DatabaseSync): void {
       seed_length    INTEGER,
       delegation_depth INTEGER,
       agent_preset  TEXT,
+      title          TEXT,
       revision       TEXT NOT NULL,
       generation     INTEGER NOT NULL
     ) STRICT
@@ -149,6 +169,7 @@ function ensureTemporarySchema(db: DatabaseSync): void {
       seed_length    INTEGER,
       delegation_depth INTEGER,
       agent_preset  TEXT,
+      title          TEXT,
       fingerprint    TEXT NOT NULL,
       persisted      INTEGER NOT NULL CHECK (persisted IN (0, 1)),
       generation     INTEGER NOT NULL

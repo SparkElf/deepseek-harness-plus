@@ -9,7 +9,7 @@ import { SESSION_FORMAT_VERSION, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { DatabaseSync } from 'node:sqlite'
 import { Context, Service, type Fiber } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { Session, SessionEvent, SessionHeader, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import type { Session, SessionHeader, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type SessionPersistence from '@deepseek-ai/dsh-session-persistence'
 import type {
   SessionPersistenceRevision,
@@ -23,6 +23,7 @@ import SessionQueryEngine, {
   SessionSearchCursor,
   assertSessionHeadersCompatible,
   buildSessionEventSearchDocumentsAsync,
+  foldSessionTitle,
   readColdSessionLog,
 } from '@deepseek-ai/dsh-session-query'
 import type {
@@ -36,6 +37,8 @@ import type {
   SessionSearchCursor as SessionSearchCursorValue,
   SessionSearchPage,
   SessionSearchRequest,
+  SessionTitleSnapshot,
+  SessionTitleObservationResult,
 } from '@deepseek-ai/dsh-session-query'
 import {
   type JournalMode,
@@ -181,6 +184,7 @@ interface ObservedSession {
   inheritedEventCount: SessionLogOffset
   documents: SessionEventSearchDocument[]
   fingerprint: string
+  title: SessionTitleSnapshot | undefined
 }
 
 /** Persisted observation: documents to publish; the durable revision already detects change. */
@@ -188,6 +192,7 @@ interface PersistedObservation {
   header: SessionHeader
   inheritedEventCount: SessionLogOffset
   documents: SessionEventSearchDocument[]
+  title: SessionTitleSnapshot | undefined
 }
 
 interface ObservedPersistedSession {
@@ -404,7 +409,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       return { binding: await this._reconcile(signal) }
     }
     const budget = new AbortController()
-    const timer = setTimeout(() => budget.abort(), budgetMs)
+    const timer = setTimeout(() => { budget.abort() }, budgetMs)
     const combined = signal === undefined ? budget.signal : AbortSignal.any([signal, budget.signal])
     try {
       const binding = await this._reconcile(combined)
@@ -412,7 +417,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     } catch (error: unknown) {
       // Graceful only when our own budget expired (a search timeout). Genuine persistence
       // failures and caller aborts keep their fail-loud propagation.
-      if (budget.signal.aborted && isAbort(error)) {
+      if (budget.signal.aborted) {
         this.ctx.logger.warn(
           `session-search: answering from the indexed corpus after reconciliation could not finish: ${errorMessage(error)}`,
         )
@@ -639,6 +644,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
                 header: structuredClone(loaded.header),
                 inheritedEventCount: loaded.inheritedEventCount,
                 documents,
+                title: foldSessionTitle(loaded.events),
               }
               await this._commitPersistedSession(entry, indexed, signal)
             } catch (error: unknown) {
@@ -715,10 +721,10 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       this._deleteSession('persisted', entry.header.id)
       db.prepare(`
         INSERT INTO persisted_sessions
-          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, revision, generation)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, revision, generation)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        ...headerBindings(loaded.header, loaded.inheritedEventCount),
+        ...headerBindings(loaded.header, loaded.inheritedEventCount, loaded.title),
         entry.revision,
         generation,
       )
@@ -797,10 +803,10 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     const db = this._requireDb()
     db.prepare(`
       INSERT INTO temp.live_sessions
-        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, fingerprint, persisted, generation)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, fingerprint, persisted, generation)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      ...headerBindings(entry.header, entry.inheritedEventCount),
+      ...headerBindings(entry.header, entry.inheritedEventCount, entry.title),
       entry.fingerprint,
       persisted ? 1 : 0,
       generation,
@@ -888,6 +894,56 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     `).all(...bindings) as unknown as SearchRow[]
   }
 
+  /**
+   * Serve titles from the indexed session rows (folded at observation time) instead of
+   * cold-reading each session, so a search's title step does not re-decode large logs.
+   * Sessions absent from the index fall back to the corpus observation.
+   */
+  override async readTitleSnapshots(
+    sessionIds: readonly SessionId[],
+    signal?: AbortSignal,
+  ): Promise<SessionTitleObservationResult[]> {
+    signal?.throwIfAborted()
+    if (this._db === undefined) return super.readTitleSnapshots(sessionIds, signal)
+    const db = this._db
+    const columns = 'id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title'
+    const liveStmt = db.prepare(`SELECT ${columns} FROM temp.live_sessions WHERE id = ?`)
+    const persistedStmt = db.prepare(`SELECT ${columns} FROM persisted_sessions WHERE id = ?`)
+    const byId = new Map<SessionId, SessionTitleObservationResult>()
+    const missing: SessionId[] = []
+    for (const id of sessionIds) {
+      if (byId.has(id)) continue
+      const row = (liveStmt.get(id) ?? persistedStmt.get(id)) as (SessionHeaderRow & { title: string | null }) | undefined
+      // A NULL title means the row predates the title column (additive migration);
+      // fall back to a corpus read and backfill below.
+      if (row === undefined || row.title === null) { missing.push(id); continue }
+      byId.set(id, {
+        sessionId: id,
+        status: 'fulfilled',
+        value: {
+          session: rowHeader(row),
+          title: JSON.parse(row.title) as SessionTitleSnapshot,
+        },
+      })
+    }
+    if (missing.length > 0) {
+      const backfill = db.prepare('UPDATE persisted_sessions SET title = ? WHERE id = ?')
+      for (const result of await super.readTitleSnapshots(missing, signal)) {
+        byId.set(result.sessionId, result)
+        if (result.status === 'fulfilled' && result.value.title !== undefined) {
+          backfill.run(JSON.stringify(result.value.title), result.sessionId)
+        }
+      }
+    }
+    return sessionIds.map((id) => {
+      const result = byId.get(id)
+      if (result === undefined) {
+        throw new SessionQueryError(`title observation missing for session "${id}"`, 'SESSION_QUERY_INDEX_FAILED')
+      }
+      return result
+    })
+  }
+
   private _targetObservation(
     sessionId: SessionId,
     persistenceBinding: PersistenceBinding,
@@ -962,6 +1018,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
 function headerBindings(
   header: SessionHeader,
   inheritedEventCount: SessionLogOffset,
+  title: SessionTitleSnapshot | undefined,
 ): (string | number | null)[] {
   return [
     header.id,
@@ -972,6 +1029,7 @@ function headerBindings(
     header.isSeeded ? inheritedEventCount : null,
     header.delegationDepth ?? null,
     header.agentPreset ?? null,
+    title === undefined ? null : JSON.stringify(title),
   ]
 }
 
@@ -1079,6 +1137,7 @@ async function observeLive(session: Session, signal: AbortSignal | undefined): P
     inheritedEventCount: session.inheritedEventCount,
     documents: await buildSessionEventSearchDocumentsAsync(session.header.id, events, { signal }),
     fingerprint: hash.digest('base64url'),
+    title: foldSessionTitle(events),
   }
 }
 

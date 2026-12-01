@@ -68,13 +68,14 @@ export const SESSION_DOCUMENT_EXTRACT_BATCH = 512
 export async function buildSessionEventSearchDocumentsAsync(
   sessionId: SessionId,
   events: readonly SessionEvent[],
-  options: { batchSize?: number; signal?: AbortSignal } = {},
+  options: { batchSize?: number; signal?: AbortSignal | undefined } = {},
 ): Promise<SessionEventSearchDocument[]> {
   const surfaceBySeq = classifySurface(events)
   const batchSize = options.batchSize ?? SESSION_DOCUMENT_EXTRACT_BATCH
   const documents: SessionEventSearchDocument[] = []
   for (let index = 0; index < events.length; index++) {
     const event = events[index]
+    if (event === undefined) continue
     const text = extractSessionEventText(event)
     if (text.length !== 0) {
       documents.push({

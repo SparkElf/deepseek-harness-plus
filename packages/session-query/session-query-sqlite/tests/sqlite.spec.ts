@@ -585,6 +585,26 @@ describe('SQLite session search', () => {
     expect(result.items.map(item => item.header.id)).toEqual([SessionId('new-tie'), SessionId('old-many'), SessionId('new-few')])
   })
 
+  it('serves titles from the index without an extra cold read', async () => {
+    const durable = header('titled-session')
+    TestPersistence.reset([{
+      meta: durable,
+      events: [
+        { type: 'user/message', seq: SessionSeq(0), time: 1, data: createUserMessage({ content: [{ type: 'text', text: 'needle' }], source: { kind: 'user' } }), surfaceOp: 'append' },
+        { type: 'session/title', seq: SessionSeq(1), time: 2, data: { title: 'Hello Title', messageSeqs: [SessionSeq(0)], source: { kind: 'user' } } },
+      ],
+    }])
+    const ctx = await liveContext()
+    await ctx.plugin(TestPersistence)
+    await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    const readsBefore = TestPersistence.reads.get(durable.id) ?? 0
+    const [obs] = await ctx.sessionQuery.readTitleSnapshots([durable.id])
+    expect(obs.status).toBe('fulfilled')
+    if (obs.status === 'fulfilled') expect(obs.value.title?.title).toBe('Hello Title')
+    // The title came from the indexed row; no additional cold read of the log.
+    expect(TestPersistence.reads.get(durable.id) ?? 0).toBe(readsBefore)
+  })
+
   it('positions snippets from FTS5 matches across diacritics and punctuation', async () => {
     const ctx = await liveContext({ path: ':memory:', snippetChars: 14 })
     const session = ctx.sessions.create(SessionId('snippet'), {
@@ -1123,7 +1143,7 @@ describe('SQLite reconciliation and source lifecycle', () => {
     expect(complete.warning).toBeUndefined()
     expect(complete.items.map(item => item.header.id)).toEqual([durable.id])
     // Stall the snapshot list beyond the budget; the search must answer from the index.
-    TestPersistence.listGate = new Promise<void>(resolve => { setTimeout(resolve, 300) })
+    TestPersistence.listGate = new Promise<void>((resolve) => { setTimeout(resolve, 300) })
     const partial = await ctx.sessionQuery.searchSessions({ query: 'needle' })
     expect(partial.warning).toBeDefined()
     expect(partial.items.map(item => item.header.id)).toEqual([durable.id])
