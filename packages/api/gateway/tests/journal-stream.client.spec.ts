@@ -820,6 +820,30 @@ describe('RemoteJournalStream', () => {
     await fixture.journal.dispose()
   })
 
+  it('rejects a superseded repair whose replacement emits an entry first', async () => {
+    const gap = Promise.withResolvers<ScriptedFrame>()
+    const fixture = journalFixture(
+      [
+        {
+          frames: [opened(1, page('initial', [0, 1])), gap.promise],
+          terminal: new RemoteStreamCarrierError('generation lost'),
+        },
+        { frames: [{ type: 'entry', entry: { seq: 4 } }], hold: true },
+      ],
+      [
+        () => new Promise<Page>(() => {}),
+      ],
+    )
+
+    await fixture.journal.open({ limit: 5 })
+    gap.resolve({ type: 'entry', entry: { seq: 4 } })
+    await vi.waitFor(() => { expect(fixture.failed).toHaveBeenCalledOnce() })
+    expect(fixture.failed.mock.calls[0]?.[0]).toMatchObject({
+      message: 'resumed fixture journal emitted an entry before its opening cursor',
+    })
+    await fixture.journal.dispose()
+  })
+
   it('reports a duplicate opening cursor after the initial page is published', async () => {
     const duplicate = Promise.withResolvers<ScriptedFrame>()
     const fixture = journalFixture(

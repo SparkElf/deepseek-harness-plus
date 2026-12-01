@@ -51,18 +51,16 @@ Choose it when you want full-text recall over prior sessions with ranking and pa
 | `readWindowMax` | `50` | Maximum `before`/`after` raw events for the inherited `readEvent()` |
 | `persistedReadConcurrency` | `4` | Concurrent persisted-log reads for inherited batch reads |
 | `preparedSessionCacheSize` | `5` | Cold prepared-Session observations the inherited `observeSession` reader retains for reuse |
-| `maxIndexSessionBytes` | `0` | Optional compressed-log ceiling; a persisted log above it is skipped from indexing with a warning. `0` disables the guard (default); chunked yielding keeps large logs searchable |
-| `reconcileBudgetMs` | `0` | Optional reconciliation time budget. When set (e.g. 25000, below the caller's tool timeout), a search whose reconciliation exceeds it answers from the already-indexed corpus with a `warning` instead of failing. `0` disables it and keeps the fail-loud contract |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-session-query-sqlite) is the exhaustive source for every accepted field and its JSDoc.
 
 ### Search behavior
 
-`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Queries are trimmed and whitespace-normalized, then compiled into ANDed literal tokens: each whitespace-separated term is quoted as data, so FTS5 syntax such as quotes, `OR`, `NEAR`, and `*` never executes. A CJK term expands into the unigram/bigram tokens the index stores for the same run, so Chinese and Japanese substrings match inside longer runs. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
+`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Queries are literal phrases: they are trimmed and whitespace-normalized, and FTS5 syntax such as quotes, `OR`, `NEAR`, and `*` is treated as data, never as executable query syntax. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
 
-Ranking is deterministic and relevance-first: more actual FTS5 highlighted-match spans lead, then the most recent matching event time, then shorter documents, then session id and seq break ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not.
+Ranking is deterministic: more actual FTS5 highlighted-match spans first, then shorter documents, with event time, session id, and seq breaking ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not.
 
-For non-CJK text the `unicode61` tokenizer matches tokens, not arbitrary substrings: `AI` does not match the token `BRAID`. CJK runs are the exception: they are indexed as unigram+bigram tokens, so a CJK query recalls substrings inside a longer run. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan over non-CJK text is required.
+The `unicode61` tokenizer matches tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
 
 ### When to defer or disable search
 
@@ -87,9 +85,9 @@ This section explains the design decisions behind the backend and points at the 
 The backend is built on one separation and three commitments:
 
 - **Derived index, never the source store.** The FTS rows live in a dedicated disposable database; the session-persistence database is never opened here.
-- **Live-preferred observation.** One serialized state machine compares persistence snapshot revisions, reads only new or changed logs through short-lived read handles, and commits each indexed session in its own transaction, so a search reflects the newest stable state and an interrupted pass keeps its progress.
+- **Live-preferred observation.** One serialized state machine compares persistence snapshot revisions, reads only new or changed logs through short-lived read handles, and reconciles in one transaction, so a search reflects the newest stable state.
 - **Generation-bound cursors.** Every corpus change bumps a generation; cursors carry the generation they were created under and fail stale rather than returning a shifted page.
-- **Literal tokens as data.** Caller query text is compiled into ANDed quoted tokens (CJK runs expand to their stored bigrams) so query syntax stays inert, and reserved highlight markers are stripped from documents before indexing.
+- **Literal phrases as data.** Caller query text is quoted into one FTS5 phrase so query syntax stays inert, and reserved highlight markers are stripped from documents before indexing.
 
 The design history lives in the [SQLite FTS5 session search note](../../../.agents/notes/archived/feature/2026-07-10-sqlite-session-query-provider.md) and the [unified service decision](../../../.agents/notes/archived/architecture/2026-07-23-unified-session-query-service.md).
 
@@ -100,27 +98,10 @@ The design history lives in the [SQLite FTS5 session search note](../../../.agen
 | [`src/index.ts`](src/index.ts) | Service: config, openAt lifecycle, serialized reconciliation, query execution, cursors |
 | [`src/query.ts`](src/query.ts) | Request normalization, parameterized predicates, snippets, predicate and binding budgets |
 | [`src/schema.ts`](src/schema.ts) | Database schema, application-id ownership, in-place reset, owner-only file creation |
-| — | No runtime invariant companion is published; reconciliation, cursor generations, and derived-index ownership are validated at each serialized query boundary. |
 
 ### Index lifecycle
 
-Persisted FTS rows live in a dedicated derived database and survive restarts; live sessions use connection-local TEMP tables that shadow the durable base for the same session and reveal it again when the live owner detaches. Both tables retain the exact inherited cut in numeric `seed_length`; reconstructed headers expose only `isSeeded`, while the cut participates in live fingerprints and persisted source revisions. Each search runs one serialized observation: list persistence snapshots, compare per-session revisions with the indexed rows, read only new or changed logs through a read handle (balancing an interrupted final turn in memory, never writing back), extract semantic documents, and commit each session's rows in its own transaction before running the query. A committed session survives an interrupted or failed pass and is skipped on the next attempt, so peak observation memory stays at one log. A stored log the format or persistence layer refuses (unsupported format, corrupt log) is skipped with a warning naming the session instead of ending the pass. The stability gate ignores revisions owned by live sessions, whose write-behind flushes would otherwise starve it. Repeated queries and unchanged reopens read nothing; switching stores or observing new, changed, deleted, or externally repaired sources reconciles on the next stable observation. A source or transaction failure leaves already-committed sessions indexed, and the next search retries the rest.
-
-### Bounded observation and snippets
-
-Live fingerprints stream one event at a time into SHA-256; a whole-log `JSON.stringify` exceeds V8's maximum string length on multi-hundred-MB logs. Persisted observations carry no fingerprint because the durable revision already detects change. Neither path clones the event log: live observations borrow the store's deeply frozen snapshot array, and cold-read values are freshly parsed and observation-owned. The query SQL windows `highlight()` output around the first match before any row reaches JavaScript, so a matched giant document never materializes on the heap; ranking still counts matches over the full document, and snippets stay bounded by `snippetChars`.
-
-### CJK substring recall
-
-`unicode61` treats a run of CJK characters as one token, which would hide Chinese and Japanese substrings. At index time `tokenizeSearchText` stores each CJK run as its unigram tokens followed by its bigram tokens, separated by the zero-width separator `U+200B` so the tokenizer splits them; non-CJK text passes through untouched. At query time `buildFtsQuery` expands each CJK run into the matching bigrams (a one-code-point term keeps its unigram) and ANDs the quoted tokens. `decodeMarkedText` reconstructs readable snippets from the unigram prefix of a complete run and anchors a window fragment at its first marked token. The derived schema version is 9; an older index resets in place once.
-
-### Chunked yielding indexing
-
-Document extraction (`buildSessionEventSearchDocumentsAsync`, every 512 events) and FTS insertion (every 256 documents) run in batches with `setImmediate` between batches, so indexing a multi-hundred-MB session does not block the host thread. The per-session transaction stays open across yields and commits atomically; an abort rolls the whole session back. The session stays searchable while its index builds. `maxIndexSessionBytes` (default `0`, disabled) is an optional operator ceiling that skips a persisted log above the threshold with a warning; it is off by default because yielding already keeps oversized sessions searchable without freezing.
-
-### Graceful reconcile budget
-
-`reconcileBudgetMs` (default `0`, disabled) bounds one search's reconciliation. When enabled and the budget expires, the search queries the already-indexed corpus and returns a page carrying `warning` instead of failing; the model-facing tool surfaces that hint. Only the provider's own budget expiry degrades gracefully — genuine persistence failures and caller aborts still propagate, and with the budget disabled the exact caller signal is forwarded unchanged. Set it below the caller's tool timeout (for example 25000 ms with a 30 s tool timeout) so the partial page returns before the tool aborts.
+Persisted FTS rows live in a dedicated derived database and survive restarts; live sessions use connection-local TEMP tables that shadow the durable base for the same session and reveal it again when the live owner detaches. Both tables retain the exact inherited cut in numeric `seed_length`; reconstructed headers expose only `isSeeded`, while the cut participates in live fingerprints and persisted source revisions. Each search runs one serialized observation: list persistence snapshots, compare per-session revisions with the indexed rows, read only new or changed logs through a read handle (balancing an interrupted final turn in memory, never writing back), extract semantic documents, and commit the reconciliation in one transaction before running the query. Repeated queries and unchanged reopens read nothing; switching stores or observing new, changed, deleted, or externally repaired sources reconciles on the next stable observation. Source or transaction failure commits nothing and the next search retries.
 
 ### Schema ownership
 
@@ -137,7 +118,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 - [Session Query subsystem reference](../../../docs/subsystems/session-query.md) — the full type-level contract this backend implements.
 - [dsh-session-query](../session-query/README.md) — the service definition: exact reads, filters, and traces this backend inherits.
-- [dsh-tool-session-query](../tool-session-query/README.md) — the model-facing consumer that calls these search methods.
+- [dsh-tool-session-query](../../experimental/tool-session-query/README.md) — the model-facing consumer that calls these search methods.
 - [SQLite FTS5 session search](../../../.agents/notes/archived/feature/2026-07-10-sqlite-session-query-provider.md) — search semantics, reconciliation, and the tokenizer decision.
 - [JSONL session persistence](../../session/session-persistence-jsonl/README.md) — the authoritative Session store this disposable index observes; keep its root separate from this package's database path.
 
@@ -163,7 +144,6 @@ These limits define when this package is a poor fit or needs special operational
 - **Synchronous query execution** — `DatabaseSync` blocks the JavaScript thread during MATCH execution and cannot interrupt a statement already running.
 - **Token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger token; use `filterEvents()` for literal scans.
 - **Single-owner derived index** — one service in one process must own each index path; external writers and multi-process sharing are unsupported.
-- **Unreadable logs stay unsearchable** — a session whose stored log the format or persistence layer refuses is skipped with a warning on every pass until the log becomes readable; every other session remains searchable.
 
 <a id="dev-note"></a>
 ### Dev Note

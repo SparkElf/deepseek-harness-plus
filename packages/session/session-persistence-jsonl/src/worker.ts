@@ -1,7 +1,8 @@
 /** Worker entry for current-generation physical and logical verification. */
 
 import { parentPort, workerData } from 'node:worker_threads'
-import { readAndDecodeJsonlCurrent, verifyJsonlCurrentGeneration } from './generation.ts'
+import { verifyJsonlCurrentGeneration } from './generation.ts'
+import { readAndDecodeJsonlCurrent } from './generation.ts'
 import type { JsonlColdDecodeStage, JsonlExpectedPrefix } from './generation.ts'
 import type { JsonlCompression } from './format.ts'
 

@@ -26,15 +26,13 @@ function toolResult(text: string): SessionEvent {
     type: 'tool/result',
     data: {
       message: {
-        content: [{
-          type: 'tool-result',
-          toolCallId: 'call-1',
-          content: [{ type: 'text', text }],
-          isError: false,
-        }],
+        role: 'tool',
+        toolCallId: 'call-1',
+        content: [{ type: 'text', text }],
+        isError: false,
       },
     },
-  } as SessionEvent
+  } as unknown as SessionEvent
 }
 
 describe('finalAssistantOutput', () => {
@@ -90,6 +88,14 @@ describe('AssistantOutputFold', () => {
     fold.pushText('')
     fold.pushText('answer')
     expect(fold.collect()).toEqual([{ type: 'text', text: 'partial answer' }])
+  })
+
+  it('keeps the selected message when text is pushed after it', () => {
+    const fold = new AssistantOutputFold()
+    fold.pushText('partial')
+    fold.push(message([{ type: 'text', text: 'complete answer' }]))
+    fold.pushText(' late text')
+    expect(fold.collect()).toEqual([{ type: 'text', text: 'complete answer' }])
   })
 
   it('collects undefined until any output is folded', () => {

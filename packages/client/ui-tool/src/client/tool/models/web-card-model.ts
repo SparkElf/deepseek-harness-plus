@@ -1,5 +1,5 @@
 /** Pure web-card derivation from raw web result metadata. @module */
-import type { WebBlockProps } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { WebBlockProps } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ToolCallBlock } from './tool-call-model.ts'
 import { parsedToolCall } from './raw-tool-call.ts'
 
@@ -78,5 +78,23 @@ export function webCardModel(block: ToolCallBlock): WebCardModelProps | null {
     url: meta.url,
     statusCode: meta.statusCode,
     truncated: meta.truncated,
+  }
+}
+
+/**
+ * Read the openable URL of a web_fetch call from its arguments.
+ * @param block - running or settled Tool block.
+ * @returns the http(s) URL, or undefined for another tool, protocol, or unparsable argument.
+ */
+export function webFetchHref(block: ToolCallBlock): string | undefined {
+  const call = parsedToolCall(block)
+  if (call?.name !== 'web_fetch' || typeof call.args.url !== 'string') return undefined
+  const { url } = call.args
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'http:' || protocol === 'https:' ? url : undefined
+  } catch {
+    // An unparsable URL stays plain summary text.
+    return undefined
   }
 }

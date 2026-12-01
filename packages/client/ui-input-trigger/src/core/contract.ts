@@ -37,6 +37,8 @@ export interface MenuState {
   readonly generation: number
   readonly groups: readonly {
     readonly source: string
+    /** Display title for the group row; absent renders the source id, as it always has. */
+    readonly label?: string
     /** False when candidate section rows own all visible group labeling. */
     readonly showGroupTitle?: boolean
     readonly status: 'pending' | 'ready'

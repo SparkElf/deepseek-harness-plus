@@ -7,7 +7,7 @@
 import type {} from '@deepseek-ai/dsh-client-resources/client'
 import type { WorkspaceFileStat } from '../types.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap {
     /**
      * One workspace file's metadata, addressed as
@@ -41,10 +41,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
 }
 
-/** One Host-reported write inside the session's workspace. */
+/** One Host-reported target change in the Session's filesystem. */
 export type WorkspaceFileEdit =
   | { readonly kind: 'changed'; readonly version: string }
   | { readonly kind: 'absent' }
 
-/** What one follower of a path receives: a Host write. */
-export type WorkspaceFileNotice = WorkspaceFileEdit
+/** A target change or a request to restat after reconnection. */
+export type WorkspaceFileNotice = WorkspaceFileEdit | { readonly kind: 'refresh' }

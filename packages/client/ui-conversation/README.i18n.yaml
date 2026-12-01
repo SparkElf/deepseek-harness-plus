@@ -1,6 +1,52 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-conversation/README.md
-README.md: 7d5f370644f90f57ce1c27c59becf47c4cf2e684
-README.zh.md: e7c5204b763aad92dc057d122537d592952afcd5
+/:
+  en: 0ca51f37788dcbdb
+  zh: 14d73c6bc8d4e17f
+/deepseek-ai-dsh-client-ui-conversation:
+  en: 77ecbd074ef3a3ce
+  zh: 2c0e2b720e3b201e
+/deepseek-ai-dsh-client-ui-conversation/summary:
+  en: 8811c28013fdc6dc
+  zh: 0a86edc422b38ba8
+/deepseek-ai-dsh-client-ui-conversation/table-of-contents:
+  en: eef4f18c3972ccc4
+  zh: 6be65c6ac84ce497
+/deepseek-ai-dsh-client-ui-conversation/conversation-assembly:
+  en: ac9a235a8b549138
+  zh: b859fbc62dec638b
+/deepseek-ai-dsh-client-ui-conversation/sent-user-text:
+  en: 4a094cd97426ad18
+  zh: 5faadddb7e2b0a43
+/deepseek-ai-dsh-client-ui-conversation/shell-and-standard-props:
+  en: f5ab713f3613c189
+  zh: 688400909750d7a7
+/deepseek-ai-dsh-client-ui-conversation/shell-and-standard-props/control-geometry:
+  en: 876be274c65b56d9
+  zh: c3adbf5a16e0e38e
+/deepseek-ai-dsh-client-ui-conversation/temporary-composer-entries:
+  en: 59cd63057dfb6eeb
+  zh: b2e2c86e810b7bb8
+/deepseek-ai-dsh-client-ui-conversation/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-client-ui-conversation/model-experience/manual-continuation-request:
+  en: 6a7ae99570c9c007
+  zh: 26e86063e97d82c7
+/deepseek-ai-dsh-client-ui-conversation/model-experience/manual-continuation-request/what-the-model-sees:
+  en: 017391d7ad0f9eb7
+  zh: 2693ed29d44b1164
+/deepseek-ai-dsh-client-ui-conversation/model-experience/manual-continuation-request/token-effect:
+  en: 517c56dbd522c929
+  zh: 55fa3a02d026e36a
+/deepseek-ai-dsh-client-ui-conversation/model-experience/manual-continuation-request/kv-cache-effect:
+  en: f8621bbc481c26ae
+  zh: 5be844989dc80803
+/deepseek-ai-dsh-client-ui-conversation/known-limitations-and-deferred-work:
+  en: 0db84c3de00194e4
+  zh: bf4c4115b90387fb
+/deepseek-ai-dsh-client-ui-conversation/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

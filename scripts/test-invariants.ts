@@ -7,8 +7,8 @@
  */
 
 import { expect } from 'vitest'
-import { FiberState, Inject, RegistryService, ValidationError } from '@deepseek-ai/cordis'
-import type { Context, Plugin } from '@deepseek-ai/cordis'
+import { Context, FiberState, Inject, RegistryService, ValidationError } from '@deepseek-ai/cordis'
+import type { Plugin } from '@deepseek-ai/cordis'
 import InvariantRegistry from '@deepseek-ai/dsh-invariants'
 
 declare global {
@@ -42,6 +42,9 @@ export const testInvariantCompanions: Readonly<Record<string, () => Promise<Test
 /** Manual-topology suites whose names cannot follow the focused invariant convention. */
 const MANUAL_INVARIANT_TEST_EXCEPTIONS = [
   '/packages/runtime-diagnostics/invariants/tests/service.spec.ts',
+  // Builds its own Context and drives legacy thenable-disposer registration and disposal by hand;
+  // the global readiness wrapper races Cordis reload during teardown and rejects an invalid effect.
+  '/packages/session/session-projection/tests/compatibility.spec.ts',
 ] as const
 
 interface InvariantHost {
@@ -61,7 +64,7 @@ RegistryService.prototype.plugin = function(plugin: Plugin, config?: unknown, ge
   const testPath = expect.getState().testPath ?? ''
   if (usesManualInvariantTree(testPath)) return originalPlugin.call(this, plugin, config, getOuterStack)
 
-  const root = this.ctx.root
+  const root = this.ctx[Context.root]
   const host = hosts.get(root) ?? startInvariantHost(root)
   const callback = this.resolve(plugin)
   const existing = callback === undefined ? undefined : host.byCallback.get(callback)

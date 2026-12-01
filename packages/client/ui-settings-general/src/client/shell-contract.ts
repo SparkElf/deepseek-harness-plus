@@ -8,13 +8,17 @@
  */
 import type { ConnectionState } from '@deepseek-ai/dsh-client-connection/client'
 import type {
-  HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime,
-} from '@deepseek-ai/dsh-client-ui-slots'
+  HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime,
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls ui-sidebar's SlotMap merge (the 'sidebar.settings' entry)
 // into every program that sees this contract.
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 // Type-only: pulls the settings slot declarations the shell renders into.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { PropsStore } from '@deepseek-ai/dsh-client-store'
+import type { createSettingsShellStore } from './shell-store.ts'
+import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { DesktopUpdateView } from '../types.ts'
 
 /** One nav row projected from a settings.section registration's options. */
 export interface SettingsSectionRow {
@@ -35,9 +39,15 @@ export interface SettingsOnboardingStep {
  * sources, while the reconnect command remains a plain callback.
  */
 export type SettingsRootInjected = {
+  /** Request the current shell-owned update action. */
+  openDesktopUpdate: () => void
   /** Request a fresh logical generation and physical WebSocket immediately. */
   reconnect: () => void
   hooks: {
+    /** Effective command presentation, shared with the reference. */
+    shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
+    /** Shared Electron status for both sidebar locations. */
+    desktopUpdate: HostObservable<DesktopUpdateView>
     /** Connection-owned state for the current Host connection. */
     connectionState: HostObservable<ConnectionState | undefined>
     /** settings.section ledger projected into ordered nav rows. */
@@ -50,18 +60,22 @@ export type SettingsRootInjected = {
 /**
  * Full component props of the settings shell root: the sidebar owner share
  * (wide/rail state) plus the declared render shares and the injected face
- * (hooks compartment bound to useSections). No store is registered — modal
- * open state and active section id are component-local viewing state.
+ * (hooks compartment bound to useSections). The declared store shares modal
+ * visibility and section selection with application commands.
  */
 export type SettingsRootComponentProps =
   PropsRuntime<'sidebar.settings'>
   & PropsRenderSlots<
+    | 'settings.launcher'
+    | 'settings.notice'
     | 'settings.trigger'
     | 'settings.header'
     | 'settings.action'
     | 'settings.close'
-    | 'settings.section'
+    | 'settings.section.icon'
     | 'settings.onboarding'
   >
+  & PropsRenderFactories
   & InjectFace<SettingsRootInjected>
   & PropsLocale<'settings'>
+  & PropsStore<ReturnType<typeof createSettingsShellStore>>

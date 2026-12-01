@@ -1,5 +1,6 @@
 packages:
   - vendor/*
+  - vendor/im/*
   - packages/*/*
   - downstream/packages/*/*
   - downstream/profiles/*
@@ -22,6 +23,20 @@ packages:
 linkWorkspacePackages: true
 
 overrides:
+  # The SheetJS CDN is unreachable from this host; the tracked seed tarball is
+  # byte-identical to xlsx-0.20.3.tgz published there (sha256 275220ad…c2a, see
+  # images/workspace/seed/README.md and downstream/CLEAN-FORK.md).
+  xlsx: 'file:images/workspace/seed/xlsx-0.20.3.tgz'
+  # Pin the exact releases the version-keyed patches in patchedDependencies were
+  # written against; a floating range resolves past them and orphans the patch.
+  '@earendil-works/pi-ai': '1.3.0'
+  'app-builder-lib': '26.17.0'
+  'extract-zip>yauzl': '3.4.0'
+  # Keep every installed undici major on its newest security release: 8.12.4 and 7.30.2 match
+  # the undici bundled in Node 26.13.1 and 24.22.3; 6.29.1 is the newest 6.x release.
+  'undici@^6': '6.29.1'
+  'undici@^7': '7.30.2'
+  'undici@^8': '8.12.4'
   '@deepseek-ai/cosmokit': 'link:vendor/cosmokit'
   '@deepseek-ai/schemastery': 'link:vendor/schemastery'
 
@@ -46,6 +61,9 @@ allowBuilds:
   protobufjs: false
   node-addon-require-builtin: false
   # JSONL durability calls MoveFileExW with write-through publication on Windows.
+  # Consumers pin 3.1.1: Koffi 3.3.2's source build fails under GCC 13 when
+  # optional prebuilts are omitted. Upgrade all consumers together after the
+  # replacement passes that build and the release packed-install check.
   koffi: true
   # The Python runtime deploy includes the reviewed workspace postinstall that
   # restores the executable bit on node-pty's macOS spawn helper.
@@ -65,6 +83,13 @@ allowBuilds:
   oracledb: true
   ssh2: true
   cpu-features: false
+  # The Feishu plugin's CLI downloads its native binary from GitHub Releases or npmmirror.
+  # Repository installs skip it; profiles that install the plugin approve it separately.
+  # Update the version here together with packages/connector/feishu/package.json.
+  '@larksuite/cli@1.0.97': false
+  # The Tencent Meeting plugin's CLI ships executable binaries; its install script only
+  # restores their mode and runs `tmeet auth logout`, so repository installs skip it.
+  '@tencentcloud/tmeet@1.0.18': false
 
 minimumReleaseAgeExclude:
   # Plus acceptance may consume reviewed same-day external releases, but only
@@ -98,10 +123,22 @@ minimumReleaseAgeExclude:
   - 'dsh-better-sidebar@0.19.1'
   - '@huanlin/dsh-plugin-better-locale@0.4.1'
   - dshmarket@1.45.1
+  # Native Codex and Claude tests qualify this exact release with its local patches.
+  - '@botiverse/oar@0.67.0'
+  # Office engines and their API are qualified and released together by the kit repository.
+  - '@deepseek-ai/libreoffice-kit@0.2.4'
+  - '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4'
+  - '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4'
+  - '@deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4'
+  - '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4'
+  - '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.4'
+  - '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4'
   # Fresh pi-ai releases carry the model catalog updates that are the whole
   # point of bumping it; waiting out the release age would defeat that.
   - '@earendil-works/pi-ai@0.85.1'
   - '@earendil-works/pi-telemetry@0.85.1'
+  - '@earendil-works/pi-ai@1.3.0'
+  - '@earendil-works/pi-telemetry@1.3.0'
   # The session background is a standalone-only decoration whose version the
   # distribution pins directly, so it ships with the profile rather than waiting
   # out the age window.
@@ -115,6 +152,18 @@ minimumReleaseAgeExclude:
   - node-addon-require-builtin-win32-ia32-msvc@0.1.4
   - node-addon-require-builtin-win32-x64-msvc@0.1.4
   - node-addon-require-builtin@0.1.4
+  # This addon release recognizes the Electron 44.11.5 Node/V8 fingerprint used by Desktop.
+  - node-addon-native-custom-loader@0.1.10
+  - node-addon-require-builtin-darwin-arm64@0.1.10
+  - node-addon-require-builtin-darwin-x64@0.1.10
+  - node-addon-require-builtin-linux-arm64-gnu@0.1.10
+  - node-addon-require-builtin-linux-x64-gnu@0.1.10
+  - node-addon-require-builtin-linux-arm64-musl@0.1.10
+  - node-addon-require-builtin-linux-x64-musl@0.1.10
+  - node-addon-require-builtin-win32-arm64-msvc@0.1.10
+  - node-addon-require-builtin-win32-ia32-msvc@0.1.10
+  - node-addon-require-builtin-win32-x64-msvc@0.1.10
+  - node-addon-require-builtin@0.1.10
   # The active pnpm supply-chain policy blocks this reviewed runtime closure
   # until its release-age window expires unless every exact package is exempt.
   - '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.263'
@@ -157,7 +206,32 @@ minimumReleaseAgeExclude:
   - '@deepseek-ai/dsh-util-time@0.1.7-rc.2'
   - '@deepseek-ai/dsh-util-values@0.1.7-rc.2'
   - '@deepseek-ai/dsh-client-ui-workspace@0.1.7-rc.2'
+  # The native computer-use provider pins this reviewed upstream runtime closure.
+  - '@trycua/cua-driver-darwin-arm64@0.28.0'
+  - '@trycua/cua-driver-darwin-x64@0.28.0'
+  - '@trycua/cua-driver-linux-arm64-gnu@0.28.0'
+  - '@trycua/cua-driver-linux-x64-gnu@0.28.0'
+  - '@trycua/cua-driver-win32-arm64-msvc@0.28.0'
+  - '@trycua/cua-driver-win32-x64-msvc@0.28.0'
+  - '@trycua/cua-driver@0.28.0'
+  # The package manager is a workspace devDependency, so its own exact pin
+  # must be exempt from the release-age window that guards other packages.
+  - pnpm@11.28.5
+  # Desktop packaging requires this Electron fingerprint with node-addon-require-builtin 0.1.10.
+  - electron@44.11.5
+  # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
+  - '@browserbasehq/stagehand@4.4.0'
 
 patchedDependencies:
+  '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
+  '@earendil-works/pi-ai@1.3.0': patches/@earendil-works__pi-ai@1.3.0.patch
+  '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch
+  '@fortune-sheet/core@1.0.4': patches/@fortune-sheet__core@1.0.4.patch
+  '@fortune-sheet/react@1.0.4': patches/@fortune-sheet__react@1.0.4.patch
   '@yao-pkg/pkg@6.21.0': patches/@yao-pkg__pkg@6.21.0.patch
+  app-builder-lib@26.17.0: patches/app-builder-lib@26.17.0.patch
+  exceljs@4.4.0: patches/exceljs@4.4.0.patch
+  lexical@0.49.0: patches/lexical@0.49.0.patch
+  mdast-util-gfm-autolink-literal@2.0.1: patches/mdast-util-gfm-autolink-literal@2.0.1.patch
+  micromark-extension-gfm-autolink-literal@2.1.0: patches/micromark-extension-gfm-autolink-literal@2.1.0.patch
   node-pty@1.2.0-beta.15: patches/node-pty@1.2.0-beta.15.patch

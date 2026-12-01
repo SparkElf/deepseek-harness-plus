@@ -3,10 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import {
-  IconCheckOutline16, IconCloseOutline16, IconCordisPluginOutline14, IconPlayOutline16,
-  IconStopFill16, IconTrashOutline16, Tooltip, useDismissOnOutsidePointer,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+  IconCheckOutlineRegular, IconCloseOutlineRegular, IconCordisPluginOutlineRegular, IconPlayOutlineRegular,
+  IconStopFillRegular, IconTrashOutlineRegular, StateDot, Tooltip, useDismissOnOutsidePointer,
+  type StateDotState,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { CordisRunActivity } from '@deepseek-ai/dsh-cordis-client-runner/client'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
@@ -73,6 +74,17 @@ function visiblePanelStatus(
   return cordisVisibleStatus(listed, listed.activeRun.packageId, loaded)
 }
 
+function panelDotState(status: PanelStatus, busy: boolean): StateDotState {
+  if (busy) return 'ongoing'
+  switch (status) {
+    case 'idle': return 'idle'
+    case 'client-pending': return 'ongoing'
+    case 'running': return 'done'
+    case 'awaiting-approval': return 'warning'
+    case 'failed': return 'error'
+  }
+}
+
 function blockingFirst(rows: readonly RowView[]): readonly RowView[] {
   return [
     ...rows.filter(row => row.activity?.phase === 'awaiting-approval'),
@@ -96,8 +108,8 @@ function RowAction({ label, children, ...props }: {
 function DoubleCheckIcon() {
   return (
     <span className={css.doubleCheck} aria-hidden>
-      <IconCheckOutline16 size={12} />
-      <IconCheckOutline16 size={12} />
+      <IconCheckOutlineRegular size={12} />
+      <IconCheckOutlineRegular size={12} />
     </span>
   )
 }
@@ -105,7 +117,7 @@ function DoubleCheckIcon() {
 /** Render the inventory panel and its unified footer action. */
 export function CordisPanel({
   wide,
-  useSessions, useInventory, useActiveRuns, useRunErrors, useLoaded, useRenderFailures,
+  useSessions, useDocumentViewport, useInventory, useActiveRuns, useRunErrors, useLoaded, useRenderFailures,
   onApprove, onDecline, onRun, onStop, onRemove, onRefresh, t,
 }: CordisPanelProps) {
   const inventory = useInventory(snapshot => snapshot)
@@ -113,7 +125,9 @@ export function CordisPanel({
   const errors = useRunErrors(snapshot => snapshot)
   const loaded = useLoaded(snapshot => snapshot)
   const renderFailures = useRenderFailures(snapshot => snapshot)
-  const current = useSessions(state => state.current)
+  const current = useSessions(state => Object.values(state.byId)
+    .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id)
+  const viewport = useDocumentViewport()
   const [open, setOpen] = useState(false)
   const [selected, setSelected] = useState<Record<string, CordisDynamicPackageId>>({})
   const [pending, setPending] = useState<ReadonlySet<CordisDynamicPluginId>>(new Set())
@@ -123,19 +137,13 @@ export function CordisPanel({
   const [anchor, setAnchor] = useState<{ left: number; bottom: number }>()
 
   // The panel is position: fixed (the sidebar clips overflow), so it hugs the
-  // trigger through a measured offset instead of document flow.
+  // trigger through a measured offset instead of document flow, measured
+  // again when the application viewport changes size.
   useLayoutEffect(() => {
     if (!open) return
-    const place = (): void => {
-      const rect = rootRef.current?.getBoundingClientRect()
-      if (rect !== undefined) {
-        setAnchor({ left: rect.left, bottom: window.innerHeight - rect.top + 8 })
-      }
-    }
-    place()
-    window.addEventListener('resize', place)
-    return () => { window.removeEventListener('resize', place) }
-  }, [open])
+    const rect = rootRef.current?.getBoundingClientRect()
+    if (rect !== undefined) setAnchor({ left: rect.left, bottom: viewport.height - rect.top + 8 })
+  }, [open, viewport])
 
   useDismissOnOutsidePointer(rootRef, open, setOpen)
 
@@ -246,7 +254,10 @@ export function CordisPanel({
         <div className={css.rowHead}>
           <span className={css.rowId}>{pluginId}</span>
           <span className={css.rowName}>{name}</span>
-          <span className={css.rowStatus}>{t(STATUS_LABELS[status])}</span>
+          <span className={css.rowStatus}>
+            <StateDot state={panelDotState(status, busy)} />
+            <span>{t(STATUS_LABELS[status])}</span>
+          </span>
         </div>
         {listed !== undefined && listed.packages.length > 1 && selectedPackageId !== undefined && (
           <label className={css.versionPicker}>
@@ -281,7 +292,7 @@ export function CordisPanel({
                     setOpen(false)
                   }) }}
                 >
-                  <IconCheckOutline16 size={14} />
+                  <IconCheckOutlineRegular size={14} />
                 </RowAction>
                 <RowAction
                   label={t('action.approvePlugin')}
@@ -303,7 +314,7 @@ export function CordisPanel({
                     setOpen(false)
                   }) }}
                 >
-                  <IconCloseOutline16 size={14} />
+                  <IconCloseOutlineRegular size={14} />
                 </RowAction>
               </>
             )}
@@ -321,7 +332,7 @@ export function CordisPanel({
                   hasClientHalf: selectedPackage?.hasClientHalf === true,
                 })) }}
               >
-                <IconPlayOutline16 size={14} />
+                <IconPlayOutlineRegular size={14} />
               </RowAction>
             )}
             {awaiting === undefined && listed !== undefined && listed.activeRun !== undefined
@@ -338,7 +349,7 @@ export function CordisPanel({
                   hasClientHalf: selectedPackage.hasClientHalf,
                 })) }}
               >
-                <IconPlayOutline16 size={14} />
+                <IconPlayOutlineRegular size={14} />
               </RowAction>
             )}
             {awaiting === undefined && listed !== undefined && listed.activeRun !== undefined && status === 'client-pending'
@@ -355,7 +366,7 @@ export function CordisPanel({
                   hasClientHalf: true,
                 })) }}
               >
-                <IconPlayOutline16 size={14} />
+                <IconPlayOutlineRegular size={14} />
               </RowAction>
             )}
             {awaiting === undefined && listed !== undefined && listed.activeRun !== undefined && (
@@ -365,7 +376,7 @@ export function CordisPanel({
                 disabled={busy}
                 onClick={() => { void runAction(pluginId, () => onStop(listed.agentId, pluginId)) }}
               >
-                <IconStopFill16 size={14} />
+                <IconStopFillRegular size={14} />
               </RowAction>
             )}
             {awaiting === undefined && listed !== undefined && (
@@ -375,7 +386,7 @@ export function CordisPanel({
                 disabled={busy}
                 onClick={() => { void runAction(pluginId, () => onRemove(listed.agentId, pluginId)) }}
               >
-                <IconTrashOutline16 size={14} />
+                <IconTrashOutlineRegular size={14} />
               </RowAction>
             )}
           </div>
@@ -477,7 +488,7 @@ export function CordisPanel({
           aria-expanded={open}
           onClick={() => { setOpen(value => !value) }}
         >
-          <IconCordisPluginOutline14 size={wide ? 16 : 18} />
+          <IconCordisPluginOutlineRegular size={wide ? 16 : 18} />
           {wide && (
             <>
               <span className={css.badgeLabel}>{t('panel.trigger')}</span>

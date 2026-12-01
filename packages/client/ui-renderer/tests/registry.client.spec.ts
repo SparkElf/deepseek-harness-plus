@@ -8,11 +8,12 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
 import type { FC } from 'react'
-import type { ScopedStandardSourceBinding, SlotRendererHost } from '@deepseek-ai/dsh-client-ui-slots'
+import { StaleAuthorizationError } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ScopedStandardSourceBinding, SlotRendererHost } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SlotRegistry } from '../src/client/registry.ts'
 
 // Test-only slot keys (merged so the typed entries/spec faces accept them).
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     't.host': { kind: 'single'; scope: 'root' }
     't.maybe': { kind: 'single'; scope: 'session-maybe' }
@@ -30,6 +31,7 @@ const C: FC<object> = () => null
  */
 interface ErasedService {
   register(options: object, component: unknown): () => void
+  registerFactory(options: object, component: unknown): () => void
   inject(name: string, callback: () => (() => void) | Iterable<() => void>): () => void
   install(renderer: object): void
   renderSlot(key: string, owner: object): unknown
@@ -48,7 +50,7 @@ async function boot(): Promise<Bench> {
   // Service accessor (ctx.get reads the reflect store, which Service-class
   // plugins do not write; the accessor is the product path).
   const svc = ctx.slots
-  return { ctx, svc, erased: svc as unknown as ErasedService }
+  return { ctx, svc, erased: svc }
 }
 
 /** Engine-shaped instance stub (bare-source form: subscribe/getSnapshot + baked actions + clearPersisted). */
@@ -60,9 +62,14 @@ interface FakeInstance {
 }
 
 /** Fake store handle factory (create-count and clearPersisted observable). */
-function fakeHandle() {
+function fakeHandle(persist?: string) {
   const created: FakeInstance[] = []
   const handle = {
+    spec: {
+      init: () => undefined,
+      actions: {},
+      ...(persist === undefined ? {} : { persist }),
+    },
     create: vi.fn((_scopeKey?: string): FakeInstance => {
       const instance: FakeInstance = {
         getSnapshot: () => undefined, subscribe: () => () => undefined,
@@ -102,6 +109,179 @@ function scopedBinding(_ctx: Context, key: string) {
   }
   return { binding, fiber: ctx.fiber }
 }
+
+describe('Factory definition ledger', () => {
+  it('publishes one definition, rejects duplicates, and collapses its children on disposal', async () => {
+    const bench = await boot()
+    const host = captureHost(bench)
+    const changed = vi.fn()
+    host.subscribeFactory('test.factory', changed)
+    const dispose = bench.erased.registerFactory({
+      name: 'test.factory',
+      scope: 'root',
+      children: { 't.host': { kind: 'single', scope: 'root' } },
+    }, C)
+    const definition = host.factoryOf('test.factory')
+    expect(definition).toMatchObject({ name: 'test.factory', scope: 'root' })
+    expect(bench.svc.spec('t.host')).toEqual({ kind: 'single', scope: 'root' })
+    const disposeChild = bench.erased.register({ name: 't.host' }, C)
+    const child = host.entriesOf('t.host')[0]
+    expect(bench.svc.snapshot('factory:test.factory')).toMatchObject([{
+      type: 'factory',
+      name: 'test.factory',
+      scope: 'root',
+      children: [{ type: 'slot', name: 't.host' }],
+    }])
+    expect(bench.svc.snapshot().some(node => node.type === 'slot' && node.name === 't.host')).toBe(false)
+    expect(bench.svc.snapshot('factory:missing')).toEqual([])
+    const releaseDefinition = host.retainFactoryOccurrence(definition!, {})
+    releaseDefinition()
+    releaseDefinition()
+
+    expect(() => bench.erased.registerFactory({ name: 'test.factory', scope: 'root' }, C))
+      .toThrow(/already has a definition/)
+    dispose()
+    dispose()
+    await Promise.resolve()
+
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(host.factoryOf('test.factory')).toBeUndefined()
+    expect(bench.svc.spec('t.host')).toBeUndefined()
+    expect(host.isLive(child as never)).toBe(false)
+    disposeChild()
+    expect(() => bench.erased.registerFactory({ name: 'test.factory', scope: 'root' }, C)).not.toThrow()
+  })
+
+  it('keeps committed exclusive stores across effect replay and releases scoped instances', async () => {
+    const bench = await boot()
+    const host = captureHost(bench)
+    const handles: ReturnType<typeof fakeHandle>[] = []
+    const factory = vi.fn(() => {
+      const handle = fakeHandle()
+      handles.push(handle)
+      return handle.handle
+    })
+    const dispose = bench.erased.registerFactory({
+      name: 'test.scoped-factory', scope: 'session-maybe', store: factory,
+    }, C)
+    const definition = host.factoryOf('test.scoped-factory')!
+    const scope = scopedBinding(bench.ctx, 's1')
+    const firstOccurrence = {}
+    const secondOccurrence = {}
+
+    expect(() => host.factoryStoreOf(definition, undefined, firstOccurrence))
+      .toThrow('session-maybe factory store resolution requires a session id')
+    const first = host.factoryStoreOf(definition, scope.binding, firstOccurrence)
+    const repeated = host.factoryStoreOf(definition, scope.binding, firstOccurrence)
+    const second = host.factoryStoreOf(definition, scope.binding, secondOccurrence)
+    const releaseFirst = host.retainFactoryOccurrence(definition, firstOccurrence)
+    const releaseFirstAgain = host.retainFactoryOccurrence(definition, firstOccurrence)
+    const releaseSecond = host.retainFactoryOccurrence(definition, secondOccurrence)
+
+    expect(repeated).toBe(first)
+    expect(second).not.toBe(first)
+    expect(factory).toHaveBeenCalledTimes(2)
+    expect(handles[0]?.created).toHaveLength(1)
+    expect(handles[0]?.handle.create).toHaveBeenCalledWith('s1')
+    expect(handles[1]?.handle.create).toHaveBeenCalledWith('s1')
+
+    releaseFirst()
+    releaseFirst()
+    releaseFirstAgain()
+    const releaseReplay = host.retainFactoryOccurrence(definition, firstOccurrence)
+    expect(host.factoryStoreOf(definition, scope.binding, firstOccurrence)).toBe(first)
+    expect(factory).toHaveBeenCalledTimes(2)
+    releaseReplay()
+
+    await scope.fiber.dispose()
+    expect(handles[0]?.created[0]?.clearPersisted).not.toHaveBeenCalled()
+    expect(handles[1]?.created[0]?.clearPersisted).not.toHaveBeenCalled()
+
+    const replacement = scopedBinding(bench.ctx, 's1')
+    const recreated = host.factoryStoreOf(definition, replacement.binding, secondOccurrence)
+    expect(recreated).not.toBe(second)
+    await replacement.fiber.dispose()
+    expect(handles[1]?.created[1]?.clearPersisted).not.toHaveBeenCalled()
+    releaseSecond()
+
+    dispose()
+    expect(() => host.factoryStoreOf(definition, undefined, {})).toThrow(StaleAuthorizationError)
+    const staleRelease = host.retainFactoryOccurrence(definition, {})
+    expect(() => { staleRelease() }).not.toThrow()
+  })
+
+  it('rejects persistence on an exclusive Factory Store', async () => {
+    const bench = await boot()
+    const host = captureHost(bench)
+    const persistent = fakeHandle('factory.persist')
+    bench.erased.registerFactory({
+      name: 'test.persistent-factory', scope: 'root', store: () => persistent.handle,
+    }, C)
+    const definition = host.factoryOf('test.persistent-factory')!
+
+    expect(() => host.factoryStoreOf(definition, undefined, {}))
+      .toThrow(/exclusive store.*cannot declare persistence/)
+  })
+
+  it('shares a Factory store handle on the ordinary optional-scope axis', async () => {
+    const bench = await boot()
+    const host = captureHost(bench)
+    const { handle } = fakeHandle()
+    bench.erased.registerFactory({ name: 'test.shared-factory', scope: 'session-maybe', store: handle }, C)
+    const definition = host.factoryOf('test.shared-factory')!
+    const scope = scopedBinding(bench.ctx, 's1')
+
+    expect(() => host.factoryStoreOf(definition, undefined, {}))
+      .toThrow('session-maybe store resolution requires a session id')
+    const first = host.factoryStoreOf(definition, scope.binding, {})
+    const second = host.factoryStoreOf(definition, scope.binding, {})
+    const scoped = host.factoryStoreOf(definition, scope.binding, {})
+
+    expect(first).toBe(second)
+    expect(scoped).toBe(first)
+    expect(handle.create).toHaveBeenCalledOnce()
+    expect(handle.create).toHaveBeenCalledWith('s1')
+    await scope.fiber.dispose()
+  })
+})
+
+describe('registering package', () => {
+  it('assigns Factory definitions to the Loader package, not the nested plugin name', async () => {
+    const b = await boot()
+    const host = captureHost(b)
+    let parent!: Context, nested!: Context
+    const owner = b.ctx.plugin({ inject: ['slots'], apply(ctx: Context) {
+      parent = ctx
+      ctx.plugin({ name: 'local-factory-helper', inject: ['slots'], apply(child: Context) { nested = child } })
+    } })
+    await owner.await()
+    Object.assign(parent.fiber, { entry: { options: { name: '@acme/tree' } } })
+    const childSlots: ErasedService = nested.slots
+    childSlots.registerFactory({ name: 't.tree', scope: 'root' }, C)
+    b.erased.registerFactory({ name: 't.anonymous', scope: 'root' }, C)
+    expect(host.factoryOf('t.tree')?.module).toBe('@acme/tree')
+    expect(host.factoryOf('t.anonymous')?.module).toBeUndefined()
+    await owner.dispose()
+    expect(host.factoryOf('t.tree')).toBeUndefined()
+  })
+
+  it('stamps the nearest Loader entry name, walking up through nested plugins, and nothing outside an entry', async () => {
+    const b = await boot()
+    b.erased.register({ name: 'root', children: { 't.rows': { kind: 'list', scope: 'root' } } }, C)
+    let outer: Context | undefined, inner: Context | undefined
+    await b.ctx.plugin({ inject: ['slots'], apply: (ctx: Context) => {
+      outer = ctx
+      ctx.plugin({ inject: ['slots'], apply: (child: Context) => { inner = child } })
+    } })
+    Object.assign(outer!.fiber, { entry: { options: { name: '@acme/dsh-rows' } } })
+    inner!.slots.register({ name: 't.rows', id: 'nested' }, C)
+    outer!.slots.register({ name: 't.rows', id: 'outer' }, C)
+    b.erased.register({ name: 't.rows', id: 'root' }, C)
+    expect(b.svc.entries('t.rows').map(entry => [entry.options.id, entry.module])).toEqual([
+      ['nested', '@acme/dsh-rows'], ['outer', '@acme/dsh-rows'], ['root', undefined],
+    ])
+  })
+})
 
 describe("built-in 'root'", () => {
   it('is declared at construction: spec readable, occupancy open, no plugin needed', async () => {
@@ -511,9 +691,10 @@ describe('host face', () => {
     const bench = await boot()
     const host = captureHost(bench)
     const absent = { key: undefined, hooks: {}, keyedHooks: {}, props: {} }
+    const source = { getSnapshot: () => absent, subscribe: () => () => undefined }
     const adapter = {
-      current: { getSnapshot: () => absent, subscribe: () => () => undefined },
-      resolve: () => undefined,
+      current: source,
+      bindingSource: () => source,
     }
     const changed = vi.fn()
     host.scopeRevision.subscribe(changed)
@@ -606,7 +787,7 @@ describe('store instance axis', () => {
     // resolution is covered through the cascade spec below.
   })
 
-  it('clears a materialized per-session instance with its binding lifetime', async () => {
+  it('drops a materialized per-session instance without clearing persistence', async () => {
     const { bench, host } = await storeBench()
     const { handle, created } = fakeHandle()
     bench.erased.register({ name: 't.panel', store: handle }, C)
@@ -615,13 +796,63 @@ describe('store instance axis', () => {
     const s1 = host.storeOf(entry as never, scope.binding)
     expect(s1).toBe(created[0]) // the resolved instance is the fake the handle minted
     await scope.fiber.dispose()
-    expect(created[0]?.clearPersisted).toHaveBeenCalledTimes(1)
+    expect(created[0]?.clearPersisted).not.toHaveBeenCalled()
     const replacement = scopedBinding(bench.ctx, 's1')
     expect(host.storeOf(entry as never, replacement.binding)).not.toBe(s1)
     await replacement.fiber.dispose()
   })
 
-  it('clears persisted state for scoped stores that were never materialized', async () => {
+  it.each(['t.panel', 't.maybe'] as const)('separates %s memory when a Session reopens before previous Context cleanup', async (slot) => {
+    const { bench, host } = await storeBench()
+    const persisted = new Map<string, number>()
+    const clearPersisted = vi.fn()
+    const handle = {
+      create: vi.fn((scopeKey?: string) => {
+        const key = scopeKey ?? 'root'
+        let expanded = false
+        let saved = persisted.get(key) ?? 0
+        return {
+          getSnapshot: () => ({ expanded, saved }),
+          subscribe: () => () => {},
+          actions: {
+            expand: () => { expanded = true },
+            save: (value: number) => { saved = value; persisted.set(key, value) },
+          },
+          clearPersisted,
+        }
+      }),
+    }
+    bench.erased.register({ name: slot, store: handle }, C)
+    const [entry] = host.entriesOf(slot)
+    const first = scopedBinding(bench.ctx, 's1')
+    const other = scopedBinding(bench.ctx, 's2')
+    const replacement = scopedBinding(bench.ctx, 's1')
+    try {
+      const before = host.storeOf(entry as never, first.binding) as ReturnType<typeof handle.create>
+      before.actions.expand()
+      before.actions.save(7)
+      const unaffected = host.storeOf(entry as never, other.binding) as ReturnType<typeof handle.create>
+      unaffected.actions.expand()
+      const after = host.storeOf(entry as never, replacement.binding) as ReturnType<typeof handle.create>
+      expect(after).not.toBe(before)
+      expect(after.getSnapshot()).toEqual({ expanded: false, saved: 7 })
+      expect(handle.create.mock.calls.map(([key]) => key)).toEqual(['s1', 's2', 's1'])
+      expect(host.storeOf(entry as never, other.binding)).toBe(unaffected)
+      expect(unaffected.getSnapshot().expanded).toBe(true)
+      after.actions.expand()
+      after.actions.save(9)
+      await first.fiber.dispose()
+      expect(host.storeOf(entry as never, replacement.binding)).toBe(after)
+      expect(after.getSnapshot()).toEqual({ expanded: true, saved: 9 })
+      expect(persisted.get('s1')).toBe(9)
+      expect(clearPersisted).not.toHaveBeenCalled()
+    } finally {
+      await Promise.all([first.fiber.dispose(), replacement.fiber.dispose(), other.fiber.dispose()])
+      await bench.ctx.fiber.dispose()
+    }
+  })
+
+  it('does not materialize scoped stores solely for scope release', async () => {
     const { bench } = await storeBench()
     const root = fakeHandle()
     const scoped = fakeHandle()
@@ -633,14 +864,12 @@ describe('store instance axis', () => {
     await scope.fiber.dispose()
 
     expect(root.handle.create).not.toHaveBeenCalled()
-    expect(scoped.handle.create).toHaveBeenCalledOnce()
-    expect(scoped.handle.create).toHaveBeenCalledWith('s1')
-    expect(scoped.created[0]?.clearPersisted).toHaveBeenCalledOnce()
+    expect(scoped.handle.create).not.toHaveBeenCalled()
   })
 
   it('leaves scoped Store cleanup with the newest Context generation', async () => {
     const { bench } = await storeBench()
-    const { handle, created } = fakeHandle()
+    const { handle } = fakeHandle()
     bench.erased.register({ name: 't.panel', store: handle }, C)
     const first = scopedBinding(bench.ctx, 's1')
     const replacement = scopedBinding(bench.ctx, 's1')
@@ -652,28 +881,25 @@ describe('store instance axis', () => {
     expect(handle.create).not.toHaveBeenCalled()
 
     await replacement.fiber.dispose()
-    expect(handle.create).toHaveBeenCalledOnce()
-    expect(created[0]?.clearPersisted).toHaveBeenCalledOnce()
+    expect(handle.create).not.toHaveBeenCalled()
   })
 
-  it('clears session-maybe state through binding disposal and creates a fresh instance on reuse', async () => {
+  it('drops session-maybe state without clearing persistence and creates a fresh instance on reuse', async () => {
     const { bench, host } = await storeBench()
-    bench.svc.installScope('session', {
-      current: {
-        getSnapshot: () => ({ key: undefined, hooks: {}, keyedHooks: {}, props: {} }),
-        subscribe: () => () => undefined,
-      },
-      resolve: () => undefined,
-    })
+    const absent = { key: undefined, hooks: {}, keyedHooks: {}, props: {} }
+    const source = { getSnapshot: () => absent, subscribe: () => () => undefined }
+    bench.svc.installScope('session', { current: source, bindingSource: () => source })
     const { handle, created } = fakeHandle()
     bench.erased.register({ name: 't.maybe', store: handle }, C)
     const [entry] = host.entriesOf('t.maybe')
+    expect(() => host.storeOf(entry as never, undefined))
+      .toThrow('session-maybe store resolution requires a session id')
     const scope = scopedBinding(bench.ctx, 's1')
     const before = host.storeOf(entry as never, scope.binding)
 
     await scope.fiber.dispose()
 
-    expect(created[0]?.clearPersisted).toHaveBeenCalledOnce()
+    expect(created[0]?.clearPersisted).not.toHaveBeenCalled()
     const replacement = scopedBinding(bench.ctx, 's1')
     const after = host.storeOf(entry as never, replacement.binding)
     expect(after).not.toBe(before)
@@ -722,7 +948,7 @@ describe('entry-unload cascade', () => {
       name: 'occupant',
       inject: ['slots'],
       apply: (pluginCtx: Context) => {
-        ;(pluginCtx.slots as unknown as ErasedService).register({ name: 't.host' }, C)
+        ;(pluginCtx.slots as ErasedService).register({ name: 't.host' }, C)
       },
     })
     await fiber.await()

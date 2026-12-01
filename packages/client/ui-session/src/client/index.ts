@@ -4,12 +4,16 @@ import type {
   ISessions,
   SessionBinding,
   SessionListState,
+  SessionReference,
+  SessionRetainInfo,
   SessionSnapshot,
   UseProjection,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { AccessEffect, RemoteEndpoint } from '@deepseek-ai/dsh-api-remote-access/client'
 import { notifySubscribers } from '@deepseek-ai/dsh-client-store'
-import { standardHookPropName } from '@deepseek-ai/dsh-client-ui-slots'
+import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values'
+import { standardHookPropName } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   HostObservable,
   KeyedStandardSource,
@@ -19,7 +23,7 @@ import type {
   SlotScopeAdapter,
   SnapshotSelectorHook,
   StandardSourceBinding,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only service merge for ctx.slots.
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { renderSessionArea } from './session-provider.tsx'
@@ -41,19 +45,46 @@ export interface SessionPendingInteractionBase {
   readonly sessionId: SessionId
 }
 
-/** Declaration-merged roster of domain-owned pending interaction values. */
+/** Declaration-merged map of domain keys to their pending-interaction values. */
 export interface SessionPendingInteractionMap {}
 
-/** Every pending interaction contributed by the assembled Client. */
+/** Union of every pending-interaction value contributed by the assembled Client. */
 export type SessionPendingInteraction =
   [keyof SessionPendingInteractionMap] extends [never]
     ? SessionPendingInteractionBase
     : SessionPendingInteractionMap[keyof SessionPendingInteractionMap]
 
-/** Current effective pending interaction by Session. */
-export type SessionPendingInteractionSnapshot = ReadonlyMap<SessionId, SessionPendingInteraction>
-/** Selector hook over Session-scoped pending interactions. */
-export type UseSessionPendingInteraction = SnapshotSelectorHook<SessionPendingInteractionSnapshot>
+/** Selector hook for explicit or surrounding-Provider Session reference counts. */
+export interface UseSessionRetainInfo {
+  /**
+   * Read the complete retain information for an explicit Session identity.
+   * @param sessionId - Session identity to inspect without retaining it.
+   * @returns current local reference counts, or absence while the source is unavailable.
+   */
+  (sessionId: SessionId): SessionRetainInfo | undefined
+  /**
+   * Select from the retain information for an explicit Session identity.
+   * @param sessionId - Session identity to inspect without retaining it.
+   * @param selector - projection over the current value.
+   * @param equal - optional selected-value equality.
+   * @returns selected value.
+   */
+  <Selected>(
+    sessionId: SessionId,
+    selector: (value: SessionRetainInfo | undefined) => Selected,
+    equal?: (left: Selected, right: Selected) => boolean,
+  ): Selected
+  /**
+   * Select from the surrounding Provider's Session retain information.
+   * @param selector - projection receiving absence outside a Session binding.
+   * @param equal - optional selected-value equality.
+   * @returns selected value.
+   */
+  <Selected>(
+    selector: (value: SessionRetainInfo | undefined) => Selected,
+    equal?: (left: Selected, right: Selected) => boolean,
+  ): Selected
+}
 
 /** Publish one pending interaction and define how plugin teardown delegates it. */
 export type PendingInteractionPublisher<T extends SessionPendingInteractionBase> = (
@@ -101,12 +132,17 @@ class PendingInteractionDomain<T extends SessionPendingInteractionBase> {
   }
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface SlotScopeTargetMap {
+    session: SessionReference
+  }
+
   interface GlobalStandardProps {
     /** Session list and current selection. */
     useSessions: UseSessions
-    /** Pending user interaction presented by a Session-scoped UI consumer. */
-    useSessionPendingInteraction: UseSessionPendingInteraction
+    useSessionRetainInfo: UseSessionRetainInfo
+    /** Whether the current Peer may call `action` on one Session resource. */
+    useSessionAccess: (sessionId: SessionId, action: RemoteEndpoint) => boolean
   }
 
   interface SessionStandardProps {
@@ -116,6 +152,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     sessionId: SessionId
     /** Host-computed projection values addressed by projection key. */
     useProjection: UseProjection
+    /** Whether the current Peer may call `action` on this Session resource. */
+    useAccess: (action: RemoteEndpoint) => boolean
   }
 
   interface SessionMaybeStandardProps {
@@ -125,15 +163,30 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     sessionId: SessionId | undefined
     /** Host-computed projection values; every key is absent without a Session. */
     useProjection: UseProjection
+    /** The bound Session's access answer; `undefined` without a Session, which callers treat as not allowed. */
+    useAccess: (action: RemoteEndpoint) => boolean | undefined
+  }
+}
+
+declare module '@deepseek-ai/dsh-api-session-controller/client' {
+  interface SessionReferenceSourceMap {
+    mainView: unknown
   }
 }
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Session Controller adapter and session-scoped source registry. */
-    uiSession: UiSession
+    uiSession: UiSessionService
   }
 }
+
+/**
+ * Type of `ctx.uiSession`: the {@link UiSession} service plus the sub-services other Client packages provide beneath
+ * it. A package declares its sub-service `x`, provided as the Cordis service `uiSession.x` and read as
+ * `ctx.uiSession.x`, by merging a member into this interface; Typert analysis rejects members merged into the class.
+ */
+export interface UiSessionService extends UiSession {}
 
 type SessionSourceRoster = readonly string[] | undefined
 type StandardMemberKind = 'hook' | 'keyed hook' | 'prop'
@@ -190,8 +243,13 @@ type RuntimePendingDomain = PendingInteractionDomain<SessionPendingInteractionBa
 
 interface MaterializedBinding {
   readonly owner: SessionBinding
-  readonly value: ScopedStandardSourceBinding
+  readonly source: BindingSource
   readonly release: () => void
+}
+
+interface BindingSource extends HostObservable<StandardSourceBinding> {
+  value: StandardSourceBinding
+  readonly listeners: Set<() => void>
 }
 
 const BUILTIN_SOURCE = {
@@ -214,15 +272,20 @@ export class UiSession extends Service {
   private readonly descriptors: RuntimeSessionSourceDescriptor[] = [
     BUILTIN_SOURCE,
   ]
-  private bindings = new Map<SessionId, MaterializedBinding>()
-  private absent: StandardSourceBinding
-  private currentBinding: StandardSourceBinding
-  private readonly currentListeners = new Set<() => void>()
+  private readonly bindings = new WeakMapWithValues<SessionBinding, MaterializedBinding>()
+  private readonly absent: BindingSource
+  private readonly current: BindingSource
   private readonly pendingDomains: RuntimePendingDomain[] = []
   private pendingSnapshot: ReadonlyMap<SessionId, SessionPendingInteractionBase> = new Map()
   private readonly pendingListeners = new Set<() => void>()
-  /** Root source of pending UI interactions, independent from Controller snapshots. */
-  readonly pendingInteractions: HostObservable<SessionPendingInteractionSnapshot> = {
+  private mainRetainId: SessionId | undefined
+  private disposeMainRetain = (): void => {}
+  private active = true
+  /**
+   * Read-only view of every Session's highest-precedence pending interaction. The snapshot keeps its
+   * reference until an effective request changes; a throwing listener is reported without stopping later listeners.
+   */
+  readonly pendingInteractions: HostObservable<ReadonlyMap<SessionId, SessionPendingInteraction>> = {
     getSnapshot: () => this.pendingSnapshot,
     subscribe: (listener) => {
       this.pendingListeners.add(listener)
@@ -241,29 +304,60 @@ export class UiSession extends Service {
     private readonly sessions: ISessions,
   ) {
     super(ctx, 'uiSession')
-    this.absent = this.materializeAbsent()
-    this.currentBinding = this.resolveCurrent()
+    this.absent = createBindingSource(this.materializeAbsent())
+    this.current = createBindingSource(this.absent.value)
     this.adapter = {
-      current: {
-        getSnapshot: () => this.currentBinding,
-        subscribe: (listener) => {
-          this.currentListeners.add(listener)
-          return () => { this.currentListeners.delete(listener) }
-        },
-      },
-      resolve: key => this.resolve(key as SessionId),
+      current: this.current,
+      bindingSource: target => this.bindingSource(target),
       renderArea: renderSessionArea,
     }
 
     ctx.effect(() => {
-      const disposeList = sessions.list.subscribe(() => { this.publishCurrent() })
+      const disposeList = sessions.list.subscribe(() => { this.publishMain() })
+      this.publishMain()
       return () => {
+        this.active = false
         disposeList()
-        const records = [...this.bindings.values()]
+        this.disposeMainRetain()
+        const records = [...this.bindings.values]
         this.bindings.clear()
         for (const record of records) record.release()
       }
     }, 'ui-session: Session binding projection')
+  }
+
+  /**
+   * Resolve a stable renderer source for an owned Session reference or explicit absence.
+   * @param reference - active reference supplied by the Provider owner, or absence.
+   * @returns the binding source, which falls back to the absent projection when its generation ends.
+   * @throws when the reference does not belong to the active Controller generation.
+   */
+  bindingSource(reference: SessionReference | undefined): HostObservable<StandardSourceBinding> {
+    if (!this.active) return this.absent
+    if (reference === undefined) return this.absent
+    const owner = reference.binding
+    if (this.sessions.binding(reference.sessionId) !== owner) {
+      throw new Error('ui-session: Session reference is not active in this Controller')
+    }
+    return this.sourceFor(owner)
+  }
+
+  /**
+   * Keep `callback`'s effects installed while the current Peer may call
+   * `action` on one Session resource, with the semantics of
+   * `ctx.remoteAccess.whenAccess`: `useSessionAccess` answers the same
+   * question during render.
+   * @param sessionId - the Session resource the guarded effects depend on.
+   * @param action - endpoint action the guarded effects depend on.
+   * @param callback - creates one disposer or an iterable of disposers.
+   * @returns idempotent disposer owned by the caller's Cordis fiber.
+   */
+  whenAccess(sessionId: SessionId, action: RemoteEndpoint, callback: () => AccessEffect): () => void {
+    // `ctx.get` traces the service to the caller's Context, which then owns the controller.
+    const access = this.ctx.get('remoteAccess')
+    /* v8 ignore next -- this plugin injects remoteAccess, so the service is active while uiSession is reachable. */
+    if (access === undefined) throw new Error('ui-session: whenAccess requires the remoteAccess service')
+    return access.whenResourceAccess('session', sessionId, action, callback)
   }
 
   /**
@@ -324,43 +418,51 @@ export class UiSession extends Service {
 
   private rebuildBindings(): void {
     const absent = this.materializeAbsent()
-    const bindings = new Map<SessionId, MaterializedBinding>()
-    try {
-      for (const [sessionId, cached] of this.bindings) {
-        bindings.set(sessionId, this.createMaterializedBinding(cached.owner))
-      }
-    } catch (error) {
-      for (const record of bindings.values()) record.release()
-      throw error
+    const updates = [...this.bindings.values].map(record => ({
+      source: record.source,
+      value: this.materialize(record.owner),
+    }))
+    this.absent.value = absent
+    for (const { source, value } of updates) source.value = value
+    notifySubscribers(this.absent.listeners, '[ui-session] absent binding')
+    for (const { source } of updates) {
+      notifySubscribers(source.listeners, '[ui-session] Session binding')
     }
-    const previous = this.bindings
-    this.absent = absent
-    this.bindings = bindings
-    for (const record of previous.values()) record.release()
-    this.publishCurrent()
+    this.publishMain()
   }
 
-  private resolve(key: SessionId): ScopedStandardSourceBinding | undefined {
-    const owner = this.sessions.binding(key)
-    if (owner === undefined) return undefined
-    const cached = this.bindings.get(key)
-    if (cached?.owner === owner) return cached.value
+  private sourceFor(owner: SessionBinding): BindingSource {
+    const cached = this.bindings.get(owner)
+    if (cached !== undefined) return cached.source
     const record = this.createMaterializedBinding(owner)
-    this.bindings.set(key, record)
-    cached?.release()
-    return record.value
+    this.bindings.set(owner, record)
+    return record.source
   }
 
-  private resolveCurrent(): StandardSourceBinding {
-    const current = this.sessions.list.getSnapshot().current
-    return current === undefined ? this.absent : this.resolve(current) ?? this.absent
+  private publishMain(): void {
+    if (!this.active) return
+    const byId = this.sessions.list.getSnapshot().byId
+    const currentId = this.current.value.key as SessionId | undefined
+    const currentIsMain = currentId !== undefined
+      && (this.sessions.retainInfo(currentId).getSnapshot().retainedBy.mainView ?? 0) > 0
+    const nextId = currentIsMain
+      ? currentId
+      : Object.values(byId).find(candidate => (candidate.retainedBy.mainView ?? 0) > 0)?.id
+    this.watchMainRetention(nextId)
+    const owner = nextId === undefined ? undefined : this.sessions.binding(nextId)
+    const value = owner === undefined ? this.absent.value : this.sourceFor(owner).value
+    if (this.current.value === value) return
+    this.current.value = value
+    notifySubscribers(this.current.listeners, '[ui-session] main binding')
   }
 
-  private publishCurrent(): void {
-    const next = this.resolveCurrent()
-    if (next === this.currentBinding) return
-    this.currentBinding = next
-    notifySubscribers(this.currentListeners, '[ui-session] current binding')
+  private watchMainRetention(sessionId: SessionId | undefined): void {
+    if (sessionId === this.mainRetainId) return
+    this.disposeMainRetain()
+    this.mainRetainId = sessionId
+    this.disposeMainRetain = sessionId === undefined
+      ? () => {}
+      : this.sessions.retainInfo(sessionId).subscribe(() => { this.publishMain() })
   }
 
   private publishPendingInteractions(): void {
@@ -387,16 +489,17 @@ export class UiSession extends Service {
 
   private createMaterializedBinding(owner: SessionBinding): MaterializedBinding {
     const value = this.materialize(owner)
+    this.ctx.slots.bindStoreScope(value)
+    const source = createBindingSource(value)
     const releaseEffect = owner.ctx.effect(() => () => {
-      if (this.bindings.get(owner.sessionId) !== record) return
-      this.bindings.delete(owner.sessionId)
-      if (this.currentBinding !== value) return
-      this.currentBinding = this.absent
-      notifySubscribers(this.currentListeners, '[ui-session] current binding')
+      if (this.bindings.get(owner) === record) this.bindings.delete(owner)
+      source.value = this.absent.value
+      notifySubscribers(source.listeners, '[ui-session] Session binding')
+      this.publishMain()
     }, `ui-session: binding ${owner.sessionId}`)
     const record: MaterializedBinding = {
       owner,
-      value,
+      source,
       release: () => { void releaseEffect() },
     }
     return record
@@ -421,7 +524,6 @@ export class UiSession extends Service {
       keyedHooks,
       props,
     }
-    this.ctx.slots.bindStoreScope(value)
     return value
   }
 
@@ -437,6 +539,19 @@ export class UiSession extends Service {
     }
     return { key: undefined, hooks, keyedHooks, props }
   }
+}
+
+function createBindingSource(value: StandardSourceBinding): BindingSource {
+  const source: BindingSource = {
+    value,
+    listeners: new Set(),
+    getSnapshot: () => source.value,
+    subscribe: (listener) => {
+      source.listeners.add(listener)
+      return () => { source.listeners.delete(listener) }
+    },
+  }
+  return source
 }
 
 function validateContribution(
@@ -495,8 +610,8 @@ function claimStandardProp(kind: StandardMemberKind, name: string, finalProps: S
   finalProps.add(propName)
 }
 
-/** Required Controller and renderer services. */
-export const inject = ['sessions', 'slots']
+/** Required Controller, renderer, and access services. */
+export const inject = ['sessions', 'slots', 'remoteAccess']
 
 /**
  * Install the Session root source and scoped adapter.
@@ -507,10 +622,21 @@ export function apply(ctx: Context): void {
   ctx.slots.provideRoot({
     hooks: {
       sessions: ctx.sessions.list,
-      sessionPendingInteraction: service.pendingInteractions,
+    },
+    keyedHooks: {
+      sessionRetainInfo: key => ctx.sessions.retainInfo(key as SessionId),
+      sessionAccess: (sessionId, action) => action === undefined
+        ? undefined
+        : ctx.remoteAccess.source('session', sessionId, action),
     },
   } satisfies RootStandardSourceContribution)
   ctx.slots.installScope('session', service.adapter)
+  service.provide({
+    keyedHooks: ['access'],
+    resolve: binding => ({
+      keyedHooks: { access: action => ctx.remoteAccess.source('session', binding.sessionId, action) },
+    }),
+  })
 }
 
 function samePendingInteractions(

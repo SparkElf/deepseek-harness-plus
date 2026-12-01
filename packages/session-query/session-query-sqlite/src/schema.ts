@@ -109,7 +109,7 @@ function resetDerivedSchema(db: DatabaseSync, userTables: readonly string[]): vo
 function migrateDerivedSchema(db: DatabaseSync, from: number): boolean {
   // 9 -> 10 adds the folded-title column; existing rows keep their docs and backfill
   // titles lazily on read, so a schema bump does not re-parse the whole corpus.
-  if (from === 9) {
+  if (from === 9 && SESSION_QUERY_SQLITE_SCHEMA_VERSION === 10) {
     const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
     if (!columns.some(column => column.name === 'title')) {
       db.exec('ALTER TABLE persisted_sessions ADD COLUMN title TEXT')

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import type {
   ChatConversationViewNode, ConversationNode,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ChatNodeViewProps } from '../src/client/contract/slots.ts'
+import type { ChatNodeViewProps, UserContentInput } from '../src/client/contract/slots.ts'
 import {
   formatMessageClock, msUntilNextLocalMidnight, startOfLocalDay,
 } from '../src/client/chat/message-chrome.ts'
@@ -15,8 +16,13 @@ import {
   CompactionNodeView, ContextMessageNodeView, RetryNodeView, UnknownNodeView,
   UserMessageNodeView,
 } from '../src/client/chat/MessageItem.tsx'
-import { AssistantMarkdown, type AssistantMarkdownProps } from '../src/client/chat/AssistantMarkdown.tsx'
-import { StatsPills } from '../src/client/chat/StatsPills.tsx'
+import { AssistantMarkdown } from '../src/client/chat/AssistantMarkdown.tsx'
+import { useDetailedPresentation } from './presentation-fixture.client.ts'
+import { unusedImageLoader } from './reasoning-component-fixture.tsx'
+import { createUserContentFixture } from './user-content-component-fixture.tsx'
+import { useDisclosure } from '../src/client/chat/use-disclosure.ts'
+import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
+import { ActivityPill, UsagePill, type StatPillProps } from '../src/client/chat/StatsPills.tsx'
 import { zh } from '../src/client/locale.ts'
 import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
 
@@ -27,7 +33,14 @@ afterEach(() => {
 })
 
 const t: ChatNodeViewProps['t'] = makeTranslate(zh, commonZh)
-const renderMessageImages: AssistantMarkdownProps['renderMessageImages'] = () => null
+const renderUserImages: Parameters<ReturnType<typeof createUserContentFixture>>[1] = () => null
+const userSlots: PropsRenderSlots<'conversation.chat.user.before'> = {
+  renderSlot: () => null,
+  renderSlotChain: (_key, _owner, opts) => opts?.fallback ?? null,
+  SessionProvider: ({ children }) => <>{children}</>,
+}
+let renderUserContent: ReturnType<typeof createUserContentFixture>
+beforeEach(() => { renderUserContent = createUserContentFixture() })
 const RETRY_ID = 'retry-fixture' as Extract<ConversationNode, { kind: 'model-retry' }>['retryId']
 
 // Recency scans the whole transcript; a detached fixture is its own latest row.
@@ -39,12 +52,22 @@ const useDetachedChat: ChatNodeViewProps['useChat'] = bindSnapshotSelector({
 interface MessageItemProps {
   readonly node: ConversationNode
   readonly t: ChatNodeViewProps['t']
+  readonly openCompaction?: React.ComponentProps<typeof CompactionNodeView>['openCompaction']
   readonly referenceLabels?: readonly string[]
   readonly skillNames?: readonly string[]
+  /** Whether the retry chain's owning turn ended with an error. */
+  readonly retryFailed?: boolean
+  /** Whether the latest retried request is still in flight. */
+  readonly retryInFlight?: boolean
+  /** Whether the Turn shows its step runs behind group headers. */
+  readonly stepRunsGrouped?: boolean
 }
 
 /** Legacy-node fixture adapter for the independently registered renderers. */
-function MessageItem({ node, t: translate, referenceLabels, skillNames }: MessageItemProps) {
+function MessageItem({
+  node, t: translate, openCompaction, referenceLabels, skillNames,
+  retryFailed = false, retryInFlight = false, stepRunsGrouped = false,
+}: MessageItemProps) {
   const kind = node.kind === 'assistant' ? 'assistant-step' : node.kind
   const viewNode: ChatConversationViewNode = {
     key: `fixture:${node.kind}:${node.seq}`,
@@ -55,7 +78,7 @@ function MessageItem({ node, t: translate, referenceLabels, skillNames }: Messag
     location: { kind: 'session' },
     visibility: 'visible',
     data: node.kind === 'model-retry'
-      ? { attempts: [node], current: node }
+      ? { attempts: [node], current: node, inFlight: retryInFlight, failed: retryFailed }
       : (node.kind === 'user' || node.kind === 'steering') && (referenceLabels !== undefined || skillNames !== undefined)
         ? {
           ...node,
@@ -64,15 +87,24 @@ function MessageItem({ node, t: translate, referenceLabels, skillNames }: Messag
         }
         : node,
   }
-  const props = { node: viewNode, t: translate, renderMessageImages, useChat: useDetachedChat } as ChatNodeViewProps
+  const renderUserFactory: ChatNodeViewProps['renderFactorySlot'] = (name, input) => {
+    if (name !== 'conversation.chat.user.content') throw new Error(`Unexpected user Factory: ${name}`)
+    return renderUserContent(input as UserContentInput, renderUserImages, translate)
+  }
+  const props: Partial<Omit<ChatNodeViewProps, 'node'>> & { node: ChatConversationViewNode } = {
+    node: viewNode, t: translate, loadImage: unusedImageLoader, renderFactorySlot: renderUserFactory,
+    openFile: vi.fn(), useChat: useDetachedChat, stepRunsGrouped,
+  }
   switch (node.kind) {
     case 'user':
+      return <UserMessageNodeView {...props as ChatNodeViewProps<'user'>} {...userSlots} />
     case 'steering':
-      return <UserMessageNodeView {...props as ChatNodeViewProps<'user' | 'steering'>} />
+      return <UserMessageNodeView {...props as ChatNodeViewProps<'steering'>} renderSlotChain={() => null} />
     case 'context':
       return <ContextMessageNodeView {...props as ChatNodeViewProps<'context'>} />
     case 'compaction':
-      return <CompactionNodeView {...props as ChatNodeViewProps<'compaction'>} />
+      return <CompactionNodeView {...props as ChatNodeViewProps<'compaction'>}
+        openCompaction={openCompaction ?? vi.fn()} useCompactionPreview={select => select(openCompaction !== undefined)} />
     case 'model-retry':
       return <RetryNodeView {...props as ChatNodeViewProps<'model-retry'>} />
     case 'unknown':
@@ -163,16 +195,21 @@ describe('MessageItem arms', () => {
     // Same-day clock: construct "today at 14:24" so the label stays `HH:mm`.
     const now = new Date()
     const time = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 24).getTime()
-    render(
+    const view = render(
       <MessageItem t={t} node={{
         kind: 'user', seq: 1, time,
-        content: [{ type: 'text', text: 'hello bubble' }] as never,
+        content: [{ type: 'text', text: 'hello ' }, { type: 'text', text: 'bubble' }],
         source: null,
       }}
       />,
     )
     expect(screen.getByText('14:24')).toBeTruthy()
     expect(screen.getByRole('button', { name: '复制' })).toBeTruthy()
+    const stack = view.getByText('hello bubble').closest('div')?.parentElement
+    expect(stack?.parentElement).toBe(view.container.firstElementChild)
+    expect(stack?.contains(screen.getByText('14:24'))).toBe(false)
+    expect(stack?.contains(screen.getByRole('button', { name: '复制' }))).toBe(false)
+    expect(stack?.nextElementSibling?.contains(screen.getByRole('button', { name: '复制' }))).toBe(true)
     expect(screen.queryByRole('button', { name: '在新对话中分支' })).toBeNull()
     expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '复制' }))
@@ -201,11 +238,32 @@ describe('MessageItem arms', () => {
     expect(exec).toHaveBeenCalledWith('copy')
   })
 
+  it('user copy succeeds through execCommand when the host refuses the async write', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    })
+    const exec = vi.fn().mockReturnValue(true)
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: exec })
+    render(
+      <MessageItem t={t} node={{
+        kind: 'user', seq: 1, time: 1_000,
+        content: [{ type: 'text', text: 'refused body' }] as never,
+        source: null,
+      }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '复制' }))
+    expect(await screen.findByRole('button', { name: '复制成功' })).toBeTruthy()
+    expect(exec).toHaveBeenCalledWith('copy')
+  })
+
   it('user copy never claims success when the host rejects the write', async () => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
     })
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: vi.fn(() => false) })
     render(
       <MessageItem t={t} node={{
         kind: 'user', seq: 1, time: 1_000,
@@ -329,8 +387,8 @@ describe('MessageItem arms', () => {
         kind: 'context',
         seq: 3,
         content: [{ type: 'text', text: 'line one\n\nline two' }],
-        source: { kind: 'plugin', plugin: 'fixture', empty: {}, list: [] },
-        provenance: { role: 'inject', label: 'fixture' },
+        source: { kind: 'fixture', empty: {}, list: [] },
+        producer: { role: 'inject', label: 'fixture' },
         form: null,
       } as never}
       />,
@@ -349,7 +407,7 @@ describe('MessageItem arms', () => {
     expect(ctxView.container.querySelector('[data-context-text]')?.textContent)
       .toBe('line one\n\nline two')
     const fields = [...ctxView.container.querySelectorAll('[data-context-fields] dt')].map(node => node.textContent)
-    expect(fields).toEqual(['plugin', 'empty', 'list'])
+    expect(fields).toEqual(['empty', 'list'])
 
     fireEvent.keyDown(disclosure, { key: ' ' })
     expect(disclosure.getAttribute('aria-expanded')).toBe('false')
@@ -371,7 +429,7 @@ describe('MessageItem arms', () => {
             { action: 'replace', scope: '.\u0000AGENTS.md', path: 'AGENTS.md' },
           ],
         },
-        provenance: { role: 'inject', label: 'AGENTS.md, sub/AGENTS.md' },
+        producer: { role: 'inject', label: 'AGENTS.md, sub/AGENTS.md' },
         form: 'instructions',
       } as never}
       />,
@@ -399,7 +457,7 @@ describe('MessageItem arms', () => {
             { action: 'replace', scope: 'b', path: 'old/AGENTS.md' },
           ],
         },
-        provenance: { role: 'inject', label: 'new/AGENTS.md, old/AGENTS.md' },
+        producer: { role: 'inject', label: 'new/AGENTS.md, old/AGENTS.md' },
         form: 'instructions',
       } as never}
       />,
@@ -420,7 +478,7 @@ describe('MessageItem arms', () => {
           { type: 'text', text: 'after' },
         ],
         source: null,
-        provenance: { role: 'inject', label: null },
+        producer: { role: 'inject', label: null },
         form: null,
       } as never}
       />,
@@ -442,7 +500,7 @@ describe('MessageItem arms', () => {
           form: 'catalog',
           entries: [{ name: 'a-skill', description: 'Does A' }, { name: 'b-skill', description: 'Does B' }],
         },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -466,7 +524,7 @@ describe('MessageItem arms', () => {
           update: true,
           entries: [{ name: 'a-skill', description: 'Does A' }],
         },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -488,7 +546,7 @@ describe('MessageItem arms', () => {
           form: 'catalog',
           entries: [{ name: 'a-skill', description: 'Does A' }, { name: 'b-skill' }],
         },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -508,7 +566,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'instruction prose' }],
         source: { kind: 'agent-instructions', form: 'instructions', changes: [{ action: 'set' }] },
-        provenance: { role: 'inject', label: 'agent-instructions' },
+        producer: { role: 'inject', label: 'agent-instructions' },
         form: 'instructions',
       } as never}
       />,
@@ -528,7 +586,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'first' }, { type: 'text', text: 'second' }],
         source: null,
-        provenance: { role: 'inject', label: null },
+        producer: { role: 'inject', label: null },
         form: null,
       } as never}
       />,
@@ -544,7 +602,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'short' }],
         source: { kind: 'plugin', note: 'y'.repeat(21_000) },
-        provenance: { role: 'inject', label: 'plugin' },
+        producer: { role: 'inject', label: 'plugin' },
         form: null,
       } as never}
       />,
@@ -563,7 +621,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'catalog prose' }],
         source: { kind: 'skill-catalog', form: 'catalog', update: true, entries: [] },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -582,7 +640,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'catalog prose' }],
         source: { kind: 'skill-catalog', form: 'catalog', entries: 'not-a-list' },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -598,7 +656,7 @@ describe('MessageItem arms', () => {
       <MessageItem t={t} node={{
         kind: 'context', seq: 3, content: [{ type: 'text', text: 'catalog prose' }],
         source: { kind: 'skill-catalog', form: 'catalog', entries },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -615,7 +673,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'prose' }, { type: 'future-block', payload: 1 }],
         source: { kind: 'skill-catalog', form: 'catalog', entries: [{ name: 'a', description: 'b' }] },
-        provenance: { role: 'inject', label: 'skill-catalog' },
+        producer: { role: 'inject', label: 'skill-catalog' },
         form: 'catalog',
       } as never}
       />,
@@ -633,7 +691,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'instruction prose' }],
         source: { kind: 'agent-instructions', form: 'instructions', changes: [{ action: 'merge', path: 'A.md' }] },
-        provenance: { role: 'inject', label: 'agent-instructions' },
+        producer: { role: 'inject', label: 'agent-instructions' },
         form: 'instructions',
       } as never}
       />,
@@ -648,15 +706,15 @@ describe('MessageItem arms', () => {
     const view = render(
       <MessageItem t={t} node={{
         kind: 'context', seq: 3, content: [{ type: 'text', text: 'x' }],
-        source: { kind: 'plugin', plugin: 'later', form: 'a-later-form' },
-        provenance: { role: 'inject', label: 'later' },
+        source: { kind: 'later', form: 'a-later-form' },
+        producer: { role: 'inject', label: 'later' },
         form: null,
       } as never}
       />,
     )
     fireEvent.click(view.getByRole('button', { name: /^上下文注入\s*later$/ }))
     const fields = [...view.container.querySelectorAll('[data-context-fields] dt')].map(node => node.textContent)
-    expect(fields).toEqual(['plugin', 'form'])
+    expect(fields).toEqual(['form'])
   })
 
   it('the snapshot form attributes each part to the subsystem that produced it', () => {
@@ -666,12 +724,11 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'Current runtime context.\n\nsandbox\n\nworkspace' }],
         source: {
-          kind: 'plugin',
-          plugin: '@deepseek-ai/dsh-system-prompt',
+          kind: 'runtime-context',
           form: 'snapshot',
           sections: [{ name: 'sandbox:policy', text: 'workspace-write' }, { name: 'workspace', text: '/repo' }],
         },
-        provenance: { role: 'inject', label: '@deepseek-ai/dsh-system-prompt' },
+        producer: { role: 'inject', label: '@deepseek-ai/dsh-system-prompt' },
         form: 'snapshot',
       } as never}
       />,
@@ -688,8 +745,8 @@ describe('MessageItem arms', () => {
         kind: 'context',
         seq: 3,
         content: [{ type: 'text', text: 'background job bash-1 finished.' }],
-        source: { kind: 'plugin', plugin: 'tool-jobs', form: 'notice', summary: 'bash pnpm test [status: completed]' },
-        provenance: { role: 'inject', label: 'tool-jobs' },
+        source: { kind: 'tool-jobs', form: 'notice', summary: 'bash pnpm test [status: completed]' },
+        producer: { role: 'inject', label: 'tool-jobs' },
         form: 'notice',
       } as never}
       />,
@@ -703,8 +760,8 @@ describe('MessageItem arms', () => {
     const view = render(
       <MessageItem t={t} node={{
         kind: 'context', seq: 3, content: [{ type: 'text', text: 'notice prose' }],
-        source: { kind: 'plugin', plugin: 'tool-jobs', form: 'notice' },
-        provenance: { role: 'inject', label: 'tool-jobs' },
+        source: { kind: 'tool-jobs', form: 'notice' },
+        producer: { role: 'inject', label: 'tool-jobs' },
         form: 'notice',
       } as never}
       />,
@@ -727,7 +784,7 @@ describe('MessageItem arms', () => {
       const view = render(
         <MessageItem t={t} node={{
           kind: 'context', seq: 3, content: [{ type: 'text', text: `${form} prose` }],
-          source, provenance: { role: 'inject', label }, form,
+          source, producer: { role: 'inject', label }, form,
         } as never}
         />,
       )
@@ -743,7 +800,7 @@ describe('MessageItem arms', () => {
       <MessageItem t={t} node={{
         kind: 'context', seq: 3, content: [{ type: 'text', text: 'Current runtime context.' }],
         source: { kind: 'plugin', form: 'snapshot', sections: [{ name: 'sandbox', text: 'w' }] },
-        provenance: { role: 'inject', label: 'plugin' },
+        producer: { role: 'inject', label: 'plugin' },
         form: 'snapshot',
       } as never}
       />,
@@ -753,6 +810,23 @@ describe('MessageItem arms', () => {
       .toBe('取代先前的快照')
   })
 
+  it('an empty runtime snapshot keeps the cleared reminder visible', () => {
+    const text = '<system-reminder>\nCurrent runtime context: none. Earlier runtime-context snapshots no longer apply.\n</system-reminder>'
+    const view = render(
+      <MessageItem t={t} node={{
+        kind: 'context', seq: 3, content: [{ type: 'text', text }],
+        source: { kind: 'runtime-context', form: 'snapshot', sections: [] },
+        producer: { role: 'inject', label: 'runtime-context' },
+        form: 'snapshot',
+      } as never}
+      />,
+    )
+    fireEvent.click(view.getByRole('button', { name: /^上下文注入\s*runtime-context$/ }))
+    expect(view.container.querySelector('[data-context-text]')?.textContent).toBe(text)
+    expect(view.container.querySelector('[data-context-sections]')).toBeNull()
+    expect(view.queryByText('取代先前的快照')).toBeNull()
+  })
+
   it('a relay names the agent that sent it above what it said', () => {
     const view = render(
       <MessageItem t={t} node={{
@@ -760,7 +834,7 @@ describe('MessageItem arms', () => {
         seq: 3,
         content: [{ type: 'text', text: 'child report body' }],
         source: { kind: 'agent-message', form: 'relay', senderSessionId: 'child-7' },
-        provenance: { role: 'inject', label: 'agent-message' },
+        producer: { role: 'inject', label: 'agent-message' },
         form: 'relay',
       } as never}
       />,
@@ -787,7 +861,7 @@ describe('MessageItem arms', () => {
             { label: '修 CI', retainedMessages: 3, omittedMessages: 0, truncated: false },
           ],
         },
-        provenance: { role: 'recall', label: '重构 loader, 修 CI' },
+        producer: { role: 'recall', label: '重构 loader, 修 CI' },
         form: 'recall',
       } as never}
       />,
@@ -806,39 +880,47 @@ describe('MessageItem arms', () => {
     expect(unknownView.getByText(/未知 surface 事件：surface\/next/)).toBeTruthy()
   })
 
-  it('a compaction marker discloses its summary and never shows the framed checkpoint', () => {
+  it.each([
+    [{ status: 'running' }, 'running', t('message.compaction.running')],
+    [{ status: 'interrupted' }, 'error', t('message.taskStopped')],
+    [{ status: 'ended' }, 'ok', t('command.done')],
+    [{ status: 'ended', error: 'Failure\nDetails' }, 'error', 'Failure Details'],
+  ] as const)('renders automatic compaction progress %j', (progress, state, summary) => {
+    const node = { data: { kind: 'compaction-progress', ...progress } }
+    const view = render(<CompactionNodeView {...{ node, t } as ChatNodeViewProps<'compaction'>}
+      useCompactionPreview={select => select(false)} openCompaction={vi.fn()} />)
+    expect(view.container.querySelector(`[data-state="${state}"]`)).toBeTruthy()
+    expect(view.getByText(summary)).toBeTruthy()
+  })
+
+  it('a compaction marker opens its summary seq in the Sidebar and never shows the framed checkpoint', () => {
+    const openCompaction = vi.fn<(seq: number, signal: AbortSignal) => Promise<string | null>>(async () => null)
     const view = render(
-      <MessageItem t={t} node={{
-        kind: 'compaction', seq: 5, time: 1_000,
-        summary: '## 摘要标题\n\n保留的事实。',
-        summaryEventSeq: 4,
+      <MessageItem t={t} openCompaction={openCompaction} node={{
+        kind: 'compaction', seq: 5, summaryEventSeq: 4, time: 1_000,
         shadowedItemCount: 16,
         shadowedTokenCount: 11_309,
       }}
       />,
     )
-    const row = view.getByRole('button', { name: /上下文已压缩/ })
-    expect(row.getAttribute('aria-expanded')).toBe('false')
+    const row = view.getByRole('button', { name: /上下文已压缩.*在侧栏查看压缩摘要/ })
+    expect(row).toHaveProperty('disabled', false)
+    expect(row.getAttribute('aria-expanded')).toBeNull()
     expect(view.getByText('已压缩 16 条历史记录（约 11309 tokens）')).toBeTruthy()
-    expect(view.queryByText(/保留的事实/)).toBeNull()
     fireEvent.click(row)
-    expect(row.getAttribute('aria-expanded')).toBe('true')
-    expect(view.getByRole('heading', { name: '摘要标题' })).toBeTruthy()
-    fireEvent.click(row)
-    expect(row.getAttribute('aria-expanded')).toBe('false')
+    expect(openCompaction).toHaveBeenCalledExactlyOnceWith(4, expect.any(AbortSignal))
+    expect(view.container.querySelector('[class*="compactionBody"]')).toBeNull()
   })
 
-  it('a marker whose cited summary event fell outside the window is not expandable', () => {
+  it('a marker without a Sidebar opener is disabled and keeps neutral copy without counts', () => {
     const view = render(<MessageItem t={t} node={{
-      kind: 'compaction', seq: 6, time: 1_000, summary: null,
-      summaryEventSeq: null, shadowedItemCount: null, shadowedTokenCount: null,
+      kind: 'compaction', seq: 6, summaryEventSeq: 5, time: 1_000, shadowedItemCount: null, shadowedTokenCount: null,
     }} />)
     const row = view.getByRole('button', { name: /上下文已压缩/ })
     expect(row).toHaveProperty('disabled', true)
-    expect(row.getAttribute('aria-expanded')).toBeNull()
-    expect(view.getByText('压缩摘要不可用')).toBeTruthy()
-    fireEvent.click(row) // a disabled control stays collapsed
-    expect(row.getAttribute('aria-expanded')).toBeNull()
+    expect(view.getByText('较早的历史已压缩为摘要')).toBeTruthy()
+    expect(view.queryByText('在侧栏查看压缩摘要')).toBeNull()
+    fireEvent.click(row)
   })
 
   it('collapses retry details behind the durable model retry status', () => {
@@ -865,13 +947,15 @@ describe('MessageItem arms', () => {
         }}
       />,
     )
-    const details = view.container.querySelector('details')
-    const summary = view.container.querySelector('summary')
-    expect(details?.open).toBe(false)
-    expect(details?.dataset.active).toBe('true')
+    const row = view.container.querySelector('[data-retry-row]') as HTMLElement
+    const summary = row.querySelector('[data-disclosure-row]') as HTMLElement
+    expect(summary.getAttribute('aria-expanded')).toBe('false')
+    expect(row.dataset.active).toBe('true')
+    expect(row.dataset.failed).toBeUndefined()
     expect(view.getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 3s')
-    expect(view.getByText('重试延迟：').parentElement?.textContent).toBe('重试延迟：2500毫秒')
-    expect(view.getByText('失败原因：').parentElement?.textContent).toBe('失败原因：连接被重置')
+    expect(within(summary).getAllByText('正在重试模型请求（1/2）').length).toBeGreaterThan(0)
+    expect(within(summary).getAllByText('3s').length).toBeGreaterThan(0)
+    expect(view.queryByText('重试延迟：')).toBeNull()
 
     act(() => { vi.advanceTimersByTime(1_100) })
     expect(view.getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 2s')
@@ -901,9 +985,10 @@ describe('MessageItem arms', () => {
     )
     expect(view.getByRole('status').textContent).toBe('正在重试模型请求（2/2） · 4s')
 
-    if (summary === null) throw new Error('retry summary missing')
     fireEvent.click(summary)
-    expect(details?.open).toBe(true)
+    expect(summary.getAttribute('aria-expanded')).toBe('true')
+    expect(view.getByText('重试延迟：').parentElement?.textContent).toBe('重试延迟：3500毫秒')
+    expect(view.getByText('失败原因：').parentElement?.textContent).toBe('失败原因：再次断开')
 
     view.rerender(
       <MessageItem t={t} node={{
@@ -924,7 +1009,7 @@ describe('MessageItem arms', () => {
       }}
       />,
     )
-    expect(details?.dataset.active).toBeUndefined()
+    expect(row.dataset.active).toBeUndefined()
     expect(view.getByRole('status').textContent).toBe('已重试模型请求（2/2） · 4s')
 
     view.rerender(
@@ -967,6 +1052,73 @@ describe('MessageItem arms', () => {
       />,
     )
     expect(view.getByRole('status').textContent).toBe('模型请求重试已取消（1/2） · 4s')
+  })
+
+  it('keeps the retrying label while the retried request is in flight', () => {
+    const node = {
+      kind: 'model-retry', retryId: RETRY_ID, seq: 9, time: 20_000, retryState: 'started', turn: 1, step: 1,
+      provider: 'mock', mode: 'normal', policyKey: 'mock-normal', retry: 1, maxRetries: 2, delayMs: 1_000,
+      failure: { code: 'SERVER', message: 'unavailable' },
+    } as const satisfies ConversationNode
+    const view = render(<MessageItem t={t} node={node} retryInFlight />)
+    const row = view.container.querySelector('[data-retry-row]') as HTMLElement
+    expect(row.dataset.active).toBe('true')
+    expect(view.getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 1s')
+    view.rerender(<MessageItem t={t} node={node} />)
+    expect(row.dataset.active).toBeUndefined()
+    expect(view.getByRole('status').textContent).toBe('已重试模型请求（1/2） · 1s')
+  })
+
+  it('marks an empty model answer with the warning glyph', () => {
+    const node = {
+      kind: 'model-retry', retryId: RETRY_ID, seq: 9, time: 20_000, retryState: 'started', turn: 1, step: 1,
+      provider: 'mock', mode: 'normal', policyKey: 'mock-normal', retry: 1, maxRetries: 1, delayMs: 1_000,
+      failure: { code: 'EMPTY_RESPONSE', message: 'empty' },
+    } as const satisfies ConversationNode
+    const view = render(<MessageItem t={t} node={node} retryFailed />)
+    expect(view.container.querySelector('[data-retry-row] svg')?.getAttribute('data-icon'))
+      .toBe('dsw-icon-warning-outline-regular')
+  })
+
+  it('marks a retry row beside step-group headers for the header type size', () => {
+    const node = {
+      kind: 'model-retry', retryId: RETRY_ID, seq: 9, time: 20_000, retryState: 'started', turn: 1, step: 1,
+      provider: 'mock', mode: 'normal', policyKey: 'mock-normal', retry: 1, maxRetries: 2, delayMs: 1_000,
+      failure: { code: 'SERVER', message: 'unavailable' },
+    } as const satisfies ConversationNode
+    const flat = render(<MessageItem t={t} node={node} />)
+    const flatClass = (flat.container.querySelector('[data-retry-row]') as HTMLElement).className
+    flat.unmount()
+    const grouped = render(<MessageItem t={t} node={node} stepRunsGrouped />)
+    expect((grouped.container.querySelector('[data-retry-row]') as HTMLElement).className).not.toBe(flatClass)
+  })
+
+  it('swaps the retry glyph for the alert variant once the chain finally fails', () => {
+    const node = {
+      kind: 'model-retry',
+      retryId: RETRY_ID,
+      seq: 9,
+      time: 20_000,
+      retryState: 'started',
+      turn: 1,
+      step: 1,
+      provider: 'mock',
+      mode: 'normal',
+      policyKey: 'mock-normal',
+      retry: 1,
+      maxRetries: 1,
+      delayMs: 1_000,
+      failure: { code: 'TRANSPORT', message: '连接被重置' },
+    } as const satisfies ConversationNode
+    const view = render(<MessageItem t={t} node={node} />)
+    expect(view.container.querySelector('[data-retry-row] svg')?.getAttribute('data-icon'))
+      .toBe('dsw-icon-wifi-outline-regular')
+    expect((view.container.querySelector('[data-retry-row]') as HTMLElement).dataset.failed).toBeUndefined()
+
+    view.rerender(<MessageItem t={t} node={node} retryFailed />)
+    expect(view.container.querySelector('[data-retry-row] svg')?.getAttribute('data-icon'))
+      .toBe('dsw-icon-wifi-off-outline-regular')
+    expect((view.container.querySelector('[data-retry-row]') as HTMLElement).dataset.failed).toBe('true')
   })
 
 })
@@ -1024,17 +1176,18 @@ describe('useCalendarDay boundary refresh', () => {
 describe('small branch tails', () => {
   it('AssistantMarkdown single-line reasoning summary skips the newline cut', () => {
     const view = render(
-      <AssistantMarkdown
+      <AssistantMarkdown renderSlot={() => null} useDisclosure={useDisclosure} useGroupAction={useSearchableHidden}
+        usePresentation={useDetailedPresentation}
         t={t}
         blocks={[{ kind: 'reasoning', text: 'one-liner' }]}
         streaming={false}
-        renderMessageImages={renderMessageImages}
+        loadImage={unusedImageLoader}
       />,
     )
     expect(view.getByText('one-liner')).toBeTruthy()
   })
 
-  it('StatsPills omits the cache-hit segment when no input accounting exists at all', () => {
+  it('composer stats omit the cache-hit segment when no input accounting exists at all', () => {
     // Cache hit is null only when all three prompt buckets are zero (pure
     // output accounting) — any billed input makes it a real 0%.
     const nodes = [{
@@ -1042,14 +1195,19 @@ describe('small branch tails', () => {
     }] as const
     const snap = chatSnapshotFixture({ nodes })
     const source = { getSnapshot: () => snap, subscribe: () => () => {} }
+    const pillProps: StatPillProps = {
+      usePerformanceUsage: selector => selector('detailed'),
+      t,
+      useChat: bindSnapshotSelector(source),
+      useProjection: (key: string) => key === 'tokenUsage'
+        ? { uncachedInputTokens: 0, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 }
+        : undefined,
+    }
     const view = render(
-      <StatsPills
-        t={t}
-        useChat={bindSnapshotSelector(source)}
-        useProjection={(key: string) => key === 'tokenUsage'
-          ? { uncachedInputTokens: 0, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 }
-          : undefined}
-      />,
+      <>
+        <ActivityPill {...pillProps} />
+        <UsagePill {...pillProps} />
+      </>,
     )
     // The untimed counts pill renders static, so the usage pill is the only button.
     const [usagePill] = [...view.getAllByRole('button')] as [HTMLElement]

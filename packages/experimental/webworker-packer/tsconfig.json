@@ -15,13 +15,25 @@
       "path": "../../../vendor/include"
     },
     {
+      "path": "../../boot/app-boot"
+    },
+    {
+      "path": "../../client/modules"
+    },
+    {
+      "path": "../../util/official-bundles"
+    },
+    {
       "path": "../webworker-runtime"
     },
     {
-      "path": "../../util/home-paths"
+      "path": "../../session/session-format"
     },
     {
-      "path": "../../util/package-manifest"
+      "path": "../../session/session-format-catalog"
+    },
+    {
+      "path": "../../session/session-format-v3-to-v4"
     }
   ]
 }

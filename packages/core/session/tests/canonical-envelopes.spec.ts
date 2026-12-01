@@ -1,11 +1,11 @@
 import { Context } from '@deepseek-ai/cordis'
-import { createMessage, createSystemMessage, createToolResultMessage, createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createMessage, createSystemMessage, createToolResultMessage, createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import SessionStore, {
   adoptSessionEvent,
   SESSION_FORMAT_VERSION,
   Session,
-  SessionId,
+  type SessionId,
   SessionLogOffset,
   SessionSeq,
   snapshotSessionEvent,
@@ -15,8 +15,9 @@ import SessionStore, {
   type SurfaceIntent,
   type SurfaceOp,
 } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
 
-const id = SessionId('canonical-envelopes')
+const id = brandString<SessionId>('canonical-envelopes')
 const header = { version: SESSION_FORMAT_VERSION, id, createdAt: 1, isSeeded: false } as const
 const config = { provider: 'mock', model: 'mock', maxTokens: 1 }
 const failure = { name: 'ToolError', code: 'FAILED' }
@@ -32,22 +33,26 @@ function toolEvent(data: unknown): SessionEvent {
 function toolData(isError: boolean) {
   return {
     turn: 1, step: 1,
-    message: createToolResultMessage({ callId: ToolCallId('tool'), content: [], isError }),
+    message: createToolResultMessage({ callId: brandString<ToolCallId>('tool'), content: [], isError }),
   }
 }
 
 function appendEvent(session: Session, event: SessionEvent) {
-  const append = session.append.bind(session) as (
-    type: SessionEvent['type'], data: unknown, metadata?: unknown,
-  ) => SessionEvent
-  return append(event.type, event.data, {
+  return Reflect.apply(session.append.bind(session), session, [event.type, event.data, {
     ...event.surfaceOp === undefined ? {} : { surfaceOp: event.surfaceOp },
     ...event.sourceEventSeqs === undefined ? {} : { sourceEventSeqs: event.sourceEventSeqs },
-  })
+  }]) as SessionEvent
 }
 
 const entryPaths: Record<string, (event: SessionEvent) => unknown> = {
   append: (event: SessionEvent) => appendEvent(Session.create(id), event),
+  batch: (event: SessionEvent) => {
+    const session = Session.create(id)
+    return Reflect.apply(session.append.bind(session), session, [[[event.type, event.data, {
+      ...event.surfaceOp === undefined ? {} : { surfaceOp: event.surfaceOp },
+      ...event.sourceEventSeqs === undefined ? {} : { sourceEventSeqs: event.sourceEventSeqs },
+    }]]]) as readonly SessionEvent[]
+  },
   seed: (event: SessionEvent) => Session.create(id, [event]),
   restore: (event: SessionEvent) => Session.fromRestore(id, [event], { ...header }, SessionLogOffset(0), 'detached'),
   adopt: adoptSessionEvent,
@@ -72,7 +77,7 @@ const invalidData = [
     rule: /must omit header.system/,
   })),
   { name: 'successful tool has failure metadata', event: toolEvent({ ...toolData(false), error: failure }), rule: /error requires/ },
-  ...[undefined, null, [], {}, { content: null }, { content: [] }, { content: [null] }, { content: [{ isError: 'true' }] }].map(message => ({
+  ...[undefined, null, [], {}, { isError: 'true' }, { content: [{ isError: true }] }].map(message => ({
     name: 'malformed tool message with failure metadata',
     event: toolEvent({ turn: 1, step: 1, ...message === undefined ? {} : { message }, error: failure }),
     rule: /error requires/,
@@ -80,6 +85,69 @@ const invalidData = [
 ]
 
 describe('canonical event payload acceptance', () => {
+  it('restores system prompts only with system-prompt producer attribution', () => {
+    const message = createSystemMessage('prompt')
+    const event: SessionEvent<'system/message'> = {
+      type: 'system/message', seq: SessionSeq(0), time: 1, surfaceOp: 'append',
+      data: { turn: 1, step: 1, message },
+    }
+    for (const accept of [entryPaths.seed!, entryPaths.restore!, entryPaths.adopt!, entryPaths.snapshot!]) {
+      expect(() => accept(structuredClone(event))).not.toThrow()
+      for (const source of [{ kind: 'runtime-context' }, { kind: 'plugin', plugin: '@deepseek-ai/dsh-system-prompt' }, { kind: 'user' }]) {
+        const invalid = { ...event, data: { ...event.data, message: { ...message, source } } }
+        expect(() => accept(invalid as unknown as SessionEvent)).toThrow(/system-prompt source/)
+      }
+    }
+  })
+
+  it('validates canonical section text references through every persisted event entry path', () => {
+    const section = { name: 'policy', order: 0, state: 'active', contentIndex: 1, noticeIndex: [0] } as const
+    const message = createMessage({ role: 'system', content: [
+      { type: 'text', text: 'Replacement notice.\n\n' },
+      { type: 'text', text: 'instructions' },
+      { type: 'text', text: 'legacy instructions' },
+    ], source: { kind: 'system-prompt', sections: [section] } })
+    const event: SessionEvent<'system/message'> = {
+      type: 'system/message', seq: SessionSeq(0), time: 1, surfaceOp: 'append',
+      data: { turn: 1, step: 1, message },
+    }
+    const withSource = (source: object): SessionEvent => ({
+      ...event, data: { ...event.data, message: { ...message, source } },
+    }) as SessionEvent
+    for (const accept of [entryPaths.seed!, entryPaths.restore!, entryPaths.adopt!, entryPaths.snapshot!]) {
+      expect(() => accept(structuredClone(event))).not.toThrow()
+      const invalidEntries = [
+        null, {}, { ...section, name: '' }, { ...section, order: '0' },
+        { ...section, state: 'unknown' }, { ...section, contentIndex: -1 }, { ...section, contentIndex: 3 },
+        { ...section, contentIndex: 0.5 }, { ...section, contentIndex: '1' }, { name: 'policy', order: 0, state: 'active' },
+        { ...section, state: 'retired' },
+        ...[null, 0, '0', [-1], [3], [0.5], ['0'], [0, 0], [1]].map(noticeIndex => ({ ...section, noticeIndex })),
+      ]
+      for (const sections of [null, ...invalidEntries.map(entry => [entry]), [section, section],
+        [section, { ...section, name: 'second' }], [section, { ...section, name: 'second', contentIndex: 2 }]]) {
+        expect(() => accept(withSource({ kind: 'system-prompt', sections }))).toThrow(/section attribution/)
+      }
+      const nontext = { ...event, data: { ...event.data, message: { ...message,
+        content: [{ type: 'reasoning', text: 'not instructions' }],
+      } } }
+      expect(() => accept(nontext as SessionEvent)).toThrow(/section attribution/)
+      for (const marker of ['complete', 'reset']) {
+        expect(() => accept(withSource({ ...message.source, [marker]: false }))).toThrow(/system prompt marker/)
+      }
+      for (const source of [
+        { ...message.source, reset: true },
+        { kind: 'system-prompt', reset: true, sections: [] },
+        { kind: 'system-prompt', sections: [{ ...section, noticeIndex: [0, 2] }] },
+        { kind: 'system-prompt', sections: [{ ...section, noticeIndex: [] }] },
+        { kind: 'system-prompt', sections: [{ name: 'policy', state: 'retired', noticeIndex: [0] }] },
+        { kind: 'system-prompt', sections: [{ name: 'policy', order: 0, state: 'retired' }] },
+      ]) expect(() => accept(withSource(source))).not.toThrow()
+      for (const source of [
+        { kind: 'system-prompt', reset: true },
+      ]) expect(() => accept(withSource(source))).toThrow(/section attribution/)
+    }
+  })
+
   for (const [path, accept] of Object.entries(entryPaths)) {
     describe(path, () => {
       it.each(invalidData)('rejects $name with a located error', ({ event, rule }) => {
@@ -107,7 +175,7 @@ describe('canonical event payload acceptance', () => {
   }
 
   it('preserves nested header, source, and data extras without normalizing accepted events', () => {
-    const message = createSystemMessage('prompt', 'fixture')
+    const message = createSystemMessage('prompt')
     const events: SessionEvent[] = [
       requestEvent({ header: { config, extra: { nested: [true, null] } }, reason: 'initial', extra: ['retained'] }),
       { type: 'system/message', seq: SessionSeq(0), time: 1, surfaceOp: 'append', data: {
@@ -207,8 +275,8 @@ describe('canonical event payload acceptance', () => {
       const messages = session.deriveMessages()
       for (const { event } of invalidData) {
         expect(() => appendEvent(session, event)).toThrow()
-        expect(() => ctx.sessions.create(SessionId('invalid-seed'), { seed: [event] })).toThrow()
-        expect(ctx.sessions.get(SessionId('invalid-seed'))).toBeUndefined()
+        expect(() => ctx.sessions.create(brandString<SessionId>('invalid-seed'), { seed: [event] })).toThrow()
+        expect(ctx.sessions.get(brandString<SessionId>('invalid-seed'))).toBeUndefined()
         expect(session.seq).toBe(0)
         expect(session.snapshotEvents()).toBe(events)
         expect(session.surface.nodes).toEqual([])
@@ -252,7 +320,7 @@ describe('canonical event-local surface metadata', () => {
       expect(() => accept({ ...userEvent(), surfaceOp } as unknown as SessionEvent)).toThrow(/invalid replace surfaceOp/)
     })
 
-    it(path + ' requires markers and forbids non-surface and assistant provenance', () => {
+    it(path + ' requires markers and forbids non-surface and assistant source-event references', () => {
       const { surfaceOp: _op, ...markerless } = userEvent()
       expect(() => accept(markerless as SessionEvent)).toThrow(/requires a surfaceOp marker/)
       expect(() => accept({ type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 }, surfaceOp: 'append' } as never))
@@ -275,7 +343,7 @@ describe('canonical event-local surface metadata', () => {
       surfaceOp: { opaque: ['not', 'placement'] }, sourceEventSeqs: { opaque: [null, true] },
     } as unknown as SessionEvent
     for (const [path, accept] of Object.entries(entryPaths)) {
-      if (path === 'append') continue
+      if (path === 'append' || path === 'batch') continue
       expect(() => accept(structuredClone(event))).not.toThrow()
     }
     const session = Session.create(id, [event])
@@ -293,11 +361,11 @@ describe('canonical event-local surface metadata', () => {
     }
   })
 
-  it('requires system placement and preserves system data and provenance on head replacements', () => {
+  it('requires system placement and preserves system data and source-event references on head replacements', () => {
     const session = Session.create(id)
-    const data = { turn: 1, step: 1, message: createSystemMessage('head', 'fixture'), extra: { nested: true } }
+    const data = { turn: 1, step: 1, message: createSystemMessage('head'), extra: { nested: true } }
     const head = session.append('system/message', data, { surfaceOp: 'append' })
-    const next = session.append('system/message', { ...data, message: createSystemMessage('next', 'fixture') }, {
+    const next = session.append('system/message', { ...data, message: createSystemMessage('next') }, {
       surfaceOp: { op: 'replace', startSeq: head.seq, endSeq: head.seq }, sourceEventSeqs: [head.seq],
     })
     expect(next.data).toEqual({ ...data, message: next.data.message })
@@ -319,7 +387,7 @@ describe('canonical event-local surface metadata', () => {
     expect(snapshotSessionEvent(event)).toEqual(event)
   })
 
-  it('requires surface intent on event variants and forbids assistant provenance in types', () => {
+  it('requires surface intent on event variants and forbids assistant source-event references in types', () => {
     expectTypeOf<SurfaceEvent>().toEqualTypeOf<SessionEvent<SurfaceEventType>>()
     expectTypeOf<Omit<SessionEvent<'user/message'>, 'surfaceOp'>>().not.toExtend<SessionEvent<'user/message'>>()
     expectTypeOf<{ surfaceOp: 'append'; sourceEventSeqs: SessionSeq[] }>().not.toExtend<SurfaceIntent<'assistant/message'>>()

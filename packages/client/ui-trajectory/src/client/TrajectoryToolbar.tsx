@@ -1,8 +1,7 @@
 /** Trajectory toolbar: timeline and ledger fold controls. */
 
-import type { ReactNode } from 'react'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconSearchOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { NS } from './locales.ts'
 import css from './TrajectoryToolbar.module.css'
 
@@ -23,12 +22,14 @@ export interface TrajectoryToolbarProps {
   allAssistantsCollapsed: boolean
   /** Fold or expand tool calls under every collapsible assistant. */
   onToggleAllAssistants: () => void
+  /** Whether every tool's nested calls are currently folded. */
+  allSubCallsCollapsed: boolean
+  /** Fold or expand nested calls under every tool. */
+  onToggleAllSubCalls: () => void
   /** Current live ledger search query. */
   searchQuery: string
   /** Update the live ledger search query. */
   onSearchQueryChange: (query: string) => void
-  /** Session utilities contributed immediately before search. */
-  utilities: ReactNode
   /** Translate a toolbar dictionary key. */
   t: TranslateNS<typeof NS>
 }
@@ -47,9 +48,10 @@ export function TrajectoryToolbar({
   onToggleAllTurns,
   allAssistantsCollapsed,
   onToggleAllAssistants,
+  allSubCallsCollapsed,
+  onToggleAllSubCalls,
   searchQuery,
   onSearchQueryChange,
-  utilities,
   t,
 }: TrajectoryToolbarProps) {
   return (
@@ -114,10 +116,22 @@ export function TrajectoryToolbar({
             </span>
             {t('toolbar.calls')}
           </button>
+          <button
+            type="button"
+            className={css.action}
+            aria-label={allSubCallsCollapsed ? t('toolbar.expandSubCalls') : t('toolbar.collapseSubCalls')}
+            aria-pressed={allSubCallsCollapsed}
+            title={allSubCallsCollapsed ? t('toolbar.expandSubCalls') : t('toolbar.collapseSubCalls')}
+            onClick={onToggleAllSubCalls}
+          >
+            <span className={css.actionIcon} aria-hidden="true">
+              {allSubCallsCollapsed ? '⊞' : '⊟'}
+            </span>
+            {t('toolbar.subCalls')}
+          </button>
         </div>
-        <div className={css.utilities} data-trajectory-toolbar-utilities="">{utilities}</div>
-        <div className={css.search} data-trajectory-search="">
-          <IconSearchOutline16 size={11} className={css.searchIcon} />
+        <div className={css.search}>
+          <IconSearchOutlineRegular size={11} className={css.searchIcon} />
           <input
             type="search"
             className={css.searchInput}

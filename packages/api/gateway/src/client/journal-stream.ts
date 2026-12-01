@@ -1,7 +1,7 @@
 /** Cursor, page, and live-tail coordination over a reconnecting Remote stream. */
 
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { RemoteStreamCarrierError } from './stream-client.ts'
+import { RemoteStreamCarrierError, type RemoteStreamCarrierFailure } from './stream-client.ts'
 import type {
   RemoteStream,
   RemoteStreamItem,
@@ -75,7 +75,7 @@ export interface RemoteJournalStreamOptions<Page, Entry, Cursor, Notification = 
   /** Apply one complete journal-window change or cursorless notification. */
   readonly publish: (change: RemoteJournalChange<Page, Entry, Notification>) => void
   /** Observe a retryable carrier loss before reconnection. */
-  readonly carrierFailed?: (error: RemoteStreamCarrierError) => void
+  readonly carrierFailed?: (error: RemoteStreamCarrierFailure) => void
   /** Publish a terminal stream, page, or protocol failure after opening. */
   readonly failed: (error: unknown) => void
 }
@@ -211,6 +211,14 @@ export abstract class RemoteJournalStream<
     })
   }
 
+  /**
+   * Record that the domain no longer publishes entries before `cursor`, so a later page may return them again.
+   * @param cursor - first cursor of an entry the open, published window still holds.
+   */
+  protected releaseBefore(cursor: Cursor): void {
+    this.firstCursor = cursor
+  }
+
   /** Replace the active physical generation while retaining the published window. */
   restart(): void {
     this.stream.restart()
@@ -241,8 +249,8 @@ export abstract class RemoteJournalStream<
         if (next.done) return
         const item = next.value
         if (item.generation !== this.generation) {
-          // A replaced mobile carrier can surface buffered live entries before
-          // its opening snapshot. The snapshot subsumes them, so retain the
+          // A replaced carrier can surface buffered live entries before its
+          // opening snapshot. The snapshot subsumes them, so retain the
           // published window and wait for that generation's opening cursor.
           if (item.value.type !== 'opened') continue
           this.replaceGeneration(item, true)

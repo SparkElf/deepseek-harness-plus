@@ -6,57 +6,69 @@
  * parser-preloads this ordinary client bundle into the pending registration
  * queue. The HTML-installed loader facade materializes this bundle and calls
  * its bootstrap export, which constructs the system and retains the same
- * exports for this package's graph row. The plugin face only enrolls that
- * pre-existing instance by providing it as `ctx.modules`.
+ * exports for this package's graph row. The plugin face enrolls the module
+ * system attached to its own Loader as `ctx.modules`.
  * @module @deepseek-ai/dsh-client-modules/client
  */
 import type { Context } from '@deepseek-ai/cordis'
+import type { Loader } from '@deepseek-ai/cordis-plugin-loader'
 import { ClientModuleSystem } from './system.ts'
 import { parseBootManifest } from './manifest.ts'
+import type { SyncedConfig, SyncedConfigService } from '@deepseek-ai/dsh-client-config/types'
 import type {
-  ClientBootstrapModule, ClientModuleCreateOptions, ClientModuleLoaderTarget,
+  ClientBootstrapModule, ClientModuleCreateOptions, ClientModuleLoader, ClientModuleLoaderTarget,
 } from './manifest.ts'
 
 export { ClientModuleSystem }
-export { parseBootManifest, stripClientSuffix } from './manifest.ts'
+export { tearDownEntryFiber } from './entry-lifecycle.ts'
+export type { ClientReleaseChange } from './release-change.ts'
+export type { ClientEntries, ClientEntryState } from './entries.ts'
+export { exactPackageSpecifier, parseBootManifest, parseDshClient, stripClientSuffix } from './manifest.ts'
 export type {
-  BootManifest, BootModuleRow, BootPluginRow, ClientBootstrapModule, ClientBundleRegistration,
+  BootManifest, BootModuleRow, BootPluginRow, ClientBootstrapModule, ClientBundleRegistration, ClientIsolation,
   ClientModuleCreateOptions, ClientModuleLoader, ClientModuleLoaderTarget, ClientModuleRecord,
   ClientModuleSystemOptions, DshWindow,
-  WebBootEntry, WebBootGraph,
+  WebBootEntry, WebBootGraph, WebBootRelease,
 } from './manifest.ts'
-
-let moduleSystem: ClientModuleSystem | undefined
 
 /**
  * Build the live module system from the HTML facade's materialized modules bundle.
  * @param target - Stable registration facade whose pending queue becomes the live sink.
  * @param bootstrapModule - This bundle's id and already-materialized exports.
- * @param options - Raw boot graph, platform seed, and optional bundle transport.
- * @returns The created module system, also published for this package's Cordis plugin face.
+ * @param options - Raw boot graph, delivered manifests, and optional bundle transport.
+ * @returns The created module system.
  */
 export function createClientModuleSystem(
   target: ClientModuleLoaderTarget,
   bootstrapModule: ClientBootstrapModule,
   options: ClientModuleCreateOptions,
 ): ClientModuleSystem {
-  moduleSystem = new ClientModuleSystem({
+  return new ClientModuleSystem({
     manifest: parseBootManifest(options.boot),
     staticModules: options.staticModules,
     registrationTarget: target,
     bootstrapModule,
     ...(options.loadBundle === undefined ? {} : { loadBundle: options.loadBundle }),
+    ...(options.resolveAsset === undefined ? {} : { resolveAsset: options.resolveAsset }),
   })
-  return moduleSystem
 }
 
+/** Required service: the Loader whose internal module system and synced configuration this plugin publishes. */
+export const inject = ['loader']
+
 /**
- * Enroll the kernel-built module system as `ctx.modules`.
+ * Enroll the kernel-built module system as `ctx.modules` and its synced configuration lookup as `ctx.config`.
  * @param ctx - client root context.
  */
 export function apply(ctx: Context): void {
-  if (moduleSystem === undefined) {
-    throw new Error('client-modules: createClientModuleSystem must run before plugin boot')
+  const loader: Loader = ctx.loader
+  const modules = loader.internal as unknown as ClientModuleLoader | undefined
+  if (modules?.version !== 'client') {
+    throw new Error('client-modules: the Loader has no client module system')
   }
-  ctx.reflect.provide('modules', moduleSystem)
+  ctx.reflect.provide('modules', modules)
+  const config: SyncedConfigService = {
+    resolveConfigByPackage: <C>(packageName: string) => modules.entries.resolveConfigByPackage(packageName) as SyncedConfig<C> | undefined,
+  }
+  ctx.reflect.provide('config', config)
 }

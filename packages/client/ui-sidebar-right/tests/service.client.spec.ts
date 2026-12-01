@@ -2,85 +2,71 @@
  * What `ctx.sidebarRight` promises other plugins.
  *
  * The service is root-scoped and the surface is per session, so every command
- * depends on a binding the mounted seat publishes; the interesting cases are all
- * about that seam. Opening is asserted against a real store instance, because
+ * acts on the Session the plugin names as on screen, through the store the
+ * runtime minted for it; the interesting cases are all about that seam. Opening is asserted against a real store instance, because
  * "already open" and "in that tab's place" mean whatever the planner means by
  * them and nothing else, and against the Tab domain, because an open is not
  * complete until the tab knows how it was navigated to.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { LayoutState, PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { dockPaneIds, findTabPane, getPane } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { createSidebarRightController } from '../src/client/service.ts'
-import { SidebarRightTabRegistry } from '../src/client/tab-registry.ts'
+import type { PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import { dockPaneIds, findTabPane, getPane } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import type { SidebarRightCloseHandler } from '../src/client/service.ts'
 import { createSidebarRightStore } from '../src/client/stores.ts'
-import { guideDefinition } from '../src/client/tabs/guide/definition.ts'
+import { controllerHarness as harness, SESSION } from './controller-harness.client.ts'
 
-// The params map is empty in this package; a test-only scheme lets specs hand
-// parameters through the typed `open`/`navigate` faces.
-declare module '../src/client/contract/params.ts' {
-  interface SidebarRightResourceParamsMap {
-    test: { line?: number; x?: number }
+declare module '@deepseek-ai/dsh-client-ui-sidebar-right/client' {
+  interface SidebarRightTabParamsMap {
+    'test-preview': { source: string }
   }
-}
-
-const SESSION = 's-test' as SessionId
-
-/** Key-echoing translate: this file asserts behaviour, not copy. */
-const t = ((key: string) => key) as Parameters<typeof guideDefinition>[0]
-
-/** A controller over a real registry and a real store, bound as a mounted seat would be. */
-function harness() {
-  const ctx = new Context()
-  const tabs = new SidebarRightTabRegistry(ctx)
-  tabs.register(guideDefinition(t))
-  // A type claiming `file:` addresses, standing in for whatever package owns
-  // them: this service's contract is that SOME registered type claims, not that
-  // a particular one does.
-  tabs.register({
-    id: 'test/text',
-    kind: 'text',
-    patterns: ['dsh-resource://file/**'],
-    priority: 'fallback',
-    title: address => address.slice(address.lastIndexOf('/') + 1),
-  })
-  const pin = vi.fn<(address: string, signal: AbortSignal) => void>()
-  const { controller, adopt } = createSidebarRightController(tabs, pin)
-  const instance = createSidebarRightStore(() => ({ kind: 'guide', title: 'seed' })).create()
-  const layout = (): LayoutState => {
-    const surface = instance.getSnapshot().bySession[SESSION]
-    if (surface === undefined) throw new Error('expected a surface')
-    return surface.layout
-  }
-  /** Republish the way the seat does after each commit, and sync the domain the way it does too. */
-  /** The room rule's verdict the seat would report; a spec flips it to model a narrow pane. */
-  const room = { allowed: true }
-  const publish = (): (() => void) => {
-    const surface = instance.getSnapshot().bySession[SESSION]
-    if (surface !== undefined) controller.tabDomain.sync(SESSION, surface.layout)
-    return controller.bind({
-      sessionId: SESSION, actions: instance.actions, surfaces: instance.getSnapshot().bySession, canSplitPane: () => room.allowed,
-    })
-  }
-  const titles = (): string[] => {
-    const surface = instance.getSnapshot().bySession[SESSION]
-    return surface === undefined ? [] : Object.values(surface.layout.tabs).map(tab => tab.title)
-  }
-  const tabOf = (title: string): TabId => {
-    const found = Object.values(layout().tabs).find(tab => tab.title === title)
-    if (found === undefined) throw new Error(`expected a tab titled ${title}`)
-    return found.id
-  }
-  const entries = (): number => instance.getSnapshot().bySession[SESSION]?.history.entries.length ?? 0
-  // A surface starts empty; expanding seeds the default guide ('seed').
-  const expand = (): void => { instance.actions.setExpanded(SESSION, true) }
-  return { controller, adopt, tabs, instance, pin, publish, titles, tabOf, layout, entries, room, expand }
 }
 
 describe('SidebarRightController — opening', () => {
-  it('refuses every write while no seat is mounted', () => {
+  it('opens transient content directly in a float and reuses its occurrence when docking updated content', () => {
+    const h = harness()
+    h.tabs.register({ id: 'test/preview', kind: 'test-preview', title: () => 'Preview' })
+    h.publish()
+    const first = { source: 'first body' }
+    h.controller.openContent('test-preview', first, { key: 'a/b', destination: 'float' })
+    const tabId = h.tabOf('Preview')
+    const occurrence = h.controller.tabDomain.occurrence(SESSION, { id: tabId })
+    expect(findTabPane(h.layout(), tabId).host).toBe('float')
+    expect(h.layout().expanded).toBe(false)
+    expect(occurrence.navigation.getSnapshot().params).toEqual(first)
+    expect(JSON.stringify(h.layout())).not.toContain(first.source)
+
+    const updated = { source: 'updated body' }
+    h.controller.openContent('test-preview', updated, { key: 'a/b' })
+    expect(findTabPane(h.layout(), tabId).host).toBe('dock')
+    expect(h.layout().expanded).toBe(true)
+    expect(occurrence.navigation.getSnapshot().params).toEqual(updated)
+    expect(h.titles().filter(title => title === 'Preview')).toHaveLength(1)
+    h.controller.openContent('test-preview', first)
+    h.controller.openContent('test-preview', first)
+    expect(h.titles().filter(title => title === 'Preview')).toHaveLength(3)
+  })
+
+  it('keeps independently opened instances distinct when they return to the same pane', () => {
+    const h = harness()
+    h.tabs.register({ id: 'test/terminal', kind: 'terminal', multiple: true, title: () => 'terminal' })
+    const release = h.publish()
+    try {
+      h.controller.openTab('terminal')
+      h.controller.openTab('terminal')
+      const terminals = Object.values(h.layout().tabs).filter(tab => tab.kind === 'terminal')
+      expect(terminals).toHaveLength(2)
+      expect(terminals[0]!.contentId).not.toBe(terminals[1]!.contentId)
+      const pane = findTabPane(h.layout(), terminals[0]!.id).id
+      h.instance.actions.floatTab(SESSION, terminals[0]!.id)
+      const floating = findTabPane(h.layout(), terminals[0]!.id).id
+      h.instance.actions.unfloatPane(SESSION, floating)
+      expect(getPane(h.layout(), pane).tabs).toContain(terminals[0]!.id)
+      expect(getPane(h.layout(), pane).tabs).toContain(terminals[1]!.id)
+    } finally { release() }
+  })
+
+  it('refuses every write while no Session is on screen', () => {
     const { controller } = harness()
     expect(() => { controller.openResource('dsh-resource://file/session/s-test/a.txt') }).toThrow('no session surface is mounted')
     expect(() => { controller.openTab('guide') }).toThrow('no session surface is mounted')
@@ -90,6 +76,24 @@ describe('SidebarRightController — opening', () => {
     expect(() => { controller.split() }).toThrow('no session surface is mounted')
     expect(() => { controller.float('tab1' as TabId) }).toThrow('no session surface is mounted')
     expect(() => { controller.dock('pane1' as PaneId) }).toThrow('no session surface is mounted')
+  })
+
+  it('publishes the on-screen Session only when it changes', () => {
+    const h = harness()
+    const seen: (string | undefined)[] = []
+    const unsubscribe = h.controller.mounted.subscribe(() => { seen.push(h.controller.mounted.getSnapshot()) })
+    try {
+      expect(h.controller.mounted.getSnapshot()).toBeUndefined()
+      h.show(SESSION)
+      expect(h.controller.mounted.getSnapshot()).toBe(SESSION)
+      // Naming the same Session again, and the Session's own store commits, are silent.
+      h.show(SESSION)
+      h.expand()
+      expect(seen).toEqual([SESSION])
+      h.show(undefined)
+      expect(h.controller.mounted.getSnapshot()).toBeUndefined()
+      expect(seen).toEqual([SESSION, undefined])
+    } finally { unsubscribe() }
   })
 
   it('refuses an address no registered type claims, before touching the surface', () => {
@@ -150,6 +154,39 @@ describe('SidebarRightController — opening', () => {
     expect(findTabPane(layout(), tabOf('a.txt')).id).toBe(left)
   })
 
+  it('opens new content alone in a preferred pane and falls back to the current pane at the limit', () => {
+    const { controller, publish, layout, tabOf, entries, expand } = harness()
+    expand()
+    publish()
+    const before = entries()
+    controller.openResource('dsh-resource://file/session/s-test/a.txt', { preferNewPane: true })
+    const a = tabOf('a.txt')
+    const pane = findTabPane(layout(), a)
+    expect(dockPaneIds(layout())).toHaveLength(2)
+    expect(pane.tabs).toEqual([a])
+    expect(entries()).toBe(before + 1)
+
+    publish()
+    controller.openResource('dsh-resource://file/session/s-test/b.txt', { preferNewPane: true })
+    expect(dockPaneIds(layout())).toHaveLength(2)
+    expect(findTabPane(layout(), tabOf('b.txt')).id).toBe(pane.id)
+  })
+
+  it('falls back when the pane is too narrow and reveals existing content without splitting', () => {
+    const { controller, publish, layout, tabOf, room, expand } = harness()
+    expand()
+    publish()
+    room.allowed = false
+    controller.openResource('dsh-resource://file/session/s-test/a.txt', { preferNewPane: true })
+    expect(dockPaneIds(layout())).toHaveLength(1)
+    publish()
+
+    room.allowed = true
+    controller.openResource('dsh-resource://file/session/s-test/a.txt', { preferNewPane: true })
+    expect(dockPaneIds(layout())).toHaveLength(1)
+    expect(getPane(layout(), layout().activePaneId).activeTabId).toBe(tabOf('a.txt'))
+  })
+
   it('takes the replaced tab\'s pane and slot, closes it, and records one entry', () => {
     const { controller, publish, layout, tabOf, entries } = harness()
     publish()
@@ -171,7 +208,7 @@ describe('SidebarRightController — opening', () => {
     expect(Object.values(layout().tabs).map(tab => tab.title)).not.toContain('c.txt')
   })
 
-  it('still closes the replaced tab when the address is already open elsewhere', () => {
+  it('keeps the replaced tab when the address is already open elsewhere', () => {
     const { controller, publish, layout, tabOf, titles } = harness()
     publish()
     controller.openResource('dsh-resource://file/session/s-test/a.txt')
@@ -180,7 +217,7 @@ describe('SidebarRightController — opening', () => {
     publish()
     const spare = tabOf('b.txt')
     controller.openResource('dsh-resource://file/session/s-test/a.txt', { replaceTab: spare })
-    expect(layout().tabs[spare]).toBeUndefined()
+    expect(layout().tabs[spare]).toBeDefined()
     expect(titles().filter(title => title === 'a.txt')).toHaveLength(1)
     expect(getPane(layout(), layout().activePaneId).activeTabId).toBe(tabOf('a.txt'))
   })
@@ -335,7 +372,7 @@ describe('SidebarRightController — the two opens', () => {
     expect(entries()).toBe(before)
   })
 
-  it('replaceTab opens in the named tab\'s place and closes it, as one entry', () => {
+  it('replaceTab focuses the page its pane already shows and keeps the named tab, as one entry', () => {
     const { controller, instance, publish, layout, tabOf, entries, expand } = harness()
     instance.actions.open(SESSION)
     expand()
@@ -344,8 +381,105 @@ describe('SidebarRightController — the two opens', () => {
     publish()
     const before = entries()
     controller.openTab('guide', { replaceTab: tabOf('a.txt') })
-    expect(Object.values(layout().tabs).map(tab => tab.title)).toEqual(['seed'])
+    expect(Object.values(layout().tabs).map(tab => tab.title)).toEqual(['seed', 'a.txt'])
+    expect(controller.active()?.kind).toBe('guide')
     expect(entries()).toBe(before + 1)
+  })
+})
+
+describe('SidebarRightController — replacing a tab', () => {
+  const A = 'dsh-resource://file/session/s-test/a.txt'
+  const B = 'dsh-resource://file/session/s-test/b.txt'
+  const RECT = { x: 40, y: 50, width: 300, height: 200 }
+
+  /** A tab showing b.txt to be replaced, docked or floating, with its close handler recorded. */
+  function replaced(floating: boolean) {
+    const h = harness()
+    const cleaned = vi.fn<SidebarRightCloseHandler>()
+    h.controller.registerCloseHandler('text', cleaned)
+    h.expand()
+    h.publish()
+    h.controller.openResource(B)
+    const from = h.tabOf('b.txt')
+    if (floating) h.controller.float(from, RECT)
+    const float = floating ? findTabPane(h.layout(), from).id : undefined
+    return { ...h, from, float, cleaned }
+  }
+
+  it.each([
+    ['docked, same pane', false, false],
+    ['docked, another pane', false, true],
+    ['floating, docked content', true, false],
+    ['floating, content in another pane', true, true],
+  ] as const)('reveals content already open and keeps the replaced tab (%s)', (_label, floating, split) => {
+    const h = replaced(floating)
+    const pane = split ? h.controller.split()! : undefined
+    h.controller.openResource(A, pane === undefined ? {} : { paneId: pane })
+    if (pane !== undefined) expect(findTabPane(h.layout(), h.tabOf('a.txt')).id).toBe(pane)
+    const before = Object.keys(h.layout().tabs)
+    h.controller.openResource(A, { replaceTab: h.from })
+    expect(Object.keys(h.layout().tabs)).toEqual(before)
+    expect(getPane(h.layout(), h.layout().activePaneId).activeTabId).toBe(h.tabOf('a.txt'))
+    expect(findTabPane(h.layout(), h.from).host).toBe(floating ? 'float' : 'dock')
+    expect(h.cleaned).not.toHaveBeenCalled()
+  })
+
+  it('replaces a floating tab in its panel, keeping the pane id, rectangle and stacking order, and leaves the column collapsed', () => {
+    const h = replaced(true)
+    h.controller.openResource('dsh-resource://file/session/s-test/c.txt')
+    h.controller.float(h.tabOf('c.txt'), { ...RECT, x: 400 })
+    // The replaced tab is the panel the reader is using, so it is the topmost one.
+    h.controller.focus(h.from)
+    const floats = h.layout().floats
+    expect(floats).toHaveLength(2)
+    expect(floats.at(-1)).toBe(h.float)
+    h.instance.actions.setExpanded(SESSION, false)
+    const before = h.entries()
+    h.controller.openResource(A, { replaceTab: h.from })
+    const pane = getPane(h.layout(), h.float!)
+    expect(h.layout().floats).toEqual(floats)
+    expect(pane.rect).toEqual(RECT)
+    expect(pane.tabs).toEqual([h.tabOf('a.txt')])
+    expect(h.layout().activePaneId).toBe(h.float)
+    expect(h.layout().tabs[h.from]).toBeUndefined()
+    expect(h.layout().expanded).toBe(false)
+    expect(h.cleaned).toHaveBeenCalledTimes(1)
+    expect(h.entries()).toBe(before + 1)
+  })
+
+  it('replaces a floating tab in its panel with a page, ignoring a named pane', () => {
+    const h = replaced(true)
+    h.tabs.register({ id: 'test/files', kind: 'files', title: () => 'files' })
+    h.controller.openTab('files', { replaceTab: h.from, paneId: dockPaneIds(h.layout())[0]! })
+    expect(getPane(h.layout(), h.float!).tabs).toEqual([h.tabOf('files')])
+    expect(h.layout().tabs[h.from]).toBeUndefined()
+  })
+
+  it('opens as an ordinary open when the replaced tab has closed since', () => {
+    const h = replaced(true)
+    h.controller.close(h.from)
+    h.controller.openResource(A, { replaceTab: h.from })
+    expect(findTabPane(h.layout(), h.tabOf('a.txt')).host).toBe('dock')
+    expect(h.layout().floats).toEqual([])
+    expect(h.cleaned).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([true, false])('keeps a files-like page that names itself as replaceTab and opens a file already shown elsewhere (floating: %s)', (floating) => {
+    const h = harness()
+    h.tabs.register({ id: 'test/files', kind: 'files', title: () => 'files' })
+    const cleaned = vi.fn<SidebarRightCloseHandler>()
+    h.controller.registerCloseHandler('files', cleaned)
+    h.expand()
+    h.publish()
+    h.controller.openResource(A)
+    h.controller.openTab('files')
+    const page = h.tabOf('files')
+    if (floating) h.controller.float(page, RECT)
+    h.controller.openResource(A, { replaceTab: page })
+    expect(h.layout().tabs[page]).toBeDefined()
+    expect(h.titles().filter(title => title === 'a.txt')).toHaveLength(1)
+    expect(getPane(h.layout(), h.layout().activePaneId).activeTabId).toBe(h.tabOf('a.txt'))
+    expect(cleaned).not.toHaveBeenCalled()
   })
 })
 
@@ -436,6 +570,46 @@ describe('SidebarRightController — layout operations', () => {
     controller.dock('pane-nowhere' as PaneId)
     expect(entries()).toBe(before)
   })
+
+  it('expands a collapsed column in the one entry that docks a panel, beside docked tabs or into an empty column', () => {
+    const { controller, instance, publish, layout, tabOf, titles, entries } = harness()
+    publish()
+    controller.openResource('dsh-resource://file/session/s-test/a.txt')
+    controller.openResource('dsh-resource://file/session/s-test/b.txt')
+    controller.float(tabOf('b.txt'))
+    controller.toggleExpanded()
+    expect(layout().expanded).toBe(false)
+    const floated = tabOf('b.txt')
+    const record = layout().tabs[floated]
+    const [float] = layout().floats
+    if (float === undefined) throw new Error('expected a float')
+    let before = entries()
+    instance.actions.unfloatPane(SESSION, float)
+    expect(layout().expanded).toBe(true)
+    expect(entries()).toBe(before + 1)
+    const pane = findTabPane(layout(), floated)
+    expect(pane.host).toBe('dock')
+    expect(pane.tabs).toEqual([tabOf('a.txt'), floated])
+    expect(pane.activeTabId).toBe(floated)
+    expect(layout().tabs[floated]).toBe(record)
+
+    // A collapsed column whose docked pane is empty shows only the docked tab, with no seeded page.
+    controller.close(tabOf('a.txt'))
+    controller.toggleExpanded()
+    controller.float(floated)
+    expect(layout().expanded).toBe(false)
+    const [empty] = dockPaneIds(layout())
+    if (empty === undefined) throw new Error('expected the docked pane')
+    expect(getPane(layout(), empty).tabs).toEqual([])
+    const [again] = layout().floats
+    if (again === undefined) throw new Error('expected a float')
+    before = entries()
+    controller.dock(again)
+    expect(layout().expanded).toBe(true)
+    expect(entries()).toBe(before + 1)
+    expect(findTabPane(layout(), floated).tabs).toEqual([floated])
+    expect(titles()).toEqual(['b.txt'])
+  })
 })
 
 describe('SidebarRightController — a tab\'s own actions', () => {
@@ -443,9 +617,15 @@ describe('SidebarRightController — a tab\'s own actions', () => {
   const A_TXT = 'dsh-resource://file/session/s-test/a.txt'
   const B_TXT = 'dsh-resource://file/session/s-test/b.txt'
 
-  it('land in the session the tab is in through its own adopted store, after another session\'s seat took over', () => {
-    const { controller, adopt, instance, publish, layout, expand } = harness()
-    const releaseOwn = adopt(SESSION, instance)
+  it('opens into an adopted store before that store has created its session surface', () => {
+    const { controller, show, titles } = harness()
+    show(OTHER)
+    controller.openResourceIn(SESSION, A_TXT)
+    expect(titles()).toContain('a.txt')
+  })
+
+  it('land in the session the tab is in through its own adopted store, after another session came on screen', () => {
+    const { controller, adopt, show, publish, layout, expand } = harness()
     expand()
     publish()
     controller.openResource(A_TXT)
@@ -454,7 +634,7 @@ describe('SidebarRightController — a tab\'s own actions', () => {
     if (own === undefined || guide === undefined) throw new Error('expected the opened tab and the seeded guide')
     const fromOwn = controller.tabDomain.occurrence(SESSION, own).tabActions
     const guideOccurrence = controller.tabDomain.occurrence(SESSION, guide)
-    // The user switches sessions: the other seat binds with the other session's
+    // The user switches sessions: the other Session comes on screen with its
     // own instance, whose store knows nothing of this session.
     const other = createSidebarRightStore(() => ({ kind: 'guide', title: 'seed' })).create(OTHER)
     const releaseOther = adopt(OTHER, other)
@@ -462,7 +642,7 @@ describe('SidebarRightController — a tab\'s own actions', () => {
     other.actions.setExpanded(OTHER, true)
     const otherSurface = other.getSnapshot().bySession[OTHER]
     if (otherSurface === undefined) throw new Error('expected the other surface')
-    controller.bind({ sessionId: OTHER, actions: other.actions, surfaces: other.getSnapshot().bySession, canSplitPane: () => true })
+    show(OTHER)
     fromOwn.openResource(B_TXT)
     fromOwn.openTab('guide', { revealIfOpened: false })
     expect(Object.values(layout().tabs).map(tab => tab.title)).toContain('b.txt')
@@ -477,17 +657,17 @@ describe('SidebarRightController — a tab\'s own actions', () => {
     expect(other.getSnapshot().bySession[OTHER]).toBe(otherSurface)
     expect(controller.active()?.kind).toBe('guide')
     releaseOther()
-    releaseOwn()
   })
 
   it('do nothing for a session whose store is not adopted, and again once its adoption is released', () => {
-    const { controller, adopt, instance, publish, layout, titles } = harness()
+    const { controller, adopt, unadopt, instance, publish, layout, titles } = harness()
     publish()
     controller.openResource(A_TXT)
-    publish()
     const own = Object.values(layout().tabs).find(tab => tab.title === 'a.txt')
     if (own === undefined) throw new Error('expected the opened tab')
     const { tabActions } = controller.tabDomain.occurrence(SESSION, own)
+    // The runtime disposed the Session's store generation.
+    unadopt()
     const before = instance.getSnapshot().bySession
     tabActions.openResource(B_TXT)
     tabActions.openTab('guide')
@@ -505,8 +685,8 @@ describe('SidebarRightController — a tab\'s own actions', () => {
   it('adoption syncs the Tab domain on each commit of that store: the seeded guide is pinned, a closed tab aborted', () => {
     const { controller, adopt, instance, pin } = harness()
     const first = adopt(SESSION, instance)
-    // Nothing is synced at adoption, and a commit that materializes another
-    // session leaves this session's occurrences alone.
+    // An empty adopted surface has no resources to pin; another Session's
+    // commits do not populate it.
     instance.actions.open(OTHER)
     expect(pin).not.toHaveBeenCalled()
     instance.actions.setExpanded(SESSION, true)
@@ -544,11 +724,35 @@ describe('SidebarRightController — a tab\'s own actions', () => {
   })
 })
 
+describe('SidebarRightController — hiding tabs', () => {
+  it('collapses a docked tab and closes a floating tab without toggling the dock', () => {
+    const { controller, publish, layout, tabOf } = harness()
+    publish()
+    controller.openResource('dsh-resource://file/session/s-test/a.txt')
+    const docked = tabOf('a.txt')
+    controller.hide(docked)
+    expect(layout().expanded).toBe(false)
+    expect(layout().tabs[docked]).toBeDefined()
+    controller.hide(docked)
+    expect(layout().expanded).toBe(false)
+    controller.openResource('dsh-resource://file/session/s-test/b.txt')
+    const floating = tabOf('b.txt')
+    controller.float(floating)
+    const expanded = layout().expanded
+    controller.hide(floating)
+    expect(layout().tabs[floating]).toBeUndefined()
+    expect(layout().expanded).toBe(expanded)
+    controller.hide(floating)
+    expect(layout().expanded).toBe(expanded)
+  })
+})
+
 describe('SidebarRightController — the readable slice', () => {
   it('answers for the no-session case rather than throwing', () => {
     const { controller } = harness()
     expect(controller.isExpanded()).toBe(false)
     expect(controller.active()).toBeUndefined()
+    controller.hide('missing' as TabId)
   })
 
   it('reports the last committed surface', () => {
@@ -564,17 +768,16 @@ describe('SidebarRightController — the readable slice', () => {
   })
 })
 
-describe('SidebarRightController — binding lifetime', () => {
-  it('acts on the newest binding when a seat republishes', () => {
+describe('SidebarRightController — the on-screen Session', () => {
+  it('acts on the on-screen Session through its adopted store', () => {
     const { controller, publish, layout } = harness()
     publish()
     controller.toggleExpanded()
-    publish()
     expect(controller.isExpanded()).toBe(true)
     expect(layout().expanded).toBe(true)
   })
 
-  it('goes back to refusing writes once the seat releases', () => {
+  it('goes back to refusing writes once no Session is on screen', () => {
     const { controller, publish } = harness()
     const release = publish()
     release()
@@ -582,11 +785,222 @@ describe('SidebarRightController — binding lifetime', () => {
     expect(controller.isExpanded()).toBe(false)
   })
 
-  it('a stale release does not clear a newer binding', () => {
-    const { controller, publish } = harness()
-    const stale = publish()
-    publish()
-    stale()
-    expect(() => { controller.toggleExpanded() }).not.toThrow()
+  it('refuses writes for an on-screen Session whose store the runtime has not minted', () => {
+    const { controller, show } = harness()
+    show('s-unminted' as SessionId)
+    expect(() => { controller.openResource('dsh-resource://file/session/s-test/a.txt') }).toThrow('no session surface is mounted')
+    expect(controller.active()).toBeUndefined()
+  })
+
+  it('treats panes its seat has not measured as having room', () => {
+    const { controller, show, instance, layout, expand } = harness()
+    instance.actions.open(SESSION)
+    expand()
+    show(SESSION)
+    expect(controller.split()).toBeDefined()
+    expect(dockPaneIds(layout())).toHaveLength(2)
+  })
+})
+
+describe('explicit tab resource cleanup', () => {
+  it.each(['close', 'replace'] as const)('immediately removes the tab after a synchronous cleanup handler during %s', (operation) => {
+    const h = harness()
+    const release = h.adopt(SESSION, h.instance)
+    const unbind = h.publish()
+    h.controller.openResource('dsh-resource://file/session/s-test/terminal')
+    const tabId = h.tabOf('terminal')
+    const original = h.layout().tabs[tabId]
+    const handler = vi.fn(() => { expect(h.layout().tabs[tabId]).toBe(original) })
+    const unregister = h.controller.registerCloseHandler('text', handler)
+    try {
+      const before = h.entries()
+      if (operation === 'close') h.controller.close(tabId)
+      else h.controller.openTab('guide', { replaceTab: tabId, revealIfOpened: false })
+      expect(handler).toHaveBeenCalledExactlyOnceWith(SESSION, original)
+      expect(h.layout().tabs[tabId]).toBeUndefined()
+      expect(h.entries()).toBe(before + 1)
+      h.controller.closeIn(SESSION, tabId)
+      expect(handler).toHaveBeenCalledOnce()
+    } finally {
+      unregister()
+      unbind()
+      release()
+    }
+  })
+
+  it('does not invoke cleanup on collapse or when revealing the same tab', () => {
+    const h = harness()
+    h.adopt(SESSION, h.instance)
+    h.publish()
+    const address = 'dsh-resource://file/session/s-test/terminal'
+    h.controller.openResource(address)
+    h.publish()
+    const tabId = h.tabOf('terminal')
+    const handler = vi.fn()
+    h.controller.registerCloseHandler('text', handler)
+    h.controller.toggleExpanded()
+    h.controller.openResource(address, { replaceTab: tabId })
+    expect(handler).not.toHaveBeenCalled()
+    expect(h.layout().tabs[tabId]).toBeDefined()
+  })
+
+  it.each(['close', 'replace'] as const)('preserves a tab when its synchronous %s handler throws', (operation) => {
+    const h = harness()
+    h.adopt(SESSION, h.instance)
+    h.publish()
+    h.controller.openResource('dsh-resource://file/session/s-test/terminal')
+    const tabId = h.tabOf('terminal')
+    const release = h.controller.registerCloseHandler('text', () => { throw new Error('cannot retain cleanup') })
+    const perform = () => {
+      if (operation === 'close') h.controller.closeIn(SESSION, tabId)
+      else h.controller.openTab('guide', { replaceTab: tabId, revealIfOpened: false })
+    }
+    expect(perform).toThrow('cannot retain cleanup')
+    expect(h.layout().tabs[tabId]).toBeDefined()
+    release()
+    perform()
+    expect(h.layout().tabs[tabId]).toBeUndefined()
+  })
+})
+
+it('releases close handlers without a stale disposer removing a replacement', () => {
+  const h = harness()
+  h.adopt(SESSION, h.instance)
+  h.publish()
+  const first = vi.fn(() => {})
+  const second = vi.fn(() => {})
+  const release = h.controller.registerCloseHandler('text', first)
+  expect(() => h.controller.registerCloseHandler('text', second)).toThrow('already registered')
+  release()
+  const releaseSecond = h.controller.registerCloseHandler('text', second)
+  release()
+  h.controller.openResource('dsh-resource://file/session/s-test/one')
+  h.publish()
+  h.controller.closeIn(SESSION, h.tabOf('one'))
+  expect(first).not.toHaveBeenCalled()
+  expect(second).toHaveBeenCalledOnce()
+  releaseSecond()
+  h.controller.openResource('dsh-resource://file/session/s-test/two')
+  h.publish()
+  const tabId = h.tabOf('two')
+  h.controller.openTab('guide', { replaceTab: tabId, revealIfOpened: false })
+  expect(h.layout().tabs[tabId]).toBeUndefined()
+  expect(second).toHaveBeenCalledOnce()
+})
+
+it('limits batch-close candidates to the captured pane and invalidates a moved anchor', () => {
+  const h = harness()
+  h.expand()
+  const unpublish = h.publish()
+  h.controller.openResource('dsh-resource://file/session/s-test/first.txt')
+  const first = h.tabOf('first.txt'), pane = findTabPane(h.layout(), first).id
+  h.controller.openResource('dsh-resource://file/session/s-test/second.txt', { paneId: pane })
+  const second = h.tabOf('second.txt')
+  const other = h.controller.split(pane)!
+  h.controller.openResource('dsh-resource://file/session/s-test/other.txt', { paneId: other })
+  const candidates = h.controller.menuTabs(SESSION, pane, first)
+  expect(candidates).toMatchObject({ close: true, right: [second] })
+  expect(candidates.all).not.toContain(h.tabOf('other.txt'))
+  expect(h.controller.menuTabs(SESSION, other, first)).toEqual({ all: [], right: [], close: false })
+  const cleanup = vi.fn()
+  const unregister = h.controller.registerCloseHandler('text', cleanup)
+  for (const id of candidates.right) h.controller.closeIn(SESSION, id)
+  expect(cleanup).toHaveBeenCalledTimes(1)
+  expect(h.layout().tabs[h.tabOf('other.txt')]).toBeDefined()
+  expect(h.layout().tabs[first]).toBeDefined()
+  unregister(); unpublish(); h.unadopt()
+})
+
+describe('SidebarRightController — opening from a floating tab', () => {
+  const file = (name: string): string => `dsh-resource://file/session/s-test/${name}`
+  /** A floating source tab, the only tab left, so the docked area is empty and the column collapsed. */
+  function floating() {
+    const h = harness()
+    h.tabs.register({ id: 'test/files', kind: 'files', title: () => 'files' })
+    h.publish()
+    h.controller.openResource(file('page.txt'))
+    const from = h.tabOf('page.txt')
+    h.controller.openResource(file('other.txt'))
+    h.controller.float(from)
+    h.controller.close(h.tabOf('other.txt'))
+    const actions = h.controller.tabDomain.occurrence(SESSION, { id: from }).tabActions
+    return { ...h, from, actions }
+  }
+
+  it.each([
+    ['a file', (h: ReturnType<typeof floating>) => { h.actions.openResource(file('a.txt')) }, 'a.txt'],
+    ['a second copy', (h: ReturnType<typeof floating>) => { h.actions.openResource(file('page.txt'), { revealIfOpened: false }) }, 'page.txt'],
+    ['a page', (h: ReturnType<typeof floating>) => { h.actions.openTab('files') }, 'files'],
+  ] as const)('lands %s in the empty docked pane and expands the collapsed column, seeding no default page', (_label, open, title) => {
+    const h = floating()
+    expect(h.layout().expanded).toBe(false)
+    expect(getPane(h.layout(), h.layout().rootId).tabs).toEqual([])
+    const before = h.entries()
+    open(h)
+    const root = getPane(h.layout(), h.layout().rootId)
+    expect(root.tabs).toHaveLength(1)
+    expect(h.layout().tabs[root.tabs[0]!]?.title).toBe(title)
+    expect(h.titles()).not.toContain('seed')
+    expect(h.layout().expanded).toBe(true)
+    expect(h.layout().activePaneId).toBe(root.id)
+    expect(findTabPane(h.layout(), h.from).host).toBe('float')
+    expect(h.entries()).toBe(before + 1)
+  })
+
+  it('appends to the active docked pane holding tabs, without splitting it', () => {
+    const h = floating()
+    h.controller.openResource(file('docked.txt'))
+    h.actions.openResource(file('a.txt'))
+    expect(dockPaneIds(h.layout())).toHaveLength(1)
+    expect(getPane(h.layout(), h.layout().rootId).tabs).toEqual([h.tabOf('docked.txt'), h.tabOf('a.txt')])
+  })
+})
+
+describe('SidebarRightController — flashing a reveal', () => {
+  it('flashes the pane holding a revealed tab, restarting on a repeat, and leaves new content unflashed', () => {
+    const h = harness()
+    h.publish()
+    h.controller.openResource('dsh-resource://file/session/s-test/page.txt')
+    h.controller.openResource('dsh-resource://file/session/s-test/a.txt', { preferNewPane: true })
+    const pane = findTabPane(h.layout(), h.tabOf('a.txt')).id
+    const flashes = h.controller.flashOf(SESSION)
+    expect(flashes.getSnapshot()).toBeUndefined()
+    h.controller.focus(h.tabOf('page.txt'))
+    h.controller.openResource('dsh-resource://file/session/s-test/a.txt')
+    expect(flashes.getSnapshot()).toEqual({ paneId: pane, serial: 1 })
+    h.controller.openResource('dsh-resource://file/session/s-test/a.txt')
+    expect(flashes.getSnapshot()).toEqual({ paneId: pane, serial: 2 })
+    expect(h.controller.flashOf(SESSION)).toBe(flashes)
+    h.controller.openResource('dsh-resource://file/session/s-test/b.txt')
+    expect(flashes.getSnapshot()?.serial).toBe(2)
+    // Forgetting the Session releases its source; the next one starts with no request.
+    h.forget(SESSION)
+    const next = h.controller.flashOf(SESSION)
+    expect(next).not.toBe(flashes)
+    expect(next.getSnapshot()).toBeUndefined()
+  })
+})
+
+describe('SidebarRightController — page uniqueness for a floating replacement', () => {
+  it('turns a floating guide into a page in its panel while a docked pane shows that page', () => {
+    const h = harness()
+    h.tabs.register({ id: 'test/files', kind: 'files', title: () => 'Files' })
+    h.expand()
+    h.publish()
+    h.controller.openTab('files')
+    const docked = h.tabOf('Files')
+    h.controller.openTab('guide', { revealIfOpened: false })
+    const guide = Object.values(h.layout().tabs).find(tab => tab.kind === 'guide')!.id
+    h.controller.float(guide)
+    const panel = findTabPane(h.layout(), guide)
+    const tabs = Object.keys(h.layout().tabs).length
+    const flashed = h.controller.flashOf(SESSION).getSnapshot()
+    h.controller.tabDomain.occurrence(SESSION, { id: guide }).tabActions.openTab('files', { replaceTab: true })
+    expect(h.layout().tabs[guide]).toBeUndefined()
+    expect(h.layout().tabs[docked]).toBeDefined()
+    const floating = Object.values(h.layout().tabs).find(tab => tab.kind === 'files' && tab.id !== docked)!
+    expect(findTabPane(h.layout(), floating.id)).toMatchObject({ id: panel.id, host: 'float' })
+    expect(Object.keys(h.layout().tabs)).toHaveLength(tabs)
+    expect(h.controller.flashOf(SESSION).getSnapshot()).toBe(flashed)
   })
 })

@@ -32,22 +32,18 @@ test('every built bundle imports under Node', (context) => {
 }, 900_000)
 
 // The hook replaces only the chosen bundle; shared build artifacts stay intact.
+// A listed bundle that throws is exempt and one that imports is stale; an
+// unlisted bundle that throws is a finding.
 test.each([
-  ['expected-css', 0, 'baselineExempt=1 unexpectedBaselineFailure=0'],
-  ['error', 1, '- UNEXPECTED BASELINE FAILURE'],
-  ['other-css', 1, '- UNEXPECTED BASELINE FAILURE'],
-  ['other-code', 1, '- UNEXPECTED BASELINE FAILURE'],
-  ['clean', 1, '- STALE EXEMPTION'],
-] as const)('classifies dockkit import: %s', (mode, status, finding) => {
+  ['packages/client/web/lib/index.js', 'throw', 0, 'baselineExempt=1 unexpectedBaselineFailure=0'],
+  ['packages/client/web/lib/index.js', 'clean', 1, '- STALE EXEMPTION packages/client/web/lib/index.js'],
+  ['packages/client/ui-dockkit/lib/index.js', 'throw', 1, '- UNEXPECTED BASELINE FAILURE packages/client/ui-dockkit/lib/index.js: corpus-negative-control\n'],
+  ['packages/client/ui-dockkit/lib/index.js', 'clean', 0, 'ok=1 baselineExempt=0 unexpectedBaselineFailure=0'],
+] as const)('classifies %s when its import does %s', (bundle, mode, status, finding) => {
   const root = new URL('../../../../../', import.meta.url)
-  const bundle = 'packages/client/ui-dockkit/lib/index.js'
-  const css = fileURLToPath(new URL('packages/client/ui-dockkit/lib/components/dockkit.module.css', root))
-  const message = mode === 'error'
-    ? 'dockkit-negative-control'
-    : `Unknown file extension ".css" for ${mode === 'other-css' ? `${css}.other.css` : css}`
   const source = mode === 'clean'
     ? 'export {}'
-    : `throw Object.assign(new Error(${JSON.stringify(message)}), { code: ${JSON.stringify(mode === 'other-code' ? 'ERR_OTHER' : 'ERR_UNKNOWN_FILE_EXTENSION')} })`
+    : 'throw new Error("corpus-negative-control")'
   const script = `
     import { registerHooks } from 'node:module'
     const target = ${JSON.stringify(new URL(bundle, root).href)}
@@ -74,7 +70,4 @@ test.each([
   expect(finished.signal).toBeNull()
   expect(finished.status, output).toBe(status)
   expect(output).toContain(finding)
-  if (mode === 'error' || mode === 'other-css' || mode === 'other-code') {
-    expect(output).toContain(`- UNEXPECTED BASELINE FAILURE ${bundle}: ${message}\n`)
-  }
 })

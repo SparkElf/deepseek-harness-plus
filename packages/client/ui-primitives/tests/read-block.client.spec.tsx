@@ -3,8 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { DEFAULT_READ_MAX_LINES, ReadBlock as LocalizedReadBlock, type ReadBlockLine } from '../src/index.ts'
-import { grammarLoadCount, highlightLines, subscribeGrammarLoaded } from '../src/markdown/highlight.ts'
+import { DEFAULT_READ_MAX_LINES, ReadBlock as LocalizedReadBlock, type ReadBlockLine } from '../src/client/index.ts'
+import { grammarLoadCount, highlightLines, subscribeGrammarLoaded } from '../src/client/markdown/highlight.ts'
 import { readBlockLabels } from './labels.client.ts'
 
 function ReadBlock(props: Omit<ComponentProps<typeof LocalizedReadBlock>, 'labels'>) {
@@ -134,10 +134,9 @@ describe('ReadBlock banner', () => {
     expect(view.queryByText(/显示/u)).toBeNull()
   })
 
-  it('draws an empty label and empty language when neither is given', () => {
-    const view = render(<ReadBlock lines={lines(1)} totalLines={1} />)
-    expect(view.container.querySelector('[class^="_label_"]')?.textContent).toBe('')
-    expect(view.container.querySelector('[class^="_lang_"]')?.textContent).toBe('')
+  it('uses the localized code title when no language is given', () => {
+    render(<ReadBlock lines={lines(1)} totalLines={1} />)
+    expect(screen.getByText('代码块')).toBeTruthy()
   })
 })
 
@@ -196,7 +195,7 @@ describe('ReadBlock copy', () => {
     // While the ok label is showing, further clicks are no-ops.
     fireEvent.click(screen.getByRole('button', { name: '复制成功' }))
     expect(writeText).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(1000)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
     expect(screen.getByRole('button', { name: '复制' })).toBeTruthy()
   })
 

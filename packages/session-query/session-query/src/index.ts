@@ -4,14 +4,18 @@
  * @module @deepseek-ai/dsh-session-query
  */
 
+import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-format-catalog/message-projections'
 import { Context, Service } from '@deepseek-ai/cordis'
 import {
-  Session,
+  type Session,
   SessionSeq,
   snapshotSessionEvent,
+  validateSessionLog,
   type SessionId,
+  type SessionMessageProjection,
   type SessionSeq as SessionSeqType,
 } from '@deepseek-ai/dsh-session'
+import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
 import type { SessionTitleSnapshot } from '@deepseek-ai/dsh-session-title'
 export { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
@@ -33,6 +37,7 @@ import type {
   SessionSearchExecContext,
   SessionSearchHit,
   SessionSearchPage,
+  SessionListMetadata,
   SessionSearchRequest,
   SessionSurfaceSnapshot,
   SessionTitleObservation,
@@ -46,6 +51,7 @@ import {
   type Config,
 } from './config.ts'
 import { SessionCorpus } from './corpus.ts'
+import { sessionListMetadataDefinition } from './list-metadata.ts'
 import {
   SessionObservationReader,
   type SessionObservation,
@@ -97,9 +103,10 @@ declare module '@deepseek-ai/cordis' {
  * generations, and query execution on the same `ctx.sessionQuery` service.
  */
 export abstract class SessionQueryEngine extends Service {
-  static inject = ['sessions']
+  static inject = ['sessions', 'sessionProjections']
 
   private readonly _readWindowMax: number
+  private _listMetadata!: ProjectionHandle<SessionListMetadata>
   private readonly _corpus: SessionCorpus
   private readonly _observations: SessionObservationReader
 
@@ -130,6 +137,37 @@ export abstract class SessionQueryEngine extends Service {
     }
     this._corpus = new SessionCorpus(ctx, persistedReadConcurrency)
     this._observations = new SessionObservationReader(ctx, preparedSessionCacheSize)
+  }
+
+  /**
+   * Resolve the message projections a detached read must replay.
+   *
+   * A log is interpreted by whichever projections were mounted when its durable
+   * decisions were written, so a cold read must use the mounted set rather than
+   * the first-party catalog alone. Catalog definitions are kept first; a live
+   * contribution of the same event type is dropped because the fold rejects
+   * duplicate ownership anyway.
+   * @returns borrowed catalog definitions followed by live plugin contributions.
+   */
+  protected get replayMessageProjections(): readonly SessionMessageProjection[] {
+    const live = this.ctx.sessions.messageProjections
+    if (live.length === 0) return currentSessionMessageProjections
+    const seen = new Set(currentSessionMessageProjections.map(projection => projection.type))
+    return [...currentSessionMessageProjections, ...live.filter(projection => !seen.has(projection.type))]
+  }
+
+  /** Register the Session-list metadata projection for this service's lifetime. */
+  protected async [Service.init](): Promise<void> {
+    this._listMetadata = await this.ctx.sessionProjections.register(sessionListMetadataDefinition)
+  }
+
+  /**
+   * Read the metadata that summarizes one live or prepared Session in a Session list.
+   * @param session - live or prepared Session to summarize.
+   * @returns whether the Session has no turn, and its latest human-authored prompt time.
+   */
+  getListMetadata(session: Session): SessionListMetadata {
+    return this._listMetadata.stateOf(session)
   }
 
   /**
@@ -184,11 +222,12 @@ export abstract class SessionQueryEngine extends Service {
    */
   async readSession(sessionId: SessionId): Promise<SessionLogSnapshot> {
     const loaded = await this._corpus.load(sessionId)
-    Session.create(
-      sessionId,
-      loaded.events,
+    validateSessionLog(
       loaded.header,
+      loaded.events,
       loaded.inheritedEventCount,
+      undefined,
+      this.replayMessageProjections,
     )
     return {
       session: structuredClone(loaded.header),
@@ -268,7 +307,7 @@ export abstract class SessionQueryEngine extends Service {
    */
   async listEvents(sessionId: SessionId): Promise<SessionEventRecord[]> {
     const loaded = await this._corpus.load(sessionId)
-    return tracing.eventRecords(sessionId, loaded.events)
+    return tracing.eventRecords(sessionId, loaded.events, this.replayMessageProjections)
   }
 
   /**
@@ -297,7 +336,7 @@ export abstract class SessionQueryEngine extends Service {
     filters: readonly SessionEventResultFilter[],
   ): Promise<SessionEventSearchDocument[]> {
     const loaded = await this._corpus.load(sessionId)
-    const documents = buildSessionEventSearchDocuments(sessionId, loaded.events)
+    const documents = buildSessionEventSearchDocuments(sessionId, loaded.events, this.replayMessageProjections)
     return filterSessionEventDocuments(documents, filters)
   }
 
@@ -313,7 +352,7 @@ export abstract class SessionQueryEngine extends Service {
       session: structuredClone(loaded.header),
       inheritedEventCount: loaded.inheritedEventCount,
       capturedThroughSeq: loaded.events.at(-1)?.seq ?? null,
-      events: tracing.currentSurfaceEvents(sessionId, loaded.events),
+      events: tracing.currentSurfaceEvents(sessionId, loaded.events, this.replayMessageProjections),
     }
   }
 
@@ -342,7 +381,7 @@ export abstract class SessionQueryEngine extends Service {
     signal?.throwIfAborted()
     return {
       session: loaded.header,
-      ...tracing.traceEvent(request.sessionId, loaded.events, request.seq),
+      ...tracing.traceEvent(request.sessionId, loaded.events, request.seq, this.replayMessageProjections),
     }
   }
 

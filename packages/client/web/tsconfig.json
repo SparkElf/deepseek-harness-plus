@@ -20,17 +20,12 @@
     {
       "path": "../modules"
     },
-    {
-      "path": "../ui-slots"
-    },
-    {
-      "path": "../ui-primitives"
-    },
-    {
-      "path": "../ui-dockkit"
-    },
+    { "path": "../../util/package-manifest" },
     {
       "path": "../ui-renderer"
+    },
+    {
+      "path": "../../host/webserver"
     }
   ],
   "exclude": [

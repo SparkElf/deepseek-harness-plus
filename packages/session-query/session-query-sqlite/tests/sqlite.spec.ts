@@ -1,16 +1,18 @@
 import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import type { ContextFormed } from '@deepseek-ai/dsh-llm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import { DatabaseSync } from 'node:sqlite'
 import { chmod, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import SessionStore, { SessionLogOffset, SessionSeq, SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore, { SessionLogOffset, SessionSeq, SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import type { SessionEvent, SessionHeader, SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
 import SessionPersistence, {
   SessionPersistenceNotFoundError,
-  SessionPersistenceRevision,
+  type SessionPersistenceRevision,
   SessionReadOnlyError,
 } from '@deepseek-ai/dsh-session-persistence'
 import type {
@@ -21,18 +23,24 @@ import type {
   SessionPersistenceListOptions,
   SessionPersistenceSnapshot,
 } from '@deepseek-ai/dsh-session-persistence'
-import JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SqliteSessionQueryEngine, {
   SESSION_QUERY_SQLITE_SCHEMA_VERSION,
 } from '@deepseek-ai/dsh-session-query-sqlite'
 import {
   SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
   SessionQueryError,
-  SessionSearchCursor,
+  type SessionSearchCursor,
   type SessionAvailability,
   type SessionQueryErrorCode,
   type SessionSearchRequest,
 } from '@deepseek-ai/dsh-session-query'
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    'test': { kind: 'test' } & ContextFormed
+  }
+}
 
 const temporaryDirectories: string[] = []
 
@@ -49,7 +57,7 @@ async function temporaryPath(name = 'search.db'): Promise<string> {
 }
 
 function header(id: string, createdAt = 1, extra: Partial<SessionHeader> = {}): SessionHeader {
-  return { version: SESSION_FORMAT_VERSION, id: SessionId(id), createdAt, isSeeded: false, ...extra }
+  return { version: SESSION_FORMAT_VERSION, id: brandString<SessionId>(id), createdAt, isSeeded: false, ...extra }
 }
 
 function messageEvents(text: string, time = 1): SessionEvent[] {
@@ -69,13 +77,13 @@ function expectCode(code: SessionQueryErrorCode): Error {
 }
 
 function replaceCursorOffset(
-  cursor: ReturnType<typeof SessionSearchCursor>,
+  cursor: SessionSearchCursor,
   offset: number,
-): ReturnType<typeof SessionSearchCursor> {
+): SessionSearchCursor {
   const payload = JSON.parse(
     Buffer.from(cursor, 'base64url').toString('utf8'),
   ) as Record<string, unknown>
-  return SessionSearchCursor(Buffer.from(JSON.stringify({ ...payload, offset }), 'utf8').toString('base64url'))
+  return brandString<SessionSearchCursor>(Buffer.from(JSON.stringify({ ...payload, offset }), 'utf8').toString('base64url'))
 }
 
 class TestHandle implements SessionHandle {
@@ -91,8 +99,6 @@ class TestHandle implements SessionHandle {
     TestPersistence.reads.set(this.id, (TestPersistence.reads.get(this.id) ?? 0) + 1)
     TestPersistence.readSignals.push(options?.signal)
     if (TestPersistence.failure !== undefined) throw TestPersistence.failure
-    const readFailure = TestPersistence.readFailures.get(this.id)
-    if (readFailure !== undefined) throw readFailure
     const entry = TestPersistence.entries.get(this.id)
     if (entry === undefined) throw new SessionPersistenceNotFoundError(this.id)
     await TestPersistence.readEffect?.(entry, options?.signal)
@@ -139,7 +145,6 @@ class TestPersistence extends SessionPersistence {
   static listEffect: ((signal?: AbortSignal) => void | Promise<void>) | undefined
   static listOverride: (() => SessionPersistenceSnapshot[]) | undefined
   static failure: unknown
-  static readFailures = new Map<SessionIdType, unknown>()
 
   static reset(entries: readonly { meta: SessionHeader; events: SessionEvent[] }[] = []): void {
     this.entries = new Map()
@@ -154,7 +159,6 @@ class TestPersistence extends SessionPersistence {
     this.listEffect = undefined
     this.listOverride = undefined
     this.failure = undefined
-    this.readFailures = new Map()
   }
 
   static set(entry: { meta: SessionHeader; events: SessionEvent[] }): void {
@@ -181,7 +185,7 @@ class TestPersistence extends SessionPersistence {
     if (entry === undefined) return Promise.resolve(undefined)
     return Promise.resolve({
       header: structuredClone(entry.meta),
-      revision: SessionPersistenceRevision(`test:${TestPersistence.revisions.get(id)}`),
+      revision: brandString<SessionPersistenceRevision>(`test:${TestPersistence.revisions.get(id)}`),
     })
   }
 
@@ -193,7 +197,7 @@ class TestPersistence extends SessionPersistence {
     const snapshots = TestPersistence.listOverride?.()
       ?? [...TestPersistence.entries.values()].map(entry => ({
         header: structuredClone(entry.meta),
-        revision: SessionPersistenceRevision(`test:${TestPersistence.revisions.get(entry.meta.id)}`),
+        revision: brandString<SessionPersistenceRevision>(`test:${TestPersistence.revisions.get(entry.meta.id)}`),
       }))
     await TestPersistence.listEffect?.(options?.signal)
     return snapshots
@@ -263,8 +267,8 @@ describe('SQLite session search', () => {
     const service = ctx.sessionQuery as SqliteSessionQueryEngine
     expect(service.config.openAt).toBe('never')
 
-    const parent = SessionId('never-parent')
-    const child = SessionId('never-child')
+    const parent = brandString<SessionId>('never-parent')
+    const child = brandString<SessionId>('never-child')
     ctx.sessions.create(parent, { seed: messageEvents('never opened needle'), meta: { createdAt: 10 } })
     ctx.sessions.create(child, { meta: { parentSession: parent, createdAt: 20 } })
 
@@ -337,7 +341,7 @@ describe('SQLite session search', () => {
 
   it('searches two-character Unicode61 tokens in live-only sessions', async () => {
     const ctx = await liveContext({ path: ':memory:', snippetChars: 20 })
-    const session = ctx.sessions.create(SessionId('live'), {
+    const session = ctx.sessions.create(brandString<SessionId>('live'), {
       seed: messageEvents('inherited context'),
       inheritedEventCount: SessionLogOffset(1),
       // agentPreset rides along: the index rebuilds the header a caller reads,
@@ -364,7 +368,7 @@ describe('SQLite session search', () => {
 
   it('excludes assistant reasoning while indexing visible answer text', async () => {
     const ctx = await liveContext()
-    const session = ctx.sessions.create(SessionId('reasoning'))
+    const session = ctx.sessions.create(brandString<SessionId>('reasoning'))
     session.append(
       'assistant/message',
       {
@@ -395,7 +399,7 @@ describe('SQLite session search', () => {
 
   it('searches all surfaces by default and applies metadata before ranking', async () => {
     const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 20 })
-    const parent = SessionId('parent')
+    const parent = brandString<SessionId>('parent')
     const events: SessionEvent[] = [
       { type: 'user/message', seq: SessionSeq(0), time: 10, data: createUserMessage({
         content: [{ type: 'text', text: 'needle original' }], source: { kind: 'user' },
@@ -411,17 +415,17 @@ describe('SQLite session search', () => {
         },
       },
       { type: 'user/message', seq: SessionSeq(2), time: 12, data: createUserMessage({
-        content: [{ type: 'text', text: 'needle summary' }], source: { kind: 'plugin', plugin: 'test' },
+        content: [{ type: 'text', text: 'needle summary' }], source: { kind: 'test' },
       }), surfaceOp: { op: 'replace', startSeq: SessionSeq(0), endSeq: SessionSeq(0) }, sourceEventSeqs: [SessionSeq(0)] },
       { type: 'turn/end', seq: SessionSeq(3), time: 13, data: { turn: 1, reason: { kind: 'error', error: { message: 'needle failure', code: 'UNKNOWN' } } } },
     ]
-    ctx.sessions.create(SessionId('a'), { seed: events, meta: { cwd: '/a', parentSession: parent, createdAt: 20 } })
-    ctx.sessions.create(SessionId('b'), { seed: messageEvents('needle peer', 12), meta: { createdAt: 20 } })
+    ctx.sessions.create(brandString<SessionId>('a'), { seed: events, meta: { cwd: '/a', parentSession: parent, createdAt: 20 } })
+    ctx.sessions.create(brandString<SessionId>('b'), { seed: messageEvents('needle peer', 12), meta: { createdAt: 20 } })
 
-    const all = await ctx.sessionQuery.searchEvents({ sessionId: SessionId('a'), query: 'needle' })
+    const all = await ctx.sessionQuery.searchEvents({ sessionId: brandString<SessionId>('a'), query: 'needle' })
     expect(new Set(all.items.map(item => item.surface))).toEqual(new Set(['current', 'shadowed', 'log-only']))
     await expect(ctx.sessionQuery.searchEvents({
-      sessionId: SessionId('a'),
+      sessionId: brandString<SessionId>('a'),
       query: 'needle',
       filters: [
         { kind: 'seq', from: 2, to: 2 },
@@ -434,7 +438,7 @@ describe('SQLite session search', () => {
     const grouped = await ctx.sessionQuery.searchSessions({
       query: 'needle',
       sessionFilters: [
-        { kind: 'id', values: [SessionId('a')] },
+        { kind: 'id', values: [brandString<SessionId>('a')] },
         { kind: 'cwd', values: ['/a'] },
         { kind: 'created-at', from: 20, to: 20 },
         { kind: 'parent', values: [parent] },
@@ -444,7 +448,7 @@ describe('SQLite session search', () => {
     })
     expect(grouped.items).toHaveLength(1)
     expect(grouped.items[0]).toMatchObject({
-      header: { id: SessionId('a'), cwd: '/a', parentSession: parent },
+      header: { id: brandString<SessionId>('a'), cwd: '/a', parentSession: parent },
       live: true,
       persisted: false,
       bestMatch: { seq: SessionSeq(0), surface: 'shadowed' },
@@ -453,7 +457,7 @@ describe('SQLite session search', () => {
 
   it('searches at the supported FTS5 outer-predicate boundary in both scopes', async () => {
     const ctx = await liveContext()
-    const session = ctx.sessions.create(SessionId('predicate-boundary'), {
+    const session = ctx.sessions.create(brandString<SessionId>('predicate-boundary'), {
       seed: messageEvents('needle'),
       meta: { cwd: '/work' },
     })
@@ -477,7 +481,7 @@ describe('SQLite session search', () => {
 
   it('rejects unsupported FTS5 outer-predicate counts with typed errors', async () => {
     const ctx = await liveContext()
-    const session = ctx.sessions.create(SessionId('predicate-limit'), { seed: messageEvents('needle') })
+    const session = ctx.sessions.create(brandString<SessionId>('predicate-limit'), { seed: messageEvents('needle') })
     const sessionFilters = Array.from(
       { length: 1_100 },
       () => ({ kind: 'id' as const, values: [session.id] }),
@@ -506,48 +510,26 @@ describe('SQLite session search', () => {
     })).rejects.toThrow(expectCode('SESSION_QUERY_INVALID_FILTER'))
   })
 
-  it('uses ANDed literal tokens, stable ties, and bounded Unicode snippets', async () => {
+  it('uses literal phrase tokens, stable ties, and bounded Unicode snippets', async () => {
     const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 10, snippetChars: 5 })
-    ctx.sessions.create(SessionId('a'), { seed: messageEvents('😀😀 alpha beta BRAID 😀😀', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('b'), { seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('c'), { seed: messageEvents('alpha middle beta', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('d'), { seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('operator'), { seed: messageEvents('needle OR absent', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('only'), { seed: messageEvents('needle only', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('quote'), { seed: messageEvents('say "needle" exactly', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('a'), { seed: messageEvents('😀😀 alpha beta BRAID 😀😀', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('b'), { seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('c'), { seed: messageEvents('alpha middle beta', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('d'), { seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('operator'), { seed: messageEvents('needle OR absent', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('only'), { seed: messageEvents('needle only', 10), meta: { createdAt: 1 } })
+    ctx.sessions.create(brandString<SessionId>('quote'), { seed: messageEvents('say "needle" exactly', 10), meta: { createdAt: 1 } })
 
     const phrase = await ctx.sessionQuery.searchSessions({ query: 'alpha beta' })
-    // Terms are ANDed, not adjacency-bound: `c` holds both tokens apart and now matches.
-    expect(phrase.items.map(item => item.header.id)).toEqual([SessionId('b'), SessionId('d'), SessionId('c'), SessionId('a')])
+    // buildFtsQuery ANDs quoted tokens, so the non-adjacent occurrence in c matches too.
+    expect(phrase.items.map(item => item.header.id)).toEqual([brandString<SessionId>('b'), brandString<SessionId>('d'), brandString<SessionId>('c'), brandString<SessionId>('a')])
     expect(phrase.items.every(item => Array.from(item.bestMatch.snippet).length <= 5)).toBe(true)
     await expect(ctx.sessionQuery.searchSessions({ query: 'AI' })).resolves.toEqual({ items: [] })
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle OR absent' }))
-      .resolves.toMatchObject({ items: [{ header: { id: SessionId('operator') } }] })
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('operator') } }] })
     await expect(ctx.sessionQuery.searchSessions({ query: 'say "needle"' }))
-      .resolves.toMatchObject({ items: [{ header: { id: SessionId('quote') } }] })
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('quote') } }] })
     await expect(ctx.sessionQuery.searchSessions({ query: '*' })).resolves.toEqual({ items: [] })
-  })
-
-  it('recalls CJK substrings inside longer runs and returns readable snippets', async () => {
-    const ctx = await liveContext({ path: ':memory:', snippetChars: 24 })
-    ctx.sessions.create(SessionId('kb'), {
-      seed: messageEvents('这个记忆插件我们是做到知识库插件里面是吗', 10),
-      meta: { createdAt: 1 },
-    })
-    ctx.sessions.create(SessionId('other'), {
-      seed: messageEvents('完全无关的另一段对话内容', 10),
-      meta: { createdAt: 1 },
-    })
-
-    const substring = await ctx.sessionQuery.searchSessions({ query: '记忆插件' })
-    expect(substring.items.map(item => item.header.id)).toEqual([SessionId('kb')])
-    expect(substring.items[0]?.bestMatch.snippet).toContain('记忆插件')
-    expect(substring.items[0]?.bestMatch.snippet).not.toContain('\u200B')
-
-    const single = await ctx.sessionQuery.searchSessions({ query: '知识库' })
-    expect(single.items.map(item => item.header.id)).toEqual([SessionId('kb')])
-
-    await expect(ctx.sessionQuery.searchSessions({ query: '不存在词' })).resolves.toEqual({ items: [] })
   })
 
   it('ranks live and persisted matches on one source-comparable contract', async () => {
@@ -561,53 +543,22 @@ describe('SQLite session search', () => {
     ])
     const ctx = await liveContext()
     const persistence = await ctx.plugin(TestPersistence)
-    ctx.sessions.create(SessionId('a-live'), {
+    ctx.sessions.create(brandString<SessionId>('a-live'), {
       seed: messageEvents('needle needle', 10),
       meta: { createdAt: persisted.createdAt },
     })
 
     const result = await ctx.sessionQuery.searchSessions({
       query: 'needle',
-      sessionFilters: [{ kind: 'id', values: [SessionId('a-live'), persisted.id] }],
+      sessionFilters: [{ kind: 'id', values: [brandString<SessionId>('a-live'), persisted.id] }],
     })
-    expect(result.items.map(item => item.header.id)).toEqual([SessionId('a-live'), persisted.id])
+    expect(result.items.map(item => item.header.id)).toEqual([brandString<SessionId>('a-live'), persisted.id])
     await persistence.dispose()
-  })
-
-  it('orders sessions by relevance first, then by recency among equal relevance', async () => {
-    const ctx = await liveContext()
-    ctx.sessions.create(SessionId('old-many'), { seed: messageEvents('needle needle needle', 10), meta: { createdAt: 1 } })
-    ctx.sessions.create(SessionId('new-few'), { seed: messageEvents('needle', 50), meta: { createdAt: 2 } })
-    ctx.sessions.create(SessionId('new-tie'), { seed: messageEvents('needle needle needle', 60), meta: { createdAt: 3 } })
-    const result = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    // More matches wins first (old-many, new-tie); among equal matches the newer wins (new-tie > old-many);
-    // the single-match session ranks last despite being newer than old-many.
-    expect(result.items.map(item => item.header.id)).toEqual([SessionId('new-tie'), SessionId('old-many'), SessionId('new-few')])
-  })
-
-  it('serves titles from the index without an extra cold read', async () => {
-    const durable = header('titled-session')
-    TestPersistence.reset([{
-      meta: durable,
-      events: [
-        { type: 'user/message', seq: SessionSeq(0), time: 1, data: createUserMessage({ content: [{ type: 'text', text: 'needle' }], source: { kind: 'user' } }), surfaceOp: 'append' },
-        { type: 'session/title', seq: SessionSeq(1), time: 2, data: { title: 'Hello Title', messageSeqs: [SessionSeq(0)], source: { kind: 'user' } } },
-      ],
-    }])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-    await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    const readsBefore = TestPersistence.reads.get(durable.id) ?? 0
-    const [obs] = await ctx.sessionQuery.readTitleSnapshots([durable.id])
-    expect(obs.status).toBe('fulfilled')
-    if (obs.status === 'fulfilled') expect(obs.value.title?.title).toBe('Hello Title')
-    // The title came from the indexed row; no additional cold read of the log.
-    expect(TestPersistence.reads.get(durable.id) ?? 0).toBe(readsBefore)
   })
 
   it('positions snippets from FTS5 matches across diacritics and punctuation', async () => {
     const ctx = await liveContext({ path: ':memory:', snippetChars: 14 })
-    const session = ctx.sessions.create(SessionId('snippet'), {
+    const session = ctx.sessions.create(brandString<SessionId>('snippet'), {
       seed: messageEvents('long long long—café,\nnext value', 10),
     })
 
@@ -621,14 +572,14 @@ describe('SQLite session search', () => {
 
   it('binds cursors to requests and only invalidates within-session pages for target changes', async () => {
     const ctx = await liveContext({ path: ':memory:', defaultLimit: 1, maxLimit: 5 })
-    const target = ctx.sessions.create(SessionId('target'), {
+    const target = ctx.sessions.create(brandString<SessionId>('target'), {
       seed: [
         ...messageEvents('needle one', 10),
         { ...messageEvents('needle two', 11)[0]!, seq: SessionSeq(1) },
         { ...messageEvents('needle three', 12)[0]!, seq: SessionSeq(2) },
       ],
     })
-    ctx.sessions.create(SessionId('other'), { seed: messageEvents('needle other', 10) })
+    ctx.sessions.create(brandString<SessionId>('other'), { seed: messageEvents('needle other', 10) })
 
     const eventPage = await ctx.sessionQuery.searchEvents({ sessionId: target.id, query: 'needle', limit: 1 })
     const sessionPage = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 1 })
@@ -645,7 +596,7 @@ describe('SQLite session search', () => {
     })).rejects.toThrow(expectCode('SESSION_QUERY_INVALID_CURSOR'))
 
     const eventKeys = eventPage.items.map(item => `${item.sessionId}:${item.seq}`)
-    let eventCursor: ReturnType<typeof SessionSearchCursor> | undefined = eventPage.nextCursor
+    let eventCursor: SessionSearchCursor | undefined = eventPage.nextCursor
     while (eventCursor !== undefined) {
       const next = await ctx.sessionQuery.searchEvents({
         sessionId: target.id,
@@ -660,7 +611,7 @@ describe('SQLite session search', () => {
     expect(new Set(eventKeys).size).toBe(eventKeys.length)
 
     const sessionIds = sessionPage.items.map(item => item.header.id)
-    let sessionCursor: ReturnType<typeof SessionSearchCursor> | undefined = sessionPage.nextCursor
+    let sessionCursor: SessionSearchCursor | undefined = sessionPage.nextCursor
     while (sessionCursor !== undefined) {
       const next = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 1, cursor: sessionCursor })
       sessionIds.push(...next.items.map(item => item.header.id))
@@ -669,7 +620,7 @@ describe('SQLite session search', () => {
     expect(sessionIds).toHaveLength(2)
     expect(new Set(sessionIds).size).toBe(sessionIds.length)
 
-    ctx.sessions.create(SessionId('unrelated'), { seed: messageEvents('needle unrelated', 20) })
+    ctx.sessions.create(brandString<SessionId>('unrelated'), { seed: messageEvents('needle unrelated', 20) })
     await expect(ctx.sessionQuery.searchEvents({
       sessionId: target.id,
       query: 'needle',
@@ -699,8 +650,8 @@ describe('SQLite session search', () => {
   it('invalidates session cursors after transient persistence topology changes', async () => {
     TestPersistence.reset()
     const ctx = await liveContext({ path: ':memory:', defaultLimit: 1, maxLimit: 5 })
-    ctx.sessions.create(SessionId('first'), { seed: messageEvents('needle first') })
-    ctx.sessions.create(SessionId('second'), { seed: messageEvents('needle second') })
+    ctx.sessions.create(brandString<SessionId>('first'), { seed: messageEvents('needle first') })
+    ctx.sessions.create(brandString<SessionId>('second'), { seed: messageEvents('needle second') })
     const page = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 1 })
     if (page.nextCursor === undefined) throw new Error('expected cursor')
 
@@ -716,7 +667,7 @@ describe('SQLite session search', () => {
 
   it('rejects invalid requests, filters, cursors, and direct config', async () => {
     const ctx = await liveContext({ path: ':memory:', defaultLimit: 2, maxLimit: 3 })
-    const session = ctx.sessions.create(SessionId('valid'), { seed: messageEvents('needle') })
+    const session = ctx.sessions.create(brandString<SessionId>('valid'), { seed: messageEvents('needle') })
     for (const request of [
       { sessionId: session.id, query: '' },
       { sessionId: session.id, query: 'needle', limit: 0 },
@@ -747,10 +698,10 @@ describe('SQLite session search', () => {
     await expect(ctx.sessionQuery.searchEvents({
       sessionId: session.id,
       query: 'needle',
-      cursor: SessionSearchCursor('not-json'),
+      cursor: brandString<SessionSearchCursor>('not-json'),
     }))
       .rejects.toThrow(expectCode('SESSION_QUERY_INVALID_CURSOR'))
-    await expect(ctx.sessionQuery.searchEvents({ sessionId: SessionId('absent'), query: 'needle' }))
+    await expect(ctx.sessionQuery.searchEvents({ sessionId: brandString<SessionId>('absent'), query: 'needle' }))
       .rejects.toThrow(expectCode('SESSION_QUERY_SESSION_NOT_FOUND'))
 
     for (const config of [
@@ -779,13 +730,13 @@ describe('SQLite session search', () => {
 
   it('rejects aggregate filter bindings above SQLite\'s portable variable limit', async () => {
     const ctx = await liveContext()
-    const session = ctx.sessions.create(SessionId('binding-limit'), { seed: messageEvents('needle') })
+    const session = ctx.sessions.create(brandString<SessionId>('binding-limit'), { seed: messageEvents('needle') })
     // Each clause is below the ceiling; combined with its sibling and fixed
     // query bindings, the complete statement is not portable.
     const halfPortableLimit = 16_383
     const ids = Array.from(
       { length: halfPortableLimit },
-      (_, index) => SessionId(`binding-${index}`),
+      (_, index) => brandString<SessionId>(`binding-${index}`),
     )
     const types = Array.from({ length: halfPortableLimit }, () => 'user/message' as const)
     const surfaces = Array.from({ length: halfPortableLimit }, () => 'current' as const)
@@ -809,7 +760,7 @@ describe('SQLite session search', () => {
     const ctx = await liveContext()
     const ids = Array.from(
       { length: 125_000 },
-      (_, index) => SessionId(`oversized-binding-${index}`),
+      (_, index) => brandString<SessionId>(`oversized-binding-${index}`),
     )
 
     await expect(ctx.sessionQuery.searchSessions({
@@ -865,11 +816,11 @@ describe('SQLite reconciliation and source lifecycle', () => {
     await expect(ctx.sessionQuery.searchSessions({ query: 'durable' }))
       .resolves.toMatchObject({ items: [{ header: durable, live: false, persisted: true }] })
     const live = ctx.sessions.prepare(shared.id, { meta: { createdAt: 10, cwd: '/work' } })
+    const detach = ctx.sessions.enter(live)
+    ctx.sessions.announce(live)
     live.append('user/message', createUserMessage({
       content: [{ type: 'text', text: 'live needle' }], source: { kind: 'user' },
     }), { surfaceOp: 'append' })
-    const detach = ctx.sessions.enter(live)
-    ctx.sessions.announce(live)
 
     await expect(ctx.sessionQuery.searchSessions({ query: 'persisted' })).resolves.toEqual({ items: [] })
     await expect(ctx.sessionQuery.searchSessions({ query: 'live' }))
@@ -917,11 +868,11 @@ describe('SQLite reconciliation and source lifecycle', () => {
     await ctx.plugin(TestPersistence)
     TestPersistence.listEffect = () => {
       TestPersistence.listEffect = undefined
-      ctx.sessions.create(SessionId('attached'), { seed: messageEvents('attached needle') })
+      ctx.sessions.create(brandString<SessionId>('attached'), { seed: messageEvents('attached needle') })
     }
 
     await expect(ctx.sessionQuery.searchSessions({ query: 'attached' }))
-      .resolves.toMatchObject({ items: [{ header: { id: SessionId('attached') } }] })
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('attached') } }] })
   })
 
   it('prefers a live owner that attaches during a persisted read and never mutates the store', async () => {
@@ -946,18 +897,18 @@ describe('SQLite reconciliation and source lifecycle', () => {
   it('retries when one live owner replaces another during persistence observation', async () => {
     TestPersistence.reset()
     const ctx = await liveContext()
-    const first = ctx.sessions.prepare(SessionId('first'), { seed: messageEvents('first needle') })
+    const first = ctx.sessions.prepare(brandString<SessionId>('first'), { seed: messageEvents('first needle') })
     const detachFirst = ctx.sessions.enter(first)
     ctx.sessions.announce(first)
     await ctx.plugin(TestPersistence)
     TestPersistence.listEffect = () => {
       TestPersistence.listEffect = undefined
       detachFirst()
-      ctx.sessions.create(SessionId('second'), { seed: messageEvents('second needle') })
+      ctx.sessions.create(brandString<SessionId>('second'), { seed: messageEvents('second needle') })
     }
 
     await expect(ctx.sessionQuery.searchSessions({ query: 'second' }))
-      .resolves.toMatchObject({ items: [{ header: { id: SessionId('second') } }] })
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('second') } }] })
   })
 
   it('uses the reconciled persistence binding through the query boundary', async () => {
@@ -1088,8 +1039,7 @@ describe('SQLite reconciliation and source lifecycle', () => {
 
     const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
     expect(page.items.map(item => item.header.id).sort()).toEqual([added.id, first.id].sort())
-    // The first session committed during attempt 1; the retry skips it instead of re-reading.
-    expect(TestPersistence.reads.get(first.id)).toBe(1)
+    expect(TestPersistence.reads.get(first.id)).toBe(2)
     expect(TestPersistence.reads.get(added.id)).toBe(1)
   })
 
@@ -1107,175 +1057,6 @@ describe('SQLite reconciliation and source lifecycle', () => {
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
       .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
     expect(lists).toBe(4)
-  })
-
-  it('keeps indexed sessions committed before a later read fails the pass', async () => {
-    const first = header('committed-before-failure')
-    const second = header('fails-after-first')
-    TestPersistence.reset([
-      { meta: first, events: messageEvents('first needle') },
-      { meta: second, events: messageEvents('second needle') },
-    ])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-    TestPersistence.readEffect = () => {
-      // Arm a failure after the first read succeeds; the second read then throws.
-      TestPersistence.failure = new Error('second log unreadable')
-    }
-
-    await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
-      .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
-    TestPersistence.failure = undefined
-
-    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(page.items.map(item => item.header.id).sort()).toEqual([first.id, second.id].sort())
-    expect(TestPersistence.reads.get(first.id)).toBe(1)
-    expect(TestPersistence.reads.get(second.id)).toBe(2)
-  })
-
-  it('answers from the indexed corpus with a warning when the reconcile budget expires', async () => {
-    const durable = header('budget-partial')
-    TestPersistence.reset([{ meta: durable, events: messageEvents('needle') }])
-    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 100 })
-    await ctx.plugin(TestPersistence)
-    // A fast reconcile indexes the session and returns a complete page (no warning).
-    const complete = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(complete.warning).toBeUndefined()
-    expect(complete.items.map(item => item.header.id)).toEqual([durable.id])
-    // Stall the snapshot list beyond the budget; the search must answer from the index.
-    TestPersistence.listGate = new Promise<void>((resolve) => { setTimeout(resolve, 300) })
-    const partial = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(partial.warning).toBeDefined()
-    expect(partial.items.map(item => item.header.id)).toEqual([durable.id])
-  })
-
-  it('keeps the fail-loud contract when the reconcile budget is disabled', async () => {
-    const durable = header('budget-disabled')
-    TestPersistence.reset([{ meta: durable, events: messageEvents('needle') }])
-    const ctx = await liveContext({ path: ':memory:' })
-    await ctx.plugin(TestPersistence)
-    TestPersistence.listOverride = () => 'not-an-array' as never
-    await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
-      .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
-  })
-
-  it('skips a stored log the format layer refuses and still searches every other session', async () => {
-    const good = header('readable-sibling')
-    const bad = header('unsupported-format')
-    TestPersistence.reset([
-      { meta: bad, events: messageEvents('bad needle') },
-      { meta: good, events: messageEvents('good needle') },
-    ])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-    TestPersistence.readFailures.set(bad.id, Object.assign(
-      new Error('cannot safely transform unclassified message content kind "document"'),
-      { name: 'SessionFormatUnsupportedError' },
-    ))
-    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-
-    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(page.items.map(item => item.header.id)).toEqual([good.id])
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(bad.id))
-
-    const again = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(again.items.map(item => item.header.id)).toEqual([good.id])
-    expect(TestPersistence.reads.get(good.id)).toBe(1)
-    warn.mockRestore()
-  })
-
-  it('skips a corrupt stored log without ending the observation pass', async () => {
-    const good = header('corrupt-sibling')
-    const bad = header('corrupt-log')
-    TestPersistence.reset([
-      { meta: bad, events: messageEvents('bad needle') },
-      { meta: good, events: messageEvents('good needle') },
-    ])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-    TestPersistence.readFailures.set(bad.id, Object.assign(
-      new Error('stored log is corrupt'),
-      { name: 'SessionPersistenceCorruptionError' },
-    ))
-    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-
-    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(page.items.map(item => item.header.id)).toEqual([good.id])
-    warn.mockRestore()
-  })
-
-  it('does not starve the stability gate on a live owner whose durable revision keeps changing', async () => {
-    const live = header('live-write-behind')
-    TestPersistence.reset([{ meta: live, events: messageEvents('durable needle') }])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-    const session = ctx.sessions.create(live.id, { meta: { createdAt: live.createdAt } })
-    session.append(
-      'user/message',
-      createUserMessage({ content: [{ type: 'text', text: 'live needle' }], source: { kind: 'user' } }),
-      { surfaceOp: 'append' },
-    )
-    TestPersistence.listEffect = () => {
-      TestPersistence.revisions.set(live.id, ++TestPersistence.nextRevision)
-    }
-
-    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    expect(page.items.map(item => item.header.id)).toEqual([live.id])
-    expect(page.items[0]?.live).toBe(true)
-  })
-
-  it('never serializes a whole event log into one string while observing', async () => {
-    const durable = header('streamed-fingerprint')
-    const events: SessionEvent[] = Array.from({ length: 200 }, (_, index) => ({
-      type: 'user/message',
-      seq: SessionSeq(index),
-      time: index + 1,
-      data: createUserMessage({
-        content: [{ type: 'text', text: `persisted needle ${index}` }],
-        source: { kind: 'user' },
-      }),
-      surfaceOp: 'append',
-    }))
-    TestPersistence.reset([{ meta: durable, events }])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-    const live = ctx.sessions.create(SessionId('streamed-live'), { meta: { createdAt: 5 } })
-    live.append(
-      'user/message',
-      createUserMessage({ content: [{ type: 'text', text: 'live needle' }], source: { kind: 'user' } }),
-      { surfaceOp: 'append' },
-    )
-
-    const stringify = JSON.stringify
-    const observed: unknown[] = []
-    const spy = vi.spyOn(JSON, 'stringify').mockImplementation(((value: unknown, ...rest: unknown[]) => {
-      observed.push(value)
-      return (stringify as (...args: unknown[]) => string)(value, ...rest)
-    }) as never)
-    try {
-      await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    } finally {
-      spy.mockRestore()
-    }
-    // The old fingerprint stringified { header, inheritedEventCount, events } in one call;
-    // a whole-log string exceeds V8's maximum string length on large sessions.
-    expect(observed.some(value =>
-      Array.isArray(value)
-      || (typeof value === 'object' && value !== null && 'events' in value),
-    )).toBe(false)
-  })
-
-  it('returns a bounded snippet centered on the match for a document far larger than the window', async () => {
-    const durable = header('giant-document')
-    const text = `${'x'.repeat(200_000)} needle ${'y'.repeat(200_000)}`
-    TestPersistence.reset([{ meta: durable, events: messageEvents(text) }])
-    const ctx = await liveContext()
-    await ctx.plugin(TestPersistence)
-
-    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
-    const snippet = page.items[0]?.bestMatch.snippet ?? ''
-    expect(Array.from(snippet).length).toBeLessThanOrEqual(240)
-    expect(snippet).toContain('needle')
   })
 
   it('retries if the persistence binding changes while live sessions are observed', async () => {
@@ -1301,8 +1082,7 @@ describe('SQLite reconciliation and source lifecycle', () => {
 
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
       .resolves.toMatchObject({ items: [{ header: durable }] })
-    // The durable session committed during attempt 1, so the binding-change retry reuses it.
-    expect(TestPersistence.reads.get(durable.id)).toBe(1)
+    expect(TestPersistence.reads.get(durable.id)).toBe(2)
     list.mockRestore()
   })
 
@@ -1319,8 +1099,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
       .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
     TestPersistence.listOverride = () => [
-      { header: durable, revision: SessionPersistenceRevision('duplicate:1') },
-      { header: durable, revision: SessionPersistenceRevision('duplicate:2') },
+      { header: durable, revision: brandString<SessionPersistenceRevision>('duplicate:1') },
+      { header: durable, revision: brandString<SessionPersistenceRevision>('duplicate:2') },
     ]
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
       .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
@@ -1464,7 +1244,7 @@ describe('SQLite reconciliation and source lifecycle', () => {
     TestPersistence.failure = undefined
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' })).resolves.toMatchObject({ items: [{}] })
 
-    const live = ctx.sessions.create(SessionId('live'), { seed: messageEvents('base') })
+    const live = ctx.sessions.create(brandString<SessionId>('live'), { seed: messageEvents('base') })
     await ctx.sessionQuery.searchEvents({ sessionId: live.id, query: 'base' })
     const db = (ctx.sessionQuery as unknown as { _db: DatabaseSync })._db
     db.exec('PRAGMA query_only = ON')
@@ -1542,7 +1322,7 @@ describe('SQLite schema, cancellation, and real persistence integration', () => 
     stale.exec(`PRAGMA user_version = ${SESSION_QUERY_SQLITE_SCHEMA_VERSION - 1}`)
     stale.close()
     const staleCtx = await liveContext({ path: stalePath })
-    staleCtx.sessions.create(SessionId('live'), { seed: messageEvents('needle') })
+    staleCtx.sessions.create(brandString<SessionId>('live'), { seed: messageEvents('needle') })
     await staleCtx.sessionQuery.searchSessions({ query: 'needle' })
     await (staleCtx.sessionQuery as SqliteSessionQueryEngine).close()
     const rebuilt = new DatabaseSync(stalePath)
@@ -1916,7 +1696,7 @@ describe('SQLite schema, cancellation, and real persistence integration', () => 
     const db = (ctx.sessionQuery as unknown as { _db: DatabaseSync })._db
     expect(db.prepare('SELECT COUNT(*) AS count FROM persisted_sessions').get()).toEqual({ count: 0 })
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
-      .resolves.toMatchObject({ items: [{ header: { id: SessionId('uncommitted') } }] })
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('uncommitted') } }] })
   })
 
   it.each([
@@ -2039,7 +1819,7 @@ describe('SQLite schema, cancellation, and real persistence integration', () => 
       .resolves.toMatchObject({ items: [{ header: meta, persisted: true, live: false }] })
     await expect(ctx.sessionQuery.searchEvents({ sessionId: meta.id, query: 'JSONL needle' }))
       .resolves.toMatchObject({ session: meta, items: [{ sessionId: meta.id, seq: SessionSeq(0) }] })
-    await expect(ctx.sessionQuery.searchEvents({ sessionId: SessionId('absent'), query: 'needle' }))
+    await expect(ctx.sessionQuery.searchEvents({ sessionId: brandString<SessionId>('absent'), query: 'needle' }))
       .rejects.toThrow(expectCode('SESSION_QUERY_SESSION_NOT_FOUND'))
     await search.dispose()
     const reader = await ctx.sessionPersistence.open(meta.id, 'read')

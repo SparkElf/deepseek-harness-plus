@@ -7,12 +7,18 @@
  * and face — and that every registration is gone after dispose, which is what
  * makes a reload safe.
  */
+import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
+import { RemoteError, syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
+import type { SyncedConfigValues } from '@deepseek-ai/dsh-client-config/types'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { SidebarRightTabRegistry } from '@deepseek-ai/dsh-client-ui-sidebar-right/src/client/tab-registry.ts'
 import { TEXTPREVIEW_ID, TEXTPREVIEW_KIND } from '../src/client/definition.ts'
 import { apply, inject } from '../src/client/index.ts'
-import { apply as hostApply } from '../src/index.ts'
+import { OfficeFontAction } from '../src/client/office/OfficeFontAction.tsx'
+import { OfficeBody } from '../src/client/office/OfficeBody.tsx'
+import { SummaryPreview, SummaryTitle } from '../src/client/SummaryPreview.tsx'
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import { TextTitle } from '../src/client/TextTitle.tsx'
 import { TextBody } from '../src/client/text/TextBody.tsx'
@@ -23,15 +29,16 @@ import { HtmlBody } from '../src/client/html/HtmlBody.tsx'
 import { HTML_BODY_ID } from '../src/client/html/index.ts'
 import { ImageBody } from '../src/client/image/ImageBody.tsx'
 import { IMAGE_BODY_ID } from '../src/client/image/index.ts'
-import { PdfBody } from '../src/client/pdf/PdfBody.tsx'
+import { LazyPdfBody } from '../src/client/pdf/LazyPdfBody.tsx'
+import { LazyExcelBody } from '../src/client/excel/LazyExcelBody.tsx'
 import { PDF_BODY_ID } from '../src/client/pdf/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
-import { DiagramBody } from '../src/client/diagram/DiagramBody.tsx'
-import { DRAWIO_BODY_ID, XMIND_BODY_ID } from '../src/client/diagram/index.ts'
-import { en, zh } from '../src/client/locales.ts'
+import { en, ja, zh, es, fr, de, ru, pt } from '../src/client/locales.ts'
 import type { textFace } from '../src/client/face.ts'
 import type { TextStore } from '../src/client/store.ts'
-import { FILE, SESSION, TAB_ID, page } from './fixtures.client.ts'
+import { EXCEL_DEFAULTS, OFFICE_DEFAULTS } from '../src/defaults.ts'
+import type { DocumentPreviewConfig } from '../src/types.ts'
+import { FILE, SESSION, TAB_ID, byteResult, createResources, page } from './fixtures.client.ts'
 
 interface Recorded {
   name: string
@@ -40,10 +47,15 @@ interface Recorded {
   store?: unknown
   inject?: unknown
   component: unknown
+  children?: Record<string, unknown>
 }
 
-async function boot() {
+async function boot(values: SyncedConfigValues = { office: OFFICE_DEFAULTS, excel: EXCEL_DEFAULTS }) {
   const ctx = new Context()
+  ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
+  ctx.provide('contextMenus', { open: vi.fn() } as never)
+  ctx.provide('resources', createResources())
+  ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) } } as never)
   const tabs = new SidebarRightTabRegistry(ctx)
   const registered: Recorded[] = []
   const slots = {
@@ -62,33 +74,26 @@ async function boot() {
       return () => { dictionaries.delete(ns) }
     }),
   }
-  const workspaceFiles = {
-    read: vi.fn().mockResolvedValue(page(1, ['first'], true)),
-    readAll: vi.fn().mockResolvedValue({
-      ok: true, value: { absolutePath: '/workspace/notes.md', version: 'v1', offset: 0, data: 'AAH/', eof: true },
-    }),
-  }
+  const read = vi.fn().mockResolvedValue(page(1, ['first'], true))
+  const readBytes = vi.fn<ClientRemote['workspaceFiles']['readBytes']>(async () => byteResult())
   ctx.provide('sidebarRightTabs', tabs as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
-  ctx.provide('remote', { workspaceFiles } as never)
-  ctx.provide('remote.workspaceFiles', workspaceFiles as never)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  ctx.provide('remote', { workspaceFiles: { read, readBytes } } as never)
+  ctx.provide('remote.workspaceFiles', { read, readBytes } as never)
+  const fiber = ctx.plugin({ inject: [...inject], apply }, syncedConfig<DocumentPreviewConfig>(values))
   onTestFinished(async () => { await fiber.dispose() })
   await fiber.await()
-  return { tabs, registered, dictionaries, fiber, workspaceFiles }
+  return { ctx, tabs, registered, dictionaries, fiber, read, readBytes }
 }
 
 describe('ui-sidebar-documentpreview apply', () => {
-  it('keeps the host Loader entry inert', () => {
-    expect(hostApply).not.toThrow()
-  })
-
   it('registers the type, its dictionaries, and the body and title seats under the type\'s id, the body with a store and a face', async () => {
     const { tabs, registered, dictionaries } = await boot()
     expect(tabs.get(TEXTPREVIEW_KIND)?.priority).toBe('fallback')
     expect(tabs.get(TEXTPREVIEW_KIND)?.id).toBe(TEXTPREVIEW_ID)
-    expect(dictionaries.get('sidebarDocumentPreview')).toEqual({ zh, en })
+    expect(tabs.get('compaction-summary')?.title('')).toBe('summary.title')
+    expect(dictionaries.get('sidebarDocumentPreview')).toEqual({ zh, en, ja, es, fr, de, ru, pt })
     // The seat key is the implementation's id, not the kind: an extension may
     // take the kind over, and the seat must still find this body.
     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
@@ -98,25 +103,71 @@ describe('ui-sidebar-documentpreview apply', () => {
       ['sidebar.right.tab.document', MARKDOWN_BODY_ID, 'documentMarkdown', MarkdownBody],
       ['sidebar.right.tab.document', HTML_BODY_ID, 'documentHtml', HtmlBody],
       ['sidebar.right.tab.document', IMAGE_BODY_ID, 'sidebarImage', ImageBody],
-      ['sidebar.right.tab.document', PDF_BODY_ID, 'sidebarPdf', PdfBody],
+      ['sidebar.right.tab.document', PDF_BODY_ID, 'sidebarPdf', LazyPdfBody],
+      ['sidebar.right.tab.document.action', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeFontAction],
+      ['sidebar.right.tab.document', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeBody],
+      ['sidebar.right.tab.document.office.pdf', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarPdf', LazyPdfBody],
+      ['sidebar.right.tab.document', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel', 'sidebarExcel', LazyExcelBody],
+      ['sidebar.right.tab.document.office.spreadsheet', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarExcel', LazyExcelBody],
       ['sidebar.right.tab.document', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/code', 'sidebarCodePreview', CodeBody],
-      ['sidebar.right.tab.document', DRAWIO_BODY_ID, 'documentDiagram', DiagramBody],
-      ['sidebar.right.tab.document', XMIND_BODY_ID, 'documentDiagram', DiagramBody],
+      ['sidebar.right.pane.tab', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/compaction', 'documentMarkdown', SummaryPreview],
+      ['sidebar.right.pane.tab.title', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/compaction', 'documentMarkdown', SummaryTitle],
+    ])
+    expect(Object.keys(registered[0]!.children!)).toEqual([
+      'sidebar.right.tab.document', 'sidebar.right.tab.document.actions',
+      'sidebar.right.tab.document.unpreviewable', 'sidebar.right.tab.document.action',
     ])
     expect(registered[0]?.store).toBeDefined()
     expect(typeof registered[0]?.inject).toBe('function')
+  })
+
+  it('hands the synced Excel limits to the spreadsheet body, and the schema defaults while none arrived', async () => {
+    const excel = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel'
+    const limits = { ...EXCEL_DEFAULTS, maxCells: 7 }
+    const synced = await boot({ office: { ...OFFICE_DEFAULTS, maxReaders: 2 }, excel: limits })
+    const injected = synced.registered.find(entry => entry.key === excel)?.inject as () => unknown
+    expect(injected()).toEqual({ limits })
+    await synced.fiber.dispose()
+    const absent = await boot({})
+    const fallback = absent.registered.find(entry => entry.key === excel)?.inject as () => unknown
+    expect(fallback()).toEqual({ limits: EXCEL_DEFAULTS })
   })
 
   it('takes every registration back when the plugin is disposed', async () => {
     const { tabs, registered, dictionaries, fiber } = await boot()
     await fiber.dispose()
     expect(tabs.get(TEXTPREVIEW_KIND)).toBeUndefined()
+    expect(tabs.get('compaction-summary')).toBeUndefined()
     expect(registered).toEqual([])
     expect(dictionaries.size).toBe(0)
   })
 
-  it('injects ordinary Remote reads without requiring a Resource service', async () => {
-    const { registered, workspaceFiles } = await boot()
+  it('keeps specialized previews first and offers Code for shared highlighting suffixes', async () => {
+    const { ctx } = await boot()
+    const previews = ctx.get('documentPreviews')
+    if (previews === undefined) throw new Error('documentPreviews was not provided')
+    const sharedHighlighter = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/code'
+    const owners = new Map<string, string>()
+    for (const definition of previews.getSnapshot()) {
+      for (const extension of new Set([...definition.extensions, ...definition.binaryExtensions ?? []])) {
+        const winner = previews.candidates(`file.${extension}`)[0]
+        const earlier = owners.get(extension)
+        if (earlier === undefined) {
+          expect(winner?.id, `${definition.id} declares .${extension}`).toBe(definition.id)
+        } else {
+          expect(winner?.id, `.${extension} must stay with the earlier ${earlier}`).toBe(earlier)
+          expect(definition.id, `later body ${definition.id} must not collide on .${extension}`).toBe(sharedHighlighter)
+        }
+        owners.set(extension, earlier ?? definition.id)
+      }
+    }
+    const excel = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel'
+    expect(previews.candidates('table.csv').map(candidate => candidate.id)).toEqual([excel, sharedHighlighter])
+    expect(previews.candidates('table.tsv')[0]?.id).toBe(excel)
+  })
+
+  it('injects paged and byte Remote reads independently of resource metadata', async () => {
+    const { registered, read, readBytes } = await boot()
     const registration = registered.find(entry => entry.component === TextPreview)
     if (registration === undefined) throw new Error('missing preview registration')
     const instance = (registration.store as TextStore).create()
@@ -124,12 +175,16 @@ describe('ui-sidebar-documentpreview apply', () => {
     const controller = new AbortController()
     onTestFinished(() => { controller.abort() })
     face.loadPage(TAB_ID, FILE, 1, controller.signal, 'v1')
-    await workspaceFiles.read.mock.results[0]?.value
-    expect(workspaceFiles.read).toHaveBeenCalledExactlyOnceWith(FILE.sessionId, FILE.path, { offset: 1 }, controller.signal)
+    await read.mock.results[0]?.value
+    expect(read).toHaveBeenCalledExactlyOnceWith(FILE.sessionId, FILE.path, { offset: 1 }, controller.signal)
     expect(instance.getSnapshot().byTab[TAB_ID]?.pages[1]?.text).toBe('first')
     face.loadAll(TAB_ID, FILE, controller.signal, 'v1')
-    await workspaceFiles.readAll.mock.results[0]?.value
-    expect(workspaceFiles.readAll).toHaveBeenCalledExactlyOnceWith(FILE.sessionId, FILE.path, controller.signal)
+    await vi.waitFor(() => { expect(instance.getSnapshot().byTab[TAB_ID]?.complete).toBeDefined() })
+    expect(readBytes).toHaveBeenCalledExactlyOnceWith(FILE.sessionId, FILE.path, {}, expect.any(AbortSignal))
     expect(instance.getSnapshot().byTab[TAB_ID]?.complete?.data).toEqual(new Uint8Array([0, 1, 255]))
+    readBytes.mockResolvedValueOnce({ ok: false, error: new RemoteError('workspace-file/not-found', 'File missing', { path: FILE.path }) })
+    face.reloadAll(TAB_ID, FILE, controller.signal, 'v2')
+    await expect.poll(() => instance.getSnapshot().byTab[TAB_ID]?.failure).toMatchObject({ code: 'workspace-file/not-found', message: 'File missing' })
+    expect(instance.getSnapshot().byTab[TAB_ID]?.complete).toBeUndefined()
   })
 })

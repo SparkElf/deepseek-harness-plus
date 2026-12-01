@@ -21,3 +21,6 @@ patches/manual/**/*.patch -whitespace
 
 # Plus source patches preserve exact diff context bytes, including blank context lines.
 packages/bundle/plus/patches/**/*.patch -whitespace
+
+# Unified patch blank context lines require their leading space.
+patches/*.patch whitespace=-blank-at-eol

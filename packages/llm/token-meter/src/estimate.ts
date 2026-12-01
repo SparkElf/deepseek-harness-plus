@@ -21,11 +21,16 @@ export const ROLE_OVERHEAD = 4
 /**
  * Structural JSON price of one block outside the typed pricing arms: the
  * fixed heuristic for merge-extended blocks and for image references, whose
- * request price is route-owned rather than fixed.
+ * request price is route-owned rather than fixed. Image offload marks do not
+ * change this reference-only heuristic; route pricing owns their placeholders.
  * @param block - block to price without mutation.
  * @returns heuristic tokens for the block's JSON structure.
  */
 export function estimateStructuralBlock(block: ContentBlock): number {
+  if (block.type === 'image') {
+    const { offloaded: _offloaded, ...reference } = block
+    return BLOCK_OVERHEAD + Math.ceil(JSON.stringify(reference).length / CHARS_PER_TOKEN)
+  }
   return BLOCK_OVERHEAD + Math.ceil(JSON.stringify(block).length / CHARS_PER_TOKEN)
 }
 
@@ -47,9 +52,6 @@ export function estimateContent(blocks: readonly ContentBlock[]): number {
           + Math.ceil(block.arguments.length / CHARS_PER_TOKEN)
           + BLOCK_OVERHEAD
         break
-      case 'tool-result':
-        tokens += estimateContent(block.content) + BLOCK_OVERHEAD
-        break
       default:
         // ContentBlockMap is merge-extensible; unknown blocks (and image
         // references, whose request price is route-owned) retain a
@@ -64,17 +66,19 @@ export function estimateContent(blocks: readonly ContentBlock[]): number {
  * Price the rendered system prompt: the `system/message` surface node's text.
  * Adapters serialize the prompt as a plain string — a system-role message or
  * the request's system field — not as a typed content block, so the price is
- * text density plus role framing with no per-block overhead.
+ * text density plus blank-line separators and role framing with no per-block overhead.
  * @param message - system-role message to price without mutation.
  * @returns heuristic system-prompt tokens; 0 for empty content ("no system prompt").
  */
 export function estimateSystemMessage(message: Message): number {
-  if (message.content.length === 0) return 0
   let characters = 0
   for (const block of message.content) {
-    characters += block.type === 'text' ? block.text.length : JSON.stringify(block).length
+    const text = block.type === 'text' ? block.text.trim() : JSON.stringify(block)
+    if (text.length === 0) continue
+    if (characters > 0) characters += 2
+    characters += text.length
   }
-  return Math.ceil(characters / CHARS_PER_TOKEN) + ROLE_OVERHEAD
+  return characters === 0 ? 0 : Math.ceil(characters / CHARS_PER_TOKEN) + ROLE_OVERHEAD
 }
 
 /**

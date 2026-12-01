@@ -121,7 +121,7 @@ describe('resolveOpenInAppApps', () => {
     const home = await tempRoot()
     const run = vi.fn<NativeCommandRunner>()
     const map = await resolveOpenInAppApps(TIMEOUT_MS, {
-      platform: 'linux', osRelease: '6.8.0-generic', home, env: { ...linuxEnv(home), DISPLAY: ':0' }, run,
+      platform: 'linux', home, env: { ...linuxEnv(home), DISPLAY: ':0' }, run,
       resolveExecutable: pathTable({ 'xdg-open': '/usr/bin/xdg-open', code: '/usr/bin/code', ghostty: '/usr/bin/ghostty' }),
     })
     expect([...map.keys()]).toEqual(['filemanager', 'vscode', 'ghostty'])
@@ -129,43 +129,14 @@ describe('resolveOpenInAppApps', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
-
-  it('resolves the WSL file manager to the Windows desktop instead of dropping it', async () => {
-    const home = await tempRoot()
-    // WSL runs no Linux desktop program, but it does have the Windows desktop, so the
-    // entry stays and points at the shell open rather than disappearing from the menu.
-    await expect(resolveLaunch(byId('filemanager'), TIMEOUT_MS, bare({
-      platform: 'linux',
-      osRelease: '5.15.167.4-microsoft-standard-WSL2',
-      home,
-      env: linuxEnv(home),
-      resolveExecutable: pathTable({ 'xdg-open': '/usr/bin/xdg-open' }),
-    }))).resolves.toEqual({
-      launch: { kind: 'shell-open' },
-      icon: { kind: 'executable', path: '/mnt/c/Windows/explorer.exe' },
-    })
-  })
-
-  it('keeps dropping the Linux file manager on a headless Linux host', async () => {
-    const home = await tempRoot()
-    // The mirror image of the case above: no Linux desktop and no Windows one either,
-    // so the entry must not render a launcher that cannot run.
-    await expect(resolveLaunch(byId('filemanager'), TIMEOUT_MS, bare({
-      platform: 'linux',
-      osRelease: '6.8.0-generic',
-      home,
-      env: linuxEnv(home),
-      resolveExecutable: pathTable({ 'xdg-open': '/usr/bin/xdg-open' }),
-    }))).resolves.toBeNull()
-  })
   it('does not offer the Linux file manager without a desktop session', async () => {
     const home = await tempRoot()
     const resolveExecutable = pathTable({ 'xdg-open': '/usr/bin/xdg-open' })
     await expect(resolveLaunch(byId('filemanager'), TIMEOUT_MS, bare({
-      platform: 'linux', osRelease: '6.8.0-generic', home, env: linuxEnv(home), resolveExecutable,
+      platform: 'linux', home, env: linuxEnv(home), resolveExecutable,
     }))).resolves.toBeNull()
     await expect(resolveLaunch(byId('filemanager'), TIMEOUT_MS, bare({
-      platform: 'linux', osRelease: '6.8.0-generic', home, env: { ...linuxEnv(home), WAYLAND_DISPLAY: 'wayland-0' }, resolveExecutable,
+      platform: 'linux', home, env: { ...linuxEnv(home), WAYLAND_DISPLAY: 'wayland-0' }, resolveExecutable,
     }))).resolves.toEqual({ launch: { kind: 'argv', command: '/usr/bin/xdg-open', args: [] }, icon: undefined })
   })
 
@@ -277,7 +248,7 @@ describe('resolveLaunch locators', () => {
     const script = join(home, '.local', 'share', 'JetBrains', 'Toolbox', 'scripts', 'idea')
     await mkdir(join(home, '.local', 'share', 'JetBrains', 'Toolbox', 'scripts'), { recursive: true })
     await writeFile(script, '#!/bin/sh')
-    await expect(resolveLaunch(byId('intellij'), TIMEOUT_MS, bare({ platform: 'linux', osRelease: '6.8.0-generic', home, env: linuxEnv(home) })))
+    await expect(resolveLaunch(byId('intellij'), TIMEOUT_MS, bare({ platform: 'linux', home, env: linuxEnv(home) })))
       .resolves.toEqual({ launch: { kind: 'argv', command: script, args: [] }, icon: undefined })
   })
 
@@ -435,7 +406,7 @@ describe('resolveLaunch locators', () => {
       'Icon=kitty',
       '',
     ].join('\n'))
-    const found = await resolveLaunch(byId('kitty'), TIMEOUT_MS, bare({ platform: 'linux', osRelease: '6.8.0-generic', home, env: linuxEnv(home) }))
+    const found = await resolveLaunch(byId('kitty'), TIMEOUT_MS, bare({ platform: 'linux', home, env: linuxEnv(home) }))
     expect(found?.launch).toEqual({ kind: 'argv', command: kittyBin, args: ['--directory'] })
 
     // A quoted absolute Exec command verifies on disk through its first token.
@@ -447,7 +418,7 @@ describe('resolveLaunch locators', () => {
       '',
     ].join('\n'))
     const viaExec = await resolveLaunch(byId('gnometerminal'), TIMEOUT_MS, bare({
-      platform: 'linux', osRelease: '6.8.0-generic', home, env: linuxEnv(home),
+      platform: 'linux', home, env: linuxEnv(home),
     }))
     expect(viaExec?.launch).toEqual({ kind: 'argv', command: gnomeBin, args: ['--working-directory={path}'] })
 
@@ -461,7 +432,7 @@ describe('resolveLaunch locators', () => {
       '',
     ].join('\n'))
     const viaPath = await resolveLaunch(byId('konsole'), TIMEOUT_MS, bare({
-      platform: 'linux', osRelease: '6.8.0-generic', home, env: { ...linuxEnv(home), XDG_DATA_HOME: dataHome },
+      platform: 'linux', home, env: { ...linuxEnv(home), XDG_DATA_HOME: dataHome },
       resolveExecutable: pathTable({ 'konsole-launcher': '/usr/bin/konsole-launcher' }),
     }))
     expect(viaPath?.launch).toEqual({ kind: 'argv', command: '/usr/bin/konsole-launcher', args: ['--workdir'] })
@@ -471,7 +442,7 @@ describe('resolveLaunch locators', () => {
     const home = await tempRoot()
     const applications = join(home, '.local', 'share', 'applications')
     await mkdir(applications, { recursive: true })
-    const internals = bare({ platform: 'linux', osRelease: '6.8.0-generic', home, env: linuxEnv(home) })
+    const internals = bare({ platform: 'linux', home, env: linuxEnv(home) })
     // No desktop entry at all.
     await expect(resolveLaunch(byId('konsole'), TIMEOUT_MS, internals)).resolves.toBeNull()
     // A TryExec absent from disk.
@@ -610,15 +581,15 @@ describe('launchResolved', () => {
         },
       }),
     )).resolves.toBe('launched')
-    // The opener is the shipped Invoke-Item channel; the detached spawner never runs.
+    // The opener is the shipped Explorer channel; the detached spawner never runs.
     expect(spawns).toEqual([])
     expect(commands).toEqual([
-      ['powershell.exe', '-NoProfile', '-Command', "Invoke-Item -LiteralPath 'C:\\w\\dir'"],
+      ['explorer.exe', 'file:///C:/w/dir'],
     ])
   })
 
   it('counts a shell-open opener that outlives the watch window as launched, and a fast failure as failed', async () => {
-    // A cold powershell start can outlive the window: still-running counts launched.
+    // A cold shell opener can outlive the window: still-running counts launched.
     await expect(launchResolved(
       { launch: { kind: 'shell-open' } }, '/w/dir', 25,
       bare({ platform: 'darwin', run: () => new Promise(() => {}) }),
@@ -711,5 +682,24 @@ describe('launchDetachedApp', () => {
       delete process.env.OPEN_IN_APP_SPEC_PLAIN
     }
     expect(JSON.parse(await readFile(witness, 'utf8'))).toEqual([null, 'overridden', '1'])
+  })
+
+  it('does not pass the Desktop Host ELECTRON_RUN_AS_NODE selector to the application in any case', async () => {
+    const root = await tempRoot()
+    const witness = join(root, 'env.json')
+    process.env.ELECTRON_RUN_AS_NODE = '1'
+    process.env.electron_run_as_node = '1'
+    try {
+      await launchDetachedApp(node, [
+        '-e',
+        'require("node:fs").writeFileSync(process.argv[1], JSON.stringify('
+        + 'Object.keys(process.env).filter(name => name.toUpperCase() === "ELECTRON_RUN_AS_NODE")))',
+        witness,
+      ], { watchMs: TIMEOUT_MS })
+    } finally {
+      delete process.env.ELECTRON_RUN_AS_NODE
+      delete process.env.electron_run_as_node
+    }
+    expect(JSON.parse(await readFile(witness, 'utf8'))).toEqual([])
   })
 })

@@ -2,20 +2,32 @@
  * Exercises scheduler ordering and cancellation with deterministic gated tools.
  * ACP expected outputs own transcript-facing coverage.
  */
+import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 
-import { describe, expect, it } from 'vitest'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import * as PtcToolRegistry from '@deepseek-ai/dsh-tool-registry-ptc'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, ToolCallId, StreamChunk  } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createUserMessage, type ToolCallId, StreamChunk  } from '@deepseek-ai/dsh-llm'
+import SessionStore, { SessionEvent, type SessionId, TOOL_NOT_STARTED, TOOL_OUTCOME_UNKNOWN } from '@deepseek-ai/dsh-session'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
-import ToolRuntime, { defineContentToolFixture, TOOL_ABORTED_BEFORE_DISPATCH, TOOL_RUNTIME_SCHEDULER, type PostToolDecision, type PreToolDecision } from '@deepseek-ai/dsh-tools'
+import type { ContextFormed } from '@deepseek-ai/dsh-llm'
+import ToolRuntime, { TOOL_ABORTED_BEFORE_DISPATCH, type PostToolDecision, type PreToolDecision } from '@deepseek-ai/dsh-tools'
+import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
-import AgentLoop, { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from '@deepseek-ai/dsh-agent-loop'
+import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
-import { CodeRuntime } from '@deepseek-ai/dsh-code-runtime'
-import type { CodeRunRequest, CodeRunResult } from '@deepseek-ai/dsh-code-runtime'
+import { PtcRuntime } from '@deepseek-ai/dsh-ptc-runtime'
+import type { PtcRunRequest, PtcRunResult } from '@deepseek-ai/dsh-ptc-runtime'
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    'p': { kind: 'p' } & ContextFormed
+  }
+}
 
 async function harness(adapter: MockAdapter, maxParallelToolCalls?: number) {
   const ctx = new Context()
@@ -24,6 +36,7 @@ async function harness(adapter: MockAdapter, maxParallelToolCalls?: number) {
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt, { personaPrefix: '' })
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(AgentLoop, {
     agents: [],
@@ -31,6 +44,16 @@ async function harness(adapter: MockAdapter, maxParallelToolCalls?: number) {
   })
   ctx.llm.registerAdapter(['mock'], adapter)
   return ctx
+}
+
+/** The stages of every pipeline `ctx.tools.execute()` creates while a spy replaces them. */
+const pipelineStages = ToolExecutionPipeline.prototype
+// oxlint-disable-next-line typescript/unbound-method -- each replacement calls the original stage with its pipeline as `this`
+const { executionMode, prepare, dispatch, complete } = pipelineStages
+
+/** Restore every replaced pipeline stage when the test ends. */
+function restoreStagesAfterTest(): void {
+  onTestFinished(() => { vi.restoreAllMocks() })
 }
 
 function waitForIdle(ctx: Context, agent: Agent): Promise<void> {
@@ -51,7 +74,7 @@ function multiCall(calls: { id: string; name: string; args: object }[]): StreamC
   calls.forEach((call, index) => {
     chunks.push(
       { type: 'block-start', index, blockType: 'tool-call' },
-      { type: 'block-end', index, block: { type: 'tool-call', id: ToolCallId(call.id), name: call.name, arguments: JSON.stringify(call.args) } },
+      { type: 'block-end', index, block: { type: 'tool-call', id: brandString<ToolCallId>(call.id), name: call.name, arguments: JSON.stringify(call.args) } },
     )
   })
   chunks.push(
@@ -107,7 +130,7 @@ describe('tool-call scheduler: grouping and barriers', () => {
     const ctx = await harness(adapter)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 3)
@@ -136,14 +159,14 @@ describe('tool-call scheduler: grouping and barriers', () => {
       name: 'w', description: 'write', parameters: { id: { type: 'string', required: true } },
       async execute(args) { order.push(`w-${args.id}`); return [{ type: 'text', text: 'w' }] },
     }))
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await waitForIdle(ctx, agent)
 
     expect(order).toEqual(['r-start-A1', 'r-end-A1', 'w-A2', 'r-start-A3', 'r-end-A3'])
   })
 
-  it('reclassifies pending calls after an exclusive barrier replaces their tool', async () => {
+  it('rejects pending calls whose original registration was replaced', async () => {
     const adapter = new MockAdapter([
       multiCall([
         { id: 'c1', name: 'replace', args: { id: '0' } },
@@ -171,20 +194,16 @@ describe('tool-call scheduler: grouping and barriers', () => {
         return [{ type: 'text', text: 'replaced' }]
       },
     }))
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
-    await until(() => replacement.started.length === 1)
-    await new Promise(r => setTimeout(r, 5))
-    expect(replacement.started).toEqual(['1'])
-    replacement.release('1')
-    await until(() => replacement.started.length === 2)
-    expect(replacement.started).toEqual(['1', '2'])
-    replacement.release('2')
     await waitForIdle(ctx, agent)
+    expect(replacement.started).toEqual([])
+    expect(events(agent).filter(event => event.type === 'tool/result').slice(1).map(event => event.data.error?.code))
+      .toEqual(['UNKNOWN_TOOL', 'UNKNOWN_TOOL'])
   })
 
-  it('stops replenishing when a result observer makes the next call exclusive', async () => {
+  it('drains started calls and rejects unstarted calls after replacement', async () => {
     const adapter = new MockAdapter([
       multiCall([
         { id: 'c1', name: 'x', args: { id: '1' } },
@@ -198,24 +217,23 @@ describe('tool-call scheduler: grouping and barriers', () => {
     const replacement = gatedExclusiveTool('x')
     const disposeInitial = ctx.tools.register(initial.tool)
     ctx.on('tools/result', (exec) => {
-      if (exec.callId !== ToolCallId('c1')) return
+      if (exec.callId !== brandString<ToolCallId>('c1')) return
       disposeInitial()
       ctx.tools.register(replacement.tool)
     })
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => initial.started.length === 2)
     initial.release('1')
     await until(() => events(agent).some(event =>
-      event.type === 'tool/result' && event.data.message.source.callId === ToolCallId('c1')))
+      event.type === 'tool/result' && event.data.message.source.callId === brandString<ToolCallId>('c1')))
     await new Promise(r => setTimeout(r, 5))
     expect(replacement.started).toEqual([])
     initial.release('2')
-    await until(() => replacement.started.length === 1)
-    expect(replacement.started).toEqual(['3'])
-    replacement.release('3')
     await waitForIdle(ctx, agent)
+    expect(replacement.started).toEqual([])
+    expect(events(agent).filter(event => event.type === 'tool/result').at(-1)?.data.error?.code).toBe('UNKNOWN_TOOL')
   })
 })
 
@@ -228,7 +246,7 @@ describe('tool-call scheduler: model-order results despite out-of-order settleme
     const ctx = await harness(adapter)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 2)
@@ -240,7 +258,7 @@ describe('tool-call scheduler: model-order results despite out-of-order settleme
     await waitForIdle(ctx, agent)
 
     const results = events(agent).filter(e => e.type === 'tool/result')
-    expect(results.map(e => e.data.message.source.callId)).toEqual([ToolCallId('c1'), ToolCallId('c2')])
+    expect(results.map(e => e.data.message.source.callId)).toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2')])
   })
 
   it('derived history pairs calls in model order regardless of tool/call log interleaving', async () => {
@@ -251,45 +269,62 @@ describe('tool-call scheduler: model-order results despite out-of-order settleme
     const ctx = await harness(adapter)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 2)
     gated.release('2'); gated.release('1')
     await waitForIdle(ctx, agent)
 
     const messages = agent.session.deriveMessages()
-    const toolResults = messages.flatMap(m => m.content.filter(b => b.type === 'tool-result'))
-    expect(toolResults.map(b => b.toolCallId)).toEqual([ToolCallId('c1'), ToolCallId('c2')])
+    const toolResults = messages.filter(m => m.role === 'tool')
+    expect(toolResults.map(b => b.toolCallId)).toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2')])
   })
 })
 
 describe('tool-call scheduler: rolling pool honors maxParallelToolCalls', () => {
+  it.each([
+    { loopLimit: 2, expected: 2 },
+    { loopLimit: 1, expected: 1 },
+    { loopLimit: undefined, expected: 10 },
+  ])('uses $expected parallel calls with loop limit $loopLimit', async ({ loopLimit, expected }) => {
+    const adapter = new MockAdapter([
+      multiCall(Array.from({ length: 12 }, (_, n) => ({ id: `c${n}`, name: 'overlap', args: {} }))),
+      textResponse('done'),
+    ])
+    const ctx = await harness(adapter, loopLimit)
+    onTestFinished(() => ctx.fiber.dispose())
+    let active = 0
+    let peak = 0
+    ctx.tools.register(defineContentToolFixture({
+      name: 'overlap', description: 'Observe simultaneous tool bodies.', parameters: {},
+      isConcurrencySafe: () => true,
+      async execute() {
+        peak = Math.max(peak, ++active)
+        // Let the scheduler start every available sibling before any body settles.
+        await new Promise<void>(resolve => setImmediate(resolve))
+        active--
+        return [{ type: 'text', text: 'done' }]
+      },
+    }))
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('override'), { provider: 'mock', model: 'mock' })
+    const idle = waitForIdle(ctx, agent)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await idle
+    expect(peak).toBe(expected)
+    expect(active).toBe(0)
+    expect(events(agent).filter(event => event.type === 'tool/result')).toHaveLength(12)
+  })
+
+  it.each([0, 1.5])('rejects an invalid per-call concurrency override %s', async (maxParallelToolCalls) => {
+    const ctx = await harness(new MockAdapter([]))
+    onTestFinished(() => ctx.fiber.dispose())
+    await expect(ctx.tools.execute({ calls: [], signal: new AbortController().signal, maxParallelToolCalls }))
+      .rejects.toThrow('maxParallelToolCalls must be a positive integer')
+  })
+
   it('rejects invalid global maxParallelToolCalls config at plugin load', async () => {
     await expect(harness(new MockAdapter([]), 0)).rejects.toThrow()
     await expect(harness(new MockAdapter([]), 1.5)).rejects.toThrow()
-  })
-
-  it('defensively rejects invalid caps when direct construction bypasses the config schema', () => {
-    // Validation precedes the turnBoundary registration, so a rejected
-    // constructor registers nothing and needs no fiber cleanup.
-    expect(() => new AgentLoop(new Context(), { agents: [], maxParallelToolCalls: 0 }))
-      .toThrow('maxParallelToolCalls must be a positive integer')
-    expect(() => new AgentLoop(new Context(), { agents: [], maxParallelToolCalls: 1.5 }))
-      .toThrow('maxParallelToolCalls must be a positive integer')
-  })
-
-  it('defaults the cap when direct construction bypasses the config schema', async () => {
-    const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-
-    const loop = new AgentLoop(ctx, { agents: [] })
-    expect(loop.config.maxParallelToolCalls).toBe(DEFAULT_MAX_PARALLEL_TOOL_CALLS)
-    await ctx.fiber.dispose()
   })
 
   it('starts at most the cap, replenishing as calls settle', async () => {
@@ -300,7 +335,7 @@ describe('tool-call scheduler: rolling pool honors maxParallelToolCalls', () => 
     const ctx = await harness(adapter, 2)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 2)
@@ -321,7 +356,7 @@ describe('tool-call scheduler: rolling pool honors maxParallelToolCalls', () => 
     gated.release('4')
     await waitForIdle(ctx, agent)
     expect(events(agent).filter(e => e.type === 'tool/result').map(e => e.data.message.source.callId))
-      .toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3'), ToolCallId('c4')])
+      .toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3'), brandString<ToolCallId>('c4')])
   })
 
   it('maxParallelToolCalls: 1 is fully serial (no second start before the first settles)', async () => {
@@ -332,7 +367,7 @@ describe('tool-call scheduler: rolling pool honors maxParallelToolCalls', () => 
     const ctx = await harness(adapter, 1)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 1)
     await new Promise(r => setTimeout(r, 5))
@@ -354,12 +389,13 @@ describe('tool-call scheduler: rolling pool honors maxParallelToolCalls', () => 
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt, { personaPrefix: '' })
     await ctx.plugin(ToolRuntime)
+    await ctx.plugin(NativeToolRegistry)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(AgentLoop, { agents: [], maxParallelToolCalls: 1 })
     ctx.llm.registerAdapter(['mock'], adapter)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 1)
     await new Promise(r => setTimeout(r, 5))
@@ -385,15 +421,15 @@ describe('tool-call scheduler: ordered middleware and additional contexts', () =
     const post: string[] = []
     ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => { pre.push(String(exec.callId)); return next() })
     ctx.on('tools/post-execute', async (exec, _result, next): Promise<PostToolDecision> => { post.push(String(exec.callId)); return next() })
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 3)
     gated.release('3'); gated.release('2'); gated.release('1')
     await waitForIdle(ctx, agent)
 
-    expect(pre).toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3')].map(String))
-    expect(post).toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3')].map(String))
+    expect(pre).toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3')].map(String))
+    expect(post).toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3')].map(String))
   })
 
   it('injects additional contexts in model call order, not settlement order', async () => {
@@ -406,9 +442,9 @@ describe('tool-call scheduler: ordered middleware and additional contexts', () =
     ctx.tools.register(gated.tool)
     ctx.on('tools/post-execute', async (exec, _result): Promise<PostToolDecision> =>
       ({ kind: 'accept', additionalContexts: [createUserMessage({
-        content: [{ type: 'text', text: `ctx-${exec.callId}` }], source: { kind: 'plugin', plugin: 'p' },
+        content: [{ type: 'text', text: `ctx-${exec.callId}` }], source: { kind: 'p' },
       })] }))
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 2)
@@ -416,11 +452,11 @@ describe('tool-call scheduler: ordered middleware and additional contexts', () =
     await waitForIdle(ctx, agent)
 
     const log = events(agent)
-    const contextTexts = log.filter(e => e.type === 'user/message' && e.data.source.kind === 'plugin')
+    const contextTexts = log.filter(e => e.type === 'user/message' && e.data.source.kind !== 'user')
       .map(e => ((e.data as { content: { text: string }[] }).content[0]!).text)
     expect(contextTexts).toEqual(['ctx-c1', 'ctx-c2'])
     const lastResult = log.findLastIndex(e => e.type === 'tool/result')
-    const firstContext = log.findIndex(e => e.type === 'user/message' && e.data.source.kind === 'plugin')
+    const firstContext = log.findIndex(e => e.type === 'user/message' && e.data.source.kind !== 'user')
     expect(lastResult).toBeLessThan(firstContext)
   })
 
@@ -438,15 +474,21 @@ describe('tool-call scheduler: ordered middleware and additional contexts', () =
     ctx.tools.register(gated.tool)
     const post: string[] = []
     ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => {
-      if (exec.callId === ToolCallId('c2')) return { kind: 'deny', reason: 'blocked by policy' }
-      if (exec.callId === ToolCallId('c3')) throw new Error('pre exploded')
+      if (exec.callId === brandString<ToolCallId>('c2')) {
+        return {
+          kind: 'deny',
+          reason: 'blocked by policy',
+          info: { name: 'AutoReviewDeniedError', code: 'AUTO_REVIEW_DENIED', reason: 'exact scope was not authorized' },
+        }
+      }
+      if (exec.callId === brandString<ToolCallId>('c3')) throw new Error('pre exploded')
       return next()
     })
     ctx.on('tools/post-execute', async (exec, _result, next): Promise<PostToolDecision> => {
       post.push(String(exec.callId))
       return next()
     })
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 1)
@@ -456,9 +498,12 @@ describe('tool-call scheduler: ordered middleware and additional contexts', () =
     expect(gated.started).toEqual(['1'])
     expect(post).toEqual(['c1', 'c2'])
     const results = events(agent).filter(e => e.type === 'tool/result')
-    expect(results.map(e => e.data.message.source.callId)).toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3')])
-    expect((results[1]!.data.message.content[0].content[0] as { text: string }).text).toContain('blocked by policy')
-    expect((results[2]!.data.message.content[0].content[0] as { text: string }).text).toContain('pre exploded')
+    expect(results.map(e => e.data.message.source.callId)).toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3')])
+    expect((results[1]!.data.message.content[0] as { text: string }).text).toContain('blocked by policy')
+    expect(results[1]!.data.error).toEqual({
+      name: 'AutoReviewDeniedError', code: 'AUTO_REVIEW_DENIED', reason: 'exact scope was not authorized',
+    })
+    expect((results[2]!.data.message.content[0] as { text: string }).text).toContain('pre exploded')
   })
 })
 
@@ -471,7 +516,7 @@ describe('tool-call scheduler: abort handling', () => {
     const ctx = await harness(adapter)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
     ctx.on('session/event', (session, event) => {
       if (session === agent.session && event.type === 'assistant/message') {
         agent.cancel({ kind: 'user' })
@@ -483,14 +528,14 @@ describe('tool-call scheduler: abort handling', () => {
 
     expect(gated.started).toEqual([])
     expect(events(agent).filter(e => e.type === 'tool/call').map(e => e.data.callId))
-      .toEqual([ToolCallId('c1'), ToolCallId('c2')])
+      .toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2')])
     expect(events(agent).filter(e => e.type === 'tool/result').map(e => ({
       callId: e.data.message.source.callId,
-      isError: e.data.message.content[0].isError,
+      isError: e.data.message.isError,
       error: e.data.error,
     }))).toEqual([
-      { callId: ToolCallId('c1'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
-      { callId: ToolCallId('c2'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
+      { callId: brandString<ToolCallId>('c1'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
+      { callId: brandString<ToolCallId>('c2'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
     ])
   })
 
@@ -502,9 +547,9 @@ describe('tool-call scheduler: abort handling', () => {
     const ctx = await harness(adapter)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
     ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => {
-      if (exec.callId === ToolCallId('c1')) {
+      if (exec.callId === brandString<ToolCallId>('c1')) {
         agent.cancel({ kind: 'user' })
       }
       return next()
@@ -515,14 +560,14 @@ describe('tool-call scheduler: abort handling', () => {
 
     expect(gated.started).toEqual([])
     expect(events(agent).filter(e => e.type === 'tool/call').map(e => e.data.callId))
-      .toEqual([ToolCallId('c1'), ToolCallId('c2')])
+      .toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2')])
     expect(events(agent).filter(e => e.type === 'tool/result').map(e => ({
       callId: e.data.message.source.callId,
-      isError: e.data.message.content[0].isError,
+      isError: e.data.message.isError,
       error: e.data.error,
     }))).toEqual([
-      { callId: ToolCallId('c1'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
-      { callId: ToolCallId('c2'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
+      { callId: brandString<ToolCallId>('c1'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
+      { callId: brandString<ToolCallId>('c2'), isError: true, error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
     ])
   })
 
@@ -537,10 +582,10 @@ describe('tool-call scheduler: abort handling', () => {
     ctx.on('tools/post-execute', async (exec, _result, next): Promise<PostToolDecision> => ({
       ...await next(),
       additionalContexts: [createUserMessage({
-        content: [{ type: 'text', text: `ctx-${exec.callId}` }], source: { kind: 'plugin', plugin: 'p' },
+        content: [{ type: 'text', text: `ctx-${exec.callId}` }], source: { kind: 'p' },
       })],
     }))
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 2)
@@ -551,28 +596,28 @@ describe('tool-call scheduler: abort handling', () => {
 
     expect(gated.started).toEqual(['1', '2'])
     expect(events(agent).filter(e => e.type === 'tool/call').map(e => e.data.callId))
-      .toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3'), ToolCallId('c4')])
+      .toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3'), brandString<ToolCallId>('c4')])
     expect(events(agent).filter(e => e.type === 'tool/result').map(e => e.data.message.source.callId))
-      .toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3'), ToolCallId('c4')])
+      .toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3'), brandString<ToolCallId>('c4')])
     expect(events(agent).filter(e => e.type === 'tool/result').slice(-2).map(e => ({
       callId: e.data.message.source.callId,
-      isError: e.data.message.content[0].isError,
+      isError: e.data.message.isError,
       error: e.data.error,
     })))
       .toEqual([
         {
-          callId: ToolCallId('c3'),
+          callId: brandString<ToolCallId>('c3'),
           isError: true,
           error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH },
         },
         {
-          callId: ToolCallId('c4'),
+          callId: brandString<ToolCallId>('c4'),
           isError: true,
           error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH },
         },
       ])
     const settled = events(agent).filter(e => e.type === 'tool/result'
-      || (e.type === 'user/message' && e.data.source.kind === 'plugin'))
+      || (e.type === 'user/message' && e.data.source.kind !== 'user'))
     expect(settled.map(e => e.type))
       .toEqual(['tool/result', 'tool/result', 'tool/result', 'tool/result'])
     expect(agent.inbox.nextStep.map(message => message.content[0]))
@@ -587,7 +632,7 @@ describe('tool-call scheduler: abort handling', () => {
 
     expect(events(agent).flatMap(e =>
       e.type === 'user/message'
-        && e.data.source.kind === 'plugin'
+        && e.data.source.kind !== 'user'
         && e.data.content[0]?.type === 'text'
         ? [e.data.content[0].text]
         : []))
@@ -613,7 +658,7 @@ describe('tool-call scheduler: abort handling', () => {
       parameters: { id: { type: 'string', required: true } },
       async execute(args) { exclusive.push(args.id); return [{ type: 'text', text: 'x' }] },
     }))
-    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     await until(() => gated.started.length === 2)
@@ -624,12 +669,13 @@ describe('tool-call scheduler: abort handling', () => {
 
     expect(exclusive).toEqual([])
     expect(events(agent).filter(e => e.type === 'tool/call').map(e => e.data.callId))
-      .toEqual([ToolCallId('c1'), ToolCallId('c2'), ToolCallId('c3')])
+      .toEqual([brandString<ToolCallId>('c1'), brandString<ToolCallId>('c2'), brandString<ToolCallId>('c3')])
     expect(events(agent).filter(e => e.type === 'tool/result').at(-1)?.data)
       .toMatchObject({
         message: {
-          source: { kind: 'tool', callId: ToolCallId('c3') },
-          content: [{ isError: true }],
+          source: { kind: 'tool', callId: brandString<ToolCallId>('c3') },
+          content: [{ type: 'text', text: 'Error: tool call aborted before dispatch' }],
+          isError: true,
         },
         error: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH },
       })
@@ -637,6 +683,181 @@ describe('tool-call scheduler: abort handling', () => {
 })
 
 describe('tool-call scheduler: failure quiescence', () => {
+  it.each(['execution-mode', 'prepare', 'complete'] as const)('pairs outstanding requests after %s fails and preserves committed results', async (phase) => {
+    const adapter = new MockAdapter([
+      multiCall([
+        { id: 'c1', name: 'p', args: { id: '1' } },
+        { id: 'c2', name: 'p', args: { id: '2' } },
+        { id: 'c3', name: 'p', args: { id: '3' } },
+      ]),
+      textResponse('continued'),
+    ])
+    const ctx = await harness(adapter)
+    onTestFinished(() => ctx.fiber.dispose())
+    const executed: string[] = []
+    ctx.tools.register(defineContentToolFixture({
+      name: 'p', description: 'exclusive', parameters: { id: { type: 'string', required: true } },
+      async execute(args, exec) {
+        executed.push(args.id)
+        if (args.id === '1') {
+          exec.deferContext(createUserMessage({ content: [{ type: 'text', text: 'committed context' }], source: { kind: 'p' } }))
+        }
+        return [{ type: 'text', text: `done-${args.id}` }]
+      },
+    }))
+    restoreStagesAfterTest()
+    const failure = new Error(`${phase} failed`)
+    if (phase === 'execution-mode') {
+      vi.spyOn(pipelineStages, 'executionMode').mockImplementation(function (this: ToolExecutionPipeline, exec) {
+        if (exec.callId === brandString<ToolCallId>('c2')) throw failure
+        return executionMode.call(this, exec)
+      })
+    } else if (phase === 'prepare') {
+      vi.spyOn(pipelineStages, 'prepare').mockImplementation(function (this: ToolExecutionPipeline, exec) {
+        if (exec.callId === brandString<ToolCallId>('c2')) throw failure
+        return prepare.call(this, exec)
+      })
+    } else {
+      vi.spyOn(pipelineStages, 'complete').mockImplementation(function (this: ToolExecutionPipeline, exec, outcome) {
+        if (exec.callId === brandString<ToolCallId>('c2')) throw failure
+        return complete.call(this, exec, outcome)
+      })
+    }
+    const agent = await ctx.agentLoop.create(brandString<SessionId>(`failure-${phase}`), { provider: 'mock', model: 'mock' })
+    const listenerCount = () => ctx.events.dispatch('emit', ['session/event', agent.session, events(agent).at(-1)]).length
+    const idleListenerCount = listenerCount()
+    const failedTurn = waitForIdle(ctx, agent)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await failedTurn
+
+    const failedEvents = events(agent)
+    const calls = failedEvents.filter(event => event.type === 'tool/call')
+    const results = failedEvents.filter(event => event.type === 'tool/result')
+    expect(executed).toEqual(phase === 'complete' ? ['1', '2'] : ['1'])
+    expect(results.map(event => [event.data.message.toolCallId, event.data.error?.code])).toEqual([
+      [brandString<ToolCallId>('c1'), undefined],
+      [brandString<ToolCallId>('c2'), phase === 'execution-mode' ? TOOL_NOT_STARTED : TOOL_OUTCOME_UNKNOWN],
+      [brandString<ToolCallId>('c3'), TOOL_NOT_STARTED],
+    ])
+    expect(results[0]?.data.message).toMatchObject({
+      role: 'tool', toolCallId: brandString<ToolCallId>('c1'), isError: false, content: [{ type: 'text', text: 'done-1' }],
+    })
+    expect(results.slice(1).map(event => event.data.message.isError)).toEqual([true, true])
+    expect(results.map(event => event.sourceEventSeqs)).toEqual([
+      [calls[0]?.seq],
+      phase === 'execution-mode' ? undefined : [calls[1]?.seq],
+      undefined,
+    ])
+    expect(failedEvents.slice(-3).map(event => event.type)).toEqual(['tool/result', 'step/end', 'turn/end'])
+    expect(failedEvents.at(-1)).toMatchObject({
+      data: { reason: { kind: 'error', error: { message: failure.message, code: 'UNKNOWN' } } },
+    })
+    expect(listenerCount()).toBe(idleListenerCount)
+
+    vi.restoreAllMocks()
+    const nextTurn = waitForIdle(ctx, agent)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'continue' }], source: { kind: 'user' } }))
+    await nextTurn
+
+    expect(adapter.requests[1]?.messages.flatMap((message): string[] => {
+      if (message.role === 'tool') return [`result:${message.toolCallId}`]
+      return message.content.flatMap((block): string[] => {
+        if (block.type === 'tool-call') return [`call:${block.id}`]
+        if (message.role === 'user' && block.type === 'text') return [`user:${block.text}`]
+        return []
+      })
+    })).toEqual([
+      'user:go', 'call:c1', 'call:c2', 'call:c3', 'result:c1', 'result:c2', 'result:c3',
+      'user:committed context', 'user:continue',
+    ])
+    expect(events(agent).filter(event => event.type === 'tool/result')).toHaveLength(3)
+    expect(events(agent).findLast(event => event.type === 'turn/end')?.data.reason.kind).toBe('completed')
+    expect(listenerCount()).toBe(idleListenerCount)
+  })
+
+  it('preserves the scheduler error when recording recovery results also fails', async () => {
+    const adapter = new MockAdapter([multiCall([{ id: 'c1', name: 'p', args: {} }])])
+    const ctx = await harness(adapter)
+    onTestFinished(() => ctx.fiber.dispose())
+    const failure = new Error('prepare failed')
+    const recoveryFailure = new Error('recovery result rejected')
+    restoreStagesAfterTest()
+    vi.spyOn(pipelineStages, 'prepare').mockImplementation(() => { throw failure })
+    ctx.on('internal/dispatch', (_mode, name, args) => {
+      if (name === 'session/event' && (args[1] as SessionEvent).type === 'tool/result') throw recoveryFailure
+    })
+    const errors: unknown[] = []
+    ctx.on('agent/error', ({ error }) => { errors.push(error) })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('recovery-result-failure'), { provider: 'mock', model: 'mock' })
+    const done = waitForIdle(ctx, agent)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await done
+
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toBeInstanceOf(AggregateError)
+    expect(errors[0]).toMatchObject({ cause: failure, errors: [failure, recoveryFailure] })
+    expect(events(agent).filter(event => event.type === 'tool/result')).toEqual([])
+    expect(events(agent).at(-1)).toMatchObject({ data: { reason: { kind: 'error', error: { code: 'UNKNOWN' } } } })
+  })
+
+  it('isolates pending requests from child agents and other sessions in the same scope', async () => {
+    const adapter = new MockAdapter([
+      multiCall([{ id: 'shared', name: 'p', args: {} }, { id: 'pending', name: 'p', args: {} }]),
+      multiCall([{ id: 'shared', name: 'p', args: {} }]),
+      textResponse('second agent done'),
+    ])
+    const ctx = await harness(adapter)
+    const enteredDispatch = Promise.withResolvers<undefined>()
+    const releaseDispatch = Promise.withResolvers<undefined>()
+    onTestFinished(async () => {
+      releaseDispatch.resolve(undefined)
+      await ctx.fiber.dispose()
+    })
+    ctx.tools.register(defineContentToolFixture({
+      name: 'p', description: 'probe', parameters: {},
+      async execute() { return [{ type: 'text', text: 'completed' }] },
+    }))
+    restoreStagesAfterTest()
+    vi.spyOn(pipelineStages, 'dispatch').mockImplementation(async function (this: ToolExecutionPipeline, exec) {
+      if (exec.agent?.id === brandString<SessionId>('first-agent')) {
+        enteredDispatch.resolve(undefined)
+        await releaseDispatch.promise
+        throw new Error('first agent dispatch failed')
+      }
+      return dispatch.call(this, exec)
+    })
+    const first = await ctx.agentLoop.create(brandString<SessionId>('first-agent'), { provider: 'mock', model: 'mock' })
+    const { agent: second } = await first.ctx.agents.create({
+      sessionId: brandString<SessionId>('second-agent'),
+      agentOptions: { provider: 'mock', model: 'mock' },
+
+    })
+    const firstDone = waitForIdle(ctx, first)
+    first.followup(createUserMessage({ content: [{ type: 'text', text: 'first' }], source: { kind: 'user' } }))
+    await enteredDispatch.promise
+    const secondDone = waitForIdle(ctx, second)
+    second.followup(createUserMessage({ content: [{ type: 'text', text: 'second' }], source: { kind: 'user' } }))
+    await secondDone
+    const side = first.ctx.sessions.create(brandString<SessionId>('same-scope-session'))
+    side.append('turn/start', { turn: 1 })
+    side.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'side session' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+    side.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    releaseDispatch.resolve(undefined)
+    await firstDone
+
+    const firstResults = events(first).filter(event => event.type === 'tool/result')
+    expect(firstResults.map(event => [
+      event.data.message.toolCallId, event.data.error?.code,
+    ])).toEqual([[brandString<ToolCallId>('shared'), TOOL_OUTCOME_UNKNOWN], [brandString<ToolCallId>('pending'), TOOL_NOT_STARTED]])
+    expect(firstResults.map(event => event.sourceEventSeqs)).toEqual([
+      [events(first).find(event => event.type === 'tool/call')?.seq], undefined,
+    ])
+    const secondResults = events(second).filter(event => event.type === 'tool/result')
+    expect(secondResults).toHaveLength(1)
+    expect(secondResults[0]?.data.message).toMatchObject({ role: 'tool', toolCallId: brandString<ToolCallId>('shared'), isError: false, content: [{ type: 'text', text: 'completed' }] })
+    expect(events(second).findLast(event => event.type === 'turn/end')?.data.reason.kind).toBe('completed')
+  })
+
   it('stops new dispatches and drains started bodies before surfacing the first failure', async () => {
     const adapter = new MockAdapter([
       multiCall([
@@ -648,28 +869,34 @@ describe('tool-call scheduler: failure quiescence', () => {
     const ctx = await harness(adapter, 3)
     const gated = gatedParallelTool('p')
     ctx.tools.register(gated.tool)
-    // The registry contains expected failures as results; replace its internal
-    // view only to inject the invariant violation this boundary must contain.
-    const scheduler = ctx.tools[TOOL_RUNTIME_SCHEDULER]
-    const prepare = scheduler.prepare.bind(scheduler)
-    const dispatch = scheduler.dispatch.bind(scheduler)
+    // The pipeline contains expected failures as results; replace its stages
+    // only to inject the invariant violation this boundary must contain.
+    restoreStagesAfterTest()
     const prepareGate = Promise.withResolvers<undefined>()
     let thirdPrepareEntered = false
-    scheduler.prepare = async (exec) => {
-      const prepared = await prepare(exec)
-      if (exec.callId === ToolCallId('c3')) {
+    vi.spyOn(pipelineStages, 'prepare').mockImplementation(async function (this: ToolExecutionPipeline, exec) {
+      const prepared = await prepare.call(this, exec)
+      if (exec.callId === brandString<ToolCallId>('c3')) {
         thirdPrepareEntered = true
         await prepareGate.promise
       }
       return prepared
-    }
+    })
     const schedulerError = new Error('scheduler exploded')
     const drainedError = new Error('sibling failed while draining')
     let rejectFirst: ((error: Error) => void) | undefined
-    scheduler.dispatch = exec => exec.callId === ToolCallId('c1')
-      ? new Promise((_resolve, reject) => { rejectFirst = reject })
-      : dispatch(exec).then(() => { throw drainedError })
-    const agent = await ctx.agentLoop.create(SessionId('scheduler-failure'), { provider: 'mock', model: 'mock' })
+    onTestFinished(async () => {
+      prepareGate.resolve(undefined)
+      rejectFirst?.(schedulerError)
+      for (const id of gated.pending()) gated.release(id)
+      await ctx.fiber.dispose()
+    })
+    vi.spyOn(pipelineStages, 'dispatch').mockImplementation(function (this: ToolExecutionPipeline, exec) {
+      return exec.callId === brandString<ToolCallId>('c1')
+        ? new Promise((_resolve, reject) => { rejectFirst = reject })
+        : dispatch.call(this, exec).then(() => { throw drainedError })
+    })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('scheduler-failure'), { provider: 'mock', model: 'mock' })
     let idle = false
     const idlePromise = waitForIdle(ctx, agent).then(() => { idle = true })
 
@@ -683,13 +910,22 @@ describe('tool-call scheduler: failure quiescence', () => {
     const startedBeforeDrain = [...gated.started]
     const idleBeforeDrain = idle
     const turnEndBeforeDrain = events(agent).find(event => event.type === 'turn/end')
+    const resultsBeforeDrain = events(agent).filter(event => event.type === 'tool/result')
     for (const id of gated.pending()) gated.release(id)
     await idlePromise
 
     expect(startedBeforeDrain).toEqual(['2'])
     expect(idleBeforeDrain).toBe(false)
     expect(turnEndBeforeDrain).toBeUndefined()
+    expect(resultsBeforeDrain).toEqual([])
     expect(gated.pending()).toEqual([])
+    expect(events(agent).filter(event => event.type === 'tool/result').map(event => [
+      event.data.message.toolCallId, event.data.error?.code,
+    ])).toEqual([
+      [brandString<ToolCallId>('c1'), TOOL_OUTCOME_UNKNOWN],
+      [brandString<ToolCallId>('c2'), TOOL_OUTCOME_UNKNOWN],
+      [brandString<ToolCallId>('c3'), TOOL_OUTCOME_UNKNOWN],
+    ])
     expect(events(agent).findLast(event => event.type === 'turn/end')).toMatchObject({
       data: { reason: { kind: 'error', error: { message: schedulerError.message, code: 'UNKNOWN' } } },
     })
@@ -697,12 +933,14 @@ describe('tool-call scheduler: failure quiescence', () => {
 })
 
 describe('PTC mode native-tool denial through the agent loop', () => {
-  /** A minimal in-process code runtime for test purposes — never actually runs. */
-  class FakeCodeRuntime extends CodeRuntime {
+  /** A minimal in-process PTC runtime for test purposes — never actually runs. */
+  class FakePtcRuntime extends PtcRuntime {
+    resolve(request: import('@deepseek-ai/dsh-ptc-runtime').PtcRunRequest): import('@deepseek-ai/dsh-ptc-runtime').PtcRunSpec { return { ...request, cwd: request.cwd ?? process.cwd(), timeoutMs: request.timeoutMs ?? 120_000 } }
+
     readonly language = 'typescript'
     readonly isolation = 'fake' as const
-    async run(_request: CodeRunRequest): Promise<CodeRunResult> {
-      return { logs: [] }
+    async run(_request: PtcRunRequest): Promise<PtcRunResult> {
+      return { output: [] }
     }
   }
 
@@ -712,9 +950,10 @@ describe('PTC mode native-tool denial through the agent loop', () => {
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-    await ctx.plugin(ToolRuntime, { mode: 'ptc' })
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- FakeCodeRuntime is an internal test helper with an opaque type shape
-    await ctx.plugin(FakeCodeRuntime as any)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(PtcToolRegistry)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- FakePtcRuntime is an internal test helper with an opaque type shape
+    await ctx.plugin(FakePtcRuntime as any)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(AgentLoop, { agents: [] })
     ctx.llm.registerAdapter(['mock'], adapter)
@@ -748,7 +987,7 @@ describe('PTC mode native-tool denial through the agent loop', () => {
     const ctx = await ptcModeHarness(adapter)
     ctx.tools.register(tool)
 
-    const agent = await ctx.agentLoop.create(SessionId('code-native'), { provider: 'mock', model: 'mock' })
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('code-native'), { provider: 'mock', model: 'mock' })
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'write a file' }], source: { kind: 'user' } }))
     await waitForIdle(ctx, agent)
 

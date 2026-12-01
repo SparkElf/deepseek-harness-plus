@@ -35,7 +35,7 @@ export interface ReleasedRelationshipExtensions {
   /** Title-request model input was source-validated and preserved across sequence remapping. */
   readonly preservedSourceTitleRequestText?: true
   /** Admit the released resume pattern whose next-turn inbox insert omitted the prior turn/end. */
-  readonly legacyInterruptedTurnRestart?: true
+  readonly legacyInterruptedTurnRestart?: boolean
 }
 
 /**
@@ -78,8 +78,8 @@ export function assertReleasedArtifactRelationships(
 
     switch (event.type) {
       case 'turn/start': {
-        const previous = artifact.events[event.seq - 1]
-        if (extensions.legacyInterruptedTurnRestart === true
+        const previous = artifact.events.find(candidate => candidate.seq === event.seq - 1)
+        if (extensions.legacyInterruptedTurnRestart !== false
           && openTurn !== null
           && openStep === null
           && data['turn'] === openTurn + 1

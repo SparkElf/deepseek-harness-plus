@@ -306,6 +306,7 @@ export const trajectoryViewDefinition: ConversationViewDefinition<
   TrajectorySnapshot
 > = {
   target: 'trajectory',
+  accepts: ['tool-call', 'request'],
   create: () => new TrajectorySnapshotBuilder(),
 }
 

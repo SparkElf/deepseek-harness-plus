@@ -12,9 +12,16 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import { proxyEnvironmentForChild } from '@deepseek-ai/dsh-http-proxy'
 import { DSH_ENV_PREFIX } from './types.ts'
 import type { SubprocessHandle, SubprocessSpawnSpec } from './types.ts'
-import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from './types.ts'
+import type { SubprocessTerminalEnvironment, SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from './types.ts'
 
 export { DSH_ENV_PREFIX } from './types.ts'
+export {
+  SUBPROCESS_ERROR_CODES,
+  SubprocessError,
+  SubprocessExecutableNotFoundError,
+  subprocessSpawnFailure,
+  type SubprocessErrorCode,
+} from './error.ts'
 export type {
   CollectedOutput,
   DshEnvironment,
@@ -30,6 +37,8 @@ export type {
   SubprocessStdinMode,
   SubprocessStdio,
   SubprocessTerminalForeground,
+  SubprocessTerminalActivity,
+  SubprocessTerminalEnvironment,
   SubprocessTerminalHandle,
   SubprocessTerminalSignal,
   SubprocessTerminalSpawnSpec,
@@ -133,6 +142,13 @@ export abstract class SubprocessRuntime extends Service {
     env?: Readonly<Record<string, string>>,
     signal?: AbortSignal,
   ): Promise<string>
+
+  /**
+   * Inspect shell-selection facts in the provider's execution environment.
+   * @param signal - cancellation of remote environment inspection.
+   * @returns platform and preferred shell; executable lookup and allocation remain separate operations.
+   */
+  abstract terminalEnvironment(signal?: AbortSignal): Promise<SubprocessTerminalEnvironment>
 
   /**
    * Start one managed child process from a fully-specified spec; this seam

@@ -8,8 +8,8 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { LayoutState, TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { DockController, getPane } from '@deepseek-ai/dsh-client-ui-dockkit'
+import type { LayoutState, TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import { DockController, getPane } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import { TabDomain } from '../src/client/tab-domain.ts'
 import type { SidebarRightNavigator } from '../src/client/tab-domain.ts'
 
@@ -191,20 +191,40 @@ describe('TabDomain — a tab\'s own actions', () => {
     const { tabActions } = domain.occurrence(SESSION, recordOf(current(), tabId))
     tabActions.openTab('files', { replaceTab: true })
     expect(navigator.openTabIn).toHaveBeenLastCalledWith(SESSION, 'files', { replaceTab: tabId })
+    tabActions.openResource('dsh-resource://file/session/s-one/b.txt', { replaceTab: true })
+    expect(navigator.openResourceIn).toHaveBeenLastCalledWith(SESSION, 'dsh-resource://file/session/s-one/b.txt', { replaceTab: tabId })
     tabActions.close()
     expect(navigator.closeIn).toHaveBeenCalledWith(SESSION, tabId)
   })
 
-  it('passes revealIfOpened through, so a tab may open a second copy beside itself', () => {
+  it('passes placement options through, so a tab may prefer a new pane and open a second copy', () => {
     const { domain, navigator, controller, current } = harness()
     const tabId = controller.openContent({ kind: 'text', contentId: 'dsh-resource://file/session/s-one/a.txt', title: 'a' })
     domain.sync(SESSION, current())
     const { tabActions } = domain.occurrence(SESSION, recordOf(current(), tabId))
-    tabActions.openResource('dsh-resource://file/session/s-one/a.txt', { revealIfOpened: false })
+    tabActions.openResource('dsh-resource://file/session/s-one/a.txt', {
+      preferNewPane: true,
+      revealIfOpened: false,
+    })
     expect(navigator.openResourceIn).toHaveBeenLastCalledWith(
       SESSION,
       'dsh-resource://file/session/s-one/a.txt',
-      { paneId: current().rootId, revealIfOpened: false },
+      { paneId: current().rootId, preferNewPane: true, revealIfOpened: false },
     )
+  })
+
+  it('passes only an explicit host and params, never this tab\'s pane or itself for replacement', () => {
+    const { domain, navigator, controller, current } = harness()
+    const tabId = controller.openContent({ kind: 'text', contentId: 'dsh-resource://file/session/s-one/a.txt', title: 'a' })
+    domain.sync(SESSION, current())
+    const { tabActions } = domain.occurrence(SESSION, recordOf(current(), tabId))
+    tabActions.openResource('dsh-resource://file/session/s-one/b.txt', {
+      destination: 'float', replaceTab: true, paneId: getPane(current(), current().rootId).id, preferNewPane: true, revealIfOpened: false, params: { line: 8 },
+    })
+    expect(navigator.openResourceIn).toHaveBeenLastCalledWith(SESSION, 'dsh-resource://file/session/s-one/b.txt',
+      { destination: 'float', params: { line: 8 } })
+    tabActions.openResource('dsh-resource://file/session/s-one/b.txt', { destination: 'sidebar' })
+    expect(navigator.openResourceIn).toHaveBeenLastCalledWith(SESSION, 'dsh-resource://file/session/s-one/b.txt',
+      { destination: 'sidebar', params: undefined })
   })
 })

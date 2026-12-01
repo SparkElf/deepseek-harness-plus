@@ -5,13 +5,16 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { EMPTY_CHAT_SNAPSHOT } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { EMPTY_CONVERSATION_SNAPSHOT } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { MainPanelId, PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  allowAllAccess,
   bindSnapshotSelector,
   chatSnapshot,
   conversationSnapshot,
+  responsiveHooks,
   SlotTestRuntime,
   usePinnedBrowserLanguages,
 } from '../src/index.ts'
@@ -19,7 +22,7 @@ import {
 const originalLanguages = [...navigator.languages]
 const originalLanguage = navigator.language
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     'trt.panel-info': { kind: 'keyed'; scope: 'root'; owner: { label: string } }
   }
@@ -46,29 +49,58 @@ function entry(seq: number): SessionLiveEventEntry {
 }
 
 describe('fixture helpers', () => {
-  it.each([false, true])('retracts default root sources without removing replacements (release first: %s)', async (releaseFirst) => {
+  it('allows every action on every resource through the hand-built access Hooks', () => {
+    expect(allowAllAccess.useRemoteAccess('session/list')).toBe(true)
+    expect(allowAllAccess.useAccess('session/fork')).toBe(true)
+    expect(allowAllAccess.useSessionAccess('s1' as SessionId, 'session/fork')).toBe(true)
+    expect(allowAllAccess.useWorkspaceAccess('w1' as WorkspaceId, 'workspace/follow')).toBe(true)
+  })
+
+  it('installs an allow-all remoteAccess service whose sources never change', async () => {
     const runtime = await SlotTestRuntime.create()
-    const hooks = { workspaces: runtime.workspaces.list, panelInfo: runtime.panelInfo }
+    try {
+      const source = runtime.ctx.remoteAccess.source('session', 's1', 'session/fork')
+      expect(source.getSnapshot()).toBe(true)
+      const unsubscribe = source.subscribe(() => {})
+      unsubscribe()
+      expect(source.getSnapshot()).toBe(true)
+    } finally {
+      await runtime.dispose()
+    }
+  })
+
+  it('retracts default root sources without removing their live replacements', async () => {
+    const runtime = await SlotTestRuntime.create()
+    const hooks = { workspaces: runtime.workspaces.list, panelInfo: runtime.panelInfo, theme: runtime.theme }
+    const props = responsiveHooks()
     let releaseReplacement: (() => void) | undefined
     try {
-      if (releaseFirst) {
-        runtime.releaseWorkspaceSource()
-        runtime.releasePanelInfoSource()
-      } else {
-        await runtime.dispose()
-      }
-      releaseReplacement = runtime.slots.provideRoot({ hooks })
-      await runtime.dispose()
-      await runtime.dispose()
-      for (const key of ['workspaces', 'panelInfo'] as const) {
+      expect(runtime.ctx.get('uiResponsive')).toBeDefined()
+      runtime.releaseWorkspaceSource()
+      runtime.releasePanelInfoSource()
+      runtime.releaseThemeSource()
+      await runtime.releaseResponsiveSource()
+      expect(runtime.ctx.get('uiResponsive')).toBeUndefined()
+      releaseReplacement = runtime.slots.provideRoot({ hooks, props: { useMediaQuery: props.useMediaQuery, useMobile: props.useMobile } })
+      runtime.releaseWorkspaceSource()
+      runtime.releasePanelInfoSource()
+      runtime.releaseThemeSource()
+      await runtime.releaseResponsiveSource()
+      for (const key of ['workspaces', 'panelInfo', 'theme'] as const) {
         expect(() => runtime.slots.provideRoot({ hooks: { [key]: hooks[key] } }))
           .toThrow(`duplicate root standard hook '${key}'`)
+      }
+      for (const key of ['useMediaQuery', 'useMobile', 'useDocumentPortal', 'useDocumentViewport'] as const) {
+        expect(() => runtime.slots.provideRoot({ props: { [key]: props[key] } }))
+          .toThrow(`duplicate root standard prop '${key}'`)
       }
     } finally {
       try {
         releaseReplacement?.()
         runtime.releaseWorkspaceSource()
         runtime.releasePanelInfoSource()
+        runtime.releaseThemeSource()
+        await runtime.releaseResponsiveSource()
       } finally {
         await runtime.dispose()
       }
@@ -91,10 +123,13 @@ describe('fixture helpers', () => {
       expect(view.container.textContent).toBe('next:custom')
       const replacement = createSnapshotStore<PanelInfo>({ activePanelId: null })
       await act(async () => {
-        runtime.releasePanelInfoSource()
         await runtime.mount({
           inject: ['slots'],
-          apply(ctx) { ctx.slots.provideRoot({ hooks: { panelInfo: replacement } }) },
+          // Release and replace in one step: a render between them would find no usePanelInfo.
+          apply(ctx) {
+            runtime.releasePanelInfoSource()
+            ctx.slots.provideRoot({ hooks: { panelInfo: replacement } })
+          },
         })
       })
       expect(view.container.textContent).toBe('next:conversation')
@@ -103,10 +138,46 @@ describe('fixture helpers', () => {
     }
   })
 
-  it('rejects an upload until a suite replaces the default stub', async () => {
+  it('supplies fixed, replaceable answers for hand-built responsive props', () => {
+    const defaults = responsiveHooks()
+    expect(defaults.useMediaQuery('(max-width: 640px)')).toBe(false)
+    expect(defaults.useMobile()).toBe(false)
+    expect(defaults.useDocumentPortal()).toBe(defaults.useDocumentPortal())
+    expect(defaults.useDocumentViewport()).toBe(defaults.useDocumentViewport())
+    const portal = () => <aside />
+    const viewport = { width: 390, height: 844 }
+    const fixed = responsiveHooks({ mobile: true, matches: query => query === '(hover: none)', portal, viewport })
+    expect(fixed.useMobile()).toBe(true)
+    expect(fixed.useMediaQuery('(hover: none)')).toBe(true)
+    expect(fixed.useMediaQuery('(max-width: 640px)')).toBe(false)
+    expect(fixed.useDocumentPortal()).toBe(portal)
+    expect(fixed.useDocumentViewport()).toBe(viewport)
+  })
+
+  it('keeps the document props available without the responsive service', async () => {
     const runtime = await SlotTestRuntime.create()
-    expect(runtime.fileUpload.available).toBe(false)
+    try {
+      await runtime.releaseResponsiveSource()
+      await runtime.declare({ 'trt.panel-info': { kind: 'keyed', scope: 'root' } })
+      runtime.slots.register({ name: 'trt.panel-info', key: 'document' },
+        ({ useDocumentPortal, useDocumentViewport }: PropsRuntime<'trt.panel-info'>) => {
+          const Portal = useDocumentPortal()
+          const { width, height } = useDocumentViewport()
+          return <Portal><span>{width}×{height}</span></Portal>
+        })
+      const view = runtime.renderSlot('trt.panel-info', { label: 'document' }, { entryKey: 'document' })
+      expect(view.container.textContent).toBe('1024×768')
+    } finally {
+      await runtime.dispose()
+    }
+  })
+
+  it('rejects uploads and reading marks until a suite replaces their default stubs', async () => {
+    const runtime = await SlotTestRuntime.create()
+    expect(runtime.ctx.uiSession.sessionStatus.readingReady.getSnapshot()).toBe(true)
     await expect(runtime.fileUpload.upload('fixture-session' as SessionId)).rejects.toThrow('file upload is not stubbed')
+    await expect(runtime.ctx.uiSession.sessionStatus.mark('fixture-session' as SessionId, true)).rejects.toThrow('reading mark is not stubbed')
+    await expect(runtime.fileUpload.uploadImage('fixture-session' as SessionId)).rejects.toThrow('image upload is not stubbed')
     await runtime.dispose()
   })
 
@@ -147,14 +218,14 @@ describe('Session fixture lifecycle', () => {
     const older = entry(0)
     const live = entry(2)
 
-    await runtime.sessions.add({ id: 'events', events: [first] }, { current: false })
+    await runtime.sessions.add({ id: 'events', events: [first] })
     expect(runtime.sessions.behavior('events').eventSource.getSnapshot()).toMatchObject({
       entries: [first],
       hasMore: false,
       change: { kind: 'replace', entries: [first] },
     })
 
-    await runtime.sessions.add({ id: 'has-more', hasMore: true }, { current: false })
+    await runtime.sessions.add({ id: 'has-more', hasMore: true })
     expect(runtime.sessions.behavior('has-more').eventSource.getSnapshot()).toMatchObject({
       entries: [],
       hasMore: true,
@@ -174,7 +245,7 @@ describe('Session fixture lifecycle', () => {
   it('requires an explicit create stub and records successful create and refresh calls', async () => {
     const runtime = await SlotTestRuntime.create()
     await expect(runtime.sessions.create()).rejects.toThrow(/create is not stubbed/)
-    await runtime.sessions.add({ id: 'created' }, { current: false })
+    await runtime.sessions.add({ id: 'created' })
     const create = vi.fn(() => Promise.resolve('created' as SessionId))
     runtime.sessions.stubCreate(create)
 
@@ -188,9 +259,12 @@ describe('Session fixture lifecycle', () => {
     await runtime.dispose()
   })
 
-  it('disposes a scope without materializing a binding', async () => {
+  it('borrows only retained scopes and disposes their generation with the runtime', async () => {
     const runtime = await SlotTestRuntime.create()
-    await runtime.sessions.add({ id: 'scope-only' }, { current: false })
+    await runtime.sessions.add({ id: 'scope-only' })
+    expect(runtime.sessions.scope('scope-only')).toBeUndefined()
+    const reference = runtime.sessions.retain('scope-only' as SessionId)
+    await reference.ready
     const scope = runtime.sessions.scope('scope-only')
     expect(scope).toBeDefined()
     const release = vi.fn()
@@ -199,5 +273,6 @@ describe('Session fixture lifecycle', () => {
     runtime.releaseWorkspaceSource()
     await runtime.dispose()
     expect(release).toHaveBeenCalledOnce()
+    expect(() => reference.binding).toThrow('released')
   })
 })

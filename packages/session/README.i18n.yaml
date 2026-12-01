@@ -1,6 +1,40 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/session/README.md
-README.md: 86d3c2ce9467fda0cdc6cc2ee255be75960e7a45
-README.zh.md: 63c12cf21c6de2e980fedc0ad25c9d48ca494b7a
+/:
+  en: d25a10c0307d906a
+  zh: 90e5c30c3cef1f01
+/session-durable-session-data-plane:
+  en: 16a515a77b72eab0
+  zh: 005647121230f6ec
+/session-durable-session-data-plane/summary:
+  en: 6d7d0b1cb13c92fe
+  zh: 8593a23dd4ce3ef2
+/session-durable-session-data-plane/table-of-contents:
+  en: 1eb35b015a6c423f
+  zh: a8a3dceee2c9e943
+/session-durable-session-data-plane/packages:
+  en: da3210529eedca2c
+  zh: 0a0b0aaa56a1ad18
+/session-durable-session-data-plane/packages/persistence:
+  en: cbe033c3f37b8aa7
+  zh: 69aa84f0712d0111
+/session-durable-session-data-plane/packages/projection:
+  en: 60d032a14f9ac2cd
+  zh: bff58d8ebd1f4cea
+/session-durable-session-data-plane/packages/messaging:
+  en: cb6b6823eb43833d
+  zh: b6924c81b8935009
+/session-durable-session-data-plane/packages/titles:
+  en: 81245e5ca5f8b773
+  zh: 0abee7434238c342
+/session-durable-session-data-plane/packages/telemetry:
+  en: e0edfc0566463495
+  zh: 4af9904d7ba97d97
+/session-durable-session-data-plane/related-documentation:
+  en: 9380a0278b1453e8
+  zh: 6cf3e8d1e5e9f27a
+/session-durable-session-data-plane/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

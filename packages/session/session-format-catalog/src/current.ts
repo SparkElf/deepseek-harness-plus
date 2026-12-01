@@ -2,12 +2,12 @@
 
 import {
   SESSION_FORMAT_VERSION,
-  Session,
-  SessionId,
   SessionLogOffset,
+  validateSessionLog,
 } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import type { SessionFormatArtifact, SessionFormatHeader } from '@deepseek-ai/dsh-session-format'
+import { currentSessionMessageProjections } from './message-projections.ts'
 
 /**
  * Validate current logical metadata through the installed Session package.
@@ -20,10 +20,9 @@ export function validateInstalledCurrentSessionHeader(header: SessionFormatHeade
       `installed Session format is v${SESSION_FORMAT_VERSION}, got v${header.version}`,
     )
   }
-  Session.fromRestore(
-    SessionId(header.id),
-    [],
+  validateSessionLog(
     header as unknown as SessionHeader,
+    [],
     SessionLogOffset(0),
     'detached',
   )
@@ -40,11 +39,11 @@ export function validateInstalledCurrentSessionArtifact(artifact: SessionFormatA
       `installed Session format is v${SESSION_FORMAT_VERSION}, got v${artifact.header.version}`,
     )
   }
-  Session.fromRestore(
-    SessionId(artifact.header.id),
-    artifact.events as SessionEvent[],
+  validateSessionLog(
     artifact.header as unknown as SessionHeader,
+    artifact.events as SessionEvent[],
     SessionLogOffset(artifact.inheritedEventCount),
     'detached',
+    currentSessionMessageProjections,
   )
 }
