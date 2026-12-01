@@ -85,20 +85,17 @@
     fontDirectories: !!js "process.env.DSH_OFFICE_FONT_DIR ? [process.env.DSH_OFFICE_FONT_DIR] : undefined"
     fontFallbacks: !!js "[[\"FZXiaoBiaoSong-B05S\",\"方正小标宋简体\",\"FangSong_GB2312\",\"仿宋_GB2312\",\"KaiTi_GB2312\",\"楷体_GB2312\",\"SimHei\",\"黑体\"]]"
 
-# Web search: the distribution ships Exa as its second search provider. The plugin
-# reports itself unavailable until `EXA_API_KEY` resolves, so mounting the row is inert
-# for a deployment without a key; the selector below then keeps the official DeepSeek
-# Search API. With a key, Exa serves `web_search` and the selector replaces the base
-# layer's `deepseek-search-api` default. A patch replaces the row's whole config object,
-# so `fetchProvider` is restated rather than inherited.
+# Web search: the distribution routes `web_search` through the Plus mixed provider,
+# which tries AnySearch first and falls back to the official DeepSeek Search API when
+# AnySearch is unregistered, unavailable, or fails. AnySearch itself is mounted by the
+# profile's `@anysearch/anysearch-dsh` bundle and works on its anonymous quota without
+# a key; `ANYSEARCH_API_KEY` raises its daily limit. A patch replaces the row's whole
+# config object, so `fetchProvider` is restated rather than inherited.
 - insert:
-    - id: web-search-exa
-      name: '@deepseek-ai/dsh-web-search-exa'
-      config:
-        searchType: auto
-        numResults: 8
+    - id: web-search-mixed
+      name: '@sparkelf/dsh-web-search-mixed'
 
 - id: web
   config:
-    searchProvider: !!js "process.env.EXA_API_KEY ? 'exa' : 'deepseek-search-api'"
+    searchProvider: anysearch-deepseek
     fetchProvider: http

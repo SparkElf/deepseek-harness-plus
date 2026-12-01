@@ -147,6 +147,29 @@ export class WebRuntime extends TypertRemoteService {
     return this.registerProvider(this.fetchProviders, provider)
   }
 
+  /**
+   * The search provider registered under this id, or `undefined` when none is.
+   * Returns the live provider object, including an unavailable one, so a composing
+   * plugin can delegate to a registered backend by id at call time; `search()`
+   * selection is unchanged. Host-only: the object is not serializable, and Clients
+   * read {@link WebRuntime.listProviders} instead.
+   * @param id - the registry id the provider registered with.
+   * @returns the registered provider, or undefined when the id is not registered.
+   */
+  getSearchProvider(id: string): WebSearchProvider | undefined {
+    return this.searchProviders.get(id)
+  }
+
+  /**
+   * The fetch provider registered under this id, with the lookup behavior of
+   * {@link WebRuntime.getSearchProvider}.
+   * @param id - the registry id the provider registered with.
+   * @returns the registered provider, or undefined when the id is not registered.
+   */
+  getFetchProvider(id: string): WebFetchProvider | undefined {
+    return this.fetchProviders.get(id)
+  }
+
   private registerProvider<P extends { readonly id: string }>(store: Map<string, P>, provider: P): () => void {
     if (store.has(provider.id)) {
       throw new WebError(`a web provider with id "${provider.id}" is already registered`, 'WEB_DUPLICATE_PROVIDER')

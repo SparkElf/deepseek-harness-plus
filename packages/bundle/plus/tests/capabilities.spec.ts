@@ -7,6 +7,7 @@ import {
   capabilityEnvironment,
   capabilityPatchLayer,
   detectEnabledCapabilities,
+  dropRetiredCapabilityRows,
   editCapabilityPatchLayer,
   readCapabilityRecord,
 } from '../src/capabilities.ts'
@@ -28,12 +29,12 @@ describe('capability patch layer', () => {
     expect(layer.split('\n').some(line => line.trim() === '[]')).toBe(true)
   })
 
-  it('leaves the Exa provider row to the distribution layer', () => {
-    // The distribution's own patch mounts the provider unconditionally and routes search by
-    // `EXA_API_KEY`. Writing a second row here duplicated the loader entry id, and two
-    // activations of the plugin then registered the same provider id twice.
-    const layer = capabilityPatchLayer({ enabled: ['exa'] })
-    expect(layer).not.toContain('web-search-exa')
+  it('leaves web search to the bundle and distribution layers', () => {
+    // The profile's bundle mounts AnySearch and the distribution's patch mounts the mixed
+    // router unconditionally. Writing a second row here duplicated the loader entry id, and
+    // two activations of a plugin then registered the same provider id twice.
+    const layer = capabilityPatchLayer({ enabled: ['anysearch'] })
+    expect(layer).not.toContain('web-search')
     expect(layer).not.toContain('searchProvider')
     expect(layer.split('\n').some(line => line.trim() === '[]')).toBe(true)
   })
@@ -57,7 +58,7 @@ describe('capability patch layer', () => {
       '    defaultPreset: danger-full-access',
       '',
     ].join('\n')
-    const layer = capabilityPatchLayer({ enabled: ['officecli', 'exa'] }, existing)
+    const layer = capabilityPatchLayer({ enabled: ['officecli', 'anysearch'] }, existing)
     expect(layer).toContain('id: llm-pi-ai')
     expect(layer).toContain('https://example.invalid/v1')
     expect(layer).toContain('id: permission')
@@ -87,6 +88,22 @@ describe('capability patch layer', () => {
     expect(layer).toContain('id: permission')
   })
 
+  it('drops the retired Exa row a previous release wrote', () => {
+    // The profile no longer installs the Exa package, so a layer that keeps inserting it
+    // would fail module resolution at boot; the rewrite removes the retired row.
+    const existing = [
+      '- insert:',
+      '    - id: web-search-exa',
+      "      name: '@deepseek-ai/dsh-web-search-exa'",
+      '    - id: mineru',
+      "      name: '@sparkelf/dsh-mineru'",
+      '',
+    ].join('\n')
+    const layer = capabilityPatchLayer({ enabled: ['officecli'] }, existing)
+    expect(layer).not.toContain('web-search-exa')
+    expect(layer).toContain('id: officecli')
+  })
+
   it('mounts both computer-use plugins together', () => {
     // The capability is one choice but two plugins: the registry service and the driver
     // that talks to it. Mounting either alone leaves the capability unusable.
@@ -110,7 +127,7 @@ describe('capability environment file', () => {
     // `DSH_` and `XDG_` are bootstrap prefixes: a .env setting one makes the launcher exit with
     // "only the launching environment may set". Enabling every capability must still produce a file
     // it accepts.
-    const file = capabilityEnvironment({ enabled: ['exa', 'mineru', 'officecli', 'computer-use'], exaApiKey: 'k' })
+    const file = capabilityEnvironment({ enabled: ['anysearch', 'mineru', 'officecli', 'computer-use'], anysearchApiKey: 'k' })
     for (const line of file.split('\n')) {
       const name = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1]
       if (name === undefined) continue
@@ -120,26 +137,35 @@ describe('capability environment file', () => {
   })
 
   it('keeps an unrelated assignment the deployment wrote itself', () => {
-    const file = capabilityEnvironment({ enabled: ['exa'], exaApiKey: 'k' }, 'MY_OWN_FLAG=1\nEXA_API_KEY=old\n')
+    const file = capabilityEnvironment({ enabled: ['anysearch'], anysearchApiKey: 'k' }, 'MY_OWN_FLAG=1\nANYSEARCH_API_KEY=old\n')
     expect(file).toContain('MY_OWN_FLAG=1')
     // The interview owns this name, so the stale value is replaced rather than kept beside it.
-    expect(file).toContain('EXA_API_KEY=k')
-    expect(file).not.toContain('EXA_API_KEY=old')
+    expect(file).toContain('ANYSEARCH_API_KEY=k')
+    expect(file).not.toContain('ANYSEARCH_API_KEY=old')
   })
 
   it('keeps the key already in the file when the answers carry none', () => {
-    // The interview returns no key when the user chose to add it later, and enabling any
+    // The interview returns no key when the user chose the anonymous quota, and enabling any
     // other capability rewrites this whole file. Dropping the key there would silently
-    // disable a working search provider.
-    const file = capabilityEnvironment({ enabled: ['exa', 'officecli'] }, 'EXA_API_KEY=already-there\n')
-    expect(file).toContain('EXA_API_KEY=already-there')
+    // downgrade a configured search quota.
+    const file = capabilityEnvironment({ enabled: ['anysearch', 'officecli'] }, 'ANYSEARCH_API_KEY=already-there\n')
+    expect(file).toContain('ANYSEARCH_API_KEY=already-there')
   })
 
   it('drops the key when web search is no longer selected', () => {
     // Deselecting the capability is what removes the assignment that turned it on; keeping
     // it would make the file disagree with the profile layer.
-    const file = capabilityEnvironment({ enabled: ['officecli'] }, 'EXA_API_KEY=already-there\n')
+    const file = capabilityEnvironment({ enabled: ['officecli'] }, 'ANYSEARCH_API_KEY=already-there\n')
+    expect(file).not.toContain('ANYSEARCH_API_KEY')
+  })
+
+  it('removes the retired Exa key assignment on rewrite', () => {
+    // Exa is retired: the name stays owned so a previous release's assignment is cleaned up,
+    // and no capability writes it again.
+    const file = capabilityEnvironment({ enabled: ['anysearch'], anysearchApiKey: 'k' }, 'EXA_API_KEY=old\nMY_OWN_FLAG=1\n')
     expect(file).not.toContain('EXA_API_KEY')
+    expect(file).toContain('MY_OWN_FLAG=1')
+    expect(file).toContain('ANYSEARCH_API_KEY=k')
   })
 })
 
@@ -157,8 +183,8 @@ describe('capability record', () => {
   it('round-trips the answers a configured run recorded', () => {
     const home = mkdtempSync(join(tmpdir(), 'dsh-capability-record-'))
     try {
-      writeFileSync(join(home, CAPABILITY_RECORD), JSON.stringify({ enabled: ['exa', 'mineru'], mineruEndpoint: 'http://127.0.0.1:9000/parse' }))
-      expect(readCapabilityRecord(home)).toEqual({ enabled: ['exa', 'mineru'], mineruEndpoint: 'http://127.0.0.1:9000/parse' })
+      writeFileSync(join(home, CAPABILITY_RECORD), JSON.stringify({ enabled: ['anysearch', 'mineru'], mineruEndpoint: 'http://127.0.0.1:9000/parse' }))
+      expect(readCapabilityRecord(home)).toEqual({ enabled: ['anysearch', 'mineru'], mineruEndpoint: 'http://127.0.0.1:9000/parse' })
     } finally {
       rmSync(home, { recursive: true, force: true })
     }
@@ -172,7 +198,7 @@ describe('capability record', () => {
       expect(readCapabilityRecord(home)).toBeUndefined()
       writeFileSync(join(home, CAPABILITY_RECORD), '{ not json')
       expect(readCapabilityRecord(home)).toBeUndefined()
-      writeFileSync(join(home, CAPABILITY_RECORD), JSON.stringify({ enabled: 'exa' }))
+      writeFileSync(join(home, CAPABILITY_RECORD), JSON.stringify({ enabled: 'anysearch' }))
       expect(readCapabilityRecord(home)).toBeUndefined()
     } finally {
       rmSync(home, { recursive: true, force: true })
@@ -182,17 +208,22 @@ describe('capability record', () => {
 
 describe('capability detection', () => {
   it('reads the profile rows and the env file, not the record', () => {
-    // Exa is enabled by its key, while officecli is enabled by the row the layer writes.
-    const layer = capabilityPatchLayer({ enabled: ['exa', 'officecli'] })
-    const detected = detectEnabledCapabilities(layer, 'EXA_API_KEY=k\n')
-    expect([...detected.mounted].sort()).toEqual(['exa', 'officecli'])
-    expect(detected.env).toContain('EXA_API_KEY')
+    // AnySearch is tracked by its configured key, while officecli is enabled by the row the layer writes.
+    const layer = capabilityPatchLayer({ enabled: ['anysearch', 'officecli'] })
+    const detected = detectEnabledCapabilities(layer, 'ANYSEARCH_API_KEY=k\n')
+    expect([...detected.mounted].sort()).toEqual(['anysearch', 'officecli'])
+    expect(detected.env).toContain('ANYSEARCH_API_KEY')
+  })
+
+  it('does not count the retired Exa key or row as a capability', () => {
+    const detected = detectEnabledCapabilities('- insert:\n    - id: web-search-exa\n', 'EXA_API_KEY=k\n')
+    expect(detected.mounted).toEqual([])
   })
 
   it('does not count a package name mentioned in a comment', () => {
     // Matching a bare package name would report a capability as mounted because a comment
     // or an unrelated row's config mentioned it.
-    const detected = detectEnabledCapabilities('# - id: web-search-exa\n[]\n', '')
+    const detected = detectEnabledCapabilities('# - id: mineru\n[]\n', '')
     expect(detected.mounted).toEqual([])
   })
 })
@@ -206,13 +237,8 @@ describe('capability layer editing', () => {
     '    model: something',
     '',
     '- insert:',
-    '    - id: web-search-exa',
-    "      name: '@deepseek-ai/dsh-web-search-exa'",
-    '',
-    '- id: web',
-    '  config:',
-    '    searchProvider: exa',
-    '    fetchProvider: http',
+    '    - id: officecli',
+    "      name: '@sparkelf/dsh-officecli'",
     '',
     '- id: better-sidebar',
     '  config:',
@@ -221,9 +247,8 @@ describe('capability layer editing', () => {
   ].join('\n')
 
   it('removes only the capability rows when disabling', () => {
-    const off = editCapabilityPatchLayer(ownLayer, 'exa', false)
-    expect(off).not.toContain('web-search-exa')
-    expect(off).not.toContain('searchProvider: exa')
+    const off = editCapabilityPatchLayer(ownLayer, 'officecli', false)
+    expect(off).not.toContain('id: officecli')
     // The rows this command does not own must survive: replacing the layer wholesale is
     // what `dsh-plus start` does, and it is why an operator with hand-written rows cannot
     // use that path to change one capability.
@@ -232,20 +257,19 @@ describe('capability layer editing', () => {
     expect(off).toContain('# Written by hand for this deployment.')
   })
 
-  it('does not re-add a row the distribution layer owns when enabling again', () => {
-    const on = editCapabilityPatchLayer(editCapabilityPatchLayer(ownLayer, 'exa', false), 'exa', true)
-    expect(on).not.toContain('web-search-exa')
-    // The legacy selector went with it: the distribution layer applies the same routing
-    // from `EXA_API_KEY`, and restating it here would pin Exa for a deployment without a key.
-    expect(on).not.toMatch(/^- id: web$/mu)
+  it('writes no web search row when enabling anysearch', () => {
+    // The bundle mounts the provider and the distribution mounts the mixed router; the
+    // capability supplies only the key through the env file.
+    const on = editCapabilityPatchLayer(ownLayer, 'anysearch', true)
+    expect(on).not.toContain('web-search')
+    expect(on).not.toContain('searchProvider')
     expect(on).toContain('- id: llm-pi-ai')
   })
 
   it('is idempotent when the capability is already enabled', () => {
-    const once = editCapabilityPatchLayer(ownLayer, 'exa', true)
-    const twice = editCapabilityPatchLayer(once, 'exa', true)
+    const once = editCapabilityPatchLayer(ownLayer, 'anysearch', true)
+    const twice = editCapabilityPatchLayer(once, 'anysearch', true)
     expect(twice).toBe(once)
-    expect(twice).not.toContain('web-search-exa')
   })
 
   it('creates the insert entry when the layer has none', () => {
@@ -271,8 +295,58 @@ describe('capability layer editing', () => {
   })
 
   it('ends the file with exactly one newline', () => {
-    const off = editCapabilityPatchLayer(ownLayer, 'exa', false)
+    const off = editCapabilityPatchLayer(ownLayer, 'officecli', false)
     expect(off.endsWith('\n')).toBe(true)
     expect(off.endsWith('\n\n')).toBe(false)
+  })
+})
+
+describe('retired capability row cleanup', () => {
+  /** A layer a previous release wrote: the retired Exa insert beside hand-written rows. */
+  const legacyLayer = [
+    '# Written by hand for this deployment.',
+    '- id: llm-pi-ai',
+    '  config:',
+    '    model: something',
+    '',
+    '- insert:',
+    '    - id: web-search-exa',
+    "      name: '@deepseek-ai/dsh-web-search-exa'",
+    '      config:',
+    '        searchType: auto',
+    '',
+    '- id: web',
+    '  config:',
+    '    searchProvider: exa',
+    '    fetchProvider: http',
+    '',
+  ].join('\n')
+
+  it('drops the retired Exa insert row and keeps every other entry', () => {
+    const cleaned = dropRetiredCapabilityRows(legacyLayer)
+    expect(cleaned.removed).toBe(true)
+    expect(cleaned.text).not.toContain('web-search-exa')
+    expect(cleaned.text).not.toContain('insert')
+    expect(cleaned.text).toContain('- id: llm-pi-ai')
+    // The operator's own selector row is not a retired capability row; it stays verbatim.
+    expect(cleaned.text).toContain('- id: web')
+    expect(cleaned.text).toContain('# Written by hand for this deployment.')
+    expect(cleaned.text.endsWith('\n')).toBe(true)
+    expect(cleaned.text.endsWith('\n\n')).toBe(false)
+  })
+
+  it('keeps an insert block that still mounts other capabilities', () => {
+    const layer = '- insert:\n    - id: web-search-exa\n    - id: officecli\n'
+    const cleaned = dropRetiredCapabilityRows(layer)
+    expect(cleaned.removed).toBe(true)
+    expect(cleaned.text).toContain('- insert:')
+    expect(cleaned.text).toContain('- id: officecli')
+    expect(cleaned.text).not.toContain('web-search-exa')
+  })
+
+  it('is a no-op on a layer without the retired row', () => {
+    const cleaned = dropRetiredCapabilityRows('- id: llm-pi-ai\n')
+    expect(cleaned.removed).toBe(false)
+    expect(cleaned.text).toBe('- id: llm-pi-ai\n')
   })
 })

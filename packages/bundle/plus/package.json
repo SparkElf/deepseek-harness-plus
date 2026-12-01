@@ -114,7 +114,6 @@
         "@deepseek-ai/dsh-spill": "0.2.3-alpha.3",
         "@anysearch/anysearch-dsh": "0.1.8",
         "@deepseek-ai/dsh-workflow": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-web-search-exa": "0.2.3-alpha.3",
         "@sparkelf/dsh-artifact-app": "0.1.1",
         "@sparkelf/dsh-dataops-managed": "0.4.2",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
@@ -485,6 +484,21 @@
           "retireWhen": "官方 ui-sidebar-right 的 RightbarRoot 在 global panel（activePanelId !== null）下渲染 rightbar.session 后退役"
         },
         {
+          "id": "web-provider-lookup",
+          "dsh": ">=0.2.3-alpha.3",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/web/web/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-web"
+            ]
+          },
+          "file": "./patches/web-provider-lookup.patch",
+          "retireWhen": "官方 dsh-web 公开按 id 解析已注册 provider 的查找接口后退役"
+        },
+        {
           "id": "workspace-storage-restore",
           "dsh": ">=0.2.2-alpha.2",
           "target": {
@@ -757,6 +771,7 @@
     "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "0.2.3-alpha.3",
     "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.1-alpha.1",
     "@sparkelf/dsh-plugin-mcp-credentials": "0.2.9-alpha.106",
+    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.124",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },

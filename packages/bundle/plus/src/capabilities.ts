@@ -40,9 +40,9 @@ export interface Capability {
 /** Capabilities offered at install time, in interview order. */
 export const CAPABILITIES: readonly Capability[] = [
   {
-    id: 'exa',
-    title: 'Web search (Exa)',
-    detail: 'Route web search through the Exa provider the profile mounts; needs an API key',
+    id: 'anysearch',
+    title: 'Web search (AnySearch)',
+    detail: 'Route web search through AnySearch with DeepSeek fallback; an API key raises its daily quota',
     needsEndpoint: false,
   },
   {
@@ -69,8 +69,8 @@ export const CAPABILITIES: readonly Capability[] = [
 export interface CapabilityAnswers {
   /** Capability ids the user kept selected. */
   readonly enabled: readonly string[]
-  /** Exa API key when web search was enabled and the user supplied one. */
-  readonly exaApiKey?: string
+  /** AnySearch API key when web search was enabled and the user supplied one. */
+  readonly anysearchApiKey?: string
   /** MinerU endpoint to write; defaults to the local service this command starts. */
   readonly mineruEndpoint?: string
 }
@@ -129,12 +129,12 @@ export async function interviewCapabilities(interactive: boolean): Promise<Capab
     }
   }
 
-  let exaApiKey: string | undefined
-  if (enabled.includes('exa')) {
+  let anysearchApiKey: string | undefined
+  if (enabled.includes('anysearch')) {
     console.log('')
-    console.log('  Exa needs an API key. Create one at https://dashboard.exa.ai/api-keys')
-    const typed = await ask('  Exa API key (leave empty to add it later): ')
-    if (typed !== '') exaApiKey = typed
+    console.log('  AnySearch works without a key on its anonymous quota. A key raises it to 1,000 free searches per day.')
+    const typed = await ask('  AnySearch API key (leave empty for the anonymous quota): ')
+    if (typed !== '') anysearchApiKey = typed
   }
 
   let mineruEndpoint: string | undefined
@@ -148,7 +148,7 @@ export async function interviewCapabilities(interactive: boolean): Promise<Capab
 
   return {
     enabled,
-    ...exaApiKey === undefined ? {} : { exaApiKey },
+    ...anysearchApiKey === undefined ? {} : { anysearchApiKey },
     ...mineruEndpoint === undefined ? {} : { mineruEndpoint },
   }
 }
@@ -160,15 +160,18 @@ export async function interviewCapabilities(interactive: boolean): Promise<Capab
  * `DSH_HOME` is itself bootstrap-only and the file could otherwise relocate the home it is read
  * from. MinerU's endpoint therefore travels in the profile layer, which is also where the plugin
  * reads it.
+ *
+ * `EXA_API_KEY` stays owned after Exa's retirement so a rewrite removes the assignment a previous
+ * release wrote; nothing reads it now, and no capability writes it again.
  */
-const CAPABILITY_ENV_NAMES: readonly string[] = ['EXA_API_KEY']
+const CAPABILITY_ENV_NAMES: readonly string[] = ['ANYSEARCH_API_KEY', 'EXA_API_KEY']
 
 /**
  * The deployment env file, with one assignment per enabled capability that reaches
  * its service through the launch environment.
  *
- * Exa reads its key from the launch environment, so a capability the user selected is enabled here
- * as well as in the profile layer. Only the names this interview owns are rewritten: a
+ * AnySearch reads its key from the launch environment, so a capability the user selected is enabled
+ * here as well as in the profile layer. Only the names this interview owns are rewritten: a
  * deployment that keeps its own assignments in the same file keeps them, and
  * deselecting a capability removes the assignment that turned it on.
  *
@@ -197,9 +200,9 @@ export function capabilityEnvironment(answers: CapabilityAnswers, existing = '')
     '# Written by dsh-plus start from the capability interview. Enabling or',
     '# disabling a capability rewrites the lines below; other lines are kept.',
   ]
-  if (enabled.has('exa')) {
-    const key = answers.exaApiKey ?? carried.get('EXA_API_KEY')
-    if (key !== undefined && key !== '') written.push('EXA_API_KEY=' + key)
+  if (enabled.has('anysearch')) {
+    const key = answers.anysearchApiKey ?? carried.get('ANYSEARCH_API_KEY')
+    if (key !== undefined && key !== '') written.push('ANYSEARCH_API_KEY=' + key)
   }
   return [...written, ...kept].join('\n') + '\n'
 }
@@ -208,9 +211,10 @@ export function capabilityEnvironment(answers: CapabilityAnswers, existing = '')
  * The profile patch layer that turns the selected capabilities on.
  *
  * The file is data the profile's loader merges, so enabling a capability writes a
- * row rather than editing the deployment. Exa is the exception: the distribution
- * mounts its provider unconditionally and the capability supplies only the key in the
- * deployment env file, so no row is written for it. An empty selection still writes
+ * row rather than editing the deployment. AnySearch is the exception: the profile's bundle
+ * mounts the provider and the distribution mounts the mixed router unconditionally, so the
+ * capability supplies only the key in the deployment env file, and no row is written for it.
+ * An empty selection still writes
  * the file, because a layer that exists and mounts nothing is how a previously
  * enabled capability is turned back off.
  *
@@ -259,6 +263,8 @@ function foreignPatchRows(existing: string): string[] {
       // deployment block that happens to use `insert` is the one ambiguous case; the
       // module resolves it by removing only the rows it names.
       if (/^-\s+insert:\s*$/.test(head)) {
+        // `web-search-exa` is retired; the name stays owned so a layer written by an earlier
+        // release loses the row instead of mounting a package the profile no longer installs.
         const ownedChildren = new Set(['web-search-exa', 'computer-use', 'computer-use-cua-driver-mcp', 'mineru'])
         const kept = row.filter((line, index) => {
           if (index === 0) return false
@@ -277,10 +283,9 @@ export function capabilityPatchLayer(answers: CapabilityAnswers, existing = ''):
   const enabled = new Set(answers.enabled)
   const rows: string[] = []
 
-  // Exa is mounted by the distribution's own patch layer, so enabling the capability
-  // writes no row: the plugin registers itself unavailable until `EXA_API_KEY` resolves,
-  // and the bundle layer's selector falls back to the official provider without it.
-  // The answer reaches Exa through the deployment env file instead.
+  // AnySearch is mounted by the profile's bundle and the mixed router by the distribution's
+  // own patch layer, so enabling the capability writes no row: the provider serves the
+  // anonymous quota without a key, and the answer reaches it through the deployment env file.
   if (enabled.has('computer-use')) {
     rows.push(
       '    - id: computer-use',
@@ -397,10 +402,9 @@ export function detectEnabledCapabilities(
     const name = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1]
     if (name !== undefined && !env.includes(name)) env.push(name)
   }
-  // Exa's provider row belongs to the distribution layer, so the key is what enables the
-  // capability. A row in a layer written by an earlier release still counts as mounted;
-  // the distribution layer provides the same provider, and the key decides availability.
-  if (env.includes('EXA_API_KEY') || /^\s*- id: web-search-exa\s*$/mu.test(profilePatchText)) mounted.push('exa')
+  // AnySearch serves the anonymous quota without a key, so the capability this report tracks
+  // is the configured key: the provider itself is mounted by the profile's bundle regardless.
+  if (env.includes('ANYSEARCH_API_KEY')) mounted.push('anysearch')
   // Matching the row id is what the loader does; matching a bare package name would also
   // hit a comment or a name mentioned in an unrelated row's config.
   if (/^\s*- id: mineru\s*$/mu.test(profilePatchText)) mounted.push('mineru')
@@ -439,9 +443,6 @@ function capabilityRows(id: string): readonly string[] | undefined {
 
 /** The row ids a capability owns in the profile layer. */
 function capabilityRowIds(id: string): readonly string[] {
-  // Exa's row belongs to the distribution layer now. The name stays owned here so a
-  // layer written by an earlier release is cleaned up rather than left to duplicate it.
-  if (id === 'exa') return ['web-search-exa']
   if (id === 'officecli') return ['officecli']
   if (id === 'mineru') return ['mineru']
   if (id === 'computer-use') return ['computer-use', 'computer-use-cua-driver-mcp']
@@ -471,7 +472,7 @@ export function editCapabilityPatchLayer(
   mineruEndpoint?: string,
 ): string {
   const owned = capabilityRowIds(id)
-  const withoutRows = dropOwnedRows(existing, owned, id === 'exa')
+  const withoutRows = dropOwnedRows(existing, owned)
   const mineruRows = [
     '    - id: mineru',
     "      name: '@sparkelf/dsh-mineru'",
@@ -489,8 +490,40 @@ export function editCapabilityPatchLayer(
 }
 
 /**
- * Remove the rows one capability owns, and for Exa the `web` selector row that routes
- * search to it.
+ * Remove the retired capability rows a previous release wrote, leaving every other entry intact.
+ *
+ * Exa's insert row names a package the profile no longer installs, so a layer that keeps it
+ * would fail module resolution at boot. The retired row is dropped on every start, before the
+ * launcher reads the layer; rows this module never owned stay verbatim.
+ *
+ * @param existing - the layer's current YAML text.
+ * @returns the remaining text and whether anything was actually removed.
+ */
+export function dropRetiredCapabilityRows(existing: string): { text: string; removed: boolean } {
+  const dropped = dropOwnedRows(existing, ['web-search-exa'])
+  if (!dropped.removed) return dropped
+  // An insert block whose only child was the retired row is left empty, and the loader
+  // refuses a null insert payload, so the empty block goes with its last child.
+  const lines = dropped.text.split('\n')
+  const out: string[] = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    if (/^-\s+insert:\s*$/.test(line)) {
+      let end = index + 1
+      while (end < lines.length && ((lines[end] ?? '').trim() === '' || /^\s/u.test(lines[end] ?? ''))) end += 1
+      if (!lines.slice(index + 1, end).some(entry => /^\s+-\s+/u.test(entry))) {
+        index = end - 1
+        continue
+      }
+    }
+    out.push(line)
+  }
+  const text = out.join('\n').replace(/\n+$/u, '')
+  return { text: text === '' ? '\n' : text + '\n', removed: true }
+}
+
+/**
+ * Remove the rows one capability owns.
  *
  * A row is dropped with the block that belongs to it: the `- id:` line plus its indented
  * continuation lines, and any comment line directly above that documented it. Comment and
@@ -499,13 +532,11 @@ export function editCapabilityPatchLayer(
  *
  * @param existing - the layer's current YAML text.
  * @param ids - the row ids this capability owns.
- * @param withSelector - whether the capability also owns the shared `web` selector row.
  * @returns the remaining text and whether anything was actually removed.
  */
 function dropOwnedRows(
   existing: string,
   ids: readonly string[],
-  withSelector: boolean,
 ): { text: string; removed: boolean } {
   const lines = existing.split('\n')
   const out: string[] = []
@@ -513,10 +544,7 @@ function dropOwnedRows(
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? ''
     const match = /^(\s*)- id:\s*(\S+)\s*$/.exec(line)
-    // The `web` selector is shared with the built-in provider: dropping it turns Exa off
-    // without touching the row's other keys, because the bundle layer's row reapplies.
-    const isSelector = withSelector && match?.[2] === 'web' && match[1] === ''
-    if (match === null || (!ids.includes(match[2] ?? '') && !isSelector)) {
+    if (match === null || !ids.includes(match[2] ?? '')) {
       out.push(line)
       continue
     }

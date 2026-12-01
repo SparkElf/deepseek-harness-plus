@@ -1,6 +1,7 @@
 # Agent Note: Plus 挂载 Exa 搜索提供方
 
 Status: implemented
+Archived: 2026-12-01
 
 [English](2026-11-16-plus-mounts-exa-search-provider.md) | 中文
 

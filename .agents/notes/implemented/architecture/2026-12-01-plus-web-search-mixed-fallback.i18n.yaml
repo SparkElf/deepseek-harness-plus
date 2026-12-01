@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-01-plus-web-search-mixed-fallback.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-01-plus-web-search-mixed-fallback.md
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider:
+  en: 83f6b302a1d2bbf8
+  zh: ee1f6c3b7fc17f65
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider/problem:
+  en: c8689715d2907444
+  zh: 5f9380ab84d7831e
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider/decision:
+  en: 8db67b9e0170c995
+  zh: 304bfc848e9d3747
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider/alternatives-considered:
+  en: fbe4dd666b7b0467
+  zh: 69e2112de7dd497d
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider/consequences:
+  en: c9c45b171834625a
+  zh: 52bae9e76a1527ed
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider/testing:
+  en: 5defa1142d709b5f
+  zh: e637d3a709806efd
+/agent-note-plus-routes-web-search-through-a-mixed-anysearch-first-provider/related:
+  en: f97794207d235f44
+  zh: 6e5d18ef0e68af0c

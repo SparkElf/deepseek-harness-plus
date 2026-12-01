@@ -485,6 +485,7 @@
     { "path": "./packages/plus/subagent-settings/tsconfig.host.json" },
     { "path": "./packages/plus/ui-skill-center/tsconfig.host.json" },
     { "path": "./packages/plus/web-runtime-compat" },
+    { "path": "./packages/plus/web-search-mixed" },
     { "path": "./packages/e2b/e2b" },
     { "path": "./packages/e2b/subprocess-e2b" },
     { "path": "./packages/code-runtime/code-runtime" },

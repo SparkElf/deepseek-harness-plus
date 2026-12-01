@@ -4443,6 +4443,9 @@ importers:
       '@sparkelf/dsh-plugin-mcp-credentials':
         specifier: 0.2.9-alpha.106
         version: 0.2.9-alpha.106(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)
+      '@sparkelf/dsh-web-search-mixed':
+        specifier: workspace:>=0.2.9-alpha.124
+        version: link:../../plus/web-search-mixed
       semver:
         specifier: '>=7.7.3'
         version: 7.8.5
@@ -19028,6 +19031,22 @@ importers:
       '@deepseek-ai/dsh-host-webserver':
         specifier: '>=0.2.3-alpha.2'
         version: link:../../host/webserver
+
+  packages/plus/web-search-mixed:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/cordis-plugin-loader':
+        specifier: workspace:^
+        version: link:../../../vendor/loader
+      '@deepseek-ai/dsh-web':
+        specifier: workspace:^
+        version: link:../../web/web
 
   packages/preset/agent-preset:
     dependencies:

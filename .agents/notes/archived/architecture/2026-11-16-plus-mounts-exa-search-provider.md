@@ -1,6 +1,7 @@
 # Agent Note: Plus mounts Exa as its search provider
 
 Status: implemented
+Archived: 2026-12-01
 
 English | [中文](2026-11-16-plus-mounts-exa-search-provider.zh.md)
 

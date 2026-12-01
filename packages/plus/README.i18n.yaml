@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/plus/README.md
-README.md: 41cb40e58ecbfcdf3f0fd02b601ccb86b8b5c6ba
-README.zh.md: ac5ca69880a0557260a4f77af6d60a98f0e745d0
+/:
+  en: 2c1040a5403393c4
+  zh: 62b9b5b0ed84d23c
+/plus-sparkelf-plus-capability-plugins:
+  en: c7a47b67cbde9dd7
+  zh: 1db8c0dbf0fe0014
+/plus-sparkelf-plus-capability-plugins/summary:
+  en: b11ae7a09e5a6196
+  zh: f6e293d9570e8afc
+/plus-sparkelf-plus-capability-plugins/packages:
+  en: eb366bf05f1abd62
+  zh: d21f67dd46f71996
+/plus-sparkelf-plus-capability-plugins/related-documentation:
+  en: 5e5baa50cf8a0507
+  zh: 675c95bae3e08899
+/plus-sparkelf-plus-capability-plugins/dev-note:
+  en: b75c8458928b72b9
+  zh: 02cbcc6baa338b07

@@ -18,6 +18,7 @@ The `plus/` group contains public `@sparkelf/dsh-plugin-*` capability packages w
 | [`backup/`](backup/README.md) | Streamed export and restore of the file-backed DSH home plus the Settings Backup UI | registers WebServer routes and Settings UI; no new service |
 | [`subagent-settings/`](subagent-settings/README.md) | Settings-backed continuous and one-shot delegation plus one Subagents Settings section | consumes official Subagent, Settings, Tool, and Client slot services |
 | [`mcp-credentials/`](mcp-credentials/README.md) | Official MCP client replacement with current credential-backed Bearer transport | registers namespaced MCP tools when mounted |
+| [`web-search-mixed/`](web-search-mixed/README.md) | Fallback search router: primary registered provider first, fallback provider on absence, unavailability, or failure | registers one search provider into `ctx.web` |
 
 ## Related documentation
 

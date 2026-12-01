@@ -141,6 +141,44 @@ describe('WebRuntime provider listing', () => {
   })
 })
 
+describe('WebRuntime provider lookup', () => {
+  it('returns the registered search provider object by id, including an unavailable one', async () => {
+    const { web } = await mountWeb()
+    const provider = makeSearchProvider('anysearch', unavailable, () => Promise.resolve(searchResult('anysearch')))
+    web.registerSearchProvider(provider)
+    expect(web.getSearchProvider('anysearch')).toBe(provider)
+  })
+
+  it('returns undefined for an id no search provider registered with', async () => {
+    const { web } = await mountWeb()
+    web.registerSearchProvider(makeSearchProvider('anysearch', available, () => Promise.resolve(searchResult('anysearch'))))
+    expect(web.getSearchProvider('deepseek-search-api')).toBeUndefined()
+  })
+
+  it('keeps the search and fetch lookups independent for one shared id', async () => {
+    const { web } = await mountWeb()
+    const search = makeSearchProvider('anysearch', available, () => Promise.resolve(searchResult('search')))
+    const fetch = makeFetchProvider('anysearch', available, fetchResult('fetch'))
+    web.registerSearchProvider(search)
+    web.registerFetchProvider(fetch)
+    expect(web.getSearchProvider('anysearch')).toBe(search)
+    expect(web.getFetchProvider('anysearch')).toBe(fetch)
+  })
+
+  it('stops returning a provider once its registration is disposed (HMR safety)', async () => {
+    const { ctx, web } = await mountWeb()
+    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+      inner.web.registerSearchProvider(makeSearchProvider('anysearch', available, () => Promise.resolve(searchResult('anysearch'))))
+      inner.web.registerFetchProvider(makeFetchProvider('anysearch', available, fetchResult('anysearch')))
+    }, { inject: ['web'] }))
+    expect(web.getSearchProvider('anysearch')).toBeDefined()
+    expect(web.getFetchProvider('anysearch')).toBeDefined()
+    await fiber.dispose()
+    expect(web.getSearchProvider('anysearch')).toBeUndefined()
+    expect(web.getFetchProvider('anysearch')).toBeUndefined()
+  })
+})
+
 describe('WebRuntime execution resolution', () => {
   it('throws WEB_PROVIDER_UNAVAILABLE when nothing is registered', async () => {
     const { web } = await mountWeb()

@@ -98,6 +98,8 @@ if (response.ok) {
 ctx.remote.$on('web/providers-changed', () => { /* re-read the lists */ })
 ```
 
+Host plugins that compose registered backends resolve them by id with `getSearchProvider(id)` / `getFetchProvider(id)`: each returns the live registered provider object — including an unavailable one — or `undefined` when the id is not registered, and reflects disposal. The lookup does not select for `search()` / `fetch()`; it exists so a composing provider, such as a fallback router, can delegate to a registered backend at call time without importing its package. The methods are Host-only; Clients read `listProviders()`.
+
 <a id="adding-a-provider"></a>
 #### Add another provider
 
@@ -148,7 +150,7 @@ The package is built on one deliberate separation:
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry: the `WebRuntime` service, both provider registries, the `web/listProviders` Remote method and `web/providers-changed` event, execution-time selection, and per-route readiness |
+| [`src/index.ts`](src/index.ts) | Plugin entry: the `WebRuntime` service, both provider registries and their id lookups, the `web/listProviders` Remote method and `web/providers-changed` event, execution-time selection, and per-route readiness |
 | [`src/types.ts`](src/types.ts) | Vocabulary: request/result types, provider list entries, the `web/providers-changed` event declaration, the closed `WebFetchBody` union, and the `WebError` taxonomy |
 
 ### Data model
@@ -174,7 +176,7 @@ Read these pages when the package-level contract is not enough. They move from t
 - [dsh-web-fetch-http](../web-fetch-http/README.md) — the shipped anonymous HTTP(S) fetch backend.
 - [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web) — every accepted config field and its source declaration.
 - [Web capability seam decision](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) — why search and fetch share one provider-selection service.
-- [Search readiness decision](../../../.agents/notes/implemented/architecture/2026-09-27-web-search-offered-by-provider-readiness.md) — why the seam answers per-route search and fetch readiness for `dsh-tool-web`.
+- [Search readiness at the tool layer](../tool-web/README.md#search-readiness) — how `dsh-tool-web` decides whether each Agent is offered `web_search` and `web_fetch` from the seam's per-route readiness answers.
 
 -----
 
@@ -194,7 +196,7 @@ No direct invalidation; the named consumer owns any request-prefix changes.
 
 These limits define when the service is incomplete on its own. They are current package constraints.
 
-- **No availability observation** — `listProviders()` and `web/providers-changed` report which providers are registered, not whether they are usable; there is no capability-status query, and `searchReady()` and `fetchReady()` report only the selected provider's credential readiness and answer true when selection fails. Availability is observable only by running a search or fetch and routing the thrown code, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE` with no per-provider reason enumeration ([Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)).
+- **No Remote availability observation** — `listProviders()` and `web/providers-changed` report which providers are registered, not whether they are usable, and `searchReady()` and `fetchReady()` report only the selected provider's credential readiness and answer true when selection fails. A Host plugin can resolve a registered provider object with `getSearchProvider()` / `getFetchProvider()` and call its `available()` itself, but there is no per-provider reason enumeration, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE` ([Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)).
 - **Search requests carry only `query`, `maxResults`, and `llmProvider`** — provider-neutral controls (recency, domain filters, regional hints, search depth) are deferred until the backends can honor them ([seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md)).
 - **`WebFetchBody` has no `pdf` arm** — text-extractable PDF support is named deferred work; the closed union makes adding it a compile-enforced change across the web packages.
 - **The per-route search preference is fixed** — the two DeepSeek model routes and the two DeepSeek search provider ids are constants of this package, so a deployment changes the outcome only by configuring `searchProvider`, and a provider-neutral rule is deferred until a second pair of routes and providers needs one.
@@ -210,6 +212,6 @@ This Dev Note is working context for maintainers: open questions and undecided d
 
 #### Future: observing provider state
 
-Registration is observable through `listProviders()` and `web/providers-changed`, but no capability-status query exists; consumers observe availability only by executing a call and routing the thrown code. Restoring a small observation surface is possible if a consumer needs per-provider reasons, but the archived simplification note records why the earlier one was dropped.
+Registration is observable through `listProviders()` and `web/providers-changed`, and a Host plugin can resolve a registered provider object by id with `getSearchProvider()` / `getFetchProvider()` to compose or query it directly; the lookup was added for a composing fallback provider, not to restore the dropped observation surface. A Remote capability-status query still does not exist; the archived simplification note records why the earlier one was dropped.
 
 </details>

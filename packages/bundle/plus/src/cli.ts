@@ -30,6 +30,7 @@ import {
   capabilityEnvironment,
   capabilityPatchLayer,
   detectEnabledCapabilities,
+  dropRetiredCapabilityRows,
   editCapabilityPatchLayer,
   installCapabilityServices,
   interviewCapabilities,
@@ -306,6 +307,16 @@ async function start(argv: readonly string[]): Promise<number> {
   for (const label of applyProfileNpmPatches(paths.distributionDirectory, paths.profileDirectory)) {
     console.log('Applied the reviewed patch ' + label)
   }
+  // A layer written by an earlier release can still insert the retired Exa provider, whose
+  // package the profile no longer installs; drop that row before the launcher reads the layer.
+  const capabilityPatchPath = join(paths.profileDirectory, CAPABILITY_PATCH_FILE)
+  if (existsSync(capabilityPatchPath)) {
+    const retired = dropRetiredCapabilityRows(readFileSync(capabilityPatchPath, 'utf8'))
+    if (retired.removed) {
+      writeFileSync(capabilityPatchPath, retired.text)
+      console.log('Removed the retired web-search-exa row from ' + CAPABILITY_PATCH_FILE + '.')
+    }
+  }
   // The capability interview runs once, when the profile is created: a deployment
   // that already answered keeps its answers, and a re-run only reports them. Asking
   // on every start would make a restart look like a first install.
@@ -321,8 +332,8 @@ async function start(argv: readonly string[]): Promise<number> {
     writeCapabilityEnvironment(paths.home, answers)
     console.log('  Enabled: ' + (answers.enabled.length === 0 ? '(none)' : answers.enabled.join(', ')))
     if (answers.enabled.length > 0) console.log('  Services ready: ' + (ready.length === 0 ? '(none)' : ready.join(', ')))
-    if (answers.enabled.includes('exa') && answers.exaApiKey === undefined) {
-      console.log('  Exa: add EXA_API_KEY to ' + join(paths.home, CAPABILITY_ENV_FILE) + ' when you have a key.')
+    if (answers.enabled.includes('anysearch') && answers.anysearchApiKey === undefined) {
+      console.log('  AnySearch: add ANYSEARCH_API_KEY to ' + join(paths.home, CAPABILITY_ENV_FILE) + ' to raise its daily quota.')
     }
   }
 
@@ -491,7 +502,7 @@ function writeCapabilityPatch(profileDirectory: string, answers: CapabilityAnswe
 /**
  * Write the deployment's capability environment file.
  *
- * MinerU is switched on by the presence of its endpoint and Exa reads its key from
+ * MinerU is switched on by the presence of its endpoint and AnySearch reads its key from
  * the launch environment, so the answers reach those two through `$DSH_HOME/.env`
  * rather than through the profile layer. The file is replaced whole on every
  * configured start, which is also how a capability the user dropped stops applying.

@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/web-search-mixed/README.md
+/:
+  en: 63a58ea7b77a5514
+  zh: 1f53090c2fb1ea2c
+/sparkelf-dsh-web-search-mixed:
+  en: 9be00d0eeadee473
+  zh: 433eb59054cd7419
+/sparkelf-dsh-web-search-mixed/summary:
+  en: 22c0d0ad4c5229dc
+  zh: a96ffd3ad2cf7d5c
+/sparkelf-dsh-web-search-mixed/table-of-contents:
+  en: 90ac7ba059b6f4af
+  zh: 9b587cd13900c35f
+/sparkelf-dsh-web-search-mixed/use-this-package:
+  en: c12c503289a2578b
+  zh: dc0f711f7a04bf45
+/sparkelf-dsh-web-search-mixed/use-this-package/when-to-choose-it:
+  en: 11ab995f154d5e94
+  zh: cf830bc8c3bdd353
+/sparkelf-dsh-web-search-mixed/use-this-package/minimal-configuration:
+  en: a0dc391cb72b0a24
+  zh: 18340bbf71b77f14
+/sparkelf-dsh-web-search-mixed/use-this-package/fallback-semantics:
+  en: bfa77f07a4b85116
+  zh: 8cec804dc7faf955
+/sparkelf-dsh-web-search-mixed/use-this-package/failures-and-recovery:
+  en: 52ea264e4f6884f7
+  zh: 95988ce86680e331
+/sparkelf-dsh-web-search-mixed/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: c5500056b41ce570
+/sparkelf-dsh-web-search-mixed/understand-the-implementation/source-map:
+  en: 3d9e90c2df3d2766
+  zh: 63e24df01c82eb8b
+/sparkelf-dsh-web-search-mixed/further-exploration:
+  en: c1df59f940eb02b9
+  zh: 818f7105a80cb1eb
+/sparkelf-dsh-web-search-mixed/model-experience:
+  en: 83f61eea030db457
+  zh: 1d4c4e52c282d49f
+/sparkelf-dsh-web-search-mixed/model-experience/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: 1a6bf6a68bf0ca2d
+/sparkelf-dsh-web-search-mixed/known-limitations-and-deferred-work:
+  en: 49533a6f480cdd22
+  zh: 4a8de5ea56f29ffa
