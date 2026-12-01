@@ -1,6 +1,7 @@
 /** Verify Plus npm composition, independent patch packages, and curation ownership. */
 
 import { readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { satisfies, valid, validRange } from 'semver'
@@ -103,6 +104,33 @@ function main(): void {
   const runtime = object(plus.runtime, 'dshPlus.runtime')
   const runtimeVersion = string(runtime.version, 'dshPlus.runtime.version')
   if (valid(runtimeVersion) === null) throw new Error('dshPlus.runtime.version must be an exact version')
+  // The release consumes committed source, so official packages checked out here must sit at the
+  // pinned base generation. A pin bumped without refreshing source lets a release ship code master
+  // does not contain; fail before release instead of surfacing as a stale fork afterwards.
+  const stale: string[] = []
+  const packagesRoot = resolve(root, 'packages')
+  for (const group of readdirSync(packagesRoot, { withFileTypes: true })) {
+    if (!group.isDirectory()) continue
+    const groupPath = resolve(packagesRoot, group.name)
+    for (const pkg of readdirSync(groupPath, { withFileTypes: true })) {
+      if (!pkg.isDirectory()) continue
+      const manifestPath = resolve(groupPath, pkg.name, 'package.json')
+      let manifest: Record<string, unknown>
+      try {
+        manifest = object(JSON.parse(readFileSync(manifestPath, 'utf8')) as unknown, manifestPath)
+      } catch {
+        continue
+      }
+      const name = typeof manifest.name === 'string' ? manifest.name : ''
+      if (!name.startsWith('@deepseek-ai/') || manifest.private === true) continue
+      if (manifest.version !== runtimeVersion) {
+        stale.push(name + '@' + String(manifest.version) + ' (source) != ' + runtimeVersion + ' (pin)')
+      }
+    }
+  }
+  if (stale.length > 0) {
+    throw new Error('official source not aligned to pinned base; refresh master before releasing:\n  ' + stale.join('\n  '))
+  }
   const patchSet = object(plus.patchSet, 'dshPlus.patchSet')
   const patchEntries = array(patchSet.entries, 'dshPlus.patchSet.entries')
   const redirects = new Map<string, string>()
