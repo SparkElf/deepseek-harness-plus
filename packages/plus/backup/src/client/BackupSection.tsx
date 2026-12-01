@@ -7,7 +7,7 @@ import { useRef } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type {
   InjectFace, PropsLocale, PropsRuntime, PropsStore,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BackupSectionStore } from './store.ts'
 import type {
   BackupErrorKey, BackupOperation, BackupResult, BackupSectionProgress,

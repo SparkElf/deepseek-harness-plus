@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plugin-backup",
   "description": "Full-stack Plus user-data Backup plugin with streamed Host archive routes and Settings UI",
-  "version": "0.2.9-alpha.124",
+  "version": "0.2.9-alpha.125",
   "publishConfig": {
     "access": "public"
   },
@@ -62,7 +62,7 @@
     "@deepseek-ai/dsh-host-webserver": "workspace:^",
     "@deepseek-ai/dsh-settings": "workspace:^",
     "@deepseek-ai/dsh-workspace": "workspace:^",
-    "@types/react": "~18.3.1",
+    "@types/react": "~19.3.2",
     "@types/yauzl": "^2.10.3",
     "react": "^18.2.0"
   },

@@ -16,8 +16,8 @@ import {
   IconSkillOutlineRegular,
   Input,
   Modal,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from './slot-contract.ts'
 import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'

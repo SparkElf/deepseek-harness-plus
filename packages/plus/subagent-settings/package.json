@@ -1,7 +1,8 @@
 {
   "name": "@sparkelf/dsh-plugin-subagent-settings",
   "description": "Settings-backed continuous and one-shot subagent delegation with one Web Settings section",
-  "version": "0.2.9-alpha.124",
+  "version": "0.2.9-alpha.125",
+  "private": true,
   "publishConfig": {
     "access": "public"
   },

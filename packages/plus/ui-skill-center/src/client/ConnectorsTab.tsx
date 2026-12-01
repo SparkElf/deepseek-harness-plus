@@ -10,7 +10,7 @@ import {
   Switch,
   Tag,
   type TagTone,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './SkillCenterPage.module.css'
 import { ConnectorGlyph } from './glyphs.tsx'
 import {
