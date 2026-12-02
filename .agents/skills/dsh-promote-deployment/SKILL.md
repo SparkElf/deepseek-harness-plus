@@ -925,3 +925,7 @@ auto-review bundle 从 alpha.11 起就在第一份、**从来没进过第二份*
 1. **先更新 master**：基线 pin 升级时，必须把 fork 内官方包源码刷新到同一基线并提交。
 2. **再发行**：构建/发行前跑 `pnpm exec tsx scripts/verify-plus-governance.ts`；其中「official source == dshPlus.runtime.version」检查必须绿，否则禁止发行。
 3. 该闸门红 = master 未对齐，是阻塞信号，不是可忽略警告。
+
+## 治理覆盖（2026-12-02）：重启仅 supervisor
+
+推进后的重启一律 `dsh-3080-restart`（supervisor-only，--unit/systemctl 回退已删）。不得整单元重启杀会话。

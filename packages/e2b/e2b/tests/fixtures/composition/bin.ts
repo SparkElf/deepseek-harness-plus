@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { boot } from '@deepseek-ai/dsh-app-boot'
 import { type Agent } from '@deepseek-ai/dsh-agent'
+import { unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { Session, SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-fs-e2b'
 import type {} from '@deepseek-ai/dsh-bash-local'
@@ -15,23 +16,12 @@ const ctx = await boot('e2b-composition', resolve(configPath))
 const ownerFiber = ctx.plugin(() => {})
 const ownerId = SessionId('e2b-live-owner')
 const session = Session.create(ownerId)
-const unsupportedInboxMutation = (): never => {
-  throw new Error('the E2B composition owner does not support Inbox mutations')
-}
 const owner: Agent = {
   id: ownerId,
   options: {},
   session,
-  inbox: {
-    nextTurn: [],
-    nextStep: [],
-    clear: unsupportedInboxMutation,
-    append: unsupportedInboxMutation,
-    prepend: unsupportedInboxMutation,
-    replace: unsupportedInboxMutation,
-    remove: unsupportedInboxMutation,
-    splice: unsupportedInboxMutation,
-  },
+  model: unsupportedModel(),
+  inbox: unsupportedInbox(),
   status: 'idle',
   ctx: ownerFiber.ctx,
   send() {},
@@ -57,12 +47,12 @@ try {
     { oldString: 'written-by-fs', newString: 'versioned-by-fs', replaceAll: false },
     { version: observed.version },
   )
-  const bashRead = await ctx.shell.run(ctx.shell.resolve({ command: 'cat from-fs.txt' }))
+  const bashRead = await (await ctx.shell.execute(ctx.shell.resolve({ command: 'cat from-fs.txt' }))).result()
   if (bashRead.exitCode !== 0 || bashRead.stdout.text !== 'versioned-by-fs\n') {
     throw new Error(`E2B Bash could not read the FS write: ${JSON.stringify(bashRead)}`)
   }
 
-  const bashWrite = await ctx.shell.run(ctx.shell.resolve({ command: "printf 'written-by-bash\\n' > from-bash.txt" }))
+  const bashWrite = await (await ctx.shell.execute(ctx.shell.resolve({ command: "printf 'written-by-bash\\n' > from-bash.txt" }))).result()
   if (bashWrite.exitCode !== 0) {
     throw new Error(`E2B Bash could not write the shared filesystem: ${JSON.stringify(bashWrite)}`)
   }

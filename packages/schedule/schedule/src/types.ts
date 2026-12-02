@@ -228,8 +228,47 @@ export interface EveryScheduleDispatchChange {
 /** Frozen dispatch variants in historical Session logs. */
 export type ScheduleDispatchChange = OneShotScheduleDispatchChange | EveryScheduleDispatchChange
 
-/** Frozen version-1 Schedule mutation union retained in Session event types. */
-export type ScheduleChange = ScheduleCreateChange | ScheduleDeleteChange | ScheduleDispatchChange
+/** How one durable run ended. */
+export type ScheduleRunStatus = 'dispatched' | 'triggered' | 'failed'
+
+/** One durable run receipt; `run` changes never alter the active reminder fold. */
+export interface ScheduleRunRecord {
+  /** Session-local run identity, stable for logs and receipts. */
+  readonly runId: string
+  /** Reminder that produced this run. */
+  readonly scheduleId: ScheduleId
+  /** Canonical UTC instant when the run was admitted. */
+  readonly at: string
+  readonly status: ScheduleRunStatus
+  /** Whether the run came from the due clock or an explicit manual trigger. */
+  readonly trigger: 'due' | 'manual'
+  /** Contained failure detail; absent for an admitted run. */
+  readonly error?: string
+  /** Enqueue-to-receipt duration in milliseconds, when measured. */
+  readonly durationMs?: number
+}
+
+/** Appends one run receipt without changing active reminder state. */
+export interface ScheduleRunChange {
+  readonly version: 1
+  readonly operation: 'run'
+  readonly run: ScheduleRunRecord
+}
+
+/** One recent run exposed by the run-log projection, newest first. */
+export type ScheduleRunLogEntry = ScheduleRunRecord
+
+/**
+ * Version-1 Schedule mutation union retained in Session event types.
+ *
+ * Create, delete, and dispatch stay frozen historical variants; `run` appends a
+ * durable receipt the run-log projection derives recent runs from.
+ */
+export type ScheduleChange =
+  | ScheduleCreateChange
+  | ScheduleDeleteChange
+  | ScheduleDispatchChange
+  | ScheduleRunChange
 
 /** Stable error returned for an empty, over-long, or untrimmed reminder prompt or title. */
 export interface InvalidPromptError {
@@ -639,4 +678,41 @@ declare module '@deepseek-ai/cordis' {
      */
     'schedule/changed'(): void
   }
+}
+
+/** Caller role for Schedule access policy; deployments may override the default. */
+export type ScheduleRole = 'super_admin' | 'admin' | 'dept_admin' | 'user'
+
+/** Owner label attached to one Session's reminders. */
+export interface ScheduleOwner {
+  readonly userId: string
+  readonly userName?: string
+  readonly departmentCode?: string
+  readonly departmentName?: string
+}
+
+/** Server-owned Schedule access policy supplied by the deployment. */
+export interface ScheduleAccessConfig {
+  readonly role?: ScheduleRole
+  readonly owner?: ScheduleOwner
+  readonly sessionOwners?: readonly {
+    readonly sessionId: SessionId
+    readonly userId: string
+    readonly userName?: string
+    readonly departmentCode?: string
+    readonly departmentName?: string
+  }[]
+}
+
+/** Stable management denial codes surfaced by Schedule tooling. */
+export type ScheduleManagementErrorCode =
+  | 'approval_rejected' | 'approval_unavailable' | 'custom' | 'delivery_cursor_not_found'
+  | 'forbidden' | 'frequency_too_high' | 'internal_error' | 'invalid_prompt' | 'invalid_rule'
+  | 'invalid_selector' | 'invalid_time_zone' | 'not_future' | 'schedule_conflict'
+  | 'schedule_execution_pending' | 'schedule_not_found' | 'subagent_session' | 'time_out_of_range'
+
+/** One management denial with a human-readable message. */
+export interface ScheduleManagementError {
+  readonly code: ScheduleManagementErrorCode
+  readonly message: string
 }

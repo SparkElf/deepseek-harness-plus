@@ -308,7 +308,7 @@ dsh-3080-restart --status
 dsh-3080-restart
 
 # 重启：整单元（改了 supervisor 的 env / 依赖 / release 时才用）
-dsh-3080-restart --unit
+# （--unit 已删除，仅 supervisor）
 
 # 端口真正的占用者
 ss -lptnH 'sport = :3080'
@@ -360,3 +360,7 @@ ss -lptnH 'sport = :3080'
 
 # 5. 功能真的可用（唯一最终判据）—— 例：实跑一次 web_search
 ```
+
+## 治理覆盖（2026-12-02，用户强制）：supervisor-only
+
+`dsh-3080-restart` 已删除 `--unit` 与 systemctl 回退，**唯一重启方式是 supervisor**（只回收 web 子进程，不杀会话）。本技能上文所有 `--unit`/`systemctl restart` 建议作废。supervisor 未运行（socket 缺失）时先 `systemctl start deepseek-harness-plus.service` 恢复 supervisor，再 `dsh-3080-restart`。任何代理不得改用整单元重启。

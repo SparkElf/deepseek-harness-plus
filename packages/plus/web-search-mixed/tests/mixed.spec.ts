@@ -180,7 +180,7 @@ describe('mixed search routing', () => {
     const { web } = await mount()
     const seen: (AbortSignal | undefined)[] = []
     web.registerSearchProvider(delegate('anysearch', {
-      search: (request, signal) => {
+      search: (_request, signal) => {
         seen.push(signal)
         return Promise.resolve(result('primary', [{ url: 'https://1' }, { url: 'https://2' }, { url: 'https://3' }]))
       },

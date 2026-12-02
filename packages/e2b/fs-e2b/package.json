@@ -31,6 +31,9 @@
     "@deepseek-ai/dsh-fs": "workspace:^",
     "@deepseek-ai/cordis": "workspace:^"
   },
+  "dependencies": {
+    "@deepseek-ai/dsh-fs-patch": "workspace:^"
+  },
   "devDependencies": {
     "@deepseek-ai/dsh-e2b": "workspace:^",
     "@deepseek-ai/dsh-fs": "workspace:^",

@@ -4,13 +4,13 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionSearchCursor, SessionQueryErrorCode } from '@deepseek-ai/dsh-session-query'
 import {
   buildEventWhere,
-  buildFtsQuery,
   buildSessionWhere,
   FTS_HIGHLIGHT_END,
   FTS_HIGHLIGHT_START,
   makeSnippet,
   normalizeEventRequest,
   normalizeSessionRequest,
+  quoteFtsData,
   requestFingerprint,
   SQLITE_FTS5_OUTER_PREDICATE_LIMIT,
   SQLITE_MAX_PAGE_LIMIT,
@@ -205,7 +205,7 @@ describe('SQLite search predicate compilation', () => {
 
 describe('SQLite query identity and presentation', () => {
   it('quotes all caller MATCH syntax as data', () => {
-    expect(buildFtsQuery('say "needle" OR *')).toBe('"say" """needle""" "OR"')
+    expect(quoteFtsData('say "needle" OR *')).toBe('"say ""needle"" OR *"')
   })
 
   it('canonicalizes request and filter ordering in both scopes', () => {

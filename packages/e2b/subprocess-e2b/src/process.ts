@@ -1,7 +1,7 @@
 /** One asynchronously-started E2B command projected onto the subprocess seam. */
 
 import { Buffer } from 'node:buffer'
-import { PassThrough, Writable } from 'node:stream'
+import { PassThrough, Writable, type Duplex } from 'node:stream'
 import { posix } from 'node:path'
 import {
   CommandExitError,
@@ -160,6 +160,8 @@ export class E2BSubprocessHandle implements SubprocessHandle {
   readonly stdin: Writable | undefined
   readonly stdout: PassThrough | undefined
   readonly stderr: PassThrough | undefined
+  /** E2B cannot inherit a caller-owned control pipe into the remote sandbox; spawn rejects a control request. */
+  readonly control: Duplex | undefined = undefined
   readonly collected: SubprocessHandle['collected']
   readonly done: Promise<SubprocessOutcome>
 

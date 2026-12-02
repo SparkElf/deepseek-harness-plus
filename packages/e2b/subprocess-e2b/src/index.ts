@@ -16,6 +16,7 @@ import type {
   SubprocessSpawnSpec,
   SubprocessTerminalHandle,
   SubprocessTerminalSpawnSpec,
+  SubprocessTerminalEnvironment,
 } from '@deepseek-ai/dsh-subprocess'
 import { e2bControlEnvs, quoteE2BShellArg } from '@deepseek-ai/dsh-e2b'
 import { E2BSubprocessHandle } from './process.ts'
@@ -152,6 +153,9 @@ export class E2BSubprocessRuntime extends SubprocessRuntime {
       throw new Error('invalid argv: expected a non-empty program name at argv[0]')
     }
     requireRepresentableGrace(spec.graceMs)
+    if (spec.stdio.control === 'pipe') {
+      throw new Error('subprocess-e2b: a control channel cannot be inherited into the remote sandbox')
+    }
     if (spec.signal?.aborted === true) {
       let reason = 'aborted'
       try {
@@ -225,6 +229,21 @@ export class E2BSubprocessRuntime extends SubprocessRuntime {
       this.terminalSetups.delete(setup)
       done.resolve()
     }
+  }
+
+  /** @inheritdoc */
+  async terminalEnvironment(signal?: AbortSignal): Promise<SubprocessTerminalEnvironment> {
+    signal?.throwIfAborted()
+    const sandbox = await this.ctx.e2b.getSandbox()
+    signal?.throwIfAborted()
+    // E2B sandboxes are Linux; resolve the login shell from SHELL or the remote passwd entry.
+    const result = await sandbox.commands.run(
+      'printf "%s" "${SHELL:-$(getent passwd "$(id -u)" | cut -d: -f7)}"',
+      { envs: e2bControlEnvs(), ...signalOpts(signal) },
+    )
+    signal?.throwIfAborted()
+    const defaultShell = result.stdout.trim()
+    return { platform: 'posix', ...defaultShell.length === 0 ? {} : { defaultShell } }
   }
 }
 

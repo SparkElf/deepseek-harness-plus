@@ -468,9 +468,8 @@ export class SessionManager {
   async search(
     query: string,
     signal: AbortSignal,
-    limit?: number,
   ): Promise<RemoteResult<{ items: SessionSearchResultItem[]; hasMore: boolean }>> {
-    const result = await this.remote.session.search({ query, ...limit === undefined ? {} : { limit } }, signal)
+    const result = await this.remote.session.search({ query }, signal)
     if (!result.ok) return result
     return {
       ok: true,

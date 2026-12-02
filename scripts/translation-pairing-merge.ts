@@ -15,8 +15,10 @@ import {
 import {
   isTranslationScopeFile,
   languageSwitcherTargets,
+  parsePairMeta,
   parseTranslationMarkdown,
   parseTranslationPairingManifest,
+  renderPairMeta,
   requiresSourceLanguageSwitcher,
   translationPairSourcePredicate,
   translationStructureDiff,
@@ -27,8 +29,6 @@ import {
   translationLinkLocaleViolations,
 } from './translation-links.ts'
 import {
-  parseTranslationPairingRecord,
-  renderTranslationPairingRecord,
   translationPairPathsFromMeta,
   type TranslationPairPaths,
 } from './translation-pairing-record.ts'
@@ -158,15 +158,24 @@ function mergeBlobTriplet(
 }
 
 function loadRecordOwners(
+  root: string,
   label: string,
   content: string,
   paths: TranslationPairPaths,
 ): { source: Buffer; zh: Buffer } {
-  const record = parseTranslationPairingRecord(content)
+  const record = parsePairMeta(content)
   if (record === undefined) throw new Error(`${label} ${paths.meta} is not a valid pairing record`)
-  // Section-hash records confirm translated blocks; they do not name recoverable
-  // owner blobs, so the blob-triplet composition below cannot read its inputs.
-  throw new Error(`${label} ${paths.meta} is a section-hash record; resolve this pair manually with verify-translation-pairing --write`)
+  const sourceName = basename(paths.source)
+  const zhName = basename(paths.zh)
+  const sourceHash = record.get(sourceName)
+  const zhHash = record.get(zhName)
+  if (record.size !== 2 || sourceHash === undefined || zhHash === undefined) {
+    throw new Error(`${label} ${paths.meta} must record exactly ${sourceName} and ${zhName}`)
+  }
+  return {
+    source: runGit(root, ['cat-file', 'blob', sourceHash], `reading ${label} English owner blob`),
+    zh: runGit(root, ['cat-file', 'blob', zhHash], `reading ${label} Chinese owner blob`),
+  }
 }
 
 function assertMergedPairStructure(
@@ -272,16 +281,16 @@ export function mergeTranslationPairingRecords(
     throw new Error(`${normalizedMeta} is excluded from the active bilingual documentation corpus`)
   }
   assertDefaultTextMerge(root, paths)
-  const ancestor = loadRecordOwners('ancestor', ancestorRecord, paths)
-  const current = loadRecordOwners('current', currentRecord, paths)
-  const other = loadRecordOwners('other', otherRecord, paths)
+  const ancestor = loadRecordOwners(root, 'ancestor', ancestorRecord, paths)
+  const current = loadRecordOwners(root, 'current', currentRecord, paths)
+  const other = loadRecordOwners(root, 'other', otherRecord, paths)
   const sourceContent = mergeBlobTriplet(root, paths.source, ancestor.source, current.source, other.source)
   const zhContent = mergeBlobTriplet(root, paths.zh, ancestor.zh, current.zh, other.zh)
   assertMergedPairStructure(root, paths, sourceContent, zhContent, isTranslationPairSource)
   const sourceHash = storeGitBlob(root, sourceContent)
   const zhHash = storeGitBlob(root, zhContent)
   return {
-    record: renderTranslationPairingRecord(paths, { sourceHash, zhHash }),
+    record: renderPairMeta(paths.source, sourceHash, paths.zh, zhHash),
     sourceContent,
     sourceHash,
     zhContent,

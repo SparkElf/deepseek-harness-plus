@@ -18,8 +18,6 @@ import {
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
 import type { SessionTitleSnapshot } from '@deepseek-ai/dsh-session-title'
-export { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
-export type { SessionTitleSnapshot } from '@deepseek-ai/dsh-session-title'
 import type {
   SessionEventResultFilter,
   SessionEventSearchPage,
@@ -78,7 +76,7 @@ export {
 export { readColdSessionLog } from './cold-read.ts'
 export type { ColdSessionLog } from './cold-read.ts'
 export { extractSessionEventText } from './extraction.ts'
-export { buildSessionEventRecords, buildSessionEventSearchDocuments, buildSessionEventSearchDocumentsAsync, SESSION_DOCUMENT_EXTRACT_BATCH } from './documents.ts'
+export { buildSessionEventRecords, buildSessionEventSearchDocuments } from './documents.ts'
 export {
   compileSessionTextFilter,
   filterSessionEventDocuments,

@@ -34,14 +34,6 @@ const experimental = {
   },
 } satisfies WorkspaceManifest
 
-const privateExperimental = {
-  dir: PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES[0]!,
-  manifest: {
-    name: '@deepseek-ai/dsh-experimental-code-runtime-python',
-    private: true,
-  },
-} satisfies WorkspaceManifest
-
 describe('workspace dependency ranges', () => {
   const dependency = { dir: 'packages/core/runtime', manifest: { name: '@deepseek-ai/dsh-runtime' } }
   const cli = { dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh' } }
@@ -56,22 +48,31 @@ describe('workspace dependency ranges', () => {
     'vendor/loader', 'native/system', 'native/system/packages/entry',
   ])('consumer %s', (dir) => {
     it.each(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const)(
-      'requires the workspace protocol for %s independently of the consumer name',
+      'requires exact DSH and tilde vendor/native %s independently of the consumer name',
       (section) => {
         const consumer = (name: string, range: string): WorkspaceManifest => ({
           dir, manifest: { name: 'consumer', [section]: { [name]: range } },
         })
         const check = (name: string, range: string): string[] =>
           checkWorkspaceProtocol([dependency, cli, vendor, native, platform, unrelated, consumer(name, range)])
-        for (const name of ['@deepseek-ai/dsh', '@deepseek-ai/dsh-runtime', '@deepseek-ai/cordis', '@deepseek-ai/node-addon-system', '@deepseek-ai/node-addon-system-darwin-arm64']) {
-          for (const range of ['workspace:*', 'workspace:^', 'workspace:~', 'workspace:^0.1.7']) {
-            expect(check(name, range)).toEqual([])
-          }
-          for (const range of ['^0.1.7', '~4.0.3', '*']) {
+        for (const name of ['@deepseek-ai/dsh', '@deepseek-ai/dsh-runtime']) {
+          expect(check(name, 'workspace:*')).toEqual([])
+          for (const range of ['workspace:^', 'workspace:~', 'workspace:^0.1.7', '^0.1.7', '*']) {
             expect(check(name, range)).toEqual([
-              `consumer: ${section}.${name} must use the workspace: protocol, got ${range}`,
+              `consumer: ${section}.${name} must use workspace:*, got ${range}`,
             ])
           }
+        }
+        for (const name of ['@deepseek-ai/cordis', '@deepseek-ai/node-addon-system', '@deepseek-ai/node-addon-system-darwin-arm64']) {
+          expect(check(name, 'workspace:~')).toEqual([])
+          for (const range of ['workspace:*', 'workspace:^', '^4.0.3', '~4.0.3']) {
+            expect(check(name, range)).toEqual([
+              `consumer: ${section}.${name} must use workspace:~, got ${range}`,
+            ])
+          }
+        }
+        for (const range of ['workspace:*', 'workspace:^']) {
+          expect(check('@other/helper', range)).toEqual([])
         }
         expect(check('@other/helper', '^0.1.0')).toEqual([
           `consumer: ${section}.@other/helper must use the workspace: protocol, got ^0.1.0`,
@@ -79,18 +80,6 @@ describe('workspace dependency ranges', () => {
         expect(check('external', '^1.2.3')).toEqual([])
       },
     )
-  })
-
-  it('allows the plus family to name published versions of workspace members', () => {
-    for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const) {
-      for (const range of ['0.2.3-alpha.3', '>=0.2.3-alpha.3', '^0.1.6-alpha.1 || ^0.2.2-rc.2', 'workspace:^']) {
-        const plus: WorkspaceManifest = {
-          dir: 'packages/plus/probe',
-          manifest: { name: '@sparkelf/dsh-probe', [section]: { '@deepseek-ai/dsh-runtime': range } },
-        }
-        expect(checkWorkspaceProtocol([dependency, plus])).toEqual([])
-      }
-    }
   })
 })
 
@@ -111,7 +100,8 @@ describe('workspace manifest discovery', () => {
     }
     const manifests = readWorkspaceManifests(root)
     expect(manifests.map(entry => entry.dir).sort()).toEqual([...consumers, 'packages/core/runtime'].sort())
-    expect(checkWorkspaceProtocol(manifests)).toEqual([])
+    expect(checkWorkspaceProtocol(manifests).sort()).toEqual(consumers.map(dir =>
+      `${dir}: dependencies.@deepseek-ai/dsh-runtime must use workspace:*, got workspace:^`).sort())
   })
 
   it.each(['', 'null', '{}', 'packages: []', 'packages: [false]', 'packages: [""]', 'packages: wrong'])(
@@ -209,8 +199,8 @@ describe('experimental workspace constraints', () => {
     ])
   })
 
-  it('keeps the Python code runtime private to the independent plus line', () => {
-    expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual(['packages/experimental/code-runtime-python'])
+  it('keeps the current experimental publication set unrestricted', () => {
+    expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([])
   })
 
   it('limits the public default to experimental package directories', () => {
@@ -228,51 +218,59 @@ describe('experimental workspace constraints', () => {
   })
 
   it.each(['dependencies', 'optionalDependencies', 'peerDependencies'] as const)(
-    'rejects release %s on an experimental package the release omits',
+    'rejects release %s on an experimental package',
     (section) => {
-      expect(checkExperimentalDependencyIsolation([privateExperimental, {
+      expect(checkExperimentalDependencyIsolation([experimental, {
         dir: 'packages/core/consumer',
         manifest: {
           name: '@deepseek-ai/dsh-consumer',
-          [section]: { '@deepseek-ai/dsh-experimental-code-runtime-python': 'workspace:^' },
+          [section]: { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' },
         },
       }])).toEqual([
-        `@deepseek-ai/dsh-consumer: ${section}.@deepseek-ai/dsh-experimental-code-runtime-python must not reference an experimental package`,
+        `@deepseek-ai/dsh-consumer: ${section}.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package`,
       ])
     },
   )
 
-  it('allows release dependencies on the public experimental packages the baseline publishes', () => {
+  it('allows the dsh installation to ship the optional bundles the launcher names, and nothing else experimental', () => {
     const listed = { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' }
-    for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies'] as const) {
-      const installation = { dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh', [section]: listed } } satisfies WorkspaceManifest
-      expect(checkExperimentalDependencyIsolation([experimental, installation], [])).toEqual([])
-    }
+    const installation = { dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh', dependencies: listed } } satisfies WorkspaceManifest
+    expect(checkExperimentalDependencyIsolation([experimental, installation], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([])
+    expect(checkExperimentalDependencyIsolation([experimental, installation], [])).toEqual([
+      '@deepseek-ai/dsh: dependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+    ])
+    // Only a plain dependency edge is offered; a peer would make the bundle a requirement of every consumer.
+    expect(checkExperimentalDependencyIsolation([experimental, {
+      dir: 'apps/cli',
+      manifest: { name: '@deepseek-ai/dsh', peerDependencies: listed },
+    }], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([
+      '@deepseek-ai/dsh: peerDependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+    ])
   })
 
   it('allows development and experimental consumers but rejects the Python release runtime', () => {
-    const manifests: WorkspaceManifest[] = [privateExperimental, {
+    const manifests: WorkspaceManifest[] = [experimental, {
       dir: 'packages/core/test-only',
       manifest: {
         name: '@deepseek-ai/dsh-test-only',
-        devDependencies: { '@deepseek-ai/dsh-experimental-code-runtime-python': 'workspace:^' },
+        devDependencies: { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' },
       },
     }, {
       dir: 'packages/experimental/consumer',
       manifest: {
         name: '@deepseek-ai/dsh-experimental-consumer',
-        dependencies: { '@deepseek-ai/dsh-experimental-code-runtime-python': 'workspace:^' },
+        dependencies: { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' },
       },
     }, {
       dir: 'python/sdk-runtime',
       manifest: {
         name: '@deepseek-ai/dsh-python-runtime',
-        dependencies: { '@deepseek-ai/dsh-experimental-code-runtime-python': 'workspace:^' },
+        dependencies: { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' },
       },
     }]
 
     expect(checkExperimentalDependencyIsolation(manifests)).toEqual([
-      '@deepseek-ai/dsh-python-runtime: dependencies.@deepseek-ai/dsh-experimental-code-runtime-python must not reference an experimental package',
+      '@deepseek-ai/dsh-python-runtime: dependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
     ])
   })
 })
@@ -477,6 +475,12 @@ describe('package payload constraints', () => {
     },
   )
 
+  it.each(['apps/plugin-market-generator', 'apps/desktop-publisher'])('exempts private tool %s from release rules in its own directory only', (dir) => {
+    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
+    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
+    expect(checkWorkspaceManifest({ dir: 'apps/other-tool', manifest })).not.toEqual([])
+  })
+
   it('rejects locale publication entries without their resource exports', () => {
     const dir = 'packages/experimental/auto-review'
     const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
@@ -611,11 +615,11 @@ describe('package root declarations', () => {
   })
 })
 
-it('publishes the assembled CLI entry and rejects a payload that exceeds it', () => {
+it('publishes CLI runtime declarations and rejects a payload that omits them', () => {
   const manifest = JSON.parse(readFileSync(new URL('../apps/cli/package.json', import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
   expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest })).toEqual([])
-  expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest: { ...manifest, files: ['lib/*.js', 'src'] } }))
-    .toEqual([expect.stringContaining('@deepseek-ai/dsh: package.json files must be ["lib/*.js"]')])
+  expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest: { ...manifest, files: ['lib/*.js'] } }))
+    .toEqual([expect.stringContaining('@deepseek-ai/dsh: package.json files must be ["lib/*.js","lib/*.js.map","lib/types/*.d.ts","lib/types/*.d.ts.map","docs","src"]')])
 })
 
 it('requires the shared Web injection entry in the published payload', () => {

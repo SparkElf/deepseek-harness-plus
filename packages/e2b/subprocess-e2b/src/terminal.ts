@@ -14,6 +14,7 @@ import {
 import type { CommandHandle, CommandResult, Sandbox } from '@deepseek-ai/dsh-e2b'
 import type {
   SubprocessOutcome,
+  SubprocessTerminalActivity,
   SubprocessTerminalForeground,
   SubprocessTerminalHandle,
   SubprocessTerminalSignal,
@@ -284,6 +285,8 @@ export class E2BTerminalHandle implements SubprocessTerminalHandle {
   private readonly operationController = new AbortController()
   private readonly operations = new Set<Promise<unknown>>()
   private terminationSignal: NodeJS.Signals | null = null
+  private activityKey: SubprocessTerminalActivity['state'] | '' = ''
+  private activityRevision = 0
 
   constructor(
     private readonly sandbox: Sandbox,
@@ -311,8 +314,41 @@ export class E2BTerminalHandle implements SubprocessTerminalHandle {
   }
 
   /** @inheritdoc */
+  resize(cols: number, rows: number): Promise<void> {
+    return this.trackOperation(async (signal) => {
+      if (this.topLevelExited) throw new Error('terminal process has exited')
+      if (!Number.isSafeInteger(cols) || cols <= 0 || !Number.isSafeInteger(rows) || rows <= 0) {
+        throw new Error('subprocess-e2b: terminal cols and rows must be positive safe integers')
+      }
+      await this.sandbox.pty.resize(this.pid, { cols, rows }, { signal })
+    })
+  }
+
+  /** @inheritdoc */
   inspectForeground(): Promise<SubprocessTerminalForeground | undefined> {
     return this.trackOperation(signal => this.inspectForegroundOnce(signal))
+  }
+
+  /** @inheritdoc */
+  inspectActivity(): Promise<SubprocessTerminalActivity> {
+    return this.trackOperation(async (signal) => {
+      // E2B exposes the process table but not prompt evidence, so idle is provable
+      // only once the terminal exited with an empty session; a non-shell foreground
+      // group is busy, and every other observation stays unknown.
+      let state: SubprocessTerminalActivity['state'] = 'unknown'
+      if (this.topLevelExited) {
+        const groups = await sessionProcessGroups(this.sandbox, this.sessionId, this.controlEnvs)
+        state = groups.length === 0 ? 'idle' : 'busy'
+      } else {
+        const foreground = await this.inspectForegroundOnce(signal)
+        if (foreground !== undefined && foreground.processGroupId !== this.pid) state = 'busy'
+      }
+      if (state !== this.activityKey) {
+        this.activityKey = state
+        this.activityRevision++
+      }
+      return { state, revision: this.activityRevision }
+    })
   }
 
   /** @inheritdoc */

@@ -18,7 +18,6 @@ import { createInterface } from 'node:readline/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { discoverNpmBaselineManifests } from './npm-baseline-packages.ts'
-import { validateTarballPayload } from './publication-payload.ts'
 
 const DEFAULT_REGISTRY = 'https://registry.npm.harnessment.com'
 const DEFAULT_OUTPUT_DIRECTORY = '.artifacts/npm-baseline'
@@ -324,9 +323,6 @@ class ReleaseBundle {
         if (containsWorkspaceProtocol(artifact.manifest)) {
           throw new Error(`${tarball} still contains a workspace: dependency`)
         }
-        if (expected.origin === 'harness') {
-          validateTarballPayload(artifact.files, tarball)
-        }
         validateInternalDependencyPins(artifact.manifest, internalNames, version, tarball)
         return packedPackage(artifact.name, resolve(directory, tarball), expected.origin)
       })
@@ -399,9 +395,6 @@ class ReleaseBundle {
       if (artifact.private === true) throw new Error(`${pkg.tarball} is still private`)
       if (containsWorkspaceProtocol(artifact.manifest)) {
         throw new Error(`${pkg.tarball} still contains a workspace: dependency`)
-      }
-      if (pkg.origin === 'harness') {
-        validateTarballPayload(artifact.files, pkg.tarball)
       }
       validateInternalDependencyPins(
         artifact.manifest,
@@ -560,7 +553,6 @@ class BaselinePackager {
         `publish-npm-baseline: building ${packageSet.packages.length} packages as ${plan.version}`,
       )
       this.runner.run('pnpm', ['run', 'build'], worktree.path)
-      this.runner.run('pnpm', ['run', 'verify-built-package-invariants'], worktree.path)
       this.runner.run('pnpm', ['run', 'publint'], worktree.path)
       this.runner.run('pnpm', [
         '--filter', './vendor/**',

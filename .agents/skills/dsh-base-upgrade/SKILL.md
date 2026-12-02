@@ -198,6 +198,17 @@ verified separately; a green host does not prove the container.
   fork, or a Plus entry.
 - `dsh-repo-release-pr` — repository rules and the `release:ship` sequence.
 - `dsh-supervisor-restart` — restart semantics and the profile guard.
-## 强制：基线升级必须先落 master（2026-12-01 事故后）
+## 强制：基线升级用干净重做（clean re-fork），不做半截就对齐（2026-12-02 事故后）
 
-Phase 3/4 之间增加硬步骤：把 fork 官方包源码刷新到新基线（含新增包/导出/依赖/locale）并**提交 master**，然后 `verify-plus-governance` 的 source==pin 检查绿，才允许 Phase 4 发行。只升 pin 不刷新源码 = 发行脱离真实代码，禁止。
+升级 base 的唯一正确方法是**干净重做官方层**——「删掉旧树、从官方自洽版本重新 fork、再干净地套回 plus 层」，而不是把部分官方包就地换成新基线、却把官方消费方和 plus-only 包留在旧版本。Phase 3/4 之间的硬步骤：
+
+1. **先保全**：`git bundle create <backup>.bundle --all` + 未提交改动补丁 + 未合并分支备份（本仓库分支常只存在于本地，删了就没了）。
+2. **干净重做官方层**：从官方新 tag 的自洽纯上游源码重建全部官方包（同代、互相自洽）。禁止逐文件增量替换官方包——那会留下「新 provider ↔ 旧官方 consumer」混合态。
+3. **重新套回声明式 plus 层**：`dshPlus.patchSet` 的补丁按新官方 API rebase；plus-only 包（e2b 适配器、schedule history 等）对齐新官方接口，真实实现而非 stub；退役重复包排除。plus 分叉只允许走 patchSet + plus-only 包，不得把改动 baked 进官方文件。
+4. **全绿才落 master**：`pnpm run typecheck` / `build` / `verify-plus-governance`（source==pin）全绿后提交 master，才允许 Phase 4 发行。只升 pin 不刷新源码 = 发行脱离真实代码，禁止。
+
+反面教训（2026-12-02，37+ typecheck 错）：`e87b167f68` 只把 provider 包（app-boot/subprocess/fs/subagent/settings）换成 0.2.3 base，却没更新官方消费方 `apps/cli`/`desktop-host`，也没对齐 plus-only 的 e2b/schedule。官方上游早已用 `createRuntimeResolution`/`PluginPackages`/peer 取代 `healProfilesModuleFallback`/`watchUserPatches`/`patchReload`；把退役官方特性 graft 回官方包 = 未声明分叉，禁止。补救一棵已损坏的树可就地把官方消费方迁回官方自洽机制，但终态必须与干净重做一致：官方层纯自洽，plus 分叉只走 patchSet + plus-only 包。
+
+## 治理覆盖（2026-12-02）：重启仅 supervisor
+
+验证/推进重启用 `dsh-3080-restart`（supervisor-only）。--unit/systemctl 整单元重启已删除，不得用于会杀会话的场景。

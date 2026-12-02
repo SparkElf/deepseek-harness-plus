@@ -10,14 +10,18 @@ import { posix } from 'node:path'
 import { FileSystem, FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
 import type {
   FsDirEntry,
+  FsDeleteOutcome,
   FsEditOutcome,
   FsEditRequest,
   FsInfo,
+  FsMoveOutcome,
   FsPathInfo,
   FsTarget,
   FsWriteIntent,
   FsWriteOutcome,
 } from '@deepseek-ai/dsh-fs'
+import { applyHunks } from '@deepseek-ai/dsh-fs-patch'
+import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch'
 import {
   CommandExitError,
   e2bControlEnvs,
@@ -474,6 +478,86 @@ export class E2BFileSystem extends FileSystem {
     })
   }
 
+  override async patchText(
+    target: FsTarget,
+    hunks: readonly PatchHunk[],
+    expected?: { version: ReturnType<typeof FsVersion> },
+    signal?: AbortSignal,
+  ): Promise<FsEditOutcome> {
+    return this.withLock(String(target.targetKey), async () => {
+      const existing = await this.requireFile(target, expected, 'patch', signal)
+      const raw = await this.readForEdit(target, signal)
+      const before = normalizeLineEndings(raw)
+      const after = this.patchContent(target, before, hunks)
+      const storage = restoreLineEndings(after, detectsCrlf(raw))
+      const version = await this.writeAtomic(target, storage, existing, false, signal)
+      return { version, before, after }
+    })
+  }
+
+  override async deleteFile(
+    target: FsTarget,
+    expected?: { version: ReturnType<typeof FsVersion> },
+    signal?: AbortSignal,
+  ): Promise<FsDeleteOutcome> {
+    return this.withLock(String(target.targetKey), async () => {
+      await this.requireFile(target, expected, 'delete', signal)
+      const before = await this.readForDiff(target, signal)
+      assertNotAborted(signal, 'delete')
+      await this.removeRemote(target, signal)
+      return { before }
+    })
+  }
+
+  override async moveFile(
+    source: FsTarget,
+    destination: FsTarget,
+    options: {
+      hunks?: readonly PatchHunk[]
+      expectedSource?: { version: ReturnType<typeof FsVersion> }
+      expectedDestination?: FsWriteIntent
+    },
+    signal?: AbortSignal,
+  ): Promise<FsMoveOutcome> {
+    if (String(source.targetKey) === String(destination.targetKey)) {
+      throw new FsError(`cannot move "${source.displayPath}" to itself`, 'FS_SAME_TARGET')
+    }
+    // Lock both targets in canonical order so concurrent moves cannot deadlock.
+    const [first, second] = [String(source.targetKey), String(destination.targetKey)].sort() as [string, string]
+    return this.withLock(first, () => this.withLock(second, async () => {
+      const sourceInfo = await this.requireFile(source, options.expectedSource, 'move', signal)
+      const existing = await this.writeTarget(destination, options.expectedDestination, signal)
+      const raw = await this.readForEdit(source, signal)
+      const before = normalizeLineEndings(raw)
+      const after = options.hunks === undefined ? before : this.patchContent(source, before, options.hunks)
+      const content = restoreLineEndings(after, detectsCrlf(raw))
+      const destinationBefore = existing === undefined ? null : await this.readForDiff(destination, signal)
+      assertNotAborted(signal, 'move')
+      // After this checkpoint both effects complete even if cancellation arrives.
+      const version = await this.writeAtomic(
+        destination, content, existing, options.expectedDestination?.kind === 'createIfAbsent', signal, sourceInfo.mode & 0o777,
+      )
+      const outcome: FsWriteOutcome = {
+        operation: existing === undefined ? 'create' : 'update',
+        version,
+        before: destinationBefore,
+        after,
+      }
+      try {
+        await this.removeRemote(source, signal)
+      } catch (error: unknown) {
+        if (!(error instanceof FsError)) throw error
+        return {
+          sourceBefore: before,
+          destination: outcome,
+          sourceDeleted: false,
+          sourceFailure: { code: error.code, message: error.message },
+        }
+      }
+      return { sourceBefore: before, destination: outcome, sourceDeleted: true }
+    }))
+  }
+
   private async withLock<T>(targetKey: string, operation: () => Promise<T>): Promise<T> {
     const prior = this.locks.get(targetKey) ?? Promise.resolve()
     const run = prior.then(operation, operation)
@@ -530,6 +614,54 @@ export class E2BFileSystem extends FileSystem {
     }
   }
 
+  private async requireFile(
+    target: FsTarget,
+    expected: { version: ReturnType<typeof FsVersion> } | undefined,
+    verb: string,
+    signal?: AbortSignal,
+  ): Promise<EntryInfo> {
+    const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
+    if (existing === undefined) {
+      throw new FsError(`cannot ${verb} "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
+    }
+    if (entryType(existing) !== 'file') {
+      throw new FsError(`cannot ${verb} "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
+    }
+    if (expected !== undefined && entryVersion(existing) !== expected.version) {
+      throw new FsError(`cannot ${verb} "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
+    }
+    return existing
+  }
+
+  private async writeTarget(target: FsTarget, expected: FsWriteIntent | undefined, signal?: AbortSignal): Promise<EntryInfo | undefined> {
+    const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
+    if (existing !== undefined && entryType(existing) !== 'file') {
+      throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
+    }
+    this.checkWriteIntent(existing, expected, target)
+    return existing
+  }
+
+  private patchContent(target: FsTarget, before: string, hunks: readonly PatchHunk[]): string {
+    const result = applyHunks(before, hunks)
+    if (!result.ok) {
+      throw new FsError(
+        `cannot patch "${target.displayPath}": hunk at patch line ${result.failure.hunkLineNumber} (${result.failure.stage}) does not match`,
+        'FS_PATCH_MISMATCH',
+      )
+    }
+    return result.after
+  }
+
+  private async removeRemote(target: FsTarget, signal?: AbortSignal): Promise<void> {
+    try {
+      const sandbox = await this.ctx.e2b.getSandbox()
+      await sandbox.files.remove(String(target.targetKey), signalOpts(signal))
+    } catch (error: unknown) {
+      throw mapError(error, 'delete', target.displayPath, signal)
+    }
+  }
+
   private async readForDiff(target: FsTarget, signal?: AbortSignal): Promise<string | null> {
     try {
       const sandbox = await this.ctx.e2b.getSandbox()
@@ -559,6 +691,7 @@ export class E2BFileSystem extends FileSystem {
     existing: EntryInfo | undefined,
     createIfAbsent: boolean,
     signal?: AbortSignal,
+    modeOverride?: number,
   ): Promise<ReturnType<typeof FsVersion>> {
     assertNotAborted(signal, 'write')
     const sandbox = await this.ctx.e2b.getSandbox()
@@ -578,7 +711,7 @@ export class E2BFileSystem extends FileSystem {
         ...signalOpts(signal),
       })
       assertNotAborted(signal, 'write')
-      const mode = existing === undefined ? 0o600 : existing.mode & 0o777
+      const mode = modeOverride ?? (existing === undefined ? 0o600 : existing.mode & 0o777)
       await sandbox.commands.run(
         `chmod ${mode.toString(8)} -- ${quoteE2BShellArg(temporary)}`,
         commandOpts(signal),

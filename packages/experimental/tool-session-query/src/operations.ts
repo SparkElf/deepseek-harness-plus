@@ -14,7 +14,6 @@ import {
   type SessionEventSurface,
   type SessionRecord,
   type SessionSearchCursor,
-  type SessionSearchHit,
 } from '@deepseek-ai/dsh-session-query'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { toolInput } from './input.ts'
@@ -51,7 +50,6 @@ interface EventReadArgs extends EventTargetArgs {
 interface SearchCollection<T> {
   readonly items: T[]
   readonly capped: boolean
-  readonly warning?: string | undefined
 }
 
 async function executeSessionSearch(
@@ -90,33 +88,18 @@ async function executeSessionSearch(
     sessionFilters.push({ kind: 'parent', values: parentValues })
   }
   sessionFilters.push({ kind: 'cwd', values: [cwd] })
-  // The caller's own live session keeps appending while pages are collected, which can
-  // bump the corpus generation between pages and stale a cursor. Retry the whole
-  // collection a bounded number of times instead of failing the search.
-  let collected: SearchCollection<SessionSearchHit>
-  for (let attempt = 0; ; attempt++) {
-    try {
-      collected = await collectPages(
-        maxResults,
-        exec.signal,
-        cursor => serviceBoundary.call(ctx, exec.signal, 'session search', () =>
-          ctx.sessionQuery.searchSessions({
-            query,
-            sessionFilters,
-            eventFilters,
-            // Fetch the whole result bound in one reconcile instead of one reconcile per
-            // 20-row page; the provider caps a page at its maxLimit (100).
-            limit: Math.min(maxResults, 100),
-            ...cursor === undefined ? {} : { cursor },
-          }, { signal: exec.signal })),
-        hit => hit.header.id !== caller.id && workspaceAccess.recordAuthorized(hit, caller),
-      )
-      break
-    } catch (error) {
-      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_STALE_CURSOR' && attempt < 2) continue
-      throw error
-    }
-  }
+  const collected = await collectPages(
+    maxResults,
+    exec.signal,
+    cursor => serviceBoundary.call(ctx, exec.signal, 'session search', () =>
+      ctx.sessionQuery.searchSessions({
+        query,
+        sessionFilters,
+        eventFilters,
+        ...cursor === undefined ? {} : { cursor },
+      }, { signal: exec.signal })),
+    hit => hit.header.id !== caller.id && workspaceAccess.recordAuthorized(hit, caller),
+  )
 
   const parentIds = collected.items
     .map(hit => hit.header.parentSession)
@@ -258,27 +241,24 @@ async function collectPages<T>(
   request: (cursor?: SessionSearchCursor) => Promise<{
     readonly items: readonly T[]
     readonly nextCursor?: SessionSearchCursor
-    readonly warning?: string | undefined
   }>,
   accept: (item: T) => boolean,
 ): Promise<SearchCollection<T>> {
   const items: T[] = []
   const seen = new Set<SessionSearchCursor>()
   let cursor: SessionSearchCursor | undefined
-  let warning: string | undefined
   while (true) {
     signal.throwIfAborted()
     const page = await request(cursor)
     signal.throwIfAborted()
-    warning ??= page.warning
     for (const item of page.items) {
       if (!accept(item)) continue
       if (items.length === maxResults) {
-        return { items, capped: true, warning }
+        return { items, capped: true }
       }
       items.push(item)
     }
-    if (page.nextCursor === undefined) return { items, capped: false, warning }
+    if (page.nextCursor === undefined) return { items, capped: false }
     if (seen.has(page.nextCursor)) {
       throw new SessionQueryError(
         'session-search provider repeated a continuation cursor',

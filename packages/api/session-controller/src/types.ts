@@ -167,9 +167,6 @@ export interface SessionSearchItem {
 /** Maximum number of Sessions returned by one search. */
 export const SESSION_SEARCH_RESULT_LIMIT = 20
 
-/** Upper bound on a single search request's authorized result count (scroll paging). */
-export const SESSION_SEARCH_RESULT_MAX = 1000
-
 /** Maximum search snippet length in Unicode code points. */
 export const SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS = 240
 
@@ -251,8 +248,6 @@ export interface SessionListValue {
 /** Session search request. */
 export interface SessionSearchRequest {
   readonly query: string
-  /** Maximum authorized results; the caller grows it while scrolling. Defaults to 20. */
-  readonly limit?: number
 }
 
 /** Session search response value. */
