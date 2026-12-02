@@ -55,7 +55,8 @@ export function mountEnvironment(): {
     },
     getImageData: () => ({ width: 1, height: 1, colorSpace: 'srgb', data: new Uint8ClampedArray([255, 255, 255, 255]) }) }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => drawing as CanvasRenderingContext2D)
-  const writer = { abort: vi.fn(async () => {}), write: vi.fn(async () => {}), close: vi.fn(async () => {}), releaseLock: vi.fn<() => void>() }
+  const writer = { abort: vi.fn(async () => {}), write: vi.fn(async () => {}),
+    close: vi.fn(async () => {}), releaseLock: vi.fn<() => void>() }
   vi.stubGlobal('MediaStreamTrackGenerator', class { writable = { getWriter: () => writer }; stop = vi.fn() })
   vi.stubGlobal('MediaStream', function MediaStream() {})
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
