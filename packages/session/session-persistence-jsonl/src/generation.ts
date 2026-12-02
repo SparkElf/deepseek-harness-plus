@@ -26,7 +26,7 @@ import { scheduler } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 import { constants, createZstdCompress } from 'node:zlib'
 import { validateSessionLog } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
+import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { BlockAssembler, expandAssistantStream } from '@deepseek-ai/dsh-llm'
 import { SessionFormatError } from '@deepseek-ai/dsh-session-format'
 import type {
@@ -36,7 +36,7 @@ import type {
 } from '@deepseek-ai/dsh-session-format'
 import { validateStoredEvents } from '@deepseek-ai/dsh-session-persistence'
 import type { JsonlCompression } from './format.ts'
-import { generationLogFilename, logSuffix, scanLog, SessionLogScanner } from './format.ts'
+import { generationLogFilename, logSuffix, SessionLogScanner } from './format.ts'
 import { publishNewFileWin32 } from './win32.ts'
 import {
   compressZstdFrame,
@@ -1055,176 +1055,4 @@ export async function readDecodedJsonlSource(
     throw new SessionFormatError(String(error), { cause: error })
   }
   return { artifact, identity: source.identity }
-}
-
-/** Assert that the independently decodable first frame contains only the header record. */
-export function assertZstdHeaderFrame(plaintext: Buffer): void {
-  if (plaintext.length === 0 || plaintext.indexOf(0x0A) !== plaintext.length - 1) {
-    throw new Error('corrupt Zstandard session log: first frame is not exactly one header line')
-  }
-}
-
-/** Parsed logical log before freezing/validation, shared by the host and the decode worker. */
-export interface DecodedJsonlLog {
-  meta: SessionHeader
-  inheritedEventCount: SessionLogOffsetType
-  events: SessionEvent[]
-  tornTruncateTo: number | undefined
-  /** Complete events recovered from the torn final frame; the write path rewrites them durably. */
-  recoveredTail: SessionEvent[]
-}
-
-/** One decoded current generation paired with the stable stat identity it was read from. */
-export interface DecodedJsonlCurrent extends DecodedJsonlLog {
-  identity: JsonlPhysicalIdentity
-}
-
-/** Cold-decode phase whose failure the worker boundary must classify distinctly. */
-export type JsonlColdDecodeStage = 'read' | 'parse' | 'identity' | 'validate'
-
-/**
- * Internal scheduling constant, not deployment configuration: balance
- * frame-boundary event-loop yields against `setImmediate` overhead. One frame
- * remains an indivisible synchronous decode.
- */
-const DECODE_YIELD_INTERVAL_MS = 500
-
-/**
- * Decode a whole stored log buffer into plain events without freezing or validating.
- * Zstd frames are parsed with periodic event-loop yields; the none path scans directly.
- * A torn final zstd frame contributes its complete JSONL records to `recoveredTail`;
- * a torn raw tail is one incomplete line and holds no complete record to recover.
- * @param buffer - raw stored bytes.
- * @param compression - configured physical encoding.
- * @param signal - optional cancellation checked between frames.
- * @returns the parsed header, events, and torn-tail recovery cursors.
- */
-export async function decodeJsonlBuffer(
-  buffer: Buffer,
-  compression: JsonlCompression,
-  signal?: AbortSignal,
-): Promise<DecodedJsonlLog> {
-  signal?.throwIfAborted()
-  if (compression !== 'zstd') {
-    const { meta, inheritedEventCount, events, committedBytes } = scanLog(buffer)
-    signal?.throwIfAborted()
-    return {
-      meta,
-      inheritedEventCount,
-      events,
-      tornTruncateTo: committedBytes < buffer.byteLength ? committedBytes : undefined,
-      // A torn raw tail is one incomplete JSONL line; it holds no complete
-      // record to recover.
-      recoveredTail: [],
-    }
-  }
-  const { frames, tornStart } = scanZstdFrames(buffer)
-  signal?.throwIfAborted()
-  if (frames.length === 0) throw new Error('empty or header-less Zstandard session log')
-  const decoder = createZstdFrameDecoder()
-  let yieldDeadline = performance.now() + DECODE_YIELD_INTERVAL_MS
-  try {
-    const decodedFrames = decoder.decode(buffer, frames)
-    signal?.throwIfAborted()
-    const headerFrame = decodedFrames.next()
-    signal?.throwIfAborted()
-    /* v8 ignore next -- a non-empty structural frame list makes the decoder yield its first frame or throw. */
-    if (headerFrame.done) throw new Error('empty or header-less Zstandard session log')
-    assertZstdHeaderFrame(headerFrame.value)
-    const scanner = new SessionLogScanner(headerFrame.value)
-    let remainingFrames = frames.length - 1
-    for (const plaintext of decodedFrames) {
-      signal?.throwIfAborted()
-      scanner.write(plaintext)
-      remainingFrames -= 1
-      if (remainingFrames > 0 && performance.now() >= yieldDeadline) {
-        await scheduler.yield()
-        signal?.throwIfAborted()
-        yieldDeadline = performance.now() + DECODE_YIELD_INTERVAL_MS
-      }
-    }
-    signal?.throwIfAborted()
-    const complete = scanner.checkpoint()
-    if (complete.committedBytes !== complete.inputBytes) {
-      throw new Error('corrupt Zstandard session log: complete frame contains a torn JSONL record')
-    }
-    if (tornStart === undefined) {
-      const prefix = scanner.finish()
-      return { meta: prefix.meta, inheritedEventCount: prefix.inheritedEventCount, events: prefix.events, tornTruncateTo: undefined, recoveredTail: [] }
-    }
-    // A torn final frame's append never resolved, but complete JSONL records
-    // already flushed into it are real emitted events: recover them, and let
-    // the write path truncate the torn bytes and rewrite them durably.
-    let recoveredPlaintext: Buffer = Buffer.alloc(0)
-    try {
-      signal?.throwIfAborted()
-      recoveredPlaintext = await decompressZstdPrefix(buffer.subarray(tornStart))
-    } catch {
-      /* v8 ignore next -- decoder failure plus concurrent abort is timing-dependent */
-      if (signal?.aborted) signal.throwIfAborted()
-      // A structurally incomplete final frame may end before Node's decoder
-      // can emit any plaintext; the complete prior frames remain recoverable.
-    }
-    signal?.throwIfAborted()
-    scanner.write(recoveredPlaintext)
-    const prefix = scanner.finish()
-    return {
-      meta: prefix.meta,
-      inheritedEventCount: prefix.inheritedEventCount,
-      events: prefix.events,
-      tornTruncateTo: tornStart,
-      recoveredTail: prefix.events.slice(complete.eventCount),
-    }
-  } catch (error) {
-    /* v8 ignore next -- decoder failure plus concurrent abort is timing-dependent */
-    if (signal?.aborted) signal.throwIfAborted()
-    throw error
-  } finally {
-    decoder.close()
-  }
-}
-
-/**
- * Mark the cold-decode phase that failed so the worker boundary can rebuild
- * the exact host refusal class for it.
- * @param stage - phase owning the operation.
- * @param operation - one cold-decode phase.
- * @returns the operation's result.
- */
-async function coldDecodeStage<T>(stage: JsonlColdDecodeStage, operation: () => T | Promise<T>): Promise<T> {
-  try {
-    return await operation()
-  } catch (error: unknown) {
-    const failure = asError(error)
-    Object.defineProperty(failure, 'jsonlColdDecodeStage', { value: stage, enumerable: true, configurable: true })
-    throw failure
-  }
-}
-
-/**
- * Read and decode one current generation for the decode worker: fs read, parse,
- * identity, and validation, returning plain (unfrozen) events for the host to
- * freeze and memoize. Failures carry a {@link JsonlColdDecodeStage} marker so
- * the worker boundary can rebuild the exact host refusal class.
- * @param path - current-generation artifact path.
- * @param compression - configured physical encoding.
- * @param expectedId - Session id expected in the decoded header.
- * @param signal - optional cancellation.
- * @returns the decoded logical log and the stable stat identity it was read from.
- */
-export async function readAndDecodeJsonlCurrent(
-  path: string,
-  compression: JsonlCompression,
-  expectedId: string,
-  signal?: AbortSignal,
-): Promise<DecodedJsonlCurrent> {
-  const source = await coldDecodeStage('read', () => readStableJsonlFile(path, signal))
-  const decoded = await coldDecodeStage('parse', () => decodeJsonlBuffer(source.bytes, compression, signal))
-  await coldDecodeStage('identity', () => {
-    if (decoded.meta.id !== expectedId) {
-      throw new Error(`corrupt session log "${path}": requested id "${expectedId}" does not match header id "${decoded.meta.id}"`)
-    }
-  })
-  await coldDecodeStage('validate', () => validateStoredEvents(decoded.meta, decoded.events, { kind: 'jsonl', path }))
-  return { ...decoded, identity: source.identity }
 }

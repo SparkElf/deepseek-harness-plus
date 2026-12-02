@@ -138,7 +138,6 @@ export interface ISessions {
   search(
     query: string,
     signal: AbortSignal,
-    limit?: number,
   ): Promise<RemoteResult<{ items: SessionSearchResultItem[]; hasMore: boolean }>>
   /**
    * Fork a session from an exact inclusive prefix of the source; on

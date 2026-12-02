@@ -19,10 +19,8 @@ import {
   mergeTranslationPairingRecords as mergeTranslationPairingRecordsWithScope,
   resolveTranslationPairingConflicts as resolveTranslationPairingConflictsWithScope,
 } from './translation-pairing-merge.ts'
-import {
-  renderTranslationPairingRecord,
-  translationPairPaths,
-} from './translation-pairing-record.ts'
+import { renderPairMeta } from './translation-pairing.ts'
+import { translationPairPaths } from './translation-pairing-record.ts'
 import { removeFixtureSafely } from './test-fixture-cleanup.ts'
 
 const driver = fileURLToPath(new URL('./merge-translation-pairing.ts', import.meta.url))
@@ -133,10 +131,10 @@ function record(root: string, path: string, source: string, zh: string): string 
   const paths = translationPairPaths(path)
   write(root, paths.source, source)
   write(root, paths.zh, zh)
-  const content = renderTranslationPairingRecord(paths, {
-    sourceHash: storeGitBlob(root, Buffer.from(source)),
-    zhHash: storeGitBlob(root, Buffer.from(zh)),
-  })
+  const content = renderPairMeta(
+    paths.source, storeGitBlob(root, Buffer.from(source)),
+    paths.zh, storeGitBlob(root, Buffer.from(zh)),
+  )
   write(root, paths.meta, content)
   return content
 }
@@ -254,10 +252,10 @@ function expectMergedPair(fixture: Fixture): void {
   expect(readFileSync(join(fixture.root, 'docs/guide.md'), 'utf8')).toBe(mergedSource)
   expect(readFileSync(join(fixture.root, 'docs/guide.zh.md'), 'utf8')).toBe(mergedZh)
   expect(readFileSync(join(fixture.root, 'docs/guide.i18n.yaml'), 'utf8')).toBe(
-    renderTranslationPairingRecord(translationPairPaths('docs/guide.md'), {
-      sourceHash: gitBlobHash(Buffer.from(mergedSource)),
-      zhHash: gitBlobHash(Buffer.from(mergedZh)),
-    }),
+    renderPairMeta(
+      'docs/guide.md', gitBlobHash(Buffer.from(mergedSource)),
+      'docs/guide.zh.md', gitBlobHash(Buffer.from(mergedZh)),
+    ),
   )
 }
 
@@ -588,10 +586,10 @@ describe('translation pairing merge composition', { timeout: 90_000 }, () => {
 
     expect(result.status).toBe(1)
     expect(git(fixture, ['diff', '--name-only', '--diff-filter=U'])).toBe('docs/guide.i18n.yaml')
-    const canonicalRecord = renderTranslationPairingRecord(translationPairPaths('docs/guide.md'), {
-      sourceHash: gitBlobHash(Buffer.from(currentSource)),
-      zhHash: gitBlobHash(Buffer.from(otherZh)),
-    })
+    const canonicalRecord = renderPairMeta(
+      'docs/guide.md', gitBlobHash(Buffer.from(currentSource)),
+      'docs/guide.zh.md', gitBlobHash(Buffer.from(otherZh)),
+    )
     expect(readFileSync(join(fixture.root, 'docs/guide.i18n.yaml'), 'utf8')).toBe(
       canonicalRecord.replace(
         '\nguide.zh.md:',

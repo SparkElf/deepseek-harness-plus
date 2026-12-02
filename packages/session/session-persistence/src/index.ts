@@ -42,7 +42,6 @@ export {
   materializeAppendBatch,
   materializeCreateHeader,
   validateStoredEvents,
-  validateStoredEventsAsync,
 } from './storage-contract.ts'
 
 /**

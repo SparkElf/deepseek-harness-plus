@@ -13,7 +13,6 @@ import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { z } from 'zod'
 import {
   SESSION_SEARCH_RESULT_LIMIT,
-  SESSION_SEARCH_RESULT_MAX,
   SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS,
 } from './types.ts'
 import type {
@@ -164,18 +163,11 @@ export class ApiSessionList {
    * Search current visible message content without activating any matching Session.
    * @param query - literal message-content query.
    * @param signal - cancellation for list and search reads.
-   * @param limit - maximum authorized results to return; the caller grows it to page
-   *   through the corpus by scrolling. Clamped to [1, SESSION_SEARCH_RESULT_MAX].
    * @returns authorized bounded Session search results.
    */
-  async search(
-    query: string,
-    signal: AbortSignal,
-    limit: number = SESSION_SEARCH_RESULT_LIMIT,
-  ): Promise<SessionSearchValue> {
+  async search(query: string, signal: AbortSignal): Promise<SessionSearchValue> {
     const normalizedQuery = normalizeSearchQuery(query)
     signal.throwIfAborted()
-    const resultLimit = Math.min(SESSION_SEARCH_RESULT_MAX, Math.max(1, Math.floor(limit)))
     const provider = this.ctx.get('sessionQuery')
     if (provider === undefined) {
       throw new RemoteError(
@@ -197,8 +189,8 @@ export class ApiSessionList {
       const seenCursors = new Set<SessionSearchCursor>()
       let cursor: SessionSearchCursor | undefined
       let providerCalls = 0
-      let pageLimit = resultLimit
-      while (authorized.length <= resultLimit) {
+      let pageLimit = SESSION_SEARCH_RESULT_LIMIT
+      while (authorized.length <= SESSION_SEARCH_RESULT_LIMIT) {
         signal.throwIfAborted()
         if (providerCalls >= SEARCH_PROVIDER_CALL_LIMIT) {
           throw new Error(`session search provider exceeded the ${SEARCH_PROVIDER_CALL_LIMIT}-call work budget`)
@@ -242,7 +234,7 @@ export class ApiSessionList {
           throw new Error(`session search provider returned ${String(page.items.length)} items; maximum is ${String(requestedLimit)}`)
         }
         for (const hit of page.items) {
-          if (authorized.length > resultLimit) continue
+          if (authorized.length > SESSION_SEARCH_RESULT_LIMIT) continue
           if (!visibleIds.has(hit.header.id)
             || hit.bestMatch.sessionId !== hit.header.id
             || hit.bestMatch.surface !== 'current'
@@ -260,12 +252,12 @@ export class ApiSessionList {
           }
           seenCursors.add(page.nextCursor)
         }
-        if (authorized.length > resultLimit || page.nextCursor === undefined) break
+        if (authorized.length > SESSION_SEARCH_RESULT_LIMIT || page.nextCursor === undefined) break
         cursor = page.nextCursor
       }
       return {
-        items: authorized.slice(0, resultLimit),
-        hasMore: authorized.length > resultLimit,
+        items: authorized.slice(0, SESSION_SEARCH_RESULT_LIMIT),
+        hasMore: authorized.length > SESSION_SEARCH_RESULT_LIMIT,
       }
     } catch (error: unknown) {
       signal.throwIfAborted()

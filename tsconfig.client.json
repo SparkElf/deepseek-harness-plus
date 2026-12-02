@@ -32,13 +32,21 @@
     "scripts/client-build-environment.ts",
     "scripts/*.client.spec.ts",
     "scripts/client-bundle-css.spec.ts",
-    "scripts/client-bundle-purity.spec.ts"
+    "scripts/client-bundle-purity.spec.ts",
+    "scripts/shipped-locales.ts",
+    "scripts/experimental-package-policy.ts",
+    "scripts/bundle-input-isolation.ts",
+    "scripts/test-css-identifier.ts"
   ],
-  // A `*.host.spec.ts` covers the Host half of a split client package and
+  // A `*.host.*` file covers the Host half of a split client package and
   // belongs to the host aggregate, which excludes this program's `*.client.*`
   // in turn. `exclude` wins over `include`, so the test glob above stays broad.
   "exclude": [
-    "packages/client/*/tests/**/*.host.spec.ts"
+    "packages/client/*/tests/**/*.host.*",
+    // Experimental Agent Teams UI overlay tests type-check in tsconfig.experimental-team.client.json:
+    // the overlay and the base mirror both declare Context.remote.agentTeams with different remote
+    // types, so one program cannot see both. The root aggregate keeps the base mirror UI.
+    "packages/experimental/client-ui-agent-team/tests/**"
   ],
   "references": [
     { "path": "./packages/client/ui-action-cards" },
@@ -164,7 +172,6 @@
     { "path": "./packages/code-runtime/code-runtime-worker-thread" },
     { "path": "./packages/experimental/client-ui-agent-team" },
     { "path": "./packages/plus/backup/tsconfig.client.json" },
-    { "path": "./packages/plus/subagent-settings/tsconfig.client.json" },
     { "path": "./packages/plus/ui-skill-center/tsconfig.client.json" },
     { "path": "./apps/web" }
   ]

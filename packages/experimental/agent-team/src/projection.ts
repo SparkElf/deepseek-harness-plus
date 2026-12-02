@@ -316,6 +316,6 @@ export const teamProjectionDefinition = {
   key: 'agentTeam',
   stateVersion: 3,
   stateSchema: teamProjectionEntrySchema,
-  init: header => emptyTeamState(header.id),
+  init: (header, _inheritedEventCount) => emptyTeamState(header.id),
   apply: applyProjectionEvent,
 } satisfies ProjectionDefinition<'agentTeam', TeamProjectionState>

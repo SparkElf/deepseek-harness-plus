@@ -2,6 +2,14 @@
 
 DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
+## 改动质量原则（干净彻底，鼓励重构）
+
+- 所有改动必须**做干净、做彻底**：定位根因后按正确架构修复，鼓励顺手重构相邻坏味道；禁止「补丁式最小化编程」（临时 stub、any/ts-ignore、空实现、仅为编译/过关删功能、把错配留给后人）。
+- provider/consumer 版本错配要**对齐到配套的正确版本**或补全真实实现；滞后于官方 base 的消费层（cli/desktop-host/e2b/schedule 等）应整体重新对齐到 upstream 自洽机制，而不是给个别调用打补丁。
+- 已退役、无 owner 的重复包应排除/移除，不为它恢复退役架构。
+- 清理要彻底：分支/工作树/过期产物扫描内容与提交时间自行判断后合并或删除，不留遗留。
+- 修复后必须通过 typecheck/build/test 门禁并推送，不以「本地能跑」为完成标准。
+
 ## Pre-stable APIs and released Session data
 
 Public APIs are pre-stable; update every consumer. [Session version/status](docs/session-format-status.md) defines the authorities. [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.

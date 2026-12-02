@@ -228,8 +228,47 @@ export interface EveryScheduleDispatchChange {
 /** Frozen dispatch variants in historical Session logs. */
 export type ScheduleDispatchChange = OneShotScheduleDispatchChange | EveryScheduleDispatchChange
 
-/** Frozen version-1 Schedule mutation union retained in Session event types. */
-export type ScheduleChange = ScheduleCreateChange | ScheduleDeleteChange | ScheduleDispatchChange
+/** How one durable run ended. */
+export type ScheduleRunStatus = 'dispatched' | 'triggered' | 'failed'
+
+/** One durable run receipt; `run` changes never alter the active reminder fold. */
+export interface ScheduleRunRecord {
+  /** Session-local run identity, stable for logs and receipts. */
+  readonly runId: string
+  /** Reminder that produced this run. */
+  readonly scheduleId: ScheduleId
+  /** Canonical UTC instant when the run was admitted. */
+  readonly at: string
+  readonly status: ScheduleRunStatus
+  /** Whether the run came from the due clock or an explicit manual trigger. */
+  readonly trigger: 'due' | 'manual'
+  /** Contained failure detail; absent for an admitted run. */
+  readonly error?: string
+  /** Enqueue-to-receipt duration in milliseconds, when measured. */
+  readonly durationMs?: number
+}
+
+/** Appends one run receipt without changing active reminder state. */
+export interface ScheduleRunChange {
+  readonly version: 1
+  readonly operation: 'run'
+  readonly run: ScheduleRunRecord
+}
+
+/** One recent run exposed by the run-log projection, newest first. */
+export type ScheduleRunLogEntry = ScheduleRunRecord
+
+/**
+ * Version-1 Schedule mutation union retained in Session event types.
+ *
+ * Create, delete, and dispatch stay frozen historical variants; `run` appends a
+ * durable receipt the run-log projection derives recent runs from.
+ */
+export type ScheduleChange =
+  | ScheduleCreateChange
+  | ScheduleDeleteChange
+  | ScheduleDispatchChange
+  | ScheduleRunChange
 
 /** Stable error returned for an empty, over-long, or untrimmed reminder prompt or title. */
 export interface InvalidPromptError {

@@ -1,7 +1,20 @@
 /** Deterministic browser geometry and media primitives for real FF mounts in jsdom. */
 import { vi } from 'vitest'
+import type { Mock } from 'vitest'
 /** Install deterministic layout and media primitives for a real video mount. */
-export function mountEnvironment() {
+export function mountEnvironment(): {
+  drawImage: Mock<(...args: never[]) => void>
+  putImageData: Mock<(...args: never[]) => void>
+  writer: {
+    abort: Mock<() => Promise<void>>
+    write: Mock<() => Promise<void>>
+    close: Mock<() => Promise<void>>
+    releaseLock: Mock<() => void>
+  }
+  restore: () => void
+  flush: () => Promise<void>
+  resize: () => void
+} {
   vi.spyOn(console, 'debug').mockImplementation(() => {})
   const rafs = new Map<number, FrameRequestCallback>(), resizes = new Set<ResizeObserverCallback>()
   let sequence = 0
@@ -32,7 +45,7 @@ export function mountEnvironment() {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(bounds)
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function(this: HTMLElement) { return bounds.call(this).width })
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function(this: HTMLElement) { return bounds.call(this).height })
-  const drawImage = vi.fn(), putImageData = vi.fn()
+  const drawImage = vi.fn<(...args: never[]) => void>(), putImageData = vi.fn<(...args: never[]) => void>()
   const drawing: Partial<CanvasRenderingContext2D> = { drawImage, putImageData, fillStyle: '#fff',
     clearRect: vi.fn(), fillRect: vi.fn(), createImageData: (size: number | ImageData, suppliedHeight?: number) => {
       const width = typeof size === 'number' ? size : size.width
@@ -42,7 +55,7 @@ export function mountEnvironment() {
     },
     getImageData: () => ({ width: 1, height: 1, colorSpace: 'srgb', data: new Uint8ClampedArray([255, 255, 255, 255]) }) }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => drawing as CanvasRenderingContext2D)
-  const writer = { abort: vi.fn(async () => {}), write: vi.fn(async () => {}), close: vi.fn(async () => {}), releaseLock: vi.fn() }
+  const writer = { abort: vi.fn(async () => {}), write: vi.fn(async () => {}), close: vi.fn(async () => {}), releaseLock: vi.fn<() => void>() }
   vi.stubGlobal('MediaStreamTrackGenerator', class { writable = { getWriter: () => writer }; stop = vi.fn() })
   vi.stubGlobal('MediaStream', function MediaStream() {})
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()

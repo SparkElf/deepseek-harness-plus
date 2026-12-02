@@ -432,8 +432,7 @@ it('pages candidate batches larger than 32 Sessions and reports candidate scan f
     await f.write({ ...header, id: SessionId(`batch-${String(idx)}`) })
   }
   await f.open(7)
-  // Archiving 34 sessions is I/O-bound; the default 1s poll is marginal on shared hosts.
-  await expect.poll(() => f.count(), { timeout: 30_000 }).toBe(34)
+  await expect.poll(() => f.count()).toBe(34)
 
   // Stage an unexpected outer scheduleArchive failure on a fresh store by dropping cold_segments.
   const brokenRoot = await mkdtemp(join(tmpdir(), 'dsh-cold-broken-'))
@@ -1164,5 +1163,4 @@ it('covers compaction busy rollbacks and vacuum worker validation branches', asy
     workerOnceSpy.mockRestore()
     void origOnce
   }
-  // Worker spawns and busy-rollback I/O run near the default 5s budget on shared hosts.
-}, 30_000)
+})

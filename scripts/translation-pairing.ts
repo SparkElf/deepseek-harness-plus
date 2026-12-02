@@ -101,6 +101,77 @@ export function spliceGeneratedRegion(content: string, region: string): string {
   return [...lines.slice(0, match.begin), region, ...lines.slice(match.end + 1)].join('\n')
 }
 
+/** Git blob SHA-1 of exact bytes: the whole-file consistency hash a pairing record stores. */
+export { gitBlobHash as blobHash } from './translation-pairing-git.ts'
+
+/** A page split into its generated regions and the authored prose that remains. */
+export interface PartitionedGeneratedRegions {
+  /** Page text with every generated region's marker-delimited lines removed. */
+  stripped: string
+  /** The located regions, in document order. */
+  regions: GeneratedRegion[]
+}
+
+/**
+ * Separate a page's generated regions from its authored prose, so a regeneration
+ * can prove it changed only region content and left the human-owned text intact.
+ * @param content - Full Markdown document text.
+ * @returns The prose-only text and the located regions.
+ * @throws Error when the generated-region grammar is malformed (see {@link generatedRegions}).
+ */
+export function partitionGeneratedRegions(content: string): PartitionedGeneratedRegions {
+  const regions = generatedRegions(content)
+  const regionLines = new Set<number>()
+  for (const region of regions) {
+    for (let index = region.begin; index <= region.end; index++) regionLines.add(index)
+  }
+  const stripped = content.split('\n').filter((_, index) => !regionLines.has(index)).join('\n')
+  return { stripped, regions }
+}
+
+/** One whole-file consistency-record entry: `basename: <40-hex git blob hash>`. */
+const PAIR_META_LINE = /^([^:\s#]+): ([0-9a-f]{40})$/
+
+/**
+ * Parse a whole-file bilingual consistency record into basename → git blob hash.
+ * Comment and blank lines are ignored; a malformed entry or a repeated basename
+ * yields `undefined` so the pairing gate, not regeneration, owns the repair.
+ * @param content - The `.i18n.yaml` sidecar text.
+ * @returns The recorded hashes, or `undefined` when the record is not well-formed.
+ */
+export function parsePairMeta(content: string): Map<string, string> | undefined {
+  const record = new Map<string, string>()
+  for (const line of content.split('\n')) {
+    if (line.trim() === '' || line.startsWith('#')) continue
+    const match = PAIR_META_LINE.exec(line)
+    if (match?.[1] === undefined || match[2] === undefined) return undefined
+    if (record.has(match[1])) return undefined
+    record.set(match[1], match[2])
+  }
+  return record
+}
+
+/**
+ * Render the whole-file bilingual consistency record for one pair, naming each
+ * side by its basename and pointing the author at the re-record command.
+ * @param source - Repository-relative English page path.
+ * @param sourceHash - Git blob hash of the English bytes.
+ * @param zh - Repository-relative Chinese page path.
+ * @param zhHash - Git blob hash of the Chinese bytes.
+ * @returns The sidecar text, ending with a newline.
+ */
+export function renderPairMeta(source: string, sourceHash: string, zh: string, zhHash: string): string {
+  return [
+    '# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each',
+    '# side as of the last confirmed-consistent state. Both languages carry equal authority;',
+    '# after editing either side, bring the other along and re-record with:',
+    `#   pnpm run verify-translation-pairing --write ${source}`,
+    `${basename(source)}: ${sourceHash}`,
+    `${basename(zh)}: ${zhHash}`,
+    '',
+  ].join('\n')
+}
+
 /** Validated fields of `scripts/translation-pairing.manifest.json`. */
 export interface TranslationPairingManifest {
   /** Source documents exempt from pairing because they are generated, instructional, or bilingual by construction. */

@@ -37,7 +37,7 @@ import type {
   ScheduleId as ScheduleIdType,
   ScheduleInputErrorCode,
 } from './types.ts'
-import type { ScheduleRecord, RRuleScheduleRecord } from './types.ts'
+import type { ScheduleRecord, RRuleScheduleRecord, LegacyScheduleRecord, ScheduleChange, ScheduleRunRecord } from './types.ts'
 
 /** Minimum supported fixed-rate interval. */
 export const MIN_EVERY_INTERVAL_SECONDS = 60
@@ -611,6 +611,138 @@ export function decodeScheduleRecord(value: unknown): ScheduleRecord {
     case 'cron': return decodeCronRecord(value)
     case 'rrule': return decodeRRuleScheduleRecord(value)
     default: throw new ScheduleLogError('schedule kind must be "after", "at", "every", "daily", "weekly", "cron", or "rrule"')
+  }
+}
+
+/**
+ * Decode one frozen historical Session-local record (after, at, or every).
+ *
+ * These events predate Host task titles, so `title` is optional and the record
+ * never becomes a Host task. Malformed fields throw {@link ScheduleLogError}.
+ * @param value - Untrusted durable JSON record.
+ * @returns Detached frozen legacy record.
+ */
+function decodeLegacyScheduleRecord(value: unknown): LegacyScheduleRecord {
+  if (!isRecord(value)) throw new ScheduleLogError('schedule record must be an object')
+  const kind = value['kind']
+  const prompt = value['prompt']
+  if (typeof prompt !== 'string' || prompt.length === 0 || prompt.trim() !== prompt) {
+    throw new ScheduleLogError('schedule prompt must be non-empty and already trimmed')
+  }
+  const id = decodeId(value['id'])
+  const scheduledAt = decodeInstant(value['scheduledAt'])
+  const title = value['title']
+  if (title !== undefined && (typeof title !== 'string' || title.trim() !== title || title.length === 0)) {
+    throw new ScheduleLogError('schedule title must be a non-empty trimmed string when present')
+  }
+  const optionalTitle = title === undefined ? {} : { title }
+  switch (kind) {
+    case 'after': {
+      const afterSeconds = value['afterSeconds']
+      if (!Number.isSafeInteger(afterSeconds) || (afterSeconds as number) <= 0) {
+        throw new ScheduleLogError('afterSeconds must be a positive safe integer')
+      }
+      return Object.freeze({ id, kind: 'after', prompt, afterSeconds: afterSeconds as number, scheduledAt, ...optionalTitle })
+    }
+    case 'at':
+      return Object.freeze({ id, kind: 'at', prompt, scheduledAt, ...optionalTitle })
+    case 'every': {
+      const everySeconds = value['everySeconds']
+      const interval = typeof everySeconds === 'number' ? everySeconds * 1_000 : Number.NaN
+      if (!Number.isSafeInteger(everySeconds)
+        || (everySeconds as number) < MIN_EVERY_INTERVAL_SECONDS
+        || !Number.isSafeInteger(interval)) {
+        throw new ScheduleLogError(`everySeconds must be a safe integer of at least ${MIN_EVERY_INTERVAL_SECONDS}`)
+      }
+      return Object.freeze({ id, kind: 'every', prompt, everySeconds: everySeconds as number, scheduledAt, ...optionalTitle })
+    }
+    default:
+      throw new ScheduleLogError('historical schedule kind must be "after", "at", or "every"')
+  }
+}
+
+/**
+ * Decode one strict durable run receipt.
+ * @param value - Untrusted durable JSON run entry.
+ * @returns Detached frozen run record; malformed fields throw {@link ScheduleLogError}.
+ */
+function decodeRunRecord(value: unknown): ScheduleRunRecord {
+  if (!isRecord(value)) throw new ScheduleLogError('schedule run must be an object')
+  const required = ['runId', 'scheduleId', 'at', 'status', 'trigger']
+  const allowed = new Set([...required, 'error', 'durationMs'])
+  if (!required.every(key => key in value) || !Object.keys(value).every(key => allowed.has(key))) {
+    throw new ScheduleLogError('schedule run must contain runId, scheduleId, at, status, and trigger, with optional error and durationMs')
+  }
+  if (typeof value['runId'] !== 'string' || value['runId'].length === 0) {
+    throw new ScheduleLogError('schedule run runId must be a non-empty string')
+  }
+  const status = value['status']
+  if (status !== 'dispatched' && status !== 'triggered' && status !== 'failed') {
+    throw new ScheduleLogError('schedule run status must be dispatched, triggered, or failed')
+  }
+  const trigger = value['trigger']
+  if (trigger !== 'due' && trigger !== 'manual') {
+    throw new ScheduleLogError('schedule run trigger must be due or manual')
+  }
+  const error = value['error']
+  if (error !== undefined && typeof error !== 'string') {
+    throw new ScheduleLogError('schedule run error must be a string')
+  }
+  const durationMs = value['durationMs']
+  if (durationMs !== undefined && (!Number.isSafeInteger(durationMs) || (durationMs as number) < 0)) {
+    throw new ScheduleLogError('schedule run durationMs must be a non-negative safe integer')
+  }
+  return Object.freeze({
+    runId: value['runId'],
+    scheduleId: decodeId(value['scheduleId']),
+    at: decodeInstant(value['at']),
+    status,
+    trigger,
+    ...error === undefined ? {} : { error },
+    ...durationMs === undefined ? {} : { durationMs: durationMs as number },
+  })
+}
+
+/**
+ * Decode one strict version-1 `schedule/change` payload.
+ *
+ * Create, delete, and dispatch are the frozen historical variants; `run`
+ * appends a durable receipt. The run-log projection consumes the result.
+ * @param value - Untrusted durable JSON value.
+ * @returns Detached, frozen Schedule change.
+ */
+export function decodeScheduleChange(value: unknown): ScheduleChange {
+  if (!isRecord(value)) throw new ScheduleLogError('schedule/change payload must be an object')
+  if (value['version'] !== 1) throw new ScheduleLogError('schedule/change version must be 1')
+  switch (value['operation']) {
+    case 'create':
+      if (!hasExactKeys(value, ['version', 'operation', 'schedule'])) {
+        throw new ScheduleLogError('schedule create must contain exactly version, operation, and schedule')
+      }
+      return Object.freeze({ version: 1, operation: 'create', schedule: decodeLegacyScheduleRecord(value['schedule']) })
+    case 'delete':
+      if (!hasExactKeys(value, ['version', 'operation', 'id'])) {
+        throw new ScheduleLogError('schedule delete must contain exactly version, operation, and id')
+      }
+      return Object.freeze({ version: 1, operation: 'delete', id: decodeId(value['id']) })
+    case 'run':
+      if (!hasExactKeys(value, ['version', 'operation', 'run'])) {
+        throw new ScheduleLogError('schedule run must contain exactly version, operation, and run')
+      }
+      return Object.freeze({ version: 1, operation: 'run', run: decodeRunRecord(value['run']) })
+    case 'dispatch': {
+      if (hasExactKeys(value, ['version', 'operation', 'id'])) {
+        return Object.freeze({ version: 1, operation: 'dispatch', id: decodeId(value['id']) })
+      }
+      if (hasExactKeys(value, ['version', 'operation', 'id', 'acceptedAt'])) {
+        return Object.freeze({
+          version: 1, operation: 'dispatch', id: decodeId(value['id']), acceptedAt: decodeInstant(value['acceptedAt']),
+        })
+      }
+      throw new ScheduleLogError('schedule dispatch must contain id and optional acceptedAt only')
+    }
+    default:
+      throw new ScheduleLogError('schedule/change operation must be create, delete, dispatch, or run')
   }
 }
 

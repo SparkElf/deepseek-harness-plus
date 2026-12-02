@@ -1,6 +1,6 @@
 /** Diagram body: draw.io XML and XMind archives rendered as boxes and routed links. */
 import { useMemo, type ReactNode } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { LoadingIndicator } from '../LoadingIndicator.tsx'
 import { parseDrawio, parseXmind, type Diagram } from './parse.ts'

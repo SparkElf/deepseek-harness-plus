@@ -68,11 +68,6 @@ const publicNativePackages = new Set([
 ])
 /** Public source home recorded in maintained package manifests. */
 const publishedRepositoryUrl = 'git+https://github.com/deepseek-ai/deepseek-harness.git'
-/**
- * Source home the Landlock packages keep because npm resolves their trusted
- * publishing against the repository that runs the workflow.
- */
-const repositoryUrl = 'git+https://github.com/deepseek-harness/deepseek-harness.git'
 /** Packages that participate in the experimental policy. */
 const experimentalPackageDirectory = /^packages\/experimental\/[^/]+$/
 /** Private reference tool run from the repository; it publishes no files. */
@@ -91,23 +86,15 @@ const standardReleaseMemberDirectory = new RegExp(
 const desktopApplicationDirectory = 'apps/desktop'
 const localArtifactDirs = new Set(['node_modules'])
 const appPackageFiles: Readonly<Record<string, readonly string[]>> = {
-  // The fork's CLI publishes its assembled entry only; the plus distribution
-  // carries the runtime, not the official package's staged docs and sources.
-  '@deepseek-ai/dsh': ['lib/*.js'],
+  // Only `prepack` stages `docs`; every other reader of this directory sees
+  // whatever the checkout holds.
+  '@deepseek-ai/dsh': ['lib/*.js', 'lib/*.js.map', 'lib/types/*.d.ts', 'lib/types/*.d.ts.map', 'docs', 'src'],
   '@deepseek-ai/dsh-desktop-host': [
-    'lib/index.js',
-    'config/desktop.cordis.patch.yml',
+    'lib/index.js', 'lib/cli.js',
   ],
   // The worker-preview surface (dist/preview.html and dist/preview/) backs
-  // opt-in experimental packages and is not published; sourcemaps stay out
-  // by the fork's payload policy.
-  '@deepseek-ai/dsh-web-frontend': ['dist', '!dist/**/*.map', '!dist/preview.html', '!dist/preview'],
-}
-
-/** Fork-owned payload entries the baseline mirror does not carry. */
-const forkPackageFileExtras: Readonly<Record<string, readonly string[]>> = {
-  // The CPython side ships as source .py files, published as-is rather than built.
-  '@deepseek-ai/dsh-experimental-code-runtime-python': ['py/**/*.py'],
+  // opt-in experimental packages and is not published.
+  '@deepseek-ai/dsh-web-frontend': ['dist', '!dist/preview.html', '!dist/preview', 'src'],
 }
 
 /** The subset of package.json fields this constraint check cares about. */
@@ -150,16 +137,6 @@ const rootManifest = readJson(join(root, 'package.json'))
 const repositoryVersion = rootManifest.version
 const nativeWorkspaceManifest = readJson(join(root, 'native/system/package.json'))
 const nativeVersion = nativeWorkspaceManifest.version
-/**
- * The pinned official base generation the dsh family publishes from. The root
- * version tracks the independent plus release line, so the family baseline is
- * the runtime pin the plus distribution declares, the same authority
- * `verify-plus-governance` checks the official source against.
- */
-const plusDistribution = JSON.parse(readFileSync(join(root, 'packages/bundle/plus/package.json'), 'utf8')) as {
-  dshPlus?: { runtime?: { version?: string } }
-}
-const dshFamilyVersion = plusDistribution.dshPlus?.runtime?.version
 
 /** Repo-relative dirs holding a package.json, walked to the configured depth. */
 function packageDirs(base: string, depth: number): string[] {
@@ -365,7 +342,6 @@ export function expectedDshPackageFiles(manifest: PackageManifest, detailFiles: 
   const extras = [
     ...bundleFiles,
     ...(manifest.name ? packageFileExtras[manifest.name] ?? [] : []),
-    ...(manifest.name ? forkPackageFileExtras[manifest.name] ?? [] : []),
   ]
   const targets = (value: ExportTarget | undefined): string[] => typeof value === 'string' ? [value]
     : typeof value === 'object' && value !== null ? Object.values(value).flatMap(targets) : []
@@ -399,9 +375,6 @@ export function expectedDshPackageFiles(manifest: PackageManifest, detailFiles: 
     // as a row module, so it cannot ride inside the package entry.
     ...exportDefault(manifest, './startup') === './lib/startup.js' ? ['lib/startup.js'] : [],
     ...extras,
-    // Packages with an invariant export publish its runtime as a separate
-    // bundle; the package-invariant gate validates the source/export pairing.
-    ...manifest.exports?.['./invariant'] ? ['lib/invariant.js'] : [],
     // Subpaths whose runtime default is the tsc-emitted tree (lib/types/*.js —
     // browser-safe source channels rehomed off src so plain Node can import
     // them without type stripping) publish the emitted JS alongside the
@@ -556,11 +529,7 @@ export function checkDshFamilyVersion(manifest: PackageManifest, expected: strin
 export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): string[] {
   const errors = checkExperimentalManifest({ dir, manifest })
   const label = manifest.name ?? dir
-  // The fork's apps and private packages ride their own version lines; the
-  // baseline family check covers the public packages/ members the pin governs.
-  const familyVersionError = dir.startsWith('packages/') && manifest.private !== true
-    ? checkDshFamilyVersion(manifest, dshFamilyVersion)
-    : undefined
+  const familyVersionError = checkDshFamilyVersion(manifest, repositoryVersion)
   if (familyVersionError !== undefined) errors.push(familyVersionError)
   const isNativePackageDir = dir.startsWith('native/system/packages/')
   const isPublicNativePackage = isNativePackageDir
@@ -576,9 +545,9 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     }
     const expectedDirectory = dir
     if (manifest.repository?.type !== 'git'
-      || manifest.repository.url !== repositoryUrl
+      || manifest.repository.url !== publishedRepositoryUrl
       || manifest.repository.directory !== expectedDirectory) {
-      errors.push(`${label}: published Landlock package repository must use ${repositoryUrl} with directory ${expectedDirectory} for trusted publishing`)
+      errors.push(`${label}: published Landlock package repository must use ${publishedRepositoryUrl} with directory ${expectedDirectory}`)
     }
   } else if (isReleaseMemberDirectory(dir)) {
     // Release members state that they are publishable: npm refuses a private
@@ -675,30 +644,9 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
         errors.push(`${label}: exports["./server/locale/*.json"] must be "./locale/server/*.json"`)
       }
     }
-    const invariantExport = exportFields(manifest.exports?.['./invariant'])
-    if (invariantExport?.types !== undefined && invariantExport.types !== './lib/types/invariant.d.ts') {
-      errors.push(`${label}: package.json exports["./invariant"].types must be "./lib/types/invariant.d.ts"`)
-    }
-    if (invariantExport?.default !== undefined && invariantExport.default !== './lib/invariant.js') {
-      errors.push(`${label}: package.json exports["./invariant"].default must be "./lib/invariant.js"`)
-    }
-    if (invariantExport && (invariantExport.types === undefined || invariantExport.default === undefined)) {
-      errors.push(`${label}: package.json exports["./invariant"] must declare both types and default targets`)
-    }
     const expectedFiles = expectedDshPackageFiles(manifest, detailDocumentFiles(join(root, dir)))
-    // Fork-owned packages keep the legacy payload (no published src or maps)
-    // until they align with the baseline; accept either consistent generation.
-    const legacyFiles = expectedFiles.filter(entry => entry !== 'src' && !entry.endsWith('.map'))
-    if (!sameStringList(manifest.files, expectedFiles) && !sameStringList(manifest.files, legacyFiles)) {
+    if (!sameStringList(manifest.files, expectedFiles)) {
       errors.push(`${label}: package.json files must be ${JSON.stringify(expectedFiles)}`)
-    }
-  }
-
-  if (dir.startsWith('packages/') && manifest.name?.startsWith('@sparkelf/')) {
-    const peer = manifest.peerDependencies?.['@deepseek-ai/cordis']
-    const dev = manifest.devDependencies?.['@deepseek-ai/cordis']
-    if (!peer || !/^>=\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(peer) || dev !== undefined && dev !== 'workspace:^') {
-      errors.push(`${label}: @deepseek-ai/cordis peer must be a minimum-only range and dev must be workspace:^`)
     }
   }
 
@@ -744,13 +692,8 @@ const dependencySections = ['dependencies', 'devDependencies', 'peerDependencies
 const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const
 
 /**
- * Prevent an official runtime from requiring an experimental package its release omits.
- *
- * This repository's npm baseline publishes every public experimental package, so a
- * runtime may depend on one the same way it depends on any other published member;
- * only experimental packages the release leaves out are forbidden. The dsh
- * installation's `dependencies` may also hold the bundles the launcher's
- * `OPTIONAL_BUNDLES` names: shipped switched off, they are not a requirement
+ * Prevent an official runtime from requiring an experimental package. The dsh installation's `dependencies`
+ * may hold the bundles the launcher's `OPTIONAL_BUNDLES` names: shipped switched off, they are not a requirement
  * ([rationale](../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md)).
  * @param manifests - release, private experimental, and deployment-root manifests.
  * @param optionalBundles - the bundles the installation ships switched off; the launcher's list by default.
@@ -759,12 +702,8 @@ const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peer
 export function checkExperimentalDependencyIsolation(
   manifests: readonly WorkspaceManifest[], optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
 ): string[] {
-  const experimentalEntries = manifests.filter(entry => experimentalPackageDirectory.test(entry.dir))
-  const experimentalNames = new Set(experimentalEntries
-    .map(entry => entry.manifest.name)
-    .filter(name => name !== undefined))
-  const publishedExperimentalNames = new Set(experimentalEntries
-    .filter(entry => isPublicExperimentalPackageDirectory(entry.dir))
+  const experimentalNames = new Set(manifests
+    .filter(entry => experimentalPackageDirectory.test(entry.dir))
     .map(entry => entry.manifest.name)
     .filter(name => name !== undefined))
   const errors: string[] = []
@@ -776,7 +715,6 @@ export function checkExperimentalDependencyIsolation(
         const experimental = experimentalNames.has(name) || isExperimentalPackageName(name)
           || /^(?:npm:|workspace:)/.test(range) && hasExperimentalPackageReference(range)
         if (!experimental) continue
-        if (publishedExperimentalNames.has(name)) continue
         if (section === 'dependencies' && offered.has(name)) continue
         errors.push(`${manifest.name ?? dir}: ${section}.${name} must not reference an experimental package`)
       }
@@ -786,28 +724,30 @@ export function checkExperimentalDependencyIsolation(
 }
 
 /**
- * Require the `workspace:` protocol for every reference to a workspace member.
+ * Require exact DSH ranges, tilde vendor/native ranges, and the workspace protocol elsewhere.
  *
  * A hand-written range says nothing about the version the workspace actually
  * carries, and `pnpm pack` leaves it alone: `^0.0.1` published from version
  * `0.0.2` names a version that does not exist. The protocol makes pack
- * substitute the member's real version, so no release step rewrites ranges.
- * The plus family is the exception: its packages publish independently against
- * the registry baseline, so their runtime and peer sections name published
- * versions of workspace members rather than workspace links.
+ * substitute the member's real version. Dependency targets determine the range,
+ * regardless of the consuming manifest's name or directory.
  * @param manifests - every workspace manifest.
- * @returns One error per reference that names a workspace member without the protocol.
+ * @returns One error per workspace reference with a disallowed range.
  */
 export function checkWorkspaceProtocol(manifests: readonly WorkspaceManifest[]): string[] {
   const members = new Set(manifests.map(entry => entry.manifest.name).filter(name => name !== undefined))
+  const vendors = new Set(manifests.filter(entry => entry.dir.startsWith('vendor/')
+    || entry.dir === 'native/system' || entry.dir.startsWith('native/system/packages/')).map(entry => entry.manifest.name))
   const errors: string[] = []
   for (const { dir, manifest } of manifests) {
     for (const section of dependencySections) {
       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
-        if (!members.has(name) || range.startsWith('workspace:')) continue
-        const publishedPlusReference = manifest.name?.startsWith('@sparkelf/') === true
-        if (publishedPlusReference) continue
-        errors.push(`${manifest.name ?? dir}: ${section}.${name} must use the workspace: protocol, got ${range}`)
+        if (!members.has(name)) continue
+        const expected = name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')
+          ? 'workspace:*'
+          : vendors.has(name) ? 'workspace:~' : undefined
+        if (expected !== undefined ? range === expected : range.startsWith('workspace:')) continue
+        errors.push(`${manifest.name ?? dir}: ${section}.${name} must use ${expected ?? 'the workspace: protocol'}, got ${range}`)
       }
     }
   }

@@ -52,9 +52,6 @@ export const EXPERIMENTAL_PACKAGE_NAME_PREFIX = '@deepseek-ai/dsh-experimental-'
 
 /** Existing experimental packages that keep the legacy prefix until a rename; this list must not grow. */
 export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = [
-  'packages/experimental/agent-team',
-  'packages/experimental/agent-team-profile',
-  'packages/experimental/agent-team-web-profile',
   'packages/experimental/api-speech-to-text',
   'packages/experimental/auto-review',
   'packages/experimental/badge-skill-bundle',
@@ -63,13 +60,11 @@ export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[]
   'packages/experimental/browser-use-runtime',
   'packages/experimental/browser-use-stagehand-native',
   'packages/experimental/claude-code-mods',
-  'packages/experimental/client-ui-agent-team',
   'packages/experimental/client-ui-claude-code-mods',
   'packages/experimental/client-ui-cot-translation',
   'packages/experimental/client-ui-forge',
   'packages/experimental/client-ui-stats',
   'packages/experimental/client-ui-voice-input',
-  'packages/experimental/code-runtime-python',
   'packages/experimental/computer-use-cua-driver-mcp',
   'packages/experimental/computer-use-cua-driver-native',
   'packages/experimental/cot-translation-bundle',
@@ -90,7 +85,6 @@ export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[]
   'packages/experimental/speech-to-text-sensevoice',
   'packages/experimental/subagent-oar',
   'packages/experimental/terminal-bundle',
-  'packages/experimental/tool-agent-team',
   'packages/experimental/tool-subagent-oar',
   'packages/experimental/tool-worktree',
   'packages/experimental/translator',
@@ -132,10 +126,7 @@ export function experimentalPackageRecordNamespace(name: string): string | undef
 }
 
 /** Experimental packages excluded from public releases and npm baselines. */
-export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = [
-  // The Python code runtime publishes on the independent plus version line, not the official baseline.
-  'packages/experimental/code-runtime-python',
-]
+export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = []
 
 /**
  * Whether an experimental package publishes under the default-public policy.

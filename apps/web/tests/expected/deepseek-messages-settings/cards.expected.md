@@ -1,0 +1,45 @@
+- dialog "设置":
+  - text: 设置
+  - navigation:
+    - button "通用设置"
+    - button "模型"
+    - button "插件管理"
+    - button "Agent 预设"
+    - button "远程连接"
+  - button "打开配置文件"
+  - button "关闭"
+  - heading "模型" [level=2]
+  - paragraph: 填入各提供商的 API 密钥即可使用其模型。
+  - list:
+    - listitem:
+      - text: DeepSeek API deepseek-official
+      - img "API 密钥已配置"
+      - text: API 密钥
+      - button "认证说明": "?"
+      - text: sk-messa••••••••••ding
+      - button "更换 API 密钥"
+      - button "清除 API 密钥"
+      - region "模型":
+        - button "模型" [expanded]
+        - text: deepseek-flash DeepSeek-V4.1-Flash
+        - button "模型选项 1"
+        - button "删除模型 1"
+        - text: deepseek-v4-pro DeepSeek-V4-Pro
+        - button "模型选项 2"
+        - button "删除模型 2"
+        - button "添加模型"
+      - region "高级设置":
+        - button "高级设置" [expanded]
+        - text: API 地址
+        - textbox "API 地址":
+          - /placeholder: https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）
+        - text: 请填写兼容 Anthropic Messages 协议的 API 地址。
+        - group "重试策略":
+          - text: 重试策略
+          - combobox "重试策略":
+            - option "默认（仅临时错误）" [selected]
+            - option "仅临时错误"
+            - option "所有错误"
+      - button "取消"
+      - button "保存"
+  - button "添加模型提供商"

@@ -9,14 +9,13 @@
  * `releaseFamilies()` entry; nothing else in the release scripts branches on it.
  */
 
-import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   officialClientBuildEnvironment,
   readClientBuildRecord,
 } from '../client-build-environment.ts'
-import { isPublicExperimentalPackageDirectory } from '../experimental-package-policy.ts'
-import { validateTarballPayload } from '../publication-payload.ts'
+import { ON_DEMAND_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
 
 /**
  * Dependency sections a consumer must publish after, because npm resolves them
@@ -36,28 +35,6 @@ const PEER_SECTIONS = ['peerDependencies'] as const
 
 /** The workspace root manifest, which is never a release member. */
 const WORKSPACE_ROOT_PACKAGE = '@deepseek-ai/dsh-root'
-
-/**
- * Newest modification time of a directory's regular files.
- *
- * The build writes at least one file whenever it runs, so a member whose newest
- * artifact is older than its newest source was packed without a build. Comparing the
- * two newest files answers that without depending on any single output being
- * rewritten, which an incremental build legitimately skips.
- *
- * @param directory - absolute directory to walk.
- * @returns the newest mtime in milliseconds, or `undefined` when the directory is absent or empty.
- */
-function newestMtime(directory: string): number | undefined {
-  if (!existsSync(directory)) return undefined
-  let newest: number | undefined
-  for (const relative of globSync(['**/*'], { cwd: directory })) {
-    const stats = statSync(resolve(directory, relative))
-    if (!stats.isFile()) continue
-    if (newest === undefined || stats.mtimeMs > newest) newest = stats.mtimeMs
-  }
-  return newest
-}
 
 /** One peer declaration the publish order leaves unordered. */
 interface DroppedPeerEdge {
@@ -137,12 +114,6 @@ export abstract class ReleaseFamily {
    */
   verifyBuildArtifacts(_root: string): void {}
 
-  /** Whether this family owns a package selected by its path patterns. */
-  protected ownsPackage(_name: string): boolean { return true }
-
-  /** Whether an owned manifest name belongs to this release authority. */
-  protected acceptsPackageName(name: string): boolean { return name.startsWith('@deepseek-ai/') }
-
   /**
    * Discover this family's members.
    * @param root - repository root.
@@ -161,8 +132,7 @@ export abstract class ReleaseFamily {
       const name = requireString(manifest, 'name', normalized)
       const version = requireString(manifest, 'version', normalized)
       if (name === WORKSPACE_ROOT_PACKAGE) throw new Error(`${normalized} selected the workspace root`)
-      if (!this.ownsPackage(name)) continue
-      if (!this.acceptsPackageName(name)) throw new Error(`${normalized} has a package name outside release family ${this.id}`)
+      if (!name.startsWith('@deepseek-ai/')) throw new Error(`${normalized} must name an @deepseek-ai package`)
       if (seen.has(name)) throw new Error(`${name} appears twice in release family ${this.id}`)
       seen.add(name)
       members.push({
@@ -279,6 +249,13 @@ export abstract class ReleaseFamily {
   }
 
   /**
+   * Packages that must already be published before this member can advertise them.
+   * @param _member - Member being published.
+   * @returns Release prerequisites that do not become installed dependencies.
+   */
+  protected publicationPrerequisites(_member: ReleaseMember): readonly string[] { return [] }
+
+  /**
    * The family members one member declares in the given sections.
    * @param member - the dependent member.
    * @param byName - every family member by package name.
@@ -297,6 +274,13 @@ export abstract class ReleaseFamily {
       for (const name of Object.keys(dependencies)) {
         const dependency = byName.get(name)
         if (dependency !== undefined && dependency.name !== member.name) edges.push(dependency)
+      }
+    }
+    if (sections.includes('dependencies')) {
+      for (const name of this.publicationPrerequisites(member)) {
+        const prerequisite = byName.get(name)
+        if (prerequisite === undefined) throw new Error(`${member.name}: Official catalog prerequisite ${name} is missing from the public release family`)
+        if (!edges.some(edge => edge.name === name)) edges.push(prerequisite)
       }
     }
     return edges.sort((left, right) => left.name.localeCompare(right.name))
@@ -342,41 +326,31 @@ export abstract class ReleaseFamily {
   abstract validatePayload(member: ReleaseMember, files: readonly string[]): void
 
   /**
+   * Check the identity in the packed manifest before publishing its bytes.
+   * @param member - Source member selected for this release.
+   * @param manifest - Manifest read from its packed tarball.
+   */
+  validatePackedManifest(member: ReleaseMember, manifest: Readonly<Record<string, unknown>>): void {
+    if (manifest.name !== member.name || manifest.version !== member.version) {
+      throw new Error(`${member.name}: packed identity must match ${member.name}@${member.version}`)
+    }
+  }
+
+  /**
    * The executable that proves this family's artifacts install and run, or
    * `undefined` for a family that publishes no executable.
    */
   abstract readonly installedEntry: InstalledEntry | undefined
-
-  /**
-   * Every executable this family publishes that the packed-install probe should drive.
-   *
-   * Defaults to the single `installedEntry`; a family with more than one installer overrides it so
-   * each closure resolves from the registry before the release publishes. Declared as a field rather
-   * than a getter so an override is a plain property, which the class hierarchy allows.
-   */
-  get installedEntries(): readonly InstalledEntry[] {
-    const entry = this.installedEntry
-    return entry === undefined ? [] : [entry]
-  }
 }
 
 /** Release packages and apps: one shared version across the whole family. */
 class DshFamily extends ReleaseFamily {
-  readonly id: string = 'dsh'
-  readonly patterns: readonly string[] = [
-    'packages/!(experimental)/*/package.json',
+  readonly id = 'dsh'
+  readonly patterns = [
+    'packages/*/*/package.json',
     'apps/*/package.json',
-    // Experimental packages join the family by default; the publication policy
-    // names the private directories the release omits.
-    ...globSync(['packages/experimental/*/package.json'], { cwd: resolve(import.meta.dirname, '../..') })
-      .map(manifestPath => manifestPath.replaceAll('\\', '/').slice(0, -'/package.json'.length))
-      .filter(directory => isPublicExperimentalPackageDirectory(directory))
-      .sort()
-      .map(directory => `${directory}/package.json`),
-  ]
-  readonly tagPrefix: string = 'dsh-v'
-
-  protected override ownsPackage(name: string): boolean { return name.startsWith('@deepseek-ai/') }
+  ] as const
+  readonly tagPrefix = 'dsh-v'
 
   /** Require current artifacts from a complete official client build. */
   override verifyBuildArtifacts(root: string): void {
@@ -432,112 +406,33 @@ class DshFamily extends ReleaseFamily {
     }
   }
 
-  readonly installedEntry: InstalledEntry | undefined = { packageName: '@deepseek-ai/dsh', binPath: 'lib/bin.js' }
-}
-
-/** Plus-owned npm artifacts share an independent version and tag. */
-class PlusFamily extends DshFamily {
-  override readonly id = 'plus'
-  override readonly patterns = [
-    'packages/plus/*/package.json',
-    'packages/bundle/plus/package.json',
-    'patches/npm/*/package.json',
-  ] as const
-  override readonly tagPrefix = 'plus-npm-v'
-
-  protected override ownsPackage(name: string): boolean { return name.startsWith('@sparkelf/') }
-
-  protected override acceptsPackageName(name: string): boolean { return name.startsWith('@sparkelf/') }
-
-  /**
-   * The plus family keeps the fork payload policy: its packages publish built
-   * artifacts only, never source or map intermediates.
-   * @param member - the packed member.
-   * @param files - every path inside its tarball.
-   */
-  override validatePayload(member: ReleaseMember, files: readonly string[]): void {
-    validateTarballPayload(files, member.name)
+  /** Publish every advertised on-demand package before the installation that offers it. */
+  protected override publicationPrerequisites(member: ReleaseMember): readonly string[] {
+    return member.name === '@deepseek-ai/dsh' ? ON_DEMAND_BUNDLES : []
   }
 
-  /**
-   * Accept the two version lines this family publishes instead of one shared version.
-   *
-   * A patch package's version names the runtime whose sources its patch applies to, not
-   * this family's own release, so it advances when that runtime moves and stays put when
-   * only the distribution changes. The distribution packages keep the family version.
-   *
-   * Requiring one version across both forces every patch package to be republished for a
-   * change it does not carry, and leaves no version for a distribution-only release once
-   * the shared number is published. A patch installed against a runtime its version does
-   * not name is caught where it matters — `dshPatch.variants[].dsh` and `target.baseRevision`
-   * decide whether the patch applies.
-   * @param members - this family's members.
-   */
-  override verifyVersions(members: readonly ReleaseMember[]): void {
-    for (const member of members) {
-      if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(member.version)) {
-        throw new Error(`${member.directory} has an unpublishable version: ${member.version}`)
-      }
-    }
-  }
-
-  /**
-   * Require every Plus build artifact to be newer than the sources it was built from.
-   *
-   * These tarballs carry committed build output — `lib/` is ignored by git and every
-   * member publishes it — so a pack that runs without a build ships whatever the last
-   * build left behind. That is how a release once published an installer whose source
-   * module existed, passed every gate, and was absent from the tarball: the version
-   * bump touched manifests, the pack repackaged the previous build, and nothing
-   * compared the two. A stale artifact is indistinguishable from a current one until
-   * a consumer runs it, so the comparison belongs here, at the release boundary.
-   *
-   * @param root - repository root containing the built members.
-   */
-  override verifyBuildArtifacts(root: string): void {
-    const stale: string[] = []
-    for (const pattern of this.patterns) {
-      for (const manifestPath of globSync([pattern], { cwd: root }).sort()) {
-        const directory = resolve(root, manifestPath.slice(0, manifestPath.length - '/package.json'.length))
-        const manifest: unknown = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8'))
-        if (typeof manifest !== 'object' || manifest === null) continue
-        const record = manifest as Record<string, unknown>
-        if (record.private === true || typeof record.name !== 'string') continue
-        // A member with no source half is data only (a patch package) and carries no build.
-        const newestSource = newestMtime(resolve(directory, 'src'))
-        if (newestSource === undefined) continue
-        const newestArtifact = newestMtime(resolve(directory, 'lib'))
-        if (newestArtifact === undefined) {
-          stale.push(record.name + ': has src/ but no built lib/')
-          continue
+  /** Require the packed DSH runtime graph to stay on the shared exact release version. */
+  override validatePackedManifest(member: ReleaseMember, manifest: Readonly<Record<string, unknown>>): void {
+    super.validatePackedManifest(member, manifest)
+    for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+      const dependencies = manifest[section]
+      if (dependencies === null || typeof dependencies !== 'object' || Array.isArray(dependencies)) continue
+      for (const [name, range] of Object.entries(dependencies)) {
+        if (name !== '@deepseek-ai/dsh' && !name.startsWith('@deepseek-ai/dsh-')) continue
+        if (range !== member.version) {
+          throw new Error(`${member.name}: packed ${section}.${name} must equal ${member.version}, got ${String(range)}`)
         }
-        if (newestArtifact < newestSource) stale.push(record.name + ': lib/ predates src/')
       }
     }
-    if (stale.length > 0) {
-      throw new Error(
-        'Plus release members carry stale build artifacts; run a complete pnpm run build before packing:'
-        + stale.map(entry => '\n  ' + entry).join(''),
-      )
-    }
   }
 
-  /**
-   * The distribution is this family's executable: a consumer installs `@sparkelf/dsh-plus` and
-   * runs its `dsh-plus` command. Probing it proves the published dependency ranges resolve --
-   * the package carries every plugin the profile mounts, so a range naming a version the
-   * registry does not serve fails here rather than on a user's machine.
-   */
-  override readonly installedEntry: InstalledEntry | undefined = {
-    packageName: '@sparkelf/dsh-plus',
-    binPath: 'lib/bin.js',
-  }
+  readonly installedEntry = { packageName: '@deepseek-ai/dsh', binPath: 'lib/bin.js' }
 }
 
-/** `vendor/*`: every package keeps its own version line, so every package has its own tag. */
+/** `vendor/*` and `vendor/im/*`: every package keeps its own version line, so every package has its own tag. */
 class VendorFamily extends ReleaseFamily {
   readonly id = 'vendor'
-  readonly patterns = ['vendor/*/package.json'] as const
+  readonly patterns = ['vendor/*/package.json', 'vendor/im/*/package.json'] as const
   readonly tagPrefix = 'vendor-'
 
   /**
@@ -562,14 +457,12 @@ class VendorFamily extends ReleaseFamily {
   }
 
   /**
-   * Require the payload the vendored manifest declares, including upstream's
-   * `src` tree and declaration maps.
+   * Accept upstream's payload.
    *
-   * The harness policy that rejects both does not apply here: these manifests
-   * export `./src/*` for source navigation, so dropping `src` would publish a
-   * package whose export map points at absent files. What must hold instead is
-   * that every path the manifest selects is present, which `files` already
-   * decides and `pnpm pack` already enforces.
+   * Upstream's manifest owns that payload, so this family enforces no shape of
+   * its own beyond a nonempty tarball. What must hold is that every path the
+   * manifest selects is present, which `files` already decides and `pnpm pack`
+   * already enforces.
    * @param member - the packed member.
    * @param files - every path inside its tarball.
    */
@@ -583,7 +476,7 @@ class VendorFamily extends ReleaseFamily {
 
 /** Every release family this module owns, in workflow order. */
 function releaseFamilies(): readonly ReleaseFamily[] {
-  return [new DshFamily(), new PlusFamily(), new VendorFamily()]
+  return [new DshFamily(), new VendorFamily()]
 }
 
 /**

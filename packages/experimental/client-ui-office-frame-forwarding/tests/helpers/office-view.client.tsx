@@ -48,7 +48,7 @@ export function officeViewFixture(kind: 'text' | 'spreadsheet' | 'presentation' 
   const submit = (request: OfficePaintRequest, channel = rx) => {
     wire.receive({
       frame: fakeVideoFrame(),
-      release: vi.fn(), metadata: {
+      release: vi.fn<() => void>(), metadata: {
         rx: channel, connectionId: wire.connection(channel), generation: request.frame.generation, requestId: 'kit-only', frameId: 1,
         revision: 0, width: request.pixelWidth, height: request.pixelHeight },
     })
@@ -94,7 +94,7 @@ export function officeViewFixture(kind: 'text' | 'spreadsheet' | 'presentation' 
       actions: { bindCommands: (commands) => { refresh = commands.refresh; return () => {} },
         openResource: () => {}, openTab: () => {}, close: () => {} } },
   }
-  const onFailure = vi.fn()
+  const onFailure = vi.fn<(error: unknown) => void>()
   const props: Props = { onFailure, revision: 1, connection, useTabInfo: () => tab,
     useResource: () => ({ status: 'none', value: undefined, failure: undefined }),
     registerPresentation: (_tab, value) => { presentation = value; return () => { if (presentation === value) presentation = undefined } },

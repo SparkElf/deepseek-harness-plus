@@ -135,7 +135,7 @@ function harness(placement: Placement, controller: AbortController, book: Worksp
     await script.dispose()
   })
   const tabActions: MockedTabActions = {
-    bindCommands: vi.fn(() => vi.fn()),
+    bindCommands: vi.fn(() => vi.fn<() => void>()),
     openResource: vi.fn<SidebarRightTabActions['openResource']>(),
     openTab: vi.fn<SidebarRightTabActions['openTab']>(),
     close: vi.fn<SidebarRightTabActions['close']>(),
@@ -159,7 +159,7 @@ function harness(placement: Placement, controller: AbortController, book: Worksp
   const { hooks, keyedHooks, ...members } = face
   const t = makeTranslate(zh)
   const onOpen = vi.fn<(address: string) => void>()
-  const openMenu = vi.fn()
+  const openMenu = vi.fn<() => void>()
   const shared = {
     onOpen,
     useTabInfo,

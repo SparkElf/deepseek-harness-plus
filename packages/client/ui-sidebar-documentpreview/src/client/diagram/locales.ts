@@ -17,7 +17,7 @@ export const en = {
   empty: 'This diagram has no renderable nodes.',
 } satisfies Record<DiagramPreviewKey, string>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Diagram renderer copy. */
     documentDiagram: DiagramPreviewKey

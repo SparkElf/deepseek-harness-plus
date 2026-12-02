@@ -49,10 +49,6 @@ import css from './WorkspaceBrowser.module.css'
 const EXPAND_SLIDE_MS = 300
 /** Pause between the latest keystroke and a Host content-search request. */
 const SEARCH_DEBOUNCE_MS = 250
-/** Authorized results fetched per scroll page. */
-const SEARCH_PAGE_SIZE = 20
-/** Hard ceiling on scroll paging so one query cannot request an unbounded result set. */
-const SEARCH_LIMIT_MAX = 1000
 /** `session.search` wire bound, measured in JavaScript UTF-16 code units. */
 const SEARCH_QUERY_MAX_CODE_UNITS = 500
 /** Non-blank Session rows visible per Workspace while no Session raises its watermark. */
@@ -807,7 +803,6 @@ function SearchResults({
   query,
   remote,
   resultLimit,
-  onLoadMore,
   usePanelInfo,
   useSessionAccess,
   t,
@@ -821,8 +816,6 @@ function SearchResults({
   query: string
   remote: RemoteSearchState
   resultLimit: number
-  /** Grow the result bound when the reader scrolls to the bottom and more matches exist. */
-  onLoadMore: () => void
 }) {
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
   const list = useSessions(s => s)
@@ -863,13 +856,7 @@ function SearchResults({
 
   return (
     <div className={clsx(css.treeBody, css.wide)}>
-      <div
-        className={css.list}
-        onScroll={(event) => {
-          const el = event.currentTarget
-          if (results.hasMore && !pending && el.scrollTop + el.clientHeight >= el.scrollHeight - 48) onLoadMore()
-        }}
-      >
+      <div className={css.list}>
         <div className={css.searchTree} role="tree" aria-label={t('search.results.aria')}>
           {results.items.map(result => (
             <SearchResultItem
@@ -900,6 +887,11 @@ function SearchResults({
         )}
         {!pending && results.items.length === 0 && (
           <div className={css.empty}>{t('search.noMatches')}</div>
+        )}
+        {results.hasMore && (
+          <div className={css.searchStatus}>
+            {t('search.hasMore', { n: resultLimit })}
+          </div>
         )}
       </div>
     </div>
@@ -933,6 +925,7 @@ export function WorkspaceBrowser({
   unarchiveSession,
   createWorkspace,
   searchSessions,
+  searchResultLimit,
   useDirectoryFlow,
   useHostInfo,
   useShortcuts,
@@ -1115,13 +1108,6 @@ export function WorkspaceBrowser({
     items: [],
     hasMore: false,
   })
-  // Scroll paging: the authorized-result bound grows as the reader scrolls, so the
-  // sidebar retrieves the whole match set instead of stopping at the first page.
-  const [searchLimit, setSearchLimit] = useState(SEARCH_PAGE_SIZE)
-  useEffect(() => { setSearchLimit(SEARCH_PAGE_SIZE) }, [normalizedQuery])
-  const loadMoreSearch = useCallback(() => {
-    setSearchLimit(current => Math.min(SEARCH_LIMIT_MAX, current + SEARCH_PAGE_SIZE))
-  }, [])
   const searchRoot = useRef<HTMLDivElement | null>(null)
   const searchInput = useRef<HTMLInputElement | null>(null)
   // The list area is this section's own vertical scroller; the sidebar hands wheel
@@ -1201,15 +1187,14 @@ export function WorkspaceBrowser({
       return
     }
     const controller = new AbortController()
-    // Keep already-shown rows while a larger page loads so scrolling does not blank the list.
-    setRemoteSearch(previous => ({
+    setRemoteSearch({
       query: normalizedQuery,
       status: 'loading',
-      items: previous.query === normalizedQuery ? previous.items : [],
-      hasMore: previous.query === normalizedQuery ? previous.hasMore : false,
-    }))
+      items: [],
+      hasMore: false,
+    })
     const timer = window.setTimeout(() => {
-      searchSessions(normalizedQuery, controller.signal, searchLimit).then((result) => {
+      searchSessions(normalizedQuery, controller.signal).then((result) => {
         if (controller.signal.aborted) return
         setRemoteSearch({
           query: normalizedQuery,
@@ -1231,7 +1216,7 @@ export function WorkspaceBrowser({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [normalizedQuery, searchSessions, searchLimit])
+  }, [normalizedQuery, searchSessions])
 
   // The search results' restore button; the row actions own the rest of the
   // Session verbs as slot entries.
@@ -1391,8 +1376,7 @@ export function WorkspaceBrowser({
               archivedFilter={archivedFilter}
               query={normalizedQuery}
               remote={remoteSearch}
-              resultLimit={searchLimit}
-              onLoadMore={loadMoreSearch}
+              resultLimit={searchResultLimit}
               t={t}
             />
           )

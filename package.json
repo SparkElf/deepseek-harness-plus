@@ -22,8 +22,8 @@
     "build:bench": "npm run build:native-system && npm run build:lib && tsdown --config benchmarks/tsdown.config.ts",
     "build:official": "tsx scripts/build.ts --profile official",
     "build:lib": "pnpm run build:lib:host && pnpm run build:lib:client",
-    "build:lib:host": "node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b tsconfig.host.json && tsdown --env.DSH_BUILD_FACE host",
-    "build:lib:client": "tsc -b tsconfig.client.json && tsdown --env.DSH_BUILD_FACE client",
+    "build:lib:host": "node --max-old-space-size=10240 ./node_modules/typescript/bin/tsc -b tsconfig.host.json tsconfig.experimental-team.json && tsdown --env.DSH_BUILD_FACE host && pnpm --filter @deepseek-ai/dsh-desktop run bundle",
+    "build:lib:client": "tsc -b tsconfig.client.json tsconfig.experimental-team.client.json && tsdown --env.DSH_BUILD_FACE client",
     "build:web": "pnpm --filter @deepseek-ai/dsh-web-frontend run build",
     "build:desktop": "pnpm --filter @deepseek-ai/dsh-desktop run build",
     "dev:desktop": "pnpm --filter @deepseek-ai/dsh-desktop run dev",
@@ -43,7 +43,7 @@
     "clean": "tsx scripts/clean.ts",
     "change-scope": "tsx scripts/change-scope.ts",
     "typecheck": "npm run build:lib:host && npm run typecheck:contracts-ready",
-    "typecheck:contracts-ready": "tsc -b tsconfig.client.json",
+    "typecheck:contracts-ready": "tsc -b tsconfig.client.json tsconfig.experimental-team.client.json",
     "lint": "npm run build:lib:host && npm run lint:contracts-ready",
     "lint:contracts-ready": "tsx scripts/run-oxlint.ts .",
     "lint:fix": "npm run build:lib:host && npm run lint:fix:contracts-ready",
@@ -206,6 +206,7 @@
     "@types/jsdom": "^28.0.3",
     "@types/mdast": "^4.0.4",
     "@types/node": "^22.20.0",
+    "@types/papaparse": "^5.3.16",
     "@types/react": "~19.3.2",
     "@types/react-dom": "~19.3.0",
     "@types/spdx-expression-parse": "^4.0.0",
@@ -214,6 +215,7 @@
     "@yarnpkg/cli-dist": "4.17.1",
     "eslint-plugin-sonarjs": "^4.1.0",
     "execa": "^10.0.0",
+    "extract-zip": "^2.0.1",
     "fast-check": "^4.8.0",
     "istanbul-lib-report": "^3.0.1",
     "js-yaml": "^4.2.0",
@@ -240,6 +242,10 @@
     "fflate": "^0.8.2",
     "semver": "^7.7.3",
     "yaml": "^2.9.0",
-    "@types/semver": "^7.7.1"
+    "@types/semver": "^7.7.1",
+    "diff": "^9.0.0",
+    "papaparse": "5.7.0",
+    "tar": "^7.5.22",
+    "zod": "4.6.6"
   }
 }

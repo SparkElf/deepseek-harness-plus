@@ -104,12 +104,25 @@
     "apps/web/tests/complex-history.perf.ts",
     "apps/web/tests/pwsh-terminal.e2e.ts",
     "apps/web/tests/workflow-run.e2e.ts",
+    "apps/web/tests/auto-review-fixture.ts",
+    "apps/web/tests/model-input-layout.ts",
+    "apps/web/tests/office-fixture.ts",
+    "apps/web/tests/prefix-proxy.ts",
+    "apps/web/tests/terminal-command-browser.ts",
+    "apps/web/product-isolation.ts",
     "apps/web/stress-tests/reasoning-chunks.stress.ts",
     "apps/cli/tests/**/*.ts",
     "apps/desktop/scripts/**/*.ts",
     "apps/desktop/tests/**/*.ts",
+    "apps/desktop-publisher/src/**/*.ts",
+    "apps/desktop-publisher/src/**/*.mts",
+    "apps/desktop-publisher/tests/**/*.ts",
     "benchmarks/**/*.ts",
     "packages/*/*/tests/**/*.ts",
+    "packages/experimental/claude-code-mods/examples/*/index.ts",
+    "packages/experimental/cua-macos/native/**/*.ts",
+    "packages/experimental/inspector/scripts/**/*.ts",
+    "packages/llm/llm-pi-ai/scripts/**/*.ts",
     "scripts/**/*.ts",
     "website/**/*.ts",
     "website/.vitepress/**/*.ts"
@@ -130,6 +143,16 @@
     "scripts/*.client.spec.ts",
     "scripts/client-bundle-css.spec.ts",
     "packages/typert/generator/tests/fixtures/**",
+    // Built-plane consumer fixtures: verify-client-package-consumer-types compiles these against the built
+    // lib/types through node_modules and package exports, never through the repository's source-plane paths.
+    "scripts/fixtures/client-package-consumer/**",
+    // Experimental Agent Teams overlay tests type-check in tsconfig.experimental-team.json: the overlay and
+    // the base mirror both declare Context.agentTeams with different TeamService types, so one program cannot
+    // see both. The root aggregate keeps the base mirror; the dedicated face keeps the overlay.
+    "packages/experimental/agent-team/tests/**",
+    "packages/experimental/tool-agent-team/tests/**",
+    "packages/experimental/agent-team-profile/tests/**",
+    "packages/experimental/agent-team-web-profile/tests/**",
     "scripts/client-bundle-purity.spec.ts"
   ],
   "references": [
@@ -482,7 +505,6 @@
     { "path": "./packages/plus/backup/tsconfig.host.json" },
     { "path": "./packages/plus/mcp-credentials" },
     { "path": "./packages/plus/omitted" },
-    { "path": "./packages/plus/subagent-settings/tsconfig.host.json" },
     { "path": "./packages/plus/ui-skill-center/tsconfig.host.json" },
     { "path": "./packages/plus/web-runtime-compat" },
     { "path": "./packages/plus/web-search-mixed" },
@@ -503,7 +525,7 @@
     { "path": "./native/system/packages/entry" },
     { "path": "./apps/cli" },
     { "path": "./apps/desktop-host" },
-    { "path": "./apps/desktop" },
+    { "path": "./apps/desktop/tsconfig.host.json" },
     { "path": "./vendor/cosmokit" },
     { "path": "./vendor/schemastery" },
     { "path": "./vendor/cordis" },

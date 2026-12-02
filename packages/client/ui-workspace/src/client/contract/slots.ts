@@ -311,13 +311,11 @@ export type WorkspaceBrowserInjected = {
   open: (sessionId: SessionId) => void
   /**
    * Search current visible conversation messages. The Host fixes the result
-   * bound; `hasMore` means more matches exist and the caller may grow `limit`
-   * (scroll paging) to retrieve them.
+   * bound; `hasMore` means the query needs narrowing.
    */
   searchSessions: (
     query: string,
     signal: AbortSignal,
-    limit?: number,
   ) => Promise<{ items: readonly SessionSearchResultItem[]; hasMore: boolean }>
   /** Maximum number of merged rows rendered for one search. */
   searchResultLimit: number
