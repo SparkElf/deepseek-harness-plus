@@ -640,3 +640,40 @@ declare module '@deepseek-ai/cordis' {
     'schedule/changed'(): void
   }
 }
+
+/** Caller role for Schedule access policy; deployments may override the default. */
+export type ScheduleRole = 'super_admin' | 'admin' | 'dept_admin' | 'user'
+
+/** Owner label attached to one Session's reminders. */
+export interface ScheduleOwner {
+  readonly userId: string
+  readonly userName?: string
+  readonly departmentCode?: string
+  readonly departmentName?: string
+}
+
+/** Server-owned Schedule access policy supplied by the deployment. */
+export interface ScheduleAccessConfig {
+  readonly role?: ScheduleRole
+  readonly owner?: ScheduleOwner
+  readonly sessionOwners?: readonly {
+    readonly sessionId: SessionId
+    readonly userId: string
+    readonly userName?: string
+    readonly departmentCode?: string
+    readonly departmentName?: string
+  }[]
+}
+
+/** Stable management denial codes surfaced by Schedule tooling. */
+export type ScheduleManagementErrorCode =
+  | 'approval_rejected' | 'approval_unavailable' | 'custom' | 'delivery_cursor_not_found'
+  | 'forbidden' | 'frequency_too_high' | 'internal_error' | 'invalid_prompt' | 'invalid_rule'
+  | 'invalid_selector' | 'invalid_time_zone' | 'not_future' | 'schedule_conflict'
+  | 'schedule_execution_pending' | 'schedule_not_found' | 'subagent_session' | 'time_out_of_range'
+
+/** One management denial with a human-readable message. */
+export interface ScheduleManagementError {
+  readonly code: ScheduleManagementErrorCode
+  readonly message: string
+}

@@ -201,3 +201,7 @@ verified separately; a green host does not prove the container.
 ## 强制：基线升级必须先落 master（2026-12-01 事故后）
 
 Phase 3/4 之间增加硬步骤：把 fork 官方包源码刷新到新基线（含新增包/导出/依赖/locale）并**提交 master**，然后 `verify-plus-governance` 的 source==pin 检查绿，才允许 Phase 4 发行。只升 pin 不刷新源码 = 发行脱离真实代码，禁止。
+
+## 治理覆盖（2026-12-02）：重启仅 supervisor
+
+验证/推进重启用 `dsh-3080-restart`（supervisor-only）。--unit/systemctl 整单元重启已删除，不得用于会杀会话的场景。
