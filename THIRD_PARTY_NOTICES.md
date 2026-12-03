@@ -335,7 +335,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`cytoscape-cose-bilkent`](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | MIT |
 | [`dayjs`](https://github.com/iamkun/dayjs) | MIT |
 | [`debug`](https://github.com/debug-js/debug) | MIT |
-| [`dsh-better-sidebar`](https://github.com/SparkElf/deepseek-harness-plus) | MIT |
+| [`dsh-better-sidebar`](https://github.com/SparkElf/DSH-better-sidebar) | MIT |
 | [`echarts-wordcloud`](https://github.com/ecomfe/echarts-wordcloud) | ISC |
 | [`electron`](https://github.com/electron/electron) | MIT |
 | [`electron-builder`](https://github.com/electron-userland/electron-builder) | MIT |

@@ -4,6 +4,10 @@
 >
 > 📝 The Chinese [CHANGELOG](./CHANGELOG.md) is the authoritative, item-by-item record; this file carries the English summaries and has historically lagged behind it. Where the two disagree, the Chinese one is current.
 
+### v0.30.1-sparkelf.23
+
+- 🎨 **The right-column Start page (guide) layout returns to single host ownership**: removed the global `[data-sidebar-right-guide]` override block from `sidebar.module.css` (the small-square-card grid takeover of the host guide, hidden shortcut kbd chips, etc.). The guide's visual owner is the host `ui-sidebar-right`; the plugin no longer rewrites its layout across the CSS-module namespace. After upgrading, the right-column Start page follows the host's own guide layout, and host guide markup changes can no longer leave a mismatched override behind.
+
 ### v0.30.1-sparkelf.21
 
 - 🩺 **`subagents.live` no longer turns a permanently unreadable session projection into a 503 storm every three seconds**: DSH 0.2.2-rc.2 requires a non-empty string for `reasoningEffort` in the `modelSelection` projection. When the runtime profile carried `reasoningEffort: null` (the old "thinking off" placeholder), `listDescendants` failed inside `sessionQuery.observeSession` with `SESSION_QUERY_CORRUPT_SESSION`; the old route mapped any listing failure to 503, so the client's poll produced a continuous 503 storm (119 responses observed on 6fb4). The route now answers 200 with the root's own live row plus `degraded: "catalog-unavailable"` for `SESSION_QUERY_CORRUPT_SESSION` / `SESSION_QUERY_SOURCE_CONFLICT`, while an absent service or an unclassified failure still returns 503. Child cards continue to come from the session's catalog projection; corrupt legacy sessions open without flooding the page with errors.
