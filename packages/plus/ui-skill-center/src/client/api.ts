@@ -13,6 +13,7 @@ const API = {
   remove: 'api/dsh-skill-center/delete',
   content: 'api/dsh-skill-center/content',
   translationProgress: 'api/dsh-skill-center/translation-progress',
+  installGithub: 'api/dsh-skill-center/install-github',
   plaza: 'integrations/dataops/skill-plaza',
   reviewContext: 'integrations/dataops/review-context',
   rbac: 'integrations/dataops/rbac',
@@ -70,6 +71,8 @@ export interface SkillEntry {
   workspaceRoot?: string
   workspaceName?: string
   isActiveWorkspace?: boolean
+  /** Explicit market category from the skill's `category` frontmatter, when declared. */
+  category?: string
   /** Chinese copy rendered in place of the English values; the registry keeps its own. */
   i18n?: SkillEntryTranslation
 }
@@ -145,6 +148,11 @@ export class SkillApi {
   /** Delete a skill by moving it into the recoverable trash. */
   async remove(name: string, path: string): Promise<{ ok: true; moved: string }> {
     return this.request(routeUrl(API.remove), { method: 'POST', body: { name, path } })
+  }
+
+  /** Install the skills a GitHub repository holds into the user skill root. */
+  async installGithub(url: string): Promise<{ ok: true; installed: string[]; repo: string }> {
+    return this.request(routeUrl(API.installGithub), { method: 'POST', body: { url } })
   }
 
   /**

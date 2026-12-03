@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-market-avatar-and-connector-parity.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-04-market-avatar-and-connector-parity.md
+/agent-note-market-avatars-seed-per-item-and-connectors-own-a-detail-page:
+  en: f04eb27d502c6605
+  zh: 3fb48ca46600d685
+/agent-note-market-avatars-seed-per-item-and-connectors-own-a-detail-page/problem:
+  en: c68da271eeeff100
+  zh: 1eec6c0750299632
+/agent-note-market-avatars-seed-per-item-and-connectors-own-a-detail-page/decision:
+  en: 8ff995f794b27190
+  zh: 089b866e3803479e
+/agent-note-market-avatars-seed-per-item-and-connectors-own-a-detail-page/alternatives-considered:
+  en: ac5835cfb4787131
+  zh: e9d467ff623b6a8b
+/agent-note-market-avatars-seed-per-item-and-connectors-own-a-detail-page/consequences:
+  en: 15a4a2edaf547f10
+  zh: 8d234bdb894ee0f9

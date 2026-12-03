@@ -40,6 +40,14 @@ export interface Connector {
   /** Vendor or system the connector talks to. */
   vendor?: string
   description?: string
+  /** Market group the connector lists under; absent groups read as `other`. */
+  category?: string
+  /** Vendor home page shown on the detail information card. */
+  website?: string
+  /** Brand owner shown as the developer; defaults to the vendor. */
+  developer?: string
+  /** Who ships the integration; defaults to {@link DEFAULT_INTEGRATOR}. */
+  integrator?: string
   enabled: boolean
   /** Whether the last connection attempt succeeded; absent means unknown. */
   connected?: boolean
@@ -53,6 +61,12 @@ export interface ConnectorCatalogue {
   connectors: readonly Connector[]
   demo: boolean
 }
+
+/** The integration owner labelled when a catalogue row names none. */
+export const DEFAULT_INTEGRATOR = 'DSH Plus'
+
+/** The group key for connectors without a category; labelled by the locale. */
+export const OTHER_CATEGORY = 'other'
 
 /** The bridge does not serve the connector route (404/405/501/503). */
 export class ConnectorUnavailableError extends Error {}
@@ -156,6 +170,10 @@ function parseConnector(value: unknown): Connector | null {
     name: row.name,
     ...(typeof row.vendor === 'string' ? { vendor: row.vendor } : {}),
     ...(typeof row.description === 'string' ? { description: row.description } : {}),
+    ...(typeof row.category === 'string' && row.category !== '' ? { category: row.category } : {}),
+    ...(typeof row.website === 'string' && row.website !== '' ? { website: row.website } : {}),
+    ...(typeof row.developer === 'string' && row.developer !== '' ? { developer: row.developer } : {}),
+    ...(typeof row.integrator === 'string' && row.integrator !== '' ? { integrator: row.integrator } : {}),
     enabled: row.enabled === true,
     ...(typeof row.connected === 'boolean' ? { connected: row.connected } : {}),
     ...(typeof row.error === 'string' ? { error: row.error } : {}),
@@ -210,6 +228,8 @@ export function demoConnectors(): Connector[] {
       name: '万相AI中台连接器',
       vendor: 'DataOps',
       description: '接收万相AI中台的审批任务，并把处理结果回写中台。',
+      category: '效率办公',
+      developer: 'DataOps',
       enabled: false,
       connected: false,
       capabilities: [
@@ -225,6 +245,7 @@ export function demoConnectors(): Connector[] {
       name: '通用工单连接器',
       vendor: '第三方系统',
       description: '把外部工单系统的待办接入任务中心。',
+      category: '工单与审批',
       enabled: false,
       connected: false,
       capabilities: [

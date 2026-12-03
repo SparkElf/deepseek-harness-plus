@@ -131,7 +131,7 @@ describe('connector tab', () => {
     expect(card.querySelector('[data-connector-capabilities]')).toBeNull()
     expect(document.querySelector('[data-connector-id="work-order"]')).not.toBeNull()
     expect(document.querySelector('[data-connector-catalogue]')?.getAttribute('data-demo')).toBe('true')
-    expect(document.querySelector('[data-connector-glyph]')).not.toBeNull()
+    expect(document.querySelector('[data-brand-logo="wanxiang-ai"]')).not.toBeNull()
   })
 
   it('keeps the page mounted with a readable error and retry when the catalogue read fails', async () => {
@@ -156,11 +156,12 @@ describe('connector tab', () => {
     await waitFor(() => expect(screen.getAllByText('bundled-alpha').length).toBeGreaterThan(0))
     fireEvent.click(tab('连接器'))
     await waitFor(() => expect(document.querySelector('[data-connector-id="wanxiang-ai"]')).not.toBeNull())
-    fireEvent.click(screen.getByRole('switch', { name: '启用 万相AI中台连接器' }))
+    fireEvent.click(screen.getByRole('button', { name: /接收万相AI中台的审批任务/ }))
+    fireEvent.click(screen.getByRole('button', { name: '连接' }))
     await waitFor(() => {
-      expect(document.querySelector('[data-connector-id="wanxiang-ai"] [data-connector-capabilities]')).not.toBeNull()
+      expect(document.querySelector('[data-connector-detail="wanxiang-ai"] [data-connector-capabilities]')).not.toBeNull()
     })
-    const card = document.querySelector('[data-connector-id="wanxiang-ai"]') as HTMLElement
+    const card = document.querySelector('[data-connector-detail="wanxiang-ai"]') as HTMLElement
     expect(card.querySelector('[data-capability-id="approval.read"]')).not.toBeNull()
     // This account has no permission for the credential capability: it is absent, not disabled.
     expect(card.querySelector('[data-capability-id="credential.manage"]')).toBeNull()
@@ -176,7 +177,8 @@ describe('connector tab', () => {
     await waitFor(() => expect(screen.getAllByText('bundled-alpha').length).toBeGreaterThan(0))
     fireEvent.click(tab('连接器'))
     await waitFor(() => expect(document.querySelector('[data-connector-id="wanxiang-ai"]')).not.toBeNull())
-    fireEvent.click(screen.getByRole('switch', { name: '启用 万相AI中台连接器' }))
+    fireEvent.click(screen.getByRole('button', { name: /接收万相AI中台的审批任务/ }))
+    fireEvent.click(screen.getByRole('button', { name: '连接' }))
     await waitFor(() => expect(document.querySelector('[data-capability-id="task.writeback"]')).not.toBeNull())
     fireEvent.click(screen.getByRole('switch', { name: '启用 回写任务状态' }))
     await waitFor(() => {

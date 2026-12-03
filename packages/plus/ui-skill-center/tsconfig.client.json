@@ -26,6 +26,9 @@
     },
     {
       "path": "../../client/ui-slots"
+    },
+    {
+      "path": "../../util/text-search"
     }
   ]
 }

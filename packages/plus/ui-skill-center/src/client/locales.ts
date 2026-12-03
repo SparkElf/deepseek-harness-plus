@@ -92,6 +92,42 @@ export interface SkillCenterLocale {
   'connector.noMatches': string
   'connector.unavailable': string
   'connector.busy': string
+  'connector.back': string
+  'connector.connect': string
+  'connector.disconnect': string
+  'connector.info': string
+  'connector.developer': string
+  'connector.integrator': string
+  'connector.category': string
+  'connector.website': string
+  'connector.groupOther': string
+  'filter.all': string
+  'filter.label': string
+  'group.viewAll': string
+  'group.viewLess': string
+  'category.ai': string
+  'category.coding': string
+  'category.git': string
+  'category.devops': string
+  'category.search': string
+  'category.security': string
+  'category.data': string
+  'category.writing': string
+  'category.design': string
+  'category.browser': string
+  'category.general': string
+  'action.more': string
+  'detail.installed': string
+  'detail.category': string
+  'github.hint': string
+  'github.add': string
+  'github.adding': string
+  'github.added': string
+  'github.failed': string
+  'github.installedCount': string
+  'mobile.back': string
+  'mobile.filter': string
+  'mobile.tabbar': string
 }
 
 /** Locale keys, for callers that resolve them dynamically. */
@@ -184,6 +220,42 @@ export const zh: SkillCenterLocale = {
   'connector.noMatches': '无匹配连接器',
   'connector.unavailable': '暂不可用',
   'connector.busy': '处理中…',
+  'connector.back': '返回',
+  'connector.connect': '连接',
+  'connector.disconnect': '断开',
+  'connector.info': '信息',
+  'connector.developer': '开发者',
+  'connector.integrator': '集成方',
+  'connector.category': '分类',
+  'connector.website': '网站',
+  'connector.groupOther': '其他',
+  'filter.all': '全部',
+  'filter.label': '按分类筛选',
+  'group.viewAll': '查看全部',
+  'group.viewLess': '收起',
+  'category.ai': 'AI',
+  'category.coding': '编程',
+  'category.git': 'Git',
+  'category.devops': '运维部署',
+  'category.search': '检索研究',
+  'category.security': '安全权限',
+  'category.data': '数据表格',
+  'category.writing': '文档写作',
+  'category.design': '设计演示',
+  'category.browser': '浏览器自动化',
+  'category.general': '通用',
+  'action.more': '更多操作',
+  'detail.installed': '已安装',
+  'detail.category': '分类',
+  'github.hint': '检测到 GitHub 仓库地址，可直接添加其中的技能',
+  'github.add': '添加该仓库',
+  'github.adding': '正在添加…',
+  'github.added': '已添加',
+  'github.failed': '添加仓库失败',
+  'github.installedCount': '已安装 {n} 个技能',
+  'mobile.back': '返回',
+  'mobile.filter': '筛选',
+  'mobile.tabbar': '技能中心导航',
 }
 
 /** English dictionary. */
@@ -273,4 +345,40 @@ export const en: SkillCenterLocale = {
   'connector.noMatches': 'No matching connectors',
   'connector.unavailable': 'Unavailable',
   'connector.busy': 'Working…',
+  'connector.back': 'Back',
+  'connector.connect': 'Connect',
+  'connector.disconnect': 'Disconnect',
+  'connector.info': 'Information',
+  'connector.developer': 'Developer',
+  'connector.integrator': 'Integrator',
+  'connector.category': 'Category',
+  'connector.website': 'Website',
+  'connector.groupOther': 'Other',
+  'filter.all': 'All',
+  'filter.label': 'Filter by category',
+  'group.viewAll': 'View all',
+  'group.viewLess': 'Show less',
+  'category.ai': 'AI',
+  'category.coding': 'Coding',
+  'category.git': 'Git',
+  'category.devops': 'DevOps',
+  'category.search': 'Search & Research',
+  'category.security': 'Security',
+  'category.data': 'Data & Sheets',
+  'category.writing': 'Docs & Writing',
+  'category.design': 'Design & Slides',
+  'category.browser': 'Browser Automation',
+  'category.general': 'General',
+  'action.more': 'More actions',
+  'detail.installed': 'Installed',
+  'detail.category': 'Category',
+  'github.hint': 'GitHub repository detected; add its skills directly',
+  'github.add': 'Add this repository',
+  'github.adding': 'Adding…',
+  'github.added': 'Added',
+  'github.failed': 'Could not add the repository',
+  'github.installedCount': 'Installed {n} skills',
+  'mobile.back': 'Back',
+  'mobile.filter': 'Filter',
+  'mobile.tabbar': 'Skill center navigation',
 }

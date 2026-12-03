@@ -14,8 +14,9 @@
  */
 import { existsSync, lstatSync } from 'node:fs'
 import type { Dirent } from 'node:fs'
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { execFile } from 'node:child_process'
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
@@ -42,6 +43,7 @@ export const ROUTES = {
   content: '/api/dsh-skill-center/content',
   health: '/api/dsh-skill-center/health',
   translationProgress: '/api/dsh-skill-center/translation-progress',
+  installGithub: '/api/dsh-skill-center/install-github',
 } as const
 
 /** Plugin configuration. */
@@ -104,6 +106,8 @@ export interface SkillEntry {
   workspaceRoot?: string
   workspaceName?: string
   isActiveWorkspace?: boolean
+  /** Explicit market category from the skill's `category` frontmatter, when declared. */
+  category?: string
   /**
    * Chinese copy, when a translation file exists beside the skill.
    *
@@ -205,6 +209,8 @@ export interface ScannedSkill {
   workspaceRoot?: string
   workspaceName?: string
   isActiveWorkspace?: boolean
+  /** Explicit market category from the skill's `category` frontmatter, when declared. */
+  category?: string
 }
 
 /** The Markdown a skill directory may declare its bundle with. */
@@ -264,6 +270,7 @@ export async function scanSkillRoot(
     }
     const disabled = readDisabledFlag(source)
     const invocation = field('invocation')
+    const category = field('category')
     found.push({
       name,
       description: field('description') ?? '',
@@ -275,6 +282,7 @@ export async function scanSkillRoot(
       modelInvocable: disabled !== true && invocation !== 'user',
       userInvocable: invocation !== 'model',
       ...field('when-to-use') === undefined ? {} : { whenToUse: field('when-to-use') as string },
+      ...category === undefined ? {} : { category },
       ...workspace === undefined ? {} : {
         workspaceRoot: workspace.root,
         workspaceName: workspace.name,
@@ -410,6 +418,8 @@ export interface SkillRoutesDeps {
   logger: { warn(error: unknown): void }
   /** Skill set holding the `<skill>/i18n/zh.json` files; unset disables translation. */
   translationRoot?: string
+  /** Shallow-clone a repository URL into an existing empty directory; injectable for tests. */
+  cloneRepo(url: string, dest: string): Promise<void>
 }
 
 /** The registry summary this route family reads, re-exported for its callers. */
@@ -527,6 +537,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
         modelInvocable: skill.modelInvocable,
         userInvocable: skill.userInvocable,
         ...skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse },
+        ...skill.category === undefined ? {} : { category: skill.category },
         ...skill.workspaceRoot === undefined ? {} : { workspaceRoot: skill.workspaceRoot },
         ...skill.workspaceName === undefined ? {} : { workspaceName: skill.workspaceName },
         ...skill.isActiveWorkspace === undefined ? {} : { isActiveWorkspace: skill.isActiveWorkspace },
@@ -626,6 +637,75 @@ async function handleDelete(deps: SkillRoutesDeps, body: Record<string, unknown>
   await mkdir(dirname(trash), { recursive: true })
   await rename(dir, trash)
   return { ok: true, moved: trash }
+}
+
+/**
+ * Parse a github.com repository URL into its canonical clone URL.
+ * @param text - the URL the panel sent.
+ * @returns the owner, repo, and canonical https URL, or undefined when not a GitHub repo.
+ */
+export function parseRepoUrl(text: string): { owner: string; repo: string; url: string } | undefined {
+  let url: URL
+  try {
+    url = new URL(text)
+  } catch {
+    // A malformed URL is not a repository reference.
+    return undefined
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined
+  if (url.hostname !== 'github.com' && url.hostname !== 'www.github.com') return undefined
+  const segments = url.pathname.split('/').filter(segment => segment !== '')
+  if (segments.length < 2) return undefined
+  const owner = segments[0] as string
+  const repo = (segments[1] as string).replace(/\.git$/u, '')
+  if (!/^[\w.-]+$/u.test(owner) || !/^[\w.-]+$/u.test(repo)) return undefined
+  return { owner, repo, url: `https://github.com/${owner}/${repo}` }
+}
+
+/** The skill roots a repository may hold its skills under, in scan order. */
+const REPO_SKILL_ROOTS = ['', 'skills', '.agents/skills', '.dsh/skills'] as const
+
+/**
+ * The install-github handler: shallow-clone a repository and copy the skills it
+ * holds into the user skill root. The clone is injectable so tests drive it
+ * without a real git; the temporary checkout is always removed.
+ * @param deps - the route dependencies, including the clone runner.
+ * @param body - the request body carrying the repository `url`.
+ * @returns the installed skill names and the repository they came from.
+ */
+export async function handleInstallGithub(
+  deps: SkillRoutesDeps,
+  body: Record<string, unknown>,
+): Promise<{ ok: true; installed: string[]; repo: string }> {
+  const parsed = parseRepoUrl(requireString(body.url, 'url'))
+  if (parsed === undefined) throw new Error('not a github.com repository URL')
+  const checkout = await mkdtemp(join(tmpdir(), 'dsh-skill-github-'))
+  try {
+    await deps.cloneRepo(parsed.url, checkout)
+    const found = new Map<string, ScannedSkill>()
+    for (const relative of REPO_SKILL_ROOTS) {
+      for (const skill of await scanSkillRoot(join(checkout, relative), 'user-dsh')) {
+        if (!found.has(skill.name)) found.set(skill.name, skill)
+      }
+    }
+    if (found.size === 0) throw new Error('repository holds no skills')
+    const dest = userSkillRoot(deps.dshHome)
+    await mkdir(dest, { recursive: true })
+    const installed: string[] = []
+    for (const skill of found.values()) {
+      const target = join(dest, skill.name)
+      if (basename(skill.path) === SKILL_FILE) {
+        await cp(dirname(skill.path), target, { recursive: true })
+      } else {
+        await mkdir(target, { recursive: true })
+        await cp(skill.path, join(target, SKILL_FILE))
+      }
+      installed.push(skill.name)
+    }
+    return { ok: true, installed: installed.sort((a, b) => a.localeCompare(b)), repo: parsed.repo }
+  } finally {
+    await rm(checkout, { recursive: true, force: true })
+  }
 }
 
 /** The workspace a request is about: its own `cwd` query, else the first active session's. */
@@ -750,6 +830,16 @@ export function makeRoutes(deps: SkillRoutesDeps): WebRoute[] {
         }
       },
     },
+    {
+      kind: 'exact',
+      path: ROUTES.installGithub,
+      handler: async (req, res) => {
+        try { writeJson(res, 200, await handleInstallGithub(deps, await readJson(req, 1 << 20))) } catch (error) {
+          deps.logger.warn(error)
+          writeJson(res, 400, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    },
   ]
 }
 
@@ -771,6 +861,12 @@ export function apply(ctx: Context, config: Config = {}): void {
       .map(s => s.header.cwd)
       .filter((c): c is string => typeof c === 'string' && c !== ''),
     logger: { warn: (error: unknown) => { ctx.logger.warn(error) } },
+    cloneRepo: (url, dest) => new Promise<void>((resolve, reject) => {
+      execFile('git', ['clone', '--depth', '1', url, dest], { timeout: 120_000 }, (error) => {
+        if (error !== null) reject(new Error('git clone failed: ' + error.message))
+        else resolve()
+      })
+    }),
     ...config.translationRoot === undefined ? {} : { translationRoot: config.translationRoot },
   }
   for (const route of makeRoutes(deps)) ctx.effect(() => ctx.webServer.register(route), 'ui-skill-center: route ' + route.path)

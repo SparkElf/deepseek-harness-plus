@@ -1,0 +1,119 @@
+/**
+ * Bot detail form: name, avatar, the four persona fields, and the retrieval
+ * summary. The parent keys this component by bot id, so the draft seeds from the
+ * bot on mount and a selection change remounts a fresh form.
+ *
+ * @module @sparkelf/dsh-bot-agent/client/BotDetail
+ */
+import { useState, type ReactNode } from 'react'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { BotDraftWire, BotWire } from '../api.ts'
+import { BotAvatar } from './BotAvatar.tsx'
+import { BotAvatarPicker } from './BotAvatarPicker.tsx'
+import type { BotLocaleKey } from './locales.ts'
+import css from './BotDetail.module.css'
+
+/** Props of the detail form. */
+export interface BotDetailProps {
+  /** The bot being edited, or null for a new one. */
+  bot: BotWire | null
+  t: (key: BotLocaleKey) => string
+  saving: boolean
+  onSave: (draft: BotDraftWire) => void
+  onDelete: () => void
+  onStartSession: () => void
+  onBack: () => void
+}
+
+/** One labelled textarea field. */
+function Field({ label, placeholder, value, onChange, rows }: {
+  label: string
+  placeholder: string
+  value: string
+  onChange: (value: string) => void
+  rows?: number
+}): ReactNode {
+  return (
+    <label className={css.field}>
+      <span className={css.label}>{label}</span>
+      <textarea
+        className={css.textarea}
+        rows={rows ?? 2}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => { onChange(event.target.value) }}
+      />
+    </label>
+  )
+}
+
+/**
+ * Render the detail form.
+ * @param props - the bot, copy resolver, and action callbacks.
+ * @returns the detail form.
+ */
+export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, onBack }: BotDetailProps): ReactNode {
+  const [name, setName] = useState(bot?.name ?? '')
+  const [avatar, setAvatar] = useState(bot?.avatar ?? 'super')
+  const [identity, setIdentity] = useState(bot?.preset.identity ?? '')
+  const [duties, setDuties] = useState(bot?.preset.duties ?? '')
+  const [workStyle, setWorkStyle] = useState(bot?.preset.workStyle ?? '')
+  const [replyStyle, setReplyStyle] = useState(bot?.preset.replyStyle ?? '')
+  const [retrievalSummary, setRetrievalSummary] = useState(bot?.retrievalSummary ?? '')
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = (): void => {
+    if (name.trim() === '') { setError(t('nameRequired')); return }
+    setError(null)
+    onSave({
+      name: name.trim(), avatar, retrievalSummary,
+      preset: { identity, duties, workStyle, replyStyle },
+    })
+  }
+
+  return (
+    <div className={css.detail}>
+      <div className={css.header}>
+        <button type="button" className={css.back} onClick={onBack}>{t('back')}</button>
+        <BotAvatar avatar={avatar} size={48} />
+        <div className={css.heading}>
+          <span className={css.title}>{name === '' ? t('create') : name}</span>
+          {bot?.builtin === true && <span className={css.badge}>{t('builtin')}</span>}
+        </div>
+        {bot !== null && <Button size="sm" onClick={onStartSession}>{t('startSession')}</Button>}
+      </div>
+
+      <label className={css.field}>
+        <span className={css.label}>{t('fieldName')}</span>
+        <input
+          className={css.input}
+          value={name}
+          placeholder={t('fieldName')}
+          onChange={(event) => { setName(event.target.value) }}
+        />
+      </label>
+
+      <div className={css.field}>
+        <span className={css.label}>{t('fieldAvatar')}</span>
+        <BotAvatarPicker value={avatar} onChange={setAvatar} t={t} />
+      </div>
+
+      <div className={css.section}>{t('presetSection')}</div>
+      <Field label={t('fieldIdentity')} placeholder={t('identityPlaceholder')} value={identity} onChange={setIdentity} />
+      <Field label={t('fieldDuties')} placeholder={t('dutiesPlaceholder')} value={duties} onChange={setDuties} />
+      <Field label={t('fieldWorkStyle')} placeholder={t('workStylePlaceholder')} value={workStyle} onChange={setWorkStyle} />
+      <Field label={t('fieldReplyStyle')} placeholder={t('replyStylePlaceholder')} value={replyStyle} onChange={setReplyStyle} />
+
+      <div className={css.section}>{t('retrievalSection')}</div>
+      <Field label={t('fieldRetrievalSummary')} placeholder={t('retrievalSummaryPlaceholder')} value={retrievalSummary} onChange={setRetrievalSummary} rows={3} />
+      <p className={css.note}>{t('readonlyPolicy')}</p>
+
+      {error !== null && <p className={css.error} role="alert">{error}</p>}
+      <div className={css.actions}>
+        <Button variant="primary" disabled={saving} onClick={submit}>{saving ? t('saving') : t('save')}</Button>
+        <Button onClick={onBack}>{t('cancel')}</Button>
+        {bot !== null && bot.builtin !== true && <Button variant="outline" className={css.danger} onClick={onDelete}>{t('delete')}</Button>}
+      </div>
+    </div>
+  )
+}

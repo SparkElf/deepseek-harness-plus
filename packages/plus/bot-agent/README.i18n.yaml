@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/bot-agent/README.md
+/:
+  en: 6ae25932a99f7244
+  zh: 25a1abae292f8f3b
+/sparkelf-dsh-bot-agent:
+  en: 648d5fc55bbbf8c2
+  zh: 4be01f54c888ca19
+/sparkelf-dsh-bot-agent/summary:
+  en: 9a727cdcedccb031
+  zh: ce472c34b6905b1e
+/sparkelf-dsh-bot-agent/what-it-does:
+  en: 942f3907aebbd759
+  zh: 8f03602e521316db
+/sparkelf-dsh-bot-agent/table-of-contents:
+  en: 2abb0860d627c200
+  zh: d45d22f250c2e4a1
+/sparkelf-dsh-bot-agent/design:
+  en: 41c4c3fd9ca500e1
+  zh: de864c9b824b54d6
+/sparkelf-dsh-bot-agent/install:
+  en: 379dc5e644527b39
+  zh: 7385c7ab8a4160a8
+/sparkelf-dsh-bot-agent/model-experience:
+  en: 0d8daba18bfa0cf4
+  zh: cf11ca64a91563ea
+/sparkelf-dsh-bot-agent/model-experience/kv-cache-effect:
+  en: 3d162e3de7b6dcb2
+  zh: 32424932008a2838
+/sparkelf-dsh-bot-agent/known-limitations-and-deferred-work:
+  en: cf2224b504ba3923
+  zh: 5e6976780265b3bb

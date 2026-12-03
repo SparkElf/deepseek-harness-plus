@@ -1,30 +1,44 @@
 /**
- * Skill center page. Browses the loaded skills grouped by source, toggles model
- * invocation, creates a skill, and deletes one into a recoverable trash.
+ * Skill center page. Browses the loaded skills as a market: category hue tiles,
+ * source groups with a six-row preview and view-all, a category filter, and a
+ * local-first search that also offers to add a pasted GitHub repository. Each
+ * row toggles model invocation, publishes to the plaza, and opens a detail
+ * dialog stating the skill's facts and its own SKILL.md.
  *
- * The header, rows, and glyph frame follow the official plugin panel's layout so
- * the page reads as one of the shell's own.
+ * Design-referenced from LobeHub's skill market with original components,
+ * glyphs, and copy; no LobeHub application code is copied.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillCenterPage
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
+  IconCheckOutlineRegular,
+  IconChevronRightOutlineRegular,
   IconPlusOutlineRegular,
   IconRefreshOutlineRegular,
   IconSearchOutlineRegular,
-  IconSkillOutlineRegular,
   Input,
   Modal,
+  Pill,
+  StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from './slot-contract.ts'
 import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'
+import { HueTile } from './HueTile.tsx'
+import { SkillRow } from './SkillRow.tsx'
+import { Burger, SafeArea, TabBar } from './mobile.tsx'
+import {
+  CATEGORY_META, categoryCounts, classifySkill, parseGitHubRepo,
+  type SkillCategory,
+} from './categories.ts'
 import { SkillApi, type ListPayload, type SkillEntry, type TranslationProgress } from './api.ts'
 import type { SkillCenterLocaleKey } from './locales.ts'
 import { PlazaUnavailableError, type PlazaSkill } from './api.ts'
-import { canSubmit, shareOf, type PlazaShare } from './plaza.ts'
+import { shareOf } from './plaza.ts'
 import { ConnectorsTab, type ConnectorLoadState } from './ConnectorsTab.tsx'
 import {
   HttpConnectorSource,
@@ -64,11 +78,20 @@ interface Group {
   skills: SkillEntry[]
 }
 
+/** One skill carrying its source group and resolved market category. */
+type TabSkill = SkillEntry & { groupKey: string; category: SkillCategory }
+
 /** The four top-level sections of the page. */
 type SkillCenterTab = 'builtin' | 'personal' | 'plaza' | 'connectors'
 
 /** Group key the host uses for skills that ship inside the runtime. */
 const BUNDLED_GROUP = 'bundled'
+
+/** Group preview cap (2×3) and complete category-list cap, per the design reference. */
+const PREVIEW_LIMIT = 6
+const FLAT_LIMIT = 24
+/** Keystroke settle delay before the query applies. */
+const DEBOUNCE_MS = 250
 
 /** How the panel is currently showing the list. */
 type LoadState =
@@ -76,11 +99,13 @@ type LoadState =
   | { kind: 'ready'; payload: ListPayload }
   | { kind: 'failed'; message: string }
 
-/** How the detail dialog is currently showing one skill's body. */
-type BodyState =
-  | { kind: 'loading' }
-  | { kind: 'ready'; content: string }
-  | { kind: 'failed'; message: string }
+/** Search keys: name and translated title fuzzily, routing text and path as substrings. */
+function skillKeys(skill: SkillEntry): SearchKeys {
+  return {
+    fuzzy: [skill.name, skill.i18n?.title],
+    substring: [skill.description, skill.i18n?.description, skill.i18n?.summary, skill.whenToUse, skill.path],
+  }
+}
 
 /**
  * One labelled create-form field.
@@ -93,155 +118,6 @@ function DraftField({ label, children }: { label: string; children: ReactNode })
       <span className={css.fieldLabel}>{label}</span>
       {children}
     </div>
-  )
-}
-
-/**
- * One skill row, with the dialog that shows the skill's own Markdown.
- * @param props - the entry, the API client and viewing context its body is read
- * with, its toggle, and its delete action.
- * @returns the row.
- */
-function SkillCard({ skill, api, cwd, t, share, shareBusy, shareDisabled, onToggle, onDelete, onShare, onUnshare }: {
-  skill: SkillEntry
-  api: SkillApi
-  cwd: string | undefined
-  t: (key: SkillCenterLocaleKey) => string
-  share: PlazaShare
-  shareBusy: boolean
-  shareDisabled: boolean
-  onToggle(skill: SkillEntry, enabled: boolean): void
-  onDelete(skill: SkillEntry): void
-  onShare(skill: SkillEntry): void
-  onUnshare(skill: SkillEntry, id: number): void
-}): ReactNode {
-  const [open, setOpen] = useState(false)
-  const [body, setBody] = useState<BodyState>({ kind: 'loading' })
-  // The body is read when the dialog opens rather than with the list: the listing spans
-  // every workspace a session names, and pulling every skill's Markdown would cost a read
-  // per row for text most rows never show.
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    setBody({ kind: 'loading' })
-    void api.content(skill.name, skill.path, cwd)
-      .then((payload) => { if (!cancelled) setBody({ kind: 'ready', content: payload.content }) })
-      .catch((error: unknown) => {
-        if (!cancelled) setBody({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
-      })
-    return () => { cancelled = true }
-  }, [open, api, skill.name, skill.path, cwd])
-  // A project skill can come from a workspace other than the one being viewed — the
-  // listing spans every workspace a session names — so its origin is shown rather
-  // than left to look like it belongs to the workspace on screen.
-  const foreign = skill.isActiveWorkspace === false && skill.workspaceName !== undefined
-  const shareLabel = share.status === 'approved' ? t('plaza.statusApproved')
-    : share.status === 'pending' ? t('plaza.statusPending')
-      : share.status === 'rejected' ? t('plaza.statusRejected') : t('plaza.statusLocal')
-  // What a user opens a card to read, in the order that answers "where does this come from and
-  // when does it fire". A bundled skill has neither a when-to-use line nor a path — it ships
-  // inside the runtime — so its level and provider are what the disclosure can state.
-  const details: { key: SkillCenterLocaleKey; value: string }[] = []
-  if (skill.whenToUse !== undefined) details.push({ key: 'detail.whenToUse', value: skill.whenToUse })
-  details.push({ key: 'detail.source', value: skill.level })
-  if (skill.provider !== undefined) details.push({ key: 'detail.provider', value: skill.provider })
-  if (skill.path !== undefined) details.push({ key: 'detail.path', value: skill.path })
-  return (
-    <li className={foreign ? css.card + ' ' + css.cardForeign : css.card} data-skill-name={skill.name} data-plaza-status={share.status}>
-      <div className={css.cardHead}>
-        <span className={css.cardIcon}><IconSkillOutlineRegular size={16} /></span>
-        <div className={css.cardTitleRow}>
-          <div className={css.cardTitle}>{skill.i18n?.title ?? skill.name}</div>
-          {skill.workspaceName === undefined ? null : (
-            <span className={css.workspaceBadge}>{skill.workspaceName}</span>
-          )}
-          <span
-            className={css.plazaBadge + ' ' + (share.status === 'approved' ? css.plazaBadgeApproved : share.status === 'rejected' ? css.plazaBadgeRejected : share.status === 'pending' ? css.plazaBadgePending : css.plazaBadgeLocal)}
-            data-plaza-status={share.status}
-          >
-            {shareLabel}
-          </span>
-          {share.status === 'approved' ? <span className={css.plazaSharedTag} data-plaza-shared>{t('plaza.sharedTag')}</span> : null}
-        </div>
-      </div>
-      <div className={css.cardBody}>
-        {/* One line of copy on a card: the summary a translation carries, and the
-            registry description when there is no translation to summarize. */}
-        <div className={css.cardSummary}>{skill.i18n?.summary ?? skill.description}</div>
-        {share.status === 'rejected' && share.record?.reviewNote !== undefined ? (
-          <div className={css.plazaReason}>{t('plaza.reason')}: {share.record.reviewNote}</div>
-        ) : null}
-        <div className={css.cardMarks}>
-          <span className={skill.modelInvocable ? css.mark + ' ' + css.markOn : css.mark + ' ' + css.markOff}>
-            {t('skill.modelInvocable')}
-          </span>
-          <span className={skill.userInvocable ? css.mark + ' ' + css.markOn : css.mark + ' ' + css.markOff}>
-            {t('skill.userInvocable')}
-          </span>
-          {skill.linked === true ? <span className={css.mark + ' ' + css.markDanger}>{t('skill.linked')}</span> : null}
-        </div>
-      </div>
-      <div className={css.cardEnd}>
-        <button
-          type="button"
-          className={skill.modelInvocable ? css.switch + ' ' + css.switchOn : css.switch}
-          aria-label={skill.modelInvocable ? t('skill.disabled') : t('skill.enabled')}
-          aria-pressed={skill.modelInvocable}
-          onClick={() => { onToggle(skill, !skill.modelInvocable) }}
-        />
-        <div className={css.cardActions}>
-          {canSubmit(share.status) ? (
-            <Button variant="primary" size="sm" disabled={shareBusy || shareDisabled} onClick={() => { onShare(skill) }}>
-              {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
-            </Button>
-          ) : null}
-          {share.sharedByMe && share.record !== undefined ? (
-            <Button variant="outline" size="sm" disabled={shareBusy} onClick={() => { if (share.record !== undefined) onUnshare(skill, share.record.id) }}>
-              {t('plaza.unshare')}
-            </Button>
-          ) : null}
-          {skill.path === undefined || skill.linked === true ? null : (
-            <Button variant="outline" size="sm" onClick={() => { onDelete(skill) }}>
-              {t('action.delete')}
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => { setOpen(true) }}>
-            {t('action.showDetail')}
-          </Button>
-        </div>
-      </div>
-      <Modal
-        open={open}
-        onClose={() => { setOpen(false) }}
-        title={skill.name}
-        closeLabel={t('action.close')}
-        className={css.dialog as string}
-        footer={(
-          <Button variant="outline" onClick={() => { setOpen(false) }}>{t('action.close')}</Button>
-        )}
-      >
-        <dl className={css.detail}>
-          {details.map(item => (
-            <div className={css.detailRow} key={item.key}>
-              <dt className={css.detailLabel}>{t(item.key)}</dt>
-              <dd className={css.detailValue}>{item.value}</dd>
-            </div>
-          ))}
-        </dl>
-        {/* What the dialog is opened for: the skill's own Markdown, as the file
-            holds it. Plain text, so nothing in a skill body can restyle the panel. */}
-        <section className={css.body}>
-          <h3 className={css.bodyLabel}>{t('detail.content')}</h3>
-          {body.kind === 'loading' ? <p className={css.bodyStatus}>{t('content.loading')}</p> : null}
-          {body.kind === 'failed' ? (
-            <p className={css.bodyError}>{t('content.failed')}: {body.message}</p>
-          ) : null}
-          {body.kind === 'ready' ? (
-            <pre className={css.bodyPre} data-skill-body={skill.name}>{body.content}</pre>
-          ) : null}
-        </section>
-      </Modal>
-    </li>
   )
 }
 
@@ -259,13 +135,21 @@ export function SkillCenterPage({
   const connectorSource = useMemo(() => new HttpConnectorSource(), [])
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [tab, setTab] = useState<SkillCenterTab>('builtin')
+  const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<SkillCategory | 'all'>('all')
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [connectors, setConnectors] = useState<ConnectorLoadState>({ kind: 'loading' })
   const [connectorBusyId, setConnectorBusyId] = useState<string | null>(null)
   const [connectorNotice, setConnectorNotice] = useState<string | null>(null)
   const [progress, setProgress] = useState<TranslationProgress | undefined>(undefined)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState({ name: '', description: '', whenToUse: '', content: '', root: 'user' as 'user' | 'project' })
+  const [githubBusy, setGithubBusy] = useState(false)
+  const [githubAdded, setGithubAdded] = useState<string | null>(null)
+  const [githubCount, setGithubCount] = useState(0)
+  const [githubError, setGithubError] = useState<string | null>(null)
   // Sharing is DataOps state, fetched through the same-origin bridge. A 503
   // keeps every card local and disables publishing rather than inventing a
   // pending/approved status.
@@ -321,6 +205,12 @@ export function SkillCenterPage({
   useEffect(() => { void load() }, [load])
   useEffect(() => { void loadPlaza() }, [loadPlaza])
 
+  // Debounce the query so filtering and the GitHub affordance settle after the keystroke burst.
+  useEffect(() => {
+    const timer = setTimeout(() => { setQuery(input) }, DEBOUNCE_MS)
+    return () => { clearTimeout(timer) }
+  }, [input])
+
   const loadConnectors = useCallback(async (): Promise<void> => {
     setConnectors({ kind: 'loading' })
     setConnectorNotice(null)
@@ -370,27 +260,10 @@ export function SkillCenterPage({
   const selectableDepartments = role === 'admin'
     ? departmentChoices
     : ownCode === undefined ? [] : [{ code: ownCode, name: departmentChoices.find(node => node.code === ownCode)?.name ?? ownCode }]
-  const groups: Group[] = useMemo(() => {
-    if (state.kind !== 'ready') return []
-    const q = query.trim().toLowerCase()
-    if (q === '') return state.payload.groups
-    return state.payload.groups
-      .map(g => ({
-        ...g,
-        // The card renders Chinese when a translation exists, so the search has to match
-        // it; the English values stay searchable because the model still routes on them.
-        skills: g.skills.filter(s =>
-          s.name.toLowerCase().includes(q)
-          || s.description.toLowerCase().includes(q)
-          || (s.i18n?.title ?? '').toLowerCase().includes(q)
-          || (s.i18n?.description ?? '').toLowerCase().includes(q)
-          || (s.i18n?.summary ?? '').toLowerCase().includes(q)
-          || (s.whenToUse ?? '').toLowerCase().includes(q)),
-      }))
-      .filter(g => g.skills.length > 0)
-  }, [state, query])
+  const groups: Group[] = state.kind === 'ready' ? state.payload.groups : []
   const builtinGroups = useMemo(() => groups.filter(group => group.key === BUNDLED_GROUP), [groups])
   const personalGroups = useMemo(() => groups.filter(group => group.key !== BUNDLED_GROUP), [groups])
+  const visibleGroups = tab === 'builtin' ? builtinGroups : personalGroups
   const countOf = (rows: readonly Group[]): number => rows.reduce((count, group) => count + group.skills.length, 0)
   const connectorCount = connectors.kind === 'ready' ? connectors.catalogue.connectors.length : 0
   const tabRows: readonly { value: SkillCenterTab; label: string; count: number }[] = [
@@ -399,6 +272,24 @@ export function SkillCenterPage({
     { value: 'plaza', label: t('tab.plaza'), count: 0 },
     { value: 'connectors', label: t('tab.connectors'), count: connectorCount },
   ]
+
+  // The tab's skills carry their source group and resolved category, so the search index,
+  // the category counts, and the flat list all read one classified list.
+  const tabSkills: TabSkill[] = useMemo(
+    () => visibleGroups.flatMap(group => group.skills.map(skill => ({ ...skill, groupKey: group.key, category: classifySkill(skill) }))),
+    [visibleGroups],
+  )
+  const index = useMemo(() => new TextSearchIndex(tabSkills, skillKeys), [tabSkills])
+  const matches = useMemo(() => index.search(query), [index, query])
+  const counts = useMemo(() => categoryCounts(tabSkills.map(skill => skill.category)), [tabSkills])
+  const searching = query.trim() !== ''
+  const flat = searching || category !== 'all'
+  const flatSkills = useMemo(() => {
+    const base = searching ? matches : tabSkills
+    const filtered = category === 'all' ? base : base.filter(skill => skill.category === category)
+    return searching ? filtered : filtered.slice(0, FLAT_LIMIT)
+  }, [searching, matches, tabSkills, category])
+  const githubRepo = useMemo(() => parseGitHubRepo(query), [query])
 
   const toggle = useCallback(async (skill: SkillEntry, enabled: boolean): Promise<void> => {
     if (skill.path === undefined) return
@@ -420,6 +311,21 @@ export function SkillCenterPage({
       setState({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
     }
   }, [api, load, t])
+
+  const installGithub = useCallback(async (url: string): Promise<void> => {
+    setGithubBusy(true)
+    setGithubError(null)
+    try {
+      const result = await api.installGithub(url)
+      setGithubAdded(url)
+      setGithubCount(result.installed.length)
+      await load()
+    } catch (error) {
+      setGithubError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setGithubBusy(false)
+    }
+  }, [api, load])
 
   const toggleConnector = useCallback(async (connector: Connector, enabled: boolean): Promise<void> => {
     if (connectors.kind !== 'ready') return
@@ -589,286 +495,361 @@ export function SkillCenterPage({
     }
   }, [api, draft, load])
 
-  const visibleGroups = tab === 'builtin' ? builtinGroups : personalGroups
-  const visibleTotal = countOf(visibleGroups)
+  const selectTab = useCallback((value: string): void => {
+    const next = value as SkillCenterTab
+    setTab(next)
+    setDrawerOpen(false)
+    if (next === 'connectors' && connectors.kind === 'failed') void loadConnectors()
+  }, [connectors.kind, loadConnectors])
+
+  const toggleGroup = useCallback((key: string): void => {
+    setExpanded((previous) => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  const cwd = state.kind === 'ready' ? state.payload.cwd : scope
+  const renderRow = (skill: SkillEntry, skillCategory: SkillCategory, groupKey: string): ReactNode => (
+    <SkillRow
+      key={groupKey + ':' + skill.name}
+      skill={skill}
+      category={skillCategory}
+      api={api}
+      cwd={cwd}
+      t={t}
+      share={shareOf(skill.name, plazaRecords)}
+      shareBusy={shareBusy}
+      shareDisabled={plaza.kind === 'unavailable'}
+      onToggle={(s, enabled) => { void toggle(s, enabled) }}
+      onDelete={(s) => { void remove(s) }}
+      onShare={openShare}
+      onUnshare={(s, id) => { void unshare(s, id) }}
+    />
+  )
 
   return (
     <div className={css.page}>
-      <div className={css.pageContent}>
-        <header className={css.pageHead}>
-          <h1 className={css.pageTitle}>{t('panel')}</h1>
-          <div className={css.toolbar}>
-            <button
-              type="button"
-              className={css.iconButton}
-              aria-label={t('action.refresh')}
-              title={t('action.refresh')}
-              onClick={() => { void load() }}
-            >
-              <span className={css.iconWrap} aria-hidden="true"><IconRefreshOutlineRegular /></span>
-            </button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<IconPlusOutlineRegular size={13} />}
-              onClick={() => { setCreating(v => !v) }}
-            >
-              {t('action.create')}
-            </Button>
-          </div>
-        </header>
-
-        <div className={css.tabs} role="tablist" aria-label={t('tab.label')}>
-          {tabRows.map(row => (
-            <button
-              key={row.value}
-              type="button"
-              role="tab"
-              id={'skill-center-tab-' + row.value}
-              aria-selected={tab === row.value}
-              aria-controls={'skill-center-panel-' + row.value}
-              className={tab === row.value ? css.tab + ' ' + css.tabActive : css.tab}
-              data-tab={row.value}
-              onClick={() => {
-                setTab(row.value)
-                if (row.value === 'connectors' && connectors.kind === 'failed') void loadConnectors()
-              }}
-            >
-              {row.label}
-              {row.count === 0 ? null : <span className={css.tabCount}>{row.count}</span>}
-            </button>
-          ))}
-        </div>
-
-        <Modal
-          open={creating}
-          onClose={() => { setCreating(false) }}
-          title={t('create.title')}
-          closeLabel={t('action.cancel')}
-          className={css.dialog as string}
-          footer={(
-            <>
-              <Button variant="outline" autoFocus onClick={() => { setCreating(false) }}>
-                {t('action.cancel')}
+      <SafeArea>
+        <div className={css.pageContent}>
+          <header className={css.pageHead}>
+            <h1 className={css.pageTitle}>{t('panel')}</h1>
+            <div className={css.toolbar}>
+              <button
+                type="button"
+                className={css.iconButton}
+                aria-label={t('action.refresh')}
+                title={t('action.refresh')}
+                onClick={() => { void load() }}
+              >
+                <span className={css.iconWrap} aria-hidden="true"><IconRefreshOutlineRegular /></span>
+              </button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<IconPlusOutlineRegular size={13} />}
+                onClick={() => { setCreating(v => !v) }}
+              >
+                {t('action.create')}
               </Button>
-              <Button variant="primary" onClick={() => { void submit() }}>
-                {t('action.confirm')}
-              </Button>
-            </>
-          )}
-        >
-          <div className={css.form}>
-            <DraftField label={t('create.name')}>
-              <input className={css.input} value={draft.name} onChange={set('name')} />
-            </DraftField>
-            <DraftField label={t('create.description')}>
-              <input className={css.input} value={draft.description} onChange={set('description')} />
-            </DraftField>
-            <DraftField label={t('create.whenToUse')}>
-              <input className={css.input} value={draft.whenToUse} onChange={set('whenToUse')} />
-            </DraftField>
-            <DraftField label={t('create.content')}>
-              <textarea className={css.textarea} value={draft.content} onChange={set('content')} />
-            </DraftField>
-            <DraftField label={t('create.root')}>
-              <select className={css.input} value={draft.root} onChange={(e) => { setDraft(d => ({ ...d, root: e.target.value === 'project' ? 'project' : 'user' })) }}>
-                <option value="user">{t('create.rootUser')}</option>
-                <option value="project">{t('create.rootProject')}</option>
-              </select>
-            </DraftField>
-          </div>
-        </Modal>
-
-        <Modal
-          open={shareTarget !== null}
-          onClose={closeShare}
-          title={t('plaza.dialogTitle')}
-          headless
-          className={css.publishDialog as string}
-        >
-          <header className={css.dialogHeader}>
-            <h2 className={css.dialogTitle}>{t('plaza.dialogTitle')}</h2>
-            <button type="button" className={css.dialogClose} aria-label={t('action.close')} onClick={closeShare}>
-              <CloseGlyph size={14} />
-            </button>
+            </div>
           </header>
-          <div className={css.dialogBody} data-publish-body>
-            {shareTarget === null ? null : (
-              <div className={css.form} data-share-dialog={shareTarget.name}>
-                <DraftField label={t('create.name')}>
-                  <input className={css.input} value={shareTarget.name} readOnly />
-                </DraftField>
-                <DraftField label={t('create.description')}>
-                  <input className={css.input} value={shareTarget.description} readOnly />
-                </DraftField>
-                <DraftField label={t('plaza.tags')}>
-                  <input className={css.input} value={shareTags} placeholder={t('plaza.tagsPlaceholder')} onChange={(event) => { setShareTags(event.target.value) }} />
-                </DraftField>
 
-                <DraftField label={t('plaza.visibility')}>
-                  <select
-                    className={css.input}
-                    value={shareVisibility}
-                    data-share-visibility
-                    onChange={(event) => {
-                      const visibility = event.target.value as PlazaVisibility
-                      setShareVisibility(visibility)
-                      if (visibility === 'department') {
-                        setShareDepartment(shareDepartment ?? ownCode ?? selectableDepartments[0]?.code)
-                      }
-                    }}
-                  >
-                    {visibilityOptions.includes('global') ? <option value="global">{t('plaza.visibilityGlobal')}</option> : null}
-                    {visibilityOptions.includes('department') ? <option value="department">{t('plaza.visibilityDepartment')}</option> : null}
-                    <option value="private">{t('plaza.visibilityPrivate')}</option>
-                  </select>
-                </DraftField>
-                {shareVisibility === 'department' ? (
-                  <DraftField label={t('plaza.department')}>
+          <TabBar
+            items={tabRows}
+            active={tab}
+            label={t('tab.label')}
+            onSelect={selectTab}
+          />
+
+          <Modal
+            open={creating}
+            onClose={() => { setCreating(false) }}
+            title={t('create.title')}
+            closeLabel={t('action.cancel')}
+            className={css.dialog as string}
+            footer={(
+              <>
+                <Button variant="outline" autoFocus onClick={() => { setCreating(false) }}>
+                  {t('action.cancel')}
+                </Button>
+                <Button variant="primary" onClick={() => { void submit() }}>
+                  {t('action.confirm')}
+                </Button>
+              </>
+            )}
+          >
+            <div className={css.form}>
+              <DraftField label={t('create.name')}>
+                <input className={css.input} value={draft.name} onChange={set('name')} />
+              </DraftField>
+              <DraftField label={t('create.description')}>
+                <input className={css.input} value={draft.description} onChange={set('description')} />
+              </DraftField>
+              <DraftField label={t('create.whenToUse')}>
+                <input className={css.input} value={draft.whenToUse} onChange={set('whenToUse')} />
+              </DraftField>
+              <DraftField label={t('create.content')}>
+                <textarea className={css.textarea} value={draft.content} onChange={set('content')} />
+              </DraftField>
+              <DraftField label={t('create.root')}>
+                <select className={css.input} value={draft.root} onChange={(e) => { setDraft(d => ({ ...d, root: e.target.value === 'project' ? 'project' : 'user' })) }}>
+                  <option value="user">{t('create.rootUser')}</option>
+                  <option value="project">{t('create.rootProject')}</option>
+                </select>
+              </DraftField>
+            </div>
+          </Modal>
+
+          <Modal
+            open={shareTarget !== null}
+            onClose={closeShare}
+            title={t('plaza.dialogTitle')}
+            headless
+            className={css.publishDialog as string}
+          >
+            <header className={css.dialogHeader}>
+              <h2 className={css.dialogTitle}>{t('plaza.dialogTitle')}</h2>
+              <button type="button" className={css.dialogClose} aria-label={t('action.close')} onClick={closeShare}>
+                <CloseGlyph size={14} />
+              </button>
+            </header>
+            <div className={css.dialogBody} data-publish-body>
+              {shareTarget === null ? null : (
+                <div className={css.form} data-share-dialog={shareTarget.name}>
+                  <DraftField label={t('create.name')}>
+                    <input className={css.input} value={shareTarget.name} readOnly />
+                  </DraftField>
+                  <DraftField label={t('create.description')}>
+                    <input className={css.input} value={shareTarget.description} readOnly />
+                  </DraftField>
+                  <DraftField label={t('plaza.tags')}>
+                    <input className={css.input} value={shareTags} placeholder={t('plaza.tagsPlaceholder')} onChange={(event) => { setShareTags(event.target.value) }} />
+                  </DraftField>
+
+                  <DraftField label={t('plaza.visibility')}>
                     <select
                       className={css.input}
-                      value={shareDepartment ?? selectableDepartments[0]?.code ?? ''}
-                      data-share-department
-                      disabled={role !== 'admin' || selectableDepartments.length <= 1}
-                      onChange={(event) => { setShareDepartment(event.target.value) }}
+                      value={shareVisibility}
+                      data-share-visibility
+                      onChange={(event) => {
+                        const visibility = event.target.value as PlazaVisibility
+                        setShareVisibility(visibility)
+                        if (visibility === 'department') {
+                          setShareDepartment(shareDepartment ?? ownCode ?? selectableDepartments[0]?.code)
+                        }
+                      }}
                     >
-                      {selectableDepartments.map(department => (
-                        <option key={department.code} value={department.code}>{department.name}</option>
-                      ))}
+                      {visibilityOptions.includes('global') ? <option value="global">{t('plaza.visibilityGlobal')}</option> : null}
+                      {visibilityOptions.includes('department') ? <option value="department">{t('plaza.visibilityDepartment')}</option> : null}
+                      <option value="private">{t('plaza.visibilityPrivate')}</option>
                     </select>
                   </DraftField>
-                ) : null}
-                <div className={css.plazaScopeHint}>{role === 'admin' ? t('plaza.scopeHintAdmin') : t('plaza.scopeHintUser')}</div>
-                <DraftField label={t('plaza.instruction')}>
-                  <textarea
-                    className={css.textarea}
-                    value={shareInstruction}
-                    readOnly={shareLoading}
-                    placeholder={shareLoading ? t('plaza.contentLoading') : undefined}
-                    onChange={(event) => { setShareInstruction(event.target.value) }}
-                  />
-                </DraftField>
-                {shareError === null ? null : <div className={css.status + ' ' + css.statusError} role="alert">{shareError}</div>}
-              </div>
+                  {shareVisibility === 'department' ? (
+                    <DraftField label={t('plaza.department')}>
+                      <select
+                        className={css.input}
+                        value={shareDepartment ?? selectableDepartments[0]?.code ?? ''}
+                        data-share-department
+                        disabled={role !== 'admin' || selectableDepartments.length <= 1}
+                        onChange={(event) => { setShareDepartment(event.target.value) }}
+                      >
+                        {selectableDepartments.map(department => (
+                          <option key={department.code} value={department.code}>{department.name}</option>
+                        ))}
+                      </select>
+                    </DraftField>
+                  ) : null}
+                  <div className={css.plazaScopeHint}>{role === 'admin' ? t('plaza.scopeHintAdmin') : t('plaza.scopeHintUser')}</div>
+                  <DraftField label={t('plaza.instruction')}>
+                    <textarea
+                      className={css.textarea}
+                      value={shareInstruction}
+                      readOnly={shareLoading}
+                      placeholder={shareLoading ? t('plaza.contentLoading') : undefined}
+                      onChange={(event) => { setShareInstruction(event.target.value) }}
+                    />
+                  </DraftField>
+                  {shareError === null ? null : <div className={css.status + ' ' + css.statusError} role="alert">{shareError}</div>}
+                </div>
+              )}
+            </div>
+            <footer className={css.dialogFooter}>
+              <Button variant="outline" disabled={shareBusy} onClick={closeShare}>{t('action.cancel')}</Button>
+              <Button variant="primary" disabled={shareBusy || shareLoading} onClick={() => { void submitShare() }}>{t('plaza.submit')}</Button>
+            </footer>
+          </Modal>
+
+          <div className={css.searchField}>
+            <Input
+              type="search"
+              icon={<IconSearchOutlineRegular />}
+              placeholder={tab === 'connectors' ? t('search.connectorPlaceholder') : t('search.placeholder')}
+              aria-label={tab === 'connectors' ? t('search.connectorPlaceholder') : t('search.placeholder')}
+              value={input}
+              onChange={(e) => { setInput(e.target.value) }}
+            />
+            {input === '' ? null : (
+              <Button
+                size="sm"
+                variant="ghost"
+                className={css.searchClear}
+                aria-label={t('search.clear')}
+                icon={<CloseGlyph />}
+                onClick={() => { setInput(''); setQuery('') }}
+              />
             )}
           </div>
-          <footer className={css.dialogFooter}>
-            <Button variant="outline" disabled={shareBusy} onClick={closeShare}>{t('action.cancel')}</Button>
-            <Button variant="primary" disabled={shareBusy || shareLoading} onClick={() => { void submitShare() }}>{t('plaza.submit')}</Button>
-          </footer>
-        </Modal>
 
-        <div className={css.searchField}>
-          <Input
-            type="search"
-            icon={<IconSearchOutlineRegular />}
-            placeholder={tab === 'connectors' ? t('search.connectorPlaceholder') : t('search.placeholder')}
-            aria-label={tab === 'connectors' ? t('search.connectorPlaceholder') : t('search.placeholder')}
-            value={query}
-            onChange={(e) => { setQuery(e.target.value) }}
-          />
-          {query === '' ? null : (
-            <Button
-              size="sm"
-              variant="ghost"
-              className={css.searchClear}
-              aria-label={t('search.clear')}
-              icon={<CloseGlyph />}
-              onClick={() => { setQuery('') }}
-            />
-          )}
-        </div>
-
-        {tab !== 'connectors' && plaza.kind === 'unavailable' ? (
-          <div className={css.status} role="status" data-plaza-unavailable>{t('plaza.unavailable')}</div>
-        ) : null}
-        {shareError !== null && shareTarget === null ? (
-          <div className={css.status + ' ' + css.statusError} role="alert">{shareError}</div>
-        ) : null}
-        {connectorNotice === null ? null : (
-          <div className={css.status + ' ' + css.statusError} role="alert">{connectorNotice}</div>
-        )}
-
-        {/* The bar reports a running batch; once every skill is indexed it has nothing
-            left to say, so it leaves the header to the search field. */}
-        {(tab === 'builtin' || tab === 'personal') && progress !== undefined && progress.done < progress.total ? (
-          <div className={css.progressRow}>
-            <span className={css.progressLabel}>{t('translate.label')}</span>
-            <span className={css.progressTrack}>
-              <span
-                className={css.progressFill}
-                style={{ width: String(progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)) + '%' }}
-              />
-            </span>
-            <span className={css.progressCount}>{progress.done} / {progress.total}</span>
-          </div>
-        ) : null}
-
-        <div
-          className={css.tabPanel}
-          id={'skill-center-panel-' + tab}
-          role="tabpanel"
-          aria-labelledby={'skill-center-tab-' + tab}
-          data-tab-panel={tab}
-        >
-          {tab === 'builtin' || tab === 'personal' ? (
-            <>
-              {state.kind === 'loading' ? <div className={css.status}>{t('state.loading')}</div> : null}
-              {state.kind === 'failed' ? <div className={css.status + ' ' + css.statusError}>{t('state.failed')}: {state.message}</div> : null}
-              {state.kind === 'ready' && visibleTotal === 0 ? (
-                <div className={css.status}>{query.trim() === '' ? t('state.empty') : t('search.noMatches')}</div>
-              ) : null}
-
-              {visibleGroups.map(group => (
-                <div className={css.group} key={group.key}>
-                  <h2 className={css.groupTitle}>
-                    {group.title}
-                    <span className={css.groupCount}>{group.skills.length}</span>
-                  </h2>
-                  <ul className={css.cards}>
-                    {group.skills.map(skill => (
-                      <SkillCard
-                        key={group.key + ':' + skill.name}
-                        skill={skill}
-                        api={api}
-                        cwd={state.kind === 'ready' ? state.payload.cwd : scope}
-                        t={t}
-                        share={shareOf(skill.name, plazaRecords)}
-                        shareBusy={shareBusy}
-                        shareDisabled={plaza.kind === 'unavailable'}
-                        onToggle={(s, enabled) => { void toggle(s, enabled) }}
-                        onDelete={(s) => { void remove(s) }}
-                        onShare={openShare}
-                        onUnshare={(s, id) => { void unshare(s, id) }}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </>
+          {tab !== 'connectors' && plaza.kind === 'unavailable' ? (
+            <div className={css.status} role="status" data-plaza-unavailable>{t('plaza.unavailable')}</div>
           ) : null}
+          {shareError !== null && shareTarget === null ? (
+            <div className={css.status + ' ' + css.statusError} role="alert">{shareError}</div>
+          ) : null}
+          {connectorNotice === null ? null : (
+            <div className={css.status + ' ' + css.statusError} role="alert">{connectorNotice}</div>
+          )}
 
-          {tab === 'plaza' ? (
-            <div className={css.plazaPanel} data-plaza-panel>
-              {renderSlot('skill-center.section', { query }, {
-                fallback: <div className={css.status}>{t('plaza.sectionFallback')}</div>,
-              })}
+          {/* The bar reports a running batch; once every skill is indexed it has nothing
+              left to say, so it leaves the header to the search field. */}
+          {(tab === 'builtin' || tab === 'personal') && progress !== undefined && progress.done < progress.total ? (
+            <div className={css.progressRow}>
+              <span className={css.progressLabel}>{t('translate.label')}</span>
+              <span className={css.progressTrack}>
+                <span
+                  className={css.progressFill}
+                  style={{ width: String(progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)) + '%' }}
+                />
+              </span>
+              <span className={css.progressCount}>{progress.done} / {progress.total}</span>
             </div>
           ) : null}
 
-          {tab === 'connectors' ? (
-            <ConnectorsTab
-              state={connectors}
-              query={query}
-              busyId={connectorBusyId}
-              t={t}
-              onRetry={() => { void loadConnectors() }}
-              onToggleConnector={(connector, enabled) => { void toggleConnector(connector, enabled) }}
-              onToggleCapability={(connector, capability, enabled) => { void toggleCapability(connector, capability, enabled) }}
-            />
-          ) : null}
+          <div
+            className={css.tabPanel}
+            id={'skill-center-panel-' + tab}
+            role="tabpanel"
+            aria-labelledby={'skill-center-tab-' + tab}
+            data-tab-panel={tab}
+          >
+            {tab === 'builtin' || tab === 'personal' ? (
+              <>
+                {counts.length > 0 ? (
+                  <Burger open={drawerOpen} onToggle={() => { setDrawerOpen(v => !v) }} label={t('filter.label')}>
+                    <div className={css.pills} role="group" aria-label={t('filter.label')}>
+                      <Pill active={category === 'all'} onClick={() => { setCategory('all') }}>{t('filter.all')}</Pill>
+                      {counts.map(({ category: value, count }) => (
+                        <Pill key={value} active={category === value} onClick={() => { setCategory(value) }}>
+                          <HueTile
+                            hue={CATEGORY_META[value].hue}
+                            sat={CATEGORY_META[value].sat}
+                            glyph={CATEGORY_META[value].glyph}
+                            size={14}
+                          />
+                          {t(('category.' + value) as SkillCenterLocaleKey)}
+                          <span className={css.pillCount}>{count}</span>
+                        </Pill>
+                      ))}
+                    </div>
+                  </Burger>
+                ) : null}
+
+                {githubRepo === undefined ? null : (
+                  <div className={css.githubCard} data-github-repo={githubRepo.repo}>
+                    <HueTile hue={CATEGORY_META.git.hue} sat={CATEGORY_META.git.sat} glyph={CATEGORY_META.git.glyph} size={40} />
+                    <div className={css.githubBody}>
+                      <div className={css.githubName}>{githubRepo.owner}/{githubRepo.repo}</div>
+                      <div className={css.githubHint}>{t('github.hint')}</div>
+                      {githubError === null ? null : (
+                        <div className={css.githubError} role="alert">{t('github.failed')}: {githubError}</div>
+                      )}
+                      {githubAdded === githubRepo.url ? (
+                        <div className={css.githubAdded} data-github-added>
+                          <IconCheckOutlineRegular size={12} />
+                          {t('github.installedCount').replace('{n}', String(githubCount))}
+                        </div>
+                      ) : null}
+                    </div>
+                    {githubAdded === githubRepo.url ? (
+                      <span className={css.addedTag}><IconCheckOutlineRegular size={12} />{t('github.added')}</span>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={githubBusy}
+                        icon={githubBusy ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={14} />}
+                        onClick={() => { void installGithub(githubRepo.url) }}
+                      >
+                        {githubBusy ? t('github.adding') : t('github.add')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {state.kind === 'loading' ? <div className={css.status}>{t('state.loading')}</div> : null}
+                {state.kind === 'failed' ? <div className={css.status + ' ' + css.statusError}>{t('state.failed')}: {state.message}</div> : null}
+                {state.kind === 'ready' && tabSkills.length === 0 ? (
+                  <div className={css.status}>{t('state.empty')}</div>
+                ) : null}
+                {state.kind === 'ready' && tabSkills.length > 0 && flat && flatSkills.length === 0 ? (
+                  <div className={css.status}>{searching ? t('search.noMatches') : t('state.empty')}</div>
+                ) : null}
+
+                {state.kind === 'ready' && flat ? (
+                  <ul className={css.cards} data-flat-list>
+                    {flatSkills.map(skill => renderRow(skill, skill.category, skill.groupKey))}
+                  </ul>
+                ) : null}
+
+                {state.kind === 'ready' && !flat ? visibleGroups.map((group) => {
+                  const isExpanded = expanded.has(group.key)
+                  const shown = isExpanded ? group.skills : group.skills.slice(0, PREVIEW_LIMIT)
+                  return (
+                    <div className={css.group} key={group.key}>
+                      <h2 className={css.groupTitle}>
+                        {group.title}
+                        <span className={css.groupCount}>{group.skills.length}</span>
+                        {group.skills.length > PREVIEW_LIMIT ? (
+                          <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { toggleGroup(group.key) }}>
+                            {isExpanded ? t('group.viewLess') : t('group.viewAll')}
+                            <IconChevronRightOutlineRegular size={14} />
+                          </button>
+                        ) : null}
+                      </h2>
+                      <ul className={css.cards}>
+                        {group.skills.length === 0 ? null : shown.map(skill => renderRow(skill, classifySkill(skill), group.key))}
+                      </ul>
+                    </div>
+                  )
+                }) : null}
+              </>
+            ) : null}
+
+            {tab === 'plaza' ? (
+              <div className={css.plazaPanel} data-plaza-panel>
+                {renderSlot('skill-center.section', { query }, {
+                  fallback: <div className={css.status}>{t('plaza.sectionFallback')}</div>,
+                })}
+              </div>
+            ) : null}
+
+            {tab === 'connectors' ? (
+              <ConnectorsTab
+                state={connectors}
+                query={query}
+                busyId={connectorBusyId}
+                t={t}
+                onRetry={() => { void loadConnectors() }}
+                onToggleConnector={(connector, enabled) => { void toggleConnector(connector, enabled) }}
+                onToggleCapability={(connector, capability, enabled) => { void toggleCapability(connector, capability, enabled) }}
+              />
+            ) : null}
+          </div>
         </div>
-      </div>
+      </SafeArea>
     </div>
   )
 }

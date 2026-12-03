@@ -72,7 +72,10 @@ describe('SkillCenterPage plaza cards', () => {
     expect(card('alpha').dataset.plazaStatus).toBe('approved')
     expect(card('alpha').textContent).toContain('已上架')
     expect(card('alpha').querySelector('[data-plaza-shared]')?.textContent).toBe('已共享')
-    expect(card('alpha').textContent).toContain('取消共享')
+    // Unshare is an overflow-menu action on an installed row, not inline copy.
+    fireEvent.click(card('alpha').querySelector('[aria-label="更多操作"]') as HTMLElement)
+    expect(await screen.findByText('取消共享')).toBeTruthy()
+    fireEvent.click(document.body)
     expect(card('beta').dataset.plazaStatus).toBe('pending')
     expect(card('beta').textContent).toContain('待审核')
     expect(card('gamma').dataset.plazaStatus).toBe('rejected')

@@ -1,6 +1,37 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/plus/ui-skill-center/README.md
-README.md: ffac1f7d3aeb0e73c23f99b728b65f5a3e776884
-README.zh.md: 70e530cb1f95d6b365358f8fb96a514ab5379770
+/:
+  en: af26ad964956442d
+  zh: c7bbd2e12b3a34ea
+/sparkelf-dsh-client-ui-skill-center:
+  en: 1ad557e4fcf6a5f7
+  zh: ad302dffbe0253cc
+/sparkelf-dsh-client-ui-skill-center/summary:
+  en: 50170c1c76549f68
+  zh: c28f7521cb376878
+/sparkelf-dsh-client-ui-skill-center/what-it-does:
+  en: 5bdccbf84de18b82
+  zh: 94009ffa4807b0f6
+/sparkelf-dsh-client-ui-skill-center/table-of-contents:
+  en: 40668d0fe9b36282
+  zh: adc9eb59379950bd
+/sparkelf-dsh-client-ui-skill-center/design:
+  en: 79a717204700f271
+  zh: 1e9c5382b2b56de5
+/sparkelf-dsh-client-ui-skill-center/install:
+  en: 3626a47732a225d5
+  zh: b174b47bc4b14b2e
+/sparkelf-dsh-client-ui-skill-center/model-experience:
+  en: ad1a50c825f7f5bf
+  zh: d80b334f779a6003
+/sparkelf-dsh-client-ui-skill-center/model-experience/kv-cache-effect:
+  en: 05aaf1b52adfce85
+  zh: b2facde52c895378
+/sparkelf-dsh-client-ui-skill-center/known-limitations-and-deferred-work:
+  en: c60bf2eac084759b
+  zh: cdddc109cec42bf9
+/sparkelf-dsh-client-ui-skill-center/known-limitations-and-deferred-work/dev-note:
+  en: 5890b72016c9b56b
+  zh: c680d2a8d8025625
