@@ -2552,7 +2552,7 @@ importers:
         specifier: ~18.3.1
         version: 18.3.31
       dsh-better-sidebar:
-        specifier: npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.22
+        specifier: npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.23
         version: link:../../forks/dsh-better-sidebar
       jsdom:
         specifier: ^26.1.0
