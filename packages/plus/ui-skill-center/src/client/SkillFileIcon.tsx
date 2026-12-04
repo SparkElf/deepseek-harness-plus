@@ -1,27 +1,32 @@
 /**
- * One skill's semantic icon, drawn from the DSH icon families instead of a
- * creature avatar: document kinds (markdown, spreadsheet, pdf, slides, Word,
- * code, git, web) delegate to the shared primitives file artwork (rounded
- * body, white fold, white type mark); functional kinds (chart, cloud, search,
- * shield, pen, office, form, book, plugin, layout) stroke a white lucide-style
- * glyph over the dark hairline tile. An explicit ordered needle table over the
- * skill name, then its description, then the category resolves the kind, so a
- * spreadsheet never stands in for a layout or knowledge-base skill.
+ * One skill's semantic icon, all in the colored square-icon family: document
+ * and tool kinds (markdown, spreadsheet, pdf, slides, Word, code languages,
+ * git, docker, web) delegate to the shared primitives file artwork (colored
+ * body or square mark, white fold/type mark); the remaining functional kinds
+ * (chart, cloud, search, shield, pen, office, form, book, plugin, layout) draw
+ * a white lucide-style glyph over a saturated hue tile, the same recipe the
+ * category tiles used. An explicit ordered needle table over the skill name,
+ * then its description, then the category resolves the kind, so a spreadsheet
+ * never stands in for a layout or knowledge-base skill.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillFileIcon
  */
 import type { ReactNode } from 'react'
 import { FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { CATEGORY_META, type SkillCategory } from './categories.ts'
+import { HueTile } from './HueTile.tsx'
 
 /** The semantic icon kinds a skill row can show. */
 export type SkillFileKind =
   | 'excel' | 'markdown' | 'pdf' | 'ppt' | 'word' | 'code' | 'git' | 'html'
+  | 'docker' | 'python' | 'typescript' | 'javascript' | 'shell'
   | 'chart' | 'cloud' | 'search' | 'shield' | 'design'
   | 'office' | 'form' | 'book' | 'plugin' | 'layout'
 
-/** Functional kinds stroke their glyph over the dark tile instead of a document body. */
-type FunctionalKind = Exclude<SkillFileKind, 'excel' | 'markdown' | 'pdf' | 'ppt' | 'word' | 'code' | 'git' | 'html'>
+/** Functional kinds stroke their glyph over a saturated hue tile. */
+type FunctionalKind = Exclude<SkillFileKind,
+  'excel' | 'markdown' | 'pdf' | 'ppt' | 'word' | 'code' | 'git' | 'html'
+  | 'docker' | 'python' | 'typescript' | 'javascript' | 'shell'>
 
 const FUNCTIONAL_GLYPHS: Record<FunctionalKind, string> = {
   chart: 'M7 17h10M9.5 17v-4M12.5 17v-7M15.5 17v-5',
@@ -36,10 +41,25 @@ const FUNCTIONAL_GLYPHS: Record<FunctionalKind, string> = {
   layout: 'M7 7h10v10H7ZM7 10.5h10M10.5 10.5V17',
 }
 
+/** The category whose hue and saturation each functional tile wears. */
+const FUNCTIONAL_CATEGORY: Record<FunctionalKind, SkillCategory> = {
+  chart: 'data',
+  cloud: 'devops',
+  search: 'search',
+  shield: 'security',
+  design: 'design',
+  office: 'coding',
+  form: 'writing',
+  book: 'search',
+  plugin: 'ai',
+  layout: 'coding',
+}
+
 /**
  * The explicit skill→icon needle table, first match wins. Order resolves
- * overlap: a fillable Word form is a form, a Word document is the W mark, and
- * the Office suite keeps its own four-square mark.
+ * overlap: a fillable Word form is a form, a Word document is the W mark, the
+ * Office suite keeps its own four-square mark, and cloudflare stays a cloud
+ * while docker/wsl/deploy take the docker square mark.
  */
 const NEEDLE_RULES: readonly (readonly [SkillFileKind, readonly string[]])[] = [
   ['pdf', ['pdf']],
@@ -51,6 +71,11 @@ const NEEDLE_RULES: readonly (readonly [SkillFileKind, readonly string[]])[] = [
   ['chart', ['chart', 'dashboard', '看板']],
   ['git', ['git', 'github', 'branch']],
   ['cloud', ['cloud', 'cloudflare']],
+  ['docker', ['docker', 'wsl', 'deploy', 'devops', '运维', '部署', '容器']],
+  ['python', ['python']],
+  ['typescript', ['typescript']],
+  ['javascript', ['javascript']],
+  ['shell', ['shell', 'bash']],
   ['layout', ['genui', '组件', 'layout', 'personalized', 'pages', '布局']],
   ['book', ['knowledge', '知识库', 'kb', 'book']],
   ['plugin', ['plugin', '插件']],
@@ -59,8 +84,7 @@ const NEEDLE_RULES: readonly (readonly [SkillFileKind, readonly string[]])[] = [
   ['shield', ['security', '安全', '权限', 'credential', 'guard', 'secret']],
   ['design', ['design', '设计', '美化', 'pen', 'theme']],
   ['html', ['browser', '浏览器', 'cdp', 'playwright']],
-  ['code', ['code', 'coding', '编程', '代码', 'refactor', 'debug', 'terminal', 'shell']],
-  ['cloud', ['devops', 'deploy', 'docker', 'wsl', '运维', '部署']],
+  ['code', ['code', 'coding', '编程', '代码', 'refactor', 'debug', 'terminal']],
 ]
 
 function matchNeedles(text: string): SkillFileKind | null {
@@ -88,7 +112,7 @@ export function skillFileKind(name: string, category: SkillCategory, description
   switch (category) {
     case 'data': return 'excel'
     case 'coding': return 'code'
-    case 'devops': return 'cloud'
+    case 'devops': return 'docker'
     case 'search': return 'search'
     case 'security': return 'shield'
     case 'design': return 'design'
@@ -113,9 +137,9 @@ export interface SkillFileIconProps {
 }
 
 /**
- * Render the skill's semantic icon.
+ * Render the skill's semantic icon in the colored square-icon family.
  * @param props - name, category, description, edge size, and optional accessible name.
- * @returns the file artwork for document kinds, the glyph tile for functional kinds.
+ * @returns the colored file artwork for document/tool kinds, the hue tile for functional kinds.
  */
 export function SkillFileIcon({ name, category, description, size, label }: SkillFileIconProps): ReactNode {
   const kind = skillFileKind(name, category, description)
@@ -128,40 +152,19 @@ export function SkillFileIcon({ name, category, description, size, label }: Skil
     case 'code':
     case 'git':
     case 'html':
+    case 'docker':
+    case 'python':
+    case 'typescript':
+    case 'javascript':
+    case 'shell':
       return <FileTypeIcon kind={kind} size={size} />
-    default:
+    default: {
+      const meta = CATEGORY_META[FUNCTIONAL_CATEGORY[kind]]
       return (
-        <svg
-          width={size}
-          height={size}
-          viewBox="0 0 24 24"
-          role={label === undefined ? undefined : 'img'}
-          aria-label={label}
-          aria-hidden={label === undefined ? true : undefined}
-          style={{ display: 'block', flex: 'none' }}
-          data-skill-file-icon={kind}
-        >
-          <rect
-            x="0.5"
-            y="0.5"
-            width="23"
-            height="23"
-            rx="6"
-            style={{ fill: 'var(--dsw-alias-bg-layer-2)', stroke: 'var(--dsw-alias-border-l2)' }}
-            strokeWidth={24 / size}
-          />
-          <g transform="translate(12 12) scale(0.78) translate(-12 -12)">
-            <path
-              d={FUNCTIONAL_GLYPHS[kind]}
-              fill="none"
-              stroke="var(--dsw-static-neutral-00)"
-              strokeOpacity="0.96"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-        </svg>
+        <span data-skill-file-icon={kind} style={{ display: 'block', flex: 'none' }}>
+          <HueTile hue={meta.hue} sat={meta.sat} glyph={FUNCTIONAL_GLYPHS[kind]} size={size} label={label} />
+        </span>
       )
+    }
   }
 }

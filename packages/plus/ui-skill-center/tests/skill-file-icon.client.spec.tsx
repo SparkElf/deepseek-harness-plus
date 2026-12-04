@@ -31,12 +31,13 @@ describe('skillFileKind', () => {
     expect(skillFileKind('knowledge-base', 'search')).toBe('book')
     expect(skillFileKind('credential-guard', 'security')).toBe('shield')
     expect(skillFileKind('cloudflare-workers', 'devops')).toBe('cloud')
+    expect(skillFileKind('wsl-disk-reclaim', 'devops')).toBe('docker')
+    expect(skillFileKind('python-pro', 'coding')).toBe('python')
   })
 
   it('reads the description when the name is neutral, then the category', () => {
     expect(skillFileKind('some-tool', 'general', 'Create fillable Word forms')).toBe('form')
     expect(skillFileKind('code-review', 'coding')).toBe('code')
-    expect(skillFileKind('wsl-disk-reclaim', 'devops')).toBe('cloud')
     expect(skillFileKind('design-taste-frontend', 'design')).toBe('design')
     expect(skillFileKind('browser-cdp-automation', 'browser')).toBe('html')
     expect(skillFileKind('unknown-skill', 'general')).toBe('markdown')
@@ -44,12 +45,13 @@ describe('skillFileKind', () => {
 })
 
 describe('SkillFileIcon', () => {
-  it('draws functional kinds as a white glyph over the dark hairline tile, no creature', () => {
+  it('draws functional kinds as a white glyph over a saturated hue tile, no creature', () => {
     const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} />)
-    const svg = container.querySelector('[data-skill-file-icon="book"]') as SVGSVGElement
-    expect(svg).not.toBeNull()
-    expect(svg.querySelector('rect')).not.toBeNull()
-    expect(svg.querySelector('path')?.getAttribute('stroke')).toContain('neutral-00')
+    const wrap = container.querySelector('[data-skill-file-icon="book"]') as HTMLElement
+    expect(wrap).not.toBeNull()
+    const svg = wrap.querySelector('svg') as SVGSVGElement
+    expect(svg.querySelector('linearGradient')).not.toBeNull()
+    expect(svg.querySelector('path[stroke="#fff"]')).not.toBeNull()
     expect(svg.querySelector('circle')).toBeNull()
   })
 
