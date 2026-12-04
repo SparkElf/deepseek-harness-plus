@@ -1,15 +1,14 @@
 /**
- * One skill's semantic icon, all in the colored square-icon family: document
- * and tool kinds (markdown, spreadsheet, pdf, slides, Word, code languages,
- * git, docker, web) delegate to the shared primitives file artwork (colored
- * body or square mark, white fold/type mark); the remaining functional kinds
- * (chart, cloud, search, shield, pen, office, form, book, plugin, layout,
- * memory) are multi-tone logo-style marks whose graphic body itself carries
- * the colors. Every mark stands on the dark neutral hairline tile the
- * connector brand rows use, the Feishu/Notion/Linear reference look. An
- * explicit ordered needle table over the skill name, then its description,
- * then the category resolves the kind, so a spreadsheet never stands in for a
- * layout or knowledge-base skill.
+ * One skill's semantic icon, rendered as the colored logo body itself on a
+ * transparent ground — no outer tile, border, or background block. Document
+ * kinds (markdown, spreadsheet, pdf, slides, Word, web) and the TypeScript /
+ * JavaScript brand squares delegate to the shared primitives file artwork;
+ * the remaining kinds (docker, python, shell, git, chart, cloud, search,
+ * shield, pen, office, form, book, plugin, layout, memory) are logo-style
+ * marks whose graphic body carries the colors. An explicit ordered needle
+ * table over the skill name, then its description, then the category resolves
+ * the kind, so a spreadsheet never stands in for a layout or knowledge-base
+ * skill.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillFileIcon
  */
@@ -112,11 +111,10 @@ export interface SkillFileIconProps {
 /**
  * Render the skill's semantic icon in the colored square-icon family.
  * @param props - name, category, description, edge size, and optional accessible name.
- * @returns the dark tile carrying the colored file artwork or multi-tone logo body.
+ * @returns the colored file artwork or logo body on a transparent ground, with no outer tile.
  */
 export function SkillFileIcon({ name, category, description, size, label }: SkillFileIconProps): ReactNode {
   const kind = skillFileKind(name, category, description)
-  const inner = Math.round(size * 0.7)
   const instanceId = `ski${useId().replace(/[^\w-]/g, '')}`
   let body: ReactNode
   switch (kind) {
@@ -126,21 +124,18 @@ export function SkillFileIcon({ name, category, description, size, label }: Skil
     case 'ppt':
     case 'word':
     case 'html':
-    case 'docker':
-    case 'python':
     case 'typescript':
     case 'javascript':
-    case 'shell':
-      body = <FileTypeIcon kind={kind} size={inner} />
+      body = <FileTypeIcon kind={kind} size={size} />
       break
     case 'code':
-      body = <FileTypeIcon kind={kind} size={inner} className={css.codeIndigo} />
+      body = <FileTypeIcon kind={kind} size={size} className={css.codeIndigo} />
       break
     default:
       body = (
         <svg
-          width={inner}
-          height={inner}
+          width={size}
+          height={size}
           viewBox={SKILL_LOGO_ARTWORK[kind].viewBox}
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -151,7 +146,7 @@ export function SkillFileIcon({ name, category, description, size, label }: Skil
   }
   return (
     <span
-      className={css.tile}
+      className={css.icon}
       data-skill-file-icon={kind}
       style={{ width: size, height: size }}
       role={label === undefined ? undefined : 'img'}

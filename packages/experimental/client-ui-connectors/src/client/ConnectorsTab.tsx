@@ -8,6 +8,7 @@ import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate
 import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import dingtalk from './assets/dingtalk.svg'
+import dataops from './assets/dataops.svg'
 import feishu from './assets/feishu.svg'
 import linear from './assets/linear.svg'
 import notion from './assets/notion.svg'
@@ -23,7 +24,7 @@ import css from './ConnectorsTab.module.css'
 /** Each connector's brand icon, the same file its bundle declares. */
 const ICONS: Readonly<Record<ConnectorId, string>> = {
   'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
-  'tencent-docs': tencentDocs, 'linear': linear,
+  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops,
 }
 
 /** The tab's own pages as the Plugins page keys them: the form of a new server, and one server's page by its row id. */
@@ -117,6 +118,7 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
   const { id, packageName } = connector
   const title = t(`${id}.title`)
   const installed = status === 'installed' || status === 'enabled'
+  const installVersion = connector.installVersion ?? version
   return (
     <li className={installed ? `${css.row} ${css.link}` : css.row} data-connector={id}>
       <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
@@ -136,10 +138,10 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
               onChange={(enabled) => { setEnabled(packageName, enabled) }} />
           )
           : null}
-        {status === 'missing' && version !== undefined
+        {status === 'missing' && installVersion !== undefined
           ? (
             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })}
-              onClick={() => { install({ spec: `${packageName}@${version}`, title, version }) }}>
+              onClick={() => { install({ spec: `${packageName}@${installVersion}`, title, version: installVersion }) }}>
               {t('install')}
             </Button>
           )

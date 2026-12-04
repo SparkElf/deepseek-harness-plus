@@ -101,16 +101,23 @@ describe('search', () => {
 })
 
 describe('GitHub add state machine', () => {
-  it('opens the detail dialog with the installed pill, category, facts, and SKILL.md', async () => {
+  it('opens the detail inner page with the category, facts, and rendered SKILL.md, and returns to the list', async () => {
     stubFetch()
     mount()
     await waitFor(() => expect(rows().length).toBe(6))
     fireEvent.click(document.querySelector('[data-skill-name="code-alpha"] button') as HTMLElement)
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog.textContent).toContain('已安装')
-    expect(dialog.textContent).toContain('编程')
-    expect(dialog.textContent).toContain('来源')
-    await waitFor(() => expect(dialog.querySelector('[data-skill-body="code-alpha"]')?.textContent).toContain('the body'))
+    const detail = await waitFor(() => {
+      const found = document.querySelector('[data-skill-detail="code-alpha"]')
+      expect(found).not.toBeNull()
+      return found as HTMLElement
+    })
+    expect(detail.textContent).toContain('编程')
+    expect(detail.textContent).toContain('来源')
+    await waitFor(() => expect(detail.textContent).toContain('the body'))
+    expect(document.querySelector('[data-flat-list]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '返回' }))
+    await waitFor(() => expect(rows().length).toBe(6))
+    expect(document.querySelector('[data-skill-detail]')).toBeNull()
   })
 
   it('offers a repository card and marks it added after the install route answers', async () => {

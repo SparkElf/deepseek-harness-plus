@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-client-ui-skill-center",
-  "version": "0.2.9-alpha.130",
+  "version": "0.2.9-alpha.131",
   "description": "Skill center for the dsh web client: browses loaded skills grouped by source, enables or disables model invocation, creates skills, and deletes them into a recoverable trash",
   "publishConfig": {
     "access": "public"
@@ -58,9 +58,7 @@
     "@deepseek-ai/dsh-session": "workspace:^",
     "@deepseek-ai/dsh-skill": "workspace:^",
     "@deepseek-ai/dsh-util-text-search": "workspace:^",
-    "@lobehub/icons": "^1.98.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "simple-icons": "^14.15.0"
+    "react-dom": "^19.3.1"
   }
 }

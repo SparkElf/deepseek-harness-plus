@@ -32,6 +32,7 @@ import type {} from './slot-contract.ts'
 import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'
 import { SkillRow } from './SkillRow.tsx'
+import { SkillDetail } from './SkillDetail.tsx'
 import { Burger, SafeArea, TabBar } from './mobile.tsx'
 import {
   categoryCounts, classifySkill, parseGitHubRepo,
@@ -41,13 +42,6 @@ import { SkillApi, type ListPayload, type SkillEntry, type TranslationProgress }
 import type { SkillCenterLocaleKey } from './locales.ts'
 import { PlazaUnavailableError, type PlazaSkill } from './api.ts'
 import { shareOf } from './plaza.ts'
-import { ConnectorsTab, type ConnectorLoadState } from './ConnectorsTab.tsx'
-import {
-  HttpConnectorSource,
-  readConnectorCatalogue,
-  type Connector,
-  type ConnectorCapability,
-} from './connectors.ts'
 import {
   allowedVisibilities, ownDepartment, readAccountIdentity, readSavedScope,
   sanitizeChoice, scopeRole, scopeStorageKey, writeSavedScope,
@@ -83,8 +77,8 @@ interface Group {
 /** One skill carrying its source group and resolved market category. */
 type TabSkill = SkillEntry & { groupKey: string; category: SkillCategory }
 
-/** The four top-level sections of the page. */
-type SkillCenterTab = 'builtin' | 'personal' | 'plaza' | 'connectors'
+/** The three top-level sections of the page. */
+type SkillCenterTab = 'builtin' | 'personal' | 'plaza'
 
 /** Group key the host uses for skills that ship inside the runtime. */
 const BUNDLED_GROUP = 'bundled'
@@ -134,7 +128,6 @@ export function SkillCenterPage({
   ...runtime
 }: PropsRuntime<'main'> & PropsRenderSlots<'skill-center.section'> & SkillCenterPageProps): ReactNode {
   const api = useMemo(() => new SkillApi(), [])
-  const connectorSource = useMemo(() => new HttpConnectorSource(), [])
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [tab, setTab] = useState<SkillCenterTab>('builtin')
   const [input, setInput] = useState('')
@@ -142,9 +135,7 @@ export function SkillCenterPage({
   const [category, setCategory] = useState<SkillCategory | 'all'>('all')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [connectors, setConnectors] = useState<ConnectorLoadState>({ kind: 'loading' })
-  const [connectorBusyId, setConnectorBusyId] = useState<string | null>(null)
-  const [connectorNotice, setConnectorNotice] = useState<string | null>(null)
+  const [detail, setDetail] = useState<SkillEntry | null>(null)
   const [progress, setProgress] = useState<TranslationProgress | undefined>(undefined)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState({ name: '', description: '', whenToUse: '', content: '', root: 'user' as 'user' | 'project' })
@@ -213,20 +204,6 @@ export function SkillCenterPage({
     return () => { clearTimeout(timer) }
   }, [input])
 
-  const loadConnectors = useCallback(async (): Promise<void> => {
-    setConnectors({ kind: 'loading' })
-    setConnectorNotice(null)
-    try {
-      setConnectors({ kind: 'ready', catalogue: await readConnectorCatalogue(connectorSource) })
-    } catch (error) {
-      setConnectors({
-        kind: 'failed',
-        message: error instanceof Error ? error.message : String(error),
-      })
-    }
-  }, [connectorSource])
-
-  useEffect(() => { void loadConnectors() }, [loadConnectors])
   useEffect(() => {
     let cancelled = false
     void api.reviewContext()
@@ -267,12 +244,10 @@ export function SkillCenterPage({
   const personalGroups = useMemo(() => groups.filter(group => group.key !== BUNDLED_GROUP), [groups])
   const visibleGroups = tab === 'builtin' ? builtinGroups : personalGroups
   const countOf = (rows: readonly Group[]): number => rows.reduce((count, group) => count + group.skills.length, 0)
-  const connectorCount = connectors.kind === 'ready' ? connectors.catalogue.connectors.length : 0
   const tabRows: readonly { value: SkillCenterTab; label: string; count: number }[] = [
     { value: 'builtin', label: t('tab.builtin'), count: countOf(builtinGroups) },
     { value: 'personal', label: t('tab.personal'), count: countOf(personalGroups) },
     { value: 'plaza', label: t('tab.plaza'), count: 0 },
-    { value: 'connectors', label: t('tab.connectors'), count: connectorCount },
   ]
 
   // The tab's skills carry their source group and resolved category, so the search index,
@@ -328,65 +303,6 @@ export function SkillCenterPage({
       setGithubBusy(false)
     }
   }, [api, load])
-
-  const toggleConnector = useCallback(async (connector: Connector, enabled: boolean): Promise<void> => {
-    if (connectors.kind !== 'ready') return
-    setConnectorBusyId(connector.id)
-    setConnectorNotice(null)
-    try {
-      if (connectors.catalogue.demo) {
-        setConnectors({
-          kind: 'ready',
-          catalogue: {
-            demo: true,
-            connectors: connectors.catalogue.connectors.map(row => row.id === connector.id
-              ? { ...row, enabled, connected: enabled }
-              : row),
-          },
-        })
-      } else {
-        const rows = await connectorSource.setEnabled(connector.id, enabled)
-        setConnectors({ kind: 'ready', catalogue: { demo: false, connectors: rows } })
-      }
-    } catch (error) {
-      setConnectorNotice(error instanceof Error ? error.message : String(error))
-    } finally {
-      setConnectorBusyId(null)
-    }
-  }, [connectorSource, connectors])
-
-  const toggleCapability = useCallback(async (
-    connector: Connector,
-    capability: ConnectorCapability,
-    enabled: boolean,
-  ): Promise<void> => {
-    if (connectors.kind !== 'ready') return
-    setConnectorBusyId(connector.id + ':' + capability.id)
-    setConnectorNotice(null)
-    try {
-      if (connectors.catalogue.demo) {
-        setConnectors({
-          kind: 'ready',
-          catalogue: {
-            demo: true,
-            connectors: connectors.catalogue.connectors.map(row => row.id === connector.id
-              ? {
-                ...row,
-                capabilities: row.capabilities.map(item => item.id === capability.id ? { ...item, enabled } : item),
-              }
-              : row),
-          },
-        })
-      } else {
-        const rows = await connectorSource.setCapability(connector.id, capability.id, enabled)
-        setConnectors({ kind: 'ready', catalogue: { demo: false, connectors: rows } })
-      }
-    } catch (error) {
-      setConnectorNotice(error instanceof Error ? error.message : String(error))
-    } finally {
-      setConnectorBusyId(null)
-    }
-  }, [connectorSource, connectors])
 
   const openShare = useCallback((skill: SkillEntry): void => {
     setShareTarget(skill)
@@ -501,8 +417,7 @@ export function SkillCenterPage({
     const next = value as SkillCenterTab
     setTab(next)
     setDrawerOpen(false)
-    if (next === 'connectors' && connectors.kind === 'failed') void loadConnectors()
-  }, [connectors.kind, loadConnectors])
+  }, [])
 
   const toggleGroup = useCallback((key: string): void => {
     setExpanded((previous) => {
@@ -519,8 +434,6 @@ export function SkillCenterPage({
       key={groupKey + ':' + skill.name}
       skill={skill}
       category={skillCategory}
-      api={api}
-      cwd={cwd}
       t={t}
       share={shareOf(skill.name, plazaRecords)}
       shareBusy={shareBusy}
@@ -529,6 +442,7 @@ export function SkillCenterPage({
       onDelete={(s) => { void remove(s) }}
       onShare={openShare}
       onUnshare={(s, id) => { void unshare(s, id) }}
+      onOpenDetail={(s) => { setDetail(s) }}
     />
   )
 
@@ -536,35 +450,56 @@ export function SkillCenterPage({
     <div className={css.page}>
       <SafeArea>
         <div className={css.pageContent}>
-          <header className={css.pageHead}>
-            <h1 className={css.pageTitle}>{t('panel')}</h1>
-            <div className={css.toolbar}>
-              <button
-                type="button"
-                className={css.iconButton}
-                aria-label={t('action.refresh')}
-                title={t('action.refresh')}
-                onClick={() => { void load() }}
-              >
-                <span className={css.iconWrap} aria-hidden="true"><IconRefreshOutlineRegular /></span>
-              </button>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<IconPlusOutlineRegular size={13} />}
-                onClick={() => { setCreating(v => !v) }}
-              >
-                {t('action.create')}
-              </Button>
-            </div>
-          </header>
+          {detail !== null ? (
+            <SkillDetail
+              skill={detail}
+              category={classifySkill(detail)}
+              api={api}
+              cwd={cwd}
+              t={t}
+              share={shareOf(detail.name, plazaRecords)}
+              shareBusy={shareBusy}
+              shareDisabled={plaza.kind === 'unavailable'}
+              onBack={() => { setDetail(null) }}
+              onToggle={(s, enabled) => { void toggle(s, enabled) }}
+              onDelete={(s) => { void remove(s) }}
+              onShare={openShare}
+              onUnshare={(s, id) => { void unshare(s, id) }}
+            />
+          ) : null}
+          {detail === null ? (
+            <>
+              <header className={css.pageHead}>
+                <h1 className={css.pageTitle}>{t('panel')}</h1>
+                <div className={css.toolbar}>
+                  <button
+                    type="button"
+                    className={css.iconButton}
+                    aria-label={t('action.refresh')}
+                    title={t('action.refresh')}
+                    onClick={() => { void load() }}
+                  >
+                    <span className={css.iconWrap} aria-hidden="true"><IconRefreshOutlineRegular /></span>
+                  </button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={<IconPlusOutlineRegular size={13} />}
+                    onClick={() => { setCreating(v => !v) }}
+                  >
+                    {t('action.create')}
+                  </Button>
+                </div>
+              </header>
 
-          <TabBar
-            items={tabRows}
-            active={tab}
-            label={t('tab.label')}
-            onSelect={selectTab}
-          />
+              <TabBar
+                items={tabRows}
+                active={tab}
+                label={t('tab.label')}
+                onSelect={selectTab}
+              />
+            </>
+          ) : null}
 
           <Modal
             open={creating}
@@ -684,166 +619,155 @@ export function SkillCenterPage({
             </footer>
           </Modal>
 
-          <div className={css.searchField}>
-            <Input
-              type="search"
-              icon={<IconSearchOutlineRegular />}
-              placeholder={tab === 'connectors' ? t('search.connectorPlaceholder') : t('search.placeholder')}
-              aria-label={tab === 'connectors' ? t('search.connectorPlaceholder') : t('search.placeholder')}
-              value={input}
-              onChange={(e) => { setInput(e.target.value) }}
-            />
-            {input === '' ? null : (
-              <Button
-                size="sm"
-                variant="ghost"
-                className={css.searchClear}
-                aria-label={t('search.clear')}
-                icon={<CloseGlyph />}
-                onClick={() => { setInput(''); setQuery('') }}
-              />
-            )}
-          </div>
-
-          {tab !== 'connectors' && plaza.kind === 'unavailable' ? (
-            <div className={css.status} role="status" data-plaza-unavailable>{t('plaza.unavailable')}</div>
-          ) : null}
-          {shareError !== null && shareTarget === null ? (
-            <div className={css.status + ' ' + css.statusError} role="alert">{shareError}</div>
-          ) : null}
-          {connectorNotice === null ? null : (
-            <div className={css.status + ' ' + css.statusError} role="alert">{connectorNotice}</div>
-          )}
-
-          {/* The bar reports a running batch; once every skill is indexed it has nothing
-              left to say, so it leaves the header to the search field. */}
-          {(tab === 'builtin' || tab === 'personal') && progress !== undefined && progress.done < progress.total ? (
-            <div className={css.progressRow}>
-              <span className={css.progressLabel}>{t('translate.label')}</span>
-              <span className={css.progressTrack}>
-                <span
-                  className={css.progressFill}
-                  style={{ width: String(progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)) + '%' }}
+          {detail === null ? (
+            <>
+              <div className={css.searchField}>
+                <Input
+                  type="search"
+                  icon={<IconSearchOutlineRegular />}
+                  placeholder={t('search.placeholder')}
+                  aria-label={t('search.placeholder')}
+                  value={input}
+                  onChange={(e) => { setInput(e.target.value) }}
                 />
-              </span>
-              <span className={css.progressCount}>{progress.done} / {progress.total}</span>
-            </div>
-          ) : null}
-
-          <div
-            className={css.tabPanel}
-            id={'skill-center-panel-' + tab}
-            role="tabpanel"
-            aria-labelledby={'skill-center-tab-' + tab}
-            data-tab-panel={tab}
-          >
-            {tab === 'builtin' || tab === 'personal' ? (
-              <>
-                {counts.length > 0 ? (
-                  <Burger open={drawerOpen} onToggle={() => { setDrawerOpen(v => !v) }} label={t('filter.label')}>
-                    <div className={css.pills} role="group" aria-label={t('filter.label')}>
-                      <Pill active={category === 'all'} onClick={() => { setCategory('all') }}>{t('filter.all')}</Pill>
-                      {counts.map(({ category: value, count }) => (
-                        <Pill key={value} active={category === value} onClick={() => { setCategory(value) }}>
-                          {t(('category.' + value) as SkillCenterLocaleKey)}
-                          <span className={css.pillCount}>{count}</span>
-                        </Pill>
-                      ))}
-                    </div>
-                  </Burger>
-                ) : null}
-
-                {githubRepo === undefined ? null : (
-                  <div className={css.githubCard} data-github-repo={githubRepo.repo}>
-                    <FileTypeIcon kind="git" size={40} />
-                    <div className={css.githubBody}>
-                      <div className={css.githubName}>{githubRepo.owner}/{githubRepo.repo}</div>
-                      <div className={css.githubHint}>{t('github.hint')}</div>
-                      {githubError === null ? null : (
-                        <div className={css.githubError} role="alert">{t('github.failed')}: {githubError}</div>
-                      )}
-                      {githubAdded === githubRepo.url ? (
-                        <div className={css.githubAdded} data-github-added>
-                          <IconCheckOutlineRegular size={12} />
-                          {t('github.installedCount').replace('{n}', String(githubCount))}
-                        </div>
-                      ) : null}
-                    </div>
-                    {githubAdded === githubRepo.url ? (
-                      <span className={css.addedTag}><IconCheckOutlineRegular size={12} />{t('github.added')}</span>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={githubBusy}
-                        icon={githubBusy ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={14} />}
-                        onClick={() => { void installGithub(githubRepo.url) }}
-                      >
-                        {githubBusy ? t('github.adding') : t('github.add')}
-                      </Button>
-                    )}
-                  </div>
+                {input === '' ? null : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className={css.searchClear}
+                    aria-label={t('search.clear')}
+                    icon={<CloseGlyph />}
+                    onClick={() => { setInput(''); setQuery('') }}
+                  />
                 )}
-
-                {state.kind === 'loading' ? <div className={css.status}>{t('state.loading')}</div> : null}
-                {state.kind === 'failed' ? <div className={css.status + ' ' + css.statusError}>{t('state.failed')}: {state.message}</div> : null}
-                {state.kind === 'ready' && tabSkills.length === 0 ? (
-                  <div className={css.status}>{t('state.empty')}</div>
-                ) : null}
-                {state.kind === 'ready' && tabSkills.length > 0 && flat && flatSkills.length === 0 ? (
-                  <div className={css.status}>{searching ? t('search.noMatches') : t('state.empty')}</div>
-                ) : null}
-
-                {state.kind === 'ready' && flat ? (
-                  <ul className={css.cards} data-flat-list>
-                    {flatSkills.map(skill => renderRow(skill, skill.category, skill.groupKey))}
-                  </ul>
-                ) : null}
-
-                {state.kind === 'ready' && !flat ? visibleGroups.map((group) => {
-                  const isExpanded = expanded.has(group.key)
-                  const shown = isExpanded ? group.skills : group.skills.slice(0, PREVIEW_LIMIT)
-                  return (
-                    <div className={css.group} key={group.key}>
-                      <h2 className={css.groupTitle}>
-                        {group.title}
-                        <span className={css.groupCount}>{group.skills.length}</span>
-                        {group.skills.length > PREVIEW_LIMIT ? (
-                          <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { toggleGroup(group.key) }}>
-                            {isExpanded ? t('group.viewLess') : t('group.viewAll')}
-                            <IconChevronRightOutlineRegular size={14} />
-                          </button>
-                        ) : null}
-                      </h2>
-                      <ul className={css.cards}>
-                        {group.skills.length === 0 ? null : shown.map(skill => renderRow(skill, classifySkill(skill), group.key))}
-                      </ul>
-                    </div>
-                  )
-                }) : null}
-              </>
-            ) : null}
-
-            {tab === 'plaza' ? (
-              <div className={css.plazaPanel} data-plaza-panel>
-                {renderSlot('skill-center.section', { query }, {
-                  fallback: <div className={css.status}>{t('plaza.sectionFallback')}</div>,
-                })}
               </div>
-            ) : null}
 
-            {tab === 'connectors' ? (
-              <ConnectorsTab
-                state={connectors}
-                query={query}
-                busyId={connectorBusyId}
-                t={t}
-                onRetry={() => { void loadConnectors() }}
-                onToggleConnector={(connector, enabled) => { void toggleConnector(connector, enabled) }}
-                onToggleCapability={(connector, capability, enabled) => { void toggleCapability(connector, capability, enabled) }}
-              />
-            ) : null}
-          </div>
+              {plaza.kind === 'unavailable' ? (
+                <div className={css.status} role="status" data-plaza-unavailable>{t('plaza.unavailable')}</div>
+              ) : null}
+              {shareError !== null && shareTarget === null ? (
+                <div className={css.status + ' ' + css.statusError} role="alert">{shareError}</div>
+              ) : null}
+
+              {/* The bar reports a running batch; once every skill is indexed it has nothing
+              left to say, so it leaves the header to the search field. */}
+              {(tab === 'builtin' || tab === 'personal') && progress !== undefined && progress.done < progress.total ? (
+                <div className={css.progressRow}>
+                  <span className={css.progressLabel}>{t('translate.label')}</span>
+                  <span className={css.progressTrack}>
+                    <span
+                      className={css.progressFill}
+                      style={{ width: String(progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)) + '%' }}
+                    />
+                  </span>
+                  <span className={css.progressCount}>{progress.done} / {progress.total}</span>
+                </div>
+              ) : null}
+
+              <div
+                className={css.tabPanel}
+                id={'skill-center-panel-' + tab}
+                role="tabpanel"
+                aria-labelledby={'skill-center-tab-' + tab}
+                data-tab-panel={tab}
+              >
+                {tab === 'builtin' || tab === 'personal' ? (
+                  <>
+                    {counts.length > 0 ? (
+                      <Burger open={drawerOpen} onToggle={() => { setDrawerOpen(v => !v) }} label={t('filter.label')}>
+                        <div className={css.pills} role="group" aria-label={t('filter.label')}>
+                          <Pill active={category === 'all'} onClick={() => { setCategory('all') }}>{t('filter.all')}</Pill>
+                          {counts.map(({ category: value, count }) => (
+                            <Pill key={value} active={category === value} onClick={() => { setCategory(value) }}>
+                              {t(('category.' + value) as SkillCenterLocaleKey)}
+                              <span className={css.pillCount}>{count}</span>
+                            </Pill>
+                          ))}
+                        </div>
+                      </Burger>
+                    ) : null}
+
+                    {githubRepo === undefined ? null : (
+                      <div className={css.githubCard} data-github-repo={githubRepo.repo}>
+                        <FileTypeIcon kind="git" size={40} />
+                        <div className={css.githubBody}>
+                          <div className={css.githubName}>{githubRepo.owner}/{githubRepo.repo}</div>
+                          <div className={css.githubHint}>{t('github.hint')}</div>
+                          {githubError === null ? null : (
+                            <div className={css.githubError} role="alert">{t('github.failed')}: {githubError}</div>
+                          )}
+                          {githubAdded === githubRepo.url ? (
+                            <div className={css.githubAdded} data-github-added>
+                              <IconCheckOutlineRegular size={12} />
+                              {t('github.installedCount').replace('{n}', String(githubCount))}
+                            </div>
+                          ) : null}
+                        </div>
+                        {githubAdded === githubRepo.url ? (
+                          <span className={css.addedTag}><IconCheckOutlineRegular size={12} />{t('github.added')}</span>
+                        ) : (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={githubBusy}
+                            icon={githubBusy ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={14} />}
+                            onClick={() => { void installGithub(githubRepo.url) }}
+                          >
+                            {githubBusy ? t('github.adding') : t('github.add')}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+
+                    {state.kind === 'loading' ? <div className={css.status}>{t('state.loading')}</div> : null}
+                    {state.kind === 'failed' ? <div className={css.status + ' ' + css.statusError}>{t('state.failed')}: {state.message}</div> : null}
+                    {state.kind === 'ready' && tabSkills.length === 0 ? (
+                      <div className={css.status}>{t('state.empty')}</div>
+                    ) : null}
+                    {state.kind === 'ready' && tabSkills.length > 0 && flat && flatSkills.length === 0 ? (
+                      <div className={css.status}>{searching ? t('search.noMatches') : t('state.empty')}</div>
+                    ) : null}
+
+                    {state.kind === 'ready' && flat ? (
+                      <ul className={css.cards} data-flat-list>
+                        {flatSkills.map(skill => renderRow(skill, skill.category, skill.groupKey))}
+                      </ul>
+                    ) : null}
+
+                    {state.kind === 'ready' && !flat ? visibleGroups.map((group) => {
+                      const isExpanded = expanded.has(group.key)
+                      const shown = isExpanded ? group.skills : group.skills.slice(0, PREVIEW_LIMIT)
+                      return (
+                        <div className={css.group} key={group.key}>
+                          <h2 className={css.groupTitle}>
+                            {group.title}
+                            <span className={css.groupCount}>{group.skills.length}</span>
+                            {group.skills.length > PREVIEW_LIMIT ? (
+                              <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { toggleGroup(group.key) }}>
+                                {isExpanded ? t('group.viewLess') : t('group.viewAll')}
+                                <IconChevronRightOutlineRegular size={14} />
+                              </button>
+                            ) : null}
+                          </h2>
+                          <ul className={css.cards}>
+                            {group.skills.length === 0 ? null : shown.map(skill => renderRow(skill, classifySkill(skill), group.key))}
+                          </ul>
+                        </div>
+                      )
+                    }) : null}
+                  </>
+                ) : null}
+
+                {tab === 'plaza' ? (
+                  <div className={css.plazaPanel} data-plaza-panel>
+                    {renderSlot('skill-center.section', { query }, {
+                      fallback: <div className={css.status}>{t('plaza.sectionFallback')}</div>,
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : null}
         </div>
       </SafeArea>
     </div>

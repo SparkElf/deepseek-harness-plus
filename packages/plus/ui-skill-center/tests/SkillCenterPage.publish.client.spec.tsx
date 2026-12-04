@@ -36,7 +36,6 @@ function stubFetch(scope: Record<string, unknown>): void {
     if (url.includes('/api/dsh-skill-center/content')) {
       return new Response(JSON.stringify({ name: 'alpha', content: longBody }), { status: 200 })
     }
-    if (url.includes('/api/dsh-skill-center/connectors')) return new Response('{}', { status: 404 })
     if (url.includes('/api/dsh-skill-center/translation-progress')) return new Response('{}', { status: 200 })
     if (url.includes('/integrations/dataops/review-context')) return new Response(JSON.stringify(scope), { status: 200 })
     if (url.includes('/integrations/dataops/rbac')) {

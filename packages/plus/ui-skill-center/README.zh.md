@@ -1,5 +1,5 @@
 ---
-description: "侧边栏技能中心：以分类色块市场浏览已加载技能、切换模型调用、新建、删除，并添加 GitHub 仓库中的技能。"
+description: "侧边栏技能中心：以语义图标市场浏览已加载技能、切换模型调用、新建、删除，并添加 GitHub 仓库中的技能。"
 kind: "package-reference"
 ---
 
@@ -10,18 +10,17 @@ kind: "package-reference"
 <a id="summary"></a>
 ## 概述
 
-dsh Web 侧边栏的技能中心：把已加载技能作为按来源分组、带逐技能种子头像的市场行浏览，启用或停用模型调用，新建技能，把技能删除到可恢复的回收站，添加某个 GitHub 仓库持有的技能，并以品牌行加详情页列出连接器。窄屏折叠为单列，配底部标签栏与汉堡筛选抽屉。
+dsh Web 侧边栏的技能中心：把已加载技能作为按来源分组、带逐技能语义图标的市场行浏览，启用或停用模型调用，新建技能，把技能删除到可恢复的回收站，并添加某个 GitHub 仓库持有的技能。连接器归官方「插件 / Connectors」页管理，不在此处。窄屏折叠为单列，配底部标签栏与汉堡筛选抽屉。
 
 <a id="what-it-does"></a>
 ## 功能
 
 - **侧边栏入口**「技能中心」打开一个面板，它通过官方 `sidebar.panellist` 槽位与键控的 `main` 页面槽位注册 —— 与「插件」面板用的是同一批槽位，因此行、标签与选中态由外壳负责。
-- **市场行**：按发现来源分组（系统内置 / 运行时 / `~/.agents/skills` / `~/.dsh/skills` / 项目 `.agents/skills` / 项目 `.dsh/skills` / 自定义目录）。每行以逐技能种子头像开头 —— 暗色 tile 上的彩色形状加双眼 —— 随后是名称与单行简介，技能旁有翻译时用译文，否则用注册表的描述。分组之间以 hairline 分隔，「查看全部」开关位于组头；分组预览六行，选中分类 pill 或输入搜索词会把分组浏览折叠为单一完整列表。
-- **分类色表**：每个技能解析到一个市场分类（ai / coding / git / devops / search / security / data / writing / design / browser / general）：优先取显式 `category` 前置块，否则按名称与路由文本做关键词分类，再否则归入 `general`。分类拥有一个 hue 与一个自写的 lucide 风格 glyph，用于筛选 pill 与详情分类标签；hue 与路径均为原创，未抄 LobeHub。行头像本身按技能名在形状集与采样调色板上取种子，因此同分类的两个技能仍然彼此可辨。
+- **市场行**：按发现来源分组（系统内置 / 运行时 / `~/.agents/skills` / `~/.dsh/skills` / 项目 `.agents/skills` / 项目 `.dsh/skills` / 自定义目录）。每行以逐技能语义图标开头 —— 透明底上的彩色 logo 本体，无外层 tile、边框或背景块 —— 随后是名称与单行简介，技能旁有翻译时用译文，否则用注册表的描述。分组之间以 hairline 分隔，「查看全部」开关位于组头；分组预览六行，选中分类 pill 或输入搜索词会把分组浏览折叠为单一完整列表。
+- **语义图标表**：一张有序 needle 表先按技能名、再按路由描述、再按市场分类把每行解析到一个图标 kind。文档类（markdown、表格、pdf、幻灯、Word、web）与 TypeScript / JavaScript 品牌方块委托共享 primitives 文件画稿；其余 kind（docker、python、shell、git、chart、cloud、search、shield、pen、office、form、book、plugin、layout、memory）是图形本体自带颜色的 logo 式标记。市场分类（ai / coding / git / devops / search / security / data / writing / design / browser / general）仍驱动筛选 pill 与详情分类标签。
 - **搜索**：经共享 `TextSearchIndex` 的防抖本地优先查询（名称与译文标题模糊匹配，路由文本与路径子串匹配）。粘贴 `github.com` 仓库地址会浮现一张添加卡，其「+」执行安装路由后变为已添加。
-- **详情**：行打开一个弹窗，含统计头（色块、名称、已安装 pill、分类）、技能事实，以及以滚动区块展示的技能自己的 `SKILL.md` 正文。正文在弹窗打开时才读取，因此长技能在没人点开前不产生任何开销。
+- **详情**：行打开一个弹窗，含统计头（图标、名称、已安装 pill、分类）、技能事实，以及以滚动区块展示的技能自己的 `SKILL.md` 正文。正文在弹窗打开时才读取，因此长技能在没人点开前不产生任何开销。
 - **行操作**：模型调用开关与上架主按钮保持内联；「⋯」溢出菜单容纳详情、取消共享与危险删除操作。
-- **连接器市场**：连接器以分类组的两列品牌行列出 —— 暗色 tile 上的厂商 logo 取自 `@lobehub/icons`（MIT）或 `simple-icons`（CC0-1.0），两集都未收录的厂商用自写首字 tile —— 行尾为连接控件。行主体打开详情页，启用开关、逐能力开关与写明开发者、集成方、分类、网站的信息卡都归详情页所有。
 - **GitHub 添加**：`POST /api/dsh-skill-center/install-github` 通过可注入的 clone 运行器浅克隆仓库，扫描其可能持有技能的约定目录，把每个技能拷入用户技能根目录，并总是清理临时检出。
 - **启用 / 停用**：改写技能 YAML 前置块里的 `disable-model-invocation`。该字段是就地编辑而非重新序列化，因此注释、键顺序与正文都原样保留。
 - **新建**：在用户级或项目级根目录下写入一个标准的 `SKILL.md`。

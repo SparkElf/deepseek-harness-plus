@@ -12,9 +12,7 @@ export interface SkillCenterLocale {
   'tab.builtin': string
   'tab.personal': string
   'tab.plaza': string
-  'tab.connectors': string
   'search.placeholder': string
-  'search.connectorPlaceholder': string
   'search.noMatches': string
   'search.clear': string
   'action.refresh': string
@@ -76,31 +74,6 @@ export interface SkillCenterLocale {
   'plaza.scopeHintAdmin': string
   'plaza.scopeHintUser': string
   'plaza.sectionFallback': string
-  'connector.loading': string
-  'connector.failed': string
-  'connector.retry': string
-  'connector.demo': string
-  'connector.demoTag': string
-  'connector.enabled': string
-  'connector.disabled': string
-  'connector.connected': string
-  'connector.error': string
-  'connector.enable': string
-  'connector.disable': string
-  'connector.capabilities': string
-  'connector.empty': string
-  'connector.noMatches': string
-  'connector.unavailable': string
-  'connector.busy': string
-  'connector.back': string
-  'connector.connect': string
-  'connector.disconnect': string
-  'connector.info': string
-  'connector.developer': string
-  'connector.integrator': string
-  'connector.category': string
-  'connector.website': string
-  'connector.groupOther': string
   'filter.all': string
   'filter.label': string
   'group.viewAll': string
@@ -119,6 +92,15 @@ export interface SkillCenterLocale {
   'action.more': string
   'detail.installed': string
   'detail.category': string
+  'detail.back': string
+  'detail.info': string
+  'detail.retry': string
+  'detail.copy': string
+  'detail.copied': string
+  'detail.codeBlock': string
+  'detail.wrap': string
+  'detail.unwrap': string
+  'detail.footnotes': string
   'github.hint': string
   'github.add': string
   'github.adding': string
@@ -135,14 +117,12 @@ export type SkillCenterLocaleKey = keyof SkillCenterLocale
 
 /** Simplified Chinese dictionary. */
 export const zh: SkillCenterLocale = {
-  'panel': '技能中心',
+  'panel': '技能',
   'tab.label': '技能分类',
   'tab.builtin': '内置',
   'tab.personal': '个人',
   'tab.plaza': '技能广场',
-  'tab.connectors': '连接器',
   'search.placeholder': '搜索技能…',
-  'search.connectorPlaceholder': '搜索连接器…',
   'search.noMatches': '无匹配技能',
   'search.clear': '清空搜索',
   'action.refresh': '刷新',
@@ -204,31 +184,6 @@ export const zh: SkillCenterLocale = {
   'plaza.scopeHintAdmin': '超管/管理员可选全局或任意部门',
   'plaza.scopeHintUser': '普通用户/部门管理员只能选本部门或私有',
   'plaza.sectionFallback': '技能广场服务未就绪，暂时无法浏览',
-  'connector.loading': '正在加载连接器…',
-  'connector.failed': '连接器加载失败',
-  'connector.retry': '重试',
-  'connector.demo': '当前显示示例连接器，后端接入后自动替换',
-  'connector.demoTag': '示例',
-  'connector.enabled': '已启用',
-  'connector.disabled': '未启用',
-  'connector.connected': '已连接',
-  'connector.error': '连接异常',
-  'connector.enable': '启用',
-  'connector.disable': '停用',
-  'connector.capabilities': '能力',
-  'connector.empty': '暂无连接器',
-  'connector.noMatches': '无匹配连接器',
-  'connector.unavailable': '暂不可用',
-  'connector.busy': '处理中…',
-  'connector.back': '返回',
-  'connector.connect': '连接',
-  'connector.disconnect': '断开',
-  'connector.info': '信息',
-  'connector.developer': '开发者',
-  'connector.integrator': '集成方',
-  'connector.category': '分类',
-  'connector.website': '网站',
-  'connector.groupOther': '其他',
   'filter.all': '全部',
   'filter.label': '按分类筛选',
   'group.viewAll': '查看全部',
@@ -247,6 +202,15 @@ export const zh: SkillCenterLocale = {
   'action.more': '更多操作',
   'detail.installed': '已安装',
   'detail.category': '分类',
+  'detail.back': '返回',
+  'detail.info': '信息',
+  'detail.retry': '重试',
+  'detail.copy': '复制',
+  'detail.copied': '已复制',
+  'detail.codeBlock': '代码块',
+  'detail.wrap': '自动换行',
+  'detail.unwrap': '取消换行',
+  'detail.footnotes': '脚注',
   'github.hint': '检测到 GitHub 仓库地址，可直接添加其中的技能',
   'github.add': '添加该仓库',
   'github.adding': '正在添加…',
@@ -260,14 +224,12 @@ export const zh: SkillCenterLocale = {
 
 /** English dictionary. */
 export const en: SkillCenterLocale = {
-  'panel': 'Skill Center',
+  'panel': 'Skills',
   'tab.label': 'Skill sections',
   'tab.builtin': 'Built-in',
   'tab.personal': 'Personal',
   'tab.plaza': 'Skill plaza',
-  'tab.connectors': 'Connectors',
   'search.placeholder': 'Search skills…',
-  'search.connectorPlaceholder': 'Search connectors…',
   'search.noMatches': 'No matching skills',
   'search.clear': 'Clear search',
   'action.refresh': 'Refresh',
@@ -329,31 +291,6 @@ export const en: SkillCenterLocale = {
   'plaza.scopeHintAdmin': 'Super admins/admins may publish globally or to any department',
   'plaza.scopeHintUser': 'Users and department admins may publish to their own department or privately',
   'plaza.sectionFallback': 'The skill plaza is not available yet',
-  'connector.loading': 'Loading connectors…',
-  'connector.failed': 'Could not load connectors',
-  'connector.retry': 'Retry',
-  'connector.demo': 'Showing demo connectors until the backend supplies the catalogue',
-  'connector.demoTag': 'Demo',
-  'connector.enabled': 'Enabled',
-  'connector.disabled': 'Disabled',
-  'connector.connected': 'Connected',
-  'connector.error': 'Connection error',
-  'connector.enable': 'Enable',
-  'connector.disable': 'Disable',
-  'connector.capabilities': 'Capabilities',
-  'connector.empty': 'No connectors',
-  'connector.noMatches': 'No matching connectors',
-  'connector.unavailable': 'Unavailable',
-  'connector.busy': 'Working…',
-  'connector.back': 'Back',
-  'connector.connect': 'Connect',
-  'connector.disconnect': 'Disconnect',
-  'connector.info': 'Information',
-  'connector.developer': 'Developer',
-  'connector.integrator': 'Integrator',
-  'connector.category': 'Category',
-  'connector.website': 'Website',
-  'connector.groupOther': 'Other',
   'filter.all': 'All',
   'filter.label': 'Filter by category',
   'group.viewAll': 'View all',
@@ -372,6 +309,15 @@ export const en: SkillCenterLocale = {
   'action.more': 'More actions',
   'detail.installed': 'Installed',
   'detail.category': 'Category',
+  'detail.back': 'Back',
+  'detail.info': 'Information',
+  'detail.retry': 'Retry',
+  'detail.copy': 'Copy',
+  'detail.copied': 'Copied',
+  'detail.codeBlock': 'Code block',
+  'detail.wrap': 'Wrap',
+  'detail.unwrap': 'Unwrap',
+  'detail.footnotes': 'Footnotes',
   'github.hint': 'GitHub repository detected; add its skills directly',
   'github.add': 'Add this repository',
   'github.adding': 'Adding…',

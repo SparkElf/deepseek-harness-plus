@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Skill semantic icon: name tokens and category resolve the file kind, document
- * kinds delegate to the shared file artwork, and functional kinds stroke a white
- * glyph over the dark hairline tile instead of a creature avatar.
+ * kinds delegate to the shared file artwork, and every mark renders as the
+ * colored logo body itself — no outer tile fill, hairline, or background block.
  */
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
@@ -46,17 +46,24 @@ describe('skillFileKind', () => {
 })
 
 describe('SkillFileIcon', () => {
-  it('draws functional kinds as multi-tone logo bodies on the dark hairline tile', () => {
+  it('draws functional kinds as multi-tone logo bodies at the requested edge', () => {
     const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} />)
-    const tile = container.querySelector('[data-skill-file-icon="book"]') as HTMLElement
-    expect(tile).not.toBeNull()
-    expect(tile.getAttribute('class')).toBeTruthy()
-    expect(tile.style.width).toBe('40px')
-    const svg = tile.querySelector('svg') as SVGSVGElement
+    const ground = container.querySelector('[data-skill-file-icon="book"]') as HTMLElement
+    expect(ground).not.toBeNull()
+    expect(ground.style.width).toBe('40px')
+    const svg = ground.querySelector('svg') as SVGSVGElement
+    expect(svg.getAttribute('width')).toBe('40')
     const fills = [...svg.querySelectorAll('[fill]')].map(el => el.getAttribute('fill'))
     expect(new Set(fills).size).toBeGreaterThan(1)
     expect(svg.querySelector('linearGradient')).not.toBeNull()
     expect(svg.querySelector('path[stroke="#fff"]')).toBeNull()
+  })
+
+  it('renders the docker whale body without the pale tile rect', () => {
+    const { container } = render(<SkillFileIcon name="wsl-disk-reclaim" category="devops" size={40} />)
+    const svg = container.querySelector('[data-skill-file-icon="docker"] svg') as SVGSVGElement
+    expect(svg.querySelector('rect')).toBeNull()
+    expect(svg.querySelector('path[fill="#2496ED"]')).not.toBeNull()
   })
 
   it('delegates document kinds to the shared file artwork', () => {
