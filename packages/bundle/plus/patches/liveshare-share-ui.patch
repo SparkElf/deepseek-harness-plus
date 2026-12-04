@@ -1,0 +1,460 @@
+diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b/packages/experimental/liveshare/src/client/ShareAction.module.css
+index b15d7c3da2..8308bceada 100644
+--- a/packages/experimental/liveshare/src/client/ShareAction.module.css
++++ b/packages/experimental/liveshare/src/client/ShareAction.module.css
+@@ -1,14 +1,13 @@
+ .trigger {
+   display: inline-flex;
+   align-items: center;
+-  gap: 4px;
++  gap: 5px;
+   height: 24px;
+-  padding: 0 8px;
+-  border: 0.5px solid var(--dsw-alias-border-l2);
+-  border-radius: 999px;
+-  corner-shape: round;
+-  background: var(--dsw-alias-bg-layer-1);
+-  color: var(--dsw-alias-label-primary);
++  padding: 0 7px;
++  border: 0;
++  border-radius: 6px;
++  background: none;
++  color: var(--dsw-alias-label-secondary);
+   font: inherit;
+   font-size: 12px;
+   cursor: pointer;
+@@ -17,5 +16,6 @@
+ @media (hover: hover) {
+   .trigger:hover {
+     background: var(--dsw-alias-bg-layer-2);
++    color: var(--dsw-alias-label-primary);
+   }
+ }
+diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packages/experimental/liveshare/src/client/ShareAction.tsx
+index 6559c51dd3..a6c9b4c366 100644
+--- a/packages/experimental/liveshare/src/client/ShareAction.tsx
++++ b/packages/experimental/liveshare/src/client/ShareAction.tsx
+@@ -1,7 +1,7 @@
+ /** Session-header action that opens the Liveshare owner-side share dialog. */
+ 
+ import { useEffect, useState, type ReactNode } from 'react'
+-import { IconShareOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import { IconLinkOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+@@ -57,10 +57,11 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
+         type="button"
+         className={css.trigger}
+         aria-label={t('header.action')}
++        title={t('header.action')}
+         onClick={() => { setManagedShare(undefined); setView('share') }}
+       >
++        <IconLinkOutlineRegular size={14} />
+         <span>{t('header.action')}</span>
+-        <IconShareOutlineRegular size={12} />
+       </button>
+       {view === 'share' && (
+         <LiveshareShareDialog
+diff --git a/packages/experimental/liveshare/src/client/ShareDialog.module.css b/packages/experimental/liveshare/src/client/ShareDialog.module.css
+index 3703eb41ea..3d0659c5f5 100644
+--- a/packages/experimental/liveshare/src/client/ShareDialog.module.css
++++ b/packages/experimental/liveshare/src/client/ShareDialog.module.css
+@@ -114,6 +114,22 @@
+ .accountRow { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+ .identityAvatar { width: 20px; height: 20px; border-radius: 50%; corner-shape: round; object-fit: cover; }
+ 
++/* Verification as a contextual status-line action, not a standing account row. */
++.statusAction {
++  align-self: flex-start;
++  padding: 2px 0;
++  border: 0;
++  background: none;
++  color: var(--dsw-alias-brand-primary);
++  font: inherit;
++  font-size: 12px;
++  cursor: pointer;
++}
++
++@media (hover: hover) {
++  .statusAction:hover { text-decoration: underline; }
++}
++
+ 
+ /* The editable address fills its row, and its value stays readable whether or not it is truncated. */
+ .relayInput { flex: 1; min-width: 0; }
+diff --git a/packages/experimental/liveshare/src/client/ShareDialog.tsx b/packages/experimental/liveshare/src/client/ShareDialog.tsx
+index 515b2d366e..6a3b4e8dc6 100644
+--- a/packages/experimental/liveshare/src/client/ShareDialog.tsx
++++ b/packages/experimental/liveshare/src/client/ShareDialog.tsx
+@@ -54,8 +54,8 @@ export function LiveshareShareDialog({
+   } = useShareRelayAddress({ shares, sessionId, defaultRelay, t })
+   const {
+     status: ownerIdentity, login, busy: loginBusy, needsVerification,
+-    refresh: refreshIdentity, begin: beginLogin, name: identityName,
+-    stateLine: identityStateLine, tooltip: identityTooltip, line: loginLine,
++    refresh: refreshIdentity, begin: beginLogin,
++    stateLine: identityStateLine, line: loginLine,
+   } = useOwnerIdentityLogin({
+     shares,
+     relay: effectiveRelay,
+@@ -204,6 +204,14 @@ export function LiveshareShareDialog({
+   /** Whether the sign-in action may run: the address it would sign in at must be saved and answering. */
+   const mayVerify = (): boolean => relayNamed && !relayDraftUnsaved() && connectivity === 'ok'
+ 
++  /**
++   * Verification is a single contextual action on the status line, not a standing account row:
++   * it appears only when an identity is missing and the address is ready, and never while an
++   * attempt is already in flight (the status line then states that attempt's own phase).
++   */
++  const showVerifyAction = (): boolean =>
++    needsVerification && mayVerify() && activeLogin() === undefined
++
+   // The permission check follows sign-in: once the Host reports a verified identity for an address
+   // that answers, this host asks whether the Relay accepts its credential there without another click.
+   useEffect(() => {
+@@ -293,57 +301,23 @@ export function LiveshareShareDialog({
+                 <span className={css.hint}>{t('dialog.linkHelp')}</span>
+               </div>
+             )}
+-            {/* The account comes before the share's own settings: configuration is unavailable until
+-            the owner is signed in. The address row that used to carry both facts is gone; the status
+-            line below is now the one place the dialog states what is missing. */}
+-            <div className={css.accountRow}>
+-              {ownerIdentity.state === 'verified' ? (
+-                <>
+-                  {ownerIdentity.avatarUrl !== undefined
+-                && <img className={css.identityAvatar} src={ownerIdentity.avatarUrl} alt="" />}
+-                  <span className={css.identityName} title={identityTooltip()}>{identityName()}</span>
+-                  <span className={css.headerGap} />
+-                  <button
+-                    type="button"
+-                    className={css.textAction}
+-                    disabled={busy || loginBusy || !mayVerify()}
+-                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
+-                    onClick={beginLogin}
+-                  >
+-                    {t('dialog.identity.reverify')}
+-                  </button>
+-                </>
+-              ) : (
+-                <>
+-                  {needsVerification ? (
+-                    <Button
+-                      variant="primary"
+-                      size="sm"
+-                      disabled={busy || loginBusy || !mayVerify()}
+-                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
+-                      onClick={beginLogin}
+-                    >
+-                      {t('dialog.identity.verify')}
+-                    </Button>
+-                  ) : ownerIdentity.state === 'unknown' ? (
+-                    <Button
+-                      variant="ghost"
+-                      size="sm"
+-                      disabled={busy || !mayVerify()}
+-                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
+-                      onClick={() => { refreshIdentity() }}
+-                    >
+-                      {t('dialog.identity.retry')}
+-                    </Button>
+-                  ) : null}
+-                </>
+-              )}
+-            </div>
+-            {/* One status line named by the first unsettled state: the sign-in phase never stacks under
+-            it, and every sentence the Host produced is printed unchanged. */}
+-            <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>
+-              {statusLine()}
+-            </span>
++            {/* One status line named by the first unsettled state. When the only missing fact is a
++            verified identity and the address is ready, the line itself is the verification action —
++            there is no standing account/login row. Every sentence the Host produced is printed unchanged. */}
++            {showVerifyAction() ? (
++              <button
++                type="button"
++                className={css.statusAction}
++                disabled={busy || loginBusy}
++                onClick={beginLogin}
++              >
++                {t('dialog.identity.verify')}
++              </button>
++            ) : (
++              <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>
++                {statusLine()}
++              </span>
++            )}
+             {manualLogin === undefined ? null : (
+               <div className={css.field}>
+                 <span className={css.label}>{t('dialog.identity.loginLink')}</span>
+diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
+index 09d1e40f14..f9bf1a8819 100644
+--- a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
++++ b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
+@@ -471,27 +471,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
+             </Button>
+           )}
+         </div>
+-        <div className={css.field}>
+-          <span className={css.label}>{t('dialog.linkSharing')}</span>
+-          {edit.access === undefined ? (
+-            <p className={css.description}>{t('dialog.accessUnavailable')}</p>
+-          ) : (
+-            <>
+-              <p className={css.description}>
+-                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}
+-              </p>
+-              {edit.access.mode !== 'selected' ? null : (
+-                <>
+-                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>
+-                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>
+-                </>
+-              )}
+-              {edit.access.deploymentCount > 0
+-                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>
+-                : null}
+-            </>
+-          )}
+-        </div>
+         {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}
+         {edit.saveError === '' ? null : <span className={css.testFail} role="alert">{edit.saveError}</span>}
+       </div>
+diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/experimental/liveshare/src/client/locales.ts
+index b6ca27fff4..d3098c7cbd 100644
+--- a/packages/experimental/liveshare/src/client/locales.ts
++++ b/packages/experimental/liveshare/src/client/locales.ts
+@@ -17,7 +17,7 @@ export const zh = {
+   'dialog.sessionMode.hint.write': '工作区内修改：观看者在可写沙箱里工作——可以在工作区内修改文件，写入受可写上限约束；工作区之外的读写都会被拒绝，你的全局设置、凭据与其它会话仍不开放。',
+   'dialog.ptcSandboxWarning': '注意：LiveShare 的 PTC 沙箱尚不完善——被分享者可能通过 run_code 读写分享工作区之外的文件，请只分享给可信任的人。',
+   'dialog.allowsFork': '允许观看者分叉会话',
+-  'dialog.allowsForkHint': '观看者分叉出的会话与源会话权限相同。',
++  'dialog.allowsForkHint': '观看者可从源会话分叉出自己的子会话，继承其历史，并在共享工作区内继续驱动。',
+   'dialog.sessionMode.notGranted': '此 Harness 未回读会话权限：所有者端版本过旧时请先升级，再重新创建分享。',
+   'dialog.permissions': '分享权限',
+   'dialog.permissions.save': '保存修改',
+@@ -64,7 +64,7 @@ export const zh = {
+   'dialog.identity.relayChanged': '当前登录属于另一个 Relay 地址，请在本地址重新登录。',
+   'dialog.identity.unknown': '登录状态暂时不可用，请稍后重试；登录前不会创建分享。',
+   'dialog.identity.retry': '重试',
+-  'dialog.identity.verify': '登录',
++  'dialog.identity.verify': '验证身份以创建分享',
+   'dialog.identity.reverify': '重新登录',
+   'dialog.identity.verifyBlocked': '请先保存地址并确认可连接，再登录。',
+   'dialog.identity.loginOpening': '正在发起登录…',
+@@ -88,7 +88,7 @@ export const zh = {
+   'dialog.expiry.until': '至 {time}',
+   'dialog.linkSharing': '链接分享',
+   'dialog.help': '只分享这个会话；对方能做什么由“会话权限”决定，随时可以在“管理分享”里停止。',
+-  'dialog.mode.open': '组织内任何持链接的人可查看',
++  'dialog.mode.open': '任何持链接的人可查看',
+   'dialog.mode.selected': '指定同事可看',
+   'dialog.expiry.clear': '改为永不过期',
+   'dialog.create': '创建分享',
+@@ -111,7 +111,7 @@ export const zh = {
+   'dialog.connectivityChecking': '正在测试分享服务地址连通性…',
+ 
+   'dialog.permissionChecking': '正在校验本机能否在该地址发布分享…',
+-  'dialog.permissionOk': '已登录，本机可以发布分享。',
++  'dialog.permissionOk': '本机可以发布分享。',
+   'dialog.permissionPending': '需要先校验权限，才能创建分享。',
+   'dialog.permissionFailed': '权限校验未完成（Host 未给出原因）。',
+   'dialog.outgoing': '我分享出去的会话',
+@@ -255,7 +255,7 @@ export const en: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'Workspace write: the viewer works in a bounded writable sandbox — it modifies files inside the share’s scope under the writable ceiling; reads and writes beyond that scope are refused, and your global settings, credentials, and other Sessions stay closed.',
+   'dialog.ptcSandboxWarning': 'Note: LiveShare’s PTC sandbox is not yet complete - a viewer may read or write files outside the shared workspace through run_code. Share only with people you trust.',
+   'dialog.allowsFork': 'Allow viewers to fork the session',
+-  'dialog.allowsForkHint': 'Forked sessions keep the same permissions as the source session.',
++  'dialog.allowsForkHint': 'A viewer can fork their own child session from the source, inheriting its history and continuing it inside the shared workspace.',
+   'dialog.sessionMode.notGranted': 'This Harness did not report the session permission back: an older owner build needs an upgrade before the share can carry it.',
+   'dialog.permissions': 'Share permissions',
+   'dialog.permissions.save': 'Save changes',
+@@ -302,7 +302,7 @@ export const en: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': 'The current sign-in belongs to another Relay address. Sign in again on this address.',
+   'dialog.identity.unknown': 'Sign-in status is unavailable right now. Try again later; no share is created before you sign in.',
+   'dialog.identity.retry': 'Retry',
+-  'dialog.identity.verify': 'Sign in',
++  'dialog.identity.verify': 'Verify identity to create a share',
+   'dialog.identity.reverify': 'Sign in again',
+   'dialog.identity.verifyBlocked': 'Save the address and confirm it answers before signing in.',
+   'dialog.identity.loginOpening': 'Starting sign-in…',
+@@ -326,7 +326,7 @@ export const en: Record<keyof typeof zh, string> = {
+   'dialog.expiry.until': 'Until {time}',
+   'dialog.linkSharing': 'Link sharing',
+   'dialog.help': 'Shares this Session only; the session permission decides what the viewer may do, and you can stop it any time in Manage shares.',
+-  'dialog.mode.open': 'Anyone in the organization with the link',
++  'dialog.mode.open': 'Anyone with the link can view',
+   'dialog.mode.selected': 'Specific colleagues',
+   'dialog.expiry.clear': 'Never expires',
+   'dialog.create': 'Create share',
+@@ -349,7 +349,7 @@ export const en: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': 'Testing whether the share service address answers…',
+ 
+   'dialog.permissionChecking': 'Checking whether this host may publish at this address…',
+-  'dialog.permissionOk': 'Signed in; this host can publish shares.',
++  'dialog.permissionOk': 'This host can publish shares.',
+   'dialog.permissionPending': 'This address must be checked before a share can be created.',
+   'dialog.permissionFailed': 'The permission check did not finish (the Host reported no reason).',
+   'dialog.outgoing': 'Shared by me',
+@@ -493,7 +493,7 @@ export const ja: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'ワークスペース内の変更：ビューアーは書き込み可能なサンドボックスで作業します。共有範囲内のファイルを変更でき、書き込みは上限の範囲内に収まります。共有範囲外の読み取りと書き込みは拒否され、グローバル設定、認証情報、その他のセッションは引き続き非公開です。',
+   'dialog.ptcSandboxWarning': '注意：LiveShare の PTC サンドボックスはまだ不完全です。閲覧者は run_code を通じて共有ワークスペース外のファイルを読み書きできる可能性があります。信頼できる相手にのみ共有してください。',
+   'dialog.allowsFork': '視聴者によるセッションの分岐を許可',
+-  'dialog.allowsForkHint': '視聴者が分岐したセッションは、元のセッションと同じ権限を持ちます。',
++  'dialog.allowsForkHint': '視聴者は元のセッションから自分の子セッションを分岐し、履歴を引き継いで共有ワークスペース内で続行できます。',
+   'dialog.sessionMode.notGranted': 'この Harness はセッション権限を返しませんでした。オーナー側のバージョンが古い場合は、先にアップグレードしてから共有を作り直してください。',
+   'dialog.permissions': '共有の権限',
+   'dialog.permissions.save': '変更を保存',
+@@ -540,7 +540,7 @@ export const ja: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': '現在のサインインは別の Relay アドレスに属しています。このアドレスで再度サインインしてください。',
+   'dialog.identity.unknown': 'サインイン状態を取得できません。後でもう一度お試しください。サインインするまで共有は作成されません。',
+   'dialog.identity.retry': '再試行',
+-  'dialog.identity.verify': 'サインイン',
++  'dialog.identity.verify': '本人確認して共有を作成',
+   'dialog.identity.reverify': '再サインイン',
+   'dialog.identity.verifyBlocked': '先にアドレスを保存し、接続できることを確認してからサインインしてください。',
+   'dialog.identity.loginOpening': 'サインインを開始しています…',
+@@ -587,7 +587,7 @@ export const ja: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': '共有サービスアドレスへの接続を確認しています…',
+ 
+   'dialog.permissionChecking': 'このマシンがこのアドレスで共有を公開できるかを確認しています…',
+-  'dialog.permissionOk': 'サインイン済みで、このホストは共有を公開できます。',
++  'dialog.permissionOk': 'このホストは共有を公開できます。',
+   'dialog.permissionPending': '共有を作成する前に権限を確認する必要があります。',
+   'dialog.permissionFailed': '権限の確認が完了しませんでした（Host から理由は返されていません）。',
+   'dialog.outgoing': '自分が共有したセッション',
+@@ -731,7 +731,7 @@ export const es: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'Escritura en el espacio de trabajo: el espectador trabaja en un entorno aislado con escritura acotada; modifica archivos dentro del alcance del recurso compartido y bajo el límite de escritura; las lecturas y escrituras fuera de ese alcance se rechazan, y tu configuración global, tus credenciales y otras sesiones siguen cerradas.',
+   'dialog.ptcSandboxWarning': 'Aviso: el aislamiento PTC de LiveShare aun no esta completo; un espectador puede leer o escribir archivos fuera del espacio compartido mediante run_code. Comparte solo con personas de confianza.',
+   'dialog.allowsFork': 'Permitir que los espectadores bifurquen la sesión',
+-  'dialog.allowsForkHint': 'Las sesiones bifurcadas conservan los mismos permisos que la sesión original.',
++  'dialog.allowsForkHint': 'El espectador puede bifurcar su propia sesión secundaria desde la original, heredando su historial y continuándola dentro del espacio de trabajo compartido.',
+   'dialog.sessionMode.notGranted': 'Este Harness no devolvió el permiso de la sesión: si la versión del propietario es anterior, debe actualizarse antes de que el recurso compartido pueda llevarlo.',
+   'dialog.permissions': 'Permisos del recurso compartido',
+   'dialog.permissions.save': 'Guardar cambios',
+@@ -778,7 +778,7 @@ export const es: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': 'El inicio de sesión actual pertenece a otra dirección de Relay. Inicia sesión de nuevo en esta dirección.',
+   'dialog.identity.unknown': 'El estado de inicio de sesión no está disponible ahora. Inténtalo más tarde; no se creará ningún recurso compartido antes de que inicies sesión.',
+   'dialog.identity.retry': 'Reintentar',
+-  'dialog.identity.verify': 'Iniciar sesión',
++  'dialog.identity.verify': 'Verifica tu identidad para crear un recurso compartido',
+   'dialog.identity.reverify': 'Iniciar sesión de nuevo',
+   'dialog.identity.verifyBlocked': 'Guarda la dirección y confirma que responde antes de iniciar sesión.',
+   'dialog.identity.loginOpening': 'Iniciando sesión…',
+@@ -825,7 +825,7 @@ export const es: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': 'Comprobando si responde la dirección del servicio para compartir…',
+ 
+   'dialog.permissionChecking': 'Comprobando si este equipo puede publicar en esta dirección…',
+-  'dialog.permissionOk': 'Sesión iniciada; este host puede publicar recursos compartidos.',
++  'dialog.permissionOk': 'Este host puede publicar recursos compartidos.',
+   'dialog.permissionPending': 'Hay que comprobar esta dirección antes de crear un recurso compartido.',
+   'dialog.permissionFailed': 'La comprobación de permiso no terminó (el anfitrión no indicó el motivo).',
+   'dialog.outgoing': 'Compartidos por mí',
+@@ -969,7 +969,7 @@ export const fr: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'Écriture dans l’espace de travail : le spectateur travaille dans un bac à sable inscriptible et borné ; il modifie les fichiers dans le périmètre du partage sous le plafond d’écriture ; les lectures et écritures hors de ce périmètre sont refusées, et vos réglages globaux, vos identifiants et les autres sessions restent fermés.',
+   'dialog.ptcSandboxWarning': 'Attention : le bac à sable PTC de LiveShare n’est pas encore complet - un spectateur peut lire ou écrire des fichiers hors de l’espace partagé via run_code. Ne partagez qu’avec des personnes de confiance.',
+   'dialog.allowsFork': 'Autoriser les spectateurs à dupliquer la session',
+-  'dialog.allowsForkHint': 'Les sessions dupliquées conservent les mêmes permissions que la session source.',
++  'dialog.allowsForkHint': 'Le spectateur peut dupliquer sa propre session enfant depuis la source, en héritant de son historique et en la poursuivant dans l’espace de travail partagé.',
+   'dialog.sessionMode.notGranted': 'Ce Harness n’a pas renvoyé l’autorisation de la session : une version plus ancienne du propriétaire doit être mise à jour avant que le partage puisse la porter.',
+   'dialog.permissions': 'Autorisations du partage',
+   'dialog.permissions.save': 'Enregistrer les modifications',
+@@ -1016,7 +1016,7 @@ export const fr: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': 'La connexion actuelle appartient à une autre adresse Relay. Reconnectez-vous sur cette adresse.',
+   'dialog.identity.unknown': 'L’état de connexion est indisponible pour le moment. Réessayez plus tard ; aucun partage n’est créé avant votre connexion.',
+   'dialog.identity.retry': 'Réessayer',
+-  'dialog.identity.verify': 'Se connecter',
++  'dialog.identity.verify': 'Vérifier l’identité pour créer un partage',
+   'dialog.identity.reverify': 'Se reconnecter',
+   'dialog.identity.verifyBlocked': 'Enregistrez l’adresse et confirmez qu’elle répond avant de vous connecter.',
+   'dialog.identity.loginOpening': 'Connexion en cours…',
+@@ -1063,7 +1063,7 @@ export const fr: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': 'Test de réponse de l’adresse du service de partage…',
+ 
+   'dialog.permissionChecking': 'Vérification que cet hôte peut publier à cette adresse…',
+-  'dialog.permissionOk': 'Connecté ; cet hôte peut publier des partages.',
++  'dialog.permissionOk': 'Cet hôte peut publier des partages.',
+   'dialog.permissionPending': 'Cette adresse doit être vérifiée avant de créer un partage.',
+   'dialog.permissionFailed': 'La vérification de l’autorisation ne s’est pas terminée (l’hôte n’a donné aucune raison).',
+   'dialog.outgoing': 'Partagées par moi',
+@@ -1207,7 +1207,7 @@ export const de: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'Schreiben im Arbeitsbereich: Der Betrachter arbeitet in einer begrenzt beschreibbaren Sandbox; er ändert Dateien innerhalb des Freigabebereichs im Rahmen der Schreibgrenze; Lese- und Schreibzugriffe außerhalb dieses Bereichs werden abgelehnt, und deine globalen Einstellungen, Anmeldedaten und anderen Sitzungen bleiben geschlossen.',
+   'dialog.ptcSandboxWarning': 'Hinweis: Die PTC-Sandbox von LiveShare ist noch nicht vollstaendig - ein Zuschauer kann ueber run_code Dateien ausserhalb des geteilten Arbeitsbereichs lesen oder schreiben. Teile nur mit vertrauenswuerdigen Personen.',
+   'dialog.allowsFork': 'Zuschauern das Forken der Sitzung erlauben',
+-  'dialog.allowsForkHint': 'Geforkte Sitzungen behalten dieselben Berechtigungen wie die Quellsitzung.',
++  'dialog.allowsForkHint': 'Ein Betrachter kann eine eigene untergeordnete Sitzung aus der Quellsitzung abzweigen, deren Verlauf erben und sie im freigegebenen Arbeitsbereich fortsetzen.',
+   'dialog.sessionMode.notGranted': 'Dieses Harness hat die Sitzungsberechtigung nicht zurückgemeldet: Eine ältere Eigentümer-Version muss aktualisiert werden, bevor die Freigabe sie tragen kann.',
+   'dialog.permissions': 'Freigabeberechtigungen',
+   'dialog.permissions.save': 'Änderungen speichern',
+@@ -1254,7 +1254,7 @@ export const de: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': 'Die aktuelle Anmeldung gehört zu einer anderen Relay-Adresse. Melde dich an dieser Adresse erneut an.',
+   'dialog.identity.unknown': 'Der Anmeldestatus ist derzeit nicht verfügbar. Versuche es später erneut; vor der Anmeldung wird keine Freigabe erstellt.',
+   'dialog.identity.retry': 'Erneut versuchen',
+-  'dialog.identity.verify': 'Anmelden',
++  'dialog.identity.verify': 'Identität bestätigen, um eine Freigabe zu erstellen',
+   'dialog.identity.reverify': 'Erneut anmelden',
+   'dialog.identity.verifyBlocked': 'Speichere die Adresse und bestätige, dass sie antwortet, bevor du dich anmeldest.',
+   'dialog.identity.loginOpening': 'Anmeldung wird gestartet…',
+@@ -1301,7 +1301,7 @@ export const de: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': 'Antwort der Adresse des Freigabedienstes wird geprüft…',
+ 
+   'dialog.permissionChecking': 'Es wird geprüft, ob dieser Host unter dieser Adresse veröffentlichen darf…',
+-  'dialog.permissionOk': 'Angemeldet; dieser Host kann Freigaben veröffentlichen.',
++  'dialog.permissionOk': 'Dieser Host kann Freigaben veröffentlichen.',
+   'dialog.permissionPending': 'Diese Adresse muss geprüft werden, bevor eine Freigabe erstellt werden kann.',
+   'dialog.permissionFailed': 'Die Berechtigungsprüfung wurde nicht abgeschlossen (der Host nannte keinen Grund).',
+   'dialog.outgoing': 'Von mir geteilt',
+@@ -1445,7 +1445,7 @@ export const ru: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'Запись в рабочем пространстве: зритель работает в изолированной среде с ограниченной записью; он изменяет файлы в пределах общего доступа и под лимитом записи; чтение и запись за пределами этого доступа отклоняются, а ваши глобальные настройки, учётные данные и другие сеансы остаются закрытыми.',
+   'dialog.ptcSandboxWarning': 'Внимание: песочница PTC в LiveShare пока неполная — зритель может читать или записывать файлы за пределами общего рабочего пространства через run_code. Делитесь только с доверенными людьми.',
+   'dialog.allowsFork': 'Разрешить зрителям ответвлять сеанс',
+-  'dialog.allowsForkHint': 'Ответвлённые сессии сохраняют те же разрешения, что и исходная сессия.',
++  'dialog.allowsForkHint': 'Зритель может ответвить собственную дочернюю сессию из исходной, унаследовав её историю и продолжив её в общем рабочем пространстве.',
+   'dialog.sessionMode.notGranted': 'Этот Harness не вернул разрешение сеанса: более старая версия владельца должна быть обновлена, прежде чем общий доступ сможет его нести.',
+   'dialog.permissions': 'Разрешения общего доступа',
+   'dialog.permissions.save': 'Сохранить изменения',
+@@ -1492,7 +1492,7 @@ export const ru: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': 'Текущий вход относится к другому адресу Relay. Войдите снова по этому адресу.',
+   'dialog.identity.unknown': 'Состояние входа сейчас недоступно. Повторите попытку позже; до входа общий доступ не создаётся.',
+   'dialog.identity.retry': 'Повторить',
+-  'dialog.identity.verify': 'Войти',
++  'dialog.identity.verify': 'Подтвердите личность, чтобы создать общий доступ',
+   'dialog.identity.reverify': 'Войти снова',
+   'dialog.identity.verifyBlocked': 'Сохраните адрес и подтвердите, что он отвечает, прежде чем войти.',
+   'dialog.identity.loginOpening': 'Начинаем вход…',
+@@ -1539,7 +1539,7 @@ export const ru: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': 'Проверка, отвечает ли адрес сервиса общего доступа…',
+ 
+   'dialog.permissionChecking': 'Проверка, может ли этот хост публиковать общий доступ по этому адресу…',
+-  'dialog.permissionOk': 'Вход выполнен; этот хост может публиковать общий доступ.',
++  'dialog.permissionOk': 'Этот хост может публиковать общий доступ.',
+   'dialog.permissionPending': 'Прежде чем создать общий доступ, нужно проверить этот адрес.',
+   'dialog.permissionFailed': 'Проверка разрешения не завершилась (хост не указал причину).',
+   'dialog.outgoing': 'Открыто мной',
+@@ -1683,7 +1683,7 @@ export const pt: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.write': 'Escrita no espaço de trabalho: o espectador trabalha em um sandbox gravável e limitado; ele altera arquivos dentro do escopo do compartilhamento sob o limite de escrita; leituras e gravações fora desse escopo são recusadas, e suas configurações globais, credenciais e outras sessões continuam fechadas.',
+   'dialog.ptcSandboxWarning': 'Aviso: a sandbox PTC do LiveShare ainda nao esta completa - um espectador pode ler ou gravar arquivos fora do espaco compartilhado por meio de run_code. Compartilhe apenas com pessoas de confianca.',
+   'dialog.allowsFork': 'Permitir que os espectadores criem uma ramificação da sessão',
+-  'dialog.allowsForkHint': 'As sessões ramificadas mantêm as mesmas permissões da sessão original.',
++  'dialog.allowsForkHint': 'O espectador pode ramificar sua própria sessão filha a partir da original, herdando seu histórico e continuando-a dentro do espaço de trabalho compartilhado.',
+   'dialog.sessionMode.notGranted': 'Este Harness não retornou a permissão da sessão: uma versão mais antiga do proprietário precisa ser atualizada antes de o compartilhamento poder carregá-la.',
+   'dialog.permissions': 'Permissões do compartilhamento',
+   'dialog.permissions.save': 'Salvar alterações',
+@@ -1730,7 +1730,7 @@ export const pt: Record<keyof typeof zh, string> = {
+   'dialog.identity.relayChanged': 'O login atual pertence a outro endereço Relay. Entre novamente neste endereço.',
+   'dialog.identity.unknown': 'O status de login não está disponível agora. Tente novamente mais tarde; nenhum compartilhamento é criado antes do login.',
+   'dialog.identity.retry': 'Tentar novamente',
+-  'dialog.identity.verify': 'Entrar',
++  'dialog.identity.verify': 'Verifique a identidade para criar um compartilhamento',
+   'dialog.identity.reverify': 'Entrar novamente',
+   'dialog.identity.verifyBlocked': 'Salve o endereço e confirme que ele responde antes de entrar.',
+   'dialog.identity.loginOpening': 'Iniciando login…',
+@@ -1777,7 +1777,7 @@ export const pt: Record<keyof typeof zh, string> = {
+   'dialog.connectivityChecking': 'Testando se o endereço do serviço de compartilhamento responde…',
+ 
+   'dialog.permissionChecking': 'Verificando se este host pode publicar neste endereço…',
+-  'dialog.permissionOk': 'Login efetuado; este host pode publicar compartilhamentos.',
++  'dialog.permissionOk': 'Este host pode publicar compartilhamentos.',
+   'dialog.permissionPending': 'Este endereço precisa ser verificado antes de criar um compartilhamento.',
+   'dialog.permissionFailed': 'A verificação de permissão não foi concluída (o host não informou o motivo).',
+   'dialog.outgoing': 'Compartilhados por mim',

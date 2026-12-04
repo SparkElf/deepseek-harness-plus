@@ -613,6 +613,21 @@
           },
           "file": "./patches/workspace-hide-group-rooms.patch",
           "retireWhen": "官方 ui-workspace 提供工作区隐藏/过滤标记（如 hidden）后退役"
+        },
+        {
+          "id": "liveshare-share-ui",
+          "dsh": ">=0.2.3-alpha.3",
+          "target": {
+            "kind": "dsh-source",
+            "packages": [
+              "@deepseek-ai/dsh-experimental-liveshare"
+            ],
+            "paths": [
+              "packages/experimental/liveshare/"
+            ]
+          },
+          "file": "./patches/liveshare-share-ui.patch",
+          "retireWhen": "官方 liveshare client 原生提供紧凑分享按钮、无账号行/组织行的分享对话框与个人版文案后退役"
         }
       ]
     },
