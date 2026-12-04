@@ -13,7 +13,7 @@
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillFileIcon
  */
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SkillCategory } from './categories.ts'
 import { SKILL_LOGO_ARTWORK } from './skill-icon-artwork.ts'
@@ -24,7 +24,7 @@ export type SkillFileKind =
   | 'excel' | 'markdown' | 'pdf' | 'ppt' | 'word' | 'code' | 'git' | 'html'
   | 'docker' | 'python' | 'typescript' | 'javascript' | 'shell'
   | 'chart' | 'cloud' | 'search' | 'shield' | 'design'
-  | 'office' | 'form' | 'book' | 'plugin' | 'layout' | 'memory'
+  | 'office' | 'form' | 'book' | 'plugin' | 'layout' | 'memory' | 'component'
 
 /**
  * The explicit skill→icon needle table, first match wins. Order resolves
@@ -47,7 +47,8 @@ const NEEDLE_RULES: readonly (readonly [SkillFileKind, readonly string[]])[] = [
   ['typescript', ['typescript']],
   ['javascript', ['javascript']],
   ['shell', ['shell', 'bash']],
-  ['layout', ['genui', '组件', 'layout', 'personalized', 'pages', '布局']],
+  ['component', ['genui', '组件']],
+  ['layout', ['layout', 'personalized', 'pages', '布局']],
   ['book', ['knowledge', '知识库', 'kb', 'book']],
   ['plugin', ['plugin', '插件']],
   ['memory', ['memory', '记忆', 'guardian']],
@@ -116,6 +117,7 @@ export interface SkillFileIconProps {
 export function SkillFileIcon({ name, category, description, size, label }: SkillFileIconProps): ReactNode {
   const kind = skillFileKind(name, category, description)
   const inner = Math.round(size * 0.7)
+  const instanceId = `ski${useId().replace(/[^\w-]/g, '')}`
   let body: ReactNode
   switch (kind) {
     case 'excel':
@@ -123,8 +125,6 @@ export function SkillFileIcon({ name, category, description, size, label }: Skil
     case 'pdf':
     case 'ppt':
     case 'word':
-    case 'code':
-    case 'git':
     case 'html':
     case 'docker':
     case 'python':
@@ -133,16 +133,19 @@ export function SkillFileIcon({ name, category, description, size, label }: Skil
     case 'shell':
       body = <FileTypeIcon kind={kind} size={inner} />
       break
+    case 'code':
+      body = <FileTypeIcon kind={kind} size={inner} className={css.codeIndigo} />
+      break
     default:
       body = (
         <svg
           width={inner}
           height={inner}
-          viewBox="0 0 24 24"
+          viewBox={SKILL_LOGO_ARTWORK[kind].viewBox}
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden
-          dangerouslySetInnerHTML={{ __html: SKILL_LOGO_ARTWORK[kind] }}
+          dangerouslySetInnerHTML={{ __html: SKILL_LOGO_ARTWORK[kind].markup.replaceAll('__ID__', instanceId) }}
         />
       )
   }

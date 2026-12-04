@@ -24,7 +24,7 @@ describe('skillFileKind', () => {
     expect(skillFileKind('academic-paper', 'writing')).toBe('markdown')
     expect(skillFileKind('memory', 'ai')).toBe('memory')
     expect(skillFileKind('记忆', 'ai')).toBe('memory')
-    expect(skillFileKind('GenUI 组件规范', 'design')).toBe('layout')
+    expect(skillFileKind('GenUI 组件规范', 'design')).toBe('component')
     expect(skillFileKind('personalized-pages', 'design')).toBe('layout')
     expect(skillFileKind('知识库', 'search')).toBe('book')
     expect(skillFileKind('official-plugins', 'general')).toBe('plugin')
@@ -55,7 +55,7 @@ describe('SkillFileIcon', () => {
     const svg = tile.querySelector('svg') as SVGSVGElement
     const fills = [...svg.querySelectorAll('[fill]')].map(el => el.getAttribute('fill'))
     expect(new Set(fills).size).toBeGreaterThan(1)
-    expect(svg.querySelector('linearGradient')).toBeNull()
+    expect(svg.querySelector('linearGradient')).not.toBeNull()
     expect(svg.querySelector('path[stroke="#fff"]')).toBeNull()
   })
 

@@ -13,3 +13,9 @@
   border-radius: 10px;
   background: var(--dsw-alias-bg-layer-2);
 }
+
+/* The design platform has no indigo token; the code/GenUI semantic hue follows
+   the primitives violet precedent of one named literal for a missing hue. */
+.codeIndigo {
+  --dsh-file-type-icon-color: #6366F1;
+}
