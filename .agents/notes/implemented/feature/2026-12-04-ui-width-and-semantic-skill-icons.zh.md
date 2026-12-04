@@ -10,9 +10,9 @@ alpha.128 的 parity 实测了市场视图，但管理视图与页面落位仍�
 
 ## 决策
 
-所有实测帧以正常 32px 页边距左对齐。`BotPanel.module.css` `.frame` 取 `margin: 0 32px; width: calc(100% - 64px); max-width: 880px` —— 显式宽度是因为 flex 纵列 seat 里 auto 交叉边距会收缩包裹 —— 技能页绘 `padding: 0 32px 48px` 且 `.pageContent { margin: 0 }`；窄屏去掉侧边距。我的网格变为市场的 flat 行：8px padding、无边框、12px 圆角、透明 hover 填充、12px gap、40px 头像、15px/600 名称配单行 13px 简介、16px 列距。
+所有实测帧以对称边距居中（左对齐的第一版已被取代 —— 见[880 帧居中对称与显式技能图标映射](2026-12-04-centered-frame-and-explicit-skill-icon-map.zh.md)）。`BotPanel.module.css` `.frame` 取 `margin: 0 auto; width: min(880px, calc(100% - 64px)); max-width: 880px` —— 显式宽度是因为 flex 纵列 seat 里 auto 交叉边距会收缩包裹 —— 技能页绘 `padding: 0 32px 48px` 且 `.pageContent { margin: 0 auto }`；窄屏去掉侧边距。我的网格变为市场的 flat 行：8px padding、无边框、12px 圆角、透明 hover 填充、12px gap、40px 头像、15px/600 名称配单行 13px 简介、16px 列距。
 
-`SkillFileIcon.tsx` 逐技能解析一个语义 kind：名称 token（pdf、excel/xlsx/csv/表格、chart/dashboard/看板、ppt/slide/deck/pitch/morph、git、cloud）优先，其次分类（data→excel、coding→code、devops→cloud、search→search、security→shield、design→design、browser→html、git→git），再回落到 Markdown 文档。文档 kind 委托 primitives `FileTypeIcon` —— 文件树共用的圆角主体、白折角、白类型标 artwork。功能 kind（chart、cloud、search、shield、design）在暗色 hairline tile 上描白色 lucide 风格 glyph：cloud/search/shield/design 复用分类表现有路径，chart 条自写。pill 与详情分类标签去掉 tile；GitHub 添加卡佩戴 git 文件 artwork。`HueTile.tsx`、`SkillAvatar.tsx`、`skillAvatar.ts` 从 ui-skill-center 退役；creature 目录留在 bot-agent，因为智能体保留种子标记。
+`SkillFileIcon.tsx` 逐技能解析一个语义 kind：名称 token（pdf、excel/xlsx/csv/表格、chart/dashboard/看板、ppt/slide/deck/pitch/morph、git、cloud）优先，其次分类（data→excel、coding→code、devops→cloud、search→search、security→shield、design→design、browser→html、git→git），再回落到 Markdown 文档。文档 kind 委托 primitives `FileTypeIcon` —— 文件树共用的圆角主体、白折角、白类型标 artwork。功能 kind 后来变为暗中性 tile 上的渐变 logo 本体，各佩语义 hue —— 见[880 帧居中对称与显式技能图标映射](2026-12-04-centered-frame-and-explicit-skill-icon-map.zh.md)。pill 与详情分类标签去掉 tile；GitHub 添加卡佩戴 git 文件 artwork。`HueTile.tsx`、`SkillAvatar.tsx`、`skillAvatar.ts` 从 ui-skill-center 退役；creature 目录留在 bot-agent，因为智能体保留种子标记。
 
 ## 曾考虑的替代
 
@@ -24,4 +24,4 @@ alpha.128 的 parity 实测了市场视图，但管理视图与页面落位仍�
 
 ## 后果
 
-以 1439×711、DPR 2 的真浏览器截图对运行中的 plus-128 验证（supervisor 重启后）：我的帧量得 x=312 w=880，flat 行、40px 头像；技能与连接器列量得 x=312；pill 纯文字加计数；技能行显示文件 artwork 或 glyph tile。本 note 取代[市场头像与连接器 parity](2026-12-04-market-avatar-and-connector-parity.zh.md)的技能头像与 pill tile 实现、[技能中心市场 UI](2026-12-04-skill-center-market-ui.zh.md)的 `HueTile` 实现；那些 note 保留 bot creature 配方、实测行契约与连接器行/详情拆分。
+以 1439×711、DPR 2 的真浏览器截图对运行中的 plus-128 验证（supervisor 重启后）：我的帧量得 880px 居中、flat 行、40px 头像；技能与连接器列量得 880px 居中；pill 纯文字加计数；技能行显示文件 artwork 或渐变 logo tile。本 note 取代[市场头像与连接器 parity](2026-12-04-market-avatar-and-connector-parity.zh.md)的技能头像与 pill tile 实现、[技能中心市场 UI](2026-12-04-skill-center-market-ui.zh.md)的 `HueTile` 实现；那些 note 保留 bot creature 配方、实测行契约与连接器行/详情拆分。
