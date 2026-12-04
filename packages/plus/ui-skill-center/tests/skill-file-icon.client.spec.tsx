@@ -22,7 +22,8 @@ describe('skillFileKind', () => {
     expect(skillFileKind('pitch-deck', 'design')).toBe('ppt')
     expect(skillFileKind('data-dashboard', 'data')).toBe('chart')
     expect(skillFileKind('academic-paper', 'writing')).toBe('markdown')
-    expect(skillFileKind('memory', 'ai')).toBe('markdown')
+    expect(skillFileKind('memory', 'ai')).toBe('memory')
+    expect(skillFileKind('记忆', 'ai')).toBe('memory')
     expect(skillFileKind('GenUI 组件规范', 'design')).toBe('layout')
     expect(skillFileKind('personalized-pages', 'design')).toBe('layout')
     expect(skillFileKind('知识库', 'search')).toBe('book')
@@ -45,26 +46,28 @@ describe('skillFileKind', () => {
 })
 
 describe('SkillFileIcon', () => {
-  it('draws functional kinds as a white glyph over a saturated hue tile, no creature', () => {
+  it('draws functional kinds as multi-tone logo bodies on the dark hairline tile', () => {
     const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} />)
-    const wrap = container.querySelector('[data-skill-file-icon="book"]') as HTMLElement
-    expect(wrap).not.toBeNull()
-    const svg = wrap.querySelector('svg') as SVGSVGElement
-    expect(svg.querySelector('linearGradient')).not.toBeNull()
-    expect(svg.querySelector('path[stroke="#fff"]')).not.toBeNull()
-    expect(svg.querySelector('circle')).toBeNull()
+    const tile = container.querySelector('[data-skill-file-icon="book"]') as HTMLElement
+    expect(tile).not.toBeNull()
+    expect(tile.getAttribute('class')).toBeTruthy()
+    expect(tile.style.width).toBe('40px')
+    const svg = tile.querySelector('svg') as SVGSVGElement
+    const fills = [...svg.querySelectorAll('[fill]')].map(el => el.getAttribute('fill'))
+    expect(new Set(fills).size).toBeGreaterThan(1)
+    expect(svg.querySelector('linearGradient')).toBeNull()
+    expect(svg.querySelector('path[stroke="#fff"]')).toBeNull()
   })
 
   it('delegates document kinds to the shared file artwork', () => {
     const { container } = render(<SkillFileIcon name="excel" category="data" size={40} />)
-    const svg = container.querySelector('svg') as SVGSVGElement
+    const svg = container.querySelector('[data-skill-file-icon="excel"] svg') as SVGSVGElement
     expect(svg.getAttribute('viewBox')).toBe('0 0 28 28')
     expect(svg.querySelector('[data-file-type-mark]')).not.toBeNull()
-    expect(container.querySelector('[data-skill-file-icon]')).toBeNull()
   })
 
   it('labels the icon when an accessible name is given', () => {
     const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} label="知识库" />)
-    expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('知识库')
+    expect(container.querySelector('[data-skill-file-icon]')?.getAttribute('aria-label')).toBe('知识库')
   })
 })

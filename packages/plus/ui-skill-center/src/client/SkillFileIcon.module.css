@@ -1,0 +1,15 @@
+/**
+ * The skill icon tile: the connector brand-tile recipe — dark neutral fill,
+ * hairline, rounded corners — carrying the colored logo body inside, the
+ * Feishu/Notion/Linear reference look.
+ */
+
+.tile {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+}
