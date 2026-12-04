@@ -107,7 +107,7 @@ function TemplateCard({ template, resolveText, added, adding, t, onAdd, onPrevie
   return (
     <div className={css.card}>
       <button type="button" className={css.cardMain} onClick={onPreview}>
-        <BotAvatar avatar={template.avatar} size={48} />
+        <BotAvatar avatar={template.avatar} size={40} />
         <span className={css.cardBody}>
           <span className={css.cardName}>{resolveText(template.name)}</span>
           <span className={css.cardSummary}>{resolveText(template.summary)}</span>

@@ -9,26 +9,36 @@ import { render } from '@testing-library/react'
 import { SkillFileIcon, skillFileKind } from '../src/client/SkillFileIcon.tsx'
 
 describe('skillFileKind', () => {
-  it('maps name tokens to document kinds before the category', () => {
+  it('maps each skill family to its own mark, first match wins', () => {
     expect(skillFileKind('excel', 'general')).toBe('excel')
+    expect(skillFileKind('financial-model', 'data')).toBe('excel')
     expect(skillFileKind('officecli-xlsx', 'ai')).toBe('excel')
     expect(skillFileKind('pdf', 'writing')).toBe('pdf')
-    expect(skillFileKind('data-dashboard', 'data')).toBe('chart')
+    expect(skillFileKind('word', 'writing')).toBe('word')
+    expect(skillFileKind('word-form', 'writing')).toBe('form')
+    expect(skillFileKind('office', 'writing')).toBe('office')
     expect(skillFileKind('pptx', 'design')).toBe('ppt')
     expect(skillFileKind('morph-ppt', 'design')).toBe('ppt')
+    expect(skillFileKind('pitch-deck', 'design')).toBe('ppt')
+    expect(skillFileKind('data-dashboard', 'data')).toBe('chart')
+    expect(skillFileKind('academic-paper', 'writing')).toBe('markdown')
+    expect(skillFileKind('memory', 'ai')).toBe('markdown')
+    expect(skillFileKind('GenUI 组件规范', 'design')).toBe('layout')
+    expect(skillFileKind('personalized-pages', 'design')).toBe('layout')
+    expect(skillFileKind('知识库', 'search')).toBe('book')
+    expect(skillFileKind('official-plugins', 'general')).toBe('plugin')
+    expect(skillFileKind('stacked-prs', 'git')).toBe('git')
+    expect(skillFileKind('knowledge-base', 'search')).toBe('book')
+    expect(skillFileKind('credential-guard', 'security')).toBe('shield')
     expect(skillFileKind('cloudflare-workers', 'devops')).toBe('cloud')
   })
 
-  it('falls back to the category and then to the Markdown document', () => {
-    expect(skillFileKind('academic-paper', 'writing')).toBe('markdown')
+  it('reads the description when the name is neutral, then the category', () => {
+    expect(skillFileKind('some-tool', 'general', 'Create fillable Word forms')).toBe('form')
     expect(skillFileKind('code-review', 'coding')).toBe('code')
     expect(skillFileKind('wsl-disk-reclaim', 'devops')).toBe('cloud')
-    expect(skillFileKind('knowledge-base', 'search')).toBe('search')
-    expect(skillFileKind('credential-guard', 'security')).toBe('shield')
     expect(skillFileKind('design-taste-frontend', 'design')).toBe('design')
     expect(skillFileKind('browser-cdp-automation', 'browser')).toBe('html')
-    expect(skillFileKind('stacked-prs', 'git')).toBe('git')
-    expect(skillFileKind('memory', 'ai')).toBe('markdown')
     expect(skillFileKind('unknown-skill', 'general')).toBe('markdown')
   })
 })
@@ -36,7 +46,7 @@ describe('skillFileKind', () => {
 describe('SkillFileIcon', () => {
   it('draws functional kinds as a white glyph over the dark hairline tile, no creature', () => {
     const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} />)
-    const svg = container.querySelector('[data-skill-file-icon="search"]') as SVGSVGElement
+    const svg = container.querySelector('[data-skill-file-icon="book"]') as SVGSVGElement
     expect(svg).not.toBeNull()
     expect(svg.querySelector('rect')).not.toBeNull()
     expect(svg.querySelector('path')?.getAttribute('stroke')).toContain('neutral-00')

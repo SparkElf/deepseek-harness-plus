@@ -26,11 +26,11 @@ function declarations(selector: string): Map<string, string> | undefined {
 }
 
 describe('BotPanel frame alignment', () => {
-  it('opens the 880px column flush after the sidebar instead of centering', () => {
+  it('centers the 880px column with symmetric side margins and an explicit width', () => {
     const frame = declarations('.frame')
     expect(frame?.get('max-width')).toBe('880px')
-    expect(frame?.get('margin')).toBe('0 32px')
-    expect(frame?.get('width')).toBe('calc(100% - 64px)')
+    expect(frame?.get('margin')).toBe('0 auto')
+    expect(frame?.get('width')).toBe('min(880px, calc(100% - 64px))')
   })
 
   it('drops the side margin on narrow screens', () => {

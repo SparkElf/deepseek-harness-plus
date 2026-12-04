@@ -77,7 +77,7 @@ describe('SkillCenterPage market row measurements', () => {
   it('matches the measured market frame, group divider, and type scale', () => {
     expect(declarations('.pageContent')?.get('max-width')).toBe('880px')
     expect(declarations('.pageContent')?.get('padding')).toBe('0')
-    expect(declarations('.pageContent')?.get('margin')).toBe('0')
+    expect(declarations('.pageContent')?.get('margin')).toBe('0 auto')
     expect(declarations('.page')?.get('padding')).toBe('0 32px 48px')
     expect(declarations('.group + .group')?.get('border-top')).toBe('0.5px solid var(--dsw-alias-border-l1)')
     expect(declarations('.group + .group')?.get('padding-top')).toBe('20px')

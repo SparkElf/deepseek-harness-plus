@@ -91,7 +91,7 @@ export function SkillRow({
   return (
     <li className={foreign ? css.row + ' ' + css.rowForeign : css.row} data-skill-name={skill.name} data-plaza-status={share.status} data-category={category}>
       <button type="button" className={css.rowMain} onClick={() => { setOpen(true) }}>
-        <SkillFileIcon name={skill.name} category={category} size={40} />
+        <SkillFileIcon name={skill.name} category={category} description={skill.description} size={40} />
         <span className={css.rowBody}>
           <span className={css.rowTitleRow}>
             <span className={css.rowTitle}>{skill.i18n?.title ?? skill.name}</span>
@@ -171,7 +171,7 @@ export function SkillRow({
         )}
       >
         <div className={css.detailHead}>
-          <SkillFileIcon name={skill.name} category={category} size={56} />
+          <SkillFileIcon name={skill.name} category={category} description={skill.description} size={56} />
           <div className={css.detailHeading}>
             <div className={css.detailName}>{skill.i18n?.title ?? skill.name}</div>
             <div className={css.detailMeta}>

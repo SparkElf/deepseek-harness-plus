@@ -31,12 +31,12 @@
   padding-right: env(safe-area-inset-right);
 }
 
-/* The market reference's 880px column, left-aligned after the page margin so
-   group heads, rows, and the search field share the measured frame width. */
+/* The market reference's centered 880px column with symmetric side margins,
+   so group heads, rows, and the search field share the measured frame width. */
 .pageContent {
   width: 100%;
   max-width: 880px;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
 }
 

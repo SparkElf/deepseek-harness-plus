@@ -1,12 +1,11 @@
 .frame {
   max-width: 880px;
-  /* The reference column opens flush after the sidebar with a normal page
-     margin instead of centering in the leftover space. */
-  margin: 0 32px;
-  /* The seat is a flex column: auto cross margins shrink-wrap the frame to
-     its content, so the width is explicit and clamped by max-width. */
+  /* The reference column is centered with symmetric side margins. The seat is
+     a flex column: auto cross margins shrink-wrap an auto-width frame to its
+     content, so the width is explicit and clamped by max-width. */
+  margin: 0 auto;
   box-sizing: border-box;
-  width: calc(100% - 64px);
+  width: min(880px, calc(100% - 64px));
   padding: 24px 0;
   display: flex;
   flex-direction: column;
