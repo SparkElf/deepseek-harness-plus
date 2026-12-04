@@ -1,5 +1,5 @@
 /**
- * One skill market row: a category hue tile, the name and summary, the model
+ * One skill market row: a semantic file icon, the name and summary, the model
  * invocation switch, a visible publish CTA, and an overflow menu holding the
  * detail, unshare, and danger delete actions. The row body opens the detail
  * dialog, which states the skill's facts and shows its own SKILL.md.
@@ -22,9 +22,8 @@ import {
   Modal,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './SkillCenterPage.module.css'
-import { HueTile } from './HueTile.tsx'
-import { SkillAvatar } from './SkillAvatar.tsx'
-import { CATEGORY_META, type SkillCategory } from './categories.ts'
+import { SkillFileIcon } from './SkillFileIcon.tsx'
+import type { SkillCategory } from './categories.ts'
 import type { SkillApi, SkillEntry } from './api.ts'
 import { canSubmit, type PlazaShare } from './plaza.ts'
 import type { SkillCenterLocaleKey } from './locales.ts'
@@ -79,7 +78,6 @@ export function SkillRow({
   // A project skill can come from a workspace other than the one being viewed, so its
   // origin is shown rather than left to look like it belongs to the workspace on screen.
   const foreign = skill.isActiveWorkspace === false && skill.workspaceName !== undefined
-  const meta = CATEGORY_META[category]
   const shareLabel = share.status === 'approved' ? t('plaza.statusApproved')
     : share.status === 'pending' ? t('plaza.statusPending')
       : share.status === 'rejected' ? t('plaza.statusRejected') : t('plaza.statusLocal')
@@ -93,7 +91,7 @@ export function SkillRow({
   return (
     <li className={foreign ? css.row + ' ' + css.rowForeign : css.row} data-skill-name={skill.name} data-plaza-status={share.status} data-category={category}>
       <button type="button" className={css.rowMain} onClick={() => { setOpen(true) }}>
-        <SkillAvatar seed={skill.name} size={40} />
+        <SkillFileIcon name={skill.name} category={category} size={40} />
         <span className={css.rowBody}>
           <span className={css.rowTitleRow}>
             <span className={css.rowTitle}>{skill.i18n?.title ?? skill.name}</span>
@@ -173,13 +171,12 @@ export function SkillRow({
         )}
       >
         <div className={css.detailHead}>
-          <SkillAvatar seed={skill.name} size={56} />
+          <SkillFileIcon name={skill.name} category={category} size={56} />
           <div className={css.detailHeading}>
             <div className={css.detailName}>{skill.i18n?.title ?? skill.name}</div>
             <div className={css.detailMeta}>
               <span className={css.installedPill}><IconCheckOutlineRegular size={12} />{t('detail.installed')}</span>
               <span className={css.categoryTag}>
-                <HueTile hue={meta.hue} sat={meta.sat} glyph={meta.glyph} size={16} />
                 {t(('category.' + category) as SkillCenterLocaleKey)}
               </span>
             </div>

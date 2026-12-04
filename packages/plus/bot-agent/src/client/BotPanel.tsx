@@ -129,7 +129,7 @@ export function BotPanel({
             <div className={css.grid}>
               {bots.map(bot => (
                 <button key={bot.id} type="button" className={css.card} onClick={() => { actions.select(bot.id) }}>
-                  <BotAvatar avatar={bot.avatar} size={48} />
+                  <BotAvatar avatar={bot.avatar} size={40} />
                   <span className={css.cardBody}>
                     <span className={css.cardName}>
                       {bot.name}

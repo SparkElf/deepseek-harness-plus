@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-仅在 `packages/plus/ui-skill-center` 内重写面板。自写的 `categories.ts` 拥有分类 → hue + lucide 风格描边 glyph 色表，并按 显式 `category` 前置块 → 名称与路由文本关键词分类 → `general`（slate）解析每个技能。`HueTile.tsx` 为筛选 pill 与详情分类标签绘制渐变 tile；两者均原创，未抄任何 LobeHub 应用层代码。行标记本身是逐技能种子头像，帧宽、字号与连接器行/详情拆分遵循实测市场参考 —— 见[市场头像与连接器 parity](2026-12-04-market-avatar-and-connector-parity.zh.md)。`SkillRow.tsx` 以市场行（种子头像、名称/简介主体、内联开关与上架主按钮、容纳详情/取消共享/危险删除的溢出 `Menu`）取代竖卡，并带统计头、事实与技能自己的 `SKILL.md` 的详情弹窗。
+仅在 `packages/plus/ui-skill-center` 内重写面板。自写的 `categories.ts` 拥有分类 → hue + lucide 风格描边 glyph 色表，并按 显式 `category` 前置块 → 名称与路由文本关键词分类 → `general`（slate）解析每个技能。筛选 pill 为纯文字加计数，行标记是语义文件图标（`SkillFileIcon.tsx`）：文档 kind 委托共享 primitives 文件 artwork，功能 kind 在暗色 hairline tile 上描分类表的 lucide 风格 glyph —— 见[880 帧左对齐与语义技能图标](2026-12-04-ui-width-and-semantic-skill-icons.zh.md)。帧宽、字号与连接器行/详情拆分遵循实测市场参考 —— 见[市场头像与连接器 parity](2026-12-04-market-avatar-and-connector-parity.zh.md)。`SkillRow.tsx` 以市场行（语义文件图标、名称/简介主体、内联开关与上架主按钮、容纳详情/取消共享/危险删除的溢出 `Menu`）取代竖卡，并带统计头、事实与技能自己的 `SKILL.md` 的详情弹窗。
 
 页面经共享 `TextSearchIndex`（client search rule）索引本标签技能，250ms 防抖，每个来源分组预览六行并带查看全部开关，选中分类 pill 或查询时折叠为单一完整列表。粘贴 `github.com` 地址浮现添加卡，其「+」调用新增的 `install-github` host 路由：可注入的 clone 运行器浅克隆仓库，处理器扫描其可能持有技能的约定目录，把每个技能拷入用户技能根目录，并总是清理临时检出。host 扫描器同时读取可选 `category` 前置块。
 

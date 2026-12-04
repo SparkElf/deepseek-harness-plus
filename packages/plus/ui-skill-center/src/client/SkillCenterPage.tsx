@@ -1,18 +1,21 @@
 /**
- * Skill center page. Browses the loaded skills as a market: category hue tiles,
- * source groups with a six-row preview and view-all, a category filter, and a
+ * Skill center page. Browses the loaded skills as a market: semantic file icons,
+ * source groups with a six-row preview and view-all, a text category filter, and a
  * local-first search that also offers to add a pasted GitHub repository. Each
  * row toggles model invocation, publishes to the plaza, and opens a detail
  * dialog stating the skill's facts and its own SKILL.md.
  *
- * Design-referenced from LobeHub's skill market with original components,
- * glyphs, and copy; no LobeHub application code is copied.
+ * Rows carry semantic file icons (document artwork or a functional glyph
+ * tile), the filter pills are text plus count, and the column opens flush
+ * after the sidebar. Design-referenced from LobeHub's skill market with
+ * original components, glyphs, and copy; no LobeHub application code is copied.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillCenterPage
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
+  FileTypeIcon,
   IconCheckOutlineRegular,
   IconChevronRightOutlineRegular,
   IconPlusOutlineRegular,
@@ -28,11 +31,10 @@ import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-
 import type {} from './slot-contract.ts'
 import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'
-import { HueTile } from './HueTile.tsx'
 import { SkillRow } from './SkillRow.tsx'
 import { Burger, SafeArea, TabBar } from './mobile.tsx'
 import {
-  CATEGORY_META, categoryCounts, classifySkill, parseGitHubRepo,
+  categoryCounts, classifySkill, parseGitHubRepo,
   type SkillCategory,
 } from './categories.ts'
 import { SkillApi, type ListPayload, type SkillEntry, type TranslationProgress } from './api.ts'
@@ -743,12 +745,6 @@ export function SkillCenterPage({
                       <Pill active={category === 'all'} onClick={() => { setCategory('all') }}>{t('filter.all')}</Pill>
                       {counts.map(({ category: value, count }) => (
                         <Pill key={value} active={category === value} onClick={() => { setCategory(value) }}>
-                          <HueTile
-                            hue={CATEGORY_META[value].hue}
-                            sat={CATEGORY_META[value].sat}
-                            glyph={CATEGORY_META[value].glyph}
-                            size={14}
-                          />
                           {t(('category.' + value) as SkillCenterLocaleKey)}
                           <span className={css.pillCount}>{count}</span>
                         </Pill>
@@ -759,7 +755,7 @@ export function SkillCenterPage({
 
                 {githubRepo === undefined ? null : (
                   <div className={css.githubCard} data-github-repo={githubRepo.repo}>
-                    <HueTile hue={CATEGORY_META.git.hue} sat={CATEGORY_META.git.sat} glyph={CATEGORY_META.git.glyph} size={40} />
+                    <FileTypeIcon kind="git" size={40} />
                     <div className={css.githubBody}>
                       <div className={css.githubName}>{githubRepo.owner}/{githubRepo.repo}</div>
                       <div className={css.githubHint}>{t('github.hint')}</div>

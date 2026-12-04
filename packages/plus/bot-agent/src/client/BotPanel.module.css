@@ -1,6 +1,12 @@
 .frame {
   max-width: 880px;
-  margin: 0 auto;
+  /* The reference column opens flush after the sidebar with a normal page
+     margin instead of centering in the leftover space. */
+  margin: 0 32px;
+  /* The seat is a flex column: auto cross margins shrink-wrap the frame to
+     its content, so the width is explicit and clamped by max-width. */
+  box-sizing: border-box;
+  width: calc(100% - 64px);
   padding: 24px 0;
   display: flex;
   flex-direction: column;
@@ -9,6 +15,8 @@
 
 @media (max-width: 860px) {
   .frame {
+    margin: 0;
+    width: 100%;
     padding: 16px 12px;
   }
 }
@@ -43,17 +51,25 @@
 .card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-1);
+  gap: 12px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
   cursor: pointer;
   text-align: left;
 }
 
-.card:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .card:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (hover: none) {
+  .card:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .cardBody {
@@ -67,8 +83,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 22px;
   color: var(--dsw-alias-label-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -77,11 +94,12 @@
 
 .cardSummary {
   font-size: 13px;
+  line-height: 20px;
   color: var(--dsw-alias-label-tertiary);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: block;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .badge {

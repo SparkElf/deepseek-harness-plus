@@ -12,7 +12,7 @@ Status: implemented
 
 实测参考而非猜测。LobeHub 所有公开市场入口（`app.lobehub.com/marketplace/*`、`lobechat.com/discover*`、`lobehub.com/marketplace/*`、preview 主机）都返回登录墙或死路由，匿名拿不到计算样式；参数来自对产品截图的像素测量，并以我们自己的截图标定（已知 CSS 的 40px tile 量得 80 device px，定标 DPR=2）。实测契约：880px 贴边帧、16px 列距、flat 行 padding 8px 行距 4px、40px 暗色 tile（`#121212` 底、`#292929` hairline、约 10px 圆角）承载约 24px 的彩色形状加双眼、15px/600 名称配 13px 单行简介、15px/600 组头带朴素计数且「查看全部」位于组头右侧、组间 hairline 分隔。
 
-`skillAvatar.ts` 与 `BotAvatar` 的目录自写绘制该标记：十个自写填充形状（blob、六边、幽灵、星、猫、书、杯、云、灯泡、透镜）与从截图采样的十色调色板。技能以名称的 FNV-1a 取形状与颜色种子；bot key 走精选目录映射，未知 key 同法取种子。分类色表仅保留给筛选 pill 与详情分类标签。tile 底、hairline 与瞳孔读共享 alias token，双主题可用。
+`BotAvatar` 的目录自写绘制该标记：十个自写填充形状（blob、六边、幽灵、星、猫、书、杯、云、灯泡、透镜）与从截图采样的十色调色板。bot key 走精选目录映射，未知 key 同法取种子；技能已离开 creature 配方改佩语义文件图标 —— 见[880 帧左对齐与语义技能图标](2026-12-04-ui-width-and-semantic-skill-icons.zh.md)。分类色表保留为功能 glyph 路径来源。tile 底、hairline 与瞳孔读共享 alias token，双主题可用。
 
 连接器 tab 变为市场：同一种 flat 两列行的分类组、每行一个品牌 tile、行尾「+」连接控件。`BrandLogo.tsx` 按厂商 needle 映射 `@lobehub/icons`（MIT）标记，图标集未收录的厂商回落到自写首字 tile。行主体打开详情页，启用控件、能力开关与写明开发者、集成方、分类、网站的信息卡归详情页所有；`Connector` 增加可选 wire 字段 `category`、`website`、`developer`、`integrator`，集成方默认 `DSH Plus`。
 
@@ -28,4 +28,4 @@ Status: implemented
 
 ## 后果
 
-分类内部的行彼此可辨，两个市场共享同一实测帧；技能 client bundle 因内联品牌标记增至约 194kB（gzip 约 45kB）。连接器列表不再暴露开关，页级 tab spec 改走 行 → 详情 → 连接 路径。[技能中心市场 note](2026-12-04-skill-center-market-ui.zh.md) 保留分组/搜索/安装决策；本 note 负责头像配方、实测帧与连接器行/详情拆分。跨两包共享头像模块仍为后续项：feature 插件不得 import 另一 feature 插件的值，故每包自持形状集副本。
+分类内部的行彼此可辨，两个市场共享同一实测帧；技能 client bundle 因内联品牌标记增至约 210kB（gzip 约 51kB）。连接器列表不再暴露开关，页级 tab spec 改走 行 → 详情 → 连接 路径。[技能中心市场 note](2026-12-04-skill-center-market-ui.zh.md) 保留分组/搜索/安装决策；本 note 负责头像配方、实测帧与连接器行/详情拆分。跨两包共享头像模块仍为后续项：feature 插件不得 import 另一 feature 插件的值，故每包自持形状集副本。
