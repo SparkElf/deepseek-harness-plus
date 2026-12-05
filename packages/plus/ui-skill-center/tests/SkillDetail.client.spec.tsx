@@ -5,7 +5,7 @@
  * action row — the enable/disable toggle plus, for non-bundled skills, the share
  * action — above the compact facts card, with no installation method section.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SkillDetail } from '../src/client/SkillDetail.tsx'
 import { SkillApi, type SkillEntry } from '../src/client/api.ts'
@@ -63,13 +63,17 @@ const t = (key: keyof typeof zh, params?: Record<string, unknown>): string =>
 
 /** The callbacks the action row exercises, returned for assertion. */
 interface Handlers {
-  onToggle: ReturnType<typeof vi.fn>
-  onShare: ReturnType<typeof vi.fn>
-  onUnshare: ReturnType<typeof vi.fn>
+  onToggle: Mock<(skill: SkillEntry, enabled: boolean) => void>
+  onShare: Mock<(skill: SkillEntry) => void>
+  onUnshare: Mock<(skill: SkillEntry, id: number) => void>
 }
 
 function mount(overrides: { skill?: SkillEntry; share?: PlazaShare; shareDisabled?: boolean } = {}): Handlers {
-  const handlers: Handlers = { onToggle: vi.fn(), onShare: vi.fn(), onUnshare: vi.fn() }
+  const handlers: Handlers = {
+    onToggle: vi.fn<(skill: SkillEntry, enabled: boolean) => void>(),
+    onShare: vi.fn<(skill: SkillEntry) => void>(),
+    onUnshare: vi.fn<(skill: SkillEntry, id: number) => void>(),
+  }
   render(
     <SkillDetail
       skill={overrides.skill ?? skill}
@@ -188,7 +192,7 @@ describe('SkillDetail action row', () => {
   it('keeps publish disabled while the plaza bridge is unavailable', async () => {
     stubFetch()
     mount({ shareDisabled: true })
-    const button = await screen.findByRole('button', { name: '上架' })
+    const button = await screen.findByRole('button', { name: '上架' }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
   })
 })

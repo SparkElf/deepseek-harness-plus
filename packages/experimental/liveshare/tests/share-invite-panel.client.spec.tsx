@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type {} from '../src/client/index.ts'
 import { ShareInvitePanel, type ShareInvitePanelProps } from '../src/client/ShareInvitePanel.tsx'
 import { en } from '../src/client/locales.ts'
-import type { ShareInviteView } from '../src/share-api-types.ts'
+import type { OwnerShareList, ShareAccess, ShareInviteView } from '../src/share-api-types.ts'
 import { accepted, ownerSharesDouble, requestOf } from './owner-shares-double.client.ts'
 
 afterEach(cleanup)
@@ -27,9 +27,12 @@ const invite = (overrides: Partial<ShareInviteView> & { subjectId: string }): Sh
   ...overrides,
 })
 
-const ACL = {
+const ACL: ShareAccess = {
   mode: 'selected',
-  selected: [{ subjectId: 'alice' }, { subjectId: 'bob' }],
+  selected: [
+    { providerId: 'dataops', tenantId: 'tenant-a', subjectId: 'alice', identityKey: 'dataops:tenant-a:alice' },
+    { providerId: 'dataops', tenantId: 'tenant-a', subjectId: 'bob', identityKey: 'dataops:tenant-a:bob' },
+  ],
   deploymentAllowedSubjectIds: [],
   shareAllowedSubjectIds: ['alice', 'bob'],
   broadenedByDeploymentSubjects: false,
@@ -38,9 +41,10 @@ const ACL = {
 
 async function show(invites: readonly ShareInviteView[], overrides: Parameters<typeof ownerSharesDouble>[0] = {}) {
   const host = ownerSharesDouble({
-    list: async () => accepted({ shares: [{
-      shareId: 'share-1', sessionIds: ['session-1'], sessionTitle: 'Source', link: 'https://relay.test/?shareId=share-1',
+    list: async () => accepted<OwnerShareList>({ shares: [{
+      shareId: 'share-1', sessionId: 'session-1', sessionIds: ['session-1'], sessionTitle: 'Source', link: 'https://relay.test/?shareId=share-1',
       createdAt: '2026-12-05T00:00:00Z', online: true, access: ACL,
+      allowsFork: true, sessionMode: 'view', viewerPlugins: [],
     }] }),
     invites: async () => accepted({ invites }),
     ...overrides,

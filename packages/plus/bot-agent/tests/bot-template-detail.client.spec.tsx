@@ -16,7 +16,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 
 const t = (key: keyof typeof zh): string => zh[key]
 const resolveText = (text: { zh: string }): string => text.zh
-const template = BOT_TEMPLATES[0]
+const template = BOT_TEMPLATES[0]!
 
 function mount(over: { added?: boolean; adding?: boolean } = {}): { onAdd: () => void; onOpenBot: () => void; onBack: () => void } {
   const onAdd = vi.fn()
