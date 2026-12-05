@@ -94,6 +94,12 @@ export interface StdioConfig {
   toolLoading: 'eager' | 'on-demand'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
+  /**
+   * Glob patterns (picomatch syntax) matched against the server's raw tool names.
+   * A matching tool is excluded from every generation: never registered, listed in
+   * the on-demand catalog, or loadable (default `[]`).
+   */
+  excludeTools: string[]
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -130,6 +136,12 @@ export interface StreamableHttpConfig {
   toolLoading: 'eager' | 'on-demand'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
+  /**
+   * Glob patterns (picomatch syntax) matched against the server's raw tool names.
+   * A matching tool is excluded from every generation: never registered, listed in
+   * the on-demand catalog, or loadable (default `[]`).
+   */
+  excludeTools: string[]
 }
 
 /** Configuration for one stdio or Streamable HTTP MCP server. */

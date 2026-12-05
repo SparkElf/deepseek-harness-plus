@@ -45,6 +45,7 @@ kind: "package-reference"
 | `args` | `[mcp]` | 不经过 shell、直接传入的参数 |
 | `toolCallTimeoutMs` | MCP 客户端默认值 | 单次调用的超时覆盖值，单位为毫秒 |
 | `reconnect` | MCP 客户端策略 | 可选的重连覆盖配置 |
+| `excludeTools` | `['browser_*']` | 以 glob 模式匹配驱动的原始工具名；匹配的工具不会到达模型 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时和重连默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
 
@@ -53,6 +54,8 @@ kind: "package-reference"
 提供者在连接前以 `cua-driver-mcp` 注册。第二个计算机使用提供者会激活失败，包括本包的另一个实例。初始化或首次工具发现失败会使本条目激活失败，并在清理后释放注册。之后连接断开时，MCP 客户端重连或耗尽尝试次数均保留注册；卸载条目才会释放注册。
 
 模型看到的工具使用固定的 `mcp__cua-driver-mcp__` 命名空间。工具名称、描述、输入模式、规范结果和图像准入遵循现有 [MCP 桥接器](../../mcp/mcp-client/README.zh.md)。本包不额外提供 DSH 操作目录或提供者选择工具。
+
+驱动的 `browser_*` 网页工具默认被排除：`excludeTools` 默认为 `['browser_*']`，它们不会进入模型的工具列表，而非浏览器 GUI 工具保持可用。在条目配置中设置 `excludeTools` 可更改模式；`[]` 提供驱动列出的全部工具。匹配由 [MCP 客户端](../../mcp/mcp-client/README.zh.md#excluding-tools)负责，并应用于每一代生成。
 
 -----
 
@@ -94,7 +97,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
 
 #### 模型可见内容
 
-已安装驱动声明的工具描述和输入模式使用 `mcp__cua-driver-mcp__<tool>` 名称呈现。成功调用保留有序文本和已准入截图；不支持图像的路由会收到 MCP 桥接器的诊断文本。工具调用和投影后的结果通过正常执行流程进入 Session 日志。
+已安装驱动声明的工具描述和输入模式使用 `mcp__cua-driver-mcp__<tool>` 名称呈现。默认的 `excludeTools: ['browser_*']` 使驱动的网页工具不进入该列表。成功调用保留有序文本和已准入截图；不支持图像的路由会收到 MCP 桥接器的诊断文本。工具调用和投影后的结果通过正常执行流程进入 Session 日志。
 
 #### Token 影响
 

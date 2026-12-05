@@ -70,6 +70,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
 | `toolLoading` | `eager` | `on-demand` keeps the server's tools out of every tool list until an agent loads them with `mcp__<serverName>__load_tools` |
 | `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in an on-demand server's prompt catalog |
+| `excludeTools` | `[]` | Glob patterns (picomatch syntax) matched against the server's raw tool names; matching tools are never registered, listed in the on-demand catalog, or loadable |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) is the exhaustive source for every accepted field.
 
@@ -90,6 +91,11 @@ The model sees each tool under a stable server-qualified name: `mcp__<serverName
 - A server that lists the same tool twice gets its tool list rejected as invalid, and the previous tool set stays active.
 - The SDK owns discovery pagination and its page limit. A discovery failure preserves the previous tools; malformed cursor chains follow the SDK's behavior.
 - An update that conflicts with an already-registered tool name is rejected entirely — you never get a partial tool set from that server.
+
+<a id="excluding-tools"></a>
+### Excluding tools
+
+Set `excludeTools` to keep specific server tools away from the model. Each entry is a glob pattern (picomatch syntax) matched against the server's raw tool names, so `browser_*` excludes every tool whose name starts with `browser_`. An excluded tool never enters a generation: eager registration skips it, an on-demand server leaves it out of the catalog, and `load_tools` rejects its name. Every sync applies the same patterns, including after a reconnect or a tool-list update; the default empty list excludes nothing.
 
 ### Calling tools and reading results
 
@@ -210,7 +216,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-After discovery succeeds, SDK-admitted MCP tools appear as native tools named `mcp__<serverName>__<rawName>` (or their deterministic normalized form), with the server description and input schema. A re-sync replaces the generation; disposal or an exhausted reconnect budget removes it. A server without the tools capability connects with an empty tool set. In PTC mode, each tool's SDK output declaration documents its `content` array: `MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
+After discovery succeeds, SDK-admitted MCP tools appear as native tools named `mcp__<serverName>__<rawName>` (or their deterministic normalized form), with the server description and input schema. A tool whose raw name matches `excludeTools` never appears. A re-sync replaces the generation; disposal or an exhausted reconnect budget removes it. A server without the tools capability connects with an empty tool set. In PTC mode, each tool's SDK output declaration documents its `content` array: `MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
 
 #### Token effect
 

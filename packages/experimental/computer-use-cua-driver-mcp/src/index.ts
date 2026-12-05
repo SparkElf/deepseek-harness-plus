@@ -27,6 +27,12 @@ export interface Config {
   toolCallTimeoutMs?: number
   /** Reconnection overrides; defaults to the MCP client's policy. */
   reconnect: McpClient.ReconnectConfig
+  /**
+   * Glob patterns matched against the driver's raw tool names; matching tools
+   * never reach the model. Defaults to `['browser_*']`: web-page automation is
+   * not this provider's role, while non-browser GUI tools stay available.
+   */
+  excludeTools: string[]
 }
 
 /** Validate executable options; the MCP client resolves connection defaults. */
@@ -40,6 +46,7 @@ export const Config: z<Partial<Config>, Config> = z.object({
     maxDelayMs: z.number().min(1),
     maxAttempts: z.number().min(1).step(1),
   }),
+  excludeTools: z.array(String).default(['browser_*']),
 })
 
 /**
@@ -56,6 +63,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     args: config.args,
     ...config.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: config.toolCallTimeoutMs },
     reconnect: config.reconnect,
+    excludeTools: config.excludeTools,
     transport: 'stdio',
     serverName: 'cua-driver-mcp',
     failOnStartupError: true,
