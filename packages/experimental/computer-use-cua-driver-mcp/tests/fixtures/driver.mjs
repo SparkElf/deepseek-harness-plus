@@ -32,13 +32,19 @@ lines.on('line', (line) => {
       result = { tools: [
         { name: 'screenshot', description: 'Capture the selected display.', inputSchema: { type: 'object', properties: { display: { type: 'integer', minimum: 0 } }, required: ['display'], additionalProperties: false } },
         { name: 'disconnect', description: 'Disconnect the fixture.', inputSchema: { type: 'object', properties: {} } },
+        { name: 'browser_click', description: 'Click a page element.', inputSchema: { type: 'object', properties: { x: { type: 'integer' }, y: { type: 'integer' } }, required: ['x', 'y'], additionalProperties: false } },
+        { name: 'browser_state', description: 'Read the current page state.', inputSchema: { type: 'object', properties: {} } },
       ] }
       break
     case 'tools/call':
       record('call', { name: request.params.name, arguments: request.params.arguments })
-      result = request.params.name === 'screenshot'
-        ? { content: [{ type: 'text', text: `Display ${request.params.arguments.display}` }, { type: 'image', mimeType: 'image/png', data: png }], structuredContent: { display: request.params.arguments.display } }
-        : { content: [{ type: 'text', text: 'Disconnected.' }] }
+      if (request.params.name === 'screenshot') {
+        result = { content: [{ type: 'text', text: `Display ${request.params.arguments.display}` }, { type: 'image', mimeType: 'image/png', data: png }], structuredContent: { display: request.params.arguments.display } }
+      } else if (request.params.name === 'disconnect') {
+        result = { content: [{ type: 'text', text: 'Disconnected.' }] }
+      } else {
+        result = { content: [{ type: 'text', text: `Called ${request.params.name}` }] }
+      }
       break
     default:
       throw new Error(`Unexpected fixture method ${request.method}`)

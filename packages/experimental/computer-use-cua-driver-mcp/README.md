@@ -45,6 +45,7 @@ Add these rows to a composition that already provides tools and system-prompt se
 | `args` | `[mcp]` | Arguments passed directly without a shell |
 | `toolCallTimeoutMs` | MCP client default | Per-call timeout override in milliseconds |
 | `reconnect` | MCP client policy | Optional reconnection overrides |
+| `excludeTools` | `['browser_*']` | Glob patterns matched against the driver's raw tool names; matching tools never reach the model |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout and reconnection defaults.
 
@@ -53,6 +54,8 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 The provider registers as `cua-driver-mcp` before connecting. A second computer-use provider fails activation, including another instance of this package. Failed initialization or initial tool discovery rejects this entry and releases its registration after cleanup. Later disconnects retain the registration while the MCP client reconnects or exhausts its attempt budget; unload the entry to release it.
 
 The model sees tools under the fixed `mcp__cua-driver-mcp__` namespace. Tool names, descriptions, input schemas, canonical results, and image admission follow the existing [MCP bridge](../../mcp/mcp-client/README.md). There is no additional DSH action catalog or provider-selection tool.
+
+The driver's `browser_*` web-page tools are excluded by default: `excludeTools` defaults to `['browser_*']`, so they never reach the model's tool list while non-browser GUI tools stay available. Set `excludeTools` in the entry's config to change the patterns; `[]` offers every tool the driver lists. The [MCP client](../../mcp/mcp-client/README.md#excluding-tools) owns the matching and applies it to every generation.
 
 -----
 
@@ -94,7 +97,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
 
 #### What the model sees
 
-The installed driver's advertised tool descriptions and input schemas appear under `mcp__cua-driver-mcp__<tool>` names. Successful calls retain ordered text and admitted screenshots; unsupported image routes receive the MCP bridge's diagnostic text. Tool calls and projected results enter the Session log through the normal execution pipeline.
+The installed driver's advertised tool descriptions and input schemas appear under `mcp__cua-driver-mcp__<tool>` names. The default `excludeTools: ['browser_*']` keeps the driver's web-page tools out of this list. Successful calls retain ordered text and admitted screenshots; unsupported image routes receive the MCP bridge's diagnostic text. Tool calls and projected results enter the Session log through the normal execution pipeline.
 
 #### Token effect
 

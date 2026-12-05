@@ -18,6 +18,7 @@
 
 import { Client } from '@modelcontextprotocol/client'
 import type { Context } from '@deepseek-ai/cordis'
+import picomatch from 'picomatch'
 import { assertNever, deepEqualJson, type JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ServerContext } from './server-context.ts'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
@@ -147,6 +148,9 @@ export function startConnection(
   const diagnostic = (error: unknown, operation: string): string => binding.diagnostic(error, operation)
   const lifetime = new AbortController()
   const readiness = Promise.withResolvers<ConnectionOutcome>()
+  // Compiled once at load so an invalid pattern rejects this instance; tool names
+  // are not file paths, so a leading dot is an ordinary name character.
+  const isExcluded = config.excludeTools.length > 0 ? picomatch(config.excludeTools, { dot: true }) : undefined
   const loader = config.toolLoading === 'on-demand'
     ? new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, status)
     : undefined
@@ -238,6 +242,7 @@ export function startConnection(
           signal,
           recovery: { refusal: error => refusal(record, error), publish: (next) => { sends = next } },
           ...binding.redacting ? { redact: (text: string) => binding.redact(text) } : {},
+          ...isExcluded === undefined ? {} : { isExcluded },
           ...loader === undefined ? {} : { loader },
           registrar: status,
         }, disposers, () => isCurrent(record))

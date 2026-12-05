@@ -68,7 +68,7 @@ describe('installed Cua Driver ownership', () => {
     }
     expect(fake.configurations[0]).toMatchObject({
       transport: 'stdio', serverName: 'cua-driver-mcp', command: 'cua-driver', args: ['mcp'],
-      failOnStartupError: true, toolCallTimeoutMs: 60_000,
+      failOnStartupError: true, toolCallTimeoutMs: 60_000, excludeTools: ['browser_*'],
       reconnect: { enabled: true, initialDelayMs: 500, maxDelayMs: 30_000, maxAttempts: 10 },
     })
   })
@@ -88,10 +88,10 @@ describe('installed Cua Driver ownership', () => {
       await closing
     }
     expect(ctx.computerUse.providerName).toBeUndefined()
-    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false } })
+    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false }, excludeTools: [] })
     expect(fake.configurations[1]).toMatchObject({
       command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234,
-      reconnect: { enabled: false },
+      reconnect: { enabled: false }, excludeTools: [],
     })
     await replacement.dispose()
     expect(ctx.computerUse.providerName).toBeUndefined()
@@ -120,7 +120,7 @@ describe('installed Cua Driver ownership', () => {
 
   it('rejects invalid executable and connection options before acquiring a driver', async () => {
     const ctx = await context()
-    for (const config of [{ command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } }]) {
+    for (const config of [{ command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } }, { excludeTools: 'browser_*' as unknown as string[] }]) {
       await expect(ctx.plugin(Provider, config)).rejects.toThrow()
     }
     expect(fake.start).not.toHaveBeenCalled()

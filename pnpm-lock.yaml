@@ -19014,6 +19014,9 @@ importers:
       '@modelcontextprotocol/core':
         specifier: 2.2.0
         version: 2.2.0
+      picomatch:
+        specifier: ^4.0.7
+        version: 4.0.7
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -19099,6 +19102,9 @@ importers:
       '@modelcontextprotocol/server-filesystem':
         specifier: ^2026.8.31
         version: 2026.8.31(zod@4.6.6)
+      '@types/picomatch':
+        specifier: ^4.0.3
+        version: 4.0.3
 
   packages/mcp/mcp-manager:
     dependencies:

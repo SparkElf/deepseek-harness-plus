@@ -58,7 +58,10 @@ class ScreenshotModel extends LlmAdapter {
   }
 }
 
-async function load(mode?: string): Promise<{ ctx: Context; root: string; model: ScreenshotModel }> {
+async function load(
+  mode?: string,
+  providerConfig: Record<string, unknown> = {},
+): Promise<{ ctx: Context; root: string; model: ScreenshotModel }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-computer-use-mcp-'))
   roots.push(root)
   const model = new ScreenshotModel()
@@ -86,6 +89,7 @@ async function load(mode?: string): Promise<{ ctx: Context; root: string; model:
         command: process.execPath,
         args: [fixture, root, ...(mode === undefined ? [] : [mode])],
         reconnect: { initialDelayMs: 20, maxDelayMs: 40, maxAttempts: 2 },
+        ...providerConfig,
       }
       : name === '@deepseek-ai/dsh-attachment-local'
         ? { dshHome: root }
@@ -197,5 +201,42 @@ describe('installed Cua Driver Loader composition', () => {
     expect(events.filter(event => event.event === 'initialize')).toHaveLength(1)
     expect(events.filter(event => event.event === 'start')).toHaveLength(2)
     for (const event of events.filter(event => event.event === 'start')) expectProcessExited(event.pid)
+  })
+
+  it('excludes the driver\'s browser_* tools by default while non-browser GUI tools stay', async () => {
+    const { ctx, model } = await load()
+    expect(ctx.tools.get(TOOL)).toBeDefined()
+    expect(ctx.tools.get('mcp__cua-driver-mcp__disconnect')).toBeDefined()
+    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeUndefined()
+    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_state')).toBeUndefined()
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('browser-ban'), { provider: 'fixture', model: 'vision' })
+    const idle = new Promise<void>((resolve) => {
+      const dispose = ctx.on('agent/status', ({ agent: subject, status }) => {
+        if (subject === agent && status === 'idle') { dispose(); resolve() }
+      })
+    })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Inspect display zero.' }], source: { kind: 'user' } }))
+    await idle
+    const names = (model.requests[0]?.tools ?? []).map(tool => tool.name)
+    expect(names).toContain(TOOL)
+    expect(names.filter(name => name.startsWith('mcp__cua-driver-mcp__browser_'))).toEqual([])
+  })
+
+  it('lets a profile override restore the browser tools and call one', async () => {
+    const { ctx, root } = await load(undefined, { excludeTools: [] })
+    const browser = 'mcp__cua-driver-mcp__browser_click'
+    expect(ctx.tools.get(browser)).toBeDefined()
+    const result = await executeToolFixture(ctx, {
+      name: browser, arguments: { x: 3, y: 4 }, callId: brandString<ToolCallId>('browser-click'), signal: new AbortController().signal,
+    })
+    expect(result.isError).not.toBe(true)
+    expect(result.content[0]).toEqual({ type: 'text', text: 'Called browser_click' })
+    expect(await driverEvents(root)).toContainEqual(expect.objectContaining({ event: 'call', name: 'browser_click', arguments: { x: 3, y: 4 } }))
+  })
+
+  it('honors a custom exclusion pattern from the profile', async () => {
+    const { ctx } = await load(undefined, { excludeTools: ['screenshot'] })
+    expect(ctx.tools.get(TOOL)).toBeUndefined()
+    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeDefined()
   })
 })
