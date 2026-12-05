@@ -43,6 +43,11 @@ export interface ToolBridgeOptions {
   redact?: (text: string) => string
   /** On-demand loading: the generation is published to this loader instead of the tool registry. */
   loader?: McpToolLoader
+  /**
+   * Judges whether a raw tool name is excluded from the generation. An excluded
+   * tool is never registered, offered to the loader, or sent on a recovery attempt.
+   */
+  isExcluded?: (rawName: string) => boolean
   /** Registers the generation's tools and records them for the instance's status handle. */
   registrar: McpToolRegistrar
   /** Supervised connection: lets a call the server refused for its session be sent once more after the reconnect. */
@@ -169,6 +174,7 @@ export function publicToolName(serverName: string, rawName: string): string {
  *    generation of `ToolDefinition`s under public names. Any failure here
  *    (network error or duplicate raw name) rejects
  *    and leaves the previous generation registered untouched.
+ *    Tools whose raw name is excluded never enter the generation.
  * 2. Swap: dispose the previous generation, register the new one; an
  *    on-demand server publishes it to its loader, which registers only the
  *    loader tool and the tools agents loaded. A registry
@@ -205,6 +211,9 @@ export async function syncTools(
     : await client.listTools(undefined, { cacheMode: 'refresh', signal: opts.signal })
   const outputValidators = new AjvJsonSchemaValidator()
   for (const tool of response.tools) {
+    // One exclusion point for every path built below: eager registration, the
+    // on-demand loader's offered map, and the recovery send map.
+    if (opts.isExcluded?.(tool.name)) continue
     const publicName = publicToolName(opts.serverName, tool.name)
     if (definitions.has(publicName)) {
       throw new Error(

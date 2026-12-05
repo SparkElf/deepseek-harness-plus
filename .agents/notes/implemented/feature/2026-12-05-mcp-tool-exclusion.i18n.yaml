@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-05-mcp-tool-exclusion.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-mcp-tool-exclusion.md
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default:
+  en: 31f375eca981b09c
+  zh: cfd6743f76e78923
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default/problem:
+  en: cd533ea5d6bcbf4f
+  zh: 569e8331ea0add8a
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default/decision:
+  en: dce9f5d12e2d0555
+  zh: 74f3c49dab965bd5
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default/alternatives-considered:
+  en: e63b5066563be071
+  zh: 4bc256ab2614751c
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default/consequences:
+  en: e9a1e518b14bd266
+  zh: 55761e0b69838ea5
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default/testing:
+  en: fa2836b5fb1103ec
+  zh: ae37d1c4b4cbd7aa
+/agent-note-mcp-tool-exclusion-by-configured-glob-with-the-cua-driver-s-browser-tools-banned-by-default/related:
+  en: 1aead44bc8b623bb
+  zh: eb21b6983d29fbe9

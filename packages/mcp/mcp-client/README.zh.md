@@ -70,6 +70,7 @@ kind: "package-reference"
 | `reconnect.maxAttempts` | `10` | 每次中断内连续失败尝试次数上限，超出后放弃 |
 | `toolLoading` | `eager` | `on-demand` 让服务器的工具不进入任何工具列表，直到 agent 用 `mcp__<serverName>__load_tools` 加载 |
 | `catalogDescriptionMaxLength` | `160` | 按需服务器提示词目录中每个工具摘要的最大字符数 |
+| `excludeTools` | `[]` | 以 glob 模式（picomatch 语法）匹配服务器的原始工具名；匹配的工具不会被注册、不列入按需目录，也无法加载 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-mcp-client)是每个受支持字段的穷尽式真源。
 
@@ -90,6 +91,11 @@ kind: "package-reference"
 - 服务器在工具列表中两次列出同一工具时，其工具列表会被作为无效列表拒绝，上一组工具保持可用。
 - SDK 负责发现分页及页数上限。发现失败会保留之前的工具；格式错误的游标链遵循 SDK 的处理行为。
 - 工具更新与已有工具名称冲突时，该更新会被整体拒绝——绝不会得到该服务器的部分工具集。
+
+<a id="excluding-tools"></a>
+### 排除工具
+
+设置 `excludeTools` 可以让模型无法使用特定的服务器工具。每个条目是一个 glob 模式（picomatch 语法），匹配服务器的原始工具名，例如 `browser_*` 排除所有名称以 `browser_` 开头的工具。被排除的工具不会进入任何一代生成：eager 注册跳过它，按需服务器的目录不列出它，`load_tools` 拒绝它的名称。每次同步都应用同一组模式，包括重连或工具列表更新之后；默认空列表不排除任何工具。
 
 ### 调用工具与读取结果
 
@@ -210,7 +216,7 @@ SDK 通过旧版通知或现代协议订阅接收工具列表变化。监督器�
 
 #### 模型看到什么
 
-发现成功后，SDK 接受的 MCP 工具以原生工具名称 `mcp__<serverName>__<rawName>`（或其确定性规范化形式）出现，携带服务器描述和输入 schema。重新同步会替换注册代；释放或重连预算耗尽会移除工具。未声明 tools 能力的服务器以空工具集连接。在 PTC 模式下，每个工具的 SDK 输出声明会为其 `content` 数组附上说明：`MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
+发现成功后，SDK 接受的 MCP 工具以原生工具名称 `mcp__<serverName>__<rawName>`（或其确定性规范化形式）出现，携带服务器描述和输入 schema。原始名称匹配 `excludeTools` 的工具不会出现。重新同步会替换注册代；释放或重连预算耗尽会移除工具。未声明 tools 能力的服务器以空工具集连接。在 PTC 模式下，每个工具的 SDK 输出声明会为其 `content` 数组附上说明：`MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
 
 #### Token 影响
 

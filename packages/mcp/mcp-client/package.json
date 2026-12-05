@@ -59,9 +59,11 @@
     "@deepseek-ai/dsh-util-values": "workspace:*",
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@modelcontextprotocol/core": "2.2.0",
+    "picomatch": "^4.0.7",
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@types/picomatch": "^4.0.3",
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-attachment": "workspace:*",
     "@deepseek-ai/dsh-attachment-local": "workspace:*",
