@@ -15,7 +15,6 @@ afterEach(async () => { await ctx.fiber.dispose() })
 
 const draft = (name: string) => ({
   name, avatar: 'robot', preset: { identity: 'I am ' + name, duties: 'D', workStyle: '', replyStyle: '' },
-  retrievalSummary: 'summary',
 })
 
 describe('built-in super assistant', () => {
@@ -75,8 +74,8 @@ describe('CRUD', () => {
   it('updates editable fields and keeps id, createdAt, and builtin', async () => {
     const created = await callRoute(routes, 'create', draft('Helper'))
     const before = created.json.bot as BotWire
-    const updated = await callRoute(routes, 'update', { id: before.id, ...draft('Renamed'), retrievalSummary: 'new' })
-    expect(updated.json.bot).toMatchObject({ id: before.id, createdAt: before.createdAt, builtin: false, name: 'Renamed', retrievalSummary: 'new' })
+    const updated = await callRoute(routes, 'update', { id: before.id, ...draft('Renamed'), summary: 'new' })
+    expect(updated.json.bot).toMatchObject({ id: before.id, createdAt: before.createdAt, builtin: false, name: 'Renamed', summary: 'new' })
   })
 
   it('deletes a custom bot and disposes its preset', async () => {

@@ -17,9 +17,6 @@ export const BUILTIN_BOT_ID = 'bot-super'
 /** Avatar catalog key the built-in renders. */
 export const BUILTIN_AVATAR = 'super'
 
-/** The retrieval summary the memory-first persona ships with. */
-export const BUILTIN_RETRIEVAL_SUMMARY = '最懂用户的私人助理'
-
 /** The user-facing blurb the built-in ships with, shown on its card and preferred for routing. */
 export const BUILTIN_SUMMARY = '最懂用户的私人助理：记忆优先、个性化回复、持续学习'
 
@@ -54,7 +51,6 @@ export function builtinBot(now: number): Bot {
     avatar: BUILTIN_AVATAR,
     preset: builtinPreset(),
     selfProfile: { ...EMPTY_SELF_PROFILE },
-    retrievalSummary: BUILTIN_RETRIEVAL_SUMMARY,
     summary: BUILTIN_SUMMARY,
     kbScope: { mode: 'all', paths: [] },
     skillPolicy: { mode: 'all', list: [] },
@@ -67,8 +63,12 @@ export function builtinBot(now: number): Bot {
 /** The original coarse seed persona; a record still carrying it is unconfigured. */
 const LEGACY_IDENTITY = 'You are a coding agent powered by the {{model}} model.'
 
-/** The retrieval summary the original seed shipped with. */
-const LEGACY_RETRIEVAL_SUMMARY = '通用主助手'
+/**
+ * Sunset for the legacy-seed auto-upgrade (2026-12-31 UTC). After this instant
+ * the original persona is left as stored; delete this upgrade path once the
+ * date passes and no deployment still carries the original seed.
+ */
+const LEGACY_UPGRADE_SUNSET_MS = Date.UTC(2026, 11, 31)
 
 /**
  * Upgrade an untouched legacy seed to the memory-first persona.
@@ -80,13 +80,13 @@ const LEGACY_RETRIEVAL_SUMMARY = '通用主助手'
  * @returns the upgraded record, or undefined when the persona was configured.
  */
 export function upgradeLegacyBuiltin(bot: Bot): Bot | undefined {
+  if (Date.now() > LEGACY_UPGRADE_SUNSET_MS) return undefined
   const legacy = bot.preset.identity === LEGACY_IDENTITY
     && bot.preset.duties === '' && bot.preset.workStyle === '' && bot.preset.replyStyle === ''
   if (!legacy) return undefined
   return {
     ...bot,
     preset: builtinPreset(),
-    retrievalSummary: bot.retrievalSummary === LEGACY_RETRIEVAL_SUMMARY ? BUILTIN_RETRIEVAL_SUMMARY : bot.retrievalSummary,
     summary: bot.summary === '' ? BUILTIN_SUMMARY : bot.summary,
   }
 }

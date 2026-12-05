@@ -18,7 +18,7 @@ const EMPTY: BotSelfProfileWire = { address: '', replyStyle: '', verbosity: '', 
 const bot = (selfProfile: BotSelfProfileWire): BotWire => ({
   id: 'bot-super', name: '超级助手', avatar: 'super',
   preset: { identity: 'I', duties: '', workStyle: '', replyStyle: '' },
-  selfProfile, retrievalSummary: '', summary: '', kbScope: { mode: 'all', paths: [] },
+  selfProfile, summary: '', kbScope: { mode: 'all', paths: [] },
   skillPolicy: { mode: 'all', list: [] }, toolPolicy: { mode: 'all', list: [] },
   createdAt: 0, builtin: true,
 })

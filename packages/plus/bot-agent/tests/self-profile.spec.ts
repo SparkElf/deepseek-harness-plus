@@ -109,7 +109,7 @@ describe('bot_self_profile_update', () => {
   it('is masked by the bot toolPolicy like any inherited tool', async () => {
     const created = await callRoute(routes, 'create', {
       name: 'Narrow', avatar: 'robot', preset: { identity: 'X', duties: '', workStyle: '', replyStyle: '' },
-      retrievalSummary: '', toolPolicy: { mode: 'deny', list: ['bot_self_profile_get', 'bot_self_profile_update'] },
+      summary: '', toolPolicy: { mode: 'deny', list: ['bot_self_profile_get', 'bot_self_profile_update'] },
     })
     const bot = created.json.bot as BotWire
     const agent = await agentOn('profile-denied-session', bot.id)
@@ -126,12 +126,12 @@ describe('self-profile persistence through CRUD', () => {
     await exec(agent, 'bot_self_profile_update', { address: '老板', reason: '用户要求' })
     const renamed = await callRoute(routes, 'update', {
       id: BUILTIN_BOT_ID, name: '超级助手', avatar: 'super',
-      preset: builtinPreset(), retrievalSummary: '最懂用户的私人助理',
+      preset: builtinPreset(), summary: '最懂用户的私人助理',
     })
     expect((renamed.json.bot as BotWire).selfProfile.address).toBe('老板')
     const edited = await callRoute(routes, 'update', {
       id: BUILTIN_BOT_ID, name: '超级助手', avatar: 'super',
-      preset: builtinPreset(), retrievalSummary: '最懂用户的私人助理',
+      preset: builtinPreset(), summary: '最懂用户的私人助理',
       selfProfile: { ...EMPTY_SELF_PROFILE, address: '李老师' },
     })
     expect((edited.json.bot as BotWire).selfProfile.address).toBe('李老师')
@@ -156,14 +156,15 @@ describe('legacy built-in upgrade', () => {
   })
 
   it('upgrades an untouched legacy seed on boot', async () => {
+    expect(legacyRow.summary).toBe('通用主助手')
     await ctx.fiber.dispose()
     ;({ ctx, routes } = await harness(async (bootCtx) => {
-      // Seed the medium with the exact old row shape (no selfProfile), as a
-      // pre-upgrade deployment persisted it; the boot must read and upgrade it.
-      const { id, name, avatar, preset, retrievalSummary, createdAt, builtin } = legacyRow
+      // Seed the exact old row shape (retrievalSummary, no selfProfile/summary);
+      // the boot must fold the retired field into summary and upgrade the persona.
+      const { id, name, avatar, preset, createdAt, builtin } = legacyRow
       const kv = bootCtx.storage.backend.get('fixture').kv!
       const unit = await kv.open(descriptorOf(agentsDomain))
-      await unit.putRecord('bots', id, { id, name, avatar, preset, retrievalSummary, createdAt, builtin })
+      await unit.putRecord('bots', id, { id, name, avatar, preset, retrievalSummary: '通用主助手', createdAt, builtin })
       await unit.close()
     }))
     // The boot effect registers routes and presets asynchronously; the preset
@@ -173,7 +174,8 @@ describe('legacy built-in upgrade', () => {
     const bot = json.bot as BotWire
     expect(bot.preset.identity).toContain('最懂用户的私人助理')
     expect(bot.preset.duties).toContain('memory_search')
-    expect(bot.retrievalSummary).toBe('最懂用户的私人助理')
+    expect(bot.summary).toBe('通用主助手')
+    expect('retrievalSummary' in bot).toBe(false)
     expect(bot.selfProfile).toEqual(EMPTY_SELF_PROFILE)
   })
 
@@ -181,7 +183,7 @@ describe('legacy built-in upgrade', () => {
     expect(upgradeLegacyBuiltin(legacyRow)).toMatchObject({ preset: builtinPreset() })
     const configured = { ...legacyRow, preset: { ...legacyRow.preset, duties: '自定义职责' } }
     expect(upgradeLegacyBuiltin(configured)).toBeUndefined()
-    const customSummary = { ...legacyRow, retrievalSummary: '我的摘要' }
-    expect(upgradeLegacyBuiltin(customSummary)?.retrievalSummary).toBe('我的摘要')
+    const customSummary = { ...legacyRow, summary: '我的摘要' }
+    expect(upgradeLegacyBuiltin(customSummary)?.summary).toBe('我的摘要')
   })
 })

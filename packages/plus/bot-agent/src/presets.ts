@@ -173,7 +173,7 @@ export function buildBotPreset(document: AgentPresetDocument, bot: Bot): PresetD
     rows.unshift({ id: 'persona', name: PERSONA_MODULE, config: { prefix } })
   }
   applySkillPolicy(rows, bot.skillPolicy)
-  const description = bot.retrievalSummary.trim() || bot.preset.duties.trim() || bot.name
+  const description = bot.summary.trim() || bot.preset.duties.trim() || bot.name
   return {
     id: bot.id,
     name: bot.name,

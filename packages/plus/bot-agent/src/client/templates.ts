@@ -169,7 +169,7 @@ export function templateToDraft(template: BotTemplate, resolve: (text: TemplateT
   return {
     name: resolve(template.name),
     avatar: template.avatar,
-    retrievalSummary: resolve(template.retrievalSummary),
+    summary: resolve(template.summary),
     templateId: template.id,
     preset: {
       identity: resolve(template.preset.identity),

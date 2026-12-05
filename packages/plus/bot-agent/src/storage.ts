@@ -47,24 +47,36 @@ const kbScopeSchema = z.object({
 }).strict()
 
 /** One stored bot record. New optional fields default so older rows stay readable. */
-export const botSchema = z.object({
+const botFields = z.object({
   id: botIdSchema,
   name: z.string().min(1),
   avatar: z.string().min(1),
   preset: presetSchema,
   selfProfile: selfProfileSchema.default(EMPTY_SELF_PROFILE),
-  retrievalSummary: z.string().default(''),
   summary: z.string().default(''),
+  /** Retired routing blurb; tolerated on older rows only, folded into `summary` then stripped. */
+  retrievalSummary: z.string().optional(),
   kbScope: kbScopeSchema.default({ mode: 'all', paths: [] }),
   skillPolicy: policySchema.default({ mode: 'all', list: [] }),
   toolPolicy: policySchema.default({ mode: 'all', list: [] }),
   createdAt: z.number().int().nonnegative(),
   builtin: z.boolean().default(false),
   templateId: z.string().optional(),
-}).strict()
+})
 
-/** One bot entity, typed by its storage schema. */
-export type Bot = z.infer<typeof botSchema>
+/** One bot entity: a single `summary` blurb; the retired field is stripped on read. */
+export type Bot = Omit<z.infer<typeof botFields>, 'retrievalSummary'>
+
+/**
+ * Single-source blurb: `summary` serves display and retrieval. Older rows carry
+ * a retired `retrievalSummary`; this transform folds it into an empty `summary`
+ * then strips it, so the entity has one blurb field.
+ */
+export const botSchema = botFields.transform((value): Bot => {
+  const { retrievalSummary, ...rest } = value
+  if (retrievalSummary === undefined) return rest
+  return { ...rest, summary: rest.summary === '' ? retrievalSummary : rest.summary }
+})
 
 /** The authoritative `agents` domain: one `bots` table, whole-unit layout. */
 export const agentsDomain = defineDomain({

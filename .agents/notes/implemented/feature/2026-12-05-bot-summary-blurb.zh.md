@@ -12,11 +12,11 @@ bot 的列表行与市场卡片把 `duties`  prose 的首行当副标题，于�
 
 **bot 携带 `summary` 字段：一句话用户面向简介。** 老行默认空，详情表单可编辑（头像与人设区之间的「简介」textarea），更新省略时保留（与 `selfProfile` 同）。内置超级助手种子为「最懂用户的私人助理：记忆优先、个性化回复、持续学习」；`ensureBuiltin` 为空的内置简介下种而不触碰已配置人设，因为空的新字段是未设而非用户选择。
 
-**简介主导显示与检索。** 我的 bot 卡片副标题读 `summary || retrievalSummary || fallback`（不再 duties 优先），客户端搜索键纳入它，`subagent/preset-proposal` 路由以 `summary || retrievalSummary` 作匹配文本，故简介优先而遗留检索摘要仍作回落。
+**简介是显示与检索的单源。** 我的 bot 卡片副标题读 `summary || fallback`（不再 duties 优先），客户端搜索键纳入它，`subagent/preset-proposal` 路由匹配 `summary`。退役的 `retrievalSummary` 从 wire/draft/表单/路由删除；存储 schema 仅在旧行容错它，读时折叠进空 `summary` 再剥离，故实体只带一个简介字段。模板定义保留自己的 `retrievalSummary` 供市场搜索；模板副本把其 `summary` 映射进 bot。
 
 ## Alternatives considered
 
-**把 `retrievalSummary` 复用为显示简介。** 否决：它是路由匹配文本，现有 bot 在其中放路由导向 prose；独立显示字段让两个关注点分离，并让未设简介的 bot 回落到检索摘要。
+**保留 `retrievalSummary` 作路由回落。** 简介存在后即否决：两个简介字段正是清理要去除的重复。读时折叠把旧行迁入单源 `summary`，而非保留第二源。
 
 **用 `identity` 作副标题。** 否决：identity 是第二人称人设 prompt（「你是…」），不是第三人称描述；简介为浏览列表的人而写。
 

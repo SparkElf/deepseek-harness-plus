@@ -96,7 +96,7 @@ describe('buildBotPreset', () => {
   })
 
   it('describes the preset with the retrieval summary, then duties, then name', () => {
-    expect(buildBotPreset(doc([]), bot({}, { retrievalSummary: 'S' })).description).toBe('S')
+    expect(buildBotPreset(doc([]), bot({}, { summary: 'S' })).description).toBe('S')
     expect(buildBotPreset(doc([]), bot({ duties: 'D' })).description).toBe('D')
     expect(buildBotPreset(doc([]), bot()).description).toBe('X')
   })

@@ -31,8 +31,9 @@
     # matches the official panels beside it.
     - id: plus-skill-center
       name: '@sparkelf/dsh-client-ui-skill-center'
-    - id: plus-brand-official
-      name: '@deepseek-ai/dsh-client-ui-brand-official'
+    # The official brand occupant is mounted once by the web-app bundle
+    # (ui-brand-official); a second insert here would register the same
+    # sidebar.brand / hero.frame slots twice. The deploy guard checks uniqueness.
 
     # Agent (bot) management: durable bot entities over storage-domain, a
     # built-in super assistant, and one agent preset per bot. The browser half

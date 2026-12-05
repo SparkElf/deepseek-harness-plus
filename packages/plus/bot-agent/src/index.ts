@@ -44,13 +44,13 @@ export const inject = ['storageDomain', 'webServer', 'agentPresets', 'agents', '
 export interface Config {
   /** Preset whose composition each bot copies; the registry's default when omitted. */
   basePreset?: string
-  /** Minimum retrievalSummary coverage (0..1) for routing a delegation to a bot preset. */
+  /** Minimum summary coverage (0..1) for routing a delegation to a bot preset. */
   routingMinCoverage?: number
   /** Subagent provider the `@bot` dispatch spawns on; defaults to the local `spawn` backend. */
   dispatchProvider?: string
 }
 
-/** Default coverage threshold a bot's retrievalSummary must reach to win a delegation. */
+/** Default coverage threshold a bot's summary must reach to win a delegation. */
 const DEFAULT_ROUTING_MIN_COVERAGE = 0.3
 
 /** Runtime schema for the plugin config. */
@@ -118,7 +118,6 @@ function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: 
     avatar: draft.avatar,
     preset: draft.preset ?? { identity: '', duties: '', workStyle: '', replyStyle: '' },
     selfProfile: draft.selfProfile,
-    retrievalSummary: draft.retrievalSummary ?? '',
     summary: draft.summary ?? '',
     kbScope: draft.kbScope,
     skillPolicy: draft.skillPolicy,
@@ -359,7 +358,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     const proposalDisposer = ctx.on('subagent/preset-proposal', (request, next) => {
       const candidates = listBots(domain)
         .filter(bot => !bot.builtin && state.disposers.has(bot.id))
-        .map(bot => ({ id: bot.id, retrievalSummary: bot.summary || bot.retrievalSummary }))
+        .map(bot => ({ id: bot.id, summary: bot.summary }))
       const match = matchBotPreset(candidates, `${request.description}\n${request.prompt}`, minCoverage)
       return match === undefined ? next() : Promise.resolve(match)
     })
