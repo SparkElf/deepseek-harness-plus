@@ -26,5 +26,5 @@ export function SessionRowAvatar({ agentPreset, useStore }: SessionRowAvatarProp
   if (agentPreset === undefined) return null
   const bot = bots.find(candidate => candidate.id === agentPreset)
   if (bot === undefined) return null
-  return <BotAvatar avatar={bot.avatar} size={20} />
+  return <BotAvatar avatar={bot.avatar} size={20} fill />
 }
