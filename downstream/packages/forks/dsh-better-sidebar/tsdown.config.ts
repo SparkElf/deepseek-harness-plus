@@ -356,6 +356,11 @@ export default [
     target: 'es2024',
     fixedExtension: false,
     dts: false,
+    // Host platform external: the base ships @deepseek-ai/dsh-session-store
+    // (0.2.3-alpha.4+) and the host bundle reads its foldSurface at runtime.
+    // It postdates the published ^0.2.2-rc.1 peer baseline, so it is externalized
+    // here instead of declared as a peer the workspace resolver cannot match.
+    external: ['@deepseek-ai/dsh-session-store'],
     // clean stays off: the build script removes lib/ wholesale before tsc, so
     // a tsdown clean here would wipe the lib/types declarations tsc just
     // emitted (and `watch` must never touch them).

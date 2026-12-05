@@ -17,7 +17,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { InboxState } from '@deepseek-ai/dsh-agent'
 import { snapshotSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
 import type { SidebarSessionEvent } from '../src/context-types.ts'
-import { buildSidechatInheritance } from '../src/sidechat-core.ts'
+import { buildSidechatInheritance } from '../src/sidechat-inheritance.ts'
 
 /** One live-style event with the surface marker message events carry, and
  *  the REAL message shapes the validator demands (id/role/source/content;

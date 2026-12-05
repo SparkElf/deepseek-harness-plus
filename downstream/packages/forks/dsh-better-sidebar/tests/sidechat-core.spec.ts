@@ -11,10 +11,7 @@ import type { SidebarHistoryEntry, SidebarSessionEvent, SidebarSessionSummary } 
 import type { AssistantLiveChunk } from '../src/assistant-live.ts'
 import {
   boundaryDelivered,
-  buildOpenTurnSnapshot,
-  buildSidechatInheritance,
   effectiveModelSelection,
-  hasDanglingToolCall,
   inheritedPendingIds,
   isContextInjectionMessage,
   parentModelSelection,
@@ -30,6 +27,7 @@ import {
   SIDE_LABEL_PREFIX,
   type SeedEvent,
 } from '../src/sidechat-core.ts'
+import { buildOpenTurnSnapshot, buildSidechatInheritance, hasDanglingToolCall } from '../src/sidechat-inheritance.ts'
 
 /** One 0.1.6-era tool/result message: a user-role message whose single
  *  `tool-result` content block nests the result blocks and carries `isError`. */

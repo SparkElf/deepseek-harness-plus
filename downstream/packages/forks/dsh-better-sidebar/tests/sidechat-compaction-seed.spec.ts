@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 import { deriveEventMessage, foldSurface } from '@deepseek-ai/dsh-session/surface'
 import { Session, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
-import { buildSidechatInheritance } from '../src/sidechat-core.ts'
+import { buildSidechatInheritance } from '../src/sidechat-inheritance.ts'
 import type { SidebarSessionEvent } from '../src/context-types.ts'
 
 /** Log-only event (no surface marker; folds to nothing visible). */

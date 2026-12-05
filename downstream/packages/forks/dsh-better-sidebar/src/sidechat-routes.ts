@@ -44,7 +44,6 @@ import type {
 import {
   boundaryDelivered,
   coldPendingMessages,
-  buildSidechatInheritance,
   effectiveModelSelection,
   inheritedPendingIds,
   liveEventsOf,
@@ -66,6 +65,7 @@ import {
   type SidechatThreadInfo,
   threadOwnLogEvents,
 } from './sidechat-core.ts'
+import { buildSidechatInheritance } from './sidechat-inheritance.ts'
 import type { AssistantLiveBuffer } from './assistant-live.ts'
 import { requireString, SidebarError } from './wire.ts'
 import { readPersistedSession } from './session-store.ts'
