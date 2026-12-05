@@ -28,6 +28,7 @@ import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
 import { registerSelfProfileTools } from './self-profile.ts'
+import { ensureSuperSession, SUPER_SETUP_DELAY_MS, SUPER_SETUP_MAX_ATTEMPTS, SUPER_SETUP_RETRY_MS } from './super-session.ts'
 import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 // Type-only: pull the `subagent/preset-proposal` waterfall event merge this
@@ -362,8 +363,33 @@ export function apply(ctx: Context, config: Config = {}): void {
       const match = matchBotPreset(candidates, `${request.description}\n${request.prompt}`, minCoverage)
       return match === undefined ? next() : Promise.resolve(match)
     })
+    // The built-in assistant's dedicated pinned session, created and greeted
+    // once. Deferred and retried because schedule/workspaceRegistry may not be
+    // committed yet at activation; the sequential chain is the single writer.
+    let superTimer: ReturnType<typeof setTimeout> | undefined
+    let superStopped = false
+    const attemptSuperSession = (attempt: number): void => {
+      if (superStopped) return
+      superTimer = setTimeout(() => {
+        void (async () => {
+          try {
+            const outcome = await ensureSuperSession(ctx, domain)
+            if (outcome === undefined) {
+              if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptSuperSession(attempt + 1)
+              else ctx.logger.warn('bot-agent: super assistant session skipped: schedule/workspaceRegistry unavailable')
+            }
+          } catch (error) {
+            if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptSuperSession(attempt + 1)
+            else ctx.logger.warn('bot-agent: super assistant session setup failed after retries', error)
+          }
+        })()
+      }, attempt === 0 ? SUPER_SETUP_DELAY_MS : SUPER_SETUP_RETRY_MS)
+    }
+    attemptSuperSession(0)
     return async () => {
       state.disposed = true
+      superStopped = true
+      if (superTimer !== undefined) clearTimeout(superTimer)
       proposalDisposer()
       selfProfileDisposer()
       for (const dispose of routeDisposers) dispose()
