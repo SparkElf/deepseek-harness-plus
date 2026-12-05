@@ -1128,8 +1128,10 @@ describe('dsh-tool-skill', () => {
     const ctx = await setup(home, { includedSkills: ['shared-skill'] })
     ctx.skills.register({ name: 'shared-skill', description: 'Shared', source: 'runtime', content: 'Shared body.' })
     ctx.skills.register({ name: 'other-skill', description: 'Other', source: 'runtime', content: 'Other body.' })
-    const agent = sessionAgent(Session.create(brandString<SessionId>('included-invoke'), [], {
-      version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('included-invoke'), createdAt: 0, cwd: home, isSeeded: false,
+    const agent = sessionAgent(await createUnpublishedSession(ctx, {
+      id: brandString<SessionId>('included-invoke'),
+      seed: [],
+      header: { version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('included-invoke'), createdAt: 0, cwd: home, isSeeded: false },
     }))
     const message = createUserMessage({ content: [{ type: 'text', text: '/other-skill go' }], source: { kind: 'user' } })
     const decision = await proposeStep(ctx, agent, [message])

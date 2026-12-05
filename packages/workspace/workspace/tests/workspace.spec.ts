@@ -1707,7 +1707,7 @@ describe('WorkspaceRegistry storage restore', () => {
       medium.global = {
         initialized: true,
         workspaceIds: [id],
-        archivedSessionIds: [SessionId('archived-before-restore')],
+        archivedSessionIds: [brandString<SessionId>('archived-before-restore')],
         pinnedSessionIds: [],
       }
       return 'replaced'
@@ -1717,7 +1717,7 @@ describe('WorkspaceRegistry storage restore', () => {
     // Both the record set and the registry-global archive set come from the
     // reopened domain; the pre-restore workspace and archive set are gone.
     expect(h.registry.list().map(workspace => workspace.path)).toEqual([restored])
-    expect(h.registry.archivedSessionIds).toEqual([SessionId('archived-before-restore')])
+    expect(h.registry.archivedSessionIds).toEqual([brandString<SessionId>('archived-before-restore')])
     expect(h.registry.list().map(workspace => workspace.id)).not.toContain(created.id)
   })
 

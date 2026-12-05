@@ -421,6 +421,14 @@ export interface SkillRoutesDeps {
    * the catalog these calls share, so the resolve is not a second scan.
    */
   pathOf(name: string, cwd: string): Promise<string | undefined>
+  /**
+   * One skill's registry-loaded body, or undefined when the registry has none.
+   *
+   * Provider-composed skills (a plugin synthesizes the body at load time) carry no
+   * file path, so the file candidates cannot serve them; the registry's `get()`
+   * content is their only body.
+   */
+  contentOf(name: string, cwd: string): Promise<string | undefined>
   activeSessionCwds(): string[]
   logger: { warn(error: unknown): void }
   /** Skill set holding the `<skill>/i18n/zh.json` files; unset disables translation. */
@@ -590,6 +598,8 @@ async function handleContent(
     }
     return { name, content: stripFrontmatter(source) }
   }
+  const composed = await deps.contentOf(name, cwd).catch(() => undefined)
+  if (composed !== undefined && composed !== '') return { name, content: composed }
   throw new Error('skill "' + name + '" has no readable ' + SKILL_FILE)
 }
 
@@ -635,6 +645,13 @@ export interface SkillPackage {
   main: string
   /** True when the skill is a single flat Markdown file rather than a directory bundle. */
   flat: boolean
+  /**
+   * The registry-loaded body of a provider-composed skill that has no file on disk.
+   *
+   * When set, the package is virtual: its single main file serves this content
+   * directly instead of reading a directory.
+   */
+  composed?: string
 }
 
 /**
@@ -671,6 +688,8 @@ export async function resolvePackage(
       continue
     }
   }
+  const composed = await deps.contentOf(name, cwd).catch(() => undefined)
+  if (composed !== undefined && composed !== '') return { root: '', main: SKILL_FILE, flat: true, composed }
   throw new Error('skill "' + name + '" has no readable file')
 }
 
@@ -688,6 +707,9 @@ const MAX_TREE_DEPTH = 8
  * @returns the files sorted by path, and whether the walk hit its bounds.
  */
 export async function listPackageFiles(pkg: SkillPackage): Promise<{ files: { path: string; size: number }[]; truncated: boolean }> {
+  if (pkg.composed !== undefined) {
+    return { files: [{ path: pkg.main, size: Buffer.byteLength(pkg.composed, 'utf8') }], truncated: false }
+  }
   if (pkg.flat) {
     const info = await stat(join(pkg.root, pkg.main))
     return { files: [{ path: pkg.main, size: info.size }], truncated: false }
@@ -743,6 +765,11 @@ export async function readPackageFile(
   pkg: SkillPackage,
   rel: string,
 ): Promise<{ file: string; content: string; truncated: boolean; binary: boolean }> {
+  if (pkg.composed !== undefined) {
+    if (rel !== pkg.main) throw new Error('file is not part of this skill')
+    const truncated = Buffer.byteLength(pkg.composed, 'utf8') > MAX_PREVIEW_BYTES
+    return { file: rel, content: stripFrontmatter(pkg.composed), truncated, binary: false }
+  }
   if (rel === '' || rel.startsWith('/') || rel.includes('\\') || rel.split('/').some(segment => segment === '' || segment === '..')) {
     throw new Error('invalid file path')
   }
@@ -1065,6 +1092,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     customSkillDirs: config.customSkillDirs ?? [],
     snapshotProject: cwd => ctx.skills.snapshot({ cwd }).then(s => ({ skills: s.skills, complete: s.complete })),
     pathOf: async (name, cwd) => (await ctx.skills.get(name, { cwd }))?.path,
+    contentOf: async (name, cwd) => (await ctx.skills.get(name, { cwd }))?.content,
     activeSessionCwds: () => ctx.sessions.list()
       .map(s => s.header.cwd)
       .filter((c): c is string => typeof c === 'string' && c !== ''),

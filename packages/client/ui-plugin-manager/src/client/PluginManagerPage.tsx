@@ -733,7 +733,7 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
     <div className={css.detail} data-plugin-row-detail={key}>
       <DetailTop
         backLabel={t('detailBack')}
-        onBack={onBack}
+        onBack={back}
         icon={<PackageArtwork key={row.meta?.icon} src={row.meta?.icon} row size={CARD_ARTWORK_SIZE} />}
         actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
       />

@@ -246,10 +246,7 @@ describe('ApiSession creation', () => {
   it('resumes a persisted legacy code session through the ptc composition', async () => {
     const { ctx, agents } = await harness()
     const meta = { ...header('stored-legacy-code'), agentPreset: 'code' }
-    providePersistence(ctx, {
-      list: () => Promise.resolve([meta]),
-      inspect: () => Promise.resolve({ meta, events: [] }),
-    })
+    await storeSession(ctx, meta)
     const resolve = vi.fn((id?: string) => id === 'code'
       ? Promise.reject(new RemoteError(
         'agent-preset/not-found',

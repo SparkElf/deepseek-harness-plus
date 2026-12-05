@@ -176,8 +176,8 @@ describe('durable image selections', () => {
     ignorable: true,
   } as unknown as SessionEvent)
 
-  it('skips unresolvable positions when the log carries hoist decisions', () => {
-    const session = createSession(SessionId('hoisted'))
+  it('skips unresolvable positions when the log carries hoist decisions', async () => {
+    const session = await createSession(ctx, brandString<SessionId>('hoisted'))
     const source = input(session)
     const events = session.snapshotEvents()
     // The recorded selection indexes the hoisted shape: the durable message has two
@@ -197,8 +197,8 @@ describe('durable image selections', () => {
       .toEqual([true, false])
   })
 
-  it('keeps an unresolvable selection fatal without hoist decisions', () => {
-    const session = createSession(SessionId('no-hoist'))
+  it('keeps an unresolvable selection fatal without hoist decisions', async () => {
+    const session = await createSession(ctx, brandString<SessionId>('no-hoist'))
     input(session)
     const events = session.snapshotEvents()
     const recorded = {

@@ -85,7 +85,8 @@ describe('subagent catalog projection', () => {
     const ctx = new Context()
     try {
       await ctx.plugin(SessionStore)
-      const parent = ctx.sessions.create(header.id)
+      await ctx.plugin(MemorySessionDataService)
+      const parent = await createLiveSession(ctx, { id: header.id })
       const childHeader: SessionHeader = { ...header, id: brandString<SessionId>('tool-child'), createdAt: 5 }
       establishCatalogChild(parent, childHeader, { mode: 'continuable', label: 'Review' }, 'reviewer', brandString<ToolCallId>('call-1'))
       const events = parent.snapshotEvents()
