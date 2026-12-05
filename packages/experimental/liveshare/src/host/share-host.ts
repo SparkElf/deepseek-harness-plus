@@ -20,6 +20,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
 import { claimOwnerHost, OwnerHostClaimHeldError, type OwnerHostClaim } from './owner-host-claim.ts'
 import { activateSession, createSourceAccess, type SourceAccess } from './source-access.ts'
 import { LiveshareShares } from './share-remote.ts'
+import { LiveshareForkSeed } from './fork-seed.ts'
+import { createForkImport } from './fork-import.ts'
 import type { OwnerRelayState } from '../share-api-types.ts'
 import type { OwnerShare } from './owner-types.ts'
 import {
@@ -42,6 +44,7 @@ import {
   preflightForkChild,
 } from './fork-enforcement.ts'
 import { readViewerAsset } from './viewer-assets.ts'
+import { sharedToolProfile } from './shared-tools.ts'
 import type { ForkShareState } from './fork-policy.ts'
 import type { ForkToolExecution } from './fork-tool-guard.ts'
 import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
@@ -383,6 +386,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
     },
   })
 
+  /**
+   * The host-side enforcement record for one imported child: the member's own snapshot copy, confined
+   * to the tier it inherited at import.
+   *
+   * This host publishes no share for an imported child, so there is no Relay grant to re-read: the
+   * ceiling is the recorded tier, and a tool is authorized exactly when the shared surface admits it at
+   * that tier. The execution limit still resolves paths against the child's own workspace and refuses
+   * anything outside it, so the copy never reaches beyond the member's workspace.
+   * @param write - Whether the inherited tier allows the bounded write.
+   * @returns The record installed on the child's scope.
+   */
+  const importedForkEnforcementHost = (write: boolean): ForkEnforcementHost => ({
+    forks,
+    ...(write ? { write: true } : {}),
+    describe: execution => sourceAccess.forkToolPaths(execution),
+    authorized: (tool) => {
+      const profile = sharedToolProfile(tool)
+      return profile !== undefined && (profile.tier === 'view' || write)
+    },
+  })
+
   const viewerRead: ViewerReadService = createViewerReadService({
     connection,
     ...(gateway === undefined ? {} : { gateway }),
@@ -471,12 +495,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
     if (record.revokedAt !== undefined) {
       throw new Error(`fork ${childSessionId} came from a share that is no longer active`)
     }
-    // The ceiling follows the share the child came from, read from what this host publishes now: a share
-    // this host no longer publishes, or one whose mode it cannot read, installs nothing wider than
-    // reading, so a resumed child never comes back with more than its share still allows.
-    const share = ownerShares.get(record.shareId)
-    const dispose = await installHostForkEnforcement(ctx, childSessionId,
-      forkEnforcementHost(childSessionId, share !== undefined && relay.drivableModeOf(share.shareId) === 'write'))
+    // An imported child is the member's own snapshot copy: this host publishes no share for it, so its
+    // ceiling is the tier recorded at import, enforced without a Relay grant to re-read.
+    const host = record.imported !== undefined
+      ? importedForkEnforcementHost(record.imported.sessionMode === 'write')
+      // The ceiling follows the share the child came from, read from what this host publishes now: a share
+      // this host no longer publishes, or one whose mode it cannot read, installs nothing wider than
+      // reading, so a resumed child never comes back with more than its share still allows.
+      : forkEnforcementHost(childSessionId,
+        ownerShares.get(record.shareId) !== undefined && relay.drivableModeOf(record.shareId) === 'write')
+    const dispose = await installHostForkEnforcement(ctx, childSessionId, host)
     if (dispose === undefined) {
       throw new Error(`fork ${childSessionId} could not be given read-only limits`)
     }
@@ -506,20 +534,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
     const decision = await next()
     if (decision.kind !== 'enter') return decision
     const child = forks.find(agent.session.id)
+    // An imported child is the member's own snapshot copy under a recorded ceiling: this host publishes
+    // no share for it, so there is no Relay admission to refresh and no share-derived child grant to
+    // re-read. Its execution limit (installed from the same record) confines every turn instead.
+    const imported = child?.imported !== undefined
     const requests = decision.messages.flatMap((message) => {
       if (message.source.kind !== 'user' || !('principal' in message.source)) return []
       const viewer = shareViewerOf(message.source.principal)
       return viewer === undefined ? [] : [viewer]
     })
     const shareIds = new Set(requests.map(origin => origin.shareId))
-    if (child !== undefined) shareIds.add(child.shareId)
+    if (child !== undefined && !imported) shareIds.add(child.shareId)
     try {
       for (const shareId of shareIds) await relay.refreshRelayAccess(shareId, signal)
     } catch (_error) {
       // Missing authoritative admission refuses queued input without entering a model step.
       return { kind: 'reject' }
     }
-    if (child !== undefined && !sourceAccess.childToolAuthorized(child.childSessionId, 'read')) return { kind: 'reject' }
+    if (child !== undefined && !imported && !sourceAccess.childToolAuthorized(child.childSessionId, 'read')) return { kind: 'reject' }
     if (requests.some(origin => !externalTargetAllowed(agent.session.id, origin))) return { kind: 'reject' }
     noteViewerTurn(String(agent.session.id), turn, requests.length > 0)
     return decision
@@ -616,7 +648,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
     cancelChildTurns: (shareId, viewer) => { sourceAccess.cancelChildTurns(shareId, viewer) },
     reconcileSourceAccess: (sessionId) => { sourceAccess.reconcileSessionAccess(sessionId) },
   })
-  new LiveshareShares(ctx, operations)
+  new LiveshareShares(ctx, {
+    ...operations,
+    importFork: createForkImport({
+      ctx,
+      forks,
+      // The imported child belongs to this host's own owner (the member); a host with no configured
+      // identity records a local creator, since the member drives the copy as owner, not as a viewer.
+      creator: ownerIdentity === undefined
+        ? { providerId: 'local', tenantId: '', subjectId: 'owner' }
+        : { providerId: ownerIdentity.providerId, tenantId: ownerIdentity.tenantId, subjectId: ownerIdentity.subjectId },
+    }).importFork,
+  })
+  // The owner-side fork-seed read shares the `session` wire namespace; the share-viewer policy's fork
+  // binding decides it on the shared source exactly as it decides `session/fork`.
+  new LiveshareForkSeed(ctx)
   registerOwnerHttpRoutes({
     connection,
     relayFetch: relayTransport.fetch,

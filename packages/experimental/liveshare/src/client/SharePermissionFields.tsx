@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { SegmentedControl, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Checkbox, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './locales.ts'
 import { ShareCapabilitiesPicker, type PluginAccess } from './ShareCapabilitiesPicker.tsx'
@@ -81,7 +81,7 @@ export function SharePermissionFields({
       <div className={css.permissionBlock}>
         <div className={css.row}>
           <span className={css.rowLabel}>{t('dialog.allowsFork')}</span>
-          <Switch
+          <Checkbox
             checked={allowsFork}
             disabled={disabled}
             label={t('dialog.allowsFork')}

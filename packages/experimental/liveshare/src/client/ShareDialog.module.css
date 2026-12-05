@@ -114,6 +114,22 @@
 .accountRow { display: flex; align-items: center; gap: 6px; min-height: 24px; }
 .identityAvatar { width: 20px; height: 20px; border-radius: 50%; corner-shape: round; object-fit: cover; }
 
+/* Verification as a contextual status-line action, not a standing account row. */
+.statusAction {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--dsw-alias-brand-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .statusAction:hover { text-decoration: underline; }
+}
+
 
 /* The editable address fills its row, and its value stays readable whether or not it is truncated. */
 .relayInput { flex: 1; min-width: 0; }
@@ -400,4 +416,26 @@
 
 .methodDescription:empty {
   display: none;
+}
+
+/* Member multi-select list: a bounded scrollable column of member checkboxes. */
+.memberList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 168px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+}
+
+/* One member invitation row: name, status, and the revoke/re-invite action. */
+.inviteRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
 }

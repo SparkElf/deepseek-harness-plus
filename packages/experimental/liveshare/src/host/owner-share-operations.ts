@@ -21,6 +21,7 @@ import type {
   ShareAccess,
   ShareAudit,
   ShareAuditEntryView,
+  ShareInviteView,
   ShareSessions,
 } from '../share-api-types.ts'
 import type { ForkRegistry } from './fork-registry.ts'
@@ -263,7 +264,7 @@ export interface OwnerShareOperationDeps {
  * @param deps - Shares, Relay authority, worker channel, persistence, and lifecycle callbacks.
  * @returns The operations the Remote service calls.
  */
-export function createOwnerShareOperations(deps: OwnerShareOperationDeps): OwnerShareOperations {
+export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Omit<OwnerShareOperations, 'importFork'> {
   const fetchRelay = deps.relayFetch ?? relayFetch
   const ownerShares = deps.ownerShares
   const pendingRemovals = deps.pendingRemovals
@@ -353,7 +354,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
    * Each method owns one share-management side effect and its order; the Remote service exposes them
    * without a second implementation.
    */
-  const operations: OwnerShareOperations = {
+  const operations: Omit<OwnerShareOperations, 'importFork'> = {
     /**
      * Order: owner-state gate -> address gate -> credential gate -> id/token/expiry -> waitForShare -> send(add-share) ->
      * settlement -> failure remove-share and 502 -> ownerShares.set(online) -> persist (failure removes
@@ -980,6 +981,164 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
       }, credential)
       const result = await tunnel.probeRelayPublish(relay, share)
       return result
+    },
+
+    /**
+     * Read the deployment member directory from the Relay with this host's owner credential.
+     * The Relay resolves the credential to the owner identity and returns the same-deployment members.
+     */
+    async members() {
+      assertOwnerStateFree()
+      const relayAddress = effectiveRelay()
+      if (relayAddress === undefined) {
+        throw new RemoteError('liveshareShares/relay-url-required', 'no Liveshare server address is saved', {})
+      }
+      const relay = normalizeRelayUrl(relayAddress)
+      const ownerCredential = tunnel.credentialForRelay(relay, currentCredential())
+      const response = await fetchRelay(new URL(`${relay}/__liveshare/members`), {
+        headers: ownerCredential === undefined ? {} : { 'x-liveshare-owner-credential': ownerCredential },
+      }).catch(() => undefined)
+      if (response === undefined || !response.ok) {
+        throw new RemoteError('liveshareShares/audit-unavailable', `member directory is unavailable at ${relay}`, {
+          relay, ...(response === undefined ? {} : { status: response.status }),
+        })
+      }
+      const parsed: unknown = await response.json()
+      if (!isRecord(parsed) || !Array.isArray(parsed.members)) {
+        throw new RemoteError('liveshareShares/audit-unavailable', `member directory is unreadable at ${relay}`, { relay })
+      }
+      const members = parsed.members.flatMap((entry) => {
+        if (!isRecord(entry) || typeof entry.id !== 'string') return []
+        return [{
+          id: entry.id,
+          displayName: typeof entry.displayName === 'string' ? entry.displayName : entry.id,
+          username: typeof entry.username === 'string' ? entry.username : entry.id,
+          department: typeof entry.department === 'string' ? entry.department : null,
+        }]
+      })
+      return { members }
+    },
+
+    /** Read one share's member invitations from the Relay (gateway-token authenticated). */
+    async invites(request) {
+      assertOwnerStateFree()
+      const share = ownerShares.get(request.shareId)
+      if (share === undefined) {
+        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
+          shareId: request.shareId,
+        })
+      }
+      const response = await relayReadThroughShare(share, '__liveshare/share/invites', fetchRelay)
+      if (!response.ok) {
+        throw new RemoteError('liveshareShares/audit-unavailable', `invites are unavailable for ${share.relay}`, {
+          relay: share.relay, status: response.status,
+        })
+      }
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(response.text)
+      } catch {
+        parsed = undefined
+      }
+      if (!isRecord(parsed) || !Array.isArray(parsed.invites)) {
+        throw new RemoteError('liveshareShares/audit-unavailable', `invites are unreadable for ${share.relay}`, {
+          relay: share.relay,
+        })
+      }
+      const invites = parsed.invites.flatMap((entry) => {
+        if (!isRecord(entry) || typeof entry.inviteId !== 'string' || typeof entry.subjectId !== 'string'
+          || typeof entry.status !== 'string' || typeof entry.version !== 'number') return []
+        return [{
+          inviteId: entry.inviteId,
+          shareId: typeof entry.shareId === 'string' ? entry.shareId : request.shareId,
+          subjectId: entry.subjectId,
+          displayName: typeof entry.displayName === 'string' ? entry.displayName : entry.subjectId,
+          status: entry.status as ShareInviteView['status'],
+          version: entry.version,
+          ...(typeof entry.forkSessionId === 'string' ? { forkSessionId: entry.forkSessionId } : {}),
+          createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : '',
+          ...(typeof entry.actedAt === 'string' ? { actedAt: entry.actedAt } : {}),
+        }]
+      })
+      return { invites }
+    },
+
+    /** Re-invite a member whose latest invitation ended; the Relay creates a new pending invitation. */
+    async reinvite(request) {
+      assertOwnerStateFree()
+      const share = ownerShares.get(request.shareId)
+      if (share === undefined) {
+        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
+          shareId: request.shareId,
+        })
+      }
+      const relayUrl = new URL(`${share.relay}/__liveshare/share/invites/reinvite`)
+      relayUrl.searchParams.set('shareId', share.shareId)
+      const response = await fetchRelay(relayUrl, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${share.gatewayToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ subjectId: request.subjectId }),
+      }).catch(() => undefined)
+      if (response === undefined || !response.ok) {
+        throw new RemoteError('liveshareShares/audit-unavailable', `re-invite failed at ${share.relay}`, {
+          relay: share.relay, ...(response === undefined ? {} : { status: response.status }),
+        })
+      }
+      const parsed: unknown = await response.json()
+      if (!isRecord(parsed) || !isRecord(parsed.invite) || typeof parsed.invite.inviteId !== 'string') {
+        throw new RemoteError('liveshareShares/audit-unavailable', `re-invite answer unreadable at ${share.relay}`, {
+          relay: share.relay,
+        })
+      }
+      const invite = parsed.invite
+      return {
+        inviteId: invite.inviteId as string,
+        shareId: share.shareId,
+        subjectId: request.subjectId,
+        displayName: typeof invite.displayName === 'string' ? invite.displayName : request.subjectId,
+        status: 'pending',
+        version: typeof invite.version === 'number' ? invite.version : 0,
+        createdAt: typeof invite.createdAt === 'string' ? invite.createdAt : '',
+      }
+    },
+
+    /**
+     * Replace one share's member ACL and re-register. The Relay's commit derives invitation changes
+     * from the ACL diff (added members get pending invitations, removed members are revoked).
+     */
+    async updateAccess(request) {
+      assertOwnerStateFree()
+      if (request.shareId === '') {
+        throw new RemoteError('liveshareShares/missing-share-id', 'updateAccess requires a shareId', {})
+      }
+      if (request.accessMode !== 'open' && request.accessMode !== 'selected') {
+        throw new RemoteError('liveshareShares/invalid-access-mode', 'accessMode must be open or selected', {})
+      }
+      const current = ownerShares.get(request.shareId)
+      if (current === undefined) {
+        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
+          shareId: request.shareId,
+        })
+      }
+      const shareId = request.shareId
+      const nextAllowed = request.accessMode === 'selected' ? [...request.allowedSubjectIds] : []
+      const next: OwnerShare = {
+        ...current,
+        accessMode: request.accessMode,
+        allowedSubjectIds: nextAllowed,
+        revision: current.revision + 1,
+      }
+      ownerShares.set(shareId, next)
+      accessChanged()
+      try {
+        await persistOwnerState()
+      } catch (error: unknown) {
+        ownerShares.set(shareId, current)
+        throw ownerStateUnavailable(error)
+      }
+      tunnel.send({ type: 'remove-share', shareId })
+      tunnel.send({ type: 'add-share', share: tunnel.shareSpec(next, currentCredential()) })
+      return { shareId, accessMode: next.accessMode, allowedSubjectIds: next.allowedSubjectIds }
     },
   }
   return operations

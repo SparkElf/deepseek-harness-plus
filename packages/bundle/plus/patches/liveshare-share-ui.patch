@@ -56,8 +56,110 @@ index 6559c51dd3..a6c9b4c366 100644
        </button>
        {view === 'share' && (
          <LiveshareShareDialog
+diff --git a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
+index 1b383ac050..f526c09e41 100644
+--- a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
++++ b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
+@@ -14,6 +14,7 @@ import type { OwnerShares } from './owner-shares.ts'
+ import { mayCreateShare, type OwnerIdentityStatus } from './owner-identity.ts'
+ import type { RelayConnectivity, RelayPermission } from './share-relay-address.ts'
+ import { selectionForOffered, type PluginAccess } from './ShareCapabilitiesPicker.tsx'
++import { ShareMemberPicker } from './ShareMemberPicker.tsx'
+ import { SharePermissionFields } from './SharePermissionFields.tsx'
+ import type { OfferedPlugin, ViewerPluginPolicy } from './share-types.ts'
+ import { readSessionMode, type ViewerSessionMode } from './viewer-capabilities.ts'
+@@ -67,6 +68,8 @@ export interface ShareCreateFormState {
+   readonly sessionMode: ViewerSessionMode
+   /** The share's own fork switch. */
+   readonly allowsFork: boolean
++  /** Member subjects the owner picked for定向 invitation; empty keeps link sharing. */
++  readonly selectedMembers: readonly string[]
+   /** Global switch over every installed plugin's methods. */
+   readonly pluginAccess: PluginAccess
+   /** Plugin endpoints the share this dialog creates exposes; closed until the owner selects one. */
+@@ -83,6 +86,8 @@ export interface ShareCreateFormState {
+   readonly setSessionMode: (mode: ViewerSessionMode) => void
+   /** Set the share's own fork switch. */
+   readonly setAllowsFork: (value: boolean) => void
++  /** Record the member subjects the owner picked for定向 invitation. */
++  readonly setSelectedMembers: (subjects: readonly string[]) => void
+   /** Record the global plugin switch. */
+   readonly setPluginAccess: (access: PluginAccess) => void
+   /** Record the plugin endpoints the share this dialog creates exposes. */
+@@ -111,6 +116,8 @@ export function useShareCreateForm({
+   const [sessionMode, setSessionMode] = useState<ViewerSessionMode>('view')
+   /** The share's own fork switch, independent of the tier; off until the owner turns it on. */
+   const [allowsFork, setAllowsFork] = useState(false)
++  /** Member subjects the owner picked; empty keeps link sharing, non-empty makes a selected share. */
++  const [selectedMembers, setSelectedMembers] = useState<readonly string[]>([])
+   /** What the Host reported about that opt-in, so a Host that cannot store it is stated, never assumed. */
+   const [modeOutcome, setModeOutcome] = useState<'granted' | 'notGranted' | undefined>()
+   const creating = useRef(false)
+@@ -142,6 +149,11 @@ export function useShareCreateForm({
+         // dropping it, and the page never assumes more than the Host reported.
+         sessionMode,
+         allowsFork,
++        // A non-empty member selection makes a selected share: only those members are admitted, and
++        // the Relay derives a pending invitation per member. Empty keeps link sharing.
++        ...(selectedMembers.length > 0
++          ? { accessMode: 'selected' as const, allowedSubjectIds: selectedMembers }
++          : {}),
+       })
+       // A Host whose share state another running process holds refuses the write; that is the owner's
+       // to act on in the process holding it, not an unreachable share service.
+@@ -188,6 +200,7 @@ export function useShareCreateForm({
+     busy,
+     sessionMode,
+     allowsFork,
++    selectedMembers,
+     pluginAccess,
+     capabilities,
+     offered,
+@@ -196,6 +209,7 @@ export function useShareCreateForm({
+     capabilityControlId,
+     setSessionMode,
+     setAllowsFork,
++    setSelectedMembers,
+     setPluginAccess,
+     setCapabilities,
+     create,
+@@ -207,6 +221,8 @@ export function useShareCreateForm({
+ export interface ShareCreateFormProps extends PropsLocale<typeof NS> {
+   /** The form's values and setters, as `useShareCreateForm` owns them. */
+   readonly form: ShareCreateFormState
++  /** Owner share management the member picker reads the directory through. */
++  readonly shares: OwnerShares
+   /** Whether a prerequisite (an owner sign-in) still makes every field unavailable. */
+   readonly disabled?: boolean
+ }
+@@ -216,9 +232,9 @@ export interface ShareCreateFormProps extends PropsLocale<typeof NS> {
+  * @param props - The form state and localized copy.
+  * @returns The fields shown while no share exists yet.
+  */
+-export function ShareCreateForm({ form, disabled = false, t }: ShareCreateFormProps): ReactNode {
++export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCreateFormProps): ReactNode {
+   const {
+-    busy, sessionMode, allowsFork, pluginAccess, capabilities, offered,
++    busy, sessionMode, allowsFork, selectedMembers, pluginAccess, capabilities, offered,
+     sessionModeControlId, capabilityControlId,
+   } = form
+   const unavailable = disabled || busy
+@@ -241,6 +257,13 @@ export function ShareCreateForm({ form, disabled = false, t }: ShareCreateFormPr
+         onCapabilities={(next) => { form.setCapabilities(next) }}
+         t={t}
+       />
++      <ShareMemberPicker
++        shares={shares}
++        selected={selectedMembers}
++        disabled={unavailable}
++        onChange={(subjects) => { form.setSelectedMembers(subjects) }}
++        t={t}
++      />
+       <div className={css.row}>
+         <span className={css.rowLabel}>{t('dialog.expiry')}</span>
+         <span className={css.description}>{t('dialog.expiry.never')}</span>
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.module.css b/packages/experimental/liveshare/src/client/ShareDialog.module.css
-index 3703eb41ea..3d0659c5f5 100644
+index 3703eb41ea..9a5bcc14d0 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.module.css
 @@ -114,6 +114,22 @@
@@ -83,11 +185,45 @@ index 3703eb41ea..3d0659c5f5 100644
  
  /* The editable address fills its row, and its value stays readable whether or not it is truncated. */
  .relayInput { flex: 1; min-width: 0; }
+@@ -401,3 +417,25 @@
+ .methodDescription:empty {
+   display: none;
+ }
++
++/* Member multi-select list: a bounded scrollable column of member checkboxes. */
++.memberList {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  max-height: 168px;
++  overflow-y: auto;
++  margin-top: 6px;
++  padding: 6px 8px;
++  border: 0.5px solid var(--dsw-alias-border-l2);
++  border-radius: 6px;
++}
++
++/* One member invitation row: name, status, and the revoke/re-invite action. */
++.inviteRow {
++  display: grid;
++  grid-template-columns: 1fr auto auto;
++  align-items: center;
++  gap: 8px;
++  min-height: 24px;
++}
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.tsx b/packages/experimental/liveshare/src/client/ShareDialog.tsx
-index 515b2d366e..6a3b4e8dc6 100644
+index 515b2d366e..86e21b3d8c 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.tsx
-@@ -54,8 +54,8 @@ export function LiveshareShareDialog({
+@@ -13,6 +13,7 @@ import type { OwnerShares } from './owner-shares.ts'
+ import { mayCreateShare } from './owner-identity.ts'
+ import { useOwnerIdentityLogin, type OwnerLoginAttempt } from './owner-identity-login.ts'
+ import { ShareEditPanel, useShareEdit } from './ShareEditPanel.tsx'
++import { ShareInvitePanel } from './ShareInvitePanel.tsx'
+ import { ShareCreateForm, useShareCreateForm, type CreatedShareInfo } from './ShareCreateForm.tsx'
+ import { useShareRelayAddress } from './share-relay-address.ts'
+ import css from './ShareDialog.module.css'
+@@ -54,8 +55,8 @@ export function LiveshareShareDialog({
    } = useShareRelayAddress({ shares, sessionId, defaultRelay, t })
    const {
      status: ownerIdentity, login, busy: loginBusy, needsVerification,
@@ -98,7 +234,7 @@ index 515b2d366e..6a3b4e8dc6 100644
    } = useOwnerIdentityLogin({
      shares,
      relay: effectiveRelay,
-@@ -204,6 +204,14 @@ export function LiveshareShareDialog({
+@@ -204,6 +205,14 @@ export function LiveshareShareDialog({
    /** Whether the sign-in action may run: the address it would sign in at must be saved and answering. */
    const mayVerify = (): boolean => relayNamed && !relayDraftUnsaved() && connectivity === 'ok'
  
@@ -113,7 +249,7 @@ index 515b2d366e..6a3b4e8dc6 100644
    // The permission check follows sign-in: once the Host reports a verified identity for an address
    // that answers, this host asks whether the Relay accepts its credential there without another click.
    useEffect(() => {
-@@ -293,57 +301,23 @@ export function LiveshareShareDialog({
+@@ -293,57 +302,23 @@ export function LiveshareShareDialog({
                  <span className={css.hint}>{t('dialog.linkHelp')}</span>
                </div>
              )}
@@ -188,6 +324,21 @@ index 515b2d366e..6a3b4e8dc6 100644
              {manualLogin === undefined ? null : (
                <div className={css.field}>
                  <span className={css.label}>{t('dialog.identity.loginLink')}</span>
+@@ -362,11 +337,13 @@ export function LiveshareShareDialog({
+                 <span className={css.hint}>{t('dialog.identity.loginManual')}</span>
+               </div>
+             )}
+-            {link === '' ? <ShareCreateForm form={createForm} disabled={!canConfigure()} t={t} /> : null}
++            {link === '' ? <ShareCreateForm form={createForm} shares={shares} disabled={!canConfigure()} t={t} /> : null}
+             {/* What the share grants, edited here for an existing share. It belongs to the share, not to
+             the address and account flow above it, so it renders only once a share exists; the panel
+             footer carries the one save that submits all three fields. */}
+             <ShareEditPanel visible={link !== ''} edit={edit} t={t} />
++            {/* Per-member invitation status with revoke/re-invite, shown once a share exists. */}
++            <ShareInvitePanel shares={shares} shareId={link === '' ? undefined : edit.editableShare} t={t} />
+             {modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null}
+             {error === '' ? null : <div className={css.error} role="alert">{error}</div>}
+           </div>
 diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
 index 09d1e40f14..f9bf1a8819 100644
 --- a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
@@ -220,20 +371,322 @@ index 09d1e40f14..f9bf1a8819 100644
          {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}
          {edit.saveError === '' ? null : <span className={css.testFail} role="alert">{edit.saveError}</span>}
        </div>
+diff --git a/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
+new file mode 100644
+index 0000000000..7b8bb4879f
+--- /dev/null
++++ b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
+@@ -0,0 +1,170 @@
++/**
++ * The stored share's per-member invitation status, with revoke and re-invite actions.
++ *
++ * Reads the share's invitations and its confirmed member ACL through the host Remote, shows each
++ * member's latest invitation state, and lets the owner revoke an admitted member (removing it from the
++ * ACL) or re-invite one whose latest invitation ended. The host owns every side effect; this panel only
++ * calls the Remote and re-reads the result.
++ * @module @deepseek-ai/dsh-experimental-liveshare/src/client/ShareInvitePanel
++ */
++
++import { useEffect, useState, type ReactNode } from 'react'
++import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { ShareInviteView } from '../share-api-types.ts'
++import type { NS } from './locales.ts'
++import type { OwnerShares } from './owner-shares.ts'
++import css from './ShareDialog.module.css'
++
++/** Props the edit panel supplies to the member invitation section. */
++export interface ShareInvitePanelProps extends PropsLocale<typeof NS> {
++  /** Owner share management the panel reads invitations and the ACL through. */
++  readonly shares: OwnerShares
++  /** Share whose invitations this panel shows; nothing renders until one exists. */
++  readonly shareId: string | undefined
++}
++
++/** Invitation states that still admit the member, so the owner may revoke them. */
++const ACTIVE_STATUSES: ReadonlySet<ShareInviteView['status']> = new Set(['pending', 'accepted_remote', 'forked'])
++
++/** Locale key for one invitation status. */
++function statusKey(status: ShareInviteView['status']): `dialog.invites.status.${ShareInviteView['status']}` {
++  return `dialog.invites.status.${status}`
++}
++
++/**
++ * Read the confirmed member subjects out of one share's raw access payload.
++ * @param access - Raw `access` field the host listed for the share.
++ * @returns The selected member subjects, empty when the share carries no selected ACL.
++ */
++function readAclSubjects(access: unknown): readonly string[] {
++  if (typeof access !== 'object' || access === null) return []
++  const selected = (access as { readonly selected?: unknown }).selected
++  if (!Array.isArray(selected)) return []
++  return selected.flatMap((entry) => {
++    if (typeof entry !== 'object' || entry === null) return []
++    const subjectId = (entry as { readonly subjectId?: unknown }).subjectId
++    return typeof subjectId === 'string' && subjectId !== '' ? [subjectId] : []
++  })
++}
++
++/**
++ * Keep each member's latest invitation, so a re-invite replaces the ended record it supersedes.
++ * @param invites - Every invitation the host listed for the share.
++ * @returns One invitation per member, the highest version, in first-seen order.
++ */
++function latestPerMember(invites: readonly ShareInviteView[]): readonly ShareInviteView[] {
++  const bySubject = new Map<string, ShareInviteView>()
++  for (const invite of invites) {
++    const current = bySubject.get(invite.subjectId)
++    if (current === undefined || invite.version > current.version) bySubject.set(invite.subjectId, invite)
++  }
++  return [...bySubject.values()]
++}
++
++/**
++ * Render the share's member invitations with revoke and re-invite actions.
++ * @param props - Owner shares, the share id, and localized copy.
++ * @returns The invitation section, or nothing while no share exists.
++ */
++export function ShareInvitePanel({ shares, shareId, t }: ShareInvitePanelProps): ReactNode {
++  const [invites, setInvites] = useState<readonly ShareInviteView[]>([])
++  const [subjects, setSubjects] = useState<readonly string[]>([])
++  const [busy, setBusy] = useState<string>()
++  const [error, setError] = useState('')
++
++  useEffect(() => {
++    if (shareId === undefined) return
++    let active = true
++    const load = async (): Promise<void> => {
++      try {
++        const [listed, invited] = await Promise.all([shares.list(), shares.invites({ shareId })])
++        if (!active) return
++        if (listed.ok) {
++          const share = listed.value.shares.find((candidate) => candidate.shareId === shareId)
++          setSubjects(readAclSubjects(share?.access))
++        }
++        if (invited.ok) setInvites(latestPerMember(invited.value.invites))
++      } catch (_pollFailed) {
++        // The panel keeps the last known invitations when a poll fails.
++      }
++    }
++    void load()
++    const timer = setInterval(() => { void load() }, 3000)
++    return () => { active = false; clearInterval(timer) }
++  }, [shareId, shares])
++
++  if (shareId === undefined) return null
++
++  const revoke = async (subjectId: string): Promise<void> => {
++    setBusy(subjectId)
++    setError('')
++    try {
++      const next = subjects.filter((subject) => subject !== subjectId)
++      const result = await shares.updateAccess({ shareId, accessMode: 'selected', allowedSubjectIds: next })
++      if (!result.ok) throw new Error('revoke rejected')
++      setSubjects(next)
++    } catch {
++      setError(t('dialog.invites.revokeFailed'))
++    } finally {
++      setBusy(undefined)
++    }
++  }
++
++  const reinvite = async (subjectId: string): Promise<void> => {
++    setBusy(subjectId)
++    setError('')
++    try {
++      const result = await shares.reinvite({ shareId, subjectId })
++      if (!result.ok) throw new Error('reinvite rejected')
++      const invited = await shares.invites({ shareId })
++      if (invited.ok) setInvites(latestPerMember(invited.value.invites))
++    } catch {
++      setError(t('dialog.invites.reinviteFailed'))
++    } finally {
++      setBusy(undefined)
++    }
++  }
++
++  return (
++    <div className={css.permissionBlock}>
++      <div className={css.row}>
++        <span className={css.rowLabel}>{t('dialog.invites')}</span>
++      </div>
++      {invites.length === 0
++        ? <p className={css.hint}>{t('dialog.invitesEmpty')}</p>
++        : (
++          <div className={css.memberList}>
++            {invites.map((invite) => (
++              <div key={invite.subjectId} className={css.inviteRow}>
++                <span className={css.identityName}>{invite.displayName}</span>
++                <span className={css.description}>{t(statusKey(invite.status))}</span>
++                {ACTIVE_STATUSES.has(invite.status)
++                  ? (
++                    <Button
++                      variant="ghost"
++                      size="sm"
++                      disabled={busy !== undefined}
++                      onClick={() => { void revoke(invite.subjectId) }}
++                    >
++                      {t('dialog.invites.revoke')}
++                    </Button>
++                  )
++                  : (
++                    <Button
++                      variant="ghost"
++                      size="sm"
++                      disabled={busy !== undefined}
++                      onClick={() => { void reinvite(invite.subjectId) }}
++                    >
++                      {t('dialog.invites.reinvite')}
++                    </Button>
++                  )}
++              </div>
++            ))}
++          </div>
++        )}
++      {error === '' ? null : <span className={css.testFail} role="alert">{error}</span>}
++    </div>
++  )
++}
+\ No newline at end of file
+diff --git a/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
+new file mode 100644
+index 0000000000..c186e7fc56
+--- /dev/null
++++ b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
+@@ -0,0 +1,78 @@
++/**
++ * The share dialog's member picker: multi-select deployment members to invite定向.
++ *
++ * Reads the deployment member directory through the host Remote once, then lets the owner pick
++ * invitees. A non-empty selection makes the share `selected` (only those members admitted); an empty
++ * selection keeps link sharing. Each picked member becomes a pending invitation the Relay derives.
++ * @module @deepseek-ai/dsh-experimental-liveshare/src/client/ShareMemberPicker
++ */
++
++import { useEffect, useState, type ReactNode } from 'react'
++import { Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { MemberDirectoryEntry } from '../share-api-types.ts'
++import type { NS } from './locales.ts'
++import type { OwnerShares } from './owner-shares.ts'
++import css from './ShareDialog.module.css'
++
++/** Props the create form supplies to the member picker. */
++export interface ShareMemberPickerProps extends PropsLocale<typeof NS> {
++  /** Owner share management the picker reads the member directory through. */
++  readonly shares: OwnerShares
++  /** Member subjects the owner has picked. */
++  readonly selected: readonly string[]
++  /** Whether the control is unavailable. */
++  readonly disabled: boolean
++  /** Record a new selection. */
++  readonly onChange: (subjects: readonly string[]) => void
++}
++
++/**
++ * Render the deployment member multi-select.
++ * @param props - Owner shares, current selection, and localized copy.
++ * @returns The member picker field.
++ */
++export function ShareMemberPicker({ shares, selected, disabled, onChange, t }: ShareMemberPickerProps): ReactNode {
++  const [members, setMembers] = useState<readonly MemberDirectoryEntry[]>([])
++  const [loaded, setLoaded] = useState(false)
++  useEffect(() => {
++    let active = true
++    void shares.members().then((result) => {
++      if (!active) return
++      if (result.ok) setMembers(result.value.members)
++      setLoaded(true)
++    }).catch(() => { if (active) setLoaded(true) })
++    return () => { active = false }
++  }, [shares])
++
++  const toggle = (id: string, checked: boolean) => {
++    onChange(checked ? [...selected, id] : selected.filter((subject) => subject !== id))
++  }
++
++  return (
++    <div className={css.permissionBlock}>
++      <div className={css.row}>
++        <span className={css.rowLabel}>{t('dialog.members')}</span>
++        {selected.length > 0
++          ? <span className={css.description}>{t('dialog.membersSelected', { count: selected.length })}</span>
++          : null}
++      </div>
++      <p className={css.hint}>{t('dialog.membersHint')}</p>
++      {loaded && members.length === 0
++        ? <p className={css.hint}>{t('dialog.membersEmpty')}</p>
++        : (
++          <div className={css.memberList}>
++            {members.map((member) => (
++              <Checkbox
++                key={member.id}
++                checked={selected.includes(member.id)}
++                disabled={disabled}
++                label={member.department ? `${member.displayName}（${member.department}）` : member.displayName}
++                onChange={(checked) => { toggle(member.id, checked) }}
++              />
++            ))}
++          </div>
++        )}
++    </div>
++  )
++}
+\ No newline at end of file
+diff --git a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
+index 0d8b9f13f5..29d04d3254 100644
+--- a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
++++ b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
+@@ -6,7 +6,7 @@
+  */
+ 
+ import type { ReactNode } from 'react'
+-import { SegmentedControl, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import { Checkbox, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import type { NS } from './locales.ts'
+ import { ShareCapabilitiesPicker, type PluginAccess } from './ShareCapabilitiesPicker.tsx'
+@@ -81,7 +81,7 @@ export function SharePermissionFields({
+       <div className={css.permissionBlock}>
+         <div className={css.row}>
+           <span className={css.rowLabel}>{t('dialog.allowsFork')}</span>
+-          <Switch
++          <Checkbox
+             checked={allowsFork}
+             disabled={disabled}
+             label={t('dialog.allowsFork')}
 diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/experimental/liveshare/src/client/locales.ts
-index b6ca27fff4..d3098c7cbd 100644
+index b6ca27fff4..76d5219f6e 100644
 --- a/packages/experimental/liveshare/src/client/locales.ts
 +++ b/packages/experimental/liveshare/src/client/locales.ts
-@@ -17,7 +17,7 @@ export const zh = {
+@@ -16,8 +16,24 @@ export const zh = {
+   'dialog.sessionMode.hint.view': '仅可查看：观看者可以读取工作区内的文件与会话记录，也能向这个会话发消息；所有工具都在只读沙箱中运行，不能写文件。',
    'dialog.sessionMode.hint.write': '工作区内修改：观看者在可写沙箱里工作——可以在工作区内修改文件，写入受可写上限约束；工作区之外的读写都会被拒绝，你的全局设置、凭据与其它会话仍不开放。',
    'dialog.ptcSandboxWarning': '注意：LiveShare 的 PTC 沙箱尚不完善——被分享者可能通过 run_code 读写分享工作区之外的文件，请只分享给可信任的人。',
-   'dialog.allowsFork': '允许观看者分叉会话',
+-  'dialog.allowsFork': '允许观看者分叉会话',
 -  'dialog.allowsForkHint': '观看者分叉出的会话与源会话权限相同。',
-+  'dialog.allowsForkHint': '观看者可从源会话分叉出自己的子会话，继承其历史，并在共享工作区内继续驱动。',
++  'dialog.allowsFork': '允许本地分叉',
++  'dialog.allowsForkHint': '勾选后，成员可在自己的工作区创建分叉会话，复制源会话已完成前缀快照（非实时同步），不污染源会话。',
++  'dialog.members': "分享成员",
++  'dialog.membersHint': "选择本部署内的成员定向邀请；不选则为链接分享。",
++  'dialog.membersEmpty': "暂无可选成员",
++  'dialog.membersSelected': "已选 {count} 位成员",
++  'dialog.invites': '成员邀请',
++  'dialog.invitesEmpty': '暂无成员邀请',
++  'dialog.invites.status.pending': '待邀请',
++  'dialog.invites.status.accepted_remote': '已远程参与',
++  'dialog.invites.status.forked': '已本地分叉',
++  'dialog.invites.status.rejected': '已拒绝',
++  'dialog.invites.status.expired': '已过期',
++  'dialog.invites.status.revoked': '已撤销',
++  'dialog.invites.revoke': '撤销',
++  'dialog.invites.reinvite': '重邀',
++  'dialog.invites.revokeFailed': '撤销失败，请重试。',
++  'dialog.invites.reinviteFailed': '重邀失败，请重试。',
    'dialog.sessionMode.notGranted': '此 Harness 未回读会话权限：所有者端版本过旧时请先升级，再重新创建分享。',
    'dialog.permissions': '分享权限',
    'dialog.permissions.save': '保存修改',
-@@ -64,7 +64,7 @@ export const zh = {
+@@ -64,7 +80,7 @@ export const zh = {
    'dialog.identity.relayChanged': '当前登录属于另一个 Relay 地址，请在本地址重新登录。',
    'dialog.identity.unknown': '登录状态暂时不可用，请稍后重试；登录前不会创建分享。',
    'dialog.identity.retry': '重试',
@@ -242,7 +695,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': '重新登录',
    'dialog.identity.verifyBlocked': '请先保存地址并确认可连接，再登录。',
    'dialog.identity.loginOpening': '正在发起登录…',
-@@ -88,7 +88,7 @@ export const zh = {
+@@ -88,7 +104,7 @@ export const zh = {
    'dialog.expiry.until': '至 {time}',
    'dialog.linkSharing': '链接分享',
    'dialog.help': '只分享这个会话；对方能做什么由“会话权限”决定，随时可以在“管理分享”里停止。',
@@ -251,7 +704,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.mode.selected': '指定同事可看',
    'dialog.expiry.clear': '改为永不过期',
    'dialog.create': '创建分享',
-@@ -111,7 +111,7 @@ export const zh = {
+@@ -111,7 +127,7 @@ export const zh = {
    'dialog.connectivityChecking': '正在测试分享服务地址连通性…',
  
    'dialog.permissionChecking': '正在校验本机能否在该地址发布分享…',
@@ -260,16 +713,34 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': '需要先校验权限，才能创建分享。',
    'dialog.permissionFailed': '权限校验未完成（Host 未给出原因）。',
    'dialog.outgoing': '我分享出去的会话',
-@@ -255,7 +255,7 @@ export const en: Record<keyof typeof zh, string> = {
+@@ -254,8 +270,24 @@ export const en: Record<keyof typeof zh, string> = {
+   'dialog.sessionMode.hint.view': 'Read only: viewers read files and the session record within the share\'s scope and can message the session, but every tool runs in a read-only sandbox and no file can be written.',
    'dialog.sessionMode.hint.write': 'Workspace write: the viewer works in a bounded writable sandbox — it modifies files inside the share’s scope under the writable ceiling; reads and writes beyond that scope are refused, and your global settings, credentials, and other Sessions stay closed.',
    'dialog.ptcSandboxWarning': 'Note: LiveShare’s PTC sandbox is not yet complete - a viewer may read or write files outside the shared workspace through run_code. Share only with people you trust.',
-   'dialog.allowsFork': 'Allow viewers to fork the session',
+-  'dialog.allowsFork': 'Allow viewers to fork the session',
 -  'dialog.allowsForkHint': 'Forked sessions keep the same permissions as the source session.',
-+  'dialog.allowsForkHint': 'A viewer can fork their own child session from the source, inheriting its history and continuing it inside the shared workspace.',
++  'dialog.allowsFork': 'Allow local fork',
++  'dialog.allowsForkHint': 'When checked, a member can fork a child session into their own workspace, copying the source completed-prefix snapshot (not live sync) without touching the source session.',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'Member invitations',
++  'dialog.invitesEmpty': 'No member invitations',
++  'dialog.invites.status.pending': 'Pending',
++  'dialog.invites.status.accepted_remote': 'Joined remotely',
++  'dialog.invites.status.forked': 'Forked locally',
++  'dialog.invites.status.rejected': 'Declined',
++  'dialog.invites.status.expired': 'Expired',
++  'dialog.invites.status.revoked': 'Revoked',
++  'dialog.invites.revoke': 'Revoke',
++  'dialog.invites.reinvite': 'Re-invite',
++  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
++  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
    'dialog.sessionMode.notGranted': 'This Harness did not report the session permission back: an older owner build needs an upgrade before the share can carry it.',
    'dialog.permissions': 'Share permissions',
    'dialog.permissions.save': 'Save changes',
-@@ -302,7 +302,7 @@ export const en: Record<keyof typeof zh, string> = {
+@@ -302,7 +334,7 @@ export const en: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'The current sign-in belongs to another Relay address. Sign in again on this address.',
    'dialog.identity.unknown': 'Sign-in status is unavailable right now. Try again later; no share is created before you sign in.',
    'dialog.identity.retry': 'Retry',
@@ -278,7 +749,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': 'Sign in again',
    'dialog.identity.verifyBlocked': 'Save the address and confirm it answers before signing in.',
    'dialog.identity.loginOpening': 'Starting sign-in…',
-@@ -326,7 +326,7 @@ export const en: Record<keyof typeof zh, string> = {
+@@ -326,7 +358,7 @@ export const en: Record<keyof typeof zh, string> = {
    'dialog.expiry.until': 'Until {time}',
    'dialog.linkSharing': 'Link sharing',
    'dialog.help': 'Shares this Session only; the session permission decides what the viewer may do, and you can stop it any time in Manage shares.',
@@ -287,7 +758,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.mode.selected': 'Specific colleagues',
    'dialog.expiry.clear': 'Never expires',
    'dialog.create': 'Create share',
-@@ -349,7 +349,7 @@ export const en: Record<keyof typeof zh, string> = {
+@@ -349,7 +381,7 @@ export const en: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': 'Testing whether the share service address answers…',
  
    'dialog.permissionChecking': 'Checking whether this host may publish at this address…',
@@ -296,16 +767,30 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': 'This address must be checked before a share can be created.',
    'dialog.permissionFailed': 'The permission check did not finish (the Host reported no reason).',
    'dialog.outgoing': 'Shared by me',
-@@ -493,7 +493,7 @@ export const ja: Record<keyof typeof zh, string> = {
-   'dialog.sessionMode.hint.write': 'ワークスペース内の変更：ビューアーは書き込み可能なサンドボックスで作業します。共有範囲内のファイルを変更でき、書き込みは上限の範囲内に収まります。共有範囲外の読み取りと書き込みは拒否され、グローバル設定、認証情報、その他のセッションは引き続き非公開です。',
+@@ -494,6 +526,22 @@ export const ja: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': '注意：LiveShare の PTC サンドボックスはまだ不完全です。閲覧者は run_code を通じて共有ワークスペース外のファイルを読み書きできる可能性があります。信頼できる相手にのみ共有してください。',
    'dialog.allowsFork': '視聴者によるセッションの分岐を許可',
--  'dialog.allowsForkHint': '視聴者が分岐したセッションは、元のセッションと同じ権限を持ちます。',
-+  'dialog.allowsForkHint': '視聴者は元のセッションから自分の子セッションを分岐し、履歴を引き継いで共有ワークスペース内で続行できます。',
+   'dialog.allowsForkHint': '視聴者が分岐したセッションは、元のセッションと同じ権限を持ちます。',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'メンバー招待',
++  'dialog.invitesEmpty': 'メンバー招待はありません',
++  'dialog.invites.status.pending': '招待待ち',
++  'dialog.invites.status.accepted_remote': 'リモート参加済み',
++  'dialog.invites.status.forked': 'ローカル分叉済み',
++  'dialog.invites.status.rejected': '辞退済み',
++  'dialog.invites.status.expired': '期限切れ',
++  'dialog.invites.status.revoked': '取り消し済み',
++  'dialog.invites.revoke': '取り消す',
++  'dialog.invites.reinvite': '再招待',
++  'dialog.invites.revokeFailed': '取り消せませんでした。もう一度お試しください。',
++  'dialog.invites.reinviteFailed': '再招待できませんでした。もう一度お試しください。',
    'dialog.sessionMode.notGranted': 'この Harness はセッション権限を返しませんでした。オーナー側のバージョンが古い場合は、先にアップグレードしてから共有を作り直してください。',
    'dialog.permissions': '共有の権限',
    'dialog.permissions.save': '変更を保存',
-@@ -540,7 +540,7 @@ export const ja: Record<keyof typeof zh, string> = {
+@@ -540,7 +588,7 @@ export const ja: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': '現在のサインインは別の Relay アドレスに属しています。このアドレスで再度サインインしてください。',
    'dialog.identity.unknown': 'サインイン状態を取得できません。後でもう一度お試しください。サインインするまで共有は作成されません。',
    'dialog.identity.retry': '再試行',
@@ -314,7 +799,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': '再サインイン',
    'dialog.identity.verifyBlocked': '先にアドレスを保存し、接続できることを確認してからサインインしてください。',
    'dialog.identity.loginOpening': 'サインインを開始しています…',
-@@ -587,7 +587,7 @@ export const ja: Record<keyof typeof zh, string> = {
+@@ -587,7 +635,7 @@ export const ja: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': '共有サービスアドレスへの接続を確認しています…',
  
    'dialog.permissionChecking': 'このマシンがこのアドレスで共有を公開できるかを確認しています…',
@@ -323,16 +808,30 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': '共有を作成する前に権限を確認する必要があります。',
    'dialog.permissionFailed': '権限の確認が完了しませんでした（Host から理由は返されていません）。',
    'dialog.outgoing': '自分が共有したセッション',
-@@ -731,7 +731,7 @@ export const es: Record<keyof typeof zh, string> = {
-   'dialog.sessionMode.hint.write': 'Escritura en el espacio de trabajo: el espectador trabaja en un entorno aislado con escritura acotada; modifica archivos dentro del alcance del recurso compartido y bajo el límite de escritura; las lecturas y escrituras fuera de ese alcance se rechazan, y tu configuración global, tus credenciales y otras sesiones siguen cerradas.',
+@@ -732,6 +780,22 @@ export const es: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': 'Aviso: el aislamiento PTC de LiveShare aun no esta completo; un espectador puede leer o escribir archivos fuera del espacio compartido mediante run_code. Comparte solo con personas de confianza.',
    'dialog.allowsFork': 'Permitir que los espectadores bifurquen la sesión',
--  'dialog.allowsForkHint': 'Las sesiones bifurcadas conservan los mismos permisos que la sesión original.',
-+  'dialog.allowsForkHint': 'El espectador puede bifurcar su propia sesión secundaria desde la original, heredando su historial y continuándola dentro del espacio de trabajo compartido.',
+   'dialog.allowsForkHint': 'Las sesiones bifurcadas conservan los mismos permisos que la sesión original.',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'Member invitations',
++  'dialog.invitesEmpty': 'No member invitations',
++  'dialog.invites.status.pending': 'Pending',
++  'dialog.invites.status.accepted_remote': 'Joined remotely',
++  'dialog.invites.status.forked': 'Forked locally',
++  'dialog.invites.status.rejected': 'Declined',
++  'dialog.invites.status.expired': 'Expired',
++  'dialog.invites.status.revoked': 'Revoked',
++  'dialog.invites.revoke': 'Revoke',
++  'dialog.invites.reinvite': 'Re-invite',
++  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
++  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
    'dialog.sessionMode.notGranted': 'Este Harness no devolvió el permiso de la sesión: si la versión del propietario es anterior, debe actualizarse antes de que el recurso compartido pueda llevarlo.',
    'dialog.permissions': 'Permisos del recurso compartido',
    'dialog.permissions.save': 'Guardar cambios',
-@@ -778,7 +778,7 @@ export const es: Record<keyof typeof zh, string> = {
+@@ -778,7 +842,7 @@ export const es: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'El inicio de sesión actual pertenece a otra dirección de Relay. Inicia sesión de nuevo en esta dirección.',
    'dialog.identity.unknown': 'El estado de inicio de sesión no está disponible ahora. Inténtalo más tarde; no se creará ningún recurso compartido antes de que inicies sesión.',
    'dialog.identity.retry': 'Reintentar',
@@ -341,7 +840,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': 'Iniciar sesión de nuevo',
    'dialog.identity.verifyBlocked': 'Guarda la dirección y confirma que responde antes de iniciar sesión.',
    'dialog.identity.loginOpening': 'Iniciando sesión…',
-@@ -825,7 +825,7 @@ export const es: Record<keyof typeof zh, string> = {
+@@ -825,7 +889,7 @@ export const es: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': 'Comprobando si responde la dirección del servicio para compartir…',
  
    'dialog.permissionChecking': 'Comprobando si este equipo puede publicar en esta dirección…',
@@ -350,16 +849,30 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': 'Hay que comprobar esta dirección antes de crear un recurso compartido.',
    'dialog.permissionFailed': 'La comprobación de permiso no terminó (el anfitrión no indicó el motivo).',
    'dialog.outgoing': 'Compartidos por mí',
-@@ -969,7 +969,7 @@ export const fr: Record<keyof typeof zh, string> = {
-   'dialog.sessionMode.hint.write': 'Écriture dans l’espace de travail : le spectateur travaille dans un bac à sable inscriptible et borné ; il modifie les fichiers dans le périmètre du partage sous le plafond d’écriture ; les lectures et écritures hors de ce périmètre sont refusées, et vos réglages globaux, vos identifiants et les autres sessions restent fermés.',
+@@ -970,6 +1034,22 @@ export const fr: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': 'Attention : le bac à sable PTC de LiveShare n’est pas encore complet - un spectateur peut lire ou écrire des fichiers hors de l’espace partagé via run_code. Ne partagez qu’avec des personnes de confiance.',
    'dialog.allowsFork': 'Autoriser les spectateurs à dupliquer la session',
--  'dialog.allowsForkHint': 'Les sessions dupliquées conservent les mêmes permissions que la session source.',
-+  'dialog.allowsForkHint': 'Le spectateur peut dupliquer sa propre session enfant depuis la source, en héritant de son historique et en la poursuivant dans l’espace de travail partagé.',
+   'dialog.allowsForkHint': 'Les sessions dupliquées conservent les mêmes permissions que la session source.',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'Member invitations',
++  'dialog.invitesEmpty': 'No member invitations',
++  'dialog.invites.status.pending': 'Pending',
++  'dialog.invites.status.accepted_remote': 'Joined remotely',
++  'dialog.invites.status.forked': 'Forked locally',
++  'dialog.invites.status.rejected': 'Declined',
++  'dialog.invites.status.expired': 'Expired',
++  'dialog.invites.status.revoked': 'Revoked',
++  'dialog.invites.revoke': 'Revoke',
++  'dialog.invites.reinvite': 'Re-invite',
++  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
++  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
    'dialog.sessionMode.notGranted': 'Ce Harness n’a pas renvoyé l’autorisation de la session : une version plus ancienne du propriétaire doit être mise à jour avant que le partage puisse la porter.',
    'dialog.permissions': 'Autorisations du partage',
    'dialog.permissions.save': 'Enregistrer les modifications',
-@@ -1016,7 +1016,7 @@ export const fr: Record<keyof typeof zh, string> = {
+@@ -1016,7 +1096,7 @@ export const fr: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'La connexion actuelle appartient à une autre adresse Relay. Reconnectez-vous sur cette adresse.',
    'dialog.identity.unknown': 'L’état de connexion est indisponible pour le moment. Réessayez plus tard ; aucun partage n’est créé avant votre connexion.',
    'dialog.identity.retry': 'Réessayer',
@@ -368,7 +881,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': 'Se reconnecter',
    'dialog.identity.verifyBlocked': 'Enregistrez l’adresse et confirmez qu’elle répond avant de vous connecter.',
    'dialog.identity.loginOpening': 'Connexion en cours…',
-@@ -1063,7 +1063,7 @@ export const fr: Record<keyof typeof zh, string> = {
+@@ -1063,7 +1143,7 @@ export const fr: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': 'Test de réponse de l’adresse du service de partage…',
  
    'dialog.permissionChecking': 'Vérification que cet hôte peut publier à cette adresse…',
@@ -377,16 +890,30 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': 'Cette adresse doit être vérifiée avant de créer un partage.',
    'dialog.permissionFailed': 'La vérification de l’autorisation ne s’est pas terminée (l’hôte n’a donné aucune raison).',
    'dialog.outgoing': 'Partagées par moi',
-@@ -1207,7 +1207,7 @@ export const de: Record<keyof typeof zh, string> = {
-   'dialog.sessionMode.hint.write': 'Schreiben im Arbeitsbereich: Der Betrachter arbeitet in einer begrenzt beschreibbaren Sandbox; er ändert Dateien innerhalb des Freigabebereichs im Rahmen der Schreibgrenze; Lese- und Schreibzugriffe außerhalb dieses Bereichs werden abgelehnt, und deine globalen Einstellungen, Anmeldedaten und anderen Sitzungen bleiben geschlossen.',
+@@ -1208,6 +1288,22 @@ export const de: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': 'Hinweis: Die PTC-Sandbox von LiveShare ist noch nicht vollstaendig - ein Zuschauer kann ueber run_code Dateien ausserhalb des geteilten Arbeitsbereichs lesen oder schreiben. Teile nur mit vertrauenswuerdigen Personen.',
    'dialog.allowsFork': 'Zuschauern das Forken der Sitzung erlauben',
--  'dialog.allowsForkHint': 'Geforkte Sitzungen behalten dieselben Berechtigungen wie die Quellsitzung.',
-+  'dialog.allowsForkHint': 'Ein Betrachter kann eine eigene untergeordnete Sitzung aus der Quellsitzung abzweigen, deren Verlauf erben und sie im freigegebenen Arbeitsbereich fortsetzen.',
+   'dialog.allowsForkHint': 'Geforkte Sitzungen behalten dieselben Berechtigungen wie die Quellsitzung.',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'Member invitations',
++  'dialog.invitesEmpty': 'No member invitations',
++  'dialog.invites.status.pending': 'Pending',
++  'dialog.invites.status.accepted_remote': 'Joined remotely',
++  'dialog.invites.status.forked': 'Forked locally',
++  'dialog.invites.status.rejected': 'Declined',
++  'dialog.invites.status.expired': 'Expired',
++  'dialog.invites.status.revoked': 'Revoked',
++  'dialog.invites.revoke': 'Revoke',
++  'dialog.invites.reinvite': 'Re-invite',
++  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
++  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
    'dialog.sessionMode.notGranted': 'Dieses Harness hat die Sitzungsberechtigung nicht zurückgemeldet: Eine ältere Eigentümer-Version muss aktualisiert werden, bevor die Freigabe sie tragen kann.',
    'dialog.permissions': 'Freigabeberechtigungen',
    'dialog.permissions.save': 'Änderungen speichern',
-@@ -1254,7 +1254,7 @@ export const de: Record<keyof typeof zh, string> = {
+@@ -1254,7 +1350,7 @@ export const de: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'Die aktuelle Anmeldung gehört zu einer anderen Relay-Adresse. Melde dich an dieser Adresse erneut an.',
    'dialog.identity.unknown': 'Der Anmeldestatus ist derzeit nicht verfügbar. Versuche es später erneut; vor der Anmeldung wird keine Freigabe erstellt.',
    'dialog.identity.retry': 'Erneut versuchen',
@@ -395,7 +922,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': 'Erneut anmelden',
    'dialog.identity.verifyBlocked': 'Speichere die Adresse und bestätige, dass sie antwortet, bevor du dich anmeldest.',
    'dialog.identity.loginOpening': 'Anmeldung wird gestartet…',
-@@ -1301,7 +1301,7 @@ export const de: Record<keyof typeof zh, string> = {
+@@ -1301,7 +1397,7 @@ export const de: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': 'Antwort der Adresse des Freigabedienstes wird geprüft…',
  
    'dialog.permissionChecking': 'Es wird geprüft, ob dieser Host unter dieser Adresse veröffentlichen darf…',
@@ -404,16 +931,30 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': 'Diese Adresse muss geprüft werden, bevor eine Freigabe erstellt werden kann.',
    'dialog.permissionFailed': 'Die Berechtigungsprüfung wurde nicht abgeschlossen (der Host nannte keinen Grund).',
    'dialog.outgoing': 'Von mir geteilt',
-@@ -1445,7 +1445,7 @@ export const ru: Record<keyof typeof zh, string> = {
-   'dialog.sessionMode.hint.write': 'Запись в рабочем пространстве: зритель работает в изолированной среде с ограниченной записью; он изменяет файлы в пределах общего доступа и под лимитом записи; чтение и запись за пределами этого доступа отклоняются, а ваши глобальные настройки, учётные данные и другие сеансы остаются закрытыми.',
+@@ -1446,6 +1542,22 @@ export const ru: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': 'Внимание: песочница PTC в LiveShare пока неполная — зритель может читать или записывать файлы за пределами общего рабочего пространства через run_code. Делитесь только с доверенными людьми.',
    'dialog.allowsFork': 'Разрешить зрителям ответвлять сеанс',
--  'dialog.allowsForkHint': 'Ответвлённые сессии сохраняют те же разрешения, что и исходная сессия.',
-+  'dialog.allowsForkHint': 'Зритель может ответвить собственную дочернюю сессию из исходной, унаследовав её историю и продолжив её в общем рабочем пространстве.',
+   'dialog.allowsForkHint': 'Ответвлённые сессии сохраняют те же разрешения, что и исходная сессия.',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'Member invitations',
++  'dialog.invitesEmpty': 'No member invitations',
++  'dialog.invites.status.pending': 'Pending',
++  'dialog.invites.status.accepted_remote': 'Joined remotely',
++  'dialog.invites.status.forked': 'Forked locally',
++  'dialog.invites.status.rejected': 'Declined',
++  'dialog.invites.status.expired': 'Expired',
++  'dialog.invites.status.revoked': 'Revoked',
++  'dialog.invites.revoke': 'Revoke',
++  'dialog.invites.reinvite': 'Re-invite',
++  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
++  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
    'dialog.sessionMode.notGranted': 'Этот Harness не вернул разрешение сеанса: более старая версия владельца должна быть обновлена, прежде чем общий доступ сможет его нести.',
    'dialog.permissions': 'Разрешения общего доступа',
    'dialog.permissions.save': 'Сохранить изменения',
-@@ -1492,7 +1492,7 @@ export const ru: Record<keyof typeof zh, string> = {
+@@ -1492,7 +1604,7 @@ export const ru: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'Текущий вход относится к другому адресу Relay. Войдите снова по этому адресу.',
    'dialog.identity.unknown': 'Состояние входа сейчас недоступно. Повторите попытку позже; до входа общий доступ не создаётся.',
    'dialog.identity.retry': 'Повторить',
@@ -422,7 +963,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': 'Войти снова',
    'dialog.identity.verifyBlocked': 'Сохраните адрес и подтвердите, что он отвечает, прежде чем войти.',
    'dialog.identity.loginOpening': 'Начинаем вход…',
-@@ -1539,7 +1539,7 @@ export const ru: Record<keyof typeof zh, string> = {
+@@ -1539,7 +1651,7 @@ export const ru: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': 'Проверка, отвечает ли адрес сервиса общего доступа…',
  
    'dialog.permissionChecking': 'Проверка, может ли этот хост публиковать общий доступ по этому адресу…',
@@ -431,16 +972,30 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': 'Прежде чем создать общий доступ, нужно проверить этот адрес.',
    'dialog.permissionFailed': 'Проверка разрешения не завершилась (хост не указал причину).',
    'dialog.outgoing': 'Открыто мной',
-@@ -1683,7 +1683,7 @@ export const pt: Record<keyof typeof zh, string> = {
-   'dialog.sessionMode.hint.write': 'Escrita no espaço de trabalho: o espectador trabalha em um sandbox gravável e limitado; ele altera arquivos dentro do escopo do compartilhamento sob o limite de escrita; leituras e gravações fora desse escopo são recusadas, e suas configurações globais, credenciais e outras sessões continuam fechadas.',
+@@ -1684,6 +1796,22 @@ export const pt: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': 'Aviso: a sandbox PTC do LiveShare ainda nao esta completa - um espectador pode ler ou gravar arquivos fora do espaco compartilhado por meio de run_code. Compartilhe apenas com pessoas de confianca.',
    'dialog.allowsFork': 'Permitir que os espectadores criem uma ramificação da sessão',
--  'dialog.allowsForkHint': 'As sessões ramificadas mantêm as mesmas permissões da sessão original.',
-+  'dialog.allowsForkHint': 'O espectador pode ramificar sua própria sessão filha a partir da original, herdando seu histórico e continuando-a dentro do espaço de trabalho compartilhado.',
+   'dialog.allowsForkHint': 'As sessões ramificadas mantêm as mesmas permissões da sessão original.',
++  'dialog.members': "Share members",
++  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
++  'dialog.membersEmpty': "No members available",
++  'dialog.membersSelected': "{count} members selected",
++  'dialog.invites': 'Member invitations',
++  'dialog.invitesEmpty': 'No member invitations',
++  'dialog.invites.status.pending': 'Pending',
++  'dialog.invites.status.accepted_remote': 'Joined remotely',
++  'dialog.invites.status.forked': 'Forked locally',
++  'dialog.invites.status.rejected': 'Declined',
++  'dialog.invites.status.expired': 'Expired',
++  'dialog.invites.status.revoked': 'Revoked',
++  'dialog.invites.revoke': 'Revoke',
++  'dialog.invites.reinvite': 'Re-invite',
++  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
++  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
    'dialog.sessionMode.notGranted': 'Este Harness não retornou a permissão da sessão: uma versão mais antiga do proprietário precisa ser atualizada antes de o compartilhamento poder carregá-la.',
    'dialog.permissions': 'Permissões do compartilhamento',
    'dialog.permissions.save': 'Salvar alterações',
-@@ -1730,7 +1730,7 @@ export const pt: Record<keyof typeof zh, string> = {
+@@ -1730,7 +1858,7 @@ export const pt: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'O login atual pertence a outro endereço Relay. Entre novamente neste endereço.',
    'dialog.identity.unknown': 'O status de login não está disponível agora. Tente novamente mais tarde; nenhum compartilhamento é criado antes do login.',
    'dialog.identity.retry': 'Tentar novamente',
@@ -449,7 +1004,7 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.identity.reverify': 'Entrar novamente',
    'dialog.identity.verifyBlocked': 'Salve o endereço e confirme que ele responde antes de entrar.',
    'dialog.identity.loginOpening': 'Iniciando login…',
-@@ -1777,7 +1777,7 @@ export const pt: Record<keyof typeof zh, string> = {
+@@ -1777,7 +1905,7 @@ export const pt: Record<keyof typeof zh, string> = {
    'dialog.connectivityChecking': 'Testando se o endereço do serviço de compartilhamento responde…',
  
    'dialog.permissionChecking': 'Verificando se este host pode publicar neste endereço…',
@@ -458,3 +1013,1206 @@ index b6ca27fff4..d3098c7cbd 100644
    'dialog.permissionPending': 'Este endereço precisa ser verificado antes de criar um compartilhamento.',
    'dialog.permissionFailed': 'A verificação de permissão não foi concluída (o host não informou o motivo).',
    'dialog.outgoing': 'Compartilhados por mim',
+diff --git a/packages/experimental/liveshare/src/client/owner-shares.ts b/packages/experimental/liveshare/src/client/owner-shares.ts
+index f69829aa3a..4bf5842f3e 100644
+--- a/packages/experimental/liveshare/src/client/owner-shares.ts
++++ b/packages/experimental/liveshare/src/client/owner-shares.ts
+@@ -13,11 +13,13 @@ import type {
+   AddShareSessionsRequest,
+   CreatedShare,
+   CreateShareRequest,
++  MemberDirectory,
+   OwnerIdentityRequest,
+   OwnerIdentityStatus,
+   OwnerRelayState,
+   OwnerShareList,
+   ReconnectShareRequest,
++  ReinviteMemberRequest,
+   RelayConnectivityView,
+   RelayPublishView,
+   SetRelayRequest,
+@@ -26,11 +28,15 @@ import type {
+   ShareAuditRequest,
+   ShareCapabilities,
+   ShareCapabilityOffers,
++  ShareInviteList,
++  ShareInviteView,
++  ShareInvitesRequest,
+   SharePermissions,
+   ShareSessions,
+   StopShareRequest,
+   StopShareResult,
+   TestPublishRequest,
++  UpdateShareAccessRequest,
+   UpdateSharePermissionsRequest,
+ } from '../share-api-types.ts'
+ 
+@@ -129,4 +135,31 @@ export interface OwnerShares {
+    * @returns The Relay's decision about this host's credential.
+    */
+   testPublish(request: TestPublishRequest): Promise<RemoteResult<RelayPublishView>>
++
++  /**
++   * Read the deployment member directory the owner picks invitees from.
++   * @returns The members of this deployment/tenant.
++   */
++  members(): Promise<RemoteResult<MemberDirectory>>
++
++  /**
++   * Read one share's member invitations and their statuses.
++   * @param request - Share whose invitations are read.
++   * @returns The invitation list.
++   */
++  invites(request: ShareInvitesRequest): Promise<RemoteResult<ShareInviteList>>
++
++  /**
++   * Re-invite a member whose latest invitation ended (rejected/revoked/expired).
++   * @param request - Share and member to re-invite.
++   * @returns The new pending invitation.
++   */
++  reinvite(request: ReinviteMemberRequest): Promise<RemoteResult<ShareInviteView>>
++
++  /**
++   * Replace one share's member ACL and re-register; the Relay derives invitation changes.
++   * @param request - Share, access mode, and member subjects.
++   * @returns The access the share now carries.
++   */
++  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
+ }
+diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
+index fb0a075544..78ef73429e 100644
+--- a/packages/experimental/liveshare/src/endpoint-classification.ts
++++ b/packages/experimental/liveshare/src/endpoint-classification.ts
+@@ -92,6 +92,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
+ 
+   // ── reader-fork ─────────────────────────────────────────────────────────────
+   'session/fork': 'reader-fork', // the owner allowsFork switch decides the source and the reader’s own forks
++  'session/forkSeed': 'reader-fork', // the completed-prefix seed read rides the same fork admission as session/fork
+ 
+   // ── reader-child-rename ─────────────────────────────────────────────────────────────
+   'session/rename': 'reader-child-rename', // the reader renames only its own visible child, never the source
+@@ -268,6 +269,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
+   'liveshareShares/testPublish': 'owner-only',
+   'liveshareShares/testRelay': 'owner-only',
+   'liveshareShares/updatePermissions': 'owner-only',
++  'liveshareShares/members': 'owner-only',
++  'liveshareShares/invites': 'owner-only',
++  'liveshareShares/reinvite': 'owner-only',
++  'liveshareShares/updateAccess': 'owner-only',
++  'liveshareShares/importFork': 'owner-only',
+ } as const satisfies Readonly<Record<string, ViewerEndpointClass>>
+ 
+ /**
+diff --git a/packages/experimental/liveshare/src/host/fork-import.ts b/packages/experimental/liveshare/src/host/fork-import.ts
+new file mode 100644
+index 0000000000..8281eaaa96
+--- /dev/null
++++ b/packages/experimental/liveshare/src/host/fork-import.ts
+@@ -0,0 +1,173 @@
++/**
++ * Importing a fork seed into this host's own workspace as a seeded child Session.
++ *
++ * This is the member half of the local-fork flow: the owner's `session/forkSeed` produced a completed
++ * prefix, the platform carried it here, and this host creates a local child the member owns and drives.
++ * The child inherits the source share's tier ceiling, recorded on its fork record so the execution limit
++ * survives a restart. The source Session is never modified and need not exist on this host; the seed is
++ * stored by copy, not by reference to a parent this host does not hold.
++ * @module @deepseek-ai/dsh-experimental-liveshare/src/host/fork-import
++ */
++
++import { randomUUID } from 'node:crypto'
++import type { Context } from '@deepseek-ai/cordis'
++import { installModelSelection, type AgentOptions, type CreateAgentOptions } from '@deepseek-ai/dsh-agent'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
++import { SessionLogOffset } from '@deepseek-ai/dsh-session'
++import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
++import type { Workspace } from '@deepseek-ai/dsh-workspace/types'
++import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
++import type { ImportForkRequest, ImportForkValue } from '../share-api-types.ts'
++import type { ForkCreator, ForkRegistry } from './fork-registry.ts'
++
++/** Host services and records one import reads. */
++export interface ForkImportDeps {
++  /** Host context carrying the agent registry, preset registry, default model, and workspace registry. */
++  readonly ctx: Context
++  /** Children this host records; an imported child is recorded here so its ceiling survives a restart. */
++  readonly forks: ForkRegistry
++  /** This host's owner identity, recorded as the imported child's creator (the member owns the copy). */
++  readonly creator: ForkCreator
++}
++
++/** The optional preset registry an import composes the child's agent world through. */
++interface ImportPresetRegistry {
++  resolve(id?: string): Promise<{ readonly id: string }>
++  mount(ctx: Context, id: string): Promise<unknown>
++}
++
++/** The optional default-model fold an import reads the child's route from. */
++interface ImportDefaultModel {
++  currentSelection(): { readonly provider: string; readonly model: string; readonly reasoningEffort?: ReasoningEffortId }
++}
++
++/** The workspace registry an import places the child into. */
++interface ImportWorkspaceRegistry {
++  list(): readonly Workspace[]
++}
++
++/** The agent registry an import creates the child through. */
++interface ImportAgentRegistry {
++  create(options: CreateAgentOptions): Promise<{ readonly agent: { readonly id: SessionId } }>
++}
++
++/**
++ * Build the member-side fork import operation.
++ * @param deps - Host context, fork registry, and the owner identity the child is recorded under.
++ * @returns The import operation the `liveshareShares/importFork` Remote delegates to.
++ */
++export function createForkImport(deps: ForkImportDeps): {
++  /**
++   * Create one seeded child in this host's own workspace from an owner-produced fork seed.
++   * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
++   * @returns The new child Session identity.
++   */
++  importFork(request: ImportForkRequest): Promise<ImportForkValue>
++} {
++  const { ctx, forks, creator } = deps
++
++  const importFork = async (request: ImportForkRequest): Promise<ImportForkValue> => {
++    // The seed arrives over the wire from another host, so its top-level fields are validated here;
++    // the event prefix itself is re-validated by the Session boundary when the child is created.
++    if (!Array.isArray(request.events)
++      || typeof request.boundary !== 'number' || !Number.isSafeInteger(request.boundary) || request.boundary < 0
++      || typeof request.sourceSessionId !== 'string' || request.sourceSessionId === ''
++      || typeof request.shareId !== 'string' || request.shareId === ''
++      || typeof request.sessionTitle !== 'string'
++      || (request.sessionMode !== 'view' && request.sessionMode !== 'write')) {
++      throw new RemoteError('liveshareShares/invalid-fork-seed', 'the imported fork seed is not a valid prefix', {})
++    }
++    const registry = ctx.get('workspaceRegistry') as ImportWorkspaceRegistry | undefined
++    // The member's default workspace is the first the registry holds; a host with none cannot place a
++    // child, so the import refuses rather than creating a Session the member's workspace never lists.
++    const workspace = registry?.list()[0]
++    if (workspace === undefined) {
++      throw new RemoteError('liveshareShares/fork-import-unavailable', 'this host has no workspace to import a fork into', {})
++    }
++    const agents = ctx.get('agents') as ImportAgentRegistry | undefined
++    if (agents === undefined) {
++      throw new RemoteError('liveshareShares/fork-import-unavailable', 'this host mounts no agent registry', {})
++    }
++    const childId = brandString<SessionId>(`session-${randomUUID()}`)
++    const composition = await composeDefaultAgent(ctx)
++    const defaults = ctx.get('agentDefaultModel') as ImportDefaultModel | undefined
++    const selection = defaults?.currentSelection()
++    const agentOptions: AgentOptions | undefined = selection === undefined ? undefined : {
++      provider: selection.provider,
++      model: selection.model,
++      ...(selection.reasoningEffort === undefined ? {} : { reasoningEffort: selection.reasoningEffort }),
++    }
++    // Record before creation so the `agent/created` announcement installs the inherited ceiling before
++    // the child can be prompted. A creation that fails leaves an inert record under a unique id no
++    // later Session reuses.
++    await forks.record({
++      childSessionId: childId,
++      shareId: request.shareId,
++      sourceSessionId: request.sourceSessionId,
++      boundary: request.boundary,
++      creator,
++      createdAt: new Date().toISOString(),
++      imported: { sessionMode: request.sessionMode },
++    })
++    try {
++      await agents.create({
++        sessionId: childId,
++        seed: request.events as readonly SessionEvent[],
++        inheritedEventCount: SessionLogOffset(request.boundary + 1),
++        meta: {
++          cwd: workspace.path,
++          isSeeded: true,
++          // The source lives on another host; recording it as the parent keeps the branch lineage
++          // durable without requiring a local parent log the seed is stored by copy instead.
++          parentSession: brandString<SessionId>(request.sourceSessionId),
++          ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
++        },
++        ...(agentOptions === undefined ? {} : { agentOptions }),
++        setup: composition.setup,
++      })
++    } catch (error: unknown) {
++      throw new RemoteError(
++        'liveshareShares/fork-import-unavailable',
++        `failed to import fork into workspace "${workspace.id}": ${error instanceof Error ? error.message : String(error)}`,
++        { reason: error instanceof Error ? error.message : String(error) },
++      )
++    }
++    try {
++      await workspace.attachSession(childId)
++    } catch (error: unknown) {
++      throw new RemoteError(
++        'liveshareShares/fork-import-unavailable',
++        `session "${childId}" was imported but could not attach to workspace "${workspace.id}": ${error instanceof Error ? error.message : String(error)}`,
++        { reason: error instanceof Error ? error.message : String(error) },
++      )
++    }
++    return { sessionId: childId }
++  }
++
++  return { importFork }
++}
++
++/**
++ * Compose the child's agent world from this host's default preset, exactly as an ordinary new Session
++ * is composed: model-selection installation plus the resolved default preset's mount.
++ * @param ctx - Host context carrying the optional preset registry.
++ * @returns The resolved preset identity and the creation-only setup callback.
++ */
++async function composeDefaultAgent(ctx: Context): Promise<{
++  readonly agentPreset?: string
++  readonly setup: NonNullable<CreateAgentOptions['setup']>
++}> {
++  const presets = ctx.get('agentPresets') as ImportPresetRegistry | undefined
++  if (presets === undefined) {
++    return { setup: (agentCtx) => { installModelSelection(agentCtx) } }
++  }
++  const resolved = await presets.resolve(undefined)
++  return {
++    agentPreset: resolved.id,
++    setup: async (agentCtx) => {
++      installModelSelection(agentCtx)
++      await presets.mount(agentCtx, resolved.id)
++    },
++  }
++}
+\ No newline at end of file
+diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/packages/experimental/liveshare/src/host/fork-registry.ts
+index 2abfe12458..67073c4f59 100644
+--- a/packages/experimental/liveshare/src/host/fork-registry.ts
++++ b/packages/experimental/liveshare/src/host/fork-registry.ts
+@@ -17,7 +17,7 @@
+ import { mkdirSync, readFileSync } from 'node:fs'
+ import { dirname } from 'node:path'
+ import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
+-import type { ForkCeiling } from './fork-policy.ts'
++import type { ForkCeiling, ViewerSessionMode } from './fork-policy.ts'
+ 
+ /** Trusted creator identity of one child session. */
+ export interface ForkCreator {
+@@ -39,6 +39,19 @@ export interface ForkRecord {
+   readonly createdAt: string
+   /** Set when the source share stopped, expired, or was revoked; the child is kept, not deleted. */
+   readonly revokedAt?: string
++  /**
++   * Present when this child was imported into this host's own workspace from another host's share,
++   * rather than created here by a viewer through the Relay.
++   *
++   * An imported child is the member's own snapshot copy: this host publishes no share for it, so its
++   * ceiling is the tier recorded at import and never re-read from a Relay grant. The owner-side share
++   * paths (admission refresh, revocation, child-tool authorization) skip it; only the execution limit
++   * and the branch facts apply.
++   */
++  readonly imported?: {
++    /** Tier ceiling inherited from the source share at import time. */
++    readonly sessionMode: ViewerSessionMode
++  }
+ }
+ 
+ /** Why one child session may not run a prompt. */
+@@ -486,6 +499,14 @@ function isForkRecord(value: unknown): value is ForkRecord {
+     && isForkCreator(record.creator)
+     && typeof record.createdAt === 'string'
+     && (record.revokedAt === undefined || typeof record.revokedAt === 'string')
++    && (record.imported === undefined || isImportedMarker(record.imported))
++}
++
++/** Whether one persisted imported-child marker carries a tier this build enforces. */
++function isImportedMarker(value: unknown): value is ForkRecord['imported'] {
++  if (typeof value !== 'object' || value === null) return false
++  const mode = (value as Record<string, unknown>).sessionMode
++  return mode === 'view' || mode === 'write'
+ }
+ 
+ /**
+diff --git a/packages/experimental/liveshare/src/host/fork-seed.ts b/packages/experimental/liveshare/src/host/fork-seed.ts
+new file mode 100644
+index 0000000000..dbfdce6df6
+--- /dev/null
++++ b/packages/experimental/liveshare/src/host/fork-seed.ts
+@@ -0,0 +1,135 @@
++/**
++ * The owner-side `session/forkSeed` Remote: the completed-prefix seed a shared source Session answers
++ * a fork read with.
++ *
++ * This is the read half of the fork seam. `session/fork` creates a child on the owner's own machine;
++ * `session/forkSeed` only returns the inherited prefix so a member host can import it into its own
++ * workspace. The share-viewer policy decides the call under the same fork admission as `session/fork`
++ * (the owner's `allowsFork` switch on the shared source), and the viewer reader re-reads that decision
++ * through `decideFork` before dispatch. The seed is a snapshot copy, never a live sync.
++ * @module @deepseek-ai/dsh-experimental-liveshare/src/host/fork-seed
++ */
++
++import type { Context } from '@deepseek-ai/cordis'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
++import { SessionSeq } from '@deepseek-ai/dsh-session'
++import type { SessionEvent, SessionId, SessionSeq as SessionSeqType } from '@deepseek-ai/dsh-session/types'
++import type { JsonValue } from '@deepseek-ai/dsh-util-values'
++import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
++import type { ForkSeedRequest, ForkSeedValue } from '../share-api-types.ts'
++
++/**
++ * The latest completed-turn prefix boundary, including standalone events before the next turn begins.
++ *
++ * This is the same cut the owner's own `session/fork` selects when `atSeq` is omitted; the seed read
++ * states it here so the share bundle carries the whole fork-seed read without reaching into the Session
++ * Controller's private command fold.
++ * @param events - source log with contiguous seqs from zero.
++ * @returns the inclusive boundary of the latest completed prefix, or undefined when no turn has ended.
++ */
++function completedPrefixBoundary(events: readonly SessionEvent[]): SessionSeqType | undefined {
++  const lastTurnEnd = events.findLast(event => event.type === 'turn/end')
++  if (lastTurnEnd === undefined) return undefined
++  let boundary = lastTurnEnd.seq
++  for (const next of events.slice(boundary + 1)) {
++    // `agent/inbox/spliced` is a merge-extensible event this face may not name; reading the type as a
++    // string compares it without requiring the union to overlap it.
++    const type: string = next.type
++    if (type === 'turn/start' || type === 'agent/inbox/spliced'
++      || (next.type === 'user/message' && next.surfaceOp === 'append')) break
++    boundary = next.seq
++  }
++  return boundary
++}
++
++/**
++ * The exact Session cut this read needs, structurally typed so the bundle keeps no hard dependency on
++ * the session-query package: a deployment that mounts no query service refuses the read loudly.
++ */
++interface ForkSeedObservation {
++  readonly header: { readonly cwd?: string }
++  readonly events: readonly SessionEvent[]
++  readonly projections?: { readonly values: { readonly title?: string | null } }
++  [Symbol.dispose](): void
++}
++
++/** The optional session-query lookup this read resolves a source Session through. */
++interface ForkSeedQueryLookup {
++  readonly observeSession?: (sessionId: SessionId) => Promise<ForkSeedObservation>
++}
++
++/**
++ * Owner Remote service answering the completed-prefix fork seed under the `session` wire namespace.
++ *
++ * Registered beside the Session Controller's own `session` methods; the gateway resolves the named
++ * Session resource from the request exactly as it does for `session/fork`, so the share-viewer policy's
++ * fork binding decides this call on the shared source.
++ */
++export class LiveshareForkSeed extends TypertRemoteService {
++  /**
++   * @param ctx - Host context carrying the session-query service and the source Session's title fold.
++   */
++  constructor(ctx: Context) {
++    super(ctx, 'liveshareForkSeed', { namespace: 'session' })
++  }
++
++  /**
++   * Read the completed-prefix seed of one source Session.
++   * @param request - source Session and an optional exact inclusive cut; absent selects the latest
++   *   completed-turn prefix.
++   * @returns the inherited prefix events, the boundary they were cut at, the source title, and its cwd.
++   */
++  @Remote('forkSeed')
++  async forkSeed(request: ForkSeedRequest): Promise<ForkSeedValue> {
++    // The Remote request is untrusted wire input, so a value outside the declared type is rejected here.
++    if (typeof request.sessionId !== 'string' || request.sessionId === '') {
++      throw new RemoteError('gateway/bad-request', 'forkSeed requires a source sessionId', {})
++    }
++    let atSeq: SessionSeqType | undefined
++    try {
++      atSeq = request.atSeq === undefined ? undefined : SessionSeq(request.atSeq)
++    } catch {
++      throw new RemoteError('gateway/bad-request', 'atSeq must be a non-negative safe integer', {})
++    }
++    const query = this.ctx.get('sessionQuery') as ForkSeedQueryLookup | undefined
++    if (query?.observeSession === undefined) {
++      throw new RemoteError('gateway/internal', 'forkSeed is unavailable: this deployment mounts no session query', {})
++    }
++    const sessionId = brandString<SessionId>(request.sessionId)
++    let observed: ForkSeedObservation
++    try {
++      observed = await query.observeSession(sessionId)
++    } catch (error: unknown) {
++      if ((error as { readonly code?: unknown } | null)?.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
++        throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, { sessionId })
++      }
++      throw new RemoteError(
++        'gateway/internal',
++        `fork seed source unavailable for session "${request.sessionId}": ${error instanceof Error ? error.message : String(error)}`,
++        {},
++      )
++    }
++    using source = observed
++    const boundary = atSeq ?? completedPrefixBoundary(source.events)
++    if (boundary === undefined || source.events[boundary]?.seq !== boundary) {
++      throw new RemoteError(
++        'session/fork-unavailable',
++        request.atSeq === undefined
++          ? `session "${request.sessionId}" has no completed turn to fork from`
++          : `event ${String(request.atSeq)} does not exist in session "${request.sessionId}"`,
++        { sessionId },
++      )
++    }
++    const seed = buildForkSeed(source.events, boundary)
++    const title = source.projections?.values.title
++    return {
++      // The log guarantees JSON-serializable event data; the core envelope types `data` as unknown, so
++      // the wire projection narrows it here at the Remote boundary.
++      events: seed as readonly JsonValue[],
++      boundary,
++      sessionTitle: typeof title === 'string' ? title : '',
++      ...(source.header.cwd === undefined ? {} : { cwd: source.header.cwd }),
++    }
++  }
++}
+\ No newline at end of file
+diff --git a/packages/experimental/liveshare/src/host/owner-share-operations.ts b/packages/experimental/liveshare/src/host/owner-share-operations.ts
+index 38a24313f0..7bd3afbdff 100644
+--- a/packages/experimental/liveshare/src/host/owner-share-operations.ts
++++ b/packages/experimental/liveshare/src/host/owner-share-operations.ts
+@@ -21,6 +21,7 @@ import type {
+   ShareAccess,
+   ShareAudit,
+   ShareAuditEntryView,
++  ShareInviteView,
+   ShareSessions,
+ } from '../share-api-types.ts'
+ import type { ForkRegistry } from './fork-registry.ts'
+@@ -263,7 +264,7 @@ export interface OwnerShareOperationDeps {
+  * @param deps - Shares, Relay authority, worker channel, persistence, and lifecycle callbacks.
+  * @returns The operations the Remote service calls.
+  */
+-export function createOwnerShareOperations(deps: OwnerShareOperationDeps): OwnerShareOperations {
++export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Omit<OwnerShareOperations, 'importFork'> {
+   const fetchRelay = deps.relayFetch ?? relayFetch
+   const ownerShares = deps.ownerShares
+   const pendingRemovals = deps.pendingRemovals
+@@ -353,7 +354,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
+    * Each method owns one share-management side effect and its order; the Remote service exposes them
+    * without a second implementation.
+    */
+-  const operations: OwnerShareOperations = {
++  const operations: Omit<OwnerShareOperations, 'importFork'> = {
+     /**
+      * Order: owner-state gate -> address gate -> credential gate -> id/token/expiry -> waitForShare -> send(add-share) ->
+      * settlement -> failure remove-share and 502 -> ownerShares.set(online) -> persist (failure removes
+@@ -981,6 +982,164 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
+       const result = await tunnel.probeRelayPublish(relay, share)
+       return result
+     },
++
++    /**
++     * Read the deployment member directory from the Relay with this host's owner credential.
++     * The Relay resolves the credential to the owner identity and returns the same-deployment members.
++     */
++    async members() {
++      assertOwnerStateFree()
++      const relayAddress = effectiveRelay()
++      if (relayAddress === undefined) {
++        throw new RemoteError('liveshareShares/relay-url-required', 'no Liveshare server address is saved', {})
++      }
++      const relay = normalizeRelayUrl(relayAddress)
++      const ownerCredential = tunnel.credentialForRelay(relay, currentCredential())
++      const response = await fetchRelay(new URL(`${relay}/__liveshare/members`), {
++        headers: ownerCredential === undefined ? {} : { 'x-liveshare-owner-credential': ownerCredential },
++      }).catch(() => undefined)
++      if (response === undefined || !response.ok) {
++        throw new RemoteError('liveshareShares/audit-unavailable', `member directory is unavailable at ${relay}`, {
++          relay, ...(response === undefined ? {} : { status: response.status }),
++        })
++      }
++      const parsed: unknown = await response.json()
++      if (!isRecord(parsed) || !Array.isArray(parsed.members)) {
++        throw new RemoteError('liveshareShares/audit-unavailable', `member directory is unreadable at ${relay}`, { relay })
++      }
++      const members = parsed.members.flatMap((entry) => {
++        if (!isRecord(entry) || typeof entry.id !== 'string') return []
++        return [{
++          id: entry.id,
++          displayName: typeof entry.displayName === 'string' ? entry.displayName : entry.id,
++          username: typeof entry.username === 'string' ? entry.username : entry.id,
++          department: typeof entry.department === 'string' ? entry.department : null,
++        }]
++      })
++      return { members }
++    },
++
++    /** Read one share's member invitations from the Relay (gateway-token authenticated). */
++    async invites(request) {
++      assertOwnerStateFree()
++      const share = ownerShares.get(request.shareId)
++      if (share === undefined) {
++        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
++          shareId: request.shareId,
++        })
++      }
++      const response = await relayReadThroughShare(share, '__liveshare/share/invites', fetchRelay)
++      if (!response.ok) {
++        throw new RemoteError('liveshareShares/audit-unavailable', `invites are unavailable for ${share.relay}`, {
++          relay: share.relay, status: response.status,
++        })
++      }
++      let parsed: unknown
++      try {
++        parsed = JSON.parse(response.text)
++      } catch {
++        parsed = undefined
++      }
++      if (!isRecord(parsed) || !Array.isArray(parsed.invites)) {
++        throw new RemoteError('liveshareShares/audit-unavailable', `invites are unreadable for ${share.relay}`, {
++          relay: share.relay,
++        })
++      }
++      const invites = parsed.invites.flatMap((entry) => {
++        if (!isRecord(entry) || typeof entry.inviteId !== 'string' || typeof entry.subjectId !== 'string'
++          || typeof entry.status !== 'string' || typeof entry.version !== 'number') return []
++        return [{
++          inviteId: entry.inviteId,
++          shareId: typeof entry.shareId === 'string' ? entry.shareId : request.shareId,
++          subjectId: entry.subjectId,
++          displayName: typeof entry.displayName === 'string' ? entry.displayName : entry.subjectId,
++          status: entry.status as ShareInviteView['status'],
++          version: entry.version,
++          ...(typeof entry.forkSessionId === 'string' ? { forkSessionId: entry.forkSessionId } : {}),
++          createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : '',
++          ...(typeof entry.actedAt === 'string' ? { actedAt: entry.actedAt } : {}),
++        }]
++      })
++      return { invites }
++    },
++
++    /** Re-invite a member whose latest invitation ended; the Relay creates a new pending invitation. */
++    async reinvite(request) {
++      assertOwnerStateFree()
++      const share = ownerShares.get(request.shareId)
++      if (share === undefined) {
++        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
++          shareId: request.shareId,
++        })
++      }
++      const relayUrl = new URL(`${share.relay}/__liveshare/share/invites/reinvite`)
++      relayUrl.searchParams.set('shareId', share.shareId)
++      const response = await fetchRelay(relayUrl, {
++        method: 'POST',
++        headers: { authorization: `Bearer ${share.gatewayToken}`, 'content-type': 'application/json' },
++        body: JSON.stringify({ subjectId: request.subjectId }),
++      }).catch(() => undefined)
++      if (response === undefined || !response.ok) {
++        throw new RemoteError('liveshareShares/audit-unavailable', `re-invite failed at ${share.relay}`, {
++          relay: share.relay, ...(response === undefined ? {} : { status: response.status }),
++        })
++      }
++      const parsed: unknown = await response.json()
++      if (!isRecord(parsed) || !isRecord(parsed.invite) || typeof parsed.invite.inviteId !== 'string') {
++        throw new RemoteError('liveshareShares/audit-unavailable', `re-invite answer unreadable at ${share.relay}`, {
++          relay: share.relay,
++        })
++      }
++      const invite = parsed.invite
++      return {
++        inviteId: invite.inviteId as string,
++        shareId: share.shareId,
++        subjectId: request.subjectId,
++        displayName: typeof invite.displayName === 'string' ? invite.displayName : request.subjectId,
++        status: 'pending',
++        version: typeof invite.version === 'number' ? invite.version : 0,
++        createdAt: typeof invite.createdAt === 'string' ? invite.createdAt : '',
++      }
++    },
++
++    /**
++     * Replace one share's member ACL and re-register. The Relay's commit derives invitation changes
++     * from the ACL diff (added members get pending invitations, removed members are revoked).
++     */
++    async updateAccess(request) {
++      assertOwnerStateFree()
++      if (request.shareId === '') {
++        throw new RemoteError('liveshareShares/missing-share-id', 'updateAccess requires a shareId', {})
++      }
++      if (request.accessMode !== 'open' && request.accessMode !== 'selected') {
++        throw new RemoteError('liveshareShares/invalid-access-mode', 'accessMode must be open or selected', {})
++      }
++      const current = ownerShares.get(request.shareId)
++      if (current === undefined) {
++        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
++          shareId: request.shareId,
++        })
++      }
++      const shareId = request.shareId
++      const nextAllowed = request.accessMode === 'selected' ? [...request.allowedSubjectIds] : []
++      const next: OwnerShare = {
++        ...current,
++        accessMode: request.accessMode,
++        allowedSubjectIds: nextAllowed,
++        revision: current.revision + 1,
++      }
++      ownerShares.set(shareId, next)
++      accessChanged()
++      try {
++        await persistOwnerState()
++      } catch (error: unknown) {
++        ownerShares.set(shareId, current)
++        throw ownerStateUnavailable(error)
++      }
++      tunnel.send({ type: 'remove-share', shareId })
++      tunnel.send({ type: 'add-share', share: tunnel.shareSpec(next, currentCredential()) })
++      return { shareId, accessMode: next.accessMode, allowedSubjectIds: next.allowedSubjectIds }
++    },
+   }
+   return operations
+ }
+diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/experimental/liveshare/src/host/share-host.ts
+index 6e1ea0ae31..7e5445261d 100644
+--- a/packages/experimental/liveshare/src/host/share-host.ts
++++ b/packages/experimental/liveshare/src/host/share-host.ts
+@@ -20,6 +20,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
+ import { claimOwnerHost, OwnerHostClaimHeldError, type OwnerHostClaim } from './owner-host-claim.ts'
+ import { activateSession, createSourceAccess, type SourceAccess } from './source-access.ts'
+ import { LiveshareShares } from './share-remote.ts'
++import { LiveshareForkSeed } from './fork-seed.ts'
++import { createForkImport } from './fork-import.ts'
+ import type { OwnerRelayState } from '../share-api-types.ts'
+ import type { OwnerShare } from './owner-types.ts'
+ import {
+@@ -42,6 +44,7 @@ import {
+   preflightForkChild,
+ } from './fork-enforcement.ts'
+ import { readViewerAsset } from './viewer-assets.ts'
++import { sharedToolProfile } from './shared-tools.ts'
+ import type { ForkShareState } from './fork-policy.ts'
+ import type { ForkToolExecution } from './fork-tool-guard.ts'
+ import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
+@@ -383,6 +386,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+     },
+   })
+ 
++  /**
++   * The host-side enforcement record for one imported child: the member's own snapshot copy, confined
++   * to the tier it inherited at import.
++   *
++   * This host publishes no share for an imported child, so there is no Relay grant to re-read: the
++   * ceiling is the recorded tier, and a tool is authorized exactly when the shared surface admits it at
++   * that tier. The execution limit still resolves paths against the child's own workspace and refuses
++   * anything outside it, so the copy never reaches beyond the member's workspace.
++   * @param write - Whether the inherited tier allows the bounded write.
++   * @returns The record installed on the child's scope.
++   */
++  const importedForkEnforcementHost = (write: boolean): ForkEnforcementHost => ({
++    forks,
++    ...(write ? { write: true } : {}),
++    describe: execution => sourceAccess.forkToolPaths(execution),
++    authorized: (tool) => {
++      const profile = sharedToolProfile(tool)
++      return profile !== undefined && (profile.tier === 'view' || write)
++    },
++  })
++
+   const viewerRead: ViewerReadService = createViewerReadService({
+     connection,
+     ...(gateway === undefined ? {} : { gateway }),
+@@ -471,12 +495,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+     if (record.revokedAt !== undefined) {
+       throw new Error(`fork ${childSessionId} came from a share that is no longer active`)
+     }
+-    // The ceiling follows the share the child came from, read from what this host publishes now: a share
+-    // this host no longer publishes, or one whose mode it cannot read, installs nothing wider than
+-    // reading, so a resumed child never comes back with more than its share still allows.
+-    const share = ownerShares.get(record.shareId)
+-    const dispose = await installHostForkEnforcement(ctx, childSessionId,
+-      forkEnforcementHost(childSessionId, share !== undefined && relay.drivableModeOf(share.shareId) === 'write'))
++    // An imported child is the member's own snapshot copy: this host publishes no share for it, so its
++    // ceiling is the tier recorded at import, enforced without a Relay grant to re-read.
++    const host = record.imported !== undefined
++      ? importedForkEnforcementHost(record.imported.sessionMode === 'write')
++      // The ceiling follows the share the child came from, read from what this host publishes now: a share
++      // this host no longer publishes, or one whose mode it cannot read, installs nothing wider than
++      // reading, so a resumed child never comes back with more than its share still allows.
++      : forkEnforcementHost(childSessionId,
++        ownerShares.get(record.shareId) !== undefined && relay.drivableModeOf(record.shareId) === 'write')
++    const dispose = await installHostForkEnforcement(ctx, childSessionId, host)
+     if (dispose === undefined) {
+       throw new Error(`fork ${childSessionId} could not be given read-only limits`)
+     }
+@@ -506,20 +534,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+     const decision = await next()
+     if (decision.kind !== 'enter') return decision
+     const child = forks.find(agent.session.id)
++    // An imported child is the member's own snapshot copy under a recorded ceiling: this host publishes
++    // no share for it, so there is no Relay admission to refresh and no share-derived child grant to
++    // re-read. Its execution limit (installed from the same record) confines every turn instead.
++    const imported = child?.imported !== undefined
+     const requests = decision.messages.flatMap((message) => {
+       if (message.source.kind !== 'user' || !('principal' in message.source)) return []
+       const viewer = shareViewerOf(message.source.principal)
+       return viewer === undefined ? [] : [viewer]
+     })
+     const shareIds = new Set(requests.map(origin => origin.shareId))
+-    if (child !== undefined) shareIds.add(child.shareId)
++    if (child !== undefined && !imported) shareIds.add(child.shareId)
+     try {
+       for (const shareId of shareIds) await relay.refreshRelayAccess(shareId, signal)
+     } catch (_error) {
+       // Missing authoritative admission refuses queued input without entering a model step.
+       return { kind: 'reject' }
+     }
+-    if (child !== undefined && !sourceAccess.childToolAuthorized(child.childSessionId, 'read')) return { kind: 'reject' }
++    if (child !== undefined && !imported && !sourceAccess.childToolAuthorized(child.childSessionId, 'read')) return { kind: 'reject' }
+     if (requests.some(origin => !externalTargetAllowed(agent.session.id, origin))) return { kind: 'reject' }
+     noteViewerTurn(String(agent.session.id), turn, requests.length > 0)
+     return decision
+@@ -616,7 +648,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+     cancelChildTurns: (shareId, viewer) => { sourceAccess.cancelChildTurns(shareId, viewer) },
+     reconcileSourceAccess: (sessionId) => { sourceAccess.reconcileSessionAccess(sessionId) },
+   })
+-  new LiveshareShares(ctx, operations)
++  new LiveshareShares(ctx, {
++    ...operations,
++    importFork: createForkImport({
++      ctx,
++      forks,
++      // The imported child belongs to this host's own owner (the member); a host with no configured
++      // identity records a local creator, since the member drives the copy as owner, not as a viewer.
++      creator: ownerIdentity === undefined
++        ? { providerId: 'local', tenantId: '', subjectId: 'owner' }
++        : { providerId: ownerIdentity.providerId, tenantId: ownerIdentity.tenantId, subjectId: ownerIdentity.subjectId },
++    }).importFork,
++  })
++  // The owner-side fork-seed read shares the `session` wire namespace; the share-viewer policy's fork
++  // binding decides it on the shared source exactly as it decides `session/fork`.
++  new LiveshareForkSeed(ctx)
+   registerOwnerHttpRoutes({
+     connection,
+     relayFetch: relayTransport.fetch,
+diff --git a/packages/experimental/liveshare/src/host/share-operations.ts b/packages/experimental/liveshare/src/host/share-operations.ts
+index febd6f9350..0002957259 100644
+--- a/packages/experimental/liveshare/src/host/share-operations.ts
++++ b/packages/experimental/liveshare/src/host/share-operations.ts
+@@ -12,11 +12,15 @@ import type {
+   AddShareSessionsRequest,
+   CreateShareRequest,
+   CreatedShare,
++  ImportForkRequest,
++  ImportForkValue,
++  MemberDirectory,
+   OwnerIdentityRequest,
+   OwnerIdentityStatus,
+   OwnerRelayState,
+   OwnerShareList,
+   ReconnectShareRequest,
++  ReinviteMemberRequest,
+   RelayConnectivityView,
+   RelayPublishView,
+   SetRelayRequest,
+@@ -25,11 +29,15 @@ import type {
+   ShareAuditRequest,
+   ShareCapabilities,
+   ShareCapabilityOffers,
++  ShareInviteList,
++  ShareInviteView,
++  ShareInvitesRequest,
+   SharePermissions,
+   ShareSessions,
+   StopShareRequest,
+   StopShareResult,
+   TestPublishRequest,
++  UpdateShareAccessRequest,
+   UpdateSharePermissionsRequest,
+ } from '../share-api-types.ts'
+ 
+@@ -133,4 +141,39 @@ export interface OwnerShareOperations {
+    * @returns The Relay's decision about this host's credential.
+    */
+   testPublish(request: TestPublishRequest): Promise<RelayPublishView>
++
++  /**
++   * Read the deployment member directory the owner picks invitees from.
++   * @returns The members of this deployment/tenant.
++   */
++  members(): Promise<MemberDirectory>
++
++  /**
++   * Read one share's member invitations and their statuses from the Relay.
++   * @param request - Share whose invitations are read.
++   * @returns The invitation list.
++   */
++  invites(request: ShareInvitesRequest): Promise<ShareInviteList>
++
++  /**
++   * Re-invite a member whose latest invitation ended (rejected/revoked/expired).
++   * @param request - Share and member to re-invite.
++   * @returns The new pending invitation.
++   */
++  reinvite(request: ReinviteMemberRequest): Promise<ShareInviteView>
++
++  /**
++   * Replace one share's member ACL and re-register; the Relay derives invitation changes from the diff.
++   * @param request - Share, access mode, and the member subjects.
++   * @returns The access the share now carries.
++   */
++  updateAccess(request: UpdateShareAccessRequest): Promise<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>
++
++  /**
++   * Import a fork seed into this host's own workspace as a seeded child Session inheriting the source
++   * share's tier ceiling. The member-side half of a local fork; the source Session is never modified.
++   * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
++   * @returns The new child Session identity in this host's workspace.
++   */
++  importFork(request: ImportForkRequest): Promise<ImportForkValue>
+ }
+diff --git a/packages/experimental/liveshare/src/host/share-remote.ts b/packages/experimental/liveshare/src/host/share-remote.ts
+index 6b7dfb7060..9844e21d49 100644
+--- a/packages/experimental/liveshare/src/host/share-remote.ts
++++ b/packages/experimental/liveshare/src/host/share-remote.ts
+@@ -12,11 +12,15 @@ import type {
+   AddShareSessionsRequest,
+   CreateShareRequest,
+   CreatedShare,
++  ImportForkRequest,
++  ImportForkValue,
++  MemberDirectory,
+   OwnerIdentityRequest,
+   OwnerIdentityStatus,
+   OwnerRelayState,
+   OwnerShareList,
+   ReconnectShareRequest,
++  ReinviteMemberRequest,
+   RelayConnectivityView,
+   RelayPublishView,
+   SetRelayRequest,
+@@ -25,11 +29,15 @@ import type {
+   ShareAuditRequest,
+   ShareCapabilities,
+   ShareCapabilityOffers,
++  ShareInviteList,
++  ShareInviteView,
++  ShareInvitesRequest,
+   SharePermissions,
+   ShareSessions,
+   StopShareRequest,
+   StopShareResult,
+   TestPublishRequest,
++  UpdateShareAccessRequest,
+   UpdateSharePermissionsRequest,
+ } from '../share-api-types.ts'
+ import type { OwnerShareOperations } from './share-operations.ts'
+@@ -168,4 +176,50 @@ export class LiveshareShares extends TypertRemoteService {
+   testPublish(request: TestPublishRequest): Promise<RelayPublishView> {
+     return this.operations.testPublish(request)
+   }
++
++  /**
++   * Read the deployment member directory the owner picks invitees from.
++   * @returns The members of this deployment/tenant.
++   */
++  @Remote('members')
++  members(): Promise<MemberDirectory> { return this.operations.members() }
++
++  /**
++   * Read one share's member invitations and their statuses.
++   * @param request - Share whose invitations are read.
++   * @returns The invitation list.
++   */
++  @Remote('invites')
++  invites(request: ShareInvitesRequest): Promise<ShareInviteList> { return this.operations.invites(request) }
++
++  /**
++   * Re-invite a member whose latest invitation ended.
++   * @param request - Share and member to re-invite.
++   * @returns The new pending invitation.
++   */
++  @Remote('reinvite')
++  reinvite(request: ReinviteMemberRequest): Promise<ShareInviteView> { return this.operations.reinvite(request) }
++
++  /**
++   * Replace one share's member ACL and re-register; the Relay derives invitation changes.
++   * @param request - Share, access mode, and member subjects.
++   * @returns The access the share now carries.
++   */
++  @Remote('updateAccess')
++  updateAccess(request: UpdateShareAccessRequest): Promise<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }> {
++    return this.operations.updateAccess(request)
++  }
++
++  /**
++   * Import a fork seed into this host's own workspace as a seeded child Session.
++   *
++   * The member-side half of a local fork: the platform carries the owner's completed-prefix seed here,
++   * and this host creates a child the member owns under the source share's inherited tier ceiling.
++   * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
++   * @returns The new child Session identity in this host's workspace.
++   */
++  @Remote('importFork')
++  importFork(request: ImportForkRequest): Promise<ImportForkValue> {
++    return this.operations.importFork(request)
++  }
+ }
+diff --git a/packages/experimental/liveshare/src/host/viewer-access-policy.ts b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
+index 6d4cc510bf..39aa44656f 100644
+--- a/packages/experimental/liveshare/src/host/viewer-access-policy.ts
++++ b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
+@@ -181,7 +181,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
+ const VIEWER_FORK_ROLE: RemoteAccessRole<'session'> = {
+   name: 'liveshare:viewer-fork',
+   resource: 'session',
+-  actions: ['session/fork'],
++  actions: ['session/fork', 'session/forkSeed'],
+ }
+ 
+ /** Prompting and stopping the shared Session. */
+@@ -454,7 +454,7 @@ function explainReaderRefusal(facts: ViewerAccessFacts, request: RemoteAccessReq
+   if ('refusal' in serving) return serving.refusal
+   for (const resource of request.resources) {
+     if (resource.kind !== 'session' || serving.share.sessionIds.includes(resource.id)) continue
+-    if (request.action === 'session/fork') return 'source-session-mismatch'
++    if (request.action === 'session/fork' || request.action === 'session/forkSeed') return 'source-session-mismatch'
+     if (request.action === 'session/prompt' || request.action === 'session/cancel') {
+       return foreignWriteRefusal(facts, viewer, resource.id)
+     }
+diff --git a/packages/experimental/liveshare/src/host/viewer-dispatch.ts b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
+index 0ab6061777..5a78886f32 100644
+--- a/packages/experimental/liveshare/src/host/viewer-dispatch.ts
++++ b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
+@@ -331,6 +331,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch
+     // Forking is decided here as well as by the policy: fork identity, replay, and the committed
+     // boundary need state a synchronous policy does not read.
+     if (endpoint === 'session/fork') return fork().answerFork(shareId, target, body, actor, signal)
++    // The completed-prefix seed read rides the same fork admission, decided here before the owner reads.
++    if (endpoint === 'session/forkSeed') return fork().answerForkSeed(shareId, target, body, actor, signal)
+     if (endpoint === 'session/prompt' || endpoint === 'session/cancel') {
+       // A request naming one of the share's own source Sessions is decided by the source path whatever the
+       // mode, so its refusal names the share's rule rather than the fork registry's "not a fork of a share".
+diff --git a/packages/experimental/liveshare/src/host/viewer-fork.ts b/packages/experimental/liveshare/src/host/viewer-fork.ts
+index 70bb904548..a09e894deb 100644
+--- a/packages/experimental/liveshare/src/host/viewer-fork.ts
++++ b/packages/experimental/liveshare/src/host/viewer-fork.ts
+@@ -53,6 +53,26 @@ export interface ViewerFork {
+     actor: ShareRpcActor,
+     signal?: AbortSignal,
+   ): Promise<ViewerAnswer>
++  /**
++   * Answer one completed-prefix seed read from a viewer under the same fork admission as `answerFork`.
++   *
++   * The seed read creates no child and reserves no operation: it decides the share's fork admission
++   * through `decideFork`, then forwards the read to the owner's own `session/forkSeed`. The owner's
++   * answer carries the inherited prefix the member host imports into its own workspace.
++   * @param shareId - Share the request arrived through.
++   * @param path - Owner endpoint path to dispatch the seed read to.
++   * @param body - Opaque seed-read body the viewer sent.
++   * @param actor - Viewer identity the Relay asserted.
++   * @param signal - Cancellation of the forwarded request.
++   * @returns The owner's own seed answer, or a named refusal.
++   */
++  answerForkSeed(
++    shareId: string,
++    path: string,
++    body: unknown,
++    actor: ShareRpcActor,
++    signal?: AbortSignal,
++  ): Promise<ViewerAnswer>
+   /**
+    * Activate one cold child through the composition, then decide again.
+    * @param childSessionId - Child to prepare.
+@@ -299,6 +319,56 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
+     }
+   }
+ 
++  /**
++   * Answer one completed-prefix seed read under the fork admission, then forward it to the owner.
++   *
++   * The seed read is the read half of the fork seam: it decides the same share admission `answerFork`
++   * does (a stopped share, an elapsed deadline, a revoked viewer, a disabled fork switch, and a session
++   * the share does not carry are all refused before the owner reads anything), but creates no child and
++   * reserves no operation, so a retry is just another read of the current completed prefix.
++   * @param shareId Share the seed read arrived through.
++   * @param path Owner endpoint path to dispatch the seed read to.
++   * @param body Opaque seed-read body the viewer sent.
++   * @param actor Viewer identity the Relay asserted.
++   * @param signal Cancellation of the forwarded request.
++   * @returns The owner's own seed answer, or a named refusal.
++   */
++  const answerForkSeed = async (
++    shareId: string,
++    path: string,
++    body: unknown,
++    actor: ShareRpcActor,
++    signal?: AbortSignal,
++  ): Promise<ViewerAnswer> => {
++    const share = deps.forkStateOf?.(shareId)
++    if (share === undefined) return { status: 404, body: { error: 'share-not-found' } }
++    const refusingShare = lifecycle.shareRefusal(shareId, actor)
++    if (refusingShare !== undefined) return refusingShare
++    const sourceSessionId = requestedSessionId(body)
++    if (sourceSessionId === undefined) {
++      return {
++        status: 400,
++        body: { error: 'fork-session-required', message: 'a fork seed read must name the session it branches from' },
++      }
++    }
++    const atSeq = requestedBoundary(body)
++    const request: ForkRequest = {
++      shareId,
++      sourceSessionId,
++      ...(atSeq === undefined ? {} : { atSeq }),
++      requestKey: forkRequestKey(shareId, actor, sourceSessionId, atSeq),
++    }
++    const decision = decideFork(share, request, Date.now())
++    if (!decision.ok) {
++      console.warn(
++        `[liveshare] fork seed refused share=${shareId} code=${decision.code}`
++        + ` source=${sourceSessionId} viewer=${actor.subjectId}`,
++      )
++      return { status: 403, body: { error: decision.code, message: decision.message } }
++    }
++    return dispatch().dispatchCall(path, body, shareId, actor, signal)
++  }
++
+ 
+   /**
+  * Stable key for one fork attempt, so a retry lands on the same boundary instead of a new child.
+@@ -586,6 +656,7 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
+ 
+   return {
+     answerFork,
++    answerForkSeed,
+     prepareColdChild,
+     annotateSessionList: (answer, shareId, actor) => annotateSessionList(answer, shareId, actor, deps.forks),
+     lineageFor: (shareId, sessionId, actor) => forkLineageFor(shareId, sessionId, actor, deps.forks),
+diff --git a/packages/experimental/liveshare/src/share-api-types.ts b/packages/experimental/liveshare/src/share-api-types.ts
+index d0a52816a7..68807a2a7e 100644
+--- a/packages/experimental/liveshare/src/share-api-types.ts
++++ b/packages/experimental/liveshare/src/share-api-types.ts
+@@ -98,6 +98,102 @@ export interface ViewerPluginPolicy {
+   readonly endpoints?: readonly string[]
+ }
+ 
++/** One member of the deployment directory, as the share panel's member picker lists it. */
++export interface MemberDirectoryEntry {
++  readonly id: string
++  readonly displayName: string
++  readonly username: string
++  readonly department: string | null
++}
++
++/** The deployment member directory the owner picks invitees from. */
++export interface MemberDirectory {
++  readonly members: readonly MemberDirectoryEntry[]
++}
++
++/** One member invitation's status, as the owner panel reads it back from the Relay. */
++export interface ShareInviteView {
++  readonly inviteId: string
++  readonly shareId: string
++  readonly subjectId: string
++  readonly displayName: string
++  readonly status: 'pending' | 'accepted_remote' | 'forked' | 'rejected' | 'expired' | 'revoked'
++  readonly version: number
++  readonly forkSessionId?: string
++  readonly createdAt: string
++  readonly actedAt?: string
++}
++
++/** One share's member invitations. */
++export interface ShareInviteList {
++  readonly invites: readonly ShareInviteView[]
++}
++
++/** One request to read a share's invitations. */
++export interface ShareInvitesRequest {
++  readonly shareId: string
++}
++
++/** One request to re-invite a member whose latest invitation ended (rejected/revoked/expired). */
++export interface ReinviteMemberRequest {
++  readonly shareId: string
++  readonly subjectId: string
++}
++
++/** One request to replace a share's member ACL; re-registration derives invitation changes. */
++export interface UpdateShareAccessRequest {
++  readonly shareId: string
++  readonly accessMode: 'open' | 'selected'
++  readonly allowedSubjectIds: readonly string[]
++}
++
++/**
++ * One request to read the completed-prefix fork seed of a shared source Session.
++ *
++ * The owner host answers this for an admitted viewer under the same fork admission as `session/fork`;
++ * the seed is a snapshot copy, never a live sync. `atSeq` names an exact inclusive cut; absent selects
++ * the latest completed-turn prefix.
++ */
++export interface ForkSeedRequest {
++  readonly sessionId: string
++  readonly atSeq?: number
++}
++
++/**
++ * The completed-prefix seed one source Session answers a fork read with.
++ *
++ * `events` is the opaque inherited prefix plus its synthetic fork closers (the `buildForkSeed` product);
++ * it travels as JSON the receiving host re-validates. `boundary` is the inclusive source seq the prefix
++ * was cut at, `sessionTitle` the source's current title, and `cwd` the source workspace when it has one.
++ */
++export interface ForkSeedValue {
++  readonly events: readonly JsonValue[]
++  readonly boundary: number
++  readonly sessionTitle: string
++  readonly cwd?: string
++}
++
++/**
++ * One request to import a fork seed into this host's own workspace as a seeded child Session.
++ *
++ * The member host receives the seed the owner's `session/forkSeed` produced and creates a local child
++ * that inherits the source share's tier ceiling. The child is the member's own snapshot copy; the source
++ * Session is never modified and need not exist on this host.
++ */
++export interface ImportForkRequest {
++  readonly events: readonly JsonValue[]
++  readonly boundary: number
++  readonly sourceSessionId: string
++  readonly shareId: string
++  readonly sessionTitle: string
++  readonly sessionMode: 'view' | 'write'
++}
++
++/** The local child Session one imported fork created. */
++export interface ImportForkValue {
++  readonly sessionId: string
++}
++
+ /** One owner-created share as the management panel lists it. */
+ export interface OwnerShareView {
+   readonly shareId: string
+@@ -363,5 +459,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
+       readonly contentType?: string
+       readonly body?: string
+     }
++    /** An imported fork seed is not a contiguous event prefix this host can replay. */
++    'liveshareShares/invalid-fork-seed': Record<string, never>
++    /** This host could not create the imported child in its own workspace. */
++    'liveshareShares/fork-import-unavailable': { readonly reason?: string }
+   }
+ }
+diff --git a/packages/experimental/liveshare/tsconfig.client.json b/packages/experimental/liveshare/tsconfig.client.json
+index c0be49ee8d..8bec10d15f 100644
+--- a/packages/experimental/liveshare/tsconfig.client.json
++++ b/packages/experimental/liveshare/tsconfig.client.json
+@@ -16,8 +16,10 @@
+     "src/client/share-relay-address.ts",
+     "src/client/share-options.ts",
+     "src/client/ShareCreateForm.tsx",
++    "src/client/ShareMemberPicker.tsx",
+     "src/client/SharePermissionFields.tsx",
+     "src/client/ShareEditPanel.tsx",
++    "src/client/ShareInvitePanel.tsx",
+     "src/client/ShareCapabilitiesPicker.tsx",
+     "src/client/ManageSharesDialog.tsx",
+     "src/client/share-types.ts",

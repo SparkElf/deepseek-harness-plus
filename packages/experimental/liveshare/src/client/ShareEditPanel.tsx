@@ -471,27 +471,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
             </Button>
           )}
         </div>
-        <div className={css.field}>
-          <span className={css.label}>{t('dialog.linkSharing')}</span>
-          {edit.access === undefined ? (
-            <p className={css.description}>{t('dialog.accessUnavailable')}</p>
-          ) : (
-            <>
-              <p className={css.description}>
-                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}
-              </p>
-              {edit.access.mode !== 'selected' ? null : (
-                <>
-                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>
-                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>
-                </>
-              )}
-              {edit.access.deploymentCount > 0
-                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>
-                : null}
-            </>
-          )}
-        </div>
         {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}
         {edit.saveError === '' ? null : <span className={css.testFail} role="alert">{edit.saveError}</span>}
       </div>

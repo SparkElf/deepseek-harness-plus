@@ -13,11 +13,13 @@ import type {
   AddShareSessionsRequest,
   CreatedShare,
   CreateShareRequest,
+  MemberDirectory,
   OwnerIdentityRequest,
   OwnerIdentityStatus,
   OwnerRelayState,
   OwnerShareList,
   ReconnectShareRequest,
+  ReinviteMemberRequest,
   RelayConnectivityView,
   RelayPublishView,
   SetRelayRequest,
@@ -26,11 +28,15 @@ import type {
   ShareAuditRequest,
   ShareCapabilities,
   ShareCapabilityOffers,
+  ShareInviteList,
+  ShareInviteView,
+  ShareInvitesRequest,
   SharePermissions,
   ShareSessions,
   StopShareRequest,
   StopShareResult,
   TestPublishRequest,
+  UpdateShareAccessRequest,
   UpdateSharePermissionsRequest,
 } from '../share-api-types.ts'
 
@@ -129,4 +135,31 @@ export interface OwnerShares {
    * @returns The Relay's decision about this host's credential.
    */
   testPublish(request: TestPublishRequest): Promise<RemoteResult<RelayPublishView>>
+
+  /**
+   * Read the deployment member directory the owner picks invitees from.
+   * @returns The members of this deployment/tenant.
+   */
+  members(): Promise<RemoteResult<MemberDirectory>>
+
+  /**
+   * Read one share's member invitations and their statuses.
+   * @param request - Share whose invitations are read.
+   * @returns The invitation list.
+   */
+  invites(request: ShareInvitesRequest): Promise<RemoteResult<ShareInviteList>>
+
+  /**
+   * Re-invite a member whose latest invitation ended (rejected/revoked/expired).
+   * @param request - Share and member to re-invite.
+   * @returns The new pending invitation.
+   */
+  reinvite(request: ReinviteMemberRequest): Promise<RemoteResult<ShareInviteView>>
+
+  /**
+   * Replace one share's member ACL and re-register; the Relay derives invitation changes.
+   * @param request - Share, access mode, and member subjects.
+   * @returns The access the share now carries.
+   */
+  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
 }

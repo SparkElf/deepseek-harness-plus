@@ -181,7 +181,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
 const VIEWER_FORK_ROLE: RemoteAccessRole<'session'> = {
   name: 'liveshare:viewer-fork',
   resource: 'session',
-  actions: ['session/fork'],
+  actions: ['session/fork', 'session/forkSeed'],
 }
 
 /** Prompting and stopping the shared Session. */
@@ -454,7 +454,7 @@ function explainReaderRefusal(facts: ViewerAccessFacts, request: RemoteAccessReq
   if ('refusal' in serving) return serving.refusal
   for (const resource of request.resources) {
     if (resource.kind !== 'session' || serving.share.sessionIds.includes(resource.id)) continue
-    if (request.action === 'session/fork') return 'source-session-mismatch'
+    if (request.action === 'session/fork' || request.action === 'session/forkSeed') return 'source-session-mismatch'
     if (request.action === 'session/prompt' || request.action === 'session/cancel') {
       return foreignWriteRefusal(facts, viewer, resource.id)
     }

@@ -54,6 +54,26 @@ export interface ViewerFork {
     signal?: AbortSignal,
   ): Promise<ViewerAnswer>
   /**
+   * Answer one completed-prefix seed read from a viewer under the same fork admission as `answerFork`.
+   *
+   * The seed read creates no child and reserves no operation: it decides the share's fork admission
+   * through `decideFork`, then forwards the read to the owner's own `session/forkSeed`. The owner's
+   * answer carries the inherited prefix the member host imports into its own workspace.
+   * @param shareId - Share the request arrived through.
+   * @param path - Owner endpoint path to dispatch the seed read to.
+   * @param body - Opaque seed-read body the viewer sent.
+   * @param actor - Viewer identity the Relay asserted.
+   * @param signal - Cancellation of the forwarded request.
+   * @returns The owner's own seed answer, or a named refusal.
+   */
+  answerForkSeed(
+    shareId: string,
+    path: string,
+    body: unknown,
+    actor: ShareRpcActor,
+    signal?: AbortSignal,
+  ): Promise<ViewerAnswer>
+  /**
    * Activate one cold child through the composition, then decide again.
    * @param childSessionId - Child to prepare.
    * @param viewer - Identity the Relay asserted.
@@ -297,6 +317,56 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
     } finally {
       inFlight.delete(identity)
     }
+  }
+
+  /**
+   * Answer one completed-prefix seed read under the fork admission, then forward it to the owner.
+   *
+   * The seed read is the read half of the fork seam: it decides the same share admission `answerFork`
+   * does (a stopped share, an elapsed deadline, a revoked viewer, a disabled fork switch, and a session
+   * the share does not carry are all refused before the owner reads anything), but creates no child and
+   * reserves no operation, so a retry is just another read of the current completed prefix.
+   * @param shareId Share the seed read arrived through.
+   * @param path Owner endpoint path to dispatch the seed read to.
+   * @param body Opaque seed-read body the viewer sent.
+   * @param actor Viewer identity the Relay asserted.
+   * @param signal Cancellation of the forwarded request.
+   * @returns The owner's own seed answer, or a named refusal.
+   */
+  const answerForkSeed = async (
+    shareId: string,
+    path: string,
+    body: unknown,
+    actor: ShareRpcActor,
+    signal?: AbortSignal,
+  ): Promise<ViewerAnswer> => {
+    const share = deps.forkStateOf?.(shareId)
+    if (share === undefined) return { status: 404, body: { error: 'share-not-found' } }
+    const refusingShare = lifecycle.shareRefusal(shareId, actor)
+    if (refusingShare !== undefined) return refusingShare
+    const sourceSessionId = requestedSessionId(body)
+    if (sourceSessionId === undefined) {
+      return {
+        status: 400,
+        body: { error: 'fork-session-required', message: 'a fork seed read must name the session it branches from' },
+      }
+    }
+    const atSeq = requestedBoundary(body)
+    const request: ForkRequest = {
+      shareId,
+      sourceSessionId,
+      ...(atSeq === undefined ? {} : { atSeq }),
+      requestKey: forkRequestKey(shareId, actor, sourceSessionId, atSeq),
+    }
+    const decision = decideFork(share, request, Date.now())
+    if (!decision.ok) {
+      console.warn(
+        `[liveshare] fork seed refused share=${shareId} code=${decision.code}`
+        + ` source=${sourceSessionId} viewer=${actor.subjectId}`,
+      )
+      return { status: 403, body: { error: decision.code, message: decision.message } }
+    }
+    return dispatch().dispatchCall(path, body, shareId, actor, signal)
   }
 
 
@@ -586,6 +656,7 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
 
   return {
     answerFork,
+    answerForkSeed,
     prepareColdChild,
     annotateSessionList: (answer, shareId, actor) => annotateSessionList(answer, shareId, actor, deps.forks),
     lineageFor: (shareId, sessionId, actor) => forkLineageFor(shareId, sessionId, actor, deps.forks),
