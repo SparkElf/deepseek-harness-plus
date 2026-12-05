@@ -439,7 +439,7 @@ index 0000000000..91d0d82c84
 +  </g>
 +</svg>
 diff --git a/packages/experimental/client-ui-connectors/src/client/connectors.ts b/packages/experimental/client-ui-connectors/src/client/connectors.ts
-index a8bd4905b0..d13a6a4d59 100644
+index a8bd4905b0..7ac0f1b356 100644
 --- a/packages/experimental/client-ui-connectors/src/client/connectors.ts
 +++ b/packages/experimental/client-ui-connectors/src/client/connectors.ts
 @@ -1,7 +1,7 @@
@@ -465,7 +465,7 @@ index a8bd4905b0..d13a6a4d59 100644
    { id: 'tencent-docs', packageName: '@deepseek-ai/dsh-tencent-docs' },
    { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
 +  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
-+  { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.20' },
++  { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.21' },
  ]
 diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/packages/experimental/client-ui-connectors/src/client/locales.ts
 index b218970188..bf65579c1d 100644

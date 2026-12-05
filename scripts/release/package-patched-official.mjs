@@ -84,6 +84,7 @@ export const PATCHED_WORKSPACES = [
   'packages/experimental/computer-use-cua-driver-mcp',
   'packages/experimental/liveshare',
   'packages/experimental/timeline',
+  'packages/extensions/creation-recommendations',
   'packages/host/open-in-app',
   'packages/interaction/permission-presets',
   'packages/interaction/user-approval',

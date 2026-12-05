@@ -1079,6 +1079,21 @@
           },
           "file": "./patches/ssh-helper-runtime-plus.patch",
           "retireWhen": "官方原生包含后退役"
+        },
+        {
+          "id": "creation-recommendations-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/extensions/creation-recommendations/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-creation-recommendations"
+            ]
+          },
+          "file": "./patches/creation-recommendations-plus.patch",
+          "retireWhen": "官方按 artifact-app 在场门控 personalized-pages 后退役"
         }
       ]
     },

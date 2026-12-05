@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { type Agent } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -19,7 +19,6 @@ import * as ToolDocument from '../src/index.ts'
 
 const NAMES = ['document_convert', 'document_recalculate', 'document_render']
 const SKILLS = ['office']
-const signal = new AbortController().signal
 
 function response(name?: string, args: object = {}): StreamChunk[] {
   if (name === undefined) return [
@@ -88,10 +87,6 @@ async function harness(script: StreamChunk[][] = [], options: {
 async function turn(agent: Agent, text = 'Continue'): Promise<void> {
   agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
   await agent.whenIdle()
-}
-
-function names(request: GenerateOptions | undefined): string[] {
-  return request?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name)) ?? []
 }
 
 /** Office tools the Agent currently sees, as native declarations or PTC bindings. */
