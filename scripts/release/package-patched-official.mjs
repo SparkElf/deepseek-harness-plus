@@ -100,7 +100,6 @@ export const PATCHED_WORKSPACES = [
   'packages/skill/skill-filesystem',
   'packages/skill/skill-office',
   'packages/skill/tool-skill',
-  'packages/ssh/ssh-helper-runtime',
   'packages/subagent/subagent',
   'packages/subagent/subagent-fork-in-process',
   'packages/subagent/tool-subagent',
@@ -209,6 +208,11 @@ function officialVersions(source) {
   }
   const vendor = join(source, 'vendor')
   for (const name of readdirNames(vendor)) collect(join(vendor, name, 'package.json'))
+  // The native addon workspaces live outside `packages/`; a patched workspace that
+  // depends on them (subprocess-local, ssh-helper-runtime) needs their versions too.
+  collect(join(source, 'native', 'system', 'package.json'))
+  const nativePackages = join(source, 'native', 'system', 'packages')
+  for (const name of readdirNames(nativePackages)) collect(join(nativePackages, name, 'package.json'))
   // The web frontend is an application workspace, outside \`packages/\`.
   collect(join(source, 'apps', 'web', 'package.json'))
   return versions
