@@ -107,6 +107,7 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
       store: createSubagentsSectionStore(),
       inject: catalogActions,
+      children: { 'subagent.catalog.row.avatar': { kind: 'list', scope: 'root', inline: true } },
     }, SubagentsSection)
     yield ctx.slots.register({
       name: 'conversation.session.panel.section.actions',

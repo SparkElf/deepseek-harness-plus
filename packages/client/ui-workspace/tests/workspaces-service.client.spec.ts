@@ -909,6 +909,31 @@ describe('UiWorkspaceService', () => {
     expect(b.sessions.retain).not.toHaveBeenCalled()
   })
 
+  it('skips subagent and side children when choosing a reusable blank', async () => {
+    const b = bench({
+      sessions: sessionState([
+        summary('child', { blank: true, cwd: '/w/a', origin: 'subagent', parentId: sid('parent') }),
+        summary('side', { blank: true, cwd: '/w/a', origin: 'side', parentId: sid('parent') }),
+        summary('ordinary', { blank: true, cwd: '/w/a' }),
+      ], 'pending'),
+      workspaces: workspaceState([workspace('a', [sid('child'), sid('side'), sid('ordinary')])]),
+    })
+    await expect(b.uiWorkspace.connectWorkspace(wid('a'))).resolves.toBe(sid('ordinary'))
+    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a'), sessionId: sid('ordinary') })
+  })
+
+  it('mints a new Session when the only blank members are subagent or side children', async () => {
+    const b = bench({
+      sessions: sessionState([
+        summary('child', { blank: true, cwd: '/w/a', origin: 'subagent', parentId: sid('parent') }),
+        summary('side', { blank: true, cwd: '/w/a', origin: 'side', parentId: sid('parent') }),
+      ], 'pending'),
+      workspaces: workspaceState([workspace('a', [sid('child'), sid('side')])]),
+    })
+    await expect(b.uiWorkspace.connectWorkspace(wid('a'))).resolves.toBe(sid('created-a'))
+    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a') })
+  })
+
   it('returns New Session to the Workspace blank that holds its unsent draft', async () => {
     const b = bench({
       sessions: sessionState([summary('blank', { blank: true, cwd: '/w/a' })], 'pending'),

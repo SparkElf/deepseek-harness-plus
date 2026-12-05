@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-05-plugins-frame-and-skill-detail-split.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-plugins-frame-and-skill-detail-split.md
+/agent-note-plugins-page-frame-for-skill-and-agent-pages-skill-detail-splits-into-preview-and-install-columns:
+  en: ecf25da1fbeac691
+  zh: dc8a49b330793da0
+/agent-note-plugins-page-frame-for-skill-and-agent-pages-skill-detail-splits-into-preview-and-install-columns/problem:
+  en: 50041abf53cdc92f
+  zh: d1e9122b0480d082
+/agent-note-plugins-page-frame-for-skill-and-agent-pages-skill-detail-splits-into-preview-and-install-columns/decision:
+  en: 6895f8b7d2582e16
+  zh: 9a2cf5af4ce965de
+/agent-note-plugins-page-frame-for-skill-and-agent-pages-skill-detail-splits-into-preview-and-install-columns/alternatives-considered:
+  en: f57303fb5f120f8d
+  zh: f828a889678ebaab
+/agent-note-plugins-page-frame-for-skill-and-agent-pages-skill-detail-splits-into-preview-and-install-columns/consequences:
+  en: 58b3f3f046b037fd
+  zh: 34d79264c4db04d0

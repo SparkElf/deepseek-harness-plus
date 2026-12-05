@@ -50,6 +50,7 @@ type RowRenderSlots = PropsRenderSlots<
   | 'sidebar.workspaces.session.row.action'
   | 'sidebar.session.row.trailing'
   | 'sidebar.session.row.leading'
+  | 'sidebar.session.row.avatar'
   | 'sidebar.session.row.hover'
 >['renderSlot']
 
@@ -490,12 +491,14 @@ export function SearchResultItem({
 }
 
 /**
- * One top-level 32px session row: leading 16px cell (status dot, or the
- * leading seat while the row's primary state is idle), title, relative time or
- * compact pending label, and the row actions menu. A row that owns a state dot
- * keeps that cell and renders no seat, so an ambient automation mark never
- * appears beside the row's own state dot. An archived row keeps the cell blank:
- * neither marker renders there, and its live status stays on the hover card.
+ * One top-level 32px session row: leading cell (agent avatar seat, status dot,
+ * or the leading seat while the row's primary state is idle), title, relative
+ * time or compact pending label, and the row actions menu. While the avatar seat
+ * renders an agent avatar the live status becomes a bottom-right badge over it;
+ * otherwise a row that owns a state dot keeps that cell and renders no leading
+ * seat, so an ambient automation mark never appears beside the row's own state
+ * dot. An archived row keeps the cell blank: neither marker renders there, and
+ * its live status stays on the hover card.
  * The row accepts Tab focus and opens with unmodified Enter or Space; descendant controls
  * handle their own activation without opening the row.
  * @param props.node - derived session node.
@@ -540,6 +543,7 @@ export function SessionNodeItem({
   | 'sidebar.workspaces.session.row.action'
   | 'sidebar.session.row.trailing'
   | 'sidebar.session.row.leading'
+  | 'sidebar.session.row.avatar'
   | 'sidebar.session.row.hover'
 >) {
   const { getTriggerProps } = useContextMenu()
@@ -626,15 +630,23 @@ export function SessionNodeItem({
           drag.drop(rowHalf(e))
         }}
     >
-      {/* Pending interaction and own or descendant activity outrank the
-          unread reminder, which returns after activity stops
-          and clears after the visible content is acknowledged. Archived rows keep the slot
-          blank — the grayed row carries the archived look — and their live
-          status stays on the hover card only. */}
+      {/* The avatar seat draws the row's agent avatar when an occupant owns the
+          Session's preset. Pending interaction and own or descendant activity
+          outrank the unread reminder, which returns after activity stops and
+          clears after the visible content is acknowledged. While an avatar is
+          present the status renders as a bottom-right badge over it (CSS selects
+          the populated avatar seat); otherwise it keeps the centered dot.
+          Archived rows keep the slot blank — the grayed row carries the archived
+          look — and their live status stays on the hover card only. */}
       <span className={css.slot}>
-        {!row.archived && !row.blank && (showStatus
-          ? <SessionStatusDots statuses={statuses} />
-          : renderSlot('sidebar.session.row.leading', { sessionId: node.id }))}
+        {!row.archived && !row.blank && (
+          <>
+            {renderSlot('sidebar.session.row.avatar', { sessionId: node.id, agentPreset: node.agentPreset })}
+            {showStatus
+              ? <span className={css.rowStatus}><SessionStatusDots statuses={statuses} /></span>
+              : renderSlot('sidebar.session.row.leading', { sessionId: node.id })}
+          </>
+        )}
       </span>
       <MarqueeText
         ref={titleRef}

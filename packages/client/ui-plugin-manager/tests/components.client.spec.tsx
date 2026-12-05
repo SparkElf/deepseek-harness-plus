@@ -298,7 +298,7 @@ describe('PluginManagerPage', () => {
     expect(document.querySelector('[data-plugin-detail="dsh-better-sidebar"]')).not.toBeNull()
     // A detail page hides the tabs; its back button returns to the tab that opened it.
     expect(screen.queryByRole('tablist')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(navigation.getSnapshot()).toEqual({ tab: 'discover', view: { kind: 'list' } })
     expect(screen.getByRole('tab', { name: 'Discover' }).getAttribute('aria-selected')).toBe('true')
     // A contributed tab that leaves the ledger falls back to Installed.
@@ -358,12 +358,12 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discover open' }))
     expect(document.querySelector(`[data-plugin-detail="${inspector}"]`)).not.toBeNull()
     // An official plugin of the More list opened from Discover returns to Discover, not to the More list.
-    fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(navigation.getSnapshot()).toEqual({ tab: 'discover', view: { kind: 'list' } })
     fireEvent.click(screen.getByRole('tab', { name: en.installedTab }))
     act(() => { navigation.actions.setView({ kind: 'more' }) })
     fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', inspector) }))
-    fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', en.moreTitle) }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
   })
 
@@ -378,19 +378,19 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discover open' }))
     fireEvent.click(screen.getByRole('button', { name: en.configureRow.replace('{name}', 'dsh-better-sidebar') }))
     expect(navigation.getSnapshot().view).toEqual({ kind: 'row', name: 'dsh-better-sidebar', rowId: 'sidebar', returnTab: 'discover' })
-    fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', 'dsh-better-sidebar') }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(navigation.getSnapshot().view).toEqual({ kind: 'package', name: 'dsh-better-sidebar', returnTab: 'discover' })
-    fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(navigation.getSnapshot()).toEqual({ tab: 'discover', view: { kind: 'list' } })
     // A calling tab that left the ledger while the page was open falls back to Installed.
     fireEvent.click(screen.getByRole('button', { name: 'Discover open' }))
     setTabs([])
-    fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(navigation.getSnapshot().tab).toBe('installed')
     expect(document.querySelector('[data-plugin-group="bundles"]')).not.toBeNull()
   })
 
-  it('shows a contributed tab\'s own page under a crumb that names the tab, in place of the header and tabs', () => {
+  it('shows a contributed tab\'s own page under a back row, in place of the header and tabs', () => {
     const { navigation, setTabs } = renderTab({ packages: [pkg()] }, {}, {
       'plugins.tab:connectors': (_view, owner) => {
         const tab = owner as PluginTabProps
@@ -403,14 +403,14 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Connectors' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add server' }))
     expect(navigation.getSnapshot()).toEqual({ tab: 'connectors', view: { kind: 'tabPage', tab: 'connectors', page: 'new' } })
-    // The entry stays and receives its key; the page's title, toolbar, and tabs give way to the crumb.
+    // The entry stays and receives its key; the page's title, toolbar, and tabs give way to the back row.
     expect(screen.getByRole('button', { name: 'Save new' })).toBeTruthy()
     expect(document.querySelector('[data-plugin-bar]')).toBeNull()
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(screen.queryByRole('tabpanel')).toBeNull()
-    const crumb = screen.getByRole('button', { name: en.backToPackage.replace('{name}', 'Connectors') })
-    expect(crumb.textContent).toBe('Connectors')
+    const crumb = screen.getByRole('button', { name: en.detailBack })
+    expect(crumb.textContent).toBe(en.detailBack)
     expect(crumb.parentElement?.hasAttribute('data-window-drag')).toBe(true)
     expect(crumb.parentElement?.children).toHaveLength(1)
     fireEvent.click(crumb)
@@ -449,7 +449,7 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add server' }))
     fireEvent.click(screen.getByRole('button', { name: 'Open bundle' }))
     expect(document.querySelector('[data-plugin-detail="dsh-better-sidebar"]')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+    fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
     expect(navigation.getSnapshot()).toEqual({ tab: 'connectors', view: { kind: 'list' } })
     expect(screen.getByRole('button', { name: 'Add server' })).toBeTruthy()
   })
@@ -1378,7 +1378,7 @@ describe('PluginManagerPage', () => {
     expect(screen.getByText('sidebar')).toBeTruthy()
     expect(screen.getByText('@acme/dsh-sidebar-widget')).toBeTruthy()
     expect(screen.getByText(zh.metadataError.replace('{error}', error))).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: zh.backToPackage.replace('{name}', '个人工具') }))
+    fireEvent.click(screen.getByRole('button', { name: zh.detailBack }))
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('个人工具')
   })
 
@@ -1491,7 +1491,7 @@ describe('PluginManagerPage', () => {
       expect(within(basic).getByText('Limits every command.')).toBeTruthy()
       expect(within(basic).queryByRole('switch', { name: en.enableToggle.replace('{name}', 'Shell') })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', team) }))
-      fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
       expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
@@ -1503,7 +1503,7 @@ describe('PluginManagerPage', () => {
         .toEqual([team, '@acme/new-official', '@deepseek-ai/dsh-experimental-badge-skill-bundle', '@deepseek-ai/dsh-subagent-codex', '@deepseek-ai/dsh-subagent-claude-code'])
       expect(document.querySelector('[data-plugin-package="dsh-better-sidebar"]')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', team) }))
-      fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', en.moreTitle) }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
       expect(document.querySelector('[data-plugin-group="more"]')).toBeNull()
@@ -1513,7 +1513,7 @@ describe('PluginManagerPage', () => {
       expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('Shell')
       expect(within(detail).getByText('Limits every command.')).toBeTruthy()
       expect(within(detail).getByRole('form', { name: 'bash form' })).toBeTruthy()
-      fireEvent.click(within(detail).getByRole('button', { name: en.backToList }))
+      fireEvent.click(within(detail).getByRole('button', { name: en.detailBack }))
       expect(document.querySelector('[data-plugin-item-detail]')).toBeNull()
       expect(screen.getByRole('heading', { name: en.basicTitle })).toBeTruthy()
     })
@@ -1605,7 +1605,7 @@ describe('PluginManagerPage', () => {
       fireEvent.click(within(detail).getByRole('switch', { name: dict.enableToggle.replace('{name}', 'Computer Use') }))
       expect(b.actions.setEnabled).toHaveBeenCalledExactlyOnceWith(name, true)
       b.set({ packages: [entry(true)] })
-      fireEvent.click(screen.getByRole('button', { name: dict.backToPackage.replace('{name}', dict.moreTitle) }))
+      fireEvent.click(screen.getByRole('button', { name: dict.detailBack }))
       expect(screen.getByRole('heading', { name: dict.moreTitle, level: 1 })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: dict.backToList }))
       const enabledCard = document.querySelector(`[data-plugin-package="${name}"]`) as HTMLElement
@@ -1625,7 +1625,7 @@ describe('PluginManagerPage', () => {
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', name) }))
-      fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', en.moreTitle) }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
       b.hidePage()
       b.showPage()
@@ -1668,11 +1668,11 @@ describe('PluginManagerPage', () => {
       const b = renderTab({ packages: [pkg({ name, official: true, enabled: false })] })
       act(() => { b.navigation.actions.setView({ kind: 'package', name }) })
       expect(document.querySelector(`[data-plugin-detail="${name}"]`)).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', en.moreTitle) }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
       b.set({ packages: [pkg({ name, official: true, enabled: true })] })
       act(() => { b.navigation.actions.setView({ kind: 'package', name }) })
-      fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
       expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
     })
 
@@ -1716,10 +1716,10 @@ describe('PluginManagerPage', () => {
       expect(within(page).getByText('sidebar', { selector: 'code' })).toBeTruthy()
       expect(within(page).getByText('The sidebar row.')).toBeTruthy()
       expect(within(page).getByRole('form', { name: 'row form' })).toBeTruthy()
-      fireEvent.click(within(page).getByRole('button', { name: en.backToPackage.replace('{name}', 'dsh-better-sidebar') }))
+      fireEvent.click(within(page).getByRole('button', { name: en.detailBack }))
       expect(document.querySelector('[data-plugin-row-detail]')).toBeNull()
       expect(document.querySelector('[data-plugin-detail="dsh-better-sidebar"]')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: fromMore ? en.backToPackage.replace('{name}', en.moreTitle) : en.backToList }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
       expect(screen.getByRole('heading', { name: fromMore ? en.moreTitle : en.title, level: 1 })).toBeTruthy()
     })
   })
@@ -1773,8 +1773,8 @@ describe('PluginManagerPage', () => {
       expect(within(page).getByText('badge row dsh-better-sidebar#sidebar')).toBeTruthy()
       expect(within(page).getByRole('region', { name: 'section row dsh-better-sidebar#sidebar' })).toBeTruthy()
       expect(subjects.at(-1)).toMatchObject({ kind: 'row', row: { rowId: 'sidebar', moduleName: 'dsh-better-sidebar', enabled: true } })
-      fireEvent.click(within(page).getByRole('button', { name: en.backToPackage.replace('{name}', 'dsh-better-sidebar') }))
-      fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+      fireEvent.click(within(page).getByRole('button', { name: en.detailBack }))
+      fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
 
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
       const item = document.querySelector('[data-plugin-item-detail="bash"]') as HTMLElement
@@ -1858,10 +1858,10 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'dsh-better-sidebar') }))
     const detail = document.querySelector('[data-plugin-detail="dsh-better-sidebar"]') as HTMLElement
     expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('dsh-better-sidebar')
-    // The version sits beside the name as a tag; the crumb only leads back.
+    // The version sits beside the name as a tag; the back row only leads back.
     expect(within(detail).getByText('v0.16.0')).toBeTruthy()
     expect(document.querySelector('[data-plugin-name]')?.textContent).toBe('dsh-better-sidebar')
-    expect(within(detail).getByRole('button', { name: en.backToList }).textContent).toBe(en.crumbRoot)
+    expect(within(detail).getByRole('button', { name: en.detailBack }).textContent).toBe(en.detailBack)
     expect(within(detail).getByText('A sidebar.')).toBeTruthy()
     // The rows, in order, with their state and their module.
     const rows = within(detail).getAllByRole('listitem').filter(item => item.hasAttribute('data-plugin-row'))
@@ -1878,7 +1878,7 @@ describe('PluginManagerPage', () => {
     // A bundle without rows says so.
     set({ packages: [pkg()] })
     expect(within(detail).getByText(en.partsEmpty)).toBeTruthy()
-    // A problem and a protection the Host reports read on the page in the dictionary's words; the page leaves with the crumb.
+    // A problem and a protection the Host reports read on the page in the dictionary's words; the page leaves with the back row.
     set({ packages: [pkg({ error: { code: 'operation-error', diagnostic: 'unreadable' }, readOnlyReason: 'management-required' })] })
     expect(within(detail).getByText(`${en.reasonLabel}: unreadable`)).toBeTruthy()
     expect(within(detail).getByText(en.reasonManagementRequired)).toBeTruthy()
@@ -1896,7 +1896,7 @@ describe('PluginManagerPage', () => {
     expect(within(detail).getByText(`${en.reasonLabel}: ${incompatibleText()} ${incompatibleText('other')} ${en.reasonIncompatibleInstalled}`)).toBeTruthy()
     set({ packages: [pkg({ error: { code: 'incompatible-version' } })] })
     expect(within(detail).getByText(`${en.reasonLabel}: ${en.reasonIncompatibleVersionUnnamed} ${en.reasonIncompatibleInstalled}`)).toBeTruthy()
-    fireEvent.click(within(detail).getByRole('button', { name: en.backToList }))
+    fireEvent.click(within(detail).getByRole('button', { name: en.detailBack }))
     expect(document.querySelector('[data-plugin-detail]')).toBeNull()
     set({ packages: [pkg({ enabled: false, error: { code: 'unsupported-platform' } })] })
     expect(screen.getByText(en.reasonUnsupportedPlatform)).toBeTruthy()
@@ -2910,7 +2910,7 @@ it.each([false, true])('opens activation guidance details and returns to the ori
   fireEvent.click(screen.getByText('Go to setup'))
   expect(screen.getByText('Bundle setup')).toBeTruthy()
   expect(screen.queryByText('Go to setup')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: fromMore ? en.backToPackage.replace('{name}', en.moreTitle) : en.backToList }))
+  fireEvent.click(screen.getByRole('button', { name: en.detailBack }))
   expect(screen.getByRole('heading', { name: fromMore ? en.moreTitle : en.title, level: 1 })).toBeTruthy()
 })
 

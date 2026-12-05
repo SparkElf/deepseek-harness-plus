@@ -119,14 +119,19 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
 }
 
 /* The template delegates the squeeze to the grid (jsdom does no layout, so
-   specs read the specified tracks): [sidebar px, rightbar growth limit].
-   The centre's protected minimum must accompany an open right track. */
+   specs read the specified track inputs the solve publishes inline):
+   [sidebar px, rightbar growth limit]. The centre's protected minimum must
+   accompany an open right track. */
 function tracks(frame: HTMLElement): number[] {
-  const match = /^([\d.]+)px minmax\((0|400)px, 1fr\) minmax\(0px, ([\d.]+)px\)$/.exec(frame.style.gridTemplateColumns)
-  if (match === null) throw new Error(`unexpected template: ${frame.style.gridTemplateColumns}`)
-  const rightbar = Number(match[3])
-  if ((match[2] === '400') !== (rightbar > 0)) throw new Error(`centre minimum out of step: ${frame.style.gridTemplateColumns}`)
-  return [Number(match[1]), rightbar]
+  const read = (name: string): number => Number.parseFloat(frame.style.getPropertyValue(name))
+  const sidebar = read('--dsh-frame-sidebar-track')
+  const centerMin = read('--dsh-frame-center-min')
+  const rightbar = read('--dsh-frame-rightbar-max')
+  if (![sidebar, centerMin, rightbar].every(Number.isFinite)) {
+    throw new Error(`unexpected track inputs: ${frame.style.cssText}`)
+  }
+  if ((centerMin === 400) !== (rightbar > 0)) throw new Error(`centre minimum out of step: ${frame.style.cssText}`)
+  return [sidebar, rightbar]
 }
 
 function handleFor(frame: HTMLElement, side: 'sidebar' | 'rightbar'): HTMLElement {

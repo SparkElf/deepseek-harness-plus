@@ -54,6 +54,17 @@
   pointer-events: none;
 }
 
+/* While a global panel publishes the reader handoff (`data-kb-reader-open`)
+   the frame sizes this column to everything the panel's rail leaves, so the
+   push panel fills its track instead of stranding a dead strip at the stored
+   preference width. The slide distance rides the same fill: docked items are
+   as wide as the panel body, so their own width is the track width here.
+   Fullscreen keeps its own viewport-wide width and distance. */
+:global(html[data-kb-reader-open]) .panel[data-sidebar-right-panel='push'] {
+  width: 100%;
+  --dsh-sidebar-width: 100%;
+}
+
 /* A split pane slides the full panel width, not its own width. An open panel
    needs this inherited distance only for items mounting during an animated opening. */
 .panel:not([data-sidebar-right-open]) {

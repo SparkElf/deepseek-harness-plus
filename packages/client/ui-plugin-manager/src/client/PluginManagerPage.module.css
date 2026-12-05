@@ -1502,34 +1502,6 @@ label.registryOption {
   padding-top: calc(var(--plugin-page-top-inset) + var(--dsh-frame-top-clearance, 0px));
 }
 
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--dsw-alias-label-tertiary);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .crumb:hover {
-    color: var(--dsw-alias-label-primary);
-  }
-}
-
-.crumb:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
-}
-
-.crumbIcon {
-  transform: rotate(90deg);
-}
-
 /* Head row: the pack's icon at one edge, its actions at the other; the name
    block sits under the icon (figma detail handoff). */
 .detailHead {

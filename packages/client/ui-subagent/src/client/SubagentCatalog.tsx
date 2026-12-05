@@ -10,10 +10,32 @@ import {
   HoverCard, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PanelDetailsProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { PropsRenderSlots, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './locales.ts'
 import type {} from '@deepseek-ai/dsh-token-meter/client'
 import css from './SubagentCatalog.module.css'
+
+/** Owner facts of one catalog-row avatar seat occurrence. */
+export interface SubagentRowAvatarOwnerProps {
+  /** The child Session this row lists. */
+  readonly sessionId: SessionId
+  /** Preset the child runs (summary projection), or undefined when unknown. */
+  readonly agentPreset?: string | undefined
+}
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface SlotMap {
+    /**
+     * Agent avatar of one tool-spawned subagent row, in the leading activity
+     * cell. An occupant draws the avatar of the agent the child's recorded
+     * preset names, or nothing when it does not own that preset. While an avatar
+     * is present the row's activity dot renders as a bottom-right badge over it.
+     * Only rows carrying a source tool call render the seat. Rendering does not
+     * bind or retain the child Session.
+     */
+    'subagent.catalog.row.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: SubagentRowAvatarOwnerProps }
+  }
+}
 
 /** One Session's direct subagents with their live activity. */
 export type SubagentCatalogSnapshot = Omit<SessionProjectionSnapshot, 'values' | 'state'> & {
@@ -47,6 +69,8 @@ interface CatalogRowsProps {
   toggleBranch: (childSessionId: SessionId) => void
   closeCatalog: () => void
   panelDetails: CatalogTreeProps['panelDetails']
+  /** Present only on the surface that declares the avatar seat (the Session panel section). */
+  renderSlot?: PropsRenderSlots<'subagent.catalog.row.avatar'>['renderSlot'] | undefined
 }
 
 /**
@@ -220,7 +244,7 @@ function catalogProgress(entries: SubagentCatalogSnapshot['entries'], summaries:
 /** Render one catalog level and recurse only through explicitly expanded rows. */
 function CatalogRows({
   parentSessionId, currentSessionId, catalog, catalogs, summaries, expanded, level,
-  openChild, openChildAside, refreshProjection, toggleBranch, closeCatalog, panelDetails, t,
+  openChild, openChildAside, refreshProjection, toggleBranch, closeCatalog, panelDetails, renderSlot, t,
 }: CatalogRowsProps & { t: TranslateNS<typeof NS> }) {
   const dense = panelDetails !== undefined
   const [now, setNow] = useState(() => Date.now())
@@ -354,7 +378,11 @@ function CatalogRows({
               )}
             <div className={css.clickarea}>
               <span className={css.rowActivitySlot}>
-                <StateDot state={dotState} />
+                {renderSlot !== undefined && 'sourceToolCallId' in entry && entry.sourceToolCallId !== undefined && renderSlot('subagent.catalog.row.avatar', {
+                  sessionId: entry.id,
+                  agentPreset: summary?.projectionValues?.agentPreset ?? undefined,
+                })}
+                <span className={css.rowStatus}><StateDot state={dotState} /></span>
               </span>
               <span className={css.content}>
                 <span className={`${css.label} ${isCurrent ? css.currentLabel : ''}`}>{primaryLabel}</span>
@@ -437,6 +465,7 @@ function CatalogRows({
                   toggleBranch={toggleBranch}
                   closeCatalog={closeCatalog}
                   panelDetails={panelDetails}
+                  renderSlot={renderSlot}
                   t={t}
                 />
               </div>
@@ -525,6 +554,8 @@ export interface CatalogTreeProps {
    * state, and measures in a hover card.
    */
   panelDetails?: ((details: PanelDetailsProps) => ReactNode) | undefined
+  /** Render the declared catalog-row avatar seat for tool-spawned children; omitted on surfaces without the seat. */
+  renderSlot?: PropsRenderSlots<'subagent.catalog.row.avatar'>['renderSlot'] | undefined
   t: TranslateNS<typeof NS>
 }
 
@@ -537,7 +568,7 @@ export interface CatalogTreeProps {
  */
 export function CatalogTree({
   rootSessionId, currentSessionId, catalog, catalogs, summaries,
-  openChild, openChildAside, prepareLevel, onOpened, focusFirst = false, panelDetails, t,
+  openChild, openChildAside, prepareLevel, onOpened, focusFirst = false, panelDetails, renderSlot, t,
 }: CatalogTreeProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<SessionId>>(() => new Set())
   const treeRef = useRef<HTMLDivElement>(null)
@@ -595,6 +626,7 @@ export function CatalogTree({
         toggleBranch={toggleBranch}
         closeCatalog={onOpened}
         panelDetails={panelDetails}
+        renderSlot={renderSlot}
         t={t}
       />
     </div>

@@ -1,0 +1,93 @@
+diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
+index 9eabceee90..d2e2be5458 100644
+--- a/packages/client/ui-layout/src/client/AppFrame.module.css
++++ b/packages/client/ui-layout/src/client/AppFrame.module.css
+@@ -2,6 +2,13 @@
+   position: relative; /* anchors the drag handles, which straddle column borders */
+   display: grid;
+   grid-template-rows: minmax(0, 1fr) auto;
++  /* The normal solve: the centre keeps its protected minimum and absorbs the
++     free width; the right track bids up to the clamped preference. The three
++     inputs arrive inline from the column solve (AppFrame.tsx). */
++  grid-template-columns:
++    var(--dsh-frame-sidebar-track)
++    minmax(var(--dsh-frame-center-min), 1fr)
++    minmax(0px, var(--dsh-frame-rightbar-max));
+   height: 100%;
+   box-sizing: border-box;
+   overflow: hidden;
+@@ -297,6 +304,23 @@
+   overflow: visible;
+ }
+ 
++/* A global panel that hands its content to the right column publishes the
++   handoff on the document element (`data-kb-reader-open`, the knowledge page's
++   reader seat). The centre then keeps only what that panel still draws: a
++   content-sized track, with the right track taking everything else, so no
++   dead width survives between the panel's rail and the reader. Without a
++   right track the handoff is not on screen and the normal solve stands. */
++:global(html[data-kb-reader-open]) .frame:not([data-rightbar-collapsed]) {
++  grid-template-columns: var(--dsh-frame-sidebar-track) max-content minmax(0px, 1fr);
++}
++
++/* The right handle prices against the solved normal width, which the reader
++   mode replaces with the content-sized centre; dragging it would jump the
++   panel back to the stored preference. It stands down while published. */
++:global(html[data-kb-reader-open]) .frame:not([data-rightbar-collapsed]) .handle[data-side='rightbar'] {
++  display: none;
++}
++
+ .frame[data-sidebar-drawer] {
+   --dsh-frame-leading-clearance: 84px;
+   overflow: clip;
+diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
+index 9a86d41290..f71ab21d5b 100644
+--- a/packages/client/ui-layout/src/client/AppFrame.tsx
++++ b/packages/client/ui-layout/src/client/AppFrame.tsx
+@@ -15,7 +15,7 @@
+  * shares — zero cordis or framework imports, zero self-made hooks.
+  */
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+-import type { ReactNode } from 'react'
++import type { CSSProperties, ReactNode } from 'react'
+ import type {
+   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
+ } from '@deepseek-ai/dsh-client-ui-slots/client'
+@@ -303,9 +303,12 @@ export function AppFrame({
+       style={{
+         ...(windowsTitlebar
+           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
+-        gridTemplateColumns:
+-          `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
+-      }}
++        // The track template lives in AppFrame.module.css so a published
++        // reader-handoff rule can replace it; the solve supplies its inputs.
++        '--dsh-frame-sidebar-track': `${cols.sidebar}px`,
++        '--dsh-frame-center-min': `${cols.rightbar === 0 ? 0 : CENTER_MIN}px`,
++        '--dsh-frame-rightbar-max': `${rightbarMax}px`,
++      } as CSSProperties}
+       data-sidebar-collapsed={sidebarCollapsed || undefined}
+       data-sidebar-drawer={drawer || undefined}
+       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
+diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
+index c1d72cec1c..155c745ce2 100644
+--- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
++++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
+@@ -54,6 +54,17 @@
+   pointer-events: none;
+ }
+ 
++/* While a global panel publishes the reader handoff (`data-kb-reader-open`)
++   the frame sizes this column to everything the panel's rail leaves, so the
++   push panel fills its track instead of stranding a dead strip at the stored
++   preference width. The slide distance rides the same fill: docked items are
++   as wide as the panel body, so their own width is the track width here.
++   Fullscreen keeps its own viewport-wide width and distance. */
++:global(html[data-kb-reader-open]) .panel[data-sidebar-right-panel='push'] {
++  width: 100%;
++  --dsh-sidebar-width: 100%;
++}
++
+ /* A split pane slides the full panel width, not its own width. An open panel
+    needs this inherited distance only for items mounting during an animated opening. */
+ .panel:not([data-sidebar-right-open]) {

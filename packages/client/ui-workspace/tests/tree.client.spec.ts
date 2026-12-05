@@ -306,6 +306,22 @@ describe('deriveGroups', () => {
       .toMatchObject({ pendingInteraction: 'plan-review', running: true })
   })
 
+  it('projects the recorded agent preset into grouped and flat rows', () => {
+    const bound: SessionSummary = { ...summary('bound', 10), projectionValues: projectionValues({ agentPreset: 'bot-super' }) }
+    const plain = summary('plain', 20)
+    const sessions = list(bound, plain)
+    const grouped = deriveGroups(sessions, [workspace('project', ['bound', 'plain'])], noRows, noAttention, view(['project']))
+    expect(grouped[0]!.sessions.find(session => session.id === bound.id)).toMatchObject({ agentPreset: 'bot-super' })
+    expect(grouped[0]!.sessions.find(session => session.id === plain.id)?.agentPreset).toBeUndefined()
+    const flat = deriveFlat(sessions, visibleSessionIds(sessions, noArchive, 'default'), noRows, noAttention)
+    expect(flat.find(session => session.id === bound.id)).toMatchObject({ agentPreset: 'bot-super' })
+  })
+
+  it('omits the agent preset when the projection reports null', () => {
+    const nullPreset: SessionSummary = { ...summary('null', 10), projectionValues: projectionValues({ agentPreset: null }) }
+    expect(deriveFlat(list(nullPreset), [nullPreset.id], noRows, noAttention)[0]?.agentPreset).toBeUndefined()
+  })
+
   it.each(['approval', 'question'] as const)(
     'projects the %s pending-interaction kind',
     (kind) => {
