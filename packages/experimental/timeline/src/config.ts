@@ -130,8 +130,10 @@ export const Config: Schema<Partial<Config>, PluginConfig> = Schema.object({
     .default(24)
     .description('Agent iterations without a successful task update before a task-tree reminder.')
     .volatile(),
-  maxTasks: Schema.number().min(1).max(1000).step(1).default(500),
-  maxTrees: Schema.number().min(1).max(100).step(1).default(30),
+  maxTasks: Schema.number().min(1).step(1).default(Number.MAX_SAFE_INTEGER)
+    .description('Maximum tasks per tree; unlimited by default.'),
+  maxTrees: Schema.number().min(1).step(1).default(Number.MAX_SAFE_INTEGER)
+    .description('Maximum retained task trees; unlimited by default.'),
   maxConcurrent: Schema.number().min(1).max(8).step(1).default(2),
   timeoutMs: Schema.number().min(1).max(600000).step(1).default(120000),
   maxResponseBytes: Schema.number().min(1).max(1048576).step(1).default(65536),
