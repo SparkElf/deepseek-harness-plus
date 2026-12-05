@@ -4,7 +4,7 @@
  *
  * @module @sparkelf/dsh-bot-agent/client/api
  */
-import { BOT_API, BOT_API_PREFIX, type BotCompositionWire, type BotDraftWire, type BotWire } from '../api.ts'
+import { BOT_API, BOT_API_PREFIX, type BotCompositionWire, type BotDispatchWire, type BotDraftWire, type BotWire } from '../api.ts'
 
 /** One thrown API error carrying the host's message. */
 export class BotApiError extends Error {}
@@ -41,6 +41,11 @@ export class BotApi {
   /** The read-only tool/skill surface of one bot, or of a marketplace template. */
   async composition(body: { id?: string; templateId?: string }): Promise<BotCompositionWire> {
     return (await this.request<{ composition: BotCompositionWire }>(BOT_API.composition, body)).composition
+  }
+
+  /** Spawn one bot subagent inside the given session; the child reports back to it. */
+  async dispatch(body: { sessionId: string; botId: string; text: string }): Promise<BotDispatchWire> {
+    return await this.request<BotDispatchWire>(BOT_API.dispatch, body)
   }
 
   private async request<T>(method: string, body?: unknown): Promise<T> {

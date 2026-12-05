@@ -38,6 +38,7 @@ import { CreatePluginMenuItem } from './CreatePluginMenuItem.tsx'
 import type { AgentPresetLabelInjected } from './AgentPresetLabel.tsx'
 import { AgentPresetSeat } from './AgentPresetSeat.tsx'
 import type { AgentPresetSeatInjected } from './AgentPresetSeat.tsx'
+import type { AgentPresetItemAvatarOwnerProps } from './AgentPresetSeat.tsx'
 import { AgentPresetSection } from './AgentPresetSection.tsx'
 import type { AgentPresetSectionInjected } from './AgentPresetSection.tsx'
 import { AgentPresetSeatController, type AgentPresetStage } from './seat-store.ts'
@@ -50,6 +51,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Agent-preset surface copy. */
     'settings.agentPreset': AgentPresetSettingsKey
+  }
+  interface SlotMap {
+    /**
+     * Avatar left of one hero-menu preset entry's name. Occupants address their
+     * own data by preset id and render nothing for presets they do not own;
+     * rendering binds no session.
+     */
+    'agentPreset.seat.item.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: AgentPresetItemAvatarOwnerProps }
   }
 }
 
@@ -226,6 +235,9 @@ export function apply(ctx: ClientContext): void {
       const chip = scope.slots.register({
         name: 'conversation.hero.agentPreset',
         locale: 'settings.agentPreset',
+        children: {
+          'agentPreset.seat.item.avatar': { kind: 'list', scope: 'root', inline: true },
+        },
         inject: seatInjected,
       }, AgentPresetSeat)
       const label = scope.slots.register({

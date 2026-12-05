@@ -56,6 +56,7 @@ function renderSeat(
   session?: { id: string; retainInfo: SessionRetainInfo | undefined },
   enabled = true,
   responsive: ResponsiveHookOptions = {},
+  renderSlot: (name: string, ownerProps: unknown) => null = () => null,
 ) {
   const store = createSnapshotStore<AgentPresetSeatState>({ ...SEAT_READY, ...state })
   const developerTools = createSnapshotStore(enabled)
@@ -77,9 +78,10 @@ function renderSeat(
       ? useSessionRetainInfo
       : <Selected,>(selector: (value: SessionRetainInfo | undefined) => Selected) => selector(session.retainInfo),
     t: translate,
+    renderSlot,
   } as AgentPresetSeatProps
   render(<AgentPresetSeat {...props} />)
-  return { ...actions, developerTools, store }
+  return { ...actions, developerTools, store, renderSlot }
 }
 
 function renderLabel(
@@ -182,6 +184,17 @@ describe('the new-session chip', () => {
     // in for the name.
     expect(screen.getByText(en.noDescription)).toBeTruthy()
     expect(screen.getByText('mine')).toBeTruthy()
+  })
+
+  it('offers the avatar seat for every menu entry with its preset id', () => {
+    const renderSlot = vi.fn(() => null)
+    renderSeat({}, () => Promise.resolve(undefined), undefined, true, {}, renderSlot)
+
+    fireEvent.click(screen.getByRole('button'))
+
+    // An occupant marks the entries it owns; the seat addresses each by id.
+    expect(renderSlot).toHaveBeenCalledWith('agentPreset.seat.item.avatar', { presetId: 'standard' })
+    expect(renderSlot).toHaveBeenCalledWith('agentPreset.seat.item.avatar', { presetId: 'mine' })
   })
 
   it('closes the picker immediately when developer tools turn off without changing the staged preset', () => {

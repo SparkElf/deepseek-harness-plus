@@ -16,7 +16,7 @@ P0（[bot 是 storage-domain 实体](2026-12-03-bot-agent-management.zh.md)）�
 
 **`kbScope` 仅守卫显式知识 path。** guard 拒绝 view-relative path 落在 include/exclude 前缀之外的 `kb_file_write`/`move`/`delete`/`mkdir`/`extract`，并在收窄范围下拒绝全树 extract。基于查询的读取（`kb_search`、`kb_chunk_get`、`kb_outline`）此处无 path 可收窄；命中级过滤与 scope 别名归一化需要 knowledge-base 插件提供一个按 agent 的 scope 消费点，那是独立的跨包任务。
 
-**`@bot` 是基于 claim 的 trigger source。** `client/mention.ts` 在共享 bot store（含内置）上注册一个 `@` source。选中或输入 `@名字` 行会 claim 该 token；claim 的 submit 经 `uiWorkspace.connectWorkspace`（该 bot preset 下）把消息路由到工作区可复用的空白会话或新建会话，再 `session.prompt` 与 `openSession`。claim token 携带显示名，输入机的 `argsAfter` 将其剥离，故含空格的名字也能派单；enter 匹配优先最长名字，前缀不会抢走更长匹配。附件被拒绝，沿用 command 信封策略。
+**`@bot` 是基于 claim 的 trigger source。** `client/mention.ts` 在共享 bot store（含内置）上注册一个 `@` source。选中或输入 `@名字` 行会 claim 该 token；claim 的 submit 经 host `dispatch` 路由在当前会话内派一个运行该 bot preset 的子代理（[会话内派单](2026-12-05-bot-mention-in-session-dispatch.zh.md) 取代了最初的新会话跳转）。claim token 携带显示名，输入机的 `argsAfter` 将其剥离，故含空格的名字也能派单；enter 匹配优先最长名字，前缀不会抢走更长匹配。附件被拒绝，沿用 command 信封策略。
 
 ## Consequences
 

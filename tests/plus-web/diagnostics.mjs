@@ -106,7 +106,12 @@ async function assertConsoleAndNetwork(page, testInfo, record) {
   // sidebar itself is mounted and serving: its own API route answers. Drop only
   // those give-up lines, never another message from the same plugin.
   const closedSidebarChannel = /^\[dsh-better-sidebar\] agent-(?:opens|terminals) connection failed; stopping reconnect loop/u
-  const consoleErrors = [...record.consoleErrors].filter(error => !closedSidebarChannel.test(error))
+  // The isolated dev instances run outside the production account backend: the
+  // account client's profile/balance/notification reads fail and log one retry
+  // line each, while model sign-in keeps working. Drop only those read-failure
+  // lines, never another message from the same plugin.
+  const accountReadFailure = /^\[deepseek-account\] (?:notification read failed|account read failed \{field: (?:profile|balance)\})/u
+  const consoleErrors = [...record.consoleErrors].filter(error => !closedSidebarChannel.test(error) && !accountReadFailure.test(error))
   // A reload that swaps the network aborts the runner's inspect sync in flight, and
   // the browser reports that one aborted request twice: once as the resource failure
   // and once through the runner. Drop the two only as a pair, so a sync report

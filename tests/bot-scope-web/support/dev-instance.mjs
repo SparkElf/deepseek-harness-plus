@@ -54,8 +54,10 @@ function seedHomeConfiguration(home) {
 /**
  * Build the profile: a symlink farm over the deployed packages so the instance
  * runs the exact deployed bytes, with bot-agent materialized for the variant.
+ * `botLibDir` materializes a repo-built bot lib (index.js/client.js/types)
+ * instead of the deployed one, for suites accepting an in-repo change.
  */
-function buildProfile(home, variant) {
+function buildProfile(home, variant, botLibDir) {
   const profile = join(home, 'profiles', 'plus')
   const deployedProfile = join(RELEASE, 'profiles', 'plus')
   mkdirSync(profile, { recursive: true })
@@ -86,10 +88,12 @@ function buildProfile(home, variant) {
   const bot = join(scope, 'dsh-bot-agent')
   mkdirSync(join(bot, 'lib'), { recursive: true })
   const deployedBot = join(deployedModules, '@sparkelf', 'dsh-bot-agent')
+  const libSource = botLibDir ?? join(deployedBot, 'lib')
   copyFileSync(join(deployedBot, 'package.json'), join(bot, 'package.json'))
-  copyFileSync(join(deployedBot, 'lib', 'client.js'), join(bot, 'lib', 'client.js'))
-  copyFileSync(variant === 'stale' ? STALE_HOST_LIB : join(deployedBot, 'lib', 'index.js'), join(bot, 'lib', 'index.js'))
-  cpSync(join(deployedBot, 'lib', 'types'), join(bot, 'lib', 'types'), { recursive: true })
+  copyFileSync(join(libSource, 'client.js'), join(bot, 'lib', 'client.js'))
+  copyFileSync(variant === 'stale' ? STALE_HOST_LIB : join(libSource, 'index.js'), join(bot, 'lib', 'index.js'))
+  if (existsSync(join(libSource, 'client.js.map'))) copyFileSync(join(libSource, 'client.js.map'), join(bot, 'lib', 'client.js.map'))
+  cpSync(join(libSource, 'types'), join(bot, 'lib', 'types'), { recursive: true })
 }
 
 /** Wait for the CLI's launch line and verify the root answers. */
@@ -116,16 +120,16 @@ async function waitForLaunch(home, port, child) {
 
 /**
  * Create and launch one isolated instance.
- * @param options - cache root, port, and host variant.
+ * @param options - cache root, port, host variant, and optional repo-built bot lib.
  * @returns the running instance handle.
  */
-export async function startDevInstance({ stateRoot, port, variant = 'current' }) {
+export async function startDevInstance({ stateRoot, port, variant = 'current', botLibDir }) {
   const home = join(stateRoot, `home-${variant}`)
   if (existsSync(home)) rmSync(home, { recursive: true, force: true })
   mkdirSync(home, { recursive: true })
   seedHomeConfiguration(home)
   seedKnowledge(home)
-  buildProfile(home, variant)
+  buildProfile(home, variant, botLibDir)
   const log = join(home, 'web.log')
   writeFileSync(log, '')
   const fd = openSync(log, 'a')

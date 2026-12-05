@@ -2,10 +2,10 @@
  * The `@bot` trigger source: an explicit dispatch picker over the shared bot list.
  *
  * Picking a bot (or typing `@name` and submitting) claims the token as a command
- * whose submit routes the message to a session running that bot's preset — the
- * workspace's reusable blank under the preset, or a newly created one. The
- * built-in super assistant is offered like any other bot. Candidate search follows
- * the shared client search rule over the bot's name and label.
+ * whose submit spawns a subagent running that bot's preset inside the current
+ * session; the child's result reports back to this session and no new session is
+ * opened. The built-in super assistant is offered like any other bot. Candidate
+ * search follows the shared client search rule over the bot's name and label.
  * @module @sparkelf/dsh-bot-agent/client/mention
  */
 import type { Context } from '@deepseek-ai/cordis'
@@ -21,7 +21,7 @@ import type { BotLocaleKey } from './locales.ts'
 export interface BotMentionDeps {
   /** The hot shared bot list (built-in first). */
   readonly bots: () => readonly BotWire[]
-  /** Route one message to a session running the bot's preset. */
+  /** Spawn one bot subagent inside the current session with the message as its task. */
   readonly dispatch: (bot: BotWire, args: string, actx: Context) => Promise<SubmitOutcome>
   /** The bot-agent dictionary translator. */
   readonly t: (key: BotLocaleKey, params?: Record<string, unknown>) => string
@@ -34,7 +34,7 @@ export interface BotMentionDeps {
  * @returns the trigger source to register on `inputTriggers`.
  */
 export function createBotMentionSource(deps: BotMentionDeps): InputTriggerSource {
-  /** The claim one bot's token makes; submit routes the args to its preset session. */
+  /** The claim one bot's token makes; submit dispatches the args inside this session. */
   const claimFor = (bot: BotWire): CommandClaim => ({
     name: bot.id,
     token: `@${bot.name} `,

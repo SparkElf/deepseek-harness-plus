@@ -2,17 +2,12 @@
   "schemaVersion": 1,
   "repository": "SparkElf/deepseek-harness-plus",
   "source": ".agents/skills",
-  "skillCount": 31,
+  "skillCount": 30,
   "skills": [
     {
       "name": "architecture-planning",
       "description": "技术方案、设计模式优化、模块边界、任务拆解。工作流第二阶段。",
       "path": ".agents/skills/architecture-planning/SKILL.md"
-    },
-    {
-      "name": "browser-cdp-automation",
-      "description": "Use when driving a real, already-logged-in browser to automate a web UI — attach via Chrome DevTools Protocol or Playwright, especially on WSL/Windows where the debug port is unreachable, when connectOverCDP hangs after \"ws connected\", or when a script reports success but the page/app state never changed. Covers Chrome 136+ debug-port limits, the WSL→Windows relay, real-vs-synthetic input, and verifying actions against application state instead of DOM assumptions.",
-      "path": ".agents/skills/browser-cdp-automation/SKILL.md"
     },
     {
       "name": "chroma-key-cutout",
@@ -151,7 +146,7 @@
     },
     {
       "name": "test-governance",
-      "description": "治理正常功能开发后的 Playwright UI 系统测试，以及测试脚本、fixture/SDK、CI 门禁和既有测试清理。系统测试只经 UI 操作完成真实前后端联调。",
+      "description": "治理正常功能开发后的 ego-browser UI 系统测试，以及测试脚本、fixture/SDK、CI 门禁和既有测试清理。系统测试只经 UI 操作完成真实前后端联调；只跑本次 diff 最小测试，本地并发上限 LOCAL_TEST_PARALLELISM_CAP=8。",
       "path": ".agents/skills/test-governance/SKILL.md"
     },
     {

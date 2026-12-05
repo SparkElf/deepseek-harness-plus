@@ -24,7 +24,7 @@ Plus 产品需要用户可配置的智能体（「bot」）：侧边栏入口（
 
 **绑定即 preset，因此运行中会话保留其 revision。** 编辑 bot 会重新注册其 preset；registry 保留旧 generation 直到运行中会话释放它，仅编辑后创建的会话组成新 persona。编辑绝不使运行中会话的 KV 缓存失效，且因 bot id 不变头像随之更新。
 
-**内置是数据，而非组成平面的特例。** 超级助手是带基础 coding-agent identity 的普通 `builtin: true` 记录；删除在路由处拒绝，配置走同一 update 路径。从子代理路由排除被推迟，故 P0 仅标记它。
+**内置是数据，而非组成平面的特例。** 超级助手是普通 `builtin: true` 记录，其人设为记忆优先的私人助理并带持久自画像（[bot 自画像](../feature/2026-12-05-bot-self-profile.zh.md)）；删除在路由处拒绝，配置走同一 update 路径。从子代理路由排除被推迟，故 P0 仅标记它。
 
 **头像 seat 是 base-client 改动。** `ui-workspace` 声明该 seat 与 badge 布局。基于已发布 base 产物构建的 release 需要相应 base-client patch 才能渲染头像；仅 fork 源码改动不会到达 React 18 release。
 

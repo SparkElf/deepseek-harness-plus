@@ -85,6 +85,7 @@ export const SESSION_QUERY_SQLITE_MAX_LIMIT = 100
 export const SESSION_QUERY_SQLITE_SNIPPET_CHARS = 240
 
 // One transient source change gets a retry; repeated churn fails rather than monopolizing the queue.
+// A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
 const STABLE_OBSERVATION_ATTEMPTS = 2
 
 /** SQLite module/handle opening phase; `never` disables full-text search entirely. */
@@ -118,6 +119,16 @@ export interface Config extends SessionQueryConfig {
   persistedReadConcurrency?: number
   /** Maximum cold prepared-Session observations the inherited reader retains for reuse. Defaults to 5. */
   preparedSessionCacheSize?: number
+  /**
+   * Wall-clock budget for one reconciliation observation, in milliseconds.
+   * When set, search degrades gracefully instead of failing under a corpus
+   * that never stops changing: cold reads stop starting once the budget is
+   * spent, and an observation that never stabilizes is accepted after its
+   * retry rather than refused. The revision check re-indexes whatever changed
+   * on the next search, so accepted results may lag one revision but never
+   * block. Unset keeps the strict two-attempt stability contract.
+   */
+  reconcileBudgetMs?: number
 }
 
 interface ResolvedConfig {
@@ -130,6 +141,7 @@ interface ResolvedConfig {
   readWindowMax: number
   persistedReadConcurrency: number
   preparedSessionCacheSize: number
+  reconcileBudgetMs?: number
 }
 
 interface ObservedSession {
@@ -223,6 +235,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       .min(1)
       .max(Number.MAX_SAFE_INTEGER)
       .default(SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE),
+    reconcileBudgetMs: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
   })
 
   /** Validated and defaulted backend configuration. */
@@ -499,12 +512,18 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     indexed: ReadonlyMap<SessionId, IndexedPersistedRow>,
     signal: AbortSignal | undefined,
   ): Promise<Observation> {
+    const budgetMs = this.config.reconcileBudgetMs
+    const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs
+    let last: Observation | undefined
+    let bindingChanged = false
     for (let attempt = 0; attempt < STABLE_OBSERVATION_ATTEMPTS; attempt += 1) {
       assertNotAborted(signal)
       const persistenceBinding = this._persistenceBinding
       const persistence = persistenceBinding.service
       const initiallyLive = new Set(this.ctx.sessions.list().map(session => session.id))
       let persisted = new Map<SessionId, ObservedPersistedSession>()
+      let corpusStable = true
+      let budgetExhausted = false
       if (persistence !== undefined) {
         try {
           const canReuseIndexed = this._lastPersistenceIdentity === undefined
@@ -521,6 +540,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
             // the live-membership retry below makes the returned observation
             // live-preferred.
             if (initiallyLive.has(entry.header.id) || this.ctx.sessions.get(entry.header.id) !== undefined) continue
+            if (deadline !== undefined && Date.now() >= deadline) { budgetExhausted = true; break }
             assertNotAborted(signal)
             let loaded: ColdSessionLog
             try {
@@ -535,28 +555,40 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
             }
             assertNotAborted(signal)
             assertSessionHeadersCompatible(entry.header, loaded.header)
-            entry.loaded = observeSession(loaded.header, loaded.inheritedEventCount, loaded.events, this.replayMessageProjections)
-            // Publish this session before reading the next one. The first pass
-            // over a large history reads every log, so deferring the write until
-            // the whole corpus is observed means an interrupt discards all of it
-            // and the next search repeats the same work forever. Committing per
-            // session keeps earlier progress, and the revision check above skips
-            // whatever is already indexed on the next attempt.
-            this._persistObservedSession(entry.loaded, entry.revision)
+            try {
+              entry.loaded = observeSession(loaded.header, loaded.inheritedEventCount, loaded.events, this.replayMessageProjections)
+              // Publish this session before reading the next one. The first pass
+              // over a large history reads every log, so deferring the write until
+              // the whole corpus is observed means an interrupt discards all of it
+              // and the next search repeats the same work forever. Committing per
+              // session keeps earlier progress, and the revision check above skips
+              // whatever is already indexed on the next attempt.
+              this._persistObservedSession(entry.loaded, entry.revision)
+            } catch (observeError: unknown) {
+              if (isAbort(observeError) || signal?.aborted) throw observeError
+              // One session whose observation or indexing fails (for example content
+              // beyond the engine's string limits) must not abort the whole corpus
+              // search. Leave it out of this pass; the rest stays searchable.
+              this.ctx.logger.warn(`session-query: skipping unindexable session "${entry.header.id}": ${errorMessage(observeError)}`)
+              continue
+            }
           }
           assertNotAborted(signal)
-          const afterSnapshots = await persistence.list(listOptions)
-          assertNotAborted(signal)
-          const after = materializePersistenceSnapshots(afterSnapshots)
-          if (!samePersistenceSnapshots(persisted, after)) continue
-          if (this._persistenceBinding !== persistenceBinding) continue
+          if (!budgetExhausted && deadline !== undefined && Date.now() >= deadline) budgetExhausted = true
+          if (!budgetExhausted) {
+            const afterSnapshots = await persistence.list(listOptions)
+            assertNotAborted(signal)
+            const after = materializePersistenceSnapshots(afterSnapshots)
+            corpusStable = samePersistenceSnapshots(persisted, after)
+          }
+          if (this._persistenceBinding !== persistenceBinding) { bindingChanged = true; continue }
         } catch (error: unknown) {
           if (isAbort(error) || signal?.aborted) {
             throw new SessionQueryError('session-search aborted', 'SESSION_QUERY_ABORTED', {
               cause: error,
             })
           }
-          if (this._persistenceBinding !== persistenceBinding) continue
+          if (this._persistenceBinding !== persistenceBinding) { bindingChanged = true; continue }
           if (error instanceof SessionQueryError) throw error
           throw new SessionQueryError(
             `session-search persistence observation failed: ${errorMessage(error)}`,
@@ -572,8 +604,21 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
         if (durable !== undefined) assertSessionHeadersCompatible(observed.header, durable.header)
         live.set(session.id, observed)
       }
-      if (!sameSessionIds(initiallyLive, live)) continue
-      return { persistenceBinding, persisted, live }
+      const observation: Observation = { persistenceBinding, persisted, live }
+      if (corpusStable && !budgetExhausted && sameSessionIds(initiallyLive, live)) return observation
+      last = observation
+      if (budgetExhausted) break
+      if (deadline !== undefined && Date.now() >= deadline) break
+    }
+    // Graceful mode: a corpus under continuous write never produces two identical
+    // snapshots. Accept the last per-session-consistent observation instead of
+    // failing the search; the revision check re-indexes whatever changed next time.
+    // A flapping persistence binding is a real fault and still refuses.
+    if (budgetMs !== undefined && last !== undefined && !bindingChanged) {
+      this.ctx.logger.warn(
+        `session-query: accepted an unstable persistence observation within the ${String(budgetMs)} ms reconcile budget; results may lag one revision`,
+      )
+      return last
     }
     throw new SessionQueryError(
       'session-search persistence observation did not stabilize after one retry',
@@ -929,13 +974,17 @@ function observeSession(
 ): ObservedSession {
   const detachedHeader = structuredClone(header)
   const detachedEvents = events.map(event => structuredClone(event))
+  // Hash the corpus incrementally: one JSON.stringify over every event builds a
+  // single string that exceeds the engine's maximum string length on a very large
+  // session, aborting the whole observation. Per-event updates keep each piece bounded.
+  const hash = createHash('sha256')
+  hash.update(JSON.stringify({ header: detachedHeader, inheritedEventCount }))
+  for (const event of detachedEvents) hash.update(JSON.stringify(event))
   return {
     header: detachedHeader,
     inheritedEventCount,
     documents: buildSessionEventSearchDocuments(detachedHeader.id, detachedEvents, projections),
-    fingerprint: createHash('sha256')
-      .update(JSON.stringify({ header: detachedHeader, inheritedEventCount, events: detachedEvents }))
-      .digest('base64url'),
+    fingerprint: hash.digest('base64url'),
   }
 }
 
@@ -1079,6 +1128,7 @@ function resolveConfig(config: Config): ResolvedConfig {
       ?? SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
     preparedSessionCacheSize: config.preparedSessionCacheSize
       ?? SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE,
+    ...config.reconcileBudgetMs === undefined ? {} : { reconcileBudgetMs: config.reconcileBudgetMs },
   }
   if (typeof resolved.path !== 'string' || resolved.path.trim().length === 0) {
     throw invalidConfig('path must not be blank')
@@ -1102,6 +1152,12 @@ function resolveConfig(config: Config): ResolvedConfig {
     || resolved.preparedSessionCacheSize < 1
   ) {
     throw invalidConfig('preparedSessionCacheSize must be a positive safe integer')
+  }
+  if (
+    resolved.reconcileBudgetMs !== undefined
+     && (!Number.isSafeInteger(resolved.reconcileBudgetMs) || resolved.reconcileBudgetMs < 1)
+  ) {
+    throw invalidConfig('reconcileBudgetMs must be a positive safe integer')
   }
   if (resolved.defaultLimit > resolved.maxLimit) {
     throw invalidConfig('defaultLimit must be less than or equal to maxLimit')

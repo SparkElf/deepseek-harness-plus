@@ -382,7 +382,7 @@ function CatalogRows({
                   sessionId: entry.id,
                   agentPreset: summary?.projectionValues?.agentPreset ?? undefined,
                 })}
-                <span className={css.rowStatus}><StateDot state={dotState} /></span>
+                <span className={css.rowStatus} data-status={dotState}><StateDot state={dotState} /></span>
               </span>
               <span className={css.content}>
                 <span className={`${css.label} ${isCurrent ? css.currentLabel : ''}`}>{primaryLabel}</span>

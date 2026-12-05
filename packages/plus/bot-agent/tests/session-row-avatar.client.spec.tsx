@@ -11,7 +11,7 @@ afterEach(cleanup)
 const bot = (id: string, avatar: string): BotWire => ({
   id, name: id, avatar, preset: { identity: '', duties: '', workStyle: '', replyStyle: '' },
   retrievalSummary: '', kbScope: { mode: 'all', paths: [] }, skillPolicy: { mode: 'all', list: [] },
-  toolPolicy: { mode: 'all', list: [] }, createdAt: 0, builtin: false,
+  toolPolicy: { mode: 'all', list: [] }, selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false,
 })
 
 function props(over: Partial<SessionRowAvatarProps> & { bots?: BotWire[] }): SessionRowAvatarProps {

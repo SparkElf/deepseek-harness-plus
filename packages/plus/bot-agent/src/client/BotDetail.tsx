@@ -7,12 +7,25 @@
  */
 import { useState, type ReactNode } from 'react'
 import { BackLink, Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { BotDraftWire, BotKbScopeWire, BotPolicyWire, BotWire } from '../api.ts'
+import type { BotDraftWire, BotKbScopeWire, BotPolicyWire, BotSelfProfileWire, BotWire } from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
 import { BotAvatarPicker } from './BotAvatarPicker.tsx'
 import { BotScopeSection } from './BotScopeSection.tsx'
 import type { BotLocaleKey } from './locales.ts'
 import css from './BotDetail.module.css'
+
+/** The empty profile a fresh form seeds from. */
+const EMPTY_PROFILE: BotSelfProfileWire = { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }
+
+/** Self-profile fields in display order, each with its copy key. */
+const PROFILE_FIELDS = [
+  ['address', 'selfProfileAddress'],
+  ['replyStyle', 'selfProfileReplyStyle'],
+  ['verbosity', 'selfProfileVerbosity'],
+  ['taboos', 'selfProfileTaboos'],
+  ['habits', 'selfProfileHabits'],
+  ['notes', 'selfProfileNotes'],
+] as const satisfies ReadonlyArray<readonly [keyof BotSelfProfileWire, BotLocaleKey]>
 
 /** Props of the detail form. */
 export interface BotDetailProps {
@@ -61,6 +74,8 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
   const [workStyle, setWorkStyle] = useState(bot?.preset.workStyle ?? '')
   const [replyStyle, setReplyStyle] = useState(bot?.preset.replyStyle ?? '')
   const [retrievalSummary, setRetrievalSummary] = useState(bot?.retrievalSummary ?? '')
+  const [selfProfile, setSelfProfile] = useState<BotSelfProfileWire>(bot?.selfProfile ?? EMPTY_PROFILE)
+  const [profileEditing, setProfileEditing] = useState(false)
   const [kbScope, setKbScope] = useState<BotKbScopeWire>(bot?.kbScope ?? { mode: 'all', paths: [] })
   const [skillPolicy, setSkillPolicy] = useState<BotPolicyWire>(bot?.skillPolicy ?? { mode: 'all', list: [] })
   const [toolPolicy, setToolPolicy] = useState<BotPolicyWire>(bot?.toolPolicy ?? { mode: 'all', list: [] })
@@ -72,6 +87,7 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
     onSave({
       name: name.trim(), avatar, retrievalSummary,
       preset: { identity, duties, workStyle, replyStyle },
+      selfProfile,
       kbScope, skillPolicy, toolPolicy,
     })
   }
@@ -108,6 +124,42 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
       <Field label={t('fieldDuties')} placeholder={t('dutiesPlaceholder')} value={duties} onChange={setDuties} />
       <Field label={t('fieldWorkStyle')} placeholder={t('workStylePlaceholder')} value={workStyle} onChange={setWorkStyle} />
       <Field label={t('fieldReplyStyle')} placeholder={t('replyStylePlaceholder')} value={replyStyle} onChange={setReplyStyle} />
+
+      {bot !== null && (
+        <>
+          <div className={css.profileHeader}>
+            <span className={css.section}>{t('selfProfileSection')}</span>
+            <Button size="sm" onClick={() => { setProfileEditing(editing => !editing) }}>
+              {profileEditing ? t('selfProfileDone') : t('selfProfileEdit')}
+            </Button>
+          </div>
+          {profileEditing ? (
+            PROFILE_FIELDS.map(([field, key]) => (
+              <Field
+                key={field}
+                label={t(key)}
+                placeholder={t(key)}
+                value={selfProfile[field]}
+                onChange={(value) => { setSelfProfile(profile => ({ ...profile, [field]: value })) }}
+              />
+            ))
+          ) : (
+            <div className={css.profileCard} data-self-profile>
+              {PROFILE_FIELDS.every(([field]) => selfProfile[field].trim() === '') ? (
+                <span className={css.profileEmpty}>{t('selfProfileEmpty')}</span>
+              ) : (
+                PROFILE_FIELDS.map(([field, key]) => selfProfile[field].trim() !== '' && (
+                  <div key={field} className={css.profileRow}>
+                    <span className={css.profileLabel}>{t(key)}</span>
+                    <span className={css.profileValue}>{selfProfile[field]}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+          <p className={css.note}>{t('selfProfileNote')}</p>
+        </>
+      )}
 
       <div className={css.section}>{t('retrievalSection')}</div>
       <Field label={t('fieldRetrievalSummary')} placeholder={t('retrievalSummaryPlaceholder')} value={retrievalSummary} onChange={setRetrievalSummary} rows={3} />

@@ -27,6 +27,38 @@ describe('botPersonaPrefix', () => {
   })
 })
 
+describe('botPersonaPrefix self-profile', () => {
+  const profile = (over: Partial<Bot['selfProfile']> = {}): Partial<Bot> => ({
+    selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '', ...over },
+  })
+
+  it('injects the non-empty fields as a labelled section after the prose', () => {
+    const prefix = botPersonaPrefix(bot({ identity: 'I am X' }, profile({ address: '老板', taboos: '不谈政治' })), 'BASE')
+    expect(prefix).toBe('I am X\n\n自身画像（selfProfile）：\n- 称呼用户：老板\n- 禁忌：不谈政治')
+  })
+
+  it('omits the section when every field is empty or blank', () => {
+    expect(botPersonaPrefix(bot({ identity: 'X' }, profile()), 'BASE')).toBe('X')
+    expect(botPersonaPrefix(bot({ identity: 'X' }, profile({ address: '   ' })), 'BASE')).toBe('X')
+  })
+
+  it('trims field values and keeps the field order', () => {
+    const prefix = botPersonaPrefix(bot({}, profile({ notes: ' 备注 ', address: ' 老板 ' })), 'BASE')
+    expect(prefix).toContain('- 称呼用户：老板\n- 备注：备注')
+  })
+
+  it('rides the persona prefix into the registered preset document', () => {
+    const definition = buildBotPreset(
+      doc([{ name: '@deepseek-ai/dsh-persona', config: { prefix: 'BASE' } }]),
+      bot({ identity: 'X' }, profile({ address: '老板' })),
+    )
+    expect(definition.plugins[0]).toMatchObject({
+      name: '@deepseek-ai/dsh-persona',
+      config: { prefix: 'X\n\n自身画像（selfProfile）：\n- 称呼用户：老板' },
+    })
+  })
+})
+
 describe('buildBotPreset', () => {
   it('replaces the persona prefix and keeps the other rows', () => {
     const definition = buildBotPreset(doc([

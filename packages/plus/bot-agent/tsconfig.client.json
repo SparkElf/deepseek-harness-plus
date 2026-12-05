@@ -21,8 +21,8 @@
     { "path": "../../client/ui-workspace/tsconfig.client.json" },
     { "path": "../../client/ui-subagent" },
     { "path": "../../client/ui-input-trigger" },
+    { "path": "../../client/ui-agent-preset" },
     { "path": "../../api/session-controller/tsconfig.client.json" },
-    { "path": "../../api/workspace-controller/tsconfig.client.json" },
     { "path": "../../util/text-search" },
     { "path": "../../util/package-manifest" }
   ]
