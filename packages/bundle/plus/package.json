@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.160",
+  "version": "0.2.9-alpha.162",
   "publishConfig": {
     "access": "public"
   },
@@ -1075,7 +1075,9 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-ssh-helper-runtime"
-            ]
+            ],
+            "republish": false,
+            "reason": "private workspace helper; source patch only, never republished or installed as a profile dependency"
           },
           "file": "./patches/ssh-helper-runtime-plus.patch",
           "retireWhen": "官方原生包含后退役"
