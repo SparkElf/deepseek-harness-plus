@@ -147,7 +147,7 @@
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
-        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.19"
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.20"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
