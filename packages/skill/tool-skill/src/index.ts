@@ -21,6 +21,7 @@ import {
   SkillError,
   type SkillInvocationSource,
   type SkillSummary,
+  type SkillViewOptions,
 } from '@deepseek-ai/dsh-skill'
 
 export const name = 'tool-skill'
@@ -107,8 +108,18 @@ export function apply(ctx: Context, config: Config = {}): void {
   const admitsSkill = (name: string): boolean =>
     (includedSkills === undefined || includedSkills.has(name)) && !excludedSkills.has(name)
 
+  // Project skills come from the checkout the agent's tool calls target. The agent is its own scope
+  // key, so the lookup resolves the layered registry exactly as this agent's composition sees it.
+  const lookupFor = async (agent: Agent, signal: AbortSignal): Promise<SkillViewOptions> => {
+    const environment = ctx.workingDirectory.environment(agent.session)
+    return environment === undefined
+      ? { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
+      : { cwd: environment.cwd, environment: environment.id, signal, scope: agent }
+  }
+
   const skillTool = defineTool({
     name: 'skill',
+    environment: 'independent',
     description: 'Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.',
     parameters: {
       name: { type: 'string', required: true, description: 'The exact skill name from the available skills list.' },
@@ -157,10 +168,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (!isSkillName(args.name)) {
         throw new ToolArgsError([`invalid skill name "${args.name}"`])
       }
-      // The agent is its own scope key, so the lookup resolves the layered
-      // registry exactly as this agent's composition sees it.
-      const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
-      const lookup = { cwd, signal: exec.signal, scope: exec.agent }
+      const lookup = exec.agent === undefined ? { signal: exec.signal } : await lookupFor(exec.agent, exec.signal)
       const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name)
       if (!summary || !admitsSkill(args.name)) {
         throw new SkillError(`skill "${args.name}" is unknown or no longer available`, 'SKILL_NOT_FOUND')
@@ -213,7 +221,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     const names = invokedSkillNames(messages).filter(name => admitsSkill(name))
     if (names.length === 0) return decision
     signal.throwIfAborted()
-    const lookup = { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
+    const lookup = await lookupFor(agent, signal)
     const injections: UserMessage[] = []
     for (const name of names) {
       const skill = await ctx.skills.get(name, lookup)
@@ -243,7 +251,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     const decision = await next()
     if (decision.kind === 'reject') return decision
     signal.throwIfAborted()
-    const snapshot = await ctx.skills.snapshot({ cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent })
+    const snapshot = await ctx.skills.snapshot(await lookupFor(agent, signal))
     signal.throwIfAborted()
     const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && admitsSkill(skill.name))
     const entries = catalogSourceEntries(skills, catalogDescriptionMaxLength)

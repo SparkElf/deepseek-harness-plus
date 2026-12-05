@@ -165,7 +165,11 @@ interface SessionEventMap {
 
 ### The request header event: `request/header`
 
+<<<<<<< origin/master
 The request envelope — the `EpochHeader` (call config + markers for adapter-supplied defaults + assembled tool schemas) — is logged session state, so every conversation request is a pure function of the log (the reconstructability Agent Note). The rendered system prompt is not part of the header: it is derived history, the `system/message` event at surface node 0 and any later in-history system node ([decision](../../.agents/notes/implemented/architecture/2026-09-02-system-prompt-as-surface-node.md)), so a prompt change replaces or appends a system node and leaves the header unchanged. A full `request/header` snapshot with reason `'initial'` or `'resume'` records each loop-instance boundary; a changed request appends a snapshot with reason `'change'`; and an unchanged envelope beginning an explicitly declared message series or following a surface replacement appends a snapshot with reason `'series'`. A changed snapshot carries `startsSeries: true` when that request also begins a series. Ordinary append-only later Turns, further Steps, and retries in the same model-message series inherit the latest snapshot. `foldRequestHeader(events)` reconstructs the header by selecting the latest snapshot. The event is not a `SurfaceEventType`: it produces no LLM message.
+=======
+The request envelope — the `EpochHeader` (call config + markers for adapter-supplied defaults + assembled tool schemas) — is logged session state, so every conversation request is a pure function of the log (the reconstructability Agent Note). The rendered system prompt is not part of the header: it is derived history, the `system/message` event at surface node 0 and any later in-history system node ([decision](../../.agents/notes/implemented/architecture/2026-09-02-system-prompt-as-surface-node.md)), so ordinary prompt changes append system nodes and leave the header unchanged. A full `request/header` snapshot with reason `'initial'` or `'resume'` records each loop-instance boundary; a changed request appends a snapshot with reason `'change'`; and an unchanged envelope beginning an explicitly declared message series or following a surface replacement appends a snapshot with reason `'series'`. An `'initial'`, `'resume'`, or `'change'` snapshot carries `startsSeries: true` when that request also begins a series; reason `'series'` already records that fact. Ordinary append-only later Turns, further Steps, and retries in the same model-message series inherit the latest snapshot. `requestHeaderStateDefinition.apply` reconstructs the header by selecting the latest snapshot; `session.requestHeader()` returns that state. The event is not a `SurfaceEventType`: it produces no LLM message.
+>>>>>>> dsh-v0.2.3-alpha.4
 
 ```ts type-equiv
 /**
@@ -188,7 +192,11 @@ Current event acceptance requires canonical `request/header.header`: any `system
 
 ### The route capacity event: `request/context`
 
+<<<<<<< origin/master
 The context metadata of the route a request resolved to is separate logged state, appended beside `request/header` inside the same step and only when the provider, model, capacity, or `systemPromptUpdate` mode differs from the previous record. It stays outside `EpochHeader` because that type is the reconstruction contract compared field-wise by `headerEquals`: capacity and the update mode describe a route, not a request input, so folding them in would let a route change register as a request-envelope `change` and would pull adapter metadata into the loop's reconstruction invariant. Like `request/header`, it is not a `SurfaceEventType` and produces no LLM message. `session.requestContext()` folds the latest record incrementally; the agent loop reads that record's `systemPromptUpdate` when it decides whether a changed system prompt replaces the latest system node or is appended after the cached history ([decision rule](../../packages/core/agent-loop/README.md#understand-the-implementation)). A route whose adapter advertises no capacity is recorded with `contextWindow` absent, so the new record clears an older route's capacity; a route without a declared update mode likewise clears an older route's `systemPromptUpdate`.
+=======
+Route context metadata is separate logged state, appended beside `request/header` in the same step only when provider, model, capacity, or `systemPromptUpdate` changes. These fields describe the prepared route and remain outside `EpochHeader`; they do not select system admission or become LLM messages. `session.requestContext()` returns the latest record, the state of `requestContextStateDefinition`. An absent `contextWindow` or `systemPromptUpdate` clears the previous route’s corresponding value.
+>>>>>>> dsh-v0.2.3-alpha.4
 
 ```ts type-equiv
 /** Registration-bound metadata for one resolved model route. */
@@ -385,33 +393,49 @@ interface SurfaceFoldResult {
 
 ## `Session` public API
 
+<<<<<<< origin/master
 The body-stripped declaration keeps the plain class's detached factory, state accessors, append method, and history projections synchronized with source. Store operations remain in the generated [`ctx.sessions` section](#ctxsessions--sessionstore).
+=======
+### `SessionEventInput` — one proposed event
 
-```ts public-api
+```ts type-equiv
+/** One positional event call proposed for append, without assigned sequence or time. */
+type SessionEventInput = {
+  [K in SessionEventType]: readonly [type: K, data: SessionEventMap[K], ...opts: K extends SurfaceEventType ? [opts: SurfaceIntent<K>] : []]
+}[SessionEventType]
+```
+
+Each array member keeps its event type paired with its payload and requires surface intent only for message-producing events.
+
+`Session` is the interface that every Session-typed parameter, event payload, and `ctx.sessions` result names. `@deepseek-ai/dsh-session` declares it with its state accessors, append method, and history projections.
+>>>>>>> dsh-v0.2.3-alpha.4
+
+```ts type-equiv
 /**
- * An event-sourced session: an append-only log of {@link SessionEvent}s.
- *
- * Plain class (not a Service) — create live instances via
- * `ctx.sessions.create()` and detached instances via {@link create}.
- * Seeding with an existing event log replays/forks a session.
+ * An event-sourced session: an append-only log of {@link SessionEvent}s with
+ * its storage header, and the request state and message history derived from
+ * that log. The Session Store package declares the implementing class over
+ * Session data, and plugins reach live instances through `ctx.sessions`.
  * @typert object
  */
-declare class Session {
+interface Session {
   /** The ordered surface over this session's event log. */
-  get surface(): SessionSurface;
+  readonly surface: SessionSurface
+
   /**
    * Detached, deep-frozen creation metadata (format version, cwd, lineage,
-   * and whether fork history exists). Supplied by the store via `ctx.sessions.create()`. When a
-   * `Session` is created without a store-owned header, a minimal header is
-   * synthesized (stamped with the current {@link SESSION_FORMAT_VERSION}) so
-   * `session.header` is always present. Kept out of the event log — it is a
+   * and whether fork history exists). Supplied by the Session data the
+   * implementation is constructed over. Kept out of the event log — it is a
    * storage concern, not replayable conversation state.
    */
-  readonly header: SessionHeader;
+  readonly header: SessionHeader
+
   /** Number of leading events inherited from this Session's fork parent. */
-  readonly inheritedEventCount: SessionLogOffset;
+  readonly inheritedEventCount: SessionLogOffset
+
   /** The session identity, derived from its durable header's single copy. */
-  get id(): SessionId;
+  readonly id: SessionId
+
   /**
    * The first seq appended IN THIS PROCESS: the length of the constructor
    * seed (0 without one). Events with smaller seq values entered through
@@ -424,6 +448,7 @@ declare class Session {
    * log, while the inherited count keeps the original fork value — this field is the
    * in-process construction fact.
    *
+<<<<<<< origin/master
    * Not persisted itself: a seeded session projects it into the log as the
    * `session/end-seed` event, which is what a consumer reading STORED history
    * reads. Locate the LAST such event, not necessarily one at this seq — a
@@ -471,12 +496,31 @@ declare class Session {
     inheritedEventCount: SessionLogOffset,
     eventState: SessionSeedEventState,
   ): Session;
+=======
+   * This in-process offset is not persisted. A fork seed can already contain
+   * the child's inherited marker and synthetic closers, so its child-owned
+   * history starts at {@link inheritedEventCount}, before this offset. A
+   * resumed Session's seed contains its full stored log, while its inherited
+   * count keeps the durable fork cut. Consumers needing complete canonical
+   * history start at seq 0.
+   */
+  readonly firstLiveSeq: SessionLogOffset
+
+  /**
+   * First event produced for this object lifecycle. A new fork includes its
+   * child-owned seed marker and closers; a restored Session starts after its
+   * complete stored prefix. This in-process capture offset is not persisted.
+   */
+  readonly firstLifecycleSeq: SessionLogOffset
+
+>>>>>>> dsh-v0.2.3-alpha.4
   /**
    * Return the immutable event stored at one exact sequence number.
    * @param seq - event sequence number.
    * @returns the accepted event, or undefined when the log does not contain it.
    */
-  eventAt(seq: SessionSeq): SessionEvent | undefined;
+  eventAt(seq: SessionSeq): SessionEvent | undefined
+
   /**
    * Materialize an immutable snapshot of a half-open event sequence range.
    * A full current snapshot is reused until the next append; every previously
@@ -485,23 +529,58 @@ declare class Session {
    * @param toSeqExclusive - non-negative exclusive sequence number; defaults to the current end.
    * @returns a frozen array of the selected deeply frozen events.
    */
+<<<<<<< origin/master
   snapshotEvents(
     fromSeq: SessionLogOffset = SessionLogOffset(0),
     toSeqExclusive: SessionLogOffset = this.seq,
   ): readonly SessionEvent[];
+=======
+  snapshotEvents(fromSeq?: SessionLogOffset, toSeqExclusive?: SessionLogOffset): readonly SessionEvent[]
+
+  /**
+   * Read an immutable snapshot of a half-open event sequence range.
+   * The range is captured when the call starts; later appends do not change the result.
+   * @param fromSeq - non-negative inclusive sequence number; defaults to the log start.
+   * @param toSeqExclusive - non-negative exclusive sequence number; defaults to the current end.
+   * @returns a frozen array of the selected deeply frozen events.
+   */
+  readEvents(fromSeq?: SessionLogOffset, toSeqExclusive?: SessionLogOffset): Promise<readonly SessionEvent[]>
+
+>>>>>>> dsh-v0.2.3-alpha.4
   /**
    * Return this Session's events after its fork-inherited prefix.
    * @returns a fresh array containing child-owned events in log order.
    */
-  ownEvents(): readonly SessionEvent[];
+  ownEvents(): readonly SessionEvent[]
+
   /**
    * Whether one existing event position is outside the fork-inherited prefix.
    * @param seq - event position in this Session.
    * @returns true when the event belongs to this Session rather than its parent.
    */
-  isOwnSeq(seq: SessionSeq): boolean;
+  isOwnSeq(seq: SessionSeq): boolean
+
   /** The next event's sequence number — always the log length (the `seq = log.length` contiguity contract). */
+<<<<<<< origin/master
   get seq(): SessionLogOffset;
+=======
+  readonly seq: SessionLogOffset
+
+  /** Current event while synchronously notifying a batch's observers. */
+  readonly currentBatchPublication: SessionEvent | undefined
+
+  /**
+   * Append consecutive events together after validating every candidate and dispatch.
+   * Observers read the complete committed log and final message surface.
+   * Listener registration changes during publication take effect on the next append.
+   * Persistence listeners retain their own durability rules.
+   * @param inputs - event payloads and surface intents in commit order. An empty array records no events.
+   * @returns immutable committed events in the same order.
+   * @throws if the Session cannot accept writes, including an empty append, or any candidate or synchronous dispatch validation fails.
+   */
+  append(inputs: readonly SessionEventInput[]): readonly SessionEvent[]
+
+>>>>>>> dsh-v0.2.3-alpha.4
   /**
    * Append one typed event to the log and synchronously notify observers via
    * the store-owned, module-private publication hooks. The hot path never blocks
@@ -543,23 +622,40 @@ declare class Session {
     type: T,
     data: SessionEventMap[T],
     ...opts: T extends SurfaceEventType ? [opts: SurfaceIntent<T>] : []
+<<<<<<< origin/master
   ): SessionEvent<T>;
+=======
+  ): SessionEvent<T>
+
+>>>>>>> dsh-v0.2.3-alpha.4
   /**
    * The {@link EpochHeader} in force after the log's last header event — the
    * header the NEXT request will be compared against — or undefined before
-   * the first `request/header` snapshot. The live, incrementally-maintained
-   * form of `foldRequestHeader(session.snapshotEvents())`: each header event is folded
-   * once, when first seen, so a per-step read costs O(new events).
-   * @returns the folded header, or undefined when no header event exists yet.
+   * the first `request/header` snapshot. The Session implementation maintains
+   * it incrementally: each header event is folded once, when first seen, so a
+   * per-step read costs O(new events).
+   * @returns the canonical folded header, or undefined when no header event exists yet.
    */
-  requestHeader(): EpochHeader | undefined;
+  requestHeader(): EpochHeader | undefined
+
   /**
    * Return the latest resolved route metadata, or `undefined` before the first
-   * `request/context` event. Each event is folded once.
+   * `request/context` event. The Session implementation folds each event once.
    * @returns the latest immutable route metadata.
    */
-  requestContext(): RequestContext | undefined;
+  requestContext(): RequestContext | undefined
+
   /**
+<<<<<<< origin/master
+=======
+   * Fold unseen committed events into capability-independent tool history.
+   * Initial access reconstructs inherited history; later reads consume only new events.
+   * @returns an immutable snapshot for LLM request projection, including historical addition definitions.
+   */
+  toolHistory(): ToolHistory
+
+  /**
+>>>>>>> dsh-v0.2.3-alpha.4
    * Derive the LLM message history by walking the ordered sequences of
    * message-producing events maintained by `surfaceOp` markers. The
    * surface is the single source of derived history: every message-producing
@@ -577,13 +673,130 @@ declare class Session {
    * needs no second deep clone and consumers still cannot mutate the log.
    * @returns a fresh array of the shared, frozen derived history.
    */
-  deriveMessages(): Message[];
+  deriveMessages(): Message[]
+
   /**
    * Instance face of the pure per-node `deriveEventMessage` export from
    * `surface.ts`.
    * @param event - the event to project.
    * @returns the derived message, or null when the event produces none.
    */
+  deriveEventMessage(event: SessionEvent): Message | null
+}
+```
+
+`@deepseek-ai/dsh-session-store` declares the implementing class. The body-stripped declaration keeps the retained `Session.fromData` constructor and the data members synchronized with source, including the `readonlyView` member that `dsh-session-data` contributes through module augmentation. Store operations remain in the generated [`ctx.sessions` section](#ctxsessions--sessionstore).
+
+```ts public-api
+/**
+ * An event-sourced session: an append-only log of {@link SessionEvent}s.
+ *
+ * Plain class (not a Service) — instances are constructed over session data,
+ * and plugins reach live instances through `ctx.sessions`.
+ */
+declare class Session implements SessionInterface {
+  get surface(): SessionSurface;
+  readonly header: SessionHeader;
+  readonly inheritedEventCount: SessionLogOffset;
+  get id(): SessionId;
+  readonly firstLiveSeq: SessionLogOffset;
+  readonly firstLifecycleSeq: SessionLogOffset;
+  /**
+     * Construct a detached Session over data that no other Session was
+     * constructed from: replay its events through the surface and append the
+     * marker that `mode` requires. Appends go through the data.
+     * @param data - writable data whose header, events, and inherited cut are validated.
+     * @param options.mode - `create` for new data, `restore` for opened stored data.
+     * @param options.projections - pure interpreters for plugin-owned message changes.
+     * @returns a detached session.
+     * @throws when an event fails surface replay or requires a missing message interpreter.
+     */
+  static fromData(
+      data: SessionData,
+      options: SessionConstructionOptions & { readonly projections?: readonly SessionMessageProjection[] },
+    ): Session;
+  /**
+     * Return the immutable event stored at one exact sequence number.
+     * @deprecated Existing logic may remain unmigrated for now, but new calls are prohibited.
+     * See the [Agent Note](../../../../.agents/notes/implemented/architecture/2026-09-09-deprecate-synchronous-session-event-reads.md).
+     * @param seq - event sequence number.
+     * @returns the accepted event, or undefined when the log does not contain it.
+     */
+  eventAt(seq: SessionSeq): SessionEvent | undefined;
+  /**
+     * Materialize an immutable snapshot of a half-open event sequence range.
+     * A full current snapshot is reused until the next append; every previously
+     * returned snapshot remains stable after later appends.
+     * @deprecated Existing logic may remain unmigrated for now, but new calls are prohibited.
+     * See the [Agent Note](../../../../.agents/notes/implemented/architecture/2026-09-09-deprecate-synchronous-session-event-reads.md).
+     * @param fromSeq - non-negative inclusive sequence number; defaults to the log start.
+     * @param toSeqExclusive - non-negative exclusive sequence number; defaults to the current end.
+     * @returns a frozen array of the selected deeply frozen events.
+     */
+  snapshotEvents(
+      fromSeq: SessionLogOffset = SessionLogOffset(0),
+      toSeqExclusive: SessionLogOffset = this.seq,
+    ): readonly SessionEvent[];
+  /**
+     * Read an immutable snapshot of a half-open event sequence range.
+     * The range is captured when the call starts; later appends do not change the result.
+     * @param fromSeq - non-negative inclusive sequence number; defaults to the log start.
+     * @param toSeqExclusive - non-negative exclusive sequence number; defaults to the current end.
+     * @returns a frozen array of the selected deeply frozen events.
+     */
+  readEvents(
+      fromSeq: SessionLogOffset = SessionLogOffset(0),
+      toSeqExclusive: SessionLogOffset = this.seq,
+    ): Promise<readonly SessionEvent[]>;
+  /**
+     * Return the read-only view of this Session's data: the same object on every
+     * call, sharing the log and seeing later appends.
+     * @returns the data's view.
+     */
+  readonlyView(): ReadonlySessionData;
+  /**
+     * Return this Session's events after its fork-inherited prefix.
+     * @deprecated Existing logic may remain unmigrated for now, but new calls are prohibited.
+     * See the [Agent Note](../../../../.agents/notes/implemented/architecture/2026-09-09-deprecate-synchronous-session-event-reads.md).
+     * @returns a fresh array containing child-owned events in log order.
+     */
+  ownEvents(): readonly SessionEvent[];
+  isOwnSeq(seq: SessionSeq): boolean;
+  get seq(): SessionLogOffset;
+  get currentBatchPublication(): SessionEvent | undefined;
+  append(inputs: readonly SessionEventInput[]): readonly SessionEvent[];
+  append<T extends SessionEventType>(
+      type: T,
+      data: SessionEventMap[T],
+      ...opts: T extends SurfaceEventType ? [opts: SurfaceIntent<T>] : []
+    ): SessionEvent<T>;
+  /**
+     * The {@link EpochHeader} in force after the log's last header event — the
+     * header the NEXT request will be compared against — or undefined before
+     * the first `request/header` snapshot. Read by evaluating
+     * `requestHeaderStateDefinition` over this Session's data, so each header
+     * event is folded once.
+     * @returns the immutable header, or undefined when no header event exists yet.
+     */
+  requestHeader(): EpochHeader | undefined;
+  /**
+     * Return the latest resolved route metadata, or `undefined` before the first
+     * `request/context` event. Read by evaluating `requestContextStateDefinition`
+     * over this Session's data, so each event is folded once.
+     * @returns the latest immutable route metadata.
+     */
+  requestContext(): RequestContext | undefined;
+  /**
+     * Return the capability-independent tool history for request projection.
+     * Read by evaluating `toolHistoryStateDefinition` over this Session's data,
+     * so each committed header and developer message is folded once.
+     * @returns the immutable snapshot: the current series' active declarations
+     * with the historical additions recorded by developer messages, or the
+     * complete active declarations alone while the latest header lacks its
+     * update record.
+     */
+  toolHistory(): ToolHistory;
+  deriveMessages(): Message[];
   deriveEventMessage(event: SessionEvent): Message | null;
 }
 ```
@@ -599,13 +812,187 @@ declare class Session {
 
 Everything else (`turn/*`, `step/*`, `assistant/attempt`, plugin-owned `llm/retry`) is structural and does not project into a message. Token accounting expands the embedded stream on each `assistant/message` or `assistant/attempt`, while the message's top-level `usage` remains the committed-message authority when present. A failed model-request attempt therefore retains its provider usage without fabricating an assistant message. Current logical validation rejects request headers and assistant messages that omit provider/model instead of guessing a route; supported historical representations are normalized and validated by their adjacent format edge before a current Session exists.
 
-## Live-session fork API
+## Fork through Session data
 
-`ctx.sessions.create(id, { seed, meta })` is the low-level replay/fork primitive. For ordinary live-session forks, `SessionStore` exposes one policy API:
+`data.fork(childId, { at, meta? })` creates writable child data through the `sessionData` service of the data's context. `at` is a required inclusive source event seq: the child inherits `[0..at]`, receives the tagged inherited marker, and closes an open tail with forked tool results and step/turn closers. The child header inherits the source `cwd` unless `meta.cwd` overrides it; other header fields come only from `meta`. Read-only data bounds the copied prefix by `persistedEventCount` when it is smaller. `buildForkCreation` computes the child header, seed, inherited cut, and `parentSource` bounds used by the provider.
 
+<<<<<<< origin/master
 - `fork(source, boundary?, childSessionId?)` accepts a live `Session` object or live `SessionId`, selects source events through the inclusive `SessionSeq` boundary (default: current last event), requires the selected prefix to end outside an open turn, then creates a live child session with deep-cloned seed events, `parentSession`, `isSeeded: true`, the exact `inheritedEventCount`, and inherited `cwd`.
 
 An explicit `boundary` lets callers fork from any stable between-turn position, including a previous `turn/end` or a later standalone log-only event, even if the source has newer events or an open current turn. The API rejects a prefix that ends inside an open turn instead of clipping silently. Broader execution-relation sanity stays in the existing `dsh-invariants` plugin and persistence repair path rather than being duplicated in `fork()`. `dsh-subagent-fork-in-process` keeps its completed-prefix clipping because tool-time delegation usually starts while the parent turn is open; ordinary session branching should make the requested boundary explicit.
+=======
+Publish the child through `ctx.agents.createFromData`, or run the low-level lifecycle with `ctx.sessions.prepare`, `await childData.flush()`, `enter`, and `announce`. A boundary outside the log throws `SessionForkError` with code `INVALID_BOUNDARY`; array data without a service rejects with `SESSION_DATA_SERVICE_UNAVAILABLE`.
+
+`SessionHeader.isSeeded` reports fork history without exposing a positional integer. `Session.inheritedEventCount` keeps the exact checked cut; `ownEvents()` returns events at and after it, and `isOwnSeq(seq)` accepts only an existing child-owned position.
+
+<a id="session-data"></a>
+
+## Session data
+
+A `Session` is constructed over Session data: the header, the inherited cut, the event log, and, for writable data, the write handle. [`dsh-session-data`](../../packages/core/session-data/README.md) is the library that defines the data layer. `ReadonlySessionData` reads events and state and forks child data at an inclusive event; it also carries `persistedEventCount` for read opens. `SessionData` adds writes, `flush`, `close`, and `readonlyView`, and owns the write handle until `close()`. A writable instance returns one cached forwarding view; a read-only instance returns itself from `readonlyView()`. Views stay readable after the data closes. Business code depends on these interfaces. `ReadonlyArraySessionData` is the array-backed implementation in that package and holds all of its behavior, including `append`, `flush`, and `close`; a `writable` flag separates the two kinds of instance. A read-only instance rejects `append` with `SESSION_DATA_READONLY`, and `ArraySessionData` is the same class with the flag set. Array data holds no service context: it serves every read from its own events and rejects `fork`. A provider whose data uses services extends `ReadonlyArraySessionData` and computes a fork child's header and creation options with `buildForkCreation(source, childId, options)`.
+
+The `ctx.sessionData` service creates new data from an identity and metadata (`create(id, meta?, options?)`, which builds the header internally) or from a complete header (`create(header, options?)`), and opens stored data for writing or for reading. Its abstract definition, `SessionDataService`, lives in `dsh-session-data`; the persisted provider is [`@deepseek-ai/dsh-session-data-persisted`](../../packages/session/session-data-persisted/README.md). Module augmentation contributes `Session.readonlyView` and `SessionStore.prepare(data, options)` to the definition interfaces, so a program that calls them loads that package. `SessionConstructionOptions` carries the shared `create`/`restore` mode; `prepare` and `Session.fromData(data, options)` leave data ownership with the caller and require publication through `enter` and `announce` (with `await data.flush()` before entering). Missing Sessions or an absent backend reject with `SessionPersistenceNotFoundError` from `dsh-session-persistence`; backend errors pass through unchanged. Other data failures use `HarnessError` codes exported by `dsh-session-data`: `SESSION_DATA_CORRUPT` when a read-open log fails validation, `SESSION_DATA_READONLY` when a read-only instance receives `append`, and `SESSION_DATA_SERVICE_UNAVAILABLE` when array data rejects `fork`.
+
+`checkSessionLog` in `dsh-session` validates headers, event envelopes, sequence numbers, and inherited cuts, returning the `CheckSessionLogResult` an array-data constructor takes ownership of. Surface replay runs separately when the Session is constructed; `validateSessionLog` in `dsh-session-store` combines both checks without constructing a Session.
+
+```ts type-equiv
+/** A validated session log: header, inherited cut, and events. */
+interface CheckSessionLogResult {
+  /** Validated, deeply frozen header. */
+  readonly header: SessionHeader
+  /** Inherited event count validated against `header` and `events`. */
+  readonly inheritedEventCount: SessionLogOffset
+  /** Accepted seed events, contiguous from seq 0, in a new array owned by the caller. */
+  readonly events: SessionEvent[]
+}
+```
+
+```ts type-equiv
+/** Read-only access to one Session's header, inherited cut, and events. */
+interface ReadonlySessionData {
+  /** Validated, deeply frozen header. */
+  readonly header: SessionHeader
+  /** Number of leading events inherited from the fork parent. */
+  readonly inheritedEventCount: SessionLogOffset
+  /** Sequence number of the next event, equal to the current event count. */
+  readonly seq: SessionLogOffset
+  /** Whether the data holds no event, that is, {@link seq} is 0. */
+  readonly isEmpty: boolean
+  /** Events read from storage, excluding in-memory interrupted-turn closers; only data opened for reading has it. */
+  readonly persistedEventCount?: SessionLogOffset
+  /**
+   * Read an immutable snapshot of a half-open event range.
+   * @param fromSeq - inclusive start; defaults to 0.
+   * @param toSeqExclusive - exclusive end; defaults to {@link seq}.
+   * @returns a frozen array of deeply frozen events.
+   */
+  readEvents(fromSeq?: SessionLogOffset, toSeqExclusive?: SessionLogOffset): Promise<readonly SessionEvent[]>
+  /**
+   * Transitional synchronous random access for the projection registry only.
+   * @param seq - event sequence number.
+   * @returns the event, or undefined beyond the log.
+   */
+  eventAt(seq: SessionSeq): SessionEvent | undefined
+  /**
+   * Transitional synchronous range read for the projection registry only.
+   * @param fromSeq - inclusive start; defaults to 0.
+   * @param toSeqExclusive - exclusive end; defaults to {@link seq}.
+   * @returns a frozen array; the full-log array is reused until the next append.
+   */
+  snapshotEvents(fromSeq?: SessionLogOffset, toSeqExclusive?: SessionLogOffset): readonly SessionEvent[]
+  /**
+   * Evaluate one state definition over the committed events at the current log
+   * end. The first call for a definition object starts from
+   * `definition.init(header, inheritedEventCount)` and applies every committed
+   * event in order; later calls with the same object apply only the events
+   * appended since. Each data object keeps its own folds, a read-only view
+   * shares the folds of the data that created it, and the definition object
+   * itself identifies the fold, so no registration is required. This is the
+   * interim main read of Session state; registered definitions read by key
+   * will sit beside it.
+   * @param definition - the state's key, initial state, and transition.
+   * @returns the state at the log end as the reference the data holds internally,
+   *   which is not frozen; treat it as read-only.
+   */
+  evaluateState<S>(definition: SessionStateDefinition<string, S>): S
+  /**
+   * Create writable child data whose log inherits events `[0..at]`, marks the
+   * inherited cut, and closes a turn left open at `at` with forked results.
+   * Service-backed data creates the child through the `sessionData` service of
+   * its context with this Session as the parent source, so storage receives the
+   * complete child log at creation; the shared parent prefix ends at `at + 1`,
+   * or at {@link ReadonlySessionData.persistedEventCount} when that is smaller.
+   * The child inherits the source header's `cwd` unless `options.meta.cwd`
+   * overrides it; other header fields come only from `options.meta`.
+   * @param childId - identity of the new child Session.
+   * @param options - fork point and child header fields.
+   * @returns writable child data owned by the caller until handed to `agents.createFromData`.
+   * @throws {@link SessionForkError} with code `INVALID_BOUNDARY` when `at` is not an event of this data.
+   * @throws `HarnessError` with code {@link SESSION_DATA_SERVICE_UNAVAILABLE} when no `sessionData` service backs the data.
+   */
+  fork(childId: SessionId, options: SessionForkOptions): Promise<SessionData>
+}
+```
+
+```ts type-equiv
+/** Writable Session data: the event log plus the write handle it owns. */
+interface SessionData extends ReadonlySessionData {
+  /**
+   * Add committed events to the in-memory log. Only `Session.append` calls this, after validation.
+   * @param events - validated, deeply frozen events at the next sequence numbers.
+   */
+  append(events: readonly SessionEvent[]): void
+  /**
+   * Write the buffered prefix that storage has not received yet: seed events,
+   * inherited or resume markers, and synthetic recovery closers. Call this
+   * before handing the data to the Session Store and entering its Session. Once
+   * the Session is in the store, the persistence backend's `session/event`
+   * listener writes live events directly into the same handle; calling
+   * `flush()` then can append the same events a second time.
+   */
+  flush(): Promise<void>
+  /** Release the write handle; idempotent. The view stays readable. */
+  close(): Promise<void>
+  /**
+   * Return this data's read-only view.
+   * @returns the same object on every call; it shares the events and sees later appends.
+   */
+  readonlyView(): ReadonlySessionData
+}
+```
+
+```ts type-equiv
+/** Options for {@link SessionDataService.create}. */
+interface SessionDataCreateOptions {
+  /** Initial replay or fork events, contiguous from seq 0. */
+  readonly seed?: readonly SessionEvent[]
+  /** Exact fork-inherited prefix length; required when `header.isSeeded`. */
+  readonly inheritedEventCount?: SessionLogOffset
+  /** Fork parent: storage receives the complete child log, including the inherited marker, at creation. */
+  readonly parentSource?: {
+    /** Parent Session identity. */
+    readonly sessionId: SessionId
+    /** Exclusive parent prefix length within `seed`, excluding read-time repairs. */
+    readonly endSeq: SessionLogOffset
+  }
+  /** Cancellation forwarded to storage. */
+  readonly signal?: AbortSignal
+}
+```
+
+State is read by definition. `evaluateState(definition)` on any Session data evaluates a `SessionStateDefinition` over the committed events at the current log end: the first call for a definition object starts from `definition.init(header, inheritedEventCount)` and applies every committed event in order, later calls with the same object apply only the events appended since, and each data object keeps one fold per definition object. A read-only view shares the folds of the data that created it. No registration is involved; this is the interim main read of Session state, and registered definitions read by key arrive with the projection-registry integration. The Session Store owns the first two definitions and keeps them internal to its `src/request-header.ts`, where only the Session reads them: `requestHeaderStateDefinition` canonicalizes the latest `request/header` snapshot, `requestContextStateDefinition` copies the latest `request/context` route metadata, and both start at `null`. `Session.requestHeader()` and `Session.requestContext()` evaluate them over the Session's data, freeze each new state, and return `undefined` while the state is `null`.
+
+```ts type-equiv
+/**
+ * One state derived from a Session log: a key naming the state, the state of
+ * the empty log, and a pure transition over committed events. Data evaluates a
+ * definition with {@link ReadonlySessionData.evaluateState}, which keeps one
+ * incremental fold per definition object.
+ */
+interface SessionStateDefinition<K extends string, S> {
+  /** Name of the state. */
+  readonly key: K
+  /**
+   * State for the empty log and the Session's immutable metadata.
+   * @param header - immutable metadata of the Session.
+   * @param inheritedEventCount - exact fork-inherited prefix length.
+   * @returns the initial state.
+   */
+  readonly init: (header: SessionHeader, inheritedEventCount: SessionLogOffset) => S
+  /**
+   * Pure transition from the state covering all prior events and one committed event to the next state.
+   * @param state - the state covering all prior events.
+   * @param event - the next committed event.
+   * @returns the next state; the same reference when the event does not change it.
+   */
+  readonly apply: (state: S, event: SessionEvent) => S
+}
+```
+
+`fork(childId, { at, meta })` creates writable child data through the `sessionData` service of the data's context, with this data as the parent source and events `[0..at]` as the inherited prefix. For read-only data the shared parent prefix ends at `persistedEventCount` when that is smaller than `at + 1`, so in-memory closers are never shared. The fork rejects with `SessionForkError` code `INVALID_BOUNDARY` when `at` is not an event of the data, and with `SESSION_DATA_SERVICE_UNAVAILABLE` when no `sessionData` service backs the data. `ctx.agents.createFromData(data, { mode })` builds an agent on the child data.
+
+<a id="why-a-turn-ended-turnendreasonmap"></a>
+>>>>>>> dsh-v0.2.3-alpha.4
 
 ## Why a turn ended: `TurnEndReasonMap`
 
@@ -654,7 +1041,11 @@ The optional `dsh-session/invariant` companion enforces the relations owned by c
 
 ## The end-seed boundary: `session/end-seed`
 
+<<<<<<< origin/master
 A fresh fork constructor requires its seed to equal the inherited prefix and appends `session/end-seed { inherited: true }` at the exact durable cut. A restore retains that tagged marker and appends an ordinary `session/end-seed {}` only when its complete stored seed does not already end in a marker. Both forms are log-only and produce no message; `Session`'s constructor is the only legitimate writer.
+=======
+`buildForkSeed` appends `session/end-seed { inherited: true }` at the exact inherited-prefix cut before adding synthetic fork closers. The `Session` constructor retains that prepared marker or appends one when given only the inherited prefix. A restore retains the tagged marker and appends an ordinary `session/end-seed {}` only when its complete stored seed, which may be empty, does not already end in a marker. A creation without fork lineage appends the ordinary marker under the same condition when the seed or data it starts from holds events; an empty seed or empty data, like an omitted seed, adds none. Both forms are log-only and produce no message; only the constructor and `buildForkSeed` may create them.
+>>>>>>> dsh-v0.2.3-alpha.4
 
 For fork lineage, locate the LAST marker whose payload carries `inherited: true`; current-format decoding requires it exactly when `SessionHeader.isSeeded` is true and derives `inheritedEventCount` from its seq. For lifecycle ownership, locate the last `session/end-seed` of either form. Reopening a seed that already ends in any marker does not append another ordinary marker.
 
@@ -670,17 +1061,88 @@ When several events in one plugin-owned family assemble into one Web Client Conv
 
 The hook bridges' `hook/invoked` / `hook/result` pairs (from `@deepseek-ai/dsh-hook-protocol`) correlate by `handlerId`. `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `Stop` fire inside the loop's open turn, so their `hook/*` records are turn-enclosed by construction. `SessionStart` gets no `hook/*` record because it runs before turn 1; its context remains pending in the inbox until a waking delivery opens a turn.
 
+<<<<<<< origin/master
+=======
+### Plugin records
+
+Experimental packages declare plugin-owned state in `PluginRecordMap`: `appendPluginRecord()` uses each declaration to type its name and payload, and appends an event marked `ignorable: true` in the `plugin:` namespace. `pluginRecordOf()` reads stored records with unknown payloads regardless of current declarations. The [experimental persistence catalog](../experimental-persistence-catalog.md) lists current declarations. The [package README](../../packages/core/session-store/README.md#write-experimental-plugin-records) owns the caller restriction, retention, and read path.
+
+```ts type-equiv
+/**
+ * Event type of an experimental plugin record: `plugin:` followed by
+ * slash-separated segments of lowercase letters, digits, `.`, `_`, and `-`,
+ * each starting with a letter or digit. A record type is never a
+ * {@link SessionEventMap} member.
+ */
+type PluginRecordType = `plugin:${string}`
+```
+
+```ts type-equiv
+/**
+ * Payloads written by experimental packages, keyed by their `plugin:` record
+ * names. Packages augment this map to type writes and enter the current plugin
+ * record catalog; these declarations do not enter {@link SessionEventMap} or
+ * released persistence schemas. Stored records still require owner validation.
+ */
+interface PluginRecordMap {}
+```
+
+```ts type-equiv
+/**
+ * One committed experimental plugin record, read from the log by
+ * `pluginRecordOf`. The record's owner validates `data` before use, because a
+ * restored record carries whatever JSON an earlier build of its owner wrote,
+ * or a V3 event that a format migration renamed into the `plugin:` namespace held.
+ */
+interface PluginRecord {
+  /** The record type, chosen by the owning plugin. */
+  readonly type: PluginRecordType
+  /** The record's position in the Session log. */
+  readonly seq: SessionSeq
+  /** Unix epoch milliseconds at append. */
+  readonly time: number
+  /** The JSON payload as committed. */
+  readonly data: unknown
+}
+```
+
+>>>>>>> dsh-v0.2.3-alpha.4
 ## Durability contract
 
 What a persistence backend relies on: the durable log persists every event losslessly, and every Assistant attempt is one `assistant/message` or `assistant/attempt` whose embedded compact stream preserves the original timed chunks. `seq` stays contiguous across these settlements and all interleaved events. A backend may choose its own storage framing for an event batch as long as a handle's `read()` returns the exact appended events; current JSONL writes one row per event (see [persistence.md](persistence.md)). All `event.data` must be JSON-serializable; `Session.append` enforces this at the source (throwing on non-serializable data), so a bad event never enters the log and `session.snapshotEvents()` always equals what a backend can persist. Adding an event type that carries non-serializable data, corrupts core execution nesting, or violates its owner's declared relation is a breaking change to the on-disk format.
 
 The backends that consume this contract are on [persistence.md](persistence.md).
 
+<<<<<<< origin/master
 ## Remote catalog and workspace opening
 
 `ModelCatalog` is the Host-generation model directory returned by `session/modelCatalog`: it carries the deployment default, routable provider ids, successful provider groups, and isolated provider failures. It is not derived from one Session and remains separate from Session projections.
 
 `SessionOpenWorkspacePathRequest` carries an absolute or workspace-resolved `path`; optional `action: "reveal"` selects file-manager navigation instead of default-application opening. `SessionOpenWorkspacePathValue` confirms that the Host accepted the native handoff. A Session-aware Client resolves relative paths against its current Session cwd when known; the controller hands the path to the opener unchanged and reports invalid requests, cancellation, and opener failures through the Session Remote error vocabulary.
+=======
+## Session-log upload exclusions
+
+`ctx.sessionLogDeepSeek.registerExclusion()` registers a caller-owned predicate over `SessionLogUploadRequest`. Any match omits the log contribution and its acceptance callback before reading Session events. No match preserves normal upload eligibility. The [package README](../../packages/session/session-log-deepseek/README.md#upload-exclusions) defines failure and disposal behavior.
+
+```ts type-equiv
+/** Request identity inspected before preparing a Session-log contribution. */
+interface SessionLogUploadRequest {
+  /** Live Session whose canonical log would be contributed. */
+  readonly sessionId: SessionId
+  /** Auxiliary request classification; absent for ordinary conversation requests. */
+  readonly purpose?: string
+}
+```
+
+```ts type-equiv
+/**
+ * Synchronous, side-effect-free upload exclusion owned by its registering plugin.
+ * @param request - request identity; the predicate must not mutate it.
+ * @returns `true` to omit the log field and acceptance callback, or `false` to keep checking eligibility.
+ */
+type SessionLogUploadExclusion = (request: SessionLogUploadRequest) => boolean
+```
+>>>>>>> dsh-v0.2.3-alpha.4
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -689,6 +1151,33 @@ The backends that consume this contract are on [persistence.md](persistence.md).
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxsessionautoresume--sessionautoresume"></a>
+
+### `ctx.sessionAutoResume` — `SessionAutoResume`
+
+Host service behind the `sessionAutoResume` Remote namespace.
+
+```ts cordis-catalog
+/**
+ * Stream the current startup candidates: one view on open, then one after
+ * each coalesced change, until the carrier closes the stream or the service stops.
+ * @param signal - cancellation owned by the Remote stream carrier.
+ * @returns whole-view frames.
+ */
+@Remote({ mode: 'stream' }) async *watch(signal: AbortSignal): AsyncIterable<SessionAutoResumeView>
+
+/**
+ * Apply one user decision. Resumed Sessions join the restoration queue;
+ * dismissed undecided Sessions are forgotten durably; dismissed settled
+ * items leave this run's report; acknowledged earlier runs' reports are
+ * deleted. Ids in any other state are ignored.
+ * @param decision - Sessions to resume and to clear, and earlier runs to close.
+ */
+@Remote decide(decision: SessionAutoResumeDecision): void
+```
+
+Source: [`packages/experimental/session-auto-resume/src/index.ts`](../../packages/experimental/session-auto-resume/src/index.ts)
 
 <a id="ctxsessioncontroller--sessioncontroller"></a>
 
@@ -743,6 +1232,7 @@ inspect( sessionId: SessionId, signal?: AbortSignal, ): Promise<SessionInspectio
 @Remote('selectModel') selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue>
 
 /**
+<<<<<<< origin/master
  * Describe every currently routable model for Host-generation selectors.
  * @returns provider-grouped models, the deployment default, and isolated provider failures.
  */
@@ -770,6 +1260,8 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('openWorkspacePath') async openWorkspacePath( request: SessionOpenWorkspacePathRequest, signal: AbortSignal, ): Promise<SessionOpenWorkspacePathValue>
 
 /**
+=======
+>>>>>>> dsh-v0.2.3-alpha.4
  * Rename one Session after explicitly resuming it.
  * @param request - Session identity and proposed title.
  * @returns the accepted title and durable event sequence.
@@ -841,16 +1333,91 @@ Types: [SessionId](core.md) · [SessionInspection](persistence.md) · [SessionSe
 
 Source: [`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
 
+<<<<<<< origin/master
+=======
+<a id="ctxsessiondata--sessiondataservice-abstract-seam"></a>
+
+### `ctx.sessionData` — `SessionDataService` (abstract seam)
+
+Service (`ctx.sessionData`) that creates and opens SessionData.
+
+```ts cordis-catalog
+/**
+ * Validate a new Session's header and seed and create its storage.
+ * @param header - complete new header supplied by the caller.
+ * @param options - seed, inherited cut, fork parent, and cancellation.
+ * @returns writable data owned by the caller, not yet used to construct a Session.
+ * @throws when validation or storage creation fails; nothing is left open.
+ */
+create(header: SessionHeader, options?: SessionDataCreateOptions): Promise<SessionData>
+
+/**
+ * Create new Session data from its identity and optional storage metadata;
+ * the service builds the current-format header internally.
+ * @param id - new Session identity.
+ * @param meta - caller-supplied storage metadata folded into the header.
+ * @param options - seed, inherited cut, fork parent, and cancellation.
+ * @returns writable data owned by the caller, not yet used to construct a Session.
+ * @throws when validation or storage creation fails; nothing is left open.
+ */
+create(id: SessionId, meta?: SessionHeaderMeta, options?: SessionDataCreateOptions): Promise<SessionData>
+
+/**
+ * Open a stored Session for writing, close an interrupted final turn, and store the closers.
+ * @param id - stored Session identity.
+ * @param options - access mode and cancellation.
+ * @returns writable data owned by the caller.
+ * @throws `SessionPersistenceNotFoundError` from `@deepseek-ai/dsh-session-persistence` when no stored
+ *   Session has `id` or no persistence backend is mounted; other storage and validation errors unchanged.
+ */
+abstract open(id: SessionId, options: SessionDataWriteOptions): Promise<SessionData>
+
+/**
+ * Open a stored Session for reading: read its complete log, release the read
+ * handle, and close an interrupted final turn in memory without storing the closers.
+ * @param id - stored Session identity.
+ * @param options - access mode and cancellation.
+ * @returns a snapshot taken at open.
+ * @throws `SessionPersistenceNotFoundError` as for write opens; `HarnessError` with code
+ *   {@link SESSION_DATA_CORRUPT} when the stored log fails Session validation; other storage errors unchanged.
+ */
+abstract open(id: SessionId, options: SessionDataReadOptions): Promise<ReadonlySessionData>
+```
+
+Types: [SessionHeader](persistence.md) · [SessionHeaderMeta](persistence.md) · [SessionId](core.md)
+
+Source: [`packages/core/session-data/src/data.ts`](../../packages/core/session-data/src/data.ts)
+
+<a id="ctxsessionlogdeepseek--sessionlogdeepseekservice"></a>
+
+### `ctx.sessionLogDeepSeek` — `SessionLogDeepSeekService`
+
+Incremental Session-log contributor with caller-owned upload exclusions.
+
+```ts cordis-catalog
+/**
+ * Exclude matching requests before reading or preparing their log contribution.
+ * Any matching rule suppresses both the field and its acceptance callback. With
+ * no matching rules, normal upload eligibility applies. A throwing rule fails
+ * this contribution; the request-extension registry omits it and reports the error.
+ * @param exclude - synchronous, side-effect-free predicate; `true` skips this upload.
+ * @returns effect disposer that removes this registration when called or when the caller unloads.
+ */
+registerExclusion(exclude: SessionLogUploadExclusion): () => Promise<void>
+```
+
+Source: [`packages/session/session-log-deepseek/src/index.ts`](../../packages/session/session-log-deepseek/src/index.ts)
+
+>>>>>>> dsh-v0.2.3-alpha.4
 <a id="ctxsessions--sessionstore"></a>
 
 ### `ctx.sessions` — `SessionStore`
 
-In-memory session store (`ctx.sessions`).
-
-Persistence is intentionally not implemented here — the agent lifecycle attaches a session-log writer to each published session's write handle; a session published outside that lifecycle persists nothing.
+The session store service (`ctx.sessions`): constructs Sessions from Session data, enters, announces, flushes, and looks up live sessions, and holds the registered message projections. The Session Store plugin provides the implementing service.
 
 ```ts cordis-catalog
 /**
+<<<<<<< origin/master
  * Create a session owned by the calling fiber: disposing that fiber stops
  * event notification and removes the session from the store. `options.seed`
  * populates the session with a copy of those events (replay/fork);
@@ -897,18 +1464,29 @@ prepare(id?: SessionId, options?: PrepareSessionOptions): Session
 /**
  * Enter a {@link prepare}d session into the store: install the module-private
  * append publication hooks and add it to the store. Returns the DETACH
+=======
+ * Register one event interpreter for live creation, restore, and fork.
+ * Disposing the contribution makes sessions that used it refuse further derivation.
+ * @param projection - pure definition owned by the event's plugin.
+ * @returns the fiber-owned disposer.
+ * @throws when another definition already owns this event type.
+ */
+registerMessageProjection(projection: SessionMessageProjection): () => Promise<void>
+
+/**
+ * Enter a session into the store: install the module-private
+ * append publication hooks and add it to the store. Writes remain disabled
+ * until {@link announce} completes successfully. Returns the DETACH
+>>>>>>> dsh-v0.2.3-alpha.4
  * disposer (hooks + store removal). Does NOT emit `session/created` —
  * the caller yields this disposer inside its effect and THEN calls
  * {@link announce}, so a throwing `session/created` listener rolls the attach
  * back instead of leaking it.
  *
- * Re-checks the id for a duplicate: `prepare` and `enter` are public
- * cross-package primitives and a caller may interleave arbitrary work (or
- * another create) between them, so a stale prepared session must NOT overwrite
- * a live store entry of the same id — its detach disposer would later delete
- * the REAL session. The {@link create} convenience and the agent factory call
- * the two back-to-back so they never trip this, but the public API cannot
- * assume that.
+ * Re-checks the id for a duplicate: preparing a session and entering it are
+ * separate public steps, and a caller may interleave arbitrary work between
+ * them, so a stale prepared session must NOT overwrite a live store entry of
+ * the same id — its detach disposer would later delete the REAL session.
  *
  * @param session - a {@link prepare}d session not yet in the store.
  * @returns the detach disposer (publication hooks + store removal). When called from
@@ -940,7 +1518,7 @@ announce(session: Session): void
  *   listener has settled successfully.
  * @throws the first registered listener failure after every listener settles.
  */
-async flush(session: Session): Promise<boolean>
+flush(session: Session): Promise<boolean>
 
 /**
  * Look up a live session.
@@ -956,6 +1534,7 @@ get(id: SessionId): Session | undefined
 list(): Session[]
 
 /**
+<<<<<<< origin/master
  * Create a live child session from a stable prefix of a live source.
  * `boundary` is an inclusive source event seq; omitted means the source's
  * current last event. The selected slice may end with a between-turn event
@@ -968,13 +1547,43 @@ list(): Session[]
  * @param childSessionId - Optional child session id; omitted delegates to
  *   `SessionStore`'s id policy.
  * @returns The created live child session.
+=======
+ * Construct a store-owned, unentered Session from data that no other Session
+ * was constructed from, with the store's message interpreters. Does not
+ * flush; the caller retains ownership and pairs this with data flush,
+ * `enter`, and `announce`.
+ * @param data - writable data; the caller still owns it when this throws.
+ * @param options.mode - `create` for new data, `restore` for opened stored data.
+ * @returns the store-owned session, not yet entered and read-only until announced.
+ * @throws if a session with the data's id already exists or surface replay fails.
+>>>>>>> dsh-v0.2.3-alpha.4
  */
-fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionId): Session
+prepare(data: SessionData, options: SessionConstructionOptions): Session
 ```
 
-Types: [CreateSessionOptions](persistence.md) · [PrepareSessionOptions](persistence.md) · [SessionId](core.md)
+Types: [SessionConstructionOptions](persistence.md) · [SessionId](core.md)
 
-Source: [`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
+Source: [`packages/core/session/src/store.ts`](../../packages/core/session/src/store.ts)
+
+<a id="ctxsidechat--sidechatcontroller"></a>
+
+### `ctx.sidechat` — `SidechatController`
+
+Register the `sideConversations` projection and record every side conversation on its source when its Agent is first created; a resumed, cleared, or compacted side conversation is already recorded. A resident source receives the record at once; a cold source is resumed through the Session Controller first, as the next prompt to it would. The record is appended after the creation returns, so the side conversation's own creation never waits on its source, and a source that already lists the side conversation is left alone. A source that cannot be resumed is logged and the side conversation stays unlisted. Pending records are drained before the plugin is released.
+
+```ts cordis-catalog
+/**
+ * Fork a side conversation from the source's latest stored event, a running turn included, which requires a
+ * started turn. The child records the source as its `parentSession` with `origin: 'side'`, joins the source's
+ * Workspace, and never runs the input its source had queued: the inherited queue is canceled before the
+ * child's setup. A subagent or a side conversation cannot be the source.
+ * @param request - source Session.
+ * @returns the new Session identity.
+ */
+@Remote('fork') fork(request: SidechatForkRequest): Promise<SidechatForkValue>
+```
+
+Source: [`packages/experimental/client-ui-sidechat/src/index.ts`](../../packages/experimental/client-ui-sidechat/src/index.ts)
 
 <a id="api-session-events"></a>
 

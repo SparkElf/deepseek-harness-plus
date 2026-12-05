@@ -2,6 +2,7 @@
 
 DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
+<<<<<<< origin/master
 ## 改动质量原则（干净彻底，鼓励重构）
 
 - 所有改动必须**做干净、做彻底**：定位根因后按正确架构修复，鼓励顺手重构相邻坏味道；禁止「补丁式最小化编程」（临时 stub、any/ts-ignore、空实现、仅为编译/过关删功能、把错配留给后人）。
@@ -9,6 +10,13 @@ DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.
 - 已退役、无 owner 的重复包应排除/移除，不为它恢复退役架构。
 - 清理要彻底：分支/工作树/过期产物扫描内容与提交时间自行判断后合并或删除，不留遗留。
 - 修复后必须通过 typecheck/build/test 门禁并推送，不以「本地能跑」为完成标准。
+=======
+## Coding standards
+
+**Read and follow [DSH Core Guidelines](docs/core-guidelines/README.md) when writing code.**
+
+Read [docs/defensive-patterns/README.md](docs/defensive-patterns/README.md) before changing a package surface, remote service, client component or state, conversation or Session behavior, or lifecycle, concurrency, subprocess, and teardown code.
+>>>>>>> dsh-v0.2.3-alpha.4
 
 ## Pre-stable APIs and released Session data
 
@@ -147,10 +155,13 @@ Real-API tests and demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, 
 - TODO markers: `FIXME`/`TODO`/`XXX` by urgency ([semantics](docs/development.md)).
 - Files end with exactly one trailing newline; `git diff --cached --check` (pre-commit) gates it.
 
+<<<<<<< origin/master
 ## Defensive patterns
 
 Read [docs/defensive-patterns.md](docs/defensive-patterns.md) before lifecycle, concurrency, subprocess, or teardown work.
 
+=======
+>>>>>>> dsh-v0.2.3-alpha.4
 ## Type safety and documentation
 
 Everything compiles under `strict: true` with `noImplicitAny`; every remaining `any` explains why narrowing is infeasible. Every module and export has concise JSDoc for its non-obvious contract; function-like exports include `@param`/`@returns`, as enforced by `verify-export-jsdoc`. Heritage-declared members, plugin-protocol slots, and constructors keep their docs at the declaring Service Definition, protocol, or class.

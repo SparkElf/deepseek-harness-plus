@@ -1,4 +1,4 @@
-/** macOS sidebar column material in windowed and fullscreen states. */
+/** macOS sidebar column material in windowed and fullscreen states, and the open drawer's transform. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -58,10 +58,15 @@ describe('AppFrame.module.css', () => {
     expect(atRule('@media (prefers-reduced-motion: reduce)').replace(/\s+/g, ' ')).toContain(`${column} { transition: none; }`)
   })
 
+<<<<<<< origin/master
   it('composes the normal tracks from the solve inputs and hands the reader the free width', () => {
     expect(rule('.frame')).toContain('grid-template-columns: var(--dsh-frame-sidebar-track) minmax(var(--dsh-frame-center-min), 1fr) minmax(0px, var(--dsh-frame-rightbar-max));')
     const reader = ':global(html[data-kb-reader-open]) .frame:not([data-rightbar-collapsed])'
     expect(rule(reader)).toBe('grid-template-columns: var(--dsh-frame-sidebar-track) max-content minmax(0px, 1fr);')
     expect(rule(`${reader} .handle[data-side='rightbar']`)).toBe('display: none;')
+=======
+  it('leaves the open drawer untransformed so fixed descendants escape its clip', () => {
+    expect(rule('.frame[data-sidebar-drawer] .sidebarCol', 'transform:')).toContain('transform: none;')
+>>>>>>> dsh-v0.2.3-alpha.4
   })
 })

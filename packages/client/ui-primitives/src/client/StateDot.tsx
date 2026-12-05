@@ -1,5 +1,8 @@
 import clsx from 'clsx'
+import { useRef } from 'react'
+import type { CSSProperties } from 'react'
 import css from './StateDot.module.css'
+import { useOngoingLoaderClock } from './useOngoingLoaderClock.ts'
 import { IconCheckOutlineRegular } from './icons/index.tsx'
 
 /**
@@ -8,10 +11,53 @@ import { IconCheckOutlineRegular } from './icons/index.tsx'
  */
 export type StateDotState = 'done' | 'warning' | 'ongoing' | 'error' | 'idle'
 
+<<<<<<< origin/master
 /** Outer 3x3 matrix cells (2px pixels on a 10px grid), clockwise from top-left. */
 const MATRIX_CELLS: readonly (readonly [number, number])[] = [
   [0, 0], [4, 0], [8, 0], [8, 4], [8, 8], [4, 8], [0, 8], [0, 4],
 ]
+=======
+/**
+ * Render the ongoing loader: a static track behind one arc that turns once per
+ * 1.5 seconds while both of its ends breathe.
+ *
+ * The three animations are compositor-driven CSS transforms. OngoingLoaderClock
+ * gives each visible loader the same frame-aligned negative animation-delay,
+ * so loaders that appear at different moments rotate in phase.
+ * @param props.edge - outer diameter in px.
+ * @param props.className - extra class for layout placement.
+ * @returns the loader, which is `aria-hidden`.
+ */
+function OngoingLoader({ edge, className }: { edge: number; className?: string | undefined }) {
+  const root = useRef<HTMLSpanElement>(null)
+
+  useOngoingLoaderClock(root)
+
+  // The loader's stroke and its inset keep the spinner SVG's 24-unit
+  // proportions, where the stroke is 2 and the ring's outer edge 10.5.
+  const spinnerStyle = {
+    width: edge,
+    height: edge,
+    '--dsh-state-dot-stroke': `${edge / 12}px`,
+    '--dsh-state-dot-inset': `${edge / 16}px`,
+  } as CSSProperties
+  return (
+    <span
+      ref={root}
+      className={clsx(css.spinner, className)}
+      data-state="ongoing"
+      style={spinnerStyle}
+      aria-hidden="true"
+    >
+      <span className={css.spinnerTrack} />
+      <span className={css.spinnerRotor}>
+        <span className={css.spinnerClip} data-side="left"><span className={css.spinnerArc} /></span>
+        <span className={css.spinnerClip} data-side="right"><span className={css.spinnerArc} /></span>
+      </span>
+    </span>
+  )
+}
+>>>>>>> dsh-v0.2.3-alpha.4
 
 /**
  * Render a state dot.
@@ -28,6 +74,7 @@ export function StateDot({ state, size, className, appearance = 'dot' }: {
   appearance?: 'dot' | 'step'
 }) {
   const edge = size ?? (state === 'ongoing' ? 14 : 10)
+<<<<<<< origin/master
   if (state === 'ongoing') {
     return (
       <svg
@@ -54,6 +101,9 @@ export function StateDot({ state, size, className, appearance = 'dot' }: {
       </svg>
     )
   }
+=======
+  if (state === 'ongoing') return <OngoingLoader edge={edge} className={className} />
+>>>>>>> dsh-v0.2.3-alpha.4
   return (
     <span
       className={clsx(appearance === 'step' ? css.step : css.dot, className)}

@@ -34,6 +34,20 @@ const windowsUnsupportedPackages = process.platform === 'win32'
       'packages/terminal/terminal-bash',
       'packages/experimental/code-runtime-python',
       'packages/sandbox/sandbox-local',
+<<<<<<< origin/master
+=======
+      // Registers nothing on Windows, whose process confinement ignores additional writable directories.
+      'packages/experimental/sandbox-policy-git',
+      // OpenSSH multiplexing and Unix-socket helper streams require POSIX endpoints.
+      'packages/ssh/*',
+      // Environment fixtures exercise POSIX SSH commands and process-group cleanup.
+      'packages/experimental/environment',
+      'packages/experimental/environment-local',
+      'packages/experimental/environment-ssh-config',
+      'packages/experimental/environment-ssh',
+      // Composition tests start environment daemons through the POSIX-tested environment providers.
+      'packages/experimental/tool-environment',
+>>>>>>> dsh-v0.2.3-alpha.4
     ]
   : []
 
@@ -56,6 +70,11 @@ const windowsUnsupportedTests = process.platform === 'win32'
       // undeliverable to a table pid. The worker host always reports 'linux',
       // so the Linux lanes hold the ladder.
       'packages/experimental/webworker-runtime/tests/node/child-process.spec.ts',
+      // Remote file and search functions run with POSIX paths, modes, and permission failures; the remote
+      // environment daemons they target are POSIX-tested, and the Linux and macOS lanes hold these suites.
+      'packages/fs/fs-env/tests/environment.spec.ts',
+      'packages/fs/tool-fs/tests/environment.spec.ts',
+      'packages/fs/tool-fs-search/tests/environment.spec.ts',
     ]
   : []
 
@@ -72,6 +91,16 @@ const platformUnsupportedTests = [...windowsUnsupportedTests, ...nonLinuxWebWork
 
 const windowsUnsupportedCoveragePackages = process.platform === 'win32'
   ? [...windowsUnsupportedPackages, 'packages/subprocess/*']
+  : []
+
+// Sources whose remote-environment branches only the POSIX-only remote suites (see windowsUnsupportedTests)
+// reach; the Linux and macOS coverage lanes keep them at 100%.
+const windowsUnsupportedCoverageFiles = process.platform === 'win32'
+  ? [
+      'packages/fs/fs-env/src/index.ts',
+      'packages/fs/tool-fs/src/{environment,sandbox}.ts',
+      'packages/fs/tool-fs-search/src/{glob,grep,environment}.ts',
+    ]
   : []
 
 // Windows-only packages: their sources execute exclusively on win32 (koffi
@@ -157,6 +186,7 @@ const processBoundTests = [
   'packages/workflow/workflow-worker-thread/tests/session.spec.ts',
 ]
 
+<<<<<<< origin/master
 // 2026-12-05/06: these liveshare specs spawn their own subprocesses and headless Chrome.
 // Capping vitest workers does not cap what each spec spawns: 8 workers each launching a
 // browser group exhausted the 20GB WSL host (load 340, swap 4.9/5.1GB) and the DSH web UI
@@ -167,6 +197,52 @@ const browserBoundTests = [
   'packages/experimental/liveshare/tests/host-restore.spec.ts',
   'packages/experimental/liveshare/tests/newworker-correlation.spec.ts',
   'packages/experimental/liveshare/tests/tunnel-worker-gateway-refusal.spec.ts',
+=======
+// Claude Code's test-kit module names, served by the mods bridge's test support so the example mods' tests import them unchanged.
+const claudeCodeTestingAliases = {
+  'claude-code/testing': fileURLToPath(new URL('./packages/experimental/claude-code-mods/tests/support/claude-code-testing.ts', import.meta.url)),
+  'claude-code': fileURLToPath(new URL('./packages/experimental/claude-code-mods/tests/support/claude-code.ts', import.meta.url)),
+}
+
+// These client entries statically import their generated `./remote` contribution, which exists
+// only in built `lib/` output. On a clean checkout Vite resolves that import while transforming the
+// entry, before `vi.mock` can answer it, so the jsdom assembly suites need a resolvable stand-in.
+const liveshareRemoteBuild = fileURLToPath(new URL('./packages/experimental/liveshare/lib/typert.remote-client.js', import.meta.url))
+const chatImportRemoteBuild = fileURLToPath(new URL('./packages/experimental/deepseek-chat-import/lib/typert.remote-client.js', import.meta.url))
+const autoResumeRemoteBuild = fileURLToPath(new URL('./packages/experimental/session-auto-resume/lib/typert.remote-client.js', import.meta.url))
+const hmrRemoteBuild = fileURLToPath(new URL('./packages/client/hmr/lib/typert.remote-client.js', import.meta.url))
+const connectorsRemoteBuild = fileURLToPath(new URL('./packages/experimental/client-ui-connectors/lib/typert.remote-client.js', import.meta.url))
+const sidechatRemoteBuild = fileURLToPath(new URL('./packages/experimental/client-ui-sidechat/lib/typert.remote-client.js', import.meta.url))
+const environmentRemoteBuild = fileURLToPath(new URL('./packages/experimental/client-ui-environment/lib/typert.remote-client.js', import.meta.url))
+const generatedRemoteAliases = {
+  ...existsSync(hmrRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-client-hmr/remote': fileURLToPath(new URL('./packages/client/hmr/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(liveshareRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-experimental-liveshare/remote': fileURLToPath(new URL('./packages/experimental/liveshare/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(chatImportRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-deepseek-chat-import/remote': fileURLToPath(new URL('./packages/experimental/deepseek-chat-import/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(connectorsRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-client-ui-connectors/remote': fileURLToPath(new URL('./packages/experimental/client-ui-connectors/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(sidechatRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-client-ui-sidechat/remote': fileURLToPath(new URL('./packages/experimental/client-ui-sidechat/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(environmentRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-client-ui-environment/remote': fileURLToPath(new URL('./packages/experimental/client-ui-environment/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(autoResumeRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-session-auto-resume/remote': fileURLToPath(new URL('./packages/experimental/session-auto-resume/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+}
+const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases }
+const testPlugins = () => [
+  pathsPlugin(),
+  standardDecoratorPlugin(),
+  sourceRemotePlugin(import.meta.dirname, '@deepseek-ai/dsh-client-remote-connection'),
+>>>>>>> dsh-v0.2.3-alpha.4
 ]
 // Outside CI, cap forks at the local test budget: availableParallelism() reports host CPUs,
 // not a container quota, and an uncapped fork count starves I/O-bound suites on shared hosts.
@@ -377,6 +453,7 @@ export default defineConfig({
         'packages/interaction/commands/src/invariant.ts',
         'packages/session/session-projection/src/index.ts',
         ...windowsUnsupportedCoveragePackages.map(path => `${path}/src/**/*.ts`),
+        ...windowsUnsupportedCoverageFiles,
         ...windowsOnlyCoverageExclusions,
         ...windowsRunnerCoverageExclusions,
         ...pwshCoverageExclusions,

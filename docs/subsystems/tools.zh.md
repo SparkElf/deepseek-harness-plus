@@ -59,6 +59,49 @@ interface ToolDefinition extends ToolSchema {
    */
   timeoutMs?: number
   /**
+<<<<<<< origin/master
+=======
+   * Existing system prompt guidance that `ctx.tools.register()` shows only
+   * while the viewing scope's registrations resolve this definition; not for
+   * new tools, which describe themselves in their schema. Registries other
+   * than `ctx.tools` ignore it.
+   */
+  readonly guidance?: ToolGuidance
+  /**
+   * How `execute` relates to the machine a call runs on. Omitted: the tool
+   * runs only in the local environment, and a call that targets another
+   * environment fails as `ENVIRONMENT_UNSUPPORTED` before policy. `'bound'`:
+   * the tool runs in the environment each call targets and reads it from
+   * `exec.environment`. `'explicit'`: the tool takes environments in its own
+   * arguments. `'independent'`: a call takes no target machine, because the
+   * tool's effect does not depend on one, such as a planning, question or web
+   * tool, or because the tool finds the machine it reads on its own. Calls to
+   * `'explicit'` and `'independent'` tools never target an environment, so
+   * they run under any environment selection and their `resolveEnvironment`
+   * is not called. The declaration describes `execute`, so a copy that
+   * replaces `execute` declares the mode of its own body.
+   */
+  readonly environment?: ToolEnvironmentMode
+  /**
+   * The definition an environment registry derived this entry from, such as
+   * a copy it offers in an execution environment. A consumer that recognizes
+   * its own entry, such as a PTC root's prompt sections, follows this chain.
+   */
+  readonly origin?: ToolDefinition
+  /**
+   * Return the execution target of one call: its environment and working
+   * directory there. Set by the environment registry that offers the entry,
+   * not by the tool. Preparation calls it once for a root call, after the
+   * arguments are snapshotted, and binds the returned target to the execution
+   * before `tools/pre-execute`; a program call inherits its parent's target
+   * instead. A throw refuses the call before policy.
+   * @param args - snapshotted call arguments.
+   * @param exec - the call's identity, Agent, and model step.
+   * @returns the target, or undefined for the local environment.
+   */
+  resolveEnvironment?(args: unknown, exec: Readonly<ToolExecutionInput>): ToolEnvironmentTarget | undefined
+  /**
+>>>>>>> dsh-v0.2.3-alpha.4
    * Pure synchronous classifier for overlap with sibling tool calls. Only
    * `true` opts in; omission, exceptions, non-`true` returns, and invalid
    * `defineTool` arguments are exclusive. This metadata is never model-visible.
@@ -93,6 +136,44 @@ interface ToolDefinition extends ToolSchema {
 }
 ```
 
+<<<<<<< origin/master
+=======
+```ts type-equiv
+/** How a tool relates to the machine a call runs on; see {@link ToolDefinition.environment}. */
+type ToolEnvironmentMode = 'bound' | 'explicit' | 'independent'
+```
+
+```ts type-equiv
+/**
+ * Literal system prompt section that `ctx.tools.register()` registers with a
+ * tool and renders only while the viewing scope's registrations resolve the
+ * tool's definition. Under the shipped Native and PTC roots that is while the
+ * scope can call the tool directly or in programs, so a restriction or a
+ * nearer same-name definition hides it. It keeps the prompt text that existing
+ * tools had; adding guidance is discouraged, and a new tool puts what the
+ * model needs into its description and parameter descriptions
+ * ([rationale](../../../../.agents/notes/implemented/architecture/2026-11-19-composable-tool-registries.md)).
+ */
+interface ToolGuidance {
+  /**
+   * Section name, `tool:<name>` by default. Tools naming the same section
+   * share one section and must declare the same guidance; otherwise the
+   * latest registration in the nearest registering scope decides it.
+   */
+  readonly section?: string
+  /** Named section placement. */
+  readonly order: PromptSectionOrderName
+  /**
+   * Section text, or a provider called with the names of the section's tools
+   * whose definitions the viewing scope's registrations resolve, in name order.
+   */
+  readonly text: string | ((available: readonly string[]) => string)
+  /** Notice for Sessions that saw the section once no registration of it remains. */
+  readonly retirement?: string
+}
+```
+
+>>>>>>> dsh-v0.2.3-alpha.4
 `execute` 接收 `args: unknown`——原始的 `ToolDefinition` 自行校验输入。第一方工具不需要手写校验；它们使用 `defineTool`，由后者代为校验并收窄参数类型、根据 `output.schema` 推导函数体返回类型，并为两个输出投影器提供类型约束。`finalizeContent` 特意接收不可变的执行对象而非类型化参数，因为无效输入和外层流水线失败也会到达该回调；它可以施加工具自有的内容限制，同时保留 `isError`、规范值、结构化错误身份、延迟上下文与展示元数据。
 
 ## 统一的 JSON 值 schema DSL
@@ -178,8 +259,29 @@ type ToolExecutionToken = symbol & { readonly [toolExecutionTokenBrand]: true }
 
 ```ts type-equiv
 /**
+<<<<<<< origin/master
  * Caller-supplied description of one tool call. {@link ToolRuntime.execute}
  * adds the registry-owned token to form a pipeline {@link ToolExecution};
+=======
+ * The program execution a nested call runs under, carried by its
+ * {@link ToolExecutionInput.parent}: the token that identifies the enclosing
+ * execution, and the target that execution was prepared with, which the nested
+ * call inherits. Undefined `environment` means the enclosing call runs on this
+ * machine, so the nested call stays here.
+ */
+interface ToolCallParent {
+  /** Opaque identity of the enclosing execution, for correlation only. */
+  readonly token: ToolExecutionToken
+  /** Target the enclosing execution was prepared with; undefined for the local environment. */
+  readonly environment: ToolEnvironmentTarget | undefined
+}
+```
+
+```ts type-equiv
+/**
+ * Parsed input to the shared invocation pipeline. The pipeline
+ * adds its own token to form a {@link ToolExecution};
+>>>>>>> dsh-v0.2.3-alpha.4
  * callers do not choose that token.
  */
 interface ToolExecutionInput {
@@ -195,6 +297,7 @@ interface ToolExecutionInput {
   /** The agent on whose behalf the call runs (set by the agent loop). */
   readonly agent?: Agent
   /**
+<<<<<<< origin/master
    * Opaque token of the enclosing transport execution, when one exists. PTC
    * mode sets this on SDK sub-dispatches so commit-style observers can wait for
    * the outer `run_code` outcome without receiving its live mutable execution.
@@ -202,8 +305,22 @@ interface ToolExecutionInput {
    * model-direct call: under `mode: 'ptc'`, only calls WITH a parent may
    * execute a native tool name — a model-direct call (no parent) is denied as
    * `UNKNOWN_TOOL` before the policy pipeline. See {@link ToolRuntime.execute}.
+=======
+   * Model step whose declarations admit this call and its nested program calls.
+   * A call outside a model step omits it and resolves the registry's current entries.
    */
-  readonly parent?: ToolExecutionToken
+  readonly toolStep?: ToolStep
+  /**
+   * The enclosing program execution, when one exists. A PTC registry sets this
+   * on program calls from that execution, so commit-style observers can wait
+   * for the outer program outcome without receiving its live mutable execution.
+   * Presence also marks the call as a program call rather than a model-direct
+   * call: `ctx.tools.execute()` runs only model-direct calls, and one naming a
+   * tool that the selected root offers only inside programs fails as
+   * `UNKNOWN_TOOL` before the policy pipeline.
+>>>>>>> dsh-v0.2.3-alpha.4
+   */
+  readonly parent?: ToolCallParent
   /** Required caller-owned cancellation for this invocation. */
   readonly signal: AbortSignal
 }
@@ -293,6 +410,23 @@ interface ToolExecution extends ToolExecutionInput {
   readonly rootCallId: ToolCallId
   /** Registry-assigned identity shared with nested calls only as their opaque `parent` token. */
   readonly token: ToolExecutionToken
+<<<<<<< origin/master
+=======
+  /**
+   * The definition the registry resolved for this call, captured before policy
+   * runs. Absent when no visible definition has the name or when the call's
+   * model step declared a different definition; that call fails as
+   * `UNKNOWN_TOOL`. Dispatch runs exactly this definition: when the registry
+   * no longer offers it as dispatch starts, the call fails as `UNKNOWN_TOOL`.
+   */
+  readonly definition?: ToolDefinition
+  /**
+   * Target this call runs in; undefined for the local environment. Fixed
+   * before `tools/pre-execute`, so policy, approval, the tool body, and result
+   * observers read the same value.
+   */
+  readonly environment?: ToolEnvironmentTarget
+>>>>>>> dsh-v0.2.3-alpha.4
 }
 ```
 
@@ -308,7 +442,7 @@ interface ToolDispatchExecution extends Omit<ToolExecution, 'signal'> {
 }
 ```
 
-`ToolExecutionToken` 是不透明的运行时 `Symbol`，仅用于身份比较。策略执行前，`execute()` 会物化并冻结参数、拒绝非 JSON 输入并分配 token。身份字段、调用方必需的 signal 和可选的 parent token 均保持 readonly。`ToolDispatchExecution` 包装层可以替换 signal 但不能移除；注册表会在调用工具函数体前重新融合调用方的 signal。最终观察者接收冻结的执行身份。
+`ToolExecutionToken` 是不透明的运行时 `Symbol`，仅用于身份比较。策略执行前，`execute()` 会物化并冻结参数、拒绝非 JSON 输入并分配 token。身份字段、调用方必需的 signal 和可选的父链接均保持 readonly。`ToolDispatchExecution` 包装层可以替换 signal 但不能移除；注册表会在调用工具函数体前重新融合调用方的 signal。最终观察者接收冻结的执行身份。
 
 `ToolGuard` 是感知作用域的最终预分派策略。其返回类型有意不包含 allow 结果：`undefined` 保留 waterfall 的决策，而返回的 reason 只能缩减权限，因此后续监听器无法撤销它。
 
@@ -475,7 +609,111 @@ type ObjectJsonSchema = JsonSchemaNode & { type: 'object' }
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<<<<<<< origin/master
 <a id="ctxtools--toolruntime"></a>
+=======
+<a id="ctxenvironmentoption--environmentoptionservice"></a>
+
+### `ctx.environmentOption` — `EnvironmentOptionService`
+
+Serves the New Session execution-environment option. The environments and the Session's selection come from `ctx.toolEnvironments`, whose `set()` validates the environment and its directory and appends the Session's `workspace-root/change`; the directory menu reads the environment through EnvironmentFiles.
+
+```ts cordis-catalog
+/**
+ * Read what the option shows for one Session: the execution environments its tool calls can run on, its current
+ * selection, and the directory its directory menu starts at. A Host without the tool-environment service answers no
+ * environments, which leaves the option hidden.
+ * @param session - Session whose tool execution the option describes.
+ * @param signal - request cancellation.
+ * @returns the environments, the selection, and the Session's local directory.
+ * @throws RemoteError `environmentOption/unavailable` when the Host runs no working-directory service.
+ */
+@Remote // oxlint-disable-next-line typescript/require-await -- async keeps a refused or cancelled request a rejection, as Remote callers expect async state(session: Session, signal: AbortSignal): Promise<EnvironmentState>
+
+/**
+ * List one directory of an execution environment, as the browser dialog lists it.
+ * @param handle - environment handle from {@link EnvironmentState.hosts}.
+ * @param path - absolute directory to list.
+ * @param signal - aborts the read.
+ * @returns the canonical directory, its breadcrumb ancestry, and its direct subdirectories in name order.
+ * @throws RemoteError `environmentOption/unknown-host` when no environment has the handle,
+ *   `environmentOption/not-a-directory` when the path is missing or is not a directory, or
+ *   `environmentOption/unavailable` when the environment cannot be reached or the Host runs no environment registry.
+ */
+@Remote async listDirectories(handle: string, path: string, signal: AbortSignal): Promise<EnvironmentListing>
+
+/**
+ * Record the execution environment and directory one Session's following tool calls run in. The Session's local
+ * directory does not move: relative tool paths resolve against `cwd` in that environment instead.
+ * @param session - Session whose tool calls move.
+ * @param handle - environment handle from {@link EnvironmentState.hosts}.
+ * @param cwd - absolute directory in that environment.
+ * @param signal - request cancellation.
+ * @returns the committed selection, with the canonical directory the environment reported.
+ * @throws RemoteError `environmentOption/unknown-host` when no environment has the handle,
+ *   `environmentOption/refused` when the Host refuses the selection, such as for a Session that has used the worktree
+ *   plugin, or `environmentOption/unavailable` when the environment could not check the directory or the Host runs no
+ *   tool-environment service.
+ */
+@Remote async setSelection(session: Session, handle: string, cwd: string, signal: AbortSignal): Promise<EnvironmentSelection>
+
+/**
+ * Record that one Session's following tool calls run on the local machine, which keeps the Session's local directory.
+ * A Session already on the local machine records nothing.
+ * @param session - Session whose tool calls return to the local machine.
+ * @param signal - request cancellation.
+ * @throws RemoteError `environmentOption/refused` when the Host refuses the change, such as for a Session that has
+ *   used the worktree plugin, or `environmentOption/unavailable` when the Host runs no tool-environment service.
+ */
+@Remote async clearSelection(session: Session, signal: AbortSignal): Promise<void>
+```
+
+Types: [Session](session.zh.md)
+
+Source: [`packages/experimental/client-ui-environment/src/index.ts`](../../packages/experimental/client-ui-environment/src/index.ts)
+
+<a id="ctxtoolenvironments--toolenvironmentservice"></a>
+
+### `ctx.toolEnvironments` — `ToolEnvironmentService`
+
+Reads and records the host a Session's tool calls run on.
+
+```ts cordis-catalog
+/**
+ * List the hosts a Session's tool calls can run on, as configured right now.
+ * @returns the local host first, then the registered environments in registration order.
+ * @throws EnvironmentAliasConflictError when a registered environment handle equals the local alias.
+ */
+hosts(): readonly ToolEnvironmentHost[]
+
+/**
+ * Read the host one Session's following tool calls run on.
+ * @param session - Session whose selection is read.
+ * @returns the selected host and directory, or undefined while the local host is selected.
+ */
+selectionOf(session: Session): ToolEnvironmentSelection | undefined
+
+/**
+ * Record the host one Session's following tool calls run on. The switch style reads it for every call prepared
+ * afterwards, so a Host plugin can select a host for a new Session; the Session's local working directory is kept.
+ * @param session - Session whose selection changes.
+ * @param target - host and absolute directory in it, or undefined to select the local host.
+ * @returns the committed selection, or undefined for the local host.
+ * @throws WorktreeSessionError when the Session has used the worktree plugin, whose checkouts are local directories.
+ * @throws ToolEnvironmentSelectionError when the host is the local one, the directory is not absolute, or the
+ *   host reports no such directory.
+ * @throws EnvironmentAliasConflictError when a registered environment handle equals the local alias.
+ * @throws the caller's abort reason.
+ */
+async set(session: Session, target: ToolEnvironmentSelection | undefined): Promise<ToolEnvironmentSelection | undefined>
+```
+
+Types: [Session](session.zh.md)
+
+Source: [`packages/experimental/tool-environment/src/service.ts`](../../packages/experimental/tool-environment/src/service.ts)
+
+<a id="ctxtools--toolsservice"></a>
+>>>>>>> dsh-v0.2.3-alpha.4
 
 ### `ctx.tools` — `ToolRuntime`
 
@@ -513,6 +751,7 @@ register(definition: ToolDefinition): () => void
 restrict(filter: ToolRestriction): () => void
 
 /**
+<<<<<<< origin/master
  * Register a monotonic guard after the extensible `tools/pre-execute`
  * waterfall. A plain-context guard applies globally; one registered through
  * `agent.ctx` applies only to that agent. Any matching guard may deny by
@@ -521,6 +760,96 @@ restrict(filter: ToolRestriction): () => void
  * HMR cleanup.
  * @param guard - synchronous check; a returned string denies the execution.
  * @returns the exact disposer that unregisters the guard.
+=======
+ * Resolve one entry of the root a scope selects: a native root resolves the
+ * scope's registrations, a PTC root only its program entry.
+ * @param name - entry name.
+ * @param scope - the viewing scope (the agent); omitted reads the root the unscoped context selects.
+ * @returns the root's entry, or undefined when the root has none with that name.
+ * @throws ToolRegistryUnavailableError when the scope's selected root is missing or unloaded.
+ * @throws ToolCompositionError when the deciding scope offers several definitions, or when the root
+ * or an included registry reads `ctx.tools`.
+ */
+get(name: string, scope?: ScopeKey): ToolDefinition | undefined
+
+/**
+ * List the entries of the root a scope selects, which its model steps
+ * declare: a native root lists the scope's registrations after shadowing and
+ * restrictions, a PTC root only its program entry.
+ * @param scope - the viewing scope (the agent); omitted reads the root the unscoped context selects.
+ * @returns the root's entries.
+ * @throws ToolRegistryUnavailableError when the scope's selected root is missing or unloaded.
+ * @throws ToolCompositionError when a visible name has several definitions in its deciding scope, or
+ * when the root or an included registry reads `ctx.tools`.
+ */
+getAll(scope?: ScopeKey): readonly ToolDefinition[]
+
+/**
+ * Select the root registry for the calling scope; an unscoped call selects
+ * the root for every scope without its own. Agents use the nearest selected root. The
+ * root includes the registrations each viewing scope sees, and keeps them
+ * after unloading so accepted batches settle their calls; selecting the
+ * same registry again does not include them twice. A root must not include
+ * or read `ctx.tools`: such a read fails with `ToolCompositionError` when
+ * the root is selected or, for a root that reads it later, in the lookup or
+ * batch that reaches it. Register tools through `ctx.tools`: a tool
+ * registered directly in a root skips the scope's conflict check, so another
+ * definition registered under its name through `ctx.tools` is accepted and
+ * the next `ctx.tools.getAll()` throws. Selecting or unloading a root emits
+ * `tools/change`; every observer runs, and an observer that throws fails the
+ * selection, which restores the scope's earlier selection, or none, and
+ * emits `tools/change` again.
+ * @param registry - initialized root owned by the contributing plugin.
+ * @returns the effect disposer. Unloading leaves the selection unavailable until it is replaced.
+ * @throws Error when the calling scope already has a live root.
+ * @throws ToolCompositionError when the root's own entries conflict with the registrations, or when the root reads `ctx.tools`.
+ * @throws an `AggregateError` whose `errors` holds the observer failures when a `tools/change` observer fails the selection.
+ */
+setRoot(registry: ToolRegistry): () => void
+
+/**
+ * Select the environment registry for the calling scope and the scopes
+ * below it without their own. `ctx.tools` includes the root each viewing
+ * scope selects in it, resolved at every query, so it stays above any root
+ * the scope selects, including one that loads later or reloads; lookups,
+ * declarations, and calls then go through it. It offers the root's entries
+ * in execution environments, such as copies with `resolveEnvironment` whose
+ * `origin` names the root's definition, and must not read `ctx.tools`.
+ * Selecting or removing it emits `tools/change`.
+ * @param registry - the environment registry; its `include()` receives, once, a view of the root each scope selects.
+ * @returns the effect disposer that removes the registry and its inclusion.
+ * @throws Error when the calling scope already has an environment registry.
+ * @throws ToolCompositionError when the registry reads `ctx.tools` or offers conflicting entries for the calling scope's root.
+ */
+setEnvironments(registry: ToolRegistry): () => void
+
+/**
+ * Execute a complete batch of calls to the entries of the root the Agent
+ * selects, or the unscoped context's root for a standalone call. Each call runs the entry the root
+ * resolves for the Agent; with a model step, only the exact entry the step
+ * declared, and any other call fails as `UNKNOWN_TOOL`. A call naming a
+ * tool the Agent can reach only from the root's entries, such as a program
+ * binding, fails as `UNKNOWN_TOOL` before `tools/pre-execute`, approval,
+ * guards, and execution wrappers, and its message names the entries the
+ * Agent can call directly. An accepted batch settles through the root it
+ * started with even if that root unloads. With log, root call/result events are committed to
+ * the Agent's Session; without log, they are omitted. One outcome is
+ * returned per input call in input order, including skipped calls on abort,
+ * and the batch never settles while started work is still running.
+ * Internal failures reject with ToolBatchExecutionError after draining,
+ * preserving committed outcomes and context; callers must stop dependent
+ * work and repair missing log results.
+ * @param input - original calls, cancellation, optional concurrency override, Agent, model step, and logging step.
+ * @returns settled results, deferred context, and whether a success concludes the turn.
+ * @throws ToolRegistryUnavailableError when the Agent's selected root is missing or unloaded.
+ */
+async execute(input: ToolBatchInput): Promise<ToolBatchResult>
+
+/**
+ * Register a monotonic denial in the calling scope.
+ * @param guard - evaluated after extensible pre-execute policy by the shared pipeline.
+ * @returns the effect disposer that removes this guard.
+>>>>>>> dsh-v0.2.3-alpha.4
  */
 guard(guard: ToolGuard): () => void
 
@@ -581,6 +910,7 @@ Source: [`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index
 
 #### `tools/change` — emit
 
+<<<<<<< origin/master
 A tool was registered or unregistered, or a scoped restriction changed (the available tool set changed — possibly for one scope only). An UNFILTERED registry-subject notification, deliberately not scope-filtered dispatch: a global change concerns every agent's next assembly, so a scoped listener subscribing here sees every change, not just its own scope's.
 
 ```ts cordis-catalog
@@ -591,6 +921,23 @@ A tool was registered or unregistered, or a scoped restriction changed (the avai
  * dispatch: a global change concerns every agent's next assembly, so a
  * scoped listener subscribing here sees every change, not just its own
  * scope's.
+=======
+A tool was registered or unregistered, a registry inclusion changed, a scoped restriction changed, or a root registry was selected or unloaded. Entries an included registry adds or removes later do not emit this event. When `ctx.tools` emits it for a registration, inclusion, restriction, or root selection, every listener runs; the listener failures are rethrown together as an `AggregateError`, which fails that contribution, undoes it, and emits this event again; a removal is not undone. Another producer may handle a listener failure differently, for example by logging it. Unfiltered registry notification: scoped listeners receive changes from every scope because a global contribution can affect every agent's next assembly.
+
+```ts cordis-catalog
+/**
+ * A tool was registered or unregistered, a registry inclusion changed, a
+ * scoped restriction changed, or a root registry was selected or unloaded.
+ * Entries an included registry adds or removes later do not emit this
+ * event. When `ctx.tools` emits it for a registration, inclusion,
+ * restriction, or root selection, every listener runs; the listener
+ * failures are rethrown together as an `AggregateError`, which fails that
+ * contribution, undoes it, and emits this event again; a removal is not
+ * undone. Another producer may handle a listener failure differently,
+ * for example by logging it. Unfiltered
+ * registry notification: scoped listeners receive changes from every scope
+ * because a global contribution can affect every agent's next assembly.
+>>>>>>> dsh-v0.2.3-alpha.4
  * @mode emit
  */
 'tools/change'(): void

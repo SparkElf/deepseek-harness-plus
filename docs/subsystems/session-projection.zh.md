@@ -157,15 +157,15 @@ cachedSnapshot( meta: SessionHeader, inheritedEventCount: SessionLogOffset, keys
 cachedPredecessorTitle( meta: SessionHeader, inheritedEventCount: SessionLogOffset, ): ProjectionSnapshot | undefined
 
 /**
- * Hydrate projection cells for an already-prepared Session without another
- * persistence read. The cache seeds matching rows; the supplied exact log
+ * Hydrate projection cells for an already-prepared Session or opened session
+ * data without another persistence read. The cache seeds matching rows; the supplied exact log
  * advances every unit to the observation cut. No checkpoint is written
  * because the logical observation may contain recovery events not yet durable.
- * @param session - exact unpublished Session retained by persistence.
+ * @param session - exact unpublished Session or read-only session data retained by the observation.
  * @param events - exact logical event prefix represented by the observation.
  * @returns all projection values at the event cut.
  */
-hydratePrepared( session: Session, events: readonly SessionEvent[], ): ProjectionSnapshot
+hydratePrepared( session: Session | ReadonlySessionData, events: readonly SessionEvent[], ): ProjectionSnapshot
 
 /**
  * Durably checkpoint one live session NOW (all mandatory points call
@@ -194,7 +194,7 @@ async write(session: Session): Promise<void>
 coldSnapshot( meta: SessionHeader, inheritedEventCount: SessionLogOffset, events: readonly SessionEvent[], ): ProjectionSnapshot
 ```
 
-Types: [Session](session.zh.md) · [SessionEvent](session.zh.md) · [SessionHeader](persistence.zh.md) · [SessionLogOffset](session.zh.md)
+Types: [ReadonlySessionData](session.zh.md) · [Session](session.zh.md) · [SessionEvent](session.zh.md) · [SessionHeader](persistence.zh.md) · [SessionLogOffset](session.zh.md)
 
 Source: [`packages/session/session-projection-cache/src/index.ts`](../../packages/session/session-projection-cache/src/index.ts)
 
@@ -242,15 +242,31 @@ onChanged(listener: ProjectionChangeListener): () => void
 stateOf<K extends keyof SessionProjectionStateMap>( session: Session, key: K, ): SessionProjectionStateMap[K] | undefined
 
 /**
+ * {@link snapshotData} for a Session's data.
+ * @param session - the session whose projection values are read.
+ * @param keys - optional client-visible outputs; only these units are computed.
+ * @returns the snapshot; `values` is empty when no selected client-visible unit is registered.
+ */
+snapshot(session: Session, keys?: ProjectionKeySelection): ProjectionSnapshot
+
+/**
  * One consistent cut over every registered client-visible unit for one session, read from
  * the watermark cache (missing cells fold lazily over the in-memory log).
  * Fully synchronous — every value and `asOfSeq` reflect the same log
  * position. Each value passes its unit's `viewSchema` before leaving.
+<<<<<<< origin/master
  * @param session - the session whose projection values are read.
  * @param keys - optional client-visible outputs; state materialization remains complete.
  * @returns the snapshot; `values` is empty when no selected client-visible unit is registered.
  */
 snapshot( session: Session, keys?: readonly Extract<keyof SessionProjectionMap, string>[], ): ProjectionSnapshot
+=======
+ * @param data - the session data's view (`readonlyView()`); state is keyed by it.
+ * @param keys - optional client-visible outputs; only these units are computed.
+ * @returns the snapshot; `values` is empty when no selected client-visible unit is registered.
+ */
+snapshotData( data: ReadonlySessionData, keys?: ProjectionKeySelection, ): ProjectionSnapshot
+>>>>>>> dsh-v0.2.3-alpha.4
 
 /**
  * Read only already-materialized client-visible cells without folding history.
@@ -339,16 +355,17 @@ restore( checkpoint: ProjectionCheckpoint, events: readonly SessionEvent[], base
  * Restore an exact cut and install its states on the supplied prepared Session.
  * A later publication reuses these cells; ordinary live reads and event drive
  * advance any constructor-owned suffix exactly once.
- * @param session - exact prepared Session that owns the restored log prefix.
+ * @param session - exact prepared Session or read-only session data that owns the restored log prefix;
+ *   states are keyed by its data's view.
  * @param checkpoint - persisted rows for this Session lifecycle.
  * @param events - exact events at the observation cut.
  * @param baseSeq - first supplied event sequence.
  * @returns all projection values at the supplied cut.
  */
-hydrate( session: Session, checkpoint: ProjectionCheckpoint, events: readonly SessionEvent[], baseSeq: SessionLogOffset, ): ProjectionSnapshot
+hydrate( session: Session | ReadonlySessionData, checkpoint: ProjectionCheckpoint, events: readonly SessionEvent[], baseSeq: SessionLogOffset, ): ProjectionSnapshot
 ```
 
-Types: [Session](session.zh.md) · [SessionEvent](session.zh.md) · [SessionHeader](persistence.zh.md) · [SessionLogOffset](session.zh.md)
+Types: [ReadonlySessionData](session.zh.md) · [Session](session.zh.md) · [SessionEvent](session.zh.md) · [SessionHeader](persistence.zh.md) · [SessionLogOffset](session.zh.md)
 
 Source: [`packages/session/session-projection/src/index.ts`](../../packages/session/session-projection/src/index.ts)
 <!-- END GENERATED cordis-surface -->
