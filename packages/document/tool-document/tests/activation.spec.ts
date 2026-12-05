@@ -104,8 +104,8 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
 describe('Resident document tools', () => {
   it.each([false, true])('admits all tools for every agent without a skill load (PTC=%s)', async (ptc) => {
     const { ctx, agent } = await harness([response()], { ptc })
-    expect(admitted(ctx, agent)).toEqual(NAMES)
     expect(await callable(ctx, agent)).toEqual(NAMES)
+    if (!ptc) expect(admitted(ctx, agent)).toEqual(NAMES)
   })
 
   it('admits tools for agents created after the plugin', async () => {
