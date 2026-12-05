@@ -228,7 +228,7 @@ describe('BotDetail scope persistence', () => {
   const bot: BotWire = {
     id: 'bot-x', name: 'Helper', avatar: 'super',
     preset: { identity: '', duties: '', workStyle: '', replyStyle: '' },
-    retrievalSummary: '', kbScope: allKb, skillPolicy: allPolicy, toolPolicy: allPolicy,
+    retrievalSummary: '', summary: '', kbScope: allKb, skillPolicy: allPolicy, toolPolicy: allPolicy,
     selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false,
   }
 

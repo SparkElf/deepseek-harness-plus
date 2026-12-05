@@ -54,6 +54,7 @@ export const botSchema = z.object({
   preset: presetSchema,
   selfProfile: selfProfileSchema.default(EMPTY_SELF_PROFILE),
   retrievalSummary: z.string().default(''),
+  summary: z.string().default(''),
   kbScope: kbScopeSchema.default({ mode: 'all', paths: [] }),
   skillPolicy: policySchema.default({ mode: 'all', list: [] }),
   toolPolicy: policySchema.default({ mode: 'all', list: [] }),

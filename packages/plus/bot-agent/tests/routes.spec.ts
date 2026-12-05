@@ -173,3 +173,19 @@ describe('in-session dispatch', () => {
     }
   })
 })
+
+describe('bot summary blurb', () => {
+  it('seeds the built-in with a user-facing summary', async () => {
+    const { json } = await callRoute(routes, 'get', { id: BUILTIN_BOT_ID })
+    expect((json.bot as BotWire).summary).toContain('记忆优先')
+  })
+
+  it('stores a custom summary and keeps it when an update omits it', async () => {
+    const created = await callRoute(routes, 'create', { ...draft('Helper'), summary: '一句话简介' })
+    const id = (created.json.bot as BotWire).id
+    expect((created.json.bot as BotWire).summary).toBe('一句话简介')
+    const updated = await callRoute(routes, 'update', { id, ...draft('Renamed') })
+    expect((updated.json.bot as BotWire).summary).toBe('一句话简介')
+    expect((updated.json.bot as BotWire).name).toBe('Renamed')
+  })
+})

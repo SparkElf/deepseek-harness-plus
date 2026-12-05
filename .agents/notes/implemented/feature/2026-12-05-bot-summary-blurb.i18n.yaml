@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-05-bot-summary-blurb.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-bot-summary-blurb.md
+/agent-note-bot-carries-a-user-facing-summary-blurb:
+  en: 17dd58ac678282c1
+  zh: 4bd0d62c01e2da06
+/agent-note-bot-carries-a-user-facing-summary-blurb/problem:
+  en: 09e4fb594e14995b
+  zh: fcaadcfbb38a8c89
+/agent-note-bot-carries-a-user-facing-summary-blurb/decision:
+  en: ea324673a23048d6
+  zh: b864f3b8f89b58de
+/agent-note-bot-carries-a-user-facing-summary-blurb/alternatives-considered:
+  en: 932ebe6f36d9531e
+  zh: 2deb9ce8358575fc
+/agent-note-bot-carries-a-user-facing-summary-blurb/consequences:
+  en: b5c6f91673b24d0c
+  zh: 8c0908573340ca95
+/agent-note-bot-carries-a-user-facing-summary-blurb/testing:
+  en: 36d0e4aaf2982ca2
+  zh: 5e73834fc1971a74

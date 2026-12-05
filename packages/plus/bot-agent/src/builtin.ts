@@ -20,6 +20,9 @@ export const BUILTIN_AVATAR = 'super'
 /** The retrieval summary the memory-first persona ships with. */
 export const BUILTIN_RETRIEVAL_SUMMARY = '最懂用户的私人助理'
 
+/** The user-facing blurb the built-in ships with, shown on its card and preferred for routing. */
+export const BUILTIN_SUMMARY = '最懂用户的私人助理：记忆优先、个性化回复、持续学习'
+
 /**
  * The seed persona prose: a personal assistant that learns its user through
  * memory and adjusts its own behavior accordingly.
@@ -52,6 +55,7 @@ export function builtinBot(now: number): Bot {
     preset: builtinPreset(),
     selfProfile: { ...EMPTY_SELF_PROFILE },
     retrievalSummary: BUILTIN_RETRIEVAL_SUMMARY,
+    summary: BUILTIN_SUMMARY,
     kbScope: { mode: 'all', paths: [] },
     skillPolicy: { mode: 'all', list: [] },
     toolPolicy: { mode: 'all', list: [] },
@@ -83,5 +87,6 @@ export function upgradeLegacyBuiltin(bot: Bot): Bot | undefined {
     ...bot,
     preset: builtinPreset(),
     retrievalSummary: bot.retrievalSummary === LEGACY_RETRIEVAL_SUMMARY ? BUILTIN_RETRIEVAL_SUMMARY : bot.retrievalSummary,
+    summary: bot.summary === '' ? BUILTIN_SUMMARY : bot.summary,
   }
 }
