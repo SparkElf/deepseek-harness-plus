@@ -235,6 +235,7 @@ describe('SkillRegistry registry', () => {
     const cases: { patch: Partial<SkillCandidate>; expected: string }[] = [
       { patch: { name: { value: 'candidate' } as unknown as string }, expected: 'non-string skill name' },
       { patch: { whenToUse: 1 as unknown as string }, expected: 'non-string whenToUse' },
+      { patch: { summary: 1 as unknown as string }, expected: 'non-string summary' },
       { patch: { source: { value: 'source' } as unknown as string }, expected: 'non-string source' },
       { patch: { rank: '1' as unknown as number }, expected: 'invalid rank' },
       { patch: { provider: { value: 'provider' } as unknown as string }, expected: 'non-string provider' },
@@ -467,6 +468,48 @@ describe('SkillRegistry registry', () => {
     expect(loaded).toBe(definition)
   })
 
+  it('carries the optional display summary through catalog, load, and runtime registration', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SkillRegistry)
+    const invocation = { modelInvocable: true, userInvocable: true }
+    registerProvider(ctx, {
+      name: 'summarized',
+      list: () => Promise.resolve([{
+        name: 'with-summary',
+        description: 'Routing description',
+        summary: '一句话简介',
+        invocation,
+        provider: 'summarized',
+        source: 'test',
+        rank: 1,
+        locator: 'with-summary',
+      }, {
+        name: 'without-summary',
+        description: 'Routing description',
+        invocation,
+        provider: 'summarized',
+        source: 'test',
+        rank: 1,
+        locator: 'without-summary',
+      }]),
+      get: candidate => Promise.resolve({ ...candidate, content: 'Body.' } as SkillDefinition),
+    })
+    ctx.skills.register({
+      name: 'runtime-summary',
+      description: 'Runtime',
+      summary: '运行时简介',
+      source: 'runtime',
+      content: 'Runtime body.',
+    })
+
+    const listed = await ctx.skills.list()
+    expect(listed.find(skill => skill.name === 'with-summary')?.summary).toBe('一句话简介')
+    expect(listed.find(skill => skill.name === 'without-summary')).not.toHaveProperty('summary')
+    expect(listed.find(skill => skill.name === 'runtime-summary')?.summary).toBe('运行时简介')
+    expect((await ctx.skills.get('with-summary'))?.summary).toBe('一句话简介')
+    expect((await ctx.skills.get('runtime-summary'))?.summary).toBe('运行时简介')
+  })
+
   it('preserves readonly runtime resource identities while adding the default provider', async () => {
     const ctx = new Context()
     await ctx.plugin(SkillRegistry)
@@ -523,6 +566,7 @@ describe('SkillRegistry registry', () => {
         expected: 'invocation.userInvocable',
       },
       { patch: { whenToUse: 1 as unknown as string }, expected: 'whenToUse must be a string' },
+      { patch: { summary: 1 as unknown as string }, expected: 'summary must be a string' },
       { patch: { source: { value: 'source' } as unknown as string }, expected: 'source must be a string' },
       { patch: { provider: { value: 'provider' } as unknown as string }, expected: 'provider must be a string' },
       { patch: { content: { value: 'content' } as unknown as string }, expected: 'content must be a string' },

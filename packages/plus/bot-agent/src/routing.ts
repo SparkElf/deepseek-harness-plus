@@ -1,6 +1,6 @@
 /**
  * Task→bot routing: match a delegation's task text against each bot's
- * retrievalSummary and pick the best-covering bot preset.
+ * summary and pick the best-covering bot preset.
  *
  * The business rule lives here, not in the delegation tool: `dsh-tool-subagent`
  * offers the task text through the `subagent/preset-proposal` waterfall, and this
@@ -14,8 +14,8 @@
 export interface RoutableBot {
   /** The bot id, which is also its agent preset id. */
   id: string
-  /** The configurable scenario/capability summary matched against the task. */
-  retrievalSummary: string
+  /** The configurable blurb matched against the task. */
+  summary: string
 }
 
 /** CJK ideograph runs tokenized into sliding bigrams (main block, ext A, compatibility). */
@@ -39,7 +39,7 @@ export function matchTokens(text: string): Set<string> {
 }
 
 /**
- * Pick the bot whose retrievalSummary best covers the task text. Coverage is the
+ * Pick the bot whose summary best covers the task text. Coverage is the
  * fraction of the summary's tokens present in the task; a bot is eligible only
  * when its coverage reaches `minCoverage`. The highest-coverage eligible bot wins;
  * ties keep the caller's order. A bot with an empty summary is never eligible.
@@ -56,7 +56,7 @@ export function matchBotPreset(
   const taskTokens = matchTokens(taskText)
   let best: { id: string; coverage: number } | undefined
   for (const bot of bots) {
-    const summaryTokens = matchTokens(bot.retrievalSummary)
+    const summaryTokens = matchTokens(bot.summary)
     if (summaryTokens.size === 0) continue
     let hit = 0
     for (const token of summaryTokens) if (taskTokens.has(token)) hit += 1

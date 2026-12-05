@@ -15,7 +15,6 @@ afterEach(async () => { await ctx.fiber.dispose() })
 
 const draft = (name: string) => ({
   name, avatar: 'robot', preset: { identity: 'I am ' + name, duties: 'D', workStyle: '', replyStyle: '' },
-  retrievalSummary: 'summary',
 })
 
 describe('built-in super assistant', () => {
@@ -75,8 +74,8 @@ describe('CRUD', () => {
   it('updates editable fields and keeps id, createdAt, and builtin', async () => {
     const created = await callRoute(routes, 'create', draft('Helper'))
     const before = created.json.bot as BotWire
-    const updated = await callRoute(routes, 'update', { id: before.id, ...draft('Renamed'), retrievalSummary: 'new' })
-    expect(updated.json.bot).toMatchObject({ id: before.id, createdAt: before.createdAt, builtin: false, name: 'Renamed', retrievalSummary: 'new' })
+    const updated = await callRoute(routes, 'update', { id: before.id, ...draft('Renamed'), summary: 'new' })
+    expect(updated.json.bot).toMatchObject({ id: before.id, createdAt: before.createdAt, builtin: false, name: 'Renamed', summary: 'new' })
   })
 
   it('deletes a custom bot and disposes its preset', async () => {
@@ -171,5 +170,21 @@ describe('in-session dispatch', () => {
     } finally {
       await handle.dispose()
     }
+  })
+})
+
+describe('bot summary blurb', () => {
+  it('seeds the built-in with a user-facing summary', async () => {
+    const { json } = await callRoute(routes, 'get', { id: BUILTIN_BOT_ID })
+    expect((json.bot as BotWire).summary).toContain('记忆优先')
+  })
+
+  it('stores a custom summary and keeps it when an update omits it', async () => {
+    const created = await callRoute(routes, 'create', { ...draft('Helper'), summary: '一句话简介' })
+    const id = (created.json.bot as BotWire).id
+    expect((created.json.bot as BotWire).summary).toBe('一句话简介')
+    const updated = await callRoute(routes, 'update', { id, ...draft('Renamed') })
+    expect((updated.json.bot as BotWire).summary).toBe('一句话简介')
+    expect((updated.json.bot as BotWire).name).toBe('Renamed')
   })
 })

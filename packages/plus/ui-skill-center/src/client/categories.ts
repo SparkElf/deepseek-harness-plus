@@ -79,11 +79,13 @@ const KEYWORDS: readonly { category: SkillCategory; needles: readonly string[] }
 export interface ClassifyInput {
   name: string
   description?: string | undefined
+  /** One-line frontmatter introduction, classified alongside the routing text. */
+  summary?: string | undefined
   whenToUse?: string | undefined
   /** Explicit frontmatter category, when the skill declares one. */
   category?: string | undefined
   /** Translated routing text, classified alongside the English values. */
-  i18n?: { title?: string; description?: string; summary?: string } | undefined
+  i18n?: { title?: string; description?: string } | undefined
 }
 
 /**
@@ -96,10 +98,10 @@ export function classifySkill(input: ClassifyInput): SkillCategory {
   const haystack = [
     input.name,
     input.description ?? '',
+    input.summary ?? '',
     input.whenToUse ?? '',
     input.i18n?.title ?? '',
     input.i18n?.description ?? '',
-    input.i18n?.summary ?? '',
   ].join(' ').toLowerCase()
   for (const { category, needles } of KEYWORDS) {
     if (needles.some(needle => haystack.includes(needle))) return category

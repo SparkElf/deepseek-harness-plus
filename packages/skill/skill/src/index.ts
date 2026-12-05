@@ -64,6 +64,8 @@ export interface SkillSummary {
   readonly name: string
   /** Short routing description shown by discovery consumers. */
   readonly description: string
+  /** Optional one-line human-facing introduction; discovery UIs show it in place of the routing description. */
+  readonly summary?: string
   /** Optional extra routing guidance. */
   readonly whenToUse?: string
   /** Resolved model and user invocation controls. */
@@ -695,6 +697,7 @@ function runtimeCandidate(skill: SkillDefinition): SkillCandidate {
   return {
     name: skill.name,
     description: skill.description,
+    ...skill.summary !== undefined ? { summary: skill.summary } : {},
     ...skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {},
     invocation: skill.invocation,
     source: skill.source,
@@ -719,6 +722,9 @@ function validateCandidate(candidate: SkillCandidate, providerName: string): voi
   }
   if (candidate.description.length === 0) {
     throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" without a description`, 'SKILL_INVALID_DEFINITION')
+  }
+  if (candidate.summary !== undefined && typeof candidate.summary !== 'string') {
+    throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string summary`, 'SKILL_INVALID_DEFINITION')
   }
   validateInvocation(candidate.invocation, `skill provider "${providerName}" returned skill "${candidate.name}"`)
   if (candidate.whenToUse !== undefined && typeof candidate.whenToUse !== 'string') {
@@ -751,6 +757,7 @@ function validateRuntimeSkill(skill: SkillRegistration): void {
 function validateDefinition(skill: SkillDefinition): void {
   const name = skill.name
   const description = skill.description
+  const summary = skill.summary
   const whenToUse = skill.whenToUse
   const invocation = skill.invocation
   const source = skill.source
@@ -761,6 +768,7 @@ function validateDefinition(skill: SkillDefinition): void {
   if (!SKILL_NAME.test(name)) throw new SkillError(`loaded skill has invalid name "${name}"`, 'SKILL_INVALID_DEFINITION')
   if (typeof description !== 'string') throw new SkillError(`loaded skill "${name}" description must be a string`, 'SKILL_INVALID_DEFINITION')
   if (description.length === 0) throw new SkillError(`loaded skill "${name}" requires a description`, 'SKILL_INVALID_DEFINITION')
+  if (summary !== undefined && typeof summary !== 'string') throw new SkillError(`loaded skill "${name}" summary must be a string`, 'SKILL_INVALID_DEFINITION')
   validateInvocation(invocation, `loaded skill "${name}"`)
   if (whenToUse !== undefined && typeof whenToUse !== 'string') throw new SkillError(`loaded skill "${name}" whenToUse must be a string`, 'SKILL_INVALID_DEFINITION')
   if (typeof source !== 'string') throw new SkillError(`loaded skill "${name}" source must be a string`, 'SKILL_INVALID_DEFINITION')
@@ -770,11 +778,12 @@ function validateDefinition(skill: SkillDefinition): void {
 }
 
 function toSummary(skill: SkillDefinition | SkillCandidate): SkillSummary {
-  const { name, description, whenToUse, invocation, source, provider, resourceBase } = skill
+  const { name, description, summary, whenToUse, invocation, source, provider, resourceBase } = skill
   return {
     name,
     ...skill.path === undefined ? {} : { path: skill.path },
     description,
+    ...summary !== undefined ? { summary } : {},
     ...whenToUse !== undefined ? { whenToUse } : {},
     invocation,
     source,

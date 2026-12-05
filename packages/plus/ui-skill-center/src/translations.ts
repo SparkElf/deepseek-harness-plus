@@ -11,6 +11,10 @@
  * file itself is located through the registry, so the translation is found even when
  * the skill resolves through a symlink into another repository.
  *
+ * The one-line introduction has a single source: the skill's own `summary`
+ * frontmatter. A translation carries the title and description only, never a
+ * second introduction.
+ *
  * @module @sparkelf/dsh-client-ui-skill-center/translations
  */
 
@@ -23,8 +27,6 @@ export interface SkillTranslation {
   title: string
   /** Chinese rendering of the registry description. */
   description: string
-  /** Chinese summary of the skill body. */
-  summary: string
 }
 
 /** Translation progress, written by the translation script. */
@@ -40,7 +42,6 @@ interface TranslationRecord {
   _meta?: { sourceHash?: string }
   title?: unknown
   description?: unknown
-  summary?: unknown
 }
 
 /**
@@ -63,9 +64,9 @@ export async function readSkillTranslation(skillFilePath: string | undefined): P
     // thing to the caller, and the skill list must not fail because of either.
     return undefined
   }
-  const { title, description, summary } = record
-  if (typeof title !== 'string' || typeof description !== 'string' || typeof summary !== 'string') return undefined
-  return { title, description, summary }
+  const { title, description } = record
+  if (typeof title !== 'string' || typeof description !== 'string') return undefined
+  return { title, description }
 }
 
 /**

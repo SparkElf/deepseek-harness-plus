@@ -50,7 +50,7 @@ const DEBOUNCE_MS = 250
 
 /** Search keys: the bot name fuzzily, duties and retrieval summary as substrings. */
 function botKeys(bot: BotWire): SearchKeys {
-  return { fuzzy: [bot.name], substring: [bot.preset.duties, bot.retrievalSummary] }
+  return { fuzzy: [bot.name], substring: [bot.summary, bot.preset.duties] }
 }
 
 /**
@@ -187,7 +187,7 @@ export function BotPanel({
                       {bot.name}
                       {bot.builtin && <span className={css.badge}>{t('builtin')}</span>}
                     </span>
-                    <span className={css.cardSummary}>{bot.preset.duties || bot.retrievalSummary || t('dutiesFallback')}</span>
+                    <span className={css.cardSummary}>{bot.summary || t('dutiesFallback')}</span>
                   </span>
                 </button>
               ))}

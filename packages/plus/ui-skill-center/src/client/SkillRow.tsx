@@ -73,7 +73,7 @@ export function SkillRow({
             </span>
             {share.status === 'approved' ? <span className={css.plazaSharedTag} data-plaza-shared>{t('plaza.sharedTag')}</span> : null}
           </span>
-          <span className={css.rowSummary}>{skill.i18n?.summary ?? skill.description}</span>
+          <span className={css.rowSummary}>{skill.summary || skill.description}</span>
           {share.status === 'rejected' && share.record?.reviewNote !== undefined ? (
             <span className={css.plazaReason}>{t('plaza.reason')}: {share.record.reviewNote}</span>
           ) : null}

@@ -27,7 +27,7 @@ describe('classifySkill', () => {
     expect(classifySkill({ name: 'word-form' })).toBe('writing')
     expect(classifySkill({ name: 'browser-cdp-automation' })).toBe('browser')
     expect(classifySkill({ name: 'mystery-thing' })).toBe('general')
-    expect(classifySkill({ name: 'foo', i18n: { summary: '代码审查与重构' } })).toBe('coding')
+    expect(classifySkill({ name: 'foo', summary: '代码审查与重构' })).toBe('coding')
     expect(classifySkill({ name: 'foo', whenToUse: 'Use for git branch hygiene' })).toBe('git')
   })
 })

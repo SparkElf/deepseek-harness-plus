@@ -13,7 +13,7 @@ const t = (key: keyof typeof zh): string => zh[key]
 
 const bot = (id: string, name: string, over: Partial<BotWire> = {}): BotWire => ({
   id, name, avatar: 'super', preset: { identity: '', duties: 'Duty ' + name, workStyle: '', replyStyle: '' },
-  retrievalSummary: '', kbScope: { mode: 'all', paths: [] }, skillPolicy: { mode: 'all', list: [] },
+  summary: '', kbScope: { mode: 'all', paths: [] }, skillPolicy: { mode: 'all', list: [] },
   toolPolicy: { mode: 'all', list: [] }, selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false, ...over,
 })
 

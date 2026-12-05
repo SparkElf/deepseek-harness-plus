@@ -25,8 +25,8 @@ describe('matchTokens', () => {
 
 describe('matchBotPreset', () => {
   const bots = [
-    { id: 'bot-kb', retrievalSummary: '知识库检索与文档问答' },
-    { id: 'bot-code', retrievalSummary: '代码审查' },
+    { id: 'bot-kb', summary: '知识库检索与文档问答' },
+    { id: 'bot-code', summary: '代码审查' },
   ]
 
   it('routes a task to the bot whose summary it covers', () => {
@@ -39,13 +39,13 @@ describe('matchBotPreset', () => {
   })
 
   it('never selects a bot with an empty summary', () => {
-    expect(matchBotPreset([{ id: 'bot-empty', retrievalSummary: '' }], '任意任务', 0)).toBeUndefined()
+    expect(matchBotPreset([{ id: 'bot-empty', summary: '' }], '任意任务', 0)).toBeUndefined()
   })
 
   it('keeps the caller order on a coverage tie', () => {
     const tied = [
-      { id: 'bot-first', retrievalSummary: '文档问答' },
-      { id: 'bot-second', retrievalSummary: '文档问答' },
+      { id: 'bot-first', summary: '文档问答' },
+      { id: 'bot-second', summary: '文档问答' },
     ]
     expect(matchBotPreset(tied, '文档问答', 0.5)).toBe('bot-first')
   })
@@ -60,9 +60,9 @@ describe('subagent preset routing', () => {
   const propose = (prompt: string, description = ''): Promise<string | undefined> =>
     ctx.waterfall('subagent/preset-proposal', { prompt, description }, () => Promise.resolve(undefined))
 
-  const createBot = async (retrievalSummary: string): Promise<BotWire> => {
+  const createBot = async (summary: string): Promise<BotWire> => {
     const created = await callRoute(routes, 'create', {
-      name: 'Helper', avatar: 'robot', retrievalSummary,
+      name: 'Helper', avatar: 'robot', summary,
       preset: { identity: 'X', duties: '', workStyle: '', replyStyle: '' },
     })
     return created.json.bot as BotWire

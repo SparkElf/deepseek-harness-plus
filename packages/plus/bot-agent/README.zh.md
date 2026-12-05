@@ -15,15 +15,15 @@ kind: "package-reference"
 <a id="what-it-does"></a>
 ## 功能
 
-- **bot 实体**：`{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, selfProfile{address, replyStyle, verbosity, taboos, habits, notes}, retrievalSummary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}`，存于 `agents` 域的 `bots` 表，在持久边界由 zod schema 校验；新增字段带默认值，旧行保持可读。
+- **bot 实体**：`{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, selfProfile{address, replyStyle, verbosity, taboos, habits, notes}, retrievalSummary, summary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}`，存于 `agents` 域的 `bots` 表，在持久边界由 zod schema 校验；新增字段带默认值，旧行保持可读。
 - **内置超级助手**：仅 seeded 一次，标记 `builtin`，可配置但不可删除。其人设是记忆优先的私人助理：回答前经 `memory_search` 召回用户偏好，按记忆与自身画像调整称呼、语气与详略，并经 `memory_record` 与 `bot_self_profile_update` 沉淀新学到的偏好。仍携带未改动原始种子人设的存量记录在 boot 时升级为该人设；用户配置过的记录绝不覆盖。
 - **自画像工具**：`bot_self_profile_get` 读取、`bot_self_profile_update` 写入当前 bot 沉淀的服务设定（称呼、回复风格、详略、禁忌、习惯、备注）。一次更新提交至少一个结构化字段并必填理由，持久化到 bot 实体并刷新 preset，使新会话组成新画像。两个工具都按调用 agent 组成的 preset 解析 bot，仅在 bot 会话内应答，并与其他继承工具一样受该 bot 的 `toolPolicy` 遮蔽。详情表单以只读卡片展示画像，编辑开关复用同一保存草稿。
-- **侧边栏智能体页**：通过官方 `sidebar.panellist` slot 与 keyed `main` 页 slot 注册。网格卡片（头像、名字、职责摘要）打开详情表单，编辑名字、头像、四个预设字段与检索摘要。
+- **侧边栏智能体页**：通过官方 `sidebar.panellist` slot 与 keyed `main` 页 slot 注册。网格卡片（头像、名字、简介副标题）打开详情表单，编辑名字、头像、简介、四个预设字段与检索摘要；卡片副标题读 `summary || retrievalSummary || 回落`。
 - **每 bot 一个 preset**：每个 bot 注册一个 agent preset，其组成为部署的基础 preset 替换 persona prefix 为该 bot 的文本。新建会话通过运行其 preset 绑定 bot；持久 `agentPreset` header 记录 bot id，绑定因此跨 resume 保留，无需改动会话格式。
 - **会话行头像**：客户端注册 `ui-workspace` 声明的 `sidebar.session.row.avatar` seat。preset 命名了某 bot 的会话在 leading cell 绘制该 bot 头像；ongoing 活动以绕头像旋转的外环呈现，其他状态以右下角 badge 呈现，均不替换头像。
 - **子代理目录头像**：同一 occupant 也服务 `ui-subagent` 声明的 `subagent.catalog.row.avatar` seat。工具 spawn 的子代理（其 catalog 条目携带 source tool call）若运行某 bot preset，会在会话面板子代理列表中于活动 badge 旁绘制该 bot 头像。
 - **preset 菜单头像**：`PresetSeatAvatar` 占据 `ui-agent-preset` 声明的 `agentPreset.seat.item.avatar` child slot，当 hero 菜单条目的 preset id 命名本插件拥有的 bot 时，在条目名称左侧绘制 bot 头像；普通 preset 不渲染标记。
-- **任务→bot 路由**：host 半应答 `dsh-tool-subagent` 对未命名 preset 的派单所发出的 `subagent/preset-proposal` waterfall。它以任务文本匹配每个自定义 bot 的 `retrievalSummary`（ASCII 词与 CJK 二元组的 token 覆盖率），提议覆盖率最高且 preset 已注册的 bot。内置 bot 被排除；无匹配则继承父级组成。
+- **任务→bot 路由**：host 半应答 `dsh-tool-subagent` 对未命名 preset 的派单所发出的 `subagent/preset-proposal` waterfall。它以任务文本匹配每个自定义 bot 的 `summary || retrievalSummary`（ASCII 词与 CJK 二元组的 token 覆盖率），提议覆盖率最高且 preset 已注册的 bot。内置 bot 被排除；无匹配则继承父级组成。
 - **策略生效**：bot 的 `toolPolicy` 对每个运行其 preset 的 agent 遮蔽继承工具面（`tools.restrict`），被拒工具既不可见也不可调，allow 名单仅保留其命名工具。`kbScope` 在执行期守卫知识库文件工具的 path（`tools.guard`）。`skillPolicy` 承载于组成的 `tool-skill` 行（deny 用 `excludedSkills`，allow 用 `includedSkills`）。生效发生在 agent 创建时，运行中的会话保留其组成时的策略。
 - **范围编辑器**：详情页的范围卡编辑三项策略。工具与技能在部署全集（composition 路由的空读取，携带每个名称的路由描述）上提供共享 `CatalogPicker` 原语：搜索框、语义 icon + 名 + 描述 + 勾选行、已选 chips 与清空；全集读取失败提供重试。知识库范围提供可勾选文件树，经 knowledge-base 插件自身的 list API 读取，并沿用知识树的显示口径：个人版顶格只显示属主子级，团队版保留受众桶。勾选文件夹即选择其前缀；被所选上级覆盖的行显示为勾选且拒绝编辑；chips 可移除单项或清空。
 - **`@bot` 派单**：客户端在共享 bot 列表上注册一个 `@` trigger source。选中某 bot——或输入 `@名字` 并提交——会 claim 该 token，并经 host `dispatch` 路由在当前会话内派一个运行该 bot preset 的子代理；子代理进入本会话的子代理目录，其结果回流本会话，会话保持打开。内置超级助手与其他 bot 一样可被选择。

@@ -23,7 +23,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { BOT_API, BOT_API_PREFIX, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
 import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
-import { BUILTIN_BOT_ID, builtinBot, upgradeLegacyBuiltin } from './builtin.ts'
+import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, builtinBot, upgradeLegacyBuiltin } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
@@ -44,13 +44,13 @@ export const inject = ['storageDomain', 'webServer', 'agentPresets', 'agents', '
 export interface Config {
   /** Preset whose composition each bot copies; the registry's default when omitted. */
   basePreset?: string
-  /** Minimum retrievalSummary coverage (0..1) for routing a delegation to a bot preset. */
+  /** Minimum summary coverage (0..1) for routing a delegation to a bot preset. */
   routingMinCoverage?: number
   /** Subagent provider the `@bot` dispatch spawns on; defaults to the local `spawn` backend. */
   dispatchProvider?: string
 }
 
-/** Default coverage threshold a bot's retrievalSummary must reach to win a delegation. */
+/** Default coverage threshold a bot's summary must reach to win a delegation. */
 const DEFAULT_ROUTING_MIN_COVERAGE = 0.3
 
 /** Runtime schema for the plugin config. */
@@ -118,7 +118,7 @@ function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: 
     avatar: draft.avatar,
     preset: draft.preset ?? { identity: '', duties: '', workStyle: '', replyStyle: '' },
     selfProfile: draft.selfProfile,
-    retrievalSummary: draft.retrievalSummary ?? '',
+    summary: draft.summary ?? '',
     kbScope: draft.kbScope,
     skillPolicy: draft.skillPolicy,
     toolPolicy: draft.toolPolicy,
@@ -178,9 +178,13 @@ async function ensureBuiltin(domain: Domain<typeof agentsDomain>): Promise<Bot> 
   const existing = table.get(brandString<BotId>(BUILTIN_BOT_ID))
   if (existing !== undefined) {
     const upgraded = upgradeLegacyBuiltin(existing)
-    if (upgraded === undefined) return existing
-    await table.put(upgraded.id, upgraded)
-    return upgraded
+    const base = upgraded ?? existing
+    // The blurb is a newer field; an empty one on the built-in is unset, not a
+    // user choice, so seed it without touching a configured persona.
+    const next = base.summary === '' ? { ...base, summary: BUILTIN_SUMMARY } : base
+    if (next === existing) return existing
+    await table.put(next.id, next)
+    return next
   }
   const seeded = builtinBot(Date.now())
   await table.put(seeded.id, seeded)
@@ -224,7 +228,8 @@ function makeRoutes(
           const existing = table.get(id)
           if (existing === undefined) { writeJson(res, 404, { error: 'unknown bot' }); return }
           const next = draftToBot(
-            { ...body, selfProfile: body.selfProfile ?? existing.selfProfile }, id, existing.createdAt, existing.builtin,
+            { ...body, summary: body.summary ?? existing.summary, selfProfile: body.selfProfile ?? existing.selfProfile },
+            id, existing.createdAt, existing.builtin,
           )
           await table.put(id, next)
           await syncPreset(ctx, next, state, basePreset)
@@ -351,7 +356,9 @@ export function apply(ctx: Context, config: Config = {}): void {
     // so a proposal always names a mountable preset.
     const minCoverage = config.routingMinCoverage ?? DEFAULT_ROUTING_MIN_COVERAGE
     const proposalDisposer = ctx.on('subagent/preset-proposal', (request, next) => {
-      const candidates = listBots(domain).filter(bot => !bot.builtin && state.disposers.has(bot.id))
+      const candidates = listBots(domain)
+        .filter(bot => !bot.builtin && state.disposers.has(bot.id))
+        .map(bot => ({ id: bot.id, summary: bot.summary }))
       const match = matchBotPreset(candidates, `${request.description}\n${request.prompt}`, minCoverage)
       return match === undefined ? next() : Promise.resolve(match)
     })

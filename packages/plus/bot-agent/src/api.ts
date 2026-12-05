@@ -76,7 +76,8 @@ export interface BotWire {
   avatar: string
   preset: BotPresetWire
   selfProfile: BotSelfProfileWire
-  retrievalSummary: string
+  /** Short user-facing blurb shown on list rows and cards, and preferred for retrieval routing. */
+  summary: string
   kbScope: BotKbScopeWire
   skillPolicy: BotPolicyWire
   toolPolicy: BotPolicyWire
@@ -93,7 +94,8 @@ export interface BotDraftWire {
   preset: BotPresetWire
   /** Self-profile edit; an update that omits it keeps the stored profile. */
   selfProfile?: BotSelfProfileWire
-  retrievalSummary: string
+  /** User-facing blurb; an update that omits it keeps the stored summary. */
+  summary?: string
   kbScope?: BotKbScopeWire
   skillPolicy?: BotPolicyWire
   toolPolicy?: BotPolicyWire

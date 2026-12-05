@@ -62,7 +62,7 @@ export function createBotMentionSource(deps: BotMentionDeps): InputTriggerSource
       const rows: InputTriggerCandidate[] = deps.bots().map(bot => ({
         name: bot.name,
         label: bot.name,
-        description: bot.retrievalSummary.trim() || bot.preset.duties.trim() || deps.t('dutiesFallback'),
+        description: bot.summary.trim() || bot.preset.duties.trim() || deps.t('dutiesFallback'),
         value: bot.id,
       }))
       return Promise.resolve(

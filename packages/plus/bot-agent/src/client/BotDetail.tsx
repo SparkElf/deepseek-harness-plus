@@ -73,7 +73,7 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
   const [duties, setDuties] = useState(bot?.preset.duties ?? '')
   const [workStyle, setWorkStyle] = useState(bot?.preset.workStyle ?? '')
   const [replyStyle, setReplyStyle] = useState(bot?.preset.replyStyle ?? '')
-  const [retrievalSummary, setRetrievalSummary] = useState(bot?.retrievalSummary ?? '')
+  const [summary, setSummary] = useState(bot?.summary ?? '')
   const [selfProfile, setSelfProfile] = useState<BotSelfProfileWire>(bot?.selfProfile ?? EMPTY_PROFILE)
   const [profileEditing, setProfileEditing] = useState(false)
   const [kbScope, setKbScope] = useState<BotKbScopeWire>(bot?.kbScope ?? { mode: 'all', paths: [] })
@@ -85,7 +85,7 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
     if (name.trim() === '') { setError(t('nameRequired')); return }
     setError(null)
     onSave({
-      name: name.trim(), avatar, retrievalSummary,
+      name: name.trim(), avatar, summary,
       preset: { identity, duties, workStyle, replyStyle },
       selfProfile,
       kbScope, skillPolicy, toolPolicy,
@@ -118,6 +118,8 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
         <span className={css.label}>{t('fieldAvatar')}</span>
         <BotAvatarPicker value={avatar} onChange={setAvatar} t={t} />
       </div>
+
+      <Field label={t('fieldSummary')} placeholder={t('summaryPlaceholder')} value={summary} onChange={setSummary} rows={2} />
 
       <div className={css.section}>{t('presetSection')}</div>
       <Field label={t('fieldIdentity')} placeholder={t('identityPlaceholder')} value={identity} onChange={setIdentity} />
@@ -161,8 +163,6 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
         </>
       )}
 
-      <div className={css.section}>{t('retrievalSection')}</div>
-      <Field label={t('fieldRetrievalSummary')} placeholder={t('retrievalSummaryPlaceholder')} value={retrievalSummary} onChange={setRetrievalSummary} rows={3} />
       <p className={css.note}>{t('readonlyPolicy')}</p>
 
       <BotScopeSection

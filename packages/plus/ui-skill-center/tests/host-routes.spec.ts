@@ -8,9 +8,10 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  handleInstallGithub, listPackageFiles, packageOf, parseRepoUrl, readPackageFile, resolvePackage, scanSkillRoot,
+  handleInstallGithub, listPackageFiles, makeRoutes, packageOf, parseRepoUrl, readPackageFile, resolvePackage, ROUTES, scanSkillRoot,
   type SkillRoutesDeps,
 } from '../src/index.ts'
 
@@ -70,6 +71,57 @@ describe('scanSkillRoot category', () => {
     const found = await scanSkillRoot(root, 'user-dsh')
     expect(found.find(skill => skill.name === 'coded')?.category).toBe('coding')
     expect(found.find(skill => skill.name === 'plain')?.category).toBeUndefined()
+  })
+})
+
+describe('scanSkillRoot summary', () => {
+  it('reads the optional summary frontmatter and omits it when absent', async () => {
+    const root = join(home, 'root')
+    await mkdir(join(root, 'brief'), { recursive: true })
+    await writeFile(join(root, 'brief', 'SKILL.md'), '---\nname: brief\ndescription: brief description\nsummary: 一句话简介\n---\n# brief\nbody\n', 'utf8')
+    await mkdir(join(root, 'plain'), { recursive: true })
+    await writeFile(join(root, 'plain', 'SKILL.md'), skillFile('plain'), 'utf8')
+    const found = await scanSkillRoot(root, 'user-dsh')
+    expect(found.find(skill => skill.name === 'brief')?.summary).toBe('一句话简介')
+    expect(found.find(skill => skill.name === 'plain')).not.toHaveProperty('summary')
+  })
+})
+
+describe('list route summary', () => {
+  it('serves the registry summary and the scanned frontmatter summary', async () => {
+    await mkdir(join(home, 'skills', 'scanned-skill'), { recursive: true })
+    await writeFile(join(home, 'skills', 'scanned-skill', 'SKILL.md'), '---\nname: scanned-skill\ndescription: scanned description\nsummary: 扫描简介\n---\n# scanned\nbody\n', 'utf8')
+    const deps: SkillRoutesDeps = {
+      dshHome: home,
+      agentsHome: join(home, 'agents'),
+      customSkillDirs: [],
+      snapshotProject: async () => ({
+        skills: [{
+          name: 'registry-skill',
+          description: 'registry description',
+          summary: '注册简介',
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: 'bundled',
+          provider: 'test-provider',
+        }],
+        complete: true,
+      }),
+      pathOf: async () => undefined,
+      activeSessionCwds: () => [],
+      logger: { warn: () => { /* the route reports its own failures */ } },
+      cloneRepo: async () => { /* unused by the list route */ },
+    }
+    const route = makeRoutes(deps).find(entry => entry.path === ROUTES.list)
+    if (route === undefined) throw new Error('list route missing')
+    let body = ''
+    const req = { url: `${ROUTES.list}?cwd=${encodeURIComponent(home)}` } as IncomingMessage
+    const res = { writeHead: () => undefined, end: (text: string) => { body = text } } as unknown as ServerResponse
+    await route.handler(req, res)
+    const payload = JSON.parse(body) as { groups: { key: string; skills: { name: string; summary?: string }[] }[] }
+    const bundled = payload.groups.find(group => group.key === 'bundled')
+    expect(bundled?.skills.find(skill => skill.name === 'registry-skill')?.summary).toBe('注册简介')
+    const user = payload.groups.find(group => group.key === 'user-dsh')
+    expect(user?.skills.find(skill => skill.name === 'scanned-skill')?.summary).toBe('扫描简介')
   })
 })
 
