@@ -12,14 +12,14 @@
   en: 9a727cdcedccb031
   zh: ce472c34b6905b1e
 /sparkelf-dsh-bot-agent/what-it-does:
-  en: 93215b7991334712
-  zh: 1e3aab2ec745551d
+  en: 49f8cca0a153947c
+  zh: fa9b2eb93ea43a69
 /sparkelf-dsh-bot-agent/table-of-contents:
   en: 2abb0860d627c200
   zh: d45d22f250c2e4a1
 /sparkelf-dsh-bot-agent/design:
-  en: 83072287e047a876
-  zh: 4885fb6aad8c2d17
+  en: 72108a80e7cd8cf4
+  zh: bb2b252a4221bd5f
 /sparkelf-dsh-bot-agent/install:
   en: 379dc5e644527b39
   zh: 7385c7ab8a4160a8
@@ -53,6 +53,18 @@
 /sparkelf-dsh-bot-agent/model-experience/self-profile-tools/kv-cache-effect:
   en: 35ff87d1ce65922c
   zh: 589659bf92d710a2
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt:
+  en: 80d8d9c9f7c4f44f
+  zh: 2e2440e1d69896da
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt/what-the-model-sees:
+  en: 8b5c060898880c42
+  zh: 42c384b8e79afebb
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt/token-effect:
+  en: 23515724412cb773
+  zh: 02a584db3f9e9d50
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt/kv-cache-effect:
+  en: 73595ef98a973fe1
+  zh: 1dd76df5f24be6d8
 /sparkelf-dsh-bot-agent/known-limitations-and-deferred-work:
-  en: d2440d48157e2050
-  zh: b8a99198a3491025
+  en: 85a2920ff4accd77
+  zh: 3c2559980b81cbf7

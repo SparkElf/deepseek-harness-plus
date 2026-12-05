@@ -17,6 +17,7 @@ kind: "package-reference"
 
 - **bot 实体**：`{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, selfProfile{address, replyStyle, verbosity, taboos, habits, notes}, retrievalSummary, summary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}`，存于 `agents` 域的 `bots` 表，在持久边界由 zod schema 校验；新增字段带默认值，旧行保持可读。
 - **内置超级助手**：仅 seeded 一次，标记 `builtin`，可配置但不可删除。其人设是记忆优先的私人助理：回答前经 `memory_search` 召回用户偏好，按记忆与自身画像调整称呼、语气与详略，并经 `memory_record` 与 `bot_self_profile_update` 沉淀新学到的偏好。仍携带未改动原始种子人设的存量记录在 boot 时升级为该人设；用户配置过的记录绝不覆盖。
+- **专属置顶会话**：boot 时内置助手拥有一个置顶会话，经携带其 preset 与默认 workspace cwd 的 schedule `new_once` 任务创建，由记忆优先的 prompt 恰好问候一次，标记存于 `agents` 域的 global 槽；重启只做置顶维护。自建 bot 永不建会话。
 - **自画像工具**：`bot_self_profile_get` 读取、`bot_self_profile_update` 写入当前 bot 沉淀的服务设定（称呼、回复风格、详略、禁忌、习惯、备注）。一次更新提交至少一个结构化字段并必填理由，持久化到 bot 实体并刷新 preset，使新会话组成新画像。两个工具都按调用 agent 组成的 preset 解析 bot，仅在 bot 会话内应答，并与其他继承工具一样受该 bot 的 `toolPolicy` 遮蔽。详情表单以只读卡片展示画像，编辑开关复用同一保存草稿。
 - **侧边栏智能体页**：通过官方 `sidebar.panellist` slot 与 keyed `main` 页 slot 注册。网格卡片（头像、名字、简介副标题）打开详情表单，编辑名字、头像、简介、四个预设字段与检索摘要；卡片副标题读 `summary || retrievalSummary || 回落`。
 - **每 bot 一个 preset**：每个 bot 注册一个 agent preset，其组成为部署的基础 preset 替换 persona prefix 为该 bot 的文本。新建会话通过运行其 preset 绑定 bot；持久 `agentPreset` header 记录 bot id，绑定因此跨 resume 保留，无需改动会话格式。
@@ -54,6 +55,8 @@ Client 半在管理页与每个头像行之间共享一个 bot store，因此新
 策略生效位于 `policy.ts`，复用 harness 的作用域工具 seam 而非新造机制。在 `agent/created` 时，host 半读取 agent 组成的 preset、查得该 bot，并在 agent 自身作用域上施加 `tools.restrict`（`toolPolicy` 遮蔽）与 `tools.guard`（`kbScope` path 检查）；二者随 agent 释放而 lifted。`skillPolicy` 由 `buildBotPreset` 组合进 `tool-skill` 行。`@bot` source（`client/mention.ts`）claim 所选 bot 的 token 并调 host `dispatch` 路由：路由取精确活父代理，以该 bot preset 与 parent delivery 调 `ctx.subagents.startActivation`——与 subagent 工具同一种派单，跑在 `dispatchProvider` 后端（默认 `spawn`）。子代理服务按可选读取（`ctx.get`），故 CRUD 不依赖它；缺它时 dispatch 应答 503，无活代理的会话 409，未知 bot 404。见 [会话内派单 Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-bot-mention-in-session-dispatch.zh.md)。
 
 自画像工具位于 `self-profile.ts`：注册在插件作用域上，因此 bot 的 `toolPolicy` 遮蔽对其生效；它们把调用 agent 组成的 preset 解析为 bot，并拒绝 bot 会话之外的调用者。一次写入经 `bots` 表持久化并重跑 `syncPreset`——与 CRUD 编辑相同的刷新路径；persona prefix 经 `presets.ts` 的 `selfProfileSection` 获得画像段。
+
+专属会话位于 `super-session.ts`：preset 注册后的延迟、有限重试 setup 创建一个 schedule `new_once` 任务（`agentPreset: bot-super`，首个已注册 workspace 的 cwd），运行一次以创建并问候会话，把 `{sessionId, greetedAt}` 标记写入 `agents` 域的 global 槽，删除任务，并经 `workspaceRegistry.pinSession` 带有限重试置顶。存活标记只做置顶维护；标记丢失按标题认领残留任务；已删除的会话重建。见 [置顶会话 Agent Note](../../../.agents/notes/implemented/feature/2026-12-06-bot-super-pinned-session.zh.md)。
 
 所有颜色、边框与字重均来自共享 alias token（`--dsw-alias-*`）。头像 tile 遵循市场参考：暗底、hairline 与四分之一圆角。页容器采用官方插件页的几何：响应式左右内边距 `clamp(24px, 4vw, 48px)`（≤767px 时 20px）、居中 960px 列、28px 顶部内边距、32px 块间距、48px 底部内边距。市场保留 flat 8px padding 行、列距 16px、分类组以 hairline 分隔。
 
@@ -101,6 +104,20 @@ persona prefix 是系统提示可缓存前缀的一部分。编辑 bot 或写入
 
 只要可见定义及其顺序不变，前缀就保持稳定；调用结果追加在可复用请求前缀之后。
 
+### 问候 prompt
+
+#### 模型看到什么
+
+专属会话的首条消息是 schedule 投递的问候指令：先用 `memory_search` 召回用户称呼与偏好（自身画像已设称呼时优先），问候一次且包含称呼，无记忆时用默认友好问候，之后绝不重复问候。
+
+#### Token 影响
+
+一份指令消息加 agent 的一次问候回复，仅在会话创建时投递；重启不增加任何内容。
+
+#### KV Cache 影响
+
+指令与回复一次性追加在可复用请求前缀之后；后续回合把它们作为普通历史复用。
+
 ## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
@@ -110,6 +127,7 @@ persona prefix 是系统提示可缓存前缀的一部分。编辑 bot 或写入
 - **知识范围仅守卫显式 path**：`kbScope` 拒绝 path 落在范围外的知识库文件工具（`kb_file_write`/`move`/`delete`/`mkdir`/`extract`），并在收窄范围下拒绝全树 extract。基于查询的读取（`kb_search`、`kb_chunk_get`、`kb_outline`）此处无 path 可收窄，scope 别名归一化仍属 knowledge-base 插件；命中级过滤需要该插件提供一个按 agent 的 scope 消费点。
 - **内置 bot 已从路由排除**：检索摘要路由绝不提议超级助手；显式 `@bot` 派单则与其他 bot 一样提供它。
 - **自画像是 bot 全局的**：它存于 bot 实体，运行该 bot 的每个会话共享同一份画像；按用户区分的画像需要一个用户作用域的存储。
+- **专属会话是部署全局的**：每部署一个置顶会话，而非按用户；多用户部署需要用户作用域的标记与会话。
 - **绑定承载于 `agentPreset`**：没有单独的 `agentId` header 字段；bot id 即 preset id，头像由其派生。
 - **头像是目录 key**：尚未提供自定义图片上传。
 - **头像 seat 需要 base client 改动**：`ui-workspace` 声明 `sidebar.session.row.avatar`、`ui-subagent` 声明 `subagent.catalog.row.avatar`，各带 badge 布局；消费已发布 base 产物的 release 需要这些 patch 才能渲染头像。
