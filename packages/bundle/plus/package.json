@@ -94,7 +94,7 @@
         "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.23",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
         "dsh-video-preview": "0.1.4",
-        "@sparkelf/dsh-mobile-bridge": "0.2.19",
+        "@sparkelf/dsh-mobile-bridge": "0.2.20",
         "@sparkelf/dsh-quant": "0.91.0-sparkelf.14",
         "@sparkelf/dsh-task-bus": "0.2.1",
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.3",
