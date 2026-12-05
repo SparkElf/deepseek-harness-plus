@@ -110,14 +110,16 @@ index a69f109a31..d925b8a40a 100644
  
  /**
 diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages/document/tool-document/tests/activation.spec.ts
-index 67133cef49..89d69969e8 100644
+index 67133cef49..168e8053c9 100644
 --- a/packages/document/tool-document/tests/activation.spec.ts
 +++ b/packages/document/tool-document/tests/activation.spec.ts
-@@ -5,17 +5,15 @@ import { mkdtemp, rm } from 'node:fs/promises'
+@@ -4,24 +4,21 @@ import { randomUUID } from 'node:crypto'
+ import { mkdtemp, rm } from 'node:fs/promises'
  import { tmpdir } from 'node:os'
  import { join } from 'node:path'
- import { describe, expect, it, onTestFinished, vi } from 'vitest'
+-import { describe, expect, it, onTestFinished, vi } from 'vitest'
 -import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
++import { describe, expect, it, onTestFinished } from 'vitest'
 +import { type Agent } from '@deepseek-ai/dsh-agent'
  import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
  import { brandString } from '@deepseek-ai/dsh-brand'
@@ -133,7 +135,24 @@ index 67133cef49..89d69969e8 100644
  import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
  import * as ToolDocument from '../src/index.ts'
  
-@@ -108,155 +106,49 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
+ const NAMES = ['document_convert', 'document_recalculate', 'document_render']
+ const SKILLS = ['office']
+-const signal = new AbortController().signal
+ 
+ function response(name?: string, args: object = {}): StreamChunk[] {
+   if (name === undefined) return [
+@@ -92,10 +89,6 @@ async function turn(agent: Agent, text = 'Continue'): Promise<void> {
+   await agent.whenIdle()
+ }
+ 
+-function names(request: GenerateOptions | undefined): string[] {
+-  return request?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name)) ?? []
+-}
+-
+ /** Office tools the Agent currently sees, as native declarations or PTC bindings. */
+ function admitted(ctx: Context, agent: Agent): string[] {
+   return ctx.tools.getAll(agent).map(tool => tool.name).filter(name => NAMES.includes(name)).sort()
+@@ -108,155 +101,49 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
    return NAMES.filter(name => assembly.tools.some(tool => tool.name === name) || new RegExp(`^ {2}${name}: `, 'mu').test(sdk)).sort()
  }
  
@@ -188,14 +207,15 @@ index 67133cef49..89d69969e8 100644
 -    const other = (await ctx.agents.create({ sessionId: brandString<SessionId>(`office-unrelated-${randomUUID()}`) })).agent
 -    await turn(agent, '/office')
 -    expect(names(adapter.requests[0])).toEqual([])
-+describe('Resident document tools', () => {
-+  it.each([false, true])('admits all tools for every agent without a skill load (PTC=%s)', async (ptc) => {
-+    const { ctx, agent } = await harness([response()], { ptc })
-     expect(admitted(ctx, agent)).toEqual(NAMES)
+-    expect(admitted(ctx, agent)).toEqual(NAMES)
 -    expect(admitted(ctx, other)).toEqual([])
 -    await turn(agent, '/other')
 -    expect(names(adapter.requests[1])).toEqual(NAMES)
++describe('Resident document tools', () => {
++  it.each([false, true])('admits all tools for every agent without a skill load (PTC=%s)', async (ptc) => {
++    const { ctx, agent } = await harness([response()], { ptc })
 +    expect(await callable(ctx, agent)).toEqual(NAMES)
++    if (!ptc) expect(admitted(ctx, agent)).toEqual(NAMES)
    })
  
 -  it('ignores a skill invocation on a Session that the registered Agent no longer owns', async () => {
@@ -311,7 +331,7 @@ index 67133cef49..89d69969e8 100644
      await turn(first.agent)
      const sessionId = first.agent.session.id
      const seed = first.agent.session.snapshotEvents()
-@@ -265,44 +157,9 @@ describe('Office skill admission', () => {
+@@ -265,44 +152,9 @@ describe('Office skill admission', () => {
  
      const next = await harness([response(), response()], { root, ptc })
      const resumed = (await next.ctx.agents.resume({ resumeSessionId: sessionId })).agent
