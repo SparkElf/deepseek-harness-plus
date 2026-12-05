@@ -9,13 +9,8 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import {
   HoverCard, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-<<<<<<< origin/master
-import type { PanelDetailsProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type { PropsRenderSlots, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-=======
 import type { PanelDetailsProps, SessionActivity } from '@deepseek-ai/dsh-client-ui-session-panel/client'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
->>>>>>> dsh-v0.2.3-alpha.4
+import type { PropsRenderSlots, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './locales.ts'
 import type {} from '@deepseek-ai/dsh-token-meter/client'
 import css from './SubagentCatalog.module.css'

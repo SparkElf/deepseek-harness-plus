@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for tools.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/tools.md
-tools.md: 2a57d21d628935ff08bcb6032e5750f031f7c020
-tools.zh.md: 5d29824969b01a04356dfc67832ca20a6790a1dc
+/tools:
+  en: e3ecdbc9d7078226
+  zh: 82d609bfd382311e
+/tools/tooldefinition-a-registered-tool:
+  en: 4ea6eb5310806437
+  zh: f9fabcc0b8043b36
+/tools/the-unified-json-value-schema-dsl:
+  en: 08fdedc0e7c69206
+  zh: 7632a6a4266bf45f
+/tools/toolrestriction-one-scope-s-live-filter-over-what-it-inherits:
+  en: d9694ea6e97ee3c0
+  zh: aae21502735bdc76
+/tools/tool-registries-roots-and-model-steps:
+  en: 3f911694f86be41e
+  zh: df46f9643f8b3c3b
+/tools/execution-extensible-waterfalls-plus-monotonic-policy:
+  en: 7bde402e6d121a76
+  zh: 0a841ed5be320512
+/tools/the-enforced-raw-json-schema-subset:
+  en: 28e354bfa2f9cebb
+  zh: be1f75abccf8afdf
+/tools/tool-presentation-ui-vocabulary:
+  en: 078fac733842b847
+  zh: e8bc6e56ad1932fe

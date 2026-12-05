@@ -254,14 +254,11 @@ const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
 export class WorkspaceRegistry extends Service {
   static inject = ['storageDomain', 'sessionPersistence']
 
-<<<<<<< origin/master
   private domain?: Domain<typeof workspaceDomainSpec>
-=======
   static Config: z<Config, Required<Config>> = z.object({
     indexConcurrency: z.natural().min(1).default(DEFAULT_INDEX_CONCURRENCY),
   })
 
->>>>>>> dsh-v0.2.3-alpha.4
   private table?: KvTable<WorkspaceId, WorkspaceRecord>
   private global?: DomainGlobal<WorkspaceDomainState>
   private state?: WorkspaceDomainState

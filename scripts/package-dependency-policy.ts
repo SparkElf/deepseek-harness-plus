@@ -16,8 +16,6 @@ const HOST_DEPENDENCY_PACKAGES: readonly string[] = [
   '@deepseek-ai/dsh-session-store',
 ]
 
-<<<<<<< origin/master
-=======
 /** Required peers whose Host imports are type-only: Cordis services, and packages whose types a published declaration exposes. */
 const REQUIRED_SERVICE_PEERS = {
   '@deepseek-ai/dsh-api-terminal-controller': ['@deepseek-ai/dsh-subprocess'],
@@ -29,7 +27,6 @@ const REQUIRED_SERVICE_PEERS = {
   '@deepseek-ai/dsh-session-store': ['@deepseek-ai/dsh-session-data'],
 } as const satisfies Readonly<Record<string, readonly string[]>>
 
->>>>>>> dsh-v0.2.3-alpha.4
 /** Development-only package relationships not represented by source imports. */
 const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
   '@deepseek-ai/dsh-client-locale': ['@deepseek-ai/dsh-api-remotes'],
@@ -62,8 +59,11 @@ const BUNDLED_HOST_IMPORTS = {
 /** Workspace packages whose complete runtime surface is safe across duplicate installations. */
 const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
   '@deepseek-ai/dsh-brand',
+  '@deepseek-ai/dsh-lazy-require',
   '@deepseek-ai/dsh-typert-protocol',
+  '@deepseek-ai/dsh-util-code-language',
   '@deepseek-ai/dsh-util-crypto',
+  '@deepseek-ai/dsh-util-text-search',
   '@deepseek-ai/dsh-util-values',
 ]
 
@@ -74,12 +74,8 @@ const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
  * prominent heading in the pull request description.
  */
 const SAFE_HOST_DEPENDENCY_EXPORTS = {
-  '@deepseek-ai/dsh-credentials': ['credentialKey'],
+  '@deepseek-ai/dsh-atomic-write': ['withFileLock', 'writeFileAtomic'],
   '@deepseek-ai/dsh-deque': ['Deque'],
-<<<<<<< origin/master
-  '@deepseek-ai/dsh-home-paths': ['resolveDshHome'],
-  '@deepseek-ai/dsh-llm': ['callConfigEquals'],
-=======
   // Pure rendering of the caller's own value; no shared class identity or module state.
   '@deepseek-ai/dsh-error': ['errorMessage'],
   // Each consumer defines its own file operations over its own registry instance; nothing shares identity.
@@ -99,24 +95,16 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
   '@deepseek-ai/dsh-official-bundles': ['PROFILE_TEMPLATES'],
   // Messages and assembled blocks are plain data. Each caller owns its assembler.
   '@deepseek-ai/dsh-llm': ['BlockAssembler', 'callConfigEquals', 'createUserMessage'],
->>>>>>> dsh-v0.2.3-alpha.4
   '@deepseek-ai/dsh-session-format': ['sessionFormatLogFilename'],
-  '@deepseek-ai/dsh-skill': ['BUNDLED_SKILL_RANK'],
+  '@deepseek-ai/dsh-storage-domain': ['defineDomain'],
   '@deepseek-ai/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
+  // Both operate only on the caller's subprocess service and handle; the module memoizes only the binary path.
+  '@deepseek-ai/dsh-util-ripgrep': ['readRipgrepLines', 'spawnRipgrep'],
   '@deepseek-ai/schemastery': ['default'],
 } as const satisfies HostDependencyExports
 
 /** Runtime exports that require every consumer to resolve the provider's shared peer instance. */
 const PEER_REQUIRED_HOST_EXPORTS = {
-<<<<<<< origin/master
-  '@deepseek-ai/dsh-credentials': ['credentialRef'],
-  '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'scopeOf', 'scopeTarget'],
-  '@deepseek-ai/dsh-subagent': ['assertSubagentMaxDepth', 'settleRun'],
-  '@deepseek-ai/dsh-tools': ['defineTool'],
-  '@sparkelf/dsh-plugin-mcp-credentials': ['Config', 'apply', 'inject', 'name'],
-  '@deepseek-ai/dsh-session': ['SESSION_FORMAT_VERSION'],
-  '@deepseek-ai/dsh-session-persistence': ['SessionPersistenceNotFoundError'],
-=======
   // Agent notifications must use the installed Agent and scope dispatch implementation; a side conversation's
   // setup installs model selection into the installed Agent scope.
   '@deepseek-ai/dsh-agent': ['emitAgentEvent', 'installModelSelection'],
@@ -177,7 +165,6 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-timeout': ['deadline', 'timeoutOf'],
   // Imported web tool results must render exactly like the installed web tools' results and cards.
   '@deepseek-ai/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
->>>>>>> dsh-v0.2.3-alpha.4
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */
@@ -188,12 +175,9 @@ export interface PackageDependencyPolicy {
   readonly clientFaceInclude: readonly string[]
   readonly clientFaceExclude: readonly string[]
   readonly hostPackages: readonly string[]
-  readonly configurationOnlyDevDependencies: Readonly<Record<string, readonly string[]>>
-<<<<<<< origin/master
   readonly requiredServicePeers?: Readonly<Record<string, readonly string[]>>
-=======
+  readonly configurationOnlyDevDependencies: Readonly<Record<string, readonly string[]>>
   readonly bundledHostImports: Readonly<Record<string, readonly string[]>>
->>>>>>> dsh-v0.2.3-alpha.4
   readonly duplicateSafePackages?: readonly string[]
   readonly safeHostDependencyExports: HostDependencyExports
   readonly peerRequiredHostExports: HostDependencyExports
@@ -204,6 +188,7 @@ export const PACKAGE_DEPENDENCY_POLICY: PackageDependencyPolicy = {
   clientFaceInclude: CLIENT_FACE_INCLUDE,
   clientFaceExclude: CLIENT_FACE_EXCLUDE,
   hostPackages: HOST_DEPENDENCY_PACKAGES,
+  requiredServicePeers: REQUIRED_SERVICE_PEERS,
   configurationOnlyDevDependencies: CONFIGURATION_ONLY_DEV_DEPENDENCIES,
   bundledHostImports: BUNDLED_HOST_IMPORTS,
   duplicateSafePackages: DUPLICATE_SAFE_PACKAGES,
@@ -218,18 +203,4 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Whether a package manifest declares a dynamically loaded Client entry. */
 export function hasClientDeclaration(dshField: unknown): boolean {
   return isRecord(dshField) && Object.hasOwn(dshField, 'client')
-}
-
-/** Whether the repository policy flattens one package's non-Cordis peers. */
-export function usesFlattenedPackageDependencies(
-  manifestPath: string,
-  packageName: string,
-  dshField: unknown,
-  policy: PackageDependencyPolicy = PACKAGE_DEPENDENCY_POLICY,
-): boolean {
-  if (!manifestPath.startsWith('packages/') || manifestPath.startsWith('packages/experimental/')) return false
-  if (policy.hostPackages.includes(packageName)) return true
-  if (manifestPath.startsWith('packages/client/')) return true
-  const included = hasClientDeclaration(dshField) || policy.clientFaceInclude.includes(packageName)
-  return included && !policy.clientFaceExclude.includes(packageName)
 }

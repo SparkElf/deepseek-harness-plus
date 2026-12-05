@@ -3,15 +3,10 @@ import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createAssistantMessage, createToolResultMessage, createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, ImageBlock } from '@deepseek-ai/dsh-llm'
-<<<<<<< origin/master
-import { deriveEventMessage, foldSurface, Session, SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionEventMap } from '@deepseek-ai/dsh-session'
-=======
 import { deriveEventMessage, type Session, type SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import { foldSurface } from '@deepseek-ai/dsh-session-store'
 import { createUnpublishedSession, MemorySessionDataService, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { SessionEvent, SessionEventMap, SessionHeader } from '@deepseek-ai/dsh-session'
->>>>>>> dsh-v0.2.3-alpha.4
 import { imageOffloadProjection } from '../src/projection.ts'
 
 let ctx: Context

@@ -26,11 +26,7 @@ Dispatch an event, running all listeners concurrently.
 
 **Returns** a promise resolving once every listener has settled.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L44)
-=======
 [Source](../../vendor/cordis/src/events.ts#L49)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ### ctx.emit(name, ...args)
 
@@ -57,11 +53,7 @@ Every listener still registered when its turn comes runs even when one throws; t
 - `name` — the event name.
 - `args` — arguments passed to every listener.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L53)
-=======
 [Source](../../vendor/cordis/src/events.ts#L63)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ### ctx.serial(name, ...args)
 
@@ -84,11 +76,7 @@ Dispatch an event, awaiting listeners in order until one bails.
 
 **Returns** the first bail value (non-null, non-false, non-undefined), if any.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L63)
-=======
 [Source](../../vendor/cordis/src/events.ts#L73)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ### ctx.bail(name, ...args)
 
@@ -111,11 +99,7 @@ Dispatch an event, calling listeners in order until one bails.
 
 **Returns** the first bail value (non-null, non-false, non-undefined), if any.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L73)
-=======
 [Source](../../vendor/cordis/src/events.ts#L83)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ### ctx.waterfall(name, ...args)
 
@@ -143,11 +127,7 @@ Each listener wraps the rest of the chain: calling `next()` invokes the next lis
 
 **Returns** the outermost listener's return value.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L86)
-=======
 [Source](../../vendor/cordis/src/events.ts#L96)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ### ctx.on(name, listener, options?)
 
@@ -171,11 +151,7 @@ Register an event listener owned by the current fiber.
 
 **Returns** a disposer removing the listener; `true` if it was still registered.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L97)
-=======
 [Source](../../vendor/cordis/src/events.ts#L107)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ### ctx.once(name, listener, options?)
 
@@ -199,11 +175,7 @@ Same as `on()`, but the listener disposes itself after its first call.
 
 **Returns** a disposer removing the listener; `true` if it was still registered.
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L106)
-=======
 [Source](../../vendor/cordis/src/events.ts#L116)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ## EventOptions
 
@@ -219,11 +191,7 @@ interface EventOptions {
 }
 ```
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L112)
-=======
 [Source](../../vendor/cordis/src/events.ts#L122)
->>>>>>> dsh-v0.2.3-alpha.4
 
 ## DispatchMode
 
@@ -243,8 +211,4 @@ Event dispatch strategy used by the event service.
 type DispatchMode = 'emit' | 'parallel' | 'serial' | 'bail' | 'waterfall'
 ```
 
-<<<<<<< origin/master
-[Source](../../vendor/cordis/src/events.ts#L32)
-=======
 [Source](../../vendor/cordis/src/events.ts#L37)
->>>>>>> dsh-v0.2.3-alpha.4

@@ -136,16 +136,13 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPage, 
   const { id, packageName } = connector
   const title = t(`${id}.title`)
   const installed = status === 'installed' || status === 'enabled'
-<<<<<<< origin/master
   const installVersion = connector.installVersion ?? version
-=======
   const onToggle = useCallback((enabled: boolean): void => { setEnabled(packageName, enabled) }, [packageName, setEnabled])
   const installConnector = useCallback((): void => {
     /* v8 ignore next -- the install button renders only once the connector declares a version */
-    if (version === undefined) return
-    install({ spec: `${packageName}@${version}`, title, version })
-  }, [install, packageName, title, version])
->>>>>>> dsh-v0.2.3-alpha.4
+    if (installVersion === undefined) return
+    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
+  }, [install, packageName, title, installVersion])
   return (
     <li className={status === undefined ? css.row : `${css.row} ${css.link}`} data-connector={id}>
       <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
@@ -168,11 +165,7 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPage, 
         {status === 'missing' && installVersion !== undefined
           ? (
             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })}
-<<<<<<< origin/master
-              onClick={() => { install({ spec: `${packageName}@${installVersion}`, title, version: installVersion }) }}>
-=======
               onClick={installConnector}>
->>>>>>> dsh-v0.2.3-alpha.4
               {t('install')}
             </Button>
           )

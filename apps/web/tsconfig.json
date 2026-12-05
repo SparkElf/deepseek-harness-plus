@@ -306,13 +306,10 @@
     "tests/tencent-docs-oauth-fixture.ts",
     "tests/feishu-connection.e2e.ts",
     "tests/client-isolation.e2e.ts",
-<<<<<<< origin/master
     "tests/remote-welcome.e2e.ts",
     "tests/produced-files.e2e.ts",
-    "tests/model-input-layout.ts"
-=======
+    "tests/model-input-layout.ts",
     "tests/environment-directory-browser.e2e.ts"
->>>>>>> dsh-v0.2.3-alpha.4
   ],
   "references": [
     { "path": "../../packages/experimental/auto-review" },

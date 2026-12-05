@@ -22,13 +22,8 @@ export function electronFixture(initial?: BrowserTabState) {
     }),
   } satisfies DesktopBrowserBridge
   const workspace = vi.fn(async (_signal: AbortSignal) => 'cwd:/workspace')
-<<<<<<< origin/master
-  const persist = vi.fn<(state: BrowserTabState) => void>()
-  const openRequested = vi.fn<(url: string) => void>()
-=======
   const persist = vi.fn<BrowserPageOptions['persist']>()
   const openRequested = vi.fn<BrowserPageOptions['openRequested']>()
->>>>>>> dsh-v0.2.3-alpha.4
   const page = createElectronPage({ initial, persist, openRequested }, bridge, workspace)
   const presentation = page.presentation
   if (!(presentation instanceof ElectronWebviewPresentation)) throw new Error('expected the Electron presentation')
@@ -39,14 +34,9 @@ export function electronFixture(initial?: BrowserTabState) {
     const state = { url: 'about:blank', title: '', loading: true, back: false, forward: false }
     const methods = {
       loadURL: vi.fn(async (_url: string) => {}), getURL: vi.fn(() => state.url), getTitle: vi.fn(() => state.title),
-<<<<<<< origin/master
-      canGoBack: () => state.back, canGoForward: () => state.forward, clearHistory: vi.fn<() => void>(),
-      goBack: vi.fn<() => void>(), goForward: vi.fn<() => void>(), reload: vi.fn<() => void>(), isLoading: () => state.loading,
-=======
       canGoBack: () => state.back, canGoForward: () => state.forward, isLoading: () => state.loading,
       clearHistory: vi.fn<WebviewElement['clearHistory']>(), reload: vi.fn<WebviewElement['reload']>(),
       goBack: vi.fn<WebviewElement['goBack']>(), goForward: vi.fn<WebviewElement['goForward']>(),
->>>>>>> dsh-v0.2.3-alpha.4
     }
     Object.assign(element, methods)
     const emit = (type: string, fields: object = {}): void => { element.dispatchEvent(Object.assign(new Event(type), fields)) }

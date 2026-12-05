@@ -8,8 +8,6 @@
     "rewriteRelativeImportExtensions": false
   },
   "include": [
-<<<<<<< origin/master
-=======
     "apps/web/tests/device-pairing.e2e.ts",
     "apps/web/tests/pairing-completion.e2e.ts",
     "apps/web/tests/pairing-recovery.e2e.ts",
@@ -50,7 +48,6 @@
     "apps/web/tests/search-empty-include.e2e.ts",
     "apps/web/tests/code-card-layout.e2e.ts",
     "apps/web/tests/code-language.snapshot.ts",
->>>>>>> dsh-v0.2.3-alpha.4
     "apps/web/tests/scaffold.ts",
     "apps/web/tests/scaffold-generation.spec.ts",
     "apps/web/tests/default-model.e2e.ts",
@@ -85,8 +82,6 @@
     "apps/web/tests/remote-welcome.e2e.ts",
     "apps/web/tests/workspace-new-session-folding.e2e.ts",
     "apps/web/tests/workspace-management.e2e.ts",
-<<<<<<< origin/master
-=======
     "apps/web/tests/default-workspace.e2e.ts",
     "apps/web/tests/new-session-refused.e2e.ts",
     "apps/web/tests/workspace-recency.e2e.ts",
@@ -94,7 +89,6 @@
     "apps/web/tests/session-drag-scroll.e2e.ts",
     "apps/web/tests/session-unarchive.e2e.ts",
     "apps/web/tests/session-archive-active.e2e.ts",
->>>>>>> dsh-v0.2.3-alpha.4
     "apps/web/tests/replay-round-trip.e2e.ts",
     "apps/web/tests/hmr-live.e2e.ts",
     "apps/web/tests/preview-boot.e2e.ts",
@@ -158,14 +152,12 @@
     "apps/web/tests/complex-history.perf.ts",
     "apps/web/tests/pwsh-terminal.e2e.ts",
     "apps/web/tests/workflow-run.e2e.ts",
-<<<<<<< origin/master
     "apps/web/tests/auto-review-fixture.ts",
     "apps/web/tests/model-input-layout.ts",
     "apps/web/tests/office-fixture.ts",
     "apps/web/tests/prefix-proxy.ts",
     "apps/web/tests/terminal-command-browser.ts",
     "apps/web/product-isolation.ts",
-=======
     "apps/web/tests/linear-connection.e2e.ts",
     "apps/web/tests/linear-oauth-fixture.ts",
     "apps/web/tests/notion-connection.e2e.ts",
@@ -175,7 +167,6 @@
     "apps/web/tests/feishu-connection.e2e.ts",
     "apps/web/tests/client-isolation.e2e.ts",
     "apps/web/tests/environment-directory-browser.e2e.ts",
->>>>>>> dsh-v0.2.3-alpha.4
     "apps/web/stress-tests/reasoning-chunks.stress.ts",
     "apps/cli/tests/**/*.ts",
     "apps/desktop/scripts/**/*.ts",
@@ -230,8 +221,6 @@
     { "path": "./packages/experimental/im-connector-qq" },
     { "path": "./packages/experimental/client-ui-im-connector/tsconfig.host.json" },
     { "path": "./packages/experimental/im-session-commands" },
-<<<<<<< origin/master
-=======
     { "path": "./packages/experimental/im-telegram-store" },
     { "path": "./vendor/im/core" },
     { "path": "./vendor/im/adapter-lark" },
@@ -242,7 +231,6 @@
     { "path": "./vendor/element" },
     { "path": "./vendor/http" },
     { "path": "./vendor/fetch-file" },
->>>>>>> dsh-v0.2.3-alpha.4
     { "path": "./packages/interaction/action-cards" },
     { "path": "./packages/extensions/creation-recommendations" },
     { "path": "./packages/extensions/plugin-recommendations" },
@@ -278,12 +266,9 @@
     { "path": "./packages/client/ui-connector-account/tsconfig.host.json" },
     { "path": "./packages/client/ui-settings/tsconfig.host.json" },
     { "path": "./packages/client/ui-settings-general/tsconfig.host.json" },
-<<<<<<< origin/master
-=======
     { "path": "./packages/client/ui-tool/tsconfig.host.json" },
     { "path": "./packages/client/ui-user-questions/tsconfig.host.json" },
 
->>>>>>> dsh-v0.2.3-alpha.4
     { "path": "./packages/host/product-telemetry-otel" },
     { "path": "./packages/boot/config-editor" },
     { "path": "./packages/client/connection/tsconfig.host.json" },

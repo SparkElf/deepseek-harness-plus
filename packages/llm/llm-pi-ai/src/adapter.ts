@@ -559,12 +559,8 @@ export class PiAiAdapter extends LlmAdapter {
       // resends ends on the response to the request it sent last.
       let lastResponse: ProviderResponse | undefined
       const events = snapshot.models.streamSimple(model, context, {
-<<<<<<< origin/master
         ...profileOptions(profile, model, reasoning, apiKey),
-=======
-        ...profileOptions(profile, reasoning, apiKey),
         onResponse: (response) => { lastResponse = response },
->>>>>>> dsh-v0.2.3-alpha.4
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },

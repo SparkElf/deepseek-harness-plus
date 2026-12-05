@@ -19,11 +19,8 @@ import {
 } from '../src/catalog.ts'
 import type { SubagentCatalogState } from '../src/catalog.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
-<<<<<<< origin/master
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-=======
 import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
->>>>>>> dsh-v0.2.3-alpha.4
 
 const header: SessionHeader = {
   version: SESSION_FORMAT_VERSION,

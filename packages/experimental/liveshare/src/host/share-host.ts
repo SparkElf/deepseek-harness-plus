@@ -50,11 +50,8 @@ import {
   preflightForkChild,
 } from './fork-enforcement.ts'
 import { readViewerAsset } from './viewer-assets.ts'
-<<<<<<< origin/master
 import { sharedToolProfile } from './shared-tools.ts'
-=======
 import { createViewerImageReader } from './viewer-image.ts'
->>>>>>> dsh-v0.2.3-alpha.4
 import type { ForkShareState } from './fork-policy.ts'
 import type { ForkToolExecution } from './fork-tool-guard.ts'
 import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'

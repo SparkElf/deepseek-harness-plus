@@ -608,11 +608,8 @@
       "@deepseek-ai/dsh-file-reference": ["./packages/context/file-reference/src"],
       "@deepseek-ai/dsh-file-reference-local": ["./packages/context/file-reference-local/src"],
       "@deepseek-ai/dsh-fs": ["./packages/fs/fs/src"],
-<<<<<<< origin/master
       "@deepseek-ai/dsh-fs-e2b": ["./packages/e2b/fs-e2b/src"],
-=======
       "@deepseek-ai/dsh-fs-env": ["./packages/fs/fs-env/src"],
->>>>>>> dsh-v0.2.3-alpha.4
       "@deepseek-ai/dsh-fs-local": ["./packages/fs/fs-local/src"],
       "@deepseek-ai/dsh-fs-observation-policy": ["./packages/fs/fs-observation-policy/src"],
       "@deepseek-ai/dsh-fs-patch": ["./packages/fs/fs-patch/src"],

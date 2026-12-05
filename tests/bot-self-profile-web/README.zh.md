@@ -20,3 +20,7 @@ Global setup 仅在构建 lib 未变时收养已记录的运行实例，否则�
 - **会话读写与注入**：超级助手会话经 `bot_self_profile_update`（结构化字段加理由）写入画像，经 `bot_self_profile_get` 读回，详情卡片显示工具写入值，且新会话在用户未重复设定的情况下依据注入画像回答称呼问题；用例结束后清空画像。
 
 每个用例经共享 Plus Web diagnostics 记录带堆栈的 page error、console error、失败请求与 HTTP 失败；失败保留截图/视频/trace 证据。
+
+## 运行范围（CI-only）
+
+本套件为 Playwright 载体，**仅远端 CI 门禁运行**；本地浏览器/UI 验收一律 ego-browser（ego-lite），禁本地跑本套件（AGENTS 最小测试范围+ego 强制）。

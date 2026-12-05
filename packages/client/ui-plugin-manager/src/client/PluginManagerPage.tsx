@@ -732,14 +732,8 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
   return (
     <div className={css.detail} data-plugin-row-detail={key}>
       <DetailTop
-<<<<<<< origin/master
         backLabel={t('detailBack')}
         onBack={onBack}
-=======
-        crumbLabel={t('backToPackage', { name: title })}
-        crumbText={title}
-        onBack={back}
->>>>>>> dsh-v0.2.3-alpha.4
         icon={<PackageArtwork key={row.meta?.icon} src={row.meta?.icon} row size={CARD_ARTWORK_SIZE} />}
         actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
       />
@@ -1879,14 +1873,8 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                 ? null
                 : (
                   <DetailTop
-<<<<<<< origin/master
                     backLabel={t('detailBack')}
                     onBack={() => { setView({ kind: 'list' }) }}
-=======
-                    crumbLabel={t('backToPackage', { name: contributedTab.label })}
-                    crumbText={contributedTab.label}
-                    onBack={backToList}
->>>>>>> dsh-v0.2.3-alpha.4
                   />
                 )}
               {renderSlot('plugins.tab', {

@@ -162,13 +162,8 @@ function harness(placement: Placement, controller: AbortController, book: Worksp
   const { hooks, keyedHooks, ...members } = face
   const t = makeTranslate(zh)
   const onOpen = vi.fn<(address: string) => void>()
-<<<<<<< origin/master
-  const openMenu = vi.fn<() => void>()
-  const shared = {
-=======
   const openMenu = vi.fn<NonNullable<Parameters<typeof contextMenuHook>[0]>>()
   const own = {
->>>>>>> dsh-v0.2.3-alpha.4
     onOpen,
     useTabInfo,
     renderSlot: () => null,
