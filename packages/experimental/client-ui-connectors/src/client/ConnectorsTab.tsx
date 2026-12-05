@@ -11,6 +11,7 @@ import dingtalk from './assets/dingtalk.svg'
 import dataops from './assets/dataops.svg'
 import feishu from './assets/feishu.svg'
 import linear from './assets/linear.svg'
+import mobileBridge from './assets/mobile-bridge.svg'
 import notion from './assets/notion.svg'
 import tencentDocs from './assets/tencent-docs.svg'
 import tencentMeeting from './assets/tencent-meeting.svg'
@@ -25,7 +26,7 @@ import css from './ConnectorsTab.module.css'
 /** Each connector's brand icon, the same file its bundle declares. */
 const ICONS: Readonly<Record<ConnectorId, string>> = {
   'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
-  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops,
+  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge,
 }
 
 /** The tab's own pages as the Plugins page keys them: a connector's page by its id, the form of a new server, and one
