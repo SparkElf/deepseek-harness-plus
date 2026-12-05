@@ -135,6 +135,21 @@ describe('SkillDetail file tree and preview', () => {
   })
 })
 
+describe('SkillDetail header subtitle', () => {
+  it('prefers the frontmatter summary over the routing description', async () => {
+    stubFetch()
+    mount({ skill: { ...skill, summary: '详情一句话简介', i18n: { title: '演示', description: '中文描述' } } })
+    expect(screen.getByText('详情一句话简介')).toBeTruthy()
+    expect(screen.queryByText('demo description')).toBeNull()
+  })
+
+  it('falls back to the routing description when the skill declares no summary', async () => {
+    stubFetch()
+    mount({ skill: { ...skill, i18n: { title: '演示', description: '中文描述' } } })
+    expect(screen.getByText('demo description')).toBeTruthy()
+  })
+})
+
 describe('SkillDetail action row', () => {
   it('gives a non-bundled skill the enable toggle and publish in one row, without a switch', async () => {
     stubFetch()

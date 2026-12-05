@@ -272,6 +272,7 @@ describe('FileSystemSkillProvider', () => {
       '---',
       'name: rich-skill',
       'description: rich description',
+      'summary: One-line rich introduction',
       'whenToUse: For richer local parsing',
       'disable-model-invocation: off',
       'user-invocable: YES',
@@ -309,6 +310,7 @@ describe('FileSystemSkillProvider', () => {
       'user-only-skill',
     ])
     expect(flatSummary.invocation).toEqual({ modelInvocable: true, userInvocable: true })
+    expect(flatSummary).not.toHaveProperty('summary')
     expect(await ctx.skills.get('flat-skill')).toBeUndefined()
     expect(await ctx.skills.get('no-trailing-body')).toMatchObject({
       invocation: { modelInvocable: true, userInvocable: true },
@@ -322,6 +324,7 @@ describe('FileSystemSkillProvider', () => {
       content: 'Model-only.',
     })
     expect(await ctx.skills.get('rich-skill')).toMatchObject({
+      summary: 'One-line rich introduction',
       whenToUse: 'For richer local parsing',
       invocation: { modelInvocable: true, userInvocable: true },
       metadata: { owner: 'tests' },

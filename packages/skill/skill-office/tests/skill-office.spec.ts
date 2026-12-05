@@ -168,6 +168,34 @@ describe('bundled Office skills', () => {
     }
   })
 
+  it('carries the frontmatter summary through catalog and load', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SkillRegistry)
+      await ctx.plugin(SkillOffice)
+      const raw = await readFile(join(assets, 'office', 'SKILL.md'), 'utf8')
+      const summary = /^summary: (.+)$/mu.exec(raw)?.[1]
+      expect(summary).toBeDefined()
+      expect((await ctx.skills.list())[0]?.summary).toBe(summary)
+      expect((await ctx.skills.get('office'))?.summary).toBe(summary)
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('omits a skill whose summary is not a string', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-office-bad-summary-'))
+    const ctx = new Context()
+    try {
+      await cp(assets, root, { recursive: true })
+      await writeFile(join(root, 'office', 'SKILL.md'), '---\nname: office\ndescription: Office\nsummary: [1]\n---\n# Instructions\n')
+      await ctx.plugin(SkillRegistry)
+      await ctx.plugin(SkillOffice, { assetRoot: root })
+      expect(await ctx.skills.list()).toEqual([])
+    } finally {
+      await ctx.fiber.dispose()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('omits unreadable or invalid skills from a complete catalog and reports each failure once', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-office-invalid-'))
     const ctx = new Context()

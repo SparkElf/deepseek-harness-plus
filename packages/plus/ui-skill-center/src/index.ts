@@ -90,13 +90,14 @@ const SOURCE_GROUPS: readonly SourceGroup[] = [
 export interface SkillEntryTranslation {
   title: string
   description: string
-  summary: string
 }
 
 /** A skill row as the panel receives it. */
 export interface SkillEntry {
   name: string
   description: string
+  /** One-line introduction from the skill's `summary` frontmatter, when declared. */
+  summary?: string
   whenToUse?: string
   provider?: string
   level: string
@@ -201,6 +202,8 @@ export function levelOfSource(source: string, provider: string): string {
 export interface ScannedSkill {
   name: string
   description: string
+  /** One-line introduction from the skill's `summary` frontmatter, when declared. */
+  summary?: string
   whenToUse?: string
   level: string
   path: string
@@ -273,9 +276,11 @@ export async function scanSkillRoot(
     const disabled = readDisabledFlag(source)
     const invocation = field('invocation')
     const category = field('category')
+    const summary = field('summary')
     found.push({
       name,
       description: field('description') ?? '',
+      ...summary === undefined ? {} : { summary },
       level,
       path,
       linked: lstatSyncSafe(path),
@@ -510,6 +515,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
     const entry: SkillEntry = {
       name: skill.name,
       description: skill.description,
+      ...skill.summary === undefined ? {} : { summary: skill.summary },
       level,
       provider: skill.provider,
       modelInvocable: skill.invocation.modelInvocable,
@@ -533,6 +539,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
       byGroup.get(root.level)?.push({
         name: skill.name,
         description: skill.description,
+        ...skill.summary === undefined ? {} : { summary: skill.summary },
         level: skill.level,
         path: skill.path,
         linked: skill.linked,

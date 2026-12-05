@@ -237,7 +237,7 @@ export function SkillDetail({
               {shareLabel}
             </span>
           </div>
-          <div className={css.detailPageSummary}>{skill.i18n?.summary ?? skill.description}</div>
+          <div className={css.detailPageSummary}>{skill.summary || skill.description}</div>
           <div className={css.detailPageSource}>{t('detail.source')}: {skill.level}{skill.provider === undefined ? '' : ' · ' + skill.provider}</div>
         </div>
       </div>
