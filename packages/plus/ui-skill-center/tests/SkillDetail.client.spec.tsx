@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+/**
+ * Skill detail two-column contract: the package file tree switches the left
+ * preview between SKILL.md and reference files; the right column carries one
+ * action row — the enable/disable toggle plus, for non-bundled skills, the share
+ * action — above the compact facts card, with no installation method section.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SkillDetail } from '../src/client/SkillDetail.tsx'
+import { SkillApi, type SkillEntry } from '../src/client/api.ts'
+import { zh } from '../src/client/locales.ts'
+import type { PlazaShare } from '../src/client/plaza.ts'
+
+const skill: SkillEntry = {
+  name: 'demo-skill',
+  description: 'demo description',
+  level: 'user-dsh',
+  path: '/home/u/.dsh/skills/demo-skill/SKILL.md',
+  modelInvocable: true,
+  userInvocable: true,
+}
+
+const filesPayload = {
+  name: 'demo-skill',
+  root: 'dir',
+  main: 'SKILL.md',
+  files: [
+    { path: 'SKILL.md', size: 40 },
+    { path: '_meta.json', size: 12 },
+    { path: 'references/summarize.md', size: 30 },
+    { path: 'references/prompt.md', size: 20 },
+  ],
+  truncated: false,
+}
+
+const original = globalThis.fetch
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+  vi.restoreAllMocks()
+})
+
+function stubFetch(): void {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('/api/dsh-skill-center/files')) {
+      return new Response(JSON.stringify(filesPayload), { status: 200 })
+    }
+    if (url.includes('/api/dsh-skill-center/file')) {
+      const file = new URL(url).searchParams.get('file') ?? ''
+      const content = file === 'SKILL.md' ? '# demo\nthe skill body'
+        : file === 'references/summarize.md' ? '# summarize\nreference body'
+          : 'raw ' + file
+      return new Response(JSON.stringify({ name: 'demo-skill', file, content, truncated: false, binary: false }), { status: 200 })
+    }
+    return new Response('{}', { status: 200 })
+  }) as unknown as typeof fetch
+}
+
+const t = (key: keyof typeof zh, params?: Record<string, unknown>): string =>
+  zh[key].replace(/\{(\w+)\}/g, (match, name: string) => params !== undefined && name in params ? String(params[name]) : match)
+
+/** The callbacks the action row exercises, returned for assertion. */
+interface Handlers {
+  onToggle: ReturnType<typeof vi.fn>
+  onShare: ReturnType<typeof vi.fn>
+  onUnshare: ReturnType<typeof vi.fn>
+}
+
+function mount(overrides: { skill?: SkillEntry; share?: PlazaShare; shareDisabled?: boolean } = {}): Handlers {
+  const handlers: Handlers = { onToggle: vi.fn(), onShare: vi.fn(), onUnshare: vi.fn() }
+  render(
+    <SkillDetail
+      skill={overrides.skill ?? skill}
+      category="coding"
+      api={new SkillApi()}
+      cwd="/ws"
+      t={t}
+      share={overrides.share ?? { status: 'local', sharedByMe: false }}
+      shareBusy={false}
+      shareDisabled={overrides.shareDisabled ?? false}
+      onBack={vi.fn()}
+      onToggle={handlers.onToggle}
+      onShare={handlers.onShare}
+      onUnshare={handlers.onUnshare}
+    />,
+  )
+  return handlers
+}
+
+const treeRow = (path: string): HTMLElement => document.querySelector(`[data-tree-path="${path}"]`) as HTMLElement
+const actionRow = (): HTMLElement => document.querySelector('aside [class*="sideActionRow"]') as HTMLElement
+const rowButtons = (): HTMLButtonElement[] => [...actionRow().querySelectorAll('button')]
+const rowTexts = (): (string | null)[] => rowButtons().map(button => button.textContent)
+
+describe('SkillDetail file tree and preview', () => {
+  it('previews SKILL.md by default and lists the package tree', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(treeRow('SKILL.md')).toBeTruthy()
+    expect(treeRow('_meta.json')).toBeTruthy()
+    expect(treeRow('references')).toBeTruthy()
+    expect(treeRow('references/summarize.md')).toBeTruthy()
+    expect(await screen.findByText('the skill body')).toBeTruthy()
+    expect(document.querySelector('[class*=previewName]')?.textContent).toBe('SKILL.md')
+  })
+
+  it('switches the preview to a reference file and back to SKILL.md', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(treeRow('references/summarize.md')).toBeTruthy())
+    fireEvent.click(treeRow('references/summarize.md'))
+    expect(await screen.findByText('reference body')).toBeTruthy()
+    expect(document.querySelector('[class*=previewName]')?.textContent).toBe('references/summarize.md')
+    const calls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.map(call => String(call[0]))
+    expect(calls.some(url => url.includes('/file?') && url.includes('file=references%2Fsummarize.md'))).toBe(true)
+    fireEvent.click(treeRow('SKILL.md'))
+    expect(await screen.findByText('the skill body')).toBeTruthy()
+  })
+
+  it('folds a folder and unfolds it again', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(treeRow('references/summarize.md')).toBeTruthy())
+    fireEvent.click(treeRow('references'))
+    expect(treeRow('references/summarize.md')).toBeNull()
+    fireEvent.click(treeRow('references'))
+    expect(treeRow('references/summarize.md')).toBeTruthy()
+  })
+})
+
+describe('SkillDetail action row', () => {
+  it('gives a non-bundled skill the enable toggle and publish in one row, without a switch', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(rowTexts()).toEqual(['停用技能', '上架'])
+    expect(document.querySelector('aside [class*="switch"]')).toBeNull()
+  })
+
+  it('shows the pressed disable action for an enabled skill and toggles it off', async () => {
+    stubFetch()
+    const handlers = mount()
+    const button = await screen.findByRole('button', { name: '停用技能' })
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(button)
+    expect(handlers.onToggle).toHaveBeenCalledWith(skill, false)
+  })
+
+  it('shows the enable action for a disabled skill and toggles it on', async () => {
+    stubFetch()
+    const disabled = { ...skill, modelInvocable: false }
+    const handlers = mount({ skill: disabled })
+    const button = await screen.findByRole('button', { name: '启用技能' })
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(button)
+    expect(handlers.onToggle).toHaveBeenCalledWith(disabled, true)
+  })
+
+  it('gives a bundled skill only the enable action', async () => {
+    stubFetch()
+    mount({ skill: { ...skill, level: 'bundled' } })
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(rowTexts()).toEqual(['停用技能'])
+    expect(screen.queryByRole('button', { name: '上架' })).toBeNull()
+  })
+
+  it('swaps publish for unshare once the skill is shared by this workspace', async () => {
+    stubFetch()
+    const handlers = mount({ share: { status: 'approved', sharedByMe: true, record: { id: 7, name: 'demo-skill' } } })
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(rowTexts()).toEqual(['停用技能', '取消共享'])
+    fireEvent.click(screen.getByRole('button', { name: '取消共享' }))
+    expect(handlers.onUnshare).toHaveBeenCalledWith(skill, 7)
+  })
+
+  it('offers resubmit for a rejected share', async () => {
+    stubFetch()
+    const handlers = mount({ share: { status: 'rejected', sharedByMe: true, record: { id: 7, name: 'demo-skill' } } })
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(rowTexts()).toEqual(['停用技能', '重新提交'])
+    fireEvent.click(screen.getByRole('button', { name: '重新提交' }))
+    expect(handlers.onShare).toHaveBeenCalledWith(skill)
+  })
+
+  it('keeps publish disabled while the plaza bridge is unavailable', async () => {
+    stubFetch()
+    mount({ shareDisabled: true })
+    const button = await screen.findByRole('button', { name: '上架' })
+    expect(button.disabled).toBe(true)
+  })
+})
+
+describe('SkillDetail facts placement', () => {
+  it('keeps the facts card in the action sidebar and drops the installation method', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    const side = document.querySelector('aside') as HTMLElement
+    expect(side.textContent).toContain('分类')
+    expect(side.textContent).toContain('来源')
+    expect(side.textContent).toContain('位置')
+    const main = document.querySelector('[class*="detailMain"]') as HTMLElement
+    expect(main.textContent).not.toContain('分类')
+    expect(screen.queryByText('安装方式')).toBeNull()
+    expect(screen.queryByRole('tab', { name: '我是人类' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '复制提示词' })).toBeNull()
+  })
+})

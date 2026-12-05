@@ -5,11 +5,14 @@
  * removes the temporary checkout.
  */
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { handleInstallGithub, parseRepoUrl, scanSkillRoot, type SkillRoutesDeps } from '../src/index.ts'
+import {
+  handleInstallGithub, listPackageFiles, packageOf, parseRepoUrl, readPackageFile, resolvePackage, scanSkillRoot,
+  type SkillRoutesDeps,
+} from '../src/index.ts'
 
 let home: string
 let checkout: string | undefined
@@ -67,6 +70,81 @@ describe('scanSkillRoot category', () => {
     const found = await scanSkillRoot(root, 'user-dsh')
     expect(found.find(skill => skill.name === 'coded')?.category).toBe('coding')
     expect(found.find(skill => skill.name === 'plain')?.category).toBeUndefined()
+  })
+})
+
+describe('skill package files', () => {
+  /** A directory bundle with a reference folder, a dot entry, and an escaping symlink. */
+  async function bundle(): Promise<string> {
+    const dir = join(home, 'skills', 'demo-skill')
+    await mkdir(join(dir, 'references'), { recursive: true })
+    await writeFile(join(dir, 'SKILL.md'), skillFile('demo-skill'), 'utf8')
+    await writeFile(join(dir, '_meta.json'), '{}', 'utf8')
+    await writeFile(join(dir, 'references', 'summarize.md'), '# summarize\nreference body\n', 'utf8')
+    await writeFile(join(dir, '.hidden'), 'secret', 'utf8')
+    await writeFile(join(home, 'outside.md'), 'outside', 'utf8')
+    await symlink(join(home, 'outside.md'), join(dir, 'escape.md'))
+    return dir
+  }
+
+  it('lists the real files of a directory bundle, skipping dot entries and symlinks', async () => {
+    const dir = await bundle()
+    const listed = await listPackageFiles(packageOf(join(dir, 'SKILL.md')))
+    expect(listed.truncated).toBe(false)
+    expect(listed.files.map(file => file.path)).toEqual(['_meta.json', 'references/summarize.md', 'SKILL.md'])
+    expect(listed.files.every(file => file.size > 0)).toBe(true)
+  })
+
+  it('serves a flat Markdown skill as a single-file package', async () => {
+    const root = join(home, 'skills')
+    await mkdir(root, { recursive: true })
+    await writeFile(join(root, 'flat-skill.md'), skillFile('flat-skill'), 'utf8')
+    const pkg = packageOf(join(root, 'flat-skill.md'))
+    expect(pkg.flat).toBe(true)
+    const listed = await listPackageFiles(pkg)
+    expect(listed.files.map(file => file.path)).toEqual(['flat-skill.md'])
+    await expect(readPackageFile(pkg, 'other.md')).rejects.toThrow('not part of this skill')
+  })
+
+  it('reads the main file without frontmatter and a reference verbatim', async () => {
+    const dir = await bundle()
+    const pkg = packageOf(join(dir, 'SKILL.md'))
+    const main = await readPackageFile(pkg, 'SKILL.md')
+    expect(main.content).toBe('# demo-skill\nbody\n')
+    expect(main.binary).toBe(false)
+    const reference = await readPackageFile(pkg, 'references/summarize.md')
+    expect(reference.content).toBe('# summarize\nreference body\n')
+  })
+
+  it('refuses paths that leave the package', async () => {
+    const dir = await bundle()
+    const pkg = packageOf(join(dir, 'SKILL.md'))
+    await expect(readPackageFile(pkg, '../outside.md')).rejects.toThrow('invalid file path')
+    await expect(readPackageFile(pkg, '/etc/passwd')).rejects.toThrow('invalid file path')
+    await expect(readPackageFile(pkg, 'references/../../outside.md')).rejects.toThrow('invalid file path')
+    await expect(readPackageFile(pkg, 'references\\..\\outside.md')).rejects.toThrow('invalid file path')
+  })
+
+  it('marks binary content and truncates an oversized file', async () => {
+    const dir = await bundle()
+    await writeFile(join(dir, 'blob.bin'), Buffer.from([0x89, 0x50, 0x00, 0x0d]))
+    await writeFile(join(dir, 'big.md'), 'a'.repeat(300 * 1024))
+    const pkg = packageOf(join(dir, 'SKILL.md'))
+    const binary = await readPackageFile(pkg, 'blob.bin')
+    expect(binary.binary).toBe(true)
+    expect(binary.content).toBe('')
+    const big = await readPackageFile(pkg, 'big.md')
+    expect(big.truncated).toBe(true)
+    expect(big.content.length).toBe(256 * 1024)
+  })
+
+  it('resolves the package from the listed path and rejects an unknown skill', async () => {
+    const dir = await bundle()
+    const deps = depsWithClone({})
+    const pkg = await resolvePackage(deps, 'demo-skill', join(dir, 'SKILL.md'), '/ws')
+    expect(pkg.main).toBe('SKILL.md')
+    expect(pkg.flat).toBe(false)
+    await expect(resolvePackage(deps, 'absent', undefined, '/ws')).rejects.toThrow('no readable file')
   })
 })
 

@@ -8,6 +8,7 @@
 /** Every string this plugin renders. */
 export interface SkillCenterLocale {
   'panel': string
+  'subtitle': string
   'tab.label': string
   'tab.builtin': string
   'tab.personal': string
@@ -101,6 +102,16 @@ export interface SkillCenterLocale {
   'detail.wrap': string
   'detail.unwrap': string
   'detail.footnotes': string
+  'detail.enable': string
+  'detail.disable': string
+  'detail.fileTree': string
+  'detail.fileTreeLabel': string
+  'detail.filesLoading': string
+  'detail.filesError': string
+  'detail.fileBinary': string
+  'detail.fileTruncated': string
+  'detail.treeTruncated': string
+  'detail.preview': string
   'github.hint': string
   'github.add': string
   'github.adding': string
@@ -118,6 +129,7 @@ export type SkillCenterLocaleKey = keyof SkillCenterLocale
 /** Simplified Chinese dictionary. */
 export const zh: SkillCenterLocale = {
   'panel': '技能',
+  'subtitle': '浏览和管理模型可用的技能',
   'tab.label': '技能分类',
   'tab.builtin': '内置',
   'tab.personal': '个人',
@@ -211,6 +223,16 @@ export const zh: SkillCenterLocale = {
   'detail.wrap': '自动换行',
   'detail.unwrap': '取消换行',
   'detail.footnotes': '脚注',
+  'detail.enable': '启用技能',
+  'detail.disable': '停用技能',
+  'detail.fileTree': '文件树',
+  'detail.fileTreeLabel': '技能包文件',
+  'detail.filesLoading': '正在读取文件列表…',
+  'detail.filesError': '文件列表读取失败',
+  'detail.fileBinary': '二进制文件，无法预览',
+  'detail.fileTruncated': '文件过大，仅显示前 256 KB',
+  'detail.treeTruncated': '文件过多，仅显示部分',
+  'detail.preview': '文件预览',
   'github.hint': '检测到 GitHub 仓库地址，可直接添加其中的技能',
   'github.add': '添加该仓库',
   'github.adding': '正在添加…',
@@ -225,6 +247,7 @@ export const zh: SkillCenterLocale = {
 /** English dictionary. */
 export const en: SkillCenterLocale = {
   'panel': 'Skills',
+  'subtitle': 'Browse and manage the skills available to the model',
   'tab.label': 'Skill sections',
   'tab.builtin': 'Built-in',
   'tab.personal': 'Personal',
@@ -318,6 +341,16 @@ export const en: SkillCenterLocale = {
   'detail.wrap': 'Wrap',
   'detail.unwrap': 'Unwrap',
   'detail.footnotes': 'Footnotes',
+  'detail.enable': 'Enable skill',
+  'detail.disable': 'Disable skill',
+  'detail.fileTree': 'File Tree',
+  'detail.fileTreeLabel': 'Skill package files',
+  'detail.filesLoading': 'Reading the file list…',
+  'detail.filesError': 'The file list could not be read',
+  'detail.fileBinary': 'Binary file; no preview',
+  'detail.fileTruncated': 'File is large; showing the first 256 KB',
+  'detail.treeTruncated': 'Too many files; showing a partial list',
+  'detail.preview': 'File preview',
   'github.hint': 'GitHub repository detected; add its skills directly',
   'github.add': 'Add this repository',
   'github.adding': 'Adding…',

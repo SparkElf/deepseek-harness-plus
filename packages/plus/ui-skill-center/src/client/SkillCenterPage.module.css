@@ -14,9 +14,9 @@
   width: 100%;
   height: 100%;
   overflow: auto;
-  /* The reference column opens flush after the sidebar with a normal page
-     margin instead of centering in the leftover space. */
-  padding: 0 32px 48px;
+  /* Matches the Plugins page's responsive inline insets and 48px bottom inset;
+     the 28px top inset belongs to the head row below. */
+  padding: 0 clamp(24px, 4vw, 48px) 48px;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-base);
   /* The page paints the l2 surface rung, so a revealed scrollbar uses the l2 pair
@@ -25,17 +25,24 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
+/* The Plugins page's narrow-screen inline inset. */
+@media (max-width: 767px) {
+  .page {
+    padding-inline: 20px;
+  }
+}
+
 /* The device safe-area insets, so a landscape notch never crops the column. */
 .safeArea {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
 
-/* The market reference's centered 880px column with symmetric side margins,
-   so group heads, rows, and the search field share the measured frame width. */
+/* The Plugins page's centered 960px column, so group heads, rows, and the
+   search field share its frame width. */
 .pageContent {
   width: 100%;
-  max-width: 880px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 0;
 }
@@ -46,7 +53,30 @@
   justify-content: space-between;
   gap: 16px;
   padding-top: 28px;
-  margin-bottom: 24px;
+  /* The Plugins page keeps 32px between its head bar and the content. */
+  margin-bottom: 32px;
+}
+
+.pageHeading {
+  min-width: 0;
+}
+
+.pageSubtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.headActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
+
+.headActions .tabs {
+  margin-bottom: 0;
 }
 
 .pageTitle {
@@ -990,17 +1020,6 @@
   .page {
     /* Clear the fixed bottom tab bar plus the home indicator. */
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .pageContent {
-    padding: 0 12px;
-  }
-
-  .pageHead {
-    padding-top: 16px;
-    margin-bottom: 16px;
   }
 
   /* One column of rows; two columns need ≥664px of content width. */
@@ -1161,28 +1180,9 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-}
-
-.detailBack {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .detailBack:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
-  }
+  /* The detail view's leading row carries the same 28px top inset as the
+     Plugins page's detail rows. */
+  padding-top: 28px;
 }
 
 .detailPageHead {
@@ -1222,59 +1222,175 @@
   line-height: 18px;
 }
 
-.detailPageActions {
+/* ---- Detail two-column layout ------------------------------------------- */
+
+/* The reference detail splits into a reading column and an action sidebar;
+   narrow screens stack the sidebar under the reading column. */
+.detailColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
+  min-width: 0;
+}
+
+/* The detail's action sidebar stacks under the reading column. */
+@media (max-width: 860px) {
+  .detailColumns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.detailMain {
   display: flex;
-  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.detailSide {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* The selected file's preview: a named head over the document or raw text. */
+.previewCard {
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden;
+}
+
+.previewHead {
+  display: flex;
   align-items: center;
   gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
 }
 
-.infoHeading {
-  margin: 8px 0 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 22px;
+.previewName {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
-.infoCard {
+.previewBody {
+  padding: 14px;
+  min-width: 0;
+}
+
+.sideActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The enable toggle takes the row's remaining width beside the share action. */
+.enableButton {
+  flex: 1;
+  justify-content: center;
+}
+
+.sideCard {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 12px;
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-bg-layer-1);
 }
 
-.detailFacts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.sideHeading {
   margin: 0;
-  padding-top: 12px;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
 }
 
-.detailFact {
+/* The package file tree: files open the preview, folders fold their children. */
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.treeRow {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 4px 0;
-}
-
-.detailFactLabel {
-  flex: none;
-  width: 96px;
-  color: var(--dsw-alias-label-tertiary);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
   font-size: 13px;
   line-height: 20px;
+  text-align: left;
+  cursor: pointer;
 }
 
-.detailFactValue {
+@media (hover: hover) {
+  .treeRow:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.treeRow:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+.treeSelected {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.treeName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The facts card sits in the action sidebar: tight rows, no reading-column whitespace. */
+.sideInfoCard {
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.sideFacts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.sideFact {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.sideFactLabel {
+  flex: none;
+  width: 60px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sideFactValue {
   min-width: 0;
   margin: 0;
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 18px;
   overflow-wrap: anywhere;
 }

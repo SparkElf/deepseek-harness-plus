@@ -3,7 +3,7 @@
  * source groups with a six-row preview and view-all, a text category filter, and a
  * local-first search that also offers to add a pasted GitHub repository. Each
  * row toggles model invocation, publishes to the plaza, and opens a detail
- * dialog stating the skill's facts and its own SKILL.md.
+ * inner page with the package preview, the skill's facts, and its actions.
  *
  * Rows carry semantic file icons (document artwork or a functional glyph
  * tile), the filter pills are text plus count, and the column opens flush
@@ -16,7 +16,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   Button,
   FileTypeIcon,
-  IconCheckOutlineRegular,
   IconChevronRightOutlineRegular,
   IconPlusOutlineRegular,
   IconRefreshOutlineRegular,
@@ -39,6 +38,7 @@ import {
   type SkillCategory,
 } from './categories.ts'
 import { SkillApi, type ListPayload, type SkillEntry, type TranslationProgress } from './api.ts'
+import { BUNDLED_LEVEL } from './api.ts'
 import type { SkillCenterLocaleKey } from './locales.ts'
 import { PlazaUnavailableError, type PlazaSkill } from './api.ts'
 import { shareOf } from './plaza.ts'
@@ -50,7 +50,7 @@ import {
 
 /** What the panel needs from its slot: the dictionary resolver. */
 export interface SkillCenterPageProps {
-  t(key: SkillCenterLocaleKey): string
+  t(key: SkillCenterLocaleKey, params?: Record<string, unknown>): string
 }
 
 /** One workspace row as the root seat publishes it. */
@@ -79,9 +79,6 @@ type TabSkill = SkillEntry & { groupKey: string; category: SkillCategory }
 
 /** The three top-level sections of the page. */
 type SkillCenterTab = 'builtin' | 'personal' | 'plaza'
-
-/** Group key the host uses for skills that ship inside the runtime. */
-const BUNDLED_GROUP = 'bundled'
 
 /** Group preview cap (2×3) and complete category-list cap, per the design reference. */
 const PREVIEW_LIMIT = 6
@@ -135,7 +132,10 @@ export function SkillCenterPage({
   const [category, setCategory] = useState<SkillCategory | 'all'>('all')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [detail, setDetail] = useState<SkillEntry | null>(null)
+  // The detail page resolves its entry from the live list on every render, so a
+  // toggle or share submitted while it is open repaints from the reloaded list
+  // instead of a snapshot taken when the row was clicked.
+  const [detailRef, setDetailRef] = useState<{ groupKey: string; name: string } | null>(null)
   const [progress, setProgress] = useState<TranslationProgress | undefined>(undefined)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState({ name: '', description: '', whenToUse: '', content: '', root: 'user' as 'user' | 'project' })
@@ -240,8 +240,12 @@ export function SkillCenterPage({
     ? departmentChoices
     : ownCode === undefined ? [] : [{ code: ownCode, name: departmentChoices.find(node => node.code === ownCode)?.name ?? ownCode }]
   const groups: Group[] = state.kind === 'ready' ? state.payload.groups : []
-  const builtinGroups = useMemo(() => groups.filter(group => group.key === BUNDLED_GROUP), [groups])
-  const personalGroups = useMemo(() => groups.filter(group => group.key !== BUNDLED_GROUP), [groups])
+  const detail = useMemo(() => {
+    if (detailRef === null) return null
+    return groups.find(group => group.key === detailRef.groupKey)?.skills.find(skill => skill.name === detailRef.name) ?? null
+  }, [groups, detailRef])
+  const builtinGroups = useMemo(() => groups.filter(group => group.key === BUNDLED_LEVEL), [groups])
+  const personalGroups = useMemo(() => groups.filter(group => group.key !== BUNDLED_LEVEL), [groups])
   const visibleGroups = tab === 'builtin' ? builtinGroups : personalGroups
   const countOf = (rows: readonly Group[]): number => rows.reduce((count, group) => count + group.skills.length, 0)
   const tabRows: readonly { value: SkillCenterTab; label: string; count: number }[] = [
@@ -442,7 +446,7 @@ export function SkillCenterPage({
       onDelete={(s) => { void remove(s) }}
       onShare={openShare}
       onUnshare={(s, id) => { void unshare(s, id) }}
-      onOpenDetail={(s) => { setDetail(s) }}
+      onOpenDetail={(s) => { setDetailRef({ groupKey, name: s.name }) }}
     />
   )
 
@@ -460,9 +464,8 @@ export function SkillCenterPage({
               share={shareOf(detail.name, plazaRecords)}
               shareBusy={shareBusy}
               shareDisabled={plaza.kind === 'unavailable'}
-              onBack={() => { setDetail(null) }}
+              onBack={() => { setDetailRef(null) }}
               onToggle={(s, enabled) => { void toggle(s, enabled) }}
-              onDelete={(s) => { void remove(s) }}
               onShare={openShare}
               onUnshare={(s, id) => { void unshare(s, id) }}
             />
@@ -470,34 +473,38 @@ export function SkillCenterPage({
           {detail === null ? (
             <>
               <header className={css.pageHead}>
-                <h1 className={css.pageTitle}>{t('panel')}</h1>
-                <div className={css.toolbar}>
-                  <button
-                    type="button"
-                    className={css.iconButton}
-                    aria-label={t('action.refresh')}
-                    title={t('action.refresh')}
-                    onClick={() => { void load() }}
-                  >
-                    <span className={css.iconWrap} aria-hidden="true"><IconRefreshOutlineRegular /></span>
-                  </button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={<IconPlusOutlineRegular size={13} />}
-                    onClick={() => { setCreating(v => !v) }}
-                  >
-                    {t('action.create')}
-                  </Button>
+                <div className={css.pageHeading}>
+                  <h1 className={css.pageTitle}>{t('panel')}</h1>
+                  <p className={css.pageSubtitle}>{t('subtitle')}</p>
+                </div>
+                <div className={css.headActions}>
+                  <TabBar
+                    items={tabRows}
+                    active={tab}
+                    label={t('tab.label')}
+                    onSelect={selectTab}
+                  />
+                  <div className={css.toolbar}>
+                    <button
+                      type="button"
+                      className={css.iconButton}
+                      aria-label={t('action.refresh')}
+                      title={t('action.refresh')}
+                      onClick={() => { void load() }}
+                    >
+                      <span className={css.iconWrap} aria-hidden="true"><IconRefreshOutlineRegular /></span>
+                    </button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      icon={<IconPlusOutlineRegular size={13} />}
+                      onClick={() => { setCreating(v => !v) }}
+                    >
+                      {t('action.create')}
+                    </Button>
+                  </div>
                 </div>
               </header>
-
-              <TabBar
-                items={tabRows}
-                active={tab}
-                label={t('tab.label')}
-                onSelect={selectTab}
-              />
             </>
           ) : null}
 
@@ -698,13 +705,12 @@ export function SkillCenterPage({
                           )}
                           {githubAdded === githubRepo.url ? (
                             <div className={css.githubAdded} data-github-added>
-                              <IconCheckOutlineRegular size={12} />
                               {t('github.installedCount').replace('{n}', String(githubCount))}
                             </div>
                           ) : null}
                         </div>
                         {githubAdded === githubRepo.url ? (
-                          <span className={css.addedTag}><IconCheckOutlineRegular size={12} />{t('github.added')}</span>
+                          <span className={css.addedTag}>{t('github.added')}</span>
                         ) : (
                           <Button
                             variant="primary"

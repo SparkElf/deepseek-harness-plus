@@ -39,6 +39,12 @@ function stubFetch(install?: { status?: number; installed?: string[] }): void {
     if (url.includes('/api/dsh-skill-center/content')) {
       return new Response(JSON.stringify({ name: 'code-alpha', content: '# code-alpha\nthe body' }), { status: 200 })
     }
+    if (url.includes('/api/dsh-skill-center/files')) {
+      return new Response(JSON.stringify({ name: 'code-alpha', root: 'dir', main: 'SKILL.md', files: [{ path: 'SKILL.md', size: 40 }], truncated: false }), { status: 200 })
+    }
+    if (url.includes('/api/dsh-skill-center/file')) {
+      return new Response(JSON.stringify({ name: 'code-alpha', file: 'SKILL.md', content: '# code-alpha\nthe body', truncated: false, binary: false }), { status: 200 })
+    }
     if (url.includes('/api/dsh-skill-center/translation-progress')) return new Response('{}', { status: 200 })
     if (url.includes('/integrations/dataops/review-context')) return new Response('{}', { status: 200 })
     if (url.includes('/integrations/dataops/skill-plaza')) return new Response(JSON.stringify({ skills: [] }), { status: 200 })

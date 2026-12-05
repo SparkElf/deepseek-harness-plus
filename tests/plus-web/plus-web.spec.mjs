@@ -557,17 +557,17 @@ test.describe('Plus npm profile user workflows', () => {
 
     // The entry is the shell's own row: same sidebar list the official Plugins
     // entry uses, so it appears without any DOM the plugin injects.
-    const entry = page.getByRole('button', { name: /技能中心|Skill Center/ }).first()
+    const entry = page.getByRole('button', { name: '技能', exact: true }).first()
     await expect(entry).toBeVisible({ timeout: 30_000 })
     await entry.click()
 
-    const panel = page.getByRole('heading', { name: /技能中心|Skill Center/, exact: true })
+    const panel = page.getByRole('heading', { name: '技能', exact: true })
     await expect(panel).toBeVisible({ timeout: 30_000 })
-    await expect(page.getByText(/浏览已加载的技能|Browse loaded skills/).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: /刷新|Refresh/ }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: /新建技能|New skill/ }).first()).toBeVisible()
+    await expect(page.getByText('浏览和管理模型可用的技能').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: '刷新', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: '新建技能', exact: true }).first()).toBeVisible()
 
-    await expect(page.getByPlaceholder(/搜索技能|Search skills/)).toBeVisible()
+    await expect(page.getByPlaceholder('搜索技能…')).toBeVisible()
 
     // The catalog comes from the Host's own skill registry, so a skill the
     // deployment ships appears by name under its source group — which is what
@@ -575,6 +575,65 @@ test.describe('Plus npm profile user workflows', () => {
     const group = page.getByRole('heading', { name: /系统内置|Bundled/i }).first()
     await expect(group).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('genui', { exact: true }).first()).toBeVisible()
+
+    // A bundled skill's detail offers exactly one action — the enable toggle —
+    // and keeps the facts card in the sidebar, with no installation method.
+    await page.getByText('genui', { exact: true }).first().click()
+    const bundledDetail = page.locator('[data-skill-detail="genui"]')
+    await expect(bundledDetail).toBeVisible({ timeout: 30_000 })
+    const bundledSide = bundledDetail.locator('aside')
+    const bundledRow = bundledSide.locator('[class*="sideActionRow"]')
+    await expect(bundledRow.getByRole('button')).toHaveCount(1)
+    await expect(bundledRow.getByRole('button')).toHaveText(/停用技能|启用技能/)
+    await expect(bundledSide.getByRole('heading', { name: '信息', exact: true })).toBeVisible()
+    await expect(bundledSide.getByText('分类', { exact: true })).toBeVisible()
+    await expect(bundledDetail.getByText('安装方式', { exact: true })).toHaveCount(0)
+    await expect(bundledDetail.locator('[class*="detailMain"]').getByText('分类', { exact: true })).toHaveCount(0)
+    await bundledDetail.getByRole('button', { name: '返回', exact: true }).click()
+
+    // A personal skill created through the UI carries the enable toggle plus the
+    // publish action in one row; the toggle round-trips through the host route.
+    await page.getByRole('button', { name: '新建技能', exact: true }).click()
+    const create = page.getByRole('dialog', { name: '新建技能' })
+    await create.locator('input').nth(0).fill('acceptance-skill-row')
+    await create.locator('input').nth(1).fill('Acceptance skill for the detail action row.')
+    await create.getByRole('button', { name: '确定', exact: true }).click()
+    await page.getByRole('tab', { name: /个人/ }).click()
+    const personalRow = page.locator('[data-skill-name="acceptance-skill-row"]')
+    await expect(personalRow).toBeVisible({ timeout: 30_000 })
+    await personalRow.locator('[class*="rowMain"]').click()
+
+    const personalDetail = page.locator('[data-skill-detail="acceptance-skill-row"]')
+    await expect(personalDetail).toBeVisible({ timeout: 30_000 })
+    const personalActions = personalDetail.locator('aside [class*="sideActionRow"]')
+    await expect(personalActions.getByRole('button')).toHaveCount(2)
+    await expect(personalActions.getByRole('button').nth(0)).toHaveText(/停用技能|启用技能/)
+    // Publish opens the plaza dialog with the skill's name prefilled; the
+    // acceptance profile has no DataOps backend, so the flow stops at cancel.
+    await personalActions.getByRole('button', { name: '上架', exact: true }).click()
+    const shareDialog = page.getByRole('dialog', { name: '上架到技能广场' })
+    await expect(shareDialog).toBeVisible({ timeout: 30_000 })
+    await expect(shareDialog.locator('input').nth(0)).toHaveValue('acceptance-skill-row')
+    await shareDialog.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(shareDialog).toHaveCount(0)
+    await expect(personalDetail.locator('aside [class*="switch"]')).toHaveCount(0)
+
+    const toggle = personalActions.getByRole('button').nth(0)
+    await expect(toggle).toHaveText('停用技能')
+    await toggle.click()
+    await expect(toggle).toHaveText('启用技能')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveText('停用技能')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await personalDetail.getByRole('button', { name: '返回', exact: true }).click()
+    await expect(personalRow).toBeVisible()
+
+    // Cleanup through the row's own overflow menu, confirming the native dialog.
+    page.once('dialog', dialog => { void dialog.accept() })
+    await personalRow.getByRole('button', { name: '更多操作', exact: true }).click()
+    await page.getByRole('menuitem', { name: '删除', exact: true }).click()
+    await expect(personalRow).toHaveCount(0)
   })
 })
 

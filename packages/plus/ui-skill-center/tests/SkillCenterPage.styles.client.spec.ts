@@ -74,11 +74,14 @@ describe('SkillCenterPage market row measurements', () => {
     expect(cards?.get('row-gap')).toBe('4px')
   })
 
-  it('matches the measured market frame, group divider, and type scale', () => {
-    expect(declarations('.pageContent')?.get('max-width')).toBe('880px')
+  it('matches the Plugins page frame, group divider, and type scale', () => {
+    expect(declarations('.pageContent')?.get('max-width')).toBe('960px')
     expect(declarations('.pageContent')?.get('padding')).toBe('0')
     expect(declarations('.pageContent')?.get('margin')).toBe('0 auto')
-    expect(declarations('.page')?.get('padding')).toBe('0 32px 48px')
+    expect(declarations('.page')?.get('padding')).toBe('0 clamp(24px, 4vw, 48px) 48px')
+    expect(declarations('.pageHead')?.get('padding-top')).toBe('28px')
+    expect(declarations('.pageHead')?.get('margin-bottom')).toBe('32px')
+    expect(declarations('.detailPage')?.get('padding-top')).toBe('28px')
     expect(declarations('.group + .group')?.get('border-top')).toBe('0.5px solid var(--dsw-alias-border-l1)')
     expect(declarations('.group + .group')?.get('padding-top')).toBe('20px')
     expect(declarations('.groupTitle')?.get('font-size')).toBe('15px')
@@ -91,6 +94,15 @@ describe('SkillCenterPage market row measurements', () => {
 })
 
 describe('SkillCenterPage narrow-screen framework', () => {
+  it('narrows the inline inset to 20px at ≤767px like the Plugins page', () => {
+    expect(css).toMatch(/@media \(max-width: 767px\)\s*\{\s*\.page\s*\{[^}]*padding-inline: 20px/u)
+  })
+
+  it('stacks the detail sidebar under the reading column on narrow screens', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
+    expect(narrow).toMatch(/\.detailColumns\s*\{[^}]*grid-template-columns: 1fr/u)
+  })
+
   it('collapses to one column and moves the tab strip to a fixed bottom bar at ≤860px', () => {
     expect(css).toMatch(/@media \(max-width: 860px\)/u)
     const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
@@ -110,6 +122,13 @@ describe('SkillCenterPage narrow-screen framework', () => {
 })
 
 describe('SkillCenterPage tab and search measurements', () => {
+  it('splits the detail into a reading column and a 320px action sidebar', () => {
+    const columns = declarations('.detailColumns')
+    expect(columns?.get('grid-template-columns')).toBe('minmax(0, 1fr) 320px')
+    expect(columns?.get('gap')).toBe('32px')
+    expect(declarations('.detailSide')?.get('gap')).toBe('24px')
+  })
+
   it('matches the automation task page pill', () => {
     const tab = declarations('.tab')
     expect(tab?.get('height')).toBe('28px')
