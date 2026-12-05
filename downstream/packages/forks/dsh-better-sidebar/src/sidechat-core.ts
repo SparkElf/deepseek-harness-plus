@@ -23,7 +23,8 @@
 import type { SidebarHistoryEntry, SidebarSessionSummary } from './context-types.ts'
 import { projectSidechatContent, type SidechatImageLimits, type SidechatImageOccurrence } from './sidechat-images.ts'
 import type { AssistantLiveChunk } from './assistant-live.ts'
-import { foldSurface, isSurfaceEligibleType } from '@deepseek-ai/dsh-session/surface'
+import { foldSurface } from '@deepseek-ai/dsh-session-store'
+import { isSurfaceEligibleType } from '@deepseek-ai/dsh-session'
 
 /** The durable thread-label prefix (also the row filter in the client list). */
 export const SIDE_LABEL_PREFIX = 'Side: '
