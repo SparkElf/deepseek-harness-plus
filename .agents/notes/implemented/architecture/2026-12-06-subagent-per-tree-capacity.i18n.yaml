@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-06-subagent-per-tree-capacity.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-06-subagent-per-tree-capacity.md
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others:
+  en: f07b66ff3f709086
+  zh: 0576613b796ee201
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others/problem:
+  en: 07413e28507fa414
+  zh: 95334648178f7116
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others/decision:
+  en: 825af221317a7785
+  zh: 721be11b3bb1c92e
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others/alternatives-considered:
+  en: 8eb5a512dac0362a
+  zh: b7d21388f09b7241
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others/consequences:
+  en: 4fda562218b37eb8
+  zh: 6431853dbcc7c10a
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others/testing:
+  en: 2631726f73f02f28
+  zh: 177eb5f32326bee3
+/agent-note-bound-one-subagent-tree-s-capacity-without-touching-the-others/related:
+  en: 4bf0632566f517b2
+  zh: eded2f8aeda7830d

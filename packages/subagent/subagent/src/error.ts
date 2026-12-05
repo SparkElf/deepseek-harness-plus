@@ -41,6 +41,8 @@ export type SubagentErrorCode =
   | 'DEPTH_EXCEEDED'
   /** A runtime delegation depth is not a non-negative safe integer. */
   | 'INVALID_DEPTH'
+  /** A per-tree capacity override is not a positive safe integer. */
+  | 'INVALID_CAPACITY'
   /** An out-of-process child's working directory is relative or not enterable. */
   | 'INVALID_CWD'
   /** A local child cannot start because the working-directory service is absent. */

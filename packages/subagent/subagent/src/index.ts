@@ -188,7 +188,7 @@ interface BrowserPromptSource {
 
 /** Host configuration for continuable subagent capacity. */
 export interface Config {
-  /** Maximum live children sharing uninterrupted continuable parent links; defaults to 8. */
+  /** Default maximum live children per subagent tree without a per-tree override; defaults to 8. */
   maxActiveSubagents: Volatile<number>
   /** Default delegation depth for tools without an explicit limit; defaults to 1. */
   maxDepth: Volatile<number>
@@ -235,7 +235,7 @@ export class SubagentRuntime extends TypertRemoteService {
     })
   }
 
-  /** Current concurrency limit shared by all descendants in each subagent tree. */
+  /** Configured default concurrency limit for subagent trees without a per-tree override. */
   get maxActiveSubagents(): number {
     return this.config.maxActiveSubagents.get()
   }
@@ -313,10 +313,26 @@ export class SubagentRuntime extends TypertRemoteService {
   /**
    * Observe the shared concurrency capacity of the caller's subagent tree.
    * @param caller - exact live root or resident tree member.
-   * @returns occupied slots and the current limit; this observation reserves no capacity.
+   * @returns occupied slots and the tree's effective limit (its override, else the
+   * configured default); this observation reserves no capacity.
    */
   capacityOf(caller: Agent): SubagentCapacity {
     return this.requireManager().capacityOf(caller)
+  }
+
+  /**
+   * Set or revoke the concurrency limit of one subagent tree, keyed by its durable
+   * root session id. The override applies before the root Agent exists and survives
+   * cold resume; trees without one keep {@link maxActiveSubagents}. Lowering it below
+   * the occupied count leaves resident children running and refuses further
+   * admissions, exactly like a configured-default decrease.
+   * @param rootSessionId - durable session id of the subagent tree root.
+   * @param limit - positive safe integer override, or undefined to revoke it.
+   * @throws {SubagentError} INVALID_CAPACITY for a limit that is not a positive safe integer;
+   * CONTINUATION_UNAVAILABLE when the agents service is absent.
+   */
+  setTreeCapacity(rootSessionId: SessionId, limit: number | undefined): void {
+    this.requireManager().setTreeCapacity(rootSessionId, limit)
   }
 
   /**
