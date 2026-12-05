@@ -6,10 +6,11 @@
  * @module @sparkelf/dsh-bot-agent/client/BotDetail
  */
 import { useState, type ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { BotDraftWire, BotWire } from '../api.ts'
+import { BackLink, Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { BotDraftWire, BotKbScopeWire, BotPolicyWire, BotWire } from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
 import { BotAvatarPicker } from './BotAvatarPicker.tsx'
+import { BotScopeSection } from './BotScopeSection.tsx'
 import type { BotLocaleKey } from './locales.ts'
 import css from './BotDetail.module.css'
 
@@ -60,6 +61,9 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
   const [workStyle, setWorkStyle] = useState(bot?.preset.workStyle ?? '')
   const [replyStyle, setReplyStyle] = useState(bot?.preset.replyStyle ?? '')
   const [retrievalSummary, setRetrievalSummary] = useState(bot?.retrievalSummary ?? '')
+  const [kbScope, setKbScope] = useState<BotKbScopeWire>(bot?.kbScope ?? { mode: 'all', paths: [] })
+  const [skillPolicy, setSkillPolicy] = useState<BotPolicyWire>(bot?.skillPolicy ?? { mode: 'all', list: [] })
+  const [toolPolicy, setToolPolicy] = useState<BotPolicyWire>(bot?.toolPolicy ?? { mode: 'all', list: [] })
   const [error, setError] = useState<string | null>(null)
 
   const submit = (): void => {
@@ -68,19 +72,20 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
     onSave({
       name: name.trim(), avatar, retrievalSummary,
       preset: { identity, duties, workStyle, replyStyle },
+      kbScope, skillPolicy, toolPolicy,
     })
   }
 
   return (
-    <div className={css.detail}>
+    <div className={css.detail} data-bot-detail>
+      <BackLink label={t('back')} onClick={onBack} />
       <div className={css.header}>
-        <button type="button" className={css.back} onClick={onBack}>{t('back')}</button>
-        <BotAvatar avatar={avatar} size={48} />
+        <BotAvatar avatar={avatar} size={48} fill />
         <div className={css.heading}>
           <span className={css.title}>{name === '' ? t('create') : name}</span>
           {bot?.builtin === true && <span className={css.badge}>{t('builtin')}</span>}
         </div>
-        {bot !== null && <Button size="sm" onClick={onStartSession}>{t('startSession')}</Button>}
+        {bot !== null && <Button variant="primary" size="sm" onClick={onStartSession}>{t('startSession')}</Button>}
       </div>
 
       <label className={css.field}>
@@ -107,6 +112,16 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
       <div className={css.section}>{t('retrievalSection')}</div>
       <Field label={t('fieldRetrievalSummary')} placeholder={t('retrievalSummaryPlaceholder')} value={retrievalSummary} onChange={setRetrievalSummary} rows={3} />
       <p className={css.note}>{t('readonlyPolicy')}</p>
+
+      <BotScopeSection
+        kbScope={kbScope}
+        skillPolicy={skillPolicy}
+        toolPolicy={toolPolicy}
+        onKbScope={setKbScope}
+        onSkillPolicy={setSkillPolicy}
+        onToolPolicy={setToolPolicy}
+        t={t}
+      />
 
       {error !== null && <p className={css.error} role="alert">{error}</p>}
       <div className={css.actions}>

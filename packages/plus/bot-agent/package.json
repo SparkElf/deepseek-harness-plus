@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-bot-agent",
-  "version": "0.2.9-alpha.130",
+  "version": "0.2.9-alpha.140",
   "description": "Agent (bot) management for the dsh web client: a sidebar destination with grid cards and a detail form, durable bot entities over storage-domain, a built-in super assistant, and per-bot agent presets that bind a session's composition and avatar",
   "publishConfig": {
     "access": "public"
@@ -63,6 +63,7 @@
     "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
     "@deepseek-ai/dsh-host-webserver": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-skill": "workspace:*",
     "@deepseek-ai/dsh-storage-domain": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*"
   },
@@ -83,6 +84,7 @@
     "@deepseek-ai/dsh-client-ui-workspace": "workspace:^",
     "@deepseek-ai/dsh-host-webserver": "workspace:^",
     "@deepseek-ai/dsh-session": "workspace:^",
+    "@deepseek-ai/dsh-skill": "workspace:^",
     "@deepseek-ai/dsh-storage-domain": "workspace:^",
     "@deepseek-ai/dsh-tool-subagent": "workspace:^",
     "@deepseek-ai/dsh-tools": "workspace:^",
@@ -90,6 +92,7 @@
     "@deepseek-ai/dsh-package-manifest": "workspace:^",
     "@types/react": "~19.3.2",
     "@types/react-dom": "~19.3.0",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

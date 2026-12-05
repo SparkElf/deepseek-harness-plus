@@ -10,20 +10,6 @@
   gap: 12px;
 }
 
-.back {
-  border: none;
-  background: transparent;
-  padding: 4px 8px;
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-}
-
-.back:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
 .heading {
   display: flex;
   align-items: center;
@@ -68,7 +54,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);

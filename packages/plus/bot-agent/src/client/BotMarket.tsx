@@ -15,22 +15,20 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
-  IconCheckOutlineRegular,
   IconChevronRightOutlineRegular,
   IconCloseOutlineRegular,
   IconPlusOutlineRegular,
   IconSearchOutlineRegular,
   Input,
-  Modal,
   Pill,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { TextSearchIndex, localizedValues, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import type { BotWire } from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
-import { HueTile } from './HueTile.tsx'
-import { BOT_TEMPLATES, CATEGORY_META, type BotTemplate, type TemplateCategory, type TemplateText } from './templates.ts'
+import { BOT_TEMPLATES, TEMPLATE_CATEGORIES, type BotTemplate, type TemplateCategory, type TemplateText } from './templates.ts'
 import type { BotLocaleKey } from './locales.ts'
+import { BotTemplateDetail } from './BotTemplateDetail.tsx'
 import css from './BotMarket.module.css'
 
 /** Props of the marketplace surface. */
@@ -58,7 +56,7 @@ const CATEGORY_LABEL: Record<TemplateCategory, BotLocaleKey> = {
 
 /** Category groups ordered by descending template count; empty categories drop out. */
 const GROUPS: readonly { category: TemplateCategory; templates: readonly BotTemplate[] }[] =
-  (Object.keys(CATEGORY_META) as TemplateCategory[])
+  TEMPLATE_CATEGORIES
     .map(category => ({ category, templates: BOT_TEMPLATES.filter(template => template.category === category) }))
     .filter(group => group.templates.length > 0)
     .sort((a, b) => b.templates.length - a.templates.length)
@@ -85,7 +83,7 @@ function AddControl({ added, adding, t, onAdd }: {
   onAdd: () => void
 }): ReactNode {
   if (added) {
-    return <span className={css.addedTag}><IconCheckOutlineRegular size={12} />{t('added')}</span>
+    return <span className={css.addedTag}>{t('added')}</span>
   }
   return (
     <Button size="sm" variant="outline" className={css.addButton} disabled={adding} aria-label={t('add')} onClick={onAdd}>
@@ -171,6 +169,22 @@ export function BotMarket({ t, resolveText, bots, addTemplate, onOpenBot }: BotM
 
   const previewBot = preview === null ? undefined : bots.find(bot => bot.templateId === preview.id)
 
+  if (preview !== null) {
+    return (
+      <BotTemplateDetail
+        template={preview}
+        resolveText={resolveText}
+        t={t}
+        added={previewBot !== undefined}
+        adding={addingId === preview.id}
+        botId={previewBot?.id}
+        onAdd={() => { add(preview) }}
+        onOpenBot={() => { if (previewBot !== undefined) onOpenBot(previewBot.id) }}
+        onBack={() => { setPreview(null) }}
+      />
+    )
+  }
+
   return (
     <div className={css.market}>
       <div className={css.toolbar}>
@@ -229,57 +243,6 @@ export function BotMarket({ t, resolveText, bots, addTemplate, onOpenBot }: BotM
             ))}
           </>
         )}
-
-      <Modal
-        open={preview !== null}
-        onClose={() => { setPreview(null) }}
-        title={preview === null ? '' : resolveText(preview.name)}
-        closeLabel={t('close')}
-        footer={preview === null ? undefined : previewBot !== undefined
-          ? (
-            <Button variant="primary" onClick={() => { onOpenBot(previewBot.id); setPreview(null) }}>
-              {t('openInMine')}
-            </Button>
-          )
-          : (
-            <Button variant="primary" disabled={addingId === preview.id} onClick={() => { add(preview) }}>
-              {addingId === preview.id ? t('adding') : t('add')}
-            </Button>
-          )}
-      >
-        {preview !== null && (
-          <div className={css.preview}>
-            <div className={css.previewHead}>
-              <BotAvatar avatar={preview.avatar} size={48} />
-              <div className={css.previewHeading}>
-                <span className={css.previewName}>{resolveText(preview.name)}</span>
-                <span className={css.previewCategory}>
-                  <HueTile hue={CATEGORY_META[preview.category].hue} glyph={CATEGORY_META[preview.category].glyph} size={16} />
-                  {t(CATEGORY_LABEL[preview.category])}
-                </span>
-              </div>
-            </div>
-            <p className={css.previewSummary}>{resolveText(preview.summary)}</p>
-            <div className={css.previewSection}>{t('presetSection')}</div>
-            <PreviewField label={t('fieldIdentity')} value={resolveText(preview.preset.identity)} />
-            <PreviewField label={t('fieldDuties')} value={resolveText(preview.preset.duties)} />
-            <PreviewField label={t('fieldWorkStyle')} value={resolveText(preview.preset.workStyle)} />
-            <PreviewField label={t('fieldReplyStyle')} value={resolveText(preview.preset.replyStyle)} />
-            <div className={css.previewSection}>{t('retrievalSection')}</div>
-            <PreviewField label={t('fieldRetrievalSummary')} value={resolveText(preview.retrievalSummary)} />
-          </div>
-        )}
-      </Modal>
-    </div>
-  )
-}
-
-/** One read-only labelled field in the template preview. */
-function PreviewField({ label, value }: { label: string; value: string }): ReactNode {
-  return (
-    <div className={css.previewField}>
-      <span className={css.previewLabel}>{label}</span>
-      <span className={css.previewValue}>{value}</span>
     </div>
   )
 }

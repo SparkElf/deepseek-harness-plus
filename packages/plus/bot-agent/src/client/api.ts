@@ -4,7 +4,7 @@
  *
  * @module @sparkelf/dsh-bot-agent/client/api
  */
-import { BOT_API, BOT_API_PREFIX, type BotDraftWire, type BotWire } from '../api.ts'
+import { BOT_API, BOT_API_PREFIX, type BotCompositionWire, type BotDraftWire, type BotWire } from '../api.ts'
 
 /** One thrown API error carrying the host's message. */
 export class BotApiError extends Error {}
@@ -36,6 +36,11 @@ export class BotApi {
   /** Delete a custom bot; the host refuses the built-in. */
   async remove(id: string): Promise<void> {
     await this.request<{ ok: boolean }>(BOT_API.delete, { id })
+  }
+
+  /** The read-only tool/skill surface of one bot, or of a marketplace template. */
+  async composition(body: { id?: string; templateId?: string }): Promise<BotCompositionWire> {
+    return (await this.request<{ composition: BotCompositionWire }>(BOT_API.composition, body)).composition
   }
 
   private async request<T>(method: string, body?: unknown): Promise<T> {

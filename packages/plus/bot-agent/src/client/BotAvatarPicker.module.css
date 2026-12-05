@@ -15,8 +15,16 @@
   cursor: pointer;
 }
 
-.cell:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .cell:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (hover: none) {
+  .cell:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .selected {

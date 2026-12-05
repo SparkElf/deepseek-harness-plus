@@ -23,6 +23,7 @@ kind: "package-reference"
 - **子代理目录头像**：同一 occupant 也服务 `ui-subagent` 声明的 `subagent.catalog.row.avatar` seat。工具 spawn 的子代理（其 catalog 条目携带 source tool call）若运行某 bot preset，会在会话面板子代理列表中于活动 badge 旁绘制该 bot 头像。
 - **任务→bot 路由**：host 半应答 `dsh-tool-subagent` 对未命名 preset 的派单所发出的 `subagent/preset-proposal` waterfall。它以任务文本匹配每个自定义 bot 的 `retrievalSummary`（ASCII 词与 CJK 二元组的 token 覆盖率），提议覆盖率最高且 preset 已注册的 bot。内置 bot 被排除；无匹配则继承父级组成。
 - **策略生效**：bot 的 `toolPolicy` 对每个运行其 preset 的 agent 遮蔽继承工具面（`tools.restrict`），被拒工具既不可见也不可调，allow 名单仅保留其命名工具。`kbScope` 在执行期守卫知识库文件工具的 path（`tools.guard`）。`skillPolicy` 承载于组成的 `tool-skill` 行（deny 用 `excludedSkills`，allow 用 `includedSkills`）。生效发生在 agent 创建时，运行中的会话保留其组成时的策略。
+- **范围编辑器**：详情页的范围卡编辑三项策略。工具与技能在部署全集（composition 路由的空读取，携带每个名称的路由描述）上提供共享 `CatalogPicker` 原语：搜索框、语义 icon + 名 + 描述 + 勾选行、已选 chips 与清空；全集读取失败提供重试。知识库范围提供可勾选文件树，经 knowledge-base 插件自身的 list API 读取，并沿用知识树的显示口径：个人版顶格只显示属主子级，团队版保留受众桶。勾选文件夹即选择其前缀；被所选上级覆盖的行显示为勾选且拒绝编辑；chips 可移除单项或清空。
 - **`@bot` 派单**：客户端在共享 bot 列表上注册一个 `@` trigger source。选中某 bot——或输入 `@名字` 并提交——会 claim 该 token，并把消息路由到运行该 bot preset 的会话（该工作区在此 preset 下可复用的空白会话，或新建一个），随后打开它。内置超级助手与其他 bot 一样可被选择。
 - **头像**：自写 SVG 目录（每 key 一个形状 + 调色板色），绘为暗色 tile 上的彩色形状加双眼，离线安全，无外部图片依赖；未知 key 取稳定的形状与颜色种子。
 
@@ -44,11 +45,13 @@ Host 半通过 `ctx.storageDomain` 打开 `agents` 域，seed 内置 bot，通�
 
 Client 半在管理页与每个头像行之间共享一个 bot store，因此新建或编辑的 bot 无需二次 fetch 即可到达会话列表。新建会话复用现有 preset 导航（`uiWorkspace.startSession` 携带 `agentPreset`），bot preset 也出现在官方新建会话 preset chip 中。
 
+范围选择器经 knowledge-base 插件的同源 API（`config`、`status`、`list`）读取知识树，而非第二套文件 API：`client/kbTree.ts` 一次性加载整棵可见树使搜索覆盖每一层，跳过知识树隐藏的内部名称，路径保持视图相对——与 `policy.ts` 守卫的拼写一致。选择语义位于 `paths.ts`，由 host 守卫与浏览器树共享：所选前缀覆盖其子孙，勾选文件夹会丢弃因此冗余的选择。
+
 路由位于 `routing.ts`：`matchBotPreset` 以每个候选 bot 的 `retrievalSummary` token 出现在任务中的比例打分；host 监听器仅提议 preset 注册成功的非内置 bot，因此提议总是命名一个可挂载的 preset。最低覆盖率由 `routingMinCoverage` 配置字段决定（默认 `0.3`）。
 
 策略生效位于 `policy.ts`，复用 harness 的作用域工具 seam 而非新造机制。在 `agent/created` 时，host 半读取 agent 组成的 preset、查得该 bot，并在 agent 自身作用域上施加 `tools.restrict`（`toolPolicy` 遮蔽）与 `tools.guard`（`kbScope` path 检查）；二者随 agent 释放而 lifted。`skillPolicy` 由 `buildBotPreset` 组合进 `tool-skill` 行。`@bot` source（`client/mention.ts`）claim 所选 bot 的 token，经 `uiWorkspace.connectWorkspace`（该 bot preset 下）派单，再 `session.prompt` 与 `openSession`。
 
-所有颜色、边框与字重均来自共享 alias token（`--dsw-alias-*`）。头像 tile 遵循市场参考：暗底、hairline 与四分之一圆角。市场帧为实测 880px 贴边列，行 flat 且 padding 8px、列距 16px、分类组以 hairline 分隔。
+所有颜色、边框与字重均来自共享 alias token（`--dsw-alias-*`）。头像 tile 遵循市场参考：暗底、hairline 与四分之一圆角。页容器采用官方插件页的几何：响应式左右内边距 `clamp(24px, 4vw, 48px)`（≤767px 时 20px）、居中 960px 列、28px 顶部内边距、32px 块间距、48px 底部内边距。市场保留 flat 8px padding 行、列距 16px、分类组以 hairline 分隔。
 
 <a id="install"></a>
 ## 安装

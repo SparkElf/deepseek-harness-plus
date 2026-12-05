@@ -3,11 +3,9 @@
  * built-in template bots a user copies into their own agents.
  *
  * The marketplace is design-referenced from LobeHub (layout, grouping, and the
- * add state machine) but every glyph, hue, and string here is original; no
- * LobeHub application code is copied. Template text is bilingual so the card
- * reads in the active locale and the search index matches every language. The
- * category tile reuses the avatar hue-tile recipe (gradient, top highlight,
- * hairline) through {@link HueTile}.
+ * add state machine) but every string here is original; no LobeHub application
+ * code is copied. Template text is bilingual so the card reads in the active
+ * locale and the search index matches every language.
  *
  * @module @sparkelf/dsh-bot-agent/client/templates
  */
@@ -22,25 +20,8 @@ export type TemplateText = {
 /** The marketplace categories, each owning a hue and a glyph in the color table. */
 export type TemplateCategory = 'coding' | 'design' | 'research' | 'product' | 'operations' | 'writing'
 
-/** One category's tile appearance: a hue and a 24×24 white glyph path. */
-export interface CategoryMeta {
-  hue: number
-  glyph: string
-}
-
-/**
- * Category → hue + glyph color table, the marketplace's own classification
- * palette (coding indigo, design purple, research blue, product orange,
- * operations green, writing amber). Glyphs are self-written SVG paths.
- */
-export const CATEGORY_META: Record<TemplateCategory, CategoryMeta> = {
-  coding: { hue: 222, glyph: 'M9 6 3.5 12 9 18l1.4-1.4L6.2 12l4.2-4.6L9 6Zm6 0-1.4 1.4 4.2 4.6-4.2 4.6L15 18l5.5-6L15 6Z' },
-  design: { hue: 300, glyph: 'M14.5 3.5a2.12 2.12 0 0 1 3 3L7 17l-4 1 1-4L14.5 3.5Zm1.4 1.4L6 14.8l-.5 1.7 1.7-.5L17.1 6.1a.7.7 0 0 0-1.2-1.2Z' },
-  research: { hue: 190, glyph: 'M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM15.6 14.2l4.9 4.9-1.4 1.4-4.9-4.9 1.4-1.4Z' },
-  product: { hue: 28, glyph: 'M12 2 21 7v10l-9 5-9-5V7l9-5Zm0 2.3L5.5 7.9 12 11.5l6.5-3.6L12 4.3ZM5 9.6l6 3.3v6.8l-6-3.3V9.6Zm14 0v6.8l-6 3.3v-6.8l6-3.3Z' },
-  operations: { hue: 140, glyph: 'M4 20V10h3v10H4Zm6.5 0V4h3v16h-3ZM17 20v-7h3v7h-3Z' },
-  writing: { hue: 45, glyph: 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Zm3 4h8v1.5H8V7Zm0 4h8v1.5H8V11Z' },
-}
+/** The marketplace categories in display order; empty categories drop out of the browse. */
+export const TEMPLATE_CATEGORIES: readonly TemplateCategory[] = ['coding', 'design', 'research', 'product', 'operations', 'writing']
 
 /** One marketplace template: a copyable agent configuration with bilingual prose. */
 export interface BotTemplate {

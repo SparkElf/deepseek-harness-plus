@@ -6,8 +6,16 @@
  *
  * @module @sparkelf/dsh-bot-agent/client/BotPanel
  */
-import { useEffect, useState, type ReactNode } from 'react'
-import { Button, IconPlusOutlineRegular, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  Button,
+  IconCloseOutlineRegular,
+  IconPlusOutlineRegular,
+  IconSearchOutlineRegular,
+  Input,
+  SegmentedControl,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BotDraftWire, BotWire } from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
@@ -37,6 +45,14 @@ export type BotPanelProps = PropsRuntime<'main'> & PropsStore<BotStoreHandle> & 
 /** Selection marker for the unsaved new-bot form. */
 const NEW_ID = '__new__'
 
+/** Keystroke settle delay before the my-agents query applies. */
+const DEBOUNCE_MS = 250
+
+/** Search keys: the bot name fuzzily, duties and retrieval summary as substrings. */
+function botKeys(bot: BotWire): SearchKeys {
+  return { fuzzy: [bot.name], substring: [bot.preset.duties, bot.retrievalSummary] }
+}
+
 /**
  * Render the management page.
  * @param props - the seat shares and host callbacks.
@@ -51,8 +67,19 @@ export function BotPanel({
   const selectedId = useStore(state => state.selectedId)
   const view = useStore(state => state.view)
   const [saving, setSaving] = useState(false)
+  const [input, setInput] = useState('')
+  const [query, setQuery] = useState('')
 
   useEffect(() => { void refresh() }, [refresh])
+
+  // Debounce the query so filtering settles after the keystroke burst.
+  useEffect(() => {
+    const timer = setTimeout(() => { setQuery(input) }, DEBOUNCE_MS)
+    return () => { clearTimeout(timer) }
+  }, [input])
+
+  const index = useMemo(() => new TextSearchIndex(bots, botKeys), [bots])
+  const visibleBots = useMemo(() => index.search(query), [index, query])
 
   const save = (draft: BotDraftWire): void => {
     setSaving(true)
@@ -77,10 +104,28 @@ export function BotPanel({
     />
   )
 
+  // One header line, identical across views: the fixed page title and subtitle
+  // left, the compact create action and the view tabs right. Creating always
+  // opens the new-bot form in My Agents, even from the marketplace.
+  const header = (
+    <div className={css.header}>
+      <div>
+        <h1 className={css.title}>{t('title')}</h1>
+        <p className={css.subtitle}>{t('subtitle')}</p>
+      </div>
+      <div className={css.headActions}>
+        <Button variant="primary" size="sm" icon={<IconPlusOutlineRegular size={16} />} onClick={() => { actions.select(NEW_ID); actions.setView('mine') }}>
+          {t('create')}
+        </Button>
+        {switcher}
+      </div>
+    </div>
+  )
+
   if (inDetail) {
     const bot = selectedId === NEW_ID ? null : bots.find(candidate => candidate.id === selectedId) ?? null
     return (
-      <div className={css.frame}>
+      <div className={css.root}><div className={css.frame}>
         <BotDetail
           key={selectedId}
           bot={bot}
@@ -91,30 +136,37 @@ export function BotPanel({
           onStartSession={() => { if (bot !== null) startSession(bot.id) }}
           onBack={() => { actions.select(null) }}
         />
-      </div>
+      </div></div>
     )
   }
 
   if (view === 'market') {
     return (
-      <div className={css.frame}>
-        {switcher}
+      <div className={css.root}><div className={css.frame}>
+        {header}
         <BotMarket t={t} resolveText={resolveText} bots={bots} addTemplate={addTemplate} onOpenBot={openBot} />
-      </div>
+      </div></div>
     )
   }
 
   return (
-    <div className={css.frame}>
-      {switcher}
-      <div className={css.header}>
-        <div>
-          <h1 className={css.title}>{t('title')}</h1>
-          <p className={css.subtitle}>{t('subtitle')}</p>
-        </div>
-        <Button variant="primary" icon={<IconPlusOutlineRegular size={16} />} onClick={() => { actions.select(NEW_ID) }}>
-          {t('create')}
-        </Button>
+    <div className={css.root}><div className={css.frame}>
+      {header}
+      <div className={css.toolbar}>
+        <Input
+          className={css.search as string}
+          type="search"
+          icon={<IconSearchOutlineRegular size={16} />}
+          value={input}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
+          onChange={(event) => { setInput(event.currentTarget.value) }}
+        />
+        {input !== '' && (
+          <button type="button" className={css.searchClear} aria-label={t('searchClear')} onClick={() => { setInput('') }}>
+            <IconCloseOutlineRegular size={14} />
+          </button>
+        )}
       </div>
       {status === 'error'
         ? (
@@ -127,7 +179,7 @@ export function BotPanel({
           ? <div className={css.state}>{t('empty')}</div>
           : (
             <div className={css.grid}>
-              {bots.map(bot => (
+              {visibleBots.map(bot => (
                 <button key={bot.id} type="button" className={css.card} onClick={() => { actions.select(bot.id) }}>
                   <BotAvatar avatar={bot.avatar} size={40} />
                   <span className={css.cardBody}>
@@ -141,6 +193,6 @@ export function BotPanel({
               ))}
             </div>
           )}
-    </div>
+    </div></div>
   )
 }

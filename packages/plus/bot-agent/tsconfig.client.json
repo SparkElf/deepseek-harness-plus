@@ -6,6 +6,7 @@
   },
   "include": [
     "src/api.ts",
+    "src/paths.ts",
     "src/client/**/*.ts",
     "src/client/**/*.tsx"
   ],

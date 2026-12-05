@@ -18,6 +18,7 @@ import type {} from '@deepseek-ai/dsh-tools'
 import type { ToolRestriction } from '@deepseek-ai/dsh-tools'
 import type { BotKbScopeWire, BotPolicyWire } from './api.ts'
 import type { Bot } from './storage.ts'
+import { underPrefix } from './paths.ts'
 
 /**
  * Compute the inherited-tool mask a bot's tool policy imposes.
@@ -49,19 +50,6 @@ const KB_PATH_ARGS: Readonly<Record<string, readonly string[]>> = Object.freeze(
   kb_file_mkdir: ['path'],
   kb_file_extract: ['path'],
 })
-
-/** Normalize one view-relative path for prefix comparison: trim, drop `./` and trailing slashes. */
-function normalizePath(path: string): string {
-  return path.trim().replace(/^\.\//u, '').replace(/\/+$/u, '')
-}
-
-/** Whether a view-relative path is the prefix itself or sits beneath it. */
-function underPrefix(path: string, prefix: string): boolean {
-  const target = normalizePath(path)
-  const base = normalizePath(prefix)
-  if (base === '') return true
-  return target === base || target.startsWith(`${base}/`)
-}
 
 /**
  * Compute a guard denial for a knowledge-base file call outside the bot's scope.

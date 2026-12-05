@@ -1,11 +1,13 @@
 /**
- * The sidebar's Agents glyph, from the shared primitives library so the row
- * matches every other sidebar entry.
+ * The sidebar's Agents glyph: the lucide `Bot` mark from the offline
+ * `lucide-react` dependency, sharing the lucide stroke family LobeHub uses for
+ * functional icons. Colour follows `currentColor`; the stroke weight matches the
+ * official filled sidebar glyphs, and the edge comes from the sidebar seat.
  *
  * @module @sparkelf/dsh-bot-agent/client/BotPanelIcon
  */
 import type { ReactNode } from 'react'
-import { IconAgentPresetOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Bot } from 'lucide-react'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /**
@@ -14,5 +16,9 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
  * @returns the icon element.
  */
 export function BotPanelIcon({ size }: PropsRuntime<'sidebar.panellist'>): ReactNode {
-  return <IconAgentPresetOutlineRegular size={size} />
+  // Official rail glyphs are 16-viewBox with non-scaling 1px stroke; lucide is
+  // 24-viewBox scaled, so strokeWidth must be 24/edge to render the same 1px.
+  // The bot glyph's bbox is shorter than the rail family's, hence edge +2.
+  const edge = (size ?? 18) + 2
+  return <Bot size={edge} strokeWidth={24 / edge} />
 }

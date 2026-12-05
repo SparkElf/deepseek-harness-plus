@@ -24,6 +24,8 @@ export const BOT_API = {
   update: 'update',
   /** Delete a custom bot; the built-in is refused. */
   delete: 'delete',
+  /** One bot's read-only tool/skill surface; an empty request reads the deployment universes. */
+  composition: 'composition',
 } as const
 
 /** One bot's persona prose, composed into its agent preset's system prompt. */
@@ -73,4 +75,27 @@ export interface BotDraftWire {
   toolPolicy?: BotPolicyWire
   /** Marketplace template id when the draft copies a template. */
   templateId?: string
+}
+
+/** One policy as the detail displays it: the mode, the names it enables, and the names it excludes. */
+export interface BotPolicyViewWire {
+  mode: 'all' | 'allow' | 'deny'
+  enabled: string[]
+  excluded: string[]
+}
+
+/** One offered tool or skill with the routing description the scope selector shows. */
+export interface BotCatalogEntryWire {
+  name: string
+  description: string
+}
+
+/** The effective tool and skill surface of one bot, derived from its stored policies over the live universes. */
+export interface BotCompositionWire {
+  tools: BotPolicyViewWire
+  skills: BotPolicyViewWire
+  /** The deployment tool universe with descriptions, for the scope selector's rows. */
+  toolUniverse: BotCatalogEntryWire[]
+  /** The deployment skill universe with descriptions, for the scope selector's rows. */
+  skillUniverse: BotCatalogEntryWire[]
 }

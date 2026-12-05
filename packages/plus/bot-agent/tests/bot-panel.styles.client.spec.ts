@@ -1,7 +1,8 @@
 /**
- * Bot management page market-parity measurements: the 880px column opens flush
- * after the sidebar, and the user's agents browse as flat rows (padding 8, no
- * border, translucent hover fill) with the reference column gap and type scale.
+ * Bot management page frame measurements: the page adopts the Plugins page's
+ * responsive insets and centered 960px column, and the user's agents browse as
+ * flat rows (padding 8, no border, translucent hover fill) with the reference
+ * column gap and type scale.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -26,16 +27,26 @@ function declarations(selector: string): Map<string, string> | undefined {
 }
 
 describe('BotPanel frame alignment', () => {
-  it('centers the 880px column with symmetric side margins and an explicit width', () => {
+  it('centers the Plugins page 960px column inside the responsive page insets', () => {
     const frame = declarations('.frame')
-    expect(frame?.get('max-width')).toBe('880px')
+    expect(frame?.get('max-width')).toBe('960px')
     expect(frame?.get('margin')).toBe('0 auto')
-    expect(frame?.get('width')).toBe('min(880px, calc(100% - 64px))')
+    expect(frame?.get('width')).toBe('100%')
+    expect(frame?.get('padding')).toBe('28px 0 0')
+    expect(frame?.get('gap')).toBe('32px')
+    expect(declarations('.root')?.get('padding')).toBe('0 clamp(24px, 4vw, 48px) 48px')
   })
 
-  it('drops the side margin on narrow screens', () => {
-    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
-    expect(narrow).toMatch(/\.frame\s*\{[^}]*margin: 0[^}]*width: 100%/u)
+  it('narrows the inline inset to 20px at ≤767px like the Plugins page', () => {
+    expect(css).toMatch(/@media \(max-width: 767px\)\s*\{\s*\.root\s*\{[^}]*padding-inline: 20px/u)
+  })
+
+  it('matches the Plugins page title scale', () => {
+    const title = declarations('.title')
+    expect(title?.get('font-size')).toBe('20px')
+    expect(title?.get('font-weight')).toBe('500')
+    expect(title?.get('line-height')).toBe('28px')
+    expect(declarations('.subtitle')?.get('line-height')).toBe('20px')
   })
 })
 

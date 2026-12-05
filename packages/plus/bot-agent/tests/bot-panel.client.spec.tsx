@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { BotPanel, type BotPanelProps } from '../src/client/BotPanel.tsx'
 import type { BotState } from '../src/client/store.ts'
 import { zh } from '../src/client/locales.ts'
 import type { BotWire } from '../src/api.ts'
+import buttonCss from '@deepseek-ai/dsh-client-ui-primitives/src/client/Button.module.css'
 
 afterEach(cleanup)
 
@@ -83,7 +84,47 @@ describe('bot management page', () => {
   it('starts a session on the selected bot preset', () => {
     const startSession = vi.fn()
     render(<BotPanel {...props(ready([bot('bot-x', 'Helper')], 'bot-x'), { startSession })} />)
-    fireEvent.click(screen.getByText(zh.startSession))
+    const start = screen.getByText(zh.startSession).closest('button') as HTMLButtonElement
+    expect(start.classList.contains(buttonCss.primary!)).toBe(true)
+    fireEvent.click(start)
     expect(startSession).toHaveBeenCalledWith('bot-x')
+  })
+
+  it('opens with the title and subtitle left and the view tabs on the same row', () => {
+    const { container } = render(<BotPanel {...props(ready([bot('bot-x', 'Helper')]))} />)
+    const header = container.querySelector('h1')?.closest('div')?.parentElement
+    expect(header?.textContent).toContain(zh.title)
+    expect(header?.textContent).toContain(zh.subtitle)
+    expect(header?.textContent).toContain(zh.tabMine)
+    expect(header?.textContent).toContain(zh.tabMarket)
+  })
+
+  it('filters my agents through the full-width search under the header', () => {
+    vi.useFakeTimers()
+    render(<BotPanel {...props(ready([bot('bot-x', 'Helper'), bot('bot-y', 'Router')]))} />)
+    fireEvent.change(screen.getByPlaceholderText(zh.searchPlaceholder), { target: { value: 'help' } })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(screen.getByText('Helper')).toBeTruthy()
+    expect(screen.queryByText('Router')).toBeNull()
+    vi.useRealTimers()
+  })
+
+  it('keeps the unified title and subtitle in the market view', () => {
+    const state: BotState = { ...ready([]), view: 'market' }
+    render(<BotPanel {...props(state)} />)
+    expect(screen.getByRole('heading', { name: zh.title })).toBeTruthy()
+    expect(screen.getByText(zh.subtitle)).toBeTruthy()
+    expect(screen.getByText(zh.create)).toBeTruthy()
+  })
+
+  it('creates from the market view by switching to My Agents and opening the new-bot form', () => {
+    const select = vi.fn()
+    const setView = vi.fn()
+    const state: BotState = { ...ready([]), view: 'market' }
+    const base = props(state)
+    render(<BotPanel {...base} actions={{ ...base.actions, select, setView }} />)
+    fireEvent.click(screen.getByText(zh.create))
+    expect(select).toHaveBeenCalledWith('__new__')
+    expect(setView).toHaveBeenCalledWith('mine')
   })
 })

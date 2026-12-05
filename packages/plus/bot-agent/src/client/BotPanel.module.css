@@ -1,23 +1,32 @@
-.frame {
-  max-width: 880px;
-  /* The reference column is centered with symmetric side margins. The seat is
-     a flex column: auto cross margins shrink-wrap an auto-width frame to its
-     content, so the width is explicit and clamped by max-width. */
-  margin: 0 auto;
-  box-sizing: border-box;
-  width: min(880px, calc(100% - 64px));
-  padding: 24px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.root {
+  height: 100%;
+  overflow: auto;
+  /* Matches the Plugins page's responsive inline insets and 48px bottom inset. */
+  padding: 0 clamp(24px, 4vw, 48px) 48px;
 }
 
-@media (max-width: 860px) {
-  .frame {
-    margin: 0;
-    width: 100%;
-    padding: 16px 12px;
+/* The Plugins page's narrow-screen inline inset. */
+@media (max-width: 767px) {
+  .root {
+    padding-inline: 20px;
   }
+}
+
+.frame {
+  /* The Plugins page's centered 960px column. The seat is a flex column: auto
+     cross margins shrink-wrap an auto-width frame to its content, so the width
+     is explicit and clamped by max-width. */
+  max-width: 960px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  /* The 28px top inset the Plugins page's head and detail rows carry; the
+     frame owns it so every view opens at the same height. */
+  padding: 28px 0 0;
+  display: flex;
+  flex-direction: column;
+  /* The Plugins page keeps 32px between its head bar and the content. */
+  gap: 32px;
 }
 
 .header {
@@ -27,16 +36,56 @@
   gap: 16px;
 }
 
+.headActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search {
+  width: 100%;
+}
+
+.searchClear {
+  position: absolute;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .searchClear:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-secondary);
+  }
+}
+
 .title {
   margin: 0;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 28px;
   color: var(--dsw-alias-label-primary);
 }
 
 .subtitle {
   margin: 4px 0 0;
   font-size: 13px;
+  line-height: 20px;
   color: var(--dsw-alias-label-tertiary);
 }
 

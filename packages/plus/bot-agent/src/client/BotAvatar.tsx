@@ -18,6 +18,8 @@ export interface BotAvatarProps {
   size: number
   /** Accessible name; omitted renders a decorative glyph. */
   label?: string
+  /** Fill the frame with the mark itself: no outer tile, padding, or hairline (detail header). */
+  fill?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ export interface BotAvatarProps {
  * @param props - avatar key, edge size, and optional accessible name.
  * @returns the avatar SVG with the colored shape and eye pair.
  */
-export function BotAvatar({ avatar, size, label }: BotAvatarProps): ReactNode {
+export function BotAvatar({ avatar, size, label, fill = false }: BotAvatarProps): ReactNode {
   const def = avatarDef(avatar)
   const mark = AVATAR_SHAPES[def.shape] as (typeof AVATAR_SHAPES)[number]
   const [cx, cy] = mark.eyes
@@ -41,17 +43,20 @@ export function BotAvatar({ avatar, size, label }: BotAvatarProps): ReactNode {
       data-bot-avatar={avatar}
       data-avatar-shape={def.shape}
       data-avatar-color={def.color}
+      data-avatar-fill={fill ? 'true' : undefined}
     >
-      <rect
-        x="0.5"
-        y="0.5"
-        width="23"
-        height="23"
-        rx="6"
-        style={{ fill: 'var(--dsw-alias-bg-layer-2)', stroke: 'var(--dsw-alias-border-l2)' }}
-        strokeWidth={24 / size}
-      />
-      <g transform="translate(12 12) scale(0.8) translate(-12 -12)">
+      {fill ? null : (
+        <rect
+          x="0.5"
+          y="0.5"
+          width="23"
+          height="23"
+          rx="6"
+          style={{ fill: 'var(--dsw-alias-bg-layer-2)', stroke: 'var(--dsw-alias-border-l2)' }}
+          strokeWidth={24 / size}
+        />
+      )}
+      <g transform={fill ? undefined : 'translate(12 12) scale(0.8) translate(-12 -12)'}>
         <path d={mark.path} fill={def.color} />
         <circle cx={cx - 2.7} cy={cy} r="2.3" fill="#fff" />
         <circle cx={cx + 2.7} cy={cy} r="2.3" fill="#fff" />

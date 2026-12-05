@@ -16,12 +16,15 @@ import z from '@deepseek-ai/schemastery'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
-import { BOT_API, BOT_API_PREFIX, type BotDraftWire } from './api.ts'
+// Type-only: pull the `ctx.skills` service merge for the optional skill universe read.
+import type {} from '@deepseek-ai/dsh-skill'
+import { BOT_API, BOT_API_PREFIX, type BotCatalogEntryWire, type BotDraftWire } from './api.ts'
 import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
 import { BUILTIN_BOT_ID, builtinBot } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
+import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 // Type-only: pull the `subagent/preset-proposal` waterfall event merge this
 // package answers to route a delegation to a bot preset.
@@ -214,6 +217,40 @@ function makeRoutes(ctx: Context, domain: Domain<typeof agentsDomain>, state: Pr
           const dispose = state.disposers.get(id)
           if (dispose !== undefined) { state.disposers.delete(id); await dispose() }
           writeJson(res, 200, { ok: true })
+          return
+        }
+        case BOT_API.composition: {
+          const body = await readJson(req, 1 << 16)
+          const id = typeof body.id === 'string' ? body.id : undefined
+          const bot = id === undefined ? undefined : table.get(brandString<BotId>(id))
+          if (id !== undefined && bot === undefined) { writeJson(res, 404, { error: 'unknown bot' }); return }
+          // No id reads the deployment universes under `all`, the name list the
+          // scope editors offer before a bot exists.
+          const toolPolicy = bot?.toolPolicy ?? { mode: 'all' as const, list: [] }
+          const skillPolicy = bot?.skillPolicy ?? { mode: 'all' as const, list: [] }
+          const toolDefinitions = ctx.tools.getAll()
+          const toolsUniverse = [...new Set(toolDefinitions.map(tool => tool.name))]
+          const toolUniverse = catalogEntries(toolDefinitions.map(tool => ({ name: tool.name, description: tool.description ?? '' })))
+          const skills = ctx.get('skills')
+          let skillsUniverse: string[] = []
+          let skillUniverse: BotCatalogEntryWire[] = []
+          if (skills !== undefined) {
+            try {
+              const summaries = await skills.list()
+              skillsUniverse = [...new Set(summaries.map(skill => skill.name))]
+              skillUniverse = catalogEntries(summaries.map(skill => ({ name: skill.name, description: skill.description })))
+            } catch {
+              // A skill provider failure leaves the skill list empty; the tool view still answers.
+            }
+          }
+          writeJson(res, 200, {
+            composition: {
+              tools: policyView(toolPolicy, toolsUniverse),
+              skills: policyView(skillPolicy, skillsUniverse),
+              toolUniverse,
+              skillUniverse,
+            },
+          })
           return
         }
         default:

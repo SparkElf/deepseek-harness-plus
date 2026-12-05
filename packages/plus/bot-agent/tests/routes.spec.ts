@@ -86,3 +86,28 @@ describe('CRUD', () => {
     })
   })
 })
+
+describe('composition route', () => {
+  it('answers the universe read under all when no id or template is given', async () => {
+    const { status, json } = await callRoute(routes, 'composition', {})
+    expect(status).toBe(200)
+    const composition = json.composition as { tools: { mode: string; enabled: string[] }; skills: { mode: string; enabled: string[] } }
+    expect(composition.tools.mode).toBe('all')
+    expect(Array.isArray(composition.tools.enabled)).toBe(true)
+    expect(composition.skills.mode).toBe('all')
+    expect(Array.isArray(composition.skills.enabled)).toBe(true)
+  })
+
+  it('reports a stored deny list as excluded names', async () => {
+    const created = await callRoute(routes, 'create', { ...draft('Helper'), toolPolicy: { mode: 'deny', list: ['bash'] } })
+    const id = (created.json.bot as { id: string }).id
+    const { json } = await callRoute(routes, 'composition', { id })
+    const tools = (json.composition as { tools: { mode: string; excluded: string[] } }).tools
+    expect(tools.mode).toBe('deny')
+    expect(tools.excluded).toContain('bash')
+  })
+
+  it('still refuses an unknown bot id', async () => {
+    expect((await callRoute(routes, 'composition', { id: 'bot-missing' })).status).toBe(404)
+  })
+})
