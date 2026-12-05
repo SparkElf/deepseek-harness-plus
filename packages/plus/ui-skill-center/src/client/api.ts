@@ -44,7 +44,6 @@ const routeUrl = (path: string): string => {
 export interface SkillEntryTranslation {
   title: string
   description: string
-  summary: string
 }
 
 /** One skill's instruction body, as the content route serves it. */
@@ -91,6 +90,8 @@ export interface TranslationProgress {
 export interface SkillEntry {
   name: string
   description: string
+  /** One-line introduction from the skill's `summary` frontmatter; the subtitle prefers it over the routing description. */
+  summary?: string
   whenToUse?: string
   provider?: string
   level: string

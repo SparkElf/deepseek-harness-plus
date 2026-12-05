@@ -96,7 +96,7 @@ type LoadState =
 function skillKeys(skill: SkillEntry): SearchKeys {
   return {
     fuzzy: [skill.name, skill.i18n?.title],
-    substring: [skill.description, skill.i18n?.description, skill.i18n?.summary, skill.whenToUse, skill.path],
+    substring: [skill.summary, skill.description, skill.i18n?.description, skill.whenToUse, skill.path],
   }
 }
 

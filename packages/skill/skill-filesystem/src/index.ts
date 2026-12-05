@@ -111,6 +111,7 @@ interface SkillText {
 interface ParsedSkill extends SkillText {
   name: string
   description: string
+  summary?: string
   whenToUse?: string
   invocation: SkillInvocationPolicy
   metadata?: Record<string, unknown>
@@ -221,6 +222,7 @@ export class FileSystemSkillProvider implements SkillProvider {
     return {
       name: parsed.name,
       description: parsed.description,
+      ...parsed.summary !== undefined ? { summary: parsed.summary } : {},
       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
       invocation: parsed.invocation,
       source: candidate.source,
@@ -751,6 +753,7 @@ async function discoverRoot(root: SkillRoot, ctx: Context, provider: string): Pr
     skills.push({
       name: parsed.name,
       description: parsed.description,
+      ...parsed.summary !== undefined ? { summary: parsed.summary } : {},
       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
       invocation: parsed.invocation,
       provider,
@@ -846,6 +849,7 @@ async function parseSkillFile(path: string, ctx: Context, signal?: AbortSignal, 
   return {
     name,
     description,
+    ...optionalString(parsed.data, 'summary'),
     ...optionalString(parsed.data, 'whenToUse'),
     invocation,
     ...optionalMetadata(parsed.data),

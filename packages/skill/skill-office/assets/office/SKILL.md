@@ -1,6 +1,7 @@
 ---
 name: office
 description: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+summary: 创建/读取/编辑/校验 Word、PPT、Excel 文件，渲染与转换 Office/PDF
 ---
 
 # Office tasks
