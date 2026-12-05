@@ -148,6 +148,8 @@ export class SubagentManager {
   private readonly resident = new Map<SessionId, Activation>()
   /** Root identities retain their pool across child settlement without retaining dead roots. */
   private readonly rootPools = new WeakMap<Agent, ActivationPool>()
+  /** Per-tree capacity overrides keyed by durable root session id; a missing entry uses the configured default. */
+  private readonly treeCapacities = new Map<SessionId, number>()
   /** Materializations admitted before drain, tracked through publication or rollback. */
   private readonly materializations = new Set<Materialization>()
   /** Per-child serializer shared by delivery, release, and disposal. */
@@ -164,7 +166,7 @@ export class SubagentManager {
    * Build one manager inside the service's Agent-injected context.
    * @param ctx - context providing Agents, Sessions, and teardown ownership.
    * @param host - descriptor reads and lifecycle publication owned by the service.
-   * @param maxActiveSubagents - the current configured child capacity.
+   * @param maxActiveSubagents - the configured default child capacity for trees without an override.
    */
   constructor(
     private readonly ctx: Context,
@@ -897,7 +899,7 @@ export class SubagentManager {
     // Maintenance runs no work, so it does not compete for execution capacity.
     const releaseSlot = inputs.kind === 'local' && inputs.maintenance === true
       ? () => {}
-      : this.rootPool(inputs.root).reserve(this.maxActiveSubagents())
+      : this.rootPool(inputs.root).reserve(this.treeLimit(inputs.root))
     return this.materializeTracked(inputs, releaseSlot).catch((error: unknown) => {
       releaseSlot()
       throw error
@@ -970,15 +972,43 @@ export class SubagentManager {
   }
 
   /**
+   * Set or revoke the capacity override of one subagent tree.
+   * The durable root session id keys the override, so it applies before the root
+   * Agent exists and survives cold resume; other trees keep the configured default.
+   * @param rootSessionId - durable session id of the subagent tree root.
+   * @param limit - positive safe integer override, or undefined to revoke it.
+   * @throws {SubagentError} INVALID_CAPACITY when the limit is not a positive safe integer.
+   */
+  setTreeCapacity(rootSessionId: SessionId, limit: number | undefined): void {
+    if (limit === undefined) {
+      this.treeCapacities.delete(rootSessionId)
+      return
+    }
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new SubagentError(
+        `subagent tree capacity must be a positive safe integer, got ${String(limit)}`,
+        'INVALID_CAPACITY',
+      )
+    }
+    this.treeCapacities.set(rootSessionId, limit)
+  }
+
+  /**
    * Observe the shared capacity of a live tree member.
    * @param caller - exact live root or resident child selecting the tree.
-   * @returns occupied slots and the current configured limit, without reserving capacity.
+   * @returns occupied slots and the tree's effective limit, without reserving capacity.
    */
   capacityOf(caller: Agent): SubagentCapacity {
+    const root = this.rootOf(caller)
     return {
-      running: this.rootPools.get(this.rootOf(caller))?.size ?? 0,
-      limit: this.maxActiveSubagents(),
+      running: this.rootPools.get(root)?.size ?? 0,
+      limit: this.treeLimit(root),
     }
+  }
+
+  /** The effective limit of one tree: its override, else the configured default. */
+  private treeLimit(root: Agent): number {
+    return this.treeCapacities.get(root.id) ?? this.maxActiveSubagents()
   }
 
   /** Share one capacity pool across every instance in a subagent tree. */

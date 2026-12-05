@@ -157,6 +157,17 @@ const processBoundTests = [
   'packages/workflow/workflow-worker-thread/tests/session.spec.ts',
 ]
 
+// 2026-12-05/06: these liveshare specs spawn their own subprocesses and headless Chrome.
+// Capping vitest workers does not cap what each spec spawns: 8 workers each launching a
+// browser group exhausted the 20GB WSL host (load 340, swap 4.9/5.1GB) and the DSH web UI
+// timed out. Run them one file at a time; the rest of the suite keeps its parallelism.
+const browserBoundTests = [
+  'packages/experimental/liveshare/tests/fork-registry-cross-process.e2e.ts',
+  'packages/experimental/liveshare/tests/gateway-access-state-replay.spec.ts',
+  'packages/experimental/liveshare/tests/host-restore.spec.ts',
+  'packages/experimental/liveshare/tests/newworker-correlation.spec.ts',
+  'packages/experimental/liveshare/tests/tunnel-worker-gateway-refusal.spec.ts',
+]
 // Outside CI, cap forks at the local test budget: availableParallelism() reports host CPUs,
 // not a container quota, and an uncapped fork count starves I/O-bound suites on shared hosts.
 const localWorkerBudget = process.env.CI === 'true' ? {} : { maxWorkers: defaultParallelism(process.env, undefined, LOCAL_TEST_PARALLELISM_CAP) }
@@ -186,6 +197,7 @@ export default defineConfig({
           exclude: [
             ...platformUnsupportedTests,
             ...processBoundTests,
+            ...browserBoundTests,
             ...coverageExemptExcludes,
           ],
         },
@@ -202,6 +214,20 @@ export default defineConfig({
             ...platformUnsupportedTests,
             ...coverageExemptExcludes,
           ],
+        },
+      },
+      {
+        plugins: [pathsPlugin(), standardDecoratorPlugin()],
+        test: {
+          name: 'browser-bound',
+          execArgv: vitestExecArgv,
+          pool: 'forks',
+          // One file at a time: each spec launches its own browser/subprocess group.
+          fileParallelism: false,
+          maxWorkers: 1,
+          setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-dom-environment.ts', './scripts/test-invariants.ts'],
+          include: browserBoundTests,
+          exclude: [...platformUnsupportedTests, ...coverageExemptExcludes],
         },
       },
     ],
