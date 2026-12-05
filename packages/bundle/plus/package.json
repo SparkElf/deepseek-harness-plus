@@ -94,7 +94,7 @@
         "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.23",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
         "dsh-video-preview": "0.1.4",
-        "@sparkelf/dsh-mobile-bridge": "0.2.20",
+        "@sparkelf/dsh-mobile-bridge": "0.2.21",
         "@sparkelf/dsh-quant": "0.91.0-sparkelf.14",
         "@sparkelf/dsh-task-bus": "0.2.1",
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.4",
@@ -129,7 +129,7 @@
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.135",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.145",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.146",
         "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
         "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4",
@@ -147,7 +147,7 @@
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
-        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.20"
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.21"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -1049,6 +1049,36 @@
           },
           "file": "./patches/timeline-plus.patch",
           "retireWhen": "官方 timeline 原生 unlimited 后退役"
+        },
+        {
+          "id": "tool-document-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/document/tool-document/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-document"
+            ]
+          },
+          "file": "./patches/tool-document-plus.patch",
+          "retireWhen": "官方 tool-document 原生常驻后退役"
+        },
+        {
+          "id": "ssh-helper-runtime-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/ssh/ssh-helper-runtime/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-ssh-helper-runtime"
+            ]
+          },
+          "file": "./patches/ssh-helper-runtime-plus.patch",
+          "retireWhen": "官方原生包含后退役"
         }
       ]
     },
