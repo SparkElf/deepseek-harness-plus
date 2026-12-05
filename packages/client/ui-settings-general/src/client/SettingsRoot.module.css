@@ -398,9 +398,8 @@
     min-height: 44px;
     white-space: nowrap;
   }
+}
 
-  /* Takes the space the rail leaves and scrolls its own options. */
-  .content {
 /* Visually-hidden text seat (close button accessible name from slot content). */
 .hiddenLabel {
   position: absolute;
