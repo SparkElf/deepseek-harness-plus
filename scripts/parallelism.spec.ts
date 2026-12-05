@@ -16,8 +16,8 @@ describe('default worker budget', () => {
   })
 
   it('lets Vitest forks use a larger local cap', () => {
-    expect(LOCAL_TEST_PARALLELISM_CAP).toBe(48)
-    expect(defaultParallelism({}, 256, LOCAL_TEST_PARALLELISM_CAP)).toBe(48)
+    expect(LOCAL_TEST_PARALLELISM_CAP).toBe(8)
+    expect(defaultParallelism({}, 256, LOCAL_TEST_PARALLELISM_CAP)).toBe(8)
     expect(defaultParallelism({ CI: 'true' }, 256, LOCAL_TEST_PARALLELISM_CAP)).toBe(256)
   })
 })

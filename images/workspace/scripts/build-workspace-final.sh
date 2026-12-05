@@ -108,7 +108,13 @@ for vendor_tarball in \
   test -f "$ctx/vendor/$vendor_tarball" || missing+=("vendor tarball: $ctx/vendor/$vendor_tarball (run scripts/prepare-inputs.sh)")
 done
 
+debian_suite="${DEBIAN_SUITE:-bookworm}"
 base_ref="$image_repo:base-py312"
+# A non-default suite is a different OS base; keep its tag separate so SKIP_BASE
+# and rollback never confuse a trixie base with the bookworm one.
+if [ "$debian_suite" != "bookworm" ]; then
+  base_ref="$image_repo:base-py312-$debian_suite"
+fi
 plus_ref="$image_repo:plus-cli-py312-${plus_version}"
 runtime_files_ref="$image_repo:runtime-files"
 
@@ -119,8 +125,19 @@ if [ -n "$gateway_context" ]; then
   gateway_context_args=(--build-context "workspace-web-gateway-protocol=$gateway_context")
 fi
 
+base_image_args=()
+if [ -n "${NODE_BASE_IMAGE:-}" ]; then
+  base_image_args+=(--build-arg "NODE_BASE_IMAGE=$NODE_BASE_IMAGE")
+fi
+if [ -n "${PYTHON_BASE_IMAGE:-}" ]; then
+  base_image_args+=(--build-arg "PYTHON_BASE_IMAGE=$PYTHON_BASE_IMAGE")
+fi
+if [ -n "${DEBIAN_SUITE:-}" ]; then
+  base_image_args+=(--build-arg "DEBIAN_SUITE=$DEBIAN_SUITE")
+fi
+
 build_base=(docker build --network host -f "$ctx/Dockerfile" --target workspace-base
-  "${gateway_context_args[@]}" -q "$ctx")
+  "${gateway_context_args[@]}" "${base_image_args[@]}" -q "$ctx")
 build_plus=(docker build --network host -f "$ctx/Dockerfile.plus-cli-src"
   "${gateway_context_args[@]}"
   --build-arg "BASE_IMAGE=$base_ref"
