@@ -195,7 +195,8 @@
     "release:republish-patched": "node scripts/release/republish-patched-official.mjs",
     "release:ship": "tsx scripts/release/ship.ts",
     "release:promote-runtime": "tsx scripts/release/promote-runtime.ts",
-    "test:bot-scope-web": "playwright test --config tests/bot-scope-web/playwright.config.mjs"
+    "test:bot-scope-web": "playwright test --config tests/bot-scope-web/playwright.config.mjs",
+    "test:bot-self-profile-web": "playwright test --config tests/bot-self-profile-web/playwright.config.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-agent": "workspace:^",

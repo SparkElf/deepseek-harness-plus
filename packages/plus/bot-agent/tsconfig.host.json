@@ -22,6 +22,7 @@
     { "path": "../../storage/storage-domain" },
     { "path": "../../preset/agent-preset-registry" },
     { "path": "../../subagent/tool-subagent" },
+    { "path": "../../subagent/subagent" },
     { "path": "../../skill/skill" }
   ]
 }

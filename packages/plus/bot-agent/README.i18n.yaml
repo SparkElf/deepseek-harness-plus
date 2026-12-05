@@ -12,23 +12,47 @@
   en: 9a727cdcedccb031
   zh: ce472c34b6905b1e
 /sparkelf-dsh-bot-agent/what-it-does:
-  en: 5f7f1b12e5e62d05
-  zh: 25b7720e7ec3b90b
+  en: 012ab10fe3d0c924
+  zh: 44b31b7a387612a0
 /sparkelf-dsh-bot-agent/table-of-contents:
   en: 2abb0860d627c200
   zh: d45d22f250c2e4a1
 /sparkelf-dsh-bot-agent/design:
-  en: e319eae9b33d7e40
-  zh: 3603880d1ff287ea
+  en: 83072287e047a876
+  zh: 4885fb6aad8c2d17
 /sparkelf-dsh-bot-agent/install:
   en: 379dc5e644527b39
   zh: 7385c7ab8a4160a8
 /sparkelf-dsh-bot-agent/model-experience:
-  en: 0d8daba18bfa0cf4
-  zh: cf11ca64a91563ea
-/sparkelf-dsh-bot-agent/model-experience/kv-cache-effect:
-  en: 3d162e3de7b6dcb2
-  zh: 32424932008a2838
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection:
+  en: e1818aa73555ef45
+  zh: 086a5dc3a110d6c3
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/what-the-model-sees:
+  en: 3aab513c43d98210
+  zh: c2fd3b62f1ed9355
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/what-the-model-sees/self-profile-section:
+  en: 9c37d4c3a49fad3f
+  zh: 9ead2c91560624cd
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/token-effect:
+  en: d680c5243af713b7
+  zh: 434cb076171c77ab
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/kv-cache-effect:
+  en: a9f40e6123efee8d
+  zh: 7001302a09688840
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools:
+  en: cad3f1b1f27a73d7
+  zh: d6bd5b5544f799a4
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools/what-the-model-sees:
+  en: 2742c10d944b21d5
+  zh: 2f7d74334c5f358e
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools/token-effect:
+  en: d5fad5e80d07204a
+  zh: 995f558e2c10bcc9
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools/kv-cache-effect:
+  en: 35ff87d1ce65922c
+  zh: 589659bf92d710a2
 /sparkelf-dsh-bot-agent/known-limitations-and-deferred-work:
-  en: cf2224b504ba3923
-  zh: 5e6976780265b3bb
+  en: d2440d48157e2050
+  zh: b8a99198a3491025

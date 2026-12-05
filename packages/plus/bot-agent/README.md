@@ -15,16 +15,18 @@ Agent (bot) management for the dsh Web client: a sidebar "Agents" destination wi
 <a id="what-it-does"></a>
 ## What it does
 
-- **Bot entity**: `{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, retrievalSummary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}` stored in the `agents` domain's `bots` table, validated by a zod schema at the durable boundary.
-- **Built-in super assistant**: seeded once, marked `builtin`, configurable but never deletable.
+- **Bot entity**: `{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, selfProfile{address, replyStyle, verbosity, taboos, habits, notes}, retrievalSummary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}` stored in the `agents` domain's `bots` table, validated by a zod schema at the durable boundary; new fields default so older rows stay readable.
+- **Built-in super assistant**: seeded once, marked `builtin`, configurable but never deletable. Its persona is the memory-first personal assistant: recall the user's preferences through `memory_search` before answering, adapt address, style, and detail to memory and its self-profile, and persist newly learned preferences through `memory_record` and `bot_self_profile_update`. A stored record still carrying the untouched original seed persona upgrades to this persona on boot; a configured record is never overwritten.
+- **Self-profile tools**: `bot_self_profile_get` reads and `bot_self_profile_update` writes the calling bot's accumulated serving settings (address, reply style, verbosity, taboos, habits, notes). An update submits at least one structured field plus a required reason, persists on the bot entity, and refreshes the preset so new sessions compose the new profile. Both tools resolve the calling agent's composed preset, answer only inside a bot session, and are masked by the bot's `toolPolicy` like any inherited tool. The detail form shows the profile as a read-only card with an edit toggle riding the same save draft.
 - **Sidebar Agents page**: registered through the official `sidebar.panellist` slot and the keyed `main` page slot. A grid of cards (avatar, name, duty summary) opens a detail form editing name, avatar, the four persona fields, and the retrieval summary.
 - **Per-bot preset**: each bot registers an agent preset whose composition is the deployment's base preset with the persona prefix replaced by the bot's prose. A new session binds a bot by running its preset; the durable `agentPreset` header records the bot id, so the binding survives resume without a session-format change.
-- **Session-row avatar**: the client registers the `sidebar.session.row.avatar` seat declared by `ui-workspace`. A session whose preset names a bot draws that bot's avatar in the leading cell; live status renders as a bottom-right badge over the avatar rather than replacing it.
+- **Session-row avatar**: the client registers the `sidebar.session.row.avatar` seat declared by `ui-workspace`. A session whose preset names a bot draws that bot's avatar in the leading cell; ongoing activity renders as a ring spinning around the avatar, other states as a bottom-right badge, neither replacing the avatar.
 - **Subagent catalog avatar**: the same occupant serves the `subagent.catalog.row.avatar` seat declared by `ui-subagent`. A tool-spawned subagent (its catalog entry carries a source tool call) running a bot preset draws that bot's avatar beside its activity badge in the Session panel's subagent list.
+- **Preset-menu avatar**: `PresetSeatAvatar` occupies the `agentPreset.seat.item.avatar` child slot declared by `ui-agent-preset`, drawing the bot avatar left of a hero-menu entry's name when the entry's preset id names a bot this plugin owns; ordinary presets render no mark.
 - **Task→bot routing**: the host half answers the `subagent/preset-proposal` waterfall that `dsh-tool-subagent` emits for a delegation naming no preset. It matches the task text against each custom bot's `retrievalSummary` (token coverage over ASCII words and CJK bigrams) and proposes the best-covering bot whose preset registered. The built-in is excluded; no match inherits the parent's composition.
 - **Policy enforcement**: a bot's `toolPolicy` masks the inherited tool surface on every agent that runs its preset (`tools.restrict`), so a denied tool is neither visible nor callable and an allow-list keeps only its named tools. Its `kbScope` guards the knowledge-base file tools' paths at execution (`tools.guard`). Its `skillPolicy` rides the composition's `tool-skill` row (`excludedSkills` for deny, `includedSkills` for allow). Enforcement applies at agent creation, so a live session keeps the policy it composed from.
 - **Scope editor**: the detail's scope card edits the three policies. Tools and skills offer the shared `CatalogPicker` primitive over the deployment universes (the composition route's empty read, carrying each name's routing description): a search field, semantic-icon + name + description + checkbox rows, selected chips, and clear; a failed universe read offers a retry. The knowledge scope offers a checkable file tree read from the knowledge-base plugin's own list API in the knowledge tree's display caliber: the personal edition shows the owner's children flush at the top, the team edition keeps the audience buckets. Checking a folder selects its prefix; a row covered by a selected ancestor reads checked and refuses edits; chips remove one selection or clear all.
-- **`@bot` dispatch**: the client registers an `@` trigger source over the shared bot list. Picking a bot — or typing `@name` and submitting — claims the token and routes the message to a session running that bot's preset (the workspace's reusable blank under the preset, or a new one), then opens it. The built-in super assistant is offered like any other bot.
+- **`@bot` dispatch**: the client registers an `@` trigger source over the shared bot list. Picking a bot — or typing `@name` and submitting — claims the token and spawns a subagent running that bot's preset inside the current session through the host `dispatch` route; the child enters the session's subagent catalog and its result reports back to the session, which stays open. The built-in super assistant is offered like any other bot.
 - **Avatars**: a self-written SVG catalog (shape + palette color per key) drawn as a colored mark with two eyes on a dark tile, offline-safe with no external image dependency; unknown keys seed a stable shape and color.
 
 <a id="table-of-contents"></a>
@@ -49,7 +51,9 @@ The scope selector reads the knowledge tree through the knowledge-base plugin's 
 
 Routing lives in `routing.ts`: `matchBotPreset` scores each candidate bot by the fraction of its `retrievalSummary` tokens present in the task, and the host listener offers only non-built-in bots whose preset registration succeeded, so a proposal always names a mountable preset. The minimum coverage is the `routingMinCoverage` config field (default `0.3`).
 
-Policy enforcement lives in `policy.ts` and reuses the harness's scoped tool seams rather than a new mechanism. On `agent/created`, the host half reads the agent's composed preset, looks up that bot, and applies `tools.restrict` (the `toolPolicy` mask) and `tools.guard` (the `kbScope` path check) on the agent's own scope; both lift when the agent disposes. `skillPolicy` is composed into the `tool-skill` row by `buildBotPreset`. The `@bot` source (`client/mention.ts`) claims the picked bot's token and dispatches through `uiWorkspace.connectWorkspace` under the bot's preset, then `session.prompt` and `openSession`.
+Policy enforcement lives in `policy.ts` and reuses the harness's scoped tool seams rather than a new mechanism. On `agent/created`, the host half reads the agent's composed preset, looks up that bot, and applies `tools.restrict` (the `toolPolicy` mask) and `tools.guard` (the `kbScope` path check) on the agent's own scope; both lift when the agent disposes. `skillPolicy` is composed into the `tool-skill` row by `buildBotPreset`. The `@bot` source (`client/mention.ts`) claims the picked bot's token and calls the host `dispatch` route, which reads the exact live parent agent and calls `ctx.subagents.startActivation` with the bot's preset and parent delivery — the same delegation the subagent tool performs, on the `dispatchProvider` backend (default `spawn`). The subagent service is read optionally (`ctx.get`), so CRUD works without it; dispatch answers 503 when it is absent, 409 for a session with no live agent, and 404 for an unknown bot. See the [in-session dispatch Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-bot-mention-in-session-dispatch.md).
+
+Self-profile tools live in `self-profile.ts`: registered on the plugin scope so a bot's `toolPolicy` mask applies, they resolve the calling agent's composed preset to its bot and refuse callers outside a bot session. A write persists through the `bots` table and re-runs `syncPreset`, the same refresh path CRUD edits use; the persona prefix gains the profile section through `selfProfileSection` in `presets.ts`.
 
 Every colour, border, and label weight comes from the shared alias tokens (`--dsw-alias-*`). The avatar tile follows the market reference: dark fill, hairline, and quarter radius. The page container adopts the official Plugins page's geometry: responsive inline insets `clamp(24px, 4vw, 48px)` (20px at ≤767px), a centered 960px column with a 28px top inset, a 32px block gap, and a 48px bottom inset. The marketplace keeps flat 8px-padded rows, a 16px column gap, and hairline-separated category groups.
 
@@ -61,20 +65,51 @@ The host half mounts through the Plus bundle's `plus-bot-agent` row; the client 
 <a id="model-experience"></a>
 ## Model Experience
 
-A bot's preset contributes the `deployment:persona-prefix` system section: the bot's identity, then labelled `Duties`, `Work style`, and `Reply style` sections for the non-empty fields. An empty identity keeps the base composition's own prefix. The preset carries the base composition's prompt sections unchanged; a narrowing `toolPolicy` or `skillPolicy` removes the masked tools or skills from the model's surface, and `kbScope` denies out-of-scope knowledge file calls at execution.
+### Persona prefix and self-profile injection
 
-<a id="model-experience/kv-cache-effect"></a>
+#### What the model sees
+
+The bot's preset contributes the `deployment:persona-prefix` system section: the bot's identity (the base composition's own prefix while identity is empty), then labelled `Duties`, `Work style`, and `Reply style` sections for the non-empty prose fields, then a self-profile section listing only the set fields, for example:
+
+##### Self-profile section
+
+```markdown
+自身画像（selfProfile）：
+- 称呼用户：老板
+- 详略：结论先行，默认三句以内
+```
+
+#### Token effect
+
+One prefix cost per request: the bot's prose plus the set profile fields; empty fields and an unset profile add nothing. The preset carries the base composition's prompt sections unchanged.
+
 #### KV Cache effect
 
-The persona prefix is part of the system prompt's cacheable prefix. Editing a bot re-registers its preset; a live session keeps the revision it composed from, and only sessions created after the edit see the new prefix, so an edit never invalidates a running session's cache.
+The persona prefix is part of the system prompt's cacheable prefix. Editing a bot or writing its self-profile re-registers the preset; a live session keeps the revision it composed from, and only sessions created afterwards see the new prefix, so an edit never invalidates a running session's cache.
+
+### Self-profile tools
+
+#### What the model sees
+
+`bot_self_profile_get` takes no arguments and returns the calling bot's profile; `bot_self_profile_update` accepts the six optional profile fields plus a required `reason`, and its description states the merge, clear, and precedence rules. Both join the tool surface under the bot's policy mask: a narrowing `toolPolicy` or `skillPolicy` removes the masked tools or skills, `kbScope` denies out-of-scope knowledge file calls at execution, and a self-profile call outside a bot session fails with a context-unavailable error.
+
+#### Token effect
+
+Two fixed tool schemas while visible; a mask that hides them removes their entire schema cost for that agent. Call results are data-dependent and resend until compaction.
+
+#### KV Cache effect
+
+Prefix-stable while the visible definitions and their order are unchanged; call results append after the reusable request prefix.
+
+## Known Limitations and Deferred Work
 
 <a id="known-limitations-and-deferred-work"></a>
-## Known Limitations and Deferred Work
 
 No runtime invariant companion is published: the package's durable state is the `agents` domain, and the storage, route, and real-composition tests observe every read and write directly.
 
 - **Knowledge scope guards explicit paths only**: `kbScope` denies the knowledge-base file tools (`kb_file_write`/`move`/`delete`/`mkdir`/`extract`) whose path falls outside the scope, and refuses a whole-tree extract under a narrowed scope. Query-based reads (`kb_search`, `kb_chunk_get`, `kb_outline`) carry no path to scope here, and scope-alias normalization stays with the knowledge-base plugin; hit-level filtering needs a per-agent scope seam in that plugin.
 - **The built-in is excluded from routing**: retrieval-summary routing never proposes the super assistant; explicit `@bot` dispatch offers it like any other bot.
+- **The self-profile is bot-global**: it lives on the bot entity, so every session running that bot shares one profile; per-user profiles would need a user-scoped store.
 - **The binding rides `agentPreset`**: there is no separate `agentId` header field; the bot id is the preset id, and the avatar derives from it.
 - **Avatars are catalog keys**: custom image upload is not yet offered.
 - **The avatar seats need the base client change**: `ui-workspace` declares `sidebar.session.row.avatar` and `ui-subagent` declares `subagent.catalog.row.avatar`, each with its badge layout; a release consuming published base artifacts needs those patches to render the avatars.

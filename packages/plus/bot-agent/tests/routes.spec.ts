@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { callRoute, harness } from './harness.ts'
 import { BUILTIN_BOT_ID } from '../src/builtin.ts'
 import type { BotWire } from '../src/api.ts'
@@ -22,6 +24,18 @@ describe('built-in super assistant', () => {
     expect(status).toBe(200)
     const bots = json.bots as BotWire[]
     expect(bots[0]).toMatchObject({ id: BUILTIN_BOT_ID, builtin: true, name: '超级助手' })
+  })
+
+  it('seeds the memory-first personal-assistant persona', async () => {
+    const { json } = await callRoute(routes, 'get', { id: BUILTIN_BOT_ID })
+    const bot = json.bot as BotWire
+    expect(bot.preset.identity).toContain('最懂用户的私人助理')
+    expect(bot.preset.duties).toContain('memory_search')
+    expect(bot.preset.duties).toContain('memory_record')
+    expect(bot.preset.duties).toContain('bot_self_profile_update')
+    expect(bot.preset.workStyle).toContain('先召回再答')
+    expect(bot.preset.replyStyle).toContain('用户最新的明确纠正')
+    expect(bot.selfProfile).toEqual({ address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' })
   })
 
   it('cannot be deleted', async () => {
@@ -109,5 +123,53 @@ describe('composition route', () => {
 
   it('still refuses an unknown bot id', async () => {
     expect((await callRoute(routes, 'composition', { id: 'bot-missing' })).status).toBe(404)
+  })
+})
+
+describe('in-session dispatch', () => {
+  it('refuses an unknown bot', async () => {
+    const { status } = await callRoute(routes, 'dispatch', { sessionId: 'session-x', botId: 'bot-missing', text: 'task' })
+    expect(status).toBe(404)
+  })
+
+  it('refuses when the subagent service is unavailable', async () => {
+    const { status, json } = await callRoute(routes, 'dispatch', { sessionId: 'session-x', botId: BUILTIN_BOT_ID, text: 'task' })
+    expect(status).toBe(503)
+    expect(json.error).toContain('subagent')
+  })
+
+  it('refuses a session with no live agent', async () => {
+    ctx.provide('subagents', { startActivation: vi.fn(), resolveMaxDepth: () => 1 } as never)
+    const { status } = await callRoute(routes, 'dispatch', { sessionId: 'session-missing', botId: BUILTIN_BOT_ID, text: 'task' })
+    expect(status).toBe(409)
+  })
+
+  it('spawns the bot preset under the live parent with parent delivery', async () => {
+    const startActivation = vi.fn(async (_spec: Record<string, unknown>) => ({ childId: 'session-child', name: 'agent-1' }))
+    ctx.provide('subagents', { startActivation, resolveMaxDepth: () => 1 } as never)
+    const handle = await ctx.agents.create({
+      sessionId: brandString<SessionId>('session-parent'),
+      agentOptions: { provider: 'mock', model: 'mock' },
+    })
+    try {
+      const { status, json } = await callRoute(routes, 'dispatch', {
+        sessionId: 'session-parent', botId: BUILTIN_BOT_ID, text: 'do the task',
+      })
+      expect(status).toBe(200)
+      expect(json).toMatchObject({ childId: 'session-child', name: 'agent-1' })
+      expect(startActivation).toHaveBeenCalledTimes(1)
+      const spec = startActivation.mock.calls[0]![0]
+      expect(spec.parent).toBe(handle.agent)
+      const { parent: _parent, ...rest } = spec
+      expect(rest).toMatchObject({
+        provider: 'spawn',
+        agentPreset: BUILTIN_BOT_ID,
+        delivery: 'parent',
+        label: '超级助手',
+        prompt: [{ type: 'text', text: 'do the task' }],
+      })
+    } finally {
+      await handle.dispose()
+    }
   })
 })

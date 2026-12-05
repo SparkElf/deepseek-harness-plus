@@ -470,6 +470,10 @@ describe('SubagentHeaderLineage', () => {
     expect(screen.getByRole('group').getAttribute('aria-busy')).toBeNull()
     expect(screen.getByRole('treeitem', { name: /indexer/ }).querySelector('[data-state="idle"]')).not.toBeNull()
     expect(screen.getByRole('treeitem', { name: /critic/ }).querySelector('[data-state="ongoing"]')).not.toBeNull()
+    // The activity wrapper carries the dot state so CSS can turn a running
+    // avatar row into a ring around the avatar.
+    const criticDot = screen.getByRole('treeitem', { name: /critic/ }).querySelector('[data-state="ongoing"]')
+    expect(criticDot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
     expect(screen.queryByText('正在加载子智能体…')).toBeNull()
     expect(screen.queryByText(/模式未知/)).toBeNull()
     expect(deferred.refreshProjection).not.toHaveBeenCalled()

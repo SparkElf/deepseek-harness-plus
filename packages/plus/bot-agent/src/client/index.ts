@@ -6,6 +6,9 @@
  * and every row, so a created or edited bot reaches the session list without a
  * second fetch. New sessions bind a bot through the existing preset navigation:
  * the bot's preset id is the durable session binding.
+ * An `@bot` mention dispatches inside the current session: the host spawns a
+ * subagent running the bot's preset under the live parent agent, and the child's
+ * result reports back to that session. No new session is opened.
  *
  * @module @sparkelf/dsh-bot-agent/client
  */
@@ -18,17 +21,19 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-subagent/client'
+// Type-only: pull the preset-menu avatar seat SlotMap merge.
+import type {} from '@deepseek-ai/dsh-client-ui-agent-preset/client'
 // Type-only: pull the trigger registry, session, and workspace service merges.
 import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import type { InputTriggerServiceContract } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import type {} from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SubmitOutcome } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { BotApi } from './api.ts'
 import { createBotStore } from './store.ts'
 import { BotPanel, type BotPanelInjected } from './BotPanel.tsx'
 import { BotPanelIcon } from './BotPanelIcon.tsx'
 import { SessionRowAvatar } from './SessionRowAvatar.tsx'
+import { PresetSeatAvatar } from './PresetSeatAvatar.tsx'
 import { createBotMentionSource } from './mention.ts'
 import { templateToDraft } from './templates.ts'
 import { en, zh, type BotLocaleKey } from './locales.ts'
@@ -41,13 +46,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
-declare module '@deepseek-ai/dsh-api-session-controller/client' {
-  interface SessionReferenceSourceMap {
-    /** One `@bot` dispatch retaining its target session through the prompt. */
-    botDispatch: unknown
-  }
-}
-
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'botAgent'
 
@@ -55,7 +53,7 @@ export const NS = 'botAgent'
 export const PANEL_ID = 'bot-agent' as MainPanelId
 
 /** Services required by the registrations, the new-session hop, and `@bot` dispatch. */
-export const inject = ['slots', 'locale', 'uiWorkspace', 'inputTriggers', 'sessions', 'workspaces']
+export const inject = ['slots', 'locale', 'uiWorkspace', 'inputTriggers', 'sessions']
 
 /**
  * Contribute the Agents entry, the management page, and the session-row avatar.
@@ -104,26 +102,21 @@ export function apply(ctx: Context): void {
     name: 'subagent.catalog.row.avatar', id: 'bot-agent', store,
   }, SessionRowAvatar))
 
-  // `@bot` explicit dispatch: route the message to a session running the bot's
-  // preset — the workspace's reusable blank under that preset, or a new one.
+  // The hero preset menu marks bot entries with their avatar, left of the name,
+  // so a bot preset reads apart from the deployment's ordinary presets.
+  ctx.slots.inject('agentPreset.seat.item.avatar', () => ctx.slots.register({
+    name: 'agentPreset.seat.item.avatar', id: 'bot-agent', store,
+  }, PresetSeatAvatar))
+
+  // `@bot` explicit dispatch: spawn a subagent running the bot's preset inside
+  // the current session. The host owns the delegation (live parent agent, preset
+  // composition, parent result delivery); the caller stays in this session.
   const dispatch = async (bot: BotWire, args: string, actx: Context): Promise<SubmitOutcome> => {
-    const currentId = ctx.sessions.scopeOf(actx)
-    const workspaces = ctx.workspaces.list.getSnapshot()
-    const workspace = workspaces.items.find(item => currentId !== undefined && item.sessionIds.includes(currentId))
-      ?? workspaces.items[0]
-    if (workspace === undefined) throw new Error(t('mentionNoWorkspace'))
-    const sessionId = await ctx.uiWorkspace.connectWorkspace(workspace.workspaceId, { agentPreset: bot.id })
     const text = args.trim()
-    if (text !== '') {
-      await ctx.sessions.using(sessionId, { source: 'botDispatch' }, async (reference) => {
-        await reference.ready
-        const state = reference.binding.session.getSnapshot()
-        if (state.openState !== 'open') throw state.openError ?? new Error(`session "${sessionId}" is not open`)
-        const result = await reference.binding.session.prompt([{ type: 'text', text }], 'queue')
-        if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
-      })
-    }
-    ctx.uiWorkspace.openSession(sessionId)
+    if (text === '') throw new Error(t('mentionEmptyTask', { name: bot.name }))
+    const sessionId = ctx.sessions.scopeOf(actx)
+    if (sessionId === undefined) throw new Error(t('mentionNoSession'))
+    await api.dispatch({ sessionId, botId: bot.id, text })
     return { kind: 'success' }
   }
   const inputTriggers = ctx.get('inputTriggers') as InputTriggerServiceContract

@@ -80,6 +80,52 @@
   color: var(--dsw-alias-label-primary);
 }
 
+.profileHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.profileHeader .section {
+  margin-top: 0;
+}
+
+.profileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.profileRow {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.profileLabel {
+  flex: none;
+  width: 52px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.profileValue {
+  color: var(--dsw-alias-label-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.profileEmpty {
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .note {
   margin: 0;
   font-size: 12px;

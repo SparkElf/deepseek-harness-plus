@@ -24,7 +24,7 @@ Avatars are a **self-written SVG catalog** (hue + glyph per key), not CDN images
 
 **The binding is the preset, so a live session keeps its revision.** Editing a bot re-registers its preset; the registry retains the old generation until live sessions release it, and only sessions created after the edit compose the new persona. An edit never invalidates a running session's KV cache, and the avatar updates because the bot id is unchanged.
 
-**The built-in is data, not a special case in the composition plane.** The super assistant is an ordinary `builtin: true` record with the base coding-agent identity; deletion is refused at the route, and configuration goes through the same update path. Excluding it from subagent routing is deferred, so P0 only marks it.
+**The built-in is data, not a special case in the composition plane.** The super assistant is an ordinary `builtin: true` record whose persona is the memory-first personal assistant with a durable self-profile ([bot self-profile](../feature/2026-12-05-bot-self-profile.md)); deletion is refused at the route, and configuration goes through the same update path. Excluding it from subagent routing is deferred, so P0 only marks it.
 
 **The avatar seat is a base-client change.** `ui-workspace` declares the seat and the badge layout. A release built from published base artifacts needs the corresponding base-client patch to render the avatar; the fork source change alone does not reach a React 18 release.
 

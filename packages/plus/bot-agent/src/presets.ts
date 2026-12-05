@@ -24,12 +24,39 @@ const PERSONA_MODULE = '@deepseek-ai/dsh-persona'
 /** The skill catalog/loader row whose name filter enforces a bot's skill policy. */
 const TOOL_SKILL_MODULE = '@deepseek-ai/dsh-tool-skill'
 
+/** Self-profile fields in injection order, with their model-facing labels. */
+export const SELF_PROFILE_FIELDS = [
+  ['address', '称呼用户'],
+  ['replyStyle', '回复风格'],
+  ['verbosity', '详略'],
+  ['taboos', '禁忌'],
+  ['habits', '习惯'],
+  ['notes', '备注'],
+] as const satisfies ReadonlyArray<readonly [keyof Bot['selfProfile'], string]>
+
 /** One parsed composition row; the Loader's dialect keeps unknown fields literal. */
 interface CompositionRow {
   name?: unknown
   group?: unknown
   config?: unknown
   [key: string]: unknown
+}
+
+/**
+ * Compose the self-profile section injected beside the persona prose.
+ *
+ * Only non-empty fields appear, so an unset profile adds nothing to the prompt.
+ * @param profile - the bot's stored self-profile.
+ * @returns the labelled section, or '' when every field is empty.
+ */
+export function selfProfileSection(profile: Bot['selfProfile']): string {
+  const lines: string[] = []
+  for (const [field, label] of SELF_PROFILE_FIELDS) {
+    const value = profile[field].trim()
+    if (value !== '') lines.push(`- ${label}：${value}`)
+  }
+  if (lines.length === 0) return ''
+  return `自身画像（selfProfile）：\n${lines.join('\n')}`
 }
 
 /**
@@ -50,6 +77,8 @@ export function botPersonaPrefix(bot: Bot, basePrefix: string): string {
   if (duties !== '') sections.push(`Duties:\n${duties}`)
   if (workStyle !== '') sections.push(`Work style:\n${workStyle}`)
   if (replyStyle !== '') sections.push(`Reply style:\n${replyStyle}`)
+  const profile = selfProfileSection(bot.selfProfile)
+  if (profile !== '') sections.push(profile)
   return sections.join('\n\n')
 }
 

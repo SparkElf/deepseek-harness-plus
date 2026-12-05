@@ -22,6 +22,20 @@ const presetSchema = z.object({
   replyStyle: z.string().default(''),
 }).strict()
 
+const selfProfileSchema = z.object({
+  address: z.string().default(''),
+  replyStyle: z.string().default(''),
+  verbosity: z.string().default(''),
+  taboos: z.string().default(''),
+  habits: z.string().default(''),
+  notes: z.string().default(''),
+}).strict()
+
+/** The empty self-profile every bot starts from. */
+export const EMPTY_SELF_PROFILE: z.infer<typeof selfProfileSchema> = {
+  address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '',
+}
+
 const policySchema = z.object({
   mode: z.enum(['all', 'allow', 'deny']).default('all'),
   list: z.array(z.string()).default([]),
@@ -38,6 +52,7 @@ export const botSchema = z.object({
   name: z.string().min(1),
   avatar: z.string().min(1),
   preset: presetSchema,
+  selfProfile: selfProfileSchema.default(EMPTY_SELF_PROFILE),
   retrievalSummary: z.string().default(''),
   kbScope: kbScopeSchema.default({ mode: 'all', paths: [] }),
   skillPolicy: policySchema.default({ mode: 'all', list: [] }),

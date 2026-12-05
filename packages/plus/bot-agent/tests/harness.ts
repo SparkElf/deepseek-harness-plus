@@ -31,8 +31,14 @@ export const contributePlugin = new URL('../../../preset/agent-preset-registry/t
 /** A preset row fixture registering a path-accepting `kb_file_write` for scope-guard tests. */
 export const kbFilePlugin = new URL('./fixtures/kb-file-tool.js', import.meta.url).href
 
-/** Boot the real composition with the bot plugin mounted. */
-export async function harness(): Promise<{ ctx: Context; routes: WebRoute[]; pool: MemoryMediaPool }> {
+/**
+ * Boot the real composition with the bot plugin mounted.
+ * @param prepare - optional hook run after storage mounts and before the bot
+ *   plugin activates, for tests that seed durable rows the boot must read.
+ */
+export async function harness(
+  prepare?: (ctx: Context) => Promise<void>,
+): Promise<{ ctx: Context; routes: WebRoute[]; pool: MemoryMediaPool }> {
   const ctx = new Context()
   // The preset mount resolves bare composition rows (e.g. @deepseek-ai/dsh-persona)
   // from the host base. The web-app bundle links the shipped preset rows, matching
@@ -75,6 +81,7 @@ export async function harness(): Promise<{ ctx: Context; routes: WebRoute[]; poo
       })
     },
   })
+  if (prepare !== undefined) await prepare(ctx)
   const routes: WebRoute[] = []
   ctx.provide('webServer', { register: (route: WebRoute) => { routes.push(route); return () => {} } } as never)
   await ctx.plugin(BotAgent)

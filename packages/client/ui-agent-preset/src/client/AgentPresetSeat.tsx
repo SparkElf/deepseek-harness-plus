@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   IconAgentPresetOutlineRegular, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, Toast,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -43,6 +43,12 @@ export interface AgentPresetSeatInjected {
   dismissRefusal: (error: AgentPresetSeatState['error']) => void
   /** Clear the one-shot introduce cue once the chip has played it. */
   introduced: () => void
+}
+
+/** Owner data one menu-item avatar occurrence renders for. */
+export interface AgentPresetItemAvatarOwnerProps {
+  /** Preset id of the menu entry; occupants address their own data by it. */
+  readonly presetId: string
 }
 
 /* Introduce timeline: the icon eases in first (the CSS animation shares this
@@ -74,6 +80,7 @@ export type AgentPresetSeatProps =
   PropsRuntime<'conversation.hero.agentPreset'>
   & PropsLocale<'settings.agentPreset'>
   & InjectFace<AgentPresetSeatInjected>
+  & PropsRenderSlots<'agentPreset.seat.item.avatar'>
 
 /**
  * Render the new-session agent-preset chip.
@@ -81,7 +88,8 @@ export type AgentPresetSeatProps =
  * @returns The chip and any pending selection refusal, or null outside the main view.
  */
 export function AgentPresetSeat({
-  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced, useAgentPresetSeat, useDeveloperTools, useMediaQuery, t,
+  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced,
+  useAgentPresetSeat, useDeveloperTools, useMediaQuery, t, renderSlot,
 }: AgentPresetSeatProps) {
   const developerTools = useDeveloperTools(value => value)
   const state = useAgentPresetSeat(snapshot => snapshot)
@@ -173,10 +181,15 @@ export function AgentPresetSeat({
             id: option.id,
             // Name and description together: the id alone never says what a
             // preset does, which is why the roster carries display copy.
+            // The avatar seat lets an occupant mark the entries it owns (a bot
+            // preset draws its bot avatar); an unowned entry renders nothing.
             label: (
               <span className={css.item}>
-                <span className={css.itemName}>{text.name}</span>
-                <span className={css.itemDesc}>{text.description ?? t('noDescription')}</span>
+                {renderSlot('agentPreset.seat.item.avatar', { presetId: option.id })}
+                <span className={css.itemText}>
+                  <span className={css.itemName}>{text.name}</span>
+                  <span className={css.itemDesc}>{text.description ?? t('noDescription')}</span>
+                </span>
               </span>
             ),
           }

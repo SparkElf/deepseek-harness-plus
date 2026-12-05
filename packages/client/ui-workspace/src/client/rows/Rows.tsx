@@ -634,16 +634,17 @@ export function SessionNodeItem({
           Session's preset. Pending interaction and own or descendant activity
           outrank the unread reminder, which returns after activity stops and
           clears after the visible content is acknowledged. While an avatar is
-          present the status renders as a bottom-right badge over it (CSS selects
-          the populated avatar seat); otherwise it keeps the centered dot.
-          Archived rows keep the slot blank — the grayed row carries the archived
-          look — and their live status stays on the hover card only. */}
+          present the status renders over it (CSS selects the populated avatar
+          seat): ongoing activity as a ring spinning around the avatar, other
+          states as a bottom-right badge; without an avatar the centered dot
+          stays. Archived rows keep the slot blank — the grayed row carries the
+          archived look — and their live status stays on the hover card only. */}
       <span className={css.slot}>
         {!row.archived && !row.blank && (
           <>
             {renderSlot('sidebar.session.row.avatar', { sessionId: node.id, agentPreset: node.agentPreset })}
             {showStatus
-              ? <span className={css.rowStatus}><SessionStatusDots statuses={statuses} /></span>
+              ? <span className={css.rowStatus} data-status={primaryStatus.state}><SessionStatusDots statuses={statuses} /></span>
               : renderSlot('sidebar.session.row.leading', { sessionId: node.id })}
           </>
         )}

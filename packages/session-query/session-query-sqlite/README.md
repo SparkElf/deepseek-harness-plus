@@ -51,6 +51,7 @@ Choose it when you want full-text recall over prior sessions with ranking and pa
 | `readWindowMax` | `50` | Maximum `before`/`after` raw events for the inherited `readEvent()` |
 | `persistedReadConcurrency` | `4` | Concurrent persisted-log reads for inherited batch reads |
 | `preparedSessionCacheSize` | `5` | Cold prepared-Session observations the inherited `observeSession` reader retains for reuse |
+| `reconcileBudgetMs` | unset | Wall-clock budget for one reconciliation observation; setting it opts into graceful search under a continuously changing corpus (below) |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-session-query-sqlite) is the exhaustive source for every accepted field and its JSDoc.
 
@@ -65,6 +66,8 @@ The `unicode61` tokenizer matches tokens and phrases, not arbitrary substrings: 
 ### When to defer or disable search
 
 With `openAt: first-search`, the service activates without importing `node:sqlite` or opening the index, deferring SQLite's experimental warning until the first actual search; an invalid database fails that first search instead of service activation. With `openAt: never`, full-text search is off for the deployment: `searchSessions` and `searchEvents` fail with `SESSION_QUERY_SEARCH_DISABLED` before any request normalization, while every inherited exact read, filter, and trace keeps working. Requests that exceed the compiled-predicate budget (14 combined predicates across sessions, 13 within a session) or SQLite's portable 32,766-binding limit fail with `SESSION_QUERY_INVALID_FILTER` before statement preparation.
+
+By default an observation is accepted only when two consecutive persistence listings are identical, retrying once and then failing with `SESSION_QUERY_PERSISTENCE_FAILED`; a corpus under continuous write never satisfies that contract. Setting `reconcileBudgetMs` opts into graceful reconciliation: cold reads stop starting once the budget is spent, and an observation that never stabilizes is accepted after its retry (logged as a warning) instead of refused. Each accepted session is read through its pinned handle, and the revision check re-indexes whatever changed on the next search, so results may lag one revision but never block. A flapping persistence binding still refuses. See the [graceful-reconcile Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.md).
 
 ### Failures and recovery
 

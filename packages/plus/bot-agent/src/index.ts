@@ -18,12 +18,16 @@ import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 // Type-only: pull the `ctx.skills` service merge for the optional skill universe read.
 import type {} from '@deepseek-ai/dsh-skill'
-import { BOT_API, BOT_API_PREFIX, type BotCatalogEntryWire, type BotDraftWire } from './api.ts'
+// Type-only: pull the `ctx.subagents` service merge for the in-session dispatch.
+import type {} from '@deepseek-ai/dsh-subagent'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import { BOT_API, BOT_API_PREFIX, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
 import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
-import { BUILTIN_BOT_ID, builtinBot } from './builtin.ts'
+import { BUILTIN_BOT_ID, builtinBot, upgradeLegacyBuiltin } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
+import { registerSelfProfileTools } from './self-profile.ts'
 import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 // Type-only: pull the `subagent/preset-proposal` waterfall event merge this
@@ -42,6 +46,8 @@ export interface Config {
   basePreset?: string
   /** Minimum retrievalSummary coverage (0..1) for routing a delegation to a bot preset. */
   routingMinCoverage?: number
+  /** Subagent provider the `@bot` dispatch spawns on; defaults to the local `spawn` backend. */
+  dispatchProvider?: string
 }
 
 /** Default coverage threshold a bot's retrievalSummary must reach to win a delegation. */
@@ -51,6 +57,7 @@ const DEFAULT_ROUTING_MIN_COVERAGE = 0.3
 export const Config: z<Config> = z.object({
   basePreset: z.string(),
   routingMinCoverage: z.number().min(0).max(1).default(DEFAULT_ROUTING_MIN_COVERAGE),
+  dispatchProvider: z.string().default('spawn'),
 })
 
 /** How long boot waits for the base preset declaration before giving up on a bot's preset. */
@@ -110,6 +117,7 @@ function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: 
     name: draft.name,
     avatar: draft.avatar,
     preset: draft.preset ?? { identity: '', duties: '', workStyle: '', replyStyle: '' },
+    selfProfile: draft.selfProfile,
     retrievalSummary: draft.retrievalSummary ?? '',
     kbScope: draft.kbScope,
     skillPolicy: draft.skillPolicy,
@@ -159,20 +167,34 @@ async function syncPreset(ctx: Context, bot: Bot, state: PresetState, basePreset
 
 /**
  * Seed the built-in super assistant once.
+ *
+ * An existing record carrying the untouched original persona upgrades to the
+ * memory-first seed; a configured record is returned as stored.
  * @param domain - the open agents domain.
  * @returns the built-in record, existing or freshly seeded.
  */
 async function ensureBuiltin(domain: Domain<typeof agentsDomain>): Promise<Bot> {
   const table = domain.table('bots')
   const existing = table.get(brandString<BotId>(BUILTIN_BOT_ID))
-  if (existing !== undefined) return existing
+  if (existing !== undefined) {
+    const upgraded = upgradeLegacyBuiltin(existing)
+    if (upgraded === undefined) return existing
+    await table.put(upgraded.id, upgraded)
+    return upgraded
+  }
   const seeded = builtinBot(Date.now())
   await table.put(seeded.id, seeded)
   return seeded
 }
 
-/** The CRUD routes over one open domain. */
-function makeRoutes(ctx: Context, domain: Domain<typeof agentsDomain>, state: PresetState, basePreset?: string): WebRoute[] {
+/** The CRUD and dispatch routes over one open domain. */
+function makeRoutes(
+  ctx: Context,
+  domain: Domain<typeof agentsDomain>,
+  state: PresetState,
+  basePreset: string | undefined,
+  dispatchProvider: string,
+): WebRoute[] {
   const table = domain.table('bots')
   const handler: WebRoute['handler'] = async (req, res) => {
     const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.slice(BOT_API_PREFIX.length + 1)
@@ -201,7 +223,9 @@ function makeRoutes(ctx: Context, domain: Domain<typeof agentsDomain>, state: Pr
           const id = brandString<BotId>(requireString(body.id, 'id'))
           const existing = table.get(id)
           if (existing === undefined) { writeJson(res, 404, { error: 'unknown bot' }); return }
-          const next = draftToBot(body, id, existing.createdAt, existing.builtin)
+          const next = draftToBot(
+            { ...body, selfProfile: body.selfProfile ?? existing.selfProfile }, id, existing.createdAt, existing.builtin,
+          )
           await table.put(id, next)
           await syncPreset(ctx, next, state, basePreset)
           writeJson(res, 200, { bot: next })
@@ -253,6 +277,34 @@ function makeRoutes(ctx: Context, domain: Domain<typeof agentsDomain>, state: Pr
           })
           return
         }
+        case BOT_API.dispatch: {
+          const body = await readJson(req, 1 << 20)
+          const sessionId = brandString<SessionId>(requireString(body.sessionId, 'sessionId'))
+          const bot = table.get(brandString<BotId>(requireString(body.botId, 'botId')))
+          if (bot === undefined) { writeJson(res, 404, { error: 'unknown bot' }); return }
+          const text = requireString(body.text, 'text')
+          const subagents = ctx.get('subagents')
+          if (subagents === undefined) { writeJson(res, 503, { error: 'the subagent service is unavailable' }); return }
+          const parent = ctx.agents.get(sessionId)
+          if (parent === undefined) { writeJson(res, 409, { error: 'the dispatching session is not live' }); return }
+          // The same delegation the subagent tool performs: a managed child under
+          // the exact live parent, running the bot's preset, whose result notifies
+          // the parent session. No new session is opened for the caller.
+          const maxDepth = subagents.resolveMaxDepth(undefined)
+          const started = await subagents.startActivation({
+            provider: dispatchProvider,
+            label: bot.name,
+            prompt: [{ type: 'text', text }],
+            parent,
+            agentPreset: bot.id,
+            ...maxDepth === undefined ? {} : { maxDepth },
+            signal: new AbortController().signal,
+            delivery: 'parent',
+          })
+          const wire: BotDispatchWire = { childId: started.childId, name: started.name }
+          writeJson(res, 200, wire)
+          return
+        }
         default:
           writeJson(res, 404, { error: `unknown method ${method}` })
       }
@@ -275,7 +327,17 @@ export function apply(ctx: Context, config: Config = {}): void {
     await ensureBuiltin(domain)
     // Narrow each bot's tools and knowledge scope on the agents that run its preset.
     installPolicyEnforcement(ctx, presetId => domain.table('bots').get(brandString<BotId>(presetId)))
-    const routes = makeRoutes(ctx, domain, state, config.basePreset)
+    // The self-profile tools read and write the calling bot's accumulated serving
+    // settings; a write refreshes the preset so new sessions compose the new profile.
+    const selfProfileDisposer = registerSelfProfileTools(ctx, {
+      lookupBot: presetId => domain.table('bots').get(brandString<BotId>(presetId)),
+      saveProfile: async (bot, selfProfile) => {
+        const next = { ...bot, selfProfile }
+        await domain.table('bots').put(next.id, next)
+        await syncPreset(ctx, next, state, config.basePreset)
+      },
+    })
+    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn')
     const routeDisposers = routes.map(route => ctx.webServer.register(route))
     // Registering each bot's preset waits out the boot ordering where the base
     // declaration registers after this plugin activates. The wait polls the
@@ -296,6 +358,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     return async () => {
       state.disposed = true
       proposalDisposer()
+      selfProfileDisposer()
       for (const dispose of routeDisposers) dispose()
       for (const dispose of state.disposers.values()) await dispose()
       state.disposers.clear()

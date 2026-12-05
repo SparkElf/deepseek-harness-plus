@@ -1058,6 +1058,91 @@ describe('SQLite reconciliation and source lifecycle', () => {
     expect(lists).toBe(4)
   })
 
+  it('accepts the last observation under continuous mutation when a reconcile budget is configured', async () => {
+    const durable = header('continuous-mutation-graceful')
+    TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])
+    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 60_000 })
+    await ctx.plugin(TestPersistence)
+    let lists = 0
+    TestPersistence.listEffect = () => {
+      lists += 1
+      TestPersistence.set({ meta: durable, events: messageEvents(`durable needle ${lists}`) })
+    }
+
+    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    expect(page.items.map(item => item.header.id)).toEqual([durable.id])
+    expect(lists).toBe(4)
+    expect(TestPersistence.reads.get(durable.id)).toBe(2)
+  })
+
+  it('returns already-indexed results when the reconcile budget runs out before a cold read starts', async () => {
+    const indexed = header('budget-indexed')
+    TestPersistence.reset([{ meta: indexed, events: messageEvents('indexed needle') }])
+    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 50 })
+    await ctx.plugin(TestPersistence)
+    await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    expect(TestPersistence.reads.get(indexed.id)).toBe(1)
+
+    const deferred = header('budget-deferred')
+    TestPersistence.set({ meta: deferred, events: messageEvents('deferred needle') })
+    // The listing itself spends the small budget, so the new session's cold read
+    // never starts and the search answers from the existing index.
+    TestPersistence.listEffect = async () => { await new Promise(resolve => setTimeout(resolve, 120)) }
+    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    expect(page.items.map(item => item.header.id)).toEqual([indexed.id])
+    expect(TestPersistence.reads.get(deferred.id)).toBeUndefined()
+  })
+
+  it('still refuses a flapping persistence binding under a reconcile budget', async () => {
+    const durable = header('graceful-binding-flap')
+    TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])
+    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 60_000 })
+    await ctx.plugin(TestPersistence)
+    const internals = ctx.sessionQuery as unknown as {
+      _persistenceBinding: { identity: symbol; service?: SessionPersistence }
+    }
+    const originalList = ctx.sessions.list.bind(ctx.sessions)
+    const list = vi.spyOn(ctx.sessions, 'list').mockImplementation(() => {
+      internals._persistenceBinding = { ...internals._persistenceBinding, identity: Symbol() }
+      return originalList()
+    })
+
+    await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
+      .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
+    list.mockRestore()
+  })
+
+  it('skips a session whose observation fails and keeps the rest searchable', async () => {
+    const good = header('observe-good')
+    const bad = header('observe-bad')
+    const badEvents = messageEvents('bad needle')
+    // A circular event makes the fingerprint's JSON.stringify throw, the way an
+    // oversized session exceeds the engine's string limit. The containment must
+    // skip this one session rather than abort the whole corpus search.
+    ;(badEvents[0] as unknown as Record<string, unknown>).self = badEvents[0]
+    TestPersistence.reset([
+      { meta: good, events: messageEvents('good needle') },
+      { meta: bad, events: badEvents },
+    ])
+    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 60_000 })
+    await ctx.plugin(TestPersistence)
+
+    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    expect(page.items.map(item => item.header.id)).toEqual([good.id])
+  })
+
+  it('validates reconcileBudgetMs as an optional positive safe integer', async () => {
+    for (const reconcileBudgetMs of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => new SqliteSessionQueryEngine.Config({ path: ':memory:', reconcileBudgetMs })).toThrow()
+    }
+    const configured = new SqliteSessionQueryEngine.Config({ path: ':memory:', reconcileBudgetMs: 25_000 })
+    expect(configured.reconcileBudgetMs).toBe(25_000)
+    const ctx = await liveContext(configured)
+    expect((ctx.sessionQuery as SqliteSessionQueryEngine).config.reconcileBudgetMs).toBe(25_000)
+    const unset = await liveContext()
+    expect((unset.sessionQuery as SqliteSessionQueryEngine).config.reconcileBudgetMs).toBeUndefined()
+  })
+
   it('retries if the persistence binding changes while live sessions are observed', async () => {
     const durable = header('live-boundary-retry')
     TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])

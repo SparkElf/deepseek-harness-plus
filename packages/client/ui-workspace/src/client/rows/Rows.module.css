@@ -167,6 +167,31 @@
   box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
 }
 
+/* Ongoing activity on an avatar row reads as a ring spinning around the avatar
+   instead of the badge dot: the badge box stretches past the 20px avatar and its
+   border becomes the ring. The ongoing blue has no alias token (same precedent
+   as StateDot), so the ring rides the static scale step. */
+.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
+  inset: -3px;
+  width: auto;
+  height: auto;
+  background: transparent;
+  box-shadow: none;
+  border: 2px solid transparent;
+  border-top-color: var(--dsw-static-deepseek-450);
+  animation: avatarRingSpin 1s linear infinite;
+}
+
+/* The pixel-chase matrix is the dot the ring replaces; the screen-reader labels
+   beside it stay. */
+.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] svg[data-state='ongoing'] {
+  display: none;
+}
+
+@keyframes avatarRingSpin {
+  to { transform: rotate(360deg); }
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -513,5 +538,8 @@
   .arrow {
     animation: none;
     transition: none;
+  }
+  .slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
+    animation: none;
   }
 }
