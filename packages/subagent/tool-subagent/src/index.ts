@@ -38,6 +38,29 @@ import type {} from './model-selection-settings.ts'
 export const name = 'tool-subagent'
 export const inject = ['tools', 'subagents', 'systemPrompt']
 
+/** The task text a delegation offers for an independent preset proposal. */
+export interface SubagentPresetProposalRequest {
+  /** The model-authored task prompt. */
+  readonly prompt: string
+  /** The short display description of the delegated task. */
+  readonly description: string
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    /**
+     * Propose a child preset for a delegation that named none (neither the model
+     * nor the deployment configured one). `next()` returns the current proposal,
+     * `undefined` to inherit the parent's composition; a listener returns a preset
+     * id to select it, or calls `next()` to abstain. Only emitted when the selected
+     * provider supports the `agentPreset` capability.
+     * @param request - the delegation's task text.
+     * @mode waterfall
+     */
+    'subagent/preset-proposal'(request: SubagentPresetProposalRequest, next: () => Promise<string | undefined>): Promise<string | undefined>
+  }
+}
+
 /**
  * Guidance section every delegation tool shares. Whichever registration the
  * system prompt renders lists the delegation tools the viewing scope's
@@ -152,7 +175,7 @@ function providerWording(inheritsConversation: boolean): { description: string; 
 export function apply(ctx: Context, config: Config): void {
   for (const field of ['persona', 'toolFilter']) {
     if (Object.hasOwn(config, field)) {
-      throw new Error(`tool-subagent: ${field} is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (spawn only)`)
+      throw new Error(`tool-subagent: ${field} is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (requires a provider with the agentPreset capability)`)
     }
   }
   const presets = new SubagentPresetSelection(config)
@@ -291,7 +314,13 @@ export function apply(ctx: Context, config: Config): void {
           throw new ToolContextUnavailableError('subagent tool requires a calling agent (exec.agent was undefined)')
         }
 
-        const agentPreset = presets.resolve(args as PresetSelectionRequest)
+        let agentPreset = presets.resolve(args as PresetSelectionRequest)
+        if (agentPreset === undefined && subagentProvider.capabilities.agentPreset) {
+          agentPreset = await ctx.waterfall('subagent/preset-proposal', {
+            prompt: args.prompt,
+            description: args.description,
+          }, () => Promise.resolve(undefined))
+        }
         const modelRequest = delegationModelRequest(args as DelegationModelRequest)
         const settingsRoute = hasDelegationModelRequest(modelRequest) ? undefined : settingsDefaultRoute(subagentProvider)
         const routes = modelSelectionEnabled && hasDelegationModelRequest(modelRequest)
@@ -351,6 +380,7 @@ export function apply(ctx: Context, config: Config): void {
           label: args.description,
           ...args.name === undefined ? {} : { name: args.name },
           ...request,
+          sourceToolCallId: exec.callId,
           signal: exec.signal,
           delivery: 'parent',
         })

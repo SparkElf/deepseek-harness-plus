@@ -65,7 +65,7 @@ async function setup(
   await mountWorkingDirectoryFixture(ctx)
   await ctx.plugin(SubagentRuntime)
   const spawn = await ctx.plugin(SubagentSpawn, { providerName: 'separate' })
-  await ctx.plugin(SubagentFork, { providerName: 'fork' })
+  const fork = await ctx.plugin(SubagentFork, { providerName: 'fork' })
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   const handle = await ctx.agents.create({
@@ -74,7 +74,7 @@ async function setup(
     agentOptions: { provider: 'mock', model: 'mock' },
     setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'coding') },
   })
-  return { ctx, parent: handle.agent, adapter, spawn, presets, unregister }
+  return { ctx, parent: handle.agent, adapter, spawn, fork, presets, unregister }
 }
 
 /** Settlement messages must not consume responses scripted for the child. */
@@ -106,27 +106,29 @@ function continueChild(ctx: Context, childId: SessionId) {
 }
 
 describe('child preset start validation', () => {
-  it('rejects an explicit same-as-parent preset before starting a fork', async () => {
+  it('starts a fork under an explicit preset while inheriting the parent history', async () => {
     const { ctx, parent, adapter } = await setup()
-    const beforeSessions = ctx.sessions.list().length
-    const beforeEvents = parent.session.snapshotEvents()
-    const published: string[] = []
-    ctx.on('session/created', () => void published.push('session/created'))
-    ctx.on('agent/created', () => void published.push('agent/created'))
-    ctx.on('subagent/start', () => void published.push('subagent/start'))
-    const spec = startSpec(parent, 'coding', 'fork')
+    parent.followup(createUserMessage({ content: [{ type: 'text', text: 'parent work' }], source: { kind: 'user' } }))
+    await parent.whenIdle()
+    const parentPrefixLen = parent.session.snapshotEvents().length
+    parkParent(ctx, parent)
 
-    const starting = ctx.subagents.startActivation(spec)
+    const started = await ctx.subagents.startActivation(startSpec(parent, 'reviewing', 'fork'))
+    const stored = await settled(ctx, started.childId)
 
-    await expect(starting).rejects.toMatchObject({
-      code: 'UNSUPPORTED_CAPABILITY',
-      message: 'subagent provider "fork" does not support independent agent preset selection',
-    })
-    expect(ctx.agents.list().map(agent => agent.id)).toEqual([parent.id])
-    expect(ctx.sessions.list()).toHaveLength(beforeSessions)
-    expect(parent.session.snapshotEvents()).toEqual(beforeEvents)
-    expect(published).toEqual([])
-    expect(adapter.requests).toEqual([])
+    // The child keeps the parent's completed-turn prefix but runs the selected
+    // preset forward, so its own selection lands after the seed and before the
+    // descriptor, and its model request carries the selected preset's tools.
+    expect(stored.meta.agentPreset).toBe('reviewing')
+    expect(stored.meta.isSeeded).toBe(true)
+    expect(stored.inheritedEventCount).toBe(parentPrefixLen)
+    const own = stored.events.slice(stored.inheritedEventCount)
+    const selected = own.findIndex(event => event.type === 'agent-preset/selected')
+    const descriptor = own.findIndex(event => event.type === 'subagent/descriptor')
+    expect(selected).toBeGreaterThanOrEqual(0)
+    expect(selected).toBeLessThan(descriptor)
+    expect(adapter.requests.at(-1)?.tools?.map(tool => tool.name)).toEqual(['reviewing_only'])
+    expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['preset_only'])
   })
 
   it('propagates a registry join failure unchanged', async () => {
@@ -213,6 +215,26 @@ describe('continuable child presets', () => {
     expect(stored.events.filter(event => event.type === 'agent-preset/selected')).toHaveLength(1)
     expect(stored.events.filter(event => event.type === 'subagent/descriptor')).toHaveLength(1)
     expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['reviewing_only'])
+  })
+
+  it('restores a seeded fork under its own selected preset after the provider unloads', async () => {
+    const { ctx, parent, adapter, fork } = await setup()
+    parent.followup(createUserMessage({ content: [{ type: 'text', text: 'parent work' }], source: { kind: 'user' } }))
+    await parent.whenIdle()
+    parkParent(ctx, parent)
+    const started = await ctx.subagents.startActivation(startSpec(parent, 'reviewing', 'fork'))
+    await settled(ctx, started.childId)
+    await fork.dispose()
+    expect(ctx.subagents.getProvider('fork')).toBeUndefined()
+
+    await continueChild(ctx, started.childId)
+    const stored = await settled(ctx, started.childId)
+    // The resumed child reads its own saved selection (reviewing), not the
+    // parent's current composition (coding); the fork provider need not remain.
+    expect(adapter.requests.map(request => request.tools?.map(tool => tool.name)))
+      .toEqual([['preset_only'], ['reviewing_only'], ['reviewing_only']])
+    expect(stored.events.filter(event => event.type === 'agent-preset/selected')).toHaveLength(1)
+    expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['preset_only'])
   })
 
   it('restores a nested target with its own preset while its creator remains offline', async () => {

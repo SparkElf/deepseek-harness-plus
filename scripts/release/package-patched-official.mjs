@@ -98,6 +98,9 @@ export const PATCHED_WORKSPACES = [
   'packages/client/ui-conversation',
   'packages/core/tool-registry-ptc',
   'packages/client/ui-sidebar-right',
+  // The includedSkills allow-list patch edits this workspace; a registry installation
+  // takes the republished build through the patch-set redirect.
+  'packages/skill/tool-skill',
 ]
 
 /**

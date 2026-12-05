@@ -9,7 +9,7 @@
 
 import type { Agent, AgentOptions } from '@deepseek-ai/dsh-agent'
 import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, MessageId, ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 
@@ -154,12 +154,20 @@ export interface SubagentStartRequest {
   readonly cwd?: string
   /**
    * Independent preset id; omission joins the parent's current generation.
-   * Requires a provider with `capabilities.agentPreset` that does not inherit
-   * parent context.
+   * Requires a provider with `capabilities.agentPreset`. A provider that
+   * inherits parent context keeps the inherited history and applies the
+   * selected preset to the child's forward composition.
    */
   readonly agentPreset?: string
   /** Optional short display label persisted with a session-backed child. */
   readonly label?: string
+  /**
+   * The delegation tool call that requested this child, when a tool spawned it.
+   * Durable creation provenance recorded in the parent catalog so a list can
+   * tell tool-spawned subagents from other children; omitted by programmatic
+   * callers that are not a tool call.
+   */
+  readonly sourceToolCallId?: ToolCallId
   /** Initial task; local continuable children record it as a message from the parent agent. */
   readonly prompt: ContentBlock[]
   /**

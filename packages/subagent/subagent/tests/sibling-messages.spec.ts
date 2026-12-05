@@ -141,7 +141,7 @@ describe('subagent sibling messages', () => {
       expect.objectContaining({ id: b, mode: 'continuable', label: 'shared responsibility', name: 'agent-2' }),
     ])
     expect(parent.session.snapshotEvents().filter(event => event.type === 'subagent/catalog').map(event => event.data.version))
-      .toEqual([3, 3])
+      .toEqual([4, 4])
 
     await ctx.subagents.sendMessage(sender, b, [{ type: 'text', text: 'hello' }], { signal })
     const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message'

@@ -1,0 +1,15 @@
+diff --git a/packages/workspace/workspace/src/index.ts b/packages/workspace/workspace/src/index.ts
+index cacc684025..d9e9d5f4c7 100644
+--- a/packages/workspace/workspace/src/index.ts
++++ b/packages/workspace/workspace/src/index.ts
+@@ -729,6 +729,10 @@ export class WorkspaceRegistry extends Service {
+     const state = this.requireState()
+     const groupsByPath = new Map<string, SessionHeader[]>()
+     for (const header of headers) {
++      // Subagent and side children belong to their own routing, never to an
++      // ordinary workspace member list; registering them here let a blank
++      // subagent session be picked as a new-conversation reuse candidate.
++      if (header.origin === 'subagent' || header.origin === 'side') continue
+       const path = this.sessionPaths.get(header.id)
+       if (path === undefined) continue
+       const group = groupsByPath.get(path)

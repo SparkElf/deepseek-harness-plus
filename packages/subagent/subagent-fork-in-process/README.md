@@ -79,7 +79,7 @@ This backend supplies the balanced completed-turn prefix of the parent log as th
 
 ### Run flow
 
-`prepareContinuable()` captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the inherited preset and optional structured output. The provider advertises agent options, output, and depth capabilities; independent preset selection is unsupported.
+`prepareContinuable()` captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the preset and optional structured output. The provider advertises agent options, output, depth, and preset capabilities: without a selection the child joins the parent’s preset revision, and an explicit `agentPreset` mounts that preset for the child’s forward composition while the seeded history stays the parent’s.
 
 ### Lifecycle binding
 
@@ -109,7 +109,7 @@ Read these pages when the package-level contract is not enough; they move from t
 
 #### What the model sees
 
-The child receives the parent's balanced completed-turn prefix, then the new task as a message from the parent agent: `Agent <parent name> sent a message: ` followed by the task content verbatim. It joins the parent's preset revision, which supplies persona and tools. Parent agent-local restrictions are not copied. An optional structured-output request adds a child-only tool; the parent's current in-flight turn is excluded.
+The child receives the parent's balanced completed-turn prefix, then the new task as a message from the parent agent: `Agent <parent name> sent a message: ` followed by the task content verbatim. By default it joins the parent's preset revision, which supplies persona and tools; an explicit `agentPreset` instead mounts the selected preset for the child's forward composition while the inherited history stays the parent's. Parent agent-local restrictions are not copied. An optional structured-output request adds a child-only tool; the parent's current in-flight turn is excluded.
 
 #### Token effect
 

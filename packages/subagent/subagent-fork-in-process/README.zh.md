@@ -79,7 +79,7 @@ kind: "package-reference"
 
 ### 运行流程
 
-`prepareContinuable()` 在创建时捕获一次父级已完成轮次前缀。`startActivation()` 以此创建子 agent，由 subagent 服务组装继承的 preset 和可选的结构化输出。提供方声明 agent 选项、输出及深度能力；不支持独立选择 preset。
+`prepareContinuable()` 在创建时捕获一次父级已完成轮次前缀。`startActivation()` 以此创建子 agent，由 subagent 服务组装 preset 和可选的结构化输出。提供方声明 agent 选项、输出、深度及 preset 能力：省略选择时子级加入父级的 preset 代际；显式 `agentPreset` 则为子级向前的组装挂载该 preset，而初始历史仍来自父级。
 
 ### 生命周期绑定
 
@@ -109,7 +109,7 @@ kind: "package-reference"
 
 #### 模型看到什么
 
-子 agent 先接收由父级已配平的已完成轮次构成的前缀，再接收一条来自父 agent 的新任务消息：`Agent <parent name> sent a message: ` 后接逐字任务内容。它加入父级的 preset 代际，由 preset 提供 persona 和工具。父级 agent 局部限制不会被复制。可选的结构化输出请求会添加仅属于子 agent 的工具；父级当前进行中的轮次会被排除。
+子 agent 先接收由父级已配平的已完成轮次构成的前缀，再接收一条来自父 agent 的新任务消息：`Agent <parent name> sent a message: ` 后接逐字任务内容。默认加入父级的 preset 代际，由 preset 提供 persona 和工具；显式 `agentPreset` 则改为为子级向前的组装挂载所选 preset，而继承的历史仍来自父级。父级 agent 局部限制不会被复制。可选的结构化输出请求会添加仅属于子 agent 的工具；父级当前进行中的轮次会被排除。
 
 #### Token 影响
 
