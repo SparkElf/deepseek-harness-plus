@@ -1,0 +1,19 @@
+diff --git a/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts b/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
+index 536e183bc5..a15d140120 100644
+--- a/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
++++ b/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
+@@ -16,7 +16,13 @@ describe('SidebarRight.module.css', () => {
+     // Reduced motion need not produce a transitionend to clear the opening marker.
+     expect(css).toMatch(new RegExp(String.raw`@media \(prefers-reduced-motion: no-preference\)\s*\{\s*`
+       + String.raw`\.panel\[data-sidebar-right-opening\]\s*\{\s*${distance}\s*}\s*}`))
+-    expect(css.match(/--dsh-sidebar-width:/g)).toHaveLength(2)
++    expect(css.match(/--dsh-sidebar-width:/g)).toHaveLength(3)
++  })
++
++  it('fills the reader track while a global panel publishes the handoff, except in fullscreen', () => {
++    expect(css).toMatch(new RegExp(String.raw`:global\(html\[data-kb-reader-open\]\) \.panel\[data-sidebar-right-panel='push'\]\s*`
++      + String.raw`\{\s*width: 100%;\s*--dsh-sidebar-width: 100%;\s*}`))
++    expect(css).not.toMatch(/:global\(html\[data-kb-reader-open\]\) \.panel\[data-sidebar-right-panel='fullscreen'\]/)
+   })
+ 
+   it('starts docked items mounted by an opening at the closed position', () => {

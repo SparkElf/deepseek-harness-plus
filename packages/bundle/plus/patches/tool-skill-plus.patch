@@ -1,0 +1,100 @@
+diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
+index 858ffebc70..ebe7d686cb 100644
+--- a/packages/skill/tool-skill/README.i18n.yaml
++++ b/packages/skill/tool-skill/README.i18n.yaml
+@@ -15,14 +15,14 @@
+   en: d152484eb41ac6b4
+   zh: 09388d293f9be9cb
+ /deepseek-ai-dsh-tool-skill/use-this-package:
+-  en: f91aaa0ca6f226be
+-  zh: 8bed9b529b48d0fb
++  en: 633cb494ab14a7ce
++  zh: 8647ccca09bf3e0a
+ /deepseek-ai-dsh-tool-skill/use-this-package/when-to-choose-it:
+   en: b7d33bd969826ee3
+   zh: 4e155a0f14b41541
+ /deepseek-ai-dsh-tool-skill/use-this-package/mount-and-configure:
+-  en: 9b2f63b1d598c82e
+-  zh: fcb0884df7976cea
++  en: 49549e10216c3f5d
++  zh: 062ccfe9c7139430
+ /deepseek-ai-dsh-tool-skill/use-this-package/what-the-model-gets:
+   en: b7635bf2c90eb972
+   zh: 2088a32dc1f0ade0
+diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/README.md
+index b9eb87d11e..6931c9d24b 100644
+--- a/packages/skill/tool-skill/README.md
++++ b/packages/skill/tool-skill/README.md
+@@ -47,6 +47,7 @@ Load the plugin together with the skill registry and at least one provider. The
+ |---|---|---|
+ | `catalogDescriptionMaxLength` | `500` | Maximum normalized description length rendered in the session catalog; minimum 3 |
+ | `excludedSkills` | `[]` | Exact skill names this tool omits from the session catalog, named loads and user `/name` invocations |
++| `includedSkills` | absent | When present, only these skill names are admitted to the session catalog, named loads and user `/name` invocations; an empty list admits none. Absent admits all (subject to `excludedSkills`) |
+ 
+ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-skill) is the exhaustive source for every accepted field.
+ 
+diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/README.zh.md
+index 150a8c6435..435fd2d11b 100644
+--- a/packages/skill/tool-skill/README.zh.md
++++ b/packages/skill/tool-skill/README.zh.md
+@@ -47,6 +47,7 @@ agent 可以在会话期间发现并加载 skill。对于注册了 `skill` 工
+ |---|---|---|
+ | `catalogDescriptionMaxLength` | `500` | 会话目录中渲染的规范化描述最大长度；最小为 3 |
+ | `excludedSkills` | `[]` | 此工具按确切名称排除的 Skill，对会话目录、按名加载和用户的 `/name` 调用均生效 |
++| `includedSkills` | 缺省 | 设置后仅这些确切名称的 Skill 被准入会话目录、按名加载和用户的 `/name` 调用；空列表则一个都不准入。缺省时准入全部（仍受 `excludedSkills` 约束） |
+ 
+ 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tool-skill)是每个受支持字段的穷尽式真源。
+ 
+diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill/tool-skill/tests/tool-skill.spec.ts
+index 39c7f65a09..83b9b9be83 100644
+--- a/packages/skill/tool-skill/tests/tool-skill.spec.ts
++++ b/packages/skill/tool-skill/tests/tool-skill.spec.ts
+@@ -1097,6 +1097,48 @@ describe('dsh-tool-skill', () => {
+     expect(unknownBlock.text).toContain('skill "missing" is unknown or no longer available')
+   })
+ 
++  it('includedSkills admits only the listed skills to the catalog and named loads', async () => {
++    const home = await tempDir('tool-included')
++    const ctx = await setup(home, { includedSkills: ['a-skill'] })
++    ctx.skills.register({ name: 'a-skill', description: 'A', source: 'runtime', content: 'A body.' })
++    ctx.skills.register({ name: 'b-skill', description: 'B', source: 'runtime', content: 'B body.' })
++
++    const prefix = await composePrefix(ctx, '/workspace')
++    const catalog = prefix.find(message => message.source.kind === 'skill-catalog')
++    expect(catalog?.source).toMatchObject({ entries: [{ name: 'a-skill', description: 'A' }] })
++
++    const admitted = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('inc1'), name: 'skill', arguments: { name: 'a-skill' } })
++    const excluded = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('inc2'), name: 'skill', arguments: { name: 'b-skill' } })
++    expect(admitted.isError).toBe(false)
++    expect(excluded.error?.info).toEqual({ name: 'SkillError', code: 'SKILL_NOT_FOUND' })
++  })
++
++  it('an empty includedSkills admits no skills and publishes no catalog', async () => {
++    const home = await tempDir('tool-included-empty')
++    const ctx = await setup(home, { includedSkills: [] })
++    ctx.skills.register({ name: 'a-skill', description: 'A', source: 'runtime', content: 'A body.' })
++    const prefix = await composePrefix(ctx, '/workspace')
++    expect(prefix.filter(message => message.source.kind === 'skill-catalog')).toEqual([])
++    const excluded = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('inc3'), name: 'skill', arguments: { name: 'a-skill' } })
++    expect(excluded.error?.info).toEqual({ name: 'SkillError', code: 'SKILL_NOT_FOUND' })
++  })
++
++  it('includedSkills also filters user-explicit skill invocation', async () => {
++    const home = await tempDir('tool-included-invoke')
++    const ctx = await setup(home, { includedSkills: ['shared-skill'] })
++    ctx.skills.register({ name: 'shared-skill', description: 'Shared', source: 'runtime', content: 'Shared body.' })
++    ctx.skills.register({ name: 'other-skill', description: 'Other', source: 'runtime', content: 'Other body.' })
++    const agent = sessionAgent(await createUnpublishedSession(ctx, {
++      id: brandString<SessionId>('included-invoke'),
++      seed: [],
++      header: { version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('included-invoke'), createdAt: 0, cwd: home, isSeeded: false },
++    }))
++    const message = createUserMessage({ content: [{ type: 'text', text: '/other-skill go' }], source: { kind: 'user' } })
++    const decision = await proposeStep(ctx, agent, [message])
++    if (decision.kind !== 'enter') throw new Error('expected enter')
++    expect(decision.messages.filter(m => (m.source as { kind?: string }).kind === 'skill-invocation')).toEqual([])
++  })
++
+   it('checks model policy before provider loading and rechecks the loaded definition', async () => {
+     const home = await tempDir('tool-policy-before-load')
+     const ctx = await setup(home)

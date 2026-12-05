@@ -1,8 +1,8 @@
 diff --git a/packages/skill/tool-skill/src/index.ts b/packages/skill/tool-skill/src/index.ts
-index 83c579de15..39369314ee 100644
+index 47a0a53607..85533ecff2 100644
 --- a/packages/skill/tool-skill/src/index.ts
 +++ b/packages/skill/tool-skill/src/index.ts
-@@ -67,12 +67,19 @@ export interface Config {
+@@ -68,12 +68,19 @@ export interface Config {
    catalogDescriptionMaxLength?: number
    /** Exact skill names omitted from this tool's catalog, named loads and user invocations. */
    excludedSkills?: string[]
@@ -22,7 +22,7 @@ index 83c579de15..39369314ee 100644
  })
  
  /**
-@@ -89,6 +96,16 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -90,6 +97,16 @@ export function apply(ctx: Context, config: Config = {}): void {
    for (const name of excludedSkills) {
      if (!isSkillName(name)) throw new RangeError(`invalid excluded skill name "${name}"`)
    }
@@ -37,18 +37,18 @@ index 83c579de15..39369314ee 100644
 +  const admitsSkill = (name: string): boolean =>
 +    (includedSkills === undefined || includedSkills.has(name)) && !excludedSkills.has(name)
  
-   const skillTool = defineTool({
-     name: 'skill',
-@@ -145,7 +162,7 @@ export function apply(ctx: Context, config: Config = {}): void {
-       const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
-       const lookup = { cwd, signal: exec.signal, scope: exec.agent }
+   // Project skills come from the checkout the agent's tool calls target. The agent is its own scope
+   // key, so the lookup resolves the layered registry exactly as this agent's composition sees it.
+@@ -153,7 +170,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+       }
+       const lookup = exec.agent === undefined ? { signal: exec.signal } : await lookupFor(exec.agent, exec.signal)
        const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name)
 -      if (!summary || excludedSkills.has(args.name)) {
 +      if (!summary || !admitsSkill(args.name)) {
          throw new SkillError(`skill "${args.name}" is unknown or no longer available`, 'SKILL_NOT_FOUND')
        }
        if (!isModelInvocable(summary)) {
-@@ -193,7 +210,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -201,7 +218,7 @@ export function apply(ctx: Context, config: Config = {}): void {
    ): Promise<PreStepDecision> => {
      const decision = await next()
      if (decision.kind === 'reject') return decision
@@ -56,10 +56,10 @@ index 83c579de15..39369314ee 100644
 +    const names = invokedSkillNames(messages).filter(name => admitsSkill(name))
      if (names.length === 0) return decision
      signal.throwIfAborted()
-     const lookup = { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
-@@ -228,7 +245,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+     const lookup = await lookupFor(agent, signal)
+@@ -236,7 +253,7 @@ export function apply(ctx: Context, config: Config = {}): void {
      signal.throwIfAborted()
-     const snapshot = await ctx.skills.snapshot({ cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent })
+     const snapshot = await ctx.skills.snapshot(await lookupFor(agent, signal))
      signal.throwIfAborted()
 -    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && !excludedSkills.has(skill.name))
 +    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && admitsSkill(skill.name))

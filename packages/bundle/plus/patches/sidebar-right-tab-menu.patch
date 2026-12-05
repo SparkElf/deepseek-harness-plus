@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-sidebar-right/src/client/index.ts b/packages/client/ui-sidebar-right/src/client/index.ts
-index 9410b7ce09..fab6b676c0 100644
+index 9410b7ce09..6e7014f28c 100644
 --- a/packages/client/ui-sidebar-right/src/client/index.ts
 +++ b/packages/client/ui-sidebar-right/src/client/index.ts
 @@ -1,5 +1,4 @@
@@ -33,6 +33,18 @@ index 9410b7ce09..fab6b676c0 100644
    ctx.effect(() => ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
      name: 'contextMenu.content', key: 'tab',
      children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
+@@ -171,7 +152,10 @@ export function apply(ctx: ClientContext): void {
+   ctx.effect(() => {
+     const sync = (): void => {
+       const selected = views.source.getSnapshot().find(view => view.selected)
+-      show(layout.panelInfo.getSnapshot().activePanelId === null ? selected?.sessionId : undefined)
++      // The right column stays addressable from a global main panel; the layout
++      // still decides the track's width, so a session tab is named whenever a
++      // Session is selected rather than only while the Conversation is focused.
++      show(selected?.sessionId)
+     }
+     const unsubscribeViews = views.source.subscribe(sync)
+     const unsubscribePanel = layout.panelInfo.subscribe(sync)
 diff --git a/packages/client/ui-sidebar-right/src/client/locales.ts b/packages/client/ui-sidebar-right/src/client/locales.ts
 index 44b137b25c..1f4b190402 100644
 --- a/packages/client/ui-sidebar-right/src/client/locales.ts

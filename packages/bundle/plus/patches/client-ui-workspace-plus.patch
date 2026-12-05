@@ -1,0 +1,329 @@
+diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
+index 7cba1a7697..03ca9e04ab 100644
+--- a/packages/client/ui-workspace/src/client/contract/slots.ts
++++ b/packages/client/ui-workspace/src/client/contract/slots.ts
+@@ -141,6 +141,18 @@ export interface SessionRowTrailingOwnerProps {
+   readonly sessionId: SessionId
+ }
+ 
++/**
++ * Owner share of the Session-row avatar seat. The occupant draws the agent
++ * avatar the Session's recorded preset names, or nothing for a preset it does
++ * not own; rendering does not bind or retain the Session.
++ */
++export interface SessionRowAvatarOwnerProps {
++  /** Session this row shows. */
++  readonly sessionId: SessionId
++  /** Preset the Session runs (summary projection), or undefined when unknown. */
++  readonly agentPreset?: string | undefined
++}
++
+ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+   interface SlotMap {
+     /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
+@@ -165,6 +177,15 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+      * seat renders there, and its live status appears on the hover card only.
+      */
+     'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowScheduleOwnerProps }
++    /**
++     * Agent avatar of one Session row, in the leading cell before the title. An
++     * occupant draws the avatar of the agent the Session's recorded preset names,
++     * or nothing when it does not own that preset. While an avatar is present the
++     * row's live status renders as a bottom-right badge over it rather than
++     * replacing the cell, so the avatar stays visible during activity. Rendering
++     * does not bind or retain the Session.
++     */
++    'sidebar.session.row.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowAvatarOwnerProps }
+     /**
+      * Non-interactive icons after the row's time label, before its pin marker,
+      * in ascending `order`. On hover-capable devices, hidden while the row is
+diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
+index dabb0b872b..1d211f9491 100644
+--- a/packages/client/ui-workspace/src/client/index.ts
++++ b/packages/client/ui-workspace/src/client/index.ts
+@@ -423,6 +423,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+         'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
+         'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
++        'sidebar.session.row.avatar': { kind: 'list', scope: 'root', inline: true },
+         'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
+         'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
+       },
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+index 337de85a04..065f741dd4 100644
+--- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
++++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+@@ -137,6 +137,59 @@
+   align-items: center;
+   justify-content: center;
+   color: var(--dsw-alias-label-tertiary);
++  position: relative;
++}
++
++/* Live status wrapper: a centered dot by default, matching the legacy cell. */
++.rowStatus {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++}
++
++/* While the avatar seat rendered content, the cell grows to the avatar and the
++   status becomes a bottom-right badge over it instead of replacing the avatar.
++   The selector reads the renderer's stable addressable seam (data-slot /
++   data-slot-item), so it never depends on an occupant's own class names. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) {
++  width: 20px;
++  height: 20px;
++}
++
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus {
++  position: absolute;
++  right: -2px;
++  bottom: -1px;
++  width: 9px;
++  height: 9px;
++  border-radius: 50%;
++  background: var(--dsw-specific-sidebar-fill);
++  box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
++}
++
++/* Ongoing activity on an avatar row reads as a ring spinning around the avatar
++   instead of the badge dot: the badge box stretches past the 20px avatar and its
++   border becomes the ring. The ongoing blue has no alias token (same precedent
++   as StateDot), so the ring rides the static scale step. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
++  inset: -3px;
++  width: auto;
++  height: auto;
++  background: transparent;
++  box-shadow: none;
++  border: 2px solid transparent;
++  border-top-color: var(--dsw-static-deepseek-450);
++  animation: avatarRingSpin 1s linear infinite;
++}
++
++/* The pixel-chase matrix is the dot the ring replaces; the screen-reader labels
++   beside it stay. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] svg[data-state='ongoing'] {
++  display: none;
++}
++
++@keyframes avatarRingSpin {
++  to { transform: rotate(360deg); }
+ }
+ 
+ .visuallyHidden {
+@@ -486,4 +539,7 @@
+     animation: none;
+     transition: none;
+   }
++  .slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
++    animation: none;
++  }
+ }
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+index a040d1b547..477310ea6c 100644
+--- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
++++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+@@ -50,6 +50,7 @@ type RowRenderSlots = PropsRenderSlots<
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ >['renderSlot']
+ 
+@@ -490,12 +491,14 @@ export function SearchResultItem({
+ }
+ 
+ /**
+- * One top-level 32px session row: leading 16px cell (status dot, or the
+- * leading seat while the row's primary state is idle), title, relative time or
+- * compact pending label, and the row actions menu. A row that owns a state dot
+- * keeps that cell and renders no seat, so an ambient automation mark never
+- * appears beside the row's own state dot. An archived row keeps the cell blank:
+- * neither marker renders there, and its live status stays on the hover card.
++ * One top-level 32px session row: leading cell (agent avatar seat, status dot,
++ * or the leading seat while the row's primary state is idle), title, relative
++ * time or compact pending label, and the row actions menu. While the avatar seat
++ * renders an agent avatar the live status becomes a bottom-right badge over it;
++ * otherwise a row that owns a state dot keeps that cell and renders no leading
++ * seat, so an ambient automation mark never appears beside the row's own state
++ * dot. An archived row keeps the cell blank: neither marker renders there, and
++ * its live status stays on the hover card.
+  * The row accepts Tab focus and opens with unmodified Enter or Space; descendant controls
+  * handle their own activation without opening the row.
+  * @param props.node - derived session node.
+@@ -540,6 +543,7 @@ export function SessionNodeItem({
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ >) {
+   const { getTriggerProps } = useContextMenu()
+@@ -638,15 +642,24 @@ export function SessionNodeItem({
+           drag.drop(rowHalf(e))
+         }}
+     >
+-      {/* Pending interaction and own or descendant activity outrank the
+-          unread reminder, which returns after activity stops
+-          and clears after the visible content is acknowledged. Archived rows keep the slot
+-          blank — the grayed row carries the archived look — and their live
+-          status stays on the hover card only. */}
++      {/* The avatar seat draws the row's agent avatar when an occupant owns the
++          Session's preset. Pending interaction and own or descendant activity
++          outrank the unread reminder, which returns after activity stops and
++          clears after the visible content is acknowledged. While an avatar is
++          present the status renders over it (CSS selects the populated avatar
++          seat): ongoing activity as a ring spinning around the avatar, other
++          states as a bottom-right badge; without an avatar the centered dot
++          stays. Archived rows keep the slot blank — the grayed row carries the
++          archived look — and their live status stays on the hover card only. */}
+       <span className={css.slot}>
+-        {!row.archived && !row.blank && (showStatus
+-          ? <SessionStatusDots statuses={statuses} />
+-          : renderSlot('sidebar.session.row.leading', { sessionId: node.id }))}
++        {!row.archived && !row.blank && (
++          <>
++            {renderSlot('sidebar.session.row.avatar', { sessionId: node.id, agentPreset: node.agentPreset })}
++            {showStatus
++              ? <span className={css.rowStatus} data-status={primaryStatus.state}><SessionStatusDots statuses={statuses} /></span>
++              : renderSlot('sidebar.session.row.leading', { sessionId: node.id })}
++          </>
++        )}
+       </span>
+       <MarqueeText
+         ref={titleRef}
+diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+index c71974933a..3b996bcd9c 100644
+--- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
++++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+@@ -263,6 +263,7 @@ type SessionTreeProps = Pick<
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ > & {
+   shortcuts: readonly import('@deepseek-ai/dsh-client-shortcuts/client').ShortcutCatalogEntry[]
+diff --git a/packages/client/ui-workspace/tests/rows.client.spec.tsx b/packages/client/ui-workspace/tests/rows.client.spec.tsx
+index 58967fbc2c..efba1cca47 100644
+--- a/packages/client/ui-workspace/tests/rows.client.spec.tsx
++++ b/packages/client/ui-workspace/tests/rows.client.spec.tsx
+@@ -35,6 +35,7 @@ type RowSlotName =
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ type RowRenderSlot = PropsRenderSlots<RowSlotName>['renderSlot']
+ type SessionNodeItemProps = ComponentProps<typeof SessionNodeItemComponent>
+@@ -1483,6 +1484,44 @@ describe('session row decoration seats', () => {
+     expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.leading', expect.anything())
+   })
+ 
++  it('offers the avatar seat with the row preset, and keeps it beside the live status', () => {
++    const renderSlot = seatSpy()
++    const node: SessionNode = { ...idle, agentPreset: 'bot-super' }
++    const view = renderRow(node, renderSlot)
++    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: 'bot-super' })
++    expect(view.container.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
++    // An active row keeps the avatar seat AND renders the status in the leading
++    // cell (the badge wrapper), so activity never replaces the avatar.
++    view.rerender(<SessionNodeItem node={{ ...node, running: true }} currentId={undefined} now={0}
++      onOpen={vi.fn()} renderSlot={renderSlot} t={t} />)
++    const row = screen.getByRole('treeitem')
++    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: 'bot-super' })
++    expect(row.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
++    const dot = row.firstElementChild?.querySelector('[data-state="ongoing"]')
++    expect(dot).toBeTruthy()
++    expect(dot?.parentElement?.className).toContain(rowCss.rowStatus as string)
++    // The wrapper carries the primary status so CSS can turn ongoing activity
++    // into a ring around the populated avatar seat.
++    expect(dot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
++    // The idle leading seat is still absent while a status owns the cell.
++    expect(row.querySelector('[data-seat="sidebar.session.row.leading"]')).toBeNull()
++  })
++
++  it('offers the avatar seat with an undefined preset when the row records none', () => {
++    const renderSlot = seatSpy()
++    renderRow(idle, renderSlot)
++    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: undefined })
++  })
++
++  it.each<[string, SessionNode]>([
++    ['an archived row', { ...idle, archived: true, agentPreset: 'bot-super' }],
++    ['a provisional blank row', { ...idle, blank: true, agentPreset: 'bot-super' }],
++  ])('never offers the avatar seat on %s', (_label, node) => {
++    const renderSlot = seatSpy()
++    renderRow(node, renderSlot)
++    expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.avatar', expect.anything())
++  })
++
+   it('renders the schedule section between the relative time and the trailing status line', () => {
+     vi.useFakeTimers()
+     try {
+diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/client/ui-workspace/tests/tree.client.spec.ts
+index cc5a34b4f5..f7eb2143a1 100644
+--- a/packages/client/ui-workspace/tests/tree.client.spec.ts
++++ b/packages/client/ui-workspace/tests/tree.client.spec.ts
+@@ -306,6 +306,22 @@ describe('deriveGroups', () => {
+       .toMatchObject({ pendingInteraction: 'plan-review', running: true })
+   })
+ 
++  it('projects the recorded agent preset into grouped and flat rows', () => {
++    const bound: SessionSummary = { ...summary('bound', 10), projectionValues: projectionValues({ agentPreset: 'bot-super' }) }
++    const plain = summary('plain', 20)
++    const sessions = list(bound, plain)
++    const grouped = deriveGroups(sessions, [workspace('project', ['bound', 'plain'])], noRows, noAttention, view(['project']))
++    expect(grouped[0]!.sessions.find(session => session.id === bound.id)).toMatchObject({ agentPreset: 'bot-super' })
++    expect(grouped[0]!.sessions.find(session => session.id === plain.id)?.agentPreset).toBeUndefined()
++    const flat = deriveFlat(sessions, visibleSessionIds(sessions, noArchive, 'default'), noRows, noAttention)
++    expect(flat.find(session => session.id === bound.id)).toMatchObject({ agentPreset: 'bot-super' })
++  })
++
++  it('omits the agent preset when the projection reports null', () => {
++    const nullPreset: SessionSummary = { ...summary('null', 10), projectionValues: projectionValues({ agentPreset: null }) }
++    expect(deriveFlat(list(nullPreset), [nullPreset.id], noRows, noAttention)[0]?.agentPreset).toBeUndefined()
++  })
++
+   it.each(['approval', 'question'] as const)(
+     'projects the %s pending-interaction kind',
+     (kind) => {
+diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+index c39ebfc4e4..119c0dbde5 100644
+--- a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
++++ b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+@@ -910,6 +910,31 @@ describe('UiWorkspaceService', () => {
+     expect(b.sessions.retain).not.toHaveBeenCalled()
+   })
+ 
++  it('skips subagent and side children when choosing a reusable blank', async () => {
++    const b = bench({
++      sessions: sessionState([
++        summary('child', { blank: true, cwd: '/w/a', origin: 'subagent', parentId: sid('parent') }),
++        summary('side', { blank: true, cwd: '/w/a', origin: 'side', parentId: sid('parent') }),
++        summary('ordinary', { blank: true, cwd: '/w/a' }),
++      ], 'pending'),
++      workspaces: workspaceState([workspace('a', [sid('child'), sid('side'), sid('ordinary')])]),
++    })
++    await expect(b.uiWorkspace.connectWorkspace(wid('a'))).resolves.toBe(sid('ordinary'))
++    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a'), sessionId: sid('ordinary') })
++  })
++
++  it('mints a new Session when the only blank members are subagent or side children', async () => {
++    const b = bench({
++      sessions: sessionState([
++        summary('child', { blank: true, cwd: '/w/a', origin: 'subagent', parentId: sid('parent') }),
++        summary('side', { blank: true, cwd: '/w/a', origin: 'side', parentId: sid('parent') }),
++      ], 'pending'),
++      workspaces: workspaceState([workspace('a', [sid('child'), sid('side')])]),
++    })
++    await expect(b.uiWorkspace.connectWorkspace(wid('a'))).resolves.toBe(sid('created-a'))
++    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a') })
++  })
++
+   it('returns New Session to the Workspace blank that holds its unsent draft', async () => {
+     const b = bench({
+       sessions: sessionState([summary('blank', { blank: true, cwd: '/w/a' })], 'pending'),

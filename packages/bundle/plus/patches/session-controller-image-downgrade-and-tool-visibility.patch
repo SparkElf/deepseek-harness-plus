@@ -1,8 +1,8 @@
 diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/session-controller/src/commands.ts
-index 921d71cd..5e6d7938 100644
+index ac8fd1ca77..a735ab83a7 100644
 --- a/packages/api/session-controller/src/commands.ts
 +++ b/packages/api/session-controller/src/commands.ts
-@@ -86,6 +86,9 @@ function latestCompletedPrefixBoundary(events: readonly SessionEvent[]): Session
+@@ -85,6 +85,9 @@ function latestCompletedPrefixBoundary(events: readonly SessionEvent[]): Session
  
  /** Implements Session business commands delegated by the Session Controller Remote service. */
  export class SessionCommandController {
@@ -12,7 +12,7 @@ index 921d71cd..5e6d7938 100644
    /** First-insertion facts cached per exact Session; the log remains the recovery source. */
    private readonly promptReceipts = new WeakMap<Session, {
      offset: SessionLogOffset
-@@ -158,6 +161,31 @@ export class SessionCommandController {
+@@ -157,6 +160,31 @@ export class SessionCommandController {
      return { sessionId, ...(created.agentPreset === undefined ? {} : { agentPreset: created.agentPreset }) }
    }
  
@@ -44,7 +44,7 @@ index 921d71cd..5e6d7938 100644
    /**
     * Validate and record one Session model selection; save the default in the background.
     * @param request - Session identity and requested model selection.
-@@ -177,6 +205,7 @@ export class SessionCommandController {
+@@ -176,6 +204,7 @@ export class SessionCommandController {
          }
          await this.ctx.llm.resolveCallConfig(selected)
          agent.model.select(selected)
@@ -52,7 +52,7 @@ index 921d71cd..5e6d7938 100644
          void this.ctx.agentDefaultModel.saveSelection(selected).catch((error: unknown) => {
            this.ctx.logger.warn(
              `session-controller: model selection changed for the Session but the default was not saved: ${String(error)}`,
-@@ -346,20 +375,24 @@ export class SessionCommandController {
+@@ -369,20 +398,24 @@ export class SessionCommandController {
      const admit = async (): Promise<SessionPromptValue> => {
        try {
          if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }

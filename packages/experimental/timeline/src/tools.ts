@@ -6,6 +6,9 @@ import { z } from 'zod'
 import { annotationId, annotationText, newId, patchSchema, statuses, treeId } from './records.ts'
 import { measureAll, patchTasks, prioritiesOf, prioritizedTasks } from './tasks.ts'
 import type { Config } from './config.ts'
+
+/** Page size bound for timeline_pull suggestions; independent of the unlimited per-tree task cap. */
+const PULL_PAGE_LIMIT = 500
 import type { TimelineStorage } from './storage.ts'
 import type { TaskReceipt, Tree } from './records.ts'
 import { taskReceipt } from './receipts.ts'
@@ -279,7 +282,7 @@ export function installTools(ctx: Context, config: Config, storage: TimelineStor
             },
             limit: {
               type: 'integer',
-              description: `Maximum suggestions, 1–${config.maxTasks}. Default ${Math.min(12, config.maxTasks)}. hasMore indicates more candidates in the same category.`,
+              description: `Maximum suggestions, 1–${PULL_PAGE_LIMIT}. Default ${Math.min(12, PULL_PAGE_LIMIT)}. hasMore indicates more candidates in the same category.`,
             },
           },
           output,
@@ -290,7 +293,7 @@ export function installTools(ctx: Context, config: Config, storage: TimelineStor
             const tree = view.trees.find(item => item.id === id)
             if (args.tree !== undefined && tree === undefined) throw new TimelineError('Unknown task tree')
             const limit = parseArgument(
-              z.number().int().min(1).max(config.maxTasks), args.limit ?? Math.min(12, config.maxTasks), 'limit',
+              z.number().int().min(1).max(PULL_PAGE_LIMIT), args.limit ?? Math.min(12, PULL_PAGE_LIMIT), 'limit',
             )
             const readable = tree === undefined ? null : readableTree(tree)
             const leaves = readable?.tasks.filter(

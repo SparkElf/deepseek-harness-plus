@@ -1,0 +1,942 @@
+diff --git a/packages/subagent/subagent/README.i18n.yaml b/packages/subagent/subagent/README.i18n.yaml
+index 6e7ee3422b..d28d5fea62 100644
+--- a/packages/subagent/subagent/README.i18n.yaml
++++ b/packages/subagent/subagent/README.i18n.yaml
+@@ -24,8 +24,8 @@
+   en: 86c982223fab1a3a
+   zh: 3d220d8ed84eab9a
+ /deepseek-ai-dsh-subagent/use-this-package/activation-capacity:
+-  en: c332bb705379a510
+-  zh: 59a12fd0afc74f83
++  en: 9a1d3f9a95dfa141
++  zh: c6c15ed117c507c2
+ /deepseek-ai-dsh-subagent/use-this-package/local-and-external-children:
+   en: d6eef66bc1d293fe
+   zh: e4754d38212c0b2e
+@@ -33,8 +33,8 @@
+   en: e46a141f9126c45f
+   zh: 15f6011c36baa20c
+ /deepseek-ai-dsh-subagent/use-this-package/child-presets:
+-  en: 3486c481e0a21ad6
+-  zh: e41ad433198c8e90
++  en: 6b3218c38e74ddc0
++  zh: 31aba7694481c347
+ /deepseek-ai-dsh-subagent/use-this-package/child-model-choices:
+   en: f4dd97ce98cba523
+   zh: 21040f0c0777b605
+@@ -87,8 +87,8 @@
+   en: f7cec22ba9d3fb4f
+   zh: 67b1d40f9b136f71
+ /deepseek-ai-dsh-subagent/model-experience/settlement-notice/what-the-model-sees:
+-  en: 2c737f83fc1ae9f5
+-  zh: 50c2001eb567ca95
++  en: 45d8a22bad10fba2
++  zh: 0ebd7f4570150713
+ /deepseek-ai-dsh-subagent/model-experience/settlement-notice/token-effect:
+   en: 435e801179ee02c8
+   zh: 72551f95c5ee7bca
+diff --git a/packages/subagent/subagent/README.md b/packages/subagent/subagent/README.md
+index ce341e8b2d..71634afbce 100644
+--- a/packages/subagent/subagent/README.md
++++ b/packages/subagent/subagent/README.md
+@@ -52,9 +52,11 @@ The limits section on the **Plugins → Subagent** page edits the Host’s `suba
+ 
+ Set `maxActiveSubagents` on the host plugin to limit live and materializing children in each subagent tree. It defaults to `8` and accepts positive safe integers. A top-level parent starts a pool shared by its local and external descendants; the root parent consumes no slot. Creation and cold resume reserve before yielding, and disposal returns the slot only after cleanup. A model-selection maintenance restoration reserves none. Instances with pending inbox work and stopping activations remain counted. Sending to a resident child reuses its slot. Delegation depth is a separate policy.
+ 
+-Consumers read the current limit through `ctx.subagents.maxActiveSubagents`; admission samples the same value before every new or cold-resumed Activation. Raising it admits more children in existing trees; lowering it leaves resident children running and refuses further admissions until usage is below the limit.
++Consumers read the configured default through `ctx.subagents.maxActiveSubagents`; admission samples the tree's effective limit before every new or cold-resumed Activation. Raising the limit admits more children in existing trees; lowering it leaves resident children running and refuses further admissions until usage is below the limit.
+ 
+-`ctx.subagents.capacityOf(caller)` returns `{ running, limit }` for the live caller's tree. `running` counts occupied slots, including starting, idle resident, stopping, and external children; it excludes the root and may exceed `limit` after a decrease. Reading capacity reserves no slot.
++`ctx.subagents.capacityOf(caller)` returns `{ running, limit }` for the live caller's tree, where `limit` is the tree's effective limit. `running` counts occupied slots, including starting, idle resident, stopping, and external children; it excludes the root and may exceed `limit` after a decrease. Reading capacity reserves no slot.
++
++`ctx.subagents.setTreeCapacity(rootSessionId, limit)` overrides one tree's limit, keyed by its durable root session id; passing `undefined` revokes the override. The override applies before the root Agent exists and survives cold resume, so a host can bound a known tree without touching any other tree. Trees without an override keep `maxActiveSubagents`. A limit that is not a positive safe integer rejects with `INVALID_CAPACITY`.
+ 
+ At capacity, creation or cold resume rejects with `ACTIVATION_LIMIT_REACHED` (browser prompts receive `subagent/delivery-unavailable`): wait for a child to finish or continue using the existing agents. Admission does not queue, because a parent waiting for descendants must not wait for its own occupied slot. Slots are process-local and do not constrain cumulative Session history or token usage.
+ 
+@@ -73,7 +75,7 @@ The root is always `lead`. A descendant's full name is the slash-separated path
+ 
+ ### Child presets
+ 
+-In-process spawn accepts an independent `agentPreset`; fork and external backends reject this option. Without a selection, a local child joins the parent's current preset revision. An explicit id mounts the currently available revision, even when that id matches the parent's. Configure model choices through [`dsh-tool-subagent`](../tool-subagent/README.md#selecting-a-child-preset) and persona and tools in the [preset composition](../../preset/agent-preset-registry/README.md).
++In-process spawn and fork accept an independent `agentPreset`; external backends reject this option. A fork child keeps the inherited history and applies the selected preset to its forward composition. Without a selection, a local child joins the parent's current preset revision. An explicit id mounts the currently available revision, even when that id matches the parent's. Configure model choices through [`dsh-tool-subagent`](../tool-subagent/README.md#selecting-a-child-preset) and persona and tools in the [preset composition](../../preset/agent-preset-registry/README.md).
+ 
+ <a id="child-model-choices"></a>
+ ### Child model choices
+diff --git a/packages/subagent/subagent/README.zh.md b/packages/subagent/subagent/README.zh.md
+index 657521048b..f2eadbc39c 100644
+--- a/packages/subagent/subagent/README.zh.md
++++ b/packages/subagent/subagent/README.zh.md
+@@ -52,9 +52,11 @@ kind: "package-reference"
+ 
+ 在 Host 插件上设置 `maxActiveSubagents`，限制每棵 subagent 树中在线和正在创建的子级数量。默认值为 `8`，接受正安全整数。顶层父级建立由本地和外部后代共享的池，根父级不占名额。新建和冷恢复在让出执行前预留名额，资源释放完成后才归还。为选模型进行的维护恢复不预留名额。有待处理收件箱内容以及正在停止的 activation 仍计入容量；向驻留子级发送消息复用其名额。委派深度是独立策略。
+ 
+-调用方通过 `ctx.subagents.maxActiveSubagents` 读取当前上限；每次新建或冷恢复 Activation 前，准入也读取同一个值。调高后已有树可接纳更多子代理；调低后驻留子代理继续运行，使用量降至上限以下前拒绝新接纳。
++调用方通过 `ctx.subagents.maxActiveSubagents` 读取配置的默认上限；每次新建或冷恢复 Activation 前，准入读取所在树的有效上限。调高上限后已有树可接纳更多子代理；调低后驻留子代理继续运行，使用量降至上限以下前拒绝新接纳。
+ 
+-`ctx.subagents.capacityOf(caller)` 返回在线调用方所在树的 `{ running, limit }`。`running` 统计已占用名额，包含启动中、空闲驻留、停止中和外部子级；不包含根，且调低上限后可以超过 `limit`。读取容量不会预留名额。
++`ctx.subagents.capacityOf(caller)` 返回在线调用方所在树的 `{ running, limit }`，其中 `limit` 是该树的有效上限。`running` 统计已占用名额，包含启动中、空闲驻留、停止中和外部子级；不包含根，且调低上限后可以超过 `limit`。读取容量不会预留名额。
++
++`ctx.subagents.setTreeCapacity(rootSessionId, limit)` 以树的持久根 session id 为键覆写单棵树的上限；传入 `undefined` 撤回覆写。覆写在根 Agent 存在之前即可生效，并在冷恢复后保留，因此宿主可以只约束一棵已知的树而不影响其他树。没有覆写的树沿用 `maxActiveSubagents`。不是正安全整数的上限以 `INVALID_CAPACITY` 拒绝。
+ 
+ 容量耗尽时，新建或冷恢复以 `ACTIVATION_LIMIT_REACHED` 拒绝（浏览器消息返回 `subagent/delivery-unavailable`）：等待子代理完成，或继续使用现有代理。接纳不会排队，避免等待后代的父代理又等待自己占用的名额。名额仅存在于当前进程，不限制累计 Session 历史或 token 用量。
+ 
+@@ -73,7 +75,7 @@ kind: "package-reference"
+ 
+ ### 子级 preset
+ 
+-进程内 spawn 接受独立的 `agentPreset`；fork 与外部后端拒绝此选项。省略选择时，本地子级加入父方当前的 preset 代际。显式 id 挂载当前可用代际，即使该 id 与父方相同。通过 [`dsh-tool-subagent`](../tool-subagent/README.zh.md#selecting-a-child-preset) 配置模型可选项，并在 [preset 组装](../../preset/agent-preset-registry/README.zh.md)中配置 persona 与工具。
++进程内 spawn 与 fork 接受独立的 `agentPreset`；外部后端拒绝此选项。fork 子级保留继承的历史，并将所选 preset 应用于其向前的组装。省略选择时，本地子级加入父方当前的 preset 代际。显式 id 挂载当前可用代际，即使该 id 与父方相同。通过 [`dsh-tool-subagent`](../tool-subagent/README.zh.md#selecting-a-child-preset) 配置模型可选项，并在 [preset 组装](../../preset/agent-preset-registry/README.zh.md)中配置 persona 与工具。
+ 
+ <a id="child-model-choices"></a>
+ ### 子级模型选择
+diff --git a/packages/subagent/subagent/src/catalog.ts b/packages/subagent/subagent/src/catalog.ts
+index 836f725d0a..94a1ff1571 100644
+--- a/packages/subagent/subagent/src/catalog.ts
++++ b/packages/subagent/subagent/src/catalog.ts
+@@ -14,12 +14,13 @@ import type {
+   SessionId,
+   SessionLogOffset,
+ } from '@deepseek-ai/dsh-session'
++import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+ import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+ import { isAgentName } from './names.ts'
+ import type { SubagentCatalogEntry } from './projection-types.ts'
+ 
+ /** Catalog payload version emitted by local and external child creation. */
+-export const SUBAGENT_CATALOG_VERSION = 3
++export const SUBAGENT_CATALOG_VERSION = 4
+ 
+ type KnownCatalogMode =
+   | { readonly mode: 'one-shot'; readonly label?: string }
+@@ -28,6 +29,7 @@ type KnownCatalogMode =
+ /**
+  * Parent catalog v0 records local modes, v1 adds unknown children, v2 records
+  * external executions, and v3 adds each child's name, unique among its siblings.
++ * v4 adds the optional delegation tool call that spawned the child.
+  */
+ export type SubagentCatalogEvent =
+   & {
+@@ -41,6 +43,10 @@ export type SubagentCatalogEvent =
+       | { readonly mode: 'continuable'; readonly label: string }
+       | { readonly mode: 'external'; readonly label?: string }
+     ))
++    | ({ readonly version: 4; readonly name: string; readonly sourceToolCallId?: ToolCallId } & (
++      | { readonly mode: 'continuable'; readonly label: string }
++      | { readonly mode: 'external'; readonly label?: string }
++    ))
+   )
+ 
+ declare module '@deepseek-ai/dsh-session/types' {
+@@ -79,6 +85,13 @@ const unknownCatalogSchema = oneShotCatalogSchema.extend({ version: z.literal(1)
+ const nameSchema = z.string().refine(isAgentName, 'invalid agent name')
+ const namedContinuableCatalogSchema = continuableCatalogSchema.extend({ version: z.literal(3), name: nameSchema })
+ const namedExternalCatalogSchema = externalCatalogSchema.extend({ version: z.literal(3), name: nameSchema })
++const sourceToolCallIdSchema = z.string() as unknown as z.ZodType<ToolCallId>
++const sourcedContinuableCatalogSchema = namedContinuableCatalogSchema.extend({
++  version: z.literal(4), sourceToolCallId: sourceToolCallIdSchema.optional(),
++})
++const sourcedExternalCatalogSchema = namedExternalCatalogSchema.extend({
++  version: z.literal(4), sourceToolCallId: sourceToolCallIdSchema.optional(),
++})
+ const eventDataSchema = z.union([
+   oneShotCatalogSchema,
+   externalCatalogSchema,
+@@ -86,6 +99,8 @@ const eventDataSchema = z.union([
+   unknownCatalogSchema,
+   namedContinuableCatalogSchema,
+   namedExternalCatalogSchema,
++  sourcedContinuableCatalogSchema,
++  sourcedExternalCatalogSchema,
+ ]) as z.ZodType<SubagentCatalogEvent>
+ const viewSchema = z.array(z.union([
+   oneShotCatalogSchema.omit({ version: true, childId: true, childCreatedAt: true }).extend({
+@@ -96,11 +111,13 @@ const viewSchema = z.array(z.union([
+     id: sessionIdSchema,
+     createdAt: externalCatalogSchema.shape.childCreatedAt,
+     name: nameSchema.optional(),
++    sourceToolCallId: sourceToolCallIdSchema.optional(),
+   }),
+   continuableCatalogSchema.omit({ version: true, childId: true, childCreatedAt: true }).extend({
+     id: sessionIdSchema,
+     createdAt: continuableCatalogSchema.shape.childCreatedAt,
+     name: nameSchema.optional(),
++    sourceToolCallId: sourceToolCallIdSchema.optional(),
+   }),
+   unknownCatalogSchema.omit({ version: true, childId: true, childCreatedAt: true }).extend({
+     id: sessionIdSchema,
+@@ -126,7 +143,7 @@ function subagentCatalogEntries(state: SubagentCatalogState): SubagentCatalogEnt
+   return entries
+ }
+ 
+-/** Parent-owned catalog; version-6 checkpoints retain unnamed facts, and invalid own facts reject restoration. */
++/** Parent-owned catalog; version-7 checkpoints retain unnamed and source-less facts, and invalid own facts reject restoration. */
+ export const subagentCatalogProjectionDefinition = {
+   key: 'subagentCatalog',
+   stateSchema,
+@@ -135,7 +152,7 @@ export const subagentCatalogProjectionDefinition = {
+     if (event.type !== 'subagent/catalog' || event.seq < state.inheritedEventCount) return state
+     return { ...state, head: appendChunkedList(state.head, eventDataSchema.parse(event.data)) }
+   },
+-  stateVersion: 6,
++  stateVersion: 7,
+   wire: { viewSchema, view: subagentCatalogEntries },
+ } satisfies ProjectionDefinition<'subagentCatalog', SubagentCatalogState>
+ 
+@@ -145,12 +162,14 @@ export const subagentCatalogProjectionDefinition = {
+  * @param child - established child's immutable Session metadata.
+  * @param descriptor - mode-discriminated creation label frozen with the child.
+  * @param name - the child's name, reserved unique among the parent's children.
++ * @param sourceToolCallId - the delegation tool call that spawned the child, when one did.
+  */
+ export function establishCatalogChild(
+   parent: Session,
+   child: SessionHeader,
+   descriptor: { readonly mode: 'continuable'; readonly label: string },
+   name: string,
++  sourceToolCallId?: ToolCallId,
+ ): void {
+   parent.append('subagent/catalog', {
+     version: SUBAGENT_CATALOG_VERSION,
+@@ -159,6 +178,7 @@ export function establishCatalogChild(
+     mode: descriptor.mode,
+     label: descriptor.label,
+     name,
++    ...sourceToolCallId === undefined ? {} : { sourceToolCallId },
+   })
+ }
+ 
+@@ -168,8 +188,15 @@ export function establishCatalogChild(
+  * @param childId - identity returned by the external provider.
+  * @param label - display label assigned by the caller.
+  * @param name - the child's name, reserved unique among the parent's children.
++ * @param sourceToolCallId - the delegation tool call that spawned the child, when one did.
+  */
+-export function establishExternalCatalogChild(parent: Session, childId: SessionId, label: string, name: string): void {
++export function establishExternalCatalogChild(
++  parent: Session,
++  childId: SessionId,
++  label: string,
++  name: string,
++  sourceToolCallId?: ToolCallId,
++): void {
+   parent.append('subagent/catalog', {
+     version: SUBAGENT_CATALOG_VERSION,
+     childId,
+@@ -177,6 +204,7 @@ export function establishExternalCatalogChild(parent: Session, childId: SessionI
+     mode: 'external',
+     label,
+     name,
++    ...sourceToolCallId === undefined ? {} : { sourceToolCallId },
+   })
+ }
+ 
+diff --git a/packages/subagent/subagent/src/error.ts b/packages/subagent/subagent/src/error.ts
+index 3a6ff81213..fb7aaadd25 100644
+--- a/packages/subagent/subagent/src/error.ts
++++ b/packages/subagent/subagent/src/error.ts
+@@ -41,6 +41,8 @@ export type SubagentErrorCode =
+   | 'DEPTH_EXCEEDED'
+   /** A runtime delegation depth is not a non-negative safe integer. */
+   | 'INVALID_DEPTH'
++  /** A per-tree capacity override is not a positive safe integer. */
++  | 'INVALID_CAPACITY'
+   /** An out-of-process child's working directory is relative or not enterable. */
+   | 'INVALID_CWD'
+   /** A local child cannot start because the working-directory service is absent. */
+diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagent/src/index.ts
+index 58fc8eb6fb..bbb18b5445 100644
+--- a/packages/subagent/subagent/src/index.ts
++++ b/packages/subagent/subagent/src/index.ts
+@@ -188,7 +188,7 @@ interface BrowserPromptSource {
+ 
+ /** Host configuration for continuable subagent capacity. */
+ export interface Config {
+-  /** Maximum live children sharing uninterrupted continuable parent links; defaults to 8. */
++  /** Default maximum live children per subagent tree without a per-tree override; defaults to 8. */
+   maxActiveSubagents: Volatile<number>
+   /** Default delegation depth for tools without an explicit limit; defaults to 1. */
+   maxDepth: Volatile<number>
+@@ -235,7 +235,7 @@ export class SubagentRuntime extends TypertRemoteService {
+     })
+   }
+ 
+-  /** Current concurrency limit shared by all descendants in each subagent tree. */
++  /** Configured default concurrency limit for subagent trees without a per-tree override. */
+   get maxActiveSubagents(): number {
+     return this.config.maxActiveSubagents.get()
+   }
+@@ -313,12 +313,28 @@ export class SubagentRuntime extends TypertRemoteService {
+   /**
+    * Observe the shared concurrency capacity of the caller's subagent tree.
+    * @param caller - exact live root or resident tree member.
+-   * @returns occupied slots and the current limit; this observation reserves no capacity.
++   * @returns occupied slots and the tree's effective limit (its override, else the
++   * configured default); this observation reserves no capacity.
+    */
+   capacityOf(caller: Agent): SubagentCapacity {
+     return this.requireManager().capacityOf(caller)
+   }
+ 
++  /**
++   * Set or revoke the concurrency limit of one subagent tree, keyed by its durable
++   * root session id. The override applies before the root Agent exists and survives
++   * cold resume; trees without one keep {@link maxActiveSubagents}. Lowering it below
++   * the occupied count leaves resident children running and refuses further
++   * admissions, exactly like a configured-default decrease.
++   * @param rootSessionId - durable session id of the subagent tree root.
++   * @param limit - positive safe integer override, or undefined to revoke it.
++   * @throws {SubagentError} INVALID_CAPACITY for a limit that is not a positive safe integer;
++   * CONTINUATION_UNAVAILABLE when the agents service is absent.
++   */
++  setTreeCapacity(rootSessionId: SessionId, limit: number | undefined): void {
++    this.requireManager().setTreeCapacity(rootSessionId, limit)
++  }
++
+   /**
+    * Report the model-facing names of a live tree member and its direct creator.
+    * The root is `lead`; a descendant is the slash-separated path of names from
+@@ -657,7 +673,7 @@ export class SubagentRuntime extends TypertRemoteService {
+ 
+   /** Reject the first requested capability that the provider lacks. */
+   private assertCapabilities(provider: SubagentProvider, request: SubagentStartRequest): void {
+-    if (request.agentPreset !== undefined && (!provider.capabilities.agentPreset || provider.inheritsParentContext)) {
++    if (request.agentPreset !== undefined && !provider.capabilities.agentPreset) {
+       throw new SubagentError(
+         `subagent provider "${provider.name}" does not support independent agent preset selection`,
+         'UNSUPPORTED_CAPABILITY',
+diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subagent/src/manager.ts
+index 31ba49f948..e3488accfe 100644
+--- a/packages/subagent/subagent/src/manager.ts
++++ b/packages/subagent/subagent/src/manager.ts
+@@ -148,6 +148,8 @@ export class SubagentManager {
+   private readonly resident = new Map<SessionId, Activation>()
+   /** Root identities retain their pool across child settlement without retaining dead roots. */
+   private readonly rootPools = new WeakMap<Agent, ActivationPool>()
++  /** Per-tree capacity overrides keyed by durable root session id; a missing entry uses the configured default. */
++  private readonly treeCapacities = new Map<SessionId, number>()
+   /** Materializations admitted before drain, tracked through publication or rollback. */
+   private readonly materializations = new Set<Materialization>()
+   /** Per-child serializer shared by delivery, release, and disposal. */
+@@ -164,7 +166,7 @@ export class SubagentManager {
+    * Build one manager inside the service's Agent-injected context.
+    * @param ctx - context providing Agents, Sessions, and teardown ownership.
+    * @param host - descriptor reads and lifecycle publication owned by the service.
+-   * @param maxActiveSubagents - the current configured child capacity.
++   * @param maxActiveSubagents - the configured default child capacity for trees without an override.
+    */
+   constructor(
+     private readonly ctx: Context,
+@@ -433,7 +435,7 @@ export class SubagentManager {
+           ancestry.root,
+           () => {
+             this.assertAdmitting(parent)
+-            establishCatalogChild(parent.session, childHeader, descriptor, reservation.name)
++            establishCatalogChild(parent.session, childHeader, descriptor, reservation.name, spec.sourceToolCallId)
+           },
+         )
+       })
+@@ -495,7 +497,7 @@ export class SubagentManager {
+         this.assertAdmitting(parent)
+         signal.throwIfAborted()
+         if (reservation !== undefined) {
+-          establishExternalCatalogChild(parent.session, activation.childId, spec.label, reservation.name)
++          establishExternalCatalogChild(parent.session, activation.childId, spec.label, reservation.name, spec.sourceToolCallId)
+         }
+         this.accept(activation)
+         return this.receipt(activation)
+@@ -897,7 +899,7 @@ export class SubagentManager {
+     // Maintenance runs no work, so it does not compete for execution capacity.
+     const releaseSlot = inputs.kind === 'local' && inputs.maintenance === true
+       ? () => {}
+-      : this.rootPool(inputs.root).reserve(this.maxActiveSubagents())
++      : this.rootPool(inputs.root).reserve(this.treeLimit(inputs.root))
+     return this.materializeTracked(inputs, releaseSlot).catch((error: unknown) => {
+       releaseSlot()
+       throw error
+@@ -969,18 +971,46 @@ export class SubagentManager {
+     return this.closingRoots.has(root) ? root : undefined
+   }
+ 
++  /**
++   * Set or revoke the capacity override of one subagent tree.
++   * The durable root session id keys the override, so it applies before the root
++   * Agent exists and survives cold resume; other trees keep the configured default.
++   * @param rootSessionId - durable session id of the subagent tree root.
++   * @param limit - positive safe integer override, or undefined to revoke it.
++   * @throws {SubagentError} INVALID_CAPACITY when the limit is not a positive safe integer.
++   */
++  setTreeCapacity(rootSessionId: SessionId, limit: number | undefined): void {
++    if (limit === undefined) {
++      this.treeCapacities.delete(rootSessionId)
++      return
++    }
++    if (!Number.isSafeInteger(limit) || limit < 1) {
++      throw new SubagentError(
++        `subagent tree capacity must be a positive safe integer, got ${String(limit)}`,
++        'INVALID_CAPACITY',
++      )
++    }
++    this.treeCapacities.set(rootSessionId, limit)
++  }
++
+   /**
+    * Observe the shared capacity of a live tree member.
+    * @param caller - exact live root or resident child selecting the tree.
+-   * @returns occupied slots and the current configured limit, without reserving capacity.
++   * @returns occupied slots and the tree's effective limit, without reserving capacity.
+    */
+   capacityOf(caller: Agent): SubagentCapacity {
++    const root = this.rootOf(caller)
+     return {
+-      running: this.rootPools.get(this.rootOf(caller))?.size ?? 0,
+-      limit: this.maxActiveSubagents(),
++      running: this.rootPools.get(root)?.size ?? 0,
++      limit: this.treeLimit(root),
+     }
+   }
+ 
++  /** The effective limit of one tree: its override, else the configured default. */
++  private treeLimit(root: Agent): number {
++    return this.treeCapacities.get(root.id) ?? this.maxActiveSubagents()
++  }
++
+   /** Share one capacity pool across every instance in a subagent tree. */
+   private rootPool(parent: Agent): ActivationPool {
+     let pool = this.rootPools.get(parent)
+diff --git a/packages/subagent/subagent/src/projection-types.ts b/packages/subagent/subagent/src/projection-types.ts
+index 36ed39b8e1..69ec13b953 100644
+--- a/packages/subagent/subagent/src/projection-types.ts
++++ b/packages/subagent/subagent/src/projection-types.ts
+@@ -5,6 +5,7 @@
+  */
+ 
+ import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
++import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
+ 
+ /** Known child modes with their creation labels and names, shared by catalog views. */
+ export type KnownSubagentCatalogFields =
+@@ -21,6 +22,8 @@ export type KnownSubagentCatalogFields =
+     readonly label?: string
+     /** Name unique among the parent's children; absent on historical entries. */
+     readonly name?: string
++    /** The delegation tool call that spawned the child; absent on historical and non-tool entries. */
++    readonly sourceToolCallId?: ToolCallId
+   }
+   | {
+     /** A resumable conversation. */
+@@ -29,6 +32,8 @@ export type KnownSubagentCatalogFields =
+     readonly label: string
+     /** Name unique among the parent's children; absent on historical entries. */
+     readonly name?: string
++    /** The delegation tool call that spawned the child; absent on historical and non-tool entries. */
++    readonly sourceToolCallId?: ToolCallId
+   }
+ 
+ /** One current direct-child discovery row materialized from parent facts. */
+diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagent/src/types.ts
+index a6f67ab882..90a3fc7a4a 100644
+--- a/packages/subagent/subagent/src/types.ts
++++ b/packages/subagent/subagent/src/types.ts
+@@ -9,7 +9,7 @@
+ 
+ import type { Agent, AgentOptions } from '@deepseek-ai/dsh-agent'
+ import type { Branded } from '@deepseek-ai/dsh-brand'
+-import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
++import type { ContentBlock, MessageId, ToolCallId } from '@deepseek-ai/dsh-llm'
+ import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+ import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
+ 
+@@ -154,12 +154,20 @@ export interface SubagentStartRequest {
+   readonly cwd?: string
+   /**
+    * Independent preset id; omission joins the parent's current generation.
+-   * Requires a provider with `capabilities.agentPreset` that does not inherit
+-   * parent context.
++   * Requires a provider with `capabilities.agentPreset`. A provider that
++   * inherits parent context keeps the inherited history and applies the
++   * selected preset to the child's forward composition.
+    */
+   readonly agentPreset?: string
+   /** Optional short display label persisted with a session-backed child. */
+   readonly label?: string
++  /**
++   * The delegation tool call that requested this child, when a tool spawned it.
++   * Durable creation provenance recorded in the parent catalog so a list can
++   * tell tool-spawned subagents from other children; omitted by programmatic
++   * callers that are not a tool call.
++   */
++  readonly sourceToolCallId?: ToolCallId
+   /** Initial task; local continuable children record it as a message from the parent agent. */
+   readonly prompt: ContentBlock[]
+   /**
+diff --git a/packages/subagent/subagent/tests/catalog.spec.ts b/packages/subagent/subagent/tests/catalog.spec.ts
+index d77313c11e..33d1dcb421 100644
+--- a/packages/subagent/subagent/tests/catalog.spec.ts
++++ b/packages/subagent/subagent/tests/catalog.spec.ts
+@@ -13,11 +13,13 @@ import {
+ import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
+ import {
+   catalogNames,
++  establishCatalogChild,
+   establishExternalCatalogChild,
+   subagentCatalogProjectionDefinition,
+ } from '../src/catalog.ts'
+ import type { SubagentCatalogState } from '../src/catalog.ts'
+ import { brandString } from '@deepseek-ai/dsh-brand'
++import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+ import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+ 
+ const header: SessionHeader = {
+@@ -68,7 +70,7 @@ describe('subagent catalog projection', () => {
+       expect(events).toHaveLength(1)
+       expect(events[0]).toMatchObject({
+         type: 'subagent/catalog',
+-        data: { version: 3, childId: 'external', mode: 'external', label: 'External work', name: 'agent-1' },
++        data: { version: 4, childId: 'external', mode: 'external', label: 'External work', name: 'agent-1' },
+       })
+       const entries = subagentCatalogProjectionDefinition.wire.view(fold(events))
+       expect(entries).toHaveLength(1)
+@@ -79,6 +81,30 @@ describe('subagent catalog projection', () => {
+     }
+   })
+ 
++  it('records the source tool call on a tool-spawned child and exposes it in the view', async () => {
++    const ctx = new Context()
++    try {
++      await ctx.plugin(SessionStore)
++      await ctx.plugin(MemorySessionDataService)
++      const parent = await createLiveSession(ctx, { id: header.id })
++      const childHeader: SessionHeader = { ...header, id: brandString<SessionId>('tool-child'), createdAt: 5 }
++      establishCatalogChild(parent, childHeader, { mode: 'continuable', label: 'Review' }, 'reviewer', brandString<ToolCallId>('call-1'))
++      const events = parent.snapshotEvents()
++      expect(events[0]).toMatchObject({
++        type: 'subagent/catalog',
++        data: { version: 4, childId: 'tool-child', mode: 'continuable', label: 'Review', name: 'reviewer', sourceToolCallId: 'call-1' },
++      })
++      const entries = subagentCatalogProjectionDefinition.wire.view(fold(events))
++      expect(entries[0]).toMatchObject({ id: 'tool-child', sourceToolCallId: 'call-1' })
++      // A programmatic child (no tool call) records no source tool call.
++      establishCatalogChild(parent, { ...header, id: brandString<SessionId>('prog-child'), createdAt: 6 }, { mode: 'continuable', label: 'Work' }, 'worker')
++      const all = subagentCatalogProjectionDefinition.wire.view(fold(parent.snapshotEvents()))
++      expect(all[1]).not.toHaveProperty('sourceToolCallId')
++    } finally {
++      await ctx.fiber.dispose()
++    }
++  })
++
+   it('publishes detached catalog views and changes only for new own facts', async () => {
+     const ctx = new Context()
+     try {
+@@ -248,7 +274,7 @@ describe('external catalog membership', () => {
+ })
+ 
+ describe('named catalog membership', () => {
+-  it('reuses version-6 unnamed checkpoints and folds only the named suffix', async () => {
++  it('reuses version-7 unnamed checkpoints and folds only the named suffix', async () => {
+     const ctx = new Context()
+     try {
+       await ctx.plugin(PersistedSessionDataService)
+@@ -269,7 +295,7 @@ describe('named catalog membership', () => {
+         { type: 'subagent/catalog', seq: SessionSeq(4), time: 0,
+           data: { version: 3, childId: brandString<SessionId>('auditor'), childCreatedAt: 5, mode: 'external', name: 'auditor' } },
+       ]
+-      const checkpoint = { subagentCatalog: { ver: 6, seq: SessionSeq(2), val: {
++      const checkpoint = { subagentCatalog: { ver: 7, seq: SessionSeq(2), val: {
+         inheritedEventCount: 0, head: { values: historical.map(event => event.data) },
+       } } }
+       expect(ctx.sessionProjections.restoreFloor(checkpoint)).toBe(2)
+@@ -283,7 +309,7 @@ describe('named catalog membership', () => {
+       expect(apply.mock.calls.map(([, event]) => event)).toEqual(suffix)
+       const full = ctx.sessionProjections.restore({}, [...historical, ...suffix], SessionLogOffset(0), header, SessionLogOffset(0))
+       expect(restored).toEqual(full)
+-      expect(restored.checkpoint['subagentCatalog']!.ver).toBe(6)
++      expect(restored.checkpoint['subagentCatalog']!.ver).toBe(7)
+       expect(restored.snapshot.values.subagentCatalog?.map(entry => 'name' in entry ? entry.name : undefined))
+         .toEqual([undefined, undefined, undefined, 'reviewer', 'auditor'])
+     } finally {
+diff --git a/packages/subagent/subagent/tests/continuation-presets.spec.ts b/packages/subagent/subagent/tests/continuation-presets.spec.ts
+index 8a9e3916b1..244ee69a9e 100644
+--- a/packages/subagent/subagent/tests/continuation-presets.spec.ts
++++ b/packages/subagent/subagent/tests/continuation-presets.spec.ts
+@@ -65,7 +65,7 @@ async function setup(
+   await mountWorkingDirectoryFixture(ctx)
+   await ctx.plugin(SubagentRuntime)
+   const spawn = await ctx.plugin(SubagentSpawn, { providerName: 'separate' })
+-  await ctx.plugin(SubagentFork, { providerName: 'fork' })
++  const fork = await ctx.plugin(SubagentFork, { providerName: 'fork' })
+   const adapter = new MockAdapter(script)
+   ctx.llm.registerAdapter(['mock'], adapter)
+   const handle = await ctx.agents.create({
+@@ -74,7 +74,7 @@ async function setup(
+     agentOptions: { provider: 'mock', model: 'mock' },
+     setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'coding') },
+   })
+-  return { ctx, parent: handle.agent, adapter, spawn, presets, unregister }
++  return { ctx, parent: handle.agent, adapter, spawn, fork, presets, unregister }
+ }
+ 
+ /** Settlement messages must not consume responses scripted for the child. */
+@@ -106,27 +106,29 @@ function continueChild(ctx: Context, childId: SessionId) {
+ }
+ 
+ describe('child preset start validation', () => {
+-  it('rejects an explicit same-as-parent preset before starting a fork', async () => {
++  it('starts a fork under an explicit preset while inheriting the parent history', async () => {
+     const { ctx, parent, adapter } = await setup()
+-    const beforeSessions = ctx.sessions.list().length
+-    const beforeEvents = parent.session.snapshotEvents()
+-    const published: string[] = []
+-    ctx.on('session/created', () => void published.push('session/created'))
+-    ctx.on('agent/created', () => void published.push('agent/created'))
+-    ctx.on('subagent/start', () => void published.push('subagent/start'))
+-    const spec = startSpec(parent, 'coding', 'fork')
++    parent.followup(createUserMessage({ content: [{ type: 'text', text: 'parent work' }], source: { kind: 'user' } }))
++    await parent.whenIdle()
++    const parentPrefixLen = parent.session.snapshotEvents().length
++    parkParent(ctx, parent)
+ 
+-    const starting = ctx.subagents.startActivation(spec)
++    const started = await ctx.subagents.startActivation(startSpec(parent, 'reviewing', 'fork'))
++    const stored = await settled(ctx, started.childId)
+ 
+-    await expect(starting).rejects.toMatchObject({
+-      code: 'UNSUPPORTED_CAPABILITY',
+-      message: 'subagent provider "fork" does not support independent agent preset selection',
+-    })
+-    expect(ctx.agents.list().map(agent => agent.id)).toEqual([parent.id])
+-    expect(ctx.sessions.list()).toHaveLength(beforeSessions)
+-    expect(parent.session.snapshotEvents()).toEqual(beforeEvents)
+-    expect(published).toEqual([])
+-    expect(adapter.requests).toEqual([])
++    // The child keeps the parent's completed-turn prefix but runs the selected
++    // preset forward, so its own selection lands after the seed and before the
++    // descriptor, and its model request carries the selected preset's tools.
++    expect(stored.meta.agentPreset).toBe('reviewing')
++    expect(stored.meta.isSeeded).toBe(true)
++    expect(stored.inheritedEventCount).toBe(parentPrefixLen)
++    const own = stored.events.slice(stored.inheritedEventCount)
++    const selected = own.findIndex(event => event.type === 'agent-preset/selected')
++    const descriptor = own.findIndex(event => event.type === 'subagent/descriptor')
++    expect(selected).toBeGreaterThanOrEqual(0)
++    expect(selected).toBeLessThan(descriptor)
++    expect(adapter.requests.at(-1)?.tools?.map(tool => tool.name)).toEqual(['reviewing_only'])
++    expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['preset_only'])
+   })
+ 
+   it('propagates a registry join failure unchanged', async () => {
+@@ -215,6 +217,26 @@ describe('continuable child presets', () => {
+     expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['reviewing_only'])
+   })
+ 
++  it('restores a seeded fork under its own selected preset after the provider unloads', async () => {
++    const { ctx, parent, adapter, fork } = await setup()
++    parent.followup(createUserMessage({ content: [{ type: 'text', text: 'parent work' }], source: { kind: 'user' } }))
++    await parent.whenIdle()
++    parkParent(ctx, parent)
++    const started = await ctx.subagents.startActivation(startSpec(parent, 'reviewing', 'fork'))
++    await settled(ctx, started.childId)
++    await fork.dispose()
++    expect(ctx.subagents.getProvider('fork')).toBeUndefined()
++
++    await continueChild(ctx, started.childId)
++    const stored = await settled(ctx, started.childId)
++    // The resumed child reads its own saved selection (reviewing), not the
++    // parent's current composition (coding); the fork provider need not remain.
++    expect(adapter.requests.map(request => request.tools?.map(tool => tool.name)))
++      .toEqual([['preset_only'], ['reviewing_only'], ['reviewing_only']])
++    expect(stored.events.filter(event => event.type === 'agent-preset/selected')).toHaveLength(1)
++    expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['preset_only'])
++  })
++
+   it('restores a nested target with its own preset while its creator remains offline', async () => {
+     const { ctx, parent, adapter } = await setup(['hang', textResponse('leaf'), textResponse('continued')])
+     parkParent(ctx, parent)
+diff --git a/packages/subagent/subagent/tests/local-activation.ts b/packages/subagent/subagent/tests/local-activation.ts
+index 4baaf348aa..644c6f3289 100644
+--- a/packages/subagent/subagent/tests/local-activation.ts
++++ b/packages/subagent/subagent/tests/local-activation.ts
+@@ -52,7 +52,7 @@ export function startPreparedActivation(request: SubagentStartRequest, prepared:
+   const unregister = ctx.get('subagents')!.registerProvider({
+     name: provider,
+     capabilities: {
+-      agentOptions: true, agentPreset: prepared.seed === undefined, outputSchema: true, depthLimit: true,
++      agentOptions: true, agentPreset: true, outputSchema: true, depthLimit: true,
+     },
+     inheritsParentContext: prepared.seed !== undefined,
+     prepareContinuable: () => Promise.resolve(prepared),
+diff --git a/packages/subagent/subagent/tests/sibling-messages.spec.ts b/packages/subagent/subagent/tests/sibling-messages.spec.ts
+index 882796ec81..dcbf79fa56 100644
+--- a/packages/subagent/subagent/tests/sibling-messages.spec.ts
++++ b/packages/subagent/subagent/tests/sibling-messages.spec.ts
+@@ -141,7 +141,7 @@ describe('subagent sibling messages', () => {
+       expect.objectContaining({ id: b, mode: 'continuable', label: 'shared responsibility', name: 'agent-2' }),
+     ])
+     expect(parent.session.snapshotEvents().filter(event => event.type === 'subagent/catalog').map(event => event.data.version))
+-      .toEqual([3, 3])
++      .toEqual([4, 4])
+ 
+     await ctx.subagents.sendMessage(sender, b, [{ type: 'text', text: 'hello' }], { signal })
+     const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message'
+diff --git a/packages/subagent/subagent/tests/tree-capacity.spec.ts b/packages/subagent/subagent/tests/tree-capacity.spec.ts
+new file mode 100644
+index 0000000000..6d6d1ca2ca
+--- /dev/null
++++ b/packages/subagent/subagent/tests/tree-capacity.spec.ts
+@@ -0,0 +1,257 @@
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { mkdtempSync, rmSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { Context } from '@deepseek-ai/cordis'
++import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
++import type { Agent } from '@deepseek-ai/dsh-agent'
++import AgentLoop from '@deepseek-ai/dsh-agent-loop'
++import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
++import { type SessionId } from '@deepseek-ai/dsh-session'
++import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
++import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
++import { type GenerateOptions, LlmAdapter, type StreamChunk } from '@deepseek-ai/dsh-llm'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import { textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
++import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
++import { mountWorkingDirectoryFixture } from './working-directory-fixture.ts'
++import { TestSessionQuery } from './test-session-query.ts'
++import SubagentRuntime from '../src/index.ts'
++
++/** One scripted response that waits on a caller-released gate before streaming. */
++interface GatedEntry {
++  chunks: StreamChunk[]
++  gate?: Promise<undefined>
++}
++
++/** Adapter whose entries hold every model call open until the test releases them. */
++class GatedAdapter extends LlmAdapter {
++  constructor(private script: GatedEntry[]) {
++    super()
++  }
++
++  async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
++    const entry = this.script.shift()
++    if (!entry) throw new Error('GatedAdapter: script exhausted')
++    if (entry.gate) await entry.gate
++    for (const chunk of entry.chunks) {
++      if (options.signal?.aborted) throw new Error('aborted')
++      yield chunk
++    }
++  }
++}
++
++const cleanups: Array<() => Promise<void>> = []
++afterEach(async () => {
++  const errors: unknown[] = []
++  for (const cleanup of cleanups.splice(0)) {
++    try { await cleanup() } catch (error) { errors.push(error) }
++  }
++  if (errors.length === 1) throw errors[0]
++  if (errors.length > 1) throw new AggregateError(errors, 'temp-root cleanup failed')
++})
++
++/** Boot the continuable stack with the configured default capacity left at 8. */
++async function setup(adapter: LlmAdapter) {
++  const ctx = new Context()
++  await mountAgentLoopTestDependencies(ctx)
++  const root = mkdtempSync(join(tmpdir(), 'dsh-subagent-tree-capacity-'))
++  const persistenceFiber = await ctx.plugin(JsonlSessionPersistence, { root })
++  cleanups.push(async () => {
++    await persistenceFiber.dispose()
++    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
++  })
++  await ctx.plugin(AgentLoop, { agents: [] })
++  await ctx.plugin(TestSessionQuery)
++  await mountWorkingDirectoryFixture(ctx)
++  if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjectionRegistry)
++  const config = await liveConfig(ctx, SubagentRuntime, {})
++  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
++  ctx.llm.registerAdapter(['mock'], adapter)
++  const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
++  return { ctx, parent, config }
++}
++
++const testSignal = new AbortController().signal
++
++function startSpec(parent: Agent) {
++  return {
++    provider: 'spawn',
++    label: 'child task',
++    prompt: [{ type: 'text' as const, text: 'child task' }], parent,
++    signal: testSignal,
++  }
++}
++
++/** Keep the root's own turn from consuming adapter entries. */
++function parkParent(ctx: Context, parent: Agent): void {
++  ctx.on('agent/pre-step', async ({ agent: subject }, next) => {
++    if (subject !== parent) return next()
++    return { kind: 'reject' as const }
++  })
++}
++
++async function waitNoActivation(ctx: Context, childId: SessionId): Promise<void> {
++  await vi.waitFor(() => {
++    expect(ctx.agents.get(childId)).toBeUndefined()
++  }, { timeout: 5_000 })
++}
++
++/** Assert one synchronous call rejects with the typed invalid-capacity failure. */
++function expectInvalidCapacity(call: () => void): void {
++  let caught: unknown
++  try { call() } catch (error) { caught = error }
++  expect(caught).toMatchObject({ code: 'INVALID_CAPACITY' })
++}
++
++/** Identical gated entries so concurrent starts cannot race the script order. */
++function gatedEntries(count: number, gate: Promise<undefined>): GatedEntry[] {
++  return Array.from({ length: count }, () => ({ chunks: textResponse('done'), gate }))
++}
++
++describe('per-tree capacity override', () => {
++  it('bounds the guardian tree at 4 while an ordinary tree keeps the default 8', async () => {
++    const release = Promise.withResolvers<undefined>()
++    const adapter = new GatedAdapter(gatedEntries(12, release.promise))
++    const { ctx, parent } = await setup(adapter)
++    const guardian = await ctx.agentLoop.create(brandString<SessionId>('guardian'), { provider: 'mock', model: 'mock' })
++    parkParent(ctx, parent)
++    parkParent(ctx, guardian)
++    try {
++      ctx.subagents.setTreeCapacity(guardian.id, 4)
++      expect(ctx.subagents.capacityOf(guardian)).toEqual({ running: 0, limit: 4 })
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 8 })
++      const guardianChildren = []
++      for (let index = 0; index < 4; index += 1) {
++        guardianChildren.push(await ctx.subagents.startActivation({ ...startSpec(guardian), delivery: 'parent' }))
++      }
++      expect(ctx.subagents.capacityOf(guardian)).toEqual({ running: 4, limit: 4 })
++      await expect(ctx.subagents.startActivation({ ...startSpec(guardian), delivery: 'parent' }))
++        .rejects.toMatchObject({ code: 'ACTIVATION_LIMIT_REACHED', message: expect.stringContaining('active child limit: 4') })
++      // A resident member observes its root's override, not the configured default.
++      expect(ctx.subagents.capacityOf(ctx.agents.get(guardianChildren[0]!.childId)!)).toEqual({ running: 4, limit: 4 })
++      const ordinaryChildren = []
++      for (let index = 0; index < 8; index += 1) {
++        ordinaryChildren.push(await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' }))
++      }
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 8, limit: 8 })
++      await expect(ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' }))
++        .rejects.toMatchObject({ code: 'ACTIVATION_LIMIT_REACHED', message: expect.stringContaining('active child limit: 8') })
++      release.resolve(undefined)
++      await Promise.all([...guardianChildren, ...ordinaryChildren].map(child => waitNoActivation(ctx, child.childId)))
++      expect(ctx.subagents.capacityOf(guardian)).toEqual({ running: 0, limit: 4 })
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 8 })
++    } finally {
++      release.resolve(undefined)
++      await ctx.fiber.dispose()
++    }
++  })
++
++  it('applies an override keyed by the durable root session id before the root Agent exists', async () => {
++    const release = Promise.withResolvers<undefined>()
++    const { ctx, parent } = await setup(new GatedAdapter(gatedEntries(1, release.promise)))
++    parkParent(ctx, parent)
++    try {
++      const lateRootId = brandString<SessionId>('late-root')
++      ctx.subagents.setTreeCapacity(lateRootId, 4)
++      const late = await ctx.agentLoop.create(lateRootId, { provider: 'mock', model: 'mock' })
++      parkParent(ctx, late)
++      expect(ctx.subagents.capacityOf(late)).toEqual({ running: 0, limit: 4 })
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 8 })
++      const child = await ctx.subagents.startActivation({ ...startSpec(late), delivery: 'parent' })
++      expect(ctx.subagents.capacityOf(ctx.agents.get(child.childId)!)).toEqual({ running: 1, limit: 4 })
++      release.resolve(undefined)
++      await waitNoActivation(ctx, child.childId)
++    } finally {
++      release.resolve(undefined)
++      await ctx.fiber.dispose()
++    }
++  })
++
++  it('revoking the override restores the configured default for new admissions', async () => {
++    const release = Promise.withResolvers<undefined>()
++    const { ctx, parent } = await setup(new GatedAdapter(gatedEntries(2, release.promise)))
++    parkParent(ctx, parent)
++    try {
++      ctx.subagents.setTreeCapacity(parent.id, 1)
++      const first = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
++      await expect(ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' }))
++        .rejects.toMatchObject({ code: 'ACTIVATION_LIMIT_REACHED' })
++      ctx.subagents.setTreeCapacity(parent.id, undefined)
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 1, limit: 8 })
++      const second = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 2, limit: 8 })
++      // Revoking a tree without an override is an accepted no-op.
++      ctx.subagents.setTreeCapacity(brandString<SessionId>('unknown-root'), undefined)
++      release.resolve(undefined)
++      await Promise.all([first, second].map(child => waitNoActivation(ctx, child.childId)))
++    } finally {
++      release.resolve(undefined)
++      await ctx.fiber.dispose()
++    }
++  })
++
++  it('keeps the override across configured-default edits while other trees follow them', async () => {
++    const release = Promise.withResolvers<undefined>()
++    const { ctx, parent, config } = await setup(new GatedAdapter(gatedEntries(1, release.promise)))
++    const guardian = await ctx.agentLoop.create(brandString<SessionId>('guardian'), { provider: 'mock', model: 'mock' })
++    parkParent(ctx, parent)
++    parkParent(ctx, guardian)
++    try {
++      ctx.subagents.setTreeCapacity(guardian.id, 4)
++      await config.update({ maxActiveSubagents: 2 })
++      expect(ctx.subagents.capacityOf(guardian)).toEqual({ running: 0, limit: 4 })
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 2 })
++      await config.update({ maxActiveSubagents: 10 })
++      expect(ctx.subagents.capacityOf(guardian)).toEqual({ running: 0, limit: 4 })
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 10 })
++      expect(ctx.subagents.maxActiveSubagents).toBe(10)
++    } finally {
++      release.resolve(undefined)
++      await ctx.fiber.dispose()
++    }
++  })
++
++  it('lowering an override below the occupied count keeps resident children running', async () => {
++    const release = Promise.withResolvers<undefined>()
++    const { ctx, parent } = await setup(new GatedAdapter(gatedEntries(3, release.promise)))
++    parkParent(ctx, parent)
++    try {
++      const children = []
++      for (let index = 0; index < 3; index += 1) {
++        children.push(await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' }))
++      }
++      ctx.subagents.setTreeCapacity(parent.id, 2)
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 3, limit: 2 })
++      for (const child of children) expect(ctx.agents.get(child.childId)).toBeDefined()
++      await expect(ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' }))
++        .rejects.toMatchObject({ code: 'ACTIVATION_LIMIT_REACHED' })
++      ctx.subagents.setTreeCapacity(parent.id, undefined)
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 3, limit: 8 })
++      release.resolve(undefined)
++      await Promise.all(children.map(child => waitNoActivation(ctx, child.childId)))
++    } finally {
++      release.resolve(undefined)
++      await ctx.fiber.dispose()
++    }
++  })
++
++  it('rejects invalid overrides without changing the effective limit', async () => {
++    const { ctx, parent } = await setup(new GatedAdapter([]))
++    try {
++      for (const value of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
++        expectInvalidCapacity(() => ctx.subagents.setTreeCapacity(parent.id, value))
++      }
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 8 })
++      ctx.subagents.setTreeCapacity(parent.id, 4)
++      expectInvalidCapacity(() => ctx.subagents.setTreeCapacity(parent.id, 0))
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 4 })
++      ctx.subagents.setTreeCapacity(parent.id, 1)
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 1 })
++      ctx.subagents.setTreeCapacity(parent.id, Number.MAX_SAFE_INTEGER)
++      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: Number.MAX_SAFE_INTEGER })
++    } finally {
++      await ctx.fiber.dispose()
++    }
++  })
++})

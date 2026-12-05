@@ -1,0 +1,469 @@
+diff --git a/packages/mcp/mcp-client/README.i18n.yaml b/packages/mcp/mcp-client/README.i18n.yaml
+index dcb1ea0e60..4bb47d762b 100644
+--- a/packages/mcp/mcp-client/README.i18n.yaml
++++ b/packages/mcp/mcp-client/README.i18n.yaml
+@@ -18,14 +18,17 @@
+   en: e77871d58566601a
+   zh: c5ef229d22eb3ebf
+ /deepseek-ai-dsh-mcp-client/use-this-package/minimal-configuration:
+-  en: 5d3e094e8fd68c11
+-  zh: 7149cb73362d5063
++  en: d56b2b70f43048f6
++  zh: b6062b22cba69672
+ /deepseek-ai-dsh-mcp-client/use-this-package/host-for-a-server-manager:
+   en: 3a2f56982dae025b
+   zh: af9be5c291759dcd
+ /deepseek-ai-dsh-mcp-client/use-this-package/tool-naming-and-coexistence:
+-  en: 75ae9745d5b04796
+-  zh: 8ae5b8ca6e73296e
++  en: 949151df02ce7852
++  zh: 9438266dc2756492
++/deepseek-ai-dsh-mcp-client/use-this-package/excluding-tools:
++  en: 7c30d540a2a72270
++  zh: 1a86db99bf9427aa
+ /deepseek-ai-dsh-mcp-client/use-this-package/calling-tools-and-reading-results:
+   en: cad16c6102b0e316
+   zh: 03841eea6ead54cd
+@@ -69,8 +72,8 @@
+   en: 9f6397197d9a607d
+   zh: 79cf93aaf2e25a39
+ /deepseek-ai-dsh-mcp-client/model-experience/discovered-mcp-tools/what-the-model-sees:
+-  en: 083306cb90dc2eed
+-  zh: 87460e0628d4e61c
++  en: 4ed84484bf9d042b
++  zh: cdb82d41da97462e
+ /deepseek-ai-dsh-mcp-client/model-experience/discovered-mcp-tools/token-effect:
+   en: ca10fdaa3b33d694
+   zh: 7a26d39b88d09f1d
+diff --git a/packages/mcp/mcp-client/README.md b/packages/mcp/mcp-client/README.md
+index 38d075e36c..ca290bdf72 100644
+--- a/packages/mcp/mcp-client/README.md
++++ b/packages/mcp/mcp-client/README.md
+@@ -70,6 +70,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
+ | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
+ | `toolLoading` | `eager` | `on-demand` keeps the server's tools out of every tool list until an agent loads them with `mcp__<serverName>__load_tools` |
+ | `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in an on-demand server's prompt catalog |
++| `excludeTools` | `[]` | Glob patterns (picomatch syntax) matched against the server's raw tool names; matching tools are never registered, listed in the on-demand catalog, or loadable |
+ 
+ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) is the exhaustive source for every accepted field.
+ 
+@@ -91,6 +92,11 @@ The model sees each tool under a stable server-qualified name: `mcp__<serverName
+ - The SDK owns discovery pagination and its page limit. A discovery failure preserves the previous tools; malformed cursor chains follow the SDK's behavior.
+ - An update that conflicts with an already-registered tool name is rejected entirely — you never get a partial tool set from that server.
+ 
++<a id="excluding-tools"></a>
++### Excluding tools
++
++Set `excludeTools` to keep specific server tools away from the model. Each entry is a glob pattern (picomatch syntax) matched against the server's raw tool names, so `browser_*` excludes every tool whose name starts with `browser_`. An excluded tool never enters a generation: eager registration skips it, an on-demand server leaves it out of the catalog, and `load_tools` rejects its name. Every sync applies the same patterns, including after a reconnect or a tool-list update; the default empty list excludes nothing.
++
+ ### Calling tools and reading results
+ 
+ When the model calls an MCP tool, the call runs against the remote server with a per-call timeout (default 60 seconds) and can be cancelled like any other tool call. The result comes back as ordinary text in block order; resource links appear as text with their name and URI. If the server reports an error, the call fails visibly — the model does not see a fake success.
+@@ -210,7 +216,7 @@ Read these pages when the package-level contract is not enough. They move from t
+ 
+ #### What the model sees
+ 
+-After discovery succeeds, SDK-admitted MCP tools appear as native tools named `mcp__<serverName>__<rawName>` (or their deterministic normalized form), with the server description and input schema. A re-sync replaces the generation; disposal or an exhausted reconnect budget removes it. A server without the tools capability connects with an empty tool set. In PTC mode, each tool's SDK output declaration documents its `content` array: `MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
++After discovery succeeds, SDK-admitted MCP tools appear as native tools named `mcp__<serverName>__<rawName>` (or their deterministic normalized form), with the server description and input schema. A tool whose raw name matches `excludeTools` never appears. A re-sync replaces the generation; disposal or an exhausted reconnect budget removes it. A server without the tools capability connects with an empty tool set. In PTC mode, each tool's SDK output declaration documents its `content` array: `MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
+ 
+ #### Token effect
+ 
+diff --git a/packages/mcp/mcp-client/README.zh.md b/packages/mcp/mcp-client/README.zh.md
+index 275f30a374..78426a0d50 100644
+--- a/packages/mcp/mcp-client/README.zh.md
++++ b/packages/mcp/mcp-client/README.zh.md
+@@ -70,6 +70,7 @@ kind: "package-reference"
+ | `reconnect.maxAttempts` | `10` | 每次中断内连续失败尝试次数上限，超出后放弃 |
+ | `toolLoading` | `eager` | `on-demand` 让服务器的工具不进入任何工具列表，直到 agent 用 `mcp__<serverName>__load_tools` 加载 |
+ | `catalogDescriptionMaxLength` | `160` | 按需服务器提示词目录中每个工具摘要的最大字符数 |
++| `excludeTools` | `[]` | 以 glob 模式（picomatch 语法）匹配服务器的原始工具名；匹配的工具不会被注册、不列入按需目录，也无法加载 |
+ 
+ 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-mcp-client)是每个受支持字段的穷尽式真源。
+ 
+@@ -91,6 +92,11 @@ kind: "package-reference"
+ - SDK 负责发现分页及页数上限。发现失败会保留之前的工具；格式错误的游标链遵循 SDK 的处理行为。
+ - 工具更新与已有工具名称冲突时，该更新会被整体拒绝——绝不会得到该服务器的部分工具集。
+ 
++<a id="excluding-tools"></a>
++### 排除工具
++
++设置 `excludeTools` 可以让模型无法使用特定的服务器工具。每个条目是一个 glob 模式（picomatch 语法），匹配服务器的原始工具名，例如 `browser_*` 排除所有名称以 `browser_` 开头的工具。被排除的工具不会进入任何一代生成：eager 注册跳过它，按需服务器的目录不列出它，`load_tools` 拒绝它的名称。每次同步都应用同一组模式，包括重连或工具列表更新之后；默认空列表不排除任何工具。
++
+ ### 调用工具与读取结果
+ 
+ 模型调用 MCP 工具时，调用会以每次调用超时（默认 60 秒）发往远程服务器，并像其他工具调用一样可以取消。结果按块顺序以普通文本返回；资源链接以文本形式显示名称与 URI。如果服务器报告错误，调用会明确失败——模型不会看到虚假的成功。
+@@ -210,7 +216,7 @@ SDK 通过旧版通知或现代协议订阅接收工具列表变化。监督器
+ 
+ #### 模型看到什么
+ 
+-发现成功后，SDK 接受的 MCP 工具以原生工具名称 `mcp__<serverName>__<rawName>`（或其确定性规范化形式）出现，携带服务器描述和输入 schema。重新同步会替换注册代；释放或重连预算耗尽会移除工具。未声明 tools 能力的服务器以空工具集连接。在 PTC 模式下，每个工具的 SDK 输出声明会为其 `content` 数组附上说明：`MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
++发现成功后，SDK 接受的 MCP 工具以原生工具名称 `mcp__<serverName>__<rawName>`（或其确定性规范化形式）出现，携带服务器描述和输入 schema。原始名称匹配 `excludeTools` 的工具不会出现。重新同步会替换注册代；释放或重连预算耗尽会移除工具。未声明 tools 能力的服务器以空工具集连接。在 PTC 模式下，每个工具的 SDK 输出声明会为其 `content` 数组附上说明：`MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.`
+ 
+ #### Token 影响
+ 
+diff --git a/packages/mcp/mcp-client/package.json b/packages/mcp/mcp-client/package.json
+index 22281d89a0..f547792060 100644
+--- a/packages/mcp/mcp-client/package.json
++++ b/packages/mcp/mcp-client/package.json
+@@ -59,9 +59,11 @@
+     "@deepseek-ai/dsh-util-values": "workspace:*",
+     "@deepseek-ai/dsh-brand": "workspace:*",
+     "@modelcontextprotocol/core": "2.2.0",
++    "picomatch": "^4.0.7",
+     "zod": "4.6.6"
+   },
+   "devDependencies": {
++    "@types/picomatch": "^4.0.3",
+     "@deepseek-ai/dsh-brand": "workspace:*",
+     "@deepseek-ai/dsh-attachment": "workspace:*",
+     "@deepseek-ai/dsh-attachment-local": "workspace:*",
+diff --git a/packages/mcp/mcp-client/src/config.ts b/packages/mcp/mcp-client/src/config.ts
+index 91750f69a0..61dc615931 100644
+--- a/packages/mcp/mcp-client/src/config.ts
++++ b/packages/mcp/mcp-client/src/config.ts
+@@ -26,12 +26,12 @@ const DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 160
+ export const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
+ 
+ /** {@link StdioConfig} before defaults. */
+-type StdioConfigInput = Omit<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength'>
+-  & Partial<Pick<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength'>>
++type StdioConfigInput = Omit<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength' | 'excludeTools'>
++  & Partial<Pick<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength' | 'excludeTools'>>
+ 
+ /** {@link StreamableHttpConfig} before defaults. */
+-type StreamableHttpConfigInput = Omit<StreamableHttpConfig, 'oauth' | 'headers' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength'>
+-  & Partial<Pick<StreamableHttpConfig, 'headers' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength'>>
++type StreamableHttpConfigInput = Omit<StreamableHttpConfig, 'oauth' | 'headers' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength' | 'excludeTools'>
++  & Partial<Pick<StreamableHttpConfig, 'headers' | 'toolCallTimeoutMs' | 'startupTimeoutMs' | 'failOnStartupError' | 'closeTimeoutMs' | 'expandTemplates' | 'toolLoading' | 'catalogDescriptionMaxLength' | 'excludeTools'>>
+   & { oauth?: McpOAuthConfigInput }
+ 
+ /** One server's configuration before defaults. */
+@@ -66,6 +66,7 @@ export const StdioSchema = z.object({
+   reconnect: ReconnectSchema,
+   toolLoading: z.union(['eager', 'on-demand']).default('eager'),
+   catalogDescriptionMaxLength: z.natural().min(4).default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
++  excludeTools: z.array(String).default([]),
+ }) as z<StdioConfigInput, StdioConfig>
+ 
+ /** Schema of {@link StreamableHttpConfig}. */
+@@ -84,6 +85,7 @@ export const StreamableHttpSchema = z.object({
+   reconnect: ReconnectSchema,
+   toolLoading: z.union(['eager', 'on-demand']).default('eager'),
+   catalogDescriptionMaxLength: z.natural().min(4).default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
++  excludeTools: z.array(String).default([]),
+ }) as z<StreamableHttpConfigInput, StreamableHttpConfig>
+ /* jscpd:ignore-end */
+ 
+diff --git a/packages/mcp/mcp-client/src/connection.ts b/packages/mcp/mcp-client/src/connection.ts
+index 7dfa604be1..8fb37f5e4c 100644
+--- a/packages/mcp/mcp-client/src/connection.ts
++++ b/packages/mcp/mcp-client/src/connection.ts
+@@ -18,6 +18,7 @@
+ 
+ import { Client } from '@modelcontextprotocol/client'
+ import type { Context } from '@deepseek-ai/cordis'
++import picomatch from 'picomatch'
+ import { assertNever, deepEqualJson, type JsonValue } from '@deepseek-ai/dsh-util-values'
+ import type { ServerContext } from './server-context.ts'
+ import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+@@ -147,6 +148,9 @@ export function startConnection(
+   const diagnostic = (error: unknown, operation: string): string => binding.diagnostic(error, operation)
+   const lifetime = new AbortController()
+   const readiness = Promise.withResolvers<ConnectionOutcome>()
++  // Compiled once at load so an invalid pattern rejects this instance; tool names
++  // are not file paths, so a leading dot is an ordinary name character.
++  const isExcluded = config.excludeTools.length > 0 ? picomatch(config.excludeTools, { dot: true }) : undefined
+   const loader = config.toolLoading === 'on-demand'
+     ? new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, status)
+     : undefined
+@@ -238,6 +242,7 @@ export function startConnection(
+           signal,
+           recovery: { refusal: error => refusal(record, error), publish: (next) => { sends = next } },
+           ...binding.redacting ? { redact: (text: string) => binding.redact(text) } : {},
++          ...isExcluded === undefined ? {} : { isExcluded },
+           ...loader === undefined ? {} : { loader },
+           registrar: status,
+         }, disposers, () => isCurrent(record))
+diff --git a/packages/mcp/mcp-client/src/index.ts b/packages/mcp/mcp-client/src/index.ts
+index 332ee5a3b7..858eab83dc 100644
+--- a/packages/mcp/mcp-client/src/index.ts
++++ b/packages/mcp/mcp-client/src/index.ts
+@@ -94,6 +94,12 @@ export interface StdioConfig {
+   toolLoading: 'eager' | 'on-demand'
+   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
+   catalogDescriptionMaxLength: number
++  /**
++   * Glob patterns (picomatch syntax) matched against the server's raw tool names.
++   * A matching tool is excluded from every generation: never registered, listed in
++   * the on-demand catalog, or loadable (default `[]`).
++   */
++  excludeTools: string[]
+ }
+ 
+ /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
+@@ -130,6 +136,12 @@ export interface StreamableHttpConfig {
+   toolLoading: 'eager' | 'on-demand'
+   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
+   catalogDescriptionMaxLength: number
++  /**
++   * Glob patterns (picomatch syntax) matched against the server's raw tool names.
++   * A matching tool is excluded from every generation: never registered, listed in
++   * the on-demand catalog, or loadable (default `[]`).
++   */
++  excludeTools: string[]
+ }
+ 
+ /** Configuration for one stdio or Streamable HTTP MCP server. */
+diff --git a/packages/mcp/mcp-client/src/tools.ts b/packages/mcp/mcp-client/src/tools.ts
+index 3e1b716110..2c11b943be 100644
+--- a/packages/mcp/mcp-client/src/tools.ts
++++ b/packages/mcp/mcp-client/src/tools.ts
+@@ -43,6 +43,11 @@ export interface ToolBridgeOptions {
+   redact?: (text: string) => string
+   /** On-demand loading: the generation is published to this loader instead of the tool registry. */
+   loader?: McpToolLoader
++  /**
++   * Judges whether a raw tool name is excluded from the generation. An excluded
++   * tool is never registered, offered to the loader, or sent on a recovery attempt.
++   */
++  isExcluded?: (rawName: string) => boolean
+   /** Registers the generation's tools and records them for the instance's status handle. */
+   registrar: McpToolRegistrar
+   /** Supervised connection: lets a call the server refused for its session be sent once more after the reconnect. */
+@@ -169,6 +174,7 @@ export function publicToolName(serverName: string, rawName: string): string {
+  *    generation of `ToolDefinition`s under public names. Any failure here
+  *    (network error or duplicate raw name) rejects
+  *    and leaves the previous generation registered untouched.
++ *    Tools whose raw name is excluded never enter the generation.
+  * 2. Swap: dispose the previous generation, register the new one; an
+  *    on-demand server publishes it to its loader, which registers only the
+  *    loader tool and the tools agents loaded. A registry
+@@ -205,6 +211,9 @@ export async function syncTools(
+     : await client.listTools(undefined, { cacheMode: 'refresh', signal: opts.signal })
+   const outputValidators = new AjvJsonSchemaValidator()
+   for (const tool of response.tools) {
++    // One exclusion point for every path built below: eager registration, the
++    // on-demand loader's offered map, and the recovery send map.
++    if (opts.isExcluded?.(tool.name)) continue
+     const publicName = publicToolName(opts.serverName, tool.name)
+     if (definitions.has(publicName)) {
+       throw new Error(
+diff --git a/packages/mcp/mcp-client/tests/exclude-tools.spec.ts b/packages/mcp/mcp-client/tests/exclude-tools.spec.ts
+new file mode 100644
+index 0000000000..8f5ba39759
+--- /dev/null
++++ b/packages/mcp/mcp-client/tests/exclude-tools.spec.ts
+@@ -0,0 +1,200 @@
++/**
++ * Tool exclusion: configured glob patterns keep matching raw names out of every
++ * generation — eager registration, the on-demand catalog and loader, and the
++ * recovery send map — while the default empty list filters nothing.
++ */
++import { afterEach, expect, it, vi } from 'vitest'
++import { fileURLToPath } from 'node:url'
++import { Context } from '@deepseek-ai/cordis'
++import picomatch from 'picomatch'
++import type { Agent } from '@deepseek-ai/dsh-agent'
++import { ToolCallId } from '@deepseek-ai/dsh-llm'
++import { createScope } from '@deepseek-ai/dsh-scope'
++import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
++import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
++import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
++import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
++import ToolRuntime from '@deepseek-ai/dsh-tools'
++import * as McpClient from '../src/index.ts'
++import { connectionStatusIn, McpStatusCell } from '../src/status.ts'
++import { McpToolLoader } from '../src/tool-loading.ts'
++import { publicToolName, syncTools, type ToolBridgeOptions, type ToolDisposers } from '../src/tools.ts'
++
++const roots: Context[] = []
++afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.dispose())) })
++
++async function host(): Promise<Context> {
++  const ctx = new Context()
++  roots.push(ctx)
++  await ctx.plugin(SessionProjectionRegistry)
++  await ctx.plugin(SystemPrompt)
++  await ctx.plugin(ToolRuntime)
++  await ctx.plugin(NativeToolRegistry)
++  return ctx
++}
++
++async function createAgent(ctx: Context): Promise<Agent> {
++  const agent = {} as Agent
++  await ctx.plugin({ inject: ['tools'], apply(inner: Context) { createScope(inner, agent) } })
++  return agent
++}
++
++interface MockTool {
++  name: string
++  description?: string
++  inputSchema: Record<string, unknown>
++}
++
++function createMockClient(tools: MockTool[]) {
++  return {
++    listTools: vi.fn(async () => ({ tools, nextCursor: undefined })),
++    callTool: vi.fn(async (params: { name: string }) => ({ content: [{ type: 'text', text: `called ${params.name}` }] })),
++    getServerCapabilities: (): object => ({ tools: {} }),
++  }
++}
++
++const object = { type: 'object' }
++const signal = new AbortController().signal
++
++/** One eager or on-demand server whose syncs judge raw names with the given patterns. */
++async function server(ctx: Context, patterns?: string[], onDemand = false) {
++  let owner!: Context
++  await ctx.plugin({ inject: ['tools'], apply(inner: Context) { owner = inner } })
++  const status = new McpStatusCell(() => {})
++  const loader = onDemand ? new McpToolLoader(owner, 'srv', 160, status) : undefined
++  const opts: ToolBridgeOptions = {
++    signal, serverName: 'srv', toolCallTimeoutMs: 60_000, registrar: status,
++    ...patterns === undefined ? {} : { isExcluded: picomatch(patterns) },
++    ...loader === undefined ? {} : { loader },
++  }
++  let disposers: ToolDisposers = new Map()
++  return {
++    loader,
++    async sync(tools: MockTool[]): Promise<ToolDisposers> {
++      disposers = await syncTools(createMockClient(tools) as never, owner, opts, disposers)
++      return disposers
++    },
++    clear(): void {
++      for (const dispose of disposers.values()) dispose()
++      disposers = new Map()
++    },
++  }
++}
++
++function load(ctx: Context, agent: Agent, tools: string[]) {
++  return executeToolFixture(ctx, {
++    name: 'mcp__srv__load_tools', arguments: { tools }, callId: ToolCallId('load'), signal, agent,
++  })
++}
++
++it('resolves excludeTools to an empty list on both transports and keeps configured patterns', () => {
++  expect(McpClient.Config({ transport: 'stdio', serverName: 'srv', command: 'driver' }).excludeTools).toEqual([])
++  expect(McpClient.Config({ transport: 'streamable-http', serverName: 'srv', url: 'http://127.0.0.1/mcp' }).excludeTools).toEqual([])
++  expect(McpClient.Config({ transport: 'stdio', serverName: 'srv', command: 'driver', excludeTools: ['browser_*'] }).excludeTools)
++    .toEqual(['browser_*'])
++})
++
++it('keeps excluded raw names out of an eager generation', async () => {
++  const ctx = await host()
++  const srv = await server(ctx, ['browser_*'])
++  const disposers = await srv.sync([
++    { name: 'browser_click', inputSchema: object },
++    { name: 'browser_state', inputSchema: object },
++    { name: 'screenshot', inputSchema: object },
++    // A near miss: the pattern requires the literal `browser_` prefix.
++    { name: 'browserx', inputSchema: object },
++  ])
++  expect([...disposers.keys()].sort()).toEqual(['mcp__srv__browserx', 'mcp__srv__screenshot'])
++  expect(ctx.tools.get('mcp__srv__browser_click')).toBeUndefined()
++  expect(ctx.tools.get('mcp__srv__browser_state')).toBeUndefined()
++  expect(ctx.tools.get('mcp__srv__screenshot')).toBeDefined()
++})
++
++it('matches exact names and several patterns in one list', async () => {
++  const ctx = await host()
++  const srv = await server(ctx, ['browser_*', 'get_*', 'screenshot'])
++  const disposers = await srv.sync([
++    { name: 'browser_click', inputSchema: object },
++    { name: 'get_window_state', inputSchema: object },
++    { name: 'screenshot', inputSchema: object },
++    { name: 'run_code', inputSchema: object },
++  ])
++  expect([...disposers.keys()]).toEqual(['mcp__srv__run_code'])
++})
++
++it('filters nothing without exclusion patterns', async () => {
++  const ctx = await host()
++  const srv = await server(ctx)
++  const disposers = await srv.sync([
++    { name: 'browser_click', inputSchema: object },
++    { name: 'screenshot', inputSchema: object },
++  ])
++  expect(disposers.size).toBe(2)
++  expect(ctx.tools.get('mcp__srv__browser_click')).toBeDefined()
++})
++
++it('keeps excluded tools out of the on-demand catalog and rejects loading them', async () => {
++  const ctx = await host()
++  const srv = await server(ctx, ['browser_*'], true)
++  await srv.sync([
++    { name: 'browser_click', description: 'Click a page element.', inputSchema: object },
++    { name: 'screenshot', description: 'Capture the display.', inputSchema: object },
++  ])
++  expect(srv.loader!.size).toBe(1)
++  expect(srv.loader!.catalog()).toBe([
++    '### On-demand tools from MCP server srv',
++    'These tools are not in your tool list. Before calling one, load it with mcp__srv__load_tools.',
++    '- screenshot: Capture the display.',
++  ].join('\n\n'))
++  const agent = await createAgent(ctx)
++  expect(await load(ctx, agent, ['browser_click'])).toMatchObject({
++    isError: true,
++    error: { message: 'MCP server srv does not offer "browser_click"; use names from its on-demand tool list' },
++  })
++  expect(ctx.tools.get('mcp__srv__browser_click', agent)).toBeUndefined()
++  expect(await load(ctx, agent, ['screenshot'])).toMatchObject({ isError: false, value: 'Loaded: mcp__srv__screenshot.' })
++})
++
++it('withdraws loaded tools with the generation and never offers an excluded replacement', async () => {
++  const ctx = await host()
++  const srv = await server(ctx, ['browser_*'], true)
++  await srv.sync([{ name: 'search', inputSchema: object }, { name: 'fetch', inputSchema: object }])
++  const agent = await createAgent(ctx)
++  await load(ctx, agent, ['search', 'fetch'])
++
++  // The next generation drops `fetch` and lists an excluded tool in its place.
++  await srv.sync([{ name: 'search', inputSchema: object }, { name: 'browser_new', inputSchema: object }])
++  expect(ctx.tools.get('mcp__srv__search', agent)).toBeDefined()
++  expect(ctx.tools.get('mcp__srv__fetch', agent)).toBeUndefined()
++  expect(ctx.tools.get('mcp__srv__browser_new', agent)).toBeUndefined()
++  expect(srv.loader!.size).toBe(1)
++  expect(await load(ctx, agent, ['browser_new'])).toMatchObject({ isError: true })
++
++  srv.clear()
++  expect(ctx.tools.get('mcp__srv__search', agent)).toBeUndefined()
++  expect(ctx.tools.get('mcp__srv__load_tools')).toBeUndefined()
++})
++
++it('applies configured patterns through a live stdio connection and filters nothing by default', async () => {
++  const ctx = await host()
++  const fixture = fileURLToPath(new URL('./fixture-server.ts', import.meta.url))
++  const filtered = await ctx.plugin(McpClient, McpClient.Config({
++    transport: 'stdio', serverName: 'filtered', command: process.execPath, args: [fixture],
++    excludeTools: ['greet', 'admin.*'], failOnStartupError: true, reconnect: { enabled: false },
++  }))
++  const plain = await ctx.plugin(McpClient, McpClient.Config({
++    transport: 'stdio', serverName: 'plain', command: process.execPath, args: [fixture],
++    failOnStartupError: true, reconnect: { enabled: false },
++  }))
++
++  expect(connectionStatusIn(filtered)!.current()).toMatchObject({ state: 'connected', toolCount: 4 })
++  expect(ctx.tools.get('mcp__filtered__add')).toBeDefined()
++  expect(ctx.tools.get('mcp__filtered__greet')).toBeUndefined()
++  expect(ctx.tools.get(publicToolName('filtered', 'admin.reset'))).toBeUndefined()
++  expect(ctx.tools.get('mcp__plain__greet')).toBeDefined()
++  expect(ctx.tools.get(publicToolName('plain', 'admin.reset'))).toBeDefined()
++  expect(await executeToolFixture(ctx, {
++    name: 'mcp__filtered__add', arguments: { a: 1, b: 2 }, callId: ToolCallId('add'), signal,
++  })).toMatchObject({ isError: false, value: { content: [{ type: 'text', text: '3' }] } })
++  await Promise.all([filtered.dispose(), plain.dispose()])
++})
+diff --git a/packages/mcp/mcp-client/tests/generation.spec.ts b/packages/mcp/mcp-client/tests/generation.spec.ts
+index de32e3cb05..39b72af205 100644
+--- a/packages/mcp/mcp-client/tests/generation.spec.ts
++++ b/packages/mcp/mcp-client/tests/generation.spec.ts
+@@ -23,7 +23,7 @@ vi.mock('../src/transport.ts', () => ({ createTransport: mockTransport }))
+ const config: Config = {
+   transport: 'stdio', serverName: 'fixture', command: 'fixture', args: [], env: {}, cwd: '',
+   toolCallTimeoutMs: 60_000, startupTimeoutMs: 30, closeTimeoutMs: 5_000,
+-  expandTemplates: false, failOnStartupError: true, toolLoading: 'eager', catalogDescriptionMaxLength: 160,
++  expandTemplates: false, failOnStartupError: true, toolLoading: 'eager', catalogDescriptionMaxLength: 160, excludeTools: [],
+ }
+ 
+ it('unregisters tools when disposal interrupts the registration result', async () => {
