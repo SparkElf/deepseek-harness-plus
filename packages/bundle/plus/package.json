@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.162",
+  "version": "0.2.9-alpha.165",
   "publishConfig": {
     "access": "public"
   },
@@ -85,13 +85,13 @@
       ],
       "dependencies": {
         "@sparkelf/dsh-mineru": "0.1.4",
-        "@sparkelf/dsh-officecli": "0.3.1",
+        "@sparkelf/dsh-officecli": "0.3.2",
         "@sparkelf/dsh-plugin-supervisor": "0.1.20",
         "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.5.4-sparkelf.1",
         "@sparkelf/dsh-workbench-vault": "0.1.2",
         "@sparkelf/dsh-ssh-manager": "0.7.5",
         "@sparkelf/dsh-api-client": "0.5.3",
-        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.23",
+        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.25",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
         "dsh-video-preview": "0.1.4",
         "@sparkelf/dsh-mobile-bridge": "0.2.21",
@@ -129,7 +129,7 @@
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.135",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.146",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.147",
         "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
         "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4",

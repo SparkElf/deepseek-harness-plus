@@ -1,11 +1,11 @@
 {
   "name": "@sparkelf/dsh-better-sidebar",
-  "version": "0.30.1-sparkelf.23",
+  "version": "0.30.1-sparkelf.25",
   "description": "Better Sidebar for DSH — file tree, editor, changes, tasks and side chat in one column, separate for every conversation. Also exposes a service other plugins use to register sidebar tabs and file viewers.",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "url": "https://github.com/SparkElf/deepseek-harness-plus.git",
     "directory": "downstream/packages/forks/dsh-better-sidebar"
   },
   "publishConfig": {
@@ -38,7 +38,7 @@
   "engines": {
     "node": ">=20"
   },
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "pnpm@11.28.5",
   "dsh": {
     "installName": "@sparkelf/dsh-better-sidebar",
     "bundle": {
@@ -84,7 +84,6 @@
     "typecheck": "tsc --noEmit",
     "bundle": "node scripts/build-mermaid-frame-asset.mjs && tsdown",
     "watch": "node scripts/build-mermaid-frame-asset.mjs && tsdown --watch",
-    "prepare": "node scripts/build-mermaid-frame-asset.mjs && tsdown",
     "test": "vitest run",
     "test:windows": "vitest run --maxWorkers=1",
     "test:mount": "bash scripts/e2e-mount.sh",
