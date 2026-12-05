@@ -34,6 +34,7 @@ function depsWithClone(files: Record<string, string>, fail?: Error): SkillRoutes
     customSkillDirs: [],
     snapshotProject: async () => ({ skills: [], complete: true }),
     pathOf: async () => undefined,
+    contentOf: async () => undefined,
     activeSessionCwds: () => [],
     logger: { warn: () => { /* the handler surfaces the error to the caller */ } },
     cloneRepo: async (_url, dest) => {
@@ -107,6 +108,7 @@ describe('list route summary', () => {
         complete: true,
       }),
       pathOf: async () => undefined,
+      contentOf: async () => undefined,
       activeSessionCwds: () => [],
       logger: { warn: () => { /* the route reports its own failures */ } },
       cloneRepo: async () => { /* unused by the list route */ },
@@ -197,6 +199,28 @@ describe('skill package files', () => {
     expect(pkg.main).toBe('SKILL.md')
     expect(pkg.flat).toBe(false)
     await expect(resolvePackage(deps, 'absent', undefined, '/ws')).rejects.toThrow('no readable file')
+  })
+
+  it('serves a provider-composed skill from the registry body when no file resolves', async () => {
+    const deps: SkillRoutesDeps = {
+      ...depsWithClone({}),
+      contentOf: async name => name === 'official-plugins' ? '我是官方插件技能正文。\n## Official plugins\n\n[]' : undefined,
+    }
+    const pkg = await resolvePackage(deps, 'official-plugins', undefined, '/ws')
+    expect(pkg.flat).toBe(true)
+    expect(pkg.composed).toContain('官方插件技能正文')
+    expect(await listPackageFiles(pkg)).toEqual({ files: [{ path: 'SKILL.md', size: Buffer.byteLength(pkg.composed!, 'utf8') }], truncated: false })
+    const preview = await readPackageFile(pkg, 'SKILL.md')
+    expect(preview.content).toContain('官方插件技能正文')
+    expect(preview.binary).toBe(false)
+    await expect(readPackageFile(pkg, 'other.md')).rejects.toThrow('not part of this skill')
+    const route = makeRoutes(deps).find(entry => entry.path === ROUTES.content)
+    if (route === undefined) throw new Error('content route missing')
+    let body = ''
+    const req = { url: `${ROUTES.content}?name=official-plugins&cwd=${encodeURIComponent(home)}` } as IncomingMessage
+    const res = { writeHead: () => undefined, end: (text: string) => { body = text } } as unknown as ServerResponse
+    await route.handler(req, res)
+    expect(JSON.parse(body).content).toContain('官方插件技能正文')
   })
 })
 

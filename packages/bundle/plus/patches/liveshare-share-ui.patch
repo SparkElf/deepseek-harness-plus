@@ -31,19 +31,19 @@ index b15d7c3da2..8308bceada 100644
    }
  }
 diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packages/experimental/liveshare/src/client/ShareAction.tsx
-index 6559c51dd3..a6c9b4c366 100644
+index 1088ceb1ac..17746c2e04 100644
 --- a/packages/experimental/liveshare/src/client/ShareAction.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareAction.tsx
 @@ -1,7 +1,7 @@
  /** Session-header action that opens the Liveshare owner-side share dialog. */
  
- import { useEffect, useState, type ReactNode } from 'react'
+ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 -import { IconShareOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 +import { IconLinkOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
  import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
  import type { SessionId } from '@deepseek-ai/dsh-session/types'
  import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-@@ -57,10 +57,11 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
+@@ -73,10 +73,11 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
          type="button"
          className={css.trigger}
          aria-label={t('header.action')}
@@ -57,7 +57,7 @@ index 6559c51dd3..a6c9b4c366 100644
        {view === 'share' && (
          <LiveshareShareDialog
 diff --git a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
-index 1b383ac050..f526c09e41 100644
+index 33801adcb8..0f7de42b6a 100644
 --- a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
 @@ -14,6 +14,7 @@ import type { OwnerShares } from './owner-shares.ts'
@@ -144,8 +144,8 @@ index 1b383ac050..f526c09e41 100644
      sessionModeControlId, capabilityControlId,
    } = form
    const unavailable = disabled || busy
-@@ -241,6 +257,13 @@ export function ShareCreateForm({ form, disabled = false, t }: ShareCreateFormPr
-         onCapabilities={(next) => { form.setCapabilities(next) }}
+@@ -249,6 +265,13 @@ export function ShareCreateForm({ form, disabled = false, t }: ShareCreateFormPr
+         onCapabilities={onCapabilities}
          t={t}
        />
 +      <ShareMemberPicker
@@ -212,9 +212,17 @@ index 3703eb41ea..9a5bcc14d0 100644
 +  min-height: 24px;
 +}
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.tsx b/packages/experimental/liveshare/src/client/ShareDialog.tsx
-index 515b2d366e..86e21b3d8c 100644
+index ec98d4a586..86e21b3d8c 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.tsx
+@@ -1,6 +1,6 @@
+ /** Liveshare owner-side share dialog. */
+ 
+-import { useCallback, useEffect, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
++import { useEffect, useState, type ReactNode } from 'react'
+ import {
+   Button, IconCloseOutlineRegular, IconQuestionOutlineRegular, Input, Modal,
+   Tooltip, writeClipboard,
 @@ -13,6 +13,7 @@ import type { OwnerShares } from './owner-shares.ts'
  import { mayCreateShare } from './owner-identity.ts'
  import { useOwnerIdentityLogin, type OwnerLoginAttempt } from './owner-identity-login.ts'
@@ -234,10 +242,106 @@ index 515b2d366e..86e21b3d8c 100644
    } = useOwnerIdentityLogin({
      shares,
      relay: effectiveRelay,
-@@ -204,6 +205,14 @@ export function LiveshareShareDialog({
+@@ -77,10 +78,10 @@ export function LiveshareShareDialog({
+    * @param relayUrl - Address to put in force.
+    * @returns Nothing; the hook states the outcome.
+    */
+-  const saveRelay = useCallback((relayUrl: string): Promise<void> => saveRelayAddress(relayUrl, {
++  const saveRelay = (relayUrl: string): Promise<void> => saveRelayAddress(relayUrl, {
+     verified: ownerIdentity.state === 'verified',
+     refresh: refreshIdentity,
+-  }), [ownerIdentity, refreshIdentity, saveRelayAddress])
++  })
+ 
+   /**
+    * Adopt the record the host answered a create with.
+@@ -101,25 +102,25 @@ export function LiveshareShareDialog({
+   })
+   const { busy, modeOutcome, create, isCreating } = createForm
+ 
+-  const copy = useCallback(async (): Promise<void> => {
++  const copy = async (): Promise<void> => {
+     const ok = await writeClipboard(link)
+     setCopied(ok)
+     setError(ok ? '' : t('dialog.copyFailed'))
+-  }, [link, t])
++  }
+ 
+   /** Copy the sign-in address the owner has to open by hand. */
+-  const copyLoginLink = useCallback(async (url: string): Promise<void> => {
++  const copyLoginLink = async (url: string): Promise<void> => {
+     const ok = await writeClipboard(url)
+     setCopiedLoginLink(ok ? url : undefined)
+     setError(ok ? '' : t('dialog.copyFailed'))
+-  }, [t])
++  }
+ 
+   /**
+    * Close the dialog, warning once when the owner has picks that were never saved.
+    *
+    * A second close after the warning discards them: the warning states that before it happens.
+    */
+-  const requestClose = useCallback((): void => {
++  const requestClose = (): void => {
+     if (isCreating()) return
+     /* v8 ignore start -- the edit panel's dirty close is covered through its own surface. */
+     if (edit.dirty && !edit.discardWarned) {
+@@ -128,7 +129,7 @@ export function LiveshareShareDialog({
+     }
+     /* v8 ignore stop */
+     onClose()
+-  }, [edit, isCreating, onClose])
++  }
+ 
+   /** Whether this dialog may configure and create the share: a verified owner is the only prerequisite. */
+   const canConfigure = (): boolean => mayCreateShare(ownerIdentity)
+@@ -204,49 +205,13 @@ export function LiveshareShareDialog({
    /** Whether the sign-in action may run: the address it would sign in at must be saved and answering. */
    const mayVerify = (): boolean => relayNamed && !relayDraftUnsaved() && connectivity === 'ok'
  
+-  /** Title stated by a sign-in action that cannot run yet; undefined while it may. */
+-  const verifyBlockedTitle = mayVerify() ? undefined : t('dialog.identity.verifyBlocked')
+-
+-  /** Copy of the create action: a running create outranks a running connectivity test. */
+-  let createLabel = t('dialog.create')
+-  if (testing) createLabel = t('dialog.testing')
+-  if (busy) createLabel = t('dialog.creating')
+-
+-  /** Copy of the save action while the Host is writing the picks. */
+-  let saveLabel = t('dialog.permissions.save')
+-  if (edit.saveBusy) saveLabel = t('dialog.permissions.saving')
+-
+-  /** Copy and ink of the footer's unsaved-picks notice: a warned discard states itself more loudly. */
+-  const discardClass = edit.discardWarned ? css.testWarn : css.hint
+-  let discardLine = t('dialog.permissions.unsaved')
+-  if (edit.discardWarned) discardLine = t('dialog.permissions.discard')
+-
+-  const onRelayChange = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+-    editDraft(event.target.value)
+-  }, [editDraft])
+-
+-  const onRelayBlur = useCallback((): void => {
+-    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)
+-  }, [relayDraft, relayDraftUnsaved, relayNamed, saveRelay])
+-
+-  const onRelayKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>): void => {
+-    if (event.key === 'Enter') {
+-      event.preventDefault()
+-      void saveRelay(relayDraft)
+-    }
+-  }, [relayDraft, saveRelay])
+-
+-  /** Select the whole address when the owner reaches its read-only field, so one keystroke replaces it. */
+-  const selectAll = useCallback((event: FocusEvent<HTMLInputElement>): void => { event.target.select() }, [])
+-  const copyShareLink = useCallback((): void => { void copy() }, [copy])
+-  const retryIdentity = useCallback((): void => { refreshIdentity() }, [refreshIdentity])
+-  const copyManualLogin = useCallback((): void => {
+-    /* v8 ignore next -- the copy renders only beside a sign-in address */
+-    if (manualLogin === undefined) return
+-    void copyLoginLink(manualLogin)
+-  }, [copyLoginLink, manualLogin])
+-  const createShare = useCallback((): void => { void create() }, [create])
+-  const savePermissions = useCallback((): void => { void edit.savePermissions() }, [edit])
 +  /**
 +   * Verification is a single contextual action on the status line, not a standing account row:
 +   * it appears only when an identity is missing and the address is ready, and never while an
@@ -245,11 +349,48 @@ index 515b2d366e..86e21b3d8c 100644
 +   */
 +  const showVerifyAction = (): boolean =>
 +    needsVerification && mayVerify() && activeLogin() === undefined
-+
+ 
    // The permission check follows sign-in: once the Host reports a verified identity for an address
    // that answers, this host asks whether the Relay accepts its credential there without another click.
-   useEffect(() => {
-@@ -293,57 +302,23 @@ export function LiveshareShareDialog({
+@@ -304,15 +269,22 @@ export function LiveshareShareDialog({
+                   aria-label={t('dialog.relay')}
+                   title={relayDraft}
+                   placeholder={t('dialog.relayUnset')}
+-                  onChange={onRelayChange}
+-                  onBlur={onRelayBlur}
+-                  onKeyDown={onRelayKeyDown}
++                  onChange={(event) => { editDraft(event.target.value) }}
++                  onBlur={() => {
++                    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)
++                  }}
++                  onKeyDown={(event) => {
++                    if (event.key === 'Enter') {
++                      event.preventDefault()
++                      void saveRelay(relayDraft)
++                    }
++                  }}
+                 />
+               </div>
+               {relayDraftUnsaved() ? <span className={css.hint}>{t('dialog.relayUnsavedHint')}</span> : null}
+               {relayError === '' ? null : <span className={css.testFail} role="alert">{relayError}</span>}
+             </div>
+-            {link !== '' && (
++            {link === '' ? null : (
+               <div className={css.field}>
+                 <span className={css.label}>{t('dialog.shareLink')}</span>
+                 <div className={css.linkRow}>
+@@ -321,68 +293,33 @@ export function LiveshareShareDialog({
+                     value={link}
+                     readOnly
+                     aria-label={t('dialog.shareLink')}
+-                    onFocus={selectAll}
++                    onFocus={(event) => { event.target.select() }}
+                   />
+-                  <Button variant="outline" onClick={copyShareLink}>
++                  <Button variant="outline" onClick={() => { void copy() }}>
+                     {t(copied ? 'dialog.copied' : 'dialog.copy')}
+                   </Button>
+                 </div>
                  <span className={css.hint}>{t('dialog.linkHelp')}</span>
                </div>
              )}
@@ -267,7 +408,7 @@ index 515b2d366e..86e21b3d8c 100644
 -                    type="button"
 -                    className={css.textAction}
 -                    disabled={busy || loginBusy || !mayVerify()}
--                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
+-                    title={verifyBlockedTitle}
 -                    onClick={beginLogin}
 -                  >
 -                    {t('dialog.identity.reverify')}
@@ -275,27 +416,28 @@ index 515b2d366e..86e21b3d8c 100644
 -                </>
 -              ) : (
 -                <>
--                  {needsVerification ? (
+-                  {needsVerification && (
 -                    <Button
 -                      variant="primary"
 -                      size="sm"
 -                      disabled={busy || loginBusy || !mayVerify()}
--                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
+-                      title={verifyBlockedTitle}
 -                      onClick={beginLogin}
 -                    >
 -                      {t('dialog.identity.verify')}
 -                    </Button>
--                  ) : ownerIdentity.state === 'unknown' ? (
+-                  )}
+-                  {!needsVerification && ownerIdentity.state === 'unknown' && (
 -                    <Button
 -                      variant="ghost"
 -                      size="sm"
 -                      disabled={busy || !mayVerify()}
--                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
--                      onClick={() => { refreshIdentity() }}
+-                      title={verifyBlockedTitle}
+-                      onClick={retryIdentity}
 -                    >
 -                      {t('dialog.identity.retry')}
 -                    </Button>
--                  ) : null}
+-                  )}
 -                </>
 -              )}
 -            </div>
@@ -304,6 +446,7 @@ index 515b2d366e..86e21b3d8c 100644
 -            <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>
 -              {statusLine()}
 -            </span>
+-            {manualLogin !== undefined && (
 +            {/* One status line named by the first unsettled state. When the only missing fact is a
 +            verified identity and the address is ready, the line itself is the verification action —
 +            there is no standing account/login row. Every sentence the Host produced is printed unchanged. */}
@@ -321,10 +464,22 @@ index 515b2d366e..86e21b3d8c 100644
 +                {statusLine()}
 +              </span>
 +            )}
-             {manualLogin === undefined ? null : (
++            {manualLogin === undefined ? null : (
                <div className={css.field}>
                  <span className={css.label}>{t('dialog.identity.loginLink')}</span>
-@@ -362,11 +337,13 @@ export function LiveshareShareDialog({
+                 <div className={css.linkRow}>
+@@ -391,20 +328,22 @@ export function LiveshareShareDialog({
+                     value={manualLogin}
+                     readOnly
+                     aria-label={t('dialog.identity.loginLink')}
+-                    onFocus={selectAll}
++                    onFocus={(event) => { event.target.select() }}
+                   />
+-                  <Button variant="outline" onClick={copyManualLogin}>
++                  <Button variant="outline" onClick={() => { void copyLoginLink(manualLogin) }}>
+                     {t(copiedLoginLink === manualLogin ? 'dialog.copied' : 'dialog.copy')}
+                   </Button>
+                 </div>
                  <span className={css.hint}>{t('dialog.identity.loginManual')}</span>
                </div>
              )}
@@ -339,11 +494,43 @@ index 515b2d366e..86e21b3d8c 100644
              {modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null}
              {error === '' ? null : <div className={css.error} role="alert">{error}</div>}
            </div>
+@@ -417,22 +356,26 @@ export function LiveshareShareDialog({
+                   disabled={busy || testing || !relayNamed || relayDraftUnsaved() || connectivity === 'unreachable'
+                   || permission === 'blocked' || !mayCreateShare(ownerIdentity)}
+                   title={createBlockedReason()}
+-                  onClick={createShare}
++                  onClick={() => { void create() }}
+                 >
+-                  {createLabel}
++                  {busy ? t('dialog.creating') : testing ? t('dialog.testing') : t('dialog.create')}
+                 </Button>
+               </>
+               : <>
+                 {/* The save sits outside the scrolling body, so a long list cannot push it out of view. */}
+-                {edit.dirty && <span className={discardClass}>{discardLine}</span>}
++                {edit.dirty ? (
++                  <span className={edit.discardWarned ? css.testWarn : css.hint}>
++                    {t(edit.discardWarned ? 'dialog.permissions.discard' : 'dialog.permissions.unsaved')}
++                  </span>
++                ) : null}
+                 <span className={css.headerGap} />
+                 <Button variant="outline" onClick={requestClose}>{t('dialog.done')}</Button>
+                 <Button
+                   variant="primary"
+                   disabled={!edit.dirty || edit.saveBusy || edit.editableShare === undefined}
+-                  onClick={savePermissions}
++                  onClick={() => { void edit.savePermissions() }}
+                 >
+-                  {saveLabel}
++                  {t(edit.saveBusy ? 'dialog.permissions.saving' : 'dialog.permissions.save')}
+                 </Button>
+               </>}
+           </footer>
 diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
-index 09d1e40f14..f9bf1a8819 100644
+index f2e66e9674..55a989fab6 100644
 --- a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
-@@ -471,27 +471,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
+@@ -479,27 +479,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
              </Button>
            )}
          </div>
@@ -373,7 +560,7 @@ index 09d1e40f14..f9bf1a8819 100644
        </div>
 diff --git a/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
 new file mode 100644
-index 0000000000..7b8bb4879f
+index 0000000000..dd6307bb68
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
 @@ -0,0 +1,170 @@
@@ -460,7 +647,7 @@ index 0000000000..7b8bb4879f
 +        const [listed, invited] = await Promise.all([shares.list(), shares.invites({ shareId })])
 +        if (!active) return
 +        if (listed.ok) {
-+          const share = listed.value.shares.find((candidate) => candidate.shareId === shareId)
++          const share = listed.value.shares.find(candidate => candidate.shareId === shareId)
 +          setSubjects(readAclSubjects(share?.access))
 +        }
 +        if (invited.ok) setInvites(latestPerMember(invited.value.invites))
@@ -479,7 +666,7 @@ index 0000000000..7b8bb4879f
 +    setBusy(subjectId)
 +    setError('')
 +    try {
-+      const next = subjects.filter((subject) => subject !== subjectId)
++      const next = subjects.filter(subject => subject !== subjectId)
 +      const result = await shares.updateAccess({ shareId, accessMode: 'selected', allowedSubjectIds: next })
 +      if (!result.ok) throw new Error('revoke rejected')
 +      setSubjects(next)
@@ -514,7 +701,7 @@ index 0000000000..7b8bb4879f
 +        ? <p className={css.hint}>{t('dialog.invitesEmpty')}</p>
 +        : (
 +          <div className={css.memberList}>
-+            {invites.map((invite) => (
++            {invites.map(invite => (
 +              <div key={invite.subjectId} className={css.inviteRow}>
 +                <span className={css.identityName}>{invite.displayName}</span>
 +                <span className={css.description}>{t(statusKey(invite.status))}</span>
@@ -547,10 +734,9 @@ index 0000000000..7b8bb4879f
 +    </div>
 +  )
 +}
-\ No newline at end of file
 diff --git a/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
 new file mode 100644
-index 0000000000..c186e7fc56
+index 0000000000..2713469f1d
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
 @@ -0,0 +1,78 @@
@@ -602,7 +788,7 @@ index 0000000000..c186e7fc56
 +  }, [shares])
 +
 +  const toggle = (id: string, checked: boolean) => {
-+    onChange(checked ? [...selected, id] : selected.filter((subject) => subject !== id))
++    onChange(checked ? [...selected, id] : selected.filter(subject => subject !== id))
 +  }
 +
 +  return (
@@ -618,7 +804,7 @@ index 0000000000..c186e7fc56
 +        ? <p className={css.hint}>{t('dialog.membersEmpty')}</p>
 +        : (
 +          <div className={css.memberList}>
-+            {members.map((member) => (
++            {members.map(member => (
 +              <Checkbox
 +                key={member.id}
 +                checked={selected.includes(member.id)}
@@ -632,7 +818,6 @@ index 0000000000..c186e7fc56
 +    </div>
 +  )
 +}
-\ No newline at end of file
 diff --git a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
 index 0d8b9f13f5..29d04d3254 100644
 --- a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
@@ -656,7 +841,7 @@ index 0d8b9f13f5..29d04d3254 100644
              disabled={disabled}
              label={t('dialog.allowsFork')}
 diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/experimental/liveshare/src/client/locales.ts
-index b6ca27fff4..76d5219f6e 100644
+index b6ca27fff4..a9ee6beb48 100644
 --- a/packages/experimental/liveshare/src/client/locales.ts
 +++ b/packages/experimental/liveshare/src/client/locales.ts
 @@ -16,8 +16,24 @@ export const zh = {
@@ -667,10 +852,10 @@ index b6ca27fff4..76d5219f6e 100644
 -  'dialog.allowsForkHint': '观看者分叉出的会话与源会话权限相同。',
 +  'dialog.allowsFork': '允许本地分叉',
 +  'dialog.allowsForkHint': '勾选后，成员可在自己的工作区创建分叉会话，复制源会话已完成前缀快照（非实时同步），不污染源会话。',
-+  'dialog.members': "分享成员",
-+  'dialog.membersHint': "选择本部署内的成员定向邀请；不选则为链接分享。",
-+  'dialog.membersEmpty': "暂无可选成员",
-+  'dialog.membersSelected': "已选 {count} 位成员",
++  'dialog.members': '分享成员',
++  'dialog.membersHint': '选择本部署内的成员定向邀请；不选则为链接分享。',
++  'dialog.membersEmpty': '暂无可选成员',
++  'dialog.membersSelected': '已选 {count} 位成员',
 +  'dialog.invites': '成员邀请',
 +  'dialog.invitesEmpty': '暂无成员邀请',
 +  'dialog.invites.status.pending': '待邀请',
@@ -721,10 +906,10 @@ index b6ca27fff4..76d5219f6e 100644
 -  'dialog.allowsForkHint': 'Forked sessions keep the same permissions as the source session.',
 +  'dialog.allowsFork': 'Allow local fork',
 +  'dialog.allowsForkHint': 'When checked, a member can fork a child session into their own workspace, copying the source completed-prefix snapshot (not live sync) without touching the source session.',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'Member invitations',
 +  'dialog.invitesEmpty': 'No member invitations',
 +  'dialog.invites.status.pending': 'Pending',
@@ -771,10 +956,10 @@ index b6ca27fff4..76d5219f6e 100644
    'dialog.ptcSandboxWarning': '注意：LiveShare の PTC サンドボックスはまだ不完全です。閲覧者は run_code を通じて共有ワークスペース外のファイルを読み書きできる可能性があります。信頼できる相手にのみ共有してください。',
    'dialog.allowsFork': '視聴者によるセッションの分岐を許可',
    'dialog.allowsForkHint': '視聴者が分岐したセッションは、元のセッションと同じ権限を持ちます。',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'メンバー招待',
 +  'dialog.invitesEmpty': 'メンバー招待はありません',
 +  'dialog.invites.status.pending': '招待待ち',
@@ -812,10 +997,10 @@ index b6ca27fff4..76d5219f6e 100644
    'dialog.ptcSandboxWarning': 'Aviso: el aislamiento PTC de LiveShare aun no esta completo; un espectador puede leer o escribir archivos fuera del espacio compartido mediante run_code. Comparte solo con personas de confianza.',
    'dialog.allowsFork': 'Permitir que los espectadores bifurquen la sesión',
    'dialog.allowsForkHint': 'Las sesiones bifurcadas conservan los mismos permisos que la sesión original.',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'Member invitations',
 +  'dialog.invitesEmpty': 'No member invitations',
 +  'dialog.invites.status.pending': 'Pending',
@@ -853,10 +1038,10 @@ index b6ca27fff4..76d5219f6e 100644
    'dialog.ptcSandboxWarning': 'Attention : le bac à sable PTC de LiveShare n’est pas encore complet - un spectateur peut lire ou écrire des fichiers hors de l’espace partagé via run_code. Ne partagez qu’avec des personnes de confiance.',
    'dialog.allowsFork': 'Autoriser les spectateurs à dupliquer la session',
    'dialog.allowsForkHint': 'Les sessions dupliquées conservent les mêmes permissions que la session source.',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'Member invitations',
 +  'dialog.invitesEmpty': 'No member invitations',
 +  'dialog.invites.status.pending': 'Pending',
@@ -894,10 +1079,10 @@ index b6ca27fff4..76d5219f6e 100644
    'dialog.ptcSandboxWarning': 'Hinweis: Die PTC-Sandbox von LiveShare ist noch nicht vollstaendig - ein Zuschauer kann ueber run_code Dateien ausserhalb des geteilten Arbeitsbereichs lesen oder schreiben. Teile nur mit vertrauenswuerdigen Personen.',
    'dialog.allowsFork': 'Zuschauern das Forken der Sitzung erlauben',
    'dialog.allowsForkHint': 'Geforkte Sitzungen behalten dieselben Berechtigungen wie die Quellsitzung.',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'Member invitations',
 +  'dialog.invitesEmpty': 'No member invitations',
 +  'dialog.invites.status.pending': 'Pending',
@@ -935,10 +1120,10 @@ index b6ca27fff4..76d5219f6e 100644
    'dialog.ptcSandboxWarning': 'Внимание: песочница PTC в LiveShare пока неполная — зритель может читать или записывать файлы за пределами общего рабочего пространства через run_code. Делитесь только с доверенными людьми.',
    'dialog.allowsFork': 'Разрешить зрителям ответвлять сеанс',
    'dialog.allowsForkHint': 'Ответвлённые сессии сохраняют те же разрешения, что и исходная сессия.',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'Member invitations',
 +  'dialog.invitesEmpty': 'No member invitations',
 +  'dialog.invites.status.pending': 'Pending',
@@ -976,10 +1161,10 @@ index b6ca27fff4..76d5219f6e 100644
    'dialog.ptcSandboxWarning': 'Aviso: a sandbox PTC do LiveShare ainda nao esta completa - um espectador pode ler ou gravar arquivos fora do espaco compartilhado por meio de run_code. Compartilhe apenas com pessoas de confianca.',
    'dialog.allowsFork': 'Permitir que os espectadores criem uma ramificação da sessão',
    'dialog.allowsForkHint': 'As sessões ramificadas mantêm as mesmas permissões da sessão original.',
-+  'dialog.members': "Share members",
-+  'dialog.membersHint': "Invite specific members of this deployment; none means link sharing.",
-+  'dialog.membersEmpty': "No members available",
-+  'dialog.membersSelected': "{count} members selected",
++  'dialog.members': 'Share members',
++  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
++  'dialog.membersEmpty': 'No members available',
++  'dialog.membersSelected': '{count} members selected',
 +  'dialog.invites': 'Member invitations',
 +  'dialog.invitesEmpty': 'No member invitations',
 +  'dialog.invites.status.pending': 'Pending',
@@ -1080,7 +1265,7 @@ index f69829aa3a..4bf5842f3e 100644
 +  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
  }
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
-index fb0a075544..78ef73429e 100644
+index e4fef15de0..8c1d9307d7 100644
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts
 @@ -92,6 +92,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
@@ -1091,7 +1276,7 @@ index fb0a075544..78ef73429e 100644
  
    // ── reader-child-rename ─────────────────────────────────────────────────────────────
    'session/rename': 'reader-child-rename', // the reader renames only its own visible child, never the source
-@@ -268,6 +269,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
+@@ -271,6 +272,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
    'liveshareShares/testPublish': 'owner-only',
    'liveshareShares/testRelay': 'owner-only',
    'liveshareShares/updatePermissions': 'owner-only',
@@ -1105,7 +1290,7 @@ index fb0a075544..78ef73429e 100644
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-import.ts b/packages/experimental/liveshare/src/host/fork-import.ts
 new file mode 100644
-index 0000000000..8281eaaa96
+index 0000000000..117577780c
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-import.ts
 @@ -0,0 +1,173 @@
@@ -1282,7 +1467,6 @@ index 0000000000..8281eaaa96
 +    },
 +  }
 +}
-\ No newline at end of file
 diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/packages/experimental/liveshare/src/host/fork-registry.ts
 index 2abfe12458..67073c4f59 100644
 --- a/packages/experimental/liveshare/src/host/fork-registry.ts
@@ -1333,7 +1517,7 @@ index 2abfe12458..67073c4f59 100644
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-seed.ts b/packages/experimental/liveshare/src/host/fork-seed.ts
 new file mode 100644
-index 0000000000..dbfdce6df6
+index 0000000000..c2480454a8
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-seed.ts
 @@ -0,0 +1,135 @@
@@ -1351,7 +1535,7 @@ index 0000000000..dbfdce6df6
 +
 +import type { Context } from '@deepseek-ai/cordis'
 +import { brandString } from '@deepseek-ai/dsh-brand'
-+import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
++import { buildForkSeed } from '@deepseek-ai/dsh-session'
 +import { SessionSeq } from '@deepseek-ai/dsh-session'
 +import type { SessionEvent, SessionId, SessionSeq as SessionSeqType } from '@deepseek-ai/dsh-session/types'
 +import type { JsonValue } from '@deepseek-ai/dsh-util-values'
@@ -1472,9 +1656,8 @@ index 0000000000..dbfdce6df6
 +    }
 +  }
 +}
-\ No newline at end of file
 diff --git a/packages/experimental/liveshare/src/host/owner-share-operations.ts b/packages/experimental/liveshare/src/host/owner-share-operations.ts
-index 38a24313f0..7bd3afbdff 100644
+index dbf3c9cbc7..3c701bcbc0 100644
 --- a/packages/experimental/liveshare/src/host/owner-share-operations.ts
 +++ b/packages/experimental/liveshare/src/host/owner-share-operations.ts
 @@ -21,6 +21,7 @@ import type {
@@ -1485,7 +1668,7 @@ index 38a24313f0..7bd3afbdff 100644
    ShareSessions,
  } from '../share-api-types.ts'
  import type { ForkRegistry } from './fork-registry.ts'
-@@ -263,7 +264,7 @@ export interface OwnerShareOperationDeps {
+@@ -265,7 +266,7 @@ export interface OwnerShareOperationDeps {
   * @param deps - Shares, Relay authority, worker channel, persistence, and lifecycle callbacks.
   * @returns The operations the Remote service calls.
   */
@@ -1494,7 +1677,7 @@ index 38a24313f0..7bd3afbdff 100644
    const fetchRelay = deps.relayFetch ?? relayFetch
    const ownerShares = deps.ownerShares
    const pendingRemovals = deps.pendingRemovals
-@@ -353,7 +354,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
+@@ -356,7 +357,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
     * Each method owns one share-management side effect and its order; the Remote service exposes them
     * without a second implementation.
     */
@@ -1503,7 +1686,7 @@ index 38a24313f0..7bd3afbdff 100644
      /**
       * Order: owner-state gate -> address gate -> credential gate -> id/token/expiry -> waitForShare -> send(add-share) ->
       * settlement -> failure remove-share and 502 -> ownerShares.set(online) -> persist (failure removes
-@@ -981,6 +982,164 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
+@@ -984,6 +985,164 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
        const result = await tunnel.probeRelayPublish(relay, share)
        return result
      },
@@ -1669,7 +1852,7 @@ index 38a24313f0..7bd3afbdff 100644
    return operations
  }
 diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/experimental/liveshare/src/host/share-host.ts
-index 6e1ea0ae31..7e5445261d 100644
+index de34604c02..f638e94db0 100644
 --- a/packages/experimental/liveshare/src/host/share-host.ts
 +++ b/packages/experimental/liveshare/src/host/share-host.ts
 @@ -20,6 +20,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
@@ -1681,15 +1864,15 @@ index 6e1ea0ae31..7e5445261d 100644
  import type { OwnerRelayState } from '../share-api-types.ts'
  import type { OwnerShare } from './owner-types.ts'
  import {
-@@ -42,6 +44,7 @@ import {
+@@ -48,6 +50,7 @@ import {
    preflightForkChild,
  } from './fork-enforcement.ts'
  import { readViewerAsset } from './viewer-assets.ts'
 +import { sharedToolProfile } from './shared-tools.ts'
+ import { createViewerImageReader } from './viewer-image.ts'
  import type { ForkShareState } from './fork-policy.ts'
  import type { ForkToolExecution } from './fork-tool-guard.ts'
- import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
-@@ -383,6 +386,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -419,6 +422,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      },
    })
  
@@ -1717,7 +1900,7 @@ index 6e1ea0ae31..7e5445261d 100644
    const viewerRead: ViewerReadService = createViewerReadService({
      connection,
      ...(gateway === undefined ? {} : { gateway }),
-@@ -471,12 +495,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -508,12 +532,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      if (record.revokedAt !== undefined) {
        throw new Error(`fork ${childSessionId} came from a share that is no longer active`)
      }
@@ -1740,7 +1923,7 @@ index 6e1ea0ae31..7e5445261d 100644
      if (dispose === undefined) {
        throw new Error(`fork ${childSessionId} could not be given read-only limits`)
      }
-@@ -506,20 +534,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -543,20 +571,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      const decision = await next()
      if (decision.kind !== 'enter') return decision
      const child = forks.find(agent.session.id)
@@ -1767,7 +1950,7 @@ index 6e1ea0ae31..7e5445261d 100644
      if (requests.some(origin => !externalTargetAllowed(agent.session.id, origin))) return { kind: 'reject' }
      noteViewerTurn(String(agent.session.id), turn, requests.length > 0)
      return decision
-@@ -616,7 +648,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -654,7 +686,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      cancelChildTurns: (shareId, viewer) => { sourceAccess.cancelChildTurns(shareId, viewer) },
      reconcileSourceAccess: (sessionId) => { sourceAccess.reconcileSessionAccess(sessionId) },
    })
@@ -1954,10 +2137,10 @@ index 6b7dfb7060..9844e21d49 100644
 +  }
  }
 diff --git a/packages/experimental/liveshare/src/host/viewer-access-policy.ts b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
-index 6d4cc510bf..39aa44656f 100644
+index c78126b096..fdec7aa163 100644
 --- a/packages/experimental/liveshare/src/host/viewer-access-policy.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
-@@ -181,7 +181,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
+@@ -184,7 +184,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
  const VIEWER_FORK_ROLE: RemoteAccessRole<'session'> = {
    name: 'liveshare:viewer-fork',
    resource: 'session',
@@ -1966,7 +2149,7 @@ index 6d4cc510bf..39aa44656f 100644
  }
  
  /** Prompting and stopping the shared Session. */
-@@ -454,7 +454,7 @@ function explainReaderRefusal(facts: ViewerAccessFacts, request: RemoteAccessReq
+@@ -456,7 +456,7 @@ function explainReaderRefusal(facts: ViewerAccessFacts, request: RemoteAccessReq
    if ('refusal' in serving) return serving.refusal
    for (const resource of request.resources) {
      if (resource.kind !== 'session' || serving.share.sessionIds.includes(resource.id)) continue
@@ -1976,10 +2159,10 @@ index 6d4cc510bf..39aa44656f 100644
        return foreignWriteRefusal(facts, viewer, resource.id)
      }
 diff --git a/packages/experimental/liveshare/src/host/viewer-dispatch.ts b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
-index 0ab6061777..5a78886f32 100644
+index 0e5d1217e2..821ff2da25 100644
 --- a/packages/experimental/liveshare/src/host/viewer-dispatch.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
-@@ -331,6 +331,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch
+@@ -372,6 +372,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch
      // Forking is decided here as well as by the policy: fork identity, replay, and the committed
      // boundary need state a synchronous policy does not read.
      if (endpoint === 'session/fork') return fork().answerFork(shareId, target, body, actor, signal)
@@ -2202,7 +2385,7 @@ index d0a52816a7..68807a2a7e 100644
    }
  }
 diff --git a/packages/experimental/liveshare/tsconfig.client.json b/packages/experimental/liveshare/tsconfig.client.json
-index c0be49ee8d..8bec10d15f 100644
+index d12493ab15..b5f6398aa9 100644
 --- a/packages/experimental/liveshare/tsconfig.client.json
 +++ b/packages/experimental/liveshare/tsconfig.client.json
 @@ -16,8 +16,10 @@

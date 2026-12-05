@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-primitives/src/client/StateDot.module.css b/packages/client/ui-primitives/src/client/StateDot.module.css
-index 1a692c6892..3aa3186b94 100644
+index bcba459155..3aa3186b94 100644
 --- a/packages/client/ui-primitives/src/client/StateDot.module.css
 +++ b/packages/client/ui-primitives/src/client/StateDot.module.css
 @@ -1,4 +1,12 @@
@@ -16,14 +16,31 @@ index 1a692c6892..3aa3186b94 100644
  .dot {
    position: relative;
    display: inline-block;
-@@ -31,70 +39,29 @@
+@@ -31,154 +39,29 @@
    color: var(--dsw-alias-state-idle-primary);
  }
  
+-/* The positioned box the absolutely placed ring layers resolve against. Its
+- * zero specificity lets a consumer's placement class on the same element, such
+- * as TerminalBlock's absolute `.runState`, win regardless of stylesheet
+- * installation order. */
+-:where(.spinner) {
+-  position: relative;
+-}
+-
 -/* Ongoing is the sole non-dot state: a quiet full ring sits behind a centered
-- * breathing arc while the complete glyph rotates continuously. Both animations
-- * share one 1.5s period so pinning their start times aligns them together. */
+- * breathing arc while the complete glyph rotates continuously. All three
+- * animations share one 1.5s period and run as CSS transforms on their own
+- * elements, so the compositor advances them without repainting the document
+- * every frame. The arc's two ends breathe by rotating a half ring inside each
+- * half-width clip window rather than by animating SVG stroke dashes.
+- *
+- * `--dsh-state-dot-phase` is the delay the component writes when it creates the
+- * element and again whenever the engine restarts an animation; it must stay a
+- * negative offset inside the 1.5s period, which is the same period the
+- * component takes its modulo over. */
 -.spinner {
+-  display: inline-block;
 +/* Pixel chase: each outer cell holds a discrete brightness step (flat keyframe
 + * holds, no tweening — the retro feel), peaking when the chase hits it and
 + * decaying over the next three cells. Phase offsets come from per-rect
@@ -33,63 +50,130 @@ index 1a692c6892..3aa3186b94 100644
 -  color: var(--dsw-alias-label-tertiary);
 -}
 -
--.spinnerMotion {
--  transform-origin: center;
--  animation: dsh-state-dot-spin 1.5s linear infinite;
--}
--
+-/* The ring keeps the spinner SVG's proportions: its stroke is 2 of 24 units and
+- * its outer edge 10.5 of 24, so both lengths derive from the glyph's size. */
 -.spinnerTrack,
 -.spinnerArc {
--  fill: none;
--  stroke: currentColor;
--  stroke-width: 2;
--  stroke-linecap: round;
+-  position: absolute;
+-  box-sizing: border-box;
+-  border: var(--dsh-state-dot-stroke) solid currentColor;
+-  border-radius: 50%;
+-  corner-shape: round;
 -}
 -
 -.spinnerTrack {
+-  inset: var(--dsh-state-dot-inset);
 -  opacity: 0.25;
+-}
+-
+-.spinnerRotor {
+-  position: absolute;
+-  inset: 0;
+-  animation: dsh-state-dot-rotate 1.5s linear infinite;
+-  animation-delay: var(--dsh-state-dot-phase, 0ms);
+-  will-change: transform;
+-}
+-
+-/* Each clip window shows one half of the ring past its own center line. The
+- * arcs below are full circles centered on the glyph, so the two half rings
+- * only have to rotate against each other to open and close one arc. */
+-.spinnerClip {
+-  position: absolute;
+-  top: 0;
+-  width: 50%;
+-  height: 100%;
+-  overflow: hidden;
+-}
+-
+-.spinnerClip[data-side='left'] { left: 0; }
+-.spinnerClip[data-side='right'] { right: 0; }
+-
+-.spinnerArc {
+-  top: var(--dsh-state-dot-inset);
+-  width: calc(200% - 2 * var(--dsh-state-dot-inset));
+-  height: calc(100% - 2 * var(--dsh-state-dot-inset));
+-  /* Forced colors would otherwise repaint the two transparent borders of each
+-   * arc and close both clip windows into full rings. Keep the author colours
+-   * here; the block below supplies the system foreground they need instead. */
+-  forced-color-adjust: none;
+-  will-change: transform;
+-}
+-
+-/* Two adjacent borders paint a half ring between two corner diagonals: top
+- * plus left runs from 7:30 through 9:00 and 12:00 to 1:30, and top plus right
+- * mirrors it from 10:30 to 4:30. Each clip window keeps only the part inside
+- * its own half, so the visible arc is cut at the twelve o'clock center line,
+- * where the two windows meet. With the 45 degrees outside each half clipped
+- * away, one window shows 135 degrees of its ring unrotated. */
+-.spinnerClip[data-side='left'] .spinnerArc {
+-  left: var(--dsh-state-dot-inset);
+-  border-color: currentColor transparent transparent currentColor;
+-  /* Resting orientation, also shown while a cancelled run is suspended and
+-   * under reduced motion. Running keyframes override it. */
+-  transform: rotate(81deg);
+-  animation: dsh-state-dot-breathe-left 1.5s ease-in-out infinite;
+-  animation-delay: var(--dsh-state-dot-phase, 0ms);
+-}
+-
+-.spinnerClip[data-side='right'] .spinnerArc {
+-  right: var(--dsh-state-dot-inset);
+-  border-color: currentColor currentColor transparent transparent;
+-  transform: rotate(-81deg);
+-  animation: dsh-state-dot-breathe-right 1.5s ease-in-out infinite;
+-  animation-delay: var(--dsh-state-dot-phase, 0ms);
+-}
+-
+-/* The component sets this attribute when a start report proves that the
+- * running animations are out of alignment. Suspending all three lets the next
+- * anchoring frame restore them as a fresh run with the same phase convention. */
+-.spinner[data-state-dot-restart] .spinnerRotor,
+-.spinner[data-state-dot-restart] .spinnerArc {
+-  animation-name: none;
+-}
+-
+-@media (forced-colors: active) {
+-  /* With forced colours the arc keeps its two painted borders in the system
+-   * foreground and its two unpainted borders transparent, so the rotating,
+-   * breathing arc stays visible in high-contrast palettes. The track keeps the
+-   * browser's forced colour and its 0.25 opacity behind it. */
+-  .spinnerClip[data-side='left'] .spinnerArc {
+-    border-color: CanvasText transparent transparent CanvasText;
+-  }
+-
+-  .spinnerClip[data-side='right'] .spinnerArc {
+-    border-color: CanvasText CanvasText transparent transparent;
+-  }
+-}
+-
+-@keyframes dsh-state-dot-rotate {
+-  to { transform: rotate(360deg); }
+-}
+-
+-/* A window shows 135deg of its ring unrotated; rotating it by 99deg leaves
+- * 36deg and by 62.5deg leaves 72.5deg, so the two windows together sweep 72deg
+- * of the ring at rest and 145deg at the peak, matching the 20%-40% dash range
+- * the SVG animation drew. */
+-@keyframes dsh-state-dot-breathe-left {
+-  0%, 100% { transform: rotate(99deg); }
+-  50% { transform: rotate(62.5deg); }
 +  color: var(--dsh-state-ongoing);
  }
  
--.spinnerArc {
--  stroke-dasharray: 12 150;
--  animation: dsh-state-dot-dash 1.5s ease-in-out infinite;
+-@keyframes dsh-state-dot-breathe-right {
+-  0%, 100% { transform: rotate(-99deg); }
+-  50% { transform: rotate(-62.5deg); }
 +.cell {
 +  fill: currentColor;
 +  opacity: 0.15;
 +  animation: dsh-state-dot-chase 1s infinite;
  }
  
--@keyframes dsh-state-dot-spin {
--  to { transform: rotate(360deg); }
--}
--
--@keyframes dsh-state-dot-dash {
--  0% {
--    stroke-dasharray: 12 150;
--    stroke-dashoffset: 0;
--  }
--
--  50% {
--    stroke-dasharray: 24 150;
--    stroke-dashoffset: -6;
--  }
--
--  100% {
--    stroke-dasharray: 12 150;
--    stroke-dashoffset: 0;
--  }
--}
--
 -@media (prefers-reduced-motion: reduce) {
--  .spinnerMotion,
--  .spinnerArc {
+-  .spinnerRotor,
+-  .spinnerClip[data-side='left'] .spinnerArc,
+-  .spinnerClip[data-side='right'] .spinnerArc {
 -    animation: none;
--  }
--
--  .spinnerArc {
--    stroke-dasharray: 18 150;
--    stroke-dashoffset: -3;
+-    will-change: auto;
 -  }
 +@keyframes dsh-state-dot-chase {
 +  0%, 12.4% { opacity: 1; }
@@ -105,10 +189,15 @@ index 1a692c6892..3aa3186b94 100644
 +.step[data-state='warning'] { border-color: var(--dsw-alias-state-warn-primary); }
 \ No newline at end of file
 diff --git a/packages/client/ui-primitives/src/client/StateDot.tsx b/packages/client/ui-primitives/src/client/StateDot.tsx
-index ec480c6981..f54ebddf44 100644
+index b7fdbebc39..f54ebddf44 100644
 --- a/packages/client/ui-primitives/src/client/StateDot.tsx
 +++ b/packages/client/ui-primitives/src/client/StateDot.tsx
-@@ -3,35 +3,15 @@ import css from './StateDot.module.css'
+@@ -1,56 +1,17 @@
+ import clsx from 'clsx'
+-import { useRef } from 'react'
+-import type { CSSProperties } from 'react'
+ import css from './StateDot.module.css'
+-import { useOngoingLoaderClock } from './useOngoingLoaderClock.ts'
  import { IconCheckOutlineRegular } from './icons/index.tsx'
  
  /**
@@ -119,28 +208,44 @@ index ec480c6981..f54ebddf44 100644
  export type StateDotState = 'done' | 'warning' | 'ongoing' | 'error' | 'idle'
  
 -/**
-- * Pin the loader's CSS animations to document time zero. A CSS animation starts
-- * when its element is inserted and restarts when the element is moved or shown
-- * again, so loaders started at different moments rotate out of phase; one shared
-- * start time keeps every visible loader in step. Mount pins the first start; the
-- * element's own `animationstart` listener pins each restart.
-- * @param element - the mounted loader, or null on unmount.
+- * Render the ongoing loader: a static track behind one arc that turns once per
+- * 1.5 seconds while both of its ends breathe.
+- *
+- * The three animations are compositor-driven CSS transforms. OngoingLoaderClock
+- * gives each visible loader the same frame-aligned negative animation-delay,
+- * so loaders that appear at different moments rotate in phase.
+- * @param props.edge - outer diameter in px.
+- * @param props.className - extra class for layout placement.
+- * @returns the loader, which is `aria-hidden`.
 - */
--function syncSpinner(element: SVGSVGElement | null): void {
--  if (element === null) return
--  pinSpinner(element)
--  element.addEventListener('animationstart', () => { pinSpinner(element) })
--}
+-function OngoingLoader({ edge, className }: { edge: number; className?: string | undefined }) {
+-  const root = useRef<HTMLSpanElement>(null)
 -
--/**
-- * Set every CSS animation in the loader's subtree to start at document time zero.
-- * @param element - the mounted loader.
-- */
--function pinSpinner(element: SVGSVGElement): void {
--  // jsdom (the unit lane) implements no Web Animations despite lib.dom's
--  // non-optional typing; the optional call leaves that lane unsynced.
--  const spinner = element as { getAnimations?: SVGSVGElement['getAnimations'] }
--  for (const animation of spinner.getAnimations?.({ subtree: true }) ?? []) animation.startTime = 0
+-  useOngoingLoaderClock(root)
+-
+-  // The loader's stroke and its inset keep the spinner SVG's 24-unit
+-  // proportions, where the stroke is 2 and the ring's outer edge 10.5.
+-  const spinnerStyle = {
+-    width: edge,
+-    height: edge,
+-    '--dsh-state-dot-stroke': `${edge / 12}px`,
+-    '--dsh-state-dot-inset': `${edge / 16}px`,
+-  } as CSSProperties
+-  return (
+-    <span
+-      ref={root}
+-      className={clsx(css.spinner, className)}
+-      data-state="ongoing"
+-      style={spinnerStyle}
+-      aria-hidden="true"
+-    >
+-      <span className={css.spinnerTrack} />
+-      <span className={css.spinnerRotor}>
+-        <span className={css.spinnerClip} data-side="left"><span className={css.spinnerArc} /></span>
+-        <span className={css.spinnerClip} data-side="right"><span className={css.spinnerArc} /></span>
+-      </span>
+-    </span>
+-  )
 -}
 +/** Outer 3x3 matrix cells (2px pixels on a 10px grid), clockwise from top-left. */
 +const MATRIX_CELLS: readonly (readonly [number, number])[] = [
@@ -149,25 +254,22 @@ index ec480c6981..f54ebddf44 100644
  
  /**
   * Render a state dot.
-@@ -51,18 +31,26 @@ export function StateDot({ state, size, className, appearance = 'dot' }: {
-   if (state === 'ongoing') {
-     return (
-       <svg
--        ref={syncSpinner}
--        className={clsx(css.spinner, className)}
+@@ -67,7 +28,32 @@ export function StateDot({ state, size, className, appearance = 'dot' }: {
+   appearance?: 'dot' | 'step'
+ }) {
+   const edge = size ?? (state === 'ongoing' ? 14 : 10)
+-  if (state === 'ongoing') return <OngoingLoader edge={edge} className={className} />
++  if (state === 'ongoing') {
++    return (
++      <svg
 +        className={clsx(css.matrix, className)}
-         data-state="ongoing"
-         width={edge}
-         height={edge}
--        viewBox="0 0 24 24"
++        data-state="ongoing"
++        width={edge}
++        height={edge}
 +        viewBox="0 0 10 10"
 +        shapeRendering="crispEdges"
-         aria-hidden="true"
-       >
--        <g className={css.spinnerMotion}>
--          <circle className={css.spinnerTrack} cx="12" cy="12" r="9.5" />
--          <circle className={css.spinnerArc} cx="12" cy="12" r="9.5" />
--        </g>
++        aria-hidden="true"
++      >
 +        {MATRIX_CELLS.map(([x, y], index) => (
 +          <rect
 +            key={`${x}-${y}`}
@@ -180,6 +282,9 @@ index ec480c6981..f54ebddf44 100644
 +            style={{ animationDelay: `${(index - MATRIX_CELLS.length) * 125}ms` }}
 +          />
 +        ))}
-       </svg>
-     )
-   }
++      </svg>
++    )
++  }
+   return (
+     <span
+       className={clsx(appearance === 'step' ? css.step : css.dot, className)}

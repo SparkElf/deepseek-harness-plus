@@ -2,7 +2,7 @@
  * The Connectors tab: its actions beside the first heading, and the official connectors with their brand icons, each
  * with an Install action or its enable switch, above the custom servers section.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useCallback, useEffect, type ReactNode } from 'react'
 import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
@@ -137,6 +137,12 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPage, 
   const title = t(`${id}.title`)
   const installed = status === 'installed' || status === 'enabled'
   const installVersion = connector.installVersion ?? version
+  const onToggle = useCallback((enabled: boolean): void => { setEnabled(packageName, enabled) }, [packageName, setEnabled])
+  const installConnector = useCallback((): void => {
+    /* v8 ignore next -- the install button renders only once the connector declares a version */
+    if (installVersion === undefined) return
+    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
+  }, [install, packageName, title, installVersion])
   return (
     <li className={status === undefined ? css.row : `${css.row} ${css.link}`} data-connector={id}>
       <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
@@ -153,13 +159,13 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPage, 
         {installed
           ? (
             <Switch checked={status === 'enabled'} label={title} disabled={busy}
-              onChange={(enabled) => { setEnabled(packageName, enabled) }} />
+              onChange={onToggle} />
           )
           : null}
         {status === 'missing' && installVersion !== undefined
           ? (
             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })}
-              onClick={() => { install({ spec: `${packageName}@${installVersion}`, title, version: installVersion }) }}>
+              onClick={installConnector}>
               {t('install')}
             </Button>
           )

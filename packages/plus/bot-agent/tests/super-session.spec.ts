@@ -97,12 +97,13 @@ function fakeHost(options: {
 }
 
 describe('superSessionGreetingPrompt', () => {
-  it('is memory-first, carries the bot name, and forbids a repeated greeting', () => {
+  it('is memory-first, introduces the learning super assistant, carries the bot name, and forbids a repeated greeting', () => {
     const prompt = superSessionGreetingPrompt(builtinBot(0))
     expect(prompt).toContain('超级助手')
+    expect(prompt).toContain('不断学习、越来越懂你')
     expect(prompt).toContain('memory_search')
     expect(prompt).toContain('称呼')
-    expect(prompt).toContain('默认友好问候')
+    expect(prompt).toContain('默认友好称呼')
     expect(prompt).toContain('只发送这一次开场问候')
   })
 })

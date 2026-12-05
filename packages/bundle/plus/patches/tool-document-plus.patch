@@ -1,0 +1,360 @@
+diff --git a/packages/document/tool-document/README.md b/packages/document/tool-document/README.md
+index 99068377ae..2f5f77a392 100644
+--- a/packages/document/tool-document/README.md
++++ b/packages/document/tool-document/README.md
+@@ -25,9 +25,9 @@ After an Office skill loads, the model gains three tools. `document_render` retu
+ <a id="use-this-package"></a>
+ ## Use this package
+ 
+-The [Web bundle](../../bundle/web-app/README.md) and the [SDK bundle](../../bundle/sdk-app/README.md) mount this plugin with `office-kit` in Desktop, ordinary `dsh web`, and the SDK; in the Web bundle the `standard` and `ptc` agent presets include it and the `minimal` preset does not. Loading any configured [Office skill](../../skill/skill-office/README.md) activates all three tools from the next model step, whether loaded by a model `skill` call, a nested PTC call, or direct user invocation such as `/office`. Failed loads and other skills do not activate them. Calls before activation return `UNKNOWN_TOOL`.
++The [Web bundle](../../bundle/web-app/README.md) and the [SDK bundle](../../bundle/sdk-app/README.md) mount this plugin with `office-kit` in Desktop, ordinary `dsh web`, and the SDK; in the Web bundle the `standard` and `ptc` agent presets include it and the `minimal` preset does not. The three tools are resident: every agent carries them from creation without loading any skill, and they survive resume, fork, and plugin reload. The exposed `office` skill is retired in Plus; the `word` / `excel` / `pptx` carrier skills carry the render-preview and recalculate-convert references.
+ 
+-Activation matches only the skill names listed in `activationSkills`, so mount [`@deepseek-ai/dsh-skill-office`](../../skill/skill-office/README.md) or another provider that registers skills with those names; without one, the three tools never appear.
++`activationSkills` is a legacy schema field kept for configuration compatibility; it no longer gates the tools, which are admitted for every agent regardless of skill loads.
+ 
+ The tools read the Office kit service at each call. When Kit is missing, calls fail with the service's `unavailable` message; while the service is absent, calls fail with `The document converter is unavailable.` Every `unavailable` failure tells the model to inform the user, or to retry later when the cause may be temporary, such as a full output store or a service being unloaded, without substituting system soffice, npx, or another converter. When the call named `renderer: poppler`, the hint instead says `Omit renderer, or choose libreoffice.`
+ 
+@@ -40,7 +40,7 @@ The tools read the Office kit service at each call. When Kit is missing, calls f
+ 
+ | Field | Default | Meaning |
+ |---|---|---|
+-| `activationSkills` | `[office]` | Nonempty list of kebab-case skill names whose successful loading activates all three tools |
++| `activationSkills` | `[office]` | Legacy schema field kept for compatibility; the tools are resident and it no longer gates them |
+ | `maxImages` | `20` | Maximum images one render returns, including worksheet fragments |
+ | `maxImagePixels` | `8388608` | Maximum pixels of each image |
+ | `maxImageDimension` | `8192` | Maximum width and height of each image |
+diff --git a/packages/document/tool-document/README.zh.md b/packages/document/tool-document/README.zh.md
+index 8c386a4e63..60db1a2fee 100644
+--- a/packages/document/tool-document/README.zh.md
++++ b/packages/document/tool-document/README.zh.md
+@@ -25,9 +25,9 @@ kind: "package-reference"
+ <a id="use-this-package"></a>
+ ## 使用本包
+ 
+-[Web bundle](../../bundle/web-app/README.zh.md)和 [SDK bundle](../../bundle/sdk-app/README.zh.md)在 Desktop、普通 `dsh web` 和 SDK 中随 `office-kit` 挂载此插件；Web bundle 中由 `standard` 和 `ptc` Agent 预设包含它，`minimal` 预设不包含。加载任一配置的 [Office 技能](../../skill/skill-office/README.zh.md)后，三个工具从模型的下一步起全部激活，无论技能由模型调用 `skill`、PTC 嵌套调用，还是用户以 `/office` 等方式直接调用。加载失败或加载其他技能不会激活工具。激活前调用返回 `UNKNOWN_TOOL`。
++[Web bundle](../../bundle/web-app/README.zh.md)和 [SDK bundle](../../bundle/sdk-app/README.zh.md)在 Desktop、普通 `dsh web` 和 SDK 中随 `office-kit` 挂载此插件；Web bundle 中由 `standard` 和 `ptc` Agent 预设包含它，`minimal` 预设不包含。三个工具常驻：每个 Agent 自创建起即携带它们，无需加载任何技能，并在恢复、fork 与插件重载后保留。Plus 已退役外露的 `office` 技能；`word` / `excel` / `pptx` 载体技能携带渲染预览与重算转换 references。
+ 
+-激活只匹配 `activationSkills` 中列出的技能名，因此须同时挂载 [`@deepseek-ai/dsh-skill-office`](../../skill/skill-office/README.zh.md)，或其他注册了同名技能的 provider；否则三个工具永远不会出现。
++`activationSkills` 是为配置兼容保留的legacy schema 字段；它不再门控工具——无论加载何种技能，工具都对每个 Agent 准入。
+ 
+ 工具在每次调用时读取 Office 套件服务。Kit 缺失时，调用以该服务的 `unavailable` 消息失败；服务不存在时，调用以 `The document converter is unavailable.` 失败。每个 `unavailable` 失败都提示模型告知用户，或在原因可能是暂时的（例如输出存储已满或服务正在卸载）时稍后重试，并且不改用系统 soffice、npx 或其他转换工具。调用指定了 `renderer: poppler` 时，提示改为 `Omit renderer, or choose libreoffice.`
+ 
+@@ -40,7 +40,7 @@ kind: "package-reference"
+ 
+ | 字段 | 默认值 | 含义 |
+ |---|---|---|
+-| `activationSkills` | `[office]` | 非空 kebab-case 技能名列表；成功加载其中任一技能即激活三个工具 |
++| `activationSkills` | `[office]` | 为兼容保留的 legacy schema 字段；工具常驻，它不再门控 |
+ | `maxImages` | `20` | 一次渲染返回的最大图片数，含工作表分片 |
+ | `maxImagePixels` | `8388608` | 每张图片的最大像素数 |
+ | `maxImageDimension` | `8192` | 每张图片的最大宽度和高度 |
+diff --git a/packages/document/tool-document/src/index.ts b/packages/document/tool-document/src/index.ts
+index a69f109a31..d925b8a40a 100644
+--- a/packages/document/tool-document/src/index.ts
++++ b/packages/document/tool-document/src/index.ts
+@@ -89,12 +89,6 @@ const IMAGE_SCHEMA = {
+ const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
+ const RENDERERS = ['libreoffice', 'poppler'] as const satisfies readonly DocumentRenderer[]
+ const DOCUMENT_TOOL_NAMES: readonly string[] = ['document_render', 'document_convert', 'document_recalculate']
+-/**
+- * Tool names whose declaration in a Session's request header adds the tools for a resumed or forked Agent. The
+- * `office_*` names are the earlier names of these tools, so Sessions recorded before the rename get the tools too.
+- */
+-const DECLARED_TOOL_NAMES: readonly string[] = [...DOCUMENT_TOOL_NAMES, 'office_render', 'office_convert', 'office_recalculate']
+-
+ const RENDER_PARAMETERS = {
+   input: { type: 'string', required: true, description: 'Path to doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp, or pdf; not modified.' },
+   pages: {
+@@ -156,30 +150,12 @@ function fileOutput<const Operation extends 'convert' | 'recalculate', const For
+  * @param config - validated activation skills and render bounds.
+  */
+ export function apply(ctx: Context, config: Config): void {
+-  const skills = new Set(config.activationSkills)
+   const tools = new AgentToolRegistry()
+   const add = (agent: Agent): void => { tools.set(agent, DOCUMENT_TOOL_NAMES) }
+-  ctx.on('tools/result', (exec, result) => {
+-    if (exec.agent === undefined || exec.name !== 'skill' || result.isError) return
+-    const args = exec.arguments
+-    if (typeof args === 'object' && args !== null && 'name' in args && typeof args.name === 'string' && skills.has(args.name)) {
+-      add(exec.agent)
+-    }
+-  })
+-  ctx.on('session/event', (session, event) => {
+-    if (event.type !== 'user/message' || event.data.source.kind !== 'skill-invocation' || !skills.has(event.data.source.name)) return
+-    const agent = ctx.agents.get(session.id)
+-    if (agent?.session === session) add(agent)
+-  })
+-  // Native request headers retain these declarations across resume and fork. PTC headers contain only run_code;
+-  // a resumed PTC agent must load an Office skill again. The header is read from the log, where a seeded or
+-  // malformed header may carry no schema list, as the user-questions projection also allows.
+-  const restore = (agent: Agent): void => {
+-    const tools: unknown = agent.session.requestHeader()?.tools
+-    if (Array.isArray(tools) && tools.some((tool: unknown) => typeof tool === 'object' && tool !== null
+-      && 'name' in tool && typeof tool.name === 'string' && DECLARED_TOOL_NAMES.includes(tool.name))) add(agent)
+-  }
+-  ctx.on('agent/created', ({ agent }) => { restore(agent) })
++  // Resident registration: every agent carries the document tools without loading an
++  // Office skill first. The retired `office` skill no longer gates them; the render,
++  // convert, and recalculate capabilities stay available across resume and fork.
++  ctx.on('agent/created', ({ agent }) => { add(agent) })
+   ctx.effect(() => tools.register(defineTool({
+     name: 'document_render',
+     description: 'Render document pages, slides, or worksheet areas as images you can view.',
+@@ -241,7 +217,7 @@ export function apply(ctx: Context, config: Config): void {
+   // Including after registration lets a name conflict fail this plugin at load.
+   ctx.tools.include(tools)
+   // Agents created before this plugin loaded receive no creation event.
+-  for (const agent of ctx.agents.list()) restore(agent)
++  for (const agent of ctx.agents.list()) add(agent)
+ }
+ 
+ /**
+diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages/document/tool-document/tests/activation.spec.ts
+index 67133cef49..89d69969e8 100644
+--- a/packages/document/tool-document/tests/activation.spec.ts
++++ b/packages/document/tool-document/tests/activation.spec.ts
+@@ -5,17 +5,15 @@ import { mkdtemp, rm } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { describe, expect, it, onTestFinished, vi } from 'vitest'
+-import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
++import { type Agent } from '@deepseek-ai/dsh-agent'
+ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+ import { createUserMessage, LlmAdapter, type ToolCallId, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
+ import { PtcInspectableValue, PtcRuntime, type PtcRunRequest, type PtcRunResult, type PtcRunSpec } from '@deepseek-ai/dsh-ptc-runtime'
+-import { type EpochHeader, type SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
++import { type SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+ import * as JsonlPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+ import SkillRegistry from '@deepseek-ai/dsh-skill'
+ import * as ToolSkill from '@deepseek-ai/dsh-tool-skill'
+-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+-import { projectToolSchema } from '@deepseek-ai/dsh-tools'
+ import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
+ import * as ToolDocument from '../src/index.ts'
+ 
+@@ -108,155 +106,49 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
+   return NAMES.filter(name => assembly.tools.some(tool => tool.name === name) || new RegExp(`^ {2}${name}: `, 'mu').test(sdk)).sort()
+ }
+ 
+-describe('Office skill admission', () => {
+-  it.each(SKILLS)('admits all tools on the step after the model loads %s', async (name) => {
+-    const { agent, adapter } = await harness([response('skill', { name }), response()])
+-    await turn(agent)
+-    expect(adapter.requests).toHaveLength(2)
+-    expect(names(adapter.requests[0])).toEqual([])
+-    expect(names(adapter.requests[1])).toEqual(NAMES)
+-  })
+-
+-  it('observes successful nested PTC results and admits the next step bindings', async () => {
+-    const { ctx, agent, adapter } = await harness([
+-      response('run_code', { code: 'return tools.skill({name: "office"})', description: 'Load Office' }), response(),
+-    ], { ptc: true })
+-    const nested: boolean[] = []
+-    ctx.on('tools/result', (exec, result) => { if (exec.name === 'skill') nested.push(exec.parent !== undefined && !result.isError) })
+-    await turn(agent)
+-    expect(nested).toEqual([true])
+-    expect(adapter.requests).toHaveLength(2)
+-    expect(adapter.requests[0]?.messages.some(message => JSON.stringify(message.content).includes('document_render'))).toBe(false)
+-    expect(adapter.requests[1]?.messages.some(message => JSON.stringify(message.content).includes('document_render'))).toBe(true)
+-    expect(agent.session.requestHeader()?.tools?.map(tool => tool.name)).toEqual(['run_code'])
+-  })
+-
+-  it.each([false, true])('ignores failed Office loads and other skills (PTC=%s)', async (ptc) => {
+-    for (const name of ['office', 'other']) {
+-      const { ctx, agent } = await harness([
+-        ptc ? response('run_code', { code: 'return tools.skill({name: "fixture"})', description: 'Load skill' }) : response('skill', { name }), response(),
+-      ], { ptc })
+-      if (ptc) (ctx.ptcRuntime as SkillRuntime).skill = name
+-      if (name === 'office') vi.spyOn(ctx.skills, 'get').mockRejectedValueOnce(new Error('Skill file is unreadable'))
+-      const errors: boolean[] = []
+-      ctx.on('tools/result', (exec, result) => { if (exec.name === 'skill') errors.push(result.isError) })
+-      await turn(agent)
+-      expect(errors).toEqual([name === 'office'])
+-      expect(admitted(ctx, agent)).toEqual([])
+-    }
+-  })
+-
+-  it.each([false, true])('marks committed user skill injections independently of plugin order (officeFirst=%s)', async (officeFirst) => {
+-    const { agent, adapter } = await harness([response('skill', { name: 'other' }), response()], { officeFirst })
+-    await turn(agent, '/office')
+-    expect(names(adapter.requests[0])).toEqual([])
+-    expect(names(adapter.requests[1])).toEqual(NAMES)
+-    expect(agent.session.snapshotEvents().some(event => event.type === 'user/message' && event.data.source.kind === 'skill-invocation')).toBe(true)
+-  })
+-
+-  it('activates on direct invocation without requiring a model skill call', async () => {
+-    const { ctx, agent, adapter } = await harness([response(), response()])
+-    const other = (await ctx.agents.create({ sessionId: brandString<SessionId>(`office-unrelated-${randomUUID()}`) })).agent
+-    await turn(agent, '/office')
+-    expect(names(adapter.requests[0])).toEqual([])
++describe('Resident document tools', () => {
++  it.each([false, true])('admits all tools for every agent without a skill load (PTC=%s)', async (ptc) => {
++    const { ctx, agent } = await harness([response()], { ptc })
+     expect(admitted(ctx, agent)).toEqual(NAMES)
+-    expect(admitted(ctx, other)).toEqual([])
+-    await turn(agent, '/other')
+-    expect(names(adapter.requests[1])).toEqual(NAMES)
++    expect(await callable(ctx, agent)).toEqual(NAMES)
+   })
+ 
+-  it('ignores a skill invocation on a Session that the registered Agent no longer owns', async () => {
+-    const { ctx, agent } = await harness()
++  it('admits tools for agents created after the plugin', async () => {
++    const { ctx } = await harness()
+     const other = (await ctx.agents.create({ sessionId: brandString<SessionId>(`office-other-${randomUUID()}`) })).agent
+-    const get = vi.spyOn(ctx.agents, 'get').mockReturnValue(other)
+-    agent.session.append('user/message', createUserMessage({
+-      content: [{ type: 'text', text: 'office instructions' }], source: { kind: 'skill-invocation', name: 'office', form: 'instructions' },
+-    }), { surfaceOp: 'append' })
+-    expect(get).toHaveBeenCalledWith(agent.session.id)
+-    get.mockRestore()
+-    expect(admitted(ctx, agent)).toEqual([])
+-    expect(admitted(ctx, other)).toEqual([])
++    expect(admitted(ctx, other)).toEqual(NAMES)
+   })
+ 
+-  it.each(['other', 'office-docx'])('does not activate for user invocation of the unlisted skill %s', async (name) => {
+-    const { ctx, agent } = await harness([response()])
+-    await turn(agent, `/${name}`)
++  it('admits tools for agents that exist when the plugin loads', async () => {
++    const ctx = new Context()
++    const cwd = await mkdtemp(join(tmpdir(), 'office-resident-'))
++    onTestFinished(async () => { await ctx.fiber.dispose(); await rm(cwd, { recursive: true, force: true }) })
++    await mountAgentLoopTestDependencies(ctx, { workingDirectory: true, tools: { mode: 'native' } })
++    const loop = await mountAgentLoopTestHarness(ctx)
++    const agent = await loop.create(brandString<SessionId>(`office-pre-${randomUUID()}`), { provider: 'fixture', model: 'fixture' }, { cwd })
+     expect(admitted(ctx, agent)).toEqual([])
+-  })
+-
+-  it('returns UNKNOWN_TOOL before activation with or without a model step', async () => {
+-    const { ctx, agent } = await harness()
+-    const toolStep = ToolStep.capture(ctx.tools, agent)
+-    for (const name of NAMES) {
+-      for (const step of [undefined, toolStep]) {
+-        const result = await executeToolFixture(ctx, { name, arguments: { input: 'a.xlsx', format: 'xlsx' }, agent,
+-          callId: brandString<ToolCallId>(name), signal, ...step === undefined ? {} : { toolStep: step } })
+-        expect(result).toMatchObject({ isError: true, error: { info: { code: 'UNKNOWN_TOOL' } } })
+-      }
+-    }
+-  })
+-
+-  it.each(NAMES)('retains the whole group when the request header contains only %s', async (name) => {
+-    const { ctx, agent } = await harness()
+-    agent.session.append('request/header', { reason: 'initial', header: {
+-      config: { provider: 'fixture', model: 'fixture' },
+-      tools: ctx.tools.getAll().filter(tool => tool.name === name).map(tool => projectToolSchema(tool, true)),
+-    } })
+-    expect(admitted(ctx, agent)).toEqual([])
+-    await agentEvents(ctx, agent).serial('agent/created', { source: 'resume' })
++    await ctx.plugin(ToolDocument)
+     expect(admitted(ctx, agent)).toEqual(NAMES)
+   })
+ 
+-  it.each([false, true])('restores header-declared tools for Agents that exist when the plugin loads (PTC=%s)', async (ptc) => {
+-    const load = ptc
+-      ? response('run_code', { code: 'return tools.skill({name: "office"})', description: 'Load Office' })
+-      : response('skill', { name: 'office' })
+-    const { ctx, agent, fiber } = await harness([load, response()], { ptc })
+-    const unrelated = (await ctx.agents.create({ sessionId: brandString<SessionId>(`office-loaded-${randomUUID()}`) })).agent
+-    await turn(agent)
+-    expect(await callable(ctx, agent)).toEqual(NAMES)
++  it('restores resident tools for existing agents after a plugin reload', async () => {
++    const { ctx, agent, fiber } = await harness()
++    expect(admitted(ctx, agent)).toEqual(NAMES)
+     await fiber.dispose()
+-    expect(await callable(ctx, agent)).toEqual([])
+-    await ctx.plugin(ToolDocument)
+-    // A PTC header records only run_code, so the reloaded plugin cannot restore the earlier skill load.
+-    expect(await callable(ctx, agent)).toEqual(ptc ? [] : NAMES)
+-    expect(await callable(ctx, unrelated)).toEqual([])
+-  })
+-
+-  it.each(['office_convert', 'office_recalculate', 'office_render'])('activates the renamed tools for an earlier Session whose header declares only %s', async (name) => {
+-    const { ctx, agent } = await harness()
+-    const [definition] = ctx.tools.getAll().filter(tool => tool.name === name.replace('office_', 'document_'))
+-    agent.session.append('request/header', { reason: 'initial', header: {
+-      config: { provider: 'fixture', model: 'fixture' }, tools: [{ ...projectToolSchema(definition!, true), name }],
+-    } })
+     expect(admitted(ctx, agent)).toEqual([])
+-    await agentEvents(ctx, agent).serial('agent/created', { source: 'resume' })
++    await ctx.plugin(ToolDocument)
+     expect(admitted(ctx, agent)).toEqual(NAMES)
+   })
+ 
+-  it.each(['"{{tools}}"', '[null, "document_render", {"name": 7}]'])('resumes an Agent whose recorded header tools are %s without adding the tools', async (tools) => {
+-    const { ctx, agent } = await harness()
+-    // A seeded fixture keeps the {{tools}} placeholder, and a log can carry entries that are not schemas.
+-    const header = JSON.parse(`{"config": {"provider": "fixture", "model": "fixture"}, "tools": ${tools}}`) as EpochHeader
+-    agent.session.append('request/header', { reason: 'initial', header })
+-    await agentEvents(ctx, agent).serial('agent/created', { source: 'resume' })
+-    expect(admitted(ctx, agent)).toEqual([])
+-  })
+-
+-  it('validates the configured skill set and activates only its names', async () => {
++  it('validates the legacy activationSkills schema', () => {
+     for (const activationSkills of [[], [''], ['Office'], ['has space'], [1]]) expect(() => ToolDocument.Config({ activationSkills } as never)).toThrow()
+-    const { ctx, agent } = await harness([response(), response()], { skills: ['custom-office'] })
+-    await turn(agent, '/office')
+-    expect(admitted(ctx, agent)).toEqual([])
+-    await turn(agent, '/custom-office')
+-    expect(admitted(ctx, agent)).toEqual(NAMES)
++    expect(() => ToolDocument.Config({ activationSkills: ['office'] })).not.toThrow()
+   })
+ 
+-  it.each([false, true])('uses only recorded native declarations after persisted resume and fork (PTC=%s)', async (ptc) => {
++  it.each([false, true])('keeps resident tools across persisted resume and fork (PTC=%s)', async (ptc) => {
+     const root = await mkdtemp(join(tmpdir(), 'office-resume-'))
+     onTestFinished(() => rm(root, { recursive: true, force: true }))
+     const first = await harness([response(), response()], { root, ptc })
+-    await turn(first.agent, '/office')
+     await turn(first.agent)
+     const sessionId = first.agent.session.id
+     const seed = first.agent.session.snapshotEvents()
+@@ -265,44 +157,9 @@ describe('Office skill admission', () => {
+ 
+     const next = await harness([response(), response()], { root, ptc })
+     const resumed = (await next.ctx.agents.resume({ resumeSessionId: sessionId })).agent
+-    expect(await callable(next.ctx, resumed)).toEqual(ptc ? [] : NAMES)
+-    await turn(resumed)
++    expect(await callable(next.ctx, resumed)).toEqual(NAMES)
+     const forked = await next.ctx.agents.create({ sessionId: brandString<SessionId>('office-fork'), seed,
+       inheritedEventCount: SessionLogOffset(seed.length), meta: { isSeeded: true, parentSession: sessionId } })
+-    expect(forked.agent.session.requestHeader()?.tools).toEqual(first.agent.session.requestHeader()?.tools)
+-    expect(await callable(next.ctx, forked.agent)).toEqual(ptc ? [] : NAMES)
+-    await turn(forked.agent)
+-    expect(next.adapter.requests.map(names)).toEqual(ptc ? [[], []] : [NAMES, NAMES])
+-  })
+-
+-  it('keeps the header after replacing conversation history with a summary', async () => {
+-    const { ctx, agent, fiber } = await harness([response(), response()])
+-    await turn(agent, '/office')
+-    await turn(agent)
+-    const header = agent.session.requestHeader()
+-    const users = agent.session.snapshotEvents().filter(event => event.type === 'user/message')
+-    const start = users[0]!
+-    agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Summary' }], source: { kind: 'user' } }), {
+-      surfaceOp: { op: 'replace', startSeq: start.seq, endSeq: start.seq },
+-      sourceEventSeqs: [start.seq],
+-    })
+-    expect(agent.session.requestHeader()).toBe(header)
+-    // Reload the plugin so that only the retained header can restore the tools.
+-    await fiber.dispose()
+-    await ctx.plugin(ToolDocument)
+-    expect(admitted(ctx, agent)).toEqual(NAMES)
+-  })
+-
+-  it('loses a pre-header activation when the plugin reloads and activates again on the next skill load', async () => {
+-    const { ctx, agent, fiber } = await harness([response()])
+-    await turn(agent, '/office')
+-    expect(admitted(ctx, agent)).toEqual(NAMES)
+-    expect(agent.session.requestHeader()?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name))).toEqual([])
+-    await fiber.dispose()
+-    expect(admitted(ctx, agent)).toEqual([])
+-    await ctx.plugin(ToolDocument)
+-    expect(admitted(ctx, agent)).toEqual([])
+-    await executeToolFixture(ctx, { name: 'skill', arguments: { name: 'office' }, agent, callId: brandString<ToolCallId>('reload'), signal })
+-    expect(admitted(ctx, agent)).toEqual(NAMES)
++    expect(await callable(next.ctx, forked.agent)).toEqual(NAMES)
+   })
+ })

@@ -1,8 +1,8 @@
 diff --git a/packages/api/gateway/src/client/journal-stream.ts b/packages/api/gateway/src/client/journal-stream.ts
-index ab013abd..35dcb862 100644
+index 8cc9b43926..cf933a77d3 100644
 --- a/packages/api/gateway/src/client/journal-stream.ts
 +++ b/packages/api/gateway/src/client/journal-stream.ts
-@@ -241,6 +241,10 @@ export abstract class RemoteJournalStream<
+@@ -249,6 +249,10 @@ export abstract class RemoteJournalStream<
          if (next.done) return
          const item = next.value
          if (item.generation !== this.generation) {
@@ -14,7 +14,7 @@ index ab013abd..35dcb862 100644
            continue
          }
 diff --git a/packages/api/gateway/tests/journal-stream.client.spec.ts b/packages/api/gateway/tests/journal-stream.client.spec.ts
-index 498f5a03..e6f1b41f 100644
+index 498f5a033b..e6f1b41f69 100644
 --- a/packages/api/gateway/tests/journal-stream.client.spec.ts
 +++ b/packages/api/gateway/tests/journal-stream.client.spec.ts
 @@ -788,7 +788,7 @@ describe('RemoteJournalStream', () => {

@@ -14,9 +14,10 @@ import TerminalSessionService, { TerminalSessionId } from '@deepseek-ai/dsh-term
 import { BashTerminalBackend } from '@deepseek-ai/dsh-terminal-bash'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import E2BSubprocessRuntime from '@deepseek-ai/dsh-subprocess-e2b'
-import { unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createUnpublishedSession, MemorySessionDataService, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const fixtureRoot = fileURLToPath(new URL('./fixtures/composition/', import.meta.url))
 const binScript = join(fixtureRoot, 'bin.ts')
@@ -81,8 +82,9 @@ describe.skipIf(!process.env.E2B_API_KEY)('E2B live Loader composition', () => {
       await expect(environmentProbe.done).resolves.toEqual({ exitCode: 0, signal: null })
       expect(environmentProbe.collected.stdout?.readFrom(0).text).toBe('DIRECT=<> LEAK=<0>\n')
       await expect(sandbox.files.read(profileLeakPath)).rejects.toBeInstanceOf(FileNotFoundError)
-      const ownerId = SessionId('e2b-pty-env-owner')
-      const ownerSession = Session.create(ownerId)
+      const ownerId = brandString<SessionId>('e2b-pty-env-owner')
+      await ctx.plugin(MemorySessionDataService)
+      const ownerSession = await createUnpublishedSession(ctx, { id: ownerId })
       const owner: Agent = {
         id: ownerId,
         options: {},

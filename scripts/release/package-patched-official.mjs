@@ -56,51 +56,58 @@ export const PATCHED_WORKSPACES = [
   'packages/api/gateway',
   'packages/api/session-controller',
   'packages/boot/app-boot',
-  // The published official build of this package predates the alpha.2 typert format:
-  // its manifest declares codecs without the `create()` factory the alpha.2 loader
-  // requires, so a registry installation that keeps the official package fails to load
-  // its plugin tree. Republishing it from the patched checkout is what supplies the
-  // matching manifest, and the workspace is listed here for that reason rather than
-  // because Plus patches its source.
+  'packages/bundle/base',
+  'packages/bundle/web-app',
   'packages/client/connection',
   'packages/client/ui-agent-preset',
+  'packages/client/ui-brand-official',
   'packages/client/ui-deliverables',
+  'packages/client/ui-input-trigger',
   'packages/client/ui-layout',
   'packages/client/ui-model-selection',
-  'packages/client/ui-permission-presets',
+  'packages/client/ui-plugin-manager',
   'packages/client/ui-primitives',
-  'packages/client/ui-settings-models',
+  'packages/client/ui-settings-account',
   'packages/client/ui-settings-general',
+  'packages/client/ui-settings-models',
   'packages/client/ui-sidebar-documentpreview',
-  'packages/core/session',
-  'packages/client/ui-trajectory',
-  // Same incompatibility as api/terminal-controller: the published official builds of
-  // these two carry a typert manifest generated before the alpha.2 loader required a
-  // `create()` factory, so a registry installation that keeps them fails to load the
-  // plugin tree.
+  'packages/client/ui-sidebar-files',
+  'packages/client/ui-sidebar-right',
+  'packages/client/ui-subagent',
+  'packages/client/ui-workspace',
+  'packages/compaction/compaction-image-offload',
+  'packages/core/tool-registry-ptc',
   'packages/core/tools',
+  'packages/document/tool-document',
+  'packages/experimental/client-ui-connectors',
+  'packages/experimental/client-ui-office-frame-forwarding',
+  'packages/experimental/computer-use-cua-driver-mcp',
+  'packages/experimental/liveshare',
+  'packages/experimental/timeline',
+  'packages/extensions/creation-recommendations',
+  'packages/host/open-in-app',
   'packages/interaction/permission-presets',
   'packages/interaction/user-approval',
-  // The web-runtime compatibility patch edits this workspace, so a registry installation
-  // has to take its replacement build rather than the official one: a source patch cannot
-  // reach a published package, which carries built lib/ and no src/.
-  'packages/bundle/web-app',
-  'packages/host/open-in-app',
   'packages/llm/llm-pi-ai',
-  'packages/session/session-format-v0-to-v1',
+  'packages/mcp/mcp-client',
+  'packages/schedule/schedule',
   'packages/session-query/session-log-export',
-  'packages/session-query/session-query-sqlite',
-  'packages/util/native-command',
-  'packages/workspace/workspace',
-  'packages/util/atomic-write',
-  'packages/compaction/compaction-image-offload',
   'packages/session-query/session-query',
-  'packages/client/ui-conversation',
-  'packages/core/tool-registry-ptc',
-  'packages/client/ui-sidebar-right',
-  // The includedSkills allow-list patch edits this workspace; a registry installation
-  // takes the republished build through the patch-set redirect.
+  'packages/session-query/session-query-sqlite',
+  'packages/session/session-format-v0-to-v1',
+  'packages/session/session-format-v3-to-v4',
+  'packages/skill/skill',
+  'packages/skill/skill-filesystem',
+  'packages/skill/skill-office',
   'packages/skill/tool-skill',
+  'packages/ssh/ssh-helper-runtime',
+  'packages/subagent/subagent',
+  'packages/subagent/subagent-fork-in-process',
+  'packages/subagent/tool-subagent',
+  'packages/util/atomic-write',
+  'packages/util/native-command',
+  'packages/web/web',
+  'packages/workspace/workspace',
 ]
 
 /**

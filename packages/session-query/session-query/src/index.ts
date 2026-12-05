@@ -10,11 +10,11 @@ import {
   type Session,
   SessionSeq,
   snapshotSessionEvent,
-  validateSessionLog,
   type SessionId,
   type SessionMessageProjection,
   type SessionSeq as SessionSeqType,
 } from '@deepseek-ai/dsh-session'
+import { validateSessionLog } from '@deepseek-ai/dsh-session-store'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
 import type { SessionTitleSnapshot } from '@deepseek-ai/dsh-session-title'

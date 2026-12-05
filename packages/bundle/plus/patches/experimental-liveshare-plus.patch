@@ -1,0 +1,467 @@
+diff --git a/packages/experimental/liveshare/tests/fork-import.spec.ts b/packages/experimental/liveshare/tests/fork-import.spec.ts
+new file mode 100644
+index 0000000000..2b541b2d93
+--- /dev/null
++++ b/packages/experimental/liveshare/tests/fork-import.spec.ts
+@@ -0,0 +1,129 @@
++/**
++ * Member-side fork import: wire validation, child creation in the member's own workspace, the imported
++ * fork record that carries the inherited ceiling, and workspace attachment.
++ */
++
++import { Context } from '@deepseek-ai/cordis'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { createForkImport } from '../src/host/fork-import.ts'
++import type { ForkRecord } from '../src/host/fork-registry.ts'
++import type { ImportForkRequest } from '../src/share-api-types.ts'
++
++let ctx: Context | undefined
++
++afterEach(async () => {
++  await ctx?.fiber.dispose()
++  ctx = undefined
++})
++
++const creator = { providerId: 'p', tenantId: 't', subjectId: 'member' }
++
++const request = (overrides: Partial<ImportForkRequest> = {}): ImportForkRequest => ({
++  events: [{ type: 'turn/end', seq: 0, time: 0, data: {} }],
++  boundary: 0,
++  sourceSessionId: 'session-source',
++  shareId: 'share-1',
++  sessionTitle: 'Source title',
++  sessionMode: 'view',
++  ...overrides,
++})
++
++/** A host context with the services one import reads, and spies on the side effects it owns. */
++function harness(options: {
++  readonly workspace?: { id: string; path: string; attachSession: (id: string) => Promise<void> } | undefined
++  readonly create?: (options: unknown) => Promise<{ agent: { id: string } }>
++  readonly presets?: boolean
++} = {}) {
++  ctx = new Context()
++  const recorded: ForkRecord[] = []
++  const forks = { record: vi.fn(async (record: ForkRecord) => { recorded.push(record) }) }
++  const workspace = options.workspace === undefined && 'workspace' in options
++    ? undefined
++    : options.workspace ?? { id: 'ws-1', path: '/workspace', attachSession: vi.fn(async () => {}) }
++  const create = vi.fn(options.create ?? (async (opts: unknown) => ({ agent: { id: (opts as { sessionId: string }).sessionId } })))
++  if (workspace !== undefined) ctx.provide('workspaceRegistry', { list: () => [workspace] } as never)
++  ctx.provide('agents', { create } as never)
++  if (options.presets === true) {
++    ctx.provide('agentPresets', {
++      resolve: vi.fn(async () => ({ id: 'default' })),
++      mount: vi.fn(async () => ({})),
++    } as never)
++  }
++  ctx.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'prov', model: 'mod' }) } as never)
++  const op = createForkImport({ ctx, forks: forks as never, creator })
++  return { op, forks, recorded, workspace, create }
++}
++
++describe('fork import wire validation', () => {
++  it('refuses a seed that is not a valid prefix', async () => {
++    const h = harness()
++    for (const bad of [
++      request({ events: 'not an array' as never }),
++      request({ boundary: -1 }),
++      request({ boundary: 1.5 }),
++      request({ sourceSessionId: '' }),
++      request({ shareId: '' }),
++      request({ sessionMode: 'admin' as never }),
++    ]) {
++      await expect(h.op.importFork(bad)).rejects.toMatchObject({ code: 'liveshareShares/invalid-fork-seed' })
++    }
++    expect(h.create).not.toHaveBeenCalled()
++    expect(h.forks.record).not.toHaveBeenCalled()
++  })
++
++  it('refuses when the host has no workspace or no agent registry', async () => {
++    const noWorkspace = harness({ workspace: undefined })
++    await expect(noWorkspace.op.importFork(request())).rejects.toMatchObject({ code: 'liveshareShares/fork-import-unavailable' })
++
++    ctx = new Context()
++    ctx.provide('workspaceRegistry', { list: () => [{ id: 'ws', path: '/workspace', attachSession: vi.fn() }] } as never)
++    const noAgents = createForkImport({ ctx, forks: { record: vi.fn() } as never, creator })
++    await expect(noAgents.importFork(request())).rejects.toMatchObject({ code: 'liveshareShares/fork-import-unavailable' })
++  })
++})
++
++describe('fork import child creation', () => {
++  it('records an imported child with the inherited tier, creates it seeded, and attaches the workspace', async () => {
++    const h = harness({ presets: true })
++    const result = await h.op.importFork(request({ sessionMode: 'write' }))
++    expect(result.sessionId).toMatch(/^session-/)
++    // The record carries the imported marker so the ceiling survives a restart without a Relay grant.
++    expect(h.recorded).toHaveLength(1)
++    expect(h.recorded[0]).toMatchObject({
++      childSessionId: result.sessionId,
++      shareId: 'share-1',
++      sourceSessionId: 'session-source',
++      boundary: 0,
++      creator,
++      imported: { sessionMode: 'write' },
++    })
++    // The child is created seeded in the member's workspace, with the source recorded as its parent.
++    const createArg = h.create.mock.calls[0]![0] as {
++      sessionId: string
++      seed: unknown[]
++      inheritedEventCount: number
++      meta: { cwd: string; isSeeded: boolean; parentSession: string; agentPreset?: string }
++    }
++    expect(createArg.sessionId).toBe(result.sessionId)
++    expect(createArg.seed).toHaveLength(1)
++    expect(createArg.inheritedEventCount).toBe(1)
++    expect(createArg.meta).toMatchObject({ cwd: '/workspace', isSeeded: true, parentSession: 'session-source', agentPreset: 'default' })
++    expect(h.workspace!.attachSession).toHaveBeenCalledWith(result.sessionId)
++  })
++
++  it('reports a creation failure and an attachment failure as import-unavailable', async () => {
++    const failing = harness({ create: async () => { throw new Error('compose failed') } })
++    await expect(failing.op.importFork(request())).rejects.toMatchObject({
++      code: 'liveshareShares/fork-import-unavailable',
++      message: expect.stringContaining('compose failed'),
++    })
++
++    const attachFails = harness({
++      workspace: { id: 'ws-1', path: '/workspace', attachSession: vi.fn(async () => { throw new Error('attach failed') }) },
++    })
++    await expect(attachFails.op.importFork(request())).rejects.toMatchObject({
++      code: 'liveshareShares/fork-import-unavailable',
++      message: expect.stringContaining('attach failed'),
++    })
++  })
++})
+diff --git a/packages/experimental/liveshare/tests/fork-registry-durability.spec.ts b/packages/experimental/liveshare/tests/fork-registry-durability.spec.ts
+index 3908822078..9dd4d8d753 100644
+--- a/packages/experimental/liveshare/tests/fork-registry-durability.spec.ts
++++ b/packages/experimental/liveshare/tests/fork-registry-durability.spec.ts
+@@ -52,6 +52,33 @@ describe('fork registry durability', () => {
+     expect(after.allowsPrompt(child, creator)).toMatchObject({ ok: false, code: 'fork-source-revoked' })
+   })
+ 
++  it('keeps an imported child inherited tier across a reload', async () => {
++    const path = file()
++    const before = new ForkRegistry(path)
++    await before.record({
++      childSessionId: child,
++      shareId: 'share-1',
++      sourceSessionId: 'session-shared',
++      boundary: 3,
++      creator,
++      createdAt: '2026-09-12T00:00:00.000Z',
++      imported: { sessionMode: 'write' },
++    })
++
++    const after = new ForkRegistry(path)
++    expect(after.find(child)?.imported).toEqual({ sessionMode: 'write' })
++
++    // A marker naming a tier this build does not enforce drops the entry rather than guessing a ceiling.
++    writeFileSync(path, JSON.stringify({
++      version: 1,
++      forks: [{
++        childSessionId: child, shareId: 'share-1', sourceSessionId: 'session-shared', boundary: 3,
++        creator, createdAt: '2026-09-12T00:00:00.000Z', imported: { sessionMode: 'admin' },
++      }],
++    }))
++    expect(new ForkRegistry(path).find(child)).toBeUndefined()
++  })
++
+   it('withdraws only the children that existed when the share was withdrawn', async () => {
+     const path = file()
+     const before = new ForkRegistry(path)
+diff --git a/packages/experimental/liveshare/tests/fork-seed.spec.ts b/packages/experimental/liveshare/tests/fork-seed.spec.ts
+new file mode 100644
+index 0000000000..05d4bc6739
+--- /dev/null
++++ b/packages/experimental/liveshare/tests/fork-seed.spec.ts
+@@ -0,0 +1,80 @@
++/**
++ * Owner-side `session/forkSeed`: the completed-prefix seed read, its boundary selection, and its
++ * refusals. The seed construction itself is the core fork seam's; this covers the Remote boundary.
++ */
++
++import { Context } from '@deepseek-ai/cordis'
++import { afterEach, describe, expect, it } from 'vitest'
++import { LiveshareForkSeed } from '../src/host/fork-seed.ts'
++
++let ctx: Context | undefined
++
++afterEach(async () => {
++  await ctx?.fiber.dispose()
++  ctx = undefined
++})
++
++/** One observation the mock query answers with, disposable as the real lease is. */
++function observation(events: unknown[], cwd?: string, title?: string | null) {
++  return {
++    header: cwd === undefined ? {} : { cwd },
++    events,
++    projections: { values: { title: title ?? null } },
++    [Symbol.dispose]: () => {},
++  }
++}
++
++function host(observeSession: (id: string) => Promise<unknown>) {
++  ctx = new Context()
++  ctx.provide('sessionQuery', { observeSession } as never)
++  return new LiveshareForkSeed(ctx)
++}
++
++const completed = [{ type: 'turn/end', seq: 0, time: 0, data: {} }]
++
++describe('session/forkSeed', () => {
++  it('returns the latest completed prefix with the source title and cwd', async () => {
++    const remote = host(async () => observation(completed, '/work', 'My session'))
++    const value = await remote.forkSeed({ sessionId: 'session-1' })
++    expect(value.boundary).toBe(0)
++    expect(value.sessionTitle).toBe('My session')
++    expect(value.cwd).toBe('/work')
++    // The seed carries the inherited prefix plus the synthetic end-seed marker.
++    expect(value.events.length).toBeGreaterThan(1)
++    expect(value.events.some(event => (event as { type: string }).type === 'session/end-seed')).toBe(true)
++  })
++
++  it('honors an exact atSeq cut and omits an absent cwd', async () => {
++    const events = [
++      { type: 'turn/end', seq: 0, time: 0, data: {} },
++      { type: 'turn/end', seq: 1, time: 1, data: {} },
++    ]
++    const remote = host(async () => observation(events))
++    const value = await remote.forkSeed({ sessionId: 'session-1', atSeq: 1 })
++    expect(value.boundary).toBe(1)
++    expect(value.cwd).toBeUndefined()
++    expect(value.sessionTitle).toBe('')
++  })
++
++  it('refuses a session with no completed turn, an unknown session, and a bad boundary', async () => {
++    const noTurn = host(async () => observation([{ type: 'user/message', seq: 0, time: 0, data: {} }]))
++    await expect(noTurn.forkSeed({ sessionId: 'session-1' }))
++      .rejects.toMatchObject({ code: 'session/fork-unavailable' })
++
++    const missing = host(async () => { throw Object.assign(new Error('gone'), { code: 'SESSION_QUERY_SESSION_NOT_FOUND' }) })
++    await expect(missing.forkSeed({ sessionId: 'session-1' })).rejects.toMatchObject({ code: 'session/not-found' })
++
++    const remote = host(async () => observation(completed))
++    await expect(remote.forkSeed({ sessionId: 'session-1', atSeq: -1 }))
++      .rejects.toMatchObject({ code: 'gateway/bad-request' })
++    await expect(remote.forkSeed({ sessionId: '' })).rejects.toMatchObject({ code: 'gateway/bad-request' })
++    await expect(remote.forkSeed({ sessionId: 'session-1', atSeq: 9 }))
++      .rejects.toMatchObject({ code: 'session/fork-unavailable' })
++  })
++
++  it('refuses loudly when the deployment mounts no session query', async () => {
++    ctx = new Context()
++    const remote = new LiveshareForkSeed(ctx)
++    await expect(remote.forkSeed({ sessionId: 'session-1' })).rejects.toMatchObject({ code: 'gateway/internal' })
++  })
++})
+diff --git a/packages/experimental/liveshare/tests/owner-share-operations.spec.ts b/packages/experimental/liveshare/tests/owner-share-operations.spec.ts
+index 3b2a7da726..4e8c8ed576 100644
+--- a/packages/experimental/liveshare/tests/owner-share-operations.spec.ts
++++ b/packages/experimental/liveshare/tests/owner-share-operations.spec.ts
+@@ -39,7 +39,7 @@ function storedShare(overrides: Partial<OwnerShare> = {}): OwnerShare {
+ }
+ 
+ interface Harness {
+-  readonly operations: OwnerShareOperations
++  readonly operations: Omit<OwnerShareOperations, 'importFork'>
+   readonly ownerShares: Map<string, OwnerShare>
+   readonly pendingRemovals: Map<string, { relay: string; shareId: string; gatewayToken: string }>
+   readonly tunnel: {
+diff --git a/packages/experimental/liveshare/tests/owner-shares-double.client.ts b/packages/experimental/liveshare/tests/owner-shares-double.client.ts
+index 36d3c2b9cb..77bfbc3e13 100644
+--- a/packages/experimental/liveshare/tests/owner-shares-double.client.ts
++++ b/packages/experimental/liveshare/tests/owner-shares-double.client.ts
+@@ -100,6 +100,15 @@ export function ownerSharesDouble(overrides: OwnerSharesOverrides = {}): OwnerSh
+     audit: async () => accepted({ events: [] }),
+     testRelay: async () => accepted({ ok: true, httpReachable: true, blocking: false }),
+     testPublish: async () => accepted({ ok: true, blocking: false }),
++    members: async () => accepted({ members: [] }),
++    invites: async () => accepted({ invites: [] }),
++    reinvite: async request => accepted({
++      inviteId: 'invite-new', shareId: request.shareId, subjectId: request.subjectId,
++      displayName: request.subjectId, status: 'pending' as const, version: 1, createdAt: '',
++    }),
++    updateAccess: async request => accepted({
++      shareId: request.shareId, accessMode: request.accessMode, allowedSubjectIds: request.allowedSubjectIds,
++    }),
+     ...overrides,
+   }
+   const record = <T>(method: keyof OwnerShares, argument: unknown, call: () => Promise<T>): Promise<T> => {
+@@ -121,6 +130,10 @@ export function ownerSharesDouble(overrides: OwnerSharesOverrides = {}): OwnerSh
+     audit: async request => record('audit', request, () => base.audit(request)),
+     testRelay: async () => record('testRelay', undefined, () => base.testRelay()),
+     testPublish: async request => record('testPublish', request, () => base.testPublish(request)),
++    members: async () => record('members', undefined, () => base.members()),
++    invites: async request => record('invites', request, () => base.invites(request)),
++    reinvite: async request => record('reinvite', request, () => base.reinvite(request)),
++    updateAccess: async request => record('updateAccess', request, () => base.updateAccess(request)),
+   }
+   return { shares, calls }
+ }
+diff --git a/packages/experimental/liveshare/tests/share-invite-panel.client.spec.tsx b/packages/experimental/liveshare/tests/share-invite-panel.client.spec.tsx
+new file mode 100644
+index 0000000000..f465d1cc56
+--- /dev/null
++++ b/packages/experimental/liveshare/tests/share-invite-panel.client.spec.tsx
+@@ -0,0 +1,102 @@
++// @vitest-environment jsdom
++/** Per-member invitation status: latest state per member, revoke for admitted, re-invite for ended. */
++
++import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
++import { afterEach, describe, expect, it } from 'vitest'
++import type {} from '../src/client/index.ts'
++import { ShareInvitePanel, type ShareInvitePanelProps } from '../src/client/ShareInvitePanel.tsx'
++import { en } from '../src/client/locales.ts'
++import type { OwnerShareList, ShareAccess, ShareInviteView } from '../src/share-api-types.ts'
++import { accepted, ownerSharesDouble, requestOf } from './owner-shares-double.client.ts'
++
++afterEach(cleanup)
++
++const translate: ShareInvitePanelProps['t'] = (key, params) => {
++  let result = (en as Readonly<Record<string, string>>)[key] ?? key
++  for (const [name, value] of Object.entries(params ?? {})) result = result.replace(`{${name}}`, String(value))
++  return result
++}
++
++const invite = (overrides: Partial<ShareInviteView> & { subjectId: string }): ShareInviteView => ({
++  inviteId: `invite-${overrides.subjectId}`,
++  shareId: 'share-1',
++  displayName: overrides.subjectId,
++  status: 'pending',
++  version: 1,
++  createdAt: '2026-12-05T00:00:00Z',
++  ...overrides,
++})
++
++const ACL: ShareAccess = {
++  mode: 'selected',
++  selected: [
++    { providerId: 'dataops', tenantId: 'tenant-a', subjectId: 'alice', identityKey: 'dataops:tenant-a:alice' },
++    { providerId: 'dataops', tenantId: 'tenant-a', subjectId: 'bob', identityKey: 'dataops:tenant-a:bob' },
++  ],
++  deploymentAllowedSubjectIds: [],
++  shareAllowedSubjectIds: ['alice', 'bob'],
++  broadenedByDeploymentSubjects: false,
++  identityKeyAcl: true,
++}
++
++async function show(invites: readonly ShareInviteView[], overrides: Parameters<typeof ownerSharesDouble>[0] = {}) {
++  const host = ownerSharesDouble({
++    list: async () => accepted<OwnerShareList>({ shares: [{
++      shareId: 'share-1', sessionId: 'session-1', sessionIds: ['session-1'], sessionTitle: 'Source', link: 'https://relay.test/?shareId=share-1',
++      createdAt: '2026-12-05T00:00:00Z', online: true, access: ACL,
++      allowsFork: true, sessionMode: 'view', viewerPlugins: [],
++    }] }),
++    invites: async () => accepted({ invites }),
++    ...overrides,
++  })
++  await act(async () => {
++    render(<ShareInvitePanel shares={host.shares} shareId="share-1" t={translate} />)
++  })
++  return host
++}
++
++describe('ShareInvitePanel', () => {
++  it('shows each member latest status with revoke for admitted and re-invite for ended', async () => {
++    await show([
++      invite({ subjectId: 'alice', displayName: 'Alice', status: 'pending' }),
++      invite({ subjectId: 'bob', displayName: 'Bob', status: 'rejected' }),
++    ])
++    expect(screen.getByText('Alice')).toBeTruthy()
++    expect(screen.getByText('Bob')).toBeTruthy()
++    expect(screen.getByText('Pending')).toBeTruthy()
++    expect(screen.getByText('Declined')).toBeTruthy()
++    expect(screen.getByRole('button', { name: 'Revoke' })).toBeTruthy()
++    expect(screen.getByRole('button', { name: 'Re-invite' })).toBeTruthy()
++  })
++
++  it('keeps only the highest-version invitation per member', async () => {
++    await show([
++      invite({ subjectId: 'alice', displayName: 'Alice', status: 'rejected', version: 1 }),
++      invite({ subjectId: 'alice', displayName: 'Alice', status: 'pending', version: 2, inviteId: 'invite-alice-2' }),
++    ])
++    expect(screen.getByText('Pending')).toBeTruthy()
++    expect(screen.queryByText('Declined')).toBeNull()
++    expect(screen.getAllByRole('button', { name: 'Revoke' })).toHaveLength(1)
++  })
++
++  it('revokes an admitted member by removing it from the ACL', async () => {
++    const host = await show([invite({ subjectId: 'alice', status: 'forked' }), invite({ subjectId: 'bob', status: 'pending' })])
++    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Revoke' })[0]!) })
++    const request = requestOf(host.calls, 'updateAccess')
++    expect(request).toMatchObject({ shareId: 'share-1', accessMode: 'selected', allowedSubjectIds: ['bob'] })
++  })
++
++  it('re-invites a member whose latest invitation ended', async () => {
++    const host = await show([invite({ subjectId: 'bob', status: 'revoked' })])
++    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Re-invite' })) })
++    expect(requestOf(host.calls, 'reinvite')).toMatchObject({ shareId: 'share-1', subjectId: 'bob' })
++  })
++
++  it('renders nothing until a share exists', async () => {
++    const host = ownerSharesDouble()
++    await act(async () => {
++      render(<ShareInvitePanel shares={host.shares} shareId={undefined} t={translate} />)
++    })
++    expect(screen.queryByText('Member invitations')).toBeNull()
++  })
++})
+diff --git a/packages/experimental/liveshare/tests/viewer-fork-unit.spec.ts b/packages/experimental/liveshare/tests/viewer-fork-unit.spec.ts
+index 9a0b6cf117..bf828873eb 100644
+--- a/packages/experimental/liveshare/tests/viewer-fork-unit.spec.ts
++++ b/packages/experimental/liveshare/tests/viewer-fork-unit.spec.ts
+@@ -369,6 +369,51 @@ describe('branch annotations', () => {
+   })
+ })
+ 
++describe('fork seed read admission', () => {
++  const seedAnswer: ViewerAnswer = {
++    status: 200,
++    body: { type: 'server-response', rpcId: 'rpc-1', result: { ok: true, value: { events: [], boundary: 3, sessionTitle: 'T' } } },
++  }
++
++  it('forwards the seed read under the fork admission without creating a child', async () => {
++    const h = harness({ answer: seedAnswer })
++    await expect(h.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
++      .resolves.toEqual(seedAnswer)
++    expect(h.dispatch).toHaveBeenCalledWith('/api/session/forkSeed', body(), 'share-1', viewer, undefined)
++    // A seed read is a pure read: it reserves no operation and records no child.
++    expect(h.forks.reserveOperation).not.toHaveBeenCalled()
++    expect(h.forks.record).not.toHaveBeenCalled()
++    expect(h.enforceChild).not.toHaveBeenCalled()
++  })
++
++  it('refuses a seed read for a missing, refusing, or fork-disabled share', async () => {
++    const missing = harness({ share: undefined })
++    await expect(missing.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
++      .resolves.toEqual({ status: 404, body: { error: 'share-not-found' } })
++
++    const refusing = harness()
++    refusing.lifecycle.shareRefusal.mockReturnValue({ status: 403, body: { error: 'share-stopped' } })
++    await expect(refusing.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
++      .resolves.toEqual({ status: 403, body: { error: 'share-stopped' } })
++
++    const forbidden = harness({ share: { ...SHARE, allowsFork: false } })
++    await expect(forbidden.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
++      .resolves.toMatchObject({ status: 403, body: { error: 'fork-not-permitted' } })
++    expect(forbidden.dispatch).not.toHaveBeenCalled()
++    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('fork seed refused'))
++  })
++
++  it('refuses a seed read that names no Session or a Session the share does not carry', async () => {
++    const h = harness()
++    await expect(h.fork.answerForkSeed('share-1', '/api/session/forkSeed', { payload: { args: { request: {} } } }, viewer))
++      .resolves.toMatchObject({ status: 400, body: { error: 'fork-session-required' } })
++    await expect(h.fork.answerForkSeed('share-1', '/api/session/forkSeed',
++      { payload: { args: { request: { sessionId: 'other-session' } } } }, viewer))
++      .resolves.toMatchObject({ status: 403, body: { error: 'source-session-mismatch' } })
++    expect(h.dispatch).not.toHaveBeenCalled()
++  })
++})
++
+ async function collect(values: AsyncGenerator): Promise<unknown[]> {
+   const frames: unknown[] = []
+   for await (const frame of values) frames.push(frame)

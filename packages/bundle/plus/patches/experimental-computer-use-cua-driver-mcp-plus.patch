@@ -1,0 +1,252 @@
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml b/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml
+index 37615a0cba..303df0d506 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml
++++ b/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml
+@@ -18,11 +18,11 @@
+   en: 07f6fe5e50a3ed88
+   zh: 0f3e118e03e0b6fe
+ /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/use-this-package/minimal-configuration:
+-  en: b73f3616a2a0aa12
+-  zh: e7836f13cb53fc25
++  en: b0463ff08783cba7
++  zh: b3d5585e83569063
+ /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/use-this-package/activation-and-ownership:
+-  en: 425155bfbc7c6c3c
+-  zh: 6b567b3595388b2e
++  en: fd9112f4a800c898
++  zh: 906708f966ad59ca
+ /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/understand-the-implementation:
+   en: 13e164882813f89e
+   zh: dd8abaad16d1e76a
+@@ -39,8 +39,8 @@
+   en: 9d221bfceb3efcf9
+   zh: 3ee738cd4d24157e
+ /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/model-experience/cua-driver-tools-and-screenshots/what-the-model-sees:
+-  en: 721e7cd3fba61ad4
+-  zh: da2b6d63450101dc
++  en: 7bbf7afcdde0c731
++  zh: fcb0e5e0fe8094ed
+ /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/model-experience/cua-driver-tools-and-screenshots/token-effect:
+   en: fd697825fdf78c9b
+   zh: 973cf9a0caaaa558
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.md b/packages/experimental/computer-use-cua-driver-mcp/README.md
+index cb31a5d490..74389ab0f3 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/README.md
++++ b/packages/experimental/computer-use-cua-driver-mcp/README.md
+@@ -45,6 +45,7 @@ Add these rows to a composition that already provides tools and system-prompt se
+ | `args` | `[mcp]` | Arguments passed directly without a shell |
+ | `toolCallTimeoutMs` | MCP client default | Per-call timeout override in milliseconds |
+ | `reconnect` | MCP client policy | Optional reconnection overrides |
++| `excludeTools` | `['browser_*']` | Glob patterns matched against the driver's raw tool names; matching tools never reach the model |
+ 
+ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout and reconnection defaults.
+ 
+@@ -54,6 +55,8 @@ The provider registers as `cua-driver-mcp` before connecting. A second computer-
+ 
+ The model sees tools under the fixed `mcp__cua-driver-mcp__` namespace. Tool names, descriptions, input schemas, canonical results, and image admission follow the existing [MCP bridge](../../mcp/mcp-client/README.md). There is no additional DSH action catalog or provider-selection tool.
+ 
++The driver's `browser_*` web-page tools are excluded by default: `excludeTools` defaults to `['browser_*']`, so they never reach the model's tool list while non-browser GUI tools stay available. Set `excludeTools` in the entry's config to change the patterns; `[]` offers every tool the driver lists. The [MCP client](../../mcp/mcp-client/README.md#excluding-tools) owns the matching and applies it to every generation.
++
+ -----
+ 
+ <a id="understand-the-implementation"></a>
+@@ -94,7 +97,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
+ 
+ #### What the model sees
+ 
+-The installed driver's advertised tool descriptions and input schemas appear under `mcp__cua-driver-mcp__<tool>` names. Successful calls retain ordered text and admitted screenshots; unsupported image routes receive the MCP bridge's diagnostic text. Tool calls and projected results enter the Session log through the normal execution pipeline.
++The installed driver's advertised tool descriptions and input schemas appear under `mcp__cua-driver-mcp__<tool>` names. The default `excludeTools: ['browser_*']` keeps the driver's web-page tools out of this list. Successful calls retain ordered text and admitted screenshots; unsupported image routes receive the MCP bridge's diagnostic text. Tool calls and projected results enter the Session log through the normal execution pipeline.
+ 
+ #### Token effect
+ 
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md b/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
+index 8ccdbb6212..199da25a6b 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
++++ b/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
+@@ -45,6 +45,7 @@ kind: "package-reference"
+ | `args` | `[mcp]` | 不经过 shell、直接传入的参数 |
+ | `toolCallTimeoutMs` | MCP 客户端默认值 | 单次调用的超时覆盖值，单位为毫秒 |
+ | `reconnect` | MCP 客户端策略 | 可选的重连覆盖配置 |
++| `excludeTools` | `['browser_*']` | 以 glob 模式匹配驱动的原始工具名；匹配的工具不会到达模型 |
+ 
+ 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时和重连默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
+ 
+@@ -54,6 +55,8 @@ kind: "package-reference"
+ 
+ 模型看到的工具使用固定的 `mcp__cua-driver-mcp__` 命名空间。工具名称、描述、输入模式、规范结果和图像准入遵循现有 [MCP 桥接器](../../mcp/mcp-client/README.zh.md)。本包不额外提供 DSH 操作目录或提供者选择工具。
+ 
++驱动的 `browser_*` 网页工具默认被排除：`excludeTools` 默认为 `['browser_*']`，它们不会进入模型的工具列表，而非浏览器 GUI 工具保持可用。在条目配置中设置 `excludeTools` 可更改模式；`[]` 提供驱动列出的全部工具。匹配由 [MCP 客户端](../../mcp/mcp-client/README.zh.md#excluding-tools)负责，并应用于每一代生成。
++
+ -----
+ 
+ <a id="understand-the-implementation"></a>
+@@ -94,7 +97,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
+ 
+ #### 模型可见内容
+ 
+-已安装驱动声明的工具描述和输入模式使用 `mcp__cua-driver-mcp__<tool>` 名称呈现。成功调用保留有序文本和已准入截图；不支持图像的路由会收到 MCP 桥接器的诊断文本。工具调用和投影后的结果通过正常执行流程进入 Session 日志。
++已安装驱动声明的工具描述和输入模式使用 `mcp__cua-driver-mcp__<tool>` 名称呈现。默认的 `excludeTools: ['browser_*']` 使驱动的网页工具不进入该列表。成功调用保留有序文本和已准入截图；不支持图像的路由会收到 MCP 桥接器的诊断文本。工具调用和投影后的结果通过正常执行流程进入 Session 日志。
+ 
+ #### Token 影响
+ 
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
+index 54b6cf3369..3c4e246a1b 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
++++ b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
+@@ -27,6 +27,12 @@ export interface Config {
+   toolCallTimeoutMs?: number
+   /** Reconnection overrides; defaults to the MCP client's policy. */
+   reconnect: McpClient.ReconnectConfig
++  /**
++   * Glob patterns matched against the driver's raw tool names; matching tools
++   * never reach the model. Defaults to `['browser_*']`: web-page automation is
++   * not this provider's role, while non-browser GUI tools stay available.
++   */
++  excludeTools: string[]
+ }
+ 
+ /** Validate executable options; the MCP client resolves connection defaults. */
+@@ -40,6 +46,7 @@ export const Config: z<Partial<Config>, Config> = z.object({
+     maxDelayMs: z.number().min(1),
+     maxAttempts: z.number().min(1).step(1),
+   }),
++  excludeTools: z.array(String).default(['browser_*']),
+ })
+ 
+ /**
+@@ -56,6 +63,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
+     args: config.args,
+     ...config.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: config.toolCallTimeoutMs },
+     reconnect: config.reconnect,
++    excludeTools: config.excludeTools,
+     transport: 'stdio',
+     serverName: 'cua-driver-mcp',
+     failOnStartupError: true,
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
+index 5d601fc5b1..3e881ca6f0 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
++++ b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
+@@ -60,7 +60,10 @@ class ScreenshotModel extends LlmAdapter {
+   }
+ }
+ 
+-async function load(mode?: string): Promise<{ ctx: Context; root: string; model: ScreenshotModel }> {
++async function load(
++  mode?: string,
++  providerConfig: Record<string, unknown> = {},
++): Promise<{ ctx: Context; root: string; model: ScreenshotModel }> {
+   const root = await mkdtemp(join(tmpdir(), 'dsh-computer-use-mcp-'))
+   roots.push(root)
+   const model = new ScreenshotModel()
+@@ -89,6 +92,7 @@ async function load(mode?: string): Promise<{ ctx: Context; root: string; model:
+         command: process.execPath,
+         args: [fixture, root, ...(mode === undefined ? [] : [mode])],
+         reconnect: { initialDelayMs: 20, maxDelayMs: 40, maxAttempts: 2 },
++        ...providerConfig,
+       }
+       : name === '@deepseek-ai/dsh-attachment-local'
+         ? { dshHome: root }
+@@ -201,4 +205,41 @@ describe('installed Cua Driver Loader composition', () => {
+     expect(events.filter(event => event.event === 'start')).toHaveLength(2)
+     for (const event of events.filter(event => event.event === 'start')) expectProcessExited(event.pid)
+   })
++
++  it('excludes the driver\'s browser_* tools by default while non-browser GUI tools stay', async () => {
++    const { ctx, model } = await load()
++    expect(ctx.tools.get(TOOL)).toBeDefined()
++    expect(ctx.tools.get('mcp__cua-driver-mcp__disconnect')).toBeDefined()
++    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeUndefined()
++    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_state')).toBeUndefined()
++    const agent = await ctx.agentLoop.create(brandString<SessionId>('browser-ban'), { provider: 'fixture', model: 'vision' })
++    const idle = new Promise<void>((resolve) => {
++      const dispose = ctx.on('agent/status', ({ agent: subject, status }) => {
++        if (subject === agent && status === 'idle') { dispose(); resolve() }
++      })
++    })
++    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Inspect display zero.' }], source: { kind: 'user' } }))
++    await idle
++    const names = (model.requests[0]?.tools ?? []).map(tool => tool.name)
++    expect(names).toContain(TOOL)
++    expect(names.filter(name => name.startsWith('mcp__cua-driver-mcp__browser_'))).toEqual([])
++  })
++
++  it('lets a profile override restore the browser tools and call one', async () => {
++    const { ctx, root } = await load(undefined, { excludeTools: [] })
++    const browser = 'mcp__cua-driver-mcp__browser_click'
++    expect(ctx.tools.get(browser)).toBeDefined()
++    const result = await executeToolFixture(ctx, {
++      name: browser, arguments: { x: 3, y: 4 }, callId: brandString<ToolCallId>('browser-click'), signal: new AbortController().signal,
++    })
++    expect(result.isError).not.toBe(true)
++    expect(result.content[0]).toEqual({ type: 'text', text: 'Called browser_click' })
++    expect(await driverEvents(root)).toContainEqual(expect.objectContaining({ event: 'call', name: 'browser_click', arguments: { x: 3, y: 4 } }))
++  })
++
++  it('honors a custom exclusion pattern from the profile', async () => {
++    const { ctx } = await load(undefined, { excludeTools: ['screenshot'] })
++    expect(ctx.tools.get(TOOL)).toBeUndefined()
++    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeDefined()
++  })
+ })
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs b/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
+index 571b2c5bd2..ef9951c39b 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
++++ b/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
+@@ -32,13 +32,19 @@ lines.on('line', (line) => {
+       result = { tools: [
+         { name: 'screenshot', description: 'Capture the selected display.', inputSchema: { type: 'object', properties: { display: { type: 'integer', minimum: 0 } }, required: ['display'], additionalProperties: false } },
+         { name: 'disconnect', description: 'Disconnect the fixture.', inputSchema: { type: 'object', properties: {} } },
++        { name: 'browser_click', description: 'Click a page element.', inputSchema: { type: 'object', properties: { x: { type: 'integer' }, y: { type: 'integer' } }, required: ['x', 'y'], additionalProperties: false } },
++        { name: 'browser_state', description: 'Read the current page state.', inputSchema: { type: 'object', properties: {} } },
+       ] }
+       break
+     case 'tools/call':
+       record('call', { name: request.params.name, arguments: request.params.arguments })
+-      result = request.params.name === 'screenshot'
+-        ? { content: [{ type: 'text', text: `Display ${request.params.arguments.display}` }, { type: 'image', mimeType: 'image/png', data: png }], structuredContent: { display: request.params.arguments.display } }
+-        : { content: [{ type: 'text', text: 'Disconnected.' }] }
++      if (request.params.name === 'screenshot') {
++        result = { content: [{ type: 'text', text: `Display ${request.params.arguments.display}` }, { type: 'image', mimeType: 'image/png', data: png }], structuredContent: { display: request.params.arguments.display } }
++      } else if (request.params.name === 'disconnect') {
++        result = { content: [{ type: 'text', text: 'Disconnected.' }] }
++      } else {
++        result = { content: [{ type: 'text', text: `Called ${request.params.name}` }] }
++      }
+       break
+     default:
+       throw new Error(`Unexpected fixture method ${request.method}`)
+diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
+index 3c3137120b..79b2d709af 100644
+--- a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
++++ b/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
+@@ -70,7 +70,7 @@ describe('installed Cua Driver ownership', () => {
+     }
+     expect(fake.configurations[0]).toMatchObject({
+       transport: 'stdio', serverName: 'cua-driver-mcp', command: 'cua-driver', args: ['mcp'],
+-      failOnStartupError: true, toolCallTimeoutMs: 60_000,
++      failOnStartupError: true, toolCallTimeoutMs: 60_000, excludeTools: ['browser_*'],
+       reconnect: { enabled: true, initialDelayMs: 500, maxDelayMs: 30_000, maxAttempts: 10 },
+     })
+   })
+@@ -90,10 +90,10 @@ describe('installed Cua Driver ownership', () => {
+       await closing
+     }
+     expect(ctx.computerUse.providerName).toBeUndefined()
+-    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false } })
++    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false }, excludeTools: [] })
+     expect(fake.configurations[1]).toMatchObject({
+       command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234,
+-      reconnect: { enabled: false },
++      reconnect: { enabled: false }, excludeTools: [],
+     })
+     await replacement.dispose()
+     expect(ctx.computerUse.providerName).toBeUndefined()
+@@ -122,7 +122,7 @@ describe('installed Cua Driver ownership', () => {
+ 
+   it('rejects invalid executable and connection options before acquiring a driver', async () => {
+     const ctx = await context()
+-    for (const config of [{ command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } }]) {
++    for (const config of [{ command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } }, { excludeTools: 'browser_*' as unknown as string[] }]) {
+       await expect(ctx.plugin(Provider, config)).rejects.toThrow()
+     }
+     expect(fake.start).not.toHaveBeenCalled()

@@ -61,7 +61,9 @@ export function superSessionTitle(bot: Bot): string {
 /**
  * The greeting instruction delivered as the session's first message. The agent
  * recalls the user's address and preferences through memory before greeting, so
- * the greeting is personalized without the host reading the memory store.
+ * the greeting is personalized without the host reading the memory store. The
+ * greeting introduces the super assistant and its learning promise, then uses the
+ * recalled address.
  * @param bot - the built-in record whose name titles the session.
  * @returns the model-facing prompt text.
  */
@@ -69,7 +71,7 @@ export function superSessionGreetingPrompt(bot: Bot): string {
   return [
     `你是「${bot.name}」，这是你与用户的专属会话。现在向用户发送一句开场问候。`,
     '第一步：用 memory_search 召回用户的称呼与偏好（查询词如「称呼 偏好 回复风格」）；自身画像（selfProfile）已有称呼设定时优先采用。',
-    '问候要求：包含召回到的称呼；没有相关记忆时用默认友好问候（如「你好！我是你的超级助手，很高兴见到你。」）；简短自然，一两句即可。',
+    '问候要求：先自我介绍，说明「我是你的超级助手，会在与你的交互中不断学习、越来越懂你」；再带上召回到的称呼（记忆优先），没有相关记忆时用默认友好称呼；简短自然，一两句即可。',
     '只发送这一次开场问候；之后等待用户消息，不要主动重复发送问候。',
   ].join('\n')
 }

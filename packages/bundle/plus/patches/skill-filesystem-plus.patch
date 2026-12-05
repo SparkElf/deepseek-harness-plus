@@ -1,0 +1,64 @@
+diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill-filesystem/src/index.ts
+index 229dafc0ec..e838549d13 100644
+--- a/packages/skill/skill-filesystem/src/index.ts
++++ b/packages/skill/skill-filesystem/src/index.ts
+@@ -121,6 +121,7 @@ interface SkillText {
+ interface ParsedSkill extends SkillText {
+   name: string
+   description: string
++  summary?: string
+   whenToUse?: string
+   invocation: SkillInvocationPolicy
+   metadata?: Record<string, unknown>
+@@ -243,6 +244,7 @@ export class FileSystemSkillProvider implements SkillProvider {
+     return {
+       name: parsed.name,
+       description: parsed.description,
++      ...parsed.summary !== undefined ? { summary: parsed.summary } : {},
+       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
+       invocation: parsed.invocation,
+       source: candidate.source,
+@@ -804,6 +806,7 @@ async function discoverRoot(
+     skills.push({
+       name: parsed.name,
+       description: parsed.description,
++      ...parsed.summary !== undefined ? { summary: parsed.summary } : {},
+       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
+       invocation: parsed.invocation,
+       provider,
+@@ -900,6 +903,7 @@ async function parseSkillFile(
+   return {
+     name,
+     description,
++    ...optionalString(parsed.data, 'summary'),
+     ...optionalString(parsed.data, 'whenToUse'),
+     invocation,
+     ...optionalMetadata(parsed.data),
+diff --git a/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts b/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
+index 9d094c0321..17bba1088d 100644
+--- a/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
++++ b/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
+@@ -272,6 +272,7 @@ describe('FileSystemSkillProvider', () => {
+       '---',
+       'name: rich-skill',
+       'description: rich description',
++      'summary: One-line rich introduction',
+       'whenToUse: For richer local parsing',
+       'disable-model-invocation: off',
+       'user-invocable: YES',
+@@ -309,6 +310,7 @@ describe('FileSystemSkillProvider', () => {
+       'user-only-skill',
+     ])
+     expect(flatSummary.invocation).toEqual({ modelInvocable: true, userInvocable: true })
++    expect(flatSummary).not.toHaveProperty('summary')
+     expect(await ctx.skills.get('flat-skill')).toBeUndefined()
+     expect(await ctx.skills.get('no-trailing-body')).toMatchObject({
+       invocation: { modelInvocable: true, userInvocable: true },
+@@ -322,6 +324,7 @@ describe('FileSystemSkillProvider', () => {
+       content: 'Model-only.',
+     })
+     expect(await ctx.skills.get('rich-skill')).toMatchObject({
++      summary: 'One-line rich introduction',
+       whenToUse: 'For richer local parsing',
+       invocation: { modelInvocable: true, userInvocable: true },
+       metadata: { owner: 'tests' },

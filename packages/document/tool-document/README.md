@@ -25,9 +25,9 @@ After an Office skill loads, the model gains three tools. `document_render` retu
 <a id="use-this-package"></a>
 ## Use this package
 
-The [Web bundle](../../bundle/web-app/README.md) and the [SDK bundle](../../bundle/sdk-app/README.md) mount this plugin with `office-kit` in Desktop, ordinary `dsh web`, and the SDK; in the Web bundle the `standard` and `ptc` agent presets include it and the `minimal` preset does not. Loading any configured [Office skill](../../skill/skill-office/README.md) activates all three tools from the next model step, whether loaded by a model `skill` call, a nested PTC call, or direct user invocation such as `/office`. Failed loads and other skills do not activate them. Calls before activation return `UNKNOWN_TOOL`.
+The [Web bundle](../../bundle/web-app/README.md) and the [SDK bundle](../../bundle/sdk-app/README.md) mount this plugin with `office-kit` in Desktop, ordinary `dsh web`, and the SDK; in the Web bundle the `standard` and `ptc` agent presets include it and the `minimal` preset does not. The three tools are resident: every agent carries them from creation without loading any skill, and they survive resume, fork, and plugin reload. The exposed `office` skill is retired in Plus; the `word` / `excel` / `pptx` carrier skills carry the render-preview and recalculate-convert references.
 
-Activation matches only the skill names listed in `activationSkills`, so mount [`@deepseek-ai/dsh-skill-office`](../../skill/skill-office/README.md) or another provider that registers skills with those names; without one, the three tools never appear.
+`activationSkills` is a legacy schema field kept for configuration compatibility; it no longer gates the tools, which are admitted for every agent regardless of skill loads.
 
 The tools read the Office kit service at each call. When Kit is missing, calls fail with the service's `unavailable` message; while the service is absent, calls fail with `The document converter is unavailable.` Every `unavailable` failure tells the model to inform the user, or to retry later when the cause may be temporary, such as a full output store or a service being unloaded, without substituting system soffice, npx, or another converter. When the call named `renderer: poppler`, the hint instead says `Omit renderer, or choose libreoffice.`
 
@@ -40,7 +40,7 @@ The tools read the Office kit service at each call. When Kit is missing, calls f
 
 | Field | Default | Meaning |
 |---|---|---|
-| `activationSkills` | `[office]` | Nonempty list of kebab-case skill names whose successful loading activates all three tools |
+| `activationSkills` | `[office]` | Legacy schema field kept for compatibility; the tools are resident and it no longer gates them |
 | `maxImages` | `20` | Maximum images one render returns, including worksheet fragments |
 | `maxImagePixels` | `8388608` | Maximum pixels of each image |
 | `maxImageDimension` | `8192` | Maximum width and height of each image |

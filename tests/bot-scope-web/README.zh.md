@@ -24,3 +24,6 @@ global setup 采纳已记录的运行中实例，或在 `http://127.0.0.1:3085`�
 - **stale-host 错误恢复**：部署前 host bundle 下，收窄策略块显示加载失败与重试控件。
 
 每个用例经共享 Plus Web 诊断记录带堆栈的页面错误、console 错误、失败请求与 HTTP 失败；失败保留截图/视频/trace 证据。
+## 运行范围（CI-only）
+
+本套件为 Playwright 载体，**仅远端 CI 门禁运行**；本地浏览器/UI 验收一律 ego-browser（ego-lite），禁本地跑本套件（AGENTS 最小测试范围+ego 强制）。

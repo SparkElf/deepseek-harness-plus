@@ -5,7 +5,7 @@
  * @module @deepseek-ai/dsh-experimental-liveshare/src/client/ShareCreateForm
  */
 
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CreatedShare } from '../share-api-types.ts'
@@ -238,6 +238,16 @@ export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCrea
     sessionModeControlId, capabilityControlId,
   } = form
   const unavailable = disabled || busy
+  const onSessionMode = useCallback((mode: ViewerSessionMode): void => { form.setSessionMode(mode) }, [form])
+  const onAllowsFork = useCallback((value: boolean): void => { form.setAllowsFork(value) }, [form])
+  /* v8 ignore next -- the create form's plugin controls match the edit panel's covered controls. */
+  const onPluginAccess = useCallback((next: PluginAccess): void => { form.setPluginAccess(next) }, [form])
+  /* v8 ignore next -- the same control is covered by the edit panel. */
+  const onCapabilities = useCallback(
+    (next: readonly ViewerPluginPolicy[]): void => { form.setCapabilities(next) },
+    [form],
+  )
+
   return (
     <div className={css.permissions}>
       <SharePermissionFields
@@ -249,12 +259,10 @@ export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCrea
         disabled={unavailable}
         sessionModeControlId={sessionModeControlId}
         capabilityControlId={capabilityControlId}
-        onSessionMode={(mode) => { form.setSessionMode(mode) }}
-        onAllowsFork={(value) => { form.setAllowsFork(value) }}
-        /* v8 ignore next 2 -- the create form's plugin controls match the edit panel's covered controls. */
-        onPluginAccess={(next) => { form.setPluginAccess(next) }}
-        /* v8 ignore next -- the same control is covered by the edit panel. */
-        onCapabilities={(next) => { form.setCapabilities(next) }}
+        onSessionMode={onSessionMode}
+        onAllowsFork={onAllowsFork}
+        onPluginAccess={onPluginAccess}
+        onCapabilities={onCapabilities}
         t={t}
       />
       <ShareMemberPicker

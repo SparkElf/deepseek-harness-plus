@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for sandbox.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/sandbox.md
-sandbox.md: 7160ac699a21a319c991ae70262a8bf61da86b0c
-sandbox.zh.md: 6d2b10d63a0e180bc0fe39cc47930e66dee72466
+/process-sandbox:
+  en: e0d4876306b192c3
+  zh: 63baaa0c79e87deb
+/process-sandbox/modes-and-enforcement:
+  en: 3e518b62c9bbcd6e
+  zh: d59d4a3830ce7cf6
+/process-sandbox/per-call-policy:
+  en: c773721746a08849
+  zh: f38e0a97b35efa75
+/process-sandbox/wrapped-argv-and-classification-dialects:
+  en: 2ba8930762e92e40
+  zh: 220f64da1a9e5d57
+/process-sandbox/provider-and-fail-closed-errors:
+  en: a1f9649b3cde0aca
+  zh: 6708348a70eb2451

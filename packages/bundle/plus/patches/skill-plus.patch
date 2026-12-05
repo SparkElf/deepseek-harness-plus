@@ -1,0 +1,1166 @@
+diff --git a/packages/skill/skill/src/error.d.ts b/packages/skill/skill/src/error.d.ts
+new file mode 100644
+index 0000000000..48461cb659
+--- /dev/null
++++ b/packages/skill/skill/src/error.d.ts
+@@ -0,0 +1,18 @@
++/** Typed skill failures shared by the registry, providers, and the `skill` tool. */
++import { HarnessError } from '@deepseek-ai/dsh-error';
++/**
++ * Every {@link SkillError} code:
++ * - `SKILL_NOT_FOUND`: no visible skill has the name, or it disappeared; the model picks another skill.
++ * - `SKILL_NOT_MODEL_INVOCABLE`: the skill exists but its invocation policy excludes model calls.
++ * - `SKILL_INVALID_DEFINITION`: a provider returned a candidate, definition, or catalog observation that violates the registry contract.
++ * - `SKILL_READ_FAILED`: reading a skill file failed for a reason other than its absence; `cause` is the original error.
++ */
++export declare const SKILL_ERROR_CODES: readonly ["SKILL_NOT_FOUND", "SKILL_NOT_MODEL_INVOCABLE", "SKILL_INVALID_DEFINITION", "SKILL_READ_FAILED"];
++/** One {@link SkillError} code. */
++export type SkillErrorCode = typeof SKILL_ERROR_CODES[number];
++/** Typed skill failure; `code` is one of {@link SKILL_ERROR_CODES}. */
++export declare class SkillError extends HarnessError {
++    readonly code: SkillErrorCode;
++    constructor(message: string, code: SkillErrorCode, options?: ErrorOptions);
++}
++//# sourceMappingURL=error.d.ts.map
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/error.d.ts.map b/packages/skill/skill/src/error.d.ts.map
+new file mode 100644
+index 0000000000..108d0e0be2
+--- /dev/null
++++ b/packages/skill/skill/src/error.d.ts.map
+@@ -0,0 +1 @@
++{"version":3,"file":"error.d.ts","sourceRoot":"","sources":["error.ts"],"names":[],"mappings":"AAAA,oFAAoF;AAEpF,OAAO,EAAE,YAAY,EAAE,MAAM,wBAAwB,CAAA;AAErD;;;;;;GAMG;AACH,eAAO,MAAM,iBAAiB,4GAKpB,CAAA;AAEV,mCAAmC;AACnC,MAAM,MAAM,cAAc,GAAG,OAAO,iBAAiB,CAAC,MAAM,CAAC,CAAA;AAE7D,uEAAuE;AACvE,qBAAa,UAAW,SAAQ,YAAY;IAC1C,SAAkB,IAAI,EAAE,cAAc,CAAA;gBAE1B,OAAO,EAAE,MAAM,EAAE,IAAI,EAAE,cAAc,EAAE,OAAO,CAAC,EAAE,YAAY;CAK1E"}
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/error.js b/packages/skill/skill/src/error.js
+new file mode 100644
+index 0000000000..814423084d
+--- /dev/null
++++ b/packages/skill/skill/src/error.js
+@@ -0,0 +1,25 @@
++/** Typed skill failures shared by the registry, providers, and the `skill` tool. */
++import { HarnessError } from '@deepseek-ai/dsh-error';
++/**
++ * Every {@link SkillError} code:
++ * - `SKILL_NOT_FOUND`: no visible skill has the name, or it disappeared; the model picks another skill.
++ * - `SKILL_NOT_MODEL_INVOCABLE`: the skill exists but its invocation policy excludes model calls.
++ * - `SKILL_INVALID_DEFINITION`: a provider returned a candidate, definition, or catalog observation that violates the registry contract.
++ * - `SKILL_READ_FAILED`: reading a skill file failed for a reason other than its absence; `cause` is the original error.
++ */
++export const SKILL_ERROR_CODES = [
++    'SKILL_NOT_FOUND',
++    'SKILL_NOT_MODEL_INVOCABLE',
++    'SKILL_INVALID_DEFINITION',
++    'SKILL_READ_FAILED',
++];
++/** Typed skill failure; `code` is one of {@link SKILL_ERROR_CODES}. */
++export class SkillError extends HarnessError {
++    code;
++    constructor(message, code, options) {
++        super(message, code, options);
++        this.name = 'SkillError';
++        this.code = code;
++    }
++}
++//# sourceMappingURL=error.js.map
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/error.js.map b/packages/skill/skill/src/error.js.map
+new file mode 100644
+index 0000000000..b2017b7aaf
+--- /dev/null
++++ b/packages/skill/skill/src/error.js.map
+@@ -0,0 +1 @@
++{"version":3,"file":"error.js","sourceRoot":"","sources":["error.ts"],"names":[],"mappings":"AAAA,oFAAoF;AAEpF,OAAO,EAAE,YAAY,EAAE,MAAM,wBAAwB,CAAA;AAErD;;;;;;GAMG;AACH,MAAM,CAAC,MAAM,iBAAiB,GAAG;IAC/B,iBAAiB;IACjB,2BAA2B;IAC3B,0BAA0B;IAC1B,mBAAmB;CACX,CAAA;AAKV,uEAAuE;AACvE,MAAM,OAAO,UAAW,SAAQ,YAAY;IACxB,IAAI,CAAgB;IAEtC,YAAY,OAAe,EAAE,IAAoB,EAAE,OAAsB;QACvE,KAAK,CAAC,OAAO,EAAE,IAAI,EAAE,OAAO,CAAC,CAAA;QAC7B,IAAI,CAAC,IAAI,GAAG,YAAY,CAAA;QACxB,IAAI,CAAC,IAAI,GAAG,IAAI,CAAA;IAClB,CAAC;CACF"}
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/index.d.ts b/packages/skill/skill/src/index.d.ts
+new file mode 100644
+index 0000000000..742d64e484
+--- /dev/null
++++ b/packages/skill/skill/src/index.d.ts
+@@ -0,0 +1,299 @@
++/**
++ * Agent skill provider registry.
++ *
++ * This package owns the Service Definition role of the skill capability seam.
++ * Concrete
++ * providers such as `@deepseek-ai/dsh-skill-filesystem` decide where skills come
++ * from; this service only merges provider catalogs, resolves the winning skill
++ * for a name, and exposes the winning summaries and definitions to consumers.
++ *
++ * @module @deepseek-ai/dsh-skill
++ */
++import { Context, Service } from '@deepseek-ai/cordis';
++import type { ScopeKey } from '@deepseek-ai/dsh-scope';
++import type Schema from '@deepseek-ai/schemastery';
++export { SkillError, type SkillErrorCode } from './error.ts';
++/** Standard precedence rank for packaged skill providers and local bundled roots. */
++export declare const BUNDLED_SKILL_RANK = 600;
++/**
++ * Return whether a string is a valid kebab-case skill name.
++ * @param name - candidate skill name to validate.
++ * @returns whether the name matches the public skill-name grammar.
++ */
++export declare function isSkillName(name: string): boolean;
++/** Origin bucket for a skill contribution. The value is prompt-visible metadata, not precedence by itself. */
++export type SkillSource = 'project-dsh' | 'project-agents' | 'runtime' | 'user-dsh' | 'user-agents' | 'custom' | 'bundled' | (string & {});
++/** Optional provider-specific base used by loaded skill bodies to resolve relative resources. */
++export type SkillResourceBase = {
++    readonly kind: 'directory';
++    readonly path: string;
++} | {
++    readonly kind: 'url';
++    readonly url: string;
++} | {
++    readonly kind: 'opaque';
++    readonly description: string;
++};
++/** Invocation controls shared by skill discovery consumers. */
++export interface SkillInvocationPolicy {
++    /** Whether model-facing catalogs and loaders include this skill. */
++    readonly modelInvocable: boolean;
++    /** Whether human-facing command catalogs and loaders include this skill. */
++    readonly userInvocable: boolean;
++}
++/** Invocation-neutral skill metadata returned by `ctx.skills.list()`. */
++export interface SkillSummary {
++    /** Absolute instruction file path when supplied by the provider; absent for virtual skills. */
++    readonly path?: string;
++    /** Kebab-case identifier used to address the skill. */
++    readonly name: string;
++    /** Short routing description shown by discovery consumers. */
++    readonly description: string;
++    /** Optional extra routing guidance. */
++    readonly whenToUse?: string;
++    /** Resolved model and user invocation controls. */
++    readonly invocation: SkillInvocationPolicy;
++    /** Discovery source that produced this winning skill. */
++    readonly source: SkillSource;
++    /** Provider that owns this skill body. */
++    readonly provider: string;
++    /** Provider-specific base for relative resources. */
++    readonly resourceBase?: SkillResourceBase;
++}
++/** Provider catalog entry used by the registry to merge and later load skills. */
++export interface SkillCandidate extends SkillSummary {
++    /** Lower ranks win duplicate skill names before provider registration order is considered. */
++    readonly rank: number;
++    /** Opaque provider-owned handle passed back to `provider.get()`. */
++    readonly locator: unknown;
++    /** Parsed optional metadata object from provider-specific skill frontmatter. */
++    readonly metadata?: Readonly<Record<string, unknown>>;
++}
++/** Complete parsed skill definition, including the body loaded by `ctx.skills.get()`. */
++export interface SkillDefinition extends SkillSummary {
++    /** Markdown instruction body after any provider-specific metadata removal. */
++    readonly content: string;
++    /** Parsed optional metadata object from frontmatter. */
++    readonly metadata?: Readonly<Record<string, unknown>>;
++}
++/** Runtime skill contribution accepted by `ctx.skills.register()`. */
++export type SkillRegistration = Omit<SkillDefinition, 'invocation' | 'provider'> & {
++    /** Invocation controls; omission permits both model and user surfaces. */
++    readonly invocation?: SkillInvocationPolicy;
++    /** Provider label; omission uses the registry-owned runtime provider. */
++    readonly provider?: string;
++};
++/** Caller context used for cwd-sensitive and abortable provider work. */
++export interface SkillLookupOptions {
++    /** Workspace selector for the current lookup. */
++    readonly cwd?: string | undefined;
++    /** Abort discovery or loading work for the current caller. */
++    readonly signal?: AbortSignal | undefined;
++}
++/**
++ * Registry read options: provider lookup context plus the viewing scope.
++ * The registry consumes `scope` to select layers; providers receive the same
++ * borrowed options object and read only their {@link SkillLookupOptions}
++ * contract from it.
++ */
++export interface SkillViewOptions extends SkillLookupOptions {
++    /** Viewing scope (the calling agent); omitted reads the global layer alone. */
++    readonly scope?: ScopeKey | undefined;
++}
++/**
++ * Return whether a skill may be advertised to and loaded by a model.
++ * @param skill - skill metadata carrying resolved invocation controls.
++ * @returns whether the policy permits model invocation.
++ */
++export declare function isModelInvocable(skill: Pick<SkillSummary, 'invocation'>): boolean;
++/**
++ * Return whether a skill may be advertised to and loaded by a human-facing command.
++ * @param skill - skill metadata carrying resolved invocation controls.
++ * @returns whether the policy permits user invocation.
++ */
++export declare function isUserInvocable(skill: Pick<SkillSummary, 'invocation'>): boolean;
++/**
++ * Durable source for the context message a user-explicit skill invocation
++ * injects: the user's own words ride a plain user message, and the rendered
++ * skill body follows as injected `instructions`-form context carrying this
++ * source, so transcript consumers present the injection from metadata
++ * instead of re-parsing the model-facing text.
++ */
++export interface SkillInvocationSource {
++    readonly kind: 'skill-invocation';
++    /** Invoked skill name, validated user-invocable at the injecting boundary. */
++    readonly name: string;
++    /** Injected skill bodies are instructions for the model to follow. */
++    readonly form: 'instructions';
++}
++declare module '@deepseek-ai/dsh-llm' {
++    interface MessageSourceMap {
++        /** A user-explicit skill invocation injected by the host. */
++        'skill-invocation': SkillInvocationSource;
++    }
++}
++/**
++ * Render one loaded skill for the model. The output is shared verbatim by the
++ * `skill` tool result and the user-explicit invocation injection, so the model
++ * sees one canonical `<skill_content>` shape on both paths. The name rides an
++ * escaped attribute; the body is embedded verbatim (skills are trusted local
++ * content, and user-supplied invocation text stays outside this wrapper).
++ * @param skill - name, provider, optional resource base, and body to render.
++ * @returns the complete model-facing `<skill_content>` block.
++ */
++export declare function renderSkillContent(skill: Pick<SkillDefinition, 'name' | 'provider' | 'resourceBase' | 'content'>): string;
++/**
++ * Escape model-facing prose embedded inside skill markup so provider-supplied
++ * text cannot open or close framing tags.
++ * @param value - raw prose to embed.
++ * @returns the escaped text.
++ */
++export declare function escapeText(value: string): string;
++/** One catalog observation plus whether discovery completed within a stable catalog revision. */
++export interface SkillCatalogSnapshot {
++    /** Sorted invocation-neutral summaries collected in this observation. */
++    readonly skills: SkillSummary[];
++    /** Whether every registered provider completed without a concurrent catalog revision. */
++    readonly complete: boolean;
++}
++/** Provider candidates plus whether the current discovery is authoritative. */
++export interface SkillProviderObservation {
++    /** Candidates available from the current provider discovery. */
++    readonly candidates: readonly SkillCandidate[];
++    /** Whether discovery completed and these candidates may be cached. */
++    readonly complete: boolean;
++}
++/** Provider interface for one source of skills, such as local directories or a remote registry. */
++export interface SkillProvider {
++    /** Unique provider name in the `ctx.skills` registry. */
++    readonly name: string;
++    /**
++     * List available skill candidates for the current lookup context. Provider
++     * plugins register synchronously during `apply()`; remote initialization,
++     * authentication, and discovery are awaited inside this method. Implementations
++     * should settle promptly when `options.signal` aborts.
++     * @param options - lookup options; `cwd` selects workspace-sensitive skills and `signal` cancels work.
++     * @returns provider candidates as a complete-array shorthand, or an explicit
++     *   observation when usable candidates came from incomplete discovery.
++     */
++    readonly list: (options: SkillLookupOptions) => Promise<readonly SkillCandidate[] | SkillProviderObservation>;
++    /**
++     * Load a complete skill body for a previously listed candidate.
++     * @param candidate - the winning candidate originally returned by this provider.
++     * @param options - lookup options; `cwd` selects workspace-sensitive skills and `signal` cancels work.
++     * @returns the full skill body, or `undefined` if it is no longer loadable.
++     */
++    readonly get: (candidate: SkillCandidate, options: SkillLookupOptions) => Promise<SkillDefinition | undefined>;
++}
++/** Registration-scoped lifecycle and invalidation capability borrowed by one provider. */
++export interface SkillProviderControl {
++    /** Aborts if registration fails or when the exact provider registration is disposed. */
++    readonly signal: AbortSignal;
++    /** Invalidate completed catalogs and notify consumers only while the exact registration remains active. */
++    readonly invalidate: () => void;
++}
++/** Skill registry configuration. */
++export interface Config {
++    /** Maximum number of completed cwd/provider catalogs kept in memory. */
++    readonly collectCacheMaxEntries?: number;
++}
++declare module '@deepseek-ai/cordis' {
++    interface Context {
++        skills: SkillRegistry;
++    }
++    interface Events {
++        /**
++         * A skill provider, runtime contribution, or provider-backed catalog may
++         * have changed. This is an unfiltered invalidation notification; consumers
++         * refetch the catalog for their own lookup options. Listener failures are
++         * contained and cannot veto the registry mutation.
++         * @mode emit
++         */
++        'skills/change'(): void;
++    }
++}
++/**
++ * Layered registry of skill providers, the host+per-scope shape the tools
++ * registry established. A registration files into the layer of its calling
++ * context's scope ({@link scopeOf}): host rows and repository plugins land in
++ * the global layer, while a plugin mounted by an agent preset's standing
++ * composition lands in that preset's layer. A read merges the global layer
++ * with the viewing scope's chain — the nearest layer's entry wins a duplicate
++ * name outright, and the rank order decides duplicates only within one layer.
++ * It exposes sorted invocation-neutral summaries and loads full skill bodies
++ * on demand.
++ */
++export declare class SkillRegistry extends Service {
++    static Config: Schema<Config>;
++    private readonly collectCacheMaxEntries;
++    private readonly layers;
++    private readonly collectCache;
++    private revision;
++    private nextProviderOrder;
++    /** Stable identities for cache keys; scope keys are opaque identity-compared objects. */
++    private readonly scopeIds;
++    private nextScopeId;
++    constructor(ctx: Context, config?: Config);
++    /**
++     * Register a borrowed same-process provider synchronously during plugin
++     * apply, into the calling context's layer: a scoped context (an agent
++     * preset's standing mount) registers for that scope alone, an unscoped
++     * context registers globally. Duplicate names within one layer and reserved
++     * names throw; remote initialization belongs in `list()`. Fiber disposal
++     * unregisters the provider and invalidates catalog caches.
++     * @param create - synchronous factory receiving this registration's lifecycle and invalidation control.
++     * @returns the exact Cordis effect disposer that unregisters this provider;
++     *   composite effects may yield it directly to preserve teardown ordering.
++     */
++    registerProvider(create: (control: SkillProviderControl) => SkillProvider): () => void;
++    /**
++     * Register a borrowed readonly runtime skill into the calling context's
++     * layer. Project entries outrank runtime entries, which outrank user
++     * entries, within one layer. Same-name runtime entries in one layer are
++     * first-wins; a duplicate logs a warning and receives a no-op disposer so
++     * it cannot remove the winner.
++     * @param skill - the skill definition input; omitted invocation and provider fields receive defaults.
++     * @returns the exact Cordis effect disposer, preserving composite teardown order and invalidating caches.
++     */
++    register(skill: SkillRegistration): () => void;
++    /**
++     * List invocation-neutral skill summaries for a workspace. Consumers apply
++     * model or user invocation policy at their operational boundary. Lookup
++     * options and provider candidates are readonly same-process values borrowed
++     * throughout discovery.
++     * @param options - view options; `scope` selects the viewing agent's layers, `cwd` selects project roots, and `signal` cancels discovery.
++     * @returns all sorted winning summaries.
++     */
++    list(options?: SkillViewOptions): Promise<SkillSummary[]>;
++    /**
++     * Observe the current invocation-neutral catalog and whether discovery completed within a stable revision.
++     * Incomplete observations are never cached, allowing consumers to retain last-good state and
++     * retry on their next request boundary.
++     * @param options - view options; `scope` selects the viewing agent's layers, `cwd` selects project roots, and `signal` cancels discovery.
++     * @returns sorted summaries plus discovery-completeness state.
++     */
++    snapshot(options?: SkillViewOptions): Promise<SkillCatalogSnapshot>;
++    /**
++     * Load and validate the winning candidate, passing its opaque discovery locator back to the
++     * provider. Cancellation is rechecked after selection, including cache hits, and raced against
++     * loading so an uncooperative provider cannot hang the caller.
++     * @param name - kebab-case skill name.
++     * @param options - view options; `scope` selects the viewing agent's layers,
++     *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.
++     * @returns the full skill, including body content, or `undefined`.
++     */
++    get(name: string, options?: SkillViewOptions): Promise<SkillDefinition | undefined>;
++    private collect;
++    private collectFresh;
++    private collectLayer;
++    private listLayerCandidates;
++    private invalidateCache;
++    /** Invalidate after a stale definition load, only while the exact registration that produced the entry is still live. */
++    private invalidateEntry;
++    private scopeId;
++    private collectCacheKey;
++    /** Notify catalog observers without making their refresh work load-bearing. */
++    private notifyChange;
++}
++export default SkillRegistry;
++//# sourceMappingURL=index.d.ts.map
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/index.d.ts.map b/packages/skill/skill/src/index.d.ts.map
+new file mode 100644
+index 0000000000..8b1fbb46bf
+--- /dev/null
++++ b/packages/skill/skill/src/index.d.ts.map
+@@ -0,0 +1 @@
++{"version":3,"file":"index.d.ts","sourceRoot":"","sources":["index.ts"],"names":[],"mappings":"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"}
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/index.js b/packages/skill/skill/src/index.js
+new file mode 100644
+index 0000000000..064e1d718e
+--- /dev/null
++++ b/packages/skill/skill/src/index.js
+@@ -0,0 +1,634 @@
++/**
++ * Agent skill provider registry.
++ *
++ * This package owns the Service Definition role of the skill capability seam.
++ * Concrete
++ * providers such as `@deepseek-ai/dsh-skill-filesystem` decide where skills come
++ * from; this service only merges provider catalogs, resolves the winning skill
++ * for a name, and exposes the winning summaries and definitions to consumers.
++ *
++ * @module @deepseek-ai/dsh-skill
++ */
++import { Service } from '@deepseek-ai/cordis';
++import { SkillError } from "./error.js";
++import { assertNever } from '@deepseek-ai/dsh-util-values';
++import { NamedEntries, ScopedLayers, scopeChainOf, scopeOf } from '@deepseek-ai/dsh-scope';
++import z from '@deepseek-ai/schemastery';
++export { SkillError } from "./error.js";
++const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
++const DEFAULT_COLLECT_CACHE_ENTRIES = 128;
++const MAX_COLLECT_ATTEMPTS = 2;
++const RUNTIME_PROVIDER = 'runtime';
++const RUNTIME_RANK = 250;
++/** Standard precedence rank for packaged skill providers and local bundled roots. */
++export const BUNDLED_SKILL_RANK = 600;
++/**
++ * Return whether a string is a valid kebab-case skill name.
++ * @param name - candidate skill name to validate.
++ * @returns whether the name matches the public skill-name grammar.
++ */
++export function isSkillName(name) {
++    return SKILL_NAME.test(name);
++}
++/**
++ * Return whether a skill may be advertised to and loaded by a model.
++ * @param skill - skill metadata carrying resolved invocation controls.
++ * @returns whether the policy permits model invocation.
++ */
++export function isModelInvocable(skill) {
++    return skill.invocation.modelInvocable;
++}
++/**
++ * Return whether a skill may be advertised to and loaded by a human-facing command.
++ * @param skill - skill metadata carrying resolved invocation controls.
++ * @returns whether the policy permits user invocation.
++ */
++export function isUserInvocable(skill) {
++    return skill.invocation.userInvocable;
++}
++/**
++ * Render one loaded skill for the model. The output is shared verbatim by the
++ * `skill` tool result and the user-explicit invocation injection, so the model
++ * sees one canonical `<skill_content>` shape on both paths. The name rides an
++ * escaped attribute; the body is embedded verbatim (skills are trusted local
++ * content, and user-supplied invocation text stays outside this wrapper).
++ * @param skill - name, provider, optional resource base, and body to render.
++ * @returns the complete model-facing `<skill_content>` block.
++ */
++export function renderSkillContent(skill) {
++    const resourceHint = renderResourceHint(skill);
++    return [
++        `<skill_content name="${escapeAttr(skill.name)}">`,
++        '<skill_resources>',
++        ...resourceHint,
++        '</skill_resources>',
++        '',
++        '<skill_instructions>',
++        skill.content,
++        '</skill_instructions>',
++        '</skill_content>',
++    ].join('\n');
++}
++function renderResourceHint(skill) {
++    const base = skill.resourceBase;
++    if (base === undefined) {
++        return [
++            `Resources for this skill are managed by provider "${escapeText(skill.provider)}".`,
++            'Load referenced resources only as needed.',
++        ];
++    }
++    switch (base.kind) {
++        case 'directory':
++            return [
++                `Base directory for this skill: ${escapeText(base.path)}`,
++                'Resolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.',
++            ];
++        case 'url':
++            return [
++                `Base URL for this skill: ${escapeText(base.url)}`,
++                'Resolve relative URLs mentioned by this skill against the base URL before using them. Load referenced resources only as needed.',
++            ];
++        case 'opaque':
++            return [
++                `Resources for this skill: ${escapeText(base.description)}`,
++                'Load referenced resources only as needed.',
++            ];
++        /* v8 ignore start -- SkillResourceBase is a closed union; a future kind must fail compilation here. */
++        default:
++            return assertNever(base, 'SkillResourceBase.kind');
++        /* v8 ignore stop */
++    }
++}
++function escapeAttr(value) {
++    return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
++}
++/**
++ * Escape model-facing prose embedded inside skill markup so provider-supplied
++ * text cannot open or close framing tags.
++ * @param value - raw prose to embed.
++ * @returns the escaped text.
++ */
++export function escapeText(value) {
++    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
++}
++/** One scope's complete skill-registry contribution. */
++class SkillLayer {
++    /** Providers registered through contexts carrying this scope, insertion-ordered. */
++    providers;
++    /** Runtime skills registered through contexts carrying this scope. */
++    runtime = new Map();
++    constructor(scope) {
++        this.providers = new NamedEntries(name => new Error(scope === undefined
++            ? `a skill provider named "${name}" is already registered`
++            : `a skill provider named "${name}" is already registered in this scope`));
++    }
++    /** Whether every contribution table in this aggregate layer is empty. */
++    isEmpty() {
++        return this.providers.isEmpty() && this.runtime.size === 0;
++    }
++}
++/**
++ * Layered registry of skill providers, the host+per-scope shape the tools
++ * registry established. A registration files into the layer of its calling
++ * context's scope ({@link scopeOf}): host rows and repository plugins land in
++ * the global layer, while a plugin mounted by an agent preset's standing
++ * composition lands in that preset's layer. A read merges the global layer
++ * with the viewing scope's chain — the nearest layer's entry wins a duplicate
++ * name outright, and the rank order decides duplicates only within one layer.
++ * It exposes sorted invocation-neutral summaries and loads full skill bodies
++ * on demand.
++ */
++export class SkillRegistry extends Service {
++    static Config = z.object({
++        collectCacheMaxEntries: z.number().default(DEFAULT_COLLECT_CACHE_ENTRIES),
++    });
++    collectCacheMaxEntries;
++    layers = new ScopedLayers(scope => new SkillLayer(scope), () => { this.invalidateCache(); });
++    collectCache = new Map();
++    revision = 0;
++    nextProviderOrder = 0;
++    /** Stable identities for cache keys; scope keys are opaque identity-compared objects. */
++    scopeIds = new WeakMap();
++    nextScopeId = 1;
++    constructor(ctx, config = {}) {
++        super(ctx, 'skills');
++        this.collectCacheMaxEntries = config.collectCacheMaxEntries ?? DEFAULT_COLLECT_CACHE_ENTRIES;
++        assertPositiveInteger('collectCacheMaxEntries', this.collectCacheMaxEntries);
++    }
++    /**
++     * Register a borrowed same-process provider synchronously during plugin
++     * apply, into the calling context's layer: a scoped context (an agent
++     * preset's standing mount) registers for that scope alone, an unscoped
++     * context registers globally. Duplicate names within one layer and reserved
++     * names throw; remote initialization belongs in `list()`. Fiber disposal
++     * unregisters the provider and invalidates catalog caches.
++     * @param create - synchronous factory receiving this registration's lifecycle and invalidation control.
++     * @returns the exact Cordis effect disposer that unregisters this provider;
++     *   composite effects may yield it directly to preserve teardown ordering.
++     */
++    registerProvider(create) {
++        const lifecycle = new AbortController();
++        let registration;
++        let provider;
++        const control = {
++            signal: lifecycle.signal,
++            invalidate: () => {
++                const active = registration;
++                if (active !== undefined && active.layer.providers.get(active.name)?.provider === provider) {
++                    this.invalidateCache();
++                }
++            },
++        };
++        try {
++            provider = create(control);
++            const name = provider.name;
++            if (name === RUNTIME_PROVIDER) {
++                throw new Error(`"${RUNTIME_PROVIDER}" is reserved for runtime skill registrations`);
++            }
++            const order = this.nextProviderOrder;
++            this.nextProviderOrder += 1;
++            return this.layers.effect(this.ctx, (layer) => {
++                const undo = layer.providers.insert(name, { provider, order });
++                registration = { layer, name };
++                return () => {
++                    registration = undefined;
++                    undo();
++                    lifecycle.abort(new Error(`skill provider "${name}" disposed`));
++                };
++            }, { label: 'skills.registerProvider()' });
++        }
++        catch (error) {
++            lifecycle.abort(error);
++            throw error;
++        }
++    }
++    /**
++     * Register a borrowed readonly runtime skill into the calling context's
++     * layer. Project entries outrank runtime entries, which outrank user
++     * entries, within one layer. Same-name runtime entries in one layer are
++     * first-wins; a duplicate logs a warning and receives a no-op disposer so
++     * it cannot remove the winner.
++     * @param skill - the skill definition input; omitted invocation and provider fields receive defaults.
++     * @returns the exact Cordis effect disposer, preserving composite teardown order and invalidating caches.
++     */
++    register(skill) {
++        validateRuntimeSkill(skill);
++        const scope = scopeOf(this.ctx);
++        const existingLayer = scope === undefined ? this.layers.global : this.layers.peek(scope);
++        if (existingLayer !== undefined && existingLayer.runtime.has(skill.name)) {
++            this.ctx.logger.warn(`runtime skill "${skill.name}" ignored because it is already registered`);
++            return () => { };
++        }
++        const definition = {
++            ...skill,
++            invocation: skill.invocation ?? { modelInvocable: true, userInvocable: true },
++            provider: skill.provider ?? RUNTIME_PROVIDER,
++        };
++        return this.layers.effect(this.ctx, (layer) => {
++            layer.runtime.set(definition.name, definition);
++            return () => { layer.runtime.delete(definition.name); };
++        }, { label: 'skills.register()' });
++    }
++    /**
++     * List invocation-neutral skill summaries for a workspace. Consumers apply
++     * model or user invocation policy at their operational boundary. Lookup
++     * options and provider candidates are readonly same-process values borrowed
++     * throughout discovery.
++     * @param options - view options; `scope` selects the viewing agent's layers, `cwd` selects project roots, and `signal` cancels discovery.
++     * @returns all sorted winning summaries.
++     */
++    async list(options = {}) {
++        return (await this.snapshot(options)).skills;
++    }
++    /**
++     * Observe the current invocation-neutral catalog and whether discovery completed within a stable revision.
++     * Incomplete observations are never cached, allowing consumers to retain last-good state and
++     * retry on their next request boundary.
++     * @param options - view options; `scope` selects the viewing agent's layers, `cwd` selects project roots, and `signal` cancels discovery.
++     * @returns sorted summaries plus discovery-completeness state.
++     */
++    async snapshot(options = {}) {
++        const collected = await this.collect(options);
++        return {
++            skills: [...collected.entries.values()]
++                .map(entry => toSummary(entry.candidate))
++                .sort(compareSkillSummary),
++            complete: collected.cacheable,
++        };
++    }
++    /**
++     * Load and validate the winning candidate, passing its opaque discovery locator back to the
++     * provider. Cancellation is rechecked after selection, including cache hits, and raced against
++     * loading so an uncooperative provider cannot hang the caller.
++     * @param name - kebab-case skill name.
++     * @param options - view options; `scope` selects the viewing agent's layers,
++     *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.
++     * @returns the full skill, including body content, or `undefined`.
++     */
++    async get(name, options = {}) {
++        if (!isSkillName(name))
++            return undefined;
++        const collected = await this.collect(options);
++        throwIfAborted(options.signal);
++        const match = collected.entries.get(name);
++        if (match === undefined)
++            return undefined;
++        const definition = await waitWithAbort(match.provider.get(match.candidate, options), options.signal);
++        if (definition === undefined)
++            return undefined;
++        validateDefinition(definition);
++        if (definition.name !== match.candidate.name) {
++            this.invalidateEntry(match);
++            return undefined;
++        }
++        return definition;
++    }
++    async collect(options) {
++        throwIfAborted(options.signal);
++        let attempt = 1;
++        while (true) {
++            const revision = this.revision;
++            // The chain is part of the key rather than assumed stable: a blank-session
++            // recompose re-parents an existing scope without touching this registry,
++            // and only a chain-bearing key makes the next read see the new preset.
++            const key = this.collectCacheKey(options.cwd, scopeChainOf(options.scope), revision);
++            const cached = this.collectCache.get(key);
++            if (cached !== undefined)
++                return { entries: cached, cacheable: true };
++            const result = await this.collectFresh(options);
++            throwIfAborted(options.signal);
++            if (revision !== this.revision) {
++                if (attempt < MAX_COLLECT_ATTEMPTS) {
++                    attempt += 1;
++                    continue;
++                }
++                return { entries: result.entries, cacheable: false };
++            }
++            if (result.cacheable) {
++                this.collectCache.set(key, result.entries);
++                if (this.collectCache.size > this.collectCacheMaxEntries) {
++                    const oldest = this.collectCache.keys().next();
++                    this.collectCache.delete(oldest.value);
++                }
++            }
++            return result;
++        }
++    }
++    async collectFresh(options) {
++        // Global first, then existing chain overlays farthest ancestor first and
++        // the exact scope last, so the nearest layer's same-name entry replaces
++        // the farther ones — the tools registry's shadowing rule. Rank decides
++        // duplicates only within one layer.
++        const layers = [this.layers.global, ...this.layers.chainLayers(options.scope)];
++        const merged = new Map();
++        let cacheable = true;
++        for (const layer of layers) {
++            const collected = await this.collectLayer(layer, options);
++            if (!collected.cacheable)
++                cacheable = false;
++            for (const entry of collected.entries)
++                merged.set(entry.candidate.name, entry);
++        }
++        return { entries: merged, cacheable };
++    }
++    async collectLayer(layer, options) {
++        const collected = await this.listLayerCandidates(layer, options);
++        collected.entries.sort(compareIndexedCandidates);
++        const seen = new Set();
++        const result = [];
++        for (const entry of collected.entries) {
++            const skill = entry.candidate;
++            if (seen.has(skill.name)) {
++                this.ctx.logger.warn(`skill "${skill.name}" from ${skill.source} ignored because a higher-priority skill already exists`);
++                continue;
++            }
++            seen.add(skill.name);
++            result.push(entry);
++        }
++        return { entries: result, cacheable: collected.cacheable };
++    }
++    async listLayerCandidates(layer, options) {
++        throwIfAborted(options.signal);
++        const candidates = [];
++        let cacheable = true;
++        let runtimeOrder = 0;
++        for (const skill of [...layer.runtime.values()].sort((a, b) => compareCodePoints(a.name, b.name))) {
++            candidates.push({
++                candidate: runtimeCandidate(skill),
++                provider: RUNTIME_SKILL_PROVIDER,
++                providerOrder: -1,
++                localOrder: runtimeOrder,
++                layer,
++            });
++            runtimeOrder += 1;
++        }
++        for (const { provider, order } of [...layer.providers.values()]) {
++            let localOrder = 0;
++            let output;
++            try {
++                output = await waitWithAbort(provider.list(options), options.signal);
++            }
++            catch (error) {
++                if (options.signal?.aborted === true)
++                    throw toError(options.signal.reason);
++                cacheable = false;
++                this.ctx.logger.warn(`skill provider "${provider.name}" skipped: ${errorMessage(error)}`);
++            }
++            if (output === undefined)
++                continue;
++            const observation = normalizeProviderObservation(output, provider.name);
++            if (!observation.complete)
++                cacheable = false;
++            for (const candidate of observation.candidates) {
++                validateCandidate(candidate, provider.name);
++                candidates.push({ candidate, provider, providerOrder: order, localOrder, layer });
++                localOrder += 1;
++            }
++        }
++        return { entries: candidates, cacheable };
++    }
++    invalidateCache() {
++        this.revision += 1;
++        this.collectCache.clear();
++        this.notifyChange();
++    }
++    /** Invalidate after a stale definition load, only while the exact registration that produced the entry is still live. */
++    invalidateEntry(entry) {
++        /* v8 ignore else -- A definition load can outlive the exact provider registration it selected. */
++        if (entry.layer.providers.get(entry.provider.name)?.provider === entry.provider)
++            this.invalidateCache();
++    }
++    scopeId(key) {
++        let id = this.scopeIds.get(key);
++        if (id === undefined) {
++            id = this.nextScopeId;
++            this.nextScopeId += 1;
++            this.scopeIds.set(key, id);
++        }
++        return id;
++    }
++    collectCacheKey(cwd, chain, revision) {
++        return JSON.stringify({ cwd, scopes: chain.map(key => this.scopeId(key)), revision });
++    }
++    /** Notify catalog observers without making their refresh work load-bearing. */
++    notifyChange() {
++        for (const callback of this.ctx.events.dispatch('emit', ['skills/change'])) {
++            try {
++                const returned = callback();
++                void Promise.resolve(returned).catch((error) => {
++                    this.ctx.logger.warn(`skills/change listener rejected: ${errorMessage(error)}`);
++                });
++            }
++            catch (error) {
++                this.ctx.logger.warn(`skills/change listener threw: ${errorMessage(error)}`);
++            }
++        }
++    }
++}
++function normalizeProviderObservation(output, providerName) {
++    if (Array.isArray(output)) {
++        return { candidates: output, complete: true };
++    }
++    if (output === null || typeof output !== 'object') {
++        throw invalidProviderObservation(providerName);
++    }
++    const observation = output;
++    if (!Array.isArray(observation.candidates) || typeof observation.complete !== 'boolean') {
++        throw invalidProviderObservation(providerName);
++    }
++    return observation;
++}
++function invalidProviderObservation(providerName) {
++    return new SkillError(`skill provider "${providerName}" list() must return an array or { candidates, complete } observation`, 'SKILL_INVALID_DEFINITION');
++}
++const RUNTIME_SKILL_PROVIDER = {
++    name: RUNTIME_PROVIDER,
++    /* v8 ignore next -- Runtime skills are injected directly by the registry; this provider only owns `get()`. */
++    list() {
++        return Promise.resolve([]);
++    },
++    get(candidate) {
++        return Promise.resolve(candidate.locator);
++    },
++};
++function runtimeCandidate(skill) {
++    return {
++        name: skill.name,
++        description: skill.description,
++        ...skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {},
++        invocation: skill.invocation,
++        source: skill.source,
++        provider: skill.provider,
++        ...skill.resourceBase !== undefined ? { resourceBase: skill.resourceBase } : {},
++        rank: RUNTIME_RANK,
++        locator: skill,
++        ...skill.path !== undefined ? { path: skill.path } : {},
++        ...skill.metadata !== undefined ? { metadata: skill.metadata } : {},
++    };
++}
++function validateCandidate(candidate, providerName) {
++    if (typeof candidate.name !== 'string') {
++        throw new SkillError(`skill provider "${providerName}" returned a non-string skill name`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (!SKILL_NAME.test(candidate.name)) {
++        throw new SkillError(`skill provider "${providerName}" returned invalid skill name "${candidate.name}"`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (typeof candidate.description !== 'string') {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string description`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (candidate.description.length === 0) {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" without a description`, 'SKILL_INVALID_DEFINITION');
++    }
++    validateInvocation(candidate.invocation, `skill provider "${providerName}" returned skill "${candidate.name}"`);
++    if (candidate.whenToUse !== undefined && typeof candidate.whenToUse !== 'string') {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string whenToUse`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (typeof candidate.source !== 'string') {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string source`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (typeof candidate.rank !== 'number' || !Number.isFinite(candidate.rank)) {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with an invalid rank`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (typeof candidate.provider !== 'string') {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string provider`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (candidate.provider !== providerName) {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" for provider "${candidate.provider}"`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (candidate.path !== undefined && typeof candidate.path !== 'string') {
++        throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string path`, 'SKILL_INVALID_DEFINITION');
++    }
++}
++function validateRuntimeSkill(skill) {
++    if (!SKILL_NAME.test(skill.name))
++        throw new SkillError(`invalid skill name "${skill.name}"`, 'SKILL_INVALID_DEFINITION');
++    if (skill.description.length === 0)
++        throw new SkillError(`skill "${skill.name}" requires a description`, 'SKILL_INVALID_DEFINITION');
++    validateInvocation(skill.invocation, `runtime skill "${skill.name}"`);
++}
++/** Validate a definition loaded from a provider-controlled parser or remote source. */
++function validateDefinition(skill) {
++    const name = skill.name;
++    const description = skill.description;
++    const whenToUse = skill.whenToUse;
++    const invocation = skill.invocation;
++    const source = skill.source;
++    const provider = skill.provider;
++    const content = skill.content;
++    const path = skill.path;
++    if (typeof name !== 'string')
++        throw new SkillError('loaded skill name must be a string', 'SKILL_INVALID_DEFINITION');
++    if (!SKILL_NAME.test(name))
++        throw new SkillError(`loaded skill has invalid name "${name}"`, 'SKILL_INVALID_DEFINITION');
++    if (typeof description !== 'string')
++        throw new SkillError(`loaded skill "${name}" description must be a string`, 'SKILL_INVALID_DEFINITION');
++    if (description.length === 0)
++        throw new SkillError(`loaded skill "${name}" requires a description`, 'SKILL_INVALID_DEFINITION');
++    validateInvocation(invocation, `loaded skill "${name}"`);
++    if (whenToUse !== undefined && typeof whenToUse !== 'string')
++        throw new SkillError(`loaded skill "${name}" whenToUse must be a string`, 'SKILL_INVALID_DEFINITION');
++    if (typeof source !== 'string')
++        throw new SkillError(`loaded skill "${name}" source must be a string`, 'SKILL_INVALID_DEFINITION');
++    if (typeof provider !== 'string')
++        throw new SkillError(`loaded skill "${name}" provider must be a string`, 'SKILL_INVALID_DEFINITION');
++    if (typeof content !== 'string')
++        throw new SkillError(`loaded skill "${name}" content must be a string`, 'SKILL_INVALID_DEFINITION');
++    if (path !== undefined && typeof path !== 'string')
++        throw new SkillError(`loaded skill "${name}" path must be a string`, 'SKILL_INVALID_DEFINITION');
++}
++function toSummary(skill) {
++    const { name, description, whenToUse, invocation, source, provider, resourceBase } = skill;
++    return {
++        name,
++        ...skill.path === undefined ? {} : { path: skill.path },
++        description,
++        ...whenToUse !== undefined ? { whenToUse } : {},
++        invocation,
++        source,
++        provider,
++        ...resourceBase !== undefined ? { resourceBase } : {},
++    };
++}
++function validateInvocation(invocation, subject) {
++    if (invocation === undefined)
++        return;
++    if (typeof invocation !== 'object' || invocation === null || Array.isArray(invocation)) {
++        throw new SkillError(`${subject} with a non-object invocation policy`, 'SKILL_INVALID_DEFINITION');
++    }
++    const policy = invocation;
++    if (typeof policy.modelInvocable !== 'boolean') {
++        throw new SkillError(`${subject} with a non-boolean invocation.modelInvocable`, 'SKILL_INVALID_DEFINITION');
++    }
++    if (typeof policy.userInvocable !== 'boolean') {
++        throw new SkillError(`${subject} with a non-boolean invocation.userInvocable`, 'SKILL_INVALID_DEFINITION');
++    }
++}
++function compareSkillSummary(left, right) {
++    return compareCodePoints(left.name, right.name);
++}
++function compareCodePoints(left, right) {
++    if (left < right)
++        return -1;
++    if (left > right)
++        return 1;
++    return 0;
++}
++function compareIndexedCandidates(left, right) {
++    return left.candidate.rank - right.candidate.rank
++        || left.providerOrder - right.providerOrder
++        || left.localOrder - right.localOrder;
++}
++function assertPositiveInteger(name, value, minimum = 1) {
++    if (!Number.isInteger(value) || value < minimum) {
++        throw new Error(`skill: ${name} must be an integer greater than or equal to ${minimum}`);
++    }
++}
++function waitWithAbort(promise, signal) {
++    if (signal === undefined)
++        return promise;
++    throwIfAborted(signal);
++    return new Promise((resolve, reject) => {
++        const cleanup = () => {
++            signal.removeEventListener('abort', onAbort);
++        };
++        const onAbort = () => {
++            cleanup();
++            reject(toError(signal.reason));
++        };
++        signal.addEventListener('abort', onAbort, { once: true });
++        void promise.then((value) => {
++            cleanup();
++            resolve(value);
++        }, (error) => {
++            cleanup();
++            reject(toError(error));
++        });
++    });
++}
++/** Throw a total Error for an already-aborted lookup. */
++function throwIfAborted(signal) {
++    if (signal?.aborted === true)
++        throw toError(signal.reason);
++}
++/** Normalize an arbitrary abort or provider failure without trusting coercion. */
++function toError(error) {
++    try {
++        if (error instanceof Error)
++            return error;
++    }
++    catch (_instanceofTrap) {
++        // A hostile proxy may throw during instanceof; fall through to the total renderer.
++    }
++    return new Error(errorMessage(error));
++}
++/** Render an arbitrary provider failure without letting coercion escape containment. */
++function errorMessage(error) {
++    try {
++        return String(error);
++    }
++    catch {
++        return '[unrenderable thrown value]';
++    }
++}
++export default SkillRegistry;
++//# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/index.js.map b/packages/skill/skill/src/index.js.map
+new file mode 100644
+index 0000000000..5c723c7866
+--- /dev/null
++++ b/packages/skill/skill/src/index.js.map
+@@ -0,0 +1 @@
++{"version":3,"file":"index.js","sourceRoot":"","sources":["index.ts"],"names":[],"mappings":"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"}
+\ No newline at end of file
+diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.ts
+index 25218a8484..e9153c9ce3 100644
+--- a/packages/skill/skill/src/index.ts
++++ b/packages/skill/skill/src/index.ts
+@@ -65,6 +65,8 @@ export interface SkillSummary {
+   readonly name: string
+   /** Short routing description shown by discovery consumers. */
+   readonly description: string
++  /** Optional one-line human-facing introduction; discovery UIs show it in place of the routing description. */
++  readonly summary?: string
+   /** Optional extra routing guidance. */
+   readonly whenToUse?: string
+   /** Resolved model and user invocation controls. */
+@@ -705,6 +707,7 @@ function runtimeCandidate(skill: SkillDefinition): SkillCandidate {
+   return {
+     name: skill.name,
+     description: skill.description,
++    ...skill.summary !== undefined ? { summary: skill.summary } : {},
+     ...skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {},
+     invocation: skill.invocation,
+     source: skill.source,
+@@ -730,6 +733,9 @@ function validateCandidate(candidate: SkillCandidate, providerName: string): voi
+   if (candidate.description.length === 0) {
+     throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" without a description`, 'SKILL_INVALID_DEFINITION')
+   }
++  if (candidate.summary !== undefined && typeof candidate.summary !== 'string') {
++    throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string summary`, 'SKILL_INVALID_DEFINITION')
++  }
+   validateInvocation(candidate.invocation, `skill provider "${providerName}" returned skill "${candidate.name}"`)
+   if (candidate.whenToUse !== undefined && typeof candidate.whenToUse !== 'string') {
+     throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string whenToUse`, 'SKILL_INVALID_DEFINITION')
+@@ -761,6 +767,7 @@ function validateRuntimeSkill(skill: SkillRegistration): void {
+ function validateDefinition(skill: SkillDefinition): void {
+   const name = skill.name
+   const description = skill.description
++  const summary = skill.summary
+   const whenToUse = skill.whenToUse
+   const invocation = skill.invocation
+   const source = skill.source
+@@ -771,6 +778,7 @@ function validateDefinition(skill: SkillDefinition): void {
+   if (!SKILL_NAME.test(name)) throw new SkillError(`loaded skill has invalid name "${name}"`, 'SKILL_INVALID_DEFINITION')
+   if (typeof description !== 'string') throw new SkillError(`loaded skill "${name}" description must be a string`, 'SKILL_INVALID_DEFINITION')
+   if (description.length === 0) throw new SkillError(`loaded skill "${name}" requires a description`, 'SKILL_INVALID_DEFINITION')
++  if (summary !== undefined && typeof summary !== 'string') throw new SkillError(`loaded skill "${name}" summary must be a string`, 'SKILL_INVALID_DEFINITION')
+   validateInvocation(invocation, `loaded skill "${name}"`)
+   if (whenToUse !== undefined && typeof whenToUse !== 'string') throw new SkillError(`loaded skill "${name}" whenToUse must be a string`, 'SKILL_INVALID_DEFINITION')
+   if (typeof source !== 'string') throw new SkillError(`loaded skill "${name}" source must be a string`, 'SKILL_INVALID_DEFINITION')
+@@ -780,11 +788,12 @@ function validateDefinition(skill: SkillDefinition): void {
+ }
+ 
+ function toSummary(skill: SkillDefinition | SkillCandidate): SkillSummary {
+-  const { name, description, whenToUse, invocation, source, provider, resourceBase } = skill
++  const { name, description, summary, whenToUse, invocation, source, provider, resourceBase } = skill
+   return {
+     name,
+     ...skill.path === undefined ? {} : { path: skill.path },
+     description,
++    ...summary !== undefined ? { summary } : {},
+     ...whenToUse !== undefined ? { whenToUse } : {},
+     invocation,
+     source,
+diff --git a/packages/skill/skill/tests/skill.spec.ts b/packages/skill/skill/tests/skill.spec.ts
+index 6825d76cd3..262ef81769 100644
+--- a/packages/skill/skill/tests/skill.spec.ts
++++ b/packages/skill/skill/tests/skill.spec.ts
+@@ -235,6 +235,7 @@ describe('SkillRegistry registry', () => {
+     const cases: { patch: Partial<SkillCandidate>; expected: string }[] = [
+       { patch: { name: { value: 'candidate' } as unknown as string }, expected: 'non-string skill name' },
+       { patch: { whenToUse: 1 as unknown as string }, expected: 'non-string whenToUse' },
++      { patch: { summary: 1 as unknown as string }, expected: 'non-string summary' },
+       { patch: { source: { value: 'source' } as unknown as string }, expected: 'non-string source' },
+       { patch: { rank: '1' as unknown as number }, expected: 'invalid rank' },
+       { patch: { provider: { value: 'provider' } as unknown as string }, expected: 'non-string provider' },
+@@ -465,6 +466,48 @@ describe('SkillRegistry registry', () => {
+     expect(loaded).toBe(definition)
+   })
+ 
++  it('carries the optional display summary through catalog, load, and runtime registration', async () => {
++    const ctx = new Context()
++    await ctx.plugin(SkillRegistry)
++    const invocation = { modelInvocable: true, userInvocable: true }
++    registerProvider(ctx, {
++      name: 'summarized',
++      list: () => Promise.resolve([{
++        name: 'with-summary',
++        description: 'Routing description',
++        summary: '一句话简介',
++        invocation,
++        provider: 'summarized',
++        source: 'test',
++        rank: 1,
++        locator: 'with-summary',
++      }, {
++        name: 'without-summary',
++        description: 'Routing description',
++        invocation,
++        provider: 'summarized',
++        source: 'test',
++        rank: 1,
++        locator: 'without-summary',
++      }]),
++      get: candidate => Promise.resolve({ ...candidate, content: 'Body.' } as SkillDefinition),
++    })
++    ctx.skills.register({
++      name: 'runtime-summary',
++      description: 'Runtime',
++      summary: '运行时简介',
++      source: 'runtime',
++      content: 'Runtime body.',
++    })
++
++    const listed = await ctx.skills.list()
++    expect(listed.find(skill => skill.name === 'with-summary')?.summary).toBe('一句话简介')
++    expect(listed.find(skill => skill.name === 'without-summary')).not.toHaveProperty('summary')
++    expect(listed.find(skill => skill.name === 'runtime-summary')?.summary).toBe('运行时简介')
++    expect((await ctx.skills.get('with-summary'))?.summary).toBe('一句话简介')
++    expect((await ctx.skills.get('runtime-summary'))?.summary).toBe('运行时简介')
++  })
++
+   it('preserves readonly runtime resource identities while adding the default provider', async () => {
+     const ctx = new Context()
+     await ctx.plugin(SkillRegistry)
+@@ -521,6 +564,7 @@ describe('SkillRegistry registry', () => {
+         expected: 'invocation.userInvocable',
+       },
+       { patch: { whenToUse: 1 as unknown as string }, expected: 'whenToUse must be a string' },
++      { patch: { summary: 1 as unknown as string }, expected: 'summary must be a string' },
+       { patch: { source: { value: 'source' } as unknown as string }, expected: 'source must be a string' },
+       { patch: { provider: { value: 'provider' } as unknown as string }, expected: 'provider must be a string' },
+       { patch: { content: { value: 'content' } as unknown as string }, expected: 'content must be a string' },

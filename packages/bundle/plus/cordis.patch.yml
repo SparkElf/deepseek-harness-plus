@@ -83,6 +83,13 @@
 - id: ui-schedule
   disabled: false
 
+# The exposed `office` skill is retired: document_render / document_convert /
+# document_recalculate are resident (tool-document admits them for every agent without
+# a skill load), and the word / excel / pptx carrier skills carry the render-preview and
+# recalculate-convert references. The redundant `office` catalog entry no longer mounts.
+- id: skill-office
+  disabled: true
+
 # The first content search builds the whole index in one transaction, so it needs far
 # more than a steady-state query. This row follows the insert above because a patch
 # only reaches rows an earlier patch created.

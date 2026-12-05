@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for development.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write python/development.md
-development.md: 8e7608ada715e5a0acc6eb597ae9d06ebef3ecbf
-development.zh.md: 3f6c1f92632d216e540b0dff5c4b72cdf90ae7d1
+/python-contributor-workflows:
+  en: e14647f4d39e03f6
+  zh: 354bd37e6aea1e86
+/python-contributor-workflows/build-runtime-artifacts:
+  en: 31e8205510fef522
+  zh: cce4b90b198db157
+/python-contributor-workflows/validate-the-sdk:
+  en: ad4d61dccf2756a4
+  zh: 9365affc91287738
+/python-contributor-workflows/run-against-node-source:
+  en: 7eecbc4856b3ee2f
+  zh: 3acb88b5b7be80cb
+/python-contributor-workflows/build-distributions:
+  en: 27fce85076c44f8f
+  zh: 8ace6ee70fc22e6a
+/python-contributor-workflows/validate-a-release-candidate:
+  en: eefa6ea11f5f2787
+  zh: 7a99aae80572b6ce

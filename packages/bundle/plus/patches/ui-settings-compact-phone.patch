@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-index 132864b8e4..f1dff2dc80 100644
+index 132864b8e4..63efe9796d 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-@@ -340,6 +340,67 @@
+@@ -340,6 +340,66 @@
    }
  }
  
@@ -64,9 +64,8 @@ index 132864b8e4..f1dff2dc80 100644
 +    min-height: 44px;
 +    white-space: nowrap;
 +  }
++}
 +
-+  /* Takes the space the rail leaves and scrolls its own options. */
-+  .content {
  /* Visually-hidden text seat (close button accessible name from slot content). */
  .hiddenLabel {
    position: absolute;

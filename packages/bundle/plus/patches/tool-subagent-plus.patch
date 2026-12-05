@@ -1,0 +1,214 @@
+diff --git a/packages/subagent/tool-subagent/README.md b/packages/subagent/tool-subagent/README.md
+index 8928ce038d..221a5c0eb9 100644
+--- a/packages/subagent/tool-subagent/README.md
++++ b/packages/subagent/tool-subagent/README.md
+@@ -49,7 +49,7 @@ Load the subagent service, an in-process or remote backend, and this tool; then
+ | `modelSelection` | `false` | Expose optional child route fields; requires provider `agentOptions` support |
+ | `modelDiscovery` | `false` | Register `list_subagent_models`; enable on one instance per tool scope |
+ | `agentOptions` | — | Configured child `provider`, `model`, adapter-owned `reasoningEffort`, and positive `maxTokens` defaults; requires provider `agentOptions` support and overlays any provider-owned route defaults |
+-| `agentPreset` | — | Default independent child preset id; requires in-process spawn |
++| `agentPreset` | — | Default independent child preset id; requires a provider with the agentPreset capability (in-process spawn or fork) |
+ | `allowedAgentPresets` | — | Non-empty preset-id allowlist exposed as the model's optional `agent_preset` enum; must include `agentPreset` when both are set |
+ | `maxDepth` | Host setting (`1`) | Absolute delegation-depth cap (`0` forbids delegation); `'provider-managed'` sends no cap to an out-of-process provider |
+ 
+@@ -66,10 +66,12 @@ For every backend, the runtime automatically delivers the completion notice if t
+ <a id="selecting-a-child-preset"></a>
+ ### Selecting a child preset
+ 
+-Set `agentPreset` to give every child an independent preset by default. Set `allowedAgentPresets` to let the model choose an id through `agent_preset`; without this allowlist, the model cannot override the configured choice. Only in-process spawn supports these options; fork and external backends reject them.
++Set `agentPreset` to give every child an independent preset by default. Set `allowedAgentPresets` to let the model choose an id through `agent_preset`; without this allowlist, the model cannot override the configured choice. In-process spawn and fork support these options; external backends reject them.
+ 
+ Duplicate or empty preset ids fail at load. The selected preset is resolved when a call starts the child; an unknown or unloadable preset returns an errored tool result without starting a child. Creating a parent Agent or switching its preset does not resolve child references. Without either selection field, the tool does not require the preset service. An omitted model choice uses the configured `agentPreset`, or joins the parent's current preset revision when no default is configured. Any explicit id mounts the currently available revision, even when it matches the parent's id.
+ 
++When neither the model nor the deployment named a preset and the provider supports the `agentPreset` capability, the tool emits the `subagent/preset-proposal` waterfall carrying the task's description and prompt. A listener — such as bot-agent's retrieval-summary routing — may return a preset id to select it; with no proposal the child joins the parent's current preset revision. Each delegation also records its tool call id as the child's catalog `sourceToolCallId`, so a list can tell tool-spawned subagents from other children.
++
+ Compose persona and tools in the [preset plugin list](../../preset/agent-preset-registry/README.md). Tool configuration containing `persona` or `toolFilter` fails at load with a migration error. Local children use the shared [preset restoration rules](../subagent/README.md#restoring-child-composition).
+ 
+ ### Selecting a child LLM
+diff --git a/packages/subagent/tool-subagent/README.zh.md b/packages/subagent/tool-subagent/README.zh.md
+index c037063733..dcc05061af 100644
+--- a/packages/subagent/tool-subagent/README.zh.md
++++ b/packages/subagent/tool-subagent/README.zh.md
+@@ -49,7 +49,7 @@ kind: "package-reference"
+ | `modelSelection` | `false` | 公开可选子级路由字段；要求提供方支持 `agentOptions` |
+ | `modelDiscovery` | `false` | 注册 `list_subagent_models`；每个工具作用域仅在一个实例上启用 |
+ | `agentOptions` | — | 配置的子级 `provider`、`model`、适配器所有的 `reasoningEffort` 与正整数 `maxTokens` 默认值；要求提供方支持 `agentOptions`，并会覆盖提供方持有的路由默认值 |
+-| `agentPreset` | — | 独立子级 preset 的默认 id；要求进程内 spawn |
++| `agentPreset` | — | 独立子级 preset 的默认 id；要求提供方具备 agentPreset 能力（进程内 spawn 或 fork） |
+ | `allowedAgentPresets` | — | 非空 preset-id 白名单，作为模型可选的 `agent_preset` 枚举；与 `agentPreset` 同时配置时必须包含后者 |
+ | `maxDepth` | Host 设置（`1`） | 绝对委派深度上限（`0` 禁止委派）；`'provider-managed'` 不向进程外提供方发送上限 |
+ 
+@@ -66,10 +66,12 @@ kind: "package-reference"
+ <a id="selecting-a-child-preset"></a>
+ ### 选择子级 preset
+ 
+-设置 `agentPreset`，为每个子级指定默认的独立 preset。设置 `allowedAgentPresets`，允许模型通过 `agent_preset` 选择 id；没有此白名单时，模型不能覆盖配置中的选择。只有进程内 spawn 支持这些选项；fork 与外部后端会拒绝它们。
++设置 `agentPreset`，为每个子级指定默认的独立 preset。设置 `allowedAgentPresets`，允许模型通过 `agent_preset` 选择 id；没有此白名单时，模型不能覆盖配置中的选择。进程内 spawn 与 fork 支持这些选项；外部后端会拒绝它们。
+ 
+ 重复或空 preset id 在加载时被拒绝。调用启动子级时解析选中的 preset；未知或无法加载的 preset 返回出错的工具结果，不会启动子级。创建父 Agent 或切换其 preset 时不解析子级引用。两个选择字段都省略时，工具不要求 preset 服务。模型省略选择时使用配置的 `agentPreset`；若也没有默认值，则加入父方当前 preset 代际。任何显式 id 都挂载当前可用代际，即使与父方 id 相同。
+ 
++当模型与部署都未命名 preset、且提供方支持 `agentPreset` 能力时，工具发出 `subagent/preset-proposal` waterfall，携带任务的 description 与 prompt。监听器（例如 bot-agent 的检索摘要路由）可返回一个 preset id 以选中它；无提议时子级加入父方当前 preset 代际。每次派单还会把其 tool call id 记录为子级 catalog 的 `sourceToolCallId`，使列表能区分工具 spawn 的子代理与其他子级。
++
+ 在 [preset 插件列表](../../preset/agent-preset-registry/README.zh.md)中配置 persona 与工具。包含 `persona` 或 `toolFilter` 的工具配置在加载时会报迁移错误。本地子级采用共享的 [preset 恢复规则](../subagent/README.zh.md#restoring-child-composition)。
+ 
+ ### 选择子级 LLM
+diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/tool-subagent/src/index.ts
+index 6e68b51f56..64f292e519 100644
+--- a/packages/subagent/tool-subagent/src/index.ts
++++ b/packages/subagent/tool-subagent/src/index.ts
+@@ -38,6 +38,29 @@ import type {} from './model-selection-settings.ts'
+ export const name = 'tool-subagent'
+ export const inject = ['tools', 'subagents', 'systemPrompt']
+ 
++/** The task text a delegation offers for an independent preset proposal. */
++export interface SubagentPresetProposalRequest {
++  /** The model-authored task prompt. */
++  readonly prompt: string
++  /** The short display description of the delegated task. */
++  readonly description: string
++}
++
++declare module '@deepseek-ai/cordis' {
++  interface Events {
++    /**
++     * Propose a child preset for a delegation that named none (neither the model
++     * nor the deployment configured one). `next()` returns the current proposal,
++     * `undefined` to inherit the parent's composition; a listener returns a preset
++     * id to select it, or calls `next()` to abstain. Only emitted when the selected
++     * provider supports the `agentPreset` capability.
++     * @param request - the delegation's task text.
++     * @mode waterfall
++     */
++    'subagent/preset-proposal'(request: SubagentPresetProposalRequest, next: () => Promise<string | undefined>): Promise<string | undefined>
++  }
++}
++
+ /**
+  * Guidance section every delegation tool shares. Whichever registration the
+  * system prompt renders lists the delegation tools the viewing scope's
+@@ -152,7 +175,7 @@ function providerWording(inheritsConversation: boolean): { description: string;
+ export function apply(ctx: Context, config: Config): void {
+   for (const field of ['persona', 'toolFilter']) {
+     if (Object.hasOwn(config, field)) {
+-      throw new Error(`tool-subagent: ${field} is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (spawn only)`)
++      throw new Error(`tool-subagent: ${field} is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (requires a provider with the agentPreset capability)`)
+     }
+   }
+   const presets = new SubagentPresetSelection(config)
+@@ -292,7 +315,13 @@ export function apply(ctx: Context, config: Config): void {
+           throw new ToolContextUnavailableError('subagent tool requires a calling agent (exec.agent was undefined)')
+         }
+ 
+-        const agentPreset = presets.resolve(args as PresetSelectionRequest)
++        let agentPreset = presets.resolve(args as PresetSelectionRequest)
++        if (agentPreset === undefined && subagentProvider.capabilities.agentPreset) {
++          agentPreset = await ctx.waterfall('subagent/preset-proposal', {
++            prompt: args.prompt,
++            description: args.description,
++          }, () => Promise.resolve(undefined))
++        }
+         const modelRequest = delegationModelRequest(args as DelegationModelRequest)
+         const settingsRoute = hasDelegationModelRequest(modelRequest) ? undefined : settingsDefaultRoute(subagentProvider)
+         const routes = modelSelectionEnabled && hasDelegationModelRequest(modelRequest)
+@@ -352,6 +381,7 @@ export function apply(ctx: Context, config: Config): void {
+           label: args.description,
+           ...args.name === undefined ? {} : { name: args.name },
+           ...request,
++          sourceToolCallId: exec.callId,
+           signal: exec.signal,
+           delivery: 'parent',
+         })
+diff --git a/packages/subagent/tool-subagent/src/preset-selection.ts b/packages/subagent/tool-subagent/src/preset-selection.ts
+index 58da4a00e4..2e2b5ef27a 100644
+--- a/packages/subagent/tool-subagent/src/preset-selection.ts
++++ b/packages/subagent/tool-subagent/src/preset-selection.ts
+@@ -47,11 +47,11 @@ export class SubagentPresetSelection {
+   }
+ 
+   /**
+-   * Reject independent selection for providers that inherit conversation history or lack support.
++   * Reject independent selection for providers that lack the capability.
+    * @param provider - Currently registered delegation provider.
+    */
+   assertProvider(provider: SubagentProvider): void {
+-    if (this.configured && (!provider.capabilities.agentPreset || provider.inheritsParentContext)) {
++    if (this.configured && !provider.capabilities.agentPreset) {
+       throw new Error(`tool-subagent: provider "${provider.name}" does not support independent agent preset selection`)
+     }
+   }
+diff --git a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts b/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
+index 2180110cf6..0758afc89e 100644
+--- a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
++++ b/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
+@@ -110,6 +110,26 @@ describe('spawn preset selection', () => {
+     expect(onStart.mock.calls[0]?.[0]).not.toHaveProperty('agentPreset')
+   })
+ 
++  it('applies a preset proposed through the routing waterfall when none is named', async () => {
++    const { ctx, onStart } = await setup({})
++    ctx.on('subagent/preset-proposal', (request) => {
++      expect(request.prompt).toBe(args.prompt)
++      expect(request.description).toBe(args.description)
++      return Promise.resolve('reviewer')
++    })
++    await callSubagent(ctx, args)
++    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ agentPreset: 'reviewer' }))
++  })
++
++  it('does not emit the routing waterfall when a default or argument names a preset', async () => {
++    const { ctx, onStart } = await setup({ agentPreset: 'writer' })
++    const listener = vi.fn((_request: unknown, next: () => Promise<string | undefined>) => next())
++    ctx.on('subagent/preset-proposal', listener)
++    await callSubagent(ctx, args)
++    expect(listener).not.toHaveBeenCalled()
++    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ agentPreset: 'writer' }))
++  })
++
+   it('uses the default when a selectable argument is omitted and rejects unlisted ids', async () => {
+     const { ctx, onStart } = await setup({ agentPreset: 'reviewer', allowedAgentPresets: ['writer', 'reviewer'] })
+     await callSubagent(ctx, args)
+@@ -129,12 +149,17 @@ describe('spawn preset selection', () => {
+   })
+ 
+   it.each([
+-    { inheritsParentContext: true },
+     { capabilities: { agentPreset: false } },
+   ])('rejects providers that cannot independently compose a child: %j', async (providerConfig) => {
+     await expect(setup({ agentPreset: 'reviewer' }, providerConfig)).rejects.toThrow(/independent agent preset/)
+   })
+ 
++  it('accepts a context-inheriting provider that declares the agentPreset capability', async () => {
++    // A fork-style provider inherits the parent's history but composes the
++    // selected preset forward, so the capability flag alone governs acceptance.
++    await expect(setup({ agentPreset: 'reviewer' }, { inheritsParentContext: true })).resolves.toBeDefined()
++  })
++
+   it('rejects forced selection at the model JSON resolver', () => {
+     const selection = new SubagentPresetSelection({ allowedAgentPresets: ['writer'] })
+     for (const agent_preset of ['unlisted', 1]) {
+diff --git a/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts b/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
+index 80e4695305..9c3837ec38 100644
+--- a/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
++++ b/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
+@@ -922,6 +922,21 @@ describe('dsh-tool-subagent local activation', () => {
+     expect(loaded.events.some(event => event.type === 'assistant/message')).toBe(true)
+   })
+ 
++  it('records the spawning tool call on the child catalog entry', async () => {
++    const { ctx, parent } = await continuableSetup()
++    const started = await executeToolFixture(ctx, {
++      signal: testToolSignal,
++      callId: brandString<ToolCallId>('spawn-call-42'),
++      name: 'subagent',
++      arguments: { description: 'trace me', prompt: 'dig in' },
++      agent: parent,
++    })
++    expect(started.isError, text(started)).toBe(false)
++    const entry = ctx.sessionProjections.snapshot(parent.session).values.subagentCatalog
++      ?.find(candidate => candidate.mode === 'continuable' && candidate.name === 'agent-1')
++    expect(entry && 'sourceToolCallId' in entry ? entry.sourceToolCallId : undefined).toBe('spawn-call-42')
++  })
++
+   it('starts a child under a requested name and rejects a sibling with the same name', async () => {
+     const { ctx, parent } = await continuableSetup()
+     const named = await callSubagent(ctx, { description: 'review', prompt: 'review it', name: 'reviewer' }, { agent: parent })

@@ -1,0 +1,49 @@
+diff --git a/packages/experimental/timeline/src/config.ts b/packages/experimental/timeline/src/config.ts
+index c3828c6964..d068023bde 100644
+--- a/packages/experimental/timeline/src/config.ts
++++ b/packages/experimental/timeline/src/config.ts
+@@ -130,8 +130,10 @@ export const Config: Schema<Partial<Config>, PluginConfig> = Schema.object({
+     .default(24)
+     .description('Agent iterations without a successful task update before a task-tree reminder.')
+     .volatile(),
+-  maxTasks: Schema.number().min(1).max(1000).step(1).default(500),
+-  maxTrees: Schema.number().min(1).max(100).step(1).default(30),
++  maxTasks: Schema.number().min(1).step(1).default(Number.MAX_SAFE_INTEGER)
++    .description('Maximum tasks per tree; unlimited by default.'),
++  maxTrees: Schema.number().min(1).step(1).default(Number.MAX_SAFE_INTEGER)
++    .description('Maximum retained task trees; unlimited by default.'),
+   maxConcurrent: Schema.number().min(1).max(8).step(1).default(2),
+   timeoutMs: Schema.number().min(1).max(600000).step(1).default(120000),
+   maxResponseBytes: Schema.number().min(1).max(1048576).step(1).default(65536),
+diff --git a/packages/experimental/timeline/src/tools.ts b/packages/experimental/timeline/src/tools.ts
+index 07d851c4cb..b06e72564f 100644
+--- a/packages/experimental/timeline/src/tools.ts
++++ b/packages/experimental/timeline/src/tools.ts
+@@ -6,6 +6,9 @@ import { z } from 'zod'
+ import { annotationId, annotationText, newId, patchSchema, statuses, treeId } from './records.ts'
+ import { measureAll, patchTasks, prioritiesOf, prioritizedTasks } from './tasks.ts'
+ import type { Config } from './config.ts'
++
++/** Page size bound for timeline_pull suggestions; independent of the unlimited per-tree task cap. */
++const PULL_PAGE_LIMIT = 500
+ import type { TimelineStorage } from './storage.ts'
+ import type { TaskReceipt, Tree } from './records.ts'
+ import { taskReceipt } from './receipts.ts'
+@@ -279,7 +282,7 @@ export function installTools(ctx: Context, config: Config, storage: TimelineStor
+             },
+             limit: {
+               type: 'integer',
+-              description: `Maximum suggestions, 1–${config.maxTasks}. Default ${Math.min(12, config.maxTasks)}. hasMore indicates more candidates in the same category.`,
++              description: `Maximum suggestions, 1–${PULL_PAGE_LIMIT}. Default ${Math.min(12, PULL_PAGE_LIMIT)}. hasMore indicates more candidates in the same category.`,
+             },
+           },
+           output,
+@@ -290,7 +293,7 @@ export function installTools(ctx: Context, config: Config, storage: TimelineStor
+             const tree = view.trees.find(item => item.id === id)
+             if (args.tree !== undefined && tree === undefined) throw new TimelineError('Unknown task tree')
+             const limit = parseArgument(
+-              z.number().int().min(1).max(config.maxTasks), args.limit ?? Math.min(12, config.maxTasks), 'limit',
++              z.number().int().min(1).max(PULL_PAGE_LIMIT), args.limit ?? Math.min(12, PULL_PAGE_LIMIT), 'limit',
+             )
+             const readable = tree === undefined ? null : readableTree(tree)
+             const leaves = readable?.tasks.filter(

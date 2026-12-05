@@ -34,7 +34,7 @@ index ed8a2443f3..e94d04536b 100644
      const composerBounds = await page.locator('[data-composer-card]').first().boundingBox()
      expect(modelMenuBounds!.width).toBeLessThan(composerBounds!.width)
 diff --git a/packages/client/ui-layout/README.md b/packages/client/ui-layout/README.md
-index 36913ce454..7b5454f6ba 100644
+index 175952c7d0..6d8c82c23e 100644
 --- a/packages/client/ui-layout/README.md
 +++ b/packages/client/ui-layout/README.md
 @@ -62,7 +62,7 @@ The root registration supplies folded-landscape posture through an injected obse
@@ -47,10 +47,19 @@ index 36913ce454..7b5454f6ba 100644
  </details>
  
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index a4f29603ba..9a86d41290 100644
+index f4af01d60f..3207b9cc92 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -48,7 +48,7 @@ function inertProps(inert: boolean): object {
+@@ -15,7 +15,7 @@
+  * shares — zero cordis or framework imports, zero self-made hooks.
+  */
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+-import type { ReactNode } from 'react'
++import type { CSSProperties, ReactNode } from 'react'
+ import type {
+   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
+ } from '@deepseek-ai/dsh-client-ui-slots/client'
+@@ -52,7 +52,7 @@ function inertProps(inert: boolean): object {
  
  /** Center column grid item (session-body building block). */
  function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
@@ -59,11 +68,27 @@ index a4f29603ba..9a86d41290 100644
  }
  
  /** Subscribe to the main key without subscribing the column frame to each panel id. */
+@@ -309,9 +309,12 @@ export function AppFrame({
+       style={{
+         ...(windowsTitlebar
+           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
+-        gridTemplateColumns:
+-          `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
+-      }}
++        // The track template lives in AppFrame.module.css so a published
++        // reader-handoff rule can replace it; the solve supplies its inputs.
++        '--dsh-frame-sidebar-track': `${cols.sidebar}px`,
++        '--dsh-frame-center-min': `${cols.rightbar === 0 ? 0 : CENTER_MIN}px`,
++        '--dsh-frame-rightbar-max': `${rightbarMax}px`,
++      } as CSSProperties}
+       data-sidebar-collapsed={sidebarCollapsed || undefined}
+       data-sidebar-drawer={drawer || undefined}
+       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-index 2fbec9f039..8385944dad 100644
+index 3cb84c2e13..0cff22b826 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-@@ -96,11 +96,19 @@ export function ModelSelect(
+@@ -101,11 +101,19 @@ export function ModelSelect(
    const lastActionRef = useRef<'load' | 'select'>('load')
    const [toast, setToast] = useState<{ seq: number; text: string } | null>(null)
    const toastSeq = useRef(0)
@@ -83,7 +108,7 @@ index 2fbec9f039..8385944dad 100644
    const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
    const id = useId()
    const anchorStyle: CSSProperties & Record<'--dsh-model-anchor', string> = {
-@@ -541,7 +549,9 @@ export function ModelSelect(
+@@ -555,7 +563,9 @@ export function ModelSelect(
            tabIndex={pane.kind === 'detail' ? -1 : undefined}
            id={`${id}-menu`}
            className={clsx(css.menu, (pane.kind === 'root' || pane.kind === 'detail') && css.settingsMenu)}

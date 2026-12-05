@@ -35,7 +35,7 @@ index cee971859e..f605bfc81b 100644
    border-radius: var(--dsw-radius-xl);
  }
 diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
-index b0cf3c8a1e..a818b5c7f9 100644
+index e2c0e4b633..8e6aa110f7 100644
 --- a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
 +++ b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
 @@ -57,6 +57,9 @@ type EditorLayout = 'deepseek' | 'pi-ai' | 'unknown'
@@ -82,50 +82,50 @@ index b0cf3c8a1e..a818b5c7f9 100644
    const probeBaseURL = stringAt(draft, 'baseURL') ?? stringAt(fallback, 'baseURL')
    const probe = {
      settingsNs: adapterNs,
-@@ -619,7 +633,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -642,7 +656,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                          value={probeApi ?? ''}
                          aria-label={t('customApi')}
                          disabled={disabled}
 -                        onChange={(event) => { setField('api', event.target.value) }}
 +                        onChange={(event) => {
-+                        const selectedApi = event.target.value
-+                        setDraft((current) => {
-+                          const next = schema.setPath(current, ['api'], selectedApi)
-+                          return selectedApi === 'openai-responses'
-+                            ? next
-+                            : disableOmitReasoningInputStatus(next)
-+                        })
-+                      }}
++                          const selectedApi = event.target.value
++                          setDraft((current) => {
++                            const next = schema.setPath(current, ['api'], selectedApi)
++                            return selectedApi === 'openai-responses'
++                              ? next
++                              : disableOmitReasoningInputStatus(next)
++                          })
++                        }}
                        >
                          {/* A profile naming no protocol — hand-written into
                              cordis.patch.yml with no model to need one — selects
-@@ -628,6 +650,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -651,6 +673,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                              reader announces it either way, and an empty one is
                              announced as a choice with no identity. */}
                          {probeApi === undefined ? <option value="">{t('customApiUnset')}</option> : null}
-+            {family === 'pi-ai' && probeApi === 'openai-responses'
-+              ? (
-+                <label className={styles['settingToggle']}>
-+                  <input
-+                    className={styles['settingCheckbox']}
-+                    type="checkbox"
-+                    checked={omitReasoningInputStatus}
-+                    disabled={disabled}
-+                    onChange={(event) => {
-+                      setDraft(current => event.target.checked
-+                        ? schema.setPath(current, OMIT_REASONING_INPUT_STATUS_PATH, true)
-+                        : disableOmitReasoningInputStatus(current))
-+                    }}
-+                  />
-+                  <span>{t('omitReasoningInputStatus')}</span>
-+                </label>
-+              )
-+              : null}
++                        {family === 'pi-ai' && probeApi === 'openai-responses'
++                          ? (
++                            <label className={styles['settingToggle']}>
++                              <input
++                                className={styles['settingCheckbox']}
++                                type="checkbox"
++                                checked={omitReasoningInputStatus}
++                                disabled={disabled}
++                                onChange={(event) => {
++                                  setDraft(current => event.target.checked
++                                    ? schema.setPath(current, OMIT_REASONING_INPUT_STATUS_PATH, true)
++                                    : disableOmitReasoningInputStatus(current))
++                                }}
++                              />
++                              <span>{t('omitReasoningInputStatus')}</span>
++                            </label>
++                          )
++                          : null}
                          {protocols.map(choice => <option key={choice} value={choice}>{protocolLabel(t, choice)}</option>)}
                        </select>
                      </div>
 diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
-index 40d230cc13..375304afe7 100644
+index 21eaf359d0..41eb9b8842 100644
 --- a/packages/client/ui-settings-models/src/client/locales.ts
 +++ b/packages/client/ui-settings-models/src/client/locales.ts
 @@ -155,6 +155,7 @@ export const en = {
@@ -195,10 +195,10 @@ index 40d230cc13..375304afe7 100644
    customBaseUrlInvalid: 'Insira um URL HTTP ou HTTPS válido.',
    customNeedsModels: 'Um provedor personalizado precisa de pelo menos um modelo.',
 diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/adapter.ts
-index e456b89db9..37247bfbe1 100644
+index 7db6e1d885..6b9f8943e8 100644
 --- a/packages/llm/llm-pi-ai/src/adapter.ts
 +++ b/packages/llm/llm-pi-ai/src/adapter.ts
-@@ -58,7 +58,7 @@ import type {
+@@ -59,7 +59,7 @@ import type {
  import type { AttachmentStore, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
  import { brandString } from '@deepseek-ai/dsh-brand'
  import { idleWatchdog, timeoutOf } from '@deepseek-ai/dsh-timeout'
@@ -207,7 +207,7 @@ index e456b89db9..37247bfbe1 100644
  import { requestImageTarget, toPiContext } from './context.ts'
  import { resolveImageRequestBudget } from './image-policy.ts'
  import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
-@@ -146,9 +146,76 @@ export interface PiAiAuthInjection {
+@@ -147,9 +147,76 @@ export interface PiAiAuthInjection {
    authContext: AuthContext
  }
  
@@ -284,7 +284,7 @@ index e456b89db9..37247bfbe1 100644
    reasoning: ModelThinkingLevel | undefined,
    apiKey: string | undefined,
  ): SimpleStreamOptions {
-@@ -161,6 +228,7 @@ function profileOptions(
+@@ -162,6 +229,7 @@ function profileOptions(
      ...profile.transport === undefined ? {} : { transport: profile.transport },
      ...profile.timeoutMs === undefined ? {} : { timeoutMs: profile.timeoutMs },
      ...profile.websocketConnectTimeoutMs === undefined ? {} : { websocketConnectTimeoutMs: profile.websocketConnectTimeoutMs },
@@ -292,20 +292,20 @@ index e456b89db9..37247bfbe1 100644
      // The agent recovery layer owns visible attempts; one adapter call is one SDK attempt.
      maxRetries: 0,
    }
-@@ -471,7 +539,7 @@ export class PiAiAdapter extends LlmAdapter {
-         this.config.onThinkingOmitted?.({ provider: options.provider, model: options.model, count })
-       })
+@@ -491,7 +559,7 @@ export class PiAiAdapter extends LlmAdapter {
+       // resends ends on the response to the request it sent last.
+       let lastResponse: ProviderResponse | undefined
        const events = snapshot.models.streamSimple(model, context, {
 -        ...profileOptions(profile, reasoning, apiKey),
 +        ...profileOptions(profile, model, reasoning, apiKey),
+         onResponse: (response) => { lastResponse = response },
          ...options.temperature === undefined ? {} : { temperature: options.temperature },
          ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
-         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
 diff --git a/packages/llm/llm-pi-ai/src/catalog.ts b/packages/llm/llm-pi-ai/src/catalog.ts
-index b210309574..cd903ab055 100644
+index 5b4ba00318..a23e012de9 100644
 --- a/packages/llm/llm-pi-ai/src/catalog.ts
 +++ b/packages/llm/llm-pi-ai/src/catalog.ts
-@@ -600,6 +600,29 @@ function assertOfferedCompatFields(
+@@ -692,6 +692,29 @@ function assertOfferedCompatFields(
    }
  }
  
@@ -335,7 +335,7 @@ index b210309574..cd903ab055 100644
  /** One configured model entry: an id plus the catalog fields it overrides. */
  export interface PiAiModelProfile {
    /** Model id sent to the provider and accepted by {@link GenerateOptions.model}. */
-@@ -637,6 +660,16 @@ export interface PiAiModelProfile {
+@@ -729,6 +752,16 @@ export interface PiAiModelProfile {
    reasoningEfforts?: false | PiAiReasoningEfforts
    /** pi-ai wire-compatibility switches for this model, winning over the route's per field; one its protocol does not declare is refused. */
    compat?: PiAiCompatProfile
@@ -352,7 +352,7 @@ index b210309574..cd903ab055 100644
  }
  
  /**
-@@ -957,6 +990,7 @@ export function resolveRouteModels(
+@@ -1049,6 +1082,7 @@ export function resolveRouteModels(
        maxTokens,
        ...resolveModelReasoning(provider, entry, base),
        ...resolveModelCompat(provider, entry, request.compat, base, api),
@@ -361,18 +361,18 @@ index b210309574..cd903ab055 100644
    }
    const models: Model<Api>[] = []
 diff --git a/packages/llm/llm-pi-ai/src/config.ts b/packages/llm/llm-pi-ai/src/config.ts
-index 3225942f4f..affe226e60 100644
+index 5ee89adda3..3eb7bc5292 100644
 --- a/packages/llm/llm-pi-ai/src/config.ts
 +++ b/packages/llm/llm-pi-ai/src/config.ts
-@@ -31,6 +31,7 @@ import {
-   MODALITIES,
+@@ -32,6 +32,7 @@ import {
    PiAiCatalogError,
+   PROMPT_CACHE_KEY_MODES,
    resolveRouteModels,
 +  REASONING_SUMMARIES,
    SUPPORTED_THINKING_FORMATS,
    THINKING_LEVELS,
    THINKING_TOKEN_BUDGET_FIELDS,
-@@ -99,9 +100,16 @@ export type {
+@@ -101,9 +102,16 @@ export type {
    PiAiModelOverride,
    PiAiModelProfile,
    PiAiReasoningEfforts,
@@ -389,7 +389,7 @@ index 3225942f4f..affe226e60 100644
  /** Configuration for one pi-ai provider route; the `providers` dict key IS the route. */
  export interface PiAiProviderProfile {
    /** Credential reference (environment-variable name) resolved per request through `ctx.credentials`. */
-@@ -139,6 +147,8 @@ export interface PiAiProviderProfile {
+@@ -141,6 +149,8 @@ export interface PiAiProviderProfile {
     * refused rather than left looking applied.
     */
    compat?: PiAiCompatProfile
@@ -398,7 +398,7 @@ index 3225942f4f..affe226e60 100644
    /**
     * Context capacity for a model this route lists that neither the entry nor
     * the installed catalog sizes (default 1,000,000). A guess by construction, so
-@@ -360,6 +370,7 @@ const modelFields = {
+@@ -366,6 +376,7 @@ const modelFields = {
    // installed catalog's capability", while `false` disables reasoning.
    reasoningEfforts: z.union([z.const(false), reasoningEfforts]),
    compat: compatProfile,
@@ -406,7 +406,7 @@ index 3225942f4f..affe226e60 100644
  }
  
  const modelProfile: z<PiAiModelProfile> = z.object({
-@@ -370,6 +381,10 @@ const modelProfile: z<PiAiModelProfile> = z.object({
+@@ -376,6 +387,10 @@ const modelProfile: z<PiAiModelProfile> = z.object({
  /** A {@link modelProfile} whose id lives in the `modelOverrides` dict key. */
  const modelOverride: z<PiAiModelOverride> = z.object(modelFields)
  
@@ -417,7 +417,7 @@ index 3225942f4f..affe226e60 100644
  const profile = z.object({
    apiKeyEnv: z.string().role('credential-ref'),
    displayName: z.string(),
-@@ -378,6 +393,7 @@ const profile = z.object({
+@@ -384,6 +399,7 @@ const profile = z.object({
    models: z.array(modelProfile),
    modelOverrides: z.dict(modelOverride),
    compat: compatProfile,
@@ -425,7 +425,7 @@ index 3225942f4f..affe226e60 100644
    defaultContextWindow: z.number().step(1).min(1).default(DEFAULT_CONTEXT_WINDOW),
    defaultMaxTokens: z.number().step(1).min(1).default(DEFAULT_MAX_TOKENS),
    defaultInput: z.array(z.union(MODALITIES)).default([...DEFAULT_INPUT]),
-@@ -509,6 +525,11 @@ export function resolveProfiles(
+@@ -515,6 +531,11 @@ export function resolveProfiles(
        throw new Error(`llm-pi-ai: provider "${provider}" has an empty displayName`)
      }
      assertValidHeaders(provider, source.headers)

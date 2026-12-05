@@ -1,8 +1,8 @@
 diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
-index 40ff3068..e0e6f7c4 100644
+index 3e9df70a85..3f947eda13 100644
 --- a/packages/boot/app-boot/src/index.ts
 +++ b/packages/boot/app-boot/src/index.ts
-@@ -157,6 +157,19 @@ const BOOTSTRAP_NAMES = new Set([
+@@ -162,6 +162,19 @@ const BOOTSTRAP_NAMES = new Set([
  /** Name prefixes no discovered file may set. */
  const BOOTSTRAP_PREFIXES = ['DSH_', 'XDG_', 'DYLD_', 'BASH_FUNC_']
  
@@ -22,7 +22,7 @@ index 40ff3068..e0e6f7c4 100644
  /** Proxy names the Harness-home `.env` may set in any letter case: proxy clients read both spellings. */
  const HOME_LAYER_PROXY_NAMES = new Set(['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY'])
  
-@@ -190,6 +203,7 @@ function isHomeLayerRouteName(name: string): boolean {
+@@ -195,6 +208,7 @@ function isHomeLayerRouteName(name: string): boolean {
   */
  function isBootstrapOnly(name: string): boolean {
    const upper = name.toUpperCase()

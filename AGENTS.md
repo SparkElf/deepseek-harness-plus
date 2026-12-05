@@ -10,6 +10,12 @@ DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.
 - 清理要彻底：分支/工作树/过期产物扫描内容与提交时间自行判断后合并或删除，不留遗留。
 - 修复后必须通过 typecheck/build/test 门禁并推送，不以「本地能跑」为完成标准。
 
+## Coding standards
+
+**Read and follow [DSH Core Guidelines](docs/core-guidelines/README.md) when writing code.**
+
+Read [docs/defensive-patterns/README.md](docs/defensive-patterns/README.md) before changing a package surface, remote service, client component or state, conversation or Session behavior, or lifecycle, concurrency, subprocess, and teardown code.
+
 ## Pre-stable APIs and released Session data
 
 Public APIs are pre-stable; update every consumer. [Session version/status](docs/session-format-status.md) defines the authorities. [Adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md) may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite uses monotonic `SCHEMA_VERSION`.
@@ -149,7 +155,7 @@ Real-API tests and demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, 
 
 ## Defensive patterns
 
-Read [docs/defensive-patterns.md](docs/defensive-patterns.md) before lifecycle, concurrency, subprocess, or teardown work.
+Read [docs/defensive-patterns/README.md](docs/defensive-patterns/README.md) before lifecycle, concurrency, subprocess, or teardown work.
 
 ## Type safety and documentation
 

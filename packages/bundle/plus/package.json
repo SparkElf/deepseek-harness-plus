@@ -43,10 +43,10 @@
   "dshPlus": {
     "formatVersion": 1,
     "compatibility": {
-      "dsh": ">=0.2.3-alpha.3"
+      "dsh": ">=0.2.3-alpha.4"
     },
     "runtime": {
-      "version": "0.2.3-alpha.3"
+      "version": "0.2.3-alpha.4"
     },
     "omission": {
       "package": "@sparkelf/dsh-omitted",
@@ -94,34 +94,34 @@
         "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.23",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
         "dsh-video-preview": "0.1.4",
-        "@sparkelf/dsh-mobile-bridge": "0.2.20",
+        "@sparkelf/dsh-mobile-bridge": "0.2.21",
         "@sparkelf/dsh-quant": "0.91.0-sparkelf.14",
         "@sparkelf/dsh-task-bus": "0.2.1",
-        "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-timeline": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-client-ui-connectors": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-timeline": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-client-ui-connectors": "0.2.3-alpha.4",
         "@sparkelf/dsh-genui": "0.17.0-sparkelf.4",
-        "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-compaction": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-deepseek-account": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-fs": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-jobs": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-llm-deepseek": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-ptc-runtime": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-session-telemetry": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-session-title-llm": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-shell": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-spill": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-compaction": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-deepseek-account": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-fs": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-jobs": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-llm-deepseek": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-ptc-runtime": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-session-telemetry": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-session-title-llm": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-shell": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-spill": "0.2.3-alpha.4",
         "@anysearch/anysearch-dsh": "0.1.8",
-        "@deepseek-ai/dsh-workflow": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-workflow": "0.2.3-alpha.4",
         "@sparkelf/dsh-artifact-app": "0.1.3",
         "@sparkelf/dsh-dataops-managed": "0.4.4",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
         "@sparkelf/dsh-knowledge-base": "0.6.41",
-        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.4",
         "dshmarket": "1.85.1",
         "@sparkelf/dsh-credential-manager": "0.1.3",
         "@sparkelf/dsh-group-chat": "0.5.12",
@@ -129,25 +129,25 @@
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.135",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.145",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.146",
         "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
-        "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-agent": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-llm": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-scope": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-bash-local": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-client-store": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-sdk-protocol": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.3",
-        "@deepseek-ai/dsh-tool-session-query": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-bash-local": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-client-store": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-sdk-protocol": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-tool-session-query": "0.2.3-alpha.4",
         "@sparkelf/dsh-dataops-im": "0.1.2",
-        "@deepseek-ai/dsh-error": "0.2.3-alpha.3",
+        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
-        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.20"
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.21"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -162,7 +162,7 @@
       }
     },
     "sourceBase": {
-      "revision": "841f76d3c51966375ebed9b25512ebce4ac02079"
+      "revision": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
     },
     "patchSet": {
       "formatVersion": 1,
@@ -311,10 +311,10 @@
           "target": {
             "kind": "dsh-source",
             "packages": [
-              "@deepseek-ai/dsh-client-ui-conversation"
+              "@deepseek-ai/dsh-client-ui-input-trigger"
             ],
             "paths": [
-              "packages/client/ui-conversation/"
+              "packages/client/ui-input-trigger/"
             ]
           },
           "file": "./patches/input-trigger-source-label.patch",
@@ -629,6 +629,471 @@
           },
           "file": "./patches/liveshare-share-ui.patch",
           "retireWhen": "官方 liveshare client 原生提供紧凑分享按钮、无账号行/组织行的分享对话框与个人版文案后退役"
+        },
+        {
+          "id": "client-ui-agent-preset-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-agent-preset/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-agent-preset"
+            ]
+          },
+          "file": "./patches/client-ui-agent-preset-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-brand-official-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-brand-official/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-brand-official"
+            ]
+          },
+          "file": "./patches/client-ui-brand-official-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-layout-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-layout/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-layout"
+            ]
+          },
+          "file": "./patches/client-ui-layout-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-plugin-manager-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-plugin-manager/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-plugin-manager"
+            ]
+          },
+          "file": "./patches/client-ui-plugin-manager-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-primitives-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-primitives/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-primitives"
+            ]
+          },
+          "file": "./patches/client-ui-primitives-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-settings-account-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-settings-account/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-settings-account"
+            ]
+          },
+          "file": "./patches/client-ui-settings-account-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-sidebar-documentpreview-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-sidebar-documentpreview/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+            ]
+          },
+          "file": "./patches/client-ui-sidebar-documentpreview-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-sidebar-files-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-sidebar-files/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidebar-files"
+            ]
+          },
+          "file": "./patches/client-ui-sidebar-files-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-sidebar-right-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-sidebar-right/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidebar-right"
+            ]
+          },
+          "file": "./patches/client-ui-sidebar-right-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-subagent-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-subagent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-subagent"
+            ]
+          },
+          "file": "./patches/client-ui-subagent-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-workspace-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-workspace/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-workspace"
+            ]
+          },
+          "file": "./patches/client-ui-workspace-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-connectors-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/client-ui-connectors/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-connectors"
+            ]
+          },
+          "file": "./patches/client-ui-connectors-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "client-ui-office-frame-forwarding-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/client-ui-office-frame-forwarding/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-office-frame-forwarding"
+            ]
+          },
+          "file": "./patches/client-ui-office-frame-forwarding-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "experimental-computer-use-cua-driver-mcp-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/computer-use-cua-driver-mcp/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp"
+            ]
+          },
+          "file": "./patches/experimental-computer-use-cua-driver-mcp-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "experimental-liveshare-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/liveshare/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-experimental-liveshare"
+            ]
+          },
+          "file": "./patches/experimental-liveshare-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "mcp-client-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/mcp/mcp-client/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-mcp-client"
+            ]
+          },
+          "file": "./patches/mcp-client-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "schedule-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/schedule/schedule/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-schedule"
+            ]
+          },
+          "file": "./patches/schedule-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "session-query-sqlite-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session-query/session-query-sqlite/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-query-sqlite"
+            ]
+          },
+          "file": "./patches/session-query-sqlite-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "session-format-v3-to-v4-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-format-v3-to-v4/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-format-v3-to-v4"
+            ]
+          },
+          "file": "./patches/session-format-v3-to-v4-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "skill-filesystem-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/skill-filesystem/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-skill-filesystem"
+            ]
+          },
+          "file": "./patches/skill-filesystem-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "skill-office-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/skill-office/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-skill-office"
+            ]
+          },
+          "file": "./patches/skill-office-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "skill-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/skill/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-skill"
+            ]
+          },
+          "file": "./patches/skill-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "tool-skill-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/tool-skill/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-skill"
+            ]
+          },
+          "file": "./patches/tool-skill-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "subagent-fork-in-process-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/subagent/subagent-fork-in-process/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-subagent-fork-in-process"
+            ]
+          },
+          "file": "./patches/subagent-fork-in-process-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "subagent-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/subagent/subagent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-subagent"
+            ]
+          },
+          "file": "./patches/subagent-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "tool-subagent-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/subagent/tool-subagent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-subagent"
+            ]
+          },
+          "file": "./patches/tool-subagent-plus.patch",
+          "retireWhen": "官方包原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "web-frontend-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/web/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-web-frontend"
+            ]
+          },
+          "file": "./patches/web-frontend-plus.patch",
+          "retireWhen": "官方 apps/web 原生包含该 Plus 行为后退役"
+        },
+        {
+          "id": "timeline-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/timeline/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-timeline"
+            ]
+          },
+          "file": "./patches/timeline-plus.patch",
+          "retireWhen": "官方 timeline 原生 unlimited 后退役"
+        },
+        {
+          "id": "tool-document-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/document/tool-document/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-document"
+            ]
+          },
+          "file": "./patches/tool-document-plus.patch",
+          "retireWhen": "官方 tool-document 原生常驻后退役"
+        },
+        {
+          "id": "ssh-helper-runtime-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/ssh/ssh-helper-runtime/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-ssh-helper-runtime"
+            ]
+          },
+          "file": "./patches/ssh-helper-runtime-plus.patch",
+          "retireWhen": "官方原生包含后退役"
+        },
+        {
+          "id": "creation-recommendations-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/extensions/creation-recommendations/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-creation-recommendations"
+            ]
+          },
+          "file": "./patches/creation-recommendations-plus.patch",
+          "retireWhen": "官方按 artifact-app 在场门控 personalized-pages 后退役"
         }
       ]
     },
@@ -853,8 +1318,8 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-computer-use": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-computer-use": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "0.2.3-alpha.4",
     "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.1-alpha.1",
     "@sparkelf/dsh-plugin-mcp-credentials": "0.2.9-alpha.106",
     "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.124",

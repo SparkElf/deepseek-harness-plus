@@ -1,6 +1,37 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for slots.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/slots.md
-slots.md: e659a0ccff548dcf1d9aa6f422d1773a838a62ef
-slots.zh.md: 92d1af68f8b67637342055d3c11aea29194048ad
+/web-client-slots:
+  en: 4f8aa525218ff471
+  zh: 038d1d6374247784
+/web-client-slots/declaration-and-lifecycle:
+  en: f2d2c0d3b8f14ec7
+  zh: 441ed13ff3f81d2a
+/web-client-slots/cardinality-and-scope:
+  en: 53a6af350e6fcd10
+  zh: a1ddbc9f718b4877
+/web-client-slots/cardinality-and-scope/which-package-supplies-the-rendered-content:
+  en: d25989b253bf5909
+  zh: 6c8fbf78e63fd7c4
+/web-client-slots/cardinality-and-scope/list-item-roots:
+  en: 04eb09f7ec2b8a97
+  zh: 693a1509f932d2ed
+/web-client-slots/cardinality-and-scope/hoc-layers:
+  en: cfa4900c7b399345
+  zh: ccfc5ed194e9abf6
+/web-client-slots/component-inputs:
+  en: 01c5eec77bc45a1e
+  zh: 2323767102dfda46
+/web-client-slots/framework-provided-hooks:
+  en: 50855da5110b6781
+  zh: 681fb164e677e404
+/web-client-slots/developer-provided-injection:
+  en: 3481dfa6cd3097da
+  zh: acbd6f06a7da1752
+/web-client-slots/conversation-hierarchy:
+  en: d6a5239783c8c75d
+  zh: 5a649dea2682be7f
+/web-client-slots/extension-rules:
+  en: e5fdcd6fafe4d161
+  zh: 7fd0c4374705b372

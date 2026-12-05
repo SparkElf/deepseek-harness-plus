@@ -1,9 +1,9 @@
 diff --git a/packages/workspace/workspace/src/index.ts b/packages/workspace/workspace/src/index.ts
-index 825cb049..e4dc7be7 100644
+index cfd67d66f5..866cc00c4e 100644
 --- a/packages/workspace/workspace/src/index.ts
 +++ b/packages/workspace/workspace/src/index.ts
-@@ -10,7 +10,7 @@ import { mkdir, stat } from 'node:fs/promises'
- import { Context, Service } from '@deepseek-ai/cordis'
+@@ -13,7 +13,7 @@ import z from '@deepseek-ai/schemastery'
+ import pLimit, { type LimitFunction } from 'p-limit'
  import type { SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
  import type {} from '@deepseek-ai/dsh-session-persistence'
 -import type { DomainGlobal, KvTable } from '@deepseek-ai/dsh-storage-domain'
@@ -11,15 +11,15 @@ index 825cb049..e4dc7be7 100644
  import { WorkspaceEntity } from './entity.ts'
  import type { WorkspaceEntityHost } from './entity.ts'
  
-@@ -186,6 +186,7 @@ const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
+@@ -254,6 +254,7 @@ const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
  export class WorkspaceRegistry extends Service {
    static inject = ['storageDomain', 'sessionPersistence']
  
 +  private domain?: Domain<typeof workspaceDomainSpec>
-   private table?: KvTable<WorkspaceId, WorkspaceRecord>
-   private global?: DomainGlobal<WorkspaceDomainState>
-   private state?: WorkspaceDomainState
-@@ -213,8 +214,53 @@ export class WorkspaceRegistry extends Service {
+   static Config: z<Config, Required<Config>> = z.object({
+     indexConcurrency: z.natural().min(1).default(DEFAULT_INDEX_CONCURRENCY),
+   })
+@@ -300,8 +301,53 @@ export class WorkspaceRegistry extends Service {
  
    /** Open the domain, finish bootstrap when required, and rebuild the ordered cache. */
    protected async [Service.init](): Promise<void> {
@@ -74,27 +74,31 @@ index 825cb049..e4dc7be7 100644
      this.table = domain.table('workspaces')
      this.global = domain.global
      this.state = domain.global.get()
+@@ -806,6 +852,10 @@ export class WorkspaceRegistry extends Service {
+     const state = this.requireState()
+     const groupsByPath = new Map<string, SessionHeader[]>()
+     for (const header of headers) {
++      // Subagent and side children belong to their own routing, never to an
++      // ordinary workspace member list; registering them here let a blank
++      // subagent session be picked as a new-conversation reuse candidate.
++      if (header.origin === 'subagent' || header.origin === 'side') continue
+       const path = this.sessionPaths.get(header.id)
+       if (path === undefined) continue
+       const group = groupsByPath.get(path)
 diff --git a/packages/workspace/workspace/tests/workspace.spec.ts b/packages/workspace/workspace/tests/workspace.spec.ts
-index 427e533..9cb84da 100644
+index bef6ed1ea3..44ff49690a 100644
 --- a/packages/workspace/workspace/tests/workspace.spec.ts
 +++ b/packages/workspace/workspace/tests/workspace.spec.ts
-@@ -9,13 +9,13 @@ import Storage from '@deepseek-ai/dsh-storage'
- import type { StorageBackend } from '@deepseek-ai/dsh-storage'
- import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
- import type { DomainChanged } from '@deepseek-ai/dsh-storage-domain'
--import SessionStore, { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
-+import SessionStore, { SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
- import type { SessionHeader } from '@deepseek-ai/dsh-session'
- import type { SessionPersistenceRevision } from '@deepseek-ai/dsh-session-persistence'
+@@ -17,7 +17,7 @@ import type { SessionPersistenceRevision } from '@deepseek-ai/dsh-session-persis
  import type { SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
  import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
  import WorkspaceRegistry, {
 -  type WorkspaceId,
 +  WorkspaceId,
    type workspaceDomainState,
+   WorkspaceActiveSessionsError,
    WorkspaceMoveInvalidError,
-   WorkspaceOrderInvalidError,
-@@ -1556,6 +1556,105 @@ describe('first-use Workspace preparation', () => {
+@@ -1677,6 +1677,105 @@ describe('first-use Workspace preparation', () => {
    })
  })
  
@@ -128,7 +132,7 @@ index 427e533..9cb84da 100644
 +      medium.global = {
 +        initialized: true,
 +        workspaceIds: [id],
-+        archivedSessionIds: [SessionId('archived-before-restore')],
++        archivedSessionIds: [brandString<SessionId>('archived-before-restore')],
 +        pinnedSessionIds: [],
 +      }
 +      return 'replaced'
@@ -138,7 +142,7 @@ index 427e533..9cb84da 100644
 +    // Both the record set and the registry-global archive set come from the
 +    // reopened domain; the pre-restore workspace and archive set are gone.
 +    expect(h.registry.list().map(workspace => workspace.path)).toEqual([restored])
-+    expect(h.registry.archivedSessionIds).toEqual([SessionId('archived-before-restore')])
++    expect(h.registry.archivedSessionIds).toEqual([brandString<SessionId>('archived-before-restore')])
 +    expect(h.registry.list().map(workspace => workspace.id)).not.toContain(created.id)
 +  })
 +

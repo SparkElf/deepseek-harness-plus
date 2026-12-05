@@ -20,3 +20,7 @@ Global setup adopts a recorded running instance only while the built lib is unch
 - **Session read/write and injection**: a super-assistant session writes the profile through `bot_self_profile_update` (structured fields plus reason), reads it back through `bot_self_profile_get`, the detail card shows the tool-written value, and a NEW session answers the address question from the injected profile without the user repeating the setting; the case clears the profile afterwards.
 
 Each case records page errors with stacks, console errors, failed requests, and HTTP failures through the shared Plus Web diagnostics; failures retain screenshot/video/trace evidence.
+
+## 运行范围（CI-only）
+
+本套件为 Playwright 载体，**仅远端 CI 门禁运行**；本地浏览器/UI 验收一律 ego-browser（ego-lite），禁本地跑本套件（AGENTS 最小测试范围+ego 强制）。

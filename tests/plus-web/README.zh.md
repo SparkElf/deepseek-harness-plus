@@ -17,3 +17,7 @@ Global setup创建ignored `.cache/plus-web-system` tree，只把当前GPT settin
 DataOps case保留current visible GPT model，并通过browser为bounded SQL/dsh-genui-chart workflow选择provider公布的**Low** reasoning effort。它证明bundled `genui` skill出现在slash catalog中，并通过compact line-chart contract渲染真实查询结果。Desktop cases还通过Supervisor progress UI覆盖受控重启Session恢复、Trajectory toolbar Session export、Responses gateway setting、三个独立Backup scope及其visible restore isolation、official file upload与durable cards、从official read-only path执行MinerU parsing、OfficeCLI原件生成与official Sidebar file/text preview、DataOps authorization与expired-grant recovery、dshmarket及official Turn folding。Mobile cases在390x844 viewport覆盖installed Mobile Bridge path、official center column内的permission与model popover bounds及保留的Session Header导出操作。每个case记录带stack的page errors、console errors、包括CORS failures的failed requests及HTTP failures；failure保留screenshot/video evidence；未提供form password时还保留trace evidence用于stalls。
 
 Agent Teams在该official revision既不是inherited release capability，也不属于tracked accepted composition：其service、tools、Client UI及Web profile packages均是release families排除且shipped profiles默认disabled的private experimental packages。本suite不声明该surface。
+
+## 运行范围（CI-only）
+
+本套件为 Playwright 载体，**仅远端 CI 门禁运行**；本地浏览器/UI 验收一律 ego-browser（ego-lite），禁本地跑本套件（AGENTS 最小测试范围+ego 强制）。

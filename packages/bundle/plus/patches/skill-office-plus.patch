@@ -1,0 +1,102 @@
+diff --git a/packages/skill/skill-office/assets/office/SKILL.md b/packages/skill/skill-office/assets/office/SKILL.md
+index 258fc64808..d65628b27d 100644
+--- a/packages/skill/skill-office/assets/office/SKILL.md
++++ b/packages/skill/skill-office/assets/office/SKILL.md
+@@ -1,6 +1,7 @@
+ ---
+ name: office
+ description: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
++summary: 创建/读取/编辑/校验 Word、PPT、Excel 文件，渲染与转换 Office/PDF
+ ---
+ 
+ # Office tasks
+diff --git a/packages/skill/skill-office/src/index.ts b/packages/skill/skill-office/src/index.ts
+index 9bdd18cb20..a6ab16b4a2 100644
+--- a/packages/skill/skill-office/src/index.ts
++++ b/packages/skill/skill-office/src/index.ts
+@@ -46,19 +46,26 @@ export const name = 'skill-office'
+ /** Registry used by the bundled provider. */
+ export const inject = ['skills']
+ 
+-function parseSkill(raw: string, path: string): { description: string; content: string } {
++function parseSkill(raw: string, path: string): { description: string; summary?: string; content: string } {
+   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
+   if (frontmatter?.[1] === undefined) throw new Error(`skill-office: ${path} has no YAML frontmatter`)
+   const metadata: unknown = parseYaml(frontmatter[1])
+   const description = typeof metadata === 'object' && metadata !== null && 'description' in metadata
+     ? metadata.description : undefined
+   if (typeof description !== 'string' || description.length === 0) throw new Error(`skill-office: ${path} has no description`)
+-  return { description, content: raw.slice(frontmatter[0].length).trim() }
++  const summary = typeof metadata === 'object' && metadata !== null && 'summary' in metadata
++    ? metadata.summary : undefined
++  if (summary !== undefined && typeof summary !== 'string') throw new Error(`skill-office: ${path} summary must be a string`)
++  return {
++    description,
++    ...typeof summary === 'string' && summary.length > 0 ? { summary } : {},
++    content: raw.slice(frontmatter[0].length).trim(),
++  }
+ }
+ 
+ /** Outcome of reading one skill file: parsed metadata, or a failure that may clear on a later read. */
+ type SkillRead =
+-  | { readonly kind: 'loaded'; readonly description: string; readonly content: string }
++  | { readonly kind: 'loaded'; readonly description: string; readonly summary?: string; readonly content: string }
+   | { readonly kind: 'failed'; readonly error: unknown; readonly persistent: boolean }
+ 
+ /** Missing paths persist until the file appears; other read errors, such as locks, may clear. */
+@@ -89,7 +96,7 @@ export function apply(ctx: Context, config: ResolvedConfig): void {
+       if (signal?.aborted === true) throw error
+       return failed(skillName, error, persistentReadFailure(error))
+     }
+-    let skill: { description: string; content: string }
++    let skill: { description: string; summary?: string; content: string }
+     try {
+       skill = parseSkill(raw, path)
+     } catch (error) {
+@@ -117,6 +124,7 @@ export function apply(ctx: Context, config: ResolvedConfig): void {
+         const directory = join(assetRoot, skillName)
+         candidates.push({
+           name: skillName, description: read.description,
++          ...read.summary !== undefined ? { summary: read.summary } : {},
+           invocation: { modelInvocable: true, userInvocable: true },
+           provider: 'dsh-office', source: 'bundled', rank: BUNDLED_SKILL_RANK,
+           resourceBase: { kind: 'directory', path: directory.split(sep).join('/') }, locator: join(directory, 'SKILL.md'),
+diff --git a/packages/skill/skill-office/tests/skill-office.spec.ts b/packages/skill/skill-office/tests/skill-office.spec.ts
+index 1a1b92b6ef..76892749b0 100644
+--- a/packages/skill/skill-office/tests/skill-office.spec.ts
++++ b/packages/skill/skill-office/tests/skill-office.spec.ts
+@@ -168,6 +168,34 @@ describe('bundled Office skills', () => {
+     }
+   })
+ 
++  it('carries the frontmatter summary through catalog and load', async () => {
++    const ctx = new Context()
++    try {
++      await ctx.plugin(SkillRegistry)
++      await ctx.plugin(SkillOffice)
++      const raw = await readFile(join(assets, 'office', 'SKILL.md'), 'utf8')
++      const summary = /^summary: (.+)$/mu.exec(raw)?.[1]
++      expect(summary).toBeDefined()
++      expect((await ctx.skills.list())[0]?.summary).toBe(summary)
++      expect((await ctx.skills.get('office'))?.summary).toBe(summary)
++    } finally { await ctx.fiber.dispose() }
++  })
++
++  it('omits a skill whose summary is not a string', async () => {
++    const root = await mkdtemp(join(tmpdir(), 'dsh-office-bad-summary-'))
++    const ctx = new Context()
++    try {
++      await cp(assets, root, { recursive: true })
++      await writeFile(join(root, 'office', 'SKILL.md'), '---\nname: office\ndescription: Office\nsummary: [1]\n---\n# Instructions\n')
++      await ctx.plugin(SkillRegistry)
++      await ctx.plugin(SkillOffice, { assetRoot: root })
++      expect(await ctx.skills.list()).toEqual([])
++    } finally {
++      await ctx.fiber.dispose()
++      await rm(root, { recursive: true, force: true })
++    }
++  })
++
+   it('omits unreadable or invalid skills from a complete catalog and reports each failure once', async () => {
+     const root = await mkdtemp(join(tmpdir(), 'dsh-office-invalid-'))
+     const ctx = new Context()
