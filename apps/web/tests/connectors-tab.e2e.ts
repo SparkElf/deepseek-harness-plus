@@ -1,6 +1,6 @@
 /**
- * The Connectors tab lists the official connectors, opens and switches an installed one, and installs a missing one in
- * the page's dialog.
+ * The Connectors tab lists the official connectors, opens and switches an installed one, opens a missing one's page
+ * from its row, and installs a missing one in the page's dialog.
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -26,7 +26,7 @@ const connectorFiles = (name: string, id: string, version: string) => ({
   'index.js': 'export function apply() {}\n',
 })
 
-it('lists the official connectors, opens and switches an installed one, and installs a missing one at the running DSH version', async () => {
+it('lists the official connectors, opens and switches an installed one, opens a missing one from its row, and installs a missing one at the running DSH version', async () => {
   const root = await mkdtemp(join(tmpdir(), 'connectors-tab-web-'))
   const owned: { scaffold?: WebScaffold; browser?: Browser } = {}
   onTestFinished(async () => {
@@ -80,17 +80,35 @@ it('lists the official connectors, opens and switches an installed one, and inst
   await feishuSwitch(false).click()
   await feishuSwitch(true).waitFor()
   expect(await panel.locator(`[data-plugin-detail="${FEISHU}"]`).count()).toBe(0)
-  // The row opens the page as an Installed card does: a click on its description reaches the name button.
+  // The row opens the connector's own page: a click on its description reaches the name button.
   const description = (await feishu.getByText('在对话中使用飞书文档、消息及其他已授权的功能。').boundingBox())!
   const rowBox = (await feishu.boundingBox())!
   const position = { x: description.x - rowBox.x + description.width / 2, y: description.y - rowBox.y + description.height / 2 }
   await feishu.click({ position })
+  const feishuDetail = panel.locator('[data-connector-detail="feishu"]')
+  await feishuDetail.waitFor()
+  // The installed connector's page carries its switch and the way to its plugin page, where its account is connected.
+  await feishuDetail.getByRole('switch', { name: '飞书', exact: true }).waitFor()
+  await feishuDetail.getByRole('button', { name: '打开 飞书 的插件页', exact: true }).click()
   await panel.locator(`[data-plugin-detail="${FEISHU}"]`).waitFor()
-  await panel.getByRole('button', { name: '返回插件', exact: true }).click()
+  await panel.getByRole('button', { name: '返回', exact: true }).click()
   await feishu.waitFor()
 
-  // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
+  // A missing connector's row opens its page too: Install is there, and Back returns to the lists.
   const wecomRow = panel.locator('[data-connector="wecom"]')
+  const wecomDescription = (await wecomRow.getByText('在对话中使用企业微信的文档、日程、会议、待办和消息。').boundingBox())!
+  const wecomBox = (await wecomRow.boundingBox())!
+  await wecomRow.click({ position: {
+    x: wecomDescription.x - wecomBox.x + wecomDescription.width / 2,
+    y: wecomDescription.y - wecomBox.y + wecomDescription.height / 2,
+  } })
+  const wecomDetail = panel.locator('[data-connector-detail="wecom"]')
+  await wecomDetail.waitFor()
+  await wecomDetail.getByRole('button', { name: '安装 企业微信', exact: true }).waitFor()
+  await panel.getByRole('button', { name: '返回', exact: true }).click()
+  await wecomRow.waitFor()
+
+  // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
   await wecomRow.getByRole('button', { name: '安装 企业微信', exact: true }).click()
   const dialog = page.getByRole('dialog')
   const enableNow = dialog.getByRole('button', { name: '立即启用', exact: true })

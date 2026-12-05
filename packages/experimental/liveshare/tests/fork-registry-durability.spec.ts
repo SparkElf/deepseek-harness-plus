@@ -52,6 +52,33 @@ describe('fork registry durability', () => {
     expect(after.allowsPrompt(child, creator)).toMatchObject({ ok: false, code: 'fork-source-revoked' })
   })
 
+  it('keeps an imported child inherited tier across a reload', async () => {
+    const path = file()
+    const before = new ForkRegistry(path)
+    await before.record({
+      childSessionId: child,
+      shareId: 'share-1',
+      sourceSessionId: 'session-shared',
+      boundary: 3,
+      creator,
+      createdAt: '2026-09-12T00:00:00.000Z',
+      imported: { sessionMode: 'write' },
+    })
+
+    const after = new ForkRegistry(path)
+    expect(after.find(child)?.imported).toEqual({ sessionMode: 'write' })
+
+    // A marker naming a tier this build does not enforce drops the entry rather than guessing a ceiling.
+    writeFileSync(path, JSON.stringify({
+      version: 1,
+      forks: [{
+        childSessionId: child, shareId: 'share-1', sourceSessionId: 'session-shared', boundary: 3,
+        creator, createdAt: '2026-09-12T00:00:00.000Z', imported: { sessionMode: 'admin' },
+      }],
+    }))
+    expect(new ForkRegistry(path).find(child)).toBeUndefined()
+  })
+
   it('withdraws only the children that existed when the share was withdrawn', async () => {
     const path = file()
     const before = new ForkRegistry(path)

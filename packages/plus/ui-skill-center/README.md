@@ -1,5 +1,5 @@
 ---
-description: "Sidebar skill center: browse loaded skills by source, toggle model invocation, create and delete skills."
+description: "Sidebar skill center: browse loaded skills as a semantic-icon market, toggle model invocation, create, delete, and add a GitHub repository's skills."
 kind: "package-reference"
 ---
 
@@ -9,16 +9,21 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A skill center for the dsh Web sidebar: browses loaded skills grouped by source, enables or disables model invocation, creates skills, and deletes them into a recoverable trash.
+A skill center for the dsh Web sidebar: browses loaded skills as a market of semantic-icon rows grouped by source, enables or disables model invocation, creates skills, deletes them into a recoverable trash, and adds the skills a GitHub repository holds. Connectors are managed on the official Plugins / Connectors pages, not here. Narrow screens collapse to one column with a bottom tab bar and a burger filter drawer.
 
 ## What it does
 
 - **Sidebar entry** "Skill Center" opens a panel, registered through the official `sidebar.panellist` slot and the keyed `main` page slot — the same slots the Plugins panel uses, so the shell owns the row, label, and selected state.
-- **Skills list**: skills grouped by discovery source (bundled / runtime / `~/.agents/skills` / `~/.dsh/skills` / project `.agents/skills` / project `.dsh/skills` / custom roots). A card carries the skill's summary — its translated one when a translation sits beside the skill, otherwise the registry description — and a search box filters by name, description, summary, or when-to-use.
-- **Details**: a card opens the skill's own `SKILL.md` body in a scrolling block, under the metadata row. The body is read when the dialog opens, so a long skill costs nothing until it is asked for.
+- **Market rows**: skills grouped by discovery source (bundled / runtime / `~/.agents/skills` / `~/.dsh/skills` / project `.agents/skills` / project `.dsh/skills` / custom roots). Each row leads with a per-skill semantic icon — the colored logo body itself on a transparent ground, with no outer tile, border, or background block — then the name and a one-line summary, the translated one when a translation sits beside the skill, otherwise the registry description. Groups are separated by a hairline and carry the view-all toggle in their head; a group previews six rows, and a category pill or a search query collapses the browse into one flat list.
+- **Semantic icon table**: an ordered needle table over the skill name, then its routing description, then its market category resolves each row to an icon kind. Document kinds (markdown, spreadsheet, pdf, slides, Word, web) and the TypeScript / JavaScript brand squares delegate to the shared primitives file artwork; the remaining kinds (docker, python, shell, git, chart, cloud, search, shield, pen, office, form, book, plugin, layout, memory) are logo-style marks whose graphic body carries the colors. The market category (ai / coding / git / devops / search / security / data / writing / design / browser / general) still drives the filter pills and the detail category tag.
+- **Search**: a debounced local-first query through the shared `TextSearchIndex` (name and translated title fuzzily, routing text and path as substrings). A pasted `github.com` repository URL surfaces an add card whose `+` runs the install route and then reads as added.
+- **Details**: a row opens an inner page: a head with the semantic icon, name, and share badge over two columns — the reading column previews the selected package file (SKILL.md by default), and the 320px action sidebar carries one action row (the enable/disable toggle plus, for non-bundled skills, the publish or unshare action), the compact facts card, and the package file tree whose rows switch the preview. Files are read when the detail opens, so a long skill costs nothing until it is asked for.
+- **Row actions**: the model-invocation switch and a publish CTA stay inline; an overflow menu holds the detail, unshare, and danger delete actions.
+- **GitHub add**: `POST /api/dsh-skill-center/install-github` shallow-clones a repository through an injectable clone runner, scans the conventions it may hold skills under, copies each into the user skill root, and always removes the temporary checkout.
 - **Enable / disable**: rewrites `disable-model-invocation` in the skill's YAML frontmatter. The field is edited in place rather than re-serialized, so comments, key order, and the body survive.
 - **Create**: writes a standard `SKILL.md` under the user or project root.
 - **Delete**: moves the skill into a `.trash` sibling directory, where it can be restored.
+- **Narrow screens (≤860px)**: one column of rows, the tab strip becomes a fixed bottom bar with safe-area clearance, the category filter folds into a burger drawer over a scrim, touch targets grow to 44px, and hover-only fills gain focus and active equivalents.
 
 ## Table of Contents
 
@@ -36,7 +41,11 @@ Reading goes through the official `ctx.skills` registry, so the catalog and its 
 
 The three writes have no official equivalent; the registry is read-only. The content route resolves the file the panel listed first, then through `ctx.skills.get()`, then through the configured `translationRoot`: a bundled skill serves its body from inside an installed package, where the registry reports a path or a provider raises, so one source is never the only answer.
 
+The `files` and `file` routes serve the skill's real package for the detail page: `files` walks the skill directory (dot entries and symlinks skipped, bounded in count and depth) and `file` reads one selected relative path confined to the package root, stripping frontmatter only from the main file, marking binary content, and capping a preview at 256 KB.
+
 Every colour, border, and label weight comes from the shared alias tokens (`--dsw-alias-*`), and the sidebar glyph is `IconSkillOutline16` from `@deepseek-ai/dsh-client-ui-primitives`, so the panel and its row match the official panels beside them.
+
+The market layout, category color table, group preview, and add state machine are design-referenced from LobeHub's skill market but written originally; no LobeHub application code is copied. The page container adopts the official Plugins page's geometry: responsive inline insets `clamp(24px, 4vw, 48px)` (20px at ≤767px), a centered 960px column, a 28px head top inset, 32px between the head and the content, and a 48px bottom inset. Rows keep the reference's flat 8px padding, 15px/600 name over a 13px one-line summary, 16px column gap, and hairline-separated category groups. The detail inner page splits into a reading column — the selected package file's preview, SKILL.md by default — and a 320px action sidebar carrying one action row (the enable/disable toggle beside the share action for non-bundled skills), the compact facts card, and the package file tree whose rows switch the preview; narrow screens stack the sidebar. The mobile framework (`TabBar`, `SafeArea`, `Burger`) is package-local for now: promoting it to `ui-primitives` and applying it to the agent market are coordinated follow-ups, because a feature plugin may not import another feature plugin's components.
 
 ## Install
 
@@ -57,6 +66,8 @@ No runtime invariant companion is published. The package owns no durable package
 - **Deletion refuses a symlinked skill**: a skill discovered through a symlink has no single owning directory to move, so the delete action is withheld for it.
 - **The list omits file paths**: a registry-served row has no path, so the panel can neither offer its deletion nor read its body by path; whether either applies is known only when the action is attempted.
 - **Grouping follows the discovery source label, not the file path**: a provider that reports an unrecognized source lands in the custom group.
+- **GitHub add needs git on the host**: the install route shells out to `git clone --depth 1`; a host without git reports a readable clone failure and installs nothing.
+- **The mobile framework is package-local**: the global bottom navigation (sessions / bots / skills / mine) belongs to the shell frame, and the shared promotion plus the agent-market application are deferred to a coordinated follow-up.
 
 <a id="dev-note"></a>
 ### Dev Note

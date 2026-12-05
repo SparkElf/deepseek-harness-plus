@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.127",
+  "version": "0.2.9-alpha.151",
   "publishConfig": {
     "access": "public"
   },
@@ -75,7 +75,9 @@
         "@sparkelf/dsh-right-bg-anim",
         "@sparkelf/dsh-mobile-bridge",
         "@sparkelf/dsh-quant",
-        "@sparkelf/dsh-artifact-app"
+        "@sparkelf/dsh-artifact-app",
+        "@sparkelf/dsh-knowledge-base",
+        "@sparkelf/dsh-system-patrol"
       ],
       "compatibility": [
         "@anysearch/anysearch-dsh@0.1.8"
@@ -88,10 +90,10 @@
         "@sparkelf/dsh-workbench-vault": "0.1.2",
         "@sparkelf/dsh-ssh-manager": "0.7.5",
         "@sparkelf/dsh-api-client": "0.5.3",
-        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.22",
+        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.23",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
         "dsh-video-preview": "0.1.4",
-        "@sparkelf/dsh-mobile-bridge": "0.2.18",
+        "@sparkelf/dsh-mobile-bridge": "0.2.19",
         "@sparkelf/dsh-quant": "0.91.0-sparkelf.14",
         "@sparkelf/dsh-task-bus": "0.2.1",
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.3",
@@ -114,10 +116,10 @@
         "@deepseek-ai/dsh-spill": "0.2.3-alpha.3",
         "@anysearch/anysearch-dsh": "0.1.8",
         "@deepseek-ai/dsh-workflow": "0.2.3-alpha.3",
-        "@sparkelf/dsh-artifact-app": "0.1.1",
+        "@sparkelf/dsh-artifact-app": "0.1.2",
         "@sparkelf/dsh-dataops-managed": "0.4.2",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
-        "@sparkelf/dsh-knowledge-base": "0.6.9",
+        "@sparkelf/dsh-knowledge-base": "0.6.33",
         "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.3",
         "dshmarket": "1.85.1",
         "@sparkelf/dsh-credential-manager": "0.1.3",
@@ -125,7 +127,8 @@
         "@sparkelf/dsh-kb-citation": "0.1.6",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.0",
-        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.86",
+        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.130",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.133",
         "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
         "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.3",
         "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.3",
@@ -142,7 +145,8 @@
         "@deepseek-ai/dsh-error": "0.2.3-alpha.3",
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
-        "@sparkelf/dsh-system-patrol": "0.1.0"
+        "@sparkelf/dsh-system-patrol": "0.1.0",
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.19"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -210,6 +214,53 @@
           },
           "file": "./patches/bootstrap-exempt-names.patch",
           "retireWhen": "官方 app-boot 允许从 .env 设置 DSH_OFFICE_FONT_DIR 后退役"
+        },
+        {
+          "id": "workspace-newsession-ordinary-origin",
+          "dsh": ">=0.2.2-alpha.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-workspace/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-workspace"
+            ]
+          },
+          "file": "./patches/workspace-newsession-ordinary-origin.patch",
+          "retireWhen": "官方 ui-workspace 新建会话复用扫描按 origin 过滤子代理/侧会话后退役"
+        },
+        {
+          "id": "workspace-bootstrap-ordinary-origin",
+          "dsh": ">=0.2.2-alpha.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/workspace/workspace/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-workspace"
+            ]
+          },
+          "file": "./patches/workspace-bootstrap-ordinary-origin.patch",
+          "retireWhen": "官方 workspace bootstrap 按 origin 过滤子代理/侧会话后退役"
+        },
+        {
+          "id": "kb-reader-frame-tracks",
+          "dsh": ">=0.2.2-alpha.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-layout/",
+              "packages/client/ui-sidebar-right/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-layout",
+              "@deepseek-ai/dsh-client-ui-sidebar-right"
+            ]
+          },
+          "file": "./patches/kb-reader-frame-tracks.patch",
+          "retireWhen": "官方 ui-layout 消费 data-kb-reader-open 收缩 center 轨道后退役"
         },
         {
           "id": "composer-popover-boundaries",
@@ -455,6 +506,21 @@
           "retireWhen": "官方 ui-primitives 加载动画恢复品牌蓝后退役"
         },
         {
+          "id": "tool-skill-included-skills",
+          "dsh": ">=0.2.3-alpha.3",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/tool-skill/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-skill"
+            ]
+          },
+          "file": "./patches/tool-skill-included-skills.patch",
+          "retireWhen": "官方 tool-skill 提供 includedSkills 允许列表后退役"
+        },
+        {
           "id": "ui-settings-compact-phone",
           "dsh": ">=0.2.2-alpha.2",
           "target": {
@@ -547,6 +613,21 @@
           },
           "file": "./patches/workspace-hide-group-rooms.patch",
           "retireWhen": "官方 ui-workspace 提供工作区隐藏/过滤标记（如 hidden）后退役"
+        },
+        {
+          "id": "liveshare-share-ui",
+          "dsh": ">=0.2.3-alpha.3",
+          "target": {
+            "kind": "dsh-source",
+            "packages": [
+              "@deepseek-ai/dsh-experimental-liveshare"
+            ],
+            "paths": [
+              "packages/experimental/liveshare/"
+            ]
+          },
+          "file": "./patches/liveshare-share-ui.patch",
+          "retireWhen": "官方 liveshare client 原生提供紧凑分享按钮、无账号行/组织行的分享对话框与个人版文案后退役"
         }
       ]
     },
@@ -587,7 +668,6 @@
           "@sparkelf/dsh-right-bg-anim",
           "@sparkelf/dsh-mobile-bridge",
           "@sparkelf/dsh-quant",
-          "@sparkelf/dsh-artifact-app",
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
           "@sparkelf/dsh-knowledge-base"
@@ -608,9 +688,9 @@
           "dsh-sql-workbench",
           "@sparkelf/dsh-better-sidebar",
           "@deepseek-ai/cordis-plugin-group",
-          "@sparkelf/dsh-artifact-app",
           "@sparkelf/dsh-web-runtime-compat",
           "@sparkelf/dsh-client-ui-skill-center",
+          "@sparkelf/dsh-bot-agent",
           "dshmarket",
           "@sparkelf/dsh-knowledge-base",
           "@anysearch/anysearch-dsh"
@@ -673,6 +753,7 @@
           "dsh-video-preview",
           "dsh-sql-workbench",
           "@sparkelf/dsh-client-ui-skill-center",
+          "@sparkelf/dsh-bot-agent",
           "@deepseek-ai/cordis-plugin-group",
           "@sparkelf/dsh-artifact-app",
           "@sparkelf/dsh-web-runtime-compat",

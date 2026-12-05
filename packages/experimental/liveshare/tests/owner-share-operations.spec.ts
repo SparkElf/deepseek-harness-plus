@@ -39,7 +39,7 @@ function storedShare(overrides: Partial<OwnerShare> = {}): OwnerShare {
 }
 
 interface Harness {
-  readonly operations: OwnerShareOperations
+  readonly operations: Omit<OwnerShareOperations, 'importFork'>
   readonly ownerShares: Map<string, OwnerShare>
   readonly pendingRemovals: Map<string, { relay: string; shareId: string; gatewayToken: string }>
   readonly tunnel: {

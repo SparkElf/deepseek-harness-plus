@@ -13,8 +13,15 @@ import { availableParallelism } from 'node:os'
 /** Largest default worker count outside CI. */
 export const LOCAL_PARALLELISM_CAP = 12
 
-/** Largest default Vitest fork count outside CI, for unit and coverage runs. */
-export const LOCAL_TEST_PARALLELISM_CAP = 48
+/**
+ * Largest default Vitest fork count outside CI.
+ *
+ * Was 48, i.e. 16 forks on this 16-CPU host. Measured 2026-12-05: a liveshare suite run
+ * from inside a DSH session forked 16-20 workers at ~1GB each, load hit 340, swap 4.9/5.1GB,
+ * and the DSH web UI timed out at 10s. The host also runs DSH, Docker, Java and Doris.
+ * Explicit overrides (--maxWorkers, DSH_COVERAGE_MAX_WORKERS) still win.
+ */
+export const LOCAL_TEST_PARALLELISM_CAP = 8
 
 /**
  * Resolve the default worker budget for one process.

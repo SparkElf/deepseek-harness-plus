@@ -35,6 +35,7 @@ type RowSlotName =
   | 'sidebar.workspaces.session.row.action'
   | 'sidebar.session.row.trailing'
   | 'sidebar.session.row.leading'
+  | 'sidebar.session.row.avatar'
   | 'sidebar.session.row.hover'
 type RowRenderSlot = PropsRenderSlots<RowSlotName>['renderSlot']
 type SessionNodeItemProps = ComponentProps<typeof SessionNodeItemComponent>
@@ -1481,6 +1482,41 @@ describe('session row decoration seats', () => {
     const renderSlot = seatSpy()
     renderRow({ ...idle, blank: true }, renderSlot)
     expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.leading', expect.anything())
+  })
+
+  it('offers the avatar seat with the row preset, and keeps it beside the live status', () => {
+    const renderSlot = seatSpy()
+    const node: SessionNode = { ...idle, agentPreset: 'bot-super' }
+    const view = renderRow(node, renderSlot)
+    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: 'bot-super' })
+    expect(view.container.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
+    // An active row keeps the avatar seat AND renders the status in the leading
+    // cell (the badge wrapper), so activity never replaces the avatar.
+    view.rerender(<SessionNodeItem node={{ ...node, running: true }} currentId={undefined} now={0}
+      onOpen={vi.fn()} renderSlot={renderSlot} t={t} />)
+    const row = screen.getByRole('treeitem')
+    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: 'bot-super' })
+    expect(row.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
+    const dot = row.firstElementChild?.querySelector('[data-state="ongoing"]')
+    expect(dot).toBeTruthy()
+    expect(dot?.parentElement?.className).toContain(rowCss.rowStatus as string)
+    // The idle leading seat is still absent while a status owns the cell.
+    expect(row.querySelector('[data-seat="sidebar.session.row.leading"]')).toBeNull()
+  })
+
+  it('offers the avatar seat with an undefined preset when the row records none', () => {
+    const renderSlot = seatSpy()
+    renderRow(idle, renderSlot)
+    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: undefined })
+  })
+
+  it.each<[string, SessionNode]>([
+    ['an archived row', { ...idle, archived: true, agentPreset: 'bot-super' }],
+    ['a provisional blank row', { ...idle, blank: true, agentPreset: 'bot-super' }],
+  ])('never offers the avatar seat on %s', (_label, node) => {
+    const renderSlot = seatSpy()
+    renderRow(node, renderSlot)
+    expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.avatar', expect.anything())
   })
 
   it('renders the schedule section between the relative time and the trailing status line', () => {

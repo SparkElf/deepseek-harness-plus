@@ -78,6 +78,25 @@ export async function assertDiagnostics(page, testInfo) {
     contentType: 'application/json',
   })
   expect(record.pageErrors, 'page errors with full stack').toEqual([])
+  await assertConsoleAndNetwork(page, testInfo, record)
+}
+
+/**
+ * Assert only that no uncaught page error occurred, attaching the full record.
+ * For cases that deliberately provoke an HTTP error the client handles gracefully
+ * (a load-failure state), where console/HTTP failures are the expected outcome.
+ */
+export async function assertNoPageErrors(page, testInfo) {
+  const record = records.get(page)
+  if (record === undefined) throw new Error('Browser diagnostics were not installed')
+  await testInfo.attach('browser-diagnostics.json', {
+    body: Buffer.from(JSON.stringify(record, null, 2) + '\n'),
+    contentType: 'application/json',
+  })
+  expect(record.pageErrors, 'page errors with full stack').toEqual([])
+}
+
+async function assertConsoleAndNetwork(page, testInfo, record) {
   const expectedFilemanagerIconMiss = /^404 GET https?:\/\/[^/]+\/open-in-app\/icon\/filemanager$/u
   // A host that declares a catalog id iconless serves no icon for it, and the
   // browser reports one console error per request; drop exactly as many as the

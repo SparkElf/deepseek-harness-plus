@@ -49,7 +49,7 @@ Load the subagent service, an in-process or remote backend, and this tool; then 
 | `modelSelection` | `false` | Expose optional child route fields; requires provider `agentOptions` support |
 | `modelDiscovery` | `false` | Register `list_subagent_models`; enable on one instance per tool scope |
 | `agentOptions` | — | Configured child `provider`, `model`, adapter-owned `reasoningEffort`, and positive `maxTokens` defaults; requires provider `agentOptions` support and overlays any provider-owned route defaults |
-| `agentPreset` | — | Default independent child preset id; requires in-process spawn |
+| `agentPreset` | — | Default independent child preset id; requires a provider with the agentPreset capability (in-process spawn or fork) |
 | `allowedAgentPresets` | — | Non-empty preset-id allowlist exposed as the model's optional `agent_preset` enum; must include `agentPreset` when both are set |
 | `maxDepth` | Host setting (`1`) | Absolute delegation-depth cap (`0` forbids delegation); `'provider-managed'` sends no cap to an out-of-process provider |
 
@@ -66,9 +66,11 @@ For every backend, the runtime automatically delivers the completion notice if t
 <a id="selecting-a-child-preset"></a>
 ### Selecting a child preset
 
-Set `agentPreset` to give every child an independent preset by default. Set `allowedAgentPresets` to let the model choose an id through `agent_preset`; without this allowlist, the model cannot override the configured choice. Only in-process spawn supports these options; fork and external backends reject them.
+Set `agentPreset` to give every child an independent preset by default. Set `allowedAgentPresets` to let the model choose an id through `agent_preset`; without this allowlist, the model cannot override the configured choice. In-process spawn and fork support these options; external backends reject them.
 
 Duplicate or empty preset ids fail at load. The selected preset is resolved when a call starts the child; an unknown or unloadable preset returns an errored tool result without starting a child. Creating a parent Agent or switching its preset does not resolve child references. Without either selection field, the tool does not require the preset service. An omitted model choice uses the configured `agentPreset`, or joins the parent's current preset revision when no default is configured. Any explicit id mounts the currently available revision, even when it matches the parent's id.
+
+When neither the model nor the deployment named a preset and the provider supports the `agentPreset` capability, the tool emits the `subagent/preset-proposal` waterfall carrying the task's description and prompt. A listener — such as bot-agent's retrieval-summary routing — may return a preset id to select it; with no proposal the child joins the parent's current preset revision. Each delegation also records its tool call id as the child's catalog `sourceToolCallId`, so a list can tell tool-spawned subagents from other children.
 
 Compose persona and tools in the [preset plugin list](../../preset/agent-preset-registry/README.md). Tool configuration containing `persona` or `toolFilter` fails at load with a migration error. Local children use the shared [preset restoration rules](../subagent/README.md#restoring-child-composition).
 

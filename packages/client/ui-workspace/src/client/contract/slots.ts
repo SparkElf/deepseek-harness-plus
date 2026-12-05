@@ -141,6 +141,18 @@ export interface SessionRowTrailingOwnerProps {
   readonly sessionId: SessionId
 }
 
+/**
+ * Owner share of the Session-row avatar seat. The occupant draws the agent
+ * avatar the Session's recorded preset names, or nothing for a preset it does
+ * not own; rendering does not bind or retain the Session.
+ */
+export interface SessionRowAvatarOwnerProps {
+  /** Session this row shows. */
+  readonly sessionId: SessionId
+  /** Preset the Session runs (summary projection), or undefined when unknown. */
+  readonly agentPreset?: string | undefined
+}
+
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
@@ -165,6 +177,15 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * seat renders there, and its live status appears on the hover card only.
      */
     'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowScheduleOwnerProps }
+    /**
+     * Agent avatar of one Session row, in the leading cell before the title. An
+     * occupant draws the avatar of the agent the Session's recorded preset names,
+     * or nothing when it does not own that preset. While an avatar is present the
+     * row's live status renders as a bottom-right badge over it rather than
+     * replacing the cell, so the avatar stays visible during activity. Rendering
+     * does not bind or retain the Session.
+     */
+    'sidebar.session.row.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowAvatarOwnerProps }
     /**
      * Non-interactive icons after the row's time label, before its pin marker,
      * in ascending `order`. On hover-capable devices, hidden while the row is

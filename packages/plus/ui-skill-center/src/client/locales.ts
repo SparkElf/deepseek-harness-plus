@@ -8,13 +8,12 @@
 /** Every string this plugin renders. */
 export interface SkillCenterLocale {
   'panel': string
+  'subtitle': string
   'tab.label': string
   'tab.builtin': string
   'tab.personal': string
   'tab.plaza': string
-  'tab.connectors': string
   'search.placeholder': string
-  'search.connectorPlaceholder': string
   'search.noMatches': string
   'search.clear': string
   'action.refresh': string
@@ -76,22 +75,52 @@ export interface SkillCenterLocale {
   'plaza.scopeHintAdmin': string
   'plaza.scopeHintUser': string
   'plaza.sectionFallback': string
-  'connector.loading': string
-  'connector.failed': string
-  'connector.retry': string
-  'connector.demo': string
-  'connector.demoTag': string
-  'connector.enabled': string
-  'connector.disabled': string
-  'connector.connected': string
-  'connector.error': string
-  'connector.enable': string
-  'connector.disable': string
-  'connector.capabilities': string
-  'connector.empty': string
-  'connector.noMatches': string
-  'connector.unavailable': string
-  'connector.busy': string
+  'filter.all': string
+  'filter.label': string
+  'group.viewAll': string
+  'group.viewLess': string
+  'category.ai': string
+  'category.coding': string
+  'category.git': string
+  'category.devops': string
+  'category.search': string
+  'category.security': string
+  'category.data': string
+  'category.writing': string
+  'category.design': string
+  'category.browser': string
+  'category.general': string
+  'action.more': string
+  'detail.installed': string
+  'detail.category': string
+  'detail.back': string
+  'detail.info': string
+  'detail.retry': string
+  'detail.copy': string
+  'detail.copied': string
+  'detail.codeBlock': string
+  'detail.wrap': string
+  'detail.unwrap': string
+  'detail.footnotes': string
+  'detail.enable': string
+  'detail.disable': string
+  'detail.fileTree': string
+  'detail.fileTreeLabel': string
+  'detail.filesLoading': string
+  'detail.filesError': string
+  'detail.fileBinary': string
+  'detail.fileTruncated': string
+  'detail.treeTruncated': string
+  'detail.preview': string
+  'github.hint': string
+  'github.add': string
+  'github.adding': string
+  'github.added': string
+  'github.failed': string
+  'github.installedCount': string
+  'mobile.back': string
+  'mobile.filter': string
+  'mobile.tabbar': string
 }
 
 /** Locale keys, for callers that resolve them dynamically. */
@@ -99,14 +128,13 @@ export type SkillCenterLocaleKey = keyof SkillCenterLocale
 
 /** Simplified Chinese dictionary. */
 export const zh: SkillCenterLocale = {
-  'panel': '技能中心',
+  'panel': '技能',
+  'subtitle': '浏览和管理模型可用的技能',
   'tab.label': '技能分类',
   'tab.builtin': '内置',
   'tab.personal': '个人',
   'tab.plaza': '技能广场',
-  'tab.connectors': '连接器',
   'search.placeholder': '搜索技能…',
-  'search.connectorPlaceholder': '搜索连接器…',
   'search.noMatches': '无匹配技能',
   'search.clear': '清空搜索',
   'action.refresh': '刷新',
@@ -168,34 +196,63 @@ export const zh: SkillCenterLocale = {
   'plaza.scopeHintAdmin': '超管/管理员可选全局或任意部门',
   'plaza.scopeHintUser': '普通用户/部门管理员只能选本部门或私有',
   'plaza.sectionFallback': '技能广场服务未就绪，暂时无法浏览',
-  'connector.loading': '正在加载连接器…',
-  'connector.failed': '连接器加载失败',
-  'connector.retry': '重试',
-  'connector.demo': '当前显示示例连接器，后端接入后自动替换',
-  'connector.demoTag': '示例',
-  'connector.enabled': '已启用',
-  'connector.disabled': '未启用',
-  'connector.connected': '已连接',
-  'connector.error': '连接异常',
-  'connector.enable': '启用',
-  'connector.disable': '停用',
-  'connector.capabilities': '能力',
-  'connector.empty': '暂无连接器',
-  'connector.noMatches': '无匹配连接器',
-  'connector.unavailable': '暂不可用',
-  'connector.busy': '处理中…',
+  'filter.all': '全部',
+  'filter.label': '按分类筛选',
+  'group.viewAll': '查看全部',
+  'group.viewLess': '收起',
+  'category.ai': 'AI',
+  'category.coding': '编程',
+  'category.git': 'Git',
+  'category.devops': '运维部署',
+  'category.search': '检索研究',
+  'category.security': '安全权限',
+  'category.data': '数据表格',
+  'category.writing': '文档写作',
+  'category.design': '设计演示',
+  'category.browser': '浏览器自动化',
+  'category.general': '通用',
+  'action.more': '更多操作',
+  'detail.installed': '已安装',
+  'detail.category': '分类',
+  'detail.back': '返回',
+  'detail.info': '信息',
+  'detail.retry': '重试',
+  'detail.copy': '复制',
+  'detail.copied': '已复制',
+  'detail.codeBlock': '代码块',
+  'detail.wrap': '自动换行',
+  'detail.unwrap': '取消换行',
+  'detail.footnotes': '脚注',
+  'detail.enable': '启用技能',
+  'detail.disable': '停用技能',
+  'detail.fileTree': '文件树',
+  'detail.fileTreeLabel': '技能包文件',
+  'detail.filesLoading': '正在读取文件列表…',
+  'detail.filesError': '文件列表读取失败',
+  'detail.fileBinary': '二进制文件，无法预览',
+  'detail.fileTruncated': '文件过大，仅显示前 256 KB',
+  'detail.treeTruncated': '文件过多，仅显示部分',
+  'detail.preview': '文件预览',
+  'github.hint': '检测到 GitHub 仓库地址，可直接添加其中的技能',
+  'github.add': '添加该仓库',
+  'github.adding': '正在添加…',
+  'github.added': '已添加',
+  'github.failed': '添加仓库失败',
+  'github.installedCount': '已安装 {n} 个技能',
+  'mobile.back': '返回',
+  'mobile.filter': '筛选',
+  'mobile.tabbar': '技能中心导航',
 }
 
 /** English dictionary. */
 export const en: SkillCenterLocale = {
-  'panel': 'Skill Center',
+  'panel': 'Skills',
+  'subtitle': 'Browse and manage the skills available to the model',
   'tab.label': 'Skill sections',
   'tab.builtin': 'Built-in',
   'tab.personal': 'Personal',
   'tab.plaza': 'Skill plaza',
-  'tab.connectors': 'Connectors',
   'search.placeholder': 'Search skills…',
-  'search.connectorPlaceholder': 'Search connectors…',
   'search.noMatches': 'No matching skills',
   'search.clear': 'Clear search',
   'action.refresh': 'Refresh',
@@ -257,20 +314,50 @@ export const en: SkillCenterLocale = {
   'plaza.scopeHintAdmin': 'Super admins/admins may publish globally or to any department',
   'plaza.scopeHintUser': 'Users and department admins may publish to their own department or privately',
   'plaza.sectionFallback': 'The skill plaza is not available yet',
-  'connector.loading': 'Loading connectors…',
-  'connector.failed': 'Could not load connectors',
-  'connector.retry': 'Retry',
-  'connector.demo': 'Showing demo connectors until the backend supplies the catalogue',
-  'connector.demoTag': 'Demo',
-  'connector.enabled': 'Enabled',
-  'connector.disabled': 'Disabled',
-  'connector.connected': 'Connected',
-  'connector.error': 'Connection error',
-  'connector.enable': 'Enable',
-  'connector.disable': 'Disable',
-  'connector.capabilities': 'Capabilities',
-  'connector.empty': 'No connectors',
-  'connector.noMatches': 'No matching connectors',
-  'connector.unavailable': 'Unavailable',
-  'connector.busy': 'Working…',
+  'filter.all': 'All',
+  'filter.label': 'Filter by category',
+  'group.viewAll': 'View all',
+  'group.viewLess': 'Show less',
+  'category.ai': 'AI',
+  'category.coding': 'Coding',
+  'category.git': 'Git',
+  'category.devops': 'DevOps',
+  'category.search': 'Search & Research',
+  'category.security': 'Security',
+  'category.data': 'Data & Sheets',
+  'category.writing': 'Docs & Writing',
+  'category.design': 'Design & Slides',
+  'category.browser': 'Browser Automation',
+  'category.general': 'General',
+  'action.more': 'More actions',
+  'detail.installed': 'Installed',
+  'detail.category': 'Category',
+  'detail.back': 'Back',
+  'detail.info': 'Information',
+  'detail.retry': 'Retry',
+  'detail.copy': 'Copy',
+  'detail.copied': 'Copied',
+  'detail.codeBlock': 'Code block',
+  'detail.wrap': 'Wrap',
+  'detail.unwrap': 'Unwrap',
+  'detail.footnotes': 'Footnotes',
+  'detail.enable': 'Enable skill',
+  'detail.disable': 'Disable skill',
+  'detail.fileTree': 'File Tree',
+  'detail.fileTreeLabel': 'Skill package files',
+  'detail.filesLoading': 'Reading the file list…',
+  'detail.filesError': 'The file list could not be read',
+  'detail.fileBinary': 'Binary file; no preview',
+  'detail.fileTruncated': 'File is large; showing the first 256 KB',
+  'detail.treeTruncated': 'Too many files; showing a partial list',
+  'detail.preview': 'File preview',
+  'github.hint': 'GitHub repository detected; add its skills directly',
+  'github.add': 'Add this repository',
+  'github.adding': 'Adding…',
+  'github.added': 'Added',
+  'github.failed': 'Could not add the repository',
+  'github.installedCount': 'Installed {n} skills',
+  'mobile.back': 'Back',
+  'mobile.filter': 'Filter',
+  'mobile.tabbar': 'Skill center navigation',
 }

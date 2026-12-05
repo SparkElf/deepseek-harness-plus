@@ -197,10 +197,14 @@ RUN ! tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | grep -q '"@spar
 # tarball reaches this step already clean and the rewrite below is a no-op guard: it keeps an older
 # or hand-made tarball installable instead of failing the build at npm's URL parser. The tarball is
 # repacked because `npm install -g <dir>` links the directory instead of installing its dependencies.
+# The rewrite also pins every CLI npm dependency that the profile pins to the profile's exact
+# version: an open CLI range (dshmarket >=1.66.7) otherwise resolves to a publication newer than
+# the profile pin once one exists, and `dsh-plus apply` refuses the mismatch between the
+# distribution's installed graph and the profile it composes.
 RUN set -eux; \
     mkdir -p /tmp/dsh-plus-pkg; \
     tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/dsh-plus-pkg; \
-    node -e "const fs=require('fs');const f='/tmp/dsh-plus-pkg/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));for(const k of ['dependencies','devDependencies','optionalDependencies','peerDependencies'])for(const [n,v] of Object.entries(j[k]||{}))if(String(v).startsWith('workspace:'))j[k][n]=String(v).slice(10)||'*';fs.writeFileSync(f,JSON.stringify(j,null,2));"; \
+    node -e "const fs=require('fs');const f='/tmp/dsh-plus-pkg/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));for(const k of ['dependencies','devDependencies','optionalDependencies','peerDependencies'])for(const [n,v] of Object.entries(j[k]||{}))if(String(v).startsWith('workspace:'))j[k][n]=String(v).slice(10)||'*';const pins=j.dshPlus?.profile?.dependencies||{};for(const [n,v] of Object.entries(pins))if(j.dependencies&&j.dependencies[n]!==undefined&&j.dependencies[n]!==v)j.dependencies[n]=v;fs.writeFileSync(f,JSON.stringify(j,null,2));"; \
     tar -czf /tmp/sparkelf-dsh-plus-repacked.tgz -C /tmp/dsh-plus-pkg package; \
     npm install -g /tmp/sparkelf-dsh-plus-repacked.tgz --ignore-scripts \
       --registry "${DSH_PLUS_INSTALL_REGISTRY}" --no-audit --no-fund; \
@@ -318,6 +322,9 @@ RUN set -eux; \
     for base in /opt/dsh-home/profiles/dataops-web /opt/dataops-dsh-profile-template; do \
         mkdir -p "$base/node_modules/@sparkelf"; \
         ln -sfn ../dsh-better-sidebar "$base/node_modules/@sparkelf/dsh-better-sidebar"; \
+        if [ -d "$base/node_modules/@sparkelf/dsh-right-bg-anim" ] && [ ! -e "$base/node_modules/dsh-right-bg-anim" ]; then \
+            ln -sfn @sparkelf/dsh-right-bg-anim "$base/node_modules/dsh-right-bg-anim"; \
+        fi; \
     done; \
     test -f /opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js; \
     test -f /opt/dsh-plus/node_modules/@sparkelf/dsh-plus/package.json
@@ -503,7 +510,8 @@ RUN set -eux; \
 # a bundle mounts are resolved from the profile directory the launcher boots.
 RUN test -f /opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js \
     && test -f /opt/dsh-plus/node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html \
-    && test -f /opt/dsh-plus/node_modules/dsh-right-bg-anim/lib/client.js \
+    && { test -f /opt/dsh-plus/node_modules/dsh-right-bg-anim/lib/client.js \
+      || test -f /opt/dsh-plus/node_modules/@sparkelf/dsh-right-bg-anim/lib/client.js; } \
     && test -f /opt/dataops-dsh-profile-template/package.json \
     && test -f /opt/dataops-dsh-profile-template/pnpm-workspace.yaml \
     && test "$(node -e "console.log(require('/opt/dataops-dsh-profile-template/package.json').dsh.profile.bundles.length)")" -gt 0 \
@@ -523,7 +531,8 @@ RUN set -eux; \
         const bundles = manifest.dsh.profile.bundles; \
         if (bundles.length === 0) throw new Error('the profile mounts no bundle'); \
         for (const name of bundles) { \
-            const dir = path.join(profile, 'node_modules', name); \
+            let dir = path.join(profile, 'node_modules', name); \
+            if (!fs.existsSync(dir) && !name.startsWith('@')) dir = path.join(profile, 'node_modules', '@sparkelf', name); \
             if (!fs.existsSync(dir)) throw new Error('bundle not resolvable from the profile: ' + name); \
             const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')); \
             const alias = !name.startsWith('@') && pkg.name === '@sparkelf/' + name; \

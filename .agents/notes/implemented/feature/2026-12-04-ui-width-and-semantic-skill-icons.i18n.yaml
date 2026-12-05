@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-ui-width-and-semantic-skill-icons.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-04-ui-width-and-semantic-skill-icons.md
+/agent-note-left-aligned-880-frames-and-semantic-file-icons-for-skills:
+  en: 04198480835a9398
+  zh: 51a4ee781c2c23b8
+/agent-note-left-aligned-880-frames-and-semantic-file-icons-for-skills/problem:
+  en: ddd55456b27af254
+  zh: 053af567d3f93281
+/agent-note-left-aligned-880-frames-and-semantic-file-icons-for-skills/decision:
+  en: f2b7fa43299dfaf1
+  zh: 460b817f33380d4d
+/agent-note-left-aligned-880-frames-and-semantic-file-icons-for-skills/alternatives-considered:
+  en: 1c14752154767699
+  zh: 00b3f7616cb0342b
+/agent-note-left-aligned-880-frames-and-semantic-file-icons-for-skills/consequences:
+  en: c091338ecec1a752
+  zh: 42a3abea68952392

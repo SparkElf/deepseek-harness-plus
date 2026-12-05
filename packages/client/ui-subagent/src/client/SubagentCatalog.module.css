@@ -290,6 +290,39 @@
   justify-content: center;
   width: 14px;
   height: 17px;
+  position: relative;
+}
+
+/* Live activity wrapper: a centered dot by default, matching the legacy cell. */
+.rowStatus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* While the avatar seat rendered content, the cell grows to the avatar and the
+   activity dot becomes a bottom-right badge over it instead of replacing the
+   avatar. The selector reads the renderer's stable addressable seam (data-slot /
+   data-slot-item), so it never depends on an occupant's own class names. */
+.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) {
+  width: 20px;
+  height: 20px;
+}
+
+.sectionBody .rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) {
+  width: 20px;
+  height: 20px;
+}
+
+.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 0 0 1px var(--dsw-alias-bg-base);
 }
 
 .disclosure,

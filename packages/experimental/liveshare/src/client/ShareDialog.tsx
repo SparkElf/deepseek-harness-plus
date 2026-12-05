@@ -13,6 +13,7 @@ import type { OwnerShares } from './owner-shares.ts'
 import { mayCreateShare } from './owner-identity.ts'
 import { useOwnerIdentityLogin, type OwnerLoginAttempt } from './owner-identity-login.ts'
 import { ShareEditPanel, useShareEdit } from './ShareEditPanel.tsx'
+import { ShareInvitePanel } from './ShareInvitePanel.tsx'
 import { ShareCreateForm, useShareCreateForm, type CreatedShareInfo } from './ShareCreateForm.tsx'
 import { useShareRelayAddress } from './share-relay-address.ts'
 import css from './ShareDialog.module.css'
@@ -54,8 +55,8 @@ export function LiveshareShareDialog({
   } = useShareRelayAddress({ shares, sessionId, defaultRelay, t })
   const {
     status: ownerIdentity, login, busy: loginBusy, needsVerification,
-    refresh: refreshIdentity, begin: beginLogin, name: identityName,
-    stateLine: identityStateLine, tooltip: identityTooltip, line: loginLine,
+    refresh: refreshIdentity, begin: beginLogin,
+    stateLine: identityStateLine, line: loginLine,
   } = useOwnerIdentityLogin({
     shares,
     relay: effectiveRelay,
@@ -204,6 +205,14 @@ export function LiveshareShareDialog({
   /** Whether the sign-in action may run: the address it would sign in at must be saved and answering. */
   const mayVerify = (): boolean => relayNamed && !relayDraftUnsaved() && connectivity === 'ok'
 
+  /**
+   * Verification is a single contextual action on the status line, not a standing account row:
+   * it appears only when an identity is missing and the address is ready, and never while an
+   * attempt is already in flight (the status line then states that attempt's own phase).
+   */
+  const showVerifyAction = (): boolean =>
+    needsVerification && mayVerify() && activeLogin() === undefined
+
   // The permission check follows sign-in: once the Host reports a verified identity for an address
   // that answers, this host asks whether the Relay accepts its credential there without another click.
   useEffect(() => {
@@ -293,57 +302,23 @@ export function LiveshareShareDialog({
                 <span className={css.hint}>{t('dialog.linkHelp')}</span>
               </div>
             )}
-            {/* The account comes before the share's own settings: configuration is unavailable until
-            the owner is signed in. The address row that used to carry both facts is gone; the status
-            line below is now the one place the dialog states what is missing. */}
-            <div className={css.accountRow}>
-              {ownerIdentity.state === 'verified' ? (
-                <>
-                  {ownerIdentity.avatarUrl !== undefined
-                && <img className={css.identityAvatar} src={ownerIdentity.avatarUrl} alt="" />}
-                  <span className={css.identityName} title={identityTooltip()}>{identityName()}</span>
-                  <span className={css.headerGap} />
-                  <button
-                    type="button"
-                    className={css.textAction}
-                    disabled={busy || loginBusy || !mayVerify()}
-                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
-                    onClick={beginLogin}
-                  >
-                    {t('dialog.identity.reverify')}
-                  </button>
-                </>
-              ) : (
-                <>
-                  {needsVerification ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      disabled={busy || loginBusy || !mayVerify()}
-                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
-                      onClick={beginLogin}
-                    >
-                      {t('dialog.identity.verify')}
-                    </Button>
-                  ) : ownerIdentity.state === 'unknown' ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy || !mayVerify()}
-                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}
-                      onClick={() => { refreshIdentity() }}
-                    >
-                      {t('dialog.identity.retry')}
-                    </Button>
-                  ) : null}
-                </>
-              )}
-            </div>
-            {/* One status line named by the first unsettled state: the sign-in phase never stacks under
-            it, and every sentence the Host produced is printed unchanged. */}
-            <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>
-              {statusLine()}
-            </span>
+            {/* One status line named by the first unsettled state. When the only missing fact is a
+            verified identity and the address is ready, the line itself is the verification action —
+            there is no standing account/login row. Every sentence the Host produced is printed unchanged. */}
+            {showVerifyAction() ? (
+              <button
+                type="button"
+                className={css.statusAction}
+                disabled={busy || loginBusy}
+                onClick={beginLogin}
+              >
+                {t('dialog.identity.verify')}
+              </button>
+            ) : (
+              <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>
+                {statusLine()}
+              </span>
+            )}
             {manualLogin === undefined ? null : (
               <div className={css.field}>
                 <span className={css.label}>{t('dialog.identity.loginLink')}</span>
@@ -362,11 +337,13 @@ export function LiveshareShareDialog({
                 <span className={css.hint}>{t('dialog.identity.loginManual')}</span>
               </div>
             )}
-            {link === '' ? <ShareCreateForm form={createForm} disabled={!canConfigure()} t={t} /> : null}
+            {link === '' ? <ShareCreateForm form={createForm} shares={shares} disabled={!canConfigure()} t={t} /> : null}
             {/* What the share grants, edited here for an existing share. It belongs to the share, not to
             the address and account flow above it, so it renders only once a share exists; the panel
             footer carries the one save that submits all three fields. */}
             <ShareEditPanel visible={link !== ''} edit={edit} t={t} />
+            {/* Per-member invitation status with revoke/re-invite, shown once a share exists. */}
+            <ShareInvitePanel shares={shares} shareId={link === '' ? undefined : edit.editableShare} t={t} />
             {modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null}
             {error === '' ? null : <div className={css.error} role="alert">{error}</div>}
           </div>

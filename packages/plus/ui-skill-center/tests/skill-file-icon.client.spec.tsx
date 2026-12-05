@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+/**
+ * Skill semantic icon: name tokens and category resolve the file kind, document
+ * kinds delegate to the shared file artwork, and every mark renders as the
+ * colored logo body itself — no outer tile fill, hairline, or background block.
+ */
+import { describe, expect, it } from 'vitest'
+import { render } from '@testing-library/react'
+import { SkillFileIcon, skillFileKind } from '../src/client/SkillFileIcon.tsx'
+
+describe('skillFileKind', () => {
+  it('maps each skill family to its own mark, first match wins', () => {
+    expect(skillFileKind('excel', 'general')).toBe('excel')
+    expect(skillFileKind('financial-model', 'data')).toBe('excel')
+    expect(skillFileKind('officecli-xlsx', 'ai')).toBe('excel')
+    expect(skillFileKind('pdf', 'writing')).toBe('pdf')
+    expect(skillFileKind('word', 'writing')).toBe('word')
+    expect(skillFileKind('word-form', 'writing')).toBe('form')
+    expect(skillFileKind('office', 'writing')).toBe('office')
+    expect(skillFileKind('pptx', 'design')).toBe('ppt')
+    expect(skillFileKind('morph-ppt', 'design')).toBe('ppt')
+    expect(skillFileKind('pitch-deck', 'design')).toBe('ppt')
+    expect(skillFileKind('data-dashboard', 'data')).toBe('chart')
+    expect(skillFileKind('academic-paper', 'writing')).toBe('markdown')
+    expect(skillFileKind('memory', 'ai')).toBe('memory')
+    expect(skillFileKind('记忆', 'ai')).toBe('memory')
+    expect(skillFileKind('GenUI 组件规范', 'design')).toBe('component')
+    expect(skillFileKind('personalized-pages', 'design')).toBe('layout')
+    expect(skillFileKind('知识库', 'search')).toBe('book')
+    expect(skillFileKind('official-plugins', 'general')).toBe('plugin')
+    expect(skillFileKind('stacked-prs', 'git')).toBe('git')
+    expect(skillFileKind('knowledge-base', 'search')).toBe('book')
+    expect(skillFileKind('credential-guard', 'security')).toBe('shield')
+    expect(skillFileKind('cloudflare-workers', 'devops')).toBe('cloud')
+    expect(skillFileKind('wsl-disk-reclaim', 'devops')).toBe('docker')
+    expect(skillFileKind('python-pro', 'coding')).toBe('python')
+  })
+
+  it('reads the description when the name is neutral, then the category', () => {
+    expect(skillFileKind('some-tool', 'general', 'Create fillable Word forms')).toBe('form')
+    expect(skillFileKind('code-review', 'coding')).toBe('code')
+    expect(skillFileKind('design-taste-frontend', 'design')).toBe('design')
+    expect(skillFileKind('browser-cdp-automation', 'browser')).toBe('html')
+    expect(skillFileKind('unknown-skill', 'general')).toBe('markdown')
+  })
+})
+
+describe('SkillFileIcon', () => {
+  it('draws functional kinds as multi-tone logo bodies at the requested edge', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} />)
+    const ground = container.querySelector('[data-skill-file-icon="book"]') as HTMLElement
+    expect(ground).not.toBeNull()
+    expect(ground.style.width).toBe('40px')
+    const svg = ground.querySelector('svg') as SVGSVGElement
+    expect(svg.getAttribute('width')).toBe('40')
+    const fills = [...svg.querySelectorAll('[fill]')].map(el => el.getAttribute('fill'))
+    expect(new Set(fills).size).toBeGreaterThan(1)
+    expect(svg.querySelector('linearGradient')).not.toBeNull()
+    expect(svg.querySelector('path[stroke="#fff"]')).toBeNull()
+  })
+
+  it('renders the docker whale body without the pale tile rect', () => {
+    const { container } = render(<SkillFileIcon name="wsl-disk-reclaim" category="devops" size={40} />)
+    const svg = container.querySelector('[data-skill-file-icon="docker"] svg') as SVGSVGElement
+    expect(svg.querySelector('rect')).toBeNull()
+    expect(svg.querySelector('path[fill="#2496ED"]')).not.toBeNull()
+  })
+
+  it('delegates document kinds to the shared file artwork', () => {
+    const { container } = render(<SkillFileIcon name="excel" category="data" size={40} />)
+    const svg = container.querySelector('[data-skill-file-icon="excel"] svg') as SVGSVGElement
+    expect(svg.getAttribute('viewBox')).toBe('0 0 28 28')
+    expect(svg.querySelector('[data-file-type-mark]')).not.toBeNull()
+  })
+
+  it('labels the icon when an accessible name is given', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} label="知识库" />)
+    expect(container.querySelector('[data-skill-file-icon]')?.getAttribute('aria-label')).toBe('知识库')
+  })
+})

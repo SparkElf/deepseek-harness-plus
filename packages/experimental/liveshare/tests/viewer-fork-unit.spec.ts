@@ -369,6 +369,51 @@ describe('branch annotations', () => {
   })
 })
 
+describe('fork seed read admission', () => {
+  const seedAnswer: ViewerAnswer = {
+    status: 200,
+    body: { type: 'server-response', rpcId: 'rpc-1', result: { ok: true, value: { events: [], boundary: 3, sessionTitle: 'T' } } },
+  }
+
+  it('forwards the seed read under the fork admission without creating a child', async () => {
+    const h = harness({ answer: seedAnswer })
+    await expect(h.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
+      .resolves.toEqual(seedAnswer)
+    expect(h.dispatch).toHaveBeenCalledWith('/api/session/forkSeed', body(), 'share-1', viewer, undefined)
+    // A seed read is a pure read: it reserves no operation and records no child.
+    expect(h.forks.reserveOperation).not.toHaveBeenCalled()
+    expect(h.forks.record).not.toHaveBeenCalled()
+    expect(h.enforceChild).not.toHaveBeenCalled()
+  })
+
+  it('refuses a seed read for a missing, refusing, or fork-disabled share', async () => {
+    const missing = harness({ share: undefined })
+    await expect(missing.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
+      .resolves.toEqual({ status: 404, body: { error: 'share-not-found' } })
+
+    const refusing = harness()
+    refusing.lifecycle.shareRefusal.mockReturnValue({ status: 403, body: { error: 'share-stopped' } })
+    await expect(refusing.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
+      .resolves.toEqual({ status: 403, body: { error: 'share-stopped' } })
+
+    const forbidden = harness({ share: { ...SHARE, allowsFork: false } })
+    await expect(forbidden.fork.answerForkSeed('share-1', '/api/session/forkSeed', body(), viewer))
+      .resolves.toMatchObject({ status: 403, body: { error: 'fork-not-permitted' } })
+    expect(forbidden.dispatch).not.toHaveBeenCalled()
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('fork seed refused'))
+  })
+
+  it('refuses a seed read that names no Session or a Session the share does not carry', async () => {
+    const h = harness()
+    await expect(h.fork.answerForkSeed('share-1', '/api/session/forkSeed', { payload: { args: { request: {} } } }, viewer))
+      .resolves.toMatchObject({ status: 400, body: { error: 'fork-session-required' } })
+    await expect(h.fork.answerForkSeed('share-1', '/api/session/forkSeed',
+      { payload: { args: { request: { sessionId: 'other-session' } } } }, viewer))
+      .resolves.toMatchObject({ status: 403, body: { error: 'source-session-mismatch' } })
+    expect(h.dispatch).not.toHaveBeenCalled()
+  })
+})
+
 async function collect(values: AsyncGenerator): Promise<unknown[]> {
   const frames: unknown[] = []
   for await (const frame of values) frames.push(frame)

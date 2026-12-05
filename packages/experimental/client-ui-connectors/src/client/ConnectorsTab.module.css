@@ -57,8 +57,8 @@
   border-radius: var(--dsw-radius-xl);
 }
 
-/* An installed connector's row opens its page as an Installed card does: the name button stretches over the row,
-   and the switch sits above it. */
+/* A connector whose state is known opens its page as an Installed card does: the name button stretches over the
+   row, and the switch or Install action sits above it. */
 .link {
   position: relative;
 }
@@ -143,4 +143,98 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+}
+
+/* One connector's own page: identity and actions on one row, the information card beneath. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.detailIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
+}
+
+.detailIdentity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.detailDesc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.detailActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.infoHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.infoCard {
+  padding: 12px 16px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.infoRow {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.infoRow dt {
+  flex: none;
+  width: 72px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.infoRow dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

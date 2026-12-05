@@ -14,12 +14,13 @@ import type {
   SessionId,
   SessionLogOffset,
 } from '@deepseek-ai/dsh-session'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import { isAgentName } from './names.ts'
 import type { SubagentCatalogEntry } from './projection-types.ts'
 
 /** Catalog payload version emitted by local and external child creation. */
-export const SUBAGENT_CATALOG_VERSION = 3
+export const SUBAGENT_CATALOG_VERSION = 4
 
 type KnownCatalogMode =
   | { readonly mode: 'one-shot'; readonly label?: string }
@@ -28,6 +29,7 @@ type KnownCatalogMode =
 /**
  * Parent catalog v0 records local modes, v1 adds unknown children, v2 records
  * external executions, and v3 adds each child's name, unique among its siblings.
+ * v4 adds the optional delegation tool call that spawned the child.
  */
 export type SubagentCatalogEvent =
   & {
@@ -38,6 +40,10 @@ export type SubagentCatalogEvent =
     | ({ readonly version: 1 } & (KnownCatalogMode | { readonly mode: 'unknown'; readonly label?: string }))
     | { readonly version: 2; readonly mode: 'external'; readonly label?: string }
     | ({ readonly version: 3; readonly name: string } & (
+      | { readonly mode: 'continuable'; readonly label: string }
+      | { readonly mode: 'external'; readonly label?: string }
+    ))
+    | ({ readonly version: 4; readonly name: string; readonly sourceToolCallId?: ToolCallId } & (
       | { readonly mode: 'continuable'; readonly label: string }
       | { readonly mode: 'external'; readonly label?: string }
     ))
@@ -79,6 +85,13 @@ const unknownCatalogSchema = oneShotCatalogSchema.extend({ version: z.literal(1)
 const nameSchema = z.string().refine(isAgentName, 'invalid agent name')
 const namedContinuableCatalogSchema = continuableCatalogSchema.extend({ version: z.literal(3), name: nameSchema })
 const namedExternalCatalogSchema = externalCatalogSchema.extend({ version: z.literal(3), name: nameSchema })
+const sourceToolCallIdSchema = z.string() as unknown as z.ZodType<ToolCallId>
+const sourcedContinuableCatalogSchema = namedContinuableCatalogSchema.extend({
+  version: z.literal(4), sourceToolCallId: sourceToolCallIdSchema.optional(),
+})
+const sourcedExternalCatalogSchema = namedExternalCatalogSchema.extend({
+  version: z.literal(4), sourceToolCallId: sourceToolCallIdSchema.optional(),
+})
 const eventDataSchema = z.union([
   oneShotCatalogSchema,
   externalCatalogSchema,
@@ -86,6 +99,8 @@ const eventDataSchema = z.union([
   unknownCatalogSchema,
   namedContinuableCatalogSchema,
   namedExternalCatalogSchema,
+  sourcedContinuableCatalogSchema,
+  sourcedExternalCatalogSchema,
 ]) as z.ZodType<SubagentCatalogEvent>
 const viewSchema = z.array(z.union([
   oneShotCatalogSchema.omit({ version: true, childId: true, childCreatedAt: true }).extend({
@@ -96,11 +111,13 @@ const viewSchema = z.array(z.union([
     id: sessionIdSchema,
     createdAt: externalCatalogSchema.shape.childCreatedAt,
     name: nameSchema.optional(),
+    sourceToolCallId: sourceToolCallIdSchema.optional(),
   }),
   continuableCatalogSchema.omit({ version: true, childId: true, childCreatedAt: true }).extend({
     id: sessionIdSchema,
     createdAt: continuableCatalogSchema.shape.childCreatedAt,
     name: nameSchema.optional(),
+    sourceToolCallId: sourceToolCallIdSchema.optional(),
   }),
   unknownCatalogSchema.omit({ version: true, childId: true, childCreatedAt: true }).extend({
     id: sessionIdSchema,
@@ -126,7 +143,7 @@ function subagentCatalogEntries(state: SubagentCatalogState): SubagentCatalogEnt
   return entries
 }
 
-/** Parent-owned catalog; version-6 checkpoints retain unnamed facts, and invalid own facts reject restoration. */
+/** Parent-owned catalog; version-7 checkpoints retain unnamed and source-less facts, and invalid own facts reject restoration. */
 export const subagentCatalogProjectionDefinition = {
   key: 'subagentCatalog',
   stateSchema,
@@ -135,7 +152,7 @@ export const subagentCatalogProjectionDefinition = {
     if (event.type !== 'subagent/catalog' || event.seq < state.inheritedEventCount) return state
     return { ...state, head: appendChunkedList(state.head, eventDataSchema.parse(event.data)) }
   },
-  stateVersion: 6,
+  stateVersion: 7,
   wire: { viewSchema, view: subagentCatalogEntries },
 } satisfies ProjectionDefinition<'subagentCatalog', SubagentCatalogState>
 
@@ -145,12 +162,14 @@ export const subagentCatalogProjectionDefinition = {
  * @param child - established child's immutable Session metadata.
  * @param descriptor - mode-discriminated creation label frozen with the child.
  * @param name - the child's name, reserved unique among the parent's children.
+ * @param sourceToolCallId - the delegation tool call that spawned the child, when one did.
  */
 export function establishCatalogChild(
   parent: Session,
   child: SessionHeader,
   descriptor: { readonly mode: 'continuable'; readonly label: string },
   name: string,
+  sourceToolCallId?: ToolCallId,
 ): void {
   parent.append('subagent/catalog', {
     version: SUBAGENT_CATALOG_VERSION,
@@ -159,6 +178,7 @@ export function establishCatalogChild(
     mode: descriptor.mode,
     label: descriptor.label,
     name,
+    ...sourceToolCallId === undefined ? {} : { sourceToolCallId },
   })
 }
 
@@ -168,8 +188,15 @@ export function establishCatalogChild(
  * @param childId - identity returned by the external provider.
  * @param label - display label assigned by the caller.
  * @param name - the child's name, reserved unique among the parent's children.
+ * @param sourceToolCallId - the delegation tool call that spawned the child, when one did.
  */
-export function establishExternalCatalogChild(parent: Session, childId: SessionId, label: string, name: string): void {
+export function establishExternalCatalogChild(
+  parent: Session,
+  childId: SessionId,
+  label: string,
+  name: string,
+  sourceToolCallId?: ToolCallId,
+): void {
   parent.append('subagent/catalog', {
     version: SUBAGENT_CATALOG_VERSION,
     childId,
@@ -177,6 +204,7 @@ export function establishExternalCatalogChild(parent: Session, childId: SessionI
     mode: 'external',
     label,
     name,
+    ...sourceToolCallId === undefined ? {} : { sourceToolCallId },
   })
 }
 

@@ -22,6 +22,9 @@
     },
     {
       "path": "../../util/file-drag"
+    },
+    {
+      "path": "../../util/text-search"
     }
   ]
 }

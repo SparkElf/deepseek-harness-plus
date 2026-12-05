@@ -98,6 +98,102 @@ export interface ViewerPluginPolicy {
   readonly endpoints?: readonly string[]
 }
 
+/** One member of the deployment directory, as the share panel's member picker lists it. */
+export interface MemberDirectoryEntry {
+  readonly id: string
+  readonly displayName: string
+  readonly username: string
+  readonly department: string | null
+}
+
+/** The deployment member directory the owner picks invitees from. */
+export interface MemberDirectory {
+  readonly members: readonly MemberDirectoryEntry[]
+}
+
+/** One member invitation's status, as the owner panel reads it back from the Relay. */
+export interface ShareInviteView {
+  readonly inviteId: string
+  readonly shareId: string
+  readonly subjectId: string
+  readonly displayName: string
+  readonly status: 'pending' | 'accepted_remote' | 'forked' | 'rejected' | 'expired' | 'revoked'
+  readonly version: number
+  readonly forkSessionId?: string
+  readonly createdAt: string
+  readonly actedAt?: string
+}
+
+/** One share's member invitations. */
+export interface ShareInviteList {
+  readonly invites: readonly ShareInviteView[]
+}
+
+/** One request to read a share's invitations. */
+export interface ShareInvitesRequest {
+  readonly shareId: string
+}
+
+/** One request to re-invite a member whose latest invitation ended (rejected/revoked/expired). */
+export interface ReinviteMemberRequest {
+  readonly shareId: string
+  readonly subjectId: string
+}
+
+/** One request to replace a share's member ACL; re-registration derives invitation changes. */
+export interface UpdateShareAccessRequest {
+  readonly shareId: string
+  readonly accessMode: 'open' | 'selected'
+  readonly allowedSubjectIds: readonly string[]
+}
+
+/**
+ * One request to read the completed-prefix fork seed of a shared source Session.
+ *
+ * The owner host answers this for an admitted viewer under the same fork admission as `session/fork`;
+ * the seed is a snapshot copy, never a live sync. `atSeq` names an exact inclusive cut; absent selects
+ * the latest completed-turn prefix.
+ */
+export interface ForkSeedRequest {
+  readonly sessionId: string
+  readonly atSeq?: number
+}
+
+/**
+ * The completed-prefix seed one source Session answers a fork read with.
+ *
+ * `events` is the opaque inherited prefix plus its synthetic fork closers (the `buildForkSeed` product);
+ * it travels as JSON the receiving host re-validates. `boundary` is the inclusive source seq the prefix
+ * was cut at, `sessionTitle` the source's current title, and `cwd` the source workspace when it has one.
+ */
+export interface ForkSeedValue {
+  readonly events: readonly JsonValue[]
+  readonly boundary: number
+  readonly sessionTitle: string
+  readonly cwd?: string
+}
+
+/**
+ * One request to import a fork seed into this host's own workspace as a seeded child Session.
+ *
+ * The member host receives the seed the owner's `session/forkSeed` produced and creates a local child
+ * that inherits the source share's tier ceiling. The child is the member's own snapshot copy; the source
+ * Session is never modified and need not exist on this host.
+ */
+export interface ImportForkRequest {
+  readonly events: readonly JsonValue[]
+  readonly boundary: number
+  readonly sourceSessionId: string
+  readonly shareId: string
+  readonly sessionTitle: string
+  readonly sessionMode: 'view' | 'write'
+}
+
+/** The local child Session one imported fork created. */
+export interface ImportForkValue {
+  readonly sessionId: string
+}
+
 /** One owner-created share as the management panel lists it. */
 export interface OwnerShareView {
   readonly shareId: string
@@ -363,5 +459,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
       readonly contentType?: string
       readonly body?: string
     }
+    /** An imported fork seed is not a contiguous event prefix this host can replay. */
+    'liveshareShares/invalid-fork-seed': Record<string, never>
+    /** This host could not create the imported child in its own workspace. */
+    'liveshareShares/fork-import-unavailable': { readonly reason?: string }
   }
 }

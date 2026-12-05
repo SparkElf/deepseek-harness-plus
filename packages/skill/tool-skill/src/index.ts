@@ -67,12 +67,19 @@ export interface Config {
   catalogDescriptionMaxLength?: number
   /** Exact skill names omitted from this tool's catalog, named loads and user invocations. */
   excludedSkills?: string[]
+  /**
+   * When present, only these skill names are admitted to this tool's catalog, named
+   * loads and user invocations; every other skill is omitted. Absent admits all
+   * skills (subject to {@link excludedSkills}); an empty list admits none.
+   */
+  includedSkills?: string[]
 }
 
 /** Validate and default the model-facing skill catalog configuration. */
 export const Config: z<Config> = z.object({
   catalogDescriptionMaxLength: z.number().default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
   excludedSkills: z.array(z.string()).default([]),
+  includedSkills: z.array(z.string()).default(undefined as unknown as string[]),
 })
 
 /**
@@ -89,6 +96,16 @@ export function apply(ctx: Context, config: Config = {}): void {
   for (const name of excludedSkills) {
     if (!isSkillName(name)) throw new RangeError(`invalid excluded skill name "${name}"`)
   }
+  // Absent admits every skill; a present list (even empty) is the allow-list.
+  const includedSkills = config.includedSkills === undefined ? undefined : new Set(config.includedSkills)
+  if (includedSkills !== undefined) {
+    for (const name of includedSkills) {
+      if (!isSkillName(name)) throw new RangeError(`invalid included skill name "${name}"`)
+    }
+  }
+  /** Whether one skill name passes both the allow-list and the exclude-list. */
+  const admitsSkill = (name: string): boolean =>
+    (includedSkills === undefined || includedSkills.has(name)) && !excludedSkills.has(name)
 
   const skillTool = defineTool({
     name: 'skill',
@@ -145,7 +162,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const lookup = { cwd, signal: exec.signal, scope: exec.agent }
       const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name)
-      if (!summary || excludedSkills.has(args.name)) {
+      if (!summary || !admitsSkill(args.name)) {
         throw new SkillError(`skill "${args.name}" is unknown or no longer available`, 'SKILL_NOT_FOUND')
       }
       if (!isModelInvocable(summary)) {
@@ -193,7 +210,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   ): Promise<PreStepDecision> => {
     const decision = await next()
     if (decision.kind === 'reject') return decision
-    const names = invokedSkillNames(messages).filter(name => !excludedSkills.has(name))
+    const names = invokedSkillNames(messages).filter(name => admitsSkill(name))
     if (names.length === 0) return decision
     signal.throwIfAborted()
     const lookup = { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
@@ -228,7 +245,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     signal.throwIfAborted()
     const snapshot = await ctx.skills.snapshot({ cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent })
     signal.throwIfAborted()
-    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && !excludedSkills.has(skill.name))
+    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && admitsSkill(skill.name))
     const entries = catalogSourceEntries(skills, catalogDescriptionMaxLength)
     const incomplete = !snapshot.complete
     const digest = digestCatalogEntries(entries, incomplete)

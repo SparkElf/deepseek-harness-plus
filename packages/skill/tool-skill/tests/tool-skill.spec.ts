@@ -1036,6 +1036,46 @@ describe('dsh-tool-skill', () => {
     expect(unknownBlock.text).toContain('skill "missing" is unknown or no longer available')
   })
 
+  it('includedSkills admits only the listed skills to the catalog and named loads', async () => {
+    const home = await tempDir('tool-included')
+    const ctx = await setup(home, { includedSkills: ['a-skill'] })
+    ctx.skills.register({ name: 'a-skill', description: 'A', source: 'runtime', content: 'A body.' })
+    ctx.skills.register({ name: 'b-skill', description: 'B', source: 'runtime', content: 'B body.' })
+
+    const prefix = await composePrefix(ctx, '/workspace')
+    const catalog = prefix.find(message => message.source.kind === 'skill-catalog')
+    expect(catalog?.source).toMatchObject({ entries: [{ name: 'a-skill', description: 'A' }] })
+
+    const admitted = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('inc1'), name: 'skill', arguments: { name: 'a-skill' } })
+    const excluded = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('inc2'), name: 'skill', arguments: { name: 'b-skill' } })
+    expect(admitted.isError).toBe(false)
+    expect(excluded.error?.info).toEqual({ name: 'SkillError', code: 'SKILL_NOT_FOUND' })
+  })
+
+  it('an empty includedSkills admits no skills and publishes no catalog', async () => {
+    const home = await tempDir('tool-included-empty')
+    const ctx = await setup(home, { includedSkills: [] })
+    ctx.skills.register({ name: 'a-skill', description: 'A', source: 'runtime', content: 'A body.' })
+    const prefix = await composePrefix(ctx, '/workspace')
+    expect(prefix.filter(message => message.source.kind === 'skill-catalog')).toEqual([])
+    const excluded = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('inc3'), name: 'skill', arguments: { name: 'a-skill' } })
+    expect(excluded.error?.info).toEqual({ name: 'SkillError', code: 'SKILL_NOT_FOUND' })
+  })
+
+  it('includedSkills also filters user-explicit skill invocation', async () => {
+    const home = await tempDir('tool-included-invoke')
+    const ctx = await setup(home, { includedSkills: ['shared-skill'] })
+    ctx.skills.register({ name: 'shared-skill', description: 'Shared', source: 'runtime', content: 'Shared body.' })
+    ctx.skills.register({ name: 'other-skill', description: 'Other', source: 'runtime', content: 'Other body.' })
+    const agent = sessionAgent(Session.create(brandString<SessionId>('included-invoke'), [], {
+      version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('included-invoke'), createdAt: 0, cwd: home, isSeeded: false,
+    }))
+    const message = createUserMessage({ content: [{ type: 'text', text: '/other-skill go' }], source: { kind: 'user' } })
+    const decision = await proposeStep(ctx, agent, [message])
+    if (decision.kind !== 'enter') throw new Error('expected enter')
+    expect(decision.messages.filter(m => (m.source as { kind?: string }).kind === 'skill-invocation')).toEqual([])
+  })
+
   it('checks model policy before provider loading and rechecks the loaded definition', async () => {
     const home = await tempDir('tool-policy-before-load')
     const ctx = await setup(home)

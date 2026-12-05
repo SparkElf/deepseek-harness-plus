@@ -419,7 +419,7 @@ try {
   // row in its manifest would mount the IM client bundle into every ordinary workspace -- the exact
   // leak this design prevents.
   expectInContainer('the default profile mounts no IM bundle',
-    'printf %s Y29uc3QgZnM9cmVxdWlyZSgiZnMiKTsKY29uc3QgbT1KU09OLnBhcnNlKGZzLnJlYWRGaWxlU3luYygiL29wdC9kYXRhb3BzLWRzaC1wcm9maWxlLXRlbXBsYXRlL3BhY2thZ2UuanNvbiIsInV0ZjgiKSk7CmNvbnN0IGI9KChtLmRzaHx8e30pLnByb2ZpbGV8fHt9KS5idW5kbGVzfHxbXTsKaWYoYi5sZW5ndGghPT0yNil0aHJvdyBFcnJvcigiYnVuZGxlcz0iK2IubGVuZ3RoKTsKaWYoYi5pbmNsdWRlcygiQHhtYW5ydWkvZHNoLWltIikpdGhyb3cgRXJyb3IoImJ1bmRsZSByb3cgcHJlc2VudCIpOwppZigobS5kZXBlbmRlbmNpZXN8fHt9KVsiQHhtYW5ydWkvZHNoLWltIl0pdGhyb3cgRXJyb3IoImRlcGVuZGVuY3kgcHJlc2VudCIpOwppZihmcy5leGlzdHNTeW5jKCIvb3B0L2RhdGFvcHMtZHNoLXByb2ZpbGUtdGVtcGxhdGUvbm9kZV9tb2R1bGVzL0B4bWFucnVpL2RzaC1pbSIpKXRocm93IEVycm9yKCJwYWNrYWdlIHZpc2libGUgaW4gZGVmYXVsdCB0cmVlIik7CmNvbnNvbGUubG9nKCJuby1pbSIp | base64 -d | node -',
+    'printf %s Y29uc3QgZnM9cmVxdWlyZSgiZnMiKTsKY29uc3QgbT1KU09OLnBhcnNlKGZzLnJlYWRGaWxlU3luYygiL29wdC9kYXRhb3BzLWRzaC1wcm9maWxlLXRlbXBsYXRlL3BhY2thZ2UuanNvbiIsInV0ZjgiKSk7CmNvbnN0IGI9KChtLmRzaHx8e30pLnByb2ZpbGV8fHt9KS5idW5kbGVzfHxbXTsKaWYoYi5sZW5ndGghPT0yOCl0aHJvdyBFcnJvcigiYnVuZGxlcz0iK2IubGVuZ3RoKTsKaWYoYi5pbmNsdWRlcygiQHhtYW5ydWkvZHNoLWltIikpdGhyb3cgRXJyb3IoImJ1bmRsZSByb3cgcHJlc2VudCIpOwppZigobS5kZXBlbmRlbmNpZXN8fHt9KVsiQHhtYW5ydWkvZHNoLWltIl0pdGhyb3cgRXJyb3IoImRlcGVuZGVuY3kgcHJlc2VudCIpOwppZihmcy5leGlzdHNTeW5jKCIvb3B0L2RhdGFvcHMtZHNoLXByb2ZpbGUtdGVtcGxhdGUvbm9kZV9tb2R1bGVzL0B4bWFucnVpL2RzaC1pbSIpKXRocm93IEVycm9yKCJwYWNrYWdlIHZpc2libGUgaW4gZGVmYXVsdCB0cmVlIik7CmNvbnNvbGUubG9nKCJuby1pbSIp | base64 -d | node -',
     'no-im')
   // The other half: the variant must name the exact installed package and version the image built.
   expectInContainer('the im-test variant pins the preinstalled IM package',
@@ -431,7 +431,7 @@ try {
   expectInContainer('the profile service assembles the im-test variant',
     'DATAOPS_DSH_HOME=/workspace/.verify-im-home DATAOPS_DSH_PROFILE=im-test DATAOPS_DSH_PROFILE_VARIANT=im-test '
       + 'python3 /usr/local/bin/dataops-dsh-service profile',
-    '"bundleCount":26')
+    '"bundleCount":28')
   expectInContainer('the assembled im-test profile links the preinstalled package',
     'test -L /workspace/.verify-im-home/profiles/im-test/node_modules/@xmanrui/dsh-im && echo linked', 'linked')
 

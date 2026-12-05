@@ -1,5 +1,10 @@
 ARG NODE_BASE_IMAGE=node:26.13.1-bookworm-slim
 ARG PYTHON_BASE_IMAGE=python:3.12-slim-bookworm
+# The Debian suite the apt sources name. It must match the base images' suite:
+# bookworm packages on a trixie rootfs mix two libc generations. Raise it together
+# with NODE_BASE_IMAGE/PYTHON_BASE_IMAGE when the workspace needs a newer glibc
+# (published native addons such as @relate/relate-linux-x64 require GLIBC_2.39).
+ARG DEBIAN_SUITE=bookworm
 # The image installs the reviewed distribution from the registry instead of building it
 # from a checkout. The variant package pins the runtime and every reviewed plugin, and
 # carries the profile name and the omission overrides the profile needs, so the build
@@ -67,6 +72,7 @@ FROM ${NODE_BASE_IMAGE} AS node-runtime
 
 FROM node-runtime AS dsh-build-base
 ARG DSH_PNPM_VERSION
+ARG DEBIAN_SUITE
 ARG NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
 ENV CI=1 \
     PNPM_HOME=/pnpm \
@@ -87,9 +93,9 @@ ENV CI=1 \
 # package that would validate it. Debian's apt treats plain HTTP sources as trusted, and the
 # mirror is reached over the internal network.
 RUN printf '%s\n' \
-        "deb http://mirrors.huaweicloud.com/debian bookworm main" \
-        "deb http://mirrors.huaweicloud.com/debian bookworm-updates main" \
-        "deb http://mirrors.huaweicloud.com/debian-security bookworm-security main" \
+        "deb http://mirrors.huaweicloud.com/debian ${DEBIAN_SUITE} main" \
+        "deb http://mirrors.huaweicloud.com/debian ${DEBIAN_SUITE}-updates main" \
+        "deb http://mirrors.huaweicloud.com/debian-security ${DEBIAN_SUITE}-security main" \
         > /etc/apt/sources.list \
     && rm -f /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
@@ -194,6 +200,7 @@ ARG NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
 ARG NPM_VERSION=12.0.2
 ARG DEBIAN_MIRROR_URL=https://mirrors.huaweicloud.com/debian
 ARG DEBIAN_SECURITY_MIRROR_URL=https://mirrors.huaweicloud.com/debian-security
+ARG DEBIAN_SUITE
 # The omission assertion below names the placeholder, so the version the installer pinned
 # is restated here: an ARG declared in an earlier stage is not visible in this one.
 ARG DSH_PLUS_VERSION
@@ -232,9 +239,9 @@ COPY --from=node-runtime /usr/local/ /usr/local/
 # A DOCX->PDF smoke below proves the runtime before the base image is accepted.
 RUN set -eux; \
     printf '%s\n' \
-        "deb ${DEBIAN_MIRROR_URL} bookworm main" \
-        "deb ${DEBIAN_MIRROR_URL} bookworm-updates main" \
-        "deb ${DEBIAN_SECURITY_MIRROR_URL} bookworm-security main" \
+        "deb ${DEBIAN_MIRROR_URL} ${DEBIAN_SUITE} main" \
+        "deb ${DEBIAN_MIRROR_URL} ${DEBIAN_SUITE}-updates main" \
+        "deb ${DEBIAN_SECURITY_MIRROR_URL} ${DEBIAN_SUITE}-security main" \
         > /etc/apt/sources.list \
     && rm -f /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
@@ -290,15 +297,12 @@ RUN set -eux; \
     mkdir -p /tmp/libreoffice-debs; \
     tar xzf "$tarball" -C /tmp/libreoffice-debs; \
     apt-get update; \
+    case "${DEBIAN_SUITE}" in \
+      trixie) lo_libs="libxinerama1 libnss3 libdbus-1-3 libcairo2 libglib2.0-0t64 libcups2t64 libsm6 libice6 libx11-xcb1 libxfixes3 libxi6 libxtst6 libxdamage1 libxcomposite1 libxrandr2 libxkbcommon0 libgbm1 libdrm2 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libicu76 libxml2 libxslt1.1 libcurl4t64 libssl3t64 libsqlite3-0 libmariadb3 libpq5 libldap2 libsasl2-2 libgssapi-krb5-2 libkrb5-3 libxmlsec1t64 libyaml-0-2 libzstd1 libjpeg62-turbo libtiff6 libwebp7 liblcms2-2" ;; \
+      *) lo_libs="libxinerama1 libnss3 libdbus-1-3 libcairo2 libglib2.0-0 libcups2 libsm6 libice6 libx11-xcb1 libxfixes3 libxi6 libxtst6 libxdamage1 libxcomposite1 libxrandr2 libxkbcommon0 libgbm1 libdrm2 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libicu72 libxml2 libxslt1.1 libcurl4 libssl3 libsqlite3-0 libmariadb3 libpq5 libldap-2.5-0 libsasl2-2 libgssapi-krb5-2 libkrb5-3 libxmlsec1 libyaml-0-2 libzstd1 libjpeg62-turbo libtiff6 libwebp7 liblcms2-2" ;; \
+    esac; \
     apt-get install -y --no-install-recommends \
-      /tmp/libreoffice-debs/LibreOffice_*/DEBS/*.deb \
-      libxinerama1 libnss3 libdbus-1-3 libcairo2 libglib2.0-0 libcups2 \
-      libsm6 libice6 libx11-xcb1 libxfixes3 libxi6 libxtst6 libxdamage1 \
-      libxcomposite1 libxrandr2 libxkbcommon0 libgbm1 libdrm2 \
-      libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libicu72 \
-      libxml2 libxslt1.1 libcurl4 libssl3 libsqlite3-0 libmariadb3 \
-      libpq5 libldap-2.5-0 libsasl2-2 libgssapi-krb5-2 libkrb5-3 \
-      libxmlsec1 libyaml-0-2 libzstd1 libjpeg62-turbo libtiff6 libwebp7 liblcms2-2; \
+      /tmp/libreoffice-debs/LibreOffice_*/DEBS/*.deb $lo_libs; \
     ln -sf /opt/libreoffice${LIBREOFFICE_SERIES}/program/soffice /usr/bin/soffice; \
     soffice --headless --version; \
     smoke_dir=/tmp/libreoffice-smoke; \

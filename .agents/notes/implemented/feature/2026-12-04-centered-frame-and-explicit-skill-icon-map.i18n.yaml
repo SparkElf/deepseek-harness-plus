@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-centered-frame-and-explicit-skill-icon-map.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-04-centered-frame-and-explicit-skill-icon-map.md
+/agent-note-centered-symmetric-880-frames-and-an-explicit-skill-to-icon-needle-table:
+  en: 37bd17ab219d3d69
+  zh: 2e65fbafcefe6c49
+/agent-note-centered-symmetric-880-frames-and-an-explicit-skill-to-icon-needle-table/problem:
+  en: b9a10aa6007a530c
+  zh: 3e952cfc45bc9b3c
+/agent-note-centered-symmetric-880-frames-and-an-explicit-skill-to-icon-needle-table/decision:
+  en: 36fa44930a112508
+  zh: eda937b42ecbb8e2
+/agent-note-centered-symmetric-880-frames-and-an-explicit-skill-to-icon-needle-table/alternatives-considered:
+  en: 6b1ce9d6978c49a4
+  zh: a99d2df422543003
+/agent-note-centered-symmetric-880-frames-and-an-explicit-skill-to-icon-needle-table/consequences:
+  en: d50e10e6466fbe84
+  zh: 6d53efc26ce84dff

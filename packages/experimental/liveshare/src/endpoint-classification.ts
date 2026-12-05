@@ -92,6 +92,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
 
   // ── reader-fork ─────────────────────────────────────────────────────────────
   'session/fork': 'reader-fork', // the owner allowsFork switch decides the source and the reader’s own forks
+  'session/forkSeed': 'reader-fork', // the completed-prefix seed read rides the same fork admission as session/fork
 
   // ── reader-child-rename ─────────────────────────────────────────────────────────────
   'session/rename': 'reader-child-rename', // the reader renames only its own visible child, never the source
@@ -268,6 +269,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'liveshareShares/testPublish': 'owner-only',
   'liveshareShares/testRelay': 'owner-only',
   'liveshareShares/updatePermissions': 'owner-only',
+  'liveshareShares/members': 'owner-only',
+  'liveshareShares/invites': 'owner-only',
+  'liveshareShares/reinvite': 'owner-only',
+  'liveshareShares/updateAccess': 'owner-only',
+  'liveshareShares/importFork': 'owner-only',
 } as const satisfies Readonly<Record<string, ViewerEndpointClass>>
 
 /**

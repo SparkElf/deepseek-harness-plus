@@ -1,7 +1,7 @@
 /** Session panel section listing the current Session's subagents. */
 import { useCallback, useMemo } from 'react'
 import { HoverCardGroup } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './locales.ts'
 import type { PanelDetailsProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
 import {
@@ -14,6 +14,7 @@ import css from './SubagentCatalog.module.css'
 export type SubagentsSectionProps =
   PropsRuntime<'conversation.session.panel.section'>
   & PropsRenderFactories
+  & PropsRenderSlots<'subagent.catalog.row.avatar'>
   & InjectFace<SubagentCatalogInjected>
   & PropsStore<ReturnType<typeof createSubagentsSectionStore>>
   & PropsLocale<typeof NS>
@@ -94,7 +95,7 @@ function sectionOrder(
  */
 export function SubagentsSection({
   sessionId, dismissOverlay, useSessions, useSessionStatus, useStore, actions, openChild, openChildAside, prepareCatalog,
-  renderFactorySlot, t,
+  renderFactorySlot, renderSlot, t,
 }: SubagentsSectionProps) {
   const { catalogs, summaries } = useCatalogs({ useSessions, useSessionStatus })
   const catalog = catalogs[sessionId]
@@ -126,6 +127,7 @@ export function SubagentsSection({
           prepareLevel={prepareLevel}
           onOpened={dismissOverlay}
           panelDetails={panelDetails}
+          renderSlot={renderSlot}
           t={t}
         />
       </HoverCardGroup>

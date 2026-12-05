@@ -12,11 +12,13 @@ import {
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import {
   catalogNames,
+  establishCatalogChild,
   establishExternalCatalogChild,
   subagentCatalogProjectionDefinition,
 } from '../src/catalog.ts'
 import type { SubagentCatalogState } from '../src/catalog.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 
 const header: SessionHeader = {
   version: SESSION_FORMAT_VERSION,
@@ -65,12 +67,35 @@ describe('subagent catalog projection', () => {
       expect(events).toHaveLength(1)
       expect(events[0]).toMatchObject({
         type: 'subagent/catalog',
-        data: { version: 3, childId: 'external', mode: 'external', label: 'External work', name: 'agent-1' },
+        data: { version: 4, childId: 'external', mode: 'external', label: 'External work', name: 'agent-1' },
       })
       const entries = subagentCatalogProjectionDefinition.wire.view(fold(events))
       expect(entries).toHaveLength(1)
       expect(entries[0]!.createdAt).toBeGreaterThanOrEqual(before)
       expect(entries[0]!.createdAt).toBeLessThanOrEqual(Date.now())
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('records the source tool call on a tool-spawned child and exposes it in the view', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      const parent = ctx.sessions.create(header.id)
+      const childHeader: SessionHeader = { ...header, id: brandString<SessionId>('tool-child'), createdAt: 5 }
+      establishCatalogChild(parent, childHeader, { mode: 'continuable', label: 'Review' }, 'reviewer', brandString<ToolCallId>('call-1'))
+      const events = parent.snapshotEvents()
+      expect(events[0]).toMatchObject({
+        type: 'subagent/catalog',
+        data: { version: 4, childId: 'tool-child', mode: 'continuable', label: 'Review', name: 'reviewer', sourceToolCallId: 'call-1' },
+      })
+      const entries = subagentCatalogProjectionDefinition.wire.view(fold(events))
+      expect(entries[0]).toMatchObject({ id: 'tool-child', sourceToolCallId: 'call-1' })
+      // A programmatic child (no tool call) records no source tool call.
+      establishCatalogChild(parent, { ...header, id: brandString<SessionId>('prog-child'), createdAt: 6 }, { mode: 'continuable', label: 'Work' }, 'worker')
+      const all = subagentCatalogProjectionDefinition.wire.view(fold(parent.snapshotEvents()))
+      expect(all[1]).not.toHaveProperty('sourceToolCallId')
     } finally {
       await ctx.fiber.dispose()
     }
@@ -243,7 +268,7 @@ describe('external catalog membership', () => {
 })
 
 describe('named catalog membership', () => {
-  it('reuses version-6 unnamed checkpoints and folds only the named suffix', async () => {
+  it('reuses version-7 unnamed checkpoints and folds only the named suffix', async () => {
     const ctx = new Context()
     try {
       await ctx.plugin(SessionProjectionRegistry)
@@ -263,7 +288,7 @@ describe('named catalog membership', () => {
         { type: 'subagent/catalog', seq: SessionSeq(4), time: 0,
           data: { version: 3, childId: brandString<SessionId>('auditor'), childCreatedAt: 5, mode: 'external', name: 'auditor' } },
       ]
-      const checkpoint = { subagentCatalog: { ver: 6, seq: SessionSeq(2), val: {
+      const checkpoint = { subagentCatalog: { ver: 7, seq: SessionSeq(2), val: {
         inheritedEventCount: 0, head: { values: historical.map(event => event.data) },
       } } }
       expect(ctx.sessionProjections.restoreFloor(checkpoint)).toBe(2)
@@ -277,7 +302,7 @@ describe('named catalog membership', () => {
       expect(apply.mock.calls.map(([, event]) => event)).toEqual(suffix)
       const full = ctx.sessionProjections.restore({}, [...historical, ...suffix], SessionLogOffset(0), header, SessionLogOffset(0))
       expect(restored).toEqual(full)
-      expect(restored.checkpoint['subagentCatalog']!.ver).toBe(6)
+      expect(restored.checkpoint['subagentCatalog']!.ver).toBe(7)
       expect(restored.snapshot.values.subagentCatalog?.map(entry => 'name' in entry ? entry.name : undefined))
         .toEqual([undefined, undefined, undefined, 'reviewer', 'auditor'])
     } finally {

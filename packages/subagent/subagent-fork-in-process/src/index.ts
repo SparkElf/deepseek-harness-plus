@@ -55,12 +55,15 @@ function completedTurnPrefix(parent: Agent): SessionEvent[] {
 /**
  * The fork provider. Supports `depthLimit` and `outputSchema` (via the shared
  * in-process structured runtime), `agentOptions` (merged over the parent
- * route). The child inherits its parent's preset composition.
+ * route), and an optional `agentPreset`. Without a selection the child joins
+ * its parent's preset composition; an explicit selection mounts that preset
+ * for the child's forward composition while the seeded history stays the
+ * parent's.
  */
 class ForkInProcessProvider implements SubagentProvider {
   readonly capabilities: SubagentCapabilities = {
     agentOptions: true,
-    agentPreset: false,
+    agentPreset: true,
     outputSchema: true,
     depthLimit: true,
   }

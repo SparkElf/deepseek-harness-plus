@@ -1,8 +1,8 @@
 /**
  * Skill center — host half. Serves the skill-center data source over the
  * `/api/dsh-skill-center` route family: list grouped by source, read one skill's
- * body, enable or disable model invocation, create, delete into a recoverable
- * trash, and health.
+ * body, list and read the files of one skill's package, enable or disable model
+ * invocation, create, delete into a recoverable trash, and health.
  *
  * Reading goes through the official `ctx.skills` registry, so the catalog, its
  * provider precedence, and its hot reload are the harness's rather than a second
@@ -14,9 +14,10 @@
  */
 import { existsSync, lstatSync } from 'node:fs'
 import type { Dirent } from 'node:fs'
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { execFile } from 'node:child_process'
+import { cp, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
@@ -40,8 +41,11 @@ export const ROUTES = {
   create: '/api/dsh-skill-center/create',
   delete: '/api/dsh-skill-center/delete',
   content: '/api/dsh-skill-center/content',
+  files: '/api/dsh-skill-center/files',
+  file: '/api/dsh-skill-center/file',
   health: '/api/dsh-skill-center/health',
   translationProgress: '/api/dsh-skill-center/translation-progress',
+  installGithub: '/api/dsh-skill-center/install-github',
 } as const
 
 /** Plugin configuration. */
@@ -104,6 +108,8 @@ export interface SkillEntry {
   workspaceRoot?: string
   workspaceName?: string
   isActiveWorkspace?: boolean
+  /** Explicit market category from the skill's `category` frontmatter, when declared. */
+  category?: string
   /**
    * Chinese copy, when a translation file exists beside the skill.
    *
@@ -205,6 +211,8 @@ export interface ScannedSkill {
   workspaceRoot?: string
   workspaceName?: string
   isActiveWorkspace?: boolean
+  /** Explicit market category from the skill's `category` frontmatter, when declared. */
+  category?: string
 }
 
 /** The Markdown a skill directory may declare its bundle with. */
@@ -264,6 +272,7 @@ export async function scanSkillRoot(
     }
     const disabled = readDisabledFlag(source)
     const invocation = field('invocation')
+    const category = field('category')
     found.push({
       name,
       description: field('description') ?? '',
@@ -275,6 +284,7 @@ export async function scanSkillRoot(
       modelInvocable: disabled !== true && invocation !== 'user',
       userInvocable: invocation !== 'model',
       ...field('when-to-use') === undefined ? {} : { whenToUse: field('when-to-use') as string },
+      ...category === undefined ? {} : { category },
       ...workspace === undefined ? {} : {
         workspaceRoot: workspace.root,
         workspaceName: workspace.name,
@@ -410,6 +420,8 @@ export interface SkillRoutesDeps {
   logger: { warn(error: unknown): void }
   /** Skill set holding the `<skill>/i18n/zh.json` files; unset disables translation. */
   translationRoot?: string
+  /** Shallow-clone a repository URL into an existing empty directory; injectable for tests. */
+  cloneRepo(url: string, dest: string): Promise<void>
 }
 
 /** The registry summary this route family reads, re-exported for its callers. */
@@ -527,6 +539,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
         modelInvocable: skill.modelInvocable,
         userInvocable: skill.userInvocable,
         ...skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse },
+        ...skill.category === undefined ? {} : { category: skill.category },
         ...skill.workspaceRoot === undefined ? {} : { workspaceRoot: skill.workspaceRoot },
         ...skill.workspaceName === undefined ? {} : { workspaceName: skill.workspaceName },
         ...skill.isActiveWorkspace === undefined ? {} : { isActiveWorkspace: skill.isActiveWorkspace },
@@ -559,6 +572,39 @@ async function handleContent(
   listedPath: string | undefined,
   cwd: string,
 ): Promise<{ name: string; content: string }> {
+  for (const candidate of await skillFileCandidates(deps, name, listedPath, cwd)) {
+    let source: string
+    try {
+      source = await readFile(candidate, 'utf8')
+    } catch {
+      // A candidate that is absent or unreadable is the normal case for a skill that
+      // resolved from the other source; the next candidate answers instead.
+      continue
+    }
+    return { name, content: stripFrontmatter(source) }
+  }
+  throw new Error('skill "' + name + '" has no readable ' + SKILL_FILE)
+}
+
+/**
+ * The candidate files one skill's body may be read from, in preference order.
+ *
+ * The path the panel listed comes first — the row already names its own file, and
+ * the panel lists skills from workspaces other than the one being viewed — then
+ * the registry's resolution, then the configured translation set's own copy,
+ * which is what answers for a bundled skill.
+ * @param deps - the route dependencies.
+ * @param name - the skill name.
+ * @param listedPath - the path the listing served with the row, when the caller sent one.
+ * @param cwd - the workspace the caller is viewing.
+ * @returns the candidate paths, possibly empty.
+ */
+export async function skillFileCandidates(
+  deps: SkillRoutesDeps,
+  name: string,
+  listedPath: string | undefined,
+  cwd: string,
+): Promise<string[]> {
   const candidates: string[] = []
   if (listedPath !== undefined && listedPath !== '') candidates.push(listedPath)
   // The registry resolution is tried as well but must not be the only attempt: a bundled
@@ -571,18 +617,150 @@ async function handleContent(
     // The fallback below resolves by name and needs no path.
   }
   if (deps.translationRoot !== undefined) candidates.push(join(deps.translationRoot, name, SKILL_FILE))
-  for (const candidate of candidates) {
-    let source: string
+  return candidates
+}
+
+/** The package one skill file belongs to: a directory bundle or a flat Markdown file. */
+export interface SkillPackage {
+  /** The directory the package's files are read relative to. */
+  root: string
+  /** The skill's main file name, relative to the root. */
+  main: string
+  /** True when the skill is a single flat Markdown file rather than a directory bundle. */
+  flat: boolean
+}
+
+/**
+ * The package a resolved skill file belongs to.
+ * @param skillFile - the skill's readable main file path.
+ * @returns the package root, main file name, and layout.
+ */
+export function packageOf(skillFile: string): SkillPackage {
+  const main = basename(skillFile)
+  return { root: dirname(skillFile), main, flat: main !== SKILL_FILE }
+}
+
+/**
+ * The first readable candidate's package.
+ * @param deps - the route dependencies.
+ * @param name - the skill name.
+ * @param listedPath - the path the listing served with the row, when the caller sent one.
+ * @param cwd - the workspace the caller is viewing.
+ * @returns the package to list and read files from.
+ * @throws when no candidate is a readable file.
+ */
+export async function resolvePackage(
+  deps: SkillRoutesDeps,
+  name: string,
+  listedPath: string | undefined,
+  cwd: string,
+): Promise<SkillPackage> {
+  for (const candidate of await skillFileCandidates(deps, name, listedPath, cwd)) {
     try {
-      source = await readFile(candidate, 'utf8')
+      if ((await stat(candidate)).isFile()) return packageOf(candidate)
     } catch {
-      // A candidate that is absent or unreadable is the normal case for a skill that
-      // resolved from the other source; the next candidate answers instead.
+      // A candidate that is absent is the normal case for a skill that resolved
+      // from the other source; the next candidate answers instead.
       continue
     }
-    return { name, content: stripFrontmatter(source) }
   }
-  throw new Error('skill "' + name + '" has no readable ' + SKILL_FILE)
+  throw new Error('skill "' + name + '" has no readable file')
+}
+
+/** The file count one package tree serves before it reports itself truncated. */
+const MAX_TREE_FILES = 400
+/** The directory depth one package tree walks before it reports itself truncated. */
+const MAX_TREE_DEPTH = 8
+
+/**
+ * The real files one skill package holds, as relative paths with their sizes.
+ *
+ * Dot entries and symlinks are skipped: the tree shows the package's own files,
+ * and a symlink could point outside the package the caller is allowed to read.
+ * @param pkg - the resolved package.
+ * @returns the files sorted by path, and whether the walk hit its bounds.
+ */
+export async function listPackageFiles(pkg: SkillPackage): Promise<{ files: { path: string; size: number }[]; truncated: boolean }> {
+  if (pkg.flat) {
+    const info = await stat(join(pkg.root, pkg.main))
+    return { files: [{ path: pkg.main, size: info.size }], truncated: false }
+  }
+  const files: { path: string; size: number }[] = []
+  let truncated = false
+  const walk = async (dir: string, prefix: string, depth: number): Promise<void> => {
+    if (depth > MAX_TREE_DEPTH) { truncated = true; return }
+    let entries: Dirent[]
+    try {
+      entries = await readdir(dir, { withFileTypes: true })
+    } catch {
+      // An unreadable subdirectory leaves the rest of the tree readable.
+      return
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue
+      const rel = prefix === '' ? entry.name : prefix + '/' + entry.name
+      if (entry.isDirectory()) {
+        await walk(join(dir, entry.name), rel, depth + 1)
+      } else if (entry.isFile()) {
+        if (files.length >= MAX_TREE_FILES) { truncated = true; return }
+        try {
+          files.push({ path: rel, size: (await stat(join(dir, entry.name))).size })
+        } catch {
+          // A file that vanished mid-walk is simply not listed.
+          continue
+        }
+      }
+    }
+  }
+  await walk(pkg.root, '', 0)
+  return { files: files.sort((a, b) => a.path.localeCompare(b.path)), truncated }
+}
+
+/** The byte cap one file preview serves before it reports itself truncated. */
+const MAX_PREVIEW_BYTES = 256 * 1024
+
+/**
+ * Read one file of a skill package for the detail preview.
+ *
+ * The relative path is confined to the package root: absolute paths, parent
+ * segments, and backslashes are refused before the join, and the resolved target
+ * must stay inside the root. The main file loses its YAML frontmatter exactly as
+ * the content route serves it; every other file is served verbatim. A NUL byte in
+ * the leading block marks a binary file, which has no text preview.
+ * @param pkg - the resolved package.
+ * @param rel - the package-relative file path the caller selected.
+ * @returns the file's text, or a binary marker, with the truncation flag.
+ * @throws when the path is unsafe, outside the package, or unreadable.
+ */
+export async function readPackageFile(
+  pkg: SkillPackage,
+  rel: string,
+): Promise<{ file: string; content: string; truncated: boolean; binary: boolean }> {
+  if (rel === '' || rel.startsWith('/') || rel.includes('\\') || rel.split('/').some(segment => segment === '' || segment === '..')) {
+    throw new Error('invalid file path')
+  }
+  if (pkg.flat && rel !== pkg.main) throw new Error('file is not part of this skill')
+  const root = resolve(pkg.root)
+  const target = resolve(root, rel)
+  if (target !== root && !target.startsWith(root + sep)) throw new Error('file is outside the skill package')
+  const handle = await open(target, 'r')
+  try {
+    const info = await handle.stat()
+    if (!info.isFile()) throw new Error('not a file')
+    const size = Math.min(info.size, MAX_PREVIEW_BYTES)
+    const buffer = Buffer.alloc(size)
+    await handle.read(buffer, 0, size, 0)
+    const binary = buffer.subarray(0, Math.min(8192, size)).includes(0)
+    const content = binary ? '' : buffer.toString('utf8')
+    return {
+      file: rel,
+      content: rel === pkg.main ? stripFrontmatter(content) : content,
+      truncated: info.size > MAX_PREVIEW_BYTES,
+      binary,
+    }
+  } finally {
+    await handle.close()
+  }
 }
 
 /** The set-enabled handler: rewrite the skill's frontmatter flag. */
@@ -626,6 +804,75 @@ async function handleDelete(deps: SkillRoutesDeps, body: Record<string, unknown>
   await mkdir(dirname(trash), { recursive: true })
   await rename(dir, trash)
   return { ok: true, moved: trash }
+}
+
+/**
+ * Parse a github.com repository URL into its canonical clone URL.
+ * @param text - the URL the panel sent.
+ * @returns the owner, repo, and canonical https URL, or undefined when not a GitHub repo.
+ */
+export function parseRepoUrl(text: string): { owner: string; repo: string; url: string } | undefined {
+  let url: URL
+  try {
+    url = new URL(text)
+  } catch {
+    // A malformed URL is not a repository reference.
+    return undefined
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined
+  if (url.hostname !== 'github.com' && url.hostname !== 'www.github.com') return undefined
+  const segments = url.pathname.split('/').filter(segment => segment !== '')
+  if (segments.length < 2) return undefined
+  const owner = segments[0] as string
+  const repo = (segments[1] as string).replace(/\.git$/u, '')
+  if (!/^[\w.-]+$/u.test(owner) || !/^[\w.-]+$/u.test(repo)) return undefined
+  return { owner, repo, url: `https://github.com/${owner}/${repo}` }
+}
+
+/** The skill roots a repository may hold its skills under, in scan order. */
+const REPO_SKILL_ROOTS = ['', 'skills', '.agents/skills', '.dsh/skills'] as const
+
+/**
+ * The install-github handler: shallow-clone a repository and copy the skills it
+ * holds into the user skill root. The clone is injectable so tests drive it
+ * without a real git; the temporary checkout is always removed.
+ * @param deps - the route dependencies, including the clone runner.
+ * @param body - the request body carrying the repository `url`.
+ * @returns the installed skill names and the repository they came from.
+ */
+export async function handleInstallGithub(
+  deps: SkillRoutesDeps,
+  body: Record<string, unknown>,
+): Promise<{ ok: true; installed: string[]; repo: string }> {
+  const parsed = parseRepoUrl(requireString(body.url, 'url'))
+  if (parsed === undefined) throw new Error('not a github.com repository URL')
+  const checkout = await mkdtemp(join(tmpdir(), 'dsh-skill-github-'))
+  try {
+    await deps.cloneRepo(parsed.url, checkout)
+    const found = new Map<string, ScannedSkill>()
+    for (const relative of REPO_SKILL_ROOTS) {
+      for (const skill of await scanSkillRoot(join(checkout, relative), 'user-dsh')) {
+        if (!found.has(skill.name)) found.set(skill.name, skill)
+      }
+    }
+    if (found.size === 0) throw new Error('repository holds no skills')
+    const dest = userSkillRoot(deps.dshHome)
+    await mkdir(dest, { recursive: true })
+    const installed: string[] = []
+    for (const skill of found.values()) {
+      const target = join(dest, skill.name)
+      if (basename(skill.path) === SKILL_FILE) {
+        await cp(dirname(skill.path), target, { recursive: true })
+      } else {
+        await mkdir(target, { recursive: true })
+        await cp(skill.path, join(target, SKILL_FILE))
+      }
+      installed.push(skill.name)
+    }
+    return { ok: true, installed: installed.sort((a, b) => a.localeCompare(b)), repo: parsed.repo }
+  } finally {
+    await rm(checkout, { recursive: true, force: true })
+  }
 }
 
 /** The workspace a request is about: its own `cwd` query, else the first active session's. */
@@ -720,6 +967,40 @@ export function makeRoutes(deps: SkillRoutesDeps): WebRoute[] {
     },
     {
       kind: 'exact',
+      path: ROUTES.files,
+      handler: async (req, res) => {
+        try {
+          const params = new URL(req.url ?? '/', 'http://localhost').searchParams
+          const name = params.get('name') ?? ''
+          if (name === '') throw new Error('missing name')
+          const pkg = await resolvePackage(deps, name, params.get('path') ?? undefined, currentCwd(deps, req))
+          writeJson(res, 200, { name, root: pkg.flat ? 'file' : 'dir', main: pkg.main, ...await listPackageFiles(pkg) })
+        } catch (error) {
+          deps.logger.warn(error)
+          writeJson(res, 400, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    },
+    {
+      kind: 'exact',
+      path: ROUTES.file,
+      handler: async (req, res) => {
+        try {
+          const params = new URL(req.url ?? '/', 'http://localhost').searchParams
+          const name = params.get('name') ?? ''
+          if (name === '') throw new Error('missing name')
+          const file = params.get('file') ?? ''
+          if (file === '') throw new Error('missing file')
+          const pkg = await resolvePackage(deps, name, params.get('path') ?? undefined, currentCwd(deps, req))
+          writeJson(res, 200, { name, ...await readPackageFile(pkg, file) })
+        } catch (error) {
+          deps.logger.warn(error)
+          writeJson(res, 400, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    },
+    {
+      kind: 'exact',
       path: ROUTES.setEnabled,
       handler: async (req, res) => {
         const cwd = currentCwd(deps, req)
@@ -750,6 +1031,16 @@ export function makeRoutes(deps: SkillRoutesDeps): WebRoute[] {
         }
       },
     },
+    {
+      kind: 'exact',
+      path: ROUTES.installGithub,
+      handler: async (req, res) => {
+        try { writeJson(res, 200, await handleInstallGithub(deps, await readJson(req, 1 << 20))) } catch (error) {
+          deps.logger.warn(error)
+          writeJson(res, 400, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    },
   ]
 }
 
@@ -771,6 +1062,12 @@ export function apply(ctx: Context, config: Config = {}): void {
       .map(s => s.header.cwd)
       .filter((c): c is string => typeof c === 'string' && c !== ''),
     logger: { warn: (error: unknown) => { ctx.logger.warn(error) } },
+    cloneRepo: (url, dest) => new Promise<void>((resolve, reject) => {
+      execFile('git', ['clone', '--depth', '1', url, dest], { timeout: 120_000 }, (error) => {
+        if (error !== null) reject(new Error('git clone failed: ' + error.message))
+        else resolve()
+      })
+    }),
     ...config.translationRoot === undefined ? {} : { translationRoot: config.translationRoot },
   }
   for (const route of makeRoutes(deps)) ctx.effect(() => ctx.webServer.register(route), 'ui-skill-center: route ' + route.path)

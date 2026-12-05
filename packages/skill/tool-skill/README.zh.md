@@ -47,6 +47,7 @@ agent 可以在会话期间发现并加载 skill。对于注册了 `skill` 工�
 |---|---|---|
 | `catalogDescriptionMaxLength` | `500` | 会话目录中渲染的规范化描述最大长度；最小为 3 |
 | `excludedSkills` | `[]` | 此工具按确切名称排除的 Skill，对会话目录、按名加载和用户的 `/name` 调用均生效 |
+| `includedSkills` | 缺省 | 设置后仅这些确切名称的 Skill 被准入会话目录、按名加载和用户的 `/name` 调用；空列表则一个都不准入。缺省时准入全部（仍受 `excludedSkills` 约束） |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tool-skill)是每个受支持字段的穷尽式真源。
 

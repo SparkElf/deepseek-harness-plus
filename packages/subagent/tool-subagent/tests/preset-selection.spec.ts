@@ -110,6 +110,26 @@ describe('spawn preset selection', () => {
     expect(onStart.mock.calls[0]?.[0]).not.toHaveProperty('agentPreset')
   })
 
+  it('applies a preset proposed through the routing waterfall when none is named', async () => {
+    const { ctx, onStart } = await setup({})
+    ctx.on('subagent/preset-proposal', (request) => {
+      expect(request.prompt).toBe(args.prompt)
+      expect(request.description).toBe(args.description)
+      return Promise.resolve('reviewer')
+    })
+    await callSubagent(ctx, args)
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ agentPreset: 'reviewer' }))
+  })
+
+  it('does not emit the routing waterfall when a default or argument names a preset', async () => {
+    const { ctx, onStart } = await setup({ agentPreset: 'writer' })
+    const listener = vi.fn((_request: unknown, next: () => Promise<string | undefined>) => next())
+    ctx.on('subagent/preset-proposal', listener)
+    await callSubagent(ctx, args)
+    expect(listener).not.toHaveBeenCalled()
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ agentPreset: 'writer' }))
+  })
+
   it('uses the default when a selectable argument is omitted and rejects unlisted ids', async () => {
     const { ctx, onStart } = await setup({ agentPreset: 'reviewer', allowedAgentPresets: ['writer', 'reviewer'] })
     await callSubagent(ctx, args)
@@ -129,10 +149,15 @@ describe('spawn preset selection', () => {
   })
 
   it.each([
-    { inheritsParentContext: true },
     { capabilities: { agentPreset: false } },
   ])('rejects providers that cannot independently compose a child: %j', async (providerConfig) => {
     await expect(setup({ agentPreset: 'reviewer' }, providerConfig)).rejects.toThrow(/independent agent preset/)
+  })
+
+  it('accepts a context-inheriting provider that declares the agentPreset capability', async () => {
+    // A fork-style provider inherits the parent's history but composes the
+    // selected preset forward, so the capability flag alone governs acceptance.
+    await expect(setup({ agentPreset: 'reviewer' }, { inheritsParentContext: true })).resolves.toBeDefined()
   })
 
   it('rejects forced selection at the model JSON resolver', () => {

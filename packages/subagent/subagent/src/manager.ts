@@ -433,7 +433,7 @@ export class SubagentManager {
           ancestry.root,
           () => {
             this.assertAdmitting(parent)
-            establishCatalogChild(parent.session, childHeader, descriptor, reservation.name)
+            establishCatalogChild(parent.session, childHeader, descriptor, reservation.name, spec.sourceToolCallId)
           },
         )
       })
@@ -495,7 +495,7 @@ export class SubagentManager {
         this.assertAdmitting(parent)
         signal.throwIfAborted()
         if (reservation !== undefined) {
-          establishExternalCatalogChild(parent.session, activation.childId, spec.label, reservation.name)
+          establishExternalCatalogChild(parent.session, activation.childId, spec.label, reservation.name, spec.sourceToolCallId)
         }
         this.accept(activation)
         return this.receipt(activation)

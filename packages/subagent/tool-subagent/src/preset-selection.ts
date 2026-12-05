@@ -47,11 +47,11 @@ export class SubagentPresetSelection {
   }
 
   /**
-   * Reject independent selection for providers that inherit conversation history or lack support.
+   * Reject independent selection for providers that lack the capability.
    * @param provider - Currently registered delegation provider.
    */
   assertProvider(provider: SubagentProvider): void {
-    if (this.configured && (!provider.capabilities.agentPreset || provider.inheritsParentContext)) {
+    if (this.configured && !provider.capabilities.agentPreset) {
       throw new Error(`tool-subagent: provider "${provider.name}" does not support independent agent preset selection`)
     }
   }

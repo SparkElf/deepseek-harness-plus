@@ -17,7 +17,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
-import type { ForkCeiling } from './fork-policy.ts'
+import type { ForkCeiling, ViewerSessionMode } from './fork-policy.ts'
 
 /** Trusted creator identity of one child session. */
 export interface ForkCreator {
@@ -39,6 +39,19 @@ export interface ForkRecord {
   readonly createdAt: string
   /** Set when the source share stopped, expired, or was revoked; the child is kept, not deleted. */
   readonly revokedAt?: string
+  /**
+   * Present when this child was imported into this host's own workspace from another host's share,
+   * rather than created here by a viewer through the Relay.
+   *
+   * An imported child is the member's own snapshot copy: this host publishes no share for it, so its
+   * ceiling is the tier recorded at import and never re-read from a Relay grant. The owner-side share
+   * paths (admission refresh, revocation, child-tool authorization) skip it; only the execution limit
+   * and the branch facts apply.
+   */
+  readonly imported?: {
+    /** Tier ceiling inherited from the source share at import time. */
+    readonly sessionMode: ViewerSessionMode
+  }
 }
 
 /** Why one child session may not run a prompt. */
@@ -486,6 +499,14 @@ function isForkRecord(value: unknown): value is ForkRecord {
     && isForkCreator(record.creator)
     && typeof record.createdAt === 'string'
     && (record.revokedAt === undefined || typeof record.revokedAt === 'string')
+    && (record.imported === undefined || isImportedMarker(record.imported))
+}
+
+/** Whether one persisted imported-child marker carries a tier this build enforces. */
+function isImportedMarker(value: unknown): value is ForkRecord['imported'] {
+  if (typeof value !== 'object' || value === null) return false
+  const mode = (value as Record<string, unknown>).sessionMode
+  return mode === 'view' || mode === 'write'
 }
 
 /**

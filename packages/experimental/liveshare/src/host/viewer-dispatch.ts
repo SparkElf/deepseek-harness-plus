@@ -331,6 +331,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch 
     // Forking is decided here as well as by the policy: fork identity, replay, and the committed
     // boundary need state a synchronous policy does not read.
     if (endpoint === 'session/fork') return fork().answerFork(shareId, target, body, actor, signal)
+    // The completed-prefix seed read rides the same fork admission, decided here before the owner reads.
+    if (endpoint === 'session/forkSeed') return fork().answerForkSeed(shareId, target, body, actor, signal)
     if (endpoint === 'session/prompt' || endpoint === 'session/cancel') {
       // A request naming one of the share's own source Sessions is decided by the source path whatever the
       // mode, so its refusal names the share's rule rather than the fork registry's "not a fork of a share".

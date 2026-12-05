@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-05-bot-scope-tree-selector.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-bot-scope-tree-selector.md
+/agent-note-bot-scope-editor-searchable-lists-and-a-knowledge-file-tree:
+  en: ec60ad323dbd2d4f
+  zh: 23dfde7cd45895c6
+/agent-note-bot-scope-editor-searchable-lists-and-a-knowledge-file-tree/problem:
+  en: 0746331007b30763
+  zh: b6d871e3ed16e2e1
+/agent-note-bot-scope-editor-searchable-lists-and-a-knowledge-file-tree/decision:
+  en: 3454b998f9c9f074
+  zh: 8173c485f93a164d
+/agent-note-bot-scope-editor-searchable-lists-and-a-knowledge-file-tree/alternatives-considered:
+  en: d1042b403931e12c
+  zh: e0285e208ccc8f5e
+/agent-note-bot-scope-editor-searchable-lists-and-a-knowledge-file-tree/consequences:
+  en: 4d939bab087135f7
+  zh: b39dff651a8e2b72

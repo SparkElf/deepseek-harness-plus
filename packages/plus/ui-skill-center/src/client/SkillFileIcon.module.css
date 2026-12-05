@@ -1,0 +1,18 @@
+/**
+ * The skill icon ground: a transparent layout box that holds the colored logo
+ * body at the requested edge. No tile fill, hairline, or rounded block — the
+ * mark itself is the whole icon.
+ */
+
+.icon {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+/* The design platform has no indigo token; the code/GenUI semantic hue follows
+   the primitives violet precedent of one named literal for a missing hue. */
+.codeIndigo {
+  --dsh-file-type-icon-color: #6366F1;
+}

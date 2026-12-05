@@ -100,6 +100,15 @@ export function ownerSharesDouble(overrides: OwnerSharesOverrides = {}): OwnerSh
     audit: async () => accepted({ events: [] }),
     testRelay: async () => accepted({ ok: true, httpReachable: true, blocking: false }),
     testPublish: async () => accepted({ ok: true, blocking: false }),
+    members: async () => accepted({ members: [] }),
+    invites: async () => accepted({ invites: [] }),
+    reinvite: async request => accepted({
+      inviteId: 'invite-new', shareId: request.shareId, subjectId: request.subjectId,
+      displayName: request.subjectId, status: 'pending' as const, version: 1, createdAt: '',
+    }),
+    updateAccess: async request => accepted({
+      shareId: request.shareId, accessMode: request.accessMode, allowedSubjectIds: request.allowedSubjectIds,
+    }),
     ...overrides,
   }
   const record = <T>(method: keyof OwnerShares, argument: unknown, call: () => Promise<T>): Promise<T> => {
@@ -121,6 +130,10 @@ export function ownerSharesDouble(overrides: OwnerSharesOverrides = {}): OwnerSh
     audit: async request => record('audit', request, () => base.audit(request)),
     testRelay: async () => record('testRelay', undefined, () => base.testRelay()),
     testPublish: async request => record('testPublish', request, () => base.testPublish(request)),
+    members: async () => record('members', undefined, () => base.members()),
+    invites: async request => record('invites', request, () => base.invites(request)),
+    reinvite: async request => record('reinvite', request, () => base.reinvite(request)),
+    updateAccess: async request => record('updateAccess', request, () => base.updateAccess(request)),
   }
   return { shares, calls }
 }

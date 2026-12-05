@@ -63,5 +63,9 @@ Status: implemented
 ## 相关
 
 - [SQLite FTS5 会话搜索](../../archived/feature/2026-07-10-sqlite-session-query-provider.md)——最初的搜索语义与 tokenizer 决策。
-- [Plus 保留持久会话内容索引](../feature/2026-09-06-plus-session-content-search.md)——本修复保持可用的部署 opt-in。
+- [Plus 保留持久会话内容索引](../feature/2026-09-06-plus-session-content-search.zh.md)——本修复保持可用的部署 opt-in。
 - [上游讨论 #1859](https://github.com/deepseek-ai/deepseek-harness/discussions/1859)——对同一 RangeError 的独立报告与更广泛的社区修复。
+
+## 宿主线程卸载
+
+被查询会话的校验异步执行；持久日志的冷读卸载到 worker，使搜索 reconcile 语料期间宿主线程继续服务 GUI。

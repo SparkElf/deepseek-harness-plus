@@ -1,7 +1,7 @@
 /** Session-header action that opens the Liveshare owner-side share dialog. */
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { IconShareOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconLinkOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -57,10 +57,11 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
         type="button"
         className={css.trigger}
         aria-label={t('header.action')}
+        title={t('header.action')}
         onClick={() => { setManagedShare(undefined); setView('share') }}
       >
+        <IconLinkOutlineRegular size={14} />
         <span>{t('header.action')}</span>
-        <IconShareOutlineRegular size={12} />
       </button>
       {view === 'share' && (
         <LiveshareShareDialog

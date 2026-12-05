@@ -11,7 +11,7 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { PluginInstallFailureKind, Registry } from '@deepseek-ai/dsh-api-remotes/client'
 import {
-  Button, IconCheckCircleFillRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineMedium,
+  BackLink, Button, IconCheckCircleFillRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineMedium,
   IconChevronRightOutlineRegular, IconCloseOutlineMedium,
   IconDownloadOutlineRegular, IconInfoOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular,
   IconWarningOutlineRegular, Input, Menu, MenuItemButton, Modal, pointerModality,
@@ -522,22 +522,18 @@ function ListSkeleton({ label }: { readonly label: string }): ReactNode {
 }
 
 /**
- * The top every page shares: the crumb that leads back, then the icon with the page's actions at its right. A page
- * without an icon, as a contributed tab's own page is, has the crumb alone.
+ * The top every detail shares: the full-width back row, then the icon with the page's actions at its right. A page
+ * without an icon, as a contributed tab's own page is, has the back row alone.
  */
-function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
-  readonly crumbLabel: string
-  readonly crumbText: string
+function DetailTop({ backLabel, onBack, icon, actions }: {
+  readonly backLabel: string
   readonly onBack: () => void
   readonly icon?: ReactNode
   readonly actions?: ReactNode
 }): ReactNode {
   return (
     <div className={css.detailTop} data-window-drag>
-      <button type="button" className={css.crumb} aria-label={crumbLabel} onClick={onBack}>
-        <IconChevronDownOutlineRegular className={css.crumbIcon} aria-hidden="true" />
-        <span>{crumbText}</span>
-      </button>
+      <BackLink label={backLabel} onClick={onBack} />
       {icon === undefined
         ? null
         : (
@@ -679,8 +675,7 @@ function ItemDetail({ item, t, onBack, renderSlot, form }: {
   return (
     <div className={css.detail} data-plugin-item-detail={item.id}>
       <DetailTop
-        crumbLabel={t('backToList')}
-        crumbText={t('crumbRoot')}
+        backLabel={t('detailBack')}
         onBack={onBack}
         icon={itemArtwork(item.id)}
         actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
@@ -718,15 +713,13 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
   /** The settings pages the row's module registered, shown when the row registers no configuration of its own. */
   readonly sections: readonly SettingsSectionItem[]
 }): ReactNode {
-  const { title } = packageText(pkg, resolveText)
   const { title: rowTitle, description } = rowText(row, resolveText)
   const key = rowConfigKey(pkg.name, row.rowId)
   const subject: PluginsSubject = { kind: 'row', pkg: packageRef(pkg), row: rowRef(row) }
   return (
     <div className={css.detail} data-plugin-row-detail={key}>
       <DetailTop
-        crumbLabel={t('backToPackage', { name: title })}
-        crumbText={title}
+        backLabel={t('detailBack')}
         onBack={onBack}
         icon={<PackageArtwork key={row.meta?.icon} src={row.meta?.icon} row size={CARD_ARTWORK_SIZE} />}
         actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
@@ -760,7 +753,7 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
  * and configure controls, unless the Host reports an error and no rows; and where it comes from.
  */
 function PackageDetail({
-  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore, versions, detail,
+  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, versions, detail,
   onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,
 }: {
   readonly pkg: PackageView
@@ -783,7 +776,6 @@ function PackageDetail({
   readonly sections: readonly SettingsSectionItem[]
   readonly renderSlot: RenderConfig
   readonly renderFactory: RenderFactory
-  readonly inMore: boolean
   readonly onBack: () => void
   readonly onSetEnabled: (enabled: boolean) => void
   readonly onUninstall: () => void
@@ -802,8 +794,7 @@ function PackageDetail({
   return (
     <div className={css.detail} data-plugin-detail={pkg.name}>
       <DetailTop
-        crumbLabel={inMore ? t('backToPackage', { name: t('moreTitle') }) : t('backToList')}
-        crumbText={t(inMore ? 'moreTitle' : 'crumbRoot')}
+        backLabel={t('detailBack')}
         onBack={onBack}
         icon={<PackageArtwork key={pkg.meta?.icon} src={pkg.meta?.icon} />}
         actions={(
@@ -1802,8 +1793,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                 ? null
                 : (
                   <DetailTop
-                    crumbLabel={t('backToPackage', { name: contributedTab.label })}
-                    crumbText={contributedTab.label}
+                    backLabel={t('detailBack')}
                     onBack={() => { setView({ kind: 'list' }) }}
                   />
                 )}
@@ -1872,7 +1862,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               sections={bundleSections(openPkg)}
               renderFactory={props.renderFactorySlot}
               renderSlot={renderSlot}
-              inMore={backToMore}
               detail={(
                 <BundleDetailSection name={openPkg.name} version={openPkg.version} fromNpm={openPkg.availability === 'missing'}
                   language={language} details={bundleDetails} t={t}

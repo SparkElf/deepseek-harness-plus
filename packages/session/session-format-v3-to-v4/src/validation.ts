@@ -136,20 +136,22 @@ export function assertReleasedV4Relationships(artifact: SessionFormatArtifact, k
 }
 
 /**
- * Validate an own native V4 catalog payload: a historical version or version 3,
- * which adds the child's name and is written only by native V4 creation.
+ * Validate an own native V4 catalog payload: a historical version, version 3
+ * (which adds the child's name), or version 4 (which adds the optional source
+ * tool call). Versions 3 and 4 are written only by native V4 creation.
  * @param value - native `subagent/catalog` payload.
  * @returns validated catalog payload.
  */
 function nativeCatalogFact(value: SessionFormatJsonValue): SessionFormatJsonObject {
-  if (!isSessionFormatJsonObject(value) || value['version'] !== 3) return catalogFact(value)
+  if (!isSessionFormatJsonObject(value) || (value['version'] !== 3 && value['version'] !== 4)) return catalogFact(value)
   if (typeof value['childId'] !== 'string'
     || (value['mode'] !== 'continuable' && value['mode'] !== 'external')
     || typeof value['name'] !== 'string'
     || !/^[a-z][a-z0-9-]{0,31}$/u.test(value['name'])
     || value['name'] === 'lead'
     || (value['mode'] === 'continuable' && typeof value['label'] !== 'string')
-    || (value['label'] !== undefined && typeof value['label'] !== 'string')) {
+    || (value['label'] !== undefined && typeof value['label'] !== 'string')
+    || (value['sourceToolCallId'] !== undefined && (typeof value['sourceToolCallId'] !== 'string' || value['version'] !== 4))) {
     throw new SessionFormatError('subagent/catalog requires a supported versioned catalog fact')
   }
   sessionFormatCount(value['childCreatedAt'], 'catalog child creation time')

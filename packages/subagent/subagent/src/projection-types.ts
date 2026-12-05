@@ -5,6 +5,7 @@
  */
 
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 
 /** Known child modes with their creation labels and names, shared by catalog views. */
 export type KnownSubagentCatalogFields =
@@ -21,6 +22,8 @@ export type KnownSubagentCatalogFields =
     readonly label?: string
     /** Name unique among the parent's children; absent on historical entries. */
     readonly name?: string
+    /** The delegation tool call that spawned the child; absent on historical and non-tool entries. */
+    readonly sourceToolCallId?: ToolCallId
   }
   | {
     /** A resumable conversation. */
@@ -29,6 +32,8 @@ export type KnownSubagentCatalogFields =
     readonly label: string
     /** Name unique among the parent's children; absent on historical entries. */
     readonly name?: string
+    /** The delegation tool call that spawned the child; absent on historical and non-tool entries. */
+    readonly sourceToolCallId?: ToolCallId
   }
 
 /** One current direct-child discovery row materialized from parent facts. */

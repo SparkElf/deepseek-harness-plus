@@ -1,0 +1,101 @@
+/**
+ * The same-origin API surface shared by this package's two halves.
+ *
+ * The Host registers one prefix and dispatches on the trailing method name; the
+ * browser calls the same strings. Keeping them in one module stops the halves
+ * drifting apart. This module stays dependency-free so both bundles can import
+ * it: the Client bundle rejects Node builtins and non-platform packages.
+ *
+ * @module @sparkelf/dsh-bot-agent/api
+ */
+
+/** Prefix the Host registers and the browser calls. */
+export const BOT_API_PREFIX = '/bot-agent/api'
+
+/** Method names the Host dispatches on. */
+export const BOT_API = {
+  /** Every bot, built-in first. */
+  list: 'list',
+  /** One bot by id. */
+  get: 'get',
+  /** Create a custom bot. */
+  create: 'create',
+  /** Update a bot's editable fields. */
+  update: 'update',
+  /** Delete a custom bot; the built-in is refused. */
+  delete: 'delete',
+  /** One bot's read-only tool/skill surface; an empty request reads the deployment universes. */
+  composition: 'composition',
+} as const
+
+/** One bot's persona prose, composed into its agent preset's system prompt. */
+export interface BotPresetWire {
+  identity: string
+  duties: string
+  workStyle: string
+  replyStyle: string
+}
+
+/** A skill or tool black/white list. `all` admits everything; the list is unused. */
+export interface BotPolicyWire {
+  mode: 'all' | 'allow' | 'deny'
+  list: string[]
+}
+
+/** Knowledge-base scope. `all` admits the whole library; the paths narrow it. */
+export interface BotKbScopeWire {
+  mode: 'all' | 'include' | 'exclude'
+  paths: string[]
+}
+
+/** One bot as the browser receives it. */
+export interface BotWire {
+  id: string
+  name: string
+  avatar: string
+  preset: BotPresetWire
+  retrievalSummary: string
+  kbScope: BotKbScopeWire
+  skillPolicy: BotPolicyWire
+  toolPolicy: BotPolicyWire
+  createdAt: number
+  builtin: boolean
+  /** Marketplace template this bot was copied from; absent for hand-made bots. */
+  templateId?: string
+}
+
+/** Fields a create or update accepts; the Host fills id, createdAt, and builtin. */
+export interface BotDraftWire {
+  name: string
+  avatar: string
+  preset: BotPresetWire
+  retrievalSummary: string
+  kbScope?: BotKbScopeWire
+  skillPolicy?: BotPolicyWire
+  toolPolicy?: BotPolicyWire
+  /** Marketplace template id when the draft copies a template. */
+  templateId?: string
+}
+
+/** One policy as the detail displays it: the mode, the names it enables, and the names it excludes. */
+export interface BotPolicyViewWire {
+  mode: 'all' | 'allow' | 'deny'
+  enabled: string[]
+  excluded: string[]
+}
+
+/** One offered tool or skill with the routing description the scope selector shows. */
+export interface BotCatalogEntryWire {
+  name: string
+  description: string
+}
+
+/** The effective tool and skill surface of one bot, derived from its stored policies over the live universes. */
+export interface BotCompositionWire {
+  tools: BotPolicyViewWire
+  skills: BotPolicyViewWire
+  /** The deployment tool universe with descriptions, for the scope selector's rows. */
+  toolUniverse: BotCatalogEntryWire[]
+  /** The deployment skill universe with descriptions, for the scope selector's rows. */
+  skillUniverse: BotCatalogEntryWire[]
+}

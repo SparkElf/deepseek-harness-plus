@@ -12,11 +12,15 @@ import type {
   AddShareSessionsRequest,
   CreateShareRequest,
   CreatedShare,
+  ImportForkRequest,
+  ImportForkValue,
+  MemberDirectory,
   OwnerIdentityRequest,
   OwnerIdentityStatus,
   OwnerRelayState,
   OwnerShareList,
   ReconnectShareRequest,
+  ReinviteMemberRequest,
   RelayConnectivityView,
   RelayPublishView,
   SetRelayRequest,
@@ -25,11 +29,15 @@ import type {
   ShareAuditRequest,
   ShareCapabilities,
   ShareCapabilityOffers,
+  ShareInviteList,
+  ShareInviteView,
+  ShareInvitesRequest,
   SharePermissions,
   ShareSessions,
   StopShareRequest,
   StopShareResult,
   TestPublishRequest,
+  UpdateShareAccessRequest,
   UpdateSharePermissionsRequest,
 } from '../share-api-types.ts'
 
@@ -133,4 +141,39 @@ export interface OwnerShareOperations {
    * @returns The Relay's decision about this host's credential.
    */
   testPublish(request: TestPublishRequest): Promise<RelayPublishView>
+
+  /**
+   * Read the deployment member directory the owner picks invitees from.
+   * @returns The members of this deployment/tenant.
+   */
+  members(): Promise<MemberDirectory>
+
+  /**
+   * Read one share's member invitations and their statuses from the Relay.
+   * @param request - Share whose invitations are read.
+   * @returns The invitation list.
+   */
+  invites(request: ShareInvitesRequest): Promise<ShareInviteList>
+
+  /**
+   * Re-invite a member whose latest invitation ended (rejected/revoked/expired).
+   * @param request - Share and member to re-invite.
+   * @returns The new pending invitation.
+   */
+  reinvite(request: ReinviteMemberRequest): Promise<ShareInviteView>
+
+  /**
+   * Replace one share's member ACL and re-register; the Relay derives invitation changes from the diff.
+   * @param request - Share, access mode, and the member subjects.
+   * @returns The access the share now carries.
+   */
+  updateAccess(request: UpdateShareAccessRequest): Promise<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>
+
+  /**
+   * Import a fork seed into this host's own workspace as a seeded child Session inheriting the source
+   * share's tier ceiling. The member-side half of a local fork; the source Session is never modified.
+   * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
+   * @returns The new child Session identity in this host's workspace.
+   */
+  importFork(request: ImportForkRequest): Promise<ImportForkValue>
 }

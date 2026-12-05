@@ -920,6 +920,21 @@ describe('dsh-tool-subagent local activation', () => {
     expect(loaded.events.some(event => event.type === 'assistant/message')).toBe(true)
   })
 
+  it('records the spawning tool call on the child catalog entry', async () => {
+    const { ctx, parent } = await continuableSetup()
+    const started = await executeToolFixture(ctx, {
+      signal: testToolSignal,
+      callId: brandString<ToolCallId>('spawn-call-42'),
+      name: 'subagent',
+      arguments: { description: 'trace me', prompt: 'dig in' },
+      agent: parent,
+    })
+    expect(started.isError, text(started)).toBe(false)
+    const entry = ctx.sessionProjections.snapshot(parent.session).values.subagentCatalog
+      ?.find(candidate => candidate.mode === 'continuable' && candidate.name === 'agent-1')
+    expect(entry && 'sourceToolCallId' in entry ? entry.sourceToolCallId : undefined).toBe('spawn-call-42')
+  })
+
   it('starts a child under a requested name and rejects a sibling with the same name', async () => {
     const { ctx, parent } = await continuableSetup()
     const named = await callSubagent(ctx, { description: 'review', prompt: 'review it', name: 'reviewer' }, { agent: parent })

@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Context } from '@deepseek-ai/cordis'
+import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import { callRoute, harness } from './harness.ts'
+import { BUILTIN_BOT_ID } from '../src/builtin.ts'
+import type { BotWire } from '../src/api.ts'
+
+let ctx: Context
+let routes: WebRoute[]
+
+beforeEach(async () => { ({ ctx, routes } = await harness()) })
+afterEach(async () => { await ctx.fiber.dispose() })
+
+const draft = (name: string) => ({
+  name, avatar: 'robot', preset: { identity: 'I am ' + name, duties: 'D', workStyle: '', replyStyle: '' },
+  retrievalSummary: 'summary',
+})
+
+describe('built-in super assistant', () => {
+  it('is seeded on boot, marked builtin, and listed first', async () => {
+    const { status, json } = await callRoute(routes, 'list')
+    expect(status).toBe(200)
+    const bots = json.bots as BotWire[]
+    expect(bots[0]).toMatchObject({ id: BUILTIN_BOT_ID, builtin: true, name: '超级助手' })
+  })
+
+  it('cannot be deleted', async () => {
+    const { status, json } = await callRoute(routes, 'delete', { id: BUILTIN_BOT_ID })
+    expect(status).toBe(403)
+    expect(json.error).toContain('built-in')
+  })
+
+  it('stays configurable', async () => {
+    const { status, json } = await callRoute(routes, 'update', { id: BUILTIN_BOT_ID, ...draft('Renamed') })
+    expect(status).toBe(200)
+    expect(json.bot).toMatchObject({ id: BUILTIN_BOT_ID, builtin: true, name: 'Renamed' })
+  })
+})
+
+describe('CRUD', () => {
+  it('creates a custom bot, registers its preset, and persists the record', async () => {
+    const created = await callRoute(routes, 'create', draft('Helper'))
+    expect(created.status).toBe(200)
+    const bot = created.json.bot as BotWire
+    expect(bot.id).toMatch(/^bot-[0-9a-f]{12}$/)
+    expect(bot.builtin).toBe(false)
+    expect(bot.preset.identity).toBe('I am Helper')
+    const roster = await ctx.agentPresets.list()
+    expect(roster.some(preset => preset.id === bot.id)).toBe(true)
+    const stored = ctx.storageDomain.get('agents')!.table('bots').get(bot.id as never)
+    expect(stored).toMatchObject({ name: 'Helper' })
+  })
+
+  it('reads one bot and refuses an unknown id', async () => {
+    const created = await callRoute(routes, 'create', draft('Helper'))
+    const id = (created.json.bot as BotWire).id
+    expect((await callRoute(routes, 'get', { id })).json.bot).toMatchObject({ id })
+    expect((await callRoute(routes, 'get', { id: 'bot-missing' })).status).toBe(404)
+  })
+
+  it('updates editable fields and keeps id, createdAt, and builtin', async () => {
+    const created = await callRoute(routes, 'create', draft('Helper'))
+    const before = created.json.bot as BotWire
+    const updated = await callRoute(routes, 'update', { id: before.id, ...draft('Renamed'), retrievalSummary: 'new' })
+    expect(updated.json.bot).toMatchObject({ id: before.id, createdAt: before.createdAt, builtin: false, name: 'Renamed', retrievalSummary: 'new' })
+  })
+
+  it('deletes a custom bot and disposes its preset', async () => {
+    const created = await callRoute(routes, 'create', draft('Helper'))
+    const id = (created.json.bot as BotWire).id
+    expect((await callRoute(routes, 'delete', { id })).status).toBe(200)
+    expect((await callRoute(routes, 'get', { id })).status).toBe(404)
+    const roster = await ctx.agentPresets.list()
+    expect(roster.some(preset => preset.id === id)).toBe(false)
+  })
+
+  it('refuses an unknown delete and a create without a name', async () => {
+    expect((await callRoute(routes, 'delete', { id: 'bot-missing' })).status).toBe(404)
+    expect((await callRoute(routes, 'create', { avatar: 'a', preset: {} })).status).toBe(400)
+  })
+
+  it('applies policy defaults when the draft omits them', async () => {
+    const created = await callRoute(routes, 'create', draft('Helper'))
+    expect(created.json.bot).toMatchObject({
+      kbScope: { mode: 'all', paths: [] }, skillPolicy: { mode: 'all', list: [] }, toolPolicy: { mode: 'all', list: [] },
+    })
+  })
+})
+
+describe('composition route', () => {
+  it('answers the universe read under all when no id or template is given', async () => {
+    const { status, json } = await callRoute(routes, 'composition', {})
+    expect(status).toBe(200)
+    const composition = json.composition as { tools: { mode: string; enabled: string[] }; skills: { mode: string; enabled: string[] } }
+    expect(composition.tools.mode).toBe('all')
+    expect(Array.isArray(composition.tools.enabled)).toBe(true)
+    expect(composition.skills.mode).toBe('all')
+    expect(Array.isArray(composition.skills.enabled)).toBe(true)
+  })
+
+  it('reports a stored deny list as excluded names', async () => {
+    const created = await callRoute(routes, 'create', { ...draft('Helper'), toolPolicy: { mode: 'deny', list: ['bash'] } })
+    const id = (created.json.bot as { id: string }).id
+    const { json } = await callRoute(routes, 'composition', { id })
+    const tools = (json.composition as { tools: { mode: string; excluded: string[] } }).tools
+    expect(tools.mode).toBe('deny')
+    expect(tools.excluded).toContain('bash')
+  })
+
+  it('still refuses an unknown bot id', async () => {
+    expect((await callRoute(routes, 'composition', { id: 'bot-missing' })).status).toBe(404)
+  })
+})

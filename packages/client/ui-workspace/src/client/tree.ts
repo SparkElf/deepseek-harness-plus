@@ -89,6 +89,8 @@ export interface SessionNode {
   updatedAt: number
   /** Workspace root the Session works in; absent when the Host reports none or an empty path. */
   cwd?: string
+  /** Preset the Session runs (summary projection); absent when the Host reports none. Drives the row's agent avatar. */
+  agentPreset?: string
 }
 
 /** Session order selected by the Workspace browser. */
@@ -445,6 +447,7 @@ function sessionNode(
     archived: archived.has(s.id),
     updatedAt: s.updatedAt,
     ...(root === undefined || root === '' ? {} : { cwd: root }),
+    ...(typeof s.projectionValues?.agentPreset === 'string' ? { agentPreset: s.projectionValues.agentPreset } : {}),
     ...(pendingInteraction === undefined ? {} : { pendingInteraction }),
   }
 }

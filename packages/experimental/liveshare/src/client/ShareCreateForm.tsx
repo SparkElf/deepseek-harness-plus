@@ -14,6 +14,7 @@ import type { OwnerShares } from './owner-shares.ts'
 import { mayCreateShare, type OwnerIdentityStatus } from './owner-identity.ts'
 import type { RelayConnectivity, RelayPermission } from './share-relay-address.ts'
 import { selectionForOffered, type PluginAccess } from './ShareCapabilitiesPicker.tsx'
+import { ShareMemberPicker } from './ShareMemberPicker.tsx'
 import { SharePermissionFields } from './SharePermissionFields.tsx'
 import type { OfferedPlugin, ViewerPluginPolicy } from './share-types.ts'
 import { readSessionMode, type ViewerSessionMode } from './viewer-capabilities.ts'
@@ -67,6 +68,8 @@ export interface ShareCreateFormState {
   readonly sessionMode: ViewerSessionMode
   /** The share's own fork switch. */
   readonly allowsFork: boolean
+  /** Member subjects the owner picked for定向 invitation; empty keeps link sharing. */
+  readonly selectedMembers: readonly string[]
   /** Global switch over every installed plugin's methods. */
   readonly pluginAccess: PluginAccess
   /** Plugin endpoints the share this dialog creates exposes; closed until the owner selects one. */
@@ -83,6 +86,8 @@ export interface ShareCreateFormState {
   readonly setSessionMode: (mode: ViewerSessionMode) => void
   /** Set the share's own fork switch. */
   readonly setAllowsFork: (value: boolean) => void
+  /** Record the member subjects the owner picked for定向 invitation. */
+  readonly setSelectedMembers: (subjects: readonly string[]) => void
   /** Record the global plugin switch. */
   readonly setPluginAccess: (access: PluginAccess) => void
   /** Record the plugin endpoints the share this dialog creates exposes. */
@@ -111,6 +116,8 @@ export function useShareCreateForm({
   const [sessionMode, setSessionMode] = useState<ViewerSessionMode>('view')
   /** The share's own fork switch, independent of the tier; off until the owner turns it on. */
   const [allowsFork, setAllowsFork] = useState(false)
+  /** Member subjects the owner picked; empty keeps link sharing, non-empty makes a selected share. */
+  const [selectedMembers, setSelectedMembers] = useState<readonly string[]>([])
   /** What the Host reported about that opt-in, so a Host that cannot store it is stated, never assumed. */
   const [modeOutcome, setModeOutcome] = useState<'granted' | 'notGranted' | undefined>()
   const creating = useRef(false)
@@ -142,6 +149,11 @@ export function useShareCreateForm({
         // dropping it, and the page never assumes more than the Host reported.
         sessionMode,
         allowsFork,
+        // A non-empty member selection makes a selected share: only those members are admitted, and
+        // the Relay derives a pending invitation per member. Empty keeps link sharing.
+        ...(selectedMembers.length > 0
+          ? { accessMode: 'selected' as const, allowedSubjectIds: selectedMembers }
+          : {}),
       })
       // A Host whose share state another running process holds refuses the write; that is the owner's
       // to act on in the process holding it, not an unreachable share service.
@@ -188,6 +200,7 @@ export function useShareCreateForm({
     busy,
     sessionMode,
     allowsFork,
+    selectedMembers,
     pluginAccess,
     capabilities,
     offered,
@@ -196,6 +209,7 @@ export function useShareCreateForm({
     capabilityControlId,
     setSessionMode,
     setAllowsFork,
+    setSelectedMembers,
     setPluginAccess,
     setCapabilities,
     create,
@@ -207,6 +221,8 @@ export function useShareCreateForm({
 export interface ShareCreateFormProps extends PropsLocale<typeof NS> {
   /** The form's values and setters, as `useShareCreateForm` owns them. */
   readonly form: ShareCreateFormState
+  /** Owner share management the member picker reads the directory through. */
+  readonly shares: OwnerShares
   /** Whether a prerequisite (an owner sign-in) still makes every field unavailable. */
   readonly disabled?: boolean
 }
@@ -216,9 +232,9 @@ export interface ShareCreateFormProps extends PropsLocale<typeof NS> {
  * @param props - The form state and localized copy.
  * @returns The fields shown while no share exists yet.
  */
-export function ShareCreateForm({ form, disabled = false, t }: ShareCreateFormProps): ReactNode {
+export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCreateFormProps): ReactNode {
   const {
-    busy, sessionMode, allowsFork, pluginAccess, capabilities, offered,
+    busy, sessionMode, allowsFork, selectedMembers, pluginAccess, capabilities, offered,
     sessionModeControlId, capabilityControlId,
   } = form
   const unavailable = disabled || busy
@@ -239,6 +255,13 @@ export function ShareCreateForm({ form, disabled = false, t }: ShareCreateFormPr
         onPluginAccess={(next) => { form.setPluginAccess(next) }}
         /* v8 ignore next -- the same control is covered by the edit panel. */
         onCapabilities={(next) => { form.setCapabilities(next) }}
+        t={t}
+      />
+      <ShareMemberPicker
+        shares={shares}
+        selected={selectedMembers}
+        disabled={unavailable}
+        onChange={(subjects) => { form.setSelectedMembers(subjects) }}
         t={t}
       />
       <div className={css.row}>

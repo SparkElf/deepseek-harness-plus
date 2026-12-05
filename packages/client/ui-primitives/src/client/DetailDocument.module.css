@@ -23,6 +23,58 @@
   outline-offset: 3px;
 }
 
+/* Detail cards read as compact reference prose, not a full document: 13px body
+   on a 1.6 line, a 15/14/13 heading ladder, and 8/12px block rhythm. The double
+   class keeps these above the Markdown sheet's own selectors in any order. */
+.section .document > div {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.section .document h1 {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 12px 0 8px;
+}
+
+.section .document h2 {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 12px 0 8px;
+}
+
+.section .document h3 {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 12px 0 8px;
+}
+
+.section .document :is(h4, h5, h6) {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 8px 0 4px;
+}
+
+.section .document :is(p, ul, ol, blockquote) {
+  margin: 8px 0;
+}
+
+.section .document li:not(:first-child) {
+  margin-top: 4px;
+}
+
+.section .document hr {
+  margin: 12px 0;
+}
+
+.section .document > div > :first-child {
+  margin-top: 0;
+}
+
+.section .document > div > :last-child {
+  margin-bottom: 0;
+}
+
 .failure {
   display: flex;
   align-items: center;

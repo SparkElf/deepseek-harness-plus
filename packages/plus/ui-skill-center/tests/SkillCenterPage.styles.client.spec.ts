@@ -38,22 +38,97 @@ describe('SkillCenterPage grid layout', () => {
     expect(css).not.toMatch(/grid-auto-rows\s*:\s*(?:1fr|\d+px)/u)
   })
 
-  it('does not pin a card to a percentage of a row that is still being sized', () => {
-    const card = declarations('.card')
-    expect(card?.get('height')).toBeUndefined()
-    expect(card?.get('max-height')).toBeUndefined()
-    expect(card?.get('display')).toBe('flex')
-    expect(card?.get('flex-direction')).toBe('column')
+  it('does not pin a row to a percentage of a grid track that is still being sized', () => {
+    const row = declarations('.row')
+    expect(row?.get('height')).toBeUndefined()
+    expect(row?.get('max-height')).toBeUndefined()
+    expect(row?.get('display')).toBe('flex')
+    expect(row?.get('min-height')).toBe('0')
   })
 
-  it('keeps action rows bottom-aligned and equal-height within a grid row', () => {
-    expect(declarations('.cardEnd')?.get('margin-top')).toBe('auto')
-    expect(declarations('.card')?.get('min-height')).toBe('0')
+  it('keeps rows equal-height within a grid row and the controls on one edge', () => {
     expect(declarations('.cards')?.get('align-items')).toBe('stretch')
+    expect(declarations('.rowEnd')?.get('flex')).toBe('none')
+    expect(declarations('.row')?.get('min-height')).toBe('0')
+  })
+})
+
+describe('SkillCenterPage market row measurements', () => {
+  it('uses the reference flat row: gap, padding, radius, and translucent hover fill', () => {
+    const row = declarations('.row')
+    expect(row?.get('gap')).toBe('12px')
+    expect(row?.get('padding')).toBe('8px')
+    expect(row?.get('border-radius')).toBe('12px')
+    expect(row?.get('background')).toBe('transparent')
+    expect(row?.get('border')).toBe('0')
+    expect(css).toMatch(/\.row:hover\s*\{[^}]*background: var\(--dsw-alias-interactive-bg-hover\)/u)
+    // Keyboard and touch get the fill without a hover pointer.
+    expect(css).toMatch(/\.row:focus-within\s*\{[^}]*background: var\(--dsw-alias-interactive-bg-hover\)/u)
+    expect(css).toMatch(/@media \(hover: none\)[\s\S]*?\.row:active/u)
+  })
+
+  it('fills the column with readable rows and no fixed fraction track', () => {
+    const cards = declarations('.cards')
+    expect(cards?.get('grid-template-columns')).toBe('repeat(auto-fill, minmax(min(100%, 320px), 1fr))')
+    expect(cards?.get('column-gap')).toBe('16px')
+    expect(cards?.get('row-gap')).toBe('4px')
+  })
+
+  it('matches the Plugins page frame, group divider, and type scale', () => {
+    expect(declarations('.pageContent')?.get('max-width')).toBe('960px')
+    expect(declarations('.pageContent')?.get('padding')).toBe('0')
+    expect(declarations('.pageContent')?.get('margin')).toBe('0 auto')
+    expect(declarations('.page')?.get('padding')).toBe('0 clamp(24px, 4vw, 48px) 48px')
+    expect(declarations('.pageHead')?.get('padding-top')).toBe('28px')
+    expect(declarations('.pageHead')?.get('margin-bottom')).toBe('32px')
+    expect(declarations('.detailPage')?.get('padding-top')).toBe('28px')
+    expect(declarations('.group + .group')?.get('border-top')).toBe('0.5px solid var(--dsw-alias-border-l1)')
+    expect(declarations('.group + .group')?.get('padding-top')).toBe('20px')
+    expect(declarations('.groupTitle')?.get('font-size')).toBe('15px')
+    expect(declarations('.groupTitle')?.get('font-weight')).toBe('600')
+    expect(declarations('.rowTitle')?.get('font-size')).toBe('15px')
+    expect(declarations('.rowSummary')?.get('font-size')).toBe('13px')
+    expect(declarations('.rowSummary')?.get('white-space')).toBe('nowrap')
+    expect(declarations('.viewAll')?.get('margin-inline-start')).toBe('auto')
+  })
+})
+
+describe('SkillCenterPage narrow-screen framework', () => {
+  it('narrows the inline inset to 20px at ≤767px like the Plugins page', () => {
+    expect(css).toMatch(/@media \(max-width: 767px\)\s*\{\s*\.page\s*\{[^}]*padding-inline: 20px/u)
+  })
+
+  it('stacks the detail sidebar under the reading column on narrow screens', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
+    expect(narrow).toMatch(/\.detailColumns\s*\{[^}]*grid-template-columns: 1fr/u)
+  })
+
+  it('collapses to one column and moves the tab strip to a fixed bottom bar at ≤860px', () => {
+    expect(css).toMatch(/@media \(max-width: 860px\)/u)
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
+    expect(narrow).toMatch(/\.cards\s*\{[^}]*grid-template-columns: 1fr/u)
+    expect(narrow).toMatch(/\.tabs\s*\{[^}]*position: fixed/u)
+    expect(narrow).toMatch(/\.tabs\s*\{[^}]*env\(safe-area-inset-bottom\)/u)
+    expect(narrow).toMatch(/\.page\s*\{[^}]*env\(safe-area-inset-bottom\)/u)
+  })
+
+  it('folds the category filter into a burger drawer and grows touch targets to 44px', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
+    expect(narrow).toMatch(/\.burger\s*\{[^}]*display: inline-flex/u)
+    expect(narrow).toMatch(/\.filterPanel\s*\{[^}]*position: fixed/u)
+    expect(narrow).toMatch(/\.iconButton\s*\{[^}]*width: 44px[^}]*height: 44px/u)
+    expect(narrow).toMatch(/\.rowCta\s*\{[^}]*min-height: 44px/u)
   })
 })
 
 describe('SkillCenterPage tab and search measurements', () => {
+  it('splits the detail into a reading column and a 320px action sidebar', () => {
+    const columns = declarations('.detailColumns')
+    expect(columns?.get('grid-template-columns')).toBe('minmax(0, 1fr) 320px')
+    expect(columns?.get('gap')).toBe('32px')
+    expect(declarations('.detailSide')?.get('gap')).toBe('24px')
+  })
+
   it('matches the automation task page pill', () => {
     const tab = declarations('.tab')
     expect(tab?.get('height')).toBe('28px')
@@ -68,10 +143,11 @@ describe('SkillCenterPage tab and search measurements', () => {
 
   it('matches the automation task page search box', () => {
     const search = declarations('.searchField')
-    expect(search?.get('height')).toBe('36px')
-    expect(search?.get('border')).toBe('0.5px solid var(--dsw-alias-border-l3)')
-    expect(search?.get('border-radius')).toBe('12px')
-    expect(declarations('.searchField:focus-within')?.get('border-color')).toBe('var(--dsw-alias-state-business-primary)')
+    expect(search?.get('height')).toBe('40px')
+    expect(search?.get('border')).toBe('0')
+    expect(search?.get('border-radius')).toBe('10px')
+    expect(search?.get('background')).toBe('var(--dsw-alias-bg-layer-2)')
+    expect(declarations('.searchField:focus-within')?.get('box-shadow')).toBe('0 0 0 1px var(--dsw-alias-state-business-primary)')
     expect(declarations('.searchField input::placeholder')?.get('color')).toBe('var(--dsw-alias-label-caption)')
   })
 })
@@ -91,7 +167,9 @@ describe('publish dialog frame', () => {
 
   it('inherits an explicit color scheme through the portal and styles native options', () => {
     expect(css).toMatch(/:global\(body\[data-ds-dark-theme\]\) \.dialog \{\s*color-scheme: dark;/u)
-    expect(css).toMatch(/\.input option \{[^}]*background-color: var\(--dsw-alias-bg-layer-2\);[^}]*color: var\(--dsw-alias-label-primary\);/u)
+    expect(css).toMatch(
+      /\.input option \{[^}]*background-color: var\(--dsw-alias-bg-layer-2\);[^}]*color: var\(--dsw-alias-label-primary\);/u,
+    )
     expect(css).toMatch(/\.input option:disabled \{[^}]*color: var\(--dsw-alias-label-caption\);/u)
     expect(declarations('.input:focus-visible')?.get('outline')).toContain('2px solid')
   })

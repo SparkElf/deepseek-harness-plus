@@ -12,11 +12,17 @@ const API = {
   create: 'api/dsh-skill-center/create',
   remove: 'api/dsh-skill-center/delete',
   content: 'api/dsh-skill-center/content',
+  files: 'api/dsh-skill-center/files',
+  file: 'api/dsh-skill-center/file',
   translationProgress: 'api/dsh-skill-center/translation-progress',
+  installGithub: 'api/dsh-skill-center/install-github',
   plaza: 'integrations/dataops/skill-plaza',
   reviewContext: 'integrations/dataops/review-context',
   rbac: 'integrations/dataops/rbac',
 } as const
+
+/** Level and group key the host assigns to skills that ship inside the runtime. */
+export const BUNDLED_LEVEL = 'bundled'
 
 /**
  * Resolve one host route against the document's base URI.
@@ -47,6 +53,32 @@ export interface SkillContent {
   content: string
 }
 
+/** One file of a skill package, as the files route serves it. */
+export interface SkillFileEntry {
+  path: string
+  size: number
+}
+
+/** The skill package's real file list, as the files route serves it. */
+export interface SkillFilesPayload {
+  name: string
+  /** `dir` for a directory bundle, `file` for a flat Markdown skill. */
+  root: 'dir' | 'file'
+  /** The skill's main file name, relative to the package root. */
+  main: string
+  files: SkillFileEntry[]
+  truncated: boolean
+}
+
+/** One selected package file's preview, as the file route serves it. */
+export interface SkillFileContent {
+  name: string
+  file: string
+  content: string
+  truncated: boolean
+  binary: boolean
+}
+
 /** Translated share of the skill set, as the translation script recorded it. */
 export interface TranslationProgress {
   total: number
@@ -70,6 +102,8 @@ export interface SkillEntry {
   workspaceRoot?: string
   workspaceName?: string
   isActiveWorkspace?: boolean
+  /** Explicit market category from the skill's `category` frontmatter, when declared. */
+  category?: string
   /** Chinese copy rendered in place of the English values; the registry keeps its own. */
   i18n?: SkillEntryTranslation
 }
@@ -147,6 +181,11 @@ export class SkillApi {
     return this.request(routeUrl(API.remove), { method: 'POST', body: { name, path } })
   }
 
+  /** Install the skills a GitHub repository holds into the user skill root. */
+  async installGithub(url: string): Promise<{ ok: true; installed: string[]; repo: string }> {
+    return this.request(routeUrl(API.installGithub), { method: 'POST', body: { url } })
+  }
+
   /**
    * One skill's instruction body, without the YAML frontmatter the card already
    * shows as metadata.
@@ -160,6 +199,29 @@ export class SkillApi {
     if (path !== undefined && path !== '') params.set('path', path)
     if (cwd !== undefined && cwd !== '') params.set('cwd', cwd)
     return this.request<SkillContent>(routeUrl(API.content) + '?' + params.toString())
+  }
+
+  /**
+   * The real files one skill's package holds. The listed path travels back with
+   * the request exactly as the content route reads it, so a row from another
+   * workspace lists the package that was listed.
+   */
+  async files(name: string, path?: string, cwd?: string): Promise<SkillFilesPayload> {
+    const params = new URLSearchParams({ name })
+    if (path !== undefined && path !== '') params.set('path', path)
+    if (cwd !== undefined && cwd !== '') params.set('cwd', cwd)
+    const body = await this.request<SkillFilesPayload>(routeUrl(API.files) + '?' + params.toString())
+    // The wire boundary: a malformed list is an error state, not a tree to render.
+    if (!Array.isArray(body.files) || typeof body.main !== 'string') throw new ApiError('malformed files payload')
+    return body
+  }
+
+  /** One selected package file's content for the detail preview. */
+  async file(name: string, file: string, path?: string, cwd?: string): Promise<SkillFileContent> {
+    const params = new URLSearchParams({ name, file })
+    if (path !== undefined && path !== '') params.set('path', path)
+    if (cwd !== undefined && cwd !== '') params.set('cwd', cwd)
+    return this.request<SkillFileContent>(routeUrl(API.file) + '?' + params.toString())
   }
 
   /**

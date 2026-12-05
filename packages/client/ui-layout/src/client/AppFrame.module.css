@@ -2,6 +2,13 @@
   position: relative; /* anchors the drag handles, which straddle column borders */
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
+  /* The normal solve: the centre keeps its protected minimum and absorbs the
+     free width; the right track bids up to the clamped preference. The three
+     inputs arrive inline from the column solve (AppFrame.tsx). */
+  grid-template-columns:
+    var(--dsh-frame-sidebar-track)
+    minmax(var(--dsh-frame-center-min), 1fr)
+    minmax(0px, var(--dsh-frame-rightbar-max));
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
@@ -295,6 +302,23 @@
   position: relative;
   min-width: 0;
   overflow: visible;
+}
+
+/* A global panel that hands its content to the right column publishes the
+   handoff on the document element (`data-kb-reader-open`, the knowledge page's
+   reader seat). The centre then keeps only what that panel still draws: a
+   content-sized track, with the right track taking everything else, so no
+   dead width survives between the panel's rail and the reader. Without a
+   right track the handoff is not on screen and the normal solve stands. */
+:global(html[data-kb-reader-open]) .frame:not([data-rightbar-collapsed]) {
+  grid-template-columns: var(--dsh-frame-sidebar-track) max-content minmax(0px, 1fr);
+}
+
+/* The right handle prices against the solved normal width, which the reader
+   mode replaces with the content-sized centre; dragging it would jump the
+   panel back to the stored preference. It stands down while published. */
+:global(html[data-kb-reader-open]) .frame:not([data-rightbar-collapsed]) .handle[data-side='rightbar'] {
+  display: none;
 }
 
 .frame[data-sidebar-drawer] {

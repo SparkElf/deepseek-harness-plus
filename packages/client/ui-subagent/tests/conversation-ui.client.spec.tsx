@@ -10,6 +10,7 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SubagentAddress, SubagentCatalogEntry } from '@deepseek-ai/dsh-subagent/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import { SubagentHeaderLineage, type SubagentHeaderLineageProps } from '../src/client/SubagentHeaderLineage.tsx'
 import {
@@ -772,6 +773,31 @@ describe('SubagentHeaderLineage', () => {
 
 describe('SubagentsSection', () => {
 
+  it('renders the avatar seat only for tool-spawned children, passing the child preset', () => {
+    const renderSlot = vi.fn(() => null)
+    const store = createSubagentsSectionStore().create()
+    const other = 'child-2' as SessionId
+    const input = props(catalog({
+      entries: [
+        { id: CHILD, mode: 'continuable', label: 'worker', activity: 'running', sourceToolCallId: 'call-1' as ToolCallId },
+        { id: other, mode: 'continuable', label: 'plain', activity: 'inactive' },
+      ],
+    }), {}, {
+      [CHILD]: { ...summary(CHILD, 1), running: true, projectionValues: { agentPreset: 'bot-x' } },
+      [other]: { ...summary(other, 1), projectionValues: { agentPreset: 'bot-x' } },
+    })
+    const sectionProps = {
+      ...input, presentation: 'docked', dismissOverlay: vi.fn(),
+      useStore: bindSnapshotSelector(store), actions: store.actions,
+      renderFactorySlot: renderPanelFactory, renderSlot,
+    } as unknown as SubagentsSectionProps
+    render(<SubagentsSection {...sectionProps} />)
+    // Only the child carrying a source tool call offers the avatar seat; the
+    // programmatic sibling keeps the plain activity dot.
+    expect(renderSlot).toHaveBeenCalledTimes(1)
+    expect(renderSlot).toHaveBeenCalledWith('subagent.catalog.row.avatar', { sessionId: CHILD, agentPreset: 'bot-x' })
+  })
+
 
   it('shows the description on one line, the Session id in its hover card, and opens the row without a description toggle', async () => {
     vi.useFakeTimers()
@@ -976,7 +1002,7 @@ describe('SubagentsSection', () => {
     const interruptedRow = screen.getByRole('treeitem', { name: /interrupted.*当前未运行.*123M tok · 6秒/ })
     expect(interruptedRow.querySelector('[data-state="idle"]')).not.toBeNull()
     for (const row of [runningRow, finishedRow, interruptedRow]) {
-      expect(row.querySelector('[data-state]')?.parentElement?.className).toContain('rowActivitySlot')
+      expect(row.querySelector('[data-state]')?.closest('[class*="rowActivitySlot"]')).not.toBeNull()
     }
     expect(screen.getByRole('treeitem', { name: /days.*12天05小时06分07秒/ })).toBeTruthy()
     // The exact duration reaches the row's accessible name; the compact cell carries no native title.

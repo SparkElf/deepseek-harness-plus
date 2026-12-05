@@ -65,3 +65,7 @@ Package tests pin: no whole-log `JSON.stringify` during observation (spy negativ
 - [SQLite FTS5 session search](../../archived/feature/2026-07-10-sqlite-session-query-provider.md) — the original search semantics and tokenizer decision.
 - [Plus keeps a durable Session content index](../feature/2026-09-06-plus-session-content-search.md) — the deployment opt-in this fix keeps working.
 - [Upstream discussion #1859](https://github.com/deepseek-ai/deepseek-harness/discussions/1859) — independent report of the same RangeError with a broader community fix.
+
+## Host-thread offload
+
+Validation of queried sessions runs asynchronously, and cold reads of persisted logs offload to a worker, so the host thread keeps serving the GUI while a search reconciles the corpus.

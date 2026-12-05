@@ -49,7 +49,7 @@ kind: "package-reference"
 | `modelSelection` | `false` | 公开可选子级路由字段；要求提供方支持 `agentOptions` |
 | `modelDiscovery` | `false` | 注册 `list_subagent_models`；每个工具作用域仅在一个实例上启用 |
 | `agentOptions` | — | 配置的子级 `provider`、`model`、适配器所有的 `reasoningEffort` 与正整数 `maxTokens` 默认值；要求提供方支持 `agentOptions`，并会覆盖提供方持有的路由默认值 |
-| `agentPreset` | — | 独立子级 preset 的默认 id；要求进程内 spawn |
+| `agentPreset` | — | 独立子级 preset 的默认 id；要求提供方具备 agentPreset 能力（进程内 spawn 或 fork） |
 | `allowedAgentPresets` | — | 非空 preset-id 白名单，作为模型可选的 `agent_preset` 枚举；与 `agentPreset` 同时配置时必须包含后者 |
 | `maxDepth` | Host 设置（`1`） | 绝对委派深度上限（`0` 禁止委派）；`'provider-managed'` 不向进程外提供方发送上限 |
 
@@ -66,9 +66,11 @@ kind: "package-reference"
 <a id="selecting-a-child-preset"></a>
 ### 选择子级 preset
 
-设置 `agentPreset`，为每个子级指定默认的独立 preset。设置 `allowedAgentPresets`，允许模型通过 `agent_preset` 选择 id；没有此白名单时，模型不能覆盖配置中的选择。只有进程内 spawn 支持这些选项；fork 与外部后端会拒绝它们。
+设置 `agentPreset`，为每个子级指定默认的独立 preset。设置 `allowedAgentPresets`，允许模型通过 `agent_preset` 选择 id；没有此白名单时，模型不能覆盖配置中的选择。进程内 spawn 与 fork 支持这些选项；外部后端会拒绝它们。
 
 重复或空 preset id 在加载时被拒绝。调用启动子级时解析选中的 preset；未知或无法加载的 preset 返回出错的工具结果，不会启动子级。创建父 Agent 或切换其 preset 时不解析子级引用。两个选择字段都省略时，工具不要求 preset 服务。模型省略选择时使用配置的 `agentPreset`；若也没有默认值，则加入父方当前 preset 代际。任何显式 id 都挂载当前可用代际，即使与父方 id 相同。
+
+当模型与部署都未命名 preset、且提供方支持 `agentPreset` 能力时，工具发出 `subagent/preset-proposal` waterfall，携带任务的 description 与 prompt。监听器（例如 bot-agent 的检索摘要路由）可返回一个 preset id 以选中它；无提议时子级加入父方当前 preset 代际。每次派单还会把其 tool call id 记录为子级 catalog 的 `sourceToolCallId`，使列表能区分工具 spawn 的子代理与其他子级。
 
 在 [preset 插件列表](../../preset/agent-preset-registry/README.zh.md)中配置 persona 与工具。包含 `persona` 或 `toolFilter` 的工具配置在加载时会报迁移错误。本地子级采用共享的 [preset 恢复规则](../subagent/README.zh.md#restoring-child-composition)。
 
