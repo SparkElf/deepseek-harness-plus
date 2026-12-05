@@ -67,12 +67,12 @@ it('lists every official connector with its brand icon before its state is known
   // The actions share the first heading's row.
   expect(screen.getByRole('heading', { name: en.official }).parentElement?.querySelector('[data-actions-slot]')).not.toBeNull()
   expect([...document.querySelectorAll('[data-connector]')].map(item => item.getAttribute('data-connector')))
-    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear', 'dataops'])
+    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear', 'dataops', 'mobile-bridge'])
   expect(within(row('feishu')).getByText(en['feishu.title'])).toBeTruthy()
   expect(within(row('tencent-docs')).getByText(en['tencent-docs.description'])).toBeTruthy()
   const icons = [...document.querySelectorAll('[data-connector] img')].map(icon => icon.getAttribute('src'))
-  expect(icons).toHaveLength(8)
-  expect(new Set(icons).size).toBe(8)
+  expect(icons).toHaveLength(9)
+  expect(new Set(icons).size).toBe(9)
   expect(document.querySelector('[data-connector] button')).toBeNull()
   expect(screen.queryByRole('switch')).toBeNull()
 })
@@ -110,6 +110,17 @@ it('installs a connector on its own release cycle at its pinned version, not the
   const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-integration': 'missing' } }, '1.2.3')
   fireEvent.click(within(row('dataops')).getByRole('button', { name: 'Install Wanxiang' }))
   expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-integration@0.1.5', title: 'Wanxiang', version: '0.1.5' })
+})
+
+it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {
+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-mobile-bridge': 'missing' } }, '1.2.3')
+  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Install Mobile Bridge' }))
+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.20', title: 'Mobile Bridge', version: '0.2.20' })
+  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Open Mobile Bridge' }))
+  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:mobile-bridge')
+  const detail = document.querySelector('[data-connector-detail="mobile-bridge"]') as HTMLElement
+  expect(within(detail).getByText('@sparkelf/dsh-mobile-bridge')).toBeTruthy()
+  expect(within(detail).getByText('0.2.20')).toBeTruthy()
 })
 
 it('shows an installed connector\'s switch on or off, switches it without opening its page, and locks it while busy', () => {

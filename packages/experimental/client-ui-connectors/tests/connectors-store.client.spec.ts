@@ -54,6 +54,7 @@ it('reads each connector as missing, installed, or on, once, and only after the 
     '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
     '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
     '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-integration': 'missing',
+    '@sparkelf/dsh-mobile-bridge': 'missing',
   })
   face.ensure()
   expect(listBundles).toHaveBeenCalledOnce()
