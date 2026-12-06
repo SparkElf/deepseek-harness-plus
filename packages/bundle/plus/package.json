@@ -103,6 +103,7 @@
         "@deepseek-ai/dsh-experimental-liveshare": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-session-auto-resume": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-client-ui-brand-official": "0.2.3-alpha.4",
         "@sparkelf/dsh-genui": "0.17.0-sparkelf.4",
         "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.4",
