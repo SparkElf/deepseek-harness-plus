@@ -117,6 +117,21 @@ if (blockers.length === 0 && !skipImports) {
   }
 }
 
+// 2a. Boot smoke: cold-start the target in an isolated home on an ephemeral port and refuse
+//     a boot that skips a profile bundle or leaves a module waiting for activation. A skipped
+//     row still listens and answers HTTP 200, so only a real boot surfaces it before a switch.
+if (blockers.length === 0 && !skipImports) {
+  const { scanBootLog, sampleBoot } = await import('./boot-smoke.mjs')
+  try {
+    const defects = scanBootLog(await sampleBoot(mirror, profileDirectory))
+    if (defects.length > 0) {
+      blockers.push({ kind: 'boot-defect', what: 'the target boot skips a profile bundle or leaves a module waiting for activation', detail: defects.slice(0, 6) })
+    } else notes.push('boot smoke: no skipped bundle or waiting activation')
+  } catch (error) {
+    notes.push('boot smoke did not complete (' + String(error?.message ?? error) + '); continuing')
+  }
+}
+
 // 3. The declaration. Advisory by design - see the header.
 let releaseVersion
 let range
@@ -181,7 +196,7 @@ if (asJson) {
 } else {
   for (const blocker of blockers) {
     if (blocker.kind === 'unmaterialised' || blocker.kind === 'cli-dependency') console.log('check-target: missing ' + blocker.what + ' at ' + blocker.path)
-    else if (blocker.kind === 'import-failure') {
+    else if (blocker.kind === 'import-failure' || blocker.kind === 'boot-defect') {
       console.log('check-target: ' + blocker.what)
       for (const line of blocker.detail) console.log('check-target:   ' + line)
     } else console.log('check-target: ' + blocker.what)

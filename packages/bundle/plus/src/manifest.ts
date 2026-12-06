@@ -396,6 +396,39 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
 }
 
 /**
+ * Assert every edition's bundle rows resolve in its projected profile dependencies.
+ *
+ * A bundle row names the directory the launcher resolves under `node_modules`. An npm alias
+ * installs under its alias key (`dsh-better-sidebar`), so a row naming the scoped build
+ * (`@sparkelf/dsh-better-sidebar`) mounts nothing: the loader skips it and every earlier step
+ * passes. Two kinds of row resolve outside the edition dependencies and are exempt: the
+ * distribution itself, which is the profile anchor, and official `@deepseek-ai/dsh*` packages,
+ * which the launcher's own runtime closure supplies. Every other row must be a projected
+ * dependency key, so an alias directory name and its bundle row agree.
+ *
+ * @param distributionDirectory - distribution whose default profile and editions are checked.
+ * @throws when a bundle row is neither a projected dependency key nor a runtime-closure row.
+ */
+export function assertEditionBundlesResolve(distributionDirectory: string): void {
+  const facts = readDistributionFacts(distributionDirectory)
+  const failures: string[] = []
+  for (const editionId of [undefined, ...Object.keys(facts.editions)]) {
+    const projection = projectEdition(facts, editionId)
+    const keys = new Set(Object.keys(projection.dependencies))
+    for (const row of projection.bundles) {
+      if (keys.has(row) || row === facts.name || row.startsWith('@deepseek-ai/dsh')) continue
+      const alias = Object.entries(projection.dependencies).find(([, spec]) => spec.startsWith('npm:' + row + '@'))
+      const label = editionId === undefined ? 'default profile' : 'edition "' + editionId + '"'
+      failures.push(label + ' mounts bundle ' + row + ', which is not a projected dependency key'
+        + (alias === undefined ? '' : '; the alias directory is ' + alias[0]))
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error('edition bundle rows do not resolve in the projected dependencies:\n  ' + failures.join('\n  '))
+  }
+}
+
+/**
  * Assert every redirect target is served by a registry.
  *
  * A redirect names a published build; one that names a version the registry does not serve

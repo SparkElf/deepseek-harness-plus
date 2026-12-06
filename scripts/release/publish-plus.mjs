@@ -133,6 +133,14 @@ function main() {
   const { tag, dryRun, skipBuild } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
+  // Pre-publish governance: includes the edition projection gate that every bundle row
+  // resolves in its projected dependencies (an alias directory name and its row agree),
+  // so a row that would mount nothing is refused before the tarball is published.
+  execFileSync('pnpm', ['exec', 'tsx', 'scripts/verify-plus-governance.ts'], {
+    cwd: rootDir,
+    stdio: 'inherit',
+  })
+
   const original = readFileSync(manifestPath, 'utf8')
   const manifest = JSON.parse(original)
   rewrite(manifest.dependencies)
