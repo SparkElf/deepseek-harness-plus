@@ -195,4 +195,28 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(declarations('.rail .iconButton')?.get('width')).toBe('36px')
     expect(declarations('.rail .search')?.get('width')).toBe('36px')
   })
+
+  it('spins ongoing avatar activity as a small corner-badge ring, not a full wrap', () => {
+    const seat = ".slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty))"
+    const ongoing = `${seat} .rowStatus[data-status='ongoing']`
+    const [ordinary = '', reduced = ''] = rowsCss.split('@media (prefers-reduced-motion: reduce)')
+    // Every live state keeps the shared 9px bottom-right badge box.
+    const badge = declarationsFrom(ordinary, `${seat} .rowStatus`)
+    expect(badge?.get('width')).toBe('9px')
+    expect(badge?.get('right')).toBe('-2px')
+    expect(badge?.get('bottom')).toBe('-1px')
+    // Ongoing no longer stretches the badge past the avatar; it spins a 7px ring inside it.
+    expect(declarationsFrom(ordinary, ongoing)).toBeUndefined()
+    const ring = declarationsFrom(ordinary, `${ongoing}::after`)
+    expect(ring?.get('width')).toBe('7px')
+    expect(ring?.get('height')).toBe('7px')
+    expect(ring?.get('border-radius')).toBe('50%')
+    expect(ring?.get('border-top-color')).toBe('transparent')
+    expect(ring?.get('animation')).toContain('avatarRingSpin')
+    expect(declarationsFrom(ordinary, `${ongoing} svg[data-state='ongoing']`)?.get('display')).toBe('none')
+    // Reduced motion settles the spinning ring into a solid ongoing dot.
+    const still = declarationsFrom(reduced, `${ongoing}::after`)
+    expect(still?.get('animation')).toBe('none')
+    expect(still?.get('background')).toBe('var(--dsw-static-deepseek-450)')
+  })
 })

@@ -4,6 +4,8 @@ Status: implemented
 
 English | [中文](2026-12-05-bot-avatar-ring-and-preset-menu-avatar.zh.md)
 
+> The avatar-ring realization below is superseded by [Avatar rows spin ongoing activity in a corner badge](2026-12-06-avatar-ongoing-corner-spinner.md); the preset-menu avatar decision remains current.
+
 ## Problem
 
 Two bot surfaces read poorly. A session row whose avatar seat is populated still showed the ongoing pixel-chase matrix inside the 9px bottom-right badge; the 14px matrix overflowed the badge and read as a dark blob over the avatar rather than clear activity. And the new-session preset menu listed bot presets (the super assistant included) indistinguishably from the deployment's ordinary presets — nothing marked which entries were bots.

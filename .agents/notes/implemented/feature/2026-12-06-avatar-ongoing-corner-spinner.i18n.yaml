@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-06-avatar-ongoing-corner-spinner.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-06-avatar-ongoing-corner-spinner.md
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge:
+  en: 2dea8940419a13e5
+  zh: 531ace19ac5456c2
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge/problem:
+  en: c6def8000b41e646
+  zh: 48c38832f678a2d2
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge/decision:
+  en: b663590faa7fb215
+  zh: b9090c15f544e2f7
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge/alternatives-considered:
+  en: 2621bd9200441ade
+  zh: 5427eab9389c8e12
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge/consequences:
+  en: eab40f2c095d1c1c
+  zh: 926068cd642a5a15
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge/testing:
+  en: 72381ef7728f8afc
+  zh: f710d526c20754dc
+/agent-note-avatar-rows-spin-ongoing-activity-in-a-corner-badge/related:
+  en: 29716b912c454166
+  zh: 6e1dc5ff72b294e5

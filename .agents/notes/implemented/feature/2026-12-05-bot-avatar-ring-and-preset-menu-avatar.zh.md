@@ -4,6 +4,8 @@ Status: implemented
 
 [English](2026-12-05-bot-avatar-ring-and-preset-menu-avatar.md) | 中文
 
+> 下文的头像外环实现已由[头像行在角落 badge 内旋转 ongoing 活动](2026-12-06-avatar-ongoing-corner-spinner.zh.md)取代；preset 菜单头像决策仍然现行。
+
 ## Problem
 
 两个 bot 面观感不佳。头像 seat 有内容的会话行，仍在右下角 9px badge 里显示 ongoing 像素追逐矩阵；14px 矩阵溢出 badge，在头像上读作一团暗斑而非清晰的活动态。新会话 preset 菜单里 bot preset（含超级助手）与部署普通 preset 毫无区分——没有任何标记指明哪些条目是 bot。

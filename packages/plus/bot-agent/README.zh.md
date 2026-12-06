@@ -21,7 +21,7 @@ kind: "package-reference"
 - **自画像工具**：`bot_self_profile_get` 读取、`bot_self_profile_update` 写入当前 bot 沉淀的服务设定（称呼、回复风格、详略、禁忌、习惯、备注）。一次更新提交至少一个结构化字段并必填理由，持久化到 bot 实体并刷新 preset，使新会话组成新画像。两个工具都按调用 agent 组成的 preset 解析 bot，仅在 bot 会话内应答，并与其他继承工具一样受该 bot 的 `toolPolicy` 遮蔽。详情表单以只读卡片展示画像，编辑开关复用同一保存草稿。
 - **侧边栏智能体页**：通过官方 `sidebar.panellist` slot 与 keyed `main` 页 slot 注册。网格卡片（头像、名字、简介副标题）打开详情表单，编辑名字、头像、简介、四个预设字段与检索摘要；卡片副标题读 `summary || retrievalSummary || 回落`。
 - **每 bot 一个 preset**：每个 bot 注册一个 agent preset，其组成为部署的基础 preset 替换 persona prefix 为该 bot 的文本。新建会话通过运行其 preset 绑定 bot；持久 `agentPreset` header 记录 bot id，绑定因此跨 resume 保留，无需改动会话格式。
-- **会话行头像**：客户端注册 `ui-workspace` 声明的 `sidebar.session.row.avatar` seat。preset 命名了某 bot 的会话在 leading cell 绘制该 bot 头像；ongoing 活动以绕头像旋转的外环呈现，其他状态以右下角 badge 呈现，均不替换头像。
+- **会话行头像**：客户端注册 `ui-workspace` 声明的 `sidebar.session.row.avatar` seat。preset 命名了某 bot 的会话在 leading cell 绘制该 bot 头像；每个活动状态都以叠加在头像上的右下角 badge 呈现，ongoing 活动在该 badge 内旋转一个小环，均不替换头像。
 - **子代理目录头像**：同一 occupant 也服务 `ui-subagent` 声明的 `subagent.catalog.row.avatar` seat。工具 spawn 的子代理（其 catalog 条目携带 source tool call）若运行某 bot preset，会在会话面板子代理列表中于活动 badge 旁绘制该 bot 头像。
 - **preset 菜单头像**：`PresetSeatAvatar` 占据 `ui-agent-preset` 声明的 `agentPreset.seat.item.avatar` child slot，当 hero 菜单条目的 preset id 命名本插件拥有的 bot 时，在条目名称左侧绘制 bot 头像；普通 preset 不渲染标记。
 - **任务→bot 路由**：host 半应答 `dsh-tool-subagent` 对未命名 preset 的派单所发出的 `subagent/preset-proposal` waterfall。它以任务文本匹配每个自定义 bot 的 `summary || retrievalSummary`（ASCII 词与 CJK 二元组的 token 覆盖率），提议覆盖率最高且 preset 已注册的 bot。内置 bot 被排除；无匹配则继承父级组成。
