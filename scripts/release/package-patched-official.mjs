@@ -65,6 +65,7 @@ export const PATCHED_WORKSPACES = [
   'packages/client/ui-input-trigger',
   'packages/client/ui-layout',
   'packages/client/ui-model-selection',
+  'packages/client/ui-permission-presets',
   'packages/client/ui-plugin-manager',
   'packages/client/ui-primitives',
   'packages/client/ui-settings-account',
