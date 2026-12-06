@@ -5220,7 +5220,7 @@ importers:
   packages/bundle/plus:
     dependencies:
       '@sparkelf/dsh-plugin-backup':
-        specifier: workspace:>=0.2.1-alpha.1
+        specifier: workspace:*
         version: link:../../plus/backup
       '@sparkelf/dsh-plugin-mcp-credentials':
         specifier: 0.2.9-alpha.106

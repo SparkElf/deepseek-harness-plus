@@ -31,6 +31,13 @@
     # matches the official panels beside it.
     - id: plus-skill-center
       name: '@sparkelf/dsh-client-ui-skill-center'
+    # Office native preview is a client-only package (dsh.client, no dsh.bundle), so
+    # no bundle row mounts it and Plus inserts it explicitly. The Client registers
+    # native preview only when the Host reports local Desktop rendering; Web and
+    # headless profiles keep their existing fallback preview. The official
+    # office-frame-forwarding-bundle is Desktop-only and owns the row there.
+    - id: plus-office-preview
+      name: '@deepseek-ai/dsh-client-ui-office-frame-forwarding'
     # The official brand occupant is mounted once by the web-app bundle
     # (ui-brand-official); a second insert here would register the same
     # sidebar.brand / hero.frame slots twice. The deploy guard checks uniqueness.
