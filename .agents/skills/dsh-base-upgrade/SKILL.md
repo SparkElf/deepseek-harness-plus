@@ -119,8 +119,13 @@ or release note that justifies each retirement in the same change.
    - every republished official dependency and override = `0.2.3-alpha.2`.
 4. Assemble `dshPlus.editions.personal` and `dshPlus.editions.team` from the verified versions.
    `intranet-team` follows the same rule because the workspace container installs it.
-5. Release: `pnpm run release:ship --family plus --prerelease alpha.N`.
-   `release:ship` bumps, publishes, opens the PR, waits for checks, merges with `--admin`, and tags.
+5. Bump, verify, and publish Plus:
+   - `node scripts/release/bump-plus.mjs <version>`
+   - `pnpm exec vitest run scripts/release/package-patched-official.spec.ts && pnpm run verify:plus-governance`
+   - `node scripts/release/republish-patched-official.mjs --source <built-mirror>` (when any patched official workspace changed)
+   - `node scripts/release/publish-plus.mjs --tag alpha` (builds `lib/`, packs, checks tarball, then publishes)
+   - Open PR on `SparkElf/deepseek-harness-plus`, merge after checks, and tag `plus-npm-v<version>`.
+   (Do not pass `--family plus` to `release:ship` or `release:local` — `PlusFamily` was removed from `scripts/release/families.ts`.)
 6. Prove the registry serves the new `@sparkelf/dsh-plus` and every changed plugin.
 
 Do not hand-edit a generated standalone manifest; there is no standalone distribution after the
@@ -196,7 +201,7 @@ verified separately; a green host does not prove the container.
   Phase 5 passes.
 - `dsh-plugin-ownership-and-distribution` — decide whether a repair belongs in the plugin, a
   fork, or a Plus entry.
-- `dsh-repo-release-pr` — repository rules and the `release:ship` sequence.
+- `dsh-repo-release-pr` — repository rules and the Plus PR / publish sequence.
 - `dsh-supervisor-restart` — restart semantics and the profile guard.
 ## 强制：基线升级用干净重做（clean re-fork），不做半截就对齐（2026-12-02 事故后）
 

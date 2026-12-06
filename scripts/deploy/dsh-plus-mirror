@@ -38,7 +38,7 @@
 # directories that no script repaired.
 set -euo pipefail
 
-NODE_BIN=/root/.nvm/versions/node/v24.18.0/bin
+NODE_BIN=/root/.nvm/versions/node/v24.22.3/bin
 export PATH="$NODE_BIN:$PATH"
 
 # Registry the mirror's installs resolve from. The China mirror is the default because a

@@ -17,10 +17,15 @@ Run `node downstream/tools/downstream.mjs profile` to deploy the profile and `no
 
 Current status: migration (26 migrated, 1 excluded, 0 blocked). The lock, release manifest, governance verify, package build, `apply` delegation, generated profile, and local smoke image are real; package migration is 26/27 plus 1 excluded legacy package; release-manifest.localPackages identifies the workspace overrides the image builder must prefer; `verify --strict-local` rejects only active local/profile pin mismatches; packages marked `override=disabled` keep the registry pin; the publish --dry-run validates migrated artifacts; remote publish remains fail-closed. See `PLUS-MONOREPO-GOVERNANCE.md` and `BUILD.md`.
 
-## Release build: applying third-party patches
+## Host release build vs. DataOps workspace profile
 
-`dsh-plus apply` writes `patchedDependencies` into the profile workspace, but pnpm only
-applies a patch during an install. A release build therefore needs, in this order:
+`downstream/tools/downstream.mjs profile` builds the `dataops-web` profile artifact for workspace images. For host `3080` release mirrors (`personal` / `team` edition), use the host build sequence (`/root/.dsh/build-personal-release.sh` + `/root/.dsh/dsh-plus-build`), which automates:
+
+1. `dsh-plus manifest` / `dsh-plus install` in the release home (with mainland registry & `.pnpmfile.cjs` `xlsx` handling),
+2. `dsh-plus apply --dsh-root <release>` (writes `patchedDependencies` & applies source patches),
+3. `dsh-plus-build <release>` (`pnpm install` twice + `pnpm run build --profile official` + `repair-release-links.py` / scope link repair).
+
+When running manually step-by-step:
 
 1. `pnpm install` in the profile (materialise the dependency tree),
 2. `dsh-plus apply --dsh-root <release>` (writes `patchedDependencies`),

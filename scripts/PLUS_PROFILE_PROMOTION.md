@@ -47,9 +47,10 @@ The verifier fingerprints runtime JavaScript, CSS, JSON, YAML, WebAssembly, and 
 - `dsh-plus apply` must make official source workspaces override same-version CLI packages in the materialized profile.
 - Build the patched source after apply and verify that every patched workspace package resolves from the source checkout, not the CLI dependency tree.
 - Bump a patch or distribution package version whenever its payload changes. Do not republish or repackage a different payload under an existing version.
-- After the production closure gate passes, run `dsh-plus-profile-guard accept` and only then switch the profile.
+- After the production closure gate passes, accept the profile (`dsh-plus-profile-guard accept ...` from `@sparkelf/dsh-plugin-supervisor`, invoked on host deployments via `node /root/.dsh/supervisor/profile-guard.mjs accept ...` or `dsh-plus-refresh accept`) and only then switch the profile.
 - Install the guard at `$DSH_HOME/supervisor/profile-guard.mjs`; systemd must run it through `ExecStartPre` before importing Supervisor code from `$DSH_HOME/profiles/plus`.
 - An automatic updater may materialize a candidate, but it cannot become the accepted startup profile without a new closure gate and explicit acceptance.
+- Restart through Supervisor only (`dsh-3080-restart`; `--unit` and `systemctl restart` fallback were removed so live sessions are not killed). If the supervisor socket is absent, start the unit first (`systemctl start deepseek-harness-plus.service`).
 
 ## Check The Running Deployment
 

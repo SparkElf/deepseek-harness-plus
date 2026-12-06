@@ -127,9 +127,14 @@ if (!existsSync(join(distributionRoot, 'node_modules', '@sparkelf', 'dsh-plus', 
   throw new Error(distributionDirectory + ' is not a scoped package under a node_modules root')
 }
 
-const patchPackageNames = distribution.dshPlus?.patchPackages
-if (!Array.isArray(patchPackageNames) || patchPackageNames.length === 0) {
-  throw new Error('the Plus distribution declares no dshPlus.patchPackages')
+// Two layouts declare npm patches: the retired `dshPlus.patchPackages` carrier packages
+// installed beside the distribution, and the embedded `dshPlus.thirdPartyPatches` entries
+// whose payload lives inside the distribution package itself. The embedded list is the one
+// the current distribution writes; an empty embedded list is a valid declaration of none.
+const embeddedPatches = distribution.dshPlus?.thirdPartyPatches
+const patchPackageNames = distribution.dshPlus?.patchPackages ?? []
+if (!Array.isArray(embeddedPatches) && patchPackageNames.length === 0) {
+  throw new Error('the Plus distribution declares neither dshPlus.thirdPartyPatches nor dshPlus.patchPackages')
 }
 
 /**
@@ -179,6 +184,26 @@ const patchRoot = join(profileDirectory, '.dsh-plus', 'patches')
 rmSync(patchRoot, { recursive: true, force: true })
 
 const selected = []
+for (const entry of Array.isArray(embeddedPatches) ? embeddedPatches : []) {
+  if (entry.target?.kind !== 'npm') continue
+  const range = entry.target.range
+  if (typeof range !== 'string' || range.trim() === '') {
+    throw new Error(entry.id + ' declares a target range that is not a semver range: ' + String(range))
+  }
+  const version = targetVersion(entry.target.name)
+  if (!satisfies(version, range, { includePrerelease: true })) {
+    throw new Error(entry.id + ' targets ' + entry.target.name + '@' + range + ', and the profile installs ' + version)
+  }
+  const source = join(distributionDirectory, String(entry.file).replace(/^\.\//u, ''))
+  if (!existsSync(source)) throw new Error(entry.id + ' ships no patch at ' + String(entry.file))
+  selected.push({
+    id: entry.id,
+    name: distribution.name,
+    version: distribution.version,
+    source,
+    target: { name: entry.target.name, patchName: targetPatchName(entry.target.name), version },
+  })
+}
 for (const name of patchPackageNames) {
   // Patch packages are installed beside the distribution, so the directory holding it is the one
   // holding them. The distribution's own package directory sits under that root's node_modules.
@@ -209,7 +234,13 @@ for (const name of patchPackageNames) {
   }
 }
 
-if (selected.length === 0) throw new Error('the Plus distribution declares no npm patch variant')
+if (selected.length === 0) {
+  if (Array.isArray(embeddedPatches)) {
+    console.log('materialize-npm-patches: the distribution declares no npm patch variant')
+    process.exit(0)
+  }
+  throw new Error('the Plus distribution declares no npm patch variant')
+}
 
 // One patch file per target: pnpm keys patchedDependencies by name@version, so several patches
 // for one target have to travel as one file, in the order the distribution lists them.

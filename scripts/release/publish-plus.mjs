@@ -1,20 +1,60 @@
 #!/usr/bin/env node
 /**
- * Publish the Plus bundle with workspace: dependency ranges expanded.
+ * Build, verify, pack, and publish `@sparkelf/dsh-plus` with `workspace:` dependency ranges expanded.
  *
- * npm publishes `workspace:` ranges verbatim, and `npm install -g <tarball>`
- * then fails outside the monorepo with EUNSUPPORTEDPROTOCOL. The tarball must
- * carry concrete ranges, so this wrapper rewrites the manifest right before
- * `npm publish` and restores it afterwards.
+ * npm publishes `workspace:` ranges verbatim, and `npm install -g <tarball>` fails outside the
+ * monorepo with EUNSUPPORTEDPROTOCOL. This wrapper builds `packages/bundle/plus`, expands
+ * `workspace:` ranges temporarily, packs and verifies the tarball payload (files, patch files,
+ * syntax check on `lib/*.js`, and no remaining `workspace:` ranges), publishes the verified
+ * tarball, and always restores `package.json` afterwards.
  *
- * Usage: node scripts/release/publish-plus.mjs [--tag alpha]
+ * Usage:
+ *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build]
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const manifestPath = new URL('../../packages/bundle/plus/package.json', import.meta.url)
-const original = readFileSync(manifestPath, 'utf8')
-const manifest = JSON.parse(original)
+const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+const plusDir = resolve(rootDir, 'packages/bundle/plus')
+const manifestPath = resolve(plusDir, 'package.json')
+const REGISTRY = 'https://registry.npmjs.org/'
+const REQUIRED_FILES = [
+  'package.json',
+  'cordis.patch.yml',
+  'README.md',
+  'README.zh.md',
+  'README.i18n.yaml',
+  'lib/bin.js',
+  'lib/index.js',
+  'lib/apply.js',
+  'lib/types/index.d.ts',
+  'lib/types/apply.d.ts',
+]
+
+function parseArgs(argv) {
+  let tag = 'alpha'
+  let dryRun = false
+  let skipBuild = false
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (arg === '--dry-run') { dryRun = true; continue }
+    if (arg === '--skip-build') { skipBuild = true; continue }
+    if (arg === '--tag') {
+      const value = argv[i + 1]
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        throw new Error('publish-plus: --tag requires a non-empty value')
+      }
+      tag = value
+      i += 1
+      continue
+    }
+    throw new Error('publish-plus: unknown option ' + arg)
+  }
+  return { tag, dryRun, skipBuild }
+}
 
 /** Expand one dependency map in place. */
 function rewrite(map) {
@@ -25,7 +65,7 @@ function rewrite(map) {
     if (next === '^' || next === '~' || next === '*') {
       try {
         const installed = JSON.parse(
-          readFileSync(new URL(`../../node_modules/${name}/package.json`, import.meta.url), 'utf8'),
+          readFileSync(resolve(rootDir, 'node_modules', name, 'package.json'), 'utf8'),
         )
         next = next === '*' ? installed.version : `${next}${installed.version}`
       } catch {
@@ -36,17 +76,91 @@ function rewrite(map) {
   }
 }
 
-rewrite(manifest.dependencies)
-rewrite(manifest.optionalDependencies)
-rewrite(manifest.devDependencies)
-writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
-
-const tag = process.argv.includes('--tag') ? process.argv[process.argv.indexOf('--tag') + 1] : 'alpha'
-try {
-  execFileSync('npm', ['publish', '--registry=https://registry.npmjs.org/', '--tag', tag], {
-    cwd: new URL('../../packages/bundle/plus', import.meta.url).pathname,
+function buildPlusBundle() {
+  execFileSync('pnpm', ['exec', 'tsc-compat', '-b', 'packages/bundle/plus'], {
+    cwd: rootDir,
     stdio: 'inherit',
   })
-} finally {
-  writeFileSync(manifestPath, original)
+  execFileSync('pnpm', ['exec', 'tsdown', '--config-loader', 'native'], {
+    cwd: plusDir,
+    stdio: 'inherit',
+  })
 }
+
+function verifyPackedTarball(tarballPath, stagingDir) {
+  const unpackedDir = join(stagingDir, 'unpacked')
+  mkdirSync(unpackedDir, { recursive: true })
+  execFileSync('tar', ['-xzf', tarballPath, '-C', unpackedDir], { stdio: 'inherit' })
+  const pkgRoot = join(unpackedDir, 'package')
+
+  for (const rel of REQUIRED_FILES) {
+    if (!existsSync(join(pkgRoot, rel))) {
+      throw new Error('publish-plus: packed tarball missing required payload file ' + rel)
+    }
+  }
+
+  const packedManifest = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'))
+  for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    const deps = packedManifest[section] ?? {}
+    for (const [name, spec] of Object.entries(deps)) {
+      if (typeof spec === 'string' && spec.startsWith('workspace:')) {
+        throw new Error(`publish-plus: unexpanded workspace range in packed ${section}.${name}: ${spec}`)
+      }
+    }
+  }
+
+  const entries = [
+    ...(packedManifest.dshPlus?.patchSet?.entries ?? []),
+    ...(packedManifest.dshPlus?.thirdPartyPatches ?? []),
+  ]
+  for (const entry of entries) {
+    if (typeof entry.file !== 'string' || !existsSync(resolve(pkgRoot, entry.file))) {
+      throw new Error('publish-plus: packed tarball missing patch file ' + String(entry.file))
+    }
+  }
+
+  const builtJs = globSync('lib/**/*.js', { cwd: pkgRoot })
+  if (builtJs.length === 0) throw new Error('publish-plus: no built JS files under lib/')
+  for (const rel of builtJs) {
+    execFileSync(process.execPath, ['--check', join(pkgRoot, rel)], { stdio: 'inherit' })
+  }
+  console.log(
+    `publish-plus: verified tarball ${tarballPath} (${builtJs.length} js file(s), ${entries.length} patch file(s))`,
+  )
+}
+
+function main() {
+  const { tag, dryRun, skipBuild } = parseArgs(process.argv.slice(2))
+  if (!skipBuild) buildPlusBundle()
+
+  const original = readFileSync(manifestPath, 'utf8')
+  const manifest = JSON.parse(original)
+  rewrite(manifest.dependencies)
+  rewrite(manifest.optionalDependencies)
+  rewrite(manifest.devDependencies)
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+
+  const stagingDir = mkdtempSync(join(tmpdir(), 'dsh-plus-publish-'))
+  try {
+    const packOut = execFileSync('npm', ['pack', '--json', '--pack-destination', stagingDir], {
+      cwd: plusDir,
+      encoding: 'utf8',
+    })
+    const parsedPack = JSON.parse(packOut)
+    const filename = parsedPack?.[0]?.filename
+    if (typeof filename !== 'string' || filename === '') {
+      throw new Error('publish-plus: npm pack --json did not return a tarball filename')
+    }
+    const tarballPath = join(stagingDir, filename)
+    verifyPackedTarball(tarballPath, stagingDir)
+
+    const publishArgs = ['publish', tarballPath, `--registry=${REGISTRY}`, '--tag', tag]
+    if (dryRun) publishArgs.push('--dry-run')
+    execFileSync('npm', publishArgs, { cwd: plusDir, stdio: 'inherit' })
+  } finally {
+    writeFileSync(manifestPath, original)
+    rmSync(stagingDir, { recursive: true, force: true })
+  }
+}
+
+main()

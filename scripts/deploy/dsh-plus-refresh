@@ -15,22 +15,17 @@
 # has to remember.
 #
 # Which tree is rebuilt: the one the profile link currently points at, not a name written
-# here. The mirror was hardcoded to plus-rc29 while the deployment served plus-021a5, so a
-# rebuild compiled a tree nobody ran and still reported success - a silent no-op, because the
-# compiled output of an unserved tree is never loaded. Resolving it from the link makes the
-# rebuilt tree the served tree by construction.
+# here. Resolving it from the link makes the rebuilt tree the served tree by construction.
 set -euo pipefail
 
-NODE=/root/.nvm/versions/node/v24.18.0/bin/node
-GUARD=/root/.dsh/supervisor/profile-guard.mjs
-PROFILE_LINK=/root/.dsh/profiles/plus
-MANIFEST=/root/.dsh/supervisor/runtime.json
-STATE=/root/.dsh/supervisor/accepted-profile.json
-UNIT=deepseek-harness-plus.service
-PORT=3080
-LOG=/root/.dsh/dsh-plus-refresh.log
+DSH_HOME="${DSH_HOME:-/root/.dsh}"
+NODE=/root/.nvm/versions/node/v24.22.3/bin/node
+PROFILE_LINK="$DSH_HOME/profiles/plus"
+PORT="${DSH_PLUS_PORT:-3080}"
+TRUSTED_HOST="${DSH_TRUSTED_HOST:-localhost:$PORT}"
+LOG="$DSH_HOME/dsh-plus-refresh.log"
 
-export PATH="/root/.nvm/versions/node/v24.18.0/bin:$PATH"
+export PATH="/root/.nvm/versions/node/v24.22.3/bin:$PATH"
 
 if [ "${1:-}" = "" ] || [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   sed -n '2,20p' "$0"
@@ -54,7 +49,7 @@ resolve_mirror() {
 
 accept_profile() {
   echo "[refresh] preflight, then record the accepted profile"
-  "$NODE" /root/.dsh/supervisor/preflight-start.mjs
+  "$NODE" "$DSH_HOME/supervisor/preflight-start.mjs"
 }
 
 rebuild() {
@@ -68,14 +63,15 @@ rebuild() {
 
 restart_service() {
   accept_profile
-  echo "[refresh] restarting $UNIT"
-  systemctl restart "$UNIT"
+  echo "[refresh] restarting via supervisor (dsh-3080-restart)"
+  "$DSH_HOME/dsh-3080-restart"
   for _ in $(seq 1 60); do
     sleep 2
     ss -ltn 2>/dev/null | grep -q ":$PORT " && break
   done
-  sleep 12
-  echo "[refresh] health $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" 2>/dev/null)"
+  sleep 4
+  code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $TRUSTED_HOST" --noproxy "*" --max-time 5 "http://127.0.0.1:$PORT/" 2>/dev/null || echo 000)"
+  echo "[refresh] health $code"
 }
 
 # `show` reports rather than acts, so it answers on the terminal. Everything that works is logged,

@@ -59,6 +59,41 @@ const LF = String.fromCharCode(10)
 
 /** Every line goes to stderr: the unit routes stderr to the journal. */
 function say(...parts) { process.stderr.write('[interlock] ' + parts.join(' ') + LF) }
+
+// 2026-12-02: three times a hand rebuild inside the served mirror left @Remote decorators in
+// the ESM/CJS output (jsonl worker, session-query, session-query-sqlite). The switch gate only
+// runs on a mirror change, so an in-place rebuild bypassed it and the runtime imported broken
+// modules. Parse the entries the runtime loads BEFORE starting; refuse rather than serve them.
+const artifactSyntax = (() => {
+  const mirror = (() => {
+    try { return JSON.parse(readFileSync(MANIFEST, 'utf8')).runtime.cwd } catch { return undefined }
+  })()
+  if (mirror === undefined) { say('artifact-syntax: no manifest cwd; skipped'); return true }
+  if (existsSync(mirror + '/.build-failed')) {
+    say('artifact-syntax: mirror is marked .build-failed (a build aborted); rebuild fully before serving')
+    return false
+  }
+  const entries = [
+    'packages/session/session-persistence/lib/index.js',
+    'packages/session/session-persistence-jsonl/lib/index.js',
+    'packages/session/session-persistence-jsonl/lib/worker.cjs',
+    'packages/session-query/session-query/lib/index.js',
+    'packages/session-query/session-query-sqlite/lib/index.js',
+    'packages/api/session-controller/lib/index.js',
+    'packages/experimental/tool-session-query/lib/index.js',
+  ]
+  let ok = true
+  for (const rel of entries) {
+    const file = mirror + '/' + rel
+    if (!existsSync(file)) { say('artifact-syntax: missing ' + rel); ok = false; continue }
+    const r = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' })
+    if (r.status !== 0) { say('artifact-syntax: does not parse ' + rel); ok = false }
+  }
+  say(ok ? 'artifact-syntax: ok (' + entries.length + ' entries)' : 'artifact-syntax: FAILED')
+  return ok
+})()
+if (!artifactSyntax) { say('REFUSED - a runtime entry does not parse; rebuild it with the package-local tsdown config (decoratorPlugin)'); process.exit(1) }
+
 function refuse(message) { say('REFUSED - ' + message); process.exit(1) }
 
 function run(script, args, timeout) {
@@ -341,7 +376,8 @@ if (!DRY) {
     let manifestCwd
     try { manifestCwd = JSON.parse(readFileSync(MANIFEST, 'utf8'))?.runtime?.cwd } catch { manifestCwd = undefined }
     if (typeof manifestCwd === 'string' && manifestCwd.length > 0 && existsSync(manifestCwd)) {
-      const expectedProfile = join(manifestCwd, 'profile')
+      const expectedProfile = [join(manifestCwd, 'profile'), join(manifestCwd, 'profiles', 'plus')]
+        .find((cand) => existsSync(cand)) ?? join(manifestCwd, 'profile')
       let linked
       try { linked = realpathSync(PROFILE_LINK) } catch { linked = undefined }
       if (linked !== undefined && existsSync(expectedProfile) && linked !== expectedProfile) {

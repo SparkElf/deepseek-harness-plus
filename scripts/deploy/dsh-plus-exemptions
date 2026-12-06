@@ -58,8 +58,15 @@ function publishedSpec(name, spec) {
   return undefined
 }
 
+// The profile's install set is what the compatibility gate evaluates. A distribution keeps
+// product plugins under `dshPlus.profile.dependencies` and its own edge plugins under
+// `dependencies`; both are installed into the profile, so both are candidates.
+const declaredPlugins = {
+  ...(distribution.dependencies ?? {}),
+  ...(distribution.dshPlus?.profile?.dependencies ?? {}),
+}
 const candidates = []
-for (const [name, spec] of Object.entries(distribution.dependencies ?? {})) {
+for (const [name, spec] of Object.entries(declaredPlugins)) {
   if (name.startsWith('@deepseek-ai/dsh')) continue
   const published = publishedSpec(name, spec)
   if (published !== undefined) candidates.push(published)
