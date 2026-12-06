@@ -1,0 +1,274 @@
+#!/usr/bin/env bash
+# Three-tier kernel-flock + MemAvailable + NODE_OPTIONS + cgroup v2 gate for multi-agent jobs.
+#
+# Usage:
+#   /root/.dsh/serial-heavy.sh [--light|--medium|--heavy|--no-slot|--auto] <command...>
+#   /root/.dsh/serial-heavy.sh --status
+#
+# Tiers:
+#   --light / --no-slot : up to DSH_LIGHT_SLOTS (default 3) concurrent flock slots,
+#                         MemAvailable >= 2.5G, NODE_OPTIONS --max-old-space-size=1536,
+#                         cgroup v2 MemoryHigh=2G MemoryMax=3G MemorySwapMax=256M
+#   --medium            : up to DSH_MEDIUM_SLOTS (default 2) concurrent flock slots,
+#                         MemAvailable >= 4.0G, NODE_OPTIONS --max-old-space-size=3072,
+#                         cgroup v2 MemoryHigh=3500M MemoryMax=4500M MemorySwapMax=512M
+#   --heavy             : 1 exclusive flock slot (/root/.dsh/heavy.lock),
+#                         MemAvailable >= 7.0G, NODE_OPTIONS --max-old-space-size=4096,
+#                         cgroup v2 MemoryHigh=8G MemoryMax=10G MemorySwapMax=1G
+#   --auto (default)    : fail-closed classifier; unambiguous single-pkg vitest/lint/pairing
+#                         routes to light, pnpm install/tsdown/rebuild-client routes to medium,
+#                         full builds/typecheck/coverage/docker/unknown commands route to heavy.
+set -euo pipefail
+
+DSH_HOME_DIR="${DSH_HOME:-/root/.dsh}"
+LOCK_DIR="${DSH_HOME_DIR}/locks"
+HEAVY_LOCK="${DSH_HOME_DIR}/heavy.lock"
+COMPILE_CACHE_DIR="${DSH_NODE_COMPILE_CACHE:-/root/.cache/dsh-node-compile}"
+NODE_BIN_V24="/usr/local/lib/nodejs/node-v24.22.3-linux-x64/bin"
+
+LIGHT_SLOTS="${DSH_LIGHT_SLOTS:-3}"
+MEDIUM_SLOTS="${DSH_MEDIUM_SLOTS:-2}"
+LIGHT_MIN_AVAIL_KB="${DSH_LIGHT_MIN_AVAIL_KB:-2621440}"    # 2.5 GiB
+MEDIUM_MIN_AVAIL_KB="${DSH_MEDIUM_MIN_AVAIL_KB:-4194304}"  # 4.0 GiB
+HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-7340032}"    # 7.0 GiB
+
+mkdir -p "$LOCK_DIR" "$COMPILE_CACHE_DIR"
+
+mem_available_kb() {
+  awk '/MemAvailable/{print $2; exit}' /proc/meminfo
+}
+
+show_status() {
+  local avail_kb swap_used_kb swap_tot_kb
+  avail_kb=$(mem_available_kb)
+  swap_tot_kb=$(awk '/SwapTotal/{print $2; exit}' /proc/meminfo)
+  swap_used_kb=$(( swap_tot_kb - $(awk '/SwapFree/{print $2; exit}' /proc/meminfo) ))
+  printf 'MemAvailable: %.2f GiB | SwapUsed: %.2f / %.2f GiB\n' \
+    "$(awk -v k="$avail_kb" 'BEGIN{printf k/1048576}')" \
+    "$(awk -v k="$swap_used_kb" 'BEGIN{printf k/1048576}')" \
+    "$(awk -v k="$swap_tot_kb" 'BEGIN{printf k/1048576}')"
+  echo "Locks:"
+  for f in "$HEAVY_LOCK" "$LOCK_DIR"/medium-*.lock "$LOCK_DIR"/light-*.lock; do
+    [ -e "$f" ] || continue
+    local holders
+    holders=$(fuser "$f" 2>/dev/null | xargs || true)
+    printf '  %-42s holders=[%s]\n' "$f" "$holders"
+  done
+  if command -v systemctl >/dev/null 2>&1; then
+    echo "Active cgroup scopes:"
+    systemctl list-units 'run-*.scope' --no-legend --no-pager 2>/dev/null | grep -E 'dsh-|run-' | head -n 10 || true
+  fi
+}
+
+classify_command() {
+  local cmd="$*"
+  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])(typecheck|pnpm[[:space:]]+run[[:space:]]+build([[:space:]]|$|[;&|])|build:official|build:lib|build-workspace|build-personal|scripts/build\.ts|scripts/run-gates\.ts|docker([[:space:]]|$)|--coverage|browser-bound|liveshare|build131)'; then
+    printf 'heavy'
+    return
+  fi
+  if printf '%s' "$cmd" | grep -Eiq '(pnpm[[:space:]]+install|npm[[:space:]]+install|rebuild-client|tsdown|publish-plus|npm[[:space:]]+publish|npm[[:space:]]+pack|dsh-plus-build|dsh-plus-mirror|build-personal-release|dsh-wt-setup)'; then
+    printf 'medium'
+    return
+  fi
+  if printf '%s' "$cmd" | grep -Eiq '(vitest|test:stage-package|test:focused|tsc-compat[[:space:]]+-b[[:space:]]+packages/|oxlint|verify-translation-pairing|verify-md-links|verify-agent-note-|dsh-verify-3091)'; then
+    printf 'light'
+    return
+  fi
+  printf 'heavy'
+}
+
+sanitize_node_options() {
+  local raw="${1:-}"
+  local target_mb="$2"
+  local cleaned
+  cleaned=$(printf '%s' "$raw" | sed -E 's/--max-old-space-size(=[0-9]+|[[:space:]]+[0-9]+)?//g' | xargs || true)
+  if [ -n "$cleaned" ]; then
+    printf '%s --max-old-space-size=%s' "$cleaned" "$target_mb"
+  else
+    printf -- '--max-old-space-size=%s' "$target_mb"
+  fi
+}
+
+acquire_slot_flock() {
+  local prefix="$1"
+  local max_slots="$2"
+  local min_avail_kb="$3"
+  local wait_secs="$4"
+  local acquired=0
+  local i lock_path avail_kb
+  while [ "$acquired" -eq 0 ]; do
+    avail_kb=$(mem_available_kb)
+    if [ "$avail_kb" -ge "$min_avail_kb" ]; then
+      for ((i = 0; i < max_slots; i++)); do
+        lock_path="${LOCK_DIR}/${prefix}-${i}.lock"
+        exec 9>"$lock_path"
+        if flock -n 9; then
+          LOCK_FILE_HELD="$lock_path"
+          acquired=1
+          break
+        fi
+        exec 9>&-
+      done
+    fi
+    [ "$acquired" -eq 1 ] && break
+    sleep "$wait_secs"
+  done
+}
+
+wait_mem_kb() {
+  local min_kb="$1"
+  local sleep_secs="$2"
+  local avail_kb
+  while :; do
+    avail_kb=$(mem_available_kb)
+    [ "$avail_kb" -ge "$min_kb" ] && return 0
+    sleep "$sleep_secs"
+  done
+}
+
+run_in_cgroup_or_direct() {
+  local desc="$1"
+  local mem_high="$2"
+  local mem_max="$3"
+  local swap_max="$4"
+  shift 4
+  if [ "${DSH_DISABLE_CGROUP:-0}" != "1" ] && [ -d /sys/fs/cgroup ] && command -v systemd-run >/dev/null 2>&1; then
+    if systemd-run --quiet --scope \
+      -p "MemoryHigh=${mem_high}" \
+      -p "MemoryMax=${mem_max}" \
+      -p "MemorySwapMax=${swap_max}" \
+      -p "OOMPolicy=kill" \
+      --description="$desc" \
+      -- "$@"; then
+      return 0
+    else
+      return $?
+    fi
+  fi
+  "$@"
+}
+
+TIER="${DSH_GATE_TIER:-auto}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --light|--no-slot)
+      TIER="light"; shift ;;
+    --medium)
+      TIER="medium"; shift ;;
+    --heavy)
+      TIER="heavy"; shift ;;
+    --auto)
+      TIER="auto"; shift ;;
+    --status)
+      show_status; exit 0 ;;
+    --)
+      shift; break ;;
+    -h|--help)
+      sed -n '2,20p' "$0"; exit 0 ;;
+    *)
+      break ;;
+  esac
+done
+
+if [ $# -eq 0 ]; then
+  echo "serial-heavy: missing command" >&2
+  exit 2
+fi
+
+if [ "$TIER" = "auto" ]; then
+  TIER=$(classify_command "$*")
+fi
+
+# Guarantee Node v24.22.3 first on PATH even if launched from legacy runtime env
+if [ -d "$NODE_BIN_V24" ]; then
+  case ":${PATH}:" in
+    *":${NODE_BIN_V24}:"*) ;;
+    *) export PATH="${NODE_BIN_V24}:${PATH}" ;;
+  esac
+fi
+
+if [ -z "${NODE_COMPILE_CACHE:-}" ]; then
+  export NODE_COMPILE_CACHE="$COMPILE_CACHE_DIR"
+fi
+
+if [ "${CI:-}" != "true" ] && [ -z "${DSH_TYPESCRIPT_COMPILER:-}" ]; then
+  export DSH_TYPESCRIPT_COMPILER="tsrs"
+fi
+
+case "$TIER" in
+  light)
+    MIN_AVAIL_KB="$LIGHT_MIN_AVAIL_KB"
+    HEAP_MB="${DSH_LIGHT_HEAP_MB:-1536}"
+    MEM_HIGH="${DSH_LIGHT_MEM_HIGH:-2G}"
+    MEM_MAX="${DSH_LIGHT_MEM_MAX:-3G}"
+    SWAP_MAX="${DSH_LIGHT_SWAP_MAX:-256M}"
+    ;;
+  medium)
+    MIN_AVAIL_KB="$MEDIUM_MIN_AVAIL_KB"
+    HEAP_MB="${DSH_MEDIUM_HEAP_MB:-3072}"
+    MEM_HIGH="${DSH_MEDIUM_MEM_HIGH:-3500M}"
+    MEM_MAX="${DSH_MEDIUM_MEM_MAX:-4500M}"
+    SWAP_MAX="${DSH_MEDIUM_SWAP_MAX:-512M}"
+    ;;
+  heavy)
+    MIN_AVAIL_KB="$HEAVY_MIN_AVAIL_KB"
+    HEAP_MB="${DSH_HEAVY_HEAP_MB:-4096}"
+    MEM_HIGH="${DSH_HEAVY_MEM_HIGH:-8G}"
+    MEM_MAX="${DSH_HEAVY_MEM_MAX:-10G}"
+    SWAP_MAX="${DSH_HEAVY_SWAP_MAX:-1G}"
+    ;;
+  *)
+    echo "serial-heavy: invalid tier '$TIER'" >&2
+    exit 2
+    ;;
+esac
+
+export NODE_OPTIONS
+NODE_OPTIONS=$(sanitize_node_options "${NODE_OPTIONS:-}" "$HEAP_MB")
+
+LOCK_FILE_HELD=""
+INNER_DEPTH=$(( ${DSH_SERIAL_HEAVY_DEPTH:-0} + 1 ))
+OUTER_TIER="${DSH_SERIAL_HEAVY_ACTIVE_TIER:-}"
+
+# Avoid self-deadlock on nested calls when an outer tier already holds >= rank lock
+skip_lock=0
+if [ -n "$OUTER_TIER" ]; then
+  if [ "$OUTER_TIER" = "heavy" ]; then
+    skip_lock=1
+  elif [ "$OUTER_TIER" = "medium" ] && [ "$TIER" != "heavy" ]; then
+    skip_lock=1
+  elif [ "$OUTER_TIER" = "light" ] && [ "$TIER" = "light" ]; then
+    skip_lock=1
+  fi
+fi
+
+if [ "$skip_lock" -eq 0 ]; then
+  case "$TIER" in
+    light)
+      acquire_slot_flock "light" "$LIGHT_SLOTS" "$MIN_AVAIL_KB" 1
+      ;;
+    medium)
+      acquire_slot_flock "medium" "$MEDIUM_SLOTS" "$MIN_AVAIL_KB" 2
+      ;;
+    heavy)
+      LOCK_FILE_HELD="$HEAVY_LOCK"
+      exec 9>"$HEAVY_LOCK"
+      flock 9
+      wait_mem_kb "$MIN_AVAIL_KB" 5
+      ;;
+  esac
+fi
+
+avail_kb_now=$(mem_available_kb)
+export DSH_SERIAL_HEAVY_DEPTH="$INNER_DEPTH"
+export DSH_SERIAL_HEAVY_ACTIVE_TIER="${OUTER_TIER:-$TIER}"
+
+echo "[serial-heavy] tier=$TIER slot=${LOCK_FILE_HELD:-nested} available=$(awk -v k="$avail_kb_now" 'BEGIN{printf "%.1fG", k/1048576}') max_old_space=${HEAP_MB}M cgroup=${MEM_HIGH}/${MEM_MAX}/swap=${SWAP_MAX}: $*" >&2
+
+if [ "$skip_lock" -eq 1 ]; then
+  # Already executing inside an active tier cgroup scope; preserve outer fence
+  "$@"
+else
+  clean_cmd=$(printf '%s' "$*" | tr '\n\r' '  ' | cut -c1-120)
+  run_in_cgroup_or_direct "dsh-${TIER}: ${clean_cmd}" "$MEM_HIGH" "$MEM_MAX" "$SWAP_MAX" "$@"
+fi

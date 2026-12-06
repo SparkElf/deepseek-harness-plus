@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Fast screenshot/asset uploader without cloning the full repository working tree.
+# Uses a temporary bare git object dir + hash-object/mktree/commit-tree + LEFTHOOK=0 push.
+#
+# Usage:
+#   /root/.dsh/dsh-upload-screenshot --branch <asset-branch> [--repo <dir-or-url>] [--append] [--dry-run] <file...>
+set -euo pipefail
+
+BRANCH=""
+REPO="/root/projects/deepseek-harness-plus"
+APPEND=0
+DRY_RUN=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --branch)
+      BRANCH="${2:?missing --branch}"; shift 2 ;;
+    --repo)
+      REPO="${2:?missing --repo}"; shift 2 ;;
+    --append)
+      APPEND=1; shift ;;
+    --dry-run)
+      DRY_RUN=1; shift ;;
+    -h|--help)
+      sed -n '2,8p' "$0"; exit 0 ;;
+    --)
+      shift; break ;;
+    -*)
+      echo "dsh-upload-screenshot: unknown option '$1'" >&2; exit 2 ;;
+    *)
+      break ;;
+  esac
+done
+
+if [ -z "$BRANCH" ] || [ $# -eq 0 ]; then
+  echo "dsh-upload-screenshot: --branch <branch> and at least one file are required" >&2
+  exit 2
+fi
+case "$BRANCH" in
+  master|main|dev|HEAD|release/*|refs/*)
+    echo "dsh-upload-screenshot: refusing protected/system branch '$BRANCH' (use an asset branch like <feature>-assets)" >&2
+    exit 2 ;;
+esac
+
+if [ -d "$REPO/.git" ] || git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1; then
+  REMOTE_URL=$(git -C "$REPO" remote get-url origin 2>/dev/null || printf '%s' "$REPO")
+else
+  REMOTE_URL="$REPO"
+fi
+
+# Resolve GitHub owner/repo slug for raw URL output
+GH_SLUG=""
+if printf '%s' "$REMOTE_URL" | grep -Eq '[:/]([^/:]+/[^/.]+)(\.git)?$'; then
+  GH_SLUG=$(printf '%s' "$REMOTE_URL" | sed -E 's#^.*[:/]([^/:]+/[^/.]+)(\.git)?$#\1#')
+fi
+
+for f in "$@"; do
+  if [ ! -f "$f" ] || [ ! -s "$f" ]; then
+    echo "dsh-upload-screenshot: file missing or empty: $f" >&2
+    exit 2
+  fi
+done
+
+TMP_BARE=$(mktemp -d /tmp/dsh-shot-upload-XXXXXX)
+cleanup() { rm -rf "$TMP_BARE"; }
+trap cleanup EXIT
+
+git init -q --bare "$TMP_BARE"
+
+PARENT_ARG=()
+TREE_INPUT=""
+if [ "$APPEND" -eq 1 ]; then
+  if git -C "$TMP_BARE" fetch -q --depth=1 "$REMOTE_URL" "refs/heads/${BRANCH}:refs/heads/base" 2>/dev/null; then
+    BASE_SHA=$(git -C "$TMP_BARE" rev-parse refs/heads/base)
+    PARENT_ARG=(-p "$BASE_SHA")
+    TREE_INPUT=$(git -C "$TMP_BARE" ls-tree "$BASE_SHA")
+  fi
+fi
+
+# Replace any colliding basename cleanly and build flat tree
+NAMES=()
+for f in "$@"; do
+  NAMES+=("$(basename "$f")")
+done
+
+{
+  if [ -n "$TREE_INPUT" ]; then
+    while IFS= read -r line; do
+      fname="${line##*$'\t'}"
+      skip=0
+      for n in "${NAMES[@]}"; do
+        [ "$fname" = "$n" ] && { skip=1; break; }
+      done
+      [ "$skip" -eq 0 ] && printf '%s\n' "$line"
+    done <<< "$TREE_INPUT"
+  fi
+  for f in "$@"; do
+    bname=$(basename "$f")
+    blob=$(git --git-dir="$TMP_BARE" hash-object -w "$f")
+    printf '100644 blob %s\t%s\n' "$blob" "$bname"
+  done
+} | git --git-dir="$TMP_BARE" mktree > "$TMP_BARE/TREE_SHA"
+
+TREE_SHA=$(cat "$TMP_BARE/TREE_SHA")
+COMMIT_SHA=$(git --git-dir="$TMP_BARE" commit-tree "$TREE_SHA" "${PARENT_ARG[@]}" -m "chore(assets): upload ${#NAMES[@]} verification screenshot(s)")
+
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "[dry-run] remote=$REMOTE_URL branch=$BRANCH commit=$COMMIT_SHA files=${NAMES[*]}" >&2
+else
+  LEFTHOOK=0 git --git-dir="$TMP_BARE" push --force "$REMOTE_URL" "${COMMIT_SHA}:refs/heads/${BRANCH}" >/dev/null
+fi
+
+for bname in "${NAMES[@]}"; do
+  if [ -n "$GH_SLUG" ]; then
+    echo "https://github.com/${GH_SLUG}/raw/${BRANCH}/${bname}"
+  else
+    echo "${REMOTE_URL}@${BRANCH}/${bname}"
+  fi
+done

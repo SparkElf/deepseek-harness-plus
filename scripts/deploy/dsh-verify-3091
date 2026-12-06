@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+# Shared single-instance UI verification harness on port 3091.
+#
+# Usage:
+#   /root/.dsh/dsh-verify-3091 run --repo <worktree-dir> [options] -- <verify-command...>
+#   /root/.dsh/dsh-verify-3091 status
+#   /root/.dsh/dsh-verify-3091 stop
+#
+# Options (for run):
+#   --repo <dir>           Target repository/worktree to launch cleanly on :3091 (required)
+#   --mode <source|built>  Launch TS source via tsx (default: source) or built lib/bin.js
+#   --profile <name>       Profile to boot (default: web)
+#   --patch <file>         Repeatable --patch overlay path
+#   --mock-port <port>     Set DEEPSEEK_API_KEY=keyless-verify + DEEPSEEK_BASE_URL=http://127.0.0.1:<port>
+#   --ready-timeout <sec>  Max wait for HTTP readiness (default: 90)
+#   --keep-home            Do not wipe isolated verify runtime-home before booting
+#
+# Isolation & safety guarantees:
+#   - Serialized by kernel flock (/root/.dsh/locks/verify-3091.lock); auto-released on crash/OOM.
+#   - Always stops prior :3091 server, switches target symlink cleanly, resets isolated DSH_HOME
+#     (/root/.dsh/verify-3091/runtime-home), and boots a clean instance (NEVER overwrites live chunks).
+#   - Isolated inside systemd cgroup v2 scope (MemoryHigh=2G MemoryMax=3G MemorySwapMax=256M) with
+#     NODE_OPTIONS="--max-old-space-size=2048", and tears down scope/process cleanly on EXIT.
+#   - Exports VERIFY_URL, VERIFY_LOCALHOST_URL, VERIFY_TOKEN, VERIFY_PORT, VERIFY_TARGET, VERIFY_HOME
+#     for the verification command.
+set -euo pipefail
+
+DSH_HOME_DIR="${DSH_HOME:-/root/.dsh}"
+LOCK_DIR="${DSH_HOME_DIR}/locks"
+VERIFY_LOCK="${LOCK_DIR}/verify-3091.lock"
+STATE_DIR="${DSH_HOME_DIR}/verify-3091"
+RUNTIME_HOME="${STATE_DIR}/runtime-home"
+WORKSPACE_DIR="${STATE_DIR}/workspace"
+PID_FILE="${STATE_DIR}/server.pid"
+SCOPE_FILE="${STATE_DIR}/server.scope"
+LOG_FILE="${STATE_DIR}/server.log"
+COOKIE_FILE="${STATE_DIR}/cookies.txt"
+TARGET_LINK="${STATE_DIR}/current-target"
+NODE_BIN="/usr/local/lib/nodejs/node-v24.22.3-linux-x64/bin/node"
+PORT=3091
+
+mkdir -p "$LOCK_DIR" "$STATE_DIR"
+
+if [ ! -x "$NODE_BIN" ]; then
+  NODE_BIN=$(command -v node)
+fi
+
+port_3091_pids() {
+  ss -H -ltnp 'sport = :3091' 2>/dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u || true
+}
+
+stop_3091_server() {
+  if [ -f "$SCOPE_FILE" ]; then
+    local unit
+    unit=$(cat "$SCOPE_FILE" 2>/dev/null || true)
+    if [ -n "$unit" ] && command -v systemctl >/dev/null 2>&1; then
+      systemctl stop "$unit" >/dev/null 2>&1 || true
+    fi
+    rm -f "$SCOPE_FILE"
+  fi
+  if [ -f "$PID_FILE" ]; then
+    local pid
+    pid=$(cat "$PID_FILE" 2>/dev/null || true)
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+      for _ in $(seq 1 15); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.2
+      done
+      kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE"
+  fi
+  local p
+  for p in $(port_3091_pids); do
+    kill -TERM "$p" 2>/dev/null || true
+  done
+  sleep 0.3
+  for p in $(port_3091_pids); do
+    kill -KILL "$p" 2>/dev/null || true
+  done
+}
+
+show_status() {
+  local holders pids target="none"
+  holders=$(fuser "$VERIFY_LOCK" 2>/dev/null | xargs || true)
+  pids=$(port_3091_pids | xargs || true)
+  if [ -L "$TARGET_LINK" ]; then
+    target=$(readlink -f "$TARGET_LINK" 2>/dev/null || true)
+  fi
+  printf 'verify-3091: target=%s lock_holders=[%s] port_pids=[%s]\n' "$target" "$holders" "$pids"
+  if [ -n "$pids" ]; then
+    local code
+    code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: localhost:${PORT}" "http://127.0.0.1:${PORT}/" 2>/dev/null || echo 000)
+    printf 'verify-3091: http=%s\n' "$code"
+  fi
+}
+
+subcmd="${1:-}"
+case "$subcmd" in
+  status)
+    show_status; exit 0 ;;
+  stop)
+    exec 9>"$VERIFY_LOCK"
+    flock 9
+    stop_3091_server
+    rm -f "$TARGET_LINK"
+    echo "verify-3091: stopped" >&2
+    exit 0 ;;
+  run)
+    shift ;;
+  -h|--help|"")
+    sed -n '2,25p' "$0"; exit 0 ;;
+  *)
+    echo "dsh-verify-3091: unknown subcommand '$subcmd'" >&2; exit 2 ;;
+esac
+
+REPO=""
+MODE="source"
+PROFILE="web"
+MOCK_PORT=""
+READY_TIMEOUT=90
+KEEP_HOME=0
+PATCHES=()
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo)
+      REPO="${2:?missing --repo}"; shift 2 ;;
+    --mode)
+      MODE="${2:?missing --mode}"; shift 2 ;;
+    --profile)
+      PROFILE="${2:?missing --profile}"; shift 2 ;;
+    --patch)
+      PATCHES+=("${2:?missing --patch}"); shift 2 ;;
+    --mock-port)
+      MOCK_PORT="${2:?missing --mock-port}"; shift 2 ;;
+    --ready-timeout)
+      READY_TIMEOUT="${2:?missing --ready-timeout}"; shift 2 ;;
+    --keep-home)
+      KEEP_HOME=1; shift ;;
+    --)
+      shift; break ;;
+    -h|--help)
+      sed -n '2,25p' "$0"; exit 0 ;;
+    *)
+      echo "dsh-verify-3091: unknown option '$1' (separate verifier command with --)" >&2
+      exit 2 ;;
+  esac
+done
+
+if [ -z "$REPO" ]; then
+  echo "dsh-verify-3091: --repo <worktree-dir> is required" >&2
+  exit 2
+fi
+if [ $# -eq 0 ]; then
+  echo "dsh-verify-3091: missing verifier command after --" >&2
+  exit 2
+fi
+
+REPO=$(cd "$REPO" && pwd -P)
+if [ ! -f "$REPO/package.json" ]; then
+  echo "dsh-verify-3091: '$REPO' has no package.json" >&2
+  exit 2
+fi
+if [ "$MODE" != "source" ] && [ "$MODE" != "built" ]; then
+  echo "dsh-verify-3091: --mode must be source or built, got '$MODE'" >&2
+  exit 2
+fi
+
+# Acquire exclusive kernel flock (auto-released if caller dies or OOMs)
+exec 9>"$VERIFY_LOCK"
+flock 9
+
+cleanup() {
+  stop_3091_server || true
+  rm -f "$TARGET_LINK"
+}
+trap cleanup EXIT INT TERM
+
+stop_3091_server
+
+if [ "$KEEP_HOME" -eq 0 ]; then
+  rm -rf "$RUNTIME_HOME" "$WORKSPACE_DIR"
+fi
+mkdir -p "$RUNTIME_HOME" "$STATE_DIR/agents" "$WORKSPACE_DIR"
+ln -sfn "$REPO" "$TARGET_LINK"
+: > "$LOG_FILE"
+
+if [ ! -f "$REPO/apps/web/dist/index.html" ] || [ ! -f "$REPO/packages/client/ui-trajectory/lib/client.js" ]; then
+  echo "dsh-verify-3091: missing built web/client artifacts in $REPO; run 'DSH_TYPESCRIPT_COMPILER=tsrs /root/.dsh/serial-heavy.sh --heavy pnpm run build:artifacts' in $REPO first" >&2
+  exit 2
+fi
+
+if [ "$MODE" = "source" ]; then
+  ENTRY="$REPO/apps/cli/src/bin.ts"
+  if [ ! -f "$ENTRY" ]; then
+    echo "dsh-verify-3091: missing source entrypoint $ENTRY" >&2
+    exit 2
+  fi
+  TSX_LOADER=$("$NODE_BIN" -e "const {createRequire}=require('module');const {pathToFileURL}=require('url');console.log(pathToFileURL(createRequire('${REPO}/package.json').resolve('tsx')).href)")
+  CMD=("$NODE_BIN" --import "$TSX_LOADER" "$ENTRY")
+else
+  ENTRY="$REPO/apps/cli/lib/bin.js"
+  if [ ! -f "$ENTRY" ]; then
+    echo "dsh-verify-3091: missing built entrypoint $ENTRY" >&2
+    exit 2
+  fi
+  CMD=("$NODE_BIN" "$ENTRY")
+fi
+
+# Launcher options (`--profile`, `--patch`) MUST precede inner app flags (`--host`, `--port`, `--no-open`, `--trusted-host`)
+CMD+=(--profile "$PROFILE")
+for p in "${PATCHES[@]}"; do
+  CMD+=(--patch "$p")
+done
+CMD+=(--host 127.0.0.1 --port "$PORT" --no-open --trusted-host "localhost:${PORT}")
+
+SCOPE_UNIT="dsh-verify-3091-$$.scope"
+printf '%s\n' "$SCOPE_UNIT" > "$SCOPE_FILE"
+
+launch_env=(
+  "PATH=/usr/local/lib/nodejs/node-v24.22.3-linux-x64/bin:${PATH}"
+  "DSH_HOME=${RUNTIME_HOME}"
+  "DSH_AGENTS_HOME=${STATE_DIR}/agents"
+  "NODE_OPTIONS=--max-old-space-size=2048"
+  "NODE_COMPILE_CACHE=${DSH_NODE_COMPILE_CACHE:-/root/.cache/dsh-node-compile}"
+)
+
+if [ "$MODE" = "source" ]; then
+  launch_env+=("TSX_TSCONFIG_PATH=${REPO}/tsconfig.json")
+fi
+if [ -n "$MOCK_PORT" ]; then
+  launch_env+=("DEEPSEEK_API_KEY=keyless-verify" "DEEPSEEK_BASE_URL=http://127.0.0.1:${MOCK_PORT}")
+fi
+
+echo "[dsh-verify-3091] starting clean $MODE server from $REPO on :$PORT" >&2
+(
+  cd "$WORKSPACE_DIR"
+  exec env "${launch_env[@]}" \
+    systemd-run --quiet --scope --unit="$SCOPE_UNIT" \
+      -p MemoryHigh=2G -p MemoryMax=3G -p MemorySwapMax=256M -p OOMPolicy=kill \
+      --description="dsh-verify-3091 (${REPO})" \
+      -- "${CMD[@]}"
+) >"$LOG_FILE" 2>&1 < /dev/null &
+SERVER_PID=$!
+printf '%s\n' "$SERVER_PID" > "$PID_FILE"
+
+rm -f "$COOKIE_FILE"
+VERIFY_URL=""
+VERIFY_TOKEN=""
+deadline=$(( $(date +%s) + READY_TIMEOUT ))
+while [ "$(date +%s)" -lt "$deadline" ]; do
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    echo "dsh-verify-3091: server exited early; tail of $LOG_FILE:" >&2
+    tail -n 30 "$LOG_FILE" >&2 || true
+    exit 1
+  fi
+  raw_url=$(grep -oE 'http://(127\.0\.0\.1|localhost):3091([^[:space:]]*)?' "$LOG_FILE" | head -n 1 || true)
+  if [ -n "$raw_url" ]; then
+    code=$(curl -sSL -c "$COOKIE_FILE" -b "$COOKIE_FILE" -o /dev/null -w '%{http_code}' -H "Host: localhost:${PORT}" "$raw_url" 2>/dev/null || echo 000)
+    if [ "$code" = "200" ]; then
+      VERIFY_URL="$raw_url"
+      VERIFY_TOKEN=$(printf '%s' "$raw_url" | sed -n 's/.*token=\([^&]*\).*/\1/p')
+      break
+    fi
+  elif [ -n "$(port_3091_pids)" ]; then
+    # Only accept bare root if server runs unauthenticated (200); if 401/303, keep waiting for tokenized URL log line.
+    code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: localhost:${PORT}" "http://127.0.0.1:${PORT}/" 2>/dev/null || echo 000)
+    if [ "$code" = "200" ]; then
+      VERIFY_URL="http://127.0.0.1:${PORT}/"
+      break
+    fi
+  fi
+  sleep 0.5
+done
+
+if [ -z "$VERIFY_URL" ]; then
+  echo "dsh-verify-3091: timed out waiting ${READY_TIMEOUT}s for :$PORT readiness; tail of $LOG_FILE:" >&2
+  tail -n 40 "$LOG_FILE" >&2 || true
+  exit 1
+fi
+
+VERIFY_LOCALHOST_URL="${VERIFY_URL/127.0.0.1/localhost}"
+export VERIFY_URL VERIFY_LOCALHOST_URL VERIFY_TOKEN VERIFY_COOKIE_FILE="$COOKIE_FILE" VERIFY_PORT="$PORT" VERIFY_TARGET="$REPO" VERIFY_HOME="$RUNTIME_HOME" VERIFY_LOG="$LOG_FILE"
+echo "[dsh-verify-3091] ready: $VERIFY_LOCALHOST_URL (target=$REPO)" >&2
+
+"$@"

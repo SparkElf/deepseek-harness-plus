@@ -39,10 +39,40 @@ export function defaultParallelism(
 }
 
 /**
+ * Resolve the default Vitest worker budget outside CI.
+ * Honors an explicit positive integer in `DSH_LOCAL_TEST_WORKERS` first, caps runs inside
+ * `serial-heavy.sh --light` (`DSH_SERIAL_HEAVY_ACTIVE_TIER=light`) to one worker so they fit inside
+ * the 2 GiB/3 GiB cgroup tier, and otherwise falls back to {@link defaultParallelism}.
+ * @param env - Environment carrying worker and resource-tier overrides.
+ * @param available - CPU count Node reports for this process.
+ * @param cap - Local worker cap when no override applies.
+ * @returns Positive integer worker budget for local Vitest runs.
+ * @throws If `DSH_LOCAL_TEST_WORKERS` is set to a value other than a positive integer.
+ */
+export function localTestWorkerBudget(
+  env: NodeJS.ProcessEnv = process.env,
+  available: number = availableParallelism(),
+  cap: number = LOCAL_TEST_PARALLELISM_CAP,
+): number {
+  const raw = env.DSH_LOCAL_TEST_WORKERS
+  if (raw !== undefined && raw !== '') {
+    const parsed = Number(raw)
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
+      throw new Error(`parallelism: DSH_LOCAL_TEST_WORKERS must be a positive integer, got ${JSON.stringify(raw)}.`)
+    }
+    return parsed
+  }
+  if (env.DSH_SERIAL_HEAVY_ACTIVE_TIER === 'light') {
+    return 1
+  }
+  return defaultParallelism(env, available, cap)
+}
+
+/**
  * Describe a default worker budget for scheduler and tool start lines.
  * @param env - Environment whose `CI` value selects the CI budget.
  * @param available - CPU count Node reports for this process.
- * @returns The budget and where it came from, for example `12 local default worker(s) of 256 CPU(s)`.
+ * @returns The budget and where it came from, for example `4 local default worker(s) of 256 CPU(s)`.
  */
 export function describeDefaultParallelism(env: NodeJS.ProcessEnv = process.env, available: number = availableParallelism()): string {
   return env.CI === 'true'
