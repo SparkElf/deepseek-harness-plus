@@ -174,3 +174,37 @@ describe('publish dialog frame', () => {
     expect(declarations('.input:focus-visible')?.get('outline')).toContain('2px solid')
   })
 })
+
+describe('SkillDetail viewport-fixed columns', () => {
+  const desktop = css.slice(css.indexOf('@media (min-width: 861px)'))
+
+  it('locks the detail page and bounds both columns to the panel height', () => {
+    expect(desktop).toMatch(/\.pageDetail\s*\{[^}]*overflow: hidden/u)
+    expect(desktop).toMatch(/\.pageDetail \.safeArea,\s*\.pageDetail \.pageContent\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(desktop).toMatch(/\.detailPage\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(desktop).toMatch(/\.detailColumns\s*\{[^}]*grid-template-rows: minmax\(0, 1fr\)[^}]*align-items: stretch/u)
+    expect(desktop).toMatch(/\.detailSide\s*\{[^}]*min-height: 0[^}]*overflow-y: auto/u)
+  })
+
+  it('gives the file tree its own scrollport instead of stretching the page', () => {
+    const scroll = declarations('.treeScroll')
+    expect(scroll?.get('overflow-y')).toBe('auto')
+    expect(scroll?.get('max-height')).toBe('60vh')
+    expect(desktop).toMatch(/\.sideTreeCard\s*\{[^}]*flex: 1[^}]*min-height: 160px/u)
+    expect(desktop).toMatch(/\.treeScroll\s*\{[^}]*flex: 1[^}]*min-height: 0[^}]*max-height: none/u)
+  })
+
+  it('lets the document and raw-text previews fill the reading column with one scrollport', () => {
+    expect(desktop).toMatch(/\.previewCard\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(desktop).toMatch(/\.previewBody\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(desktop).toMatch(/\.previewBody \[data-detail-document\] > \[role='region'\]\s*\{[^}]*flex: 1[^}]*max-height: none/u)
+    expect(desktop).toMatch(/\.previewBody \.bodyPre\s*\{[^}]*flex: 1[^}]*max-height: none/u)
+  })
+
+  it('keeps the stacked page scroll and the tree cap on narrow screens', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'), css.indexOf('@media (min-width: 861px)'))
+    expect(narrow).not.toMatch(/\.pageDetail/u)
+    expect(narrow).toMatch(/\.detailColumns\s*\{[^}]*grid-template-columns: 1fr/u)
+    expect(declarations('.treeScroll')?.get('max-height')).toBe('60vh')
+  })
+})

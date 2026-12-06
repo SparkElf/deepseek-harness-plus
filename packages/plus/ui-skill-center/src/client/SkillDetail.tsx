@@ -5,7 +5,10 @@
  * default, rendered as Markdown. The right column carries one action row — the
  * enable/disable toggle plus, for non-bundled skills, the share action — above
  * the compact facts card and the package's real file tree, whose rows switch
- * the preview. Design-referenced from LobeHub's marketplace detail page.
+ * the preview. On desktop the page fills the panel height and the document and
+ * the file tree each scroll inside their own column, so the back action and the
+ * header stay visible; narrow screens stack the columns and scroll the page.
+ * Design-referenced from LobeHub's marketplace detail page.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillDetail
  */
@@ -309,7 +312,7 @@ export function SkillDetail({
             </dl>
           </section>
 
-          <section className={css.sideCard} aria-label={t('detail.fileTreeLabel')}>
+          <section className={css.sideCard + ' ' + css.sideTreeCard} aria-label={t('detail.fileTreeLabel')}>
             <h2 className={css.sideHeading}>{t('detail.fileTree')}</h2>
             {files.status === 'loading'
               ? <p className={css.bodyStatus}>{t('detail.filesLoading')}</p>
@@ -317,15 +320,17 @@ export function SkillDetail({
                 ? <p className={css.bodyStatus + ' ' + css.statusError}>{t('detail.filesError')}: {files.message}</p>
                 : (
                   <>
-                    <TreeRows
-                      nodes={tree}
-                      depth={0}
-                      label={t('detail.fileTreeLabel')}
-                      selected={selected}
-                      collapsed={collapsed}
-                      onSelect={setSelected}
-                      onToggle={treeToggle}
-                    />
+                    <div className={css.treeScroll}>
+                      <TreeRows
+                        nodes={tree}
+                        depth={0}
+                        label={t('detail.fileTreeLabel')}
+                        selected={selected}
+                        collapsed={collapsed}
+                        onSelect={setSelected}
+                        onToggle={treeToggle}
+                      />
+                    </div>
                     {files.payload.truncated ? <p className={css.bodyStatus}>{t('detail.treeTruncated')}</p> : null}
                   </>
                 )}

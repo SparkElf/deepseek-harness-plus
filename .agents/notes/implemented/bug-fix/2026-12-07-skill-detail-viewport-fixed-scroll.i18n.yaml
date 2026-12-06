@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-skill-detail-viewport-fixed-scroll.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-skill-detail-viewport-fixed-scroll.md
+/agent-note-skill-detail-scrolls-inside-its-columns-not-the-page:
+  en: 7f8c6c3b26608c6a
+  zh: 145d6340c100dc16
+/agent-note-skill-detail-scrolls-inside-its-columns-not-the-page/problem:
+  en: fd176d369bf28459
+  zh: bfe097b1b06214eb
+/agent-note-skill-detail-scrolls-inside-its-columns-not-the-page/decision:
+  en: 2f6041f4de844b9e
+  zh: 10b6c208886b0e10
+/agent-note-skill-detail-scrolls-inside-its-columns-not-the-page/alternatives-considered:
+  en: 802e3d5b39c1d2d5
+  zh: d7022811fc1ceb74
+/agent-note-skill-detail-scrolls-inside-its-columns-not-the-page/consequences:
+  en: 7d8b69bfa4c8f795
+  zh: a767bc43d4eaf104
