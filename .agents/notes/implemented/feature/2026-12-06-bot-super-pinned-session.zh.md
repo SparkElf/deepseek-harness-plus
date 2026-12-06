@@ -16,9 +16,9 @@ Status: implemented
 
 **问候由模型执行、记忆优先。**prompt 指示 agent 先用 `memory_search` 召回用户称呼与偏好（自身画像已设称呼时优先），问候一次且包含称呼，无记忆时用默认友好问候，之后绝不重复问候。host 不读记忆存储。
 
-**持久标记是 agents 域的 global 槽** `{sessionId, greetedAt, createdAt, updatedAt}`，版本 1 下的增量添加。setup 仅在会话不存在时投递：标记 + 存活/已存会话 → 只做置顶维护；标记丢失时按标题认领残留创建任务（已投递的 `session` target 直接认领不再问候，预留的 `new_once` target 运行一次）；标记会话已死则重建并移除其残留任务。标记先于任务删除写入，删除失败留下的是可认领任务而非无主会话。`run` 未被接纳时先抛错再写标记，重试会重跑同一任务。
+**持久标记是 agents 域的 global 槽** `{sessionId, greetedAt, createdAt, updatedAt}`，版本 1 下的增量添加。setup 仅在会话不存在时投递：标记 + 存活/已存且未归档会话 → 只做置顶维护；标记丢失时按标题认领残留创建任务（已投递的 `session` target 直接认领不再问候，预留的 `new_once` target 运行一次）；标记会话已死或已归档则重建并移除其残留任务。标记先于任务删除写入，删除失败留下的是可认领任务而非无主会话。`run` 未被接纳时先抛错再写标记，重试会重跑同一任务。
 
-**置顶经 `workspaceRegistry.pinSession`**，带有限重试（8 × 2 s）等待新会话的持久化跟上。已归档会话不做处理：置顶与归档互斥，用户的归档选择优先。
+**置顶经 `workspaceRegistry.pinSession`**，带有限重试（8 × 2 s）等待新会话的持久化跟上。已归档会话不做处理：置顶与归档互斥。标记会话自身的归档尊重规则已由[归档保护笔记](2026-12-06-bot-super-archive-guard.zh.md)取代：已归档标记在 boot 重建，存活标记的直接归档被拒绝。
 
 ## Alternatives considered
 
@@ -30,7 +30,7 @@ Status: implemented
 
 ## Consequences
 
-**助手即刻在场。**每部署一个置顶会话，恰好问候一次；重启只做置顶维护。用户删除的会话在下次 boot 重建（缺则建）；已归档会话被尊重（不置顶、不重建）。
+**助手即刻在场。**每部署一个置顶会话，每个会话恰好问候一次；重启只做置顶维护。用户删除的会话在下次 boot 重建（缺则建）；已归档标记会话自[归档保护笔记](2026-12-06-bot-super-archive-guard.zh.md)取代归档尊重后同样重建。
 
 **agents 域新增 global 槽。**未携带它的存量单元读到初始值；旧版读取方在下次写入时保留已存 global，因此版本 1 下的添加双向安全。
 
@@ -38,4 +38,4 @@ Status: implemented
 
 ## Testing
 
-`super-session.spec.ts` 在结构化 host 上钉住 setup 规则（创建/问候/标记/删任务/置顶、残留认领、死会话重建、归档尊重、置顶重试与耗尽、未接纳投递），并在真实组成上钉住（标记持久于 agents 域、第二次 setup 幂等、预置标记 boot、自建 bot 边界、服务缺失、dispose 停止延迟链）。
+`super-session.spec.ts` 在结构化 host 上钉住 setup 规则（创建/问候/标记/删任务/置顶、残留认领、死会话与已归档标记重建、置顶重试与耗尽、未接纳投递），并在真实组成上钉住（标记持久于 agents 域、第二次 setup 幂等、预置标记 boot、自建 bot 边界、服务缺失、dispose 停止延迟链）。

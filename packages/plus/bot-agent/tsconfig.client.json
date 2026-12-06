@@ -24,6 +24,10 @@
     { "path": "../../client/ui-agent-preset" },
     { "path": "../../api/session-controller/tsconfig.client.json" },
     { "path": "../../util/text-search" },
-    { "path": "../../util/package-manifest" }
+    { "path": "../../util/package-manifest" },
+    { "path": "../../api/workspace-controller/tsconfig.client.json" },
+    { "path": "../../client/store" },
+    { "path": "../../util/brand" },
+    { "path": "../../core/session" }
   ]
 }

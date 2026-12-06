@@ -630,6 +630,49 @@ describe('ui-workspace apply', () => {
     }
   })
 
+  it('emits archive-rejected for refusals other than running work, from the single and the whole-Workspace action', async () => {
+    const b = await bench()
+    b.setWorkspaces(workspaceState([workspace('alpha', ['one', 'two'])]))
+    declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    const rejected = vi.fn()
+    b.ctx.on('workspace/archive-rejected', rejected)
+    const refusal = Object.assign(new Error('workspace session archive failed: session/not-found'), {
+      name: 'WorkspaceArchiveError',
+      rpcError: new RemoteError('session/not-found', 'gone', { sessionId: sid('ghost') }),
+    })
+    const archiveSession = vi.spyOn(b.ctx.uiWorkspace, 'archiveSession').mockRejectedValueOnce(refusal)
+    const archive = faceOf(entry(b.slots, ROW_ACTION, 'archive')) as ArchiveSessionInjected
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      archive.archiveSession(sid('ghost'))
+      await vi.waitFor(() => { expect(rejected).toHaveBeenCalledWith(sid('ghost'), refusal) })
+
+      // A running-work refusal is the stop-and-archive question, not a rejection event.
+      const activity = [{ kind: 'turn' as const }]
+      const active = Object.assign(new Error('workspace session archive failed: workspace/session-active'), {
+        name: 'WorkspaceArchiveError',
+        rpcError: new RemoteError('workspace/session-active', 'active', { sessionId: sid('one'), activity }),
+      })
+      archiveSession.mockRejectedValueOnce(active)
+      archive.archiveSession(sid('one'))
+      const confirm = faceOf(entry(b.slots, 'shell.overlay', 'workspace.session-archive')) as SessionArchiveConfirmInjected
+      await vi.waitFor(() => { expect(confirm.hooks.archiveRequest.getSnapshot()).toMatchObject({ sessionId: 'one' }) })
+      expect(rejected).toHaveBeenCalledTimes(1)
+      confirm.settleSessionArchive()
+
+      // The whole-Workspace action emits the same seam with no single session.
+      const archiveAll = vi.spyOn(b.ctx.uiWorkspace, 'archiveAllSessions').mockRejectedValueOnce(refusal)
+      const menu = b.ctx.contextMenus.resolve({ kind: 'workspace', value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } })
+      await menu.ready
+      menu.select('workspace.archiveAllSessions/archiveAllSessions')
+      await vi.waitFor(() => { expect(rejected).toHaveBeenCalledWith(undefined, refusal) })
+      expect(archiveAll).toHaveBeenCalledWith('alpha')
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('the notice share takes the notice down, undoes an archive, and shows the archived rows', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'shell.overlay')

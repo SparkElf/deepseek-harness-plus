@@ -1,16 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import { SUPER_SESSION_ARCHIVE_PROTECTED } from '../src/api.ts'
 import { BUILTIN_BOT_ID, builtinBot } from '../src/builtin.ts'
 import { readBaseDocument } from '../src/presets.ts'
 import { agentsDomain, EMPTY_SUPER_SESSION, type SuperSessionMarker } from '../src/storage.ts'
 import {
   ensureSuperSession,
+  reinitSuperSession,
   setupSuperSession,
   superSessionGreetingPrompt,
   superSessionTitle,
   type SuperSessionHost,
+  type SuperSessionRegistryFace,
   type SuperSessionScheduleFace,
   type SuperSessionTask,
 } from '../src/super-session.ts'
@@ -30,12 +35,16 @@ function fakeHost(options: {
   const marker = { value: options.marker ?? EMPTY_SUPER_SESSION }
   let tasks = [...options.tasks ?? []]
   const existing = new Set(options.existing ?? [])
+  // The archive set is mutable: a forced archive lands in it while the session
+  // log persists, exactly as the real registry models archival.
+  const archived = [...options.archived ?? []]
   const calls = {
     created: [] as CreateRequest[],
     run: [] as string[],
     deleted: [] as string[],
     pinned: [] as string[],
     warnings: [] as string[],
+    archived: [] as Array<{ sessionId: string; options: { readonly stopActivity: true } }>,
   }
   let pinFailures = options.pinFailures ?? 0
   let seq = 0
@@ -76,13 +85,17 @@ function fakeHost(options: {
     },
     registry: {
       list: () => [{ path: '/workspace/default' }],
-      archivedSessionIds: options.archived ?? [],
+      archivedSessionIds: archived,
       pinSession: async (sessionId) => {
         if (pinFailures > 0) {
           pinFailures -= 1
           throw new Error('session not stored yet')
         }
         calls.pinned.push(sessionId)
+      },
+      archiveSession: async (sessionId, archiveOptions) => {
+        calls.archived.push({ sessionId, options: archiveOptions })
+        if (!archived.includes(sessionId)) archived.push(sessionId)
       },
     },
     sessionExists: async sessionId => existing.has(sessionId),
@@ -212,16 +225,47 @@ describe('setupSuperSession idempotence', () => {
     expect(marker.value.sessionId).toBe(outcome.sessionId)
   })
 
-  it('leaves an archived marked session alone: no pin and no recreation', async () => {
-    const { host, calls } = fakeHost({
+  it('rebuilds an archived marked session: fresh greeting, pin, and marker, never the archived id', async () => {
+    const { host, calls, marker } = fakeHost({
       marker: { sessionId: 'session-archived', greetedAt: 'T', createdAt: 'T', updatedAt: 'T' },
       existing: ['session-archived'],
       archived: ['session-archived'],
     })
     const outcome = await setupSuperSession(host)
-    expect(outcome).toEqual({ sessionId: 'session-archived', created: false })
-    expect(calls.pinned).toHaveLength(0)
-    expect(calls.created).toHaveLength(0)
+    expect(outcome.created).toBe(true)
+    expect(outcome.sessionId).not.toBe('session-archived')
+    expect(calls.created).toHaveLength(1)
+    expect(calls.run).toHaveLength(1)
+    expect(marker.value.sessionId).toBe(outcome.sessionId)
+    expect(marker.value.greetedAt).not.toBe('T')
+    expect(calls.pinned).toEqual([outcome.sessionId])
+  })
+})
+
+describe('reinitSuperSession', () => {
+  it('archives the live marked session with its work stopped, then creates, greets, pins, and marks a fresh one', async () => {
+    const { host, calls, marker } = fakeHost({
+      marker: { sessionId: 'session-old', greetedAt: 'T', createdAt: 'T', updatedAt: 'T' },
+      existing: ['session-old'],
+    })
+    const outcome = await reinitSuperSession(host)
+    expect(calls.archived).toEqual([{ sessionId: 'session-old', options: { stopActivity: true } }])
+    expect(outcome.created).toBe(true)
+    expect(outcome.sessionId).not.toBe('session-old')
+    expect(calls.run).toHaveLength(1)
+    expect(marker.value.sessionId).toBe(outcome.sessionId)
+    expect(marker.value.greetedAt).not.toBe('T')
+    expect(calls.pinned).toEqual([outcome.sessionId])
+  })
+
+  it('skips the archive when the marked session no longer exists and still creates a fresh one', async () => {
+    const { host, calls } = fakeHost({
+      marker: { sessionId: 'session-dead', greetedAt: 'T', createdAt: 'T', updatedAt: 'T' },
+    })
+    const outcome = await reinitSuperSession(host)
+    expect(calls.archived).toHaveLength(0)
+    expect(outcome.created).toBe(true)
+    expect(calls.pinned).toEqual([outcome.sessionId])
   })
 })
 
@@ -291,14 +335,23 @@ describe('ensureSuperSession over the real composition', () => {
   let stored: Set<string>
   let schedule: ReturnType<typeof scheduleStub>
   let pinned: string[]
+  let archived: string[]
+  let registryStub: SuperSessionRegistryFace
 
   const mountServices = async (child: Context): Promise<void> => {
     child.provide('schedule', schedule.face as never)
-    child.provide('workspaceRegistry', {
-      list: () => [{ id: 'ws-1', path: '/workspace/default' }],
-      archivedSessionIds: [],
+    registryStub = {
+      list: () => [{ path: '/workspace/default' }],
+      archivedSessionIds: archived,
       pinSession: async (sessionId: string) => { pinned.push(sessionId) },
-    } as never)
+      // The stub mirrors the real registry's admission dispatch, so the guard
+      // refuses a protected archive here exactly as it does in production.
+      archiveSession: async (sessionId: string) => {
+        await child.waterfall('workspace/session-archive-admission', { sessionId: brandString<SessionId>(sessionId) }, () => Promise.resolve())
+        if (!archived.includes(sessionId)) archived.push(sessionId)
+      },
+    }
+    child.provide('workspaceRegistry', registryStub as never)
     child.provide('sessionPersistence', {
       stat: async (sessionId: string) => stored.has(sessionId) ? { header: {} } : undefined,
     } as never)
@@ -311,6 +364,7 @@ describe('ensureSuperSession over the real composition', () => {
     stored = new Set()
     schedule = scheduleStub(stored)
     pinned = []
+    archived = []
     ;({ ctx, routes } = await harness(mountServices))
     // Preset registration is the last boot step; waiting it out settles the boot.
     await readBaseDocument(ctx, BUILTIN_BOT_ID, 10_000)
@@ -371,6 +425,58 @@ describe('ensureSuperSession over the real composition', () => {
     expect(outcome?.created).toBe(true)
     expect(schedule.created).toHaveLength(1)
     expect(schedule.created[0]!.target.create.agentPreset).toBe('bot-super')
+  })
+
+  it('refuses an archive of the marked session through the registry path with the protection code', async () => {
+    const domain = openDomain()
+    const first = await ensureSuperSession(ctx, domain)
+    await expect(registryStub.archiveSession(first!.sessionId, { stopActivity: true })).rejects.toMatchObject({
+      code: SUPER_SESSION_ARCHIVE_PROTECTED,
+      details: { sessionId: first!.sessionId },
+    })
+    expect(archived).toEqual([])
+  })
+
+  it('admits an archive of a custom bot\'s session: the protection is the built-in marker only', async () => {
+    const created = await callRoute(routes, 'create', {
+      name: 'Helper', avatar: 'robot', preset: { identity: 'I am Helper', duties: '', workStyle: '', replyStyle: '' },
+    })
+    expect(created.status).toBe(200)
+    await ensureSuperSession(ctx, openDomain())
+    await registryStub.archiveSession('custom-bot-session', { stopActivity: true })
+    expect(archived).toEqual(['custom-bot-session'])
+  })
+
+  it('reinitializes through the route: the forced archive is admitted, the fresh session greeted, pinned, and marked', async () => {
+    const domain = openDomain()
+    const first = await ensureSuperSession(ctx, domain)
+    const result = await callRoute(routes, 'super-reinit')
+    expect(result.status).toBe(200)
+    expect(result.json).toMatchObject({ created: true })
+    const fresh = result.json.sessionId as string
+    expect(fresh).not.toBe(first!.sessionId)
+    expect(archived).toEqual([first!.sessionId])
+    expect(pinned).toEqual([first!.sessionId, fresh])
+    expect(domain.global.get().sessionId).toBe(fresh)
+    expect(domain.global.get().greetedAt).not.toBe('')
+    // One greeting per incarnation: the reinit delivered a second one.
+    expect(schedule.run).toHaveLength(2)
+    // The fresh marker is protected in turn.
+    await expect(registryStub.archiveSession(fresh, { stopActivity: true })).rejects.toMatchObject({
+      code: SUPER_SESSION_ARCHIVE_PROTECTED,
+    })
+  })
+
+  it('self-heals an archived marker session on the next setup', async () => {
+    const domain = openDomain()
+    const first = await ensureSuperSession(ctx, domain)
+    // An archival from before the protection existed, or a crashed reinit.
+    archived.push(first!.sessionId)
+    const outcome = await ensureSuperSession(ctx, domain)
+    expect(outcome!.created).toBe(true)
+    expect(outcome!.sessionId).not.toBe(first!.sessionId)
+    expect(domain.global.get().sessionId).toBe(outcome!.sessionId)
+    expect(pinned).toEqual([first!.sessionId, outcome!.sessionId])
   })
 
   it('returns undefined while the schedule or workspace service is absent', async () => {
