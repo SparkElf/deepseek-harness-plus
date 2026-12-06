@@ -13,6 +13,7 @@ import { ToolRow } from '../components/ToolRow.tsx'
 import { detailsCardModel } from '../models/details-card-model.ts'
 import { parsedToolCall } from '../models/raw-tool-call.ts'
 import { toolRowModel } from '../models/tool-call-model.ts'
+import { toolFailureKey } from '../models/tool-failure-copy.ts'
 
 type DetailsRowProps = ToolCallViewProps & PropsLocale<'conversation'>
 
@@ -54,6 +55,8 @@ function subagentSummary(block: ToolCallViewProps['block']): string {
 export function DetailsRow({ toolName, block, cwd, home, openFile, inspect, useDisclosure, t }: DetailsRowProps) {
   const model = toolRowModel(toolName, block, cwd, home)
   const locale = document.documentElement.lang
+  // A classified failure leads with its localized summary; the expanded output keeps the recorded detail.
+  const failureKey = toolFailureKey(toolName, block)
   const taskSummary = toolName === 'subagent' || toolName === 'subagent_fork' ? subagentSummary(block) : undefined
   const details = useMemo(() => {
     const result = detailsCardModel(block, t, locale)
@@ -80,7 +83,7 @@ export function DetailsRow({ toolName, block, cwd, home, openFile, inspect, useD
       details={details}
       bodyRaw={model.bodyRaw}
       output={model.output}
-      errorSummary={model.errorSummary}
+      errorSummary={failureKey === undefined ? model.errorSummary : t(failureKey)}
       state={model.state}
       inspect={inspect}
       onOpenFile={openFile}
