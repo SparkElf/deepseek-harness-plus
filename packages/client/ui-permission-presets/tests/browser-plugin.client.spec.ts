@@ -337,4 +337,22 @@ describe('ui-permission browser plugin', () => {
     expect(b.permissionRow()).toBeUndefined()
     expect(b.permissionSelect()).toBeUndefined()
   })
+
+  it('hides display-only presets from the slash picker', async () => {
+    const b = await bench()
+    b.ctx.locale.setLocale('zh')
+    const proj = { sessionId: sid('s1') }
+    b.values.set(sid('s1'), { currentValue: 'delegated-full-access' })
+    b.setCatalog({ ...CATALOG, options: [
+      ...CATALOG.options,
+      { value: 'delegated-full-access', name: '委托完全权限', description: '委派子代理的安全边界。', selectable: false },
+    ] })
+    let options = await b.popup().options(proj, new AbortController().signal)
+    await vi.waitFor(async () => {
+      options = await b.popup().options(proj, new AbortController().signal)
+      expect(options.map(option => option.id))
+        .toEqual(['read-only', 'workspace-write', 'danger-full-access', 'auto'])
+    })
+    expect(options.some(option => option.id === 'delegated-full-access')).toBe(false)
+  })
 })

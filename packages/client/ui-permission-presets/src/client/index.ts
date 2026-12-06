@@ -81,6 +81,7 @@ function optionsOf(
   t: TranslateNS<typeof PERMISSION_ACCESS_NS>,
 ): SelectOption[] {
   return catalog.options
+    .filter(option => option.selectable !== false)
     .map(option => ({
       id: option.value,
       label: option.value === AUTO_REVIEW_PRESET
