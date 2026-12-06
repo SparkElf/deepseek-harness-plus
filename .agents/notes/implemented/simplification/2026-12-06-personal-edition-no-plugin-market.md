@@ -23,3 +23,7 @@ In a bare personal projection the market's only client-only auto-shim is `@deeps
 ## Verification
 
 `market-edition.spec.ts` reads the shipped manifest and patch layer: personal excludes `dshmarket`, team keeps it, and the Plus layer inserts `office-frame-forwarding`. Bare projections of both editions confirm the personal client-only shim diff is empty and the team mount set is unchanged (the market's bundle-layer check skips its shim once the Plus layer names the package). A working-tree `plus-130` mirror boots the personal profile and its sidebar carries no market row.
+
+## Related
+
+- [The personal edition keeps the market without its sidebar row](../bug-fix/2026-12-07-personal-market-sidebar-row-only.md) — partially superseded: the user's decision reverses the personal exclusion and keeps the market's install and auto-mount features; the `plus-office-preview` insert and its rationale remain, and the restored market defers to that bundle-layer row.

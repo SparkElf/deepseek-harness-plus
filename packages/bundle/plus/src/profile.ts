@@ -15,7 +15,7 @@ import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, posix, resolve, win32 } from 'node:path'
 import { parseDocument } from 'yaml'
-import { projectEdition, readDistributionFacts, writeProfileCompatibility } from './manifest.ts'
+import { projectEdition, readDistributionFacts, writeProfileCompatibility, type ProfileEdition } from './manifest.ts'
 import { readPatchSet } from './patch-set.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 
@@ -593,6 +593,7 @@ export function ensureProfile(
   // The app-boot preflight reads this before importing any plugin, so an upgraded or
   // freshly created profile must carry the distribution's grants on every materialization.
   writeProfileCompatibility(paths.profileDirectory, distribution.compatibilityExemptions, distribution.runtimeVersion)
+  seedMarketSidebarEntry(paths.profileDirectory, editionId === undefined ? undefined : distribution.editions[editionId])
   if (existsSync(manifestPath)) {
     // The workspace carries decisions the distribution owns — overrides and the build
     // script allowlist — and a distribution release changes them. Rewriting on every
@@ -653,6 +654,45 @@ export function ensureProfile(
     )
   }
   return true
+}
+
+/**
+ * Seed the market's saved sidebar-entry answer for an edition that ships the row off.
+ *
+ * dshmarket decides its `sidebar.panellist` row from the answer persisted in
+ * `<profile>/.dsh-market/state.json` (`sidebarEntry`), the same store its settings card
+ * writes through `/dsh-market/sidebar-entry`; since 1.85.1 an absent answer means on.
+ * The edition fact is a default, not a choice: a saved boolean answer — either value —
+ * is the user's and survives, and an unreadable state file is left to the market's own
+ * recovery rather than replaced. The write is atomic so a concurrent market boot never
+ * reads a half-written state.
+ *
+ * @param profileDirectory - the standalone profile directory.
+ * @param edition - the edition being materialized, or undefined for the full distribution.
+ */
+export function seedMarketSidebarEntry(profileDirectory: string, edition: ProfileEdition | undefined): void {
+  if (edition?.marketSidebarEntry !== false) return
+  if (!edition.packages.includes('dshmarket')) return
+  const statePath = join(profileDirectory, '.dsh-market', 'state.json')
+  let state: Record<string, unknown> = {}
+  if (existsSync(statePath)) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(readFileSync(statePath, 'utf8'))
+    } catch {
+      // The market logs and recovers from its own unreadable state; a seed must not
+      // destroy whatever the file still holds.
+      return
+    }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return
+    state = parsed as Record<string, unknown>
+    if (typeof state.sidebarEntry === 'boolean') return
+  }
+  state.sidebarEntry = false
+  mkdirSync(dirname(statePath), { recursive: true })
+  const temporary = statePath + '.dsh-plus-tmp'
+  writeFileSync(temporary, JSON.stringify(state, null, 2) + '\n')
+  renameSync(temporary, statePath)
 }
 
 /**
