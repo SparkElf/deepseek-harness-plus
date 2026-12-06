@@ -25,8 +25,8 @@
     },
     {
       "path": "context/Dockerfile.runtime-cli",
-      "bytes": 18857,
-      "sha256": "f894d524ab823760a3107bc5a28e7cd6cf589e01146779608bd615e60552b585"
+      "bytes": 18780,
+      "sha256": "62ac88a000e7fab1c3669c2155de8cbb26b28e39834382067e9b524a557310f4"
     },
     {
       "path": "context/README.md",

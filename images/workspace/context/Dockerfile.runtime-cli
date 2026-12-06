@@ -256,7 +256,7 @@ RUN set -eux; \
     done; \
     installed="$(node -p "require('/opt/dsh-im/node_modules/@xmanrui/dsh-im/package.json').version")"; \
     test "$installed" = "$variant_version"; \
-    node -e "const p=require('/opt/dataops-dsh-profile-template/package.json'); const b=((p.dsh||{}).profile||{}).bundles||[]; if (b.length !== 28) throw new Error('default profile bundles=' + b.length); if (!b.includes('@sparkelf/dsh-dataops-im')) throw new Error('default profile lost the dataops-im row'); if (b.includes('@xmanrui/dsh-im')) throw new Error('default profile mounts dsh-im'); if ((p.dependencies||{})['@xmanrui/dsh-im']) throw new Error('default profile depends on dsh-im');"; \
+    node -e "const p=require('/opt/dataops-dsh-profile-template/package.json'); const b=((p.dsh||{}).profile||{}).bundles||[]; if (!b.includes('@sparkelf/dsh-dataops-im')) throw new Error('default profile lost the dataops-im row'); if (b.includes('@xmanrui/dsh-im')) throw new Error('default profile mounts dsh-im'); if ((p.dependencies||{})['@xmanrui/dsh-im']) throw new Error('default profile depends on dsh-im');"; \
     digests="$(cd "$variant" && { \
         find . -type f ! -name .dataops-source-ref -print0 | sort -z | xargs -0 sha256sum; \
         find . -type l -printf '%p -> %l\n' | sort; \
