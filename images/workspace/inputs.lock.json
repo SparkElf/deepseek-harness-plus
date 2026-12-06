@@ -21,7 +21,7 @@
     {
       "path": "context/Dockerfile.plus-cli-src",
       "bytes": 46517,
-      "sha256": "6fb80c10ed6ff763e746815ecc1082a42d4e06985853770fec79007a3bdf643b"
+      "sha256": "ede5bf39d381370fcf1faa7f55bf9e620bde75b5822a49b4cd16f4a64cd64bde"
     },
     {
       "path": "context/Dockerfile.runtime-cli",
@@ -359,9 +359,9 @@
       "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=da0d9842537f4ce472691d53ad9467eaa5a0b0a8 and verifies git rev-parse HEAD instead of these bytes"
     },
     {
-      "path": "context/sparkelf-dsh-plus-0.2.9-alpha.169.tgz",
-      "bytes": 252528,
-      "sha256": "ff5f0e18fba5182ba8f4578ed1649711e20ac04c8d2668945814a4cb7cd79c72",
+      "path": "context/sparkelf-dsh-plus-0.2.9-alpha.170.tgz",
+      "bytes": 355898,
+      "sha256": "eb9c56e05e193996766e09100508d46154413b91144441f5f2b5063f004d48a7",
       "tracked": false,
       "required": true,
       "supply": "prepare-inputs.sh runs pnpm --filter @sparkelf/dsh-plus pack on this workspace; Dockerfile.plus-cli-src checks the package version, not these bytes"
