@@ -1125,7 +1125,6 @@
           "@sparkelf/dsh-plus",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
-          "dshmarket",
           "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "dsh-video-preview",
@@ -1164,7 +1163,6 @@
           "@sparkelf/dsh-web-runtime-compat",
           "@sparkelf/dsh-client-ui-skill-center",
           "@sparkelf/dsh-bot-agent",
-          "dshmarket",
           "@sparkelf/dsh-knowledge-base",
           "@sparkelf/dsh-data-insight",
           "@anysearch/anysearch-dsh"
@@ -1333,7 +1331,7 @@
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "0.2.3-alpha.4",
     "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "0.2.3-alpha.4",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.1-alpha.1",
+    "@sparkelf/dsh-plugin-backup": "workspace:*",
     "@sparkelf/dsh-plugin-mcp-credentials": "0.2.9-alpha.106",
     "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.124",
     "semver": ">=7.7.3",

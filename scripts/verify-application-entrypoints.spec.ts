@@ -29,6 +29,23 @@ describe('application entrypoints', () => {
     expect(applicationEntrypointViolations(resolve(import.meta.dirname, '..'))).toEqual([])
   })
 
+  it('accepts the Plus distribution installer bin and CLI as a build/install tool', () => {
+    const root = fixture()
+    write(root, 'packages/bundle/plus/package.json', JSON.stringify({ bin: { 'dsh-plus': 'lib/bin.js' } }))
+    write(root, 'packages/bundle/plus/src/bin.ts', '#!/usr/bin/env node\n')
+
+    expect(applicationEntrypointViolations(root)).toEqual([])
+  })
+
+  it('rejects a Plus distribution bin whose target drifts from the classified entry', () => {
+    const root = fixture()
+    write(root, 'packages/bundle/plus/package.json', JSON.stringify({ bin: { 'dsh-plus': 'lib/other.js' } }))
+
+    expect(applicationEntrypointViolations(root)).toEqual([
+      'packages/bundle/plus/package.json: classified bin must remain {"dsh-plus":"lib/bin.js"}, got {"dsh-plus":"lib/other.js"}',
+    ])
+  })
+
   it('rejects a package-level application bin', () => {
     const root = fixture()
     write(root, 'packages/example/app/package.json', JSON.stringify({ bin: { app: 'lib/bin.js' } }))
