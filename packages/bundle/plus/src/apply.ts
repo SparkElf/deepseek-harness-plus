@@ -43,7 +43,8 @@ interface InstalledPackage {
   manifest: Record<string, unknown>
 }
 
-interface RuntimePackage {
+/** One package name and the exact version the profile installs. */
+export interface RuntimePackage {
   name: string
   version: string
 }
@@ -650,6 +651,10 @@ function profilePatchConfiguration(
  * ensureProfile materializes redirected official packages as `npm:@sparkelf/<pkg>@<version>`
  * aliases while the edition requirement table carries the plain version; both spellings
  * install the same patched distribution, so the requirement check accepts the alias form.
+ * @param current - dependency spec the profile manifest carries.
+ * @param name - official package name the requirement table pins.
+ * @param spec - plain version the requirement table pins.
+ * @returns whether `current` is the redirect alias spelling of `name@spec`.
  */
 export function isRedirectAlias(current: string, name: string, spec: string): boolean {
   const basename = name.split('/')[1]
@@ -914,7 +919,7 @@ function applySelectedPatches(
   }
 }
 
-// Official bundles由dsh CLI dependency tree拥有，private workspace root不承担package resolution。
+// The profile's official scope unions the CLI's installed tree with the source workspace roster.
 function officialPackageRoot(dshRoot: string): string {
   return resolve(dshRoot, 'apps', 'cli')
 }
@@ -1000,9 +1005,48 @@ export function materializeOfficialPackageScope(
 }
 
 // Profile plugins resolve official peers from the exact source checkout, including peers outside the CLI closure.
-function linkOfficialPackages(profileDirectory: string, dshRoot: string): void {
+function linkOfficialPackages(profileDirectory: string, dshRoot: string): OfficialWorkspacePackage[] {
   const cliScope = resolve(officialPackageRoot(dshRoot), 'node_modules', '@deepseek-ai')
-  materializeOfficialPackageScope(profileDirectory, cliScope, listOfficialWorkspacePackages(dshRoot))
+  const workspacePackages = listOfficialWorkspacePackages(dshRoot)
+  materializeOfficialPackageScope(profileDirectory, cliScope, workspacePackages)
+  return workspacePackages
+}
+
+/**
+ * Project the lock's bundle rows to the versions the profile mounts.
+ *
+ * A bundle the profile manifest declares resolves from the profile's installed graph. Every
+ * other bundle is an official workspace package the profile links from the exact source
+ * checkout, so its version comes from the roster directory's manifest. `apps/cli` is not a
+ * resolution root: it does not declare every official bundle, and pnpm's strict linking
+ * exposes only declared dependencies there.
+ *
+ * @param bundles - bundle names the composed profile mounts.
+ * @param installedProfileDependencies - profile manifest dependencies after composition.
+ * @param profileDirectory - materialized Plus profile root.
+ * @param workspacePackages - official workspace roster of the exact DSH checkout.
+ * @returns one `{ name, version }` row per bundle, in input order.
+ * @throws when a bundle is neither a profile dependency nor a roster package, or a resolved
+ * manifest lacks a semantic version.
+ */
+export function projectBundleVersions(
+  bundles: readonly string[],
+  installedProfileDependencies: Readonly<Record<string, unknown>>,
+  profileDirectory: string,
+  workspacePackages: readonly OfficialWorkspacePackage[],
+): RuntimePackage[] {
+  const roster = new Map(workspacePackages.map(entry => [entry.name, entry.directory]))
+  return bundles.map((name) => {
+    if (installedProfileDependencies[name] !== undefined) {
+      return { name, version: resolveInstalledPackage(profileDirectory, name).version }
+    }
+    const directory = roster.get(name)
+    if (directory === undefined) {
+      throw new Error('bundle ' + name + ' is neither a profile dependency nor an official workspace package of the DSH checkout')
+    }
+    const manifest = readJsonObject(resolve(directory, 'package.json'), name + ' workspace manifest')
+    return { name, version: requireVersion(manifest.version, name + ' workspace version') }
+  })
 }
 
 function writeLock(profileDirectory: string, lock: Record<string, unknown>): string {
@@ -1071,18 +1115,13 @@ export function runApply(argv: readonly string[]): void {
     skipBuild,
     selection.sourceRevision,
   )
-  linkOfficialPackages(profileDirectory, dshRoot)
+  const workspacePackages = linkOfficialPackages(profileDirectory, dshRoot)
   const installedProfileDependencies = requireObject(
     readJsonObject(resolve(profileDirectory, 'package.json'), 'DSH profile manifest').dependencies,
     'DSH profile dependencies',
   )
   selection.lock.profile = {
-    bundles: selection.bundles.map((name) => {
-      const installed = installedProfileDependencies[name] === undefined
-        ? resolveInstalledPackage(officialPackageRoot(dshRoot), name)
-        : resolveInstalledPackage(profileDirectory, name)
-      return { name, version: installed.version }
-    }),
+    bundles: projectBundleVersions(selection.bundles, installedProfileDependencies, profileDirectory, workspacePackages),
     dependencies: selection.profileDependencies,
     allowBuilds: selection.allowBuilds,
   }
