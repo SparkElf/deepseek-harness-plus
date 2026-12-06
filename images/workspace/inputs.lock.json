@@ -15,8 +15,8 @@
     },
     {
       "path": "context/Dockerfile",
-      "bytes": 29432,
-      "sha256": "423d11016c4cc8d2e2dbe1dcbe90eb971d0841ba72804c68b5495dd6c21291d9"
+      "bytes": 29632,
+      "sha256": "5f67c5202311803ea7693aa3677cd11c7390e29dc6e11a9291fb8bdf4efc052e"
     },
     {
       "path": "context/Dockerfile.plus-cli-src",

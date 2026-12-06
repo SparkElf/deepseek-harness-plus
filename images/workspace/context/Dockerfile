@@ -238,15 +238,6 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 
 COPY --from=node-runtime /usr/local/ /usr/local/
 
-# 万相静态资产随 base 层继承（见 vendor-assets stage）。落盘后按 manifest 断言：逐文件
-# 存在/size/sha256 一致，且五个 pinned 库齐全，防 COPY 缺漏或半截目录进入运行镜像。
-# 预置脚本一并留在镜像里，供 verify-workspace-image 与运行期复核同一份清单。
-COPY --from=vendor-assets /opt/dataops/vendor /opt/dataops/vendor
-COPY provision-vendor-assets.mjs /usr/local/lib/dataops/provision-vendor-assets.mjs
-RUN set -eux; \
-    node /usr/local/lib/dataops/provision-vendor-assets.mjs --verify /opt/dataops/vendor; \
-    node -e "const m=require('/opt/dataops/vendor/manifest.json'); for (const l of ['echarts','marked','katex','gsap','three']) { if (!m.libs[l]) throw new Error('vendor lib missing: '+l); } console.log('vendor libs present:', Object.keys(m.libs).join(','))"
-
 # Host operations: the image shipped Python SSH libraries but no ssh(1), so an agent could not
 # run the ordinary command-line tooling it reaches for. `openssh-client` covers ssh, scp, and
 # ssh-keygen. These belong in this stage rather than the build stage: the final image starts from
@@ -523,3 +514,14 @@ RUN apt-get update \
 # variable is set here, at the end of the stage, rather than beside the install above: an ENV
 # changes the cache key of every RUN after it, and this one has nothing after it to invalidate.
 ENV NODE_PATH=/usr/local/lib/node_modules
+
+# 万相静态资产随 base 层继承（见 vendor-assets stage）。落盘后按 manifest 断言：逐文件
+# 存在/size/sha256 一致，且五个 pinned 库齐全，防 COPY 缺漏或半截目录进入运行镜像。
+# 预置脚本一并留在镜像里，供 verify-workspace-image 与运行期复核同一份清单。
+# 放在 stage 末尾：断言运行 node，而 Node 26 二进制依赖的 libatomic1 由上方 Host operations
+# apt 层安装；置于全部安装层之后也让那些层的缓存键保持稳定。
+COPY --from=vendor-assets /opt/dataops/vendor /opt/dataops/vendor
+COPY provision-vendor-assets.mjs /usr/local/lib/dataops/provision-vendor-assets.mjs
+RUN set -eux; \
+    node /usr/local/lib/dataops/provision-vendor-assets.mjs --verify /opt/dataops/vendor; \
+    node -e "const m=require('/opt/dataops/vendor/manifest.json'); for (const l of ['echarts','marked','katex','gsap','three']) { if (!m.libs[l]) throw new Error('vendor lib missing: '+l); } console.log('vendor libs present:', Object.keys(m.libs).join(','))"
