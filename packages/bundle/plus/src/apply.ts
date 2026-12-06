@@ -688,6 +688,16 @@ function writeProfilePnpmfile(profileDirectory: string): boolean {
   return true
 }
 
+/**
+ * ensureProfile materializes redirected official packages as `npm:@sparkelf/<pkg>@<version>`
+ * aliases while the edition requirement table carries the plain version; both spellings
+ * install the same patched distribution, so the requirement check accepts the alias form.
+ */
+export function isRedirectAlias(current: string, name: string, spec: string): boolean {
+  const basename = name.split('/')[1]
+  return basename !== undefined && current === 'npm:@sparkelf/' + basename + '@' + spec
+}
+
 function writeProfileRequirements(
   profileDirectory: string,
   dependencySpecs: Readonly<Record<string, string>>,
@@ -699,7 +709,7 @@ function writeProfileRequirements(
   let manifestChanged = false
   for (const [name, spec] of Object.entries(dependencySpecs)) {
     const current = dependencies[name]
-    if (current !== undefined && current !== spec) {
+    if (current !== undefined && current !== spec && !isRedirectAlias(current, name, spec)) {
       throw new Error('profile dependency ' + name + ' is configured as ' + JSON.stringify(current) + ', expected ' + spec)
     }
     if (current === undefined) {

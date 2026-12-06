@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  isRedirectAlias,
   materializeOfficialPackageScope,
   parseOfficialWorkspacePackages,
   resolvePatchPackageNames,
@@ -134,5 +135,16 @@ describe('patch package names', () => {
 
   it('returns an empty list when the patch set declares no entries', () => {
     expect(resolvePatchPackageNames({ patchSet: { entries: [] } } as never)).toEqual([])
+  })
+})
+
+describe('isRedirectAlias', () => {
+  it('accepts the sparkelf redirect alias spelling of a plain version requirement', () => {
+    expect(isRedirectAlias('npm:@sparkelf/dsh-timeline@0.2.3-alpha.4', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(true)
+  })
+  it('rejects a different version or unrelated alias', () => {
+    expect(isRedirectAlias('npm:@sparkelf/dsh-timeline@0.2.3-alpha.3', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(false)
+    expect(isRedirectAlias('npm:@sparkelf/dsh-other@0.2.3-alpha.4', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(false)
+    expect(isRedirectAlias('0.2.3-alpha.4', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(false)
   })
 })
