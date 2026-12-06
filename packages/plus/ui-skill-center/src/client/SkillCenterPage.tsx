@@ -483,7 +483,7 @@ export function SkillCenterPage({
   )
 
   return (
-    <div className={css.page}>
+    <div className={detail !== null ? css.page + ' ' + css.pageDetail : css.page}>
       <SafeArea>
         <div className={css.pageContent}>
           {detail !== null ? (

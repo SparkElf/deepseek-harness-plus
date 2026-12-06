@@ -1286,6 +1286,7 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
+  flex: none;
 }
 
 /* The package file tree: files open the preview, folders fold their children. */
@@ -1293,6 +1294,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The tree's own scrollport: a long package list scrolls here, never the page.
+   Narrow screens cap it at 60vh; the desktop detail layout below gives it the
+   sidebar's remaining height instead. */
+.treeScroll {
+  max-height: 60vh;
+  overflow-y: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l1);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l1);
 }
 
 .treeRow {
@@ -1368,4 +1379,95 @@
   font-size: 12px;
   line-height: 18px;
   overflow-wrap: anywhere;
+}
+
+/* ---- Desktop detail: viewport-fixed columns ------------------------------ */
+
+/* The detail fills the panel height and each column scrolls inside itself, so
+   the back action and the skill head stay put while a long document or a long
+   package file list scrolls. Narrow screens keep the stacked page scroll and
+   the 60vh tree cap above. */
+@media (min-width: 861px) {
+  .pageDetail {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pageDetail .safeArea,
+  .pageDetail .pageContent {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .detailPage {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .detailColumns {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .detailMain {
+    min-height: 0;
+  }
+
+  .previewCard {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .previewHead {
+    flex: none;
+  }
+
+  .previewBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* The document region keeps the primitive's own scrollport and fills the
+     card; the primitive's viewport cap would nest a second scrollbar. */
+  .previewBody [data-detail-document] {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .previewBody [data-detail-document] > [role='region'] {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .previewBody .bodyPre {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .detailSide {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .sideTreeCard {
+    flex: 1;
+    min-height: 160px;
+  }
+
+  .treeScroll {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
 }

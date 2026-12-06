@@ -133,6 +133,16 @@ describe('SkillDetail file tree and preview', () => {
     fireEvent.click(treeRow('references'))
     expect(treeRow('references/summarize.md')).toBeTruthy()
   })
+
+  it('renders the package tree inside its own scroll container', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    const scroll = document.querySelector('[class*="treeScroll"]') as HTMLElement
+    expect(scroll).toBeTruthy()
+    expect(scroll.contains(screen.getByRole('tree'))).toBe(true)
+    expect(scroll.closest('[class*="sideTreeCard"]')).toBeTruthy()
+  })
 })
 
 describe('SkillDetail header subtitle', () => {
