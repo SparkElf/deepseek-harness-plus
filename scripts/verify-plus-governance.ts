@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { satisfies, valid, validRange } from 'semver'
 import { loadCordisYaml } from './cordis-yaml.ts'
+import { assertEditionBundlesResolve } from '../packages/bundle/plus/src/manifest.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const distributionPath = 'packages/bundle/plus/package.json'
@@ -261,6 +262,9 @@ function main(): void {
     const packageName = packageNameFromSpecifier(name)
     if (!ownsRuntimePackage(packageName)) throw new Error('distribution must own Cordis row package ' + packageName)
   }
+  // Every edition's bundle rows must resolve in its projected dependencies: an npm alias
+  // installs under its alias directory, so a row naming the scoped build mounts nothing.
+  assertEditionBundlesResolve(resolve(root, 'packages/bundle/plus'))
   console.info('verify-plus-governance: profile composition, patch packages, source base, and curation are consistent.')
 }
 

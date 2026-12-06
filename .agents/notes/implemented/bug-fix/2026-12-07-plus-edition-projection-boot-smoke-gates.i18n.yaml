@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-edition-projection-boot-smoke-gates.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-edition-projection-boot-smoke-gates.md
+/agent-note-weld-edition-projection-and-boot-smoke-gates-into-the-plus-release-chain:
+  en: fe7ad7b8842582d8
+  zh: 5d9a290955115a4e
+/agent-note-weld-edition-projection-and-boot-smoke-gates-into-the-plus-release-chain/problem:
+  en: e9be1750eb02e3a9
+  zh: f8d8ecfcea51ca0b
+/agent-note-weld-edition-projection-and-boot-smoke-gates-into-the-plus-release-chain/decision:
+  en: 695474b51e5eadf6
+  zh: 676e8b120b7829b8
+/agent-note-weld-edition-projection-and-boot-smoke-gates-into-the-plus-release-chain/alternatives-considered:
+  en: f99c74385a0f6345
+  zh: e56341a2d2bfbe57
+/agent-note-weld-edition-projection-and-boot-smoke-gates-into-the-plus-release-chain/consequences:
+  en: 05125780a88f57f9
+  zh: 3f03988e0a8e5ed3
+/agent-note-weld-edition-projection-and-boot-smoke-gates-into-the-plus-release-chain/testing:
+  en: 4d2bb6118eacfd2b
+  zh: c2314386f0a336d3
