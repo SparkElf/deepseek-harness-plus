@@ -274,7 +274,7 @@ describe('registration and schemas', () => {
     ])
     const sessionSchema = mounted.ctx.tools.getAll().find(schema => schema.name === 'session_search')
     expect(sessionSchema?.parameters).not.toHaveProperty('properties.cursor')
-    expect(sessionSchema?.parameters).not.toHaveProperty('properties.limit')
+    expect(sessionSchema?.parameters).toHaveProperty('properties.limit')
     expect(sessionSchema?.parameters).not.toHaveProperty('properties.cwd')
     expect(mounted.ctx.tools.get('session_search')?.timeoutMs).toBe(1234)
     expect(mounted.ctx.tools.get('session_trace')?.timeoutMs).toBeUndefined()
@@ -415,6 +415,61 @@ describe('input validation and translation', () => {
     }
     expect(FakeQuery.sessionRequests.map(request => request.query))
       .toEqual(['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C'])
+  })
+
+  it('lists recent sessions newest-first within the default seven-day window when query is omitted', async () => {
+    const mounted = await mount()
+    const now = Date.now()
+    const day = 24 * 60 * 60 * 1000
+    await createSession(mounted.ctx, 'recent-new', '/work', now - day)
+    await createSession(mounted.ctx, 'recent-old', '/work', now - 6 * day)
+    await createSession(mounted.ctx, 'ancient', '/work', now - 30 * day)
+    await createSession(mounted.ctx, 'outside', '/elsewhere', now - day)
+    const result = await mounted.call('session_search', {})
+    expect(errorCode(result)).toBeUndefined()
+    const body = text(result)
+    expect(body).toContain('Recent sessions (2)')
+    expect(body).toContain('recent-new')
+    expect(body).toContain('recent-old')
+    expect(body).not.toContain('ancient')
+    expect(body).not.toContain('outside')
+    expect(body.indexOf('recent-new')).toBeLessThan(body.indexOf('recent-old'))
+    expect(mounted.ctx.tools.get('session_search')?.presentCall?.({}))
+      .toEqual({ card: 'generic', kind: 'search', title: 'Recent sessions' })
+  })
+
+  it('caps recent sessions at the model limit and reports the cap', async () => {
+    const mounted = await mount()
+    const now = Date.now()
+    for (let i = 0; i < 5; i += 1) await createSession(mounted.ctx, `recent-${i}`, '/work', now - i * 1000)
+    const body = text(await mounted.call('session_search', { limit: 2 }))
+    expect(body).toContain('Recent sessions (2)')
+    expect(body).toContain('recent-0')
+    expect(body).toContain('recent-1')
+    expect(body).not.toContain('recent-2')
+    expect(body).toContain('limit reached')
+  })
+
+  it('respects an explicit creation-time range in recent mode', async () => {
+    const mounted = await mount()
+    const now = Date.now()
+    const day = 24 * 60 * 60 * 1000
+    await createSession(mounted.ctx, 'in-range', '/work', now - 2 * day)
+    await createSession(mounted.ctx, 'out-range', '/work', now - 10 * day)
+    const body = text(await mounted.call('session_search', {
+      created_at_from: new Date(now - 3 * day).toISOString(),
+      created_at_to: new Date(now).toISOString(),
+    }))
+    expect(body).toContain('in-range')
+    expect(body).not.toContain('out-range')
+  })
+
+  it('validates the recent limit, ignores it with a query, and skips the query guard when query is omitted', async () => {
+    const mounted = await mount()
+    expect(errorCode(await mounted.call('session_search', { limit: 0 }))).toBe('SESSION_QUERY_INVALID_LIMIT')
+    expect(errorCode(await mounted.call('session_search', {}))).toBeUndefined()
+    expect(errorCode(await mounted.call('session_search', { query: 'needle', limit: 0 })))
+      .not.toBe('SESSION_QUERY_INVALID_LIMIT')
   })
 
   it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {

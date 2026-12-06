@@ -18,7 +18,8 @@ import {
 } from '@deepseek-ai/dsh-session-query'
 
 interface SessionSearchArgs {
-  query: string
+  query?: string
+  limit?: number
   session_ids?: string[]
   created_at_from?: string
   created_at_to?: string
@@ -43,7 +44,8 @@ interface EventFilterInput {
 }
 
 const sessionSearchParameters = {
-  query: { type: 'string', required: true, description: 'Literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected.' },
+  query: { type: 'string', description: 'Optional literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected. Omit it to list the most recent sessions by creation time instead of searching.' },
+  limit: { type: 'integer', description: 'Maximum recent sessions returned when query is omitted. Defaults to 20, capped by the deployment result bound. Ignored when query is provided.' },
   session_ids: { type: 'array', items: { type: 'string' }, description: 'Optional session ids to include.' },
   created_at_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time lower bound.' },
   created_at_to: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time upper bound.' },

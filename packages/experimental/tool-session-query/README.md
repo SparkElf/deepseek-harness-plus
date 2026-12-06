@@ -44,13 +44,13 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 | Tool | What the model gets |
 |---|---|
-| `session_search` | Sessions matching a literal query, ranked, with title and best-match excerpt; always omits the caller session |
+| `session_search` | With a query: sessions matching it, ranked, with title and best-match excerpt. Without a query: the most recent sessions by creation time (default last 7 days, `limit` default 20). Always omits the caller session |
 | `session_event_search` | Events matching a literal query inside one authorized session; for the current session it stops before the step that invoked it |
 | `session_trace` | The authorized ancestor chain and descendant tree of one session; unauthorized boundaries appear as markers without hidden ids |
 | `session_event_trace` | One event's positional replacements and cited source-event relationships |
 | `session_event_read` | One full unabridged event as JSON, plus optional neighboring event summaries |
 
-Workspace authority is conservative: cross-session access requires exact `cwd` equality between target and caller session, and a caller without `cwd` can inspect only itself. Requested parent ids are deduplicated and authority-checked before search; missing and cross-workspace guesses behave identically. Search results are cursor-free: a capped result asks the model to narrow its query, and never exposes provider cursors, offsets, page sizes, or a model-controlled limit. Timestamps at the tool boundary are timezone-qualified ISO 8601 and become inclusive epoch-millisecond filters. Both search tools normalize the query (trim, collapse whitespace) and reject it with `SESSION_QUERY_INVALID_QUERY` before any search when no retrieval-bearing token remains after removing whitespace, punctuation, and stopwords (including single-character stopwords such as `的` and `a`) — for example `的`, `a`, `。。。`, or `the of and`; a non-stopword single character (`钱`, `C`, `q`) is a valid keyword, and tokenizing on whitespace and punctuation keeps an unsegmented multi-character CJK phrase intact, so a normal Chinese query is accepted.
+Workspace authority is conservative: cross-session access requires exact `cwd` equality between target and caller session, and a caller without `cwd` can inspect only itself. Requested parent ids are deduplicated and authority-checked before search; missing and cross-workspace guesses behave identically. Search results are cursor-free: a capped result asks the model to narrow its query, and never exposes provider cursors, offsets, or page sizes. Timestamps at the tool boundary are timezone-qualified ISO 8601 and become inclusive epoch-millisecond filters. `session_search`'s query is optional: omitting it lists the most recent authorized sessions newest-first through `filterSessions`, within a creation-time window that defaults to the last seven days and is overridable per bound by `created_at_from`/`created_at_to`, capped by `limit` (default 20, never above the deployment result bound); the degenerate-query guard applies only when a query is provided. When a query is provided, both search tools normalize it (trim, collapse whitespace) and reject it with `SESSION_QUERY_INVALID_QUERY` before any search when no retrieval-bearing token remains after removing whitespace, punctuation, and stopwords (including single-character stopwords such as `的` and `a`) — for example `的`, `a`, `。。。`, or `the of and`; a non-stopword single character (`钱`, `C`, `q`) is a valid keyword, and tokenizing on whitespace and punctuation keeps an unsegmented multi-character CJK phrase intact, so a normal Chinese query is accepted.
 
 ### Failures and recovery
 
@@ -136,7 +136,7 @@ Prefix-stable while the plugin and guidance text are unchanged.
 
 #### What the model sees
 
-The model sees the generated [`session_search`, `session_event_search`, `session_trace`, `session_event_trace`, and `session_event_read` schemas](../../../docs/tool-catalog.md#deepseek-aidsh-tool-session-query). Search filters add fixed schema tokens, while cursors, workspace paths, output pagination, and model-controlled result limits remain absent.
+The model sees the generated [`session_search`, `session_event_search`, `session_trace`, `session_event_trace`, and `session_event_read` schemas](../../../docs/tool-catalog.md#deepseek-aidsh-tool-session-query). Search filters add fixed schema tokens, while cursors, workspace paths, and output pagination remain absent; the only model-controlled size is the recent-sessions `limit` that applies when `session_search` omits its query.
 
 #### Token effect
 
@@ -167,7 +167,7 @@ Append-only result text follows the reusable request prefix and does not invalid
 
 These limits define when this package is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
 
-- **Search caps without continuation** — search returns at most the deployment cap and asks the model to narrow its query when more matches exist; there is no continuation token.
+- **Search caps without continuation** — query search returns at most the deployment cap and asks the model to narrow its query when more matches exist; the query-less recent mode returns at most `limit` (default 20, bounded by the deployment cap) and asks the model to raise `limit` or narrow the time range. Neither mode exposes a continuation token.
 - **Conservative workspace identity** — workspace identity is exact-string `cwd` equality, so symlink-equivalent paths do not share authority.
 - **Inline payloads without the spill policy** — custom compositions without the generic spill policy accept complete trace and event payloads inline.
 
