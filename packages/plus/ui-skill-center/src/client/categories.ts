@@ -12,6 +12,22 @@
  * @module @sparkelf/dsh-client-ui-skill-center/client/categories
  */
 
+import type { SkillCenterLocaleKey } from './locales.ts'
+
+/**
+ * The reader-facing source label key for a host source level. The panel shows
+ * a source name, never the raw level or the discovery root path.
+ * @param level - the skill's source level as the list route served it.
+ * @returns the locale key naming the source; unrecognized levels read as custom.
+ */
+export function sourceLabelKey(level: string): SkillCenterLocaleKey {
+  if (level === 'bundled') return 'detail.sourceBundled'
+  if (level === 'user-dsh' || level === 'user-agents') return 'detail.sourceUser'
+  if (level === 'project-dsh' || level === 'project-agents') return 'detail.sourceProject'
+  if (level === 'runtime') return 'detail.sourceRuntime'
+  return 'detail.sourceCustom'
+}
+
 /** The market categories, each owning a hue and a glyph in the color table. */
 export type SkillCategory =
   | 'ai' | 'coding' | 'git' | 'devops' | 'search'

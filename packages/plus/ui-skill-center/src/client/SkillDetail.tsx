@@ -1,7 +1,7 @@
 /**
  * One skill's detail as an inner page of the skill panel (not a dialog): a back
- * action, a header with the semantic icon, name, and status badge, then two
- * columns. The left column previews the selected package file — SKILL.md by
+ * action, a header with the semantic icon, name, and a shared badge only for
+ * approved eligible skills, then two columns. The left column previews the selected package file — SKILL.md by
  * default, rendered as Markdown. The right column carries one action row — the
  * enable/disable toggle plus, for non-bundled skills, the share action — above
  * the compact facts card and the package's real file tree, whose rows switch
@@ -24,7 +24,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './SkillCenterPage.module.css'
 import { SkillFileIcon } from './SkillFileIcon.tsx'
-import type { SkillCategory } from './categories.ts'
+import { sourceLabelKey, type SkillCategory } from './categories.ts'
 import { type SkillApi, type SkillEntry, type SkillFilesPayload } from './api.ts'
 import { canSubmit, plazaEligible, type PlazaShare } from './plaza.ts'
 import type { SkillCenterLocaleKey } from './locales.ts'
@@ -225,15 +225,10 @@ export function SkillDetail({
 
   const tree = useMemo(() => files.status === 'ready' ? buildTree(files.payload.files) : [], [files])
 
-  const shareLabel = share.status === 'approved' ? t('plaza.statusApproved')
-    : share.status === 'pending' ? t('plaza.statusPending')
-      : share.status === 'rejected' ? t('plaza.statusRejected') : t('plaza.statusLocal')
   const facts: { key: SkillCenterLocaleKey; value: string }[] = []
   if (skill.whenToUse !== undefined) facts.push({ key: 'detail.whenToUse', value: skill.whenToUse })
   facts.push({ key: 'detail.category', value: t(('category.' + category) as SkillCenterLocaleKey) })
-  facts.push({ key: 'detail.source', value: skill.level })
-  if (skill.provider !== undefined) facts.push({ key: 'detail.provider', value: skill.provider })
-  if (skill.path !== undefined) facts.push({ key: 'detail.path', value: skill.path })
+  facts.push({ key: 'detail.source', value: t(sourceLabelKey(skill.level)) })
 
   const isMarkdown = selected !== null && selected.toLowerCase().endsWith('.md')
 
@@ -246,12 +241,12 @@ export function SkillDetail({
         <div className={css.detailPageHeading}>
           <div className={css.detailPageName}>
             {skill.i18n?.title ?? skill.name}
-            <span className={css.plazaBadge + ' ' + (share.status === 'approved' ? css.plazaBadgeApproved : share.status === 'rejected' ? css.plazaBadgeRejected : share.status === 'pending' ? css.plazaBadgePending : css.plazaBadgeLocal)}>
-              {shareLabel}
-            </span>
+            {plazaEligible(skill) && share.status === 'approved' ? (
+              <span className={css.plazaBadge + ' ' + css.plazaBadgeApproved} data-plaza-shared>{t('plaza.sharedTag')}</span>
+            ) : null}
           </div>
           <div className={css.detailPageSummary}>{skill.summary || skill.description}</div>
-          <div className={css.detailPageSource}>{t('detail.source')}: {skill.level}{skill.provider === undefined ? '' : ' · ' + skill.provider}</div>
+          <div className={css.detailPageSource}>{t('detail.source')}: {t(sourceLabelKey(skill.level))}</div>
         </div>
       </div>
 

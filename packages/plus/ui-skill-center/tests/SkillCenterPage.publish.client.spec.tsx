@@ -129,6 +129,8 @@ describe('bundled rows never offer publish', () => {
     const row = document.querySelector('[data-skill-name="builtin-demo"]') as HTMLElement
     expect(row.querySelector('[class*="switch"]')).not.toBeNull()
     expect([...row.querySelectorAll('button')].some(button => button.textContent === '上架')).toBe(false)
+    expect(row.querySelector('[data-plaza-shared]')).toBeNull()
+    expect(row.textContent).not.toContain('未共享')
     expect(publishButtons()).toEqual([])
   })
 
@@ -140,5 +142,6 @@ describe('bundled rows never offer publish', () => {
     fireEvent.click(document.querySelector('[data-tab="personal"]') as HTMLElement)
     await waitFor(() => expect(publishButtons().length).toBe(1))
     expect(document.querySelector('[data-skill-name="alpha"] [class*="rowCta"]')).not.toBeNull()
+    expect(document.querySelector('[data-tab-panel="personal"] [data-plaza-shared]')).toBeNull()
   })
 })
