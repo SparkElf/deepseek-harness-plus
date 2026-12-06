@@ -18,10 +18,9 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Built-in profile bundles, the standalone worktree tool, the Computer Use MCP profile
- * bundle, and the execution environment option, which have no plugin manager page, also
- * while enabled. Their Host availability and activation stay intact, so a deployment's
- * configuration still enables them.
+ * Built-in profile bundles, the standalone worktree tool, and the Computer Use MCP profile
+ * bundle, which have no plugin manager page, also while enabled. Their Host availability and
+ * activation stay intact, so a deployment's configuration still enables them.
  */
 export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-base',
@@ -33,7 +32,6 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-sdk-minimal',
   '@deepseek-ai/dsh-experimental-tool-worktree',
   '@deepseek-ai/dsh-cua-mcp',
-  '@deepseek-ai/dsh-client-ui-environment',
 ])
 
 /** Bundles whose plugin manager cards and details require the Desktop renderer. */
