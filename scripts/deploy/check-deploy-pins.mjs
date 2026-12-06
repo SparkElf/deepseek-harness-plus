@@ -22,7 +22,6 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 
 const dshHome = process.env.DSH_HOME || '/root/.dsh'
-const repoRoot = process.env.DSH_PLUS_REPO || '/root/projects/deepseek-harness-plus'
 const argv = process.argv.slice(2)
 const json = argv.includes('--json')
 const profileArgIndex = argv.indexOf('--profile')
@@ -172,13 +171,10 @@ if (bundlePatch === null) {
     extra.push('session-query-sqlite 有效配置 openAt 须为 first-search/startup（never 会禁用搜索）')
   }
 }
-const masterPatch = parsePatch(path.join(repoRoot, 'packages', 'bundle', 'plus', 'cordis.patch.yml'))
-if (masterPatch !== null) {
-  const masterInserted = new Set(masterPatch.filter(e => e && Array.isArray(e.insert)).flatMap(e => e.insert.map(i => i && i.id)))
-  for (const id of CRITICAL_INSERTS) if (!masterInserted.has(id)) extra.push(`dev master bundle patch 缺 insert 关键行 ${id}（发布源漂移）`)
-} else if (readText(path.join(repoRoot, 'packages', 'bundle', 'plus', 'cordis.patch.yml')) !== null) {
-  extra.push('dev master bundle patch 不可解析（发布源结构损坏，禁止据此发布 dsh-plus）')
-}
+// 部署 pin 权威是 mirror 内已安装的 @sparkelf/dsh-plus（上方 bundlePatch 已校验
+// 其关键 insert 行）。切换时不读取开发主仓 working tree：主仓可能落后于已发布的
+// 发行版，据其判定「发布源漂移」会在 mirror 本身正确时误拒切换。发布源对齐由
+// 发布时的 verify-plus-governance 把关，不属于本部署守卫。
 if (json) {
   console.log(JSON.stringify({ profileDir, bundleVersion, checked: results.length, mismatches: bad.length, extra, results }, null, 2))
 } else {
