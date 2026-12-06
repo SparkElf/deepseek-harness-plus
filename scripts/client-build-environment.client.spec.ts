@@ -212,6 +212,21 @@ describe('client build environment', () => {
     write(join(fixtureRoot, 'tracked.txt'), 'committed\n')
     expect(repositoryGitDirty(fixtureRoot)).toBe(false)
 
+    // Runtime state churn (profile pins/locks, session storages, plugin-manager
+    // logs) is not source drift and must not flag release branding dirty.
+    mkdirSync(join(fixtureRoot, 'profiles/plus'), { recursive: true })
+    write(join(fixtureRoot, 'profiles/plus/package.json'), '{"churn":1}\n')
+    mkdirSync(join(fixtureRoot, 'storages'), { recursive: true })
+    write(join(fixtureRoot, 'storages/session.json'), '{}\n')
+    mkdirSync(join(fixtureRoot, 'profiles/plus/.plugin-manager/logs/op-1'), { recursive: true })
+    write(join(fixtureRoot, 'profiles/plus/.plugin-manager/logs/op-1/log.txt'), 'x\n')
+    expect(repositoryGitDirty(fixtureRoot)).toBe(false)
+    write(join(fixtureRoot, 'tracked.txt'), 'drift\n')
+    expect(repositoryGitDirty(fixtureRoot)).toBe(true)
+    write(join(fixtureRoot, 'tracked.txt'), 'committed\n')
+    rmSync(join(fixtureRoot, 'profiles'), { recursive: true, force: true })
+    rmSync(join(fixtureRoot, 'storages'), { recursive: true, force: true })
+
     write(join(fixtureRoot, 'tracked.txt'), 'staged\n')
     git(fixtureRoot, ['add', 'tracked.txt'])
     expect(repositoryGitDirty(fixtureRoot)).toBe(true)
