@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.170",
+  "version": "0.2.9-alpha.172",
   "publishConfig": {
     "access": "public"
   },
@@ -59,6 +59,8 @@
         "@deepseek-ai/dsh-experimental-auto-review",
         "@deepseek-ai/dsh-timeline",
         "@deepseek-ai/dsh-client-ui-connectors",
+        "@deepseek-ai/dsh-experimental-liveshare",
+        "@deepseek-ai/dsh-session-auto-resume",
         "@sparkelf/dsh-mineru",
         "@sparkelf/dsh-officecli",
         "dshmarket",
@@ -67,7 +69,6 @@
         "dsh-video-preview",
         "@sparkelf/dsh-genui",
         "@anysearch/anysearch-dsh",
-        "@sparkelf/dsh-plugin-supervisor",
         "@sparkelf/dsh-plus",
         "dsh-sql-workbench",
         "@sparkelf/dsh-ssh-manager",
@@ -85,7 +86,7 @@
       "dependencies": {
         "@sparkelf/dsh-mineru": "0.1.4",
         "@sparkelf/dsh-officecli": "0.3.2",
-        "@sparkelf/dsh-plugin-supervisor": "0.1.20",
+        "@sparkelf/dsh-plugin-supervisor": "0.1.21",
         "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.5.4-sparkelf.1",
         "@sparkelf/dsh-workbench-vault": "0.1.2",
         "@sparkelf/dsh-ssh-manager": "0.7.5",
@@ -99,6 +100,10 @@
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-timeline": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-client-ui-connectors": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-experimental-liveshare": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-session-auto-resume": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-client-ui-brand-official": "0.2.3-alpha.4",
         "@sparkelf/dsh-genui": "0.17.0-sparkelf.4",
         "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.4",
@@ -1121,6 +1126,8 @@
         "bundles": [
           "@deepseek-ai/dsh-base",
           "@deepseek-ai/dsh-web-app",
+          "@deepseek-ai/dsh-experimental-liveshare",
+          "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-plus",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
@@ -1129,7 +1136,6 @@
           "dsh-video-preview",
           "@sparkelf/dsh-genui",
           "@anysearch/anysearch-dsh",
-          "@sparkelf/dsh-plugin-supervisor",
           "dsh-sql-workbench",
           "@sparkelf/dsh-ssh-manager",
           "@sparkelf/dsh-api-client",
@@ -1163,7 +1169,10 @@
           "@sparkelf/dsh-bot-agent",
           "@sparkelf/dsh-knowledge-base",
           "@sparkelf/dsh-data-insight",
-          "@anysearch/anysearch-dsh"
+          "@anysearch/anysearch-dsh",
+          "@deepseek-ai/dsh-experimental-liveshare",
+          "@deepseek-ai/dsh-experimental-liveshare-protocol",
+          "@deepseek-ai/dsh-session-auto-resume"
         ],
         "omit": []
       },
@@ -1173,13 +1182,14 @@
         "bundles": [
           "@deepseek-ai/dsh-base",
           "@deepseek-ai/dsh-web-app",
+          "@deepseek-ai/dsh-experimental-liveshare",
+          "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-plus",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
           "@sparkelf/dsh-office-viewer-fonts",
           "@sparkelf/dsh-genui",
           "@anysearch/anysearch-dsh",
-          "@sparkelf/dsh-plugin-supervisor",
           "dsh-sql-workbench",
           "@sparkelf/dsh-ssh-manager",
           "@sparkelf/dsh-api-client",
@@ -1231,7 +1241,10 @@
           "@sparkelf/dsh-artifact-app",
           "@sparkelf/dsh-web-runtime-compat",
           "dshmarket",
-          "@anysearch/anysearch-dsh"
+          "@anysearch/anysearch-dsh",
+          "@deepseek-ai/dsh-experimental-liveshare",
+          "@deepseek-ai/dsh-experimental-liveshare-protocol",
+          "@deepseek-ai/dsh-session-auto-resume"
         ],
         "omit": []
       },
@@ -1247,7 +1260,8 @@
           "dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "@sparkelf/dsh-genui",
-          "@sparkelf/dsh-plugin-supervisor",
+          "@deepseek-ai/dsh-experimental-liveshare",
+          "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-plus",
           "dsh-sql-workbench",
           "@sparkelf/dsh-ssh-manager",
@@ -1300,7 +1314,6 @@
           "@sparkelf/dsh-artifact-app",
           "@sparkelf/dsh-dataops-managed",
           "@sparkelf/dsh-data-insight",
-          "dsh-sql-workbench",
           "@sparkelf/dsh-query-result-analysis",
           "@sparkelf/dsh-knowledge-base",
           "@sparkelf/dsh-credential-manager",
@@ -1312,7 +1325,10 @@
           "@sparkelf/dsh-dataops-account",
           "@sparkelf/dsh-dataops-im",
           "@anysearch/anysearch-dsh",
-          "@sparkelf/dsh-web-runtime-compat"
+          "@sparkelf/dsh-web-runtime-compat",
+          "@deepseek-ai/dsh-experimental-liveshare",
+          "@deepseek-ai/dsh-experimental-liveshare-protocol",
+          "@deepseek-ai/dsh-session-auto-resume"
         ],
         "omit": [
           "@deepseek-ai/dsh-computer-use",
