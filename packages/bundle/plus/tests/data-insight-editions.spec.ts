@@ -78,4 +78,19 @@ describe('data-insight edition projection', () => {
     expect(editions.personal?.packages).not.toContain(MANAGED)
     expect(editions.personal?.bundles).not.toContain(MANAGED)
   })
+
+  it('projects brand-official into every edition so source-build resolves it from the profile', () => {
+    // The mirror source-build resolves each edition bundle's version from the profile
+    // dependencies; a bundle absent from them falls back to apps/cli, which does not
+    // declare brand-official, and the apply fails with MODULE_NOT_FOUND. The patch set
+    // republishes the official brand package, so the projected spec is the redirect alias.
+    const brand = '@deepseek-ai/dsh-client-ui-brand-official'
+    const editions = readDistributionProfile(DISTRIBUTION).editions
+    for (const id of ['personal', 'team', 'intranet-team']) {
+      expect(editions[id]?.packages, id).toContain(brand)
+      const { dependencies, bundles } = project(id)
+      expect(dependencies[brand], id).toBe('npm:@sparkelf/dsh-client-ui-brand-official@0.2.3-alpha.4')
+      expect(bundles, id).toContain(brand)
+    }
+  })
 })
