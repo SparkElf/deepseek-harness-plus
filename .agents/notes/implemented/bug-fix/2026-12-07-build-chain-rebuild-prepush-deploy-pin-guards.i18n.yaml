@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-build-chain-rebuild-prepush-deploy-pin-guards.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-build-chain-rebuild-prepush-deploy-pin-guards.md
+/agent-note-build-chain-rebuild-pre-push-and-deploy-pin-guards:
+  en: f31b5f4dce9392b8
+  zh: 3b34f0ff927929b3
+/agent-note-build-chain-rebuild-pre-push-and-deploy-pin-guards/problem:
+  en: 02d54dcdcf833d50
+  zh: ece83eaa06667e41
+/agent-note-build-chain-rebuild-pre-push-and-deploy-pin-guards/decision:
+  en: e2320703b1f0cfc1
+  zh: 9f61c7bd9fafa161
+/agent-note-build-chain-rebuild-pre-push-and-deploy-pin-guards/alternatives-considered:
+  en: 2a57c98564b19091
+  zh: 1936ce495a2331d5
+/agent-note-build-chain-rebuild-pre-push-and-deploy-pin-guards/consequences:
+  en: b8a525d57d68bc6c
+  zh: c6f2254f7b9495c4
+/agent-note-build-chain-rebuild-pre-push-and-deploy-pin-guards/testing:
+  en: bb4e19ffb8c5957c
+  zh: ff34b815fa28a421
