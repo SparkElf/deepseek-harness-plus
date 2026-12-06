@@ -1,9 +1,10 @@
 /**
  * One skill market row: a semantic file icon, the name and summary, the model
- * invocation switch, a visible publish CTA for non-bundled skills, and an
- * overflow menu holding the detail, unshare (non-bundled), and danger delete
- * actions. The row body opens the skill's inner detail page (owned by the
- * panel), not a dialog.
+ * invocation switch, a shared badge only once the plaza approves an eligible
+ * skill, a visible publish CTA for non-bundled skills, and an overflow menu
+ * holding the detail, unshare (non-bundled), and danger delete actions. The
+ * row body opens the skill's inner detail page (owned by the panel), not a
+ * dialog.
  *
  * Design-referenced from LobeHub's skill market (installed row → overflow menu
  * with danger uninstall) with original components, glyphs, and copy.
@@ -31,6 +32,8 @@ import type { SkillCenterLocaleKey } from './locales.ts'
 export interface SkillRowProps {
   skill: SkillEntry
   category: SkillCategory
+  /** The source group this row renders under; travels back with the detail open. */
+  groupKey: string
   t: (key: SkillCenterLocaleKey) => string
   share: PlazaShare
   shareBusy: boolean
@@ -39,7 +42,7 @@ export interface SkillRowProps {
   onDelete: (skill: SkillEntry) => void
   onShare: (skill: SkillEntry) => void
   onUnshare: (skill: SkillEntry, id: number) => void
-  onOpenDetail: (skill: SkillEntry) => void
+  onOpenDetail: (skill: SkillEntry, groupKey: string) => void
 }
 
 /**
@@ -48,14 +51,14 @@ export interface SkillRowProps {
  * @returns the row.
  */
 export function SkillRow({
-  skill, category, t, share, shareBusy, shareDisabled, onToggle, onDelete, onShare, onUnshare, onOpenDetail,
+  skill, category, groupKey, t, share, shareBusy, shareDisabled, onToggle, onDelete, onShare, onUnshare, onOpenDetail,
 }: SkillRowProps): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => { setMenuOpen(false) }, [])
   const toggleMenu = useCallback(() => { setMenuOpen(value => !value) }, [])
-  const openDetail = useCallback(() => { onOpenDetail(skill) }, [onOpenDetail, skill])
+  const openDetail = useCallback(() => { onOpenDetail(skill, groupKey) }, [onOpenDetail, skill, groupKey])
   const shareClick = useCallback(() => { onShare(skill) }, [onShare, skill])
-  const detailSelect = useCallback(() => { setMenuOpen(false); onOpenDetail(skill) }, [onOpenDetail, skill])
+  const detailSelect = useCallback(() => { setMenuOpen(false); onOpenDetail(skill, groupKey) }, [onOpenDetail, skill, groupKey])
   const unshareSelect = useCallback(() => {
     setMenuOpen(false)
     if (share.record !== undefined) onUnshare(skill, share.record.id)
@@ -64,9 +67,6 @@ export function SkillRow({
   // A project skill can come from a workspace other than the one being viewed, so its
   // origin is shown rather than left to look like it belongs to the workspace on screen.
   const foreign = skill.isActiveWorkspace === false && skill.workspaceName !== undefined
-  const shareLabel = share.status === 'approved' ? t('plaza.statusApproved')
-    : share.status === 'pending' ? t('plaza.statusPending')
-      : share.status === 'rejected' ? t('plaza.statusRejected') : t('plaza.statusLocal')
   const deletable = skill.path !== undefined && skill.linked !== true
   const eligible = plazaEligible(skill)
   return (
@@ -77,13 +77,11 @@ export function SkillRow({
           <span className={css.rowTitleRow}>
             <span className={css.rowTitle}>{skill.i18n?.title ?? skill.name}</span>
             {skill.workspaceName === undefined ? null : <span className={css.workspaceBadge}>{skill.workspaceName}</span>}
-            <span
-              className={css.plazaBadge + ' ' + (share.status === 'approved' ? css.plazaBadgeApproved : share.status === 'rejected' ? css.plazaBadgeRejected : share.status === 'pending' ? css.plazaBadgePending : css.plazaBadgeLocal)}
-              data-plaza-status={share.status}
-            >
-              {shareLabel}
-            </span>
-            {share.status === 'approved' ? <span className={css.plazaSharedTag} data-plaza-shared>{t('plaza.sharedTag')}</span> : null}
+            {eligible && share.status === 'approved' ? (
+              <span className={css.plazaBadge + ' ' + css.plazaBadgeApproved} data-plaza-status={share.status} data-plaza-shared>
+                {t('plaza.sharedTag')}
+              </span>
+            ) : null}
           </span>
           <span className={css.rowSummary}>{skill.summary || skill.description}</span>
           {share.status === 'rejected' && share.record?.reviewNote !== undefined ? (

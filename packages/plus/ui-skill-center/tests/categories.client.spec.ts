@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  CATEGORY_META, CATEGORY_ORDER, categoryCounts, classifySkill, isSkillCategory, parseGitHubRepo,
+  CATEGORY_META, CATEGORY_ORDER, categoryCounts, classifySkill, isSkillCategory, parseGitHubRepo, sourceLabelKey,
 } from '../src/client/categories.ts'
 
 describe('classifySkill', () => {
@@ -71,5 +71,21 @@ describe('parseGitHubRepo', () => {
     expect(parseGitHubRepo('https://github.com/acme')).toBeUndefined()
     expect(parseGitHubRepo('not a url')).toBeUndefined()
     expect(parseGitHubRepo('https://github.com/')).toBeUndefined()
+  })
+})
+
+describe('sourceLabelKey', () => {
+  it('names every host source group for readers', () => {
+    expect(sourceLabelKey('bundled')).toBe('detail.sourceBundled')
+    expect(sourceLabelKey('user-dsh')).toBe('detail.sourceUser')
+    expect(sourceLabelKey('user-agents')).toBe('detail.sourceUser')
+    expect(sourceLabelKey('project-dsh')).toBe('detail.sourceProject')
+    expect(sourceLabelKey('project-agents')).toBe('detail.sourceRepository')
+    expect(sourceLabelKey('custom')).toBe('detail.sourceCustom')
+    expect(sourceLabelKey('runtime')).toBe('detail.sourceRuntime')
+  })
+
+  it('reads unrecognized levels as custom', () => {
+    expect(sourceLabelKey('somewhere-else')).toBe('detail.sourceCustom')
   })
 })

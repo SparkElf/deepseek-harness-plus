@@ -34,7 +34,7 @@ import { SkillRow } from './SkillRow.tsx'
 import { SkillDetail } from './SkillDetail.tsx'
 import { Burger, SafeArea, TabBar } from './mobile.tsx'
 import {
-  categoryCounts, classifySkill, parseGitHubRepo,
+  categoryCounts, classifySkill, parseGitHubRepo, sourceLabelKey,
   type SkillCategory,
 } from './categories.ts'
 import { SkillApi, type ListPayload, type SkillEntry, type TranslationProgress } from './api.ts'
@@ -111,6 +111,23 @@ function DraftField({ label, children }: { label: string; children: ReactNode })
       <span className={css.fieldLabel}>{label}</span>
       {children}
     </div>
+  )
+}
+
+/** One category filter pill; module-level so its click handler stays stable per value. */
+function CategoryPill({ value, active, count, label, onSelect }: {
+  value: SkillCategory
+  active: boolean
+  count: number
+  label: string
+  onSelect: (value: SkillCategory) => void
+}): ReactNode {
+  const click = useCallback(() => { onSelect(value) }, [onSelect, value])
+  return (
+    <Pill active={active} onClick={click}>
+      {label}
+      <span className={css.pillCount}>{count}</span>
+    </Pill>
   )
 }
 
@@ -431,6 +448,20 @@ export function SkillCenterPage({
       return next
     })
   }, [])
+  const rowToggle = useCallback((s: SkillEntry, enabled: boolean) => { void toggle(s, enabled) }, [toggle])
+  const rowDelete = useCallback((s: SkillEntry) => { void remove(s) }, [remove])
+  const rowUnshare = useCallback((s: SkillEntry, id: number) => { void unshare(s, id) }, [unshare])
+  const rowOpenDetail = useCallback((s: SkillEntry, groupKey: string) => { setDetailRef({ groupKey, name: s.name }) }, [])
+  const closeDetail = useCallback(() => { setDetailRef(null) }, [])
+  const toggleCreating = useCallback(() => { setCreating(v => !v) }, [])
+  const closeCreating = useCallback(() => { setCreating(false) }, [])
+  const submitDraft = useCallback(() => { void submit() }, [submit])
+  const submitShareClick = useCallback(() => { void submitShare() }, [submitShare])
+  const changeInput = useCallback((e: { target: { value: string } }) => { setInput(e.target.value) }, [])
+  const clearSearch = useCallback(() => { setInput(''); setQuery('') }, [])
+  const toggleDrawer = useCallback(() => { setDrawerOpen(v => !v) }, [])
+  const selectAllCategory = useCallback(() => { setCategory('all') }, [])
+  const addGithub = useCallback(() => { if (githubRepo !== undefined) void installGithub(githubRepo.url) }, [installGithub, githubRepo])
 
   const cwd = state.kind === 'ready' ? state.payload.cwd : scope
   const renderRow = (skill: SkillEntry, skillCategory: SkillCategory, groupKey: string): ReactNode => (
@@ -442,11 +473,12 @@ export function SkillCenterPage({
       share={shareOf(skill.name, plazaRecords)}
       shareBusy={shareBusy}
       shareDisabled={plaza.kind === 'unavailable'}
-      onToggle={(s, enabled) => { void toggle(s, enabled) }}
-      onDelete={(s) => { void remove(s) }}
+      groupKey={groupKey}
+      onToggle={rowToggle}
+      onDelete={rowDelete}
       onShare={openShare}
-      onUnshare={(s, id) => { void unshare(s, id) }}
-      onOpenDetail={(s) => { setDetailRef({ groupKey, name: s.name }) }}
+      onUnshare={rowUnshare}
+      onOpenDetail={rowOpenDetail}
     />
   )
 
@@ -464,10 +496,10 @@ export function SkillCenterPage({
               share={shareOf(detail.name, plazaRecords)}
               shareBusy={shareBusy}
               shareDisabled={plaza.kind === 'unavailable'}
-              onBack={() => { setDetailRef(null) }}
-              onToggle={(s, enabled) => { void toggle(s, enabled) }}
+              onBack={closeDetail}
+              onToggle={rowToggle}
               onShare={openShare}
-              onUnshare={(s, id) => { void unshare(s, id) }}
+              onUnshare={rowUnshare}
             />
           ) : null}
           {detail === null ? (
@@ -498,7 +530,7 @@ export function SkillCenterPage({
                       variant="primary"
                       size="sm"
                       icon={<IconPlusOutlineRegular size={13} />}
-                      onClick={() => { setCreating(v => !v) }}
+                      onClick={toggleCreating}
                     >
                       {t('action.create')}
                     </Button>
@@ -510,16 +542,16 @@ export function SkillCenterPage({
 
           <Modal
             open={creating}
-            onClose={() => { setCreating(false) }}
+            onClose={closeCreating}
             title={t('create.title')}
             closeLabel={t('action.cancel')}
             className={css.dialog as string}
             footer={(
               <>
-                <Button variant="outline" autoFocus onClick={() => { setCreating(false) }}>
+                <Button variant="outline" autoFocus onClick={closeCreating}>
                   {t('action.cancel')}
                 </Button>
-                <Button variant="primary" onClick={() => { void submit() }}>
+                <Button variant="primary" onClick={submitDraft}>
                   {t('action.confirm')}
                 </Button>
               </>
@@ -622,7 +654,7 @@ export function SkillCenterPage({
             </div>
             <footer className={css.dialogFooter}>
               <Button variant="outline" disabled={shareBusy} onClick={closeShare}>{t('action.cancel')}</Button>
-              <Button variant="primary" disabled={shareBusy || shareLoading} onClick={() => { void submitShare() }}>{t('plaza.submit')}</Button>
+              <Button variant="primary" disabled={shareBusy || shareLoading} onClick={submitShareClick}>{t('plaza.submit')}</Button>
             </footer>
           </Modal>
 
@@ -635,7 +667,7 @@ export function SkillCenterPage({
                   placeholder={t('search.placeholder')}
                   aria-label={t('search.placeholder')}
                   value={input}
-                  onChange={(e) => { setInput(e.target.value) }}
+                  onChange={changeInput}
                 />
                 {input === '' ? null : (
                   <Button
@@ -644,7 +676,7 @@ export function SkillCenterPage({
                     className={css.searchClear}
                     aria-label={t('search.clear')}
                     icon={<CloseGlyph />}
-                    onClick={() => { setInput(''); setQuery('') }}
+                    onClick={clearSearch}
                   />
                 )}
               </div>
@@ -681,14 +713,18 @@ export function SkillCenterPage({
                 {tab === 'builtin' || tab === 'personal' ? (
                   <>
                     {counts.length > 0 ? (
-                      <Burger open={drawerOpen} onToggle={() => { setDrawerOpen(v => !v) }} label={t('filter.label')}>
+                      <Burger open={drawerOpen} onToggle={toggleDrawer} label={t('filter.label')}>
                         <div className={css.pills} role="group" aria-label={t('filter.label')}>
-                          <Pill active={category === 'all'} onClick={() => { setCategory('all') }}>{t('filter.all')}</Pill>
+                          <Pill active={category === 'all'} onClick={selectAllCategory}>{t('filter.all')}</Pill>
                           {counts.map(({ category: value, count }) => (
-                            <Pill key={value} active={category === value} onClick={() => { setCategory(value) }}>
-                              {t(('category.' + value) as SkillCenterLocaleKey)}
-                              <span className={css.pillCount}>{count}</span>
-                            </Pill>
+                            <CategoryPill
+                              key={value}
+                              value={value}
+                              active={category === value}
+                              count={count}
+                              label={t(('category.' + value) as SkillCenterLocaleKey)}
+                              onSelect={setCategory}
+                            />
                           ))}
                         </div>
                       </Burger>
@@ -717,7 +753,7 @@ export function SkillCenterPage({
                             size="sm"
                             disabled={githubBusy}
                             icon={githubBusy ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={14} />}
-                            onClick={() => { void installGithub(githubRepo.url) }}
+                            onClick={addGithub}
                           >
                             {githubBusy ? t('github.adding') : t('github.add')}
                           </Button>
@@ -746,7 +782,7 @@ export function SkillCenterPage({
                       return (
                         <div className={css.group} key={group.key}>
                           <h2 className={css.groupTitle}>
-                            {group.title}
+                            {t(sourceLabelKey(group.key))}
                             <span className={css.groupCount}>{group.skills.length}</span>
                             {group.skills.length > PREVIEW_LIMIT ? (
                               <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { toggleGroup(group.key) }}>

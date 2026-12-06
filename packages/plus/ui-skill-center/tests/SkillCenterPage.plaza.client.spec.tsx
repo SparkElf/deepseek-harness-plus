@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Local skill cards render the plaza's review state and the matching action:
- * local -> 上架, pending -> 待审核 + 取消共享, approved -> 已上架 + 已共享,
- * rejected -> 已驳回 + 重新提交. A 503 shows the not-ready banner and disables
- * publishing rather than inventing a status.
+ * Local skill cards render the plaza's review state through actions and one
+ * badge: only an approved share shows 已共享; local/pending/rejected carry no
+ * badge (rejected keeps its review note and 重新提交). A 503 shows the
+ * not-ready banner and disables publishing rather than inventing a status.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentProps } from 'react'
@@ -70,19 +70,24 @@ describe('SkillCenterPage plaza cards', () => {
     await waitFor(() => expect(screen.getAllByText('alpha').length).toBeGreaterThan(0))
     const card = (name: string) => document.querySelector(`[data-skill-name="${name}"]`) as HTMLElement
     expect(card('alpha').dataset.plazaStatus).toBe('approved')
-    expect(card('alpha').textContent).toContain('已上架')
     expect(card('alpha').querySelector('[data-plaza-shared]')?.textContent).toBe('已共享')
+    expect(card('alpha').textContent).not.toContain('已上架')
     // Unshare is an overflow-menu action on an installed row, not inline copy.
     fireEvent.click(card('alpha').querySelector('[aria-label="更多操作"]') as HTMLElement)
     expect(await screen.findByText('取消共享')).toBeTruthy()
     fireEvent.click(document.body)
+    // Only an approved share carries a badge; pending/rejected/local carry none.
     expect(card('beta').dataset.plazaStatus).toBe('pending')
-    expect(card('beta').textContent).toContain('待审核')
+    expect(card('beta').querySelector('[data-plaza-shared]')).toBeNull()
+    expect(card('beta').textContent).not.toContain('待审核')
     expect(card('gamma').dataset.plazaStatus).toBe('rejected')
-    expect(card('gamma').textContent).toContain('已驳回')
+    expect(card('gamma').querySelector('[data-plaza-shared]')).toBeNull()
+    expect(card('gamma').textContent).not.toContain('已驳回')
     expect(card('gamma').textContent).toContain('重新提交')
+    expect(card('gamma').textContent).toContain('需要示例')
     expect(card('delta').dataset.plazaStatus).toBe('local')
     expect(card('delta').textContent).toContain('上架')
+    expect(card('delta').textContent).not.toContain('未共享')
   })
 
   it('disables publishing and shows the not-ready banner on 503', async () => {

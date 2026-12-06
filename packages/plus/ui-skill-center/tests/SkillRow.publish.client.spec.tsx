@@ -42,6 +42,7 @@ function mount(skill: SkillEntry, share: PlazaShare): Handlers {
     <SkillRow
       skill={skill}
       category="general"
+      groupKey="user-dsh"
       t={t}
       share={share}
       shareBusy={false}
@@ -116,5 +117,33 @@ describe('SkillRow personal plaza actions', () => {
       mount({ ...base, level }, local)
       expect(cta()?.textContent, level).toBe(zh['plaza.share'])
     }
+  })
+})
+
+describe('SkillRow shared badge', () => {
+  const badge = (): Element | null => document.querySelector('[data-plaza-shared]')
+
+  it('shows 已共享 only for an approved eligible row', () => {
+    mount(base, mine)
+    expect(badge()?.textContent).toBe(zh['plaza.sharedTag'])
+  })
+
+  it('carries no badge for local, pending or rejected eligible rows', () => {
+    const shares: PlazaShare[] = [
+      local,
+      { status: 'pending', sharedByMe: true, record: { id: 7, name: 'demo-skill' } },
+      { status: 'rejected', sharedByMe: true, record: { id: 7, name: 'demo-skill' } },
+    ]
+    for (const share of shares) {
+      cleanup()
+      mount(base, share)
+      expect(badge()).toBeNull()
+      expect(screen.queryByText('未共享')).toBeNull()
+    }
+  })
+
+  it('carries no badge for bundled rows even with a legacy approved record', () => {
+    mount({ ...base, level: 'bundled' }, mine)
+    expect(badge()).toBeNull()
   })
 })

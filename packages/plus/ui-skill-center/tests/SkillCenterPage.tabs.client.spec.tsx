@@ -59,6 +59,23 @@ function mount(overrides: Partial<ComponentProps<typeof SkillCenterPage>> = {}):
   render(<SkillCenterPage {...props} />)
 }
 
+describe('group headers', () => {
+  it('show reader-facing source names instead of discovery root paths', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-skill-name="bundled-alpha"]')).not.toBeNull())
+    const builtinHeaders = [...document.querySelectorAll('[class*="groupTitle"]')].map(node => node.textContent ?? '')
+    expect(builtinHeaders.some(text => text.startsWith('系统内置'))).toBe(true)
+    fireEvent.click(document.querySelector('[data-tab="personal"]') as HTMLElement)
+    await waitFor(() => expect(document.querySelector('[data-skill-name="user-alpha"]')).not.toBeNull())
+    const personalHeaders = [...document.querySelectorAll('[class*="groupTitle"]')].map(node => node.textContent ?? '')
+    expect(personalHeaders.some(text => text.startsWith('个人'))).toBe(true)
+    expect(personalHeaders.some(text => text.startsWith('项目'))).toBe(true)
+    expect(personalHeaders.join('')).not.toContain('.dsh/skills')
+    expect(personalHeaders.join('')).not.toContain('~')
+  })
+})
+
 function tab(label: string): HTMLButtonElement {
   const match = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
     .find(candidate => candidate.textContent?.startsWith(label))

@@ -24,8 +24,12 @@ export interface SkillCenterLocale {
   'translate.label': string
   'detail.whenToUse': string
   'detail.source': string
-  'detail.provider': string
-  'detail.path': string
+  'detail.sourceBundled': string
+  'detail.sourceUser': string
+  'detail.sourceProject': string
+  'detail.sourceRepository': string
+  'detail.sourceCustom': string
+  'detail.sourceRuntime': string
   'detail.content': string
   'action.cancel': string
   'action.confirm': string
@@ -48,10 +52,6 @@ export interface SkillCenterLocale {
   'create.rootUser': string
   'create.rootProject': string
   'delete.confirm': string
-  'plaza.statusLocal': string
-  'plaza.statusPending': string
-  'plaza.statusApproved': string
-  'plaza.statusRejected': string
   'plaza.sharedTag': string
   'plaza.share': string
   'plaza.resubmit': string
@@ -145,8 +145,12 @@ export const zh: SkillCenterLocale = {
   'translate.label': '中文翻译',
   'detail.whenToUse': '何时使用',
   'detail.source': '来源',
-  'detail.provider': '提供方',
-  'detail.path': '位置',
+  'detail.sourceBundled': '系统内置',
+  'detail.sourceUser': '个人',
+  'detail.sourceProject': '项目',
+  'detail.sourceRepository': '仓库',
+  'detail.sourceCustom': '自定义',
+  'detail.sourceRuntime': '运行时',
   'detail.content': '技能内容',
   'action.cancel': '取消',
   'action.confirm': '确定',
@@ -169,10 +173,6 @@ export const zh: SkillCenterLocale = {
   'create.rootUser': '用户级',
   'create.rootProject': '项目级',
   'delete.confirm': '删除后可从 .trash 恢复。确定删除？',
-  'plaza.statusLocal': '未共享',
-  'plaza.statusPending': '待审核',
-  'plaza.statusApproved': '已上架',
-  'plaza.statusRejected': '已驳回',
   'plaza.sharedTag': '已共享',
   'plaza.share': '上架',
   'plaza.resubmit': '重新提交',
@@ -263,8 +263,12 @@ export const en: SkillCenterLocale = {
   'translate.label': 'Chinese',
   'detail.whenToUse': 'When to use',
   'detail.source': 'Source',
-  'detail.provider': 'Provider',
-  'detail.path': 'Location',
+  'detail.sourceBundled': 'Bundled',
+  'detail.sourceUser': 'Personal',
+  'detail.sourceProject': 'Project',
+  'detail.sourceRepository': 'Repository',
+  'detail.sourceCustom': 'Custom',
+  'detail.sourceRuntime': 'Runtime',
   'detail.content': 'Skill content',
   'action.cancel': 'Cancel',
   'action.confirm': 'Confirm',
@@ -287,10 +291,6 @@ export const en: SkillCenterLocale = {
   'create.rootUser': 'User',
   'create.rootProject': 'Project',
   'delete.confirm': 'Deleting moves it into .trash, where it can be restored. Delete?',
-  'plaza.statusLocal': 'Local',
-  'plaza.statusPending': 'Pending review',
-  'plaza.statusApproved': 'Published',
-  'plaza.statusRejected': 'Rejected',
   'plaza.sharedTag': 'Shared',
   'plaza.share': 'Publish',
   'plaza.resubmit': 'Resubmit',

@@ -231,11 +231,42 @@ describe('SkillDetail facts placement', () => {
     const side = document.querySelector('aside') as HTMLElement
     expect(side.textContent).toContain('分类')
     expect(side.textContent).toContain('来源')
-    expect(side.textContent).toContain('位置')
+    expect(side.textContent).toContain('个人')
+    expect(side.textContent).not.toContain('位置')
+    expect(side.textContent).not.toContain('提供方')
+    expect(side.textContent).not.toContain('user-dsh')
+    expect(side.textContent).not.toContain('/home/u/.dsh/skills')
     const main = document.querySelector('[class*="detailMain"]') as HTMLElement
     expect(main.textContent).not.toContain('分类')
     expect(screen.queryByText('安装方式')).toBeNull()
     expect(screen.queryByRole('tab', { name: '我是人类' })).toBeNull()
     expect(screen.queryByRole('button', { name: '复制提示词' })).toBeNull()
+  })
+})
+
+describe('SkillDetail shared badge', () => {
+  it('shows 已共享 only for an approved eligible skill', async () => {
+    stubFetch()
+    mount({ share: { status: 'approved', sharedByMe: true, record: { id: 7, name: 'demo-skill' } } })
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(document.querySelector('[data-plaza-shared]')?.textContent).toBe('已共享')
+  })
+
+  it('carries no badge for a local eligible skill', async () => {
+    stubFetch()
+    mount()
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(document.querySelector('[data-plaza-shared]')).toBeNull()
+    expect(screen.queryByText('未共享')).toBeNull()
+  })
+
+  it('carries no badge for a bundled skill with a legacy approved record', async () => {
+    stubFetch()
+    mount({
+      skill: { ...skill, level: 'bundled' },
+      share: { status: 'approved', sharedByMe: true, record: { id: 7, name: 'demo-skill' } },
+    })
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(document.querySelector('[data-plaza-shared]')).toBeNull()
   })
 })
