@@ -53,7 +53,7 @@ ARG DATAOPS_EXTRA_PATCH_PACKAGES=
 # standalone pins 51 of those names to the version it was built against, so a runtime ahead of that
 # set leaves every one of them in two versions at once. Measured 2026-10-15, raising it to
 # 0.2.1-alpha.3 produced 40 duplicate packages and DSH would not start.
-ARG DSH_RUNTIME_VERSION=0.2.3-alpha.2
+ARG DSH_RUNTIME_VERSION=0.2.3-alpha.4
 # 11.7.0 can leave install workers alive after completion; 11.23.0 fixes that hang.
 ARG DSH_PNPM_VERSION=11.23.0
 ARG DSH_NPM_FETCH_ATTEMPTS=5
@@ -176,6 +176,18 @@ RUN set -eux; \
     chromium_bin="$(find "${PLAYWRIGHT_BROWSERS_PATH}" -type f -path '*/chromium-*/chrome-linux*/chrome' | head -1)"; \
     test -x "${chromium_bin}"
 
+# 万相静态资产（团队版内网代理）：build 时从 npm 拉 pinned 前端库落 /opt/dataops/vendor，
+# 运行期不回源。目录名带版本、内容不可变，manifest.json 原子写入并自校验（存在/size/sha256）。
+# 与 Playwright 浏览器同理放在 base 层，让每一张运行镜像都继承；宿主 nginx 的 /static/vendor/
+# 由 deploy/source 的 sync_vendor_assets 从这张镜像提取。registry 沿用 dsh-build-base 的镜像源。
+FROM dsh-build-base AS vendor-assets
+COPY provision-vendor-assets.mjs /tmp/provision-vendor-assets.mjs
+RUN --mount=type=cache,id=dataops-workspace-npm,target=/root/.npm,sharing=locked \
+    set -eux; \
+    node /tmp/provision-vendor-assets.mjs --out /opt/dataops/vendor; \
+    node /tmp/provision-vendor-assets.mjs --verify /opt/dataops/vendor; \
+    rm -f /tmp/provision-vendor-assets.mjs
+
 FROM ${PYTHON_BASE_IMAGE} AS workspace-base
 # The officecli engine and the asset name it was built from travel with the base so the runtime
 # layer can install the binary under the name the npm launcher resolves for this architecture.
@@ -225,6 +237,15 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     DATAOPS_DSH_PROFILE_TEMPLATE=/opt/dataops-dsh-profile-template
 
 COPY --from=node-runtime /usr/local/ /usr/local/
+
+# 万相静态资产随 base 层继承（见 vendor-assets stage）。落盘后按 manifest 断言：逐文件
+# 存在/size/sha256 一致，且五个 pinned 库齐全，防 COPY 缺漏或半截目录进入运行镜像。
+# 预置脚本一并留在镜像里，供 verify-workspace-image 与运行期复核同一份清单。
+COPY --from=vendor-assets /opt/dataops/vendor /opt/dataops/vendor
+COPY provision-vendor-assets.mjs /usr/local/lib/dataops/provision-vendor-assets.mjs
+RUN set -eux; \
+    node /usr/local/lib/dataops/provision-vendor-assets.mjs --verify /opt/dataops/vendor; \
+    node -e "const m=require('/opt/dataops/vendor/manifest.json'); for (const l of ['echarts','marked','katex','gsap','three']) { if (!m.libs[l]) throw new Error('vendor lib missing: '+l); } console.log('vendor libs present:', Object.keys(m.libs).join(','))"
 
 # Host operations: the image shipped Python SSH libraries but no ssh(1), so an agent could not
 # run the ordinary command-line tooling it reaches for. `openssh-client` covers ssh, scp, and

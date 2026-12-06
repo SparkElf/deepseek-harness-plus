@@ -14,11 +14,11 @@
     "and the build must say so instead of claiming a registry release."
   ],
   "pins": {
-    "@sparkelf/dsh-officecli": "0.2.3",
+    "@sparkelf/dsh-officecli": "0.3.2",
     "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
-    "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.22",
-    "@sparkelf/dsh-knowledge-base": "0.6.3",
-    "@sparkelf/dsh-dataops-managed": "0.4.2",
+    "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.25",
+    "@sparkelf/dsh-knowledge-base": "0.6.41",
+    "@sparkelf/dsh-dataops-managed": "0.4.4",
     "@sparkelf/dsh-dataops-im": {
       "source": "tarball",
       "package": "@sparkelf/dsh-dataops-im",

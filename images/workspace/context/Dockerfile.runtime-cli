@@ -16,18 +16,18 @@ FROM ${DSH_LAYER_IMAGE}
 # below writes it before the ENV block that used to introduce the name.
 ARG DSH_PLUS_VERSION
 
-# The sidebar fix is shipped as a vendored tarball (not registry-published yet). Keep the bytes
-# beside the profile that names them, so a later `pnpm install` in this image can still resolve
-# the `file:` dependency the plus layer wrote.
-ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.30.1-sparkelf.22.tgz
-ARG DATAOPS_VENDORED_SIDEBAR_SHA256=0f8c41c38b0bfaf744c9866e7766d3d5ce444cfa0ac4eb87997d7479c4abb9b4
+# The sidebar pin is registry-published; the vendored tarball stays beside the profile as a
+# byte-for-byte mirror, so a later `pnpm install` in this image can still resolve the same
+# reviewed bytes offline.
+ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz
+ARG DATAOPS_VENDORED_SIDEBAR_SHA256=3ff330e5359277098fc9ee700558bce550d2d92d987853941a2b58a0e42f50d4
 COPY vendor/ /opt/dataops-vendor/
 COPY vendor/${DATAOPS_VENDORED_SIDEBAR} /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}
 RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}" | sha256sum -c -
 
-# The dataops-managed 0.3.54 browser-skill pin is a vendored tarball for the same reason.
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.1.tgz
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=7b7cc90aa9d5f239703654a485b8dcaa0a41f1a4e9bfeda4acd6bde8ce6ba63d
+# The dataops-managed mirror is a vendored tarball for the same reason.
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.4.tgz
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=0746071b76a92d95d3df6691b90665ca3138fef838db13f088ad0e4157931ebf
 COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
