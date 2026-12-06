@@ -157,7 +157,7 @@ lefthook is configured in `lefthook.yml` as a fast local checkpoint:
 
 - `pre-commit` verifies staged pairing records against the staged owner blobs, validates staged files with the project-free `.oxlintrc.staged.json` profile and applies Oxlint fixes with one bounded retry, checks the staged diff for whitespace errors, checks pi-ai provider metadata when its inputs or generated file are staged, and runs the vendor manifest guard.
 - `pre-merge-commit` performs the same index-backed pairing check before Git creates an automatic merge commit.
-- `pre-push` runs `pnpm run typecheck`, which generates Typert contracts without bundling before the Client TypeScript check and checks both aggregates.
+- `pre-push` runs [typecheck-changed.ts](../scripts/typecheck-changed.ts) (`tsx scripts/typecheck-changed.ts --base origin/master`), skipping doc-only pushes, checking affected package/app projects with `tsc -b`, and falling back to full `pnpm run typecheck` when build infrastructure changes; CI runs full [run-gates.ts](../scripts/run-gates.ts).
 
 The vendor manifest guard checks that changes under `vendor/*/src` are staged with the matching `vendor/README.md` manifest update, and changes under `vendor/im/*/src` with `vendor/im/README.md`. Read the owning README before editing vendored code.
 
@@ -167,7 +167,7 @@ Apart from the scoped pairing and provider metadata checks, the hooks intentiona
 
 Contributors can opt into the comprehensive local gate set with `pnpm run check:all`. The command is independent of the Git hooks and is not an agent instruction.
 
-Outside CI (`CI` other than `true`), default worker counts follow the [local worker budget](../scripts/parallelism.ts): 12 for gate schedulers, `build`, `typecheck`, Oxlint, and publint, and 48 for Vitest forks and local coverage. `doc-sync`, `test:docs`, `hygiene`, and `check:all` run at most 8 gates at once, in CI as well. `os.availableParallelism()` reports host CPUs rather than a container's CPU quota, so uncapped defaults oversubscribe shared hosts. CI keeps the runner's CPU count. `DSH_GATE_CONCURRENCY`, `DSH_OXLINT_THREADS`, `DSH_COVERAGE_MAX_WORKERS`, and Vitest `--maxWorkers` override the defaults.
+Outside CI (`CI` other than `true`), default worker counts follow the [local worker budget](../scripts/parallelism.ts): `LOCAL_PARALLELISM_CAP` (`4`) for gate schedulers, `build`, `typecheck`, Oxlint, and publint, and `LOCAL_TEST_PARALLELISM_CAP` (`2`) for Vitest forks and local coverage (`1` automatically when running inside `serial-heavy.sh --light`, where `DSH_SERIAL_HEAVY_ACTIVE_TIER=light`). `doc-sync`, `test:docs`, `hygiene`, and `check:all` run at most 8 gates at once, in CI as well. `os.availableParallelism()` reports host CPUs rather than a container's CPU quota, so uncapped defaults oversubscribe shared hosts. CI keeps the runner's CPU count. `DSH_GATE_CONCURRENCY`, `DSH_OXLINT_THREADS`, `DSH_COVERAGE_MAX_WORKERS`, `DSH_LOCAL_TEST_WORKERS`, and Vitest `--maxWorkers` override the defaults; see [scripts/deploy/README.md](../scripts/deploy/README.md) for host cgroup/slot wrappers (`serial-heavy.sh`, `dsh-wt-setup`, `dsh-verify-3091`, `dsh-upload-screenshot`) and isolated `:3091` UI verification.
 
 `run-gates` gives the CLI help generator one child at a time; direct `pnpm run verify-cli-help` uses the standalone worker budget. `DSH_CLI_HELP_CONCURRENCY` overrides that child limit with a positive integer validated before startup. Each invocation retains its private `DSH_HOME` and `DSH_AGENTS_HOME` and 30-second deadline.
 

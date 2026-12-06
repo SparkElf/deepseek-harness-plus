@@ -1,6 +1,16 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write scripts/deploy/README.md
-README.md: 0ce36764a6c3dba711e0dd43604e7563c2a66fe1
-README.zh.md: 374f23a603b9c007d09cc49eae3ad0c751e57c35
+/deployment-scripts:
+  en: c5e9d84ba67e3ab1
+  zh: 8a15759d16de6b0b
+/deployment-scripts/why-the-step-order-matters:
+  en: 2eca9e1e59aab360
+  zh: 361e3c07cf989cf1
+/deployment-scripts/why-the-link-fixer-exists:
+  en: 56676758d5a8bb72
+  zh: 37c04d6421f89efe
+/deployment-scripts/why-the-v3-log-is-archived:
+  en: 8d3ef038e3d89660
+  zh: b7a2804eb33ef20a

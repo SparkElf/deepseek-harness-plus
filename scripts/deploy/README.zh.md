@@ -9,6 +9,10 @@
 | `dsh-plus-switch <mirror>` | 把服务的 release 切换到另一个 mirror。在触碰服务之前先校验目标，把每一步记录进 phase 文件，失败时回滚。 |
 | `fix-nested-links.mjs --release <dir>` | 恢复 release 内的 `pnpm install` 重写掉的逐包依赖链接。它读取 scope 检查器自己的报告，因此两者不可能对「缺什么」产生分歧。 |
 | `migrate-session-v3.mjs [--dry-run]` | 当 v4 日志已覆盖全部事件时，归档该会话被取代的 `session.v3.jsonl.zstd`。 |
+| `serial-heavy.sh [--light\|--medium\|--heavy] <cmd...>` | 用内核级 `flock` 槽位锁、`MemAvailable` 水位闸门、`NODE_OPTIONS` 堆上限、`systemd-run --scope` 内存/Swap cgroup 上限以及宿主机 `DSH_TYPESCRIPT_COMPILER=tsrs` 默认值，护栏并发构建、测试与类型检查。 |
+| `dsh-wt-setup <worktree>` | 为 git worktree 初始化隔离的 `--offline --ignore-scripts` `node_modules`，并按依赖清单哈希复用到位的 `native/system` 预编译产物。 |
+| `dsh-verify-3091 <worktree> -- <cmd...>` | 持有 `/root/.dsh/locks/verify-3091.lock`，重置隔离运行态并在 `:3091` 干净重启单 worktree 靶机以完成 UI 截图验收，导出已鉴权的 `VERIFY_*` 环境变量并在退出时清理。 |
+| `dsh-upload-screenshot --repo <remote> --branch <name> --file <path>` | 通过临时 bare git 对象索引直接把验收截图推送到远程非主干分支（`LEFTHOOK=0`），避免全仓克隆并拒绝主干/保护分支。 |
 
 ## 为什么步骤顺序重要
 

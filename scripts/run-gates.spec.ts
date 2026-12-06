@@ -194,17 +194,19 @@ describe('CI worker allocation', () => {
   })
 
   it('caps local defaults below the CPU count Node reports', () => {
-    expect(ciWorkerEnvironment('ci-coverage', {}, 256)).toMatchObject({
-      DSH_OXLINT_THREADS: '6',
-      DSH_COVERAGE_MAX_WORKERS: '48',
-      DSH_COVERAGE_PARTITIONS: '32',
-      DSH_WEB_SNAPSHOT_WORKERS: '12',
+    const localEnv = ciWorkerEnvironment('ci-coverage', {}, 256)
+    expect(localEnv).toMatchObject({
+      DSH_OXLINT_THREADS: '2',
+      DSH_COVERAGE_MAX_WORKERS: '2',
+      DSH_WEB_SNAPSHOT_WORKERS: '4',
     })
+    expect(localEnv).not.toHaveProperty('DSH_COVERAGE_PARTITIONS')
     expect(defaultConcurrency('ci-static', 60, 256, {})).toEqual({
-      workers: 12,
-      source: '12 local default worker(s) of 256 CPU(s)',
+      workers: 4,
+      source: '4 local default worker(s) of 256 CPU(s)',
     })
-    expect(defaultConcurrency('ci-static', 60, 8, {}).workers).toBe(8)
+    expect(defaultConcurrency('ci-static', 60, 2, {}).workers).toBe(2)
+    expect(defaultConcurrency('ci-static', 60, 8, {}).workers).toBe(4)
   })
 
   it('preserves serial reference overrides on large hosts', () => {
@@ -433,8 +435,8 @@ describe('gate graph validation', () => {
       source: '16 available CPU(s), hygiene cap 8',
     })
     expect(defaultConcurrency('doc-sync', 43, 256, {})).toEqual({
-      workers: 8,
-      source: '12 local default worker(s) of 256 CPU(s), doc-sync cap 8',
+      workers: 4,
+      source: '4 local default worker(s) of 256 CPU(s), doc-sync cap 8',
     })
   })
 
