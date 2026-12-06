@@ -2,10 +2,11 @@
  * Skill-plaza status mapping: a local skill with no record is `local`; the
  * record's reviewStatus drives pending/approved/rejected; the older bridge
  * (sharedByMe without reviewStatus) maps to approved, never fabricated
- * pending.
+ * pending. Eligibility is separate from status: runtime-bundled skills never
+ * offer plaza actions regardless of the record the bridge reports.
  */
 import { describe, expect, it } from 'vitest'
-import { canSubmit, shareOf } from '../src/client/plaza.ts'
+import { canSubmit, plazaEligible, shareOf } from '../src/client/plaza.ts'
 import type { PlazaSkill } from '../src/client/plaza.ts'
 
 const record = (over: Partial<PlazaSkill> = {}): PlazaSkill => ({ id: 7, name: 'alpha', ...over })
@@ -43,5 +44,17 @@ describe('canSubmit', () => {
     expect(canSubmit('rejected')).toBe(true)
     expect(canSubmit('pending')).toBe(false)
     expect(canSubmit('approved')).toBe(false)
+  })
+})
+
+describe('plazaEligible', () => {
+  it('withholds plaza actions for runtime-bundled skills', () => {
+    expect(plazaEligible({ level: 'bundled' })).toBe(false)
+  })
+
+  it('admits user, project and custom roots', () => {
+    for (const level of ['user-dsh', 'user-agents', 'project-dsh', 'project-agents', 'custom']) {
+      expect(plazaEligible({ level }), level).toBe(true)
+    }
   })
 })

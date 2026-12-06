@@ -47,7 +47,7 @@ function project(editionId: string): { dependencies: Record<string, string>; bun
 describe('data-insight edition projection', () => {
   it('personal installs the analysis carrier without the managed integration', () => {
     const { dependencies, bundles } = project('personal')
-    expect(dependencies[INSIGHT]).toBe('0.1.0')
+    expect(dependencies[INSIGHT]).toBe('0.1.1')
     expect(bundles).toContain(INSIGHT)
     expect(dependencies[MANAGED]).toBeUndefined()
     expect(bundles).not.toContain(MANAGED)
@@ -55,7 +55,7 @@ describe('data-insight edition projection', () => {
 
   it('team installs both the carrier and the managed integration', () => {
     const { dependencies, bundles } = project('team')
-    expect(dependencies[INSIGHT]).toBe('0.1.0')
+    expect(dependencies[INSIGHT]).toBe('0.1.1')
     expect(bundles).toContain(INSIGHT)
     expect(dependencies[MANAGED]).toBe('0.4.5')
     expect(bundles).toContain(MANAGED)
@@ -63,7 +63,7 @@ describe('data-insight edition projection', () => {
 
   it('intranet-team installs both the carrier and the managed integration', () => {
     const { dependencies, bundles } = project('intranet-team')
-    expect(dependencies[INSIGHT]).toBe('0.1.0')
+    expect(dependencies[INSIGHT]).toBe('0.1.1')
     expect(bundles).toContain(INSIGHT)
     expect(dependencies[MANAGED]).toBe('0.4.5')
     expect(bundles).toContain(MANAGED)

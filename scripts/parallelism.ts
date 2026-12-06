@@ -11,7 +11,7 @@
 import { availableParallelism } from 'node:os'
 
 /** Largest default worker count outside CI. */
-export const LOCAL_PARALLELISM_CAP = 12
+export const LOCAL_PARALLELISM_CAP = 4
 
 /**
  * Largest default Vitest fork count outside CI.
@@ -21,7 +21,7 @@ export const LOCAL_PARALLELISM_CAP = 12
  * and the DSH web UI timed out at 10s. The host also runs DSH, Docker, Java and Doris.
  * Explicit overrides (--maxWorkers, DSH_COVERAGE_MAX_WORKERS) still win.
  */
-export const LOCAL_TEST_PARALLELISM_CAP = 8
+export const LOCAL_TEST_PARALLELISM_CAP = 2
 
 /**
  * Resolve the default worker budget for one process.

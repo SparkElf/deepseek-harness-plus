@@ -1210,6 +1210,75 @@ describe('SQLite reconciliation and source lifecycle', () => {
     expect((unset.sessionQuery as SqliteSessionQueryEngine).config.reconcileBudgetMs).toBeUndefined()
   })
 
+  it('continues session paging across a live append when a reconcile budget is configured', async () => {
+    const ctx = await liveContext({ path: ':memory:', defaultLimit: 1, maxLimit: 5, reconcileBudgetMs: 60_000 })
+    const first = await createLiveSession(ctx, { id: brandString<SessionId>('page-first'), seed: messageEvents('needle first', 10) })
+    await createLiveSession(ctx, { id: brandString<SessionId>('page-second'), seed: messageEvents('needle second', 11) })
+    await createLiveSession(ctx, { id: brandString<SessionId>('page-third'), seed: messageEvents('needle third', 12) })
+
+    const page = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 1 })
+    expect(page.nextCursor).toEqual(expect.any(String))
+    if (page.nextCursor === undefined) throw new Error('expected cursor')
+
+    // A live append moves the corpus generation between pages without changing
+    // the needle ranking, the way the searching agent's own session grows.
+    first.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'filler' }], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+
+    const ids = page.items.map(item => item.header.id)
+    let cursor: SessionSearchCursor | undefined = page.nextCursor
+    while (cursor !== undefined) {
+      const next = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 1, cursor })
+      ids.push(...next.items.map(item => item.header.id))
+      cursor = next.nextCursor
+    }
+    expect(new Set(ids)).toEqual(new Set([
+      brandString<SessionId>('page-first'),
+      brandString<SessionId>('page-second'),
+      brandString<SessionId>('page-third'),
+    ]))
+  })
+
+  it('continues event paging when the target appends between pages under a reconcile budget', async () => {
+    const ctx = await liveContext({ path: ':memory:', defaultLimit: 1, maxLimit: 5, reconcileBudgetMs: 60_000 })
+    const target = await createLiveSession(ctx, {
+      id: brandString<SessionId>('event-target'),
+      seed: [
+        ...messageEvents('needle one', 10),
+        { ...messageEvents('needle two', 11)[0]!, seq: SessionSeq(1) },
+        { ...messageEvents('needle three', 12)[0]!, seq: SessionSeq(2) },
+      ],
+    })
+    const page = await ctx.sessionQuery.searchEvents({ sessionId: target.id, query: 'needle', limit: 1 })
+    if (page.nextCursor === undefined) throw new Error('expected cursor')
+    const keys = page.items.map(item => `${item.sessionId}:${item.seq}`)
+
+    target.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'needle four' }], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+
+    let cursor: SessionSearchCursor | undefined = page.nextCursor
+    while (cursor !== undefined) {
+      const next = await ctx.sessionQuery.searchEvents({ sessionId: target.id, query: 'needle', limit: 1, cursor })
+      keys.push(...next.items.map(item => `${item.sessionId}:${item.seq}`))
+      cursor = next.nextCursor
+    }
+    for (const seq of [0, 1, 2]) {
+      expect(keys).toContain(`${target.id}:${SessionSeq(seq)}`)
+    }
+  })
+
+  it('still rejects a cursor from a different request under a reconcile budget', async () => {
+    const ctx = await liveContext({ path: ':memory:', defaultLimit: 1, maxLimit: 5, reconcileBudgetMs: 60_000 })
+    await createLiveSession(ctx, { id: brandString<SessionId>('guard-a'), seed: messageEvents('needle alpha', 10) })
+    await createLiveSession(ctx, { id: brandString<SessionId>('guard-b'), seed: messageEvents('needle beta', 11) })
+    const page = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 1 })
+    if (page.nextCursor === undefined) throw new Error('expected cursor')
+    await expect(ctx.sessionQuery.searchSessions({ query: 'different', limit: 1, cursor: page.nextCursor }))
+      .rejects.toThrow(expectCode('SESSION_QUERY_INVALID_CURSOR'))
+  })
+
   it('retries if the persistence binding changes while live sessions are observed', async () => {
     const durable = header('live-boundary-retry')
     TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])

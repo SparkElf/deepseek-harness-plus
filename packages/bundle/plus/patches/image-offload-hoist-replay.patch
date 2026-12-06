@@ -172,7 +172,7 @@ index 8ae432cd59..72d03436c1 100644
 +  })
  })
 diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages/session-query/session-query-sqlite/src/index.ts
-index 7b22a21b36..aae14cfa40 100644
+index 7b22a21..709a261 100644
 --- a/packages/session-query/session-query-sqlite/src/index.ts
 +++ b/packages/session-query/session-query-sqlite/src/index.ts
 @@ -10,11 +10,12 @@ import type { DatabaseSync } from 'node:sqlite'
@@ -208,7 +208,7 @@ index 7b22a21b36..aae14cfa40 100644
  const STABLE_OBSERVATION_ATTEMPTS = 2
  
  /** SQLite module/handle opening phase; `never` disables full-text search entirely. */
-@@ -116,6 +119,16 @@ export interface Config extends SessionQueryConfig {
+@@ -116,6 +119,19 @@ export interface Config extends SessionQueryConfig {
    persistedReadConcurrency?: number
    /** Maximum cold prepared-Session observations the inherited reader retains for reuse. Defaults to 5. */
    preparedSessionCacheSize?: number
@@ -219,13 +219,16 @@ index 7b22a21b36..aae14cfa40 100644
 +   * spent, and an observation that never stabilizes is accepted after its
 +   * retry rather than refused. The revision check re-indexes whatever changed
 +   * on the next search, so accepted results may lag one revision but never
-+   * block. Unset keeps the strict two-attempt stability contract.
++   * block. A continuation cursor whose corpus generation moved is likewise
++   * served from its offset against the freshly reconciled index instead of
++   * refused, so paging survives the caller's own live appends. Unset keeps the
++   * strict two-attempt stability contract and the stale-cursor refusal.
 +   */
 +  reconcileBudgetMs?: number
  }
  
  interface ResolvedConfig {
-@@ -128,6 +141,7 @@ interface ResolvedConfig {
+@@ -128,6 +144,7 @@ interface ResolvedConfig {
    readWindowMax: number
    persistedReadConcurrency: number
    preparedSessionCacheSize: number
@@ -233,7 +236,7 @@ index 7b22a21b36..aae14cfa40 100644
  }
  
  interface ObservedSession {
-@@ -221,6 +235,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -221,6 +238,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        .min(1)
        .max(Number.MAX_SAFE_INTEGER)
        .default(SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE),
@@ -241,7 +244,25 @@ index 7b22a21b36..aae14cfa40 100644
    })
  
    /** Validated and defaulted backend configuration. */
-@@ -497,12 +512,18 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -281,7 +299,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       const fingerprint = requestFingerprint(normalized)
+       const offset = normalized.cursor === undefined
+         ? 0
+-        : decodeCursor(normalized.cursor, this._instance, 'sessions', fingerprint, generation)
++        : this._decodeCursorOffset(normalized.cursor, 'sessions', fingerprint, generation)
+       const rows = this._querySessions(normalized, offset, persistenceBinding)
+       return page(rows, normalized.limit, row => this._sessionHit(row), cursorOffset => encodeCursor({
+         version: 1,
+@@ -309,7 +327,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       const fingerprint = requestFingerprint(normalized)
+       const offset = normalized.cursor === undefined
+         ? 0
+-        : decodeCursor(normalized.cursor, this._instance, 'events', fingerprint, target.generation)
++        : this._decodeCursorOffset(normalized.cursor, 'events', fingerprint, target.generation)
+       const rows = this._queryEvents(normalized, offset, persistenceBinding)
+       return {
+         session: target.header,
+@@ -497,12 +515,18 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      indexed: ReadonlyMap<SessionId, IndexedPersistedRow>,
      signal: AbortSignal | undefined,
    ): Promise<Observation> {
@@ -260,7 +281,7 @@ index 7b22a21b36..aae14cfa40 100644
        if (persistence !== undefined) {
          try {
            const canReuseIndexed = this._lastPersistenceIdentity === undefined
-@@ -519,25 +540,55 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -519,25 +543,55 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
              // the live-membership retry below makes the returned observation
              // live-preferred.
              if (initiallyLive.has(entry.header.id) || this.ctx.sessions.get(entry.header.id) !== undefined) continue
@@ -324,7 +345,7 @@ index 7b22a21b36..aae14cfa40 100644
            if (error instanceof SessionQueryError) throw error
            throw new SessionQueryError(
              `session-search persistence observation failed: ${errorMessage(error)}`,
-@@ -548,13 +599,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -548,13 +602,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        }
        const live = new Map<SessionId, ObservedSession>()
        for (const session of this.ctx.sessions.list()) {
@@ -354,7 +375,43 @@ index 7b22a21b36..aae14cfa40 100644
      }
      throw new SessionQueryError(
        'session-search persistence observation did not stabilize after one retry',
-@@ -614,6 +678,34 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -569,6 +636,35 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     return row.global_generation
+   }
+ 
++  /**
++   * Resolve a continuation cursor to its offset. Under a configured reconcile
++   * budget a corpus generation that moved since the cursor was issued is
++   * tolerated: `_reconcile` already re-indexed the change incrementally, so the
++   * page is served from the same offset against the current index rather than
++   * refused. Without the budget the strict stale-cursor refusal stands.
++   */
++  private _decodeCursorOffset(
++    cursor: SessionSearchCursorValue,
++    scope: CursorPayload['scope'],
++    fingerprint: string,
++    generation: string,
++  ): number {
++    const decoded = decodeCursor(
++      cursor,
++      this._instance,
++      scope,
++      fingerprint,
++      generation,
++      this.config.reconcileBudgetMs !== undefined,
++    )
++    if (decoded.staleGeneration) {
++      this.ctx.logger.warn(
++        'session-query: continuing a stale search cursor after incremental reconcile; results may shift by one revision',
++      )
++    }
++    return decoded.offset
++  }
++
+   private _deleteSession(source: 'persisted' | 'live', id: SessionId): void {
+     const db = this._requireDb()
+     if (source === 'persisted') {
+@@ -614,6 +710,34 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      }
    }
  
@@ -389,7 +446,7 @@ index 7b22a21b36..aae14cfa40 100644
    private _replaceLiveSession(entry: ObservedSession, generation: number, persisted: boolean): void {
      this._deleteSession('live', entry.header.id)
      const db = this._requireDb()
-@@ -869,25 +961,30 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
+@@ -869,25 +993,30 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
    ]
  }
  
@@ -426,7 +483,34 @@ index 7b22a21b36..aae14cfa40 100644
    }
  }
  
-@@ -1031,6 +1128,7 @@ function resolveConfig(config: Config): ResolvedConfig {
+@@ -983,7 +1112,8 @@ function decodeCursor(
+   scope: CursorPayload['scope'],
+   fingerprint: string,
+   generation: string,
+-): number {
++  continueOnStaleGeneration: boolean,
++): { offset: number; staleGeneration: boolean } {
+   let decoded: Partial<CursorPayload>
+   try {
+     decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<CursorPayload>
+@@ -1001,13 +1131,14 @@ function decodeCursor(
+   ) {
+     throw invalidCursor(new Error('cursor does not belong to this normalized request'))
+   }
+-  if (decoded.generation !== generation) {
++  const staleGeneration = decoded.generation !== generation
++  if (staleGeneration && !continueOnStaleGeneration) {
+     throw new SessionQueryError(
+       'session-search cursor is stale because its relevant corpus changed',
+       'SESSION_QUERY_STALE_CURSOR',
+     )
+   }
+-  return decoded.offset
++  return { offset: decoded.offset, staleGeneration }
+ }
+ 
+ function invalidCursor(cause: unknown): SessionQueryError {
+@@ -1031,6 +1162,7 @@ function resolveConfig(config: Config): ResolvedConfig {
        ?? SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
      preparedSessionCacheSize: config.preparedSessionCacheSize
        ?? SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE,
@@ -434,7 +518,7 @@ index 7b22a21b36..aae14cfa40 100644
    }
    if (typeof resolved.path !== 'string' || resolved.path.trim().length === 0) {
      throw invalidConfig('path must not be blank')
-@@ -1055,6 +1153,12 @@ function resolveConfig(config: Config): ResolvedConfig {
+@@ -1055,6 +1187,12 @@ function resolveConfig(config: Config): ResolvedConfig {
    ) {
      throw invalidConfig('preparedSessionCacheSize must be a positive safe integer')
    }

@@ -257,7 +257,9 @@
     "release:ship": "tsx scripts/release/ship.ts",
     "release:promote-runtime": "tsx scripts/release/promote-runtime.ts",
     "test:bot-scope-web": "playwright test --config tests/bot-scope-web/playwright.config.mjs",
-    "test:bot-self-profile-web": "playwright test --config tests/bot-self-profile-web/playwright.config.mjs"
+    "test:bot-self-profile-web": "playwright test --config tests/bot-self-profile-web/playwright.config.mjs",
+    "test:focused": "vitest run --changed origin/master --maxWorkers=2",
+    "test:stage-package": "vitest run --maxWorkers=2"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-hooks-claude-code": "workspace:*",

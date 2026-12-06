@@ -186,6 +186,17 @@ describe('SkillDetail action row', () => {
     expect(screen.queryByRole('button', { name: '上架' })).toBeNull()
   })
 
+  it('keeps a bundled skill with a legacy plaza record on the enable action only', async () => {
+    stubFetch()
+    mount({
+      skill: { ...skill, level: 'bundled' },
+      share: { status: 'approved', sharedByMe: true, record: { id: 7, name: 'demo-skill' } },
+    })
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy())
+    expect(rowTexts()).toEqual(['停用技能'])
+    expect(screen.queryByRole('button', { name: '取消共享' })).toBeNull()
+  })
+
   it('swaps publish for unshare once the skill is shared by this workspace', async () => {
     stubFetch()
     const handlers = mount({ share: { status: 'approved', sharedByMe: true, record: { id: 7, name: 'demo-skill' } } })

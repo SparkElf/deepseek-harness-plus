@@ -126,7 +126,10 @@ export interface Config extends SessionQueryConfig {
    * spent, and an observation that never stabilizes is accepted after its
    * retry rather than refused. The revision check re-indexes whatever changed
    * on the next search, so accepted results may lag one revision but never
-   * block. Unset keeps the strict two-attempt stability contract.
+   * block. A continuation cursor whose corpus generation moved is likewise
+   * served from its offset against the freshly reconciled index instead of
+   * refused, so paging survives the caller's own live appends. Unset keeps the
+   * strict two-attempt stability contract and the stale-cursor refusal.
    */
   reconcileBudgetMs?: number
 }
@@ -296,7 +299,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       const fingerprint = requestFingerprint(normalized)
       const offset = normalized.cursor === undefined
         ? 0
-        : decodeCursor(normalized.cursor, this._instance, 'sessions', fingerprint, generation)
+        : this._decodeCursorOffset(normalized.cursor, 'sessions', fingerprint, generation)
       const rows = this._querySessions(normalized, offset, persistenceBinding)
       return page(rows, normalized.limit, row => this._sessionHit(row), cursorOffset => encodeCursor({
         version: 1,
@@ -324,7 +327,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       const fingerprint = requestFingerprint(normalized)
       const offset = normalized.cursor === undefined
         ? 0
-        : decodeCursor(normalized.cursor, this._instance, 'events', fingerprint, target.generation)
+        : this._decodeCursorOffset(normalized.cursor, 'events', fingerprint, target.generation)
       const rows = this._queryEvents(normalized, offset, persistenceBinding)
       return {
         session: target.header,
@@ -631,6 +634,35 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       'SELECT global_generation FROM search_state WHERE singleton = 1',
     ).get() as { global_generation: number }
     return row.global_generation
+  }
+
+  /**
+   * Resolve a continuation cursor to its offset. Under a configured reconcile
+   * budget a corpus generation that moved since the cursor was issued is
+   * tolerated: `_reconcile` already re-indexed the change incrementally, so the
+   * page is served from the same offset against the current index rather than
+   * refused. Without the budget the strict stale-cursor refusal stands.
+   */
+  private _decodeCursorOffset(
+    cursor: SessionSearchCursorValue,
+    scope: CursorPayload['scope'],
+    fingerprint: string,
+    generation: string,
+  ): number {
+    const decoded = decodeCursor(
+      cursor,
+      this._instance,
+      scope,
+      fingerprint,
+      generation,
+      this.config.reconcileBudgetMs !== undefined,
+    )
+    if (decoded.staleGeneration) {
+      this.ctx.logger.warn(
+        'session-query: continuing a stale search cursor after incremental reconcile; results may shift by one revision',
+      )
+    }
+    return decoded.offset
   }
 
   private _deleteSession(source: 'persisted' | 'live', id: SessionId): void {
@@ -1080,7 +1112,8 @@ function decodeCursor(
   scope: CursorPayload['scope'],
   fingerprint: string,
   generation: string,
-): number {
+  continueOnStaleGeneration: boolean,
+): { offset: number; staleGeneration: boolean } {
   let decoded: Partial<CursorPayload>
   try {
     decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<CursorPayload>
@@ -1098,13 +1131,14 @@ function decodeCursor(
   ) {
     throw invalidCursor(new Error('cursor does not belong to this normalized request'))
   }
-  if (decoded.generation !== generation) {
+  const staleGeneration = decoded.generation !== generation
+  if (staleGeneration && !continueOnStaleGeneration) {
     throw new SessionQueryError(
       'session-search cursor is stale because its relevant corpus changed',
       'SESSION_QUERY_STALE_CURSOR',
     )
   }
-  return decoded.offset
+  return { offset: decoded.offset, staleGeneration }
 }
 
 function invalidCursor(cause: unknown): SessionQueryError {
