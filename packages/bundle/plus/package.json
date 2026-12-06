@@ -802,6 +802,40 @@
           "retireWhen": "官方包原生包含该 Plus 行为后退役"
         },
         {
+          "id": "client-ui-tool-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-tool/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-tool"
+            ],
+            "republish": false,
+            "reason": "@sparkelf/dsh-client-ui-tool 没有 npm 发布；dsh-plus 在 profile 安装后把源码树里的 official workspace 软链进 profile（linkOfficialPackages），工具失败红字中文本地化由源码树提供，不需要 republish。"
+          },
+          "file": "./patches/client-ui-tool-plus.patch",
+          "retireWhen": "官方 ui-tool 原生把工具失败摘要按 error.code 本地化（中文文案）后退役"
+        },
+        {
+          "id": "client-ui-conversation-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-conversation/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-conversation"
+            ],
+            "republish": false,
+            "reason": "@sparkelf/dsh-client-ui-conversation 没有 npm 发布；dsh-plus 在 profile 安装后把源码树里的 official workspace 软链进 profile（linkOfficialPackages），会话查询/搜索工具失败红字的中文 locale 词条由源码树提供，不需要 republish。"
+          },
+          "file": "./patches/client-ui-conversation-plus.patch",
+          "retireWhen": "官方 ui-conversation 原生包含 tool.sessionQuery/tool.search 失败码的中文 locale 词条后退役"
+        },
+        {
           "id": "client-ui-connectors-plus",
           "dsh": ">=0.2.3-alpha.4",
           "target": {
