@@ -101,7 +101,7 @@ fi
 for vendor_tarball in \
   xlsx-0.20.3.tgz \
   sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz \
-  sparkelf-dsh-dataops-managed-0.4.4.tgz \
+  sparkelf-dsh-dataops-managed-0.4.5.tgz \
   sparkelf-dsh-dataops-im-0.1.2.tgz \
   sparkelf-dsh-group-chat-0.5.12.tgz; do
   test -f "$ctx/vendor/$vendor_tarball" || missing+=("vendor tarball: $ctx/vendor/$vendor_tarball (run scripts/prepare-inputs.sh)")

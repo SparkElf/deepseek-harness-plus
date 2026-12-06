@@ -35,7 +35,7 @@ variable "IMAGE_REPOSITORY" {
 }
 
 variable "DSH_PLUS_VERSION" {
-  default = "0.2.9-alpha.167"
+  default = "0.2.9-alpha.169"
 }
 
 variable "DSH_SOURCE_REVISION" {
