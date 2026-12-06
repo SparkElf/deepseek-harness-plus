@@ -106,7 +106,13 @@ export function repositoryGitDirty(root: string): boolean | undefined {
   if (status.status !== 0) {
     throw new Error(`git status failed in ${root}: ${status.stderr.trim() || String(status.status)}`)
   }
-  return status.stdout !== ''
+  // Runtime state (profile pins/locks rewritten by plugin installs, session
+  // storages, plugin-manager logs) is not source drift; branding must not flag it.
+  const sourceLines = status.stdout
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .filter((line) => !/^.. (profiles\/|storages\/|\.storages\/|.*\.plugin-manager\/)/.test(line))
+  return sourceLines.length > 0
 }
 
 /**
