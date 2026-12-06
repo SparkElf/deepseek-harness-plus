@@ -1,15 +1,16 @@
 /**
  * One skill market row: a semantic file icon, the name and summary, the model
- * invocation switch, a visible publish CTA, and an overflow menu holding the
- * detail, unshare, and danger delete actions. The row body opens the skill's
- * inner detail page (owned by the panel), not a dialog.
+ * invocation switch, a visible publish CTA for non-bundled skills, and an
+ * overflow menu holding the detail, unshare (non-bundled), and danger delete
+ * actions. The row body opens the skill's inner detail page (owned by the
+ * panel), not a dialog.
  *
  * Design-referenced from LobeHub's skill market (installed row → overflow menu
  * with danger uninstall) with original components, glyphs, and copy.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillRow
  */
-import { useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import {
   Button,
   IconEllipsisOutlineRegular,
@@ -23,7 +24,7 @@ import css from './SkillCenterPage.module.css'
 import { SkillFileIcon } from './SkillFileIcon.tsx'
 import type { SkillCategory } from './categories.ts'
 import type { SkillEntry } from './api.ts'
-import { canSubmit, type PlazaShare } from './plaza.ts'
+import { canSubmit, plazaEligible, type PlazaShare } from './plaza.ts'
 import type { SkillCenterLocaleKey } from './locales.ts'
 
 /** The row's render inputs. */
@@ -50,6 +51,16 @@ export function SkillRow({
   skill, category, t, share, shareBusy, shareDisabled, onToggle, onDelete, onShare, onUnshare, onOpenDetail,
 }: SkillRowProps): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => { setMenuOpen(false) }, [])
+  const toggleMenu = useCallback(() => { setMenuOpen(value => !value) }, [])
+  const openDetail = useCallback(() => { onOpenDetail(skill) }, [onOpenDetail, skill])
+  const shareClick = useCallback(() => { onShare(skill) }, [onShare, skill])
+  const detailSelect = useCallback(() => { setMenuOpen(false); onOpenDetail(skill) }, [onOpenDetail, skill])
+  const unshareSelect = useCallback(() => {
+    setMenuOpen(false)
+    if (share.record !== undefined) onUnshare(skill, share.record.id)
+  }, [onUnshare, skill, share.record])
+  const deleteSelect = useCallback(() => { setMenuOpen(false); onDelete(skill) }, [onDelete, skill])
   // A project skill can come from a workspace other than the one being viewed, so its
   // origin is shown rather than left to look like it belongs to the workspace on screen.
   const foreign = skill.isActiveWorkspace === false && skill.workspaceName !== undefined
@@ -57,9 +68,10 @@ export function SkillRow({
     : share.status === 'pending' ? t('plaza.statusPending')
       : share.status === 'rejected' ? t('plaza.statusRejected') : t('plaza.statusLocal')
   const deletable = skill.path !== undefined && skill.linked !== true
+  const eligible = plazaEligible(skill)
   return (
     <li className={foreign ? css.row + ' ' + css.rowForeign : css.row} data-skill-name={skill.name} data-plaza-status={share.status} data-category={category}>
-      <button type="button" className={css.rowMain} onClick={() => { onOpenDetail(skill) }}>
+      <button type="button" className={css.rowMain} onClick={openDetail}>
         <SkillFileIcon name={skill.name} category={category} description={skill.description} size={40} />
         <span className={css.rowBody}>
           <span className={css.rowTitleRow}>
@@ -87,14 +99,14 @@ export function SkillRow({
           aria-pressed={skill.modelInvocable}
           onClick={() => { onToggle(skill, !skill.modelInvocable) }}
         />
-        {canSubmit(share.status) ? (
-          <Button variant="primary" size="sm" className={css.rowCta} disabled={shareBusy || shareDisabled} onClick={() => { onShare(skill) }}>
+        {eligible && canSubmit(share.status) ? (
+          <Button variant="primary" size="sm" className={css.rowCta} disabled={shareBusy || shareDisabled} onClick={shareClick}>
             {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
           </Button>
         ) : null}
         <Menu
           open={menuOpen}
-          onClose={() => { setMenuOpen(false) }}
+          onClose={closeMenu}
           align="end"
           portal
           anchor={(
@@ -104,26 +116,26 @@ export function SkillRow({
               aria-label={t('action.more')}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              onClick={() => { setMenuOpen(value => !value) }}
+              onClick={toggleMenu}
             >
               <IconEllipsisOutlineRegular size={16} />
             </button>
           )}
         >
-          <MenuItemButton icon={<IconEyeOutlineRegular size={14} />} onSelect={() => { setMenuOpen(false); onOpenDetail(skill) }}>
+          <MenuItemButton icon={<IconEyeOutlineRegular size={14} />} onSelect={detailSelect}>
             {t('action.showDetail')}
           </MenuItemButton>
-          {share.sharedByMe && share.record !== undefined ? (
+          {eligible && share.sharedByMe && share.record !== undefined ? (
             <MenuItemButton
               icon={<IconShareOutlineRegular size={14} />}
               disabled={shareBusy}
-              onSelect={() => { setMenuOpen(false); if (share.record !== undefined) onUnshare(skill, share.record.id) }}
+              onSelect={unshareSelect}
             >
               {t('plaza.unshare')}
             </MenuItemButton>
           ) : null}
           {deletable ? (
-            <MenuItemButton danger icon={<IconTrashOutlineRegular size={14} />} onSelect={() => { setMenuOpen(false); onDelete(skill) }}>
+            <MenuItemButton danger icon={<IconTrashOutlineRegular size={14} />} onSelect={deleteSelect}>
               {t('action.delete')}
             </MenuItemButton>
           ) : null}

@@ -9,7 +9,7 @@
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillDetail
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
   DetailDocument,
@@ -25,8 +25,8 @@ import {
 import css from './SkillCenterPage.module.css'
 import { SkillFileIcon } from './SkillFileIcon.tsx'
 import type { SkillCategory } from './categories.ts'
-import { BUNDLED_LEVEL, type SkillApi, type SkillEntry, type SkillFilesPayload } from './api.ts'
-import { canSubmit, type PlazaShare } from './plaza.ts'
+import { type SkillApi, type SkillEntry, type SkillFilesPayload } from './api.ts'
+import { canSubmit, plazaEligible, type PlazaShare } from './plaza.ts'
 import type { SkillCenterLocaleKey } from './locales.ts'
 
 /** The detail page's read of the package file list. */
@@ -196,13 +196,26 @@ export function SkillDetail({
     return () => { cancelled = true }
   }, [api, skill.name, skill.path, cwd, selected])
 
-  const reload = (): void => {
+  const reload = useCallback((): void => {
     if (selected === null) return
     setRead({ status: 'loading' })
     void api.file(skill.name, selected, skill.path, cwd)
       .then((payload) => { setRead({ status: 'ready', markdown: payload.content, truncated: payload.truncated, binary: payload.binary }) })
       .catch((error: unknown) => { setRead({ status: 'error', message: error instanceof Error ? error.message : String(error) }) })
-  }
+  }, [api, skill.name, skill.path, cwd, selected])
+  const toggleClick = useCallback(() => { onToggle(skill, !skill.modelInvocable) }, [onToggle, skill])
+  const shareClick = useCallback(() => { onShare(skill) }, [onShare, skill])
+  const unshareClick = useCallback(() => {
+    if (share.record !== undefined) onUnshare(skill, share.record.id)
+  }, [onUnshare, skill, share.record])
+  const treeToggle = useCallback((path: string) => {
+    setCollapsed((current) => {
+      const next = new Set(current)
+      if (next.has(path)) next.delete(path)
+      else next.add(path)
+      return next
+    })
+  }, [])
 
   const labels = useDetailDocumentLabels({
     title: selected ?? t('detail.content'), loading: t('content.loading'), retry: t('detail.retry'),
@@ -276,16 +289,16 @@ export function SkillDetail({
               variant={skill.modelInvocable ? 'outline' : 'primary'}
               className={css.enableButton}
               aria-pressed={skill.modelInvocable}
-              onClick={() => { onToggle(skill, !skill.modelInvocable) }}
+              onClick={toggleClick}
             >
               {skill.modelInvocable ? t('detail.disable') : t('detail.enable')}
             </Button>
-            {skill.level === BUNDLED_LEVEL ? null : canSubmit(share.status) ? (
-              <Button variant="outline" disabled={shareBusy || shareDisabled} onClick={() => { onShare(skill) }}>
+            {!plazaEligible(skill) ? null : canSubmit(share.status) ? (
+              <Button variant="outline" disabled={shareBusy || shareDisabled} onClick={shareClick}>
                 {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
               </Button>
             ) : share.sharedByMe && share.record !== undefined ? (
-              <Button variant="outline" disabled={shareBusy} onClick={() => { if (share.record !== undefined) onUnshare(skill, share.record.id) }}>{t('plaza.unshare')}</Button>
+              <Button variant="outline" disabled={shareBusy} onClick={unshareClick}>{t('plaza.unshare')}</Button>
             ) : null}
           </div>
 
@@ -316,14 +329,7 @@ export function SkillDetail({
                       selected={selected}
                       collapsed={collapsed}
                       onSelect={setSelected}
-                      onToggle={(path) => {
-                        setCollapsed((current) => {
-                          const next = new Set(current)
-                          if (next.has(path)) next.delete(path)
-                          else next.add(path)
-                          return next
-                        })
-                      }}
+                      onToggle={treeToggle}
                     />
                     {files.payload.truncated ? <p className={css.bodyStatus}>{t('detail.treeTruncated')}</p> : null}
                   </>

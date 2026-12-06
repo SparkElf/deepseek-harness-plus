@@ -24,13 +24,16 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function stubFetch(scope: Record<string, unknown>): void {
+function stubFetch(
+  scope: Record<string, unknown>,
+  groups: { key: string; title: string; skills: SkillEntry[] }[] = [{ key: 'user-dsh', title: '用户', skills: [skill] }],
+): void {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     if (url.includes('/api/dsh-skill-center/list')) {
       return new Response(JSON.stringify({
         cwd: '/ws', projectRoots: ['/ws'], complete: true,
-        groups: [{ key: 'user-dsh', title: '用户', skills: [skill] }],
+        groups,
       }), { status: 200 })
     }
     if (url.includes('/api/dsh-skill-center/content')) {
@@ -107,5 +110,35 @@ describe('publish dialog frame', () => {
     const department = dialog.querySelector('[data-share-department]') as HTMLSelectElement
     expect(department.disabled).toBe(true)
     expect(department.value).toBe('D1')
+  })
+})
+
+describe('bundled rows never offer publish', () => {
+  const bundled: SkillEntry = { ...skill, name: 'builtin-demo', level: 'bundled' }
+  const mixedGroups = [
+    { key: 'bundled', title: '系统内置', skills: [bundled] },
+    { key: 'user-dsh', title: '用户', skills: [skill] },
+  ]
+  const publishButtons = (): HTMLButtonElement[] =>
+    [...document.querySelectorAll('button')].filter(button => button.textContent === '上架' || button.textContent === '重新提交')
+
+  it('renders the builtin tab with the switch but no publish CTA anywhere', async () => {
+    stubFetch({}, mixedGroups)
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-skill-name="builtin-demo"]')).not.toBeNull())
+    const row = document.querySelector('[data-skill-name="builtin-demo"]') as HTMLElement
+    expect(row.querySelector('[class*="switch"]')).not.toBeNull()
+    expect([...row.querySelectorAll('button')].some(button => button.textContent === '上架')).toBe(false)
+    expect(publishButtons()).toEqual([])
+  })
+
+  it('keeps the publish CTA on the personal tab of the same list', async () => {
+    stubFetch({}, mixedGroups)
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-skill-name="builtin-demo"]')).not.toBeNull())
+    expect(publishButtons()).toEqual([])
+    fireEvent.click(document.querySelector('[data-tab="personal"]') as HTMLElement)
+    await waitFor(() => expect(publishButtons().length).toBe(1))
+    expect(document.querySelector('[data-skill-name="alpha"] [class*="rowCta"]')).not.toBeNull()
   })
 })
