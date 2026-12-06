@@ -78,7 +78,8 @@
         "@sparkelf/dsh-quant",
         "@sparkelf/dsh-artifact-app",
         "@sparkelf/dsh-knowledge-base",
-        "@sparkelf/dsh-system-patrol"
+        "@sparkelf/dsh-system-patrol",
+        "@deepseek-ai/dsh-client-ui-environment"
       ],
       "compatibility": [
         "@anysearch/anysearch-dsh@0.1.8"
@@ -153,7 +154,12 @@
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
-        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.21"
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.21",
+        "@deepseek-ai/dsh-client-ui-environment": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-environment": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-environment-ssh": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-environment-ssh-config": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-tool-environment": "0.2.3-alpha.4"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -1153,6 +1159,21 @@
           },
           "file": "./patches/creation-recommendations-plus.patch",
           "retireWhen": "官方按 artifact-app 在场门控 personalized-pages 后退役"
+        },
+        {
+          "id": "official-bundles-environment-visible",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/util/official-bundles/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-official-bundles"
+            ]
+          },
+          "file": "./patches/official-bundles-environment-visible.patch",
+          "retireWhen": "官方 plugin-manager 原生向部署列出 environment 可选 bundle 后退役"
         }
       ]
     },
@@ -1198,7 +1219,9 @@
           "@sparkelf/dsh-knowledge-base",
           "@sparkelf/dsh-data-insight",
           "dshmarket",
-          "@sparkelf/dsh-system-patrol"
+          "@sparkelf/dsh-system-patrol",
+          "@deepseek-ai/dsh-experimental-auto-review",
+          "@deepseek-ai/dsh-client-ui-environment"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -1227,7 +1250,9 @@
           "@deepseek-ai/dsh-experimental-liveshare",
           "@deepseek-ai/dsh-experimental-liveshare-protocol",
           "@deepseek-ai/dsh-session-auto-resume",
-          "@sparkelf/dsh-system-patrol"
+          "@sparkelf/dsh-system-patrol",
+          "@deepseek-ai/dsh-experimental-auto-review",
+          "@deepseek-ai/dsh-client-ui-environment"
         ],
         "omit": [],
         "marketSidebarEntry": false
@@ -1266,7 +1291,9 @@
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
           "dshmarket",
-          "@sparkelf/dsh-system-patrol"
+          "@sparkelf/dsh-system-patrol",
+          "@deepseek-ai/dsh-experimental-auto-review",
+          "@deepseek-ai/dsh-client-ui-environment"
         ],
         "packages": [
           "@sparkelf/dsh-api-client",
@@ -1302,7 +1329,9 @@
           "@deepseek-ai/dsh-experimental-liveshare",
           "@deepseek-ai/dsh-experimental-liveshare-protocol",
           "@deepseek-ai/dsh-session-auto-resume",
-          "@sparkelf/dsh-system-patrol"
+          "@sparkelf/dsh-system-patrol",
+          "@deepseek-ai/dsh-experimental-auto-review",
+          "@deepseek-ai/dsh-client-ui-environment"
         ],
         "omit": []
       },
@@ -1339,7 +1368,8 @@
           "@anysearch/anysearch-dsh",
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
-          "@sparkelf/dsh-system-patrol"
+          "@sparkelf/dsh-system-patrol",
+          "@deepseek-ai/dsh-client-ui-environment"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -1390,7 +1420,8 @@
           "@deepseek-ai/dsh-experimental-liveshare",
           "@deepseek-ai/dsh-experimental-liveshare-protocol",
           "@deepseek-ai/dsh-session-auto-resume",
-          "@sparkelf/dsh-system-patrol"
+          "@sparkelf/dsh-system-patrol",
+          "@deepseek-ai/dsh-client-ui-environment"
         ],
         "omit": [
           "@deepseek-ai/dsh-computer-use",
