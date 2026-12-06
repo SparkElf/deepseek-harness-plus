@@ -42,6 +42,7 @@ function mount(skill: SkillEntry, share: PlazaShare): Handlers {
     <SkillRow
       skill={skill}
       category="general"
+      groupKey="user-dsh"
       t={t}
       share={share}
       shareBusy={false}

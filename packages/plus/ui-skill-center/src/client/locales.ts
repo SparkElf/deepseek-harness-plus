@@ -27,6 +27,7 @@ export interface SkillCenterLocale {
   'detail.sourceBundled': string
   'detail.sourceUser': string
   'detail.sourceProject': string
+  'detail.sourceRepository': string
   'detail.sourceCustom': string
   'detail.sourceRuntime': string
   'detail.content': string
@@ -147,6 +148,7 @@ export const zh: SkillCenterLocale = {
   'detail.sourceBundled': '系统内置',
   'detail.sourceUser': '个人',
   'detail.sourceProject': '项目',
+  'detail.sourceRepository': '仓库',
   'detail.sourceCustom': '自定义',
   'detail.sourceRuntime': '运行时',
   'detail.content': '技能内容',
@@ -264,6 +266,7 @@ export const en: SkillCenterLocale = {
   'detail.sourceBundled': 'Bundled',
   'detail.sourceUser': 'Personal',
   'detail.sourceProject': 'Project',
+  'detail.sourceRepository': 'Repository',
   'detail.sourceCustom': 'Custom',
   'detail.sourceRuntime': 'Runtime',
   'detail.content': 'Skill content',

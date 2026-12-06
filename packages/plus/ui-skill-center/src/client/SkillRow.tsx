@@ -32,6 +32,8 @@ import type { SkillCenterLocaleKey } from './locales.ts'
 export interface SkillRowProps {
   skill: SkillEntry
   category: SkillCategory
+  /** The source group this row renders under; travels back with the detail open. */
+  groupKey: string
   t: (key: SkillCenterLocaleKey) => string
   share: PlazaShare
   shareBusy: boolean
@@ -40,7 +42,7 @@ export interface SkillRowProps {
   onDelete: (skill: SkillEntry) => void
   onShare: (skill: SkillEntry) => void
   onUnshare: (skill: SkillEntry, id: number) => void
-  onOpenDetail: (skill: SkillEntry) => void
+  onOpenDetail: (skill: SkillEntry, groupKey: string) => void
 }
 
 /**
@@ -49,14 +51,14 @@ export interface SkillRowProps {
  * @returns the row.
  */
 export function SkillRow({
-  skill, category, t, share, shareBusy, shareDisabled, onToggle, onDelete, onShare, onUnshare, onOpenDetail,
+  skill, category, groupKey, t, share, shareBusy, shareDisabled, onToggle, onDelete, onShare, onUnshare, onOpenDetail,
 }: SkillRowProps): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => { setMenuOpen(false) }, [])
   const toggleMenu = useCallback(() => { setMenuOpen(value => !value) }, [])
-  const openDetail = useCallback(() => { onOpenDetail(skill) }, [onOpenDetail, skill])
+  const openDetail = useCallback(() => { onOpenDetail(skill, groupKey) }, [onOpenDetail, skill, groupKey])
   const shareClick = useCallback(() => { onShare(skill) }, [onShare, skill])
-  const detailSelect = useCallback(() => { setMenuOpen(false); onOpenDetail(skill) }, [onOpenDetail, skill])
+  const detailSelect = useCallback(() => { setMenuOpen(false); onOpenDetail(skill, groupKey) }, [onOpenDetail, skill, groupKey])
   const unshareSelect = useCallback(() => {
     setMenuOpen(false)
     if (share.record !== undefined) onUnshare(skill, share.record.id)

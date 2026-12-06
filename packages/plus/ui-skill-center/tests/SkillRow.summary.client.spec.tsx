@@ -27,6 +27,7 @@ function mount(skill: SkillEntry): void {
     <SkillRow
       skill={skill}
       category="general"
+      groupKey="bundled"
       t={t}
       share={{ status: 'local', sharedByMe: false }}
       shareBusy={false}
