@@ -13,22 +13,33 @@ import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
+// Type-only: pull the `workspace/session-archive-admission` event merge the guard answers.
+import type {} from '@deepseek-ai/dsh-workspace'
 // Type-only: pull the `ctx.skills` service merge for the optional skill universe read.
 import type {} from '@deepseek-ai/dsh-skill'
 // Type-only: pull the `ctx.subagents` service merge for the in-session dispatch.
 import type {} from '@deepseek-ai/dsh-subagent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { BOT_API, BOT_API_PREFIX, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
+import { BOT_API, BOT_API_PREFIX, SUPER_SESSION_ARCHIVE_PROTECTED, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
 import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
 import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, builtinBot, upgradeLegacyBuiltin } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
 import { registerSelfProfileTools } from './self-profile.ts'
-import { ensureSuperSession, SUPER_SETUP_DELAY_MS, SUPER_SETUP_MAX_ATTEMPTS, SUPER_SETUP_RETRY_MS } from './super-session.ts'
+import {
+  ensureSuperSession,
+  reinitSuperSession,
+  superSessionHost,
+  SUPER_SETUP_DELAY_MS,
+  SUPER_SETUP_MAX_ATTEMPTS,
+  SUPER_SETUP_RETRY_MS,
+  type SuperSessionOutcome,
+} from './super-session.ts'
 import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 // Type-only: pull the `subagent/preset-proposal` waterfall event merge this
@@ -199,6 +210,7 @@ function makeRoutes(
   state: PresetState,
   basePreset: string | undefined,
   dispatchProvider: string,
+  superReinit: () => Promise<SuperSessionOutcome>,
 ): WebRoute[] {
   const table = domain.table('bots')
   const handler: WebRoute['handler'] = async (req, res) => {
@@ -311,6 +323,10 @@ function makeRoutes(
           writeJson(res, 200, wire)
           return
         }
+        case BOT_API.superReinit: {
+          writeJson(res, 200, await superReinit())
+          return
+        }
         default:
           writeJson(res, 404, { error: `unknown method ${method}` })
       }
@@ -343,7 +359,41 @@ export function apply(ctx: Context, config: Config = {}): void {
         await syncPreset(ctx, next, state, config.basePreset)
       },
     })
-    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn')
+    // The built-in's dedicated session is archive-protected: every archive path
+    // (single, bulk, stopActivity) is refused with the stable Remote code the
+    // browser turns into the reinitialize dialog. The closure flag admits the
+    // reinitialization's own archive; the shared tail keeps boot setup and
+    // reinitialization one sequential writer over the marker.
+    let reinitArchiveAdmitted = false
+    let superTail: Promise<unknown> = Promise.resolve()
+    const runSuper = <T>(operation: () => Promise<T>): Promise<T> => {
+      const run = superTail.then(operation)
+      superTail = run.then(() => undefined, () => undefined)
+      return run
+    }
+    const archiveGuardDisposer = ctx.on('workspace/session-archive-admission', async ({ sessionId }, next) => {
+      const marker = domain.global.get()
+      if (!reinitArchiveAdmitted && marker.sessionId !== '' && String(sessionId) === marker.sessionId) {
+        throw new RemoteError(
+          SUPER_SESSION_ARCHIVE_PROTECTED,
+          `session '${marker.sessionId}' is the super assistant's dedicated session and cannot be archived directly; `
+          + 'reinitialize it to archive it and create a fresh greeted session',
+          { sessionId: marker.sessionId },
+        )
+      }
+      await next()
+    })
+    const superReinit = (): Promise<SuperSessionOutcome> => runSuper(async () => {
+      const host = superSessionHost(ctx, domain)
+      if (host === undefined) throw new Error('bot-agent: super session reinitialization needs the schedule and workspace services')
+      reinitArchiveAdmitted = true
+      try {
+        return await reinitSuperSession(host)
+      } finally {
+        reinitArchiveAdmitted = false
+      }
+    })
+    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn', superReinit)
     const routeDisposers = routes.map(route => ctx.webServer.register(route))
     // Registering each bot's preset waits out the boot ordering where the base
     // declaration registers after this plugin activates. The wait polls the
@@ -373,7 +423,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       superTimer = setTimeout(() => {
         void (async () => {
           try {
-            const outcome = await ensureSuperSession(ctx, domain)
+            const outcome = await runSuper(() => ensureSuperSession(ctx, domain))
             if (outcome === undefined) {
               if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptSuperSession(attempt + 1)
               else ctx.logger.warn('bot-agent: super assistant session skipped: schedule/workspaceRegistry unavailable')
@@ -390,6 +440,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       state.disposed = true
       superStopped = true
       if (superTimer !== undefined) clearTimeout(superTimer)
+      archiveGuardDisposer()
       proposalDisposer()
       selfProfileDisposer()
       for (const dispose of routeDisposers) dispose()

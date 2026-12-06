@@ -110,6 +110,18 @@ declare module '@deepseek-ai/cordis' {
      * @mode emit
      */
     'workspace/sessions-archived'(sessionIds: readonly SessionId[]): void
+    /**
+     * A Host archive refusal other than running work reached the shared archive
+     * action. Listeners own any business recovery surface (a protection dialog,
+     * for example); the action itself logs the refusal and keeps its generic
+     * notice. The reason is the failure as the Workspace Controller client
+     * raised it; class identity does not cross client plugin bundles, so
+     * discrimination goes by error name and Remote code.
+     * @param sessionId - the refused Session; undefined for a whole-Workspace archive refusal.
+     * @param reason - the archive failure.
+     * @mode emit
+     */
+    'workspace/archive-rejected'(sessionId: SessionId | undefined, reason: unknown): void
   }
 }
 
@@ -271,6 +283,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         const activity = activeSessionRefusal(reason)
         if (activity === undefined) {
           console.warn('session archive rejected:', reason)
+          ctx.emit('workspace/archive-rejected', sessionId, reason)
           return
         }
         const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
@@ -370,6 +383,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
         return
       }
+      ctx.emit('workspace/archive-rejected', undefined, reason)
       console.warn('workspace sessions archive rejected:', reason)
       notify({ kind: 'workspaceSessionsArchiveFailed' })
     })

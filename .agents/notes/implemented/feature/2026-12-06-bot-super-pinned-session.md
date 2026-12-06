@@ -16,9 +16,9 @@ The built-in super assistant existed only as a bot record and an agent preset: t
 
 **The greeting is model-executed and memory-first.** The prompt instructs the agent to recall the user's address and preferences through `memory_search` (a set self-profile address wins), greet once including the address, fall back to a default friendly greeting without memory, and never repeat the greeting. The host does not read the memory store.
 
-**The durable marker is the agents domain's global slot** `{sessionId, greetedAt, createdAt, updatedAt}`, additive at version 1. Setup delivers only when the session does not exist: marker + live/stored session → pin upkeep only; a lost marker adopts a leftover creation task by title (a delivered `session` target is adopted without re-greeting, a reserved `new_once` target is run once); a dead marker session is recreated and its leftover task removed. The marker is written before the task delete, so a failed delete leaves an adoptable task rather than an untracked session. A non-admitted `run` result throws before the marker write, so the retry re-runs the same task.
+**The durable marker is the agents domain's global slot** `{sessionId, greetedAt, createdAt, updatedAt}`, additive at version 1. Setup delivers only when the session does not exist: marker + live/stored unarchived session → pin upkeep only; a lost marker adopts a leftover creation task by title (a delivered `session` target is adopted without re-greeting, a reserved `new_once` target is run once); a dead or archived marker session is recreated and its leftover task removed. The marker is written before the task delete, so a failed delete leaves an adoptable task rather than an untracked session. A non-admitted `run` result throws before the marker write, so the retry re-runs the same task.
 
-**Pinning goes through `workspaceRegistry.pinSession`** with bounded retry (8 × 2 s) while the fresh session's persistence catches up. An archived session is left alone: pinning and archival are mutually exclusive and the user's archive choice wins.
+**Pinning goes through `workspaceRegistry.pinSession`** with bounded retry (8 × 2 s) while the fresh session's persistence catches up. An archived session is left alone: pinning and archival are mutually exclusive. The marker session's own archive-respect rule is superseded by the [archive-guard note](2026-12-06-bot-super-archive-guard.md): an archived marker is rebuilt on boot, and a direct archive of the live marker is refused.
 
 ## Alternatives considered
 
@@ -30,7 +30,7 @@ The built-in super assistant existed only as a bot record and an agent preset: t
 
 ## Consequences
 
-**The assistant is immediately present.** One pinned session per deployment, greeted exactly once; restarts only upkeep the pin. A user-deleted session is recreated on the next boot (missing → create); an archived session is respected (no pin, no recreation).
+**The assistant is immediately present.** One pinned session per deployment, greeted exactly once per session; restarts only upkeep the pin. A user-deleted session is recreated on the next boot (missing → create); an archived marker session is likewise rebuilt since the [archive-guard note](2026-12-06-bot-super-archive-guard.md) superseded archive-respect.
 
 **The agents domain gains a global slot.** A unit stored without it reads the initial value; an older reader preserves the stored global on its next write, so the addition is safe in both directions at version 1.
 
@@ -38,4 +38,4 @@ The built-in super assistant existed only as a bot record and an agent preset: t
 
 ## Testing
 
-`super-session.spec.ts` pins the setup rules over the structural host (create/greet/mark/delete/pin, leftover adoption, dead-session recreation, archive respect, pin retry and exhaustion, non-admitted delivery) and over the real composition (marker persisted in the agents domain, idempotent second setup, seeded-marker boot, custom-bot boundary, absent services, dispose stops the deferred chain).
+`super-session.spec.ts` pins the setup rules over the structural host (create/greet/mark/delete/pin, leftover adoption, dead-session and archived-marker recreation, pin retry and exhaustion, non-admitted delivery) and over the real composition (marker persisted in the agents domain, idempotent second setup, seeded-marker boot, custom-bot boundary, absent services, dispose stops the deferred chain).

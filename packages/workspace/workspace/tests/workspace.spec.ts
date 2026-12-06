@@ -1269,6 +1269,41 @@ describe('registry-global session archive', () => {
     const upgraded = await harness({ pool: legacy })
     expect(upgraded.registry.archivedSessionIds).toEqual([])
   })
+
+  it('propagates an admission refusal unchanged and writes nothing, even with stopActivity', async () => {
+    const dir = await makeDir('admission-refuse')
+    const result = await harness({ sessions: [header('guarded', dir, 100), header('free', dir, 200)] })
+    const refusal = new Error('the dedicated session is protected')
+    const asked: SessionId[] = []
+    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
+      asked.push(sessionId)
+      return sessionId === 'guarded' ? Promise.reject(refusal) : next()
+    })
+    await expect(result.registry.archiveSession(brandString<SessionId>('guarded'))).rejects.toBe(refusal)
+    await expect(result.registry.archiveSession(brandString<SessionId>('guarded'), { stopActivity: true })).rejects.toBe(refusal)
+    expect(result.registry.archivedSessionIds).toEqual([])
+    expect(storedState(result.pool).archivedSessionIds).toEqual([])
+    expect(asked).toEqual(['guarded', 'guarded'])
+    // A session the admission delegates archives normally.
+    await result.registry.archiveSession(brandString<SessionId>('free'))
+    expect(result.registry.archivedSessionIds).toEqual(['free'])
+  })
+
+  it('asks admission only after the session is known, and an archived id resolves without asking', async () => {
+    const dir = await makeDir('admission-known')
+    const result = await harness({ sessions: [header('known', dir, 100)] })
+    const asked: SessionId[] = []
+    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
+      asked.push(sessionId)
+      return next()
+    })
+    await expect(result.registry.archiveSession(brandString<SessionId>('ghost')))
+      .rejects.toThrow(/cannot archive session 'ghost'/)
+    expect(asked).toEqual([])
+    await result.registry.archiveSession(brandString<SessionId>('known'))
+    await result.registry.archiveSession(brandString<SessionId>('known'))
+    expect(asked).toEqual(['known'])
+  })
 })
 
 describe('archiving one Workspace\'s sessions', () => {
@@ -1340,6 +1375,25 @@ describe('archiving one Workspace\'s sessions', () => {
     await expect(result.registry.archiveAllSessions(result.registry.list()[0]!.id)).resolves.toEqual(['only'])
     expect(result.registry.archivedSessionIds).toEqual(['only'])
     expect(warn).toHaveBeenCalled()
+  })
+
+  it('refuses the whole archive when admission refuses any candidate and writes nothing', async () => {
+    const dir = await makeDir('admission-all')
+    const result = await harness({ sessions: [header('one', dir, 100), header('two', dir, 200)] })
+    const workspace = result.registry.list().find(entry => entry.path.endsWith('admission-all'))!
+    const refusal = new Error('the dedicated session is protected')
+    const asked: SessionId[] = []
+    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
+      asked.push(sessionId)
+      return sessionId === 'two' ? Promise.reject(refusal) : next()
+    })
+    await expect(result.registry.archiveAllSessions(workspace.id)).rejects.toBe(refusal)
+    // Candidates are asked in Workspace order until one refuses; the refusal stops the loop.
+    expect(asked.length).toBeGreaterThan(0)
+    expect(asked.at(-1)).toBe('two')
+    expect(result.registry.archivedSessionIds).toEqual([])
+    expect(storedState(result.pool).archivedSessionIds).toEqual([])
+    expect(result.changes.filter(change => change.table === '')).toEqual([])
   })
 })
 

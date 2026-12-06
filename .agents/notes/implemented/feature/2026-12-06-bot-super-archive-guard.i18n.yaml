@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-bot-super-archive-guard.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-06-bot-super-archive-guard.md
+/agent-note-the-super-assistant-s-dedicated-session-is-archive-protected-and-reinitializable:
+  en: f8b0a5e6cbc30c78
+  zh: c0ceed19546a02a2
+/agent-note-the-super-assistant-s-dedicated-session-is-archive-protected-and-reinitializable/problem:
+  en: 9af40b8f9491e65a
+  zh: 0341b1bc0c506c92
+/agent-note-the-super-assistant-s-dedicated-session-is-archive-protected-and-reinitializable/decision:
+  en: 10eddca590b80a44
+  zh: d0459228ec6a19ff
+/agent-note-the-super-assistant-s-dedicated-session-is-archive-protected-and-reinitializable/alternatives-considered:
+  en: ec056a8d6a21d873
+  zh: eabbfc2c0d1e329e
+/agent-note-the-super-assistant-s-dedicated-session-is-archive-protected-and-reinitializable/consequences:
+  en: a78246d5e9e25409
+  zh: 61d23036280d6450
+/agent-note-the-super-assistant-s-dedicated-session-is-archive-protected-and-reinitializable/testing:
+  en: c81c3665a9e6ff91
+  zh: bfe5d181ee46b9b7

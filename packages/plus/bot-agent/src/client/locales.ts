@@ -119,6 +119,10 @@ export const zh = {
   categoryProduct: '产品',
   categoryOperations: '运营',
   categoryWriting: '写作翻译',
+  archiveGuardTitle: '无法归档超级助手专属会话',
+  archiveGuardDesc: '这是超级助手的专属会话，不能直接归档。是否重新初始化？重新初始化会归档当前会话，并创建一个新的超级助手会话（置顶并重新问候一次）。',
+  archiveGuardReinit: '重新初始化',
+  archiveGuardPending: '正在重新初始化…',
 } as const
 
 /** English dictionary, keyed identically. */
@@ -236,6 +240,10 @@ export const en: Record<keyof typeof zh, string> = {
   categoryProduct: 'Product',
   categoryOperations: 'Operations',
   categoryWriting: 'Writing',
+  archiveGuardTitle: 'The super assistant\'s dedicated session cannot be archived',
+  archiveGuardDesc: 'This is the super assistant\'s dedicated session and cannot be archived directly. Reinitialize it? Reinitializing archives this session and creates a fresh super assistant session (pinned, with one new greeting).',
+  archiveGuardReinit: 'Reinitialize',
+  archiveGuardPending: 'Reinitializing…',
 }
 
 /** One copy key of the bot-agent namespace. */
