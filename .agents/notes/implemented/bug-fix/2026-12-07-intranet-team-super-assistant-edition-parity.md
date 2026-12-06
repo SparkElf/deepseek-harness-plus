@@ -14,7 +14,7 @@ The workspace image pin overlay (`images/workspace/context/profile-defaults/plug
 
 `editions.intranet-team.packages` declares `@sparkelf/dsh-client-ui-skill-center` and `@sparkelf/dsh-bot-agent`, adjacent to `dsh-sql-workbench` as in the team edition. Versions stay in `profile.dependencies` (bot-agent 0.2.9-alpha.150, skill-center 0.2.9-alpha.137). The pair has no bundle row in any edition: the plus patch layer owns the mount, the same arrangement as `brand-official`.
 
-The image pin overlay raises `@sparkelf/dsh-knowledge-base` to 0.6.43 and `@sparkelf/dsh-data-insight` to 0.1.1, matching the release pins, so the tarball rewrite, the profile projection and the installed tree resolve one reviewed version.
+The image pin overlay raises `@sparkelf/dsh-knowledge-base` to 0.6.44 and `@sparkelf/dsh-data-insight` to 0.1.1, so the tarball rewrite, the profile projection and the installed tree resolve one reviewed version.
 
 ## Alternatives considered
 
@@ -24,7 +24,7 @@ The image pin overlay raises `@sparkelf/dsh-knowledge-base` to 0.6.43 and `@spar
 
 ## Consequences
 
-`install --edition intranet-team` now materializes the super-assistant pair, and the edition declaration matches what the workspace image installs (the image build installs the full distribution and restores the intranet-team bundle rows). The pin raise moves the next image to knowledge-base 0.6.43 and data-insight 0.1.1. Edition package lists remain the single install-set authority; a future carrier mounted by the plus patch must be declared in every edition's packages.
+`install --edition intranet-team` now materializes the super-assistant pair, and the edition declaration matches what the workspace image installs (the image build installs the full distribution and restores the intranet-team bundle rows). The pin raise moves the next image to knowledge-base 0.6.44 and data-insight 0.1.1. Edition package lists remain the single install-set authority; a future carrier mounted by the plus patch must be declared in every edition's packages.
 
 ## Testing
 

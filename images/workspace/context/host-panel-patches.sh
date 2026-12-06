@@ -261,7 +261,7 @@ REFERENCE_EDITS = [
     ),
     # 1) One classifier for both call sites, inserted ahead of the search defaults.
     (
-        '/** Default maximum file and directory candidates rendered for one query. */',
+        '/** Default maximum entries retained in one workspace search index. */',
         '/**\n'
         ' * Classify a directory entry, following a symbolic link to its target.\n'
         ' *\n'
@@ -295,7 +295,7 @@ REFERENCE_EDITS = [
         '\t}\n'
         '}\n'
         '\n'
-        '/** Default maximum file and directory candidates rendered for one query. */',
+        '/** Default maximum entries retained in one workspace search index. */',
     ),
     # 2) The INDEX walk: classify before branching, and descend a linked directory.
     (
