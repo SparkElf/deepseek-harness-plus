@@ -56,5 +56,9 @@ pre-merge-commit:
 
 pre-push:
   jobs:
-    - name: typecheck
-      run: pnpm run typecheck
+    # Focused: check only the projects the outgoing commits touch, skip a
+    # documentation-only push, and fall back to the full typecheck when the
+    # change reaches build infrastructure or the base ref cannot be resolved.
+    # CI owns the exhaustive repository-wide gate.
+    - name: typecheck (changed projects)
+      run: node_modules/.bin/tsx scripts/typecheck-changed.ts --base origin/master

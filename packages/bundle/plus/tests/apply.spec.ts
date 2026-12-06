@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,6 +7,7 @@ import {
   isRedirectAlias,
   materializeOfficialPackageScope,
   parseOfficialWorkspacePackages,
+  projectBundleVersions,
   resolvePatchPackageNames,
 } from '../src/apply.ts'
 
@@ -95,6 +96,98 @@ describe('Plus official package scope', () => {
     expect(lstatSync(scope).isDirectory()).toBe(true)
     expect(realpathSync(join(scope, 'dsh-tools'))).toBe(realpathSync(workspaceTools))
     expect(realpathSync(join(scope, 'dsh-attachment'))).toBe(realpathSync(workspaceAttachment))
+  })
+})
+
+describe('bundle lock versions', () => {
+  it('locks an undeclared bundle from its workspace roster manifest', () => {
+    // No profile tree and no CLI dependency declaration exist: the roster directory is the
+    // only resolution authority for a bundle the source checkout supplies.
+    const root = fixture()
+    const workspace = join(root, 'packages/client/ui-brand-official')
+    mkdirSync(workspace, { recursive: true })
+    writeFileSync(join(workspace, 'package.json'), JSON.stringify({
+      name: '@deepseek-ai/dsh-client-ui-brand-official',
+      version: '0.1.7-rc.1',
+    }))
+
+    expect(projectBundleVersions(
+      ['@deepseek-ai/dsh-client-ui-brand-official'],
+      {},
+      join(root, 'profile'),
+      [{ name: '@deepseek-ai/dsh-client-ui-brand-official', directory: workspace }],
+    )).toEqual([{ name: '@deepseek-ai/dsh-client-ui-brand-official', version: '0.1.7-rc.1' }])
+  })
+
+  it('refuses a bundle absent from the profile dependencies and the roster', () => {
+    const root = fixture()
+
+    expect(() => projectBundleVersions(
+      ['@deepseek-ai/dsh-not-in-checkout'],
+      {},
+      join(root, 'profile'),
+      [{ name: '@deepseek-ai/dsh-other', directory: join(root, 'packages/other') }],
+    )).toThrow('bundle @deepseek-ai/dsh-not-in-checkout is neither a profile dependency nor an official workspace package')
+  })
+
+  it('locks a declared bundle from the profile install, not the roster version', () => {
+    const root = fixture()
+    const profile = join(root, 'profile')
+    const installed = join(profile, 'node_modules/@deepseek-ai/dsh-timeline')
+    mkdirSync(installed, { recursive: true })
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({ name: 'dsh-plus-profile', private: true }))
+    writeFileSync(join(installed, 'package.json'), JSON.stringify({
+      name: '@deepseek-ai/dsh-timeline',
+      version: '0.2.3-alpha.4',
+      main: 'index.js',
+    }))
+    writeFileSync(join(installed, 'index.js'), 'module.exports = {}\n')
+    const workspace = join(root, 'packages/experimental/timeline')
+    mkdirSync(workspace, { recursive: true })
+    writeFileSync(join(workspace, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-timeline', version: '0.1.7-rc.1' }))
+
+    expect(projectBundleVersions(
+      ['@deepseek-ai/dsh-timeline'],
+      { '@deepseek-ai/dsh-timeline': '0.2.3-alpha.4' },
+      profile,
+      [{ name: '@deepseek-ai/dsh-timeline', directory: workspace }],
+    )).toEqual([{ name: '@deepseek-ai/dsh-timeline', version: '0.2.3-alpha.4' }])
+  })
+
+  it('projects declared and roster bundles in mount order', () => {
+    const root = fixture()
+    const profile = join(root, 'profile')
+    const installed = join(profile, 'node_modules/dshmarket')
+    mkdirSync(installed, { recursive: true })
+    writeFileSync(join(installed, 'package.json'), JSON.stringify({ name: 'dshmarket', version: '1.45.1', main: 'index.js' }))
+    writeFileSync(join(installed, 'index.js'), 'module.exports = {}\n')
+    const workspace = join(root, 'packages/bundle/base')
+    mkdirSync(workspace, { recursive: true })
+    writeFileSync(join(workspace, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-base', version: '0.1.7-rc.1' }))
+
+    expect(projectBundleVersions(
+      ['@deepseek-ai/dsh-base', 'dshmarket'],
+      { dshmarket: '1.45.1' },
+      profile,
+      [{ name: '@deepseek-ai/dsh-base', directory: workspace }],
+    )).toEqual([
+      { name: '@deepseek-ai/dsh-base', version: '0.1.7-rc.1' },
+      { name: 'dshmarket', version: '1.45.1' },
+    ])
+  })
+
+  it('rejects a roster manifest without a semantic version', () => {
+    const root = fixture()
+    const workspace = join(root, 'packages/bundle/base')
+    mkdirSync(workspace, { recursive: true })
+    writeFileSync(join(workspace, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-base', version: 'latest' }))
+
+    expect(() => projectBundleVersions(
+      ['@deepseek-ai/dsh-base'],
+      {},
+      join(root, 'profile'),
+      [{ name: '@deepseek-ai/dsh-base', directory: workspace }],
+    )).toThrow('@deepseek-ai/dsh-base workspace version is not a semantic version: latest')
   })
 })
 
