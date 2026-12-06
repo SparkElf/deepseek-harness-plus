@@ -709,7 +709,7 @@ function writeProfileRequirements(
   let manifestChanged = false
   for (const [name, spec] of Object.entries(dependencySpecs)) {
     const current = dependencies[name]
-    if (current !== undefined && current !== spec && !isRedirectAlias(current, name, spec)) {
+    if (current !== undefined && current !== spec && !(typeof current === 'string' && isRedirectAlias(current, name, spec))) {
       throw new Error('profile dependency ' + name + ' is configured as ' + JSON.stringify(current) + ', expected ' + spec)
     }
     if (current === undefined) {
