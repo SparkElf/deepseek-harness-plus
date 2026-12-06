@@ -309,6 +309,51 @@ describe('PermissionPresetService', () => {
   })
 })
 
+describe('display-only presets', () => {
+  const displayConfig = { presets: {
+    'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+    'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
+    'delegated-full-access': {
+      sandbox: 'danger-full-access', approval: 'never', selectable: false,
+      name: '委托完全权限', description: '委派子代理的安全边界。',
+    },
+  } } satisfies NonNullable<Parameters<typeof PermissionPresetService.Config>[0]>
+
+  it('names the derived delegation state without advertising a switch target or a default', async () => {
+    const ctx = await mounted({ config: displayConfig })
+    expect(ctx.permissionPresets.names).toEqual(['workspace-write', 'danger-full-access'])
+    const catalog = ctx.permissionPresets.catalog()
+    expect(catalog.options.map(option => option.value))
+      .toEqual(['workspace-write', 'danger-full-access', 'delegated-full-access'])
+    expect(catalog.options.at(-1)).toEqual({
+      value: 'delegated-full-access', name: '委托完全权限',
+      description: '委派子代理的安全边界。', selectable: false,
+    })
+    expect(catalog.defaultOptions.map(option => option.value))
+      .toEqual(['workspace-write', 'danger-full-access'])
+
+    const session = await freshSession(fixtureCtx, 'sess-delegated-state')
+    session.append('sandbox/mode', { mode: 'danger-full-access' })
+    session.append('approval/policy', { policy: 'never' })
+    expect(ctx.permissionPresets.current(session)).toBe('delegated-full-access')
+  })
+
+  it('refuses a display-only switch through set() and the Remote without writing', async () => {
+    const ctx = await mounted({ config: displayConfig })
+    const session = (await ctx.agents.create({ sessionId: brandString<SessionId>('delegated-refuse') })).agent.session
+    const before = session.snapshotEvents().length
+    expect(() => ctx.permissionPresets.set(session, 'delegated-full-access')).toThrow(/display-only/)
+    expect(() => ctx.permissionPresets.setPreset({ sessionId: session.id, preset: 'delegated-full-access' }))
+      .toThrow(expect.objectContaining({ code: 'gateway/bad-request' }))
+    expect(session.snapshotEvents()).toHaveLength(before)
+  })
+
+  it('rejects a display-only default at load', async () => {
+    await expect(mounted({ config: { ...displayConfig, defaultPreset: 'delegated-full-access' } }))
+      .rejects.toThrow(/display-only/)
+  })
+})
+
 describe('new-session default', () => {
   it('rejects persisted Auto before publication when its integration is absent', async () => {
     const ctx = await mounted()

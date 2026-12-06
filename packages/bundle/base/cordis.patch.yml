@@ -290,6 +290,15 @@
           danger-full-access:
             sandbox: danger-full-access
             approval: allow
+          # Delegated children are pinned to (parent sandbox, approval=never) by the
+          # subagent seam; with full access = allow that bundle matches no switchable
+          # preset. This entry only names the state for display (selectable: false).
+          delegated-full-access:
+            sandbox: danger-full-access
+            approval: never
+            selectable: false
+            name: 委托完全权限
+            description: 子代理继承父级沙箱范围，但审批固定为自动拒绝，需要审批的操作会被直接拒绝而不弹窗；这是委派的安全边界，不是缩小的权限范围。
 
     - id: shell-env
       name: '@deepseek-ai/dsh-shell-env'
