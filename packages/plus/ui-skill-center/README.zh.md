@@ -20,7 +20,7 @@ dsh Web 侧边栏的技能中心：把已加载技能作为按来源分组、带
 - **语义图标表**：一张有序 needle 表先按技能名、再按路由描述、再按市场分类把每行解析到一个图标 kind。文档类（markdown、表格、pdf、幻灯、Word、web）与 TypeScript / JavaScript 品牌方块委托共享 primitives 文件画稿；其余 kind（docker、python、shell、git、chart、cloud、search、shield、pen、office、form、book、plugin、layout、memory）是图形本体自带颜色的 logo 式标记。市场分类（ai / coding / git / devops / search / security / data / writing / design / browser / general）仍驱动筛选 pill 与详情分类标签。
 - **搜索**：经共享 `TextSearchIndex` 的防抖本地优先查询（名称与译文标题模糊匹配，路由文本与路径子串匹配）。粘贴 `github.com` 仓库地址会浮现一张添加卡，其「+」执行安装路由后变为已添加。
 - **详情**：行打开一个内页：头部为语义图标、名称与共享徽章，下方两栏 —— 阅读栏预览选中包文件（默认 SKILL.md），320px 操作侧栏承载单行动作（启用/停用切换，非内置技能再并排上架或取消共享）、紧凑事实卡与点击即切换预览的包文件树。文件在详情打开时才读取，因此长技能在没人点开前不产生任何开销。
-- **行操作**：模型调用开关与上架主按钮保持内联；「⋯」溢出菜单容纳详情、取消共享与危险删除操作。
+- **行操作**：模型调用开关在每行内联；上架主按钮与「⋯」菜单的取消共享仅对非内置技能出现（内置技能随运行时发行，不属于工作区自有内容，广场不承载）；「⋯」溢出菜单容纳详情、取消共享与危险删除操作。
 - **GitHub 添加**：`POST /api/dsh-skill-center/install-github` 通过可注入的 clone 运行器浅克隆仓库，扫描其可能持有技能的约定目录，把每个技能拷入用户技能根目录，并总是清理临时检出。
 - **启用 / 停用**：改写技能 YAML 前置块里的 `disable-model-invocation`。该字段是就地编辑而非重新序列化，因此注释、键顺序与正文都原样保留。
 - **新建**：在用户级或项目级根目录下写入一个标准的 `SKILL.md`。
