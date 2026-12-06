@@ -4,8 +4,8 @@
   "source": {
     "repository": "dataops",
     "path": "infra/docker-workspace",
-    "commit": "e5c411e68e83cd3e03897af3c0a6cefca50d3e39",
-    "capturedAt": "2026-11-26"
+    "commit": "179fb7e35459042385fc4cbb09d5d1d20c12a92a",
+    "capturedAt": "2026-12-06"
   },
   "mirrored": [
     {
@@ -15,18 +15,18 @@
     },
     {
       "path": "context/Dockerfile",
-      "bytes": 26799,
-      "sha256": "413bbee83b7a99f570a843df45c1b6829c82bb900c16c3eab35fce6c9905003a"
+      "bytes": 29632,
+      "sha256": "5f67c5202311803ea7693aa3677cd11c7390e29dc6e11a9291fb8bdf4efc052e"
     },
     {
       "path": "context/Dockerfile.plus-cli-src",
-      "bytes": 45580,
-      "sha256": "3aad7fbb5f7243b5c8bc9ddee0effbe1d0064e81a847ba5fe00ffabe015694cc"
+      "bytes": 46517,
+      "sha256": "0fce1918c35f384d5873bac7284b69cdab031de5ea3c66843a603ef7046dcae3"
     },
     {
       "path": "context/Dockerfile.runtime-cli",
-      "bytes": 18905,
-      "sha256": "0fc4b5eba4e2d7c8944d4b65b25ca0cd633e0b2063e3adb0190bfcd6b32b5197"
+      "bytes": 18780,
+      "sha256": "62ac88a000e7fab1c3669c2155de8cbb26b28e39834382067e9b524a557310f4"
     },
     {
       "path": "context/README.md",
@@ -60,8 +60,8 @@
     },
     {
       "path": "context/dataops-required-plugins.json",
-      "bytes": 851,
-      "sha256": "babcb1dc37e3e1f7d0f3cb6015479c5ad7f95d00f43aaa21ee48b42aba0e396b"
+      "bytes": 885,
+      "sha256": "868e9fe3fe9a8ea45b1cadd3c64cf15407998e04f6c09f38146a3914c70c0c41"
     },
     {
       "path": "context/dataops-skills/.progress.json",
@@ -295,8 +295,8 @@
     },
     {
       "path": "context/profile-defaults/plugin-pins.json",
-      "bytes": 1900,
-      "sha256": "613fb690f040ebdf7670d6a9253d8954f4a7f76f729f7a675d324cda3832aa62"
+      "bytes": 1944,
+      "sha256": "ce3eb8c652f4d59154fc2f0664b2fa6a12fd28489b89126fe2098f46285529ec"
     },
     {
       "path": "context/profile-variants/im-test/cordis.patch.yml",
@@ -307,6 +307,11 @@
       "path": "context/profile-variants/im-test/variant.json",
       "bytes": 1364,
       "sha256": "6a8351ea6b91353934100e589b30e096bdd943c05fa006ad61563ceaa7e4ff7b"
+    },
+    {
+      "path": "context/provision-vendor-assets.mjs",
+      "bytes": 11316,
+      "sha256": "a910f939bcf01142ed75b697603c365ba2a8cd2f45a88aa75a1d2c1ea10f3eac"
     },
     {
       "path": "context/prune-inactive-runtime-packages.py",
@@ -347,16 +352,16 @@
   "contextArtifacts": [
     {
       "path": "context/dsh-src.tar.gz",
-      "bytes": 112053351,
-      "sha256": "beb376256251c96ce4bc725c847b5dbf7a57f0aa3cc4bb707894bc8e1a192c41",
+      "bytes": 112427704,
+      "sha256": "570eebca07af8097d70a52cf6eaa1050c88ddd2fa8310df9365e12cca248b2e5",
       "tracked": false,
       "required": true,
-      "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=4b399c39a6d1479cd84ca591b4d7c88e24d38a96 and verifies git rev-parse HEAD instead of these bytes"
+      "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=da0d9842537f4ce472691d53ad9467eaa5a0b0a8 and verifies git rev-parse HEAD instead of these bytes"
     },
     {
-      "path": "context/sparkelf-dsh-plus-0.2.9-alpha.106.tgz",
-      "bytes": 172286,
-      "sha256": "ace3c930d8d4587d4568bc03becf164d138bf7fb685639c1f13d02f4a5d83194",
+      "path": "context/sparkelf-dsh-plus-0.2.9-alpha.172.tgz",
+      "bytes": 356496,
+      "sha256": "a0dab88f640e5b47529a53fb621c9dbd0353fc2b3f077f8596775f42e5b3e134",
       "tracked": false,
       "required": true,
       "supply": "prepare-inputs.sh runs pnpm --filter @sparkelf/dsh-plus pack on this workspace; Dockerfile.plus-cli-src checks the package version, not these bytes"
@@ -431,42 +436,29 @@
       }
     },
     {
-      "path": "context/vendor/sparkelf-dsh-better-sidebar-0.30.1-sparkelf.22.tgz",
-      "bytes": 5661567,
-      "sha256": "0f8c41c38b0bfaf744c9866e7766d3d5ce444cfa0ac4eb87997d7479c4abb9b4",
+      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.5.tgz",
+      "bytes": 340722,
+      "sha256": "31c75ac5fd34f41d8428341dda519bfdc815e0e3b95167a0d74e806d87d8ae19",
+      "required": true,
+      "requiredBy": "Dockerfile.plus-cli-src and Dockerfile.runtime-cli (byte mirror of the registry pin)",
+      "source": {
+        "kind": "npm",
+        "package": "@sparkelf/dsh-dataops-managed",
+        "version": "0.4.5",
+        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.5.tgz"
+      }
+    },
+    {
+      "path": "context/vendor/sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz",
+      "bytes": 5671886,
+      "sha256": "3ff330e5359277098fc9ee700558bce550d2d92d987853941a2b58a0e42f50d4",
       "required": true,
       "requiredBy": "Dockerfile.plus-cli-src:121-125 and Dockerfile.runtime-cli:22-26",
       "source": {
         "kind": "npm",
         "package": "@sparkelf/dsh-better-sidebar",
-        "version": "0.30.1-sparkelf.22",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.30.1-sparkelf.22.tgz"
-      }
-    },
-    {
-      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.2.tgz",
-      "bytes": 335773,
-      "sha256": "39b256ebb6f746709b5d244d32743a90a223d89845c55bdd44d4d0f4bbec4a02",
-      "required": true,
-      "requiredBy": "Dockerfile.plus-cli-src:130-133",
-      "source": {
-        "kind": "npm",
-        "package": "@sparkelf/dsh-dataops-managed",
-        "version": "0.4.2",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.2.tgz"
-      }
-    },
-    {
-      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.1.tgz",
-      "bytes": 320358,
-      "sha256": "7b7cc90aa9d5f239703654a485b8dcaa0a41f1a4e9bfeda4acd6bde8ce6ba63d",
-      "required": true,
-      "requiredBy": "Dockerfile.runtime-cli:29-32",
-      "source": {
-        "kind": "npm",
-        "package": "@sparkelf/dsh-dataops-managed",
-        "version": "0.4.1",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.1.tgz"
+        "version": "0.30.1-sparkelf.25",
+        "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.30.1-sparkelf.25.tgz"
       }
     },
     {

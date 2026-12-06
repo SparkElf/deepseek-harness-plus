@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
-  "tag": "dsh-v0.2.3-alpha.2",
-  "revision": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
+  "tag": "dsh-v0.2.3-alpha.4",
+  "revision": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
   "compatibility": {
-    "dsh": ">=0.2.3-alpha.2"
+    "dsh": ">=0.2.3-alpha.4"
   },
-  "sourcePackage": "@deepseek-ai/dsh@0.2.3-alpha.2",
+  "sourcePackage": "@deepseek-ai/dsh@0.2.3-alpha.4",
   "fetchedAt": null,
   "note": "Official source is fetched by tools/downstream.mjs sync; this file is the pinned revision, not a vendored tree."
 }
