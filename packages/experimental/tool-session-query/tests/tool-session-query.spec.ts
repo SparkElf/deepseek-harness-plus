@@ -363,6 +363,11 @@ describe('input validation and translation', () => {
   it.each([
     [{ query: '   ' }, 'SESSION_QUERY_INVALID_QUERY'],
     [{ query: 'bad\0query' }, 'SESSION_QUERY_INVALID_QUERY'],
+    [{ query: '的' }, 'SESSION_QUERY_INVALID_QUERY'],
+    [{ query: 'a' }, 'SESSION_QUERY_INVALID_QUERY'],
+    [{ query: '。。。' }, 'SESSION_QUERY_INVALID_QUERY'],
+    [{ query: 'the of and' }, 'SESSION_QUERY_INVALID_QUERY'],
+    [{ query: '什么 怎么' }, 'SESSION_QUERY_INVALID_QUERY'],
     [{ query: 'q', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
     [{ query: 'q', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
     [{ query: 'q', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
@@ -391,6 +396,25 @@ describe('input validation and translation', () => {
     const mounted = await mount()
     const result = await mounted.call('session_search', args)
     expect(errorCode(result)).toBe(code)
+  })
+
+  it('rejects degenerate queries with actionable guidance and keeps meaningful keywords searchable', async () => {
+    const mounted = await mount()
+    const degenerate = await mounted.call('session_search', { query: '的' })
+    expect(errorCode(degenerate)).toBe('SESSION_QUERY_INVALID_QUERY')
+    expect(text(degenerate)).toContain('请提供至少一个有意义的关键词')
+    expect(text(degenerate)).toContain('memory_search')
+    const eventDegenerate = await mounted.call('session_event_search', { query: 'a' })
+    expect(errorCode(eventDegenerate)).toBe('SESSION_QUERY_INVALID_QUERY')
+    // A degenerate query is refused before either engine search runs.
+    expect(FakeQuery.sessionRequests).toHaveLength(0)
+    expect(FakeQuery.eventRequests).toHaveLength(0)
+    for (const query of ['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C']) {
+      const ok = await mounted.call('session_search', { query })
+      expect(errorCode(ok)).not.toBe('SESSION_QUERY_INVALID_QUERY')
+    }
+    expect(FakeQuery.sessionRequests.map(request => request.query))
+      .toEqual(['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C'])
   })
 
   it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {
