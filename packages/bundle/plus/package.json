@@ -1346,6 +1346,8 @@
           "@sparkelf/dsh-officecli",
           "@sparkelf/dsh-plugin-supervisor",
           "dsh-sql-workbench",
+          "@sparkelf/dsh-client-ui-skill-center",
+          "@sparkelf/dsh-bot-agent",
           "@sparkelf/dsh-workbench-vault",
           "@sparkelf/dsh-ssh-manager",
           "@sparkelf/dsh-api-client",

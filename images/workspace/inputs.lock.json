@@ -460,32 +460,6 @@
         "version": "0.30.1-sparkelf.25",
         "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.30.1-sparkelf.25.tgz"
       }
-    },
-    {
-      "path": "context/vendor/sparkelf-dsh-dataops-im-0.1.2.tgz",
-      "bytes": 90891,
-      "sha256": "2953bd9afbd2c26bf9ba27a3883af1e413e9bfeb668cd5e3fa3f0e330f24cfec",
-      "required": true,
-      "requiredBy": "context/profile-defaults/plugin-pins.json (tarball pin consumed by pin-plus-plugins.mjs)",
-      "source": {
-        "kind": "npm",
-        "package": "@sparkelf/dsh-dataops-im",
-        "version": "0.1.2",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-im/-/dsh-dataops-im-0.1.2.tgz"
-      }
-    },
-    {
-      "path": "context/vendor/sparkelf-dsh-group-chat-0.5.12.tgz",
-      "bytes": 247342,
-      "sha256": "ac37935d1f739563af6ff88f02353912876c9be8773d1345ec56d33eefad80b8",
-      "required": true,
-      "requiredBy": "context/profile-defaults/plugin-pins.json (tarball pin consumed by pin-plus-plugins.mjs)",
-      "source": {
-        "kind": "npm",
-        "package": "@sparkelf/dsh-group-chat",
-        "version": "0.5.12",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-group-chat/-/dsh-group-chat-0.5.12.tgz"
-      }
     }
   ],
   "divergedFromDataOps": [
