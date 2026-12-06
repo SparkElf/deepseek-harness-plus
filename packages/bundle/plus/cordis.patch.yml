@@ -128,3 +128,15 @@
   config:
     searchProvider: anysearch-deepseek
     fetchProvider: http
+
+# Session auto-resume owns continuing the Sessions a restart interrupted: it marks
+# running Turns and resumes them at boot. The out-of-process Supervisor no longer
+# captures or prompts (its recovery endpoint was retired at supervisor 0.1.21), so
+# `resume` continues a settled restart automatically and `unsettledPolicy: resume`
+# continues a crash loop too; the deployment's global wake rules carry goal re-arm
+# and subagent re-dispatch. The auto-resume bundle row precedes this layer in every
+# edition, so this override reaches the row that bundle inserted.
+- id: session-auto-resume
+  config:
+    policy: resume
+    unsettledPolicy: resume
