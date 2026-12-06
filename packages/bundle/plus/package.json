@@ -1263,7 +1263,8 @@
           "@sparkelf/dsh-artifact-app",
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
-          "dshmarket"
+          "dshmarket",
+          "@sparkelf/dsh-system-patrol"
         ],
         "packages": [
           "@sparkelf/dsh-api-client",
@@ -1298,7 +1299,8 @@
           "@anysearch/anysearch-dsh",
           "@deepseek-ai/dsh-experimental-liveshare",
           "@deepseek-ai/dsh-experimental-liveshare-protocol",
-          "@deepseek-ai/dsh-session-auto-resume"
+          "@deepseek-ai/dsh-session-auto-resume",
+          "@sparkelf/dsh-system-patrol"
         ],
         "omit": []
       },
@@ -1334,7 +1336,8 @@
           "@sparkelf/dsh-dataops-account",
           "@anysearch/anysearch-dsh",
           "@deepseek-ai/dsh-timeline",
-          "@deepseek-ai/dsh-client-ui-connectors"
+          "@deepseek-ai/dsh-client-ui-connectors",
+          "@sparkelf/dsh-system-patrol"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -1382,7 +1385,8 @@
           "@sparkelf/dsh-web-runtime-compat",
           "@deepseek-ai/dsh-experimental-liveshare",
           "@deepseek-ai/dsh-experimental-liveshare-protocol",
-          "@deepseek-ai/dsh-session-auto-resume"
+          "@deepseek-ai/dsh-session-auto-resume",
+          "@sparkelf/dsh-system-patrol"
         ],
         "omit": [
           "@deepseek-ai/dsh-computer-use",
