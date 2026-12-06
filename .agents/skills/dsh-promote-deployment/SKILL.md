@@ -15,11 +15,11 @@ Use this skill to move a running deployment onto a new release. The deployment i
 
 > **The distribution model changed after 0.2.9.** Source patches now live in
 > `packages/bundle/plus/patches/*.patch` and are applied by `dsh-plus apply` against an exact
-> official checkout. `dsh-plus install --edition personal|team|intranet-team` writes the profile
+> official checkout. `dsh-plus manifest --distribution <dir> --edition personal|team|intranet-team` (or `dsh-plus install`) writes the profile
 > manifest. There is no standalone package and no `scripts/standalone` generator; any step below
-> that names one describes the pre-0.2.9 mirror builder and must not be run. The current release
-> build is the sequence in `build-personal-rc2.sh` (clone tag → install edition → rewrite redirects
-> → `dsh-plus apply` → copy the user layer → `dsh-plus-build` → `check-target`).
+> that names one describes the pre-0.2.9 mirror builder and must not be run. The current host release
+> build is automated by `/root/.dsh/build-personal-release.sh` (verify/prepare clean revision →
+> `dsh-plus manifest` → rewrite redirects → `dsh-plus apply` → copy the user layer → `dsh-plus-build` → `check-target` → `check-deploy-pins`).
 
 ## Find the tools before writing any step
 
@@ -27,13 +27,14 @@ The deployment already owns this procedure. Read these before running anything, 
 
 | Command | Owns |
 |---|---|
+| `build-personal-release.sh` | Build a fresh host release directory cleanly (`--release`, `--repo`, `--edition`, `--base-mirror`): aligns source checkout, runs `dsh-plus manifest` + `dsh-plus apply` + `dsh-plus-build`, copies user config layers, and validates `check-target.mjs` + `check-deploy-pins.mjs`. |
 | `dsh-plus-build <mirror>` | `pnpm install` twice (a patch that adds a dependency changes the graph, and only a second install links it), then `pnpm run build --profile official`, then verify the brand record and that no workspace with dependencies lacks `node_modules`. |
-| `dsh-plus-switch` | Move the served release to another mirror, tracking phases. |
-| `dsh-plus-refresh rebuild \| accept \| restart \| all` | Rebuild the mirror, record the profile as accepted, restart, or all three in that order. |
-| `dsh-plus-mirror build --tag <official-tag> --into <path> --runtime <version>` | Historical pre-0.2.9 builder: extracts a tag, applies `patches/npm/*`, builds, and creates a profile from a standalone manifest. Its standalone stages no longer exist in this repository, so a base bump uses `build-personal-rc2.sh`'s sequence instead. `dsh-plus-mirror check --mirror <path>` still reports the scope verdict. |
+| `dsh-plus-switch` | Verify build artifacts (`worker.cjs`, `check-target.mjs`, `check-deploy-pins.mjs`), move the served release to another mirror, tracking phases. |
+| `dsh-plus-refresh rebuild \| accept \| restart \| all` | Rebuild the mirror, record the profile as accepted, restart through supervisor, or all three in that order. |
+| `dsh-plus-mirror build ...` | Historical pre-0.2.9 builder (removed workflow): `dsh-plus-mirror check --mirror <path>` still reports the scope verdict, while new builds use `build-personal-release.sh` + `dsh-plus-build`. |
 | `dsh-plus-exemptions --runtime <version> [--out <path>]` | Derive the profile's `compatibility.json`: every plugin whose published peer ranges cannot match the runtime. |
 | `repair-shadowed-scope.mjs --release <mirror>` | Replace real directories that shadow a release package with links to its source. |
-| `dsh-3080-restart` | Restart through the supervisor: repair profile scope, prove module uniqueness, re-accept the fingerprint, restart, then verify the client modules and the connection surface. |
+| `dsh-3080-restart` | Restart through the supervisor (supervisor-only, `--unit` removed): verify pins (`check-deploy-pins.mjs`), repair profile scope, prove module uniqueness, re-accept the fingerprint, restart web, then verify client modules and WebSocket health. |
 | `relink-release.mjs --release <mirror>` | Restore the `@deepseek-ai` scope links a `pnpm install` inside the mirror rewrote. |
 | `check-profile-scope.mjs --release <mirror>` | Report duplicate `@deepseek-ai` packages and unresolvable dependencies; both break every tool call while HTTP stays 200. |
 
@@ -41,19 +42,17 @@ Writing a second, partial copy of any of these is the mistake this skill exists 
 
 ### The step a promotion cannot skip
 
-Plus does not install the official packages directly. Its profile's `overrides` redirect 27 of them to this repository's republished builds:
+Plus does not install every official package directly. Its profile's `overrides` (derived from `dshPlus.patchSet`) redirect the active `PATCHED_WORKSPACES` set to this repository's republished builds, for example:
 
-    "@deepseek-ai/dsh-api-gateway": npm:@sparkelf/dsh-api-gateway@0.1.7-rc.2
+    "@deepseek-ai/dsh-api-gateway": npm:@sparkelf/dsh-api-gateway@<official-version>
 
 Those republished packages carry the patches, and **they are the runtime**. A profile whose overrides still name the previous revision installs the previous runtime beside a mirror built from the new source, and the result passes an HTTP check while serving the old release.
 
-So promoting onto a new official revision has a prerequisite the mirror build cannot satisfy:
+So promoting onto a new official revision requires republishing those patched workspaces from a built mirror:
 
     node scripts/release/republish-patched-official.mjs --source <mirror> --version <official-version>
 
-This packages each patched official workspace, verifies the packaged output against the workspace it came from, and publishes. It is one command because those steps must not be separated — every reported defect came from a package that packaged cleanly and was verified against a list its author had written rather than against its source.
-
-Run it before `dsh-plus-mirror build`. Without it the promotion has no runtime to point at, and `dsh-plugin-backup`-style peer mismatches are the least of the symptoms.
+This packages each workspace in `PATCHED_WORKSPACES`, verifies the packaged output against the workspace it came from, and publishes. Run it against a mirror built by `dsh-plus-build` before publishing `@sparkelf/dsh-plus` or switching standalone consumers onto the new base.
 
 ### Driving the Windows desktop from a WSL deployment
 
@@ -78,17 +77,17 @@ Measured 2026-09-29: a hand-written model provider, permission presets, theme, a
 
 ### One command
 
-`dsh-plus-mirror build` performs the whole sequence below. Each of its steps was added after a promotion failed on it: a hunk that applied but stopped compiling, a standalone manifest whose peer overrides no longer matched, a profile install the compatibility gate rejected, and a scope the check reported DEFECTIVE because real directories shadowed it. The step-by-step sections that follow explain what each one does and how to diagnose it; run them by hand only to repair a mirror the command could not finish.
+`build-personal-release.sh` + `dsh-plus-build` performs the host mirror build cleanly. Each step in this runbook was added after a promotion failed on it: a hunk that applied but stopped compiling, an override or `PATCHED_WORKSPACES` list that drifted from `dshPlus.patchSet`, a profile install the compatibility gate rejected, and a scope the check reported DEFECTIVE because real directories shadowed it. The sections below explain what each step does and how to diagnose it.
 
 ## Promotion order
 
-1. **Complete the base-first phases.** Bare `0.2.3-alpha.2` boots and completes a turn, every
+1. **Complete the base-first phases.** The target official base boots and completes a turn, every
    candidate bundle has a compatibility verdict, incompatible plugins are repaired, and every Plus
    patch entry has a retire/simplify/keep/new disposition. `dsh-base-upgrade` owns these phases.
 2. **Build the mirror from the merged revision.** Keep the previous mirror as the rollback anchor,
    apply this repository's patch set, then run `dsh-plus-build <mirror>`. The build must start from
    `origin/master`, never from an unmerged branch.
-3. **Point the profile at the matching republished packages.** The overrides live in the profile's `pnpm-workspace.yaml`. Two version sequences meet here and they are not the same number: the distribution releases as `0.2.0-rc.N`, while a republished official package carries the official revision it was built from, `0.1.7-rc.1`. Read the range from the version being promoted, never from the installed one — the installed copy names the base being left.
+3. **Point the profile at the matching republished packages.** The overrides live in the profile's `pnpm-workspace.yaml` (derived from `dshPlus.patchSet`). Two version sequences meet here and they are not the same number: the distribution releases on the Plus version line, while a republished official package carries the official `dshPlus.runtime.version` it was built from. Read the range from the version being promoted, never from the installed one — the installed copy names the base being left.
 4. **Write the manifest last, after acceptance.** A running supervisor rewrites its manifest on every progress phase — `announce()` calls `writeStatus()`, not only `stop()` — so a manifest written before a multi-second acceptance step is the supervisor's own older copy by the time anything reads it. Measured: the manifest named the new mirror, acceptance ran for seconds, and the reload adopted the previous mirror. `dsh-plus-switch` orders its steps `link → accept → manifest → reload → verify` for this reason.
 
 5. **Record the profile closure.** The supervisor's profile guard refuses to start when the accepted closure changed without a new acceptance. `dsh-plus-refresh accept` does this; a bare restart does not, and the guard then rolls the profile back while the unit retries until `StartLimitBurst` trips, leaving one bare exit code in the journal.
@@ -215,29 +214,17 @@ users: the observed symptoms (a duplicate module, a skipped plugin) then describ
 than the release, and every diagnosis is against the wrong artifact. Merge first, then build the
 mirror from that revision.
 
-### 一个 override 可能指向「这仓库从不发布」的包
+### `PATCHED_WORKSPACES` 与 `dshPlus.patchSet` 必须一致
 
-`PATCHED_WORKSPACES` 是 republisher 会构建的全部 workspace（27 个）。override 若命名了不在其中的包，
-它指向的是一个**本仓库从不发布**的包 —— 版本永远停在最后一次发布。2026-10-10 实测：
+`PATCHED_WORKSPACES`（`scripts/release/package-patched-official.mjs`）是 republisher 构建的全部 workspace。0.2.9 起不再维护手写 `dshPlus.profile.overrides` 与 `verify:standalone-manifest`，override 表由 `dshPlus.patchSet.entries`（`kind: "dsh-source"` 且 `republish !== false`）直接派生。若两边漂移或残留已退役项，重发布产物或门禁都会失败：
 
 ```sh
-# override 数 ≠ PATCHED_WORKSPACES 数时，多出来的就是孤儿
-node -e "
-const p=require('./packages/bundle/plus/package.json');
-const src=require('fs').readFileSync('scripts/release/package-patched-official.mjs','utf8');
-const block=src.slice(src.indexOf('PATCHED_WORKSPACES = ['), src.indexOf(']', src.indexOf('PATCHED_WORKSPACES = [')));
-const ws=[...block.matchAll(/'([^']+)'/g)].map(m=>m[1]);
-const official=new Set(ws.map(w=>require('./'+w+'/package.json').name));
-for (const n of Object.keys(p.dshPlus.profile.overrides)) if(!official.has(n)) console.log('孤儿 override: '+n);
-"
+# 双向校验 PATCHED_WORKSPACES、dshPlus.patchSet 与 patches/*.patch
+pnpm exec vitest run scripts/release/package-patched-official.spec.ts
+pnpm run verify:plus-governance
 ```
 
-实测有 5 个孤儿（`dsh-llm`、`dsh-host-webserver`、`dsh-subagent`、`dsh-host-frontend-static`、
-`dsh-api-terminal-controller`），全部停在 `0.2.1-alpha.1`，而 runtime 是 `0.2.1-alpha.2`。
-其中 3 个与同版本官方包 **`lib/` 逐字节相同**（override 是空操作），另 2 个只差一个生成的类型描述文件。
-官方 alpha.2 这 5 个包都存在，所以替换买到的是更旧的代码。
-
-判断一个 override 是否还有意义，比较**同版本**的官方与 `@sparkelf` 构建：
+判断某个 `@sparkelf/*` 重发布包是否仍与官方包存在差异，直接比较同版本 tarball 的 `lib/`：
 
 ```sh
 for spec in "@deepseek-ai/<pkg>@<v>" "@sparkelf/<pkg>@<v>"; do
@@ -245,284 +232,41 @@ for spec in "@deepseek-ai/<pkg>@<v>" "@sparkelf/<pkg>@<v>"; do
   npm pack --registry=https://registry.npmjs.org "$spec" --pack-destination "$d" >/dev/null 2>&1
   tar -xzf "$d"/*.tgz -C "$d"
 done
-diff -rq _deepseek-ai_*/package/lib _sparkelf_*/package/lib && echo "空操作：可移除 override"
+diff -rq _deepseek-ai_*/package/lib _sparkelf_*/package/lib && echo "空操作：可确认是否退役该重发布"
 ```
 
-### floor 与 override 版本必须相容
+### floor 与 `runtime.version` 必须相容
 
-`compatibility.dsh` 是 **floor**，却是生成器和 `ship.ts` 推导 runtime 版本的**唯一来源**
-（`/^>=?(.+)$/` 或 `replace(/^[^\d]*/,'')`）。floor 写着 `>=0.2.1-alpha.1` 时，生成的 override
-全部指向 alpha.1，而镜像实际建在 alpha.2 上 —— 于是：
-
-- `verify:standalone-manifest` 拿 floor 推导出的结果比对按 alpha.2 生成的文件，**永远不可能一致**；
-- 5 个孤儿 override 因为 alpha.1 满足 floor 而**没有任何门禁反对**。
-
-提升 runtime 时把 floor 一起提到该 runtime，两件事同时解决。判别：
+`dshPlus.compatibility.dsh` 是最低兼容范围（floor），必须覆盖 `dshPlus.runtime.version`（由 `verify:plus-governance` 强制校验）：
 
 ```sh
-node -e "console.log(require('./packages/bundle/plus/package.json').dshPlus.compatibility.dsh)"
-# 应等于镜像构建时 --runtime 的值（>=<runtime>）
+node -p "const d=require('./packages/bundle/plus/package.json').dshPlus; JSON.stringify({floor:d.compatibility.dsh, runtime:d.runtime.version})"
 ```
 
 ### 前缀匹配不是 workspace 匹配
 
-`packages/llm/llm-pi-ai/` 以 `packages/llm/llm` 开头，但它们是两个不同的 workspace。
-用 `startsWith` 判断「哪个补丁改了哪个包」会把 `responses-reasoning-status`（改 `llm-pi-ai`）
-误判成改了 `llm`。比较时带上结尾斜杠，或用 manifest 的 `name` 比对。
+`packages/llm/llm-pi-ai/` 以 `packages/llm/llm` 开头，但它们是两个不同的 workspace。用 `startsWith` 判断「哪个补丁改了哪个包」会把改 `llm-pi-ai` 的补丁误判成改了 `llm`。按 path 段或 workspace `package.json` 的 `name` 比对，不要裸做字符串前缀判断。
 
-### 改动生成物后必须重新生成，且用对命令
+### 改插件前先确认哪一份是权威源码，并区分无 `src/` 插件
 
-`profile.dependencies` 一改，两份 standalone manifest 立刻过期。门禁会报
-`is stale in overrides, dshPlusStandalone`。**不要手工编辑 manifest** —— 它由生成器产出：
+- **权威源码在被 git 跟踪的仓库**（例如 `dsh-plugins-plus/packages/<name>/`）；`/root/projects/` 下的散拷贝常缺 `repository` 或将 `peerDependencies` 降成 `*`，切勿拿散件发版：
 
-```sh
-pnpm run verify:standalone-manifest   # 只检查（--check），失败时打印必填命令
-```
+  ```sh
+  cd /root/projects/dsh-plugins-plus && git ls-files packages/<name> | head
+  npm view --registry=https://registry.npmjs.org <pkg>@<version> repository peerDependencies dsh --json
+  ```
 
-生成器慢（每个 override 都要问 registry），必须 **后台跑**：
+- **无 `src/` 插件的 `lib/` 就是源码**：如 `@sparkelf/dsh-image-hoist` 没有 `src/` 与 `prepack`，`lib/index.js` 直接入库发布，不要盲套 `pnpm run build` 前置假设。
 
-```sh
-nohup npx tsx scripts/standalone/generate-manifest.ts \
-  --distribution packages/bundle/plus \
-  --out packages/standalone/plus-standalone/package.json > /tmp/gen.log 2>&1 &
-```
+> 注：0.2.9 之前依赖 `scripts/standalone/generate-manifest.ts` + `verify:standalone-manifest`（已退役）时曾出现过后台生成与排序漂移问题；当前版本已由 `dshPlus.patchSet` + `dsh-plus manifest/install` 取代，不再执行 standalone 生成器。
 
-**在生成器跑完之前读 manifest 会读到半写状态**（本次因此误判过一次「52 个 alpha.2」）。
-等进程真正退出再读。
+### 提升前必须确认目标 mirror 来自已合并的 `origin/master`
 
-### 改插件前先确认哪一份是权威源码
-
-2026-10-10 实测踩坑：`@sparkelf/dsh-image-hoist` 在 `/root/projects/` 下**有两份副本**：
-
-| 路径 | 性质 |
-|---|---|
-| `dsh-plugins-plus/packages/image-hoist/` | **权威源码**，被 git 跟踪，带 `repository` / `scripts` / `devDependencies` |
-| `dsh-image-hoist/`（`/root/projects/` 顶层） | 手工拷贝的散件，**未被任何仓库跟踪**，缺 `repository` 且 peer 范围被简化成 `"*"` |
-
-我在散件上改了并发布了 `0.1.2` —— peer 范围降级成通配、丢掉 `repository`，
-导致 harness 仓库的 `gen-third-party-notices` 预提交钩子直接失败
-（`cannot resolve repository for @sparkelf/dsh-image-hoist`）。版本号已消耗，只能发 `0.1.3`。
-
-**发版前先确认权威位置**：
+mirror 构建脚本若读取当前未合并开发分支的工作树，会把未经门禁的代码推上 3080 并掩盖 `origin/master` 的真实状态。新建宿主 release 时应显式验证或检出 `origin/master` 对应 commit 再构建（见 `/root/.dsh/build-personal-release.sh`）：
 
 ```sh
-# 被 git 跟踪的那份才是源码；未跟踪的同名目录是散件
-cd /root/projects/dsh-plugins-plus && git ls-files packages/<name> | head
-git -C /root/projects ls-files dsh-<name>   # 空 = 未跟踪，不要用它发版
+cd <mirror> && git log --oneline -1
 ```
-
-发版后的元数据也要核对 —— 缺失的字段往往在发布被拒时才暴露：
-
-```sh
-npm view --registry=https://registry.npmjs.org <pkg>@<version> repository peerDependencies dsh --json
-```
-
-### 无 src 的插件：lib/ 就是源码
-
-`dsh-plugins-plus` 里多数包有 `src/` 且带 `prepack: pnpm run build`，`lib/` 被 `.gitignore` 忽略。
-但 `image-hoist` **没有 `src/`** —— 它的 `lib/index.js` 是手写源码、直接入库发布。
-判断一个包属于哪种：
-
-```sh
-ls packages/<name>/src 2>/dev/null || echo "无 src → lib 是源码，无 prepack"
-node -p "JSON.stringify(require('./packages/<name>/package.json').scripts)"
-```
-
-### 生成器不能是非确定的，否则它自己的门禁会间歇失败
-
-`resolvePeerOverrides` 遍历插件、对每个插件问 registry 拿 peer；`publishedPeers` 在 `npm view`
-失败时**静默返回 `{}`**。于是一次瞬时超时会让某个插件的 peer 改由**另一个声明同一 peer 的插件**
-插入 —— 集合完全相同，**顺序不同**。而生成器的 `--check` 用 `JSON.stringify` 比较：
-
-```ts
-const stale = owned.filter(key => JSON.stringify(previous[key]) !== JSON.stringify(manifest[key]))
-```
-
-`JSON.stringify` 对对象键顺序敏感，所以这个门禁会**间歇性失败**，且报错只说
-`is stale in overrides, dshPlusStandalone`，不指出差别只是顺序。
-
-诊断方法 —— 连跑两次，比较集合与顺序：
-
-```sh
-npx tsx scripts/standalone/generate-manifest.ts --distribution packages/bundle/plus --out /tmp/a.json
-npx tsx scripts/standalone/generate-manifest.ts --distribution packages/bundle/plus --out /tmp/b.json
-node -e "
-const a=require('/tmp/a.json'), b=require('/tmp/b.json');
-console.log('集合相同:', JSON.stringify(Object.keys(a.overrides).sort())===JSON.stringify(Object.keys(b.overrides).sort()));
-console.log('顺序相同:', JSON.stringify(Object.keys(a.overrides))===JSON.stringify(Object.keys(b.overrides)));
-"
-```
-
-修法是在**输出处**排序（`overrides` 与 `peerOverrides` 都按 name 排），让产物只由输入决定：
-
-```ts
-...Object.fromEntries([...overrides].sort((l, r) => l.name.localeCompare(r.name)).map(e => [e.name, e.version])),
-```
-
-注意：**改生成器后必须重新生成两份 manifest**，否则 `--check` 会因排序变化而失败 —— 这本身
-就是这条规则生效的证据。
-
-### 改完依赖必须重新生成，且生成器很慢
-
-`profile.dependencies` 一改（升级插件、加/删条目），两份 standalone manifest 立即过期。生成器
-为每个 override 查一次 registry，实测单份约 3–5 分钟。**必须后台跑**，并在**进程真正退出后**再读文件：
-
-```sh
-nohup npx tsx scripts/standalone/generate-manifest.ts --distribution packages/bundle/plus \
-  --out packages/standalone/plus-standalone/package.json > /tmp/gen.log 2>&1 &
-# 用 pgrep 确认退出，不要靠 sleep 猜
-while pgrep -f generate-manifest >/dev/null; do sleep 10; done
-```
-
-写文件发生在**最后一步**，中途读会拿到半写内容（本次因此误判过两次）。
-
-### 提升必须建在已合并的 revision 上
-
-镜像构建读 `PLUS_REPO`，默认是**当前工作树**：
-
-```sh
-# /root/.dsh/dsh-plus-mirror:50
-PLUS_REPO=${PLUS_REPO:-/root/projects/deepseek-harness-plus}
-```
-
-2026-10-10 实测：在**未合并的分支** `fix/alpha2-substitution-set` 上建镜像并切 3080，把没过
-master 门禁的产物推上生产。页面白屏，报
-
-```
-client-modules: duplicate factory registration for
-  "@deepseek-ai/dsh-client-ui-permission-presets"
-```
-
-更糟的是 **master 上的真实缺陷被这一层掩盖**（5 个 override 指向不存在的 npm 版本），
-症状描述的是分支而不是发布版，所有诊断都对着错的产物。
-
-正确顺序：**先 merge 到 master → 从 master 建镜像 → 再切 3080 / 更新工作区 pin**。
-
-判断镜像建在哪个 revision：
-
-```sh
-cd <mirror> && git log --oneline -1     # 应等于 origin/master 的 tip
-```
-
-### 一个 override 可能指向「本仓库从不发布」的包
-
-`PATCHED_WORKSPACES` 是 republisher 构建的全部 workspace。override 若命名不在其中的包，它指向
-一个**本仓库从不发布**的包，版本永远停在最后一次发布。实测有 5 个这样：
-
-| 包 | `@sparkelf` 最新 | 官方 alpha.2 | `lib/` 对比 |
-|---|---|---|---|
-| `dsh-llm` | alpha.1 | 存在 | **逐字节相同** |
-| `dsh-host-webserver` | alpha.1 | 存在 | **逐字节相同** |
-| `dsh-host-frontend-static` | alpha.1 | 存在 | **逐字节相同** |
-| `dsh-subagent` | alpha.1 | 存在 | 差一个生成的类型描述 |
-| `dsh-api-terminal-controller` | alpha.1 | 存在 | 差一个生成的类型描述 |
-
-三个是空操作，另两个把描述文件钉在 runtime 后面。**override 数应等于 PATCHED_WORKSPACES 数**：
-
-```sh
-node -e "
-const p=require('./packages/bundle/plus/package.json');
-const src=require('fs').readFileSync('scripts/release/package-patched-official.mjs','utf8');
-const i=src.indexOf('PATCHED_WORKSPACES = [');
-const ws=[...src.slice(i, src.indexOf(']', i)).matchAll(/'([^']+)'/g)].map(m=>m[1]);
-const official=new Set(ws.map(w=>require('./'+w+'/package.json').name));
-const extra=Object.keys(p.dshPlus.profile.overrides).filter(n=>!official.has(n));
-console.log('override 数:', Object.keys(p.dshPlus.profile.overrides).length, ' patched:', ws.length);
-extra.forEach(n=>console.log('  孤儿 override:', n));
-"
-```
-
-判断一个 override 是否还有意义 —— 比较**同版本**的官方与 `@sparkelf` 构建：
-
-```sh
-for spec in "@deepseek-ai/<pkg>@<v>" "@sparkelf/<pkg>@<v>"; do
-  d=$(echo "$spec" | tr '/@' '__'); mkdir -p "$d"
-  npm pack --registry=https://registry.npmjs.org "$spec" --pack-destination "$d" >/dev/null 2>&1
-  tar -xzf "$d"/*.tgz -C "$d"
-done
-diff -rq _deepseek-ai_*/package/lib _sparkelf_*/package/lib && echo "空操作 → 可移除 override"
-```
-
-### floor 与 override 版本必须相容
-
-`compatibility.dsh` 是 floor，却是生成器与 `ship.ts` 推导 runtime 版本的**唯一来源**。floor 写着
-`>=0.2.1-alpha.1` 时，派生的 override 全指向 alpha.1，而镜像建在 alpha.2 上 —— 于是
-`verify:standalone-manifest` 拿 floor 推导的结果比对按 alpha.2 生成的文件，**永远不可能一致**；
-5 个孤儿 override 因 alpha.1 满足 floor 而**无人反对**。
-
-提升 runtime 时把 floor 一起提到该 runtime，两件事同时解决。
-
-### 前缀匹配不是 workspace 匹配
-
-`packages/llm/llm-pi-ai/` 以 `packages/llm/llm` 开头，但它们是两个不同 workspace。
-用 `startsWith` 判断「哪个补丁改了哪个包」会把 `responses-reasoning-status`（改 `llm-pi-ai`）
-误判成改了 `llm`。比较时带结尾斜杠，或用 manifest 的 `name`。
-
-### 生成器不能是非确定的，否则它自己的门禁会间歇失败
-
-`resolvePeerOverrides` 对每个插件问 registry 拿 peer，而 `publishedPeers` 在 `npm view` 失败时
-**静默返回 `{}`**。一次瞬时超时就让某个 peer 改由**另一个声明同一 peer 的插件**插入 —— 集合完全
-相同，**顺序与归因不同**。而 `--check` 用 `JSON.stringify` 比较，对键顺序敏感，于是门禁**间歇失败**，
-报错只说 `is stale in overrides, dshPlusStandalone`，不指出差别只是顺序。
-
-诊断 —— 连跑两次比较集合与顺序：
-
-```sh
-npx tsx scripts/standalone/generate-manifest.ts --distribution packages/bundle/plus --out /tmp/a.json
-npx tsx scripts/standalone/generate-manifest.ts --distribution packages/bundle/plus --out /tmp/b.json
-node -e "
-const a=require('/tmp/a.json'), b=require('/tmp/b.json');
-console.log('集合相同:', JSON.stringify(Object.keys(a.overrides).sort())===JSON.stringify(Object.keys(b.overrides).sort()));
-console.log('顺序相同:', JSON.stringify(Object.keys(a.overrides))===JSON.stringify(Object.keys(b.overrides)));
-"
-```
-
-修法：比较时**只对 `overrides` 与 `peerOverrides`** 做规范化（按 name 排序、`peerOverrides` 去掉
-诊断用的 `reason`）。**不要排序一切** —— `bundles` 的顺序是装配顺序、`dependencies` 是安装顺序，
-那里的变化是真实变化，必须仍被门禁捕获。
-
-### 无 src 的插件：lib/ 就是源码
-
-`dsh-plugins-plus` 里多数包有 `src/` 且带 `prepack: pnpm run build`，`lib/` 被 `.gitignore` 忽略。
-但 `image-hoist` **没有 `src/`** —— 它的 `lib/index.js` 是手写源码、直接入库发布：
-
-```sh
-ls packages/<name>/src 2>/dev/null || echo "无 src → lib 是源码，无 prepack"
-node -p "JSON.stringify(require('./packages/<name>/package.json').scripts)"
-```
-
-### 改插件前先确认哪一份是权威源码
-
-实测：`@sparkelf/dsh-image-hoist` 在 `/root/projects/` 下有**两份副本** —— 权威源码在
-`dsh-plugins-plus/packages/image-hoist/`（被 git 跟踪，带 `repository`/`scripts`/`devDependencies`），
-另有一个未跟踪的散件目录（缺 `repository`，peer 范围被简化成 `"*"`）。
-
-在散件上改动并发布了 `0.1.2` —— peer 范围降级、丢失 `repository`，harness 的
-`gen-third-party-notices` 预提交钩子直接失败。版本号已消耗，只能发 `0.1.3`。
-
-**发版前先确认权威位置**：
-
-```sh
-cd /root/projects/dsh-plugins-plus && git ls-files packages/<name> | head   # 被跟踪的才是源码
-git -C /root/projects ls-files dsh-<name>                                   # 空 = 散件，不要用它发版
-npm view --registry=https://registry.npmjs.org <pkg>@<version> repository peerDependencies dsh --json
-```
-
-### 生成器很慢，且写文件在最后一步
-
-每个 override 查一次 registry，单份实测 3–5 分钟。**必须脱离会话跑**（`systemd-run`），
-并在**进程真正退出后**再读文件 —— 中途读会拿到半写内容（本次因此误判过两次）：
-
-```sh
-systemd-run --collect --unit=dsh-gen-1 \
-  --working-directory=/root/projects/deepseek-harness-plus \
-  --setenv=PATH=/root/.nvm/versions/node/v24.18.0/bin:/usr/bin:/bin \
-  bash -c 'npx tsx scripts/standalone/generate-manifest.ts ... > /tmp/gen.log 2>&1; touch /tmp/gen-done'
-# 用完成标记判断，不要靠 sleep 猜
-while [ ! -f /tmp/gen-done ]; do sleep 10; done
-```
-
-会话内的 `nohup ... &` **会被 supervisor 重启带走**，`systemd-run` 不会。
 
 ### 一个「修复」脚本可能什么都没修，却报成功
 

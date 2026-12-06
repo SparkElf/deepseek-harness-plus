@@ -247,6 +247,7 @@
     "verify-scoped-events": "tsx scripts/gen-scoped-events.ts --check",
     "verify:plus-governance": "tsx scripts/verify-plus-governance.ts",
     "verify:plus-profile-upgrade": "tsx scripts/verify-plus-profile-upgrade.ts",
+    "verify:plus-mirror-promotion": "tsx scripts/verify-plus-mirror-promotion.ts",
     "test:plus-web": "pnpm run build && playwright test --config tests/plus-web/playwright.config.mjs",
     "verify:platform-module-exports": "node scripts/check-browser-platform-module-exports.mjs --served",
     "verify:skill-center-panel": "node scripts/check-skill-center-panel.mjs",

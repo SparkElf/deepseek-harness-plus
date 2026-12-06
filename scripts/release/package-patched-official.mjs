@@ -57,8 +57,6 @@ export const PATCHED_WORKSPACES = [
   'packages/api/session-controller',
   'packages/boot/app-boot',
   'packages/bundle/base',
-  'packages/bundle/web-app',
-  'packages/client/connection',
   'packages/client/ui-agent-preset',
   'packages/client/ui-brand-official',
   'packages/client/ui-deliverables',

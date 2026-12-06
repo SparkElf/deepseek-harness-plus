@@ -12,7 +12,7 @@ description: 在 SparkElf/deepseek-harness-plus（自有仓库）里发布 npm�
 1. **禁止直推 master。** 服务端规则强制 PR + 批准 + 状态检查，客户端绕不过。
 2. **PR 作者不能批准自己的 PR。** 加权批准明确排除作者。
 3. **批准需要 2 分**，且本机通常只有一个 GitHub 身份 —— 所以「机器人提交 + 人审查」需要**两个身份**，或缺一不可。
-4. **发布用 `release:ship` 或按它的步骤顺序手动执行**，顺序错了 gate 会失败。
+4. **Plus 发布用 Plus 专属发布脚本（不要传 `--family plus` 给 `release:ship`/`bump.ts`）** —— `PlusFamily` 已从 `scripts/release/families.ts` 移除，按第 4 节的 Plus 脚本顺序执行。
 5. **基座版本升级不走本技能**：先按 `dsh-base-upgrade` 完成裸基座、插件修复、退役判断与 edition 组装，再回到本技能发版。
 
 ---
@@ -96,47 +96,43 @@ gh pr view <n> --json reviewDecision,mergeStateStatus,statusCheckRollup
 
 ---
 
-## 4. 发布流程（`release:ship` 的顺序）
+## 4. Plus 发布流程（当前 0.2.9+ 模型）
 
-一键入口：
-
-```bash
-pnpm run release:ship --prerelease alpha.96 --family plus [--dry-run]
-```
-
-它按**固定顺序**做事，手动执行时必须照抄，否则 gate 会失败：
-
-```
-1. 确认个人清单与团队清单（dshPlus.editions.personal / .team / .intranet-team）已按本次要发的包版本更新
-2. bump 版本            npx tsx scripts/release/bump.ts --family plus --prerelease alpha.96
-3. 必要时加 release-age 豁免（pnpm install --frozen-lockfile 会暴露，ship 会自动补）
-4. 本地发布并验证：pnpm run release:local --family plus --out <dir>
-   —— release:local 会 pack → verify-packed-install → publish → verify-published
-5. 推分支、开 PR
-6. 等 checks、用 --admin 合并、打 tag、从远端读回 master
-```
-
-**为什么清单要先于 bump**：`release:ship` 只改版本号，不会替你决定哪些包进入个人版/团队版。清单里写的版本必须与本次 `release:local` 实际发布的版本一致，否则安装验证会解析到旧版本。
-
-**没有 standalone manifest 这一步**。0.2.9 之后不再发布 `packages/standalone/*`，profile manifest 由 `dsh-plus install --edition` 直接写出；旧步骤 `verify:standalone-manifest` 已不存在。若看到文档要求“重新生成 standalone manifests”，那是 0.2.9 之前的流程，不要执行。
-
-**发布是本地全量验证**：`release:local` 会 pack → `verify-packed-install`（装到临时目录）→ publish → `verify-published`（轮询 registry 直到 latest 解析）。`E409 Cannot publish over previously staged version` **不是失败**，是 registry 的暂存窗口，重跑即幂等完成。
-
-手动发布：
+> **注意**：`scripts/release/families.ts` 当前只保留 `dsh` 和 `vendor` 两个 family，`PlusFamily` 已移除。因此 **`--family plus` 不能再传给 `release:ship`、`release:local` 或 `scripts/release/bump.ts`**。发布 `@sparkelf/dsh-plus` 与重打包官方包使用 Plus 专用脚本，按以下顺序执行：
 
 ```bash
-pnpm run release:local --family plus --out /tmp/plus-<ver>   # 去掉 --dry-run 才真正发
+# 1. 确认个人/团队版清单（dshPlus.editions.personal / .team / .intranet-team）与 patchSet 一致
+pnpm exec vitest run scripts/release/package-patched-official.spec.ts
+pnpm run verify:plus-governance
+
+# 2. Bump Plus 版本（packages/bundle/plus 及现存 packages/plus/*）并刷新 lockfile
+node scripts/release/bump-plus.mjs <version> --dry-run
+node scripts/release/bump-plus.mjs <version>
+
+# 3. 验证并发布 @sparkelf/dsh-plus（自动构建 lib/、打包并校验证书/patch 文件/语法后再 publish）
+node scripts/release/publish-plus.mjs --tag alpha --dry-run
+node scripts/release/publish-plus.mjs --tag alpha
+
+# 4. 如本版修改了 dshPlus.patchSet 中的官方包源码：先构建官方 release mirror，再重发布 @sparkelf/dsh-*
+node scripts/release/republish-patched-official.mjs --source <built-mirror> --dry-run
+node scripts/release/republish-patched-official.mjs --source <built-mirror>
+
+# 5. 推分支 → 开 PR → 等 CI checks → gh pr merge --admin → 打 tag → 拉回 master
 ```
+
+**没有 standalone manifest 这一步**。0.2.9 之后不再发布 `packages/standalone/*`，profile manifest 由 `dsh-plus manifest` / `dsh-plus install --edition` 直接生成；旧步骤 `verify:standalone-manifest` 已退役，不要再执行。
+
+**为什么仍可能见到 `E409 Cannot publish over previously staged version`**：这是 npm registry 的暂存窗口，不是代码缺陷，确认目标包已完整构建后重试发布或等待片刻即可。
+
+**`dsh` / `vendor` family 才走 `release:ship`**：如果发布的不是 Plus 分布，而是 `@deepseek-ai/dsh-*`（`--family dsh`）或 vendor（`--family vendor`），仍使用 `scripts/release/ship.ts` / `local-publish.ts`。
 
 ## 5. 发布后的收尾
 
 ```bash
-# 合并后给 merge commit 打 tag
-git tag plus-npm-v0.2.0-rc.36 <merge commit>
-git push origin plus-npm-v0.2.0-rc.36
+# 合并后给 merge commit 打 tag（版本号与 packages/bundle/plus/package.json 一致）
+git tag plus-npm-v<version> <merge commit>
+git push origin plus-npm-v<version>
 ```
-
-bump 脚本自己会打印这一行，注意读它的输出。
 
 ---
 
@@ -230,12 +226,17 @@ ls -la /root/.dsh/dsh-plus-*     # ✓ dsh-plus-build / dsh-plus-switch / dsh-pl
 
 | 工具 | 位置 | 职责 |
 |---|---|---|
-| `dsh-plus-build <mirror>` | `/root/.dsh/` | 两次 `pnpm install` + `pnpm run build --profile official` + 校验品牌记录 |
-| `dsh-plus-switch <mirror>` | `/root/.dsh/` | 切换 3080 服务的 mirror，按阶段推进 |
-| `dsh-plus-refresh rebuild\|accept\|restart\|all` | `/root/.dsh/` | 重建 / 记录 accept / 重启，按此顺序 |
-| `dsh-3080-restart` | `/usr/local/bin`（软链到 `/root/.dsh/`） | 唯一在 PATH 上的那个 |
+| `build-personal-release.sh` | `/root/.dsh/` | 新版 host release 构建（拉 clean revision/mirror → `dsh-plus manifest` → `dsh-plus apply` → `dsh-plus-build` → pin/target 校验） |
+| `dsh-plus-build <mirror>` | `/root/.dsh/`（权威源码在 `scripts/deploy/`） | 两次 `pnpm install` + `pnpm run build --profile official` + 校验品牌记录 |
+| `dsh-plus-switch <mirror>` | `/root/.dsh/`（权威源码在 `scripts/deploy/`） | 校验构建产物与 pin，按阶段切换 3080 服务的 mirror 并验证就绪 |
+| `dsh-plus-refresh rebuild\|accept\|restart\|all` | `/root/.dsh/`（权威源码在 `scripts/deploy/`） | 重建 / 记录 accept / supervisor 重启 |
+| `dsh-plus-status [--json]` | `/root/.dsh/`（权威源码在 `scripts/deploy/`） | 一次检查服务 release、HTTP、client bundle 数、better-sidebar 补丁和 WebSocket |
+| `dsh-3080-restart` | `/usr/local/bin`（软链到 `/root/.dsh/`） | 通过 supervisor 重启 3080 web 子进程，并行 preflight、pin 校验与客户端验证 |
+| `install-deploy-tools.sh` | `scripts/deploy/` | 检查并同步仓库 `scripts/deploy/` 与 `/root/.dsh/`（`--check --mode copy`） |
 
-**call them rather than写一份自己的实现** —— 手写一份部分实现会「报成功、HTTP 200、却在跑旧版本」，因为运行时解析的是 mirror 里的源码，而手写步骤往往只改了 profile 里的发行版号。
+> 历史编号脚本 `/root/.dsh/build-personal-129.sh` / `build-personal-130.sh` 等保留作只读参考，新构建请统一使用参数化 `/root/.dsh/build-personal-release.sh`。
+
+**call them rather than 写一份自己的实现**，并且修改宿主工具时必须先改仓库 `scripts/deploy/` 再用 `install-deploy-tools.sh` 同步 `/root/.dsh/`，不要只改宿主副本造成漂移。
 
 另外官方还有一份**强制 runbook**：`scripts/PLUS_PROFILE_PROMOTION.md`（仓库内）。以及对应的门禁：
 
@@ -270,6 +271,8 @@ gh run view <run-id>
 - ❌ 直推 master —— 服务端规则必拒。
 - ❌ 用自己的账号提交后又想自己 approve —— **作者不计分**，权重为 0；用 `gh pr merge --admin`（`ship.ts` 就是这么做的）。
 - ❌ 把 `ship.ts` 的 `CHECKS_TIMEOUT_MILLISECONDS = 45 * 60_000` 当成 CI 预期耗时 —— 那是超时上限，实测多数 job 3–4 分钟就完成。
+- ❌ 对 Plus 使用 `--family plus`（`release:ship --family plus` / `bump.ts --family plus` / `release:local --family plus`）—— `PlusFamily` 已从 `scripts/release/families.ts` 移除；Plus 使用 `bump-plus.mjs`、`publish-plus.mjs` 与 `republish-patched-official.mjs`。
+- ❌ 只改 `/root/.dsh/` 却不同步仓库 `scripts/deploy/`（或只改仓库不部署到 `/root/.dsh/`）—— 两者漂移会悄悄丢失 worker/pin 检查或重新引入旧 Node 路径。
 - ❌ 用 `command -v dsh-plus-build` 判断部署工具是否存在 —— 它们在 `/root/.dsh/`，不在 PATH 上，会误判为"工具不存在"。
 - ❌ 以为 npm 发布后部署会自动更新 —— 升级部署是独立、更重的一步，要过闭包门禁与浏览器验收。
 - ❌ 自己写一份部署推进步骤 —— 这正是 `dsh-promote-deployment` 技能要防的错误；调用现成脚本。

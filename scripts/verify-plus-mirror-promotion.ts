@@ -27,7 +27,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const defaultPatchRoot = resolve(root, 'patches/npm')
+const defaultPatchRoot = resolve(root, 'packages/bundle/plus/patches')
 
 /** Paths git reports as modified, staged, or untracked, excluding build output. */
 function localChanges(mirror: string): string[] {
@@ -77,23 +77,33 @@ function releasesInUse(): Set<string> {
   return found
 }
 
+function collectPatchDirectory(directory: string, paths: Set<string>): void {
+  if (!existsSync(directory)) return
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.patch')) continue
+    const payload = readFileSync(resolve(directory, file), 'utf8')
+    // Not anchored to line start: a payload may omit the newline after its last hunk
+    // header, which fuses the next 'diff --git' onto that line. Measured — one shipped
+    // patch carries three file headers and only the first begins a line.
+    for (const match of payload.matchAll(/diff --git a\/(\S+)/gu)) {
+      if (match[1] !== undefined) paths.add(match[1])
+    }
+  }
+}
+
 /** Every repository path any patch payload touches. */
 function patchedPaths(patchRoot: string): Set<string> {
+  if (!existsSync(patchRoot)) {
+    throw new Error('verify-plus-mirror-promotion: patch root does not exist: ' + patchRoot)
+  }
   const paths = new Set<string>()
+  // Support both flat `packages/bundle/plus/patches/*.patch` and `<distribution>/patches/*.patch`
+  // as well as legacy multi-package `<root>/<pkg>/patches/*.patch` layouts.
+  collectPatchDirectory(patchRoot, paths)
+  collectPatchDirectory(resolve(patchRoot, 'patches'), paths)
   for (const entry of readdirSync(patchRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue
-    const patchesDirectory = resolve(patchRoot, entry.name, 'patches')
-    if (!existsSync(patchesDirectory)) continue
-    for (const file of readdirSync(patchesDirectory)) {
-      if (!file.endsWith('.patch')) continue
-      const payload = readFileSync(resolve(patchesDirectory, file), 'utf8')
-      // Not anchored to line start: a payload may omit the newline after its last hunk
-      // header, which fuses the next 'diff --git' onto that line. Measured — one shipped
-      // patch carries three file headers and only the first begins a line.
-      for (const match of payload.matchAll(/diff --git a\/(\S+)/gu)) {
-        if (match[1] !== undefined) paths.add(match[1])
-      }
-    }
+    collectPatchDirectory(resolve(patchRoot, entry.name, 'patches'), paths)
   }
   return paths
 }

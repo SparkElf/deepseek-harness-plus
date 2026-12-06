@@ -17,6 +17,7 @@ import { dirname, join, posix, resolve, win32 } from 'node:path'
 import { parseDocument } from 'yaml'
 import { projectEdition, readDistributionFacts, writeProfileCompatibility } from './manifest.ts'
 import { readPatchSet } from './patch-set.ts'
+import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 
 /** Profile name the launcher materializes when no edition is selected. */
 export const DEFAULT_PROFILE = 'plus'
@@ -416,28 +417,49 @@ const OFFICIAL_REGISTRY = 'https://registry.npmjs.org'
 /** The mainland mirror, which serves the same packages and answers faster there. */
 const MAINLAND_REGISTRY = 'https://registry.npmmirror.com'
 
+/** Mainland China IANA timezones, used as fallback when POSIX locale vars are neutral (e.g. C.UTF-8). */
+const MAINLAND_TIMEZONES: ReadonlySet<string> = new Set([
+  'Asia/Shanghai',
+  'Asia/Chongqing',
+  'Asia/Chungking',
+  'Asia/Harbin',
+  'Asia/Urumqi',
+  'Asia/Kashgar',
+  'PRC',
+])
+
 /**
  * The registries to try, in order, for this machine.
  *
- * A mainland locale reaches the mirror faster than the origin, which is why the Desktop
- * installer already prefers it there. The same choice belongs to the profile install: it
- * fetches a full dependency closure, so the delay is the first thing a consumer notices.
- * `DSH_PLUS_INSTALL_REGISTRY` overrides the choice, and a failure falls back once.
+ * A mainland locale or mainland timezone reaches the mirror faster than the origin, which is
+ * why the Desktop installer already prefers it there. `DSH_PLUS_INSTALL_REGISTRY` (or
+ * `npm_config_registry` when set by the caller) overrides the auto-detected order, and a failure
+ * falls back once to the other registry.
  *
  * @returns registries to try in order.
  */
 export function registryOrder(): readonly string[] {
-  const configured = process.env.DSH_PLUS_INSTALL_REGISTRY
-  if (configured !== undefined && configured !== '') return [configured, MAINLAND_REGISTRY]
-  // Intl reports the system locale on every platform. The POSIX variables are empty on
-  // Windows, so reading them alone classified every Windows console as non-mainland and
-  // reached the origin first — measured in a consumer's log, which showed npmjs failing
-  // before the mirror answered.
-  const locale = [process.env.LANG, process.env.LC_ALL, Intl.DateTimeFormat().resolvedOptions().locale]
-    .filter(value => value !== undefined)
+  const configured = [
+    process.env.DSH_PLUS_INSTALL_REGISTRY,
+    process.env.npm_config_registry,
+    process.env.NPM_CONFIG_REGISTRY,
+  ].find(value => value !== undefined && value !== '')
+  if (configured !== undefined) {
+    const normalized = configured.replace(/\/+$/u, '')
+    const fallback = normalized === MAINLAND_REGISTRY ? OFFICIAL_REGISTRY : MAINLAND_REGISTRY
+    return [configured, fallback]
+  }
+  // Intl reports the system locale and timezone on every platform. Containerized Linux hosts
+  // often default LANG to C.UTF-8 while keeping a mainland timezone, and Windows consoles set
+  // neither LANG nor LC_ALL.
+  const resolved = Intl.DateTimeFormat().resolvedOptions()
+  const locale = [process.env.LC_ALL, process.env.LANG, resolved.locale]
+    .filter(value => value !== undefined && value !== '')
     .join(' ')
     .toLowerCase()
-  const mainlandFirst = locale.includes('zh') || locale.includes('cn')
+  const mainlandFirst = locale.includes('zh')
+    || locale.includes('cn')
+    || MAINLAND_TIMEZONES.has(resolved.timeZone)
   return mainlandFirst ? [MAINLAND_REGISTRY, OFFICIAL_REGISTRY] : [OFFICIAL_REGISTRY, MAINLAND_REGISTRY]
 }
 /**
@@ -582,6 +604,7 @@ export function ensureProfile(
       distribution.allowBuilds,
       { ...paths.omittedPackages, ...distribution.omittedPackages },
     )
+    writeProfilePnpmfile(paths.profileDirectory)
     if (!dryRun) {
       installProfilePackages(
         paths,
@@ -613,13 +636,14 @@ export function ensureProfile(
     },
   }
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
-  // The overrides must reach the workspace before the install that reads them.
+  // The overrides and pnpmfile must reach the workspace before the install that reads them.
   writeProfileOverrides(
     paths.profileDirectory,
     distribution.overrides,
     distribution.allowBuilds,
     { ...paths.omittedPackages, ...distribution.omittedPackages },
   )
+  writeProfilePnpmfile(paths.profileDirectory)
   if (!dryRun) {
     installProfilePackages(
       paths,

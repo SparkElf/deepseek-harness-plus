@@ -1,4 +1,6 @@
-# DSH Plus Monorepo Build
+# DSH Plus Monorepo & Workspace Image Build
+
+> Scope boundary: `BUILD.md` and `downstream/tools/downstream.mjs` drive the **DataOps workspace container image and `dataops-web` profile** build. Host `3080` service release builds use the repository deploy scripts under `scripts/deploy/` (synced to `/root/.dsh/` via `scripts/deploy/install-deploy-tools.sh`).
 
 状态：migration 阶段（26 migrated / 1 excluded / 0 blocked）。`status` / `sync` / `verify` / `apply` / `build-packages` / `profile` / `image` 可用；镜像 builder 已能生成并 smoke-gate 本地 DSH 镜像，生产化 overlay 仍待补。
 
@@ -7,7 +9,7 @@
 - Node.js 24（当前 Plus CI）
 - pnpm 11.28.5
 - Docker（只用于镜像阶段）
-- 官方源码按 `downstream/upstream.lock.json` 固定到 `dsh-v0.2.3-alpha.2`
+- 官方源码按 `downstream/upstream.lock.json` 固定（不要在正文写死旧基座版本）
 
 ## 最小命令
 
@@ -56,7 +58,7 @@ node downstream/tools/downstream.mjs apply --dsh-root /path/to/official-dsh
 
 `publish --dry-run` 校验已迁移包的 name/version 和构建入口；真正的远端发布仍 fail closed，需要独立 release 审批与 npm provenance。
 
-`apply` 委托给构建后的 `packages/bundle/plus/lib/bin.js apply`；如果该文件不存在，先运行 `pnpm --filter @sparkelf/dsh-plus run build`。
+`apply` 委托给构建后的 `packages/bundle/plus/lib/bin.js apply`；如果该文件不存在，先运行 `pnpm exec tsc-compat -b packages/bundle/plus && pnpm --filter @sparkelf/dsh-plus exec tsdown --config-loader native`（或根仓库 `pnpm run build:lib:host`）。
 
 ## 可复现构建契约
 

@@ -11,7 +11,9 @@ import { join } from 'node:path'
  * 检查响应与内容，并比对故障特征（模块被解析成旧 release 的副本时，
  * 会带出 codec 的旧写法）。
  */
-const base = process.argv[2] ?? 'http://127.0.0.1:3080/';
+const base = process.argv[2] ?? 'http://localhost:3080/';
+const authCookie = process.env.DSH_AUTH_COOKIE;
+const authOptions = authCookie === undefined || authCookie === '' ? undefined : { headers: { cookie: authCookie } };
 
 function extractBoot(html) {
   const s = html.indexOf('__DSH_BOOT__');
@@ -34,7 +36,7 @@ function extractBoot(html) {
 }
 
 const problems = [];
-const res = await fetch(base);
+const res = await fetch(base, authOptions);
 const html = await res.text();
 const boot = extractBoot(html);
 if (boot === undefined) problems.push('首页没有 __DSH_BOOT__ 清单');
@@ -43,7 +45,7 @@ const entries = boot?.entries ?? [];
 for (const entry of entries) {
   let body;
   try {
-    const r = await fetch(new URL(entry.url, base));
+    const r = await fetch(new URL(entry.url, base), authOptions);
     body = await r.text();
     if (!r.ok) problems.push(entry.id + ': HTTP ' + r.status);
   } catch (error) {
@@ -57,7 +59,7 @@ for (const entry of entries) {
 // 新版用 schema.value 缓存，旧版直接 intersection(string(), unknown())。
 const marker = entries.find(e => e.id === '@deepseek-ai/dsh-experimental-client-ui-agent-team');
 if (marker !== undefined) {
-  const body = await (await fetch(new URL(marker.url, base))).text();
+  const body = await (await fetch(new URL(marker.url, base), authOptions)).text();
   const oldCodec = body.split('intersection(string').length - 1;
   const newCodec = body.split('schema.value').length - 1;
   // Expected count comes from the profile the server runs, not from a constant: upstream

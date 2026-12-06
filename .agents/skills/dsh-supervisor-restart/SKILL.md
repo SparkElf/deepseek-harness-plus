@@ -28,8 +28,8 @@ description: 重启 DSH/Plus 的 Web 服务（3080）或在部署里改配置、
 
 核心结论先给：
 
-1. **默认用 supervisor 重启**（`dsh-3080-restart`，不带 `--unit`）。它只回收 web 子进程，supervisor 常驻，control socket 不断，会话可恢复。
-2. **只有在改变了「supervisor 进程自己的环境」或 profile 依赖时，才需要 `--unit`**。判断标准见第 2 节。
+1. **唯一重启方式是 supervisor 重启**（`dsh-3080-restart`，`--unit` 和 `systemctl restart` 回退已删除）。它只回收 web 子进程，supervisor 常驻，control socket 不断，会话可恢复。
+2. **如果改变了 supervisor 进程本身无法在线吸收的状态（如 systemd unit 环境变量或 supervisor 源码）**：也绝不用会在服务会话内杀进程的方式乱跑整单元重启；先确认需要变更的理由并由用户确认，supervisor 缺失/宕机时再按 `systemctl start deepseek-harness-plus.service` 恢复。
 3. **`$DSH_HOME/.env` 会被 harness 原生加载**，不需要 systemd 注入。绝大多数「环境变量不生效」的问题，答案在这里而不在 systemd。
 4. **会话内重启要脱离目标 cgroup**，否则验证脚本会被自己触发的重启杀掉（第 4 节）。
 
@@ -43,8 +43,7 @@ systemd unit (deepseek-harness-plus.service)
         └── web 进程   (apps/cli/lib/bin.js --profile plus --port 3080)  ← 真正监听端口
 ```
 
-- `dsh-3080-restart` 的 **supervisor 模式**：`sup restart` → 只 kill + 重新 spawn web 子进程。supervisor 的 `process.env` 不变。
-- `dsh-3080-restart --unit`：`systemctl restart` → **整单元重建**，supervisor 进程是全新的，`process.env` 重新从 unit 定义加载。
+- `dsh-3080-restart`：执行 `preflight-start.mjs` + `check-deploy-pins.mjs` 后只调用 `sup restart` → 只 kill + 重新 spawn web 子进程；supervisor 保持常驻、会话可恢复。`--unit` 标志已于 2026-12-02 永久移除，control socket 缺失时报错并要求先用 `systemctl start deepseek-harness-plus.service` 启动 supervisor。
 
 supervisor 给 web 子进程传环境的方式（`supervisor.mjs`）：
 
@@ -58,20 +57,18 @@ environment() {
 
 ---
 
-## 2. 决策表：该用哪种重启
+## 2. 决策表：该用什么操作
 
-| 你改了什么 | 该用 | 为什么 |
+| 你改了什么 | 该怎么做 | 为什么 |
 |---|---|---|
-| `cordis.patch.yml`（增删插件、改插件 config） | **supervisor 模式** | patch 在 web 启动时读取，web 重启即生效 |
-| `$DSH_HOME/.env` 里的变量 | **supervisor 模式** | harness 自己读（见第 3 节），不依赖进程 env |
-| profile 的 `package.json` / 依赖 / 原生二进制 | **`--unit`** | 需要重新走 preflight + accept 指纹 |
-| **systemd unit 的 `Environment=` / `EnvironmentFile=`** | **必须先 reload+重启单元** | 只有重建 supervisor 才会进它的 env |
-| 换 profile 目录 / 换 release 版本 | **`--unit`** | supervisor 的 `cwd`、`args` 都要重建 |
-| 只是想清一次内存/恢复会话 | **supervisor 模式** | 最快，且 socket 不断 |
+| `cordis.patch.yml`（增删插件、改插件 config） | `dsh-3080-restart` | patch 在 web 启动时读取，supervisor 重启 web 子进程即生效 |
+| `$DSH_HOME/.env` 里的变量 | `dsh-3080-restart` | harness 自己读（见第 3 节），web 子进程重新加载即生效 |
+| profile 的 `package.json` / 依赖 / 原生二进制 | `dsh-plus-refresh accept` + `dsh-3080-restart` | `preflight-start.mjs` 校验/重签指纹后由 supervisor 重启 web 子进程 |
+| 换 release 版本 / 切换 `/root/.dsh/profiles/plus` | `dsh-plus-switch <mirror>` | 原子完成 check-target → accept → manifest → supervisor reload → 就绪探活 |
+| supervisor 未运行（control socket 缺失） | 先 `systemctl start deepseek-harness-plus.service`，再 `dsh-3080-restart` | `dsh-3080-restart` 禁止隐式整单元重启以免杀死活动会话 |
+| 只是想清一次内存/恢复 web 子进程 | `dsh-3080-restart` | 只重启 web 子进程且 control socket 不断 |
 
-判断口诀：**问题出在「进程继承链的哪一层」**。
-- 只影响 web → supervisor 就够了。
-- 影响 supervisor 自己（它的 env、cwd、命令行）→ 必须 `--unit`。
+判断口诀：**线上禁止任何代理擅自整单元 `systemctl restart`（会杀会话）**。日常变更与换 release 全部走 supervisor 热重载 / `dsh-plus-switch`。
 
 ---
 
@@ -307,8 +304,8 @@ dsh-3080-restart --status
 # 重启：默认（只回收 web）
 dsh-3080-restart
 
-# 重启：整单元（改了 supervisor 的 env / 依赖 / release 时才用）
-# （--unit 已删除，仅 supervisor）
+# 重启：仅 supervisor（--unit 已删除）
+dsh-3080-restart
 
 # 端口真正的占用者
 ss -lptnH 'sport = :3080'
@@ -316,9 +313,9 @@ ss -lptnH 'sport = :3080'
 # supervisor 记录的 web pid
 python3 -c "import json;print(json.load(open('/root/.dsh/supervisor/runtime.json'))['webPid'])"
 
-# 健康判定（别只看命令退出码）
+# 健康判定（启用 --trusted-host localhost:3080 时带 Host: localhost:3080，或直接跑 dsh-plus-status）
 systemctl is-active deepseek-harness-plus.service &&
-  curl -s -o /dev/null -w '%{http_code}\n' --noproxy '*' http://127.0.0.1:3080/
+  curl -s -o /dev/null -w '%{http_code}\n' -H "Host: localhost:3080" --noproxy '*' http://127.0.0.1:3080/
 ```
 
 ---
@@ -326,7 +323,7 @@ systemctl is-active deepseek-harness-plus.service &&
 ## 10. 反面清单（本技能要防的错误）
 
 - ❌ 为了注入一个变量就加 systemd drop-in —— 先查 `.env` 是否已被原生加载。
-- ❌ 用 `--unit` 处理一个只需重载 web 的改动 —— 徒增中断与启动期竞态。
+- ❌ 用 `dsh-3080-restart --unit` 或擅自跑 `systemctl restart` —— `--unit` 已移除，整单元重启会杀死活跃会话；必须用 supervisor 模式重启 web 子进程。
 - ❌ 用 `/proc/<pid>/environ` 判断插件是否拿到配置 —— 快照机制下会误判。
 - ❌ 用 `pgrep -f "port 3080"` 判断端口归属 —— 多实例下必错。
 - ❌ 只凭 `systemctl restart` 退出码断言重启成功 —— `ExecStartPost` + `Restart=on-failure` 会让它不准。

@@ -1,17 +1,11 @@
 /**
- * Bump every Plus release member to one version and refresh what depends on it.
- *
- * The member list comes from \`PlusFamily.patterns\` in \`families.ts\` — the same authority
- * \`verify.ts --family plus\` enforces — because a hand-written list of directories missed
- * fifteen of the nineteen members and failed the release before it published anything.
- *
- * The lockfile records every member's version, so it is refreshed after the bump; leaving it
- * behind is what CI reports as ERR_PNPM_OUTDATED_LOCKFILE.
+ * Bump the Plus distribution manifest (and any `packages/plus/*` members if present) to one version
+ * and refresh what depends on them in the lockfile.
  *
  * Usage:
  *   node scripts/release/bump-plus.mjs <version> [--dry-run]
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,18 +28,16 @@ export function manifestRuntime() {
 }
 
 /**
- * Every Plus release member, resolved from the family's own patterns.
+ * Every Plus distribution member present in this repository.
+ *
+ * Since monorepo consolidation, patches are embedded in `packages/bundle/plus/package.json`
+ * (`dshPlus.patchSet`), while `packages/plus/*` holds any workspace Plus add-ons if present.
  *
  * @returns repository-relative manifest paths.
  */
 export function plusMemberManifests() {
-  const patterns = [
-    'packages/plus/*/package.json',
-    'packages/bundle/plus/package.json',
-    'patches/npm/*/package.json',
-  ]
-  return patterns
-    .flatMap(pattern => execFileSync('bash', ['-c', 'ls ' + pattern], { cwd: root, encoding: 'utf8' }).trim().split('\n'))
+  return globSync(['packages/bundle/plus/package.json', 'packages/plus/*/package.json'], { cwd: root })
+    .filter(path => existsSync(resolve(root, path)))
     .sort()
 }
 

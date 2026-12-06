@@ -1,48 +1,73 @@
 // @ts-expect-error The packager is runtime JavaScript without declaration artifacts.
 import { PACKAGED_FILES, PATCHED_WORKSPACES, STRIPPED_FIELDS } from './package-patched-official.mjs'
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 
+interface DistributionPatchEntry {
+  id: string
+  file: string
+  target: {
+    kind: string
+    packages?: string[]
+    republish?: boolean
+  }
+}
+
+interface DistributionManifest {
+  dshPlus: {
+    patchSet: {
+      entries: DistributionPatchEntry[]
+    }
+  }
+}
+
+function readDistribution(): DistributionManifest {
+  return JSON.parse(readFileSync(join(root, 'packages/bundle/plus/package.json'), 'utf8')) as DistributionManifest
+}
+
+function workspaceByPackageName(): Map<string, string> {
+  const manifests = globSync(
+    ['apps/*/package.json', 'packages/*/*/package.json', 'vendor/*/package.json', 'vendor/im/*/package.json', 'python/*/package.json'],
+    { cwd: root },
+  )
+  const mapping = new Map<string, string>()
+  for (const manifestPath of manifests) {
+    const manifest = JSON.parse(readFileSync(join(root, manifestPath), 'utf8')) as { name?: string }
+    if (typeof manifest.name === 'string' && manifest.name !== '') {
+      mapping.set(manifest.name, dirname(manifestPath).replaceAll('\\', '/'))
+    }
+  }
+  return mapping
+}
+
+function workspaceOfPath(filePath: string): string | undefined {
+  const parts = filePath.split('/')
+  if (parts[0] === 'apps' && parts.length >= 3) return parts.slice(0, 2).join('/')
+  if (parts[0] === 'packages' && parts.length >= 4) return parts.slice(0, 3).join('/')
+  if ((parts[0] === 'vendor' || parts[0] === 'python') && parts.length >= 3) return parts.slice(0, 2).join('/')
+  return undefined
+}
+
 /**
- * Every repository workspace the declared patches modify, read from the patches.
- *
- * The patch files are the authority: a \`diff --git a/<path>\` header names what the patch
- * touches, so a patch that adds a workspace updates this result without anyone editing a
- * list. A source-patch header is repository-relative; an npm-patch header is relative to
- * the package it patches, which is why only \`dsh-source\` variants contribute.
+ * Every repository workspace the active `dshPlus.patchSet` declares for republishing.
  *
  * @returns sorted repository-relative workspace paths.
  */
 function workspacesThePatchesModify(): string[] {
-  const distribution = JSON.parse(readFileSync(join(root, 'packages/bundle/plus/package.json'), 'utf8')) as {
-    dshPlus: { patchPackages: string[] }
-  }
+  const byName = workspaceByPackageName()
   const derived = new Set<string>()
-  for (const name of distribution.dshPlus.patchPackages) {
-    const directory = join(root, 'patches/npm', name.replace('@sparkelf/dsh-patch-', ''))
-    const manifestPath = join(directory, 'package.json')
-    if (!existsSync(manifestPath)) continue
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-      dshPatch?: { variants?: { target: { kind: string } }[] }
-    }
-    const variants = manifest.dshPatch?.variants ?? []
-    if (!variants.some(variant => variant.target.kind === 'dsh-source')) continue
-    const patches = join(directory, 'patches')
-    if (!existsSync(patches)) continue
-    for (const file of readdirSync(patches)) {
-      for (const match of readFileSync(join(patches, file), 'utf8').matchAll(/^diff --git a\/([^ ]+)/gm)) {
-        const captured = match[1]
-        if (captured === undefined) continue
-        const parts = captured.split('/')
-        // A workspace is apps/<name>, packages/<group>/<name>, vendor/<name>, or python/<name>.
-        if (parts[0] === 'apps' && parts.length >= 3) derived.add(parts.slice(0, 2).join('/'))
-        else if (parts[0] === 'packages' && parts.length >= 4) derived.add(parts.slice(0, 3).join('/'))
-        else if ((parts[0] === 'vendor' || parts[0] === 'python') && parts.length >= 3) derived.add(parts.slice(0, 2).join('/'))
+  for (const entry of readDistribution().dshPlus.patchSet.entries) {
+    if (entry.target.kind !== 'dsh-source' || entry.target.republish === false) continue
+    for (const packageName of entry.target.packages ?? []) {
+      const workspace = byName.get(packageName)
+      if (workspace === undefined) {
+        throw new Error('dshPlus.patchSet entry ' + entry.id + ' names unknown workspace package ' + packageName)
       }
+      derived.add(workspace)
     }
   }
   return [...derived].sort()
@@ -72,10 +97,25 @@ describe('PACKAGED_FILES', () => {
 
 describe('PATCHED_WORKSPACES', () => {
   it('matches the workspaces the declared patches modify', () => {
-    // A hand-written list drifts: the first version of this file omitted a workspace a
-    // patch had touched, which publishes a package set the patches do not describe. The
-    // patch files answer the question directly, so the list is checked against them
-    // rather than trusted.
+    // A hand-written list drifts: retired entries linger or new patch targets are omitted.
+    // Derive the expected list from dshPlus.patchSet and assert patch file diff headers stay
+    // covered by each entry's declared target.packages.
+    const byName = workspaceByPackageName()
+    const undeclared: string[] = []
+    for (const entry of readDistribution().dshPlus.patchSet.entries) {
+      if (entry.target.kind !== 'dsh-source') continue
+      const patchFile = join(root, 'packages/bundle/plus', entry.file)
+      expect(existsSync(patchFile)).toBe(true)
+      const declaredWorkspaces = new Set((entry.target.packages ?? []).map(name => byName.get(name)))
+      const content = readFileSync(patchFile, 'utf8')
+      for (const match of content.matchAll(/diff --git a\/([^\s]+)/gu)) {
+        const workspace = match[1] === undefined ? undefined : workspaceOfPath(match[1])
+        if (workspace !== undefined && !declaredWorkspaces.has(workspace)) {
+          undeclared.push(entry.id + ' -> ' + workspace)
+        }
+      }
+    }
+    expect(undeclared).toEqual([])
     expect([...(PATCHED_WORKSPACES as string[])].sort()).toEqual(workspacesThePatchesModify())
   })
 
