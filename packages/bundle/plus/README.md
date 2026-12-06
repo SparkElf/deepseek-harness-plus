@@ -70,7 +70,7 @@ Independent by itself. The profile changes a request prefix only when one of its
 
 This Dev Note is working context for maintainers; shipped behavior, limits, and rationale live in the sections above, the package code, and the linked Agent Note.
 
-- The [distribution Agent Note](../../../.agents/notes/implemented/architecture/2026-08-29-ranged-plus-patchset-distribution.md) owns package forms, inventory, materialization, and deletion rules; the [bundle-lock roster Agent Note](../../../.agents/notes/implemented/bug-fix/2026-12-07-plus-lock-bundle-workspace-roster.md) owns bundle lock version resolution; `src/apply.ts` and `cordis.patch.yml` own the executable profile behavior.
+- The [distribution Agent Note](../../../.agents/notes/implemented/architecture/2026-08-29-ranged-plus-patchset-distribution.md) owns package forms, inventory, materialization, and deletion rules; the [bundle-lock roster Agent Note](../../../.agents/notes/implemented/bug-fix/2026-12-07-plus-lock-bundle-workspace-roster.md) owns bundle lock version resolution; the [edition bundle alias Agent Note](../../../.agents/notes/implemented/bug-fix/2026-12-07-plus-edition-bundle-alias-spelling.md) owns edition bundle install-key spelling; `src/apply.ts` and `cordis.patch.yml` own the executable profile behavior.
 - No runtime invariant companion is published because profile and patchset validity is checked before materialization and the bundle owns no independent runtime observation.
 
 </details>
