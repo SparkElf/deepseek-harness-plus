@@ -319,8 +319,8 @@ describe('registration and schemas', () => {
   it('keeps generation-bound searches exclusive while exact observations remain parallel', async () => {
     const mounted = await mount()
     const classifications = [
-      ['session_search', { query: 'qq' }, 'exclusive'],
-      ['session_event_search', { query: 'qq' }, 'exclusive'],
+      ['session_search', { query: 'q' }, 'exclusive'],
+      ['session_event_search', { query: 'q' }, 'exclusive'],
       ['session_trace', {}, 'parallel'],
       ['session_event_trace', { seq: 0 }, 'parallel'],
       ['session_event_read', { seq: 0 }, 'parallel'],
@@ -368,27 +368,27 @@ describe('input validation and translation', () => {
     [{ query: '。。。' }, 'SESSION_QUERY_INVALID_QUERY'],
     [{ query: 'the of and' }, 'SESSION_QUERY_INVALID_QUERY'],
     [{ query: '什么 怎么' }, 'SESSION_QUERY_INVALID_QUERY'],
-    [{ query: 'qq', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', availability: ['archived'] }, 'INVALID_ARGS'],
-    [{ query: 'qq', event_types: [] }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', event_surfaces: [] }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', event_surfaces: ['hidden'] }, 'INVALID_ARGS'],
-    [{ query: 'qq', event_seq_from: -1 }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', event_seq_to: Number.MAX_SAFE_INTEGER + 1 }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', event_seq_from: 2, event_seq_to: 1 }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-07-24T10:00:00' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-02-30T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2100-02-29T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-04-31T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-01-01T24:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-01-01T00:60:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-01-01T00:00:60Z' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-01-01T00:00:00+24:00' }, 'SESSION_QUERY_INVALID_FILTER'],
-    [{ query: 'qq', created_at_from: '2026-01-01T00:00:00+00:60' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', availability: ['archived'] }, 'INVALID_ARGS'],
+    [{ query: 'q', event_types: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', event_surfaces: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', event_surfaces: ['hidden'] }, 'INVALID_ARGS'],
+    [{ query: 'q', event_seq_from: -1 }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', event_seq_to: Number.MAX_SAFE_INTEGER + 1 }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', event_seq_from: 2, event_seq_to: 1 }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-07-24T10:00:00' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-02-30T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2100-02-29T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-04-31T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-01-01T24:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-01-01T00:60:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-01-01T00:00:60Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-01-01T00:00:00+24:00' }, 'SESSION_QUERY_INVALID_FILTER'],
+    [{ query: 'q', created_at_from: '2026-01-01T00:00:00+00:60' }, 'SESSION_QUERY_INVALID_FILTER'],
     [{
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-25T00:00:00Z',
       created_at_to: '2026-07-24T00:00:00Z',
     }, 'SESSION_QUERY_INVALID_FILTER'],
@@ -409,12 +409,12 @@ describe('input validation and translation', () => {
     // A degenerate query is refused before either engine search runs.
     expect(FakeQuery.sessionRequests).toHaveLength(0)
     expect(FakeQuery.eventRequests).toHaveLength(0)
-    for (const query of ['needle', '我们最近做了什么', 'session search', '2026']) {
+    for (const query of ['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C']) {
       const ok = await mounted.call('session_search', { query })
       expect(errorCode(ok)).not.toBe('SESSION_QUERY_INVALID_QUERY')
     }
     expect(FakeQuery.sessionRequests.map(request => request.query))
-      .toEqual(['needle', '我们最近做了什么', 'session search', '2026'])
+      .toEqual(['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C'])
   })
 
   it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {
@@ -469,7 +469,7 @@ describe('input validation and translation', () => {
   ])('normalizes %s into an exact integer epoch-millisecond filter', async (_case, value, offset) => {
     const mounted = await mount()
     await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: value,
     })
     const expected = Date.parse('2026-07-24T00:00:00.000Z') + offset
@@ -484,7 +484,7 @@ describe('input validation and translation', () => {
     const mounted = await mount()
     const base = Date.parse('2026-07-24T00:00:00.000Z')
     const result = await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-24T00:00:00.12300001Z',
       created_at_to: '2026-07-24T08:00:00.1239999+08:00',
     })
@@ -509,7 +509,7 @@ describe('input validation and translation', () => {
   it('rejects exact bounds reversed only below one millisecond before calling the provider', async () => {
     const mounted = await mount()
     const result = await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-24T00:00:00.12300002Z',
       created_at_to: '2026-07-24T00:00:00.12300001Z',
     })
@@ -521,14 +521,14 @@ describe('input validation and translation', () => {
   it('compares unequal-length exact remainders with implicit trailing decimal zeroes', async () => {
     const mounted = await mount()
     const ordered = await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-24T00:00:00.1231Z',
       created_at_to: '2026-07-24T00:00:00.12311Z',
     })
     expect(ordered.isError).toBe(false)
 
     const reversed = await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-24T00:00:00.12311Z',
       created_at_to: '2026-07-24T00:00:00.1231Z',
     })
@@ -538,7 +538,7 @@ describe('input validation and translation', () => {
   it('treats trailing-zero fractional spellings as the same exact instant', async () => {
     const mounted = await mount()
     const result = await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-24T00:00:00.1230000100Z',
       created_at_to: '2026-07-24T00:00:00.12300001Z',
     })
@@ -550,7 +550,7 @@ describe('input validation and translation', () => {
   it('maps fractional bounds correctly across zero and for negative pre-epoch milliseconds', async () => {
     const mounted = await mount()
     await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '1970-01-01T00:00:00.0000001Z',
       event_time_to: '1969-12-31T23:59:59.9999999Z',
     })
@@ -564,7 +564,7 @@ describe('input validation and translation', () => {
     })
 
     await mounted.call('session_event_search', {
-      query: 'qq',
+      query: 'q',
       time_from: '1969-12-31T23:59:59.87600001Z',
       time_to: '1969-12-31T19:59:59.8769999-04:00',
     })
@@ -585,7 +585,7 @@ describe('input validation and translation', () => {
     vi.spyOn(Date, 'parse').mockReturnValueOnce(Number.NaN)
 
     const result = await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2026-07-24T00:00:00.123456Z',
     })
 
@@ -597,7 +597,7 @@ describe('input validation and translation', () => {
     const mounted = await mount()
     await createSession(mounted.ctx, 'parent', '/work')
     await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       created_at_from: '2024-02-29T00:00Z',
       include_root_sessions: true,
       event_time_to: '2000-02-29T00:00Z',
@@ -616,7 +616,7 @@ describe('input validation and translation', () => {
     })
 
     await mounted.call('session_search', {
-      query: 'qq',
+      query: 'q',
       parent_session_ids: ['parent'],
     })
     expect(FakeQuery.sessionRequests[1]?.sessionFilters).toContainEqual({
@@ -647,7 +647,7 @@ describe('workspace authority and lineage redaction', () => {
     const own = await mounted.call('session_trace', {})
     expect(own.isError).toBe(false)
     expect(text(own)).toContain('Session caller')
-    expect(errorCode(await mounted.call('session_search', { query: 'qq' })))
+    expect(errorCode(await mounted.call('session_search', { query: 'q' })))
       .toBe('SESSION_QUERY_TOOL_UNAUTHORIZED')
     await createSession(mounted.ctx, 'other', undefined)
     expect(errorCode(await mounted.call('session_trace', { session_id: 'other' })))
@@ -1663,7 +1663,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     const noStep = await createSession(mounted.ctx, 'no-step', '/work')
     const missing = await mounted.call(
       'session_event_search',
-      { query: 'qq' },
+      { query: 'q' },
       { agent: fakeAgent(noStep) },
     )
     expect(errorCode(missing)).toBe('SESSION_QUERY_INVALID_FILTER')
@@ -1682,7 +1682,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
       })
     const result = await mounted.call('session_event_search', {
       session_id: other.id,
-      query: 'qq',
+      query: 'q',
     })
     expect(FakeQuery.eventRequests.map(request => request.cursor)).toEqual([undefined, cursor])
     expect(text(result)).toContain('Result cap reached')
@@ -1703,7 +1703,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     const session = await createSession(ctx, 'no-boundary-caller', '/work')
     const result = await executeToolFixture(ctx, {
       name: 'session_event_search',
-      arguments: { query: 'qq' },
+      arguments: { query: 'q' },
       callId: brandString<ToolCallId>('call-no-boundary'),
       signal: new AbortController().signal,
       agent: fakeAgent(session),

@@ -9,14 +9,14 @@
   en: cbddf5d6e3f862b1
   zh: 1364e67a514082c3
 /agent-note-session-search-rejects-degenerate-queries-before-retrieval/decision:
-  en: bf65b280ff30706f
-  zh: be7dd620c72ee3ce
+  en: 5e2fdb3617aa6c21
+  zh: 1d7884db5f8dc1fd
 /agent-note-session-search-rejects-degenerate-queries-before-retrieval/alternatives-considered:
-  en: 95ae3c0f47d0072e
-  zh: 0432e96383d7a57c
+  en: bb2856c004195187
+  zh: fd60cab37f225e2b
 /agent-note-session-search-rejects-degenerate-queries-before-retrieval/consequences:
-  en: d2624b970250a59f
-  zh: 6aa7979ec5a2953e
+  en: 407a6ce09f4888f9
+  zh: 1b6f97fbf39b72c5
 /agent-note-session-search-rejects-degenerate-queries-before-retrieval/testing:
-  en: 830f1eab15678331
-  zh: ae44f4281bf6071d
+  en: 1d591edf1514e6ea
+  zh: abfcff7f2d176001

@@ -143,11 +143,19 @@ function normalizeQuery(value: string): string {
 
 /**
  * Common Chinese and English function words that carry no retrieval signal on
- * their own. Single-character tokens are rejected by length, so this set only
- * needs multi-character words; an unsegmented CJK phrase stays one token and is
- * never matched against it.
+ * their own, including single-character stopwords (的, a). A non-stopword single
+ * character (钱, C, q) is a valid keyword; an unsegmented CJK phrase stays one
+ * token and is never matched against this set.
  */
 const QUERY_STOPWORDS = new Set([
+  'a', 'i',
+  '的', '了', '着', '过', '是', '在', '有', '无', '没', '不', '别', '未',
+  '我', '你', '他', '她', '它', '们', '咱', '您', '这', '那', '此', '其',
+  '该', '每', '各', '某', '些', '个', '只', '条', '种', '样', '和', '与',
+  '或', '及', '而', '且', '但', '因', '所', '如', '虽', '然', '于', '以',
+  '为', '被', '把', '让', '给', '对', '从', '到', '向', '往', '之', '就',
+  '都', '也', '还', '又', '很', '太', '最', '更', '吗', '呢', '吧', '啊',
+  '啦', '嘛', '呗', '哟', '唉', '哦', '嗯', '等',
   'the', 'of', 'and', 'to', 'in', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
   'it', 'its', 'this', 'that', 'these', 'those', 'you', 'he', 'she', 'we', 'they',
   'what', 'which', 'who', 'whom', 'whose', 'how', 'why', 'when', 'where', 'do', 'does',
@@ -170,14 +178,15 @@ const QUERY_STOPWORDS = new Set([
 
 /**
  * Whether the query keeps at least one retrieval-bearing token once whitespace,
- * punctuation, single characters, and stopwords are removed. Tokenizing on
- * whitespace and punctuation keeps an unsegmented CJK phrase intact, so a normal
- * multi-character Chinese query is never rejected as a bag of single characters.
+ * punctuation, and stopwords are removed. A non-stopword single character is
+ * meaningful. Tokenizing on whitespace and punctuation keeps an unsegmented CJK
+ * phrase intact, so a normal multi-character Chinese query is never rejected as a
+ * bag of single characters.
  */
 function hasMeaningfulQueryToken(query: string): boolean {
   return query
     .split(/[\s\p{P}\p{S}]+/u)
-    .some(token => [...token].length >= 2 && !QUERY_STOPWORDS.has(token.toLowerCase()))
+    .some(token => token.length > 0 && !QUERY_STOPWORDS.has(token.toLowerCase()))
 }
 
 function sequenceRange(
