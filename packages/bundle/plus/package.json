@@ -1123,7 +1123,6 @@
           "@sparkelf/dsh-plus",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
-          "dshmarket",
           "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "dsh-video-preview",
@@ -1160,7 +1159,6 @@
           "@sparkelf/dsh-web-runtime-compat",
           "@sparkelf/dsh-client-ui-skill-center",
           "@sparkelf/dsh-bot-agent",
-          "dshmarket",
           "@sparkelf/dsh-knowledge-base",
           "@anysearch/anysearch-dsh"
         ],
