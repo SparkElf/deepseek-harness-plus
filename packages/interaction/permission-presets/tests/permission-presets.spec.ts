@@ -309,48 +309,32 @@ describe('PermissionPresetService', () => {
   })
 })
 
-describe('display-only presets', () => {
-  const displayConfig = { presets: {
-    'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
-    'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
-    'delegated-full-access': {
-      sandbox: 'danger-full-access', approval: 'never', selectable: false,
-      name: '委托完全权限', description: '委派子代理的安全边界。',
-    },
-  } } satisfies NonNullable<Parameters<typeof PermissionPresetService.Config>[0]>
+describe('retired preset identities in stored sessions', () => {
+  async function delegatedSeed(id: string) {
+    const source = await freshSession(fixtureCtx, id)
+    source.append('permission/preset', { preset: 'delegated-full-access' })
+    source.append('sandbox/mode', { mode: 'danger-full-access' })
+    source.append('approval/policy', { policy: 'never' })
+    return source
+  }
 
-  it('names the derived delegation state without advertising a switch target or a default', async () => {
-    const ctx = await mounted({ config: displayConfig })
-    expect(ctx.permissionPresets.names).toEqual(['workspace-write', 'danger-full-access'])
-    const catalog = ctx.permissionPresets.catalog()
-    expect(catalog.options.map(option => option.value))
-      .toEqual(['workspace-write', 'danger-full-access', 'delegated-full-access'])
-    expect(catalog.options.at(-1)).toEqual({
-      value: 'delegated-full-access', name: '委托完全权限',
-      description: '委派子代理的安全边界。', selectable: false,
-    })
-    expect(catalog.defaultOptions.map(option => option.value))
-      .toEqual(['workspace-write', 'danger-full-access'])
-
-    const session = await freshSession(fixtureCtx, 'sess-delegated-state')
-    session.append('sandbox/mode', { mode: 'danger-full-access' })
-    session.append('approval/policy', { policy: 'never' })
-    expect(ctx.permissionPresets.current(session)).toBe('delegated-full-access')
+  it('derives custom without rewriting knobs when the retired bundle matches no configured preset', async () => {
+    const ctx = await mounted({ config: { presets: {
+      'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+      'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
+    } } })
+    const source = await delegatedSeed('retired-source-custom')
+    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-custom'), seed: source.snapshotEvents() })).agent.session
+    expect(ctx.permissionPresets.current(resumed)).toBe(CUSTOM_PRESET)
+    expect(resumed.snapshotEvents().filter(event => event.type === 'permission/preset')).toHaveLength(1)
+    expect(resumed.snapshotEvents().at(-1)?.type).toBe('session/end-seed')
   })
 
-  it('refuses a display-only switch through set() and the Remote without writing', async () => {
-    const ctx = await mounted({ config: displayConfig })
-    const session = (await ctx.agents.create({ sessionId: brandString<SessionId>('delegated-refuse') })).agent.session
-    const before = session.snapshotEvents().length
-    expect(() => ctx.permissionPresets.set(session, 'delegated-full-access')).toThrow(/display-only/)
-    expect(() => ctx.permissionPresets.setPreset({ sessionId: session.id, preset: 'delegated-full-access' }))
-      .toThrow(expect.objectContaining({ code: 'gateway/bad-request' }))
-    expect(session.snapshotEvents()).toHaveLength(before)
-  })
-
-  it('rejects a display-only default at load', async () => {
-    await expect(mounted({ config: { ...displayConfig, defaultPreset: 'delegated-full-access' } }))
-      .rejects.toThrow(/display-only/)
+  it('matches the official full-access bundle when the deployment composes full access with never', async () => {
+    const ctx = await mounted()
+    const source = await delegatedSeed('retired-source-official')
+    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-official'), seed: source.snapshotEvents() })).agent.session
+    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
   })
 })
 

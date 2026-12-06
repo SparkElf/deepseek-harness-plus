@@ -19,8 +19,6 @@ export interface PresetOption {
   name: string
   /** One user-facing sentence on what the value means; omitted when not configured. */
   description?: string
-  /** False marks a display-only state: a current-value label, never a switch target or settings default; absent means selectable. */
-  selectable?: boolean
 }
 
 /**
@@ -28,7 +26,7 @@ export interface PresetOption {
  * deliberately separate from Session history.
  */
 export interface PermissionCatalog {
-  /** Every nameable preset — switch targets and display-only states — in contribution order. */
+  /** Every currently selectable preset, in contribution order. */
   options: PresetOption[]
   /** Configured presets eligible as defaults for future sessions. */
   defaultOptions: PresetOption[]

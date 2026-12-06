@@ -238,25 +238,4 @@ describe('PermissionSelect', () => {
     act(() => { selection.set({ value: { currentValue: 'workspace-write' } }) })
     expect(trigger().textContent).toBe('工作区内修改')
   })
-
-  it('lists only selectable options but labels a display-only current value', () => {
-    const catalog: PermissionCatalog = {
-      defaultPreset: 'read-only',
-      defaultOptions: [{ value: 'read-only', name: 'read-only' }],
-      options: [
-        { value: 'read-only', name: 'read-only' },
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'delegated-full-access', name: '委托完全权限', description: '委派子代理的安全边界。', selectable: false },
-      ],
-    }
-    const { select } = setup({ catalog, selection: { currentValue: 'delegated-full-access' } })
-    expect(trigger().textContent).toBe('委托完全权限')
-    expect(trigger().getAttribute('title')).toBe('委派子代理的安全边界。')
-    fireEvent.click(trigger())
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['仅可查看', '工作区内修改'])
-    expect(screen.queryByRole('menuitem', { name: '委托完全权限' })).toBeNull()
-    fireEvent.click(screen.getByRole('menuitem', { name: '工作区内修改' }))
-    expect(select).toHaveBeenCalledExactlyOnceWith('workspace-write')
-  })
 })

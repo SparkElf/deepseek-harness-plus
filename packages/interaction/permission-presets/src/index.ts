@@ -72,8 +72,6 @@ export interface PresetSpec {
   name?: string
   /** One user-facing sentence on what the preset means; omitted when not configured. */
   description?: string
-  /** Whether users may switch to this preset or pick it as a default; false names a derived state for display only. Defaults to true. */
-  selectable?: boolean
 }
 
 /**
@@ -205,7 +203,6 @@ export class PermissionPresetService extends TypertRemoteService {
       approval: z.union(APPROVAL_POLICIES as ApprovalPolicy[]).required(),
       name: z.string(),
       description: z.string(),
-      selectable: z.boolean(),
     })).default({
       'workspace-write': {
         sandbox: 'workspace-write', approval: 'ask',
@@ -251,10 +248,8 @@ export class PermissionPresetService extends TypertRemoteService {
     this.defaultSettings = () => {
       const defaultPreset = config.defaultPreset.get() ?? inferredDefault
       if (!Object.hasOwn(this.presets, defaultPreset)) throw new Error(`permission: unknown default preset "${defaultPreset}"`)
-      if (this.presets[defaultPreset]?.selectable === false) throw new Error(`permission: default preset "${defaultPreset}" is display-only and cannot be a default`)
       return { defaultPreset }
     }
-    this.defaultSettings()
   }
 
   protected async [Service.init](): Promise<void> {
@@ -312,31 +307,23 @@ export class PermissionPresetService extends TypertRemoteService {
   }
 
   /**
-   * Configured keys users may switch to or default to; display-only entries are excluded.
-   * @returns the selectable configured preset keys in declaration order.
-   */
-  private selectableKeys(): string[] {
-    return Object.keys(this.presets).filter(key => this.presets[key]?.selectable !== false)
-  }
-
-  /**
    * The advertised preset names: configured entries in declaration order,
    * followed by Auto while its integration is live.
    * @returns every switchable preset name.
    */
   get names(): readonly string[] {
-    return [...this.selectableKeys(), ...(this.autoAdmit === undefined ? [] : [AUTO_PRESET])]
+    return [...Object.keys(this.presets), ...(this.autoAdmit === undefined ? [] : [AUTO_PRESET])]
   }
 
   /**
    * Read the complete process-level catalog exposed to current-session UI.
-   * @returns nameable presets in contribution order; display-only states carry `selectable: false`; defaults list selectable presets.
+   * @returns every currently selectable preset in contribution order.
    */
   @Remote('catalog')
   catalog(): PermissionCatalog {
     return {
-      options: [...Object.keys(this.presets), ...(this.autoAdmit === undefined ? [] : [AUTO_PRESET])].map(name => this.optionOf(name)),
-      defaultOptions: this.selectableKeys().map(name => this.optionOf(name)),
+      options: this.names.map(name => this.optionOf(name)),
+      defaultOptions: Object.keys(this.presets).map(name => this.optionOf(name)),
       defaultPreset: this.defaultSettings().defaultPreset,
     }
   }
@@ -482,7 +469,7 @@ export class PermissionPresetService extends TypertRemoteService {
 
   /**
    * Build the client option for an available preset or {@link CUSTOM_PRESET}.
-   * A missing label falls back to the preset key; a display-only spec carries `selectable: false`.
+   * A missing label falls back to the preset key.
    * @param name - a configured preset key, live `auto`, or `custom`.
    * @returns the option a client renders.
    * @throws when `name` is neither a configured preset, live `auto`, nor `custom`.
@@ -492,12 +479,7 @@ export class PermissionPresetService extends TypertRemoteService {
       return { value: CUSTOM_PRESET, name: 'Custom', description: 'Current sandbox and approval settings do not match a preset.' }
     }
     const spec = this.resolve(name)
-    return {
-      value: name,
-      name: spec.name ?? name,
-      ...spec.description !== undefined ? { description: spec.description } : {},
-      ...spec.selectable === false ? { selectable: false } : {},
-    }
+    return { value: name, name: spec.name ?? name, ...spec.description !== undefined ? { description: spec.description } : {} }
   }
 
   /**
@@ -513,9 +495,6 @@ export class PermissionPresetService extends TypertRemoteService {
   /** Apply one preset through its durable identity and canonical knob setters. */
   private apply(session: Session, name: string, setApproval: (policy: ApprovalPolicy) => void): void {
     const spec = this.resolve(name)
-    if (spec.selectable === false) {
-      throw new Error(`permission: preset "${name}" is display-only and cannot be selected`)
-    }
     if (name === AUTO_PRESET) this.autoAdmit?.()
     const current = this.current(session)
     const knobs = this.permissionState(session)

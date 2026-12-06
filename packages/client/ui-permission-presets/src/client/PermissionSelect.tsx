@@ -137,8 +137,7 @@ export function PermissionSelect({
     : permissionLabel(current.value, current.name, t)
   const busy = pick !== null || confirmation !== null
 
-  const selectableOptions = catalog.options.filter(option => option.selectable !== false)
-  const items: MenuEntry[] = selectableOptions.map((option) => {
+  const items: MenuEntry[] = catalog.options.map((option) => {
     const icon = permissionGlyph(option.value, 'menu')
     const label = permissionLabel(option.value, option.name, t)
     const badge = optionBadge(option.value, t)
