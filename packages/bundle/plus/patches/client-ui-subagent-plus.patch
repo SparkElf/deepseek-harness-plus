@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css b/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
-index 7645b2922b..3c83c32581 100644
+index 7645b2922b..8b12685213 100644
 --- a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
 +++ b/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
-@@ -272,6 +272,69 @@
+@@ -272,6 +272,75 @@
    justify-content: center;
    width: 14px;
    height: 17px;
@@ -41,22 +41,25 @@ index 7645b2922b..3c83c32581 100644
 +  box-shadow: 0 0 0 1px var(--dsw-alias-bg-base);
 +}
 +
-+/* Ongoing activity on an avatar row reads as a ring spinning around the avatar
-+   instead of the badge dot, matching the sidebar session row. The ongoing blue
-+   has no alias token (same precedent as StateDot), so the ring rides the static
-+   scale step. */
-+.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
-+  inset: -3px;
-+  width: auto;
-+  height: auto;
-+  background: transparent;
-+  box-shadow: none;
-+  border: 2px solid transparent;
-+  border-top-color: var(--dsw-static-deepseek-450);
++/* Ongoing activity on an avatar row keeps the shared bottom-right badge and
++   spins a small ring inside it rather than wrapping the whole avatar, matching
++   the sidebar session row: the ring is 7px (35% of the 20px avatar) on the same
++   bg-base backing the other status badges use. The ongoing blue has no alias
++   token (same precedent as StateDot), so the ring rides the static scale step;
++   the transparent top border leaves a gap that rotates. */
++.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
++  content: '';
++  box-sizing: border-box;
++  width: 7px;
++  height: 7px;
++  border-radius: 50%;
++  border: 1.5px solid var(--dsw-static-deepseek-450);
++  border-top-color: transparent;
 +  animation: catalogAvatarRingSpin 1s linear infinite;
 +}
 +
-+/* The pixel-chase matrix is the dot the ring replaces. */
++/* The pixel-chase matrix stays hidden while the badge's ring carries ongoing
++   activity. */
 +.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] svg[data-state='ongoing'] {
 +  display: none;
 +}
@@ -66,8 +69,11 @@ index 7645b2922b..3c83c32581 100644
 +}
 +
 +@media (prefers-reduced-motion: reduce) {
-+  .rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
++  /* Reduced motion settles the spinning ring into a solid ongoing dot. */
++  .rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
 +    animation: none;
++    border-color: var(--dsw-static-deepseek-450);
++    background: var(--dsw-static-deepseek-450);
 +  }
  }
  
@@ -226,8 +232,72 @@ index 609005ec63..1c8fb550e9 100644
      }, SubagentsSection)
      yield ctx.slots.register({
        name: 'conversation.session.panel.section.actions',
+diff --git a/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts b/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts
+new file mode 100644
+index 0000000000..4f8dd0bd8a
+--- /dev/null
++++ b/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts
+@@ -0,0 +1,58 @@
++/**
++ * Subagent catalog avatar activity contract, asserted against the CSS text on
++ * disk: a populated avatar seat keeps the shared bottom-right badge for every
++ * live state, and ongoing activity spins a small ring inside that badge rather
++ * than wrapping the whole avatar, matching the sidebar session row.
++ */
++import { readFileSync } from 'node:fs'
++import { fileURLToPath } from 'node:url'
++import { describe, expect, it } from 'vitest'
++
++const css = readFileSync(fileURLToPath(new URL('../src/client/SubagentCatalog.module.css', import.meta.url)), 'utf8')
++
++/**
++ * Declarations of one selector rule, keyed by property with whitespace collapsed.
++ * @param source - CSS text to read.
++ * @param selector - one exact selector, including a leading dot for local classes.
++ * @returns the rule's declarations, or undefined when no such rule exists.
++ */
++function declarationsFrom(source: string, selector: string): Map<string, string> | undefined {
++  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, ' ')
++  const found = new Map<string, string>()
++  for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
++    if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
++    for (const part of body.split(';')) {
++      const colon = part.indexOf(':')
++      if (colon === -1) continue
++      found.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim().replace(/\s+/g, ' '))
++    }
++  }
++  return found.size === 0 ? undefined : found
++}
++
++describe('SubagentCatalog.module.css avatar activity', () => {
++  const seat = ".rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty))"
++  const ongoing = `${seat} .rowStatus[data-status='ongoing']`
++  const [ordinary = '', reduced = ''] = css.split('@media (prefers-reduced-motion: reduce)')
++
++  it('keeps the shared bottom-right badge and spins a small corner ring for ongoing activity', () => {
++    const badge = declarationsFrom(ordinary, `${seat} .rowStatus`)
++    expect(badge?.get('width')).toBe('9px')
++    expect(badge?.get('right')).toBe('-2px')
++    expect(badge?.get('bottom')).toBe('-1px')
++    expect(declarationsFrom(ordinary, ongoing)).toBeUndefined()
++    const ring = declarationsFrom(ordinary, `${ongoing}::after`)
++    expect(ring?.get('width')).toBe('7px')
++    expect(ring?.get('height')).toBe('7px')
++    expect(ring?.get('border-radius')).toBe('50%')
++    expect(ring?.get('border-top-color')).toBe('transparent')
++    expect(ring?.get('animation')).toContain('catalogAvatarRingSpin')
++    expect(declarationsFrom(ordinary, `${ongoing} svg[data-state='ongoing']`)?.get('display')).toBe('none')
++  })
++
++  it('settles the ring into a solid ongoing dot under reduced motion', () => {
++    const still = declarationsFrom(reduced, `${ongoing}::after`)
++    expect(still?.get('animation')).toBe('none')
++    expect(still?.get('background')).toBe('var(--dsw-static-deepseek-450)')
++  })
++})
 diff --git a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx b/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
-index 4aae431f6b..aa6bc31a9a 100644
+index 4aae431f6b..8cebb7ce0e 100644
 --- a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
 +++ b/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
 @@ -10,6 +10,7 @@ import type {
@@ -242,8 +312,8 @@ index 4aae431f6b..aa6bc31a9a 100644
      expect(screen.getByRole('group').getAttribute('aria-busy')).toBeNull()
      expect(screen.getByRole('treeitem', { name: /indexer/ }).querySelector('[data-state="idle"]')).not.toBeNull()
      expect(screen.getByRole('treeitem', { name: /critic/ }).querySelector('[data-state="ongoing"]')).not.toBeNull()
-+    // The activity wrapper carries the dot state so CSS can turn a running
-+    // avatar row into a ring around the avatar.
++    // The activity wrapper carries the dot state so CSS can spin a small ring
++    // inside the bottom-right badge over a running avatar row.
 +    const criticDot = screen.getByRole('treeitem', { name: /critic/ }).querySelector('[data-state="ongoing"]')
 +    expect(criticDot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
      expect(screen.queryByText('正在加载子智能体…')).toBeNull()

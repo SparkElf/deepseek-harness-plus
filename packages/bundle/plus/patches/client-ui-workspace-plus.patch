@@ -1,5 +1,46 @@
+diff --git a/packages/client/ui-workspace/README.i18n.yaml b/packages/client/ui-workspace/README.i18n.yaml
+index 4d4d7ba..81568b1 100644
+--- a/packages/client/ui-workspace/README.i18n.yaml
++++ b/packages/client/ui-workspace/README.i18n.yaml
+@@ -60,8 +60,8 @@
+   en: 8bcb7bd90d7c5773
+   zh: 17663be926a099d2
+ /deepseek-ai-dsh-client-ui-workspace/further-exploration:
+-  en: 501db8436d33c980
+-  zh: 61424b3e6d6ba84f
++  en: cec8186d6a2fcdb6
++  zh: 56c78a111c24c6a4
+ /deepseek-ai-dsh-client-ui-workspace/model-experience:
+   en: 3120df665299c634
+   zh: 1d9f365d091d0d2a
+diff --git a/packages/client/ui-workspace/README.md b/packages/client/ui-workspace/README.md
+index 85ecd8b..7eb09e4 100644
+--- a/packages/client/ui-workspace/README.md
++++ b/packages/client/ui-workspace/README.md
+@@ -274,7 +274,7 @@ These pages cover the sidebar host, the hero surface, and the picking backends.
+ 
+ -----
+ 
+-The client `workspace/archive-notice` waterfall supplies localized follow-up text and tone for the existing archive notice. `workspace/archive-followup-failed` replaces that notice after an admitted background operation fails, and `workspace/archive-followup-settled` returns to the plain notice when an announced follow-up ended without acting; both preserve undo and the archive filter action. Archive all sessions shows only its count and then emits `workspace/sessions-archived` with the archived ids; a listener reports per-Session follow-up failures through `workspace/archive-followup-failed`.
++The client `workspace/archive-notice` waterfall supplies localized follow-up text and tone for the existing archive notice. `workspace/archive-followup-failed` replaces that notice after an admitted background operation fails, and `workspace/archive-followup-settled` returns to the plain notice when an announced follow-up ended without acting; both preserve undo and the archive filter action. Archive all sessions shows only its count and then emits `workspace/sessions-archived` with the archived ids; a listener reports per-Session follow-up failures through `workspace/archive-followup-failed`. A Host refusal other than running work emits `workspace/archive-rejected` with the refused Session (undefined for a whole-Workspace refusal) and the failure as the Workspace Controller client raised it; listeners own any business recovery surface, such as bot-agent's super-session protection dialog, while the action keeps its console diagnostic and generic notice.
+ 
+ <a id="model-experience"></a>
+ ## Model Experience
+diff --git a/packages/client/ui-workspace/README.zh.md b/packages/client/ui-workspace/README.zh.md
+index e8ad66a..cb2a3a9 100644
+--- a/packages/client/ui-workspace/README.zh.md
++++ b/packages/client/ui-workspace/README.zh.md
+@@ -275,7 +275,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
+ 
+ -----
+ 
+-客户端 `workspace/archive-notice` 瀑布为现有归档提示提供本地化的后续文本与色调。已接纳的后台操作失败时，`workspace/archive-followup-failed` 替换该提示；已宣告的后续工作未执行即结束时，`workspace/archive-followup-settled` 恢复普通提示；两者都保留撤销和归档筛选操作。「归档所有会话」只提示归档数量，随后以本次归档的 id 发出 `workspace/sessions-archived`；监听方通过 `workspace/archive-followup-failed` 按会话报告后续失败。
++客户端 `workspace/archive-notice` 瀑布为现有归档提示提供本地化的后续文本与色调。已接纳的后台操作失败时，`workspace/archive-followup-failed` 替换该提示；已宣告的后续工作未执行即结束时，`workspace/archive-followup-settled` 恢复普通提示；两者都保留撤销和归档筛选操作。「归档所有会话」只提示归档数量，随后以本次归档的 id 发出 `workspace/sessions-archived`；监听方通过 `workspace/archive-followup-failed` 按会话报告后续失败。运行中工作以外的宿主拒绝发出 `workspace/archive-rejected`，携带被拒绝的会话（整工作区拒绝时为 undefined）与 Workspace Controller 客户端抛出的失败；监听方拥有任何业务恢复界面（如 bot-agent 的超级助手保护弹窗），动作本身保留控制台诊断与通用提示。
+ 
+ <a id="model-experience"></a>
+ ## 模型体验
 diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
-index 7cba1a7697..03ca9e04ab 100644
+index 7cba1a7..03ca9e0 100644
 --- a/packages/client/ui-workspace/src/client/contract/slots.ts
 +++ b/packages/client/ui-workspace/src/client/contract/slots.ts
 @@ -141,6 +141,18 @@ export interface SessionRowTrailingOwnerProps {
@@ -38,10 +79,45 @@ index 7cba1a7697..03ca9e04ab 100644
       * Non-interactive icons after the row's time label, before its pin marker,
       * in ascending `order`. On hover-capable devices, hidden while the row is
 diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
-index dabb0b872b..1d211f9491 100644
+index dabb0b8..c928ac8 100644
 --- a/packages/client/ui-workspace/src/client/index.ts
 +++ b/packages/client/ui-workspace/src/client/index.ts
-@@ -423,6 +423,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -110,6 +110,18 @@ declare module '@deepseek-ai/cordis' {
+      * @mode emit
+      */
+     'workspace/sessions-archived'(sessionIds: readonly SessionId[]): void
++    /**
++     * A Host archive refusal other than running work reached the shared archive
++     * action. Listeners own any business recovery surface (a protection dialog,
++     * for example); the action itself logs the refusal and keeps its generic
++     * notice. The reason is the failure as the Workspace Controller client
++     * raised it; class identity does not cross client plugin bundles, so
++     * discrimination goes by error name and Remote code.
++     * @param sessionId - the refused Session; undefined for a whole-Workspace archive refusal.
++     * @param reason - the archive failure.
++     * @mode emit
++     */
++    'workspace/archive-rejected'(sessionId: SessionId | undefined, reason: unknown): void
+   }
+ }
+ 
+@@ -271,6 +283,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         const activity = activeSessionRefusal(reason)
+         if (activity === undefined) {
+           console.warn('session archive rejected:', reason)
++          ctx.emit('workspace/archive-rejected', sessionId, reason)
+           return
+         }
+         const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
+@@ -370,6 +383,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
+         return
+       }
++      ctx.emit('workspace/archive-rejected', undefined, reason)
+       console.warn('workspace sessions archive rejected:', reason)
+       notify({ kind: 'workspaceSessionsArchiveFailed' })
+     })
+@@ -423,6 +437,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
          'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
          'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
@@ -50,10 +126,10 @@ index dabb0b872b..1d211f9491 100644
          'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
        },
 diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
-index 337de85a04..065f741dd4 100644
+index 337de85..cdb278d 100644
 --- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
 +++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
-@@ -137,6 +137,59 @@
+@@ -137,6 +137,62 @@
    align-items: center;
    justify-content: center;
    color: var(--dsw-alias-label-tertiary);
@@ -87,23 +163,26 @@ index 337de85a04..065f741dd4 100644
 +  box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
 +}
 +
-+/* Ongoing activity on an avatar row reads as a ring spinning around the avatar
-+   instead of the badge dot: the badge box stretches past the 20px avatar and its
-+   border becomes the ring. The ongoing blue has no alias token (same precedent
-+   as StateDot), so the ring rides the static scale step. */
-+.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
-+  inset: -3px;
-+  width: auto;
-+  height: auto;
-+  background: transparent;
-+  box-shadow: none;
-+  border: 2px solid transparent;
-+  border-top-color: var(--dsw-static-deepseek-450);
++/* Ongoing activity on an avatar row keeps the shared bottom-right badge and
++   spins a small ring inside it rather than wrapping the whole avatar: the ring
++   is 7px (35% of the 20px avatar) so the avatar mark stays clear, on the same
++   sidebar-fill backing the other status badges use. The ongoing blue has no
++   alias token (same precedent as StateDot), so the ring rides the static scale
++   step; the transparent top border leaves a gap that rotates, the FileCard
++   spinner precedent. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
++  content: '';
++  box-sizing: border-box;
++  width: 7px;
++  height: 7px;
++  border-radius: 50%;
++  border: 1.5px solid var(--dsw-static-deepseek-450);
++  border-top-color: transparent;
 +  animation: avatarRingSpin 1s linear infinite;
 +}
 +
-+/* The pixel-chase matrix is the dot the ring replaces; the screen-reader labels
-+   beside it stay. */
++/* The pixel-chase matrix stays hidden while the badge's ring carries ongoing
++   activity; the screen-reader labels beside it stay. */
 +.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] svg[data-state='ongoing'] {
 +  display: none;
 +}
@@ -113,16 +192,19 @@ index 337de85a04..065f741dd4 100644
  }
  
  .visuallyHidden {
-@@ -486,4 +539,7 @@
+@@ -486,4 +542,10 @@
      animation: none;
      transition: none;
    }
-+  .slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] {
++  /* Reduced motion settles the spinning ring into a solid ongoing dot. */
++  .slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
 +    animation: none;
++    border-color: var(--dsw-static-deepseek-450);
++    background: var(--dsw-static-deepseek-450);
 +  }
  }
 diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
-index a040d1b547..477310ea6c 100644
+index a040d1b..9c5186b 100644
 --- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
 +++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
 @@ -50,6 +50,7 @@ type RowRenderSlots = PropsRenderSlots<
@@ -175,11 +257,11 @@ index a040d1b547..477310ea6c 100644
 +          Session's preset. Pending interaction and own or descendant activity
 +          outrank the unread reminder, which returns after activity stops and
 +          clears after the visible content is acknowledged. While an avatar is
-+          present the status renders over it (CSS selects the populated avatar
-+          seat): ongoing activity as a ring spinning around the avatar, other
-+          states as a bottom-right badge; without an avatar the centered dot
-+          stays. Archived rows keep the slot blank — the grayed row carries the
-+          archived look — and their live status stays on the hover card only. */}
++          present the status renders as a bottom-right badge over it (CSS selects
++          the populated avatar seat): ongoing activity spins a small ring inside
++          that badge, other states show their dot; without an avatar the centered
++          dot stays. Archived rows keep the slot blank — the grayed row carries
++          the archived look — and their live status stays on the hover card only. */}
        <span className={css.slot}>
 -        {!row.archived && !row.blank && (showStatus
 -          ? <SessionStatusDots statuses={statuses} />
@@ -196,7 +278,7 @@ index a040d1b547..477310ea6c 100644
        <MarqueeText
          ref={titleRef}
 diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
-index c71974933a..3b996bcd9c 100644
+index c719749..3b996bc 100644
 --- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
 +++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
 @@ -263,6 +263,7 @@ type SessionTreeProps = Pick<
@@ -207,8 +289,95 @@ index c71974933a..3b996bcd9c 100644
    | 'sidebar.session.row.hover'
  > & {
    shortcuts: readonly import('@deepseek-ai/dsh-client-shortcuts/client').ShortcutCatalogEntry[]
+diff --git a/packages/client/ui-workspace/tests/apply.client.spec.ts b/packages/client/ui-workspace/tests/apply.client.spec.ts
+index 24ef937..2c15791 100644
+--- a/packages/client/ui-workspace/tests/apply.client.spec.ts
++++ b/packages/client/ui-workspace/tests/apply.client.spec.ts
+@@ -630,6 +630,49 @@ describe('ui-workspace apply', () => {
+     }
+   })
+ 
++  it('emits archive-rejected for refusals other than running work, from the single and the whole-Workspace action', async () => {
++    const b = await bench()
++    b.setWorkspaces(workspaceState([workspace('alpha', ['one', 'two'])]))
++    declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
++    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
++    const rejected = vi.fn()
++    b.ctx.on('workspace/archive-rejected', rejected)
++    const refusal = Object.assign(new Error('workspace session archive failed: session/not-found'), {
++      name: 'WorkspaceArchiveError',
++      rpcError: new RemoteError('session/not-found', 'gone', { sessionId: sid('ghost') }),
++    })
++    const archiveSession = vi.spyOn(b.ctx.uiWorkspace, 'archiveSession').mockRejectedValueOnce(refusal)
++    const archive = faceOf(entry(b.slots, ROW_ACTION, 'archive')) as ArchiveSessionInjected
++    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
++    try {
++      archive.archiveSession(sid('ghost'))
++      await vi.waitFor(() => { expect(rejected).toHaveBeenCalledWith(sid('ghost'), refusal) })
++
++      // A running-work refusal is the stop-and-archive question, not a rejection event.
++      const activity = [{ kind: 'turn' as const }]
++      const active = Object.assign(new Error('workspace session archive failed: workspace/session-active'), {
++        name: 'WorkspaceArchiveError',
++        rpcError: new RemoteError('workspace/session-active', 'active', { sessionId: sid('one'), activity }),
++      })
++      archiveSession.mockRejectedValueOnce(active)
++      archive.archiveSession(sid('one'))
++      const confirm = faceOf(entry(b.slots, 'shell.overlay', 'workspace.session-archive')) as SessionArchiveConfirmInjected
++      await vi.waitFor(() => { expect(confirm.hooks.archiveRequest.getSnapshot()).toMatchObject({ sessionId: 'one' }) })
++      expect(rejected).toHaveBeenCalledTimes(1)
++      confirm.settleSessionArchive()
++
++      // The whole-Workspace action emits the same seam with no single session.
++      const archiveAll = vi.spyOn(b.ctx.uiWorkspace, 'archiveAllSessions').mockRejectedValueOnce(refusal)
++      const menu = b.ctx.contextMenus.resolve({ kind: 'workspace', value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } })
++      await menu.ready
++      menu.select('workspace.archiveAllSessions/archiveAllSessions')
++      await vi.waitFor(() => { expect(rejected).toHaveBeenCalledWith(undefined, refusal) })
++      expect(archiveAll).toHaveBeenCalledWith('alpha')
++    } finally {
++      warn.mockRestore()
++    }
++  })
++
+   it('the notice share takes the notice down, undoes an archive, and shows the archived rows', async () => {
+     const b = await bench()
+     declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
+diff --git a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+index f67813a..4c0d8e7 100644
+--- a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
++++ b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+@@ -195,4 +195,28 @@ describe('WorkspaceBrowser.module.css list', () => {
+     expect(declarations('.rail .iconButton')?.get('width')).toBe('36px')
+     expect(declarations('.rail .search')?.get('width')).toBe('36px')
+   })
++
++  it('spins ongoing avatar activity as a small corner-badge ring, not a full wrap', () => {
++    const seat = ".slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty))"
++    const ongoing = `${seat} .rowStatus[data-status='ongoing']`
++    const [ordinary = '', reduced = ''] = rowsCss.split('@media (prefers-reduced-motion: reduce)')
++    // Every live state keeps the shared 9px bottom-right badge box.
++    const badge = declarationsFrom(ordinary, `${seat} .rowStatus`)
++    expect(badge?.get('width')).toBe('9px')
++    expect(badge?.get('right')).toBe('-2px')
++    expect(badge?.get('bottom')).toBe('-1px')
++    // Ongoing no longer stretches the badge past the avatar; it spins a 7px ring inside it.
++    expect(declarationsFrom(ordinary, ongoing)).toBeUndefined()
++    const ring = declarationsFrom(ordinary, `${ongoing}::after`)
++    expect(ring?.get('width')).toBe('7px')
++    expect(ring?.get('height')).toBe('7px')
++    expect(ring?.get('border-radius')).toBe('50%')
++    expect(ring?.get('border-top-color')).toBe('transparent')
++    expect(ring?.get('animation')).toContain('avatarRingSpin')
++    expect(declarationsFrom(ordinary, `${ongoing} svg[data-state='ongoing']`)?.get('display')).toBe('none')
++    // Reduced motion settles the spinning ring into a solid ongoing dot.
++    const still = declarationsFrom(reduced, `${ongoing}::after`)
++    expect(still?.get('animation')).toBe('none')
++    expect(still?.get('background')).toBe('var(--dsw-static-deepseek-450)')
++  })
+ })
 diff --git a/packages/client/ui-workspace/tests/rows.client.spec.tsx b/packages/client/ui-workspace/tests/rows.client.spec.tsx
-index 58967fbc2c..efba1cca47 100644
+index 58967fb..ff6107a 100644
 --- a/packages/client/ui-workspace/tests/rows.client.spec.tsx
 +++ b/packages/client/ui-workspace/tests/rows.client.spec.tsx
 @@ -35,6 +35,7 @@ type RowSlotName =
@@ -239,8 +408,8 @@ index 58967fbc2c..efba1cca47 100644
 +    const dot = row.firstElementChild?.querySelector('[data-state="ongoing"]')
 +    expect(dot).toBeTruthy()
 +    expect(dot?.parentElement?.className).toContain(rowCss.rowStatus as string)
-+    // The wrapper carries the primary status so CSS can turn ongoing activity
-+    // into a ring around the populated avatar seat.
++    // The wrapper carries the primary status so CSS can spin a small ring inside
++    // the bottom-right badge over the populated avatar seat.
 +    expect(dot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
 +    // The idle leading seat is still absent while a status owns the cell.
 +    expect(row.querySelector('[data-seat="sidebar.session.row.leading"]')).toBeNull()
@@ -265,7 +434,7 @@ index 58967fbc2c..efba1cca47 100644
      vi.useFakeTimers()
      try {
 diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/client/ui-workspace/tests/tree.client.spec.ts
-index cc5a34b4f5..f7eb2143a1 100644
+index cc5a34b..f7eb214 100644
 --- a/packages/client/ui-workspace/tests/tree.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/tree.client.spec.ts
 @@ -306,6 +306,22 @@ describe('deriveGroups', () => {
@@ -292,7 +461,7 @@ index cc5a34b4f5..f7eb2143a1 100644
      'projects the %s pending-interaction kind',
      (kind) => {
 diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
-index c39ebfc4e4..119c0dbde5 100644
+index c39ebfc..119c0db 100644
 --- a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 @@ -910,6 +910,31 @@ describe('UiWorkspaceService', () => {
