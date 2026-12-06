@@ -4,6 +4,7 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '../../contract/slots.ts'
 import { searchCardModel } from '../models/search-card-model.ts'
 import { toolRowModel } from '../models/tool-call-model.ts'
+import { toolFailureKey } from '../models/tool-failure-copy.ts'
 import { ToolRow } from '../components/ToolRow.tsx'
 import { CONVERSATION_NS as NS } from '../../locale.ts'
 
@@ -18,6 +19,8 @@ const SEARCH_TITLE_KEYS = {
 export function SearchRow({ toolName, block, inspect, useDisclosure, t }: SearchRowProps) {
   const model = toolRowModel(toolName, block)
   const search = searchCardModel(block)
+  // A classified failure leads with its localized summary; the expanded output keeps the recorded detail.
+  const failureKey = toolFailureKey(toolName, block)
   return (
     <ToolRow
       useDisclosure={useDisclosure}
@@ -32,7 +35,7 @@ export function SearchRow({ toolName, block, inspect, useDisclosure, t }: Search
       // ToolRow ignores output when a structured card is present; otherwise it
       // preserves the generic fallback for errors and legacy results.
       output={model.output}
-      errorSummary={model.errorSummary}
+      errorSummary={failureKey === undefined ? model.errorSummary : t(failureKey)}
       search={search}
       state={model.state}
       inspect={inspect}
