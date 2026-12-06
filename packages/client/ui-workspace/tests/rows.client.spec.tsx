@@ -1500,8 +1500,8 @@ describe('session row decoration seats', () => {
     const dot = row.firstElementChild?.querySelector('[data-state="ongoing"]')
     expect(dot).toBeTruthy()
     expect(dot?.parentElement?.className).toContain(rowCss.rowStatus as string)
-    // The wrapper carries the primary status so CSS can turn ongoing activity
-    // into a ring around the populated avatar seat.
+    // The wrapper carries the primary status so CSS can spin a small ring inside
+    // the bottom-right badge over the populated avatar seat.
     expect(dot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
     // The idle leading seat is still absent while a status owns the cell.
     expect(row.querySelector('[data-seat="sidebar.session.row.leading"]')).toBeNull()

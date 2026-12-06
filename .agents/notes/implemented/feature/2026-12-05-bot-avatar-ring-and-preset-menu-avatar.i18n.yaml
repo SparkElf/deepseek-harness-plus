@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-bot-avatar-ring-and-preset-menu-avatar.md
 /agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries:
-  en: 11ba61f22f0794ea
-  zh: c0fc63173204e31a
+  en: 633a5f8abd7ba6b8
+  zh: 3c0c067766e03698
 /agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries/problem:
   en: 4d92d5cff38f1e7c
   zh: b794932c0b9006f9
