@@ -23,3 +23,7 @@ Status: implemented
 ## 验证
 
 `market-edition.spec.ts` 读取交付的 manifest 与 patch 层：个人版不含 `dshmarket`、团队版保留、Plus 层 insert `office-frame-forwarding`。双版本裸装投影确认个人版 client-only shim 差集为空、团队版挂载集不变（Plus 层命名该包后市场的 bundle 层检查跳过其 shim）。working-tree `plus-130` mirror 启动个人版 profile，其侧边栏无市场行。
+
+## 相关
+
+- [个人版保留插件市场，仅去掉侧栏市场行](../bug-fix/2026-12-07-personal-market-sidebar-row-only.zh.md) — 部分取代：用户决定反转个人版排除，保留市场的安装与自动挂载功能；`plus-office-preview` insert 及其理由保留，恢复后的市场尊重该 bundle 层行。

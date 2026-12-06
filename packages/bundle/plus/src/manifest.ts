@@ -80,6 +80,14 @@ export interface ProfileEdition {
    * deployment uses it to drop an optional capability the image supplies another way.
    */
   readonly excludePackages: readonly string[]
+  /**
+   * Whether the market's own sidebar row ships on in this edition.
+   *
+   * Absent leaves dshmarket's own default (on since 1.85.1). `false` seeds the market's
+   * persisted sidebar-entry answer off when the profile is materialized; a saved user
+   * answer always outranks the seed. Only meaningful for an edition that installs dshmarket.
+   */
+  readonly marketSidebarEntry?: boolean
 }
 
 /** A profile projected for one edition. */
@@ -271,6 +279,10 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     for (const name of bundles) {
       if (omit.includes(name)) throw new Error('edition "' + id + '" mounts ' + name + ' but also omits it')
     }
+    const marketSidebarEntry = edition.marketSidebarEntry
+    if (marketSidebarEntry !== undefined && typeof marketSidebarEntry !== 'boolean') {
+      throw new Error('dshPlus.editions.' + id + '.marketSidebarEntry must be a boolean')
+    }
     editions[id] = {
       label: text(edition.label, id),
       profile: text(edition.profile, 'plus'),
@@ -278,6 +290,7 @@ export function readDistributionFacts(directory: string): DistributionFacts {
       packages: names,
       omit,
       excludePackages,
+      ...(marketSidebarEntry === undefined ? {} : { marketSidebarEntry }),
     }
   }
   return {
