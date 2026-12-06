@@ -158,6 +158,21 @@ declare module '@deepseek-ai/cordis' {
       next: () => Promise<readonly SessionActivity[]>,
     ): Promise<readonly SessionActivity[]>
     /**
+     * Admit one session into the archive set before any write or activity
+     * question. A listener refuses by throwing; the rejection propagates to
+     * the caller unchanged and nothing is written. `stopActivity` does not
+     * bypass this admission, so a refused session is archived only by a
+     * caller the listener itself admits. A composition without listeners
+     * archives freely.
+     * @param request - the session about to be archived.
+     * @param next - delegate to the remaining admission providers.
+     * @mode waterfall
+     */
+    'workspace/session-archive-admission'(
+      request: SessionActivityRequest,
+      next: () => Promise<void>,
+    ): Promise<void>
+    /**
      * Stop a session's running work because the caller archived it with
      * `stopActivity`; the archive set is durable when this dispatches. Each
      * provider stops its own families — cancelling a turn, its subagent
@@ -497,6 +512,8 @@ export class WorkspaceRegistry extends Service {
   /**
    * Archive one session durably. The session must exist (live or in session
    * persistence); its workspace accounting — or lack of one — is irrelevant.
+   * The `workspace/session-archive-admission` waterfall is asked first and a
+   * listener refusal propagates without a write, even with `stopActivity`.
    * Without `stopActivity` the session must also be inactive: the
    * `workspace/session-activity` waterfall is asked once, and any reported
    * activity rejects with {@link WorkspaceActiveSessionError} before anything
@@ -519,6 +536,7 @@ export class WorkspaceRegistry extends Service {
       if (!(await this.sessionKnown(sessionId))) {
         throw new WorkspaceUnknownSessionError(sessionId, 'archive')
       }
+      await this.ctx.waterfall('workspace/session-archive-admission', { sessionId }, () => Promise.resolve())
       if (options.stopActivity !== true) {
         const activity = await this.ctx.waterfall(
           'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
@@ -541,6 +559,9 @@ export class WorkspaceRegistry extends Service {
    * write that also drops those Sessions' pins. Archived members, the Workspace
    * itself, and every accounting slot stay as they are, so each Session can be
    * unarchived individually back to its position. The
+   * `workspace/session-archive-admission` waterfall is asked once per
+   * candidate before any activity question; a listener refusal propagates
+   * and archives none of them. The
    * `workspace/session-activity` waterfall is asked once per candidate; when
    * any candidate is active the call rejects with
    * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace
@@ -556,6 +577,9 @@ export class WorkspaceRegistry extends Service {
       const archived = new Set(this.requireState().archivedSessionIds)
       const candidates = entity.sessionIds.filter(id => !archived.has(id))
       if (candidates.length === 0) return []
+      for (const sessionId of candidates) {
+        await this.ctx.waterfall('workspace/session-archive-admission', { sessionId }, () => Promise.resolve())
+      }
       const active: ActiveWorkspaceSession[] = []
       for (const sessionId of candidates) {
         const activity = await this.ctx.waterfall(

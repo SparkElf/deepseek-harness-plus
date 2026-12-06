@@ -4,7 +4,7 @@
  *
  * @module @sparkelf/dsh-bot-agent/client/api
  */
-import { BOT_API, BOT_API_PREFIX, type BotCompositionWire, type BotDispatchWire, type BotDraftWire, type BotWire } from '../api.ts'
+import { BOT_API, BOT_API_PREFIX, type BotCompositionWire, type BotDispatchWire, type BotDraftWire, type BotSuperReinitWire, type BotWire } from '../api.ts'
 
 /** One thrown API error carrying the host's message. */
 export class BotApiError extends Error {}
@@ -46,6 +46,11 @@ export class BotApi {
   /** Spawn one bot subagent inside the given session; the child reports back to it. */
   async dispatch(body: { sessionId: string; botId: string; text: string }): Promise<BotDispatchWire> {
     return await this.request<BotDispatchWire>(BOT_API.dispatch, body)
+  }
+
+  /** Reinitialize the dedicated super-assistant session: the host archives it and creates a fresh greeted one. */
+  async superReinit(): Promise<BotSuperReinitWire> {
+    return await this.request<BotSuperReinitWire>(BOT_API.superReinit)
   }
 
   private async request<T>(method: string, body?: unknown): Promise<T> {

@@ -14,6 +14,10 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { WorkspaceArchiveError } from '@deepseek-ai/dsh-api-workspace-controller/client'
 // Type-only: pull the slot, layout, sidebar, locale, and workspace service merges.
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -36,8 +40,9 @@ import { SessionRowAvatar } from './SessionRowAvatar.tsx'
 import { PresetSeatAvatar } from './PresetSeatAvatar.tsx'
 import { createBotMentionSource } from './mention.ts'
 import { templateToDraft } from './templates.ts'
+import { SuperSessionArchiveDialog, type SuperSessionArchiveInjected } from './SuperSessionArchiveDialog.tsx'
 import { en, zh, type BotLocaleKey } from './locales.ts'
-import type { BotWire } from '../api.ts'
+import { SUPER_SESSION_ARCHIVE_PROTECTED, type BotWire } from '../api.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -126,7 +131,42 @@ export function apply(ctx: Context): void {
     t,
   })), 'bot-agent: @bot source')
 
+  // The dedicated super-assistant session is archive-protected on the Host; the
+  // shared archive action emits the refusal here, and this dialog offers the
+  // sanctioned reinitialization. The workspace and session follow feeds refresh
+  // the sidebar with the archived old session and the fresh pinned one.
+  const archiveGuardRequest = createSnapshotStore<SessionId | null>(null)
+  ctx.effect(() => ctx.on('workspace/archive-rejected', (_sessionId, reason) => {
+    const protectedId = superSessionProtection(reason)
+    if (protectedId !== undefined) archiveGuardRequest.set(brandString<SessionId>(protectedId))
+  }), 'bot-agent: super session archive guard')
+  const reinitSuperSession = async (): Promise<void> => {
+    const outcome = await api.superReinit()
+    ctx.uiWorkspace.openSession(brandString<SessionId>(outcome.sessionId))
+  }
+  const archiveGuardInjected = (): SuperSessionArchiveInjected => ({
+    hooks: { archiveGuardRequest },
+    settleArchiveGuard: () => { archiveGuardRequest.set(null) },
+    reinitSuperSession,
+  })
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'bot-agent.super-session-archive', locale: NS, inject: archiveGuardInjected,
+  }, SuperSessionArchiveDialog))
+
   // Load once so the avatar seat has data even when the page is never opened.
   void refresh()
   ctx.effect(() => ctx.on('connection/reset', () => { void refresh() }), 'bot-agent: reload on reconnect')
+}
+
+/**
+ * The protected session id a Host archive refusal names, or undefined for any
+ * other failure. The class identity check goes by name: client plugin bundles
+ * do not share error-class identity.
+ * @param reason - the archive failure the shared action emitted.
+ * @returns the protected session id when the refusal carries the protection code.
+ */
+function superSessionProtection(reason: unknown): string | undefined {
+  if (!(reason instanceof Error) || reason.name !== 'WorkspaceArchiveError') return undefined
+  const { rpcError } = reason as WorkspaceArchiveError
+  return rpcError.code === SUPER_SESSION_ARCHIVE_PROTECTED ? rpcError.details.sessionId : undefined
 }

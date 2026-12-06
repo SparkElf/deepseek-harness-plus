@@ -2,14 +2,19 @@
  * The built-in super assistant's dedicated pinned session.
  *
  * One deployment carries exactly one such session, created on boot when absent
- * and greeted exactly once. The creation vehicle is a schedule `new_once` task:
- * the schedule service natively creates the session with the bot's agent preset,
- * joins it to the workspace registered at the creation cwd, names it after the
- * task title, and delivers the greeting prompt as a logged user message. The
- * task is removed right after delivery — the durable marker in the agents
- * domain's global slot is the identity, so no recurring task ever fires again.
- * Pinning goes through the workspace registry's global pin set, retried while
- * the fresh session's persistence catches up.
+ * and greeted exactly once per session. An archived or deleted marker session
+ * is rebuilt the same way: the dedicated session is archive-protected, so an
+ * archived one is the leftover of a sanctioned reinitialization (or of a
+ * deployment predating the protection), and boot self-heals it instead of
+ * leaving the deployment without its assistant. The creation vehicle is a
+ * schedule `new_once` task: the schedule service natively creates the session
+ * with the bot's agent preset, joins it to the workspace registered at the
+ * creation cwd, names it after the task title, and delivers the greeting
+ * prompt as a logged user message. The task is removed right after delivery —
+ * the durable marker in the agents domain's global slot is the identity, so
+ * no recurring task ever fires again. Pinning goes through the workspace
+ * registry's global pin set, retried while the fresh session's persistence
+ * catches up.
  *
  * The setup logic sits behind {@link SuperSessionHost} so the create/greet/pin
  * rules are testable without the schedule or workspace services; the wiring in
@@ -99,11 +104,13 @@ export interface SuperSessionScheduleFace {
   edit(request: { id: string; action: 'delete' }): Promise<unknown>
 }
 
-/** The workspace registry surface this module uses: default cwd, archive set, pin set. */
+/** The workspace registry surface this module uses: default cwd, archive set, pin set, forced archive. */
 export interface SuperSessionRegistryFace {
   list(): ReadonlyArray<{ readonly path: string }>
   readonly archivedSessionIds: readonly string[]
   pinSession(sessionId: string): Promise<void>
+  /** Archive one session, stopping its running work; only the reinitialization path calls this. */
+  archiveSession(sessionId: string, options: { readonly stopActivity: true }): Promise<void>
 }
 
 /** The live facts one setup run needs. Structural on purpose. */
@@ -134,7 +141,9 @@ export interface SuperSessionOutcome {
 /**
  * Resolve the dedicated session, creating and greeting it only when absent.
  *
- * Existing marker + existing session → pin upkeep only, never a second greeting.
+ * Existing marker + existing unarchived session → pin upkeep only, never a
+ * second greeting. An archived marker session counts as absent and is rebuilt
+ * with a fresh greeting.
  * Otherwise a leftover creation task (crash between create/run/marker/delete) is
  * adopted before creating another; a task targeting a dead marker id is skipped.
  * The marker is written before the task is removed, so a failed delete leaves an
@@ -145,7 +154,8 @@ export interface SuperSessionOutcome {
 export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSessionOutcome> {
   const title = superSessionTitle(host.bot)
   const marker = host.marker.read()
-  if (marker.sessionId !== '' && await host.sessionExists(marker.sessionId)) {
+  const archived = host.registry.archivedSessionIds.includes(marker.sessionId)
+  if (marker.sessionId !== '' && !archived && await host.sessionExists(marker.sessionId)) {
     const leftover = (await host.schedule.list({ limit: 200 })).items.find(item =>
       item.title === title && item.target.kind !== 'new' && item.target.sessionId === marker.sessionId)
     if (leftover !== undefined) await deleteTask(host, leftover.id)
@@ -196,6 +206,23 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
 }
 
 /**
+ * Reinitialize the dedicated session: archive the current one with its work
+ * stopped, then run the setup that creates, greets, pins, and marks a fresh
+ * session. A marker whose session no longer exists skips the archive — there
+ * is nothing left to archive. The caller admits this one archive to the
+ * protection guard; every other archive of the marked session is refused.
+ * @param host - the live facts and services for this run.
+ * @returns the fresh session id and whether this run created it.
+ */
+export async function reinitSuperSession(host: SuperSessionHost): Promise<SuperSessionOutcome> {
+  const marker = host.marker.read()
+  if (marker.sessionId !== '' && await host.sessionExists(marker.sessionId)) {
+    await host.registry.archiveSession(marker.sessionId, { stopActivity: true })
+  }
+  return await setupSuperSession(host)
+}
+
+/**
  * Remove one creation task; the marker is already durable, so a failure only
  * logs and the next setup adopts and removes the leftover.
  * @param host - the live facts and services for this run.
@@ -212,7 +239,8 @@ async function deleteTask(host: SuperSessionHost, id: string): Promise<void> {
 /**
  * Pin the session into the registry-global pin set, retrying while the fresh
  * session's persistence catches up. An archived session is left alone: pinning
- * and archival are mutually exclusive, and the user's archive choice wins.
+ * and archival are mutually exclusive; setup rebuilds an archived marker
+ * session before pinning, so this skip only guards a mid-run archival.
  * @param host - the live facts and services for this run.
  * @param sessionId - the session to pin.
  */
@@ -235,23 +263,23 @@ async function ensurePinned(host: SuperSessionHost, sessionId: string): Promise<
 }
 
 /**
- * Build the host from the live context and run one setup. Only the built-in
+ * Build the live host for one setup or reinitialization run. Only the built-in
  * assistant is served; custom bots never create sessions here.
  * @param ctx - host context carrying the schedule, workspace, and persistence services.
  * @param domain - the open agents domain holding the bot records and the marker.
- * @returns the setup outcome, or undefined while schedule/workspaceRegistry are absent.
+ * @returns the host, or undefined while schedule/workspaceRegistry are absent.
  */
-export async function ensureSuperSession(
+export function superSessionHost(
   ctx: Context,
   domain: Domain<typeof agentsDomain>,
-): Promise<SuperSessionOutcome | undefined> {
+): SuperSessionHost | undefined {
   const schedule = ctx.get('schedule') as SuperSessionScheduleFace | undefined
   const registry = ctx.get('workspaceRegistry') as SuperSessionRegistryFace | undefined
   if (schedule === undefined || registry === undefined) return undefined
   const bot = domain.table('bots').get(brandString<BotId>(BUILTIN_BOT_ID))
   if (bot === undefined) throw new Error('bot-agent: the built-in assistant is not seeded')
   const persistence = ctx.get('sessionPersistence') as { stat(id: string): Promise<unknown> } | undefined
-  return setupSuperSession({
+  return {
     bot,
     schedule,
     registry,
@@ -265,5 +293,19 @@ export async function ensureSuperSession(
       write: value => domain.global.set(value),
     },
     logger: ctx.logger,
-  })
+  }
+}
+
+/**
+ * Build the host from the live context and run one setup.
+ * @param ctx - host context carrying the schedule, workspace, and persistence services.
+ * @param domain - the open agents domain holding the bot records and the marker.
+ * @returns the setup outcome, or undefined while schedule/workspaceRegistry are absent.
+ */
+export async function ensureSuperSession(
+  ctx: Context,
+  domain: Domain<typeof agentsDomain>,
+): Promise<SuperSessionOutcome | undefined> {
+  const host = superSessionHost(ctx, domain)
+  return host === undefined ? undefined : await setupSuperSession(host)
 }

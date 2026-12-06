@@ -23,6 +23,8 @@
     { "path": "../../preset/agent-preset-registry" },
     { "path": "../../subagent/tool-subagent" },
     { "path": "../../subagent/subagent" },
-    { "path": "../../skill/skill" }
+    { "path": "../../skill/skill" },
+    { "path": "../../typert/protocol" },
+    { "path": "../../workspace/workspace" }
   ]
 }
