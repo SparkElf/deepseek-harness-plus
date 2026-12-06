@@ -30,7 +30,7 @@ interface SearchCollection<T> {
 }
 
 interface SessionSearchCallArgs {
-  readonly query: string
+  readonly query?: string
 }
 
 interface EventSearchCallArgs {
@@ -80,6 +80,33 @@ function formatSessionSearch(
 
 function formatEmptySessionSearch(): string {
   return 'No prior session matches found.'
+}
+
+function formatRecentSessions(
+  collected: SearchCollection<SessionRecord>,
+  titles: CompleteTitleMap,
+  authorizedParents: ReadonlySet<SessionId>,
+): string {
+  if (collected.items.length === 0) return formatEmptySessionSearch()
+  const lines = [`Recent sessions (${collected.items.length}):`]
+  for (const [index, record] of collected.items.entries()) {
+    const parent = record.header.parentSession === undefined
+      ? 'root'
+      : authorizedParents.has(record.header.parentSession)
+        ? record.header.parentSession
+        : '[outside workspace]'
+    lines.push(
+      '',
+      `${index + 1}. Session ${record.header.id} — ${workspaceAccess.titleText(titles.get(record.header.id))}`,
+      `   Created: ${formatTime(record.header.createdAt)}`,
+      `   Parent: ${parent}`,
+      `   Availability: ${availabilityText(record)}`,
+    )
+  }
+  if (collected.capped) {
+    lines.push('', 'Recent-session limit reached. Raise limit or narrow the creation-time range to see more.')
+  }
+  return lines.join('\n')
 }
 
 function formatEventSearch(
@@ -209,7 +236,9 @@ function formatTime(value: number): string {
 }
 
 function presentSessionSearchCall(args: SessionSearchCallArgs): GenericCallView {
-  return { card: 'generic', kind: 'search', title: 'Search prior sessions', rawInput: args.query }
+  return args.query === undefined
+    ? { card: 'generic', kind: 'search', title: 'Recent sessions' }
+    : { card: 'generic', kind: 'search', title: 'Search prior sessions', rawInput: args.query }
 }
 
 function presentEventSearchCall(args: EventSearchCallArgs): GenericCallView {
@@ -244,6 +273,7 @@ function presentEventTargetCall(
 export const presentation = {
   formatSessionSearch,
   formatEmptySessionSearch,
+  formatRecentSessions,
   formatEventSearch,
   formatSessionTrace,
   formatEventTrace,

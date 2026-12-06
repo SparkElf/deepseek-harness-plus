@@ -52,7 +52,8 @@ const PROMPT_TEXT =
   'Use session_search to find relevant work from prior sessions, or session_event_search to search earlier '
   + 'events in one session. Recall scenes with memory_search first, then search prior sessions with specific '
   + 'keywords or a time window; a query of only single-character stopwords (的, a), punctuation, or whitespace '
-  + 'is rejected. Search results are cursor-free and workspace-scoped. Follow a useful hit with '
+  + 'is rejected. Omit query to list the most recent sessions by creation time (default last 7 days, limit '
+  + 'default 20) without forcing a keyword. Search results are cursor-free and workspace-scoped. Follow a useful hit with '
   + 'session_trace, session_event_trace, or session_event_read when you need lineage, relationships, or exact data.'
 
 /** Register all five tools and their shared model guidance. */
@@ -68,7 +69,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.tools.register(defineTool({
     name: 'session_search',
     environment: 'independent',
-    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session. Use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.',
+    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session, or omit query to list the most recent sessions by creation time (default last 7 days, limit default 20). With a query, use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.',
     parameters: toolInput.sessionSearchParameters,
     output: TEXT_OUTPUT,
     timeoutMs: resolved.searchTimeoutMs,

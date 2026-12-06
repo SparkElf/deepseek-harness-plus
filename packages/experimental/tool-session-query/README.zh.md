@@ -44,13 +44,13 @@ kind: "package-reference"
 
 | 工具 | 模型得到什么 |
 |---|---|
-| `session_search` | 匹配字面查询的会话，经排序，带标题与最佳匹配摘录；始终省略调用方会话 |
+| `session_search` | 有查询时：匹配该查询的会话，经排序，带标题与最佳匹配摘录。无查询时：按创建时间列出最近会话（默认近 7 天，`limit` 默认 20）。始终省略调用方会话 |
 | `session_event_search` | 一个已授权会话内匹配字面查询的事件；针对当前会话时，在调用它的步骤之前停止 |
 | `session_trace` | 一个会话的已授权祖先链与后代树；未授权边界以不含隐藏 id 的标记出现 |
 | `session_event_trace` | 一个事件的位置替换与被引用源事件关系 |
 | `session_event_read` | 一个完整未删节事件（JSON），以及可选的相邻事件摘要 |
 
-工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移、分页大小或模型可控上限。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。两个搜索工具都会规范化查询（去首尾空白、合并空白），并在去除空白、标点与停用词（含「的」「a」等单字停用词）后没有任何承载检索意义的词时，于搜索前以 `SESSION_QUERY_INVALID_QUERY` 拒绝——例如「的」「a」「。。。」或「the of and」；非停用词单字（「钱」「C」「q」）是有效关键词，且按空白与标点分词会保持未分词的多字中文短语完整，因此正常中文查询会被接受。
+工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移或分页大小。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。`session_search` 的查询可选：省略时经 `filterSessions` 按创建时间从新到旧列出最近的已授权会话，时间窗默认近七天、可由 `created_at_from`/`created_at_to` 逐端覆盖，并由 `limit`（默认 20，绝不超过部署结果上限）截断；退化查询防呆仅在提供查询时生效。提供查询时，两个搜索工具都会规范化它（去首尾空白、合并空白），并在去除空白、标点与停用词（含「的」「a」等单字停用词）后没有任何承载检索意义的词时，于搜索前以 `SESSION_QUERY_INVALID_QUERY` 拒绝——例如「的」「a」「。。。」或「the of and」；非停用词单字（「钱」「C」「q」）是有效关键词，且按空白与标点分词会保持未分词的多字中文短语完整，因此正常中文查询会被接受。
 
 ### 失败与恢复
 
@@ -136,7 +136,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
 
 #### 模型看到什么
 
-模型会看到生成的 [`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 与 `session_event_read` schema](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)。搜索过滤器会增加固定 schema token，而游标、工作区路径、输出分页与模型可控结果上限仍不存在。
+模型会看到生成的 [`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 与 `session_event_read` schema](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)。搜索过滤器会增加固定 schema token，而游标、工作区路径与输出分页仍不存在；唯一的模型可控大小是 `session_search` 省略查询时生效的最近会话 `limit`。
 
 #### Token 影响
 
@@ -167,7 +167,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
 
 这些限制说明本包何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
 
-- **搜索有上限且无延续**——搜索最多返回部署上限，匹配更多时会请模型缩小查询；不提供延续 token。
+- **搜索有上限且无延续**——有查询搜索最多返回部署上限，匹配更多时会请模型缩小查询；无查询的最近模式最多返回 `limit`（默认 20，受部署上限约束），并请模型提高 `limit` 或缩小时间范围。两种模式都不提供延续 token。
 - **保守的工作区身份**——工作区身份是字符串精确 `cwd` 相等，因此符号链接等价的路径不共享权限。
 - **无 spill 策略时内联载荷**——未挂载通用 spill 策略的自定义组合会以内联方式接收完整追踪与事件载荷。
 

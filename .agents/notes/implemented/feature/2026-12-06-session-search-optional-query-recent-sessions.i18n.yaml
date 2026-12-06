@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-session-search-optional-query-recent-sessions.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-06-session-search-optional-query-recent-sessions.md
+/agent-note-session-search-lists-recent-sessions-when-the-query-is-omitted:
+  en: 3914d6e4e3db36a2
+  zh: 3b9e85aebbb9a145
+/agent-note-session-search-lists-recent-sessions-when-the-query-is-omitted/problem:
+  en: 0ccc7b12681131e2
+  zh: 5e759afcbeb1d423
+/agent-note-session-search-lists-recent-sessions-when-the-query-is-omitted/decision:
+  en: 788d55f922a0ec7f
+  zh: 30053aa581e64cf4
+/agent-note-session-search-lists-recent-sessions-when-the-query-is-omitted/alternatives-considered:
+  en: 40399ea71c28816d
+  zh: 17b924e215934491
+/agent-note-session-search-lists-recent-sessions-when-the-query-is-omitted/consequences:
+  en: eaacfe624becd6eb
+  zh: 9db362a1ed280d91
+/agent-note-session-search-lists-recent-sessions-when-the-query-is-omitted/testing:
+  en: b5693836bbf72dd2
+  zh: ea04a8b038111270

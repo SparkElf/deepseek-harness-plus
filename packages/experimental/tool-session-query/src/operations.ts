@@ -13,6 +13,7 @@ import {
   type SessionEventSearchPage,
   type SessionEventSurface,
   type SessionRecord,
+  type SessionResultFilter,
   type SessionSearchCursor,
 } from '@deepseek-ai/dsh-session-query'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
@@ -58,6 +59,7 @@ async function executeSessionSearch(
   exec: ToolRunContext,
   maxResults: number,
 ): Promise<string> {
+  if (args.query === undefined) return executeRecentSessions(ctx, args, exec, maxResults)
   const caller = workspaceAccess.callerOf(exec, ctx)
   const cwd = caller.header.cwd
   if (cwd === undefined) {
@@ -76,16 +78,8 @@ async function executeSessionSearch(
     eventTypes: args.event_types,
     surfaces: args.event_surfaces,
   })
-  const requestedParentIds = toolInput.materializeParentSessionIds(args.parent_session_ids)
-  if (requestedParentIds !== undefined || args.include_root_sessions === true) {
-    const authorizedParentIds = requestedParentIds === undefined
-      ? new Set<SessionId>()
-      : await workspaceAccess.authorizeSessionIds(ctx, caller, requestedParentIds, exec.signal)
-    const parentValues: Array<SessionId | null> = requestedParentIds
-      ?.filter(id => authorizedParentIds.has(id)) ?? []
-    if (args.include_root_sessions === true) parentValues.push(null)
-    if (parentValues.length === 0) return presentation.formatEmptySessionSearch()
-    sessionFilters.push({ kind: 'parent', values: parentValues })
+  if (!await pushAuthorizedParentFilter(ctx, caller, args, sessionFilters, exec.signal)) {
+    return presentation.formatEmptySessionSearch()
   }
   sessionFilters.push({ kind: 'cwd', values: [cwd] })
   const collected = await collectPages(
@@ -112,6 +106,86 @@ async function executeSessionSearch(
     exec.signal,
   )
   return presentation.formatSessionSearch(collected, titles, authorizedParents)
+}
+
+/** Default number of recent sessions returned when `session_search` omits the query. */
+const DEFAULT_RECENT_SESSIONS = 20
+/** Default creation-time window for the query-less recent-sessions mode: the last seven days. */
+const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * List the most recent authorized sessions by creation time when no query is given.
+ * The window defaults to the last seven days and is overridable per bound; `limit`
+ * (default 20) caps the newest-first result, bounded by the deployment result cap.
+ */
+async function executeRecentSessions(
+  ctx: Context,
+  args: SessionSearchArgs,
+  exec: ToolRunContext,
+  maxResults: number,
+): Promise<string> {
+  const caller = workspaceAccess.callerOf(exec, ctx)
+  const cwd = caller.header.cwd
+  if (cwd === undefined) {
+    throw new HarnessError(
+      'cross-session search is unavailable because the caller session has no workspace',
+      'SESSION_QUERY_TOOL_UNAUTHORIZED',
+    )
+  }
+  const limit = resolveRecentLimit(args.limit, maxResults)
+  const now = Date.now()
+  const sessionFilters = toolInput.buildSessionFilters({
+    ...args,
+    created_at_from: args.created_at_from ?? new Date(now - RECENT_WINDOW_MS).toISOString(),
+    created_at_to: args.created_at_to ?? new Date(now).toISOString(),
+  })
+  if (!await pushAuthorizedParentFilter(ctx, caller, args, sessionFilters, exec.signal)) {
+    return presentation.formatEmptySessionSearch()
+  }
+  sessionFilters.push({ kind: 'cwd', values: [cwd] })
+  const records = await serviceBoundary.call(ctx, exec.signal, 'recent sessions', () =>
+    ctx.sessionQuery.filterSessions(sessionFilters, exec.signal))
+  const visible = records.filter(record => record.header.id !== caller.id && workspaceAccess.recordAuthorized(record, caller))
+  const items = visible.slice(0, limit)
+  const parentIds = items
+    .map(record => record.header.parentSession)
+    .filter((id): id is SessionId => id !== undefined)
+  const authorizedParents = await workspaceAccess.authorizeSessionIds(ctx, caller, parentIds, exec.signal)
+  const titles = await workspaceAccess.readTitles(ctx, caller, items.map(record => record.header.id), exec.signal)
+  return presentation.formatRecentSessions({ items, capped: visible.length > limit }, titles, authorizedParents)
+}
+
+/** Validate and bound the model-supplied recent-sessions limit; default 20, never above the deployment cap. */
+function resolveRecentLimit(value: number | undefined, maxResults: number): number {
+  if (value === undefined) return Math.min(DEFAULT_RECENT_SESSIONS, maxResults)
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new SessionQueryError('limit must be a positive safe integer', 'SESSION_QUERY_INVALID_LIMIT')
+  }
+  return Math.min(value, maxResults)
+}
+
+/**
+ * Append the authorized parent filter shared by both search modes. Returns false when
+ * the caller requested parents but none is authorized, so the operation answers empty.
+ */
+async function pushAuthorizedParentFilter(
+  ctx: Context,
+  caller: ReturnType<typeof workspaceAccess.callerOf>,
+  args: { parent_session_ids?: string[]; include_root_sessions?: boolean },
+  sessionFilters: SessionResultFilter[],
+  signal: AbortSignal,
+): Promise<boolean> {
+  const requestedParentIds = toolInput.materializeParentSessionIds(args.parent_session_ids)
+  if (requestedParentIds === undefined && args.include_root_sessions !== true) return true
+  const authorizedParentIds = requestedParentIds === undefined
+    ? new Set<SessionId>()
+    : await workspaceAccess.authorizeSessionIds(ctx, caller, requestedParentIds, signal)
+  const parentValues: Array<SessionId | null> = requestedParentIds
+    ?.filter(id => authorizedParentIds.has(id)) ?? []
+  if (args.include_root_sessions === true) parentValues.push(null)
+  if (parentValues.length === 0) return false
+  sessionFilters.push({ kind: 'parent', values: parentValues })
+  return true
 }
 
 async function executeEventSearch(
