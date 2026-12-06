@@ -338,8 +338,13 @@ function dependencyKey(dependencies: Readonly<Record<string, string>>, name: str
  * No edition means the full distribution, which is what a launcher start without a selection
  * materializes.
  *
+ * Both dependencies and bundles spell the install key: a redirect installs the reviewed package
+ * under its official-name alias, so a bundle an edition names by its real package is mapped to that
+ * alias. A bundle row resolves from the profile's installed tree, where only the alias key exists.
+ *
  * @param facts - validated distribution facts.
  * @param editionId - edition to project, or undefined for the full distribution.
+ * @param extraExcludes - packages the caller drops on top of the edition's own exclusions.
  * @returns the profile's dependencies, bundles, and override table.
  */
 export function projectEdition(facts: DistributionFacts, editionId?: string, extraExcludes: readonly string[] = []): ProfileProjection {
@@ -378,16 +383,21 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
     if (omittedNames.has(name) || excludedNames.has(name)) continue
     dependencies[name] = spec
   }
-  const bundles = (edition === undefined
+  const namedBundles = (edition === undefined
     ? [...facts.bundles]
     : [...new Set(edition.bundles)]).filter(name => !excludedNames.has(name))
   // Bundle rows resolve from the profile tree, which also carries the runtime's own closure, so
   // their presence is asserted against the installed tree after the install rather than here.
-  for (const name of bundles) {
+  for (const name of namedBundles) {
     if (!facts.bundles.includes(name) && !(edition?.bundles ?? []).includes(name)) {
       throw new Error('edition "' + String(editionId) + '" mounts bundle ' + name + ', which the distribution does not declare')
     }
   }
+  // A redirect installs the reviewed package under its official-name key (the dependency table's
+  // alias), so a bundle an edition names by its real package must spell that install key to resolve
+  // from the profile tree. Follow the same alias the dependency projection uses; an edition that
+  // already spells the install key is left unchanged.
+  const bundles = [...new Set(namedBundles.map(name => dependencyKey(facts.dependencies, name) ?? name))]
   const overrides: Record<string, string> = {}
   for (const [name, spec] of Object.entries(facts.redirects)) {
     if (omittedNames.has(name) || excludedNames.has(name)) continue
