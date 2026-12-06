@@ -127,8 +127,8 @@ RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VEND
 # The managed plugin is published to npm; this tarball stays as a byte-for-byte mirror for
 # offline inspection. The install pin is the registry version in plugin-pins.json — a
 # `file:` pin would fail the plus edition alias check (pitfalls 23.3).
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.4.tgz
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=0746071b76a92d95d3df6691b90665ca3138fef838db13f088ad0e4157931ebf
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.5.tgz
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=31c75ac5fd34f41d8428341dda519bfdc815e0e3b95167a0d74e806d87d8ae19
 COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
@@ -181,6 +181,17 @@ RUN set -eux; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-im package; \
     rm -rf /tmp/plus-im; \
     tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const e=JSON.parse(s).dshPlus.editions["intranet-team"];for(const field of ["packages","bundles"])if(!e[field].includes("@sparkelf/dsh-dataops-im"))throw new Error("dataops-im missing from "+field);console.log("dataops-im joined the intranet-team edition")})'
+# `@sparkelf/dsh-data-insight` carries the data-analysis skill body that dataops-managed 0.4.5
+# retired into its own package. The reviewed alpha.167 edition predates the package, so add it to
+# the one edition this image installs, in both lists, and pin its dependency — the same
+# tarball-metadata path the dataops-im injection uses.
+RUN set -eux; \
+    mkdir -p /tmp/plus-data-insight; \
+    tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-data-insight; \
+    node -e "const fs=require('fs');const f='/tmp/plus-data-insight/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const deps=j.dshPlus?.profile?.dependencies;if(deps===undefined)throw new Error('dshPlus.profile.dependencies is missing');if(deps['@sparkelf/dsh-data-insight']===undefined)deps['@sparkelf/dsh-data-insight']='0.1.0';const e=j.dshPlus.editions?.['intranet-team'];if(e===undefined)throw new Error('intranet-team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('intranet-team.'+field+' is missing');if(!e[field].includes('@sparkelf/dsh-data-insight'))e[field].push('@sparkelf/dsh-data-insight')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
+    tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-data-insight package; \
+    rm -rf /tmp/plus-data-insight; \
+    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=j.dshPlus.editions["intranet-team"];for(const field of ["packages","bundles"])if(!e[field].includes("@sparkelf/dsh-data-insight"))throw new Error("data-insight missing from "+field);if(j.dshPlus.profile.dependencies["@sparkelf/dsh-data-insight"]===undefined)throw new Error("data-insight missing from profile dependencies");console.log("data-insight joined the intranet-team edition")})'
 # The edition validator walks every edition, not only the one being installed, and resolves a
 # package name either as a dependency key or through an `npm:` alias. A `file:` spec cannot
 # carry that alias, so the tarball's editions above name the key `dsh-better-sidebar` (which is

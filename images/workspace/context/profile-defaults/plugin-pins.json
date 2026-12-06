@@ -18,7 +18,8 @@
     "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
     "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.25",
     "@sparkelf/dsh-knowledge-base": "0.6.41",
-    "@sparkelf/dsh-dataops-managed": "0.4.4",
+    "@sparkelf/dsh-dataops-managed": "0.4.5",
+    "@sparkelf/dsh-data-insight": "0.1.0",
     "@sparkelf/dsh-dataops-im": {
       "source": "tarball",
       "package": "@sparkelf/dsh-dataops-im",

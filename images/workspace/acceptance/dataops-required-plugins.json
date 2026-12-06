@@ -8,7 +8,8 @@
     "@sparkelf/dsh-kb-citation",
     "@sparkelf/dsh-task-bus",
     "dsh-better-sidebar",
-    "@anysearch/anysearch-dsh"
+    "@anysearch/anysearch-dsh",
+    "@sparkelf/dsh-data-insight"
   ],
   "extraPlugins": [
     {

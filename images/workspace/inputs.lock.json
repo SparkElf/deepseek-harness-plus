@@ -20,13 +20,13 @@
     },
     {
       "path": "context/Dockerfile.plus-cli-src",
-      "bytes": 46517,
-      "sha256": "1117b17de3884ea51870e49ee38bb26d48118cbe9f71cc2c2b66f3affb24736e"
+      "bytes": 48382,
+      "sha256": "0a4066021fbbbdd95101403402389ecd0b5475b697926a52ff00cdcf51ba27c5"
     },
     {
       "path": "context/Dockerfile.runtime-cli",
       "bytes": 18857,
-      "sha256": "4af67550e3c900500e67e3236b5ceea38548c777168996679a8ac165a467d9f4"
+      "sha256": "f894d524ab823760a3107bc5a28e7cd6cf589e01146779608bd615e60552b585"
     },
     {
       "path": "context/README.md",
@@ -60,8 +60,8 @@
     },
     {
       "path": "context/dataops-required-plugins.json",
-      "bytes": 851,
-      "sha256": "b6e5af4e8eb2a9e232a7d1f095da69744071e63096c99dd85de5bfb8493c423e"
+      "bytes": 885,
+      "sha256": "868e9fe3fe9a8ea45b1cadd3c64cf15407998e04f6c09f38146a3914c70c0c41"
     },
     {
       "path": "context/dataops-skills/.progress.json",
@@ -295,8 +295,8 @@
     },
     {
       "path": "context/profile-defaults/plugin-pins.json",
-      "bytes": 1901,
-      "sha256": "d9fcbde2e95d01a86e4c85a47ef6643de1d18f0d989e53d07d850b8af5e5f2c7"
+      "bytes": 1944,
+      "sha256": "ce3eb8c652f4d59154fc2f0664b2fa6a12fd28489b89126fe2098f46285529ec"
     },
     {
       "path": "context/profile-variants/im-test/cordis.patch.yml",
@@ -436,16 +436,16 @@
       }
     },
     {
-      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.4.tgz",
-      "bytes": 384273,
-      "sha256": "0746071b76a92d95d3df6691b90665ca3138fef838db13f088ad0e4157931ebf",
+      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.5.tgz",
+      "bytes": 340722,
+      "sha256": "31c75ac5fd34f41d8428341dda519bfdc815e0e3b95167a0d74e806d87d8ae19",
       "required": true,
       "requiredBy": "Dockerfile.plus-cli-src and Dockerfile.runtime-cli (byte mirror of the registry pin)",
       "source": {
         "kind": "npm",
         "package": "@sparkelf/dsh-dataops-managed",
-        "version": "0.4.4",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.4.tgz"
+        "version": "0.4.5",
+        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.5.tgz"
       }
     },
     {
