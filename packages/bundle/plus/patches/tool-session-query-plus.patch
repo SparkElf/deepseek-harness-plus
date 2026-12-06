@@ -1,0 +1,396 @@
+diff --git a/packages/experimental/tool-session-query/src/input.ts b/packages/experimental/tool-session-query/src/input.ts
+index f9f5de6..572fa21 100644
+--- a/packages/experimental/tool-session-query/src/input.ts
++++ b/packages/experimental/tool-session-query/src/input.ts
+@@ -43,7 +43,7 @@ interface EventFilterInput {
+ }
+ 
+ const sessionSearchParameters = {
+-  query: { type: 'string', required: true, description: 'Literal full-text query over prior session history.' },
++  query: { type: 'string', required: true, description: 'Literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected.' },
+   session_ids: { type: 'array', items: { type: 'string' }, description: 'Optional session ids to include.' },
+   created_at_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time lower bound.' },
+   created_at_to: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time upper bound.' },
+@@ -68,7 +68,7 @@ const sessionSearchParameters = {
+ 
+ const eventSearchParameters = {
+   session_id: { type: 'string', description: 'Target session id. Omit for the current session.' },
+-  query: { type: 'string', required: true, description: 'Literal full-text query over the target session.' },
++  query: { type: 'string', required: true, description: 'Literal full-text query over the target session. Use specific keywords or phrases; single-character stopwords, punctuation-only, and blank queries are rejected.' },
+   seq_from: { type: 'integer', description: 'Inclusive event sequence lower bound.' },
+   seq_to: { type: 'integer', description: 'Inclusive event sequence upper bound.' },
+   time_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 event-time lower bound.' },
+@@ -125,21 +125,61 @@ function buildEventFilters(input: EventFilterInput): SessionEventMetadataFilter[
+ 
+ function normalizeQuery(value: string): string {
+   const query = value.trim().replace(/\s+/gu, ' ')
+-  if (query.length === 0) {
++  if (query.includes('\0')) {
+     throw new SessionQueryError(
+-      'session-search query must contain non-whitespace text',
++      'session-search query must not contain NUL',
+       'SESSION_QUERY_INVALID_QUERY',
+     )
+   }
+-  if (query.includes('\0')) {
++  if (!hasMeaningfulQueryToken(query)) {
+     throw new SessionQueryError(
+-      'session-search query must not contain NUL',
++      '请提供至少一个有意义的关键词后再检索：去掉「的」「a」等单字停用词、纯标点或空白后没有有效词。'
++      + '回顾会话请先用 memory_search 做场景召回，再用具体关键词或时间窗调用 session_search。',
+       'SESSION_QUERY_INVALID_QUERY',
+     )
+   }
+   return query
+ }
+ 
++/**
++ * Common Chinese and English function words that carry no retrieval signal on
++ * their own. Single-character tokens are rejected by length, so this set only
++ * needs multi-character words; an unsegmented CJK phrase stays one token and is
++ * never matched against it.
++ */
++const QUERY_STOPWORDS = new Set([
++  'the', 'of', 'and', 'to', 'in', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
++  'it', 'its', 'this', 'that', 'these', 'those', 'you', 'he', 'she', 'we', 'they',
++  'what', 'which', 'who', 'whom', 'whose', 'how', 'why', 'when', 'where', 'do', 'does',
++  'did', 'done', 'have', 'has', 'had', 'having', 'will', 'would', 'shall', 'should',
++  'can', 'could', 'may', 'might', 'must', 'for', 'on', 'at', 'by', 'with', 'from',
++  'as', 'if', 'then', 'than', 'so', 'such', 'very', 'just', 'also', 'too', 'not',
++  'no', 'nor', 'or', 'but', 'yet', 'both', 'either', 'neither', 'each', 'every',
++  'all', 'any', 'few', 'more', 'most', 'other', 'some', 'only', 'own', 'same',
++  'about', 'into', 'over', 'after', 'before', 'between', 'during', 'without', 'within',
++  '什么', '怎么', '为什么', '我们', '你们', '他们', '她们', '它们', '这个', '那个',
++  '这些', '那些', '这里', '那里', '自己', '大家', '时候', '东西', '事情', '这样',
++  '那样', '如何', '是否', '可以', '能够', '应该', '需要', '已经', '正在', '一下',
++  '一些', '一种', '一个', '没有', '不是', '就是', '还是', '或者', '以及', '因为',
++  '所以', '但是', '而且', '如果', '虽然', '然后', '于是', '不过', '只是', '总是',
++  '经常', '通常', '一般', '主要', '相关', '进行', '通过', '根据', '关于', '对于',
++  '由于', '为了', '除了', '随着', '作为', '成为', '出现', '存在', '具有', '包括',
++  '例如', '比如', '等等', '的话', '而已', '罢了', '如此', '怎样', '怎么样', '多少',
++  '几个', '哪些', '哪里', '哪儿',
++])
++
++/**
++ * Whether the query keeps at least one retrieval-bearing token once whitespace,
++ * punctuation, single characters, and stopwords are removed. Tokenizing on
++ * whitespace and punctuation keeps an unsegmented CJK phrase intact, so a normal
++ * multi-character Chinese query is never rejected as a bag of single characters.
++ */
++function hasMeaningfulQueryToken(query: string): boolean {
++  return query
++    .split(/[\s\p{P}\p{S}]+/u)
++    .some(token => [...token].length >= 2 && !QUERY_STOPWORDS.has(token.toLowerCase()))
++}
++
+ function sequenceRange(
+   from: number | undefined,
+   to: number | undefined,
+diff --git a/packages/experimental/tool-session-query/src/index.ts b/packages/experimental/tool-session-query/src/index.ts
+index 1d8acc1..3732671 100644
+--- a/packages/experimental/tool-session-query/src/index.ts
++++ b/packages/experimental/tool-session-query/src/index.ts
+@@ -50,7 +50,9 @@ const TEXT_OUTPUT = {
+ 
+ const PROMPT_TEXT =
+   'Use session_search to find relevant work from prior sessions, or session_event_search to search earlier '
+-  + 'events in one session. Search results are cursor-free and workspace-scoped. Follow a useful hit with '
++  + 'events in one session. Recall scenes with memory_search first, then search prior sessions with specific '
++  + 'keywords or a time window; a query of only single-character stopwords (的, a), punctuation, or whitespace '
++  + 'is rejected. Search results are cursor-free and workspace-scoped. Follow a useful hit with '
+   + 'session_trace, session_event_trace, or session_event_read when you need lineage, relationships, or exact data.'
+ 
+ /** Register all five tools and their shared model guidance. */
+@@ -66,7 +68,7 @@ export function apply(ctx: Context, config: Config): void {
+   ctx.tools.register(defineTool({
+     name: 'session_search',
+     environment: 'independent',
+-    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session.',
++    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session. Use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.',
+     parameters: toolInput.sessionSearchParameters,
+     output: TEXT_OUTPUT,
+     timeoutMs: resolved.searchTimeoutMs,
+diff --git a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
+index b28771d..93644bd 100644
+--- a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
++++ b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
+@@ -319,8 +319,8 @@ describe('registration and schemas', () => {
+   it('keeps generation-bound searches exclusive while exact observations remain parallel', async () => {
+     const mounted = await mount()
+     const classifications = [
+-      ['session_search', { query: 'q' }, 'exclusive'],
+-      ['session_event_search', { query: 'q' }, 'exclusive'],
++      ['session_search', { query: 'qq' }, 'exclusive'],
++      ['session_event_search', { query: 'qq' }, 'exclusive'],
+       ['session_trace', {}, 'parallel'],
+       ['session_event_trace', { seq: 0 }, 'parallel'],
+       ['session_event_read', { seq: 0 }, 'parallel'],
+@@ -363,27 +363,32 @@ describe('input validation and translation', () => {
+   it.each([
+     [{ query: '   ' }, 'SESSION_QUERY_INVALID_QUERY'],
+     [{ query: 'bad\0query' }, 'SESSION_QUERY_INVALID_QUERY'],
+-    [{ query: 'q', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', availability: ['archived'] }, 'INVALID_ARGS'],
+-    [{ query: 'q', event_types: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', event_surfaces: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', event_surfaces: ['hidden'] }, 'INVALID_ARGS'],
+-    [{ query: 'q', event_seq_from: -1 }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', event_seq_to: Number.MAX_SAFE_INTEGER + 1 }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', event_seq_from: 2, event_seq_to: 1 }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-07-24T10:00:00' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-02-30T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2100-02-29T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-04-31T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-01-01T24:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-01-01T00:60:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-01-01T00:00:60Z' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-01-01T00:00:00+24:00' }, 'SESSION_QUERY_INVALID_FILTER'],
+-    [{ query: 'q', created_at_from: '2026-01-01T00:00:00+00:60' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: '的' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: 'a' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: '。。。' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: 'the of and' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: '什么 怎么' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: 'qq', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', availability: ['archived'] }, 'INVALID_ARGS'],
++    [{ query: 'qq', event_types: [] }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', event_surfaces: [] }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', event_surfaces: ['hidden'] }, 'INVALID_ARGS'],
++    [{ query: 'qq', event_seq_from: -1 }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', event_seq_to: Number.MAX_SAFE_INTEGER + 1 }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', event_seq_from: 2, event_seq_to: 1 }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-07-24T10:00:00' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-02-30T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2100-02-29T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-04-31T10:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-01-01T24:00:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-01-01T00:60:00Z' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-01-01T00:00:60Z' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-01-01T00:00:00+24:00' }, 'SESSION_QUERY_INVALID_FILTER'],
++    [{ query: 'qq', created_at_from: '2026-01-01T00:00:00+00:60' }, 'SESSION_QUERY_INVALID_FILTER'],
+     [{
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-25T00:00:00Z',
+       created_at_to: '2026-07-24T00:00:00Z',
+     }, 'SESSION_QUERY_INVALID_FILTER'],
+@@ -393,6 +398,25 @@ describe('input validation and translation', () => {
+     expect(errorCode(result)).toBe(code)
+   })
+ 
++  it('rejects degenerate queries with actionable guidance and keeps meaningful keywords searchable', async () => {
++    const mounted = await mount()
++    const degenerate = await mounted.call('session_search', { query: '的' })
++    expect(errorCode(degenerate)).toBe('SESSION_QUERY_INVALID_QUERY')
++    expect(text(degenerate)).toContain('请提供至少一个有意义的关键词')
++    expect(text(degenerate)).toContain('memory_search')
++    const eventDegenerate = await mounted.call('session_event_search', { query: 'a' })
++    expect(errorCode(eventDegenerate)).toBe('SESSION_QUERY_INVALID_QUERY')
++    // A degenerate query is refused before either engine search runs.
++    expect(FakeQuery.sessionRequests).toHaveLength(0)
++    expect(FakeQuery.eventRequests).toHaveLength(0)
++    for (const query of ['needle', '我们最近做了什么', 'session search', '2026']) {
++      const ok = await mounted.call('session_search', { query })
++      expect(errorCode(ok)).not.toBe('SESSION_QUERY_INVALID_QUERY')
++    }
++    expect(FakeQuery.sessionRequests.map(request => request.query))
++      .toEqual(['needle', '我们最近做了什么', 'session search', '2026'])
++  })
++
+   it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {
+     const mounted = await mount()
+     await createSession(mounted.ctx, 'parent', '/work')
+@@ -445,7 +469,7 @@ describe('input validation and translation', () => {
+   ])('normalizes %s into an exact integer epoch-millisecond filter', async (_case, value, offset) => {
+     const mounted = await mount()
+     await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: value,
+     })
+     const expected = Date.parse('2026-07-24T00:00:00.000Z') + offset
+@@ -460,7 +484,7 @@ describe('input validation and translation', () => {
+     const mounted = await mount()
+     const base = Date.parse('2026-07-24T00:00:00.000Z')
+     const result = await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-24T00:00:00.12300001Z',
+       created_at_to: '2026-07-24T08:00:00.1239999+08:00',
+     })
+@@ -485,7 +509,7 @@ describe('input validation and translation', () => {
+   it('rejects exact bounds reversed only below one millisecond before calling the provider', async () => {
+     const mounted = await mount()
+     const result = await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-24T00:00:00.12300002Z',
+       created_at_to: '2026-07-24T00:00:00.12300001Z',
+     })
+@@ -497,14 +521,14 @@ describe('input validation and translation', () => {
+   it('compares unequal-length exact remainders with implicit trailing decimal zeroes', async () => {
+     const mounted = await mount()
+     const ordered = await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-24T00:00:00.1231Z',
+       created_at_to: '2026-07-24T00:00:00.12311Z',
+     })
+     expect(ordered.isError).toBe(false)
+ 
+     const reversed = await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-24T00:00:00.12311Z',
+       created_at_to: '2026-07-24T00:00:00.1231Z',
+     })
+@@ -514,7 +538,7 @@ describe('input validation and translation', () => {
+   it('treats trailing-zero fractional spellings as the same exact instant', async () => {
+     const mounted = await mount()
+     const result = await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-24T00:00:00.1230000100Z',
+       created_at_to: '2026-07-24T00:00:00.12300001Z',
+     })
+@@ -526,7 +550,7 @@ describe('input validation and translation', () => {
+   it('maps fractional bounds correctly across zero and for negative pre-epoch milliseconds', async () => {
+     const mounted = await mount()
+     await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '1970-01-01T00:00:00.0000001Z',
+       event_time_to: '1969-12-31T23:59:59.9999999Z',
+     })
+@@ -540,7 +564,7 @@ describe('input validation and translation', () => {
+     })
+ 
+     await mounted.call('session_event_search', {
+-      query: 'q',
++      query: 'qq',
+       time_from: '1969-12-31T23:59:59.87600001Z',
+       time_to: '1969-12-31T19:59:59.8769999-04:00',
+     })
+@@ -561,7 +585,7 @@ describe('input validation and translation', () => {
+     vi.spyOn(Date, 'parse').mockReturnValueOnce(Number.NaN)
+ 
+     const result = await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2026-07-24T00:00:00.123456Z',
+     })
+ 
+@@ -573,7 +597,7 @@ describe('input validation and translation', () => {
+     const mounted = await mount()
+     await createSession(mounted.ctx, 'parent', '/work')
+     await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       created_at_from: '2024-02-29T00:00Z',
+       include_root_sessions: true,
+       event_time_to: '2000-02-29T00:00Z',
+@@ -592,7 +616,7 @@ describe('input validation and translation', () => {
+     })
+ 
+     await mounted.call('session_search', {
+-      query: 'q',
++      query: 'qq',
+       parent_session_ids: ['parent'],
+     })
+     expect(FakeQuery.sessionRequests[1]?.sessionFilters).toContainEqual({
+@@ -623,7 +647,7 @@ describe('workspace authority and lineage redaction', () => {
+     const own = await mounted.call('session_trace', {})
+     expect(own.isError).toBe(false)
+     expect(text(own)).toContain('Session caller')
+-    expect(errorCode(await mounted.call('session_search', { query: 'q' })))
++    expect(errorCode(await mounted.call('session_search', { query: 'qq' })))
+       .toBe('SESSION_QUERY_TOOL_UNAUTHORIZED')
+     await createSession(mounted.ctx, 'other', undefined)
+     expect(errorCode(await mounted.call('session_trace', { session_id: 'other' })))
+@@ -1639,7 +1663,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () =>
+     const noStep = await createSession(mounted.ctx, 'no-step', '/work')
+     const missing = await mounted.call(
+       'session_event_search',
+-      { query: 'q' },
++      { query: 'qq' },
+       { agent: fakeAgent(noStep) },
+     )
+     expect(errorCode(missing)).toBe('SESSION_QUERY_INVALID_FILTER')
+@@ -1658,7 +1682,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () =>
+       })
+     const result = await mounted.call('session_event_search', {
+       session_id: other.id,
+-      query: 'q',
++      query: 'qq',
+     })
+     expect(FakeQuery.eventRequests.map(request => request.cursor)).toEqual([undefined, cursor])
+     expect(text(result)).toContain('Result cap reached')
+@@ -1679,7 +1703,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () =>
+     const session = await createSession(ctx, 'no-boundary-caller', '/work')
+     const result = await executeToolFixture(ctx, {
+       name: 'session_event_search',
+-      arguments: { query: 'q' },
++      arguments: { query: 'qq' },
+       callId: brandString<ToolCallId>('call-no-boundary'),
+       signal: new AbortController().signal,
+       agent: fakeAgent(session),
+diff --git a/packages/experimental/tool-session-query/README.md b/packages/experimental/tool-session-query/README.md
+index 4463c2f..1b8b903 100644
+--- a/packages/experimental/tool-session-query/README.md
++++ b/packages/experimental/tool-session-query/README.md
+@@ -50,11 +50,11 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
+ | `session_event_trace` | One event's positional replacements and cited source-event relationships |
+ | `session_event_read` | One full unabridged event as JSON, plus optional neighboring event summaries |
+ 
+-Workspace authority is conservative: cross-session access requires exact `cwd` equality between target and caller session, and a caller without `cwd` can inspect only itself. Requested parent ids are deduplicated and authority-checked before search; missing and cross-workspace guesses behave identically. Search results are cursor-free: a capped result asks the model to narrow its query, and never exposes provider cursors, offsets, page sizes, or a model-controlled limit. Timestamps at the tool boundary are timezone-qualified ISO 8601 and become inclusive epoch-millisecond filters.
++Workspace authority is conservative: cross-session access requires exact `cwd` equality between target and caller session, and a caller without `cwd` can inspect only itself. Requested parent ids are deduplicated and authority-checked before search; missing and cross-workspace guesses behave identically. Search results are cursor-free: a capped result asks the model to narrow its query, and never exposes provider cursors, offsets, page sizes, or a model-controlled limit. Timestamps at the tool boundary are timezone-qualified ISO 8601 and become inclusive epoch-millisecond filters. Both search tools normalize the query (trim, collapse whitespace) and reject it with `SESSION_QUERY_INVALID_QUERY` before any search when no retrieval-bearing token remains after removing whitespace, punctuation, single characters, and stopwords — for example `的`, `a`, `。。。`, or `the of and`; tokenizing on whitespace and punctuation keeps an unsegmented multi-character CJK phrase intact, so a normal Chinese query is accepted.
+ 
+ ### Failures and recovery
+ 
+-Every trusted query-service call crosses one error sanitizer: caller cancellation is preserved exactly, corpus and provider diagnostics go to the internal log, and unsafe or unprintable failures fall back to the fixed `SESSION_QUERY_TOOL_FAILED` code and message. Local argument-validation and authorization errors keep their precise tool-owned messages (`SESSION_QUERY_TOOL_UNAUTHORIZED` for a target outside the caller workspace). The package performs no byte or character truncation and does not import a spill backend; deployments that need bounded inline output mount `@deepseek-ai/dsh-spill-policy`, which can replace oversized rendered text while retaining the complete result.
++Every trusted query-service call crosses one error sanitizer: caller cancellation is preserved exactly, corpus and provider diagnostics go to the internal log, and unsafe or unprintable failures fall back to the fixed `SESSION_QUERY_TOOL_FAILED` code and message. Local argument-validation and authorization errors keep their precise tool-owned messages (`SESSION_QUERY_TOOL_UNAUTHORIZED` for a target outside the caller workspace); a degenerate query returns actionable Chinese guidance under `SESSION_QUERY_INVALID_QUERY` telling the model to provide a meaningful keyword and to recall scenes with `memory_search` before searching with specific keywords or a time window. The package performs no byte or character truncation and does not import a spill backend; deployments that need bounded inline output mount `@deepseek-ai/dsh-spill-policy`, which can replace oversized rendered text while retaining the complete result.
+ 
+ -----
+ 
+diff --git a/packages/experimental/tool-session-query/README.zh.md b/packages/experimental/tool-session-query/README.zh.md
+index 3f54d66..50c9ab7 100644
+--- a/packages/experimental/tool-session-query/README.zh.md
++++ b/packages/experimental/tool-session-query/README.zh.md
+@@ -50,11 +50,11 @@ kind: "package-reference"
+ | `session_event_trace` | 一个事件的位置替换与被引用源事件关系 |
+ | `session_event_read` | 一个完整未删节事件（JSON），以及可选的相邻事件摘要 |
+ 
+-工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移、分页大小或模型可控上限。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。
++工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移、分页大小或模型可控上限。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。两个搜索工具都会规范化查询（去首尾空白、合并空白），并在去除空白、标点、单字与停用词后没有任何承载检索意义的词时，于搜索前以 `SESSION_QUERY_INVALID_QUERY` 拒绝——例如「的」「a」「。。。」或「the of and」；按空白与标点分词会保持未分词的多字中文短语完整，因此正常中文查询会被接受。
+ 
+ ### 失败与恢复
+ 
+-每个可信查询服务调用都经过一个错误净化器：调用方取消被精确保留，语料库与提供方诊断进入内部日志，不安全或不可打印的失败回退到固定 `SESSION_QUERY_TOOL_FAILED` 代码与消息。本地参数校验与授权错误保留精确的工具自有消息（目标在调用方工作区之外时为 `SESSION_QUERY_TOOL_UNAUTHORIZED`）。本包不执行字节或字符截断，也不导入 spill 后端；需要限制内联输出的部署应挂载 `@deepseek-ai/dsh-spill-policy`，它可以在保留完整结果的同时替换过大的已渲染文本。
++每个可信查询服务调用都经过一个错误净化器：调用方取消被精确保留，语料库与提供方诊断进入内部日志，不安全或不可打印的失败回退到固定 `SESSION_QUERY_TOOL_FAILED` 代码与消息。本地参数校验与授权错误保留精确的工具自有消息（目标在调用方工作区之外时为 `SESSION_QUERY_TOOL_UNAUTHORIZED`）；退化查询在 `SESSION_QUERY_INVALID_QUERY` 下返回可操作的中文指引，提示模型提供有意义的关键词，并先用 `memory_search` 做场景召回、再用具体关键词或时间窗检索。本包不执行字节或字符截断，也不导入 spill 后端；需要限制内联输出的部署应挂载 `@deepseek-ai/dsh-spill-policy`，它可以在保留完整结果的同时替换过大的已渲染文本。
+ 
+ -----
+ 
+diff --git a/packages/experimental/tool-session-query/README.i18n.yaml b/packages/experimental/tool-session-query/README.i18n.yaml
+index 50ca253..6bd31c0 100644
+--- a/packages/experimental/tool-session-query/README.i18n.yaml
++++ b/packages/experimental/tool-session-query/README.i18n.yaml
+@@ -24,11 +24,11 @@
+   en: 86517fff7b539e7d
+   zh: 46a37ee4f8e81b22
+ /deepseek-ai-dsh-tool-session-query/use-this-package/what-the-model-can-do:
+-  en: 560d8d66f8301213
+-  zh: f4f963d61df8d3a4
++  en: 6d2144feb58a9cf4
++  zh: 80b510ebc6b9a6e0
+ /deepseek-ai-dsh-tool-session-query/use-this-package/failures-and-recovery:
+-  en: 58559adb3f089356
+-  zh: eddd5dd65811901e
++  en: 0138666fcb84230e
++  zh: 56be4ac2e7f21172
+ /deepseek-ai-dsh-tool-session-query/understand-the-implementation:
+   en: 32a36a3fe388e2c1
+   zh: f4bd2866fff6fa8d

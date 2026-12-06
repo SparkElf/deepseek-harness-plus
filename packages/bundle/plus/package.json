@@ -1027,6 +1027,23 @@
           "retireWhen": "官方包原生包含该 Plus 行为后退役"
         },
         {
+          "id": "tool-session-query-plus",
+          "dsh": ">=0.2.3-alpha.4",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/tool-session-query/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-session-query"
+            ],
+            "republish": false,
+            "reason": "@sparkelf/dsh-tool-session-query 没有 npm 发布；dsh-plus 在 profile 安装后把源码树里的 official workspace 软链进 profile（linkOfficialPackages），退化查询防呆由源码树提供，不需要 republish。"
+          },
+          "file": "./patches/tool-session-query-plus.patch",
+          "retireWhen": "官方 tool-session-query 原生拒绝退化查询（单字/停用词/纯标点/空白）后退役"
+        },
+        {
           "id": "web-frontend-plus",
           "dsh": ">=0.2.3-alpha.4",
           "target": {

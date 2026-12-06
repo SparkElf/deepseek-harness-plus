@@ -43,7 +43,7 @@ interface EventFilterInput {
 }
 
 const sessionSearchParameters = {
-  query: { type: 'string', required: true, description: 'Literal full-text query over prior session history.' },
+  query: { type: 'string', required: true, description: 'Literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected.' },
   session_ids: { type: 'array', items: { type: 'string' }, description: 'Optional session ids to include.' },
   created_at_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time lower bound.' },
   created_at_to: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time upper bound.' },
@@ -68,7 +68,7 @@ const sessionSearchParameters = {
 
 const eventSearchParameters = {
   session_id: { type: 'string', description: 'Target session id. Omit for the current session.' },
-  query: { type: 'string', required: true, description: 'Literal full-text query over the target session.' },
+  query: { type: 'string', required: true, description: 'Literal full-text query over the target session. Use specific keywords or phrases; single-character stopwords, punctuation-only, and blank queries are rejected.' },
   seq_from: { type: 'integer', description: 'Inclusive event sequence lower bound.' },
   seq_to: { type: 'integer', description: 'Inclusive event sequence upper bound.' },
   time_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 event-time lower bound.' },
@@ -125,19 +125,59 @@ function buildEventFilters(input: EventFilterInput): SessionEventMetadataFilter[
 
 function normalizeQuery(value: string): string {
   const query = value.trim().replace(/\s+/gu, ' ')
-  if (query.length === 0) {
-    throw new SessionQueryError(
-      'session-search query must contain non-whitespace text',
-      'SESSION_QUERY_INVALID_QUERY',
-    )
-  }
   if (query.includes('\0')) {
     throw new SessionQueryError(
       'session-search query must not contain NUL',
       'SESSION_QUERY_INVALID_QUERY',
     )
   }
+  if (!hasMeaningfulQueryToken(query)) {
+    throw new SessionQueryError(
+      '请提供至少一个有意义的关键词后再检索：去掉「的」「a」等单字停用词、纯标点或空白后没有有效词。'
+      + '回顾会话请先用 memory_search 做场景召回，再用具体关键词或时间窗调用 session_search。',
+      'SESSION_QUERY_INVALID_QUERY',
+    )
+  }
   return query
+}
+
+/**
+ * Common Chinese and English function words that carry no retrieval signal on
+ * their own. Single-character tokens are rejected by length, so this set only
+ * needs multi-character words; an unsegmented CJK phrase stays one token and is
+ * never matched against it.
+ */
+const QUERY_STOPWORDS = new Set([
+  'the', 'of', 'and', 'to', 'in', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'it', 'its', 'this', 'that', 'these', 'those', 'you', 'he', 'she', 'we', 'they',
+  'what', 'which', 'who', 'whom', 'whose', 'how', 'why', 'when', 'where', 'do', 'does',
+  'did', 'done', 'have', 'has', 'had', 'having', 'will', 'would', 'shall', 'should',
+  'can', 'could', 'may', 'might', 'must', 'for', 'on', 'at', 'by', 'with', 'from',
+  'as', 'if', 'then', 'than', 'so', 'such', 'very', 'just', 'also', 'too', 'not',
+  'no', 'nor', 'or', 'but', 'yet', 'both', 'either', 'neither', 'each', 'every',
+  'all', 'any', 'few', 'more', 'most', 'other', 'some', 'only', 'own', 'same',
+  'about', 'into', 'over', 'after', 'before', 'between', 'during', 'without', 'within',
+  '什么', '怎么', '为什么', '我们', '你们', '他们', '她们', '它们', '这个', '那个',
+  '这些', '那些', '这里', '那里', '自己', '大家', '时候', '东西', '事情', '这样',
+  '那样', '如何', '是否', '可以', '能够', '应该', '需要', '已经', '正在', '一下',
+  '一些', '一种', '一个', '没有', '不是', '就是', '还是', '或者', '以及', '因为',
+  '所以', '但是', '而且', '如果', '虽然', '然后', '于是', '不过', '只是', '总是',
+  '经常', '通常', '一般', '主要', '相关', '进行', '通过', '根据', '关于', '对于',
+  '由于', '为了', '除了', '随着', '作为', '成为', '出现', '存在', '具有', '包括',
+  '例如', '比如', '等等', '的话', '而已', '罢了', '如此', '怎样', '怎么样', '多少',
+  '几个', '哪些', '哪里', '哪儿',
+])
+
+/**
+ * Whether the query keeps at least one retrieval-bearing token once whitespace,
+ * punctuation, single characters, and stopwords are removed. Tokenizing on
+ * whitespace and punctuation keeps an unsegmented CJK phrase intact, so a normal
+ * multi-character Chinese query is never rejected as a bag of single characters.
+ */
+function hasMeaningfulQueryToken(query: string): boolean {
+  return query
+    .split(/[\s\p{P}\p{S}]+/u)
+    .some(token => [...token].length >= 2 && !QUERY_STOPWORDS.has(token.toLowerCase()))
 }
 
 function sequenceRange(

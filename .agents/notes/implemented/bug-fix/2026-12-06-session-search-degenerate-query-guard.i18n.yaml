@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-session-search-degenerate-query-guard.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-06-session-search-degenerate-query-guard.md
+/agent-note-session-search-rejects-degenerate-queries-before-retrieval:
+  en: aa6850202d97e234
+  zh: e5cf70b11190210c
+/agent-note-session-search-rejects-degenerate-queries-before-retrieval/problem:
+  en: cbddf5d6e3f862b1
+  zh: 1364e67a514082c3
+/agent-note-session-search-rejects-degenerate-queries-before-retrieval/decision:
+  en: bf65b280ff30706f
+  zh: be7dd620c72ee3ce
+/agent-note-session-search-rejects-degenerate-queries-before-retrieval/alternatives-considered:
+  en: 95ae3c0f47d0072e
+  zh: 0432e96383d7a57c
+/agent-note-session-search-rejects-degenerate-queries-before-retrieval/consequences:
+  en: d2624b970250a59f
+  zh: 6aa7979ec5a2953e
+/agent-note-session-search-rejects-degenerate-queries-before-retrieval/testing:
+  en: 830f1eab15678331
+  zh: ae44f4281bf6071d
