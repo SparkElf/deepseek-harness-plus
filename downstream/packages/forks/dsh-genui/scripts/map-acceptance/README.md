@@ -1,5 +1,7 @@
 # Real Map acceptance in existing CI
 
+English | [中文](README.zh.md)
+
 The existing Linux host matrix runs `scripts/e2e.mjs --smoke --map --install
 tarball --tarball … --tarball-sha256 …`. It reuses the verified package, pinned
 DSH host and that host's Playwright. No new job, service, permission, credential,
