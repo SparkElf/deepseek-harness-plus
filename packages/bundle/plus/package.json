@@ -125,7 +125,7 @@
         "@deepseek-ai/dsh-workflow": "0.2.3-alpha.4",
         "@sparkelf/dsh-artifact-app": "0.1.3",
         "@sparkelf/dsh-dataops-managed": "0.4.5",
-        "@sparkelf/dsh-data-insight": "0.1.1",
+        "@sparkelf/dsh-data-insight": "0.1.2",
         "@sparkelf/dsh-frontend-dev": "0.1.1",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
         "@sparkelf/dsh-knowledge-base": "0.6.46",
