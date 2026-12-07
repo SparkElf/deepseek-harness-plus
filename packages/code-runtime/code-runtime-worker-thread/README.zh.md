@@ -46,7 +46,7 @@ kind: "package-reference"
 | `maxOutputBytes` | `67,108,864` | 序列化日志加完成值或失败消息的硬上限；至少 `4` |
 | `maxOldGenerationSizeMb` | `512` | worker 堆上限；溢出会杀死 worker，并以 `worker-exit` 呈现 |
 
-每个字段在加载时都会验证并提供默认值；没有其他可调项。生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-code-runtime-worker-thread)是每个受支持字段的穷尽式真源。
+每个字段在加载时都会验证并提供默认值；没有其他可调项。生成的[配置目录](README.zh.md#最小配置)是每个受支持字段的穷尽式真源。
 
 ### 运行返回什么
 
@@ -118,7 +118,7 @@ kind: "package-reference"
 - [代码运行时 seam](../code-runtime/README.zh.md)——此后端实现的抽象约定。
 - [PTC mode Agent Note](../../../.agents/notes/implemented/feature/2026-06-15-ptc.zh.md)——`dsh-tools` 如何消费 `ctx.codeRuntime` 并呈现 `run_code`。
 - [代码运行时子系统参考](../../../docs/subsystems/code-runtime.zh.md)——请求／结果词汇、绑定与失败分类体系。
-- [生成配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-code-runtime-worker-thread)——每个受支持配置字段及其源声明。
+- [生成配置目录](README.zh.md#最小配置)——每个受支持配置字段及其源声明。
 
 -----
 

@@ -33,5 +33,5 @@ Child sessions carrying the retired identity show the official derived state (`c
 
 ## Related
 
-- [Permission presets subsystem](../../../docs/subsystems/permission-presets.md) — the knob mathematics that resolves retired identities.
+- [Permission presets subsystem](../../../../docs/subsystems/permission-presets.md) — the knob mathematics that resolves retired identities.
 - [Historical sandbox switching design](../../archived/feature/2026-07-06-sandbox.md) — the original knob composition rationale.

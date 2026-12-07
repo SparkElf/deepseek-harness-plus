@@ -33,5 +33,5 @@ Status: implemented
 
 ## 相关
 
-- [权限预设子系统](../../../docs/subsystems/permission-presets.md)——解析退役身份的旋钮数学。
+- [权限预设子系统](../../../../docs/subsystems/permission-presets.md)——解析退役身份的旋钮数学。
 - [历史沙箱切换设计](../../archived/feature/2026-07-06-sandbox.md)——原始旋钮组合依据。
