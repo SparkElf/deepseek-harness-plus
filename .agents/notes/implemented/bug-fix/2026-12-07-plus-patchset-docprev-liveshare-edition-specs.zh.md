@@ -26,7 +26,7 @@ Status: implemented
 
 ## Consequences
 
-mirror 重建对 `ui-sidebar-documentpreview` 与 `liveshare` 复现 master。全量 `--3way` 审计应用全部 64 源条目、零失败；唯一剩余 mismatch 是 `packages/skill/skill`——`skill-plus.patch` 仍添加 #614 已从 master 删除的八个编译产物，这是单独的新引入陈旧，重建会再破坏 cordis 入口解析，列清单留待后续。全部 137 个 plus-bundle 测试通过。
+mirror 重建对 `ui-sidebar-documentpreview` 与 `liveshare` 复现 master。全量 `--3way` 审计应用全部 64 源条目、零失败；它当时标记的 `packages/skill/skill` mismatch（`skill-plus.patch` 复活 #614 已删的八编译产物）已由[skill 产物后续](2026-12-07-plus-patchset-skill-artifacts-workspace-refresh.zh.md)销账。全部 137 个 plus-bundle 测试通过。
 
 ## Testing
 

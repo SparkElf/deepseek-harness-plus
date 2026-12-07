@@ -1,7 +1,18 @@
 diff --git a/packages/workspace/workspace/README.i18n.yaml b/packages/workspace/workspace/README.i18n.yaml
-index 940660060b..19df026a0f 100644
+index 940660060b..a58391c368 100644
 --- a/packages/workspace/workspace/README.i18n.yaml
 +++ b/packages/workspace/workspace/README.i18n.yaml
+@@ -27,8 +27,8 @@
+   en: a092fc7b0db9c299
+   zh: 6d7ed93e34237773
+ /deepseek-ai-dsh-workspace/use-this-package/first-use-workspace:
+-  en: 217475057b6506ed
+-  zh: be2312a29499c203
++  en: fea5b073c2ce520b
++  zh: a9e9c407f5b54346
+ /deepseek-ai-dsh-workspace/use-this-package/grouping-sessions-under-a-project:
+   en: 5a68da22516a6a3c
+   zh: a229d57acdab882c
 @@ -42,8 +42,8 @@
    en: 9e06dc2424613790
    zh: 806bf45f13ebcc72
@@ -14,10 +25,19 @@ index 940660060b..19df026a0f 100644
    en: 6899c50041c3d1ef
    zh: ea70fda89cc50465
 diff --git a/packages/workspace/workspace/README.md b/packages/workspace/workspace/README.md
-index d3b1758bbe..c50d7fc6bd 100644
+index d3b1758bbe..a87cfafb53 100644
 --- a/packages/workspace/workspace/README.md
 +++ b/packages/workspace/workspace/README.md
-@@ -102,7 +102,7 @@ This section explains the design decisions behind the feature and points at the
+@@ -66,6 +66,8 @@ ctx.workspaceRegistry.list() // shows the project, newest first
+ 
+ `initializeDefault(resolveDirectory)` initializes the default Workspace without creating a Session. Initial creation requires an empty Workspace registry and no live, persisted, or archived Session, including Sessions without a working directory. The registry checks persistent history directly; an empty visible sidebar is insufficient.
+ 
++`defaultWorkspace` exposes the initialized default Workspace as a stable read: display order moves and newly created Workspaces prepend, so a consumer that needs a deployment anchor reads it instead of the order's head. It is undefined before initialization and after the default's deletion, while the initialization marker itself persists.
++
+ The directory resolver runs inside the mutation queue only when creation is eligible. It returns an absolute path; the registry creates missing parent directories, canonicalizes the path, rechecks Session history, and commits the Workspace with its initialization marker, titled after the requested directory's final segment rather than the canonical one, so a symlink at that path does not retitle the Workspace after its target. An existing directory is reused; a file conflict or directory failure rejects initialization. The [Host controller](../../api/workspace-controller/README.md#first-use-workspace) supplies the Documents path policy.
+ 
+ The first successful registration records its identity durably. Repeated calls return it without resolving a directory again; renaming keeps that identity, and deleting its registration does not permit another automatic creation. Directory or registration failure leaves initialization unset for retry. Directories created before a later failure remain on disk. Once directory resolution succeeds, caller cancellation does not roll back directory creation or registration. The [historical first-use decision](../../../.agents/notes/archived/feature/2026-09-20-default-workspace.md) explains this lifetime.
+@@ -102,7 +104,7 @@ This section explains the design decisions behind the feature and points at the
  
  The API has two owners: `WorkspaceRegistry` creates, orders, and deletes projects, manages their Session accounting, and pins, unpins, archives, or restores Sessions; the `Workspace` entity exposes the display title, directory status, and Session projection. Pinning requires a known, unarchived Session; archiving clears its pin in the same durable write, and restoring does not restore that pin. Per-method contracts live in [src/index.ts](src/index.ts) and [src/entity.ts](src/entity.ts).
  
@@ -27,10 +47,19 @@ index d3b1758bbe..c50d7fc6bd 100644
  `workspace/session-archived` admits optional follow-up work after the durable archive and stop requests. It dispatches inside the registry's write queue, so a listener registers its work and returns; the work itself, and any unbounded I/O it needs, runs afterwards. Providers own cancellation, failure reporting, and disposal of that work; an admission failure is logged without undoing archival. `workspace/session-unarchiving` lets those providers cancel or settle follow-up work before the archive flag is removed. The registry carries no Git cleanup policy.
  
 diff --git a/packages/workspace/workspace/README.zh.md b/packages/workspace/workspace/README.zh.md
-index 9c37b61485..4d3da3545b 100644
+index 9c37b61485..8cf7d6d0a3 100644
 --- a/packages/workspace/workspace/README.zh.md
 +++ b/packages/workspace/workspace/README.zh.md
-@@ -103,7 +103,7 @@ Workspace 注册不意味着拥有其目录。未来的破坏性文件系统操
+@@ -66,6 +66,8 @@ ctx.workspaceRegistry.list() // shows the project, newest first
+ 
+ `initializeDefault(resolveDirectory)` 初始化默认 Workspace，不创建 Session。首次创建要求 Workspace 注册表为空，且不存在运行时、持久化或已归档 Session，包括没有工作目录的 Session。注册表直接检查持久化历史；仅凭可见侧边栏为空不足以判断。
+ 
++`defaultWorkspace` 以稳定读取暴露已初始化的默认 Workspace：显示顺序会移动、新建 Workspace 前插，需要部署锚点的消费者读它而非顺序首位。初始化前与默认被删除后为 undefined，而初始化标记本身持久保留。
++
+ 目录解析器仅在允许创建时于变更队列内运行。它返回绝对路径；注册表创建缺失的父目录、规范化路径、重新检查 Session 历史，再一起提交 Workspace 和初始化标记，标题取所请求目录（而非规范路径）的最后一段，因此该路径上的符号链接不会让工作区改用链接目标的名称。已存在的目录直接复用；文件冲突或目录操作失败时拒绝初始化。[Host 控制器](../../api/workspace-controller/README.zh.md#first-use-workspace)提供 Documents 路径策略。
+ 
+ 首次成功登记会持久保存工作区身份。重复调用直接返回它，不再解析目录；改名保留该身份，删除登记也不会允许再次自动创建。目录或登记失败时，初始化状态保持未设置，可以重试。后续步骤失败前已创建的目录会保留在磁盘上。目录解析成功后，调用方取消操作不会回滚目录创建或登记。[历史首次使用决策](../../../.agents/notes/archived/feature/2026-09-20-default-workspace.md)说明这一生命周期。
+@@ -103,7 +105,7 @@ Workspace 注册不意味着拥有其目录。未来的破坏性文件系统操
  
  该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，管理会话记账，并置顶、取消置顶、归档或恢复会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。各方法的精确约定见 [src/index.ts](src/index.ts) 与 [src/entity.ts](src/entity.ts)。
  
@@ -40,7 +69,7 @@ index 9c37b61485..4d3da3545b 100644
  `workspace/session-archived` 在归档持久化并发出停止请求后，接纳可选的后续工作。它在注册表的写队列内派发，因此监听器只登记工作并返回；工作本身及其所需的无界 I/O 在之后执行。提供方负责取消、失败报告和释放；准入失败会记录日志，但不撤销归档。`workspace/session-unarchiving` 让提供方在移除归档标记前取消或结束后续工作。注册表不包含 Git 清理策略。
  
 diff --git a/packages/workspace/workspace/src/index.ts b/packages/workspace/workspace/src/index.ts
-index 866cc00c4e..e56e970ac8 100644
+index 866cc00c4e..2ca5c72ce7 100644
 --- a/packages/workspace/workspace/src/index.ts
 +++ b/packages/workspace/workspace/src/index.ts
 @@ -157,6 +157,21 @@ declare module '@deepseek-ai/cordis' {
@@ -65,7 +94,25 @@ index 866cc00c4e..e56e970ac8 100644
      /**
       * Stop a session's running work because the caller archived it with
       * `stopActivity`; the archive set is durable when this dispatches. Each
-@@ -497,6 +512,8 @@ export class WorkspaceRegistry extends Service {
+@@ -432,6 +447,17 @@ export class WorkspaceRegistry extends Service {
+     return this.entities.get(id)
+   }
+ 
++  /**
++   * The durable first-use default Workspace, when one was initialized. Display
++   * order moves and newly created Workspaces prepend, so a consumer that needs
++   * a stable deployment anchor reads this instead of the order's head.
++   * @returns the default Workspace entity, or undefined when none was initialized.
++   */
++  get defaultWorkspace(): Workspace | undefined {
++    const id = this.requireState().defaultWorkspaceId
++    return id === undefined ? undefined : this.entities.get(id)
++  }
++
+   /**
+    * Synchronous workspace projection in durable registry order. Every
+    * entity's `sessionIds` getter is already filtered by the startup/live
+@@ -497,6 +523,8 @@ export class WorkspaceRegistry extends Service {
    /**
     * Archive one session durably. The session must exist (live or in session
     * persistence); its workspace accounting — or lack of one — is irrelevant.
@@ -74,7 +121,7 @@ index 866cc00c4e..e56e970ac8 100644
     * Without `stopActivity` the session must also be inactive: the
     * `workspace/session-activity` waterfall is asked once, and any reported
     * activity rejects with {@link WorkspaceActiveSessionError} before anything
-@@ -519,6 +536,7 @@ export class WorkspaceRegistry extends Service {
+@@ -519,6 +547,7 @@ export class WorkspaceRegistry extends Service {
        if (!(await this.sessionKnown(sessionId))) {
          throw new WorkspaceUnknownSessionError(sessionId, 'archive')
        }
@@ -82,7 +129,7 @@ index 866cc00c4e..e56e970ac8 100644
        if (options.stopActivity !== true) {
          const activity = await this.ctx.waterfall(
            'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
-@@ -541,6 +559,9 @@ export class WorkspaceRegistry extends Service {
+@@ -541,6 +570,9 @@ export class WorkspaceRegistry extends Service {
     * write that also drops those Sessions' pins. Archived members, the Workspace
     * itself, and every accounting slot stay as they are, so each Session can be
     * unarchived individually back to its position. The
@@ -92,7 +139,7 @@ index 866cc00c4e..e56e970ac8 100644
     * `workspace/session-activity` waterfall is asked once per candidate; when
     * any candidate is active the call rejects with
     * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace
-@@ -556,6 +577,9 @@ export class WorkspaceRegistry extends Service {
+@@ -556,6 +588,9 @@ export class WorkspaceRegistry extends Service {
        const archived = new Set(this.requireState().archivedSessionIds)
        const candidates = entity.sessionIds.filter(id => !archived.has(id))
        if (candidates.length === 0) return []
@@ -103,7 +150,7 @@ index 866cc00c4e..e56e970ac8 100644
        for (const sessionId of candidates) {
          const activity = await this.ctx.waterfall(
 diff --git a/packages/workspace/workspace/tests/workspace.spec.ts b/packages/workspace/workspace/tests/workspace.spec.ts
-index bef6ed1ea3..ff768c1176 100644
+index bef6ed1ea3..b8e56d903c 100644
 --- a/packages/workspace/workspace/tests/workspace.spec.ts
 +++ b/packages/workspace/workspace/tests/workspace.spec.ts
 @@ -17,7 +17,7 @@ import type { SessionPersistenceRevision } from '@deepseek-ai/dsh-session-persis
@@ -183,7 +230,25 @@ index bef6ed1ea3..ff768c1176 100644
  })
  
  describe('registry-global session unarchive', () => {
-@@ -1677,6 +1731,105 @@ describe('first-use Workspace preparation', () => {
+@@ -1565,6 +1619,17 @@ describe('first-use Workspace preparation', () => {
+     expect(await readFile(join(directory, 'keep.txt'), 'utf8')).toBe('keep')
+   })
+ 
++  it('exposes the durable default Workspace independently of display order', async () => {
++    const h = await firstUse()
++    expect(h.registry.defaultWorkspace).toBeUndefined()
++    const workspace = (await h.registry.initializeDefault(h.resolveDirectory))!
++    const newer = await h.registry.create(h.directoryRoot)
++    expect(h.registry.list()[0]?.id).toBe(newer.id)
++    expect(h.registry.defaultWorkspace?.id).toBe(workspace.id)
++    await h.registry.delete(workspace.id)
++    expect(h.registry.defaultWorkspace).toBeUndefined()
++  })
++
+   it('leaves initialization retryable when directory resolution fails', async () => {
+     const h = await firstUse()
+     h.resolveDirectory.mockRejectedValueOnce(new Error('lookup unavailable'))
+@@ -1677,6 +1742,105 @@ describe('first-use Workspace preparation', () => {
    })
  })
  

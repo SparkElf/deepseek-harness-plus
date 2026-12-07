@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-patchset-skill-artifacts-workspace-refresh.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-patchset-skill-artifacts-workspace-refresh.md
+/agent-note-drop-the-compiled-artifacts-skill-plus-re-adds-and-refresh-workspace-for-619:
+  en: 21bc0f3536e4a15e
+  zh: fac7f7478cb0aa3d
+/agent-note-drop-the-compiled-artifacts-skill-plus-re-adds-and-refresh-workspace-for-619/problem:
+  en: 46ab259b46ef5966
+  zh: 7caa9f3695927a3d
+/agent-note-drop-the-compiled-artifacts-skill-plus-re-adds-and-refresh-workspace-for-619/decision:
+  en: a356d35d62012c09
+  zh: 5f0e73c9870e82bb
+/agent-note-drop-the-compiled-artifacts-skill-plus-re-adds-and-refresh-workspace-for-619/alternatives-considered:
+  en: 801ca623f54fdb2d
+  zh: 7d87d21d9a72da5d
+/agent-note-drop-the-compiled-artifacts-skill-plus-re-adds-and-refresh-workspace-for-619/consequences:
+  en: 99a598be14ed179c
+  zh: 9faed50f19abad5c
+/agent-note-drop-the-compiled-artifacts-skill-plus-re-adds-and-refresh-workspace-for-619/testing:
+  en: 7e537ae0d8d50cda
+  zh: 514649f554f3175e

@@ -26,7 +26,7 @@ The [stale-pair registration note](2026-12-07-plus-patchset-permission-workspace
 
 ## Consequences
 
-The mirror rebuild reproduces master for `ui-sidebar-documentpreview` and `liveshare`. The full `--3way` audit applies all 64 source entries with zero failures; the only remaining mismatch is `packages/skill/skill`, where `skill-plus.patch` still adds the eight compiled artifacts #614 deleted from master — a separate, newly-introduced staleness that would re-break cordis entry resolution on rebuild, listed for a follow-up. All 137 plus-bundle tests pass.
+The mirror rebuild reproduces master for `ui-sidebar-documentpreview` and `liveshare`. The full `--3way` audit applies all 64 source entries with zero failures; the `packages/skill/skill` mismatch it then flagged (`skill-plus.patch` re-adding the eight compiled artifacts #614 deleted) is closed by the [skill-artifact follow-up](2026-12-07-plus-patchset-skill-artifacts-workspace-refresh.md). All 137 plus-bundle tests pass.
 
 ## Testing
 
