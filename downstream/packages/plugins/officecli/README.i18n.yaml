@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/officecli/README.md
+/sparkelf-dsh-officecli:
+  en: 4dfc90bbb5969bf6
+  zh: 2625dd54133d5373
+/sparkelf-dsh-officecli/skills-all-registered-by-default-source-bundled:
+  en: cd6f82264802c510
+  zh: bd343f667aab34e8
+/sparkelf-dsh-officecli/tools:
+  en: 8d6d7e2adad42b7f
+  zh: 0869ee8afeedac9d
+/sparkelf-dsh-officecli/pdf-export-officecli-pdf:
+  en: 02a0d899e198f51e
+  zh: 0769aebce2ab3896

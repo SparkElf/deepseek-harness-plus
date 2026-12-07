@@ -1,8 +1,10 @@
-# quant-upstream — 量化产业链 · 上游栏目
+# quant-upstream — quant industry chain · upstream column
 
-> 数据服务供应商 = 量化行业的上游。终端是载体，数据是原料，我们是"用原料的人"。
+English | [中文](README.zh.md)
 
-## 产业链定位（三层框架）
+> Data service vendors = the quant industry's upstream. Terminals are the carrier, data is the raw material, and we are "the people who use the raw material".
+
+## Industry-chain position (three-layer framework)
 
 ```
 上游（本栏目）          中游（未来栏目）        下游（未来栏目）
@@ -12,67 +14,65 @@ Refinitiv · iFinD      （PDAT/PET 自己就是）    Jane Street 等（quant-h
 Choice · TradingView
 ```
 
-- **上游**：数据服务供给商——行情、基本面、另类数据、终端产品。量化人的"军火商"。
-- **中游**：用数据做研究的环节——我们的 PDAT→PET 管线本质上就是自建中游。
-- **下游**：交易执行与自营——quant-history 的 53 家机构档案里大量是下游玩家。
+- **Upstream**: data service suppliers — quotes, fundamentals, alternative data, terminal products. The quant world's "arms dealers".
+- **Midstream**: the research stage that uses data — our PDAT→PET pipeline is essentially a self-built midstream.
+- **Downstream**: trading execution and proprietary trading — many of the 53 institution profiles in quant-history are downstream players.
 
-**一句话**：quant-history 记"谁在赚钱"，quant-repo 记"谁开源了什么"，
-quant-upstream 记"**大家打仗时，谁是卖水卖铲子的**"。
+**One-liner**: quant-history records "who makes money", quant-repo records "who open-sourced what", quant-upstream records "**when everyone fights, who sells the water and shovels**".
 
-## 收录标准（对齐 quant-history 的 DD_STANDARD）
+## Inclusion criteria (aligned with quant-history's DD_STANDARD)
 
-1. 每家供应商一个档案文件（`<name>.md`），结构统一：起源/定位/数据覆盖/终端体验/生态/对我们的意义
-2. **价格与数据条款一律标注"以官方报价为准"+ 待考证**——行业报价不公开，宁缺毋编
-3. 对比结论写进 `COMPARISON.md` 总表，数字可追溯到各家档案
-4. 与 fun-facts 联动：终端史、TUI 传统这类"人文事实"优先沉淀成 fun fact
+1. One profile file per vendor (`<name>.md`), uniform structure: origin/positioning/data coverage/terminal experience/ecosystem/meaning for us
+2. **Prices and data terms always marked "subject to official quotes" + to be verified** — industry quotes are not public; better missing than fabricated
+3. Comparison conclusions go into the `COMPARISON.md` master table; numbers traceable to each profile
+4. Linkage with fun-facts: "humanities facts" like terminal history and the TUI tradition settle into fun facts first
 
-## 档案清单
+## Profile list
 
-| 文件 | 供应商 | 状态 |
+| File | Vendor | Status |
 |------|--------|------|
-| [COMPARISON.md](./COMPARISON.md) | 对比总表 + 产业链分析 | ✅ |
+| [COMPARISON.md](./COMPARISON.md) | comparison master table + industry-chain analysis | ✅ |
 | [BLOOMBERG.md](./BLOOMBERG.md) | Bloomberg Terminal | ✅ |
-| [WIND.md](./WIND.md) | Wind 万得 | ✅ |
-| [REFINITIV.md](./REFINITIV.md) | LSEG Refinitiv（Eikon → Workspace） | ✅ |
-| [IFIND.md](./IFIND.md) | 同花顺 iFinD | ✅ |
-| [CHOICE.md](./CHOICE.md) | 东方财富 Choice | ✅ |
+| [WIND.md](./WIND.md) | Wind | ✅ |
+| [REFINITIV.md](./REFINITIV.md) | LSEG Refinitiv (Eikon → Workspace) | ✅ |
+| [IFIND.md](./IFIND.md) | Tonghuashun iFinD | ✅ |
+| [CHOICE.md](./CHOICE.md) | East Money Choice | ✅ |
 | [TRADINGVIEW.md](./TRADINGVIEW.md) | TradingView | ✅ |
-| [JOINQUANT.md](./JOINQUANT.md) | 聚宽 JoinQuant | ✅ |
-| [RICEQUANT.md](./RICEQUANT.md) | 米筐 RiceQuant | ✅ |
-| [GO-GOAL.md](./GO-GOAL.md) | 朝阳永续 Go-Goal | ✅ |
-| [REUTERS-DATA.md](./REUTERS-DATA.md) | 路透数据（新闻数据血统，1851 信鸽起家） | ✅ |
-| [ALT-DATA-CN.md](./ALT-DATA-CN.md) | 国内另类数据商（品类地图合集） | ✅ |
-| （队列） | 通联数据 · 数库科技 · 四象爱数 · 恒生聚源 | 📋 |
+| [JOINQUANT.md](./JOINQUANT.md) | JoinQuant | ✅ |
+| [RICEQUANT.md](./RICEQUANT.md) | RiceQuant | ✅ |
+| [GO-GOAL.md](./GO-GOAL.md) | Go-Goal | ✅ |
+| [REUTERS-DATA.md](./REUTERS-DATA.md) | Reuters data (news-data lineage, started with carrier pigeons in 1851) | ✅ |
+| [ALT-DATA-CN.md](./ALT-DATA-CN.md) | domestic alternative-data vendors (category-map collection) | ✅ |
+| (queue) | Datayes · SinoData · Sixiang Aishu · Hengsheng Juyuan | 📋 |
 
-## 栏目哲学
+## Column philosophy
 
-> 量化人花大量时间选数据源——这件事本身就该被研究。
-> 上游厂商的产品逻辑，决定了整个行业能做什么研究。
+> Quant people spend enormous time choosing data sources — that activity itself deserves research.
+> Upstream vendors' product logic determines what research the whole industry can do.
 
-## 上游七家的产品哲学光谱
+## Product-philosophy spectrum of the upstream seven
 
-| 哲学 | 代表 | 一句话 |
+| Philosophy | Representative | One-liner |
 |------|------|--------|
-| 键盘流 TUI 贵族 | Bloomberg / Wind | 效率是定价权 |
-| 图形化守成 | Refinitiv | 鼠标 vs 键盘路线之争 |
-| 自然语言先行 | 同花顺 iFinD（问财） | AI-native 的预告 |
-| 流量派价格战 | 东方财富 Choice | 互联网思维进金融 |
-| 图表即产品 | TradingView | 给 DSL，用户长生态 |
-| 平台派双扩张 | 聚宽 JoinQuant | 中游起家，上下游通吃 |
+| keyboard TUI aristocrats | Bloomberg / Wind | efficiency is pricing power |
+| graphical incumbents | Refinitiv | the mouse-vs-keyboard route dispute |
+| natural-language first | Tonghuashun iFinD (Wencai) | the AI-native preview |
+| traffic-school price war | East Money Choice | internet thinking enters finance |
+| charts as the product | TradingView | give a DSL, users grow the ecosystem |
+| platform-school double expansion | JoinQuant | started midstream, eats upstream and downstream |
 
-## 回流闭环（2026-08-22 补充 · P-Research 理念）
+## Reflux closed loop (2026-08-22 addition · P-Research philosophy)
 
-研究界的产业链不是单向的：
+The research world's industry chain is not one-way:
 
 ```text
 上游（数据/论文）→ 中游（我们：quant-history 研究报告）
   → 下游（报告/论文产出）→ 回流：发表即入上游，成为别人的原料
 ```
 
-dsh-quant 的定位是**中游且闭环**：
-- 上游 → 我们用（渠道知识库 = 上游地图）
-- 我们 → 下游产出（94 档案 / 48 研究报告 = 中游产品）
-- 回流 → 报告本身成为行业研究的"上游语料"（别人引我们的研究）
+dsh-quant's position is **midstream and closed-loop**:
+- Upstream → we consume (the channel knowledge base = the upstream map)
+- Us → downstream output (94 profiles / 48 research reports = midstream products)
+- Reflux → the reports themselves become "upstream corpus" for industry research (others cite our research)
 
-**一句话**：我们既是数据的消费者，也是数据的生产者——
-研究界的 PDAT→PET，且闭环。
+**One-liner**: we are both consumers and producers of data — the research world's PDAT→PET, and closed-loop.

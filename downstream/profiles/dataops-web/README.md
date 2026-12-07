@@ -1,5 +1,7 @@
 # DataOps web profile
 
+English | [中文](README.zh.md)
+
 Generated from `downstream/release-manifest.json`.
 
 - `package.json` pins every profile dependency; packages with `override=enabled` use `workspace:*`.

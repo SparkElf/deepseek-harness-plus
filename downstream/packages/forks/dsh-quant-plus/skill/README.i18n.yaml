@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/skill/README.md
+/dsh-quant-skill-system-full-official-reference-workflow-mapping:
+  en: d73b1976c579ef27
+  zh: 16b4ea2ff4d01e5b
+/dsh-quant-skill-system-full-official-reference-workflow-mapping/1-the-official-skill-system-reference:
+  en: 955b43c1f5f681d5
+  zh: bcd2ec92e6a49c10
+/dsh-quant-skill-system-full-official-reference-workflow-mapping/2-full-list-of-the-11-official-skills-dsh-quant-mapping:
+  en: f5d445b9b2e64c22
+  zh: e4439be266915d3d
+/dsh-quant-skill-system-full-official-reference-workflow-mapping/3-dsh-quant-s-own-skills:
+  en: a37895aff598ff6c
+  zh: 58dd7fa8902b68bd
+/dsh-quant-skill-system-full-official-reference-workflow-mapping/4-seven-dimension-folder-mapping-established-0-9-0-upgraded-to-a-mapping-index-this-time:
+  en: 18444de6a912abf7
+  zh: 7e9a0153ff0d1f27
+/dsh-quant-skill-system-full-official-reference-workflow-mapping/5-loading-inside-a-dsh-session:
+  en: f78453d5629fd118
+  zh: 63803390b81034ed

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/src/dsh-community/README.md
+/dsh-community-domain-open-source-ecosystem-domain:
+  en: 4b340dfdfaf463c4
+  zh: cea0952893507d9b
+/dsh-community-domain-open-source-ecosystem-domain/modules:
+  en: 8edcdf846f5cf3d8
+  zh: 6a9a2951de5a5caa
+/dsh-community-domain-open-source-ecosystem-domain/pulse-formula-explainable-hand-computable:
+  en: b9585a46d67edf2e
+  zh: b5df5041e71c0f05
+/dsh-community-domain-open-source-ecosystem-domain/usage-model-perspective:
+  en: fd82b37e6f22502e
+  zh: c2126424b5355eae

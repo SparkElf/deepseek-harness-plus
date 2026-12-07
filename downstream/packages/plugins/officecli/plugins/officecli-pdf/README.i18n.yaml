@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/officecli/plugins/officecli-pdf/README.md
+/officecli-pdf:
+  en: 1a4f93d4747f5ad8
+  zh: 969b9c3846c7d6b0
+/officecli-pdf/protocol-surface:
+  en: e5110e6791f096f2
+  zh: 2880e26ac063ac4f
+/officecli-pdf/bridge-configuration:
+  en: 5646c7951ee79693
+  zh: d6d40b933debce5e
+/officecli-pdf/install:
+  en: ee3c6fb4895141f6
+  zh: 1ec445160fef0953
+/officecli-pdf/failure-semantics:
+  en: 2aaab2c3f8cdd791
+  zh: e5fc658b38ace74d
+/officecli-pdf/licence:
+  en: 66b0af9eab2464ee
+  zh: 51467897d1ae7d5b

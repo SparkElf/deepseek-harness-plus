@@ -1,8 +1,10 @@
-# dsh-alpha（PAAT 映射：因子域）
+# dsh-alpha (PAAT mapping: factor domain)
 
-因子计算与评估。
+English | [中文](README.zh.md)
 
-- indicators.ts：12 技术指标（SMA/EMA/RSI/MACD/BB/ATR/KDJ/W%R/CCI/OBV/ADX/ROC）
-- factor.ts：因子评估（IC/ICIR/分层/换手/自相关，alphalens 方法论）+ 多因子合成
+Factor computation and evaluation.
 
-原则：方法论标准对齐 alphalens；数据自备（等长数组输入）。
+- indicators.ts: 12 technical indicators (SMA/EMA/RSI/MACD/BB/ATR/KDJ/W%R/CCI/OBV/ADX/ROC)
+- factor.ts: factor evaluation (IC/ICIR/layered backtest/turnover/autocorrelation, alphalens methodology) + multi-factor combination
+
+Principle: methodology aligns with the alphalens standard; bring your own data (equal-length array inputs).

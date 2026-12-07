@@ -1,14 +1,15 @@
-# memory/ — 记忆
+# memory/ — memory
 
-跨会话记忆的约定与样例（如数据渠道选择偏好、回测参数档案）。当前保留
-目录与约定；实现留给用户侧或未来版本。
+English | [中文](README.zh.md)
 
-- 内部联动：对应 PAT（PENGYI AGENT TEAM，private）的 memory 维度。
+Conventions and examples for cross-session memory (e.g. data-channel selection preferences, backtest parameter profiles). The directory and conventions are kept for now; implementation is left to the user side or a future version.
 
-## Skill 映射（2026-08-16 升级）
+- Internal linkage: corresponds to the memory dimension of PAT (PENGYI AGENT TEAM, private).
 
-| 官方 skill | 用途 |
+## Skill mapping (2026-08-16 upgrade)
+
+| Official skill | Purpose |
 |---|---|
-| dsh-archive-agent-notes | log/ 归档判定：结论入库、过程可弃 |
+| dsh-archive-agent-notes | log/ archival judgment: conclusions enter the store, process is disposable |
 
-长期记忆 = log/ 版本记录 + 域 README + skill/README.md 映射表。
+Long-term memory = log/ version records + domain READMEs + the skill/README.md mapping table.

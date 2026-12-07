@@ -1,5 +1,7 @@
 # @sparkelf/dsh-task-bus
 
+English | [中文](README.zh.md)
+
 DataOps Task Center for the DSH Web shell.
 
 The first source is DataOps approval work:

@@ -1,27 +1,25 @@
-# dsh-ml（PCPT 映射：组合与建模域）
+# dsh-ml (PCPT mapping: portfolio and modeling domain)
 
-策略回测、组合构建、指标库与 ML 框架（DL/RL 为知识层，生产策略在内部 PCPT）。
+English | [中文](README.zh.md)
 
-## 模块
+Strategy backtesting, portfolio construction, the metrics library, and the ML framework (DL/RL is the knowledge layer; production strategies stay in the internal PCPT).
 
-- `backtest.ts` — 4 策略引擎（MA交叉+网格/布林突破/RSI反转/多资产组合）+ 资金管理
-- `metrics.ts` — 回测指标库（9 净值指标 + 交易级 + METRIC_CATALOG）
-- `walkforward.ts` — Walk-forward 训练评估框架（滚动 OLS/样本外/OOS IC/RankIC）
-- `linear.ts` — 独立线性模型（OLS/Ridge 的 fit/predict/evaluate），可手算
+## Modules
 
-原则：无未来函数（bar i 信号 bar i+1 成交）；手算基准单测。
+- `backtest.ts` — 4 strategy engines (MA crossover + grid/Bollinger breakout/RSI reversal/multi-asset portfolio) + money management
+- `metrics.ts` — backtest metrics library (9 equity metrics + trade-level + METRIC_CATALOG)
+- `walkforward.ts` — walk-forward training/evaluation framework (rolling OLS/out-of-sample/OOS IC/RankIC)
+- `linear.ts` — standalone linear models (OLS/Ridge fit/predict/evaluate), hand-computable
 
-## ML/DL 架构知识
+Principle: no look-ahead (bar i signal fills at bar i+1); hand-computed baseline unit tests.
 
-完整的量化 ML/DL 架构地图见 [docs/ML_GUIDE.md](../../docs/ML_GUIDE.md)：
-研究管线架构、模型阶梯（线性→树→DL→RL）、样本外验证金标准
-（walk-forward / 禁随机 K 折 / Deflated Sharpe）、过拟合诊断清单、
-RL 问题形式化。
+## ML/DL architecture knowledge
 
-可执行 demo：`npx tsx demos/ml-workflow.ts`（真实数据 → 特征 → 中性化 →
-线性模型 → walk-forward → 结论）。
+The complete quant ML/DL architecture map: see [docs/ML_GUIDE.md](../../docs/ML_GUIDE.md): research pipeline architecture, the model ladder (linear → trees → DL → RL), out-of-sample validation gold standards (walk-forward / no random K-fold / Deflated Sharpe), the overfitting diagnostic checklist, and RL problem formalization.
 
-## 边界
+Runnable demo: `npx tsx demos/ml-workflow.ts` (real data → features → neutralization → linear model → walk-forward → conclusions).
 
-- 公开：方法、框架、demo、知识（本域全部内容）。
-- 内部（PCPT）：生产策略、特征库、模型参数、RL 实现。
+## Boundary
+
+- Public: methods, frameworks, demos, knowledge (everything in this domain).
+- Internal (PCPT): production strategies, feature library, model parameters, RL implementations.

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/mcp/README.md
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration:
+  en: ce227bf1235bb30e
+  zh: 9de67fb85063ed0a
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration/1-three-interaction-ways:
+  en: 71312a7b30697787
+  zh: aa0b133b956e9eba
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration/1-three-interaction-ways/way-a-inside-dsh-native-recommended:
+  en: 64024061e7995400
+  zh: 0702968ee4cce42e
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration/1-three-interaction-ways/way-b-other-agents-mcp-clients-via-tools-json:
+  en: 2ac3414d35f301b4
+  zh: c93e6798e0241c7a
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration/1-three-interaction-ways/way-c-dsh-as-mcp-host-acp-mcp-client-ecosystem:
+  en: 9440a5f6b52845cd
+  zh: 3383a345924c2bc1
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration/2-dependencies-and-configuration:
+  en: bd5f5582d958e213
+  zh: ccb083df1f14c8db
+/dsh-quant-interaction-with-other-agents-dsh-mcp-integration/3-updating-tools-json:
+  en: db9db159184b902c
+  zh: 848f0625a2a9104c

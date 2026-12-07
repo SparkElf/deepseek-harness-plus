@@ -1,16 +1,16 @@
-# eval/ — 评测
+# eval/ — evaluation
 
-对 agent 使用 dsh-quant 完成任务的评测集：任务描述、期望工具链、判分标准。
-欢迎 PR 贡献 eval 用例。
+English | [中文](README.zh.md)
 
-- 内部联动：对应 PAT（PENGYI AGENT TEAM，private）的 evaluation 维度。
+Evaluation sets for agents completing tasks with dsh-quant: task descriptions, expected toolchains, and scoring criteria. PRs contributing eval cases are welcome.
 
-## Skill 映射（2026-08-16 升级）
+- Internal linkage: corresponds to the evaluation dimension of PAT (PENGYI AGENT TEAM, private).
 
-| 官方 skill | 用途 |
+## Skill mapping (2026-08-16 upgrade)
+
+| Official skill | Purpose |
 |---|---|
-| dsh-prose-standard | 评估结论的措辞标准 |
-| dsh-trim-cot-leakage | 评估文档去除推理残留 |
+| dsh-prose-standard | wording standard for evaluation conclusions |
+| dsh-trim-cot-leakage | strip reasoning residue from evaluation docs |
 
-研究评估 = factorEvaluate（IC/RankIC/IC衰减）+ walkForward（OOS IC）+
-Kupiec 检验 + 回撤分析。金标准见 docs/ML_GUIDE.md §3。
+Research evaluation = factorEvaluate (IC/RankIC/IC decay) + walkForward (OOS IC) + Kupiec test + drawdown analysis. Gold standard: see docs/ML_GUIDE.md §3.
