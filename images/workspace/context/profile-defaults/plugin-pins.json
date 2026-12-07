@@ -20,7 +20,7 @@
     "@sparkelf/dsh-knowledge-base": "0.6.44",
     "@sparkelf/dsh-dataops-managed": "0.4.5",
     "@sparkelf/dsh-data-insight": "0.1.1",
-    "@sparkelf/dsh-api-client": "0.5.4",
+    "@sparkelf/dsh-api-client": "0.5.5",
     "@sparkelf/dsh-credential-manager": "0.1.4",
     "@sparkelf/dsh-kb-citation": "0.1.7",
     "@sparkelf/dsh-ssh-manager": "0.7.6",
