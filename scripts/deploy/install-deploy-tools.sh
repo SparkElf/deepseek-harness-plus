@@ -113,7 +113,7 @@ place_one() {
     if [ -L "$target" ]; then rm -f "$target"; fi
     cp -f "$SOURCE/$rel" "$target"
   fi
-  chmod +x "$SOURCE/$rel" "$target"
+  chmod +x "$target"
 }
 
 echo "install-deploy-tools: installing from $SOURCE"
