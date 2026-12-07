@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-bot-super-stable-workspace-cwd.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-07-bot-super-stable-workspace-cwd.md
+/agent-note-the-super-session-is-created-and-kept-in-a-stable-deployment-workspace:
+  en: 8a0c55f452ceb445
+  zh: 12a547cc810f5ecd
+/agent-note-the-super-session-is-created-and-kept-in-a-stable-deployment-workspace/problem:
+  en: 24c00d251a746718
+  zh: 0cbe060a667ec841
+/agent-note-the-super-session-is-created-and-kept-in-a-stable-deployment-workspace/decision:
+  en: fded86eda36240d7
+  zh: ed7edcbb32a7bc02
+/agent-note-the-super-session-is-created-and-kept-in-a-stable-deployment-workspace/alternatives-considered:
+  en: ef2e518f9b71b948
+  zh: 638980bb46505b04
+/agent-note-the-super-session-is-created-and-kept-in-a-stable-deployment-workspace/consequences:
+  en: 219214c0092f5e7a
+  zh: 7108a4b5a9b80ada

@@ -31,6 +31,9 @@ function fakeHost(options: {
   archived?: string[]
   pinFailures?: number
   runResult?: { code?: string }
+  workspaces?: Array<{ path: string; title: string; sessionIds: string[] }>
+  defaultWorkspace?: { path: string }
+  resolveByPath?: (path: string) => Promise<{ path: string } | undefined>
 } = {}) {
   const marker = { value: options.marker ?? EMPTY_SUPER_SESSION }
   let tasks = [...options.tasks ?? []]
@@ -84,7 +87,9 @@ function fakeHost(options: {
       },
     },
     registry: {
-      list: () => [{ path: '/workspace/default' }],
+      list: () => options.workspaces ?? [{ path: '/workspace/default', title: 'default', sessionIds: [] }],
+      ...(options.defaultWorkspace === undefined ? {} : { defaultWorkspace: options.defaultWorkspace }),
+      ...(options.resolveByPath === undefined ? {} : { resolveByPath: options.resolveByPath }),
       archivedSessionIds: archived,
       pinSession: async (sessionId) => {
         if (pinFailures > 0) {
@@ -287,6 +292,71 @@ describe('setupSuperSession pin retry', () => {
   })
 })
 
+describe('setupSuperSession stable creation cwd', () => {
+  const room = { path: '/home/group-chat/rooms/room-1', title: '群聊·万相有限公司', sessionIds: [] as string[] }
+  const main = { path: '/workspace/main', title: 'main', sessionIds: [] as string[] }
+
+  it('prefers the durable default workspace over a room workspace at the order head', async () => {
+    const { host, calls } = fakeHost({ workspaces: [room, main], defaultWorkspace: { path: '/workspace/main' } })
+    await setupSuperSession(host)
+    expect(calls.created[0]!.target.create.cwd).toBe('/workspace/main')
+  })
+
+  it('uses the workspace registered at the launch directory when no default was initialized', async () => {
+    const { host, calls } = fakeHost({
+      workspaces: [room, main],
+      resolveByPath: async path => path === process.cwd() ? { path: '/workspace/launch' } : undefined,
+    })
+    await setupSuperSession(host)
+    expect(calls.created[0]!.target.create.cwd).toBe('/workspace/launch')
+  })
+
+  it('skips room workspaces in registry order when no stable anchor is registered', async () => {
+    const { host, calls } = fakeHost({ workspaces: [room, main] })
+    await setupSuperSession(host)
+    expect(calls.created[0]!.target.create.cwd).toBe('/workspace/main')
+  })
+
+  it('recognizes a room by its title prefix even outside the rooms directory', async () => {
+    const titled = { path: '/workspace/room-alias', title: '群聊·别名', sessionIds: [] as string[] }
+    const { host, calls } = fakeHost({ workspaces: [titled, main] })
+    await setupSuperSession(host)
+    expect(calls.created[0]!.target.create.cwd).toBe('/workspace/main')
+  })
+})
+
+describe('setupSuperSession room-workspace migration', () => {
+  it('archives a room-registered marker session with its content preserved and rebuilds it at the stable anchor', async () => {
+    const room = { path: '/home/group-chat/rooms/room-1', title: '群聊·万相有限公司', sessionIds: ['session-room-homed'] }
+    const main = { path: '/workspace/main', title: 'main', sessionIds: [] as string[] }
+    const { host, calls, marker } = fakeHost({
+      marker: { sessionId: 'session-room-homed', greetedAt: 'T', createdAt: 'T', updatedAt: 'T' },
+      existing: ['session-room-homed'],
+      workspaces: [room, main],
+    })
+    const outcome = await setupSuperSession(host)
+    expect(calls.archived).toEqual([{ sessionId: 'session-room-homed', options: { stopActivity: true } }])
+    expect(outcome.created).toBe(true)
+    expect(outcome.sessionId).not.toBe('session-room-homed')
+    expect(calls.created[0]!.target.create.cwd).toBe('/workspace/main')
+    expect(marker.value.sessionId).toBe(outcome.sessionId)
+    expect(calls.pinned).toEqual([outcome.sessionId])
+    expect(calls.warnings.some(message => message.includes('group-chat room workspace'))).toBe(true)
+  })
+
+  it('leaves a marker session owned by an ordinary workspace on the upkeep path', async () => {
+    const main = { path: '/workspace/main', title: 'main', sessionIds: ['session-live'] }
+    const { host, calls } = fakeHost({
+      marker: { sessionId: 'session-live', greetedAt: 'T', createdAt: 'T', updatedAt: 'T' },
+      existing: ['session-live'],
+      workspaces: [main],
+    })
+    const outcome = await setupSuperSession(host)
+    expect(outcome).toEqual({ sessionId: 'session-live', created: false })
+    expect(calls.archived).toHaveLength(0)
+  })
+})
+
 /** One recording schedule stub whose run models the session creation and delivery. */
 function scheduleStub(stored: Set<string>) {
   const tasks: SuperSessionTask[] = []
@@ -341,7 +411,7 @@ describe('ensureSuperSession over the real composition', () => {
   const mountServices = async (child: Context): Promise<void> => {
     child.provide('schedule', schedule.face as never)
     registryStub = {
-      list: () => [{ path: '/workspace/default' }],
+      list: () => [{ path: '/workspace/default', title: 'default', sessionIds: [] }],
       archivedSessionIds: archived,
       pinSession: async (sessionId: string) => { pinned.push(sessionId) },
       // The stub mirrors the real registry's admission dispatch, so the guard
@@ -478,6 +548,31 @@ describe('ensureSuperSession over the real composition', () => {
     expect(domain.global.get().sessionId).toBe(outcome!.sessionId)
     expect(pinned).toEqual([first!.sessionId, outcome!.sessionId])
   })
+
+  it('migrates a room-registered marker session on the deferred boot setup: admitted archive, stable cwd, fresh marker', async () => {
+    await ctx.fiber.dispose()
+    const room = { path: '/home/group-chat/rooms/room-1', title: '群聊·万相有限公司', sessionIds: ['session-room-homed'] }
+    const main = { path: '/workspace/main', title: 'main', sessionIds: [] as string[] }
+    ;({ ctx } = await harness(async (child) => {
+      const domain = await child.storageDomain.open(agentsDomain)
+      await domain.global.set({ sessionId: 'session-room-homed', greetedAt: 'T', createdAt: 'T', updatedAt: 'T' })
+      await domain.close()
+      await mountServices(child)
+      registryStub.list = () => [room, main]
+    }))
+    await readBaseDocument(ctx, BUILTIN_BOT_ID, 10_000)
+    stored.add('session-room-homed')
+    // The deferred boot setup runs through the sequential writer that admits
+    // the migration's own archive; wait out its first attempt.
+    await new Promise((resolve) => { setTimeout(resolve, 3_500) })
+    expect(archived).toEqual(['session-room-homed'])
+    const marker = openDomain().global.get()
+    expect(marker.sessionId).not.toBe('session-room-homed')
+    expect(marker.sessionId).not.toBe('')
+    expect(schedule.created).toHaveLength(1)
+    expect(schedule.created[0]!.target.create.cwd).toBe('/workspace/main')
+    expect(pinned).toContain(marker.sessionId)
+  }, 15_000)
 
   it('returns undefined while the schedule or workspace service is absent', async () => {
     await ctx.fiber.dispose()

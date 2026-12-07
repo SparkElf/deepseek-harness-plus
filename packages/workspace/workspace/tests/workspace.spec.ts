@@ -1619,6 +1619,17 @@ describe('first-use Workspace preparation', () => {
     expect(await readFile(join(directory, 'keep.txt'), 'utf8')).toBe('keep')
   })
 
+  it('exposes the durable default Workspace independently of display order', async () => {
+    const h = await firstUse()
+    expect(h.registry.defaultWorkspace).toBeUndefined()
+    const workspace = (await h.registry.initializeDefault(h.resolveDirectory))!
+    const newer = await h.registry.create(h.directoryRoot)
+    expect(h.registry.list()[0]?.id).toBe(newer.id)
+    expect(h.registry.defaultWorkspace?.id).toBe(workspace.id)
+    await h.registry.delete(workspace.id)
+    expect(h.registry.defaultWorkspace).toBeUndefined()
+  })
+
   it('leaves initialization retryable when directory resolution fails', async () => {
     const h = await firstUse()
     h.resolveDirectory.mockRejectedValueOnce(new Error('lookup unavailable'))
