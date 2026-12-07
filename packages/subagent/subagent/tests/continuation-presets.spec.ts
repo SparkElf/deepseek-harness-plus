@@ -312,7 +312,11 @@ describe('continuable child presets', () => {
     await continueChild(ctx, childId)
     const stored = await settled(ctx, childId)
     expect(stored.meta.agentPreset).toBe(agentPreset)
-    expect(stored.events.some(event => event.type === 'agent-preset/selected')).toBe(false)
+    // A historical child without a recorded preset joins the deployment default
+    // through the factory fallback and logs that selection; a recorded preset
+    // is mounted by the restoration setup, which logs nothing new.
+    expect(stored.events.filter(event => event.type === 'agent-preset/selected').map(event => event.data.agentPreset))
+      .toEqual(agentPreset === undefined ? ['coding'] : [])
     expect((adapter.requests[0]?.tools ?? []).map(tool => tool.name)).toEqual([])
     const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
     expect(system).toContain('Historical child persona.')

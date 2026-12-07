@@ -153,7 +153,7 @@ Successful local creation appends a `subagent/catalog` fact to the parent Sessio
 
 Cold resume mounts the target's saved preset from its `agentPreset` projection or creation header without reading its creator's current composition. A missing or broken saved preset rejects restoration. The original subagent provider need not remain registered.
 
-Targets without a saved preset use host composition. Historical descriptors that saved a persona or tool restriction reapply it after preset composition. Persisted permission policies replay from the target's own log. Restoration uses the currently registered preset definition, without preserving an earlier revision across restarts.
+Targets without a saved preset join the deployment default through the agent factory's composition fallback. Historical descriptors that saved a persona or tool restriction reapply it after preset composition. Persisted permission policies replay from the target's own log. Restoration uses the currently registered preset definition, without preserving an earlier revision across restarts.
 
 The restored Agent reads its model from the child's `modelSelection` projection: a pending choice takes precedence over the latest request, and adapter-defaulted effort remains implicit. A historical descriptor that saved an initial route supplies it only when the projection has no model. The fold includes inherited fork history, so an older fork can resume with an inherited parent choice rather than its descriptor model. New children record their own initial choice after inherited history. A child with neither a recorded choice nor a complete saved route is rejected before activation; selecting its model makes it resumable. Restoration never consults the current creator or root model.
 

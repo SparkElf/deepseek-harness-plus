@@ -30,6 +30,7 @@ import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-ses
 import { SessionPreparation } from '@deepseek-ai/dsh-session-store'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
 import { ReactLoopAgent } from './agent.ts'
@@ -626,6 +627,8 @@ export class AgentLoop extends Service implements AgentFactory {
           assertLive()
           const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id)
           assertLive()
+          await raceAbort(this.composePresetFallback(agent.ctx, session), abort.signal, id)
+          assertLive()
           setupCommit?.commit()
           assertLive()
           // The mounted backend routes announced live events into the active
@@ -651,6 +654,19 @@ export class AgentLoop extends Service implements AgentFactory {
       })
       throw error
     }
+  }
+
+  /**
+   * Join an Agent whose setup bound no preset to the Session's recorded preset
+   * or the deployment default, before publication. A deployment without the
+   * preset service keeps host composition.
+   * @param agentCtx - the unpublished Agent's scoped context.
+   * @param session - Session whose recorded preset selection is preferred.
+   */
+  private async composePresetFallback(agentCtx: Context, session: Session): Promise<void> {
+    const presets = this.runtime.ctx.get('agentPresets')
+    if (presets === undefined) return
+    await presets.composeFallback(agentCtx, session)
   }
 
   /**

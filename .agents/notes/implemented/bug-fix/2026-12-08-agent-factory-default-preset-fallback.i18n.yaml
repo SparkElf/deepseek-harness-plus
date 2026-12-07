@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-08-agent-factory-default-preset-fallback.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-08-agent-factory-default-preset-fallback.md
+/agent-note-agent-factory-default-preset-composition-fallback:
+  en: 9ae244221ace61f1
+  zh: 605818c07fc690b1
+/agent-note-agent-factory-default-preset-composition-fallback/problem:
+  en: f237a66fcbeaf0de
+  zh: 086af71a30a68e65
+/agent-note-agent-factory-default-preset-composition-fallback/decision:
+  en: f8d718c46e58acbf
+  zh: 297bcefa3ff84847
+/agent-note-agent-factory-default-preset-composition-fallback/alternatives-considered:
+  en: d6a8621f28500383
+  zh: 3a9be4e102c3b41b
+/agent-note-agent-factory-default-preset-composition-fallback/consequences:
+  en: 9bccca2a7ab14457
+  zh: 8a0f551dcb96c996
+/agent-note-agent-factory-default-preset-composition-fallback/testing:
+  en: 540d29feee70220d
+  zh: a25dcadafe24bedd
+/agent-note-agent-factory-default-preset-composition-fallback/related:
+  en: a87b6a663e398029
+  zh: a87b6a663e398029

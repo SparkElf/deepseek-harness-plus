@@ -148,7 +148,7 @@ export function childSessionMeta(
 
 /** The scoped composition a child agent's creation window applies. */
 export interface ChildComposition {
-  /** Preset to mount; omission shares a supplied creator or uses host composition. */
+  /** Preset to mount; omission shares a supplied creator or joins the deployment default. */
   readonly agentPreset?: string | undefined
   /** Historical descriptor persona reapplied only during cold resume. */
   readonly persona?: string | undefined
@@ -172,7 +172,8 @@ export const SUBAGENT_DELEGATION_CONTEXT
 /**
  * Compose a child before publication and restore historical descriptor overrides.
  * Explicit selection mounts the named preset. Omission joins a supplied creator's
- * current generation; a restored child without a saved preset uses host composition.
+ * current generation; a restored child without a saved preset joins the deployment
+ * default through the agent factory's composition fallback.
  * Registrations belong to the child's scope.
  * @param childCtx - the child agent's scoped creation context.
  * @param parent - creator for fresh delegation; absent during target-only restoration.
