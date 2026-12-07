@@ -3,14 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write scripts/deploy/README.md
 /deployment-scripts:
-  en: 59c1495965c64d9b
-  zh: 5a3d37a278fdb177
+  en: 6113f09677b680c2
+  zh: 0eb312f9a3a26f25
 /deployment-scripts/why-the-step-order-matters:
   en: 2eca9e1e59aab360
   zh: 361e3c07cf989cf1
 /deployment-scripts/why-the-link-fixer-exists:
   en: 56676758d5a8bb72
   zh: 37c04d6421f89efe
+/deployment-scripts/why-the-release-link-gate-exists:
+  en: 32ee4dff3ae25625
+  zh: d5180540845c2eb8
 /deployment-scripts/why-the-v3-log-is-archived:
   en: 8d3ef038e3d89660
   zh: b7a2804eb33ef20a
