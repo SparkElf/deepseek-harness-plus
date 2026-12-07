@@ -592,7 +592,7 @@
             ]
           },
           "file": "./patches/workspace-storage-restore.patch",
-          "retireWhen": "官方 workspace 提供 storage restore 事务后退役"
+          "retireWhen": "官方 workspace 原生提供 storage restore 事务与 session-archive-admission 准入接缝后退役"
         },
         {
           "id": "wsl-native-open",
