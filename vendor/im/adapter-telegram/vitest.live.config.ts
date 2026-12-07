@@ -1,4 +1,3 @@
-import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
 import { standardDecoratorPlugin, vitestExecArgv } from '../../../vitest.shared.ts'
 
@@ -6,7 +5,8 @@ import { standardDecoratorPlugin, vitestExecArgv } from '../../../vitest.shared.
 // select the account. Not part of `pnpm run test`; run with `pnpm vitest run --config vendor/im/adapter-telegram/vitest.live.config.ts`.
 export default defineConfig({
   root: new URL('../../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
-  plugins: [tsconfigPaths({ projects: ['./tsconfig.base.json'] }), standardDecoratorPlugin()],
+  plugins: [standardDecoratorPlugin()],
+  resolve: { tsconfigPaths: true },
   test: {
     execArgv: vitestExecArgv,
     include: ['vendor/im/adapter-telegram/tests/live/**/*.live.ts'],

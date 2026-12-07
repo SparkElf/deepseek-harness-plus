@@ -8,6 +8,7 @@
  * `.agents/notes/implemented/process/2026-07-30-generated-third-party-notices.md`.
  */
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import * as yaml from 'js-yaml'
@@ -927,12 +928,109 @@ ${bundledPython.map(dep => `| [\`${dep.name}\`](${dep.repo}) | ${dep.version} | 
 `
 }
 
-/** CLI entry: default writes the notices, `--check` fails if the committed copy
- * is stale. Guarded behind an entry-point check so importing this module for
- * tests neither regenerates the committed file nor calls process.exit. */
+const STAGED_SOURCE_ONLY = /^(?:packages\/[^/]+\/[^/]+|apps\/[^/]+)\/src\//
+const NOTICE_RELEVANT_NON_SRC_PATTERNS: readonly RegExp[] = [
+  /(?:^|\/)(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|pyproject\.toml)$/,
+  /(?:^|\/)(?:tsdown(?:\.client)?\.config\.ts|vite\.config\.ts)$/,
+  /^vendor\/README\.md$/,
+  /^tsconfig\.base.*\.json$/,
+  /^scripts\/(?:gen-third-party-notices|browser-bundled-externals|build-exe-for-python-sdk)\.ts$/,
+]
+const STAGED_MAX_DIRECT_FILES = 100
+const MODULE_EDGE_LINE = /\b(?:import|export|require)\b|\bfrom\s*['"`]|@import\b|\/\*|\*\/|<script\b|<link\b|url\(/i
+
+function isNoticeRelevantNonSrc(path: string): boolean {
+  return NOTICE_RELEVANT_NON_SRC_PATTERNS.some(pattern => pattern.test(path))
+}
+
+/** Options accepted by {@link shouldRegenerateNoticesForStaged}. */
+export interface StagedNoticesCheckOptions {
+  /** Override repository root containing `THIRD_PARTY_NOTICES.md`. */
+  readonly repoRoot?: string
+  /** Override git invocation for unit tests. */
+  readonly runGit?: (args: readonly string[], cwd: string) => string
+}
+
+/**
+ * Check whether a unified-0 git diff hunk touches any import, export, asset link, or block-comment edge.
+ * @param diff - Output of `git diff --cached --unified=0`.
+ * @returns True if any changed content line could alter the resolved third-party dependency graph.
+ */
+export function hasNoticeEdgeInDiff(diff: string): boolean {
+  for (const line of diff.split(/\r?\n/)) {
+    if (line.startsWith('+++') || line.startsWith('---')) continue
+    if (!line.startsWith('+') && !line.startsWith('-')) continue
+    if (MODULE_EDGE_LINE.test(line.slice(1))) return true
+  }
+  return false
+}
+
+function stagedChangesIncludeDeletionOrRename(nameStatusZ: string): boolean {
+  const tokens = nameStatusZ.split('\0')
+  let i = 0
+  while (i < tokens.length) {
+    const status = tokens[i]
+    if (status === undefined || status === '') break
+    const code = status[0]
+    const firstPath = tokens[i + 1]?.replaceAll('\\', '/') ?? ''
+    if (code === 'R' || code === 'C') {
+      const secondPath = tokens[i + 2]?.replaceAll('\\', '/') ?? ''
+      if (STAGED_SOURCE_ONLY.test(firstPath) || isNoticeRelevantNonSrc(firstPath)
+        || STAGED_SOURCE_ONLY.test(secondPath) || isNoticeRelevantNonSrc(secondPath)) {
+        return true
+      }
+      i += 3
+      continue
+    }
+    if ((code === 'D' || code === 'T') && (STAGED_SOURCE_ONLY.test(firstPath) || isNoticeRelevantNonSrc(firstPath))) {
+      return true
+    }
+    i += 2
+  }
+  return false
+}
+
+/**
+ * Decide whether staged files require regenerating `THIRD_PARTY_NOTICES.md`.
+ * Only pure modifications/additions inside `packages/<group>/<pkg>/src/` or `apps/<app>/src/` whose staged diff lines
+ * contain no import/export/require/asset/comment-fence changes may skip full bundler graph resolution.
+ * @param stagedFiles - Repository-relative file paths passed by lefthook `{staged_files}`.
+ * @param options - Optional repository root and git runner overrides.
+ * @returns True when full `render()` is required; false when the committed notices cannot change.
+ */
+export function shouldRegenerateNoticesForStaged(
+  stagedFiles: readonly string[],
+  options: StagedNoticesCheckOptions = {},
+): boolean {
+  const repoRoot = options.repoRoot ?? root
+  const runGit = options.runGit ?? ((args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }))
+  const normalized = stagedFiles.map(file => file.replaceAll('\\', '/'))
+  if (normalized.length === 0 || normalized.length > STAGED_MAX_DIRECT_FILES) return true
+  if (!existsSync(resolve(repoRoot, OUT))) return true
+  if (normalized.some(file => !STAGED_SOURCE_ONLY.test(file))) return true
+
+  const nameStatus = runGit(['diff', '--cached', '--name-status', '-z'], repoRoot)
+  if (stagedChangesIncludeDeletionOrRename(nameStatus)) return true
+
+  const diff = runGit(['diff', '--cached', '--unified=0', '--no-color', '--', ...normalized], repoRoot)
+  return hasNoticeEdgeInDiff(diff)
+}
+
+/** CLI entry: default writes the notices, `--staged <files...>` skips non-dependency `src/` edits,
+ * `--check` fails if the committed copy is stale. Guarded behind an entry-point check so importing
+ * this module for tests neither regenerates the committed file nor calls process.exit. */
 async function main(): Promise<void> {
+  const checkMode = process.argv.includes('--check')
+  const stagedIndex = process.argv.indexOf('--staged')
+  if (!checkMode && stagedIndex !== -1) {
+    const stagedFiles = process.argv.slice(stagedIndex + 1).filter(arg => arg !== '' && !arg.startsWith('--'))
+    if (!shouldRegenerateNoticesForStaged(stagedFiles)) {
+      console.log(`gen-third-party-notices: no dependency-affecting staged changes in ${stagedFiles.length} file(s); skipped.`)
+      return
+    }
+  }
   const content = await render()
-  if (process.argv.includes('--check')) {
+  if (checkMode) {
     let committed: string | null = null
     try {
       committed = readFileSync(resolve(root, OUT), 'utf8')

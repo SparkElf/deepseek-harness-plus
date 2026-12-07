@@ -1555,10 +1555,14 @@ describe('fail-fast scheduling', () => {
         // Outlive the first descendant-sampler tick with margin so the cache
         // holds the grandchild even on a loaded runner, then exit normally
         // before the abort arrives.
-        "setTimeout(() => { process.stdout.write('child-exit\\n'); process.exit(0) }, 8000)",
+        "setTimeout(() => { process.stdout.write('child-exit\\n'); process.exit(0) }, 350)",
       ].join(';')
-      promise = runGate(gate('late-abort', { args: ['-e', script], streamOutput: true }), controller.signal)
-      const pid = await waitForGrandchildPid(writes, 'child-exit', Date.now() + 10000)
+      promise = runGate(gate('late-abort', { args: ['-e', script], streamOutput: true }), controller.signal, {
+        sampleIntervalMs: 150,
+        escalationDelayMs: 300,
+        quiescenceTimeoutMs: 3000,
+      })
+      const pid = await waitForGrandchildPid(writes, 'child-exit', Date.now() + 5000)
       // terminate must not re-enumerate over the sampler cache now that the
       // child is gone; the detached grandchild is killed from the cached list.
       await abortAndExpectTreeStopped(promise, controller, pid)
@@ -1581,26 +1585,30 @@ describe('fail-fast scheduling', () => {
         "const { spawn } = require('node:child_process')",
         // Wrapper spawns a detached grandchild with inherited stdio (its own
         // process group, holding the gate's stdout write end), prints the pid,
-        // then exits after 7 seconds — after the first sampler tick, before
-        // the second. From then on the grandchild is reparented and
+        // then exits after 250ms — after the first sampler tick (150ms), before
+        // the second (300ms). From then on the grandchild is reparented and
         // unreachable by parent id.
-        "const wrapper = spawn(process.execPath, ['-e', \"const { spawn } = require('node:child_process'); const grandchild = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'inherit' }); process.stdout.write('grandchild:' + grandchild.pid + '\\\\n'); setTimeout(() => process.exit(0), 7000)\"], { stdio: 'inherit' })",
+        "const wrapper = spawn(process.execPath, ['-e', \"const { spawn } = require('node:child_process'); const grandchild = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'inherit' }); process.stdout.write('grandchild:' + grandchild.pid + '\\\\n'); setTimeout(() => process.exit(0), 250)\"], { stdio: 'inherit' })",
         "wrapper.on('exit', () => process.stdout.write('wrapper-exited\\n'))",
         // Keep the root child alive past the abort with a heartbeat so the
         // test can abort while it is still running.
-        "setInterval(() => process.stdout.write('hb\\n'), 1000)",
+        "setInterval(() => process.stdout.write('hb\\n'), 100)",
       ].join(';')
-      promise = runGate(gate('sampler-merge', { args: ['-e', script], streamOutput: true }), controller.signal)
-      const pid = await waitForGrandchildPid(writes, 'wrapper-exited', Date.now() + 15000)
-      // Wait past the second sampler tick (t=10) with margin: a replacing tick
+      promise = runGate(gate('sampler-merge', { args: ['-e', script], streamOutput: true }), controller.signal, {
+        sampleIntervalMs: 150,
+        escalationDelayMs: 300,
+        quiescenceTimeoutMs: 3000,
+      })
+      const pid = await waitForGrandchildPid(writes, 'wrapper-exited', Date.now() + 5000)
+      // Wait past the second sampler tick (t=300ms) with margin: a replacing tick
       // would drop the reparented grandchild from the cache, after which the
       // abort cannot reach it. The root child keeps running throughout.
-      const tickDeadline = Date.now() + 10000
+      const tickDeadline = Date.now() + 2000
       const wrapperExitedAt = Date.now()
-      while (Date.now() - wrapperExitedAt < 5000 && Date.now() < tickDeadline) {
-        await new Promise(resolve => setTimeout(resolve, 50))
+      while (Date.now() - wrapperExitedAt < 250 && Date.now() < tickDeadline) {
+        await new Promise(resolve => setTimeout(resolve, 25))
       }
-      expect(Date.now() - wrapperExitedAt).toBeGreaterThanOrEqual(5000)
+      expect(Date.now() - wrapperExitedAt).toBeGreaterThanOrEqual(250)
       await abortAndExpectTreeStopped(promise, controller, pid)
     } finally {
       // A failed wait or assertion must not leave the forever-looping detached

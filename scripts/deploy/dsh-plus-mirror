@@ -2,7 +2,7 @@
 #
 # Build a deployable Plus release tree from an official DSH tag.
 #
-#   dsh-plus-mirror build --tag <official-git-tag> --into <path> [--runtime <version>] [--force]
+#   dsh-plus-mirror build --tag <official-git-tag> --into <path> [--runtime <version>] [--reuse-from <mirror>] [--force]
 #   dsh-plus-mirror check --mirror <path>
 #
 # This is a directory tree the supervisor serves, not a container image; none of these steps
@@ -39,6 +39,7 @@
 set -euo pipefail
 
 NODE_BIN=/root/.nvm/versions/node/v24.22.3/bin
+[ -d "$NODE_BIN" ] || NODE_BIN="$(dirname "$(command -v node)")"
 export PATH="$NODE_BIN:$PATH"
 
 # Registry the mirror's installs resolve from. The China mirror is the default because a
@@ -52,6 +53,7 @@ export PATH="$NODE_BIN:$PATH"
 export DSH_PLUS_REGISTRY="${DSH_PLUS_REGISTRY:-https://registry.npmmirror.com}"
 export DSH_PLUS_REGISTRY_FALLBACK="${DSH_PLUS_REGISTRY_FALLBACK:-https://registry.npmjs.org}"
 export npm_config_registry="$DSH_PLUS_REGISTRY"
+DSH_HOME="${DSH_HOME:-/root/.dsh}"
 PLUS_REPO=${PLUS_REPO:-/root/projects/deepseek-harness-plus}
 
 usage() {
@@ -72,7 +74,7 @@ step() { echo "  [mirror] $*"; }
 # wrong acceptance costs the running deployment.
 assert_not_in_use() {
   local target="$1" force="$2" output="" status=0
-  output="$("$NODE_BIN/node" /root/.dsh/supervisor/release-in-use.mjs --release "$target" 2>&1)" || status=$?
+  output="$("$NODE_BIN/node" "$DSH_HOME/supervisor/release-in-use.mjs" --release "$target" 2>&1)" || status=$?
   [ "$status" -eq 0 ] && return 0
   echo "$output" >&2
   if [ "$force" = "1" ]; then
@@ -133,9 +135,89 @@ EOF
   exit 2
 }
 
+# ── base fingerprint & reuse ──────────────────────────────────────────────────
+compute_base_fingerprint() {
+  local plus_repo="$1" tag="$2"
+  local tag_commit build_script
+  tag_commit="$(git -C "$plus_repo" rev-parse "refs/tags/$tag^{commit}")"
+  build_script="$DSH_HOME/dsh-plus-build"
+  [ -f "$build_script" ] || build_script="$plus_repo/scripts/deploy/dsh-plus-build"
+  "$NODE_BIN/node" - "$plus_repo" "$tag" "$tag_commit" "$build_script" <<'NODE'
+const { createHash } = require('node:crypto')
+const { existsSync, readdirSync, readFileSync } = require('node:fs')
+const { join } = require('node:path')
+
+const [plusRepo, tag, tagCommit, buildScript] = process.argv.slice(2)
+const npmPatchDir = join(plusRepo, 'patches', 'npm')
+const patchFiles = []
+if (existsSync(npmPatchDir)) {
+  for (const entry of readdirSync(npmPatchDir).sort()) {
+    const manifestPath = join(npmPatchDir, entry, 'package.json')
+    if (!existsSync(manifestPath)) continue
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    if (manifest?.dshPatch?.variants?.[0]?.target?.kind !== 'dsh-source') continue
+    patchFiles.push(`patches/npm/${entry}/package.json`)
+    const patchesDir = join(npmPatchDir, entry, 'patches')
+    if (existsSync(patchesDir)) {
+      for (const patch of readdirSync(patchesDir).filter(file => file.endsWith('.patch')).sort()) {
+        patchFiles.push(`patches/npm/${entry}/patches/${patch}`)
+      }
+    }
+  }
+}
+const patchHash = createHash('sha256')
+for (const rel of patchFiles.sort()) {
+  patchHash.update(rel).update('\0').update(readFileSync(join(plusRepo, rel)))
+}
+const patchSetSha256 = patchHash.digest('hex')
+const buildScriptSha256 = createHash('sha256').update(readFileSync(buildScript)).digest('hex')
+const payload = {
+  version: 1,
+  tag,
+  tagCommit,
+  nodeAbi: process.versions.modules,
+  buildScriptSha256,
+  patchSetSha256,
+}
+const baseSignature = createHash('sha256').update(JSON.stringify(payload)).digest('hex')
+process.stdout.write(`${JSON.stringify({ ...payload, baseSignature }, null, 2)}\n`)
+NODE
+}
+
+verify_reuse_source() {
+  local source="$1" target="$2" expected_json="$3"
+  [ -d "$source" ] || { echo "  [mirror] --reuse-from does not exist: $source" >&2; exit 2; }
+  local real_source real_target
+  real_source="$("$NODE_BIN/node" -e "const fs=require('node:fs');process.stdout.write(fs.realpathSync(process.argv[1]))" "$source")"
+  real_target="$("$NODE_BIN/node" -e "const fs=require('node:fs'),path=require('node:path');const p=path.resolve(process.argv[1]);try{process.stdout.write(fs.realpathSync(p))}catch{const d=path.dirname(p);try{process.stdout.write(path.join(fs.realpathSync(d),path.basename(p)))}catch{process.stdout.write(p)}}" "$target")"
+  [ "$real_source" != "$real_target" ] || { echo "  [mirror] refusing --reuse-from pointing to target itself: $source" >&2; exit 2; }
+  if [ ! -f "$source/.dsh-build/client-build-environment.json" ] || [ ! -f "$source/apps/cli/lib/bin.js" ]; then
+    echo "  [mirror] --reuse-from is not a built release tree: $source" >&2
+    exit 2
+  fi
+  if [ ! -f "$source/.dsh-mirror-base.json" ]; then
+    echo "  [mirror] --reuse-from lacks .dsh-mirror-base.json fingerprint: $source (run a fresh build once to establish a stamped base)" >&2
+    exit 2
+  fi
+  "$NODE_BIN/node" - "$source/.dsh-mirror-base.json" "$expected_json" <<'NODE'
+const fs = require('node:fs')
+const [stampPath, expectedRaw] = process.argv.slice(2)
+const actual = JSON.parse(fs.readFileSync(stampPath, 'utf8'))
+const expected = JSON.parse(expectedRaw)
+const diffs = []
+for (const key of ['version', 'tagCommit', 'nodeAbi', 'buildScriptSha256', 'patchSetSha256', 'baseSignature']) {
+  if (actual[key] !== expected[key]) diffs.push(`${key}: source=${JSON.stringify(actual[key])} current=${JSON.stringify(expected[key])}`)
+}
+if (diffs.length > 0) {
+  console.error('  [mirror] refusing --reuse-from due to base mismatch:\n    ' + diffs.join('\n    '))
+  process.exit(2)
+}
+NODE
+}
+
 # ── build ─────────────────────────────────────────────────────────────────────
 cmd_build() {
-  local tag="" mirror="" runtime="" force="0"
+  local tag="" mirror="" runtime="" reuse_from="" force="0"
   while [ $# -gt 0 ]; do
     case "$1" in
       --tag) tag="$2"; shift 2 ;;
@@ -146,6 +228,7 @@ cmd_build() {
         echo "  [mirror] --mirror is now --into; the target is a release tree, not a container image" >&2
         mirror="$2"; shift 2 ;;
       --runtime) runtime="$2"; shift 2 ;;
+      --reuse-from) reuse_from="$2"; shift 2 ;;
       --force) force="1"; shift ;;
       *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
@@ -160,73 +243,89 @@ cmd_build() {
     exit 2
   }
 
+  local base_fingerprint
+  base_fingerprint="$(compute_base_fingerprint "$PLUS_REPO" "$tag")"
+
+  if [ -n "$reuse_from" ]; then
+    verify_reuse_source "$reuse_from" "$mirror" "$base_fingerprint"
+  fi
+
   # Before the removal, not after: the damage these prevent is the removal itself.
   assert_not_in_use "$mirror" "$force"
   assert_target_is_new "$mirror" "$force"
 
-  step "extracting $tag into $mirror"
-  rm -rf "$mirror"
-  mkdir -p "$mirror"
-  git archive "$tag" | tar -x -C "$mirror"
-  # The patch application below uses git apply, so the tree needs an index.
-  ( cd "$mirror" && git init -q . && git add -A && git -c user.email=mirror@local -c user.name=mirror commit -qm "official $tag" )
+  if [ -n "$reuse_from" ]; then
+    step "reusing verified base tree from $reuse_from into $mirror"
+    rm -rf "$mirror"
+    mkdir -p "$mirror"
+    tar --exclude='./profiles' --exclude='./.dsh-mirror-base.json' -cf - -C "$reuse_from" . | tar -xf - -C "$mirror"
+    printf '%s\n' "$base_fingerprint" > "$mirror/.dsh-mirror-base.json"
+  else
+    step "extracting $tag into $mirror"
+    rm -rf "$mirror"
+    mkdir -p "$mirror"
+    git archive "$tag" | tar -x -C "$mirror"
+    # The patch application below uses git apply, so the tree needs an index.
+    ( cd "$mirror" && git init -q . && git add -A && git -c user.email=mirror@local -c user.name=mirror commit -qm "official $tag" )
 
-  # The directory is what gets applied, but the distribution is what was reviewed, and those are two
-  # facts nothing compared: a directory added without a declaration is applied unreviewed, and a
-  # declaration whose directory is gone is skipped silently. Both directions are checked before
-  # anything is applied, because the alternative is discovering the difference from a running tree.
-  step "checking the reviewed patch set"
-  # The patch set is embedded in the distribution and validated when it is read; the directory of
-  # independent patch packages this gate compared against no longer exists.
-  if ! "$NODE_BIN/npx" tsx -e "import('$PLUS_REPO/packages/bundle/plus/src/patch-set.ts').then(m => m.readPatchSet('$PLUS_REPO/packages/bundle/plus', JSON.parse(require('node:fs').readFileSync('$PLUS_REPO/packages/bundle/plus/package.json','utf8'))))"; then
-    echo "  [mirror] the embedded patch set is invalid; nothing was applied" >&2
-    exit 1
-  fi
-
-  step "applying the reviewed dsh-source patches"
-  local applied=0 failed="" expected=0
-  # Counted by a script rather than an inline `node -e`: the shell quoting inside a quoted string
-  # does not survive a rewrite, and a miscounted expectation would fail the build for the wrong reason.
-  local counter="$DSH_HOME/count-source-patches.mjs"
-  [ -f "$counter" ] || counter="$PLUS_REPO/scripts/deploy/count-source-patches.mjs"
-  expected="$("$NODE_BIN/node" "$counter" "$PLUS_REPO")"
-  for manifest in "$PLUS_REPO"/patches/npm/*/package.json; do
-    local dir patch
-    dir="$(dirname "$manifest")"
-    # Only a source patch lands in the mirror; an npm patch targets a third party.
-    local kind
-    kind="$("$NODE_BIN/node" -e "const m=require('$manifest');const v=m.dshPatch?.variants?.[0]?.target?.kind;process.stdout.write(v??'')" 2>/dev/null || true)"
-    [ "$kind" = "dsh-source" ] || continue
-    patch="$(ls "$dir"/patches/*.patch 2>/dev/null | head -n1)"
-    [ -n "$patch" ] || continue
-    if ( cd "$mirror" && git apply --3way "$patch" >/dev/null 2>&1 ); then
-      applied=$((applied + 1))
-    else
-      failed="$failed $(basename "$dir")"
+    # The directory is what gets applied, but the distribution is what was reviewed, and those are two
+    # facts nothing compared: a directory added without a declaration is applied unreviewed, and a
+    # declaration whose directory is gone is skipped silently. Both directions are checked before
+    # anything is applied, because the alternative is discovering the difference from a running tree.
+    step "checking the reviewed patch set"
+    # The patch set is embedded in the distribution and validated when it is read; the directory of
+    # independent patch packages this gate compared against no longer exists.
+    if ! "$NODE_BIN/npx" tsx -e "import('$PLUS_REPO/packages/bundle/plus/src/patch-set.ts').then(m => m.readPatchSet('$PLUS_REPO/packages/bundle/plus', JSON.parse(require('node:fs').readFileSync('$PLUS_REPO/packages/bundle/plus/package.json','utf8'))))"; then
+      echo "  [mirror] the embedded patch set is invalid; nothing was applied" >&2
+      exit 1
     fi
-  done
-  step "patches applied: $applied of $expected"
-  [ -z "$failed" ] || { echo "  [mirror] FAILED patches:$failed" >&2; exit 1; }
-  # A count is the only thing that catches a patch the loop skipped without failing: the glob and the
-  # kind filter can both pass over one silently, and the build would then ship a tree missing a
-  # reviewed change. Reported against the expected count rather than on its own.
-  if [ "$applied" != "$expected" ]; then
-    echo "  [mirror] applied $applied of $expected reviewed source patches" >&2
-    exit 1
-  fi
 
-  # A patch that stops compiling is the failure the release boundary cannot see: git
-  # apply reconciles a moved hunk by context, so a signature the patch calls still has
-  # to exist. The host face compiles the packages these patches touch.
-  step "typechecking the patched tree (host face)"
-  if ! ( cd "$mirror" && npx tsc -b tsconfig.host.json >/tmp/dsh-plus-mirror-tsc.log 2>&1 ); then
-    echo "  [mirror] typecheck failed; see /tmp/dsh-plus-mirror-tsc.log" >&2
-    tail -n 20 /tmp/dsh-plus-mirror-tsc.log >&2
-    exit 1
-  fi
+    step "applying the reviewed dsh-source patches"
+    local applied=0 failed="" expected=0
+    # Counted by a script rather than an inline `node -e`: the shell quoting inside a quoted string
+    # does not survive a rewrite, and a miscounted expectation would fail the build for the wrong reason.
+    local counter="$DSH_HOME/count-source-patches.mjs"
+    [ -f "$counter" ] || counter="$PLUS_REPO/scripts/deploy/count-source-patches.mjs"
+    expected="$("$NODE_BIN/node" "$counter" "$PLUS_REPO")"
+    for manifest in "$PLUS_REPO"/patches/npm/*/package.json; do
+      local dir patch
+      dir="$(dirname "$manifest")"
+      # Only a source patch lands in the mirror; an npm patch targets a third party.
+      local kind
+      kind="$("$NODE_BIN/node" -e "const m=require('$manifest');const v=m.dshPatch?.variants?.[0]?.target?.kind;process.stdout.write(v??'')" 2>/dev/null || true)"
+      [ "$kind" = "dsh-source" ] || continue
+      patch="$(ls "$dir"/patches/*.patch 2>/dev/null | head -n1)"
+      [ -n "$patch" ] || continue
+      if ( cd "$mirror" && git apply --3way "$patch" >/dev/null 2>&1 ); then
+        applied=$((applied + 1))
+      else
+        failed="$failed $(basename "$dir")"
+      fi
+    done
+    step "patches applied: $applied of $expected"
+    [ -z "$failed" ] || { echo "  [mirror] FAILED patches:$failed" >&2; exit 1; }
+    # A count is the only thing that catches a patch the loop skipped without failing: the glob and the
+    # kind filter can both pass over one silently, and the build would then ship a tree missing a
+    # reviewed change. Reported against the expected count rather than on its own.
+    if [ "$applied" != "$expected" ]; then
+      echo "  [mirror] applied $applied of $expected reviewed source patches" >&2
+      exit 1
+    fi
 
-  step "building the mirror (brand profile official)"
-  /root/.dsh/dsh-plus-build "$mirror"
+    # A patch that stops compiling is the failure the release boundary cannot see: git
+    # apply reconciles a moved hunk by context, so a signature the patch calls still has
+    # to exist. The host face compiles the packages these patches touch.
+    step "typechecking the patched tree (host face)"
+    if ! ( cd "$mirror" && npx tsc -b tsconfig.host.json >/tmp/dsh-plus-mirror-tsc.log 2>&1 ); then
+      echo "  [mirror] typecheck failed; see /tmp/dsh-plus-mirror-tsc.log" >&2
+      tail -n 20 /tmp/dsh-plus-mirror-tsc.log >&2
+      exit 1
+    fi
+
+    step "building the mirror (brand profile official)"
+    "$DSH_HOME/dsh-plus-build" "$mirror"
+    printf '%s\n' "$base_fingerprint" > "$mirror/.dsh-mirror-base.json"
+  fi
 
   step "creating the profile from the distribution"
   # The distribution writes the profile itself now: the generated standalone manifest that used to
@@ -277,7 +376,7 @@ PROFILE
   # the first pass. The distribution records its decision; this applies it and installs
   # again, which is also the pass that creates the workspace links.
   step "resolving the profile's allowBuilds placeholders"
-  "$NODE_BIN/node" /root/.dsh/dsh-plus-allow-builds \
+  "$NODE_BIN/node" "$DSH_HOME/dsh-plus-allow-builds" \
     --profile "$mirror/profiles/plus" \
     --distribution "$PLUS_REPO/packages/bundle/plus/package.json"
 
@@ -309,7 +408,7 @@ PROFILE
   fi
 
   step "relinking the @deepseek-ai scope to the mirror's sources"
-  "$NODE_BIN/node" /root/.dsh/supervisor/relink-release.mjs --release "$mirror" --profile "$mirror/profiles/plus"
+  "$NODE_BIN/node" "$DSH_HOME/supervisor/relink-release.mjs" --release "$mirror" --profile "$mirror/profiles/plus"
 
   # The profile's scope must cover every package the mirror's own sources declare, not just
   # the ones the standalone manifest lists. A first relink from a freshly created profile
@@ -319,7 +418,7 @@ PROFILE
   # built without it held 78 links where the previous release held 329, and computer-use and
   # the schedule UI were among the packages a plugin could not resolve.
   step "relinking again over the mirror's full source set"
-  "$NODE_BIN/node" /root/.dsh/supervisor/relink-release.mjs --release "$mirror" --profile "$mirror/profiles/plus"
+  "$NODE_BIN/node" "$DSH_HOME/supervisor/relink-release.mjs" --release "$mirror" --profile "$mirror/profiles/plus"
 
   # The patch directories are the reviewed patches applied to published plugin packages, and
   # the profile is what the launcher patches against. They live under the profile rather than
@@ -331,11 +430,11 @@ PROFILE
   # serving link is what makes this correct for a mirror at any path.
   step "carrying the reviewed patch directories into the profile"
   local serving
-  serving="$(readlink -f /root/.dsh/profiles/plus 2>/dev/null || true)"
+  serving="$(readlink -f "$DSH_HOME/profiles/plus" 2>/dev/null || true)"
   # A mirror keeps its profile at profiles/plus, so both sides are named directly rather than
   # through a fixed child name.
   if [ -n "$serving" ] && [ -d "$mirror/profiles/plus" ]; then
-    "$NODE_BIN/node" /root/.dsh/supervisor/carry-profile-state.mjs \
+    "$NODE_BIN/node" "$DSH_HOME/supervisor/carry-profile-state.mjs" \
       --from-profile "$serving" \
       --to-profile "$mirror/profiles/plus" || true
   else
@@ -356,7 +455,7 @@ PROFILE
   # runtime is rejected outright until an exemption names it. Deriving the list keeps
   # it in step with whatever the distribution currently pins.
   step "writing the profile compatibility exemptions"
-  "$NODE_BIN/node" /root/.dsh/dsh-plus-exemptions \
+  "$NODE_BIN/node" "$DSH_HOME/dsh-plus-exemptions" \
     --runtime "${runtime:-}" \
     --manifest "$PLUS_REPO/packages/bundle/plus/package.json" \
     --out "$mirror/profiles/plus/compatibility.json"
@@ -367,7 +466,7 @@ PROFILE
   # mirror in which `dsh-host-webserver` is alpha.1 beside an alpha.2 `dsh-web-app`, whose
   # `isWildcardHost` import then fails the whole tree.
   step "repairing shadowed packages"
-  "$NODE_BIN/node" /root/.dsh/supervisor/repair-shadowed-scope.mjs \
+  "$NODE_BIN/node" "$DSH_HOME/supervisor/repair-shadowed-scope.mjs" \
     --release "$mirror" --profile "$mirror/profiles/plus" || true
 
   # The workspace links the repair just made point at the release sources, which import
@@ -389,7 +488,7 @@ cmd_check() {
     esac
   done
   [ -n "$mirror" ] || usage 2
-  "$NODE_BIN/node" /root/.dsh/supervisor/check-profile-scope.mjs --release "$mirror" | tail -n 4
+  "$NODE_BIN/node" "$DSH_HOME/supervisor/check-profile-scope.mjs" --release "$mirror" | tail -n 4
 }
 
 case "${1:-}" in

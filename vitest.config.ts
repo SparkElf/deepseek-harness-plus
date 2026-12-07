@@ -1,7 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import tsconfigPaths from 'vite-tsconfig-paths'
 import { resolvePwshPath } from './packages/shell/pwsh-local/src/resolve.ts'
 import { defineConfig } from 'vitest/config'
 import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
@@ -16,11 +15,8 @@ import { localTestWorkerBudget } from './scripts/parallelism.ts'
 // require()s custom reporters (which is also why the reporter is CJS).
 const uncoveredLocationsReporter = fileURLToPath(new URL('./scripts/coverage-uncovered-locations.cjs', import.meta.url))
 
-// Resolution facade shared by every plugin instance below: tsconfig.base.json
-// has no include, which vite-tsconfig-paths treats as match-all, so its paths
-// map applies to every test file. paths must win over package exports so built
-// lib/ never loads a second module-singleton copy.
-const pathsPlugin = (): ReturnType<typeof tsconfigPaths> => tsconfigPaths({ projects: ['./tsconfig.base.json'] })
+// Native Vite 8 tsconfigPaths resolution uses root tsconfig.json (which extends
+// tsconfig.base.json) and package tsconfigs so workspace source paths win over built lib/.
 
 const windowsUnsupportedPackages = process.platform === 'win32'
   ? [
@@ -266,15 +262,15 @@ const generatedRemoteAliases = {
   },
 }
 const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases }
+const testResolve = { alias: testingAliases, tsconfigPaths: true }
 const testPlugins = () => [
-  pathsPlugin(),
   standardDecoratorPlugin(),
   sourceRemotePlugin(import.meta.dirname, '@deepseek-ai/dsh-client-remote-connection'),
 ]
 
 export default defineConfig({
   plugins: testPlugins(),
-  resolve: { alias: testingAliases },
+  resolve: testResolve,
   test: {
     ...localWorkerBudget,
     setupFiles: [
@@ -288,7 +284,7 @@ export default defineConfig({
     projects: [
       {
         plugins: testPlugins(),
-        resolve: { alias: testingAliases },
+        resolve: testResolve,
         test: {
           name: 'thread-safe',
           execArgv: vitestExecArgv,
@@ -311,7 +307,7 @@ export default defineConfig({
       },
       {
         plugins: testPlugins(),
-        resolve: { alias: testingAliases },
+        resolve: testResolve,
         test: {
           name: 'process-bound',
           // Runner import tests require VM modules; the missing-flag test stays in thread-safe.
@@ -330,7 +326,7 @@ export default defineConfig({
       },
       {
         plugins: testPlugins(),
-        resolve: { alias: testingAliases },
+        resolve: testResolve,
         test: {
           name: 'browser-bound',
           execArgv: vitestExecArgv,

@@ -6,11 +6,11 @@
   en: 0d7399a58529b9eb
   zh: 7f445b06430f21a4
 /testing-policy/tiers:
-  en: 29e64525fdf54929
-  zh: bbddb2a55022e525
+  en: bddac22e530be836
+  zh: e299af6827e6b61d
 /testing-policy/how-specs-execute:
-  en: 022c534e72e23142
-  zh: c07a20994224f37c
+  en: 298c13b105e86eae
+  zh: 4f1b0b7742fb7b49
 /testing-policy/the-with-key-policy-inference-is-cheap-here:
   en: d555af53068bf523
   zh: ddc4265e5de5b3be
@@ -21,14 +21,14 @@
   en: e7cbafc4f96b72c2
   zh: 0c5a0aa2afd9a812
 /testing-policy/test-the-real-entry-path:
-  en: 002e4c4a1bcbef50
-  zh: c3dd3820c0b2164f
+  en: 3631fb47fe7c54e2
+  zh: dfd1763f076165d4
 /testing-policy/test-resolution-source-plane-only:
-  en: adb6ffb85625be0f
-  zh: 0f8c682cd8c654de
+  en: 5f39a533243030b8
+  zh: c11c79ad444d9533
 /testing-policy/test-subprocess-launch-modes:
   en: 947f02e58ed83aa3
   zh: 3a974a2b2ed072c2
 /testing-policy/when-a-snapshot-test-is-required:
-  en: 055966993c5392c0
-  zh: eb35536ad2c4320b
+  en: bc88377209d1077a
+  zh: 369a688d74a11df2
