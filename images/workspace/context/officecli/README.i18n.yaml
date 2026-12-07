@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write images/workspace/context/officecli/README.md
+/officecli-docx-style-packs:
+  en: 7dc273d30d38cb54
+  zh: ee6303c141f3b3fb
+/officecli-docx-style-packs/directory:
+  en: 202ac5a8b5018b35
+  zh: e935e1a07ce31963
+/officecli-docx-style-packs/usage:
+  en: e9a52b241004939d
+  zh: 607436ea7c343cef
+/officecli-docx-style-packs/template-contents:
+  en: 7fe6236bb05de106
+  zh: d5d1c992d3d45bc3
+/officecli-docx-style-packs/regenerate-verify:
+  en: effb703e87697e9b
+  zh: fa444e3591fe4b34

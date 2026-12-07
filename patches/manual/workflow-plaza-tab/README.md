@@ -1,5 +1,7 @@
 # Manual patch: 「工作流广场」 tab in the automation-task page
 
+English | [中文](README.zh.md)
+
 ## What this adds
 
 A fourth tab, `工作流广场` / *Workflow plaza*, inside the existing automation-task page

@@ -1,5 +1,7 @@
 # images/workspace/context — Docker build context
 
+English | [中文](README.zh.md)
+
 This directory is the `docker build` context for all three workspace images. Its layout mirrors
 `dataops/infra/docker-workspace` one-to-one so that every `COPY <path>` in the Dockerfiles resolves
 without editing the build definitions. The mirror is byte-identical apart from:

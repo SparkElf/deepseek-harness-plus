@@ -1,5 +1,7 @@
 # Manual patch: lenient `image/offload` replay for npm installs
 
+English | [中文](README.zh.md)
+
 This directory holds a patch that the release path does **not** apply. It exists because
 one of the two fixes that make a session readable has no path into an npm installation.
 

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/artifact-app/README.md
+/sparkelf-dsh-artifact-app:
+  en: 6a04200d51f83361
+  zh: dba5cd7a63ccb83d
+/sparkelf-dsh-artifact-app/composition:
+  en: 1a0d3e3282f42d0c
+  zh: 95c03792170987af
+/sparkelf-dsh-artifact-app/tools:
+  en: 29f02e442ada324e
+  zh: 925b9437983060b0
+/sparkelf-dsh-artifact-app/client:
+  en: b49b90b785a9b273
+  zh: b74b082c31e2f219
+/sparkelf-dsh-artifact-app/external-cockpits-m1:
+  en: d098ac0647fdec60
+  zh: b3a87b6a19dac1a0
+/sparkelf-dsh-artifact-app/external-cockpits-m2-credentials-host-login-screenshots:
+  en: e6b35e33cb9f5e50
+  zh: 61849167172ea8ce
+/sparkelf-dsh-artifact-app/external-cockpits-m2-credentials-host-login-screenshots/login-recipe:
+  en: d9fb0ed29f9ad0a8
+  zh: 00af470d969e3b50
+/sparkelf-dsh-artifact-app/external-cockpits-m2-credentials-host-login-screenshots/security-boundary:
+  en: 059e78984107e62a
+  zh: 10de7dcbbc36f674
+/sparkelf-dsh-artifact-app/configuration:
+  en: 37f210b46aa90130
+  zh: 2d7d5609a9ed3cc3
+/sparkelf-dsh-artifact-app/security:
+  en: dc1a702675a5129d
+  zh: 5c3ca1087da20d3f
+/sparkelf-dsh-artifact-app/development:
+  en: 08b48c3d0b1898f2
+  zh: 6aa206f09591de9b

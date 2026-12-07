@@ -2,6 +2,8 @@
 
 Status: implemented
 
+English | [中文](2026-11-08-scoped-credentials-per-session.zh.md)
+
 ## Problem
 
 A workspace belongs to one DataOps principal, and every managed call carries that principal's JWT.

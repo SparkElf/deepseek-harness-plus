@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write patches/manual/workflow-plaza-tab/README.md
+/manual-patch-tab-in-the-automation-task-page:
+  en: 2ca4930bccff4b49
+  zh: c3d5b7cfb4da0705
+/manual-patch-tab-in-the-automation-task-page/what-this-adds:
+  en: 7c4da47f8de3684f
+  zh: 01bfb797e3c2a6e7
+/manual-patch-tab-in-the-automation-task-page/why-it-is-manual:
+  en: a8dcdba036cc5730
+  zh: 71e5d8b13cc36c68
+/manual-patch-tab-in-the-automation-task-page/base-version:
+  en: 172fd31f95451da8
+  zh: 870682944a0ae326
+/manual-patch-tab-in-the-automation-task-page/apply:
+  en: 6b90e569e3ce00f5
+  zh: fc60e53aad7376b5
+/manual-patch-tab-in-the-automation-task-page/image-integration:
+  en: 606f576d3d0b71ef
+  zh: f74b94a45ceabd5c
+/manual-patch-tab-in-the-automation-task-page/gate:
+  en: dd4c088f0140dfdb
+  zh: a3957fc744e4a8d8
+/manual-patch-tab-in-the-automation-task-page/when-upgrading-ui-schedule:
+  en: c6502c21ee4ea4d7
+  zh: c35af744330217a2
