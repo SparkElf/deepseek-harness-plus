@@ -62,12 +62,19 @@ describe('assertEditionBundlesResolve', () => {
     expect(() => assertEditionBundlesResolve(distribution('dsh-better-sidebar'))).not.toThrow()
   })
 
-  it('refuses a bundle row that names the scoped build instead of its alias directory', () => {
-    // The #553 defect: the row names @sparkelf/dsh-better-sidebar while the install
-    // directory is dsh-better-sidebar, so the loader would skip the row silently.
-    expect(() => assertEditionBundlesResolve(distribution('@sparkelf/dsh-better-sidebar')))
-      .toThrow(/mounts bundle @sparkelf\/dsh-better-sidebar/u)
-    expect(() => assertEditionBundlesResolve(distribution('@sparkelf/dsh-better-sidebar')))
-      .toThrow(/the alias directory is dsh-better-sidebar/u)
+  it('normalizes a scoped build row to its alias install key', () => {
+    // The #553 defect (the row names @sparkelf/dsh-better-sidebar while the install directory is
+    // dsh-better-sidebar, so the loader skipped it) is fixed by #561: projectEdition follows the
+    // alias install key, so the scoped row resolves rather than mounting nothing.
+    expect(() => assertEditionBundlesResolve(distribution('@sparkelf/dsh-better-sidebar'))).not.toThrow()
+  })
+
+  it('refuses a bundle row that no projected dependency key or alias resolves', () => {
+    // The safety net still catches a scoped row that no alias targets and no key spells: it is
+    // neither a runtime-closure row nor the profile anchor, so it would mount nothing.
+    expect(() => assertEditionBundlesResolve(distribution('@sparkelf/dsh-ghost')))
+      .toThrow(/mounts bundle @sparkelf\/dsh-ghost/u)
+    expect(() => assertEditionBundlesResolve(distribution('@sparkelf/dsh-ghost')))
+      .toThrow(/not a projected dependency key/u)
   })
 })
