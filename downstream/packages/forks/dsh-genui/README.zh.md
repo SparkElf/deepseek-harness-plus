@@ -1,3 +1,7 @@
+# GenUI for DeepSeek Harness
+
+[English](README.md) | 中文
+
 <div align="center">
 
 <img src="./assets/genui-logo.svg" width="380" alt="GenUI for DeepSeek Harness">
@@ -19,9 +23,9 @@
 
 <p align="center">
   <a href="https://omdsh-dev.github.io/dsh-genui/"><strong>🌐 在线产品站</strong></a> · 
-  <a href="#-真实界面预览"><strong>🎬 界面演示</strong></a> · 
-  <a href="#-快速开始"><strong>🚀 快速开始</strong></a> · 
-  <a href="#-核心能力全景"><strong>🧩 核心特性</strong></a> · 
+  <a href="#-real-interface-showcase"><strong>🎬 界面演示</strong></a> ·
+  <a href="#-quick-start"><strong>🚀 快速开始</strong></a> ·
+  <a href="#-capability-matrix"><strong>🧩 核心特性</strong></a> ·
   <a href="./SKILL.md"><strong>📖 组件语法 (SKILL.md)</strong></a>
 </p>
 
@@ -32,12 +36,13 @@
 GenUI 将大模型的文本回答无缝升级为**安全、可交互的原生 DSH 界面**。
 
 > [!IMPORTANT]
-> 安装 GenUI 时请使用完整 npm 包名 **`@changfenhuang/dsh-genui`**。安装步骤见[快速开始](#-快速开始)。
+> 安装 GenUI 时请使用完整 npm 包名 **`@changfenhuang/dsh-genui`**。安装步骤见[快速开始](#-quick-start)。
 
 例如当你询问「这个月订单表现如何？」，模型给出的回答不再只是一串文字，而是边打字边在正文中展开一张**可排序的数据面板**、一段**内嵌音视频**、一个**可拖拽调参的函数图像**、一组**即时判卷的测验**，或是一个**常驻的会话工作区**——文本与 UI 和谐共存，浑然一体。
 
 ---
 
+<a id="-real-interface-showcase"></a>
 ## 🎬 真实界面预览
 
 > [!NOTE]
@@ -76,6 +81,7 @@ https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 
 ---
 
+<a id="-quick-start"></a>
 ## 🚀 快速开始
 
 ### 1. 环境准备
@@ -89,7 +95,7 @@ https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 在终端中执行以下命令（一键全自动拉取依赖）：
 
 ```sh
-# 安装并激活至 DSH web profile（公开包，无需登录 npm）
+# Public npm package (works without an npm account)
 dsh plugin --profile web add @changfenhuang/dsh-genui
 ```
 
@@ -101,7 +107,7 @@ dsh plugin --profile web add @changfenhuang/dsh-genui
 1. 重启 DSH web 服务，并在浏览器中执行**硬刷新**（`Cmd + Shift + R` 或 `Ctrl + F5`）。
 2. 在 DSH 中开启一个**新会话**，发送以下指令：
    ```text
-   用 dsh-ui 画一个带可排序服务表的统计看板。
+   Use dsh-ui to draw a stats dashboard with a sortable service table.
    ```
 3. **预期效果**：回答中的代码块将实时转变为精美的交互式仪表盘，而非原样文本。
 4. **控制台激活检测**：打开浏览器开发者工具 Console，若看到输出 `[genui] client active; fence-channel=dom`，说明客户端已成功激活。
@@ -112,7 +118,7 @@ dsh plugin --profile web add @changfenhuang/dsh-genui
 > ### ⚠️ 安装避坑指南
 >
 > 1. **切勿使用 `link:` 安装刚 git clone 的目录**：
->    纯 `link:` 不会自动安装 Mermaid、Three.js、React 等对等依赖，导致前端渲染报错。日常使用请走 npm 安装；仅本地源码开发时才使用 link（见[开发者指南](#-开发者指南)）。
+>    纯 `link:` 不会自动安装 Mermaid、Three.js、React 等对等依赖，导致前端渲染报错。日常使用请走 npm 安装；仅本地源码开发时才使用 link（见[开发者指南](#-developer-guide)）。
 > 2. **从旧包名 `@omdsh-dev` 迁移**：
 >    若在 v0.9.2 之前使用过 GitHub 源或旧组织名安装，请执行：
 >    ```sh
@@ -122,18 +128,19 @@ dsh plugin --profile web add @changfenhuang/dsh-genui
 
 ---
 
+<a id="-capability-matrix"></a>
 ## 🧩 核心能力全景
 
 `dsh-genui` 的所有组件与交互受严格的白名单规范约束，兼顾丰富表现力与高安全性。完整字段定义见 [SKILL.md](./SKILL.md)。
 
 ```
-dsh-genui 核心能力矩阵
-├── 🌊 1. 边流边渲染 (Streaming UI)
-├── 🎨 2. 30+ 丰富组件生态 (Components Matrix)
-├── ⚡ 3. 本地优先即时交互 (Local-First Experience)
-├── 🔄 4. 闭环事件回传系统 (Action Event-Loop)
-├── 📌 5. 常驻会话工作台 (Session Panel & Templates)
-└── 🛡️ 6. 安全沙箱与容错自愈 (Safety & Self-Healing)
+dsh-genui Capabilities
+├── 🌊 1. Streaming & Realtime Mounting
+├── 🎨 2. 30+ Component Ecosystem
+├── ⚡ 3. Local-First Responsiveness
+├── 🔄 4. Bidirectional Action Event Loop
+├── 📌 5. Persistent Session Workspace & Templates
+└── 🛡️ 6. Sandboxing, Guards & Self-Healing
 ```
 
 ### 1. 🌊 边流边渲染 (Streaming UI)
@@ -155,6 +162,7 @@ dsh-genui 核心能力矩阵
   - 支持多曲线绘制（line / area / scatter），公式支持三角函数、对数、幂运算等；
   - **动态参数滑块**：拖动滑块前端毫秒级重绘，锁定 Y 轴，支持自动动画循环演示。
 - **Mermaid & 3D 场景**：支持流程图、序列图及轻量 3D 模型渲染，引擎按需异步加载。渲染完成的 Mermaid 图可点击打开原生对话框查看大图：滚轮缩放、拖拽平移、工具栏放大/缩小/重置，Esc、关闭按钮或点遮罩退出并把焦点放回图表。
+- **原生画廊**：`carousel` 把既有卡片与表单组合成响应式、可键盘导航的横向轨道；`image-group` 在本地 lightbox 打开图片并恢复焦点。导航不调用模型动作。[示例与验证](docs/gallery.md)。
 - **原生多媒体**：支持浏览器可直达的音频（`audio`）与视频（`video`）嵌入播放，包含封面图、比例自适应及播放控制。
 - **数学公式集成**：基于 KaTeX，支持行内公式 `$...$`、块级公式 `$$...$$`，支持矩阵与多行推导。
 
@@ -191,14 +199,14 @@ dsh-genui 核心能力矩阵
 
 ```dsh-ui
 {
-  "title": "2026 Q3 业务运行概览",
+  "title": "Q3 2026 Executive Overview",
   "items": [
     {
       "type": "row",
       "items": [
-        { "type": "stat", "label": "总营收", "value": "¥128,430", "delta": "+12.4%", "spark": [40, 55, 60, 85, 120] },
-        { "type": "stat", "label": "支付订单数", "value": "1,024", "delta": "-3.1%", "spark": [90, 85, 80, 75, 70] },
-        { "type": "progress", "label": "季度目标完成率", "value": 82, "variant": "ring" }
+        { "type": "stat", "label": "Total Revenue", "value": "¥128,430", "delta": "+12.4%", "spark": [40, 55, 60, 85, 120] },
+        { "type": "stat", "label": "Completed Orders", "value": "1,024", "delta": "-3.1%", "spark": [90, 85, 80, 75, 70] },
+        { "type": "progress", "label": "Quarterly Target", "value": 82, "variant": "ring" }
       ]
     }
   ]
@@ -209,18 +217,18 @@ dsh-genui 核心能力矩阵
 
 ```dsh-ui
 {
-  "title": "月度营收走势分析",
+  "title": "Revenue Breakdown",
   "items": [
     {
       "type": "echart",
-      "title": "2026 上半年走势",
+      "title": "Monthly Performance",
       "preset": "bar",
       "data": [
-        { "label": "1月", "value": 98 },
-        { "label": "2月", "value": 112 },
-        { "label": "3月", "value": 128 },
-        { "label": "4月", "value": 145 },
-        { "label": "5月", "value": 160 }
+        { "label": "Jan", "value": 98 },
+        { "label": "Feb", "value": 112 },
+        { "label": "Mar", "value": 128 },
+        { "label": "Apr", "value": 145 },
+        { "label": "May", "value": 160 }
       ]
     }
   ]
@@ -236,149 +244,172 @@ dsh-genui 核心能力矩阵
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as 用户
-    participant Host as DSH 宿主 / 大模型
-    participant DOM as DSH 对话 DOM
-    participant GenUI as GenUI 客户端渲染器
-    participant Assets as 动态资产服务 (ECharts/Three)
+    actor User as User
+    participant Host as DSH Host / LLM
+    participant DOM as Conversation DOM
+    participant GenUI as GenUI Client Renderer
+    participant Assets as On-Demand Assets (ECharts/Three)
 
-    User->>Host: 提问（例如："分析近期订单趋势"）
-    Host-->>DOM: 流式输出 Markdown 正文与 ```dsh-ui 围栏
-    DOM->>GenUI: 捕获围栏节点并进行白名单结构规范化
-    alt 依赖重型图表引擎
-        GenUI->>Assets: 动态按需加载引擎脚本
-        Assets-->>GenUI: 注入完成
+    User->>Host: Prompt (e.g. "Analyze recent order trends")
+    Host-->>DOM: Streams Markdown prose & ```dsh-ui fence
+    DOM->>GenUI: Detects fence and normalizes schema against whitelist
+    alt Requires Heavy Engines
+        GenUI->>Assets: Dynamically fetches engine bundles
+        Assets-->>GenUI: Assets loaded
     end
-    GenUI->>DOM: 原地挂载独立 React 组件树，实时流式上屏
-    opt 本地即时交互
-        User->>GenUI: 点击表单排序 / 拖动函数滑块 / 答题判卷
-        GenUI-->>User: 毫秒级即时前端重绘与状态持久化
+    GenUI->>DOM: Mounts React component tree incrementally
+    opt Client-Side Local Actions
+        User->>GenUI: Sort table / Drag plot slider / Answer quiz
+        GenUI-->>User: Instant sub-millisecond local update
     end
-    opt 触发闭环 Action
-        User->>GenUI: 点击触发模型交互的按钮
-        GenUI->>Host: 回传结构化 Action 数据流
-        Host-->>DOM: 模型响应下一轮分析或更新常驻 Panel
+    opt Model Action Feedback
+        User->>GenUI: Click interactive action button
+        GenUI->>Host: Dispatches structured action payload
+        Host-->>DOM: Model responds with next-step reasoning / updates panel
     end
 ```
 
-### 成果导出能力
-对渲染完成的 GenUI 内容，支持点击菜单导出为：
-- **独立 `.html`**：内嵌渲染核心、样式、KaTeX 字体、所用图表引擎，以及导出时能读到的同源图片，脱离 DSH 也能在任意浏览器中离线打开与交互。
-- **`.genui.json`**：完整保存规范化后的 Spec 结构与持久化交互状态。
+### Artifact Exporting
+Completed GenUI blocks can be exported on demand:
+- **Standalone `.html`**: Inlines the lightweight renderer, CSS styles, KaTeX fonts, required chart engines, and the same-origin images it can read so the interactive UI can be viewed and tested offline in any browser.
+- **`.genui.json`**: Retains the normalized specification and durable interaction states for storage and portability.
 
 ---
 
-## 🧑‍💻 开发者指南
+## 🧑‍💻 Developer Guide
 
-### 本地开发联调（Link 模式）
+### Local Development (Link Mode)
 
 ```sh
 git clone https://github.com/omdsh-dev/dsh-genui.git
 cd dsh-genui
 pnpm install
 
-# 本地联调构建并软链至 DSH
+# Build and link into your DSH web profile
 dsh plugin --profile web add link:$PWD
 ```
 
-### 常用命令
+### Useful Commands
 
 ```sh
-pnpm run check           # 类型检查 + 单元测试 + 构建
-pnpm run test            # 运行 Vitest 测试套件
-pnpm run check:host-api dsh-v0.2.1-rc.3  # 检查保留的 rc.3 宿主公开接口
-pnpm run check:host-api dsh-v0.2.1-rc.4  # 检查此前的 rc.4 公开接口
-pnpm run check:host-api dsh-v0.2.1-rc.5  # 检查此前的 rc.5 接口、完整测试与构建
-pnpm run check:host-api dsh-v0.2.2-rc.1  # 检查当前 npm latest / next 接口、完整测试与构建
-pnpm run check:host-api dsh-v0.2.2-alpha.2  # 检查受支持的 npm alpha 接口、完整测试与构建
-node scripts/verify-pack.mjs --keep  # 生成并打包校验 tarball
+pnpm run check           # Type checks + full unit test suite + build
+pnpm run test            # Run Vitest unit tests
+pnpm run check:host-api dsh-v0.2.1-rc.3  # Check the retained rc.3 host API
+pnpm run check:host-api dsh-v0.2.1-rc.4  # Check the earlier rc.4 API
+pnpm run check:host-api dsh-v0.2.1-rc.5  # Check the earlier rc.5 API, full suite and build
+pnpm run check:host-api dsh-v0.2.2-rc.1  # Check the current npm latest / next API, full suite and build
+pnpm run check:host-api dsh-v0.2.2-alpha.2  # Check the supported npm alpha API, full suite and build
+node scripts/verify-pack.mjs --keep  # Verify and inspect npm tarball
 ```
 
-Windows CI 校验检出后的 `SKILL.md` 文档头和示例，并执行 `npm pack --json`。Linux CI 运行完整测试套件，包括 DOM 和 `install.sh` 测试。
+### End-to-End (E2E) Testing
 
-### 端到端 E2E 验证
+CI and the release workflow install `0.2.2-alpha.2` from npm with `node scripts/prepare-published-host.mjs 0.2.2-alpha.2`, then verify the packed plugin in a fresh web profile. This lane uses `DSH_HOST_LAYOUT=registry` and `DSH_HOST_VERSION=0.2.2-alpha.2` with the returned `DSH_ROOT` and `DSH_BIN`; the source-host lanes remain pinned to their official tags. The same registry-host lane also installs `0.2.2-rc.1`, with `DSH_HOST_VERSION=0.2.2-rc.1`. Registry-host checks pin Cordis framework dependencies to the versions recorded in each host’s published manifest so later dependency resolution cannot change the host graph. Both current RC and alpha API, gallery/computed and Linux Map checks must pass before npm publication. Actions use official local replay; Android device and original Windows Desktop acceptance remain separate.
 
-CI 与发布任务通过 `node scripts/prepare-published-host.mjs 0.2.2-alpha.2` 从 npm 安装精确版本，在独立 web profile 中验收插件安装包。此通道使用 `DSH_HOST_LAYOUT=registry`、`DSH_HOST_VERSION=0.2.2-alpha.2` 和脚本返回的 `DSH_ROOT`、`DSH_BIN`；源码宿主通道继续固定到对应官方标签。同一 registry 通道也安装 `0.2.2-rc.1`，对应设置 `DSH_HOST_VERSION=0.2.2-rc.1`。npm 宿主验收将 Cordis 基础框架依赖固定到对应宿主发布清单所列版本，避免后续依赖解析改变测试宿主。当前 RC 与 alpha 的接口、图片集合与计算字段、Linux 地图检查全部通过后才发布 npm。动作使用官方本地回放；Android 真机及原 Windows Desktop 环境仍需单独验收。
-
-- **视觉回归 E2E（无需模型 API Key）**：
+- **Visual E2E Smoke (No Model API Key Required)**:
   ```sh
-  npx tsx scripts/e2e-visual.mts          # 生成全量组件截图与交互验证断言
+  npx tsx scripts/e2e-visual.mts          # Boots headless Chrome, tests gallery rendering and asserts interactions
   ```
-- **真机闭环 E2E（调用模型真实响应）**：
+- **Real-Model Integration E2E**:
   ```sh
   export DSH_ROOT=/path/to/deepseek-harness-0.2.1-rc.3
   export DSH_BIN="$DSH_ROOT/apps/cli/lib/bin.js"
   DEEPSEEK_API_KEY=sk-... node scripts/e2e.mjs
   ```
 
-### 进阶配置项
+### Advanced Profile Configurations
 
-若需自定义插件行为，可在用户 profile 的 `cordis.patch.yml` 中调整：
+To customize plugin behaviors, add configurations under `cordis.patch.yml` in your profile:
 
 ```yaml
 - id: genui
   name: '@changfenhuang/dsh-genui'
   config:
-    renderUiTool: false   # 关闭额外注入的 render_ui 工具调用，仅保留正文 dsh-ui 围栏与 panel
-    fenceFeedback: false  # 关闭模型生成失败时的同回合自动 steer 纠错
-    fenceSection: full    # 可选 full（默认）、minimal 或 false
+    renderUiTool: false   # Disable registering the render_ui tool card (fences and panel remain active)
+    fenceFeedback: false  # Disable automatic same-turn steer correction on malformed fences
+    fenceSection: full    # full (default), minimal, or false
 ```
 
-`fenceSection` 同时控制围栏提示的详略与使用倾向：
+`fenceSection` controls both fence guidance detail and usage preference:
 
-| 档位 | 行为 |
+| Mode | Behavior |
 | --- | --- |
-| `full`（默认） | 提供语法和基本规则，主动用组件呈现共同维度的比较、数值趋势、流程依赖和用户交互，无需用户每次提醒。 |
-| `minimal` | 只保留围栏示例和加载 GenUI Skill 的要求，使用倾向由用户指令决定。 |
-| `false` | 不注册 `genui:fence` 提示段。 |
+| `full` (default) | Provides syntax and essential rules, and proactively uses components for comparisons along shared dimensions, numerical trends, process dependencies, and user interaction, without waiting for a reminder. |
+| `minimal` | Keeps only the fence example and the requirement to load the GenUI skill; user instructions determine usage preference. |
+| `false` | Omits the `genui:fence` section. |
 
-规则强度按 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) 区分：合法 JSON、当前字段规范及用户明确的语言与呈现要求属于 MUST；`full` 对比较、趋势、流程依赖和交互使用合适 UI 属于 SHOULD，可因场景合理取舍；card 容器属于 MAY。`full` 不按要点条数或回答长度触发，没有组件数量配额；普通解释和短清单默认正文。档位调整提示倾向，不保证固定触发率。
+Requirement words follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119): valid JSON, current fields, and explicit user language and presentation requirements are MUST rules. In `full`, using appropriate UI for comparisons, trends, dependencies, and interaction is SHOULD guidance; card wrappers are MAY. `full` sets no list-length trigger or component quota. Ordinary explanations and short lists default to prose. Modes guide behavior rather than guaranteeing a fixed usage rate.
 
-正文内联内容用围栏，工具结果区域的独立 UI 用 `render_ui`，持续更新的会话面板用 `panel:true`。围栏和工具都支持交互状态保存，按呈现位置选择。`card` 是可选容器，不默认套卡片不等于不用 GenUI。
+Use fences for inline reply content, `render_ui` for a standalone UI in the tool result, and `panel:true` for the session panel that updates in place. Both fences and tools preserve interaction state; choose by placement. `card` is an optional container: avoiding unnecessary card wrappers does not mean avoiding GenUI.
 
-Skill 是否可用按当前 Agent 的工具视图判断，支持预设提供的工具，不要求存在全局 `skill`。可见工具必须符合 Skill 加载接口，且 `genui` 允许模型调用。技能已包含当前字段时，不再注入组件参考；旧技能只在 `genui:reference` 中补充缺失或变化的字段说明，追加用户偏好不会触发整份参考。用户技能文件保持原样，当前系统字段优先于加载到的旧字段。
+Skill availability is resolved in the current agent's tool view, including preset-owned loaders; a global `skill` registration is not required. The visible tool must expose the Skill loader contract, and `genui` must allow model invocation. When the skill already includes current fields, no component reference is injected. An older skill receives only missing or changed field descriptions in `genui:reference`; appended user preferences do not trigger a full reference. User skill files remain untouched, and current system fields take precedence over loaded older fields.
 
-没有兼容的加载工具或允许模型调用的 GenUI 技能时，围栏指导开启或 `render_ui` 可用时，提供精简字段速查。`fenceSection: false` 关闭围栏指导；围栏指导和 `render_ui` 都关闭时，不注入参考。这些设置不禁用围栏渲染或 Panel。dsh-go 的 `genui:native` 提示段及工具定义独立计算提示与 Token 消耗。实际生成 UI 时加载完整技能仍会消耗上下文；此次移除的是无条件重复注入，并非让技能加载免费。
+If a compatible loader or model-invocable GenUI skill is unavailable, a compact field reference is supplied for fence guidance or an available `render_ui` tool. `fenceSection: false` omits fence guidance; disabling both fence guidance and `render_ui` also omits the reference. Neither setting disables fence rendering or panels. The dsh-go `genui:native` section and tool definitions have independent guidance and token costs. Loading the full skill for an actual UI response still consumes context; this change removes the unconditional duplicate catalog rather than making that load free.
+
+### Embedding into Other Applications
+
+You can import `GenuiBlock`, `GenuiActionContext`, and `processGenuiSpec` from `@changfenhuang/dsh-genui/embed` to embed the renderer into any React application supporting CSS Modules.
+
+### dsh-go integration
+
+The dsh-go integration uses the App’s existing native cards, inline choices and plugin panels; no App patch or replacement APK is needed. The complete web spec stays authoritative. Native panels support choices, switches, buttons, submissions, local grading, tabs, accordions, copy and confirmed HTTPS links. Validation can produce one JSON fence readable by both renderers. Panels currently require the local-engine dsh-go bridge; SSH and relay hosts retain native tool cards. Advanced graphics and free-text input remain explicit limitations. See [capabilities and verification](docs/dsh-go.md).
+
+### Theming: non-opaque host canvases
+
+Every surface resolves through one chain: `--dsl-g-surface` → `--dsh-genui-surface` → `--dsw-alias-bg-layer-2` → … → `#fff`. A skin that paints the page itself (wallpaper, glass / translucent look) can pin the surface once without touching the host's own tokens:
+
+```css
+:root { --dsh-genui-surface: rgba(255, 255, 255, 0.58); }
+body[data-ds-dark-theme] { --dsh-genui-surface: rgba(32, 32, 34, 0.54); }
+```
+
+`callout` and toned `card` washes are painted *over* that surface, so they stay readable on any canvas. `card.flat` and `table` are surface-less by design (a printed block, a bare data grid) and would show a non-opaque page through — they fill only when a skin asks for it:
+
+```css
+:root {
+  --dsh-genui-surface: rgba(255, 255, 255, 0.58);      /* cards, callouts, controls */
+  --dsh-genui-surface-flat: var(--dsh-genui-surface);  /* card.flat */
+  --dsh-genui-surface-table: var(--dsh-genui-surface); /* table */
+}
+```
+
+Leaving the last two unset keeps today's look (transparent table, 2.5% printed flat card); pointing them at `var(--dsh-genui-surface)` gives all three one fill. Wrapping a table in a `card` fills it too, since the parent surface shows through (issue #398).
 
 ---
 
-### dsh-go 接入
+### Sidechat surfaces (optional)
 
-dsh-go 适配使用 App 已有的原生卡片、正文选择与确认、插件面板，无需修改或重新安装 App。网页版继续读取完整的 GenUI 规格；原生面板支持选择、开关、按钮、提交、本地判卷、页签、折叠、复制和受控链接。正文围栏由验证工具生成网页与原生共用的 JSON。面板交互目前需要本机引擎提供 dsh-go 桥接；SSH、中转仍可显示原生工具卡。高级图形和自由输入等缺口会明确提示。详见[接入能力与验证范围](docs/dsh-go.md)。
+GenUI can render settled `dsh-ui` fences on provider-declared sidechat surfaces. BetterSidebar uses its `registerSidechatSurfaceAdapter` capability; other providers can expose the optional `genuiSidechat` Cordis service. Each surface carries its owning thread identity and prompt callback, so actions and interaction state stay within that child thread. Streaming rows and unsupported or invalid fences keep their original Markdown.
 
-### Sidechat surface 接入（可选）
+See [the sidechat surface adapter contract](docs/sidechat-surfaces.md). BetterSidebar support requires a release containing [its provider implementation](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1033); the released 0.28.0 does not expose `registerSidechatSurfaceAdapter`. The DSH native Side Chat provider must expose `genuiSidechat` to enable this integration.
 
-GenUI 可在 provider 明确提供的 sidechat surface 上渲染已结算的 `dsh-ui` 围栏。BetterSidebar 使用现有的 `registerSidechatSurfaceAdapter` 能力；其他 provider 可提供可选的 `genuiSidechat` Cordis service。每个 surface 都携带所属线程身份和专属 prompt 回调，因此动作与交互状态留在对应子线程。流式内容及不支持或无效的围栏保留原 Markdown。
-
-请参阅 [sidechat surface adapter 接口说明](docs/sidechat-surfaces.md)。BetterSidebar 侧边对话渲染需要包含[配套 provider 实现](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1033)的发布版本；已发布的 0.28.0 尚未提供 `registerSidechatSurfaceAdapter`。启用 DSH 原生 Side Chat 接入需要其 provider 提供 `genuiSidechat`。
-
-## ❓ 常见问题排查 (FAQ)
+## ❓ FAQ & Troubleshooting
 
 <details>
-<summary><strong>Q: 为什么生成的 dsh-ui 仍然显示为普通代码块？</strong></summary>
+<summary><strong>Q: Why are dsh-ui fences still showing up as raw code blocks?</strong></summary>
 
-1. 打开浏览器开发者工具（F12），切换到 Console 面板；
-2. 检索是否有 `[genui] client active; fence-channel=dom` 日志：
-   - **若没有**：说明客户端 Bundle 尚未被 DSH 宿主激活。请检查 `dsh plugin list` 确认插件已正确安装，并尝试重启 DSH web 与硬刷新浏览器；
-   - **若已有**：检查模型输出的代码块标签是否准确为 `dsh-ui`，且内容为合法的 JSON。
+1. Open your browser Developer Tools (F12) and inspect the Console.
+2. Search for the log `[genui] client active; fence-channel=dom`:
+   - **If missing**: The client bundle was not activated by the host. Verify that `dsh plugin list` shows the plugin as active, restart DSH web, and hard refresh your browser;
+   - **If present**: Check whether the code block language identifier is strictly `dsh-ui` and that its body contains valid JSON.
 </details>
 
 <details>
-<summary><strong>Q: 提示 "pnpm not found on PATH"？</strong></summary>
+<summary><strong>Q: Error: "pnpm not found on PATH"?</strong></summary>
 
-DSH 的插件管理需要调用宿主系统的 `pnpm`。请在系统终端执行 `corepack enable` 或 `npm i -g pnpm`，安装完成后**新开一个终端窗口**再执行 `dsh plugin add`。
+DSH plugin management calls `pnpm` under the hood. Run `corepack enable` or `npm i -g pnpm`, then **open a new terminal window** before running `dsh plugin add`.
 </details>
 
 <details>
-<summary><strong>Q: npm install 返回 404？</strong></summary>
+<summary><strong>Q: npm install returns 404?</strong></summary>
 
-本包是公开包（无需任何 npm 账号授权）。可先执行 `npm view @changfenhuang/dsh-genui version` 查看最新公开版本。若刚发布可能存在几分钟镜像同步延迟，请稍后重试。
+The package is public and requires no login. Verify the package name via `npm view @changfenhuang/dsh-genui version`. If a version was published very recently, allow a few moments for registry mirrors to synchronize.
 </details>
 
 <details>
-<summary><strong>Q: 3D 场景、Mermaid 或 ECharts 无法渲染？</strong></summary>
+<summary><strong>Q: 3D scene, Mermaid, or ECharts does not render?</strong></summary>
 
-图形重型引擎采用按需加载机制（首次使用时通过插件内置的静态路由拉取）。请先硬刷新网页（`Cmd + Shift + R`）；如果仍失败，可尝试重新安装插件：
+Heavier engines are lazy-loaded through plugin-provided static routes upon their first appearance. Hard refresh your browser (`Cmd + Shift + R`). If the issue persists, reinstall the package:
 ```sh
 dsh plugin --profile web remove @changfenhuang/dsh-genui
 dsh plugin --profile web add @changfenhuang/dsh-genui

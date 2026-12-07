@@ -1,5 +1,7 @@
 # dsh-better-sidebar
 
+[English](README.md) | 中文
+
 <div align="center">
   <b style="font-size: 1.15em;">DSH 的双工作台：原生右侧栏 + 自绘底部面板，并把 <code>ctx.betterSidebar</code> 服务开放给所有插件</b><br /><br />
   <a href="https://www.npmjs.com/package/dsh-better-sidebar"><img alt="npm version" src="https://img.shields.io/npm/v/dsh-better-sidebar" /></a>
@@ -11,7 +13,7 @@
 </div>
 
 <div align="center">
-  🌏 <a href="./README_ZH.md"><b>中文</b></a> · <a href="./README.md">English</a>
+  🌏 <a href="./README.zh.md"><b>中文</b></a> · <a href="./README.md">English</a>
 </div>
 
 <div align="center">
@@ -70,10 +72,10 @@ dsh plugin --profile web add dsh-better-sidebar@latest
 **让 DSH 自己装**——把这段提示词发给任意一个 DSH 会话：
 
 ```text
-帮我安装 dsh-better-sidebar 插件（DSH 侧边栏工作台），步骤：
-1. 先确认 DSH 为 0.2.2-rc.1 或更新版本，再执行 dsh plugin --profile web add dsh-better-sidebar@0.30.1
-2. 完成后提醒我硬刷新浏览器（Cmd/Ctrl+Shift+R）
-遇到报错先查 https://github.com/omdsh-dev/DSH-better-sidebar README 的常见问题表。
+Install the dsh-better-sidebar plugin (a sidebar workbench for DSH):
+1. Confirm DSH is 0.2.2-rc.1 or newer, then run dsh plugin --profile web add dsh-better-sidebar@0.30.1
+2. Remind me to hard-refresh the browser (Cmd/Ctrl+Shift+R) afterwards
+If something fails, check the FAQ table in https://github.com/omdsh-dev/DSH-better-sidebar README first.
 ```
 
 **一键脚本**——克隆本仓库后执行 `bash scripts/install.sh 0.30.1`（macOS / Linux / Windows Git Bash；Windows 原生用 `./scripts/install.ps1 -Version 0.30.1`），自动完成安装 + bundle 注册。
@@ -123,7 +125,7 @@ dsh plugin --profile web add dsh-better-sidebar@latest
 `ctx.betterSidebar` 向所有插件开放 `registerTab` / `registerFileViewer` 两个扩展点，内置 6 tab + 4 viewer 与第三方插件走同一套 API。GitHub topic [`dsh-better-sidebar`](https://github.com/topics/dsh-better-sidebar) 下已有 **30+ 生态插件**；完整接入文档见 **[docs/external-plugin-guide.md](./docs/external-plugin-guide.md)**。
 
 ```ts
-import type {} from 'dsh-better-sidebar'  // 触发 ctx.betterSidebar 类型合并
+import type {} from 'dsh-better-sidebar'  // triggers the ctx.betterSidebar type merge
 export const inject = ['betterSidebar']
 export function apply(ctx: Context) {
   ctx.effect(() => ctx.betterSidebar.registerTab({
@@ -223,10 +225,10 @@ export function apply(ctx: Context) {
 <summary><b>🛠️ 开发与构建</b></summary>
 
 ```sh
-pnpm install      # @deepseek-ai/* devDependencies 已发布，直接解析
+pnpm install      # @deepseek-ai/* devDependencies are published, resolves directly
 pnpm typecheck && pnpm lint && pnpm build && pnpm test
-make check        # 聚合校验门禁（对齐 CI）
-make mount        # 真机挂载冒烟：build + pack → pnpm test:mount
+make check        # aggregate gate (matches CI)
+make mount        # real-mount smoke: build + pack → pnpm test:mount
 ```
 
 **架构**：单 npm 包、host/client 双半结构——host（`src/index.ts`）：`/sidebar/api/*` JSON API、媒体 / HTML 预览 / 上传路由与两条 WebSocket；client（`src/client/index.tsx`）：原生右侧栏 tab + 底部工作台；状态按会话持久化 localStorage。仓库工作规范见 [`AGENTS.md`](./AGENTS.md)。

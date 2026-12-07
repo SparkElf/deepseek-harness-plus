@@ -1,5 +1,7 @@
 # dsh-better-sidebar
 
+English | [中文](README.zh.md)
+
 <div align="center">
   <b style="font-size: 1.15em;">A dual workbench for DSH: native right sidebar + self-drawn bottom panel, with the <code>ctx.betterSidebar</code> service open to every plugin</b><br /><br />
   <a href="https://www.npmjs.com/package/dsh-better-sidebar"><img alt="npm version" src="https://img.shields.io/npm/v/dsh-better-sidebar" /></a>
@@ -11,7 +13,7 @@
 </div>
 
 <div align="center">
-  🌏 <a href="./README_ZH.md">中文</a> · <a href="./README.md"><b>English</b></a>
+  🌏 <a href="./README.zh.md">中文</a> · <a href="./README.md"><b>English</b></a>
 </div>
 
 <div align="center">

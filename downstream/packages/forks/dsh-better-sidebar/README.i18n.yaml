@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-better-sidebar/README.md
+/dsh-better-sidebar:
+  en: a9c4308ac8ff0d7b
+  zh: abf83252dc8cfdbe
+/dsh-better-sidebar/features:
+  en: 67b06902950d3fed
+  zh: a5186257e49a3106
+/dsh-better-sidebar/features/git-graph-read-only-commit-graph:
+  en: 07bfd76568afd237
+  zh: b1759232859ee233
+/dsh-better-sidebar/features/dsh-context-diagnostics-optional:
+  en: b1db5e4ffcc730f4
+  zh: b12fe599e5525052
+/dsh-better-sidebar/installation:
+  en: 6335063356328acd
+  zh: 70d4b10127f0ebac
+/dsh-better-sidebar/recent-updates:
+  en: dccdb4750a65a2d3
+  zh: ebcc2ac8553b9a75
+/dsh-better-sidebar/plugin-ecosystem:
+  en: ab0c93554c0424db
+  zh: b8eeaa24fa267f73
+/dsh-better-sidebar/plugin-ecosystem/tab-plugins-sidebar-pages:
+  en: eaf8e3fd122868a5
+  zh: b99f756b16cd72af
+/dsh-better-sidebar/plugin-ecosystem/viewer-plugins-file-viewers:
+  en: 1b4e2d180f8a3554
+  zh: d06dc2ae921b4edd
+/dsh-better-sidebar/plugin-ecosystem/enhancements-tools:
+  en: 5dfaa2a6b01b70b0
+  zh: c8baf180146ea224
+/dsh-better-sidebar/community:
+  en: 7a24df45eb7b7446
+  zh: a77a5ae95412ca72
+/dsh-better-sidebar/contributing:
+  en: 48dbcdeafe6bf58f
+  zh: 081b34ff3186581f
+/dsh-better-sidebar/contributors:
+  en: 9f693f9e16ee59b4
+  zh: 5c495b912d8f9402
+/dsh-better-sidebar/friends:
+  en: 0ad485529cd573ca
+  zh: feee94b0d53eae9d
