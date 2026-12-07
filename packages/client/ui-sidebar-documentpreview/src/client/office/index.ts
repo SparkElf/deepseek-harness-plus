@@ -114,11 +114,22 @@ export function apply(ctx: Context, config: OfficeLimits): void {
     let cache = createCache()
     const retired = new Set<Promise<void>>()
     read = async (file, signal) => {
-      const result = await cache.read(file, signal)
-      if (!result.ok && (result.error.code === 'gateway/invocation-unavailable' || result.error.code === 'gateway/service-unavailable')) {
-        throw new Error(t('unavailable'), { cause: result.error })
+      // A Host RPC lost across a release reload can stay pending until the connection reconnects; the deadline
+      // settles the preview to a retryable timeout instead of an endless loading indicator, and cancels the RPC.
+      const deadline = new AbortController()
+      const timer = setTimeout(() => { deadline.abort() }, config.timeoutMs)
+      try {
+        const result = await cache.read(file, AbortSignal.any([signal, deadline.signal]))
+        if (!result.ok && (result.error.code === 'gateway/invocation-unavailable' || result.error.code === 'gateway/service-unavailable')) {
+          throw new Error(t('unavailable'), { cause: result.error })
+        }
+        return result
+      } catch (error) {
+        if (deadline.signal.aborted && !signal.aborted) throw new Error(t('timeout'), { cause: error })
+        throw error
+      } finally {
+        clearTimeout(timer)
       }
-      return result
     }
     scope.on('connection/reset', () => {
       const previous = cache
