@@ -104,6 +104,7 @@ Each selection the option records, of an environment, a directory, or the local 
 - **No host-key confirmation** — nothing in this composition asks a person to trust an unknown host key, so reading the directories of a host whose key is in neither `known_hosts` nor `ssh.hostKeys` fails with the provider's untrusted-key report. Connecting once with `ssh` records the key.
 - **Shell commands need a sandbox runner on the host** — under **Workspace Write** or **Read Only**, a `bash` command in an environment without a usable sandbox runner, such as `bwrap` on Linux, fails instead of running unconfined; **Full access** runs it. File tools run under the environment's own file guard. The [tool-environment limitations](../tool-environment/README.md#known-limitations-and-deferred-work) state the rule.
 - **Every concrete alias is listed** — discovery registers each concrete `Host` alias of `~/.ssh/config`, including hosts that cannot run the daemon; such a host fails when the option reads its directories. The `hosts` allowlist of the `environment-ssh-config` row narrows the list.
+- **The right panel stays local** — the right sidebar's Files tree and Terminal show the local workspace while the Session's tool calls run on the selected environment; they do not follow the Session's environment. Making those surfaces follow the selection is deferred work.
 
 -----
 
