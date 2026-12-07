@@ -286,7 +286,8 @@ export function evaluateComputed(spec: GenuiSpec, fields: Readonly<Record<string
   return { values: Object.fromEntries(Object.entries(numericValues).filter(([id]) => !inputIds.has(id))), formatted, errors }
 }
 
-/** 递归解析模板文字与数值对象引用。 */
+/** 递归解析模板文字与数值对象引用。未发生替换的子树返回原对象：字段逐键更新时
+ * 无关组件的节点身份保持稳定，其按节点身份触发的效果（如图表 setOption）不会逐键重跑。 */
 function resolveComputedValue(
   value: unknown,
   key: string | undefined,
@@ -302,7 +303,15 @@ function resolveComputedValue(
     return value.replace(COMPUTED_REFERENCE_PATTERN, (_match, id: string) => result.formatted[id] ?? t('computed.invalidValue'))
   }
   if (nodeScope === false && !referenceAllowed && !templateAllowed) return value
-  if (Array.isArray(value)) return value.map(item => resolveComputedValue(item, undefined, result, referenceAllowed, chartReference, tableCellReference, templateAllowed, nodeScope))
+  if (Array.isArray(value)) {
+    let changed = false
+    const resolved = value.map(item => {
+      const next = resolveComputedValue(item, undefined, result, referenceAllowed, chartReference, tableCellReference, templateAllowed, nodeScope)
+      if (next !== item) changed = true
+      return next
+    })
+    return changed ? resolved : value
+  }
   if (value === null || typeof value !== 'object') return value
   const record = value as Record<string, unknown>
   const nodeType = nodeScope === true ? record.type : undefined
@@ -319,9 +328,9 @@ function resolveComputedValue(
     }
     return chartReference && Math.abs(computedValue) > 1e12 ? null : computedValue
   }
-  const resolved = Object.fromEntries(Object.entries(record).map(([entryKey, entryValue]) => [
-    entryKey,
-    resolveComputedValue(entryValue, entryKey, result,
+  let changed = false
+  const entries = Object.entries(record).map(([entryKey, entryValue]) => {
+    const next = resolveComputedValue(entryValue, entryKey, result,
       nodeType === 'table' && entryKey === 'rows'
         || (nodeType === 'chart' || nodeType === 'echart') && (entryKey === 'data' || entryKey === 'series')
         || nodeType === 'echart' && entryKey === 'option'
@@ -330,16 +339,20 @@ function resolveComputedValue(
         || chartReference,
       nodeType === 'table' && entryKey === 'rows' || tableCellReference,
       getComputedTemplateScope(nodeType, entryKey, templateAllowed),
-      getComputedChildNodeScope(nodeType, entryKey, nodeScope)),
-  ]))
+      getComputedChildNodeScope(nodeType, entryKey, nodeScope))
+    if (next !== entryValue) changed = true
+    return [entryKey, next]
+  })
+  let resolved = changed ? Object.fromEntries(entries) : record
   // 选中项使用稳定的原始模板作为身份，显示文案可随计算结果更新。
   if (nodeType === 'checkbox' && typeof record.label === 'string') {
-    Object.assign(resolved, { [GENUI_CHECKBOX_VALUE]: record.label })
+    resolved = { ...resolved, [GENUI_CHECKBOX_VALUE]: record.label }
   }
   // ECharts 使用位置类别，缺失值需要保留原位置；原生图表只接收完整数据点。
   if (nodeType === 'chart' && Array.isArray(resolved.data)) {
-    resolved.data = resolved.data.filter(point => point !== null && typeof point === 'object'
+    const data = (resolved.data as unknown[]).filter(point => point !== null && typeof point === 'object'
       && (point as Record<string, unknown>).value !== null)
+    if (data.length !== resolved.data.length) resolved = { ...resolved, data }
   }
   return resolved
 }
@@ -349,10 +362,11 @@ function resolveComputedValue(
  *
  * @param spec - 原始已修复规格。
  * @param result - 当前字段状态对应的计算结果。
- * @returns 已替换引用的规格副本。
+ * @returns 已替换引用的规格副本；没有任何引用变化时返回原规格，保持整棵组件树的节点身份。
  */
 export function resolveComputedSpec(spec: GenuiSpec, result: ComputedEvaluation): GenuiSpec {
   const items = resolveComputedValue(spec.items, undefined, result, false, false, false, false, true) as GenuiNode[]
   const title = spec.title === undefined ? undefined : resolveComputedValue(spec.title, undefined, result, false, false, false, true) as string
+  if (items === spec.items && (title === undefined || title === spec.title)) return spec
   return { ...spec, ...(title === undefined ? {} : { title }), items }
 }

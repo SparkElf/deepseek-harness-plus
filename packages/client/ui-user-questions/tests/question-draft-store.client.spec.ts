@@ -15,9 +15,12 @@ describe('createQuestionDraftStore', () => {
       setItem: (key: string, value: string) => { values.set(key, value) },
       removeItem: (key: string) => { values.delete(key) },
     })
+    vi.useFakeTimers()
     try {
       const first = createQuestionDraftStore().create('session-one')
       first.actions.replace('question:one', FIRST)
+      // Persisted writes are debounced (one trailing write per edit burst).
+      vi.advanceTimersByTime(300)
 
       const restored = createQuestionDraftStore().create('session-one')
       const other = createQuestionDraftStore().create('session-two')
@@ -25,9 +28,11 @@ describe('createQuestionDraftStore', () => {
       expect(other.getSnapshot()).toEqual({ progressByRequest: {} })
 
       restored.actions.clear('question:one')
+      vi.advanceTimersByTime(300)
       expect(createQuestionDraftStore().create('session-one').getSnapshot())
         .toEqual({ progressByRequest: {} })
     } finally {
+      vi.useRealTimers()
       vi.unstubAllGlobals()
     }
   })

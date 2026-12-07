@@ -34,6 +34,12 @@ export interface SnapshotStore<T> extends ObservableSnapshot<T> {
    * @param next - next state.
    */
   set(next: T): void
+  /**
+   * Persistence control, present only when the store persists. `flush` writes
+   * the current state immediately; `cancel` drops a pending debounced write
+   * (used before removing the storage entry so it cannot resurrect).
+   */
+  readonly persistence?: { flush(): void; cancel(): void }
 }
 
 /**
@@ -135,7 +141,7 @@ export function createSnapshotStore<T>(
   // the immer middleware without its setState-signature mutator generics).
   const withSelector = subscribeWithSelector(() => init)
   const api: StoreApi<T> = createStore<T>()(withSelector)
-  if (opts?.persist) attachPersistence(api, opts.persist.name)
+  const persistence = opts?.persist ? attachPersistence(api, opts.persist.name) : undefined
 
   let subscribe = (fn: () => void) => api.subscribe(() => {
     notifySubscribers([fn], '[client-store]')
@@ -161,22 +167,27 @@ export function createSnapshotStore<T>(
     set: (next) => {
       api.setState(devFreeze(next), true)
     },
+    ...(persistence === undefined ? {} : { persistence }),
   }
 }
 
 /**
- * Whole-value JSON persistence to localStorage. Hand-rolled instead of the
- * zustand persist middleware: its write path spreads state into an object
- * (`partialize({ ...get() })`), exploding primitive state (a persisted string
- * draft becomes {0:'h',1:'e',...}) — not fixable via merge/deserialize options
- * because the corruption happens before serialization. Storage failures
+ * Whole-value JSON persistence to localStorage, debounced: a burst of edits
+ * (typing in a draft field) coalesces into one trailing write instead of one
+ * synchronous serialize+setItem per keystroke. `pagehide` and tab-hide flush
+ * the pending write so refresh/close/navigation never lose the last edits;
+ * only a hard crash inside the debounce window can drop them. Hand-rolled
+ * instead of the zustand persist middleware: its write path spreads state into
+ * an object (`partialize({ ...get() })`), exploding primitive state (a persisted
+ * string draft becomes {0:'h',1:'e',...}) — not fixable via merge/deserialize
+ * options because the corruption happens before serialization. Storage failures
  * (quota, private mode) only disable persistence, never break the store.
  */
-function attachPersistence<T>(api: StoreApi<T>, name: string): void {
+function attachPersistence<T>(api: StoreApi<T>, name: string): { flush(): void; cancel(): void } {
   // Non-browser runs (node e2e booting the client tree) have no localStorage:
   // persistence silently disables — same contract as a storage failure, minus
   // the per-store console noise a ReferenceError would produce.
-  if (typeof localStorage === 'undefined') return
+  if (typeof localStorage === 'undefined') return { flush: () => {}, cancel: () => {} }
   try {
     const raw = localStorage.getItem(name)
     if (raw !== null) {
@@ -185,14 +196,45 @@ function attachPersistence<T>(api: StoreApi<T>, name: string): void {
   } catch (error) {
     console.error(`snapshot store '${name}' rehydration failed:`, error)
   }
-  api.subscribe((state) => {
+  const write = (state: T): void => {
     try {
       localStorage.setItem(name, JSON.stringify(state))
     } catch (error) {
       console.error(`snapshot store '${name}' persistence failed:`, error)
     }
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const flush = (): void => {
+    if (timer === undefined) return
+    clearTimeout(timer)
+    timer = undefined
+    write(api.getState())
+  }
+  const cancel = (): void => {
+    if (timer === undefined) return
+    clearTimeout(timer)
+    timer = undefined
+  }
+  api.subscribe(() => {
+    if (timer !== undefined) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = undefined
+      write(api.getState())
+    }, PERSIST_DEBOUNCE_MS)
   })
+  // The listeners live as long as the store instance, like the persistence
+  // subscription itself; session-scoped instances are cached for the app life.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush()
+    })
+  }
+  return { flush, cancel }
 }
+
+/** Trailing debounce for persisted writes; matches the genui interaction-store window. */
+const PERSIST_DEBOUNCE_MS = 300
 
 /** Deep-freeze draftable wholesale-set state outside production: set() bypasses immer's freeze. */
 function devFreeze<T>(value: T): T {
@@ -264,11 +306,12 @@ export function defineStore<T, A extends ActionsDecl<T>>(
         getSnapshot: () => store.getSnapshot(),
         subscribe: fn => store.subscribe(fn),
         store,
-        clearPersisted: () => {
-          if (persistKey === undefined || typeof localStorage === 'undefined') return
-          try {
-            localStorage.removeItem(persistKey)
-          } catch (_storageUnavailable) {
+      clearPersisted: () => {
+        if (persistKey === undefined || typeof localStorage === 'undefined') return
+        store.persistence?.cancel()
+        try {
+          localStorage.removeItem(persistKey)
+        } catch (_storageUnavailable) {
             // Storage failures (private mode, quota teardown races) only skip
             // cleanup — the same non-fatal contract as attachPersistence.
           }

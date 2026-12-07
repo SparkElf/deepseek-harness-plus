@@ -161,9 +161,21 @@ function GenuiBlockInstance({ spec, stateKey, animateEntrance = true, initialSta
         .filter(([id]) => fieldKinds.numeric.has(id) && !secretFields.has(id))) }
     })
   }, [fieldKinds, secretFields])
+  // The resolved tree is a pure function of (spec, computed values + formatted,
+  // locale). Cache the last resolution by that signature: a keystroke in a field
+  // no computed ref reads reuses the SAME resolved spec, so the submission
+  // registry, hidden keys and every unaffected node identity stay stable instead
+  // of rebuilding the whole component tree per keystroke.
+  const lastResolution = useRef<{ source: GenuiSpec; signature: string; resolved: GenuiSpec } | null>(null)
   const computedSpec = useMemo(() => {
     const numericValues = Object.fromEntries(Object.entries(fieldState.numericValues).filter(([id]) => fieldKinds.numeric.has(id)))
-    return resolveComputedSpec(spec, evaluateComputed(spec, { ...fields, ...numericValues }))
+    const result = evaluateComputed(spec, { ...fields, ...numericValues })
+    const signature = JSON.stringify([result.values, result.formatted, localeRevision])
+    const last = lastResolution.current
+    if (last !== null && last.source === spec && last.signature === signature) return last.resolved
+    const resolved = resolveComputedSpec(spec, result)
+    lastResolution.current = { source: spec, signature, resolved }
+    return resolved
   }, [spec, fields, fieldState.numericValues, fieldKinds, localeRevision])
   const submissionRegistry = useMemo(() => compileSubmissionRegistry(computedSpec), [computedSpec])
   const answers = useMemo(() => Object.fromEntries(Object.entries(storedAnswers).filter(([group, choice]) => {
