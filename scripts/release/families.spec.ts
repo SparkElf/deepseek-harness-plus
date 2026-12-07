@@ -1,7 +1,7 @@
 /** Release family discovery, publish order, tag naming, and the bump judgements. */
 
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -50,6 +50,9 @@ describe('release families', () => {
     expect(members
       .filter(member => member.directory.startsWith('packages/experimental/'))
       .map(member => member.name)).toEqual([
+      '@deepseek-ai/dsh-experimental-agent-team-profile',
+      '@deepseek-ai/dsh-experimental-agent-team-web-profile',
+      '@deepseek-ai/dsh-experimental-agent-team',
       '@deepseek-ai/dsh-experimental-api-speech-to-text',
       '@deepseek-ai/dsh-experimental-auto-review',
       '@deepseek-ai/dsh-experimental-badge-skill-bundle',
@@ -58,6 +61,7 @@ describe('release families', () => {
       '@deepseek-ai/dsh-experimental-browser-use-runtime',
       '@deepseek-ai/dsh-experimental-browser-use-stagehand-native',
       '@deepseek-ai/dsh-experimental-claude-code-mods',
+      '@deepseek-ai/dsh-experimental-client-ui-agent-team',
       '@deepseek-ai/dsh-experimental-client-ui-claude-code-mods',
       '@deepseek-ai/dsh-client-ui-connectors',
       '@deepseek-ai/dsh-experimental-client-ui-cot-translation',
@@ -124,6 +128,7 @@ describe('release families', () => {
       '@deepseek-ai/dsh-text-to-speech-deepseek',
       '@deepseek-ai/dsh-text-to-speech',
       '@deepseek-ai/dsh-timeline',
+      '@deepseek-ai/dsh-experimental-tool-agent-team',
       '@deepseek-ai/dsh-tool-environment',
       '@deepseek-ai/dsh-tool-ralph',
       '@deepseek-ai/dsh-tool-session-query',
@@ -147,6 +152,46 @@ describe('release families', () => {
     write(join(root, 'apps/private/package.json'), '{"name":"@deepseek-ai/dsh-private","version":"0.0.1","private":true}\n')
 
     expect(releaseFamily('dsh').members(root).map(entry => entry.name)).toEqual(['@deepseek-ai/dsh-public'])
+  })
+
+  it('keeps every Plus package out of the dsh family', () => {
+    const members = releaseFamily('dsh').members(resolve(import.meta.dirname, '../..'))
+
+    // The dsh globs reach packages/bundle/plus and packages/plus/*; the @sparkelf
+    // scope belongs to the plus sequence, so none of it may enter the dsh set.
+    expect(members.filter(member => member.name.startsWith('@sparkelf/'))).toEqual([])
+    expect(members.filter(member => member.directory.startsWith('packages/plus/'))).toEqual([])
+    expect(members.some(member => member.directory === 'packages/bundle/plus')).toBe(false)
+  })
+
+  it('publishes the Plus distribution and plugins from the plus family', () => {
+    const members = releaseFamily('plus').members(resolve(import.meta.dirname, '../..'))
+    const names = members.map(member => member.name)
+
+    expect(names).toContain('@sparkelf/dsh-plus')
+    expect(names).toContain('@sparkelf/dsh-bot-agent')
+    expect(names).toContain('@sparkelf/dsh-patch-better-locale-peer-range')
+    expect(names.every(name => name.startsWith('@sparkelf/'))).toBe(true)
+    expect(names).not.toContain('@sparkelf/dsh-plugin-subagent-settings')
+  })
+
+  it('attributes overlapping workspace directories by npm scope', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-release-scope-'))
+    roots.push(root)
+    write(join(root, 'packages/bundle/plus/package.json'), '{"name":"@sparkelf/dsh-plus","version":"0.2.9-alpha.1"}\n')
+    write(join(root, 'packages/plus/plugin/package.json'), '{"name":"@sparkelf/dsh-plugin","version":"0.2.9-alpha.1"}\n')
+    write(join(root, 'packages/core/library/package.json'), '{"name":"@deepseek-ai/dsh-library","version":"0.0.1"}\n')
+
+    expect(releaseFamily('dsh').members(root).map(entry => entry.name)).toEqual(['@deepseek-ai/dsh-library'])
+    expect(releaseFamily('plus').members(root).map(entry => entry.name)).toEqual(['@sparkelf/dsh-plus', '@sparkelf/dsh-plugin'])
+  })
+
+  it('rejects a manifest whose scope no release family owns', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-release-stray-'))
+    roots.push(root)
+    write(join(root, 'packages/core/stray/package.json'), '{"name":"@other/stray","version":"0.0.1"}\n')
+
+    expect(() => releaseFamily('dsh').members(root)).toThrow(/must name a package in the @deepseek-ai\/ scope/)
   })
 
   it('publishes unlisted experimental packages while retaining private exclusions', () => {
@@ -218,6 +263,19 @@ describe('release families', () => {
     expect(vendor.tagFor({ ...cordis, version: '4.0.0-rc.7' })).toBe('vendor-cordis-v4.0.0-rc.7')
   })
 
+  it('names plus tags on the plus line and probes the distribution installer', () => {
+    const plus = releaseFamily('plus')
+    const distribution = { ...member('packages/bundle/plus', '@sparkelf/dsh-plus'), version: '0.2.9-alpha.181' }
+
+    expect(plus.tagFor(distribution)).toBe('plus-npm-v0.2.9-alpha.181')
+    expect(plus.distTagForVersion('0.2.9-alpha.181')).toBe('alpha')
+    expect(plus.distTagForVersion('0.2.9-canary.1')).toBe('canary')
+    expect(plus.distTagForVersion('0.2.9-rc.1')).toBe('next')
+    expect(plus.distTagForVersion('0.2.9')).toBeUndefined()
+    expect(plus.installedEntry).toEqual({ packageName: '@sparkelf/dsh-plus', binPath: 'lib/bin.js' })
+    expect(plus.requiresStagedDshDocs).toBe(false)
+  })
+
   it('assigns alpha and canary dist-tags only to dsh releases', () => {
     const dsh = releaseFamily('dsh')
     const vendor = releaseFamily('vendor')
@@ -249,6 +307,19 @@ describe('release families', () => {
     expect(() => { vendor.verifyVersions([{ ...members[0]!, version: 'latest' }]) }).toThrow(/unpublishable version/)
   })
 
+  it('accepts a Plus patch package versioned to its runtime beside the distribution version', () => {
+    const plus = releaseFamily('plus')
+    const members = [
+      { ...member('packages/bundle/plus', '@sparkelf/dsh-plus'), version: '0.2.9-alpha.181' },
+      { ...member('patches/npm/better-locale-peer-range', '@sparkelf/dsh-patch-better-locale-peer-range'), version: '0.2.9-alpha.125' },
+    ]
+
+    // A patch package names the runtime it patches, so it stays behind when only the
+    // distribution advances; the shared-version rule would reject this pair.
+    expect(() => { plus.verifyVersions(members) }).not.toThrow()
+    expect(() => { plus.verifyVersions([{ ...members[0]!, version: 'latest' }]) }).toThrow(/unpublishable version/)
+  })
+
   it('requires a current official client build only for dsh artifacts', () => {
     const dsh = releaseFamily('dsh')
     const vendor = releaseFamily('vendor')
@@ -266,6 +337,33 @@ describe('release families', () => {
 
     write(join(official, 'packages/client/example/lib/client.js'), 'module.exports = { changed: true }\n')
     expect(() => { dsh.verifyBuildArtifacts(official) }).toThrow(/artifacts differ/)
+  })
+
+  it('rejects a Plus member packed without a build', () => {
+    const plus = releaseFamily('plus')
+    const root = mkdtempSync(join(tmpdir(), 'dsh-release-stale-'))
+    roots.push(root)
+    const built = join(root, 'packages/plus/example')
+    write(join(built, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-example', version: '0.0.1' }))
+    write(join(built, 'src/index.ts'), 'export const value = 1\n')
+    write(join(built, 'lib/index.js'), 'export const value = 1\n')
+    const stale = join(root, 'packages/bundle/plus')
+    write(join(stale, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-stale', version: '0.0.1' }))
+    write(join(stale, 'src/index.ts'), 'export const value = 2\n')
+    write(join(stale, 'lib/index.js'), 'export const value = 1\n')
+    // A member that only carries data has no build to compare.
+    const data = join(root, 'patches/npm/example')
+    write(join(data, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-patch-example', version: '0.0.1' }))
+    write(join(data, 'patches/example.patch'), 'diff --git a/x b/x\n')
+    // The failing member is the one whose source moved on after its build: its
+    // artifact is older than its source, which is what a pack without a build ships.
+    const past = new Date(Date.now() - 60_000)
+    utimesSync(join(stale, 'lib/index.js'), past, past)
+
+    expect(() => { plus.verifyBuildArtifacts(root) }).toThrow(/run a complete pnpm run build/)
+
+    utimesSync(join(stale, 'lib/index.js'), new Date(), new Date())
+    expect(() => { plus.verifyBuildArtifacts(root) }).not.toThrow()
   })
 
   it('publishes a dependency before its consumer, and orders ties by name', () => {
@@ -425,13 +523,18 @@ describe('release families', () => {
     ])
   })
 
-  it('accepts the harness payload and keeps upstream payloads for vendored packages', () => {
+  it('accepts the harness payload, keeps the plus payload strict, and accepts upstream vendor payloads', () => {
     const dsh = releaseFamily('dsh')
+    const plus = releaseFamily('plus')
     const vendor = releaseFamily('vendor')
     const harness = member('packages/a/library', '@deepseek-ai/dsh-library')
+    const plusLibrary = member('packages/plus/library', '@sparkelf/dsh-library')
     const vendored = member('vendor/cordis', '@deepseek-ai/cordis')
 
     expect(() => { dsh.validatePayload(harness, ['package/lib/index.js', 'package/lib/index.js.map', 'package/src/index.ts']) }).not.toThrow()
+    expect(() => { plus.validatePayload(plusLibrary, ['package/lib/index.js', 'package/lib/types/index.d.ts']) }).not.toThrow()
+    expect(() => { plus.validatePayload(plusLibrary, ['package/lib/index.js', 'package/src/index.ts']) }).toThrow(/publishes source file/)
+    expect(() => { plus.validatePayload(plusLibrary, ['package/lib/index.js.map']) }).toThrow(/publishes source map/)
     expect(() => { vendor.validatePayload(vendored, ['package/lib/index.js', 'package/src/index.ts']) }).not.toThrow()
     expect(() => { vendor.validatePayload(vendored, []) }).toThrow(/empty tarball/)
   })

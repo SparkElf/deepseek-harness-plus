@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-release-family-scope-attribution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-release-family-scope-attribution.md
+/agent-note-release-families-attribute-workspace-manifests-by-npm-scope:
+  en: 0155edd1bbd91e70
+  zh: 83cb08f5ebfa72a4
+/agent-note-release-families-attribute-workspace-manifests-by-npm-scope/problem:
+  en: c8f403e5bc95c584
+  zh: 0c62a4ca7372b18b
+/agent-note-release-families-attribute-workspace-manifests-by-npm-scope/decision:
+  en: 64ec7c8052d0278c
+  zh: aaabc6d50dd96881
+/agent-note-release-families-attribute-workspace-manifests-by-npm-scope/alternatives-considered:
+  en: d6832ace18faadf0
+  zh: c03c3b27f3e93a89
+/agent-note-release-families-attribute-workspace-manifests-by-npm-scope/consequences:
+  en: b045cb258690fa1a
+  zh: 084c66aa53301be6
+/agent-note-release-families-attribute-workspace-manifests-by-npm-scope/related:
+  en: 8deabc7de5dda90a
+  zh: 20bd48bf249f30b3

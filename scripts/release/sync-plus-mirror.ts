@@ -17,7 +17,7 @@
  */
 
 import { fileURLToPath } from 'node:url'
-import { attempt } from './process.ts'
+import { attempt, isEntry } from './process.ts'
 import { releaseFamily } from './families.ts'
 
 /** Repository root, so the family discovers the same members the publish used. */
@@ -162,9 +162,11 @@ async function main(argv: readonly string[]): Promise<number> {
   return 0
 }
 
-try {
-  process.exitCode = await main(process.argv.slice(2))
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error))
-  process.exitCode = 1
+if (isEntry(import.meta.url)) {
+  try {
+    process.exitCode = await main(process.argv.slice(2))
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  }
 }
