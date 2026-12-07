@@ -38,6 +38,7 @@ const PUBLISHED_FIELDS = [
 interface PackageManifest {
   readonly name?: unknown
   readonly version?: unknown
+  readonly private?: unknown
   readonly dependencies?: Record<string, string>
   readonly optionalDependencies?: Record<string, string>
   readonly peerDependencies?: Record<string, string>
@@ -188,6 +189,9 @@ function copyPublishedManifest(
   workspaceVersions: ReadonlyMap<string, string>,
 ): RegistryVersion | undefined {
   if (typeof source.name !== 'string' || typeof source.version !== 'string') return undefined
+  // A private workspace never publishes, so the synthetic registry does not serve it;
+  // its version line (e.g. the independent plus line) is not a release version.
+  if (source.private === true) return undefined
   const output: Record<string, unknown> = { name: source.name, version: source.version }
   for (const field of PUBLISHED_FIELDS) {
     const value = source[field]
