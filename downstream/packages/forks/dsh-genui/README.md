@@ -50,7 +50,7 @@ Ask “How are this month’s orders doing?”, and instead of plain text or raw
 https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 
 <p align="center">
-  <a href="./assets/demo.mp4"><img src="./assets/demo-thumb.png" width="88%" alt="Preview of the complete dsh-genui walkthrough video"></a>
+  <a href="./assets/demo.mp4"><img src="/root/.dsh/backups/evidence-archive-20261208/master-tree/downstream/packages/forks/dsh-genui/assets/demo-thumb.png" width="88%" alt="Preview of the complete dsh-genui walkthrough video"></a>
   <br><em>(Click the thumbnail to download the <a href="./assets/demo.mp4">original MP4</a> if the GitHub video player fails to load. The prompt sequence is documented in <a href="./demo-prompts.md">demo-prompts.md</a>.)</em>
 </p>
 

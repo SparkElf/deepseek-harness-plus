@@ -3,13 +3,15 @@
 # Uses a temporary bare git object dir + hash-object/mktree/commit-tree + LEFTHOOK=0 push.
 #
 # Usage:
-#   /root/.dsh/dsh-upload-screenshot --branch <asset-branch> [--repo <dir-or-url>] [--append] [--dry-run] <file...>
+#   /root/.dsh/dsh-upload-screenshot --branch <asset-branch> [--repo <dir-or-url>] [--append] [--dry-run] --public-ok <file...>
+# GitHub upload is opt-in (--public-ok) and private-repository only; the default disposition is local archive.
 set -euo pipefail
 
 BRANCH=""
 REPO="/root/projects/deepseek-harness-plus"
 APPEND=0
 DRY_RUN=0
+PUBLIC_OK=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,6 +23,8 @@ while [ $# -gt 0 ]; do
       APPEND=1; shift ;;
     --dry-run)
       DRY_RUN=1; shift ;;
+    --public-ok)
+      PUBLIC_OK=1; shift ;;
     -h|--help)
       sed -n '2,8p' "$0"; exit 0 ;;
     --)
@@ -60,6 +64,20 @@ for f in "$@"; do
     exit 2
   fi
 done
+
+if [ "$PUBLIC_OK" -ne 1 ]; then
+  echo "dsh-upload-screenshot: GitHub upload is opt-in; pass --public-ok (default disposition is local archive)" >&2
+  exit 2
+fi
+if [ -z "$GH_SLUG" ]; then
+  echo "dsh-upload-screenshot: cannot resolve GitHub slug from '$REMOTE_URL'; refusing upload" >&2
+  exit 2
+fi
+VISIBILITY=$(gh repo view "$GH_SLUG" --json visibility -q .visibility 2>/dev/null || true)
+if [ "$VISIBILITY" != "PRIVATE" ]; then
+  echo "dsh-upload-screenshot: refusing to upload internal screenshots to non-private repo '$GH_SLUG' (visibility=${VISIBILITY:-unknown})" >&2
+  exit 2
+fi
 
 TMP_BARE=$(mktemp -d /tmp/dsh-shot-upload-XXXXXX)
 cleanup() { rm -rf "$TMP_BARE"; }

@@ -146,13 +146,13 @@ An inline icon refers to adjacent text, not the center of the entire paragraph l
 
 The comparison below uses actual Markdown rendering, before on the left and after on the right, with annotations only on the right. CJK, Latin, and code links retain icon dimensions while font metrics correct vertical placement; external and internal gaps separately establish link grouping. Inspect wrapping in the complete paragraph for long links; this crop cannot establish their usability.
 
-![Actual inline-link comparison: align icons with adjacent font metrics and retain internal whitespace](assets/ui-design-review/inline-metrics-comparison.png)
+![Actual inline-link comparison: align icons with adjacent font metrics and retain internal whitespace](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/inline-metrics-comparison.png)
 
 Peer cards jointly establish heading starts, description first lines, and action edges. A short description must not independently center vertically because its neighbor is longer; place remaining height after the content group, while bottom actions may align separately. Equal card height does not establish a consistent reading order or require truncating real content to force equal heights.
 
 The comparison below shows actual preset cards with unequal descriptions. On the left, automatic margins detach the short description from its heading; on the right, descriptions start together below their headings and actions remain aligned. The relationship also applies to result cards, choice cards, and parallel summaries; it does not require every page to use cards.
 
-![Actual peer-card comparison: align description first lines while retaining bottom action alignment](assets/ui-design-review/peer-content-comparison.png)
+![Actual peer-card comparison: align description first lines while retaining bottom action alignment](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/peer-content-comparison.png)
 
 <a id="case-sidebar-axes"></a>
 ### Example A1: Role-based sidebar alignment
@@ -278,7 +278,7 @@ Shared containers should provide stable heading, description, body, and action a
 
 The comparison below shows an actual voice setup dialog. On the left, body and native paragraph margins accumulate and detach guidance from the heading; on the right, the shared description region keeps heading and guidance together while separating actions. This illustrates judging composed relationships, not adopting this dialog's distances everywhere.
 
-![Actual dialog comparison: remove accumulated margins and distinguish introductory content from actions](assets/ui-design-review/modal-grouping-comparison.png)
+![Actual dialog comparison: remove accumulated margins and distinguish introductory content from actions](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/modal-grouping-comparison.png)
 
 Reflow complete semantic groups first in narrow containers. If an input squeezes its guidance into a very narrow text column, keep label and guidance together and move that field's input below them; do not shrink every font or move guidance into a neighboring group. Verify actual component width and both sides of the breakpoint, not only browser width. Container queries must work in the assembled application; selectors, CSS module names, or ancestor structure can prevent a plausible declaration from applying.
 

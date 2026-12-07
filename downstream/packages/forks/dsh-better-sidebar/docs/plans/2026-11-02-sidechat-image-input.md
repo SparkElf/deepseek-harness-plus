@@ -30,4 +30,4 @@ The recorded rc.1/Chrome run selected and pasted a 1024×768 PNG of 2,352,559 by
 
 | Before image input | Draft preview | After a cold host restart |
 | --- | --- | --- |
-| ![Side Chat before image input](sidechat-image-input/before.png) | ![Selected image in the Side Chat draft](sidechat-image-input/draft.png) | ![Both images restored after a cold host restart](sidechat-image-input/after-restart.png) |
+| ![Side Chat before image input](/root/.dsh/backups/evidence-archive-20261208/master-tree/downstream/packages/forks/dsh-better-sidebar/docs/plans/sidechat-image-input/before.png) | ![Selected image in the Side Chat draft](/root/.dsh/backups/evidence-archive-20261208/master-tree/downstream/packages/forks/dsh-better-sidebar/docs/plans/sidechat-image-input/draft.png) | ![Both images restored after a cold host restart](/root/.dsh/backups/evidence-archive-20261208/master-tree/downstream/packages/forks/dsh-better-sidebar/docs/plans/sidechat-image-input/after-restart.png) |
