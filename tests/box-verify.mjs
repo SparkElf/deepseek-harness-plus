@@ -1,25 +1,27 @@
-import { chromium } from 'playwright'
-const out = { errors: [], checks: {} }
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox','--disable-dev-shm-usage'] })
-const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: 'zh-CN' })
-page.on('pageerror', e => out.errors.push(String(e).slice(0, 160)))
-await page.goto('http://127.0.0.1:19999/?test=true', { waitUntil: 'domcontentloaded', timeout: 60000 })
-await page.waitForTimeout(12000)
-await page.locator('input').nth(0).fill('admin', { force: true })
-await page.locator('input[type=password]').fill('DataOps!2026', { force: true })
-await page.getByRole('button', { name: '进入工作台', exact: true }).click({ force: true })
-await page.waitForTimeout(8000)
-await page.goto('http://127.0.0.1:19999/ai/dsh', { waitUntil: 'domcontentloaded', timeout: 60000 })
-await page.waitForTimeout(25000)
-const frame = page.frames().find(f => f.url().includes('/dsh/'))
-out.checks.frame = Boolean(frame)
-if (frame) {
-  const nav = await frame.evaluate(() => [...document.querySelectorAll('nav button')].map(e => (e.textContent||'').trim()).filter(Boolean))
-  out.checks.nav = nav
-  out.checks.noPluginEntry = !nav.some(t => /插件|Plugins?/.test(t))
-  const body = await frame.evaluate(() => document.body.innerText)
-  out.checks.hasKnowledgeBase = /知识库|Knowledge base/.test(body)
-}
-await page.screenshot({ path: '/root/projects/dsh-ui-shots/box-01-home.png' })
-console.log(JSON.stringify(out, null, 1))
-await browser.close()
+// Box (19999) DSH workspace acceptance via the shared verify kit.
+// Run from the repo root (carrier port is a parameter, never hardcoded):
+//   node scripts/deploy/verify-kit/run-ego.mjs --task tests/box-verify.mjs \
+//     --portal-url http://127.0.0.1:19999 --upload --shot-branch box-verify-assets
+// Credentials come from the portal credentials file (run-ego --credentials-file), never from source.
+const { test } = globalThis.__VERIFY_KIT__
+
+test('box dsh workspace', async ({ page, flows, shot, target }) => {
+  const opened = await flows.openAiWorkspace(page, {
+    portalUrl: target.portalUrl,
+    credentialsFile: target.credentialsFile,
+    stateFile: target.stateFile,
+  })
+  if (!opened.iframe.found) throw new Error(`box: DSH iframe absent (iframes=${String(opened.iframe.count)})`)
+  const knowledge = await flows.navKnowledge(page, { timeout: 20000 }).catch(error => ({ error: String(error).slice(0, 160) }))
+  const text = String(await page.snapshot({ scope: 'full_page' }))
+  const checks = {
+    frame: opened.iframe.found,
+    loginMode: opened.login.mode,
+    hasKnowledgeBase: /知识库|Knowledge base/iu.test(text),
+    // The box edition hides the plugin destination; check the market labels are absent from the workspace text.
+    noPluginEntry: !/插件市场|Plugin Market/iu.test(text),
+    knowledgeNav: knowledge,
+  }
+  const shots = await shot.set({ name: 'box-01-home' })
+  console.log(JSON.stringify({ checks, shots }, null, 1))
+})

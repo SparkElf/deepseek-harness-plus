@@ -16,6 +16,7 @@
 | `dsh-plus-mirror build --tag <tag> --into <mirror> [--reuse-from <prev>]` | 构建可部署的 Plus release 树（支持通过 `.dsh-mirror-base.json` 校验的 `--reuse-from` 同底座复用），应用源码补丁、创建并重链 `profiles/plus`、迁移补丁状态与 scope 检查。 |
 | `dsh-verify-3091 <worktree> -- <cmd...>` | 持有 `/root/.dsh/locks/verify-3091.lock`，重置隔离运行态并在 `:3091` 干净重启单 worktree 靶机以完成 UI 截图验收，导出已鉴权的 `VERIFY_*` 环境变量并在退出时清理。 |
 | `dsh-upload-screenshot --repo <remote> --branch <name> --file <path>` | 通过临时 bare git 对象索引直接把验收截图推送到远程非主干分支（`LEFTHOOK=0`），避免全仓克隆并拒绝主干/保护分支。 |
+| `verify-kit/` | 共享 UI 验收 harness（`@sparkelf/dsh-verify-kit`，private 仓级工具包）：ego-browser 之上的 Playwright 式 fixtures，登录/boot/截图/断言/流的单一逻辑源；ops 侧 `/root/.dsh/verify-lib/` shim 转调此处。`verify-verify-kit-usage` 门禁拒绝新增自写验收代码。见 [verify-kit/README.zh.md](verify-kit/README.zh.md)。 |
 
 ## 为什么步骤顺序重要
 
