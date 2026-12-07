@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-08-evidence-local-first-private-upload.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-08-evidence-local-first-private-upload.md
+/agent-note-local-first-acceptance-evidence-and-private-only-screenshot-upload:
+  en: a44bf26393f6bd46
+  zh: 3f2d0bad68513a9a
+/agent-note-local-first-acceptance-evidence-and-private-only-screenshot-upload/problem:
+  en: 872240ba0840865d
+  zh: 7249cffd1b2c9688
+/agent-note-local-first-acceptance-evidence-and-private-only-screenshot-upload/decision:
+  en: 10f37f93597106b4
+  zh: 440f2b49de3b8b07
+/agent-note-local-first-acceptance-evidence-and-private-only-screenshot-upload/alternatives-considered:
+  en: d858b6ed11b0a445
+  zh: 3d8924a767574c17
+/agent-note-local-first-acceptance-evidence-and-private-only-screenshot-upload/consequences:
+  en: fd1a5fcd972dd849
+  zh: 50e722f48945cc9b

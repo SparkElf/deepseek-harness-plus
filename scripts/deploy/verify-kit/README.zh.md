@@ -12,6 +12,7 @@ ops 侧 `/root/.dsh/verify-lib/` 是一行 re-export 转调 shim，指向本目�
 验收脚本必须使用本 kit。`tests/` 与 `scripts/` 下自写登录、launch-token 交换、浏览器 boot、
 截图上传一律被 `verify-verify-kit-usage` 门禁拒绝（基线：`scripts/verify-kit-usage.baseline.json`，
 清单：[MIGRATION.md](MIGRATION.md)）。载体 URL/端口一律参数化，禁硬编码。
+截图证据默认本地归档；GitHub 上传为显式 opt-in（`--public-ok`）且仅私有仓。
 
 ## 模块
 
@@ -21,10 +22,10 @@ ops 侧 `/root/.dsh/verify-lib/` 是一行 re-export 转调 shim，指向本目�
 | `ego-login.mjs` | ego | DSH 登录（storageState→cookie jar 注入→一次性 launch-token commit goto→开放靶机）与门户凭据文件登录；凭据禁打印 |
 | `ego-page.mjs` | ego | 稳定 goto（commit/domcontentloaded，重试≤1）、onboarding/预览弹窗 acknowledge、backdrop/inert 清理、后台程序化点击兜底 |
 | `flows.mjs` | ego | 全部重复流：open-dsh、open-ai-workspace、nav-knowledge/skills/plugins/agents、open-super-assistant、open-share-panel、open-cockpit-share、read-model-selector、open-memory-settings、dismiss-toast |
-| `shot.mjs` | ego+WSL | desktop 1440×900 + mobile 390×844 + full_page 截图；dsh-upload-screenshot 资产分支上传；sha256 回读（HTTPS raw，git 对象兜底） |
+| `shot.mjs` | ego+WSL | desktop 1440×900 + mobile 390×844 + full_page 截图；默认本地归档到 `/root/.dsh/evidence/`；opt-in（`--public-ok`、仅私有仓）经 dsh-upload-screenshot 资产分支上传；sha256 回读（HTTPS raw，git 对象兜底） |
 | `assert.mjs` | ego+WSL | 选择器唯一、列表加载、无红 banner、文本在场；runtime.log ready/clean、零 skip、HTTP 200 |
 | `boot-target.mjs` | WSL | dsh-verify-3091 封装（repo/profile/overlay/mock-port/keep-home）、VERIFY_* 导出、harness 自有 teardown trap |
-| `run-ego.mjs` | WSL | 编排器：target.json+生成 ego entry、PowerShell 通道、`--prepare-only`/`--wait-external`/`--collect` 支持已批准的 cua launch_app 备用通道（生成 run-ego.cmd 保引号）、`--upload` |
+| `run-ego.mjs` | WSL | 编排器：target.json+生成 ego entry、PowerShell 通道、`--prepare-only`/`--wait-external`/`--collect` 支持已批准的 cua launch_app 备用通道（生成 run-ego.cmd 保引号）、`--upload --public-ok` |
 | `install-ops-lib.mjs` | WSL | 从本 kit 安装 ops `/root/.dsh/verify-lib/` 转调 shim（覆盖前备份）；shim 源也归仓内 |
 | `paths.mjs` | 双侧 | WSL↔Windows↔UNC 转换；ego nodejs 经 `file://wsl.localhost/...` 直接 import 仓内模块（已实测） |
 
@@ -39,7 +40,7 @@ const { code } = await runEgoTask({
   profile: 'web',            // or 'plus' with a preset isolated home
   mockPort: 3999,            // keyless LLM mock endpoint
   task: 'tests/<task>.mjs',
-  extra: ['--upload', '--shot-branch', '<feature>-assets'],
+  extra: ['--upload', '--public-ok', '--shot-branch', '<feature>-assets'],
 })
 ```
 
@@ -47,7 +48,7 @@ const { code } = await runEgoTask({
 
 ```bash
 node scripts/deploy/verify-kit/run-ego.mjs --task tests/dev3000-verify.mjs \
-  --portal-url http://127.0.0.1:3000 --upload --shot-branch dev3000-verify-assets
+  --portal-url http://127.0.0.1:3000 --upload --public-ok --shot-branch dev3000-verify-assets
 ```
 
 任务文件使用生成 entry 注入的 kit 全局：
@@ -62,7 +63,7 @@ test('home renders', async ({ page, flows, shot, assert }) => {
 ```
 
 WSL interop 故障（UtilAcceptVsock）时：`--prepare-only` 打印 cua launch_app 精确参数，
-Windows 侧起 ego-browser 后 `--collect --run-dir <dir> [--upload]`。浏览器载体仍是 ego-browser，cua 只当进程启动器。
+Windows 侧起 ego-browser 后 `--collect --run-dir <dir> [--upload --public-ok]`。浏览器载体仍是 ego-browser，cua 只当进程启动器。
 
 ## 登录语义
 
@@ -76,5 +77,5 @@ cookie-jar→开放。直连 3080 用未消费 token + 同一 commit 策略。�
 ## 自测
 
 ```bash
-node scripts/deploy/verify-kit/self-test.mjs   # boot :3091 + login + flows + shot upload readback
+node scripts/deploy/verify-kit/self-test.mjs   # boot :3091 + login + flows + shot local archive + opt-in upload readback
 ```

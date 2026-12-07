@@ -456,6 +456,7 @@ function sharedHygieneGates(): Gate[] {
     pnpmScript('plugin-record-callers', 'verify-plugin-record-callers', { label: 'plugin record callers' }),
     pnpmScript('no-unknown-casts', 'verify-no-unknown-casts', { label: 'no new unknown casts' }),
     pnpmScript('verify-kit-usage', 'verify-verify-kit-usage', { label: 'shared verify kit usage' }),
+    pnpmScript('evidence-upload-policy', 'verify-evidence-upload-policy', { label: 'evidence upload policy' }),
     pnpmScript('no-nested-ternary', 'verify-no-nested-ternary', { label: 'no new nested conditionals' }),
     pnpmScript('empty-catch', 'verify-empty-catch', { label: 'no new silent catches' }),
     pnpmScript('css-selectors', 'verify-css-selectors', { label: 'bucketed CSS selectors' }),

@@ -50,7 +50,7 @@ GenUI 将大模型的文本回答无缝升级为**安全、可交互的原生 DS
 https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 
 <p align="center">
-  <a href="./assets/demo.mp4"><img src="./assets/demo-thumb.png" width="88%" alt="dsh-genui 完整演示录屏封面"></a>
+  <a href="./assets/demo.mp4"><img src="/root/.dsh/backups/evidence-archive-20261208/master-tree/downstream/packages/forks/dsh-genui/assets/demo-thumb.png" width="88%" alt="dsh-genui 完整演示录屏封面"></a>
   <br><em>（若 GitHub 视频播放器加载较慢，点击封面即可直接下载查看 <a href="./assets/demo.mp4">原始 MP4</a>；四幕测试提示词详见 <a href="./demo-prompts.md">demo-prompts.md</a>）</em>
 </p>
 

@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { winToWsl, wslToWin, wslToFileUrl, wslToUnc, WSL_DISTRO } from './paths.mjs'
 import { readTargetEnv } from './boot-target.mjs'
-import { listShots, uploadShots, verifyUpload } from './shot.mjs'
+import { archiveShots, EVIDENCE_ROOT, listShots, uploadShots, verifyUpload } from './shot.mjs'
 
 const KIT_DIR = dirname(fileURLToPath(import.meta.url))
 /** Windows ego-browser executable; override with EGO_BROWSER_EXE. */
@@ -22,7 +22,7 @@ function parseArgs(argv) {
     const key = argv[index]
     if (!key.startsWith('--')) throw new Error(`run-ego: unexpected argument '${key}'`)
     const name = key.slice(2)
-    if (['prepare-only', 'collect', 'upload', 'no-auth', 'wait-external'].includes(name)) {
+    if (['prepare-only', 'collect', 'upload', 'public-ok', 'no-auth', 'wait-external'].includes(name)) {
       args[name] = true
       continue
     }
@@ -136,18 +136,27 @@ async function collect(prepared, args) {
     throw new Error(`run-ego: result.json missing in ${prepared.runDirWin} — ego run did not complete (interop down? use --prepare-only with the cua launch_app fallback)`)
   }
   const summary = JSON.parse(readFileSync(resultFile, 'utf8'))
+  const archives = []
   const uploads = []
+  const files = listShots(join(prepared.runDirWsl, 'shots'))
+  if (files.length > 0) {
+    const slug = basename(args.task ?? 'verify', '.mjs')
+    for (const archived of archiveShots(files, { dir: join(EVIDENCE_ROOT, slug) })) {
+      archives.push(archived)
+      console.log(`[verify-kit] archive ${archived.path}`)
+    }
+  }
   if (args.upload) {
-    const files = listShots(join(prepared.runDirWsl, 'shots'))
+    if (!args['public-ok']) throw new Error('run-ego: --upload requires --public-ok (GitHub upload is opt-in and private-repo only; default is local archive)')
     if (files.length === 0) throw new Error('run-ego: --upload requested but no screenshots captured')
     const branch = args['shot-branch'] ?? `${basename(args.task ?? 'verify', '.mjs')}-assets`
-    for (const { file, url } of uploadShots(files, { branch, append: true })) {
+    for (const { file, url } of uploadShots(files, { branch, append: true, publicOk: true })) {
       const readback = await verifyUpload(url, file)
       uploads.push({ file, url, ...readback })
       console.log(`[verify-kit] upload ${url} readback=${readback.ok ? 'ok' : 'MISMATCH'} via=${readback.via}`)
     }
   }
-  console.log(`[verify-kit] collect ${JSON.stringify({ summary, uploads })}`)
+  console.log(`[verify-kit] collect ${JSON.stringify({ summary, archives, uploads })}`)
   return summary.failed > 0 || uploads.some(upload => !upload.ok) ? 1 : 0
 }
 

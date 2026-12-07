@@ -146,13 +146,13 @@ DSH 的视觉审查优先关注对齐与空间分组。先识别任务和语义�
 
 下图使用真实 Markdown 渲染，左前右后，标注只在右图。中文、英文和代码链接保持原图标尺寸，通过字体度量修正垂直位置；外部留白与组内留白分别负责链接归属。检查长链接时还需看完整段落中的换行，裁图不能证明长链接可用。
 
-![行内链接实际对比：图标与相邻字体对齐，保留框内留白](assets/ui-design-review/inline-metrics-comparison.png)
+![行内链接实际对比：图标与相邻字体对齐，保留框内留白](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/inline-metrics-comparison.png)
 
 并列卡片应共同确定标题起点、说明首行和操作区边缘。短说明不因相邻说明更长就独自垂直居中；剩余高度放在内容组之后，底部操作可以另行对齐。统一卡片高度不等于统一内部阅读顺序，也不要求裁短真实内容来制造等高。
 
 下图为实际预设卡片的长短内容组合。左侧短说明因自动外距离开标题，右侧说明共同从标题下方开始，操作区仍对齐。该关系也适用于结果卡片、选项卡片和并列摘要；它不要求所有页面都采用卡片。
 
-![并列卡片实际对比：说明首行对齐，底部操作保持对齐](assets/ui-design-review/peer-content-comparison.png)
+![并列卡片实际对比：说明首行对齐，底部操作保持对齐](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/peer-content-comparison.png)
 
 <a id="case-sidebar-axes"></a>
 ### 示例 A1：按角色判断侧栏对齐
@@ -278,7 +278,7 @@ DSH 的视觉审查优先关注对齐与空间分组。先识别任务和语义�
 
 下图是实际语音提示弹窗。左侧普通段落叠加正文与原生外距，使说明脱离标题；右侧使用公共说明区，标题与解释更紧密，独立操作保留分隔。它说明间距应由组合后的关系决定，不规定全部弹窗采用这张图的距离。
 
-![弹窗实际对比：去除重复外距，明确标题说明组与操作区](assets/ui-design-review/modal-grouping-comparison.png)
+![弹窗实际对比：去除重复外距，明确标题说明组与操作区](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/modal-grouping-comparison.png)
 
 窄容器首先重排完整语义组。若输入框挤压说明成极窄文字列，将标签与说明留在一起，并把该字段的输入放到下一行；不要缩小所有字体或让说明跨到邻组。验证组件实际容器宽度和断点两侧，而不只改变浏览器宽度。容器查询须在真实组装中生效；选择器、CSS module 名称或祖先结构都可能使看似正确的声明不起作用。
 

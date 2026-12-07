@@ -153,7 +153,7 @@ never hardcode a bigger number).
 | Asset | Value | Proof |
 |---|---|---|
 | `assets/demo.mp4` | 1152×720, **53.1 s**, H.264 + AAC, 2,608,997 bytes | `mdls assets/demo.mp4` (README calls it “40-Second Walkthrough” — stale; **do not say 40 s**) |
-| `assets/demo-thumb.png` | 960×600 PNG, real DSH dark-theme capture **with a large white circular play overlay and no glyph** | visual inspection; crop verified |
+| `/root/.dsh/backups/evidence-archive-20261208/master-tree/downstream/packages/forks/dsh-genui/assets/demo-thumb.png` | 960×600 PNG, real DSH dark-theme capture **with a large white circular play overlay and no glyph** | visual inspection; crop verified |
 | `assets/showcase.png` | 1440×800, light-theme real capture: 3 stat cards (在线率/CPU/内存), ring progress 72 %, 性能指标 table, 清单 list | README.md:60-63 captions |
 | `assets/showcase-panel.png` | 1440×980, light-theme real capture: stat cards + filterable service table + grouped totals + spark/ring cells + main-detail table | README.md:60-63 captions |
 | `assets/showcase-plot.png` | 1440×800, light-theme real capture: two-curve `plot` (“波动叠加”) with parameter slider | README.md:60-63 captions |

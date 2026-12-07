@@ -1,15 +1,57 @@
 /** Acceptance screenshots: ego-side viewport set capture, WSL-side asset-branch upload, and sha256 readback. */
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { setViewport, DESKTOP_VIEWPORT } from './ego-page.mjs'
 
 /** Acceptance viewports: desktop 1440x900 and mobile 390x844. */
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
+}
+
+/** Local evidence root; captured screenshots archive here by default and are never auto-uploaded. */
+export const EVIDENCE_ROOT = process.env.DSH_EVIDENCE_ROOT ?? '/root/.dsh/evidence'
+
+/**
+ * Archive captured screenshots into a local evidence directory (default {@link EVIDENCE_ROOT}).
+ * This is the default disposition: bytes stay on the host and nothing is pushed to GitHub.
+ * @param files - absolute WSL paths of non-empty captured files.
+ * @param options - `{dir?}` destination directory; defaults to `<EVIDENCE_ROOT>/shots`.
+ * @returns `[{file, path, sha256}]` per archived file.
+ */
+export function archiveShots(files, { dir } = {}) {
+  if (files.length === 0) throw new Error('shot: archiveShots requires at least one file')
+  const dest = dir ?? join(EVIDENCE_ROOT, 'shots')
+  mkdirSync(dest, { recursive: true })
+  return files.map(file => {
+    const buffer = readFileSync(file)
+    if (buffer.length === 0) throw new Error(`shot: refusing to archive empty file ${file}`)
+    const path = join(dest, basename(file))
+    copyFileSync(file, path)
+    return { file, path, sha256: createHash('sha256').update(buffer).digest('hex') }
+  })
+}
+
+/**
+ * Assert the target GitHub repository is private; fail closed when visibility cannot be proven.
+ * Internal screenshots must never reach a public repository, including asset branches.
+ * @param repo - local checkout used to resolve the origin slug.
+ */
+export function assertRepoPrivate(repo = '/root/projects/deepseek-harness-plus') {
+  const remoteUrl = execFileSync('git', ['-C', repo, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim()
+  const match = remoteUrl.match(/[:/]([^/:]+\/[^/.]+?)(?:\.git)?$/u)
+  if (!match) throw new Error(`shot: cannot resolve GitHub slug from origin '${remoteUrl}'`)
+  const slug = match[1]
+  let visibility
+  try {
+    visibility = execFileSync('gh', ['repo', 'view', slug, '--json', 'visibility', '-q', '.visibility'], { encoding: 'utf8' }).trim()
+  } catch (error) {
+    throw new Error(`shot: cannot prove repository privacy for ${slug} (gh failed): ${String(error).slice(0, 160)}`)
+  }
+  if (visibility !== 'PRIVATE') throw new Error(`shot: refusing GitHub upload to non-private repository ${slug} (visibility=${visibility})`)
 }
 
 /**
@@ -50,15 +92,18 @@ export async function shotSet(page, { dir, name, viewports = ['desktop', 'mobile
 
 /**
  * Push screenshots to an asset branch through the shared bare-index uploader (no full-repo clone).
- * WSL side only; the uploader refuses protected branches.
+ * WSL side only; opt-in (`publicOk: true`) and private-repository only — the default disposition is
+ * local archive via {@link archiveShots}. The uploader refuses protected branches.
  * @param files - absolute WSL paths of non-empty PNG files.
- * @param options - `{branch, repo?, append?, uploader?}`.
+ * @param options - `{branch, repo?, append?, uploader?, publicOk?}`.
  * @returns `[{file, url}]` with the raw GitHub URLs printed by the uploader.
  */
-export function uploadShots(files, { branch, repo = '/root/projects/deepseek-harness-plus', append = false, uploader = '/root/.dsh/dsh-upload-screenshot' }) {
+export function uploadShots(files, { branch, repo = '/root/projects/deepseek-harness-plus', append = false, uploader = '/root/.dsh/dsh-upload-screenshot', publicOk = false }) {
   if (process.platform === 'win32') throw new Error('shot: uploadShots runs on the WSL side only')
   if (!branch || files.length === 0) throw new Error('shot: uploadShots requires branch and at least one file')
-  const args = ['--branch', branch, '--repo', repo, ...append ? ['--append'] : [], ...files]
+  if (!publicOk) throw new Error('shot: uploadShots is opt-in; pass publicOk:true (default disposition is local archive via archiveShots)')
+  assertRepoPrivate(repo)
+  const args = ['--branch', branch, '--repo', repo, '--public-ok', ...append ? ['--append'] : [], ...files]
   const stdout = execFileSync(uploader, args, { encoding: 'utf8' })
   const urls = stdout.trim().split('\n').filter(Boolean)
   if (urls.length !== files.length) throw new Error(`shot: uploader returned ${String(urls.length)} URLs for ${String(files.length)} files`)

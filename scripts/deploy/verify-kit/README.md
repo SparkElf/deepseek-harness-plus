@@ -14,6 +14,7 @@ Acceptance scripts MUST use this kit. Hand-written login, launch-token exchange,
 screenshot upload under `tests/` and `scripts/` is rejected by the `verify-verify-kit-usage` gate
 (baseline: `scripts/verify-kit-usage.baseline.json`, inventory: [MIGRATION.md](MIGRATION.md)).
 Carrier URLs and ports are parameters, never literals.
+Captured evidence archives locally by default; GitHub upload is opt-in (`--public-ok`) and private-repository only.
 
 ## Modules
 
@@ -23,10 +24,10 @@ Carrier URLs and ports are parameters, never literals.
 | `ego-login.mjs` | ego | DSH login (storageState → cookie-jar injection → one-time launch-token `commit` goto → open) and portal credentials-file login; credentials never logged |
 | `ego-page.mjs` | ego | stable goto (commit/domcontentloaded, retry ≤ 1), onboarding/preview acknowledgement, backdrop/inert cleanup, background programmatic click fallback |
 | `flows.mjs` | ego | every repeated walk: open-dsh, open-ai-workspace, nav-knowledge/skills/plugins/agents, open-super-assistant, open-share-panel, open-cockpit-share, read-model-selector, open-memory-settings, dismiss-toast |
-| `shot.mjs` | ego + WSL | desktop 1440×900 + mobile 390×844 + full-page capture; asset-branch upload via `dsh-upload-screenshot`; sha256 readback (HTTPS raw, git-object fallback) |
+| `shot.mjs` | ego + WSL | desktop 1440×900 + mobile 390×844 + full-page capture; local-first archive to `/root/.dsh/evidence/`; opt-in (`--public-ok`, private-repo only) asset-branch upload via `dsh-upload-screenshot`; sha256 readback (HTTPS raw, git-object fallback) |
 | `assert.mjs` | ego + WSL | selector uniqueness, list loaded, no red banner, text present; runtime.log ready/clean, zero-skip, HTTP 200 |
 | `boot-target.mjs` | WSL | `dsh-verify-3091` wrapper (repo/profile/overlay/mock-port/keep-home), VERIFY_* export, harness-owned teardown trap |
-| `run-ego.mjs` | WSL | orchestrator: target.json + generated ego entry, PowerShell transport, `--prepare-only`/`--wait-external`/`--collect` for the approved cua `launch_app` fallback (generated `run-ego.cmd` keeps the quoting intact), `--upload` |
+| `run-ego.mjs` | WSL | orchestrator: target.json + generated ego entry, PowerShell transport, `--prepare-only`/`--wait-external`/`--collect` for the approved cua `launch_app` fallback (generated `run-ego.cmd` keeps the quoting intact), `--upload --public-ok` |
 | `install-ops-lib.mjs` | WSL | installs the ops `/root/.dsh/verify-lib/` re-export shims from this kit (backs up before overwrite); the repo owns the shim source too |
 | `paths.mjs` | both | WSL ↔ Windows ↔ UNC conversion; ego nodejs imports kit modules directly via `file://wsl.localhost/...` (verified) |
 
@@ -41,7 +42,7 @@ const { code } = await runEgoTask({
   profile: 'web',            // or 'plus' with a preset isolated home
   mockPort: 3999,            // keyless LLM mock endpoint
   task: 'tests/<task>.mjs',
-  extra: ['--upload', '--shot-branch', '<feature>-assets'],
+  extra: ['--upload', '--public-ok', '--shot-branch', '<feature>-assets'],
 })
 ```
 
@@ -49,7 +50,7 @@ Already-running carrier (3080 direct, portal 3000/8080/19999):
 
 ```bash
 node scripts/deploy/verify-kit/run-ego.mjs --task tests/dev3000-verify.mjs \
-  --portal-url http://127.0.0.1:3000 --upload --shot-branch dev3000-verify-assets
+  --portal-url http://127.0.0.1:3000 --upload --public-ok --shot-branch dev3000-verify-assets
 ```
 
 Task files use the kit globals injected by the generated entry:
@@ -64,7 +65,7 @@ test('home renders', async ({ page, flows, shot, assert }) => {
 ```
 
 WSL interop down (`UtilAcceptVsock` errors): `--prepare-only` prints the exact cua `launch_app`
-arguments; launch ego-browser on the Windows side, then `--collect --run-dir <dir> [--upload]`.
+arguments; launch ego-browser on the Windows side, then `--collect --run-dir <dir> [--upload --public-ok]`.
 The browser carrier stays ego-browser; cua only starts the process.
 
 ## Login semantics
@@ -81,5 +82,5 @@ cookie reads, so session reuse rides the persistent browser profile (`profilePer
 ## Self-test
 
 ```bash
-node scripts/deploy/verify-kit/self-test.mjs   # boot :3091 + login + flows + shot upload readback
+node scripts/deploy/verify-kit/self-test.mjs   # boot :3091 + login + flows + shot local archive + opt-in upload readback
 ```
