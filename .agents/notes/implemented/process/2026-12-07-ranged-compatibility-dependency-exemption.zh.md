@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-`scripts/package-dependency-policy.ts` 的 `RANGED_COMPATIBILITY_PACKAGE_SCOPE`（`@sparkelf/`）命名豁免 scope。`collectPackageDependencyViolations` 对这些清单跳过 section 拓扑与 workspace 范围检查，`repairPackageDependencyManifest` 保持其不变；Host runtime export 分类、`peerDependenciesMeta` 孤儿检查、root 类型包规则仍然适用。managed-runtime-edge 报告排除豁免消费者。三个 export 经显式评审加入 `SAFE_HOST_DEPENDENCY_EXPORTS`：`cordis-plugin-include#parseEntryYaml`（纯 YAML 解析，逐调用状态）、`dsh-home-paths#resolveDshHome`（由调用方配置与环境做纯路径解析）、`dsh-storage-domain#domainTable`（与已安全的 `defineDomain` 并列的纯声明）。`packages/plus/{backup,bot-agent}` 清单移除局部 `@types/react` / `@types/react-dom` devDependencies，由 root 统一提供。`packages/plus/subagent-settings` 从树中移除，连同其 `tsconfig.base.json` paths 映射、`packages/plus` README 行与 lockfile importer；`apply.spec.ts` 保留 profile 排除守卫，不再读取已移除的清单。`discoverNpmBaselineManifests` 排除 Plus 族的 patterns，`publish:npm-baseline` 只发现官方 baseline。
+`scripts/package-dependency-policy.ts` 的 `RANGED_COMPATIBILITY_PACKAGE_SCOPE`（`@sparkelf/`）命名豁免 scope。`collectPackageDependencyViolations` 对这些清单跳过 section 拓扑与 workspace 范围检查，`repairPackageDependencyManifest` 保持其不变；Host runtime export 分类、`peerDependenciesMeta` 孤儿检查、root 类型包规则仍然适用。managed-runtime-edge 报告排除豁免消费者。三个 export 经显式评审加入 `SAFE_HOST_DEPENDENCY_EXPORTS`：`cordis-plugin-include#parseEntryYaml`（纯 YAML 解析，逐调用状态）、`dsh-home-paths#resolveDshHome`（由调用方配置与环境做纯路径解析）、`dsh-storage-domain#domainTable`（与已安全的 `defineDomain` 并列的纯声明）。`packages/plus/{backup,bot-agent}` 清单移除局部 `@types/react` / `@types/react-dom` devDependencies，由 root 统一提供。`packages/plus/subagent-settings` 从树中移除，连同其 `tsconfig.base.json` paths 映射、`packages/plus` README 行与 lockfile importer；`apply.spec.ts` 保留 profile 排除守卫，不再读取已移除的清单。`discoverNpmBaselineManifests` 排除 Plus 族的 patterns，`publish:npm-baseline` 只发现官方 baseline。合成发布注册表（`scripts/benchmark-npm-resolution.ts` 的 `copyPublishedManifest`）排除 `private: true` 清单：private 工作区永不发布，`verify-npm-install-layout` 不再向 private 且走 plus 版本线的 `code-runtime-python` 包索要官方发布版本。
 
 ## Alternatives considered
 
@@ -22,7 +22,7 @@ Status: implemented
 
 ## Consequences
 
-依赖政策门禁在 fork 树上零违规，官方包保留完整拓扑与范围强制。Plus 清单在 `--fix` 下保持现网 peer 范围。Subagent Settings 源码可从 git 历史恢复；profile 守卫继续把其名挡在组合 profile 之外。baseline 发布器不再被 `@sparkelf` scope 绊倒。
+依赖政策门禁在 fork 树上零违规，官方包保留完整拓扑与范围强制。Plus 清单在 `--fix` 下保持现网 peer 范围。Subagent Settings 源码可从 git 历史恢复；profile 守卫继续把其名挡在组合 profile 之外。baseline 发布器不再被 `@sparkelf` scope 绊倒。双 release 安装摆放门禁只验证可发布集。
 
 ## Related
 
