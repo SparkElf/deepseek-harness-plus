@@ -42,7 +42,7 @@ An e2e assertion re-runs the command or re-reads the file externally; a keyword 
 
 ## Test resolution: source plane only
 
-- Every vitest config points vite-tsconfig-paths at `tsconfig.base.json`; bare workspace imports resolve to `src` ([layout](development.md#typescript-project-layout)), never through package `exports` to built `lib/` — stale artifacts there load a second copy of module singletons. Built artifacts are consumed only explicitly, by `lib`-mode subprocesses and the built smokes below.
+- Every vitest config sets `resolve.tsconfigPaths: true` using `tsconfig.base.json`; bare workspace imports resolve to `src` ([layout](development.md#typescript-project-layout)), never built `lib/` via package `exports`, avoiding duplicate module singletons. Built artifacts run only in `lib`-mode subprocesses and built smokes below.
 
 ## Test subprocess launch modes
 

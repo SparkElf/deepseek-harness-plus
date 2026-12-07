@@ -2,7 +2,7 @@
 # Fast, isolated worktree setup for deepseek-harness-plus without cross-worktree pollution.
 #
 # Usage:
-#   /root/.dsh/dsh-wt-setup [--repo <worktree-dir>] [--force]
+#   /root/.dsh/dsh-wt-setup [<worktree-dir>] [--repo <worktree-dir>] [--force]
 #
 # What it does:
 #   1. Keeps per-worktree isolated node_modules (NO cross-worktree node_modules symlink).
@@ -19,18 +19,23 @@ NATIVE_CACHE_BASE="${DSH_HOME_DIR}/cache/native-system"
 NODE_BIN_V24="/usr/local/lib/nodejs/node-v24.22.3-linux-x64/bin"
 
 REPO="."
+REPO_SET=0
 FORCE=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo)
-      REPO="${2:?missing --repo value}"; shift 2 ;;
+      [ "$REPO_SET" -eq 0 ] || { echo "dsh-wt-setup: duplicate repository argument '$2'" >&2; exit 2; }
+      REPO="${2:?missing --repo value}"; REPO_SET=1; shift 2 ;;
     --force)
       FORCE=1; shift ;;
     -h|--help)
       sed -n '2,13p' "$0"; exit 0 ;;
-    *)
+    -*)
       echo "dsh-wt-setup: unknown arg '$1'" >&2; exit 2 ;;
+    *)
+      [ "$REPO_SET" -eq 0 ] || { echo "dsh-wt-setup: unexpected extra arg '$1'" >&2; exit 2; }
+      REPO="$1"; REPO_SET=1; shift ;;
   esac
 done
 

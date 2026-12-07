@@ -9,6 +9,7 @@ import {
   claudeDistributionFromManifest,
   collectPythonDependencies,
   collectBundledPythonDependencies,
+  hasNoticeEdgeInDiff,
   isOwnerAuthorizedRuntime,
   isPermissive,
   type Manifest,
@@ -16,6 +17,7 @@ import {
   parsePyprojectRequirements,
   parseVendoredRows,
   render,
+  shouldRegenerateNoticesForStaged,
   tierExternalDeps,
   VENDORED_TREES,
   virtualManifest,
@@ -538,5 +540,65 @@ describe('manifestPatterns', () => {
       'native/system/package.json',
       'native/system/packages/*/package.json',
     ])
+  })
+})
+
+describe('shouldRegenerateNoticesForStaged', () => {
+  function repoWithNotices(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-notices-staged-'))
+    writeFileSync(join(dir, 'THIRD_PARTY_NOTICES.md'), '# Third-Party Notices\n')
+    return dir
+  }
+
+  it('skips regeneration for ordinary source edits inside packages or apps src/', () => {
+    const dir = repoWithNotices()
+    try {
+      const diff = [
+        'diff --git a/apps/web/src/App.tsx b/apps/web/src/App.tsx',
+        '--- a/apps/web/src/App.tsx',
+        '+++ b/apps/web/src/App.tsx',
+        '@@ -10,1 +10,2 @@',
+        '-  return <div className="old" />',
+        '+  const label = "updated"',
+        '+  return <div className="new">{label}</div>',
+      ].join('\n')
+      expect(shouldRegenerateNoticesForStaged(['apps/web/src/App.tsx', 'packages\\client\\ui-chat\\src\\View.tsx'], {
+        repoRoot: dir,
+        runGit: args => args[2] === '--name-status' ? 'M\0apps/web/src/App.tsx\0' : diff,
+      })).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('regenerates when staged diff touches import, export, require, CSS @import, or comment fences', () => {
+    expect(hasNoticeEdgeInDiff('+import foo from "pkg"')).toBe(true)
+    expect(hasNoticeEdgeInDiff('-export { x } from "./other"')).toBe(true)
+    expect(hasNoticeEdgeInDiff('+const x = require("bar")')).toBe(true)
+    expect(hasNoticeEdgeInDiff('+@import "tailwindcss";')).toBe(true)
+    expect(hasNoticeEdgeInDiff('-/* comment out import */')).toBe(true)
+    expect(hasNoticeEdgeInDiff('--- a/apps/web/src/import-helper.ts\n+++ b/apps/web/src/import-helper.ts\n+const count = 1')).toBe(false)
+  })
+
+  it('regenerates for manifest/config changes, empty/large lists, missing notices, or staged deletions', () => {
+    const dir = repoWithNotices()
+    try {
+      const cleanGit = () => ''
+      expect(shouldRegenerateNoticesForStaged([], { repoRoot: dir, runGit: cleanGit })).toBe(true)
+      expect(shouldRegenerateNoticesForStaged(['package.json'], { repoRoot: dir, runGit: cleanGit })).toBe(true)
+      expect(shouldRegenerateNoticesForStaged(['apps/web/vite.config.ts'], { repoRoot: dir, runGit: cleanGit })).toBe(true)
+      expect(shouldRegenerateNoticesForStaged(['apps/web/src/a.ts'], {
+        repoRoot: dir,
+        runGit: args => args[2] === '--name-status' ? 'D\0packages/agent/core/src/old.ts\0' : '',
+      })).toBe(true)
+      expect(shouldRegenerateNoticesForStaged(['apps/web/src/a.ts'], {
+        repoRoot: dir,
+        runGit: args => args[2] === '--name-status' ? 'R100\0apps/web/src/a.ts\0apps/web/src/b.ts\0' : '',
+      })).toBe(true)
+      rmSync(join(dir, 'THIRD_PARTY_NOTICES.md'))
+      expect(shouldRegenerateNoticesForStaged(['apps/web/src/a.ts'], { repoRoot: dir, runGit: cleanGit })).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

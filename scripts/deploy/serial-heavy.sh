@@ -62,7 +62,11 @@ show_status() {
 
 classify_command() {
   local cmd="$*"
-  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])(typecheck|pnpm[[:space:]]+run[[:space:]]+build([[:space:]]|$|[;&|])|build:official|build:lib|build-workspace|build-personal|scripts/build\.ts|scripts/run-gates\.ts|docker([[:space:]]|$)|--coverage|browser-bound|liveshare|build131)'; then
+  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])(typecheck|pnpm[[:space:]]+run[[:space:]]+build([[:space:]]|$|[;&|])|build:official|build:lib|build-workspace|build-personal|scripts/build\.ts|scripts/run-gates\.ts|docker([[:space:]]|$)|--coverage|browser-bound|liveshare|build131|pnpm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|npm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|]))'; then
+    printf 'heavy'
+    return
+  fi
+  if printf '%s' "$cmd" | grep -Eiq '(run-oxlint\.ts|(^|[^[:alnum:]_.-])oxlint)([[:space:]]|$|[;&|])' && ! printf '%s' "$cmd" | grep -Fq '.oxlintrc.staged.json'; then
     printf 'heavy'
     return
   fi
@@ -70,11 +74,45 @@ classify_command() {
     printf 'medium'
     return
   fi
-  if printf '%s' "$cmd" | grep -Eiq '(vitest|test:stage-package|test:focused|tsc-compat[[:space:]]+-b[[:space:]]+packages/|oxlint|verify-translation-pairing|verify-md-links|verify-agent-note-|dsh-verify-3091)'; then
+  if printf '%s' "$cmd" | grep -Eiq '(vitest|test:stage-package|test:focused|tsc-compat[[:space:]]+-b[[:space:]]+packages/|\.oxlintrc\.staged\.json|verify-translation-pairing|verify-md-links|verify-agent-note-|dsh-verify-3091)'; then
     printf 'light'
     return
   fi
   printf 'heavy'
+}
+
+guard_local_full_lint() {
+  [ "${CI:-}" = "true" ] && return 0
+  [ "${DSH_ALLOW_LOCAL_LINT:-0}" = "1" ] && return 0
+  local cmd="$*"
+  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])(pnpm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|npm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|(run-oxlint\.ts|oxlint)([[:space:]]|$|[;&|]))' \
+    && ! printf '%s' "$cmd" | grep -Fq '.oxlintrc.staged.json'; then
+    cat >&2 <<'EOF'
+serial-heavy: local full type-aware lint is disabled by default to prevent host freezes/OOM.
+  Daily dev relies on IDE diagnostics, incremental tsrs typecheck, and focused Vitest;
+  GitHub PR CI runs full type-aware lint. Override only when strictly required with:
+    DSH_ALLOW_LOCAL_LINT=1 /root/.dsh/serial-heavy.sh --heavy <cmd>
+EOF
+    return 2
+  fi
+}
+
+guard_local_compiler_fallback() {
+  [ "${CI:-}" = "true" ] && return 0
+  local cmd="$*"
+  if [ "${DSH_TYPESCRIPT_COMPILER:-}" = "typescript7" ] && [ "${DSH_ALLOW_LOCAL_TS7:-0}" != "1" ]; then
+    echo "serial-heavy: local typescript7 is forbidden by host policy (set DSH_ALLOW_LOCAL_TS7=1 --heavy if debugging)." >&2
+    return 2
+  fi
+  if { [ "${DSH_TYPESCRIPT_COMPILER:-}" = "typescript6" ] || printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])typecheck:cross-check([[:space:]]|$|[;&|])'; } \
+    && [ "${DSH_ALLOW_LOCAL_TS6:-0}" != "1" ]; then
+    cat >&2 <<'EOF'
+serial-heavy: fallback to typescript6 (8 GiB heap) is disabled on this host; use tsrs.
+  Override only for intentional edge-parity checks with:
+    DSH_ALLOW_LOCAL_TS6=1 /root/.dsh/serial-heavy.sh --heavy <cmd>
+EOF
+    return 2
+  fi
 }
 
 sanitize_node_options() {
@@ -131,12 +169,14 @@ run_in_cgroup_or_direct() {
   local mem_high="$2"
   local mem_max="$3"
   local swap_max="$4"
-  shift 4
+  local cpu_quota="${5:-400%}"
+  shift 5
   if [ "${DSH_DISABLE_CGROUP:-0}" != "1" ] && [ -d /sys/fs/cgroup ] && command -v systemd-run >/dev/null 2>&1; then
     if systemd-run --quiet --scope \
       -p "MemoryHigh=${mem_high}" \
       -p "MemoryMax=${mem_max}" \
       -p "MemorySwapMax=${swap_max}" \
+      -p "CPUQuota=${cpu_quota}" \
       -p "OOMPolicy=kill" \
       --description="$desc" \
       -- "$@"; then
@@ -175,6 +215,9 @@ if [ $# -eq 0 ]; then
   exit 2
 fi
 
+guard_local_full_lint "$*"
+guard_local_compiler_fallback "$*"
+
 if [ "$TIER" = "auto" ]; then
   TIER=$(classify_command "$*")
 fi
@@ -191,8 +234,15 @@ if [ -z "${NODE_COMPILE_CACHE:-}" ]; then
   export NODE_COMPILE_CACHE="$COMPILE_CACHE_DIR"
 fi
 
-if [ "${CI:-}" != "true" ] && [ -z "${DSH_TYPESCRIPT_COMPILER:-}" ]; then
-  export DSH_TYPESCRIPT_COMPILER="tsrs"
+export RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}"
+export TOKIO_WORKER_THREADS="${TOKIO_WORKER_THREADS:-4}"
+
+if [ "${CI:-}" != "true" ]; then
+  if [ "${DSH_ALLOW_LOCAL_TS6:-0}" != "1" ] && [ "${DSH_ALLOW_LOCAL_TS7:-0}" != "1" ]; then
+    export DSH_TYPESCRIPT_COMPILER="tsrs"
+  elif [ -z "${DSH_TYPESCRIPT_COMPILER:-}" ]; then
+    export DSH_TYPESCRIPT_COMPILER="tsrs"
+  fi
 fi
 
 case "$TIER" in
@@ -202,6 +252,7 @@ case "$TIER" in
     MEM_HIGH="${DSH_LIGHT_MEM_HIGH:-2G}"
     MEM_MAX="${DSH_LIGHT_MEM_MAX:-3G}"
     SWAP_MAX="${DSH_LIGHT_SWAP_MAX:-256M}"
+    CPU_QUOTA="${DSH_LIGHT_CPU_QUOTA:-200%}"
     ;;
   medium)
     MIN_AVAIL_KB="$MEDIUM_MIN_AVAIL_KB"
@@ -209,6 +260,7 @@ case "$TIER" in
     MEM_HIGH="${DSH_MEDIUM_MEM_HIGH:-3500M}"
     MEM_MAX="${DSH_MEDIUM_MEM_MAX:-4500M}"
     SWAP_MAX="${DSH_MEDIUM_SWAP_MAX:-512M}"
+    CPU_QUOTA="${DSH_MEDIUM_CPU_QUOTA:-300%}"
     ;;
   heavy)
     MIN_AVAIL_KB="$HEAVY_MIN_AVAIL_KB"
@@ -216,6 +268,7 @@ case "$TIER" in
     MEM_HIGH="${DSH_HEAVY_MEM_HIGH:-8G}"
     MEM_MAX="${DSH_HEAVY_MEM_MAX:-10G}"
     SWAP_MAX="${DSH_HEAVY_SWAP_MAX:-1G}"
+    CPU_QUOTA="${DSH_HEAVY_CPU_QUOTA:-400%}"
     ;;
   *)
     echo "serial-heavy: invalid tier '$TIER'" >&2
@@ -270,5 +323,5 @@ if [ "$skip_lock" -eq 1 ]; then
   "$@"
 else
   clean_cmd=$(printf '%s' "$*" | tr '\n\r' '  ' | cut -c1-120)
-  run_in_cgroup_or_direct "dsh-${TIER}: ${clean_cmd}" "$MEM_HIGH" "$MEM_MAX" "$SWAP_MAX" "$@"
+  run_in_cgroup_or_direct "dsh-${TIER}: ${clean_cmd}" "$MEM_HIGH" "$MEM_MAX" "$SWAP_MAX" "$CPU_QUOTA" "$@"
 fi

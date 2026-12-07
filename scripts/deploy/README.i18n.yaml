@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write scripts/deploy/README.md
 /deployment-scripts:
-  en: c5e9d84ba67e3ab1
-  zh: 8a15759d16de6b0b
+  en: f334eb6f89de4afe
+  zh: 4538827ab2d122a0
 /deployment-scripts/why-the-step-order-matters:
   en: 2eca9e1e59aab360
   zh: 361e3c07cf989cf1

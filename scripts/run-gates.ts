@@ -1350,6 +1350,16 @@ function gateFailed(state: GateState | undefined): boolean {
   return state === 'failed' || state === 'skipped'
 }
 
+/** Timing overrides for detached-descendant teardown verification in tests. */
+export interface RunGateTimings {
+  /** Descendant process-table refresh interval in milliseconds (default `5000`). */
+  readonly sampleIntervalMs?: number
+  /** Delay before escalating SIGTERM to SIGKILL on stuck process groups in milliseconds (default `5000`). */
+  readonly escalationDelayMs?: number
+  /** Maximum wait after child close for descendants to disappear in milliseconds (default `8000`). */
+  readonly quiescenceTimeoutMs?: number
+}
+
 /**
  * Execute one gate through the real shell-free child-process boundary.
  * @param gate - command and scheduler environment to execute.
@@ -1357,9 +1367,13 @@ function gateFailed(state: GateState | undefined): boolean {
  * the aggregate fails fast; an already-aborted signal terminates it
  * immediately. A provided signal spawns the child detached so POSIX can signal
  * its process group and Windows can reach its tree through taskkill.
+ * @param timings - optional timing overrides for process-tree teardown tests.
  * @returns the complete process outcome.
  */
-export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateResult> {
+export async function runGate(gate: Gate, signal?: AbortSignal, timings?: RunGateTimings): Promise<GateResult> {
+  const sampleIntervalMs = timings?.sampleIntervalMs ?? 5000
+  const escalationDelayMs = timings?.escalationDelayMs ?? 5000
+  const quiescenceTimeoutMs = timings?.quiescenceTimeoutMs ?? 8000
   const started = performance.now()
   const output: GateOutputChunk[] = []
   let spawnError: string | undefined
@@ -1450,7 +1464,7 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
         // state: when the wrapper dies but a grandchild ignores SIGTERM and
         // still holds the stdio pipes, `close` has not fired and the tree must
         // still be killed. treeKill swallows an already-absent group.
-        escalation = setTimeout(() => { treeKill('SIGKILL') }, 5000)
+        escalation = setTimeout(() => { treeKill('SIGKILL') }, escalationDelayMs)
       }
       if (pipeDrain === undefined) {
         // `close` can stay pending past the direct child's exit when a
@@ -1520,7 +1534,7 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
         enumerationInFlight = undefined
       }
       refreshDescendants()
-      descendantSampler = setInterval(refreshDescendants, 5000)
+      descendantSampler = setInterval(refreshDescendants, sampleIntervalMs)
       // A gate that settles while an enumeration is still running must not
       // leave the PowerShell subprocess holding stdio handles until its own
       // timeout: stop it as soon as the child's outcome is known.
@@ -1551,7 +1565,7 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
             resolveExit({ exitCode, signalCode })
             return
           }
-          if (Date.now() - terminatedAt < 8000) {
+          if (Date.now() - terminatedAt < quiescenceTimeoutMs) {
             setTimeout(confirmGroupGone, 50)
             return
           }
