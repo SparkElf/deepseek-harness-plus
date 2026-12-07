@@ -132,7 +132,7 @@ function compilerStep(
   mode: CompilationMode,
   needs: readonly LibraryStepId[],
 ): LibraryStep {
-  const invocation = compilerInvocation(compiler, referencedProjectsArgs(root, face, mode))
+  const invocation = compilerInvocation(compiler, referencedProjectsArgs(root, face, mode), process.env, root)
   return {
     id: face === 'host' ? 'host-src' : 'client-src',
     label: `${face} compiler`,

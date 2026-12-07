@@ -170,7 +170,7 @@ function build(root: string, compiler: TypeScriptCompiler, prepare: () => void):
   prepare()
   const outcome = (step: ParityStep, args: readonly string[]): StepOutcome => {
     const started = performance.now()
-    const invocation = compilerInvocation(compiler, [...args, '--pretty', 'false'])
+    const invocation = compilerInvocation(compiler, [...args, '--pretty', 'false'], process.env, root)
     const { error, status, stdout, stderr } = spawnSync(invocation.command, invocation.args, {
       cwd: root,
       encoding: 'utf8',
