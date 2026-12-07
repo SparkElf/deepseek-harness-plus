@@ -38,10 +38,7 @@ Status: implemented
 交付，所以本仓这里的 `lib/` 与部署所服务的那份是不同产物，拿它去对部署 bundle 判，
 报出的是两次构建之间的差异，而不是本仓的缺陷。
 
-`scripts/check-skill-center-panel.mjs` 在真实浏览器里打开面板，断言真正要紧的结果：卡片渲染出来、
-console 里没有 React #130 或 slot entry crashed、搜索框是共享的 Input 原子且 focus 描边为品牌色、能收窄并恢复列表、
-每张卡片恰好一段简介、详情弹窗能渲染技能正文且已剥离 frontmatter、没有翻译批次停在半途。
-批次完成后面板会按设计隐藏该进度条，所以检查断言的是「不存在未完成的计数」，而不是「进度条存在」。
+`scripts/check-skill-center-panel.mjs` 是 verify-kit 任务（经 `run-ego.mjs --task` 运行，载体 URL 与 launch token 参数化），在真实浏览器里打开面板，断言真正要紧的结果：技能行渲染出来、无 `[data-slot-error]`/`[data-factory-error]` crash face（slot 错误边界留下的 DOM 标记；ego 会话对 CDP 隐藏 console 事件，故读 DOM 而非 console）、搜索框是共享的 Input 原子且 searchField 焦点环为品牌色、能收窄并恢复列表、每行恰好一段简介、详情页能渲染技能正文且已剥离 frontmatter、没有翻译批次停在半途。批次完成后面板会按设计隐藏该进度条，所以检查断言的是「不存在未完成的计数」，而不是「进度条存在」。
 
 两者分别暴露为 `pnpm run verify:platform-module-exports` 与 `pnpm run verify:skill-center-panel`。
 它们都不注册进 `scripts/run-gates.ts`：导出检查读的是部署的 profile 链接，CI runner 没有部署，

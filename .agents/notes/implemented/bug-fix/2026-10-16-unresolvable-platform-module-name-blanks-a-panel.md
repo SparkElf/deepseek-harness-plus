@@ -45,12 +45,7 @@ scope. A package outside it is built and shipped by the distribution's own line,
 is a different artifact from the one a deployment serves, and judging it against a deployment's
 bundle reports the difference between two builds rather than a defect in this repository.
 
-`scripts/check-skill-center-panel.mjs` opens the panel in a real browser and asserts the outcome
-that matters: cards render, no React #130 or crashed slot entry reaches the console, the search box
-is the shared Input atom with a brand-coloured focus ring and narrows and restores the list, every
-card carries exactly one line of copy, the detail dialog renders the skill body with its frontmatter
-stripped, and no translation batch is left incomplete. The panel is hidden at a complete batch by
-design, so the check asserts the absence of a partial count rather than the presence of the bar.
+`scripts/check-skill-center-panel.mjs` is a verify-kit task (run through `run-ego.mjs --task` with the carrier URL and launch token as parameters) that opens the panel in a real browser and asserts the outcome that matters: skill rows render, no `[data-slot-error]`/`[data-factory-error]` crash face is present (the DOM marker the slot error boundary leaves, read instead of console events, which ego's page session hides from CDP), the search box is the shared Input atom with a brand-coloured focus ring on the searchField and narrows and restores the list, every row carries exactly one line of copy, the detail page renders the skill body with its frontmatter stripped, and no translation batch is left incomplete. The panel is hidden at a complete batch by design, so the check asserts the absence of a partial count rather than the presence of the bar.
 
 Both are exposed as `pnpm run verify:platform-module-exports` and
 `pnpm run verify:skill-center-panel`. Neither is registered in `scripts/run-gates.ts`: the export
