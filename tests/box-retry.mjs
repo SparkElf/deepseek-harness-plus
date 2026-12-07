@@ -1,20 +1,26 @@
-import { chromium } from 'playwright'
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox','--disable-dev-shm-usage'] })
-const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: 'zh-CN' })
-const errs = []
-page.on('pageerror', e => errs.push(String(e).slice(0,140)))
-page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400) errs.push(`${r.status()} ${r.url().slice(-60)}`) })
-await page.goto('http://127.0.0.1:19999/?test=true', { waitUntil: 'domcontentloaded', timeout: 60000 })
-await page.waitForTimeout(10000)
-await page.locator('input').nth(0).fill('admin', { force: true })
-await page.locator('input[type=password]').fill('DataOps!2026', { force: true })
-await page.getByRole('button', { name: '进入工作台', exact: true }).click({ force: true })
-await page.waitForTimeout(6000)
-await page.goto('http://127.0.0.1:19999/ai/dsh', { waitUntil: 'domcontentloaded', timeout: 60000 })
-await page.waitForTimeout(12000)
-try { await page.getByRole('button', { name: /重试/ }).first().click({ timeout: 5000 }) } catch {}
-await page.waitForTimeout(25000)
-const frame = page.frames().find(f => f.url().includes('/dsh'))
-console.log(JSON.stringify({ frame: Boolean(frame), frameUrls: page.frames().map(f=>f.url().slice(0,80)), errs: errs.slice(0,6), bodyHead: (await page.evaluate(()=>document.body.innerText)).slice(0,200) }, null, 1))
-await page.screenshot({ path: '/root/projects/dsh-ui-shots/box-03-retry.png' })
-await browser.close()
+// Box (19999) retry-path acceptance via the shared verify kit.
+// Run from the repo root:
+//   node scripts/deploy/verify-kit/run-ego.mjs --task tests/box-retry.mjs \
+//     --portal-url http://127.0.0.1:19999 --upload --shot-branch box-retry-assets
+const { test, page: pageHelpers } = globalThis.__VERIFY_KIT__
+
+test('box retry path', async ({ page, flows, shot, assert, target }) => {
+  const opened = await flows.openAiWorkspace(page, {
+    portalUrl: target.portalUrl,
+    credentialsFile: target.credentialsFile,
+    stateFile: target.stateFile,
+  })
+  let retry = 'absent'
+  try {
+    const clicked = await pageHelpers.clickByText(page, ['重试', 'Retry'], { timeout: 5000 })
+    retry = clicked.via
+    await page.waitForTimeout(8000)
+  } catch (error) {
+    retry = `absent (${String(error).slice(0, 120)})`
+  }
+  await assert.assertNoRedBanner(page)
+  const text = String(await page.snapshot({ scope: 'full_page' }))
+  const checks = { frame: opened.iframe.found, retry, bodyHead: text.slice(0, 200) }
+  const shots = await shot.set({ name: 'box-03-retry' })
+  console.log(JSON.stringify({ checks, shots }, null, 1))
+})

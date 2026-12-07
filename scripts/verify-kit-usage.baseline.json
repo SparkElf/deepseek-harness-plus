@@ -1,0 +1,237 @@
+{
+  "scripts/check-skill-center-panel.mjs": {
+    "149ce20ee07841278e5765cee289e6960df6b4d5b998c74ac071c537d874f1bc": 1,
+    "e27f923dc75d024e1e24589355b5f4aa03e5eb02fde780d60693ae27aa46a75f": 1
+  },
+  "tests/box-dsh-direct.mjs": {
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/dsh-direct-verify.mjs": {
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/final-acceptance.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kb-preview-probe.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kb-rightbar-verify.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-home-refresh.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-kb-regression.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "58fdf3d0a24d44b3e7309ef52e0b00975a9d9668906631b7c0dd6f4b8f2f5ea5": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-mode-acceptance.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "58fdf3d0a24d44b3e7309ef52e0b00975a9d9668906631b7c0dd6f4b8f2f5ea5": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-3000.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-3000b.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-chat.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-ctx.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-errors.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-fiberctx.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-fiberctx2.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-graphtab.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-iframe-localhost.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-iframe.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-layout.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-open.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-open2.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-open3.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-open4.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-open5.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-open6.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-preview.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-preview2.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-rightdom.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-probe-tree-dom.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-theme-contrast.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "58fdf3d0a24d44b3e7309ef52e0b00975a9d9668906631b7c0dd6f4b8f2f5ea5": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-tools-acceptance.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-tools-probe.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/kg-tree-compare.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/p8080-verify.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/plaza-click.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/plaza-explore.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/plaza-verify.mjs": {
+    "58fdf3d0a24d44b3e7309ef52e0b00975a9d9668906631b7c0dd6f4b8f2f5ea5": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/probe-nav.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/resources-tab-check.mjs": {
+    "756be3140e14c95390feb99f6ea06b0b2d5cf8163818e9d3728eb7508bf4ef66": 1,
+    "d64d87e4e40ee16f6551ff89ecdf14382fbcb5f6f640bee0f350d48d7f5e2c09": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/reveal-verify.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/share-dialog-acceptance.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "58fdf3d0a24d44b3e7309ef52e0b00975a9d9668906631b7c0dd6f4b8f2f5ea5": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/skill-action-row-verify.mjs": {
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/tab-reveal-verify.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/task-form-err.mjs": {
+    "756be3140e14c95390feb99f6ea06b0b2d5cf8163818e9d3728eb7508bf4ef66": 1,
+    "d64d87e4e40ee16f6551ff89ecdf14382fbcb5f6f640bee0f350d48d7f5e2c09": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/taskcenter-form-probe.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/where-selected.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  },
+  "tests/workbench-verify.mjs": {
+    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
+    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
+    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
+  }
+}

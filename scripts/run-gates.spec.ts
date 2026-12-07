@@ -412,7 +412,7 @@ describe('gate graph validation', () => {
       'rescope-vendor', 'publint', 'constraints', 'default-product-isolation', 'product-use', 'official-bundle-catalog', 'provider-data', 'package-dependencies', 'application-entrypoints',
       'dsh-package-licenses', 'node-next-types', 'client-package-consumer-types',
       'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
-      'typescript-compiler', 'plugin-record-callers', 'no-unknown-casts', 'no-nested-ternary', 'empty-catch', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
+      'typescript-compiler', 'plugin-record-callers', 'no-unknown-casts', 'verify-kit-usage', 'no-nested-ternary', 'empty-catch', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
       'cordis-config', 'runtime-closure',
     ])
   })

@@ -17,6 +17,7 @@ procedure; the deployment home holds the copies that execute.
 | `dsh-plus-mirror build --tag <tag> --into <mirror> [--reuse-from <prev>]` | Build a deployable Plus release tree (with optional `--reuse-from` verified base cloning via `.dsh-mirror-base.json`), apply source patches, create and relink `profiles/plus`, carry patch state, and check scope. |
 | `dsh-verify-3091 <worktree> -- <cmd...>` | Acquire `/root/.dsh/locks/verify-3091.lock`, reset isolated runtime state, start a single-worktree target web server on `:3091` for UI screenshot verification, export authenticated `VERIFY_*` environment variables, and tear down on exit. |
 | `dsh-upload-screenshot --repo <remote> --branch <name> --file <path>` | Push verification screenshots directly to a remote branch via a temporary bare git object index (`LEFTHOOK=0`), avoiding full-repo clones while rejecting protected branches. |
+| `verify-kit/` | Shared UI acceptance harness (`@sparkelf/dsh-verify-kit`, private repo-level tool package): Playwright-style fixtures over ego-browser, one login/boot/shot/assert/flows logic source; the ops home's `/root/.dsh/verify-lib/` shims delegate here. `verify-verify-kit-usage` rejects new ad-hoc acceptance code. See [verify-kit/README.md](verify-kit/README.md). |
 
 ## Why the step order matters
 

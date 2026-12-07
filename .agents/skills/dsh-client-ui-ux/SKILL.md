@@ -37,6 +37,10 @@ Before handoff, review or push, check only new cumulative interactions, missing 
 
 These effort levels change only the additional design-review procedure. Existing [client test requirements](../../../packages/client/AGENTS.md), [GUI PR GIF requirements](../record-browser-gif/SKILL.md#every-gui-pull-request-includes-a-gif), and [designer/product approval](#design-review-escalation) still apply, including to local changes when their original triggers are met.
 
+### Acceptance harness
+
+Rendered-result verification on the Plus deployment runs through the shared [verify-kit](../../../scripts/deploy/verify-kit/README.md): ego-browser fixtures with one login per run, the :3091 boot wrapper, desktop+mobile+full-page screenshots with upload sha256 readback, common assertions, and the repeated UI flows. Do not hand-write login, boot, or screenshot scripts; the `verify-verify-kit-usage` gate rejects them. Carrier URLs and ports stay parameters.
+
 ## Select the rule owners
 
 For layout changes, read the alignment and spacing references. Read the icon reference when selecting, drawing or reviewing artwork, or when adding, changing or reviewing icon buttons, icon-only actions or informational icons, including reuse without artwork changes. Other tasks use the relevant sections below. Do not load all references by default. Existing responsive and official-artwork skills retain their scopes; numeric scales stay with their implementation owners.
