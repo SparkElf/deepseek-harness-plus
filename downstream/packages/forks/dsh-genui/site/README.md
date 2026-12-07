@@ -1,5 +1,7 @@
 # dsh-genui product site
 
+English | [中文](README.zh.md)
+
 The marketing/product site for [`dsh-genui`](https://github.com/omdsh-dev/dsh-genui) — a DeepSeek Harness
 plugin that turns model replies into real interfaces.
 

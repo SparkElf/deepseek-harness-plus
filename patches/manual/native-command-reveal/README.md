@@ -1,5 +1,7 @@
 # Manual patch: reveal must not await Explorer's exit
 
+English | [中文](README.zh.md)
+
 ## Why it is manual
 
 `@deepseek-ai/dsh-native-command` ships inside the runtime tree the deployment builds

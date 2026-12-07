@@ -50,7 +50,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 ### `ctx.planMode` — `PlanModeController`
 
-`ctx.planMode`: owns logged plan state, applies and narrates selected state at step start, the `plan:policy` section, the `/plan` command, and the stable exit tool. Client carriers expose the projection's cropped `{ active, pending }` view.
+`ctx.planMode`: owns logged plan state, applies and narrates selected state at step start, the `plan:policy` section, the `/plan` command, and the exit tool it adds per Agent. Client carriers expose the projection's cropped `{ active, pending }` view. Agent prompt assembly fails while the projection reader is not ready; callers must await plugin activation before running an agent.
 
 ```ts cordis-catalog
 /**
@@ -70,6 +70,7 @@ get(agent: Agent): { active: boolean; pending?: boolean }
  * further in-turn pre-step runs. During an open turn the selection remains
  * pending until the next accepted in-turn pre-step. Repeated selection of
  * the current or already-pending state is a no-op.
+ * Each committed user selection contributes a user-switch notice.
  *
  * @param agent The agent to switch.
  * @param active Whether plan mode should be active.

@@ -1,5 +1,7 @@
 # Downstream monorepo scaffold
 
+English | [中文](README.zh.md)
+
 This directory is the migration target for the DSH Plus downstream workspace.
 
 ```text

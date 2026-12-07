@@ -599,6 +599,16 @@ Durable workspace registry. Startup waits for `sessionPersistence`, builds one c
 
 ```ts cordis-catalog
 /**
+ * Replace external durable files while no Workspace storage handle is open.
+ * Existing mutations settle first; the domain always reopens through startup
+ * initialization so records, archive state, and Session indexes share one new
+ * baseline.
+ * @param restore - File replacement operation run while Workspace storage is closed.
+ * @returns the operation result after the new durable baseline is available.
+ */
+async withStorageRestore<T>(restore: () => Promise<T>): Promise<T>
+
+/**
  * Create or reuse a workspace for an existing directory. The fully qualified
  * path is canonicalized through `fs.realpath`; a relative, nonexistent, or
  * non-directory path rejects. Repeated calls for the same canonical path
@@ -662,6 +672,8 @@ insertBefore(id: WorkspaceId, beforeId?: WorkspaceId): Promise<readonly Workspac
 /**
  * Archive one session durably. The session must exist (live or in session
  * persistence); its workspace accounting — or lack of one — is irrelevant.
+ * The `workspace/session-archive-admission` waterfall is asked first and a
+ * listener refusal propagates without a write, even with `stopActivity`.
  * Without `stopActivity` the session must also be inactive: the
  * `workspace/session-activity` waterfall is asked once, and any reported
  * activity rejects with {@link WorkspaceActiveSessionError} before anything
@@ -683,6 +695,9 @@ archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promi
  * write that also drops those Sessions' pins. Archived members, the Workspace
  * itself, and every accounting slot stay as they are, so each Session can be
  * unarchived individually back to its position. The
+ * `workspace/session-archive-admission` waterfall is asked once per
+ * candidate before any activity question; a listener refusal propagates
+ * and archives none of them. The
  * `workspace/session-activity` waterfall is asked once per candidate; when
  * any candidate is active the call rejects with
  * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace
@@ -760,6 +775,29 @@ Ask the composed providers what still runs for a session before it is archived. 
  * @mode waterfall
  */
 'workspace/session-activity'( request: SessionActivityRequest, next: () => Promise<readonly SessionActivity[]>, ): Promise<readonly SessionActivity[]>
+```
+
+Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+
+<a id="workspacesession-archive-admission--waterfall"></a>
+
+#### `workspace/session-archive-admission` — waterfall
+
+Admit one session into the archive set before any write or activity question. A listener refuses by throwing; the rejection propagates to the caller unchanged and nothing is written. `stopActivity` does not bypass this admission, so a refused session is archived only by a caller the listener itself admits. A composition without listeners archives freely.
+
+```ts cordis-catalog
+/**
+ * Admit one session into the archive set before any write or activity
+ * question. A listener refuses by throwing; the rejection propagates to
+ * the caller unchanged and nothing is written. `stopActivity` does not
+ * bypass this admission, so a refused session is archived only by a
+ * caller the listener itself admits. A composition without listeners
+ * archives freely.
+ * @param request - the session about to be archived.
+ * @param next - delegate to the remaining admission providers.
+ * @mode waterfall
+ */
+'workspace/session-archive-admission'( request: SessionActivityRequest, next: () => Promise<void>, ): Promise<void>
 ```
 
 Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)

@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-22-reveal-in-explorer-takes-the-native-path.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-09-22-reveal-in-explorer-takes-the-native-path.md
-2026-09-22-reveal-in-explorer-takes-the-native-path.md: 1201ab7eb07fbfc8bb0aa6bef58fec1303d5ad0c
-2026-09-22-reveal-in-explorer-takes-the-native-path.zh.md: 2a9885e4fca4d1bfcd967e6f20ac7384da698da9
+/agent-note-the-explorer-reveal-gesture-takes-the-native-path:
+  en: 5cfc265990ecac14
+  zh: 4095efbbf9b24564
+/agent-note-the-explorer-reveal-gesture-takes-the-native-path/problem:
+  en: ff175232efaae8fe
+  zh: ebfd18f95a9adea4
+/agent-note-the-explorer-reveal-gesture-takes-the-native-path/decision:
+  en: 7ebb0c86ccec1a9d
+  zh: 96f9d32a3e1189a5
+/agent-note-the-explorer-reveal-gesture-takes-the-native-path/findings-this-change-rests-on:
+  en: 00affb322dfa4f86
+  zh: 9c01ec411c5f04eb
+/agent-note-the-explorer-reveal-gesture-takes-the-native-path/alternatives-considered:
+  en: 25ea9203d834e34a
+  zh: 95855a1c34da8c14
+/agent-note-the-explorer-reveal-gesture-takes-the-native-path/consequences:
+  en: 3a495ef3613cf934
+  zh: ebca0f8fdafaf173

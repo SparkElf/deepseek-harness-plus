@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/knowledge-base/deploy/mineru/README.md
+/mineru-parsing-service-intranet-offline-deployment:
+  en: e8c23c205cfcc003
+  zh: 1425c7b71896d32a
+/mineru-parsing-service-intranet-offline-deployment/why-cpu-onnx-not-paddle:
+  en: d99f030fcc7a9969
+  zh: 8d9603fda940c49b
+/mineru-parsing-service-intranet-offline-deployment/1-networked-machine-build:
+  en: f2bd6979506254c3
+  zh: ce9b840aa5a3f784
+/mineru-parsing-service-intranet-offline-deployment/2-export-and-transport:
+  en: d8da79d291ed26dc
+  zh: 6cb8184d8af41c9a
+/mineru-parsing-service-intranet-offline-deployment/3-intranet-machine-import-and-start:
+  en: 79281b3d4cb7d17e
+  zh: b7de3edca6ed6e88
+/mineru-parsing-service-intranet-offline-deployment/4-verify:
+  en: 50be360be15edfa6
+  zh: 82bbdc159832f837
+/mineru-parsing-service-intranet-offline-deployment/5-fill-into-knowledge-base-settings:
+  en: 75b98745f50bd5e2
+  zh: 429a1b093cb17d28
+/mineru-parsing-service-intranet-offline-deployment/image-size:
+  en: 746ae16e51e8ff4f
+  zh: b4a8a7aa6796251b
+/mineru-parsing-service-intranet-offline-deployment/known-limitations:
+  en: 066ebfeb4836f3d5
+  zh: 74c340b379b7c71e

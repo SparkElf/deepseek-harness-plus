@@ -1,5 +1,7 @@
 # 🐳 dsh-quant — The Everything-Plugin Quant OS
 
+English | [中文](README.zh.md)
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/pengpengyi92/dsh-quant/master/assets/dsh-quant-open-source-hero.png" alt="dsh-quant open-source quant research hero" width="100%">
 </p>

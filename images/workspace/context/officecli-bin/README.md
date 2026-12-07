@@ -1,5 +1,7 @@
 # officecli-bin/ — engine binaries (not mirrored)
 
+English | [中文](README.zh.md)
+
 This directory is a placeholder for the two OfficeCLI engine assets. `Dockerfile` copies
 `officecli-bin/` into the `officecli-engine` stage and, for the target architecture, prefers a
 context binary over the network download.

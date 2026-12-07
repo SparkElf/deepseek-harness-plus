@@ -1,6 +1,25 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-20-the-skill-center-is-our-package.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-20-the-skill-center-is-our-package.md
-2026-09-20-the-skill-center-is-our-package.md: 6aae23ff2dc44811b18921c943b0ed1971d9e9b0
-2026-09-20-the-skill-center-is-our-package.zh.md: f871f23bd1d2cb44557bb7ad8e47aea43b3064bc
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry:
+  en: 771ec993460fd0cc
+  zh: 443f1778b0053d85
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry/problem:
+  en: d077a3375bd2395b
+  zh: a01fd140caa734e1
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry/proposal:
+  en: 0ccb3f1abd1acafa
+  zh: 43444c96a5ebc9e6
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry/findings-this-change-rests-on:
+  en: 49dac61492d3d0a2
+  zh: 21cec8e264cc3da8
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry/acceptance-criteria:
+  en: 169de006741e33ad
+  zh: 9c8d26ec48e13e70
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry/alternatives-considered:
+  en: 807e1c1ff9f65ffe
+  zh: 58c71b053358acfc
+/agent-note-the-skill-center-is-our-package-built-on-the-official-skill-registry/risks:
+  en: fb78b523f6425d5a
+  zh: 5670a6df9481499c

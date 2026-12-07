@@ -1,6 +1,34 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-14-release-steps-need-automated-owners.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-14-release-steps-need-automated-owners.md
-2026-09-14-release-steps-need-automated-owners.md: 5f26167bd61a80ab23cb9bd7e8074667c4803b7a
-2026-09-14-release-steps-need-automated-owners.zh.md: a2bd6a51e2fe0f8a5d1d3b9d5181dd895fca30a6
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable:
+  en: b7279f3155700ba7
+  zh: a197a6caad0664c0
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/problem:
+  en: b9e49d4202a8f8ac
+  zh: 004ce7e9682df5d1
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/proposal:
+  en: a88dd5a0c519cf05
+  zh: 308dc03f6aa25740
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/proposal/a-release-script-synchronizes-the-mirror-and-proves-the-result:
+  en: 66b4824a01384417
+  zh: f843235d829008e0
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/proposal/a-standalone-installation-applies-the-npm-patches-its-distribution-declares:
+  en: 08506bb0d548dcce
+  zh: a5cb850f13715614
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/proposal/the-wiring-has-its-own-test:
+  en: a1cc77878c9bab25
+  zh: f091e5bbb84d9f86
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/acceptance-criteria:
+  en: 5c93e5b8096481a1
+  zh: c66bf286bdb6d2ea
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/alternatives-considered:
+  en: 59fcdfe9fa582c3f
+  zh: 2ce977734b327652
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/risks:
+  en: 27005c17265d27df
+  zh: 95f493bcfeacf6e1
+/agent-note-a-publication-and-its-mirror-are-two-steps-and-the-second-one-is-automatable/consequences:
+  en: 0bc3d17996369526
+  zh: c085ddf08b1e4aa1

@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/sql-workbench/README.md
+/dsh-sql-workbench:
+  en: 9c1190ed8dc50ac3
+  zh: dd20db80ed290dd0
+/dsh-sql-workbench/features:
+  en: 100390ddcaa7d94a
+  zh: 2288796d81635652
+/dsh-sql-workbench/install:
+  en: 3dc678ca69b1712e
+  zh: c1f9a3ee6253fd66
+/dsh-sql-workbench/install/install-from-this-checkout:
+  en: d2b95e46cc689ce3
+  zh: 0c8edb5308c67fdf
+/dsh-sql-workbench/user-workflow:
+  en: 1c2280d9ad020d7a
+  zh: 69e05a4c716e1d38
+/dsh-sql-workbench/ai-tools:
+  en: d58f68a7b5d7a561
+  zh: 61a348177f1930db
+/dsh-sql-workbench/persistence:
+  en: dc5ade1a0aadd533
+  zh: a8aec2d15aa47cfe
+/dsh-sql-workbench/development:
+  en: 6b0a642425eddb19
+  zh: b1d0edcf24212139
+/dsh-sql-workbench/license:
+  en: aad9b93c8b488fac
+  zh: 0a553bf347728a12

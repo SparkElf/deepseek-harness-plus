@@ -32,4 +32,4 @@ The Host and Client passes build the five IM packages: `core` keeps its own two-
 
 ## Related
 
-- [TypeScript project layout](../../../docs/development.md#typescript-project-layout) — the source and artifact planes the workspace pass consumes.
+- [TypeScript project layout](../../../../docs/development.md#typescript-project-layout) — the source and artifact planes the workspace pass consumes.

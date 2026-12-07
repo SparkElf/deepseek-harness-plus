@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for client-modules.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/client-modules.md
-client-modules.md: 12925fa8ddb7c7193af76cf1bed5894f5d7d75e0
-client-modules.zh.md: 513391af8369a5ba4d9a439a14f7fb5eb1f45d27
+/client-modules:
+  en: e256a29cc5bc2726
+  zh: e181d6b1a6e5c647
+/client-modules/the-wire:
+  en: d5a112d315a27671
+  zh: 6c3f26273663d178
+/client-modules/the-scan:
+  en: 91ce66fab388a8a2
+  zh: 77428943582ae3f6
+/client-modules/the-bundle-route-and-index-injection:
+  en: a2aebcb50c9455a4
+  zh: 69d14db7e2cc6d77
+/client-modules/the-service:
+  en: 9e009ea1a372d016
+  zh: b8efaa58964c81dc

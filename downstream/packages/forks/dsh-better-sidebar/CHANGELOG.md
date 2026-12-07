@@ -1,6 +1,6 @@
 # Changelog
 
-> 本文档收录 dsh-better-sidebar 的完整发布历史（最新版摘要见 [README](README_ZH.md)；同步发布于 [GitHub Releases](https://github.com/omdsh-dev/DSH-better-sidebar/releases)）。
+> 本文档收录 dsh-better-sidebar 的完整发布历史（最新版摘要见 [README](README.zh.md)；同步发布于 [GitHub Releases](https://github.com/omdsh-dev/DSH-better-sidebar/releases)）。
 
 ### v0.30.1-sparkelf.23
 

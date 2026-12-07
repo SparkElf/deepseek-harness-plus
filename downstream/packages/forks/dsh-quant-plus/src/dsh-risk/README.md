@@ -1,18 +1,15 @@
-# dsh-risk（PRT 映射：风控域）
+# dsh-risk (PRT mapping: risk domain)
 
-风险度量与模型检验。
+English | [中文](README.zh.md)
 
-- risk.ts：VaR/CVaR（历史法）、下行偏差、最大回撤、Beta、Jensen Alpha、
-  信息比率、跟踪误差 + Kupiec POF 检验（VaR 回测）
-- drawdown.ts：回撤分析（underwater/峰谷恢复/时长）
-- bond.ts：债券分析（价格↔收益率互算、麦考利/修正久期、凸性、DV01）——
-  FICC 联动模块
+Risk measurement and model validation.
 
-## FICC 联动（PFIC）
+- risk.ts: VaR/CVaR (historical), downside deviation, max drawdown, Beta, Jensen Alpha, information ratio, tracking error + Kupiec POF test (VaR backtest)
+- drawdown.ts: drawdown analysis (underwater/peak-trough recovery/duration)
+- bond.ts: bond analytics (price↔yield solving, Macaulay/modified duration, convexity, DV01) — the FICC linkage module
 
-bond.ts 是公开侧的固定收益方法论，与内部 PFIC（Pengyi FICC）同语言：
-**公开方法（定价/久期/凸性），头寸/策略/执行支持在内部**。数据侧联动：
-中债登估值（chinabond）与 CFETS（cfets）渠道见 quant_data_guide。
-边界说明：连续复利、日期计数与曲线构建约定不在本模块范围，留给内部。
+## FICC linkage (PFIC)
 
-原则：金标准对齐 empyrical；检验工具化（模型准不准有标准答案）。
+bond.ts is the public-side fixed-income methodology, speaking the same language as the internal PFIC (Pengyi FICC): **public methods (pricing/duration/convexity); position/strategy/execution support stays internal**. Data-side linkage: see quant_data_guide for the chinabond valuation and CFETS channels. Boundary: continuous compounding, day-count, and curve-building conventions are out of this module's scope and stay internal.
+
+Principle: gold standard aligns with empyrical; validation is tooling (whether a model is right has a standard answer).

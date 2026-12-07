@@ -1,2 +1,31 @@
-README.md: 387d5e09b8a79cb7db737ca5a721605abd4ef565
-README.zh.md: d13c1b8b15b0fa8ba0ff8496a527e1435603dec2
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write images/workspace/README.md
+/workspace-image-build:
+  en: 254af2684f1c729c
+  zh: 4112dbe4ddb99714
+/workspace-image-build/layout:
+  en: e48948dad4841f23
+  zh: e44c5650033d340f
+/workspace-image-build/build-chain:
+  en: 0c541e898b66d391
+  zh: 0034e1c26ead5382
+/workspace-image-build/build:
+  en: 5ad64c337ec3fb6e
+  zh: ce6d2a5c5aa35088
+/workspace-image-build/cache:
+  en: 44bf8787a237f047
+  zh: 6c914ae58ce0b70b
+/workspace-image-build/acceptance:
+  en: 89d0df45a3a765bf
+  zh: 32455b5e820991dc
+/workspace-image-build/what-dataops-still-owns:
+  en: 33ed0f17eaf8d614
+  zh: e7210b15e85b4563
+/workspace-image-build/context-artifacts:
+  en: e9508a26b5791283
+  zh: 1ded530c3c390f85
+/workspace-image-build/parity-during-migration:
+  en: 3dbf29bdcb7e96d4
+  zh: 9d8384542f4f9a25

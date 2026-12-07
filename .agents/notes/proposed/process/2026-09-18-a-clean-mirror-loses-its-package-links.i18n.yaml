@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-18-a-clean-mirror-loses-its-package-links.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-18-a-clean-mirror-loses-its-package-links.md
-2026-09-18-a-clean-mirror-loses-its-package-links.md: e0989221dae6bd8bdda4cbbcb540b3f383bafa9c
-2026-09-18-a-clean-mirror-loses-its-package-links.zh.md: 819311e8e217df1c5591ef9374e82b24b8de2946
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror:
+  en: cd38a99d842d02d7
+  zh: 3463662f72bacba0
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/problem:
+  en: 384b588bdb72bd31
+  zh: 60ad246513e5cd58
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/why-it-happened:
+  en: b13b493f2e4420b9
+  zh: b337c48f2b3f119f
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/proposal:
+  en: 2e15e669d2277d3a
+  zh: 6604aecc17b59f9f
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/findings-this-change-rests-on:
+  en: 4d04a8c34ef3fd2c
+  zh: 0cef86eaf569720c
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/acceptance-criteria:
+  en: c53f267392dbf857
+  zh: a31dfae4295dfaa4
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/alternatives-considered:
+  en: da82449e7e5fc40e
+  zh: 16190a6ab7e7305f
+/agent-note-rebuild-the-package-links-after-any-operation-that-cleans-the-mirror/risks:
+  en: 3c0db09973f2bf89
+  zh: edcba587e333db64

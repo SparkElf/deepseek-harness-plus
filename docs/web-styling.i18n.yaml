@@ -1,6 +1,16 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for web-styling.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/web-styling.md
-web-styling.md: dbd696307d5044c165c77948059859eecd32b4a7
-web-styling.zh.md: af3f66960e8e0596577d155919a051688aca372b
+/web-ui-style-reference:
+  en: aab8007f4e9287d7
+  zh: 158960e753f32a91
+/web-ui-style-reference/ownership:
+  en: c544f3f3c66d036a
+  zh: e45976a585cb9c86
+/web-ui-style-reference/component-rules:
+  en: 4cf4f170ab626c31
+  zh: 9c389aa14fa74972
+/web-ui-style-reference/changing-the-system:
+  en: ca70c6f962c290c8
+  zh: 800d8289116c1535

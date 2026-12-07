@@ -1,6 +1,25 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-10-19-image-offload-recorded-against-hoisted-positions.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-10-19-image-offload-recorded-against-hoisted-positions.md
-2026-10-19-image-offload-recorded-against-hoisted-positions.md: bf8c866c9ab362066ad75ffd6c5fe4b7ac005651
-2026-10-19-image-offload-recorded-against-hoisted-positions.zh.md: af84a0c494dc47bcfaffffe949e73c5bad2707be
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable:
+  en: 55e59f0228d8ed01
+  zh: e7fddd7c65ccd10b
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable~2:
+  en: f3f357fe2825f133
+  zh: af3574b2105b531c
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable/problem:
+  en: 86009cae3c75c27a
+  zh: 5fbcc304d830b46c
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable/decision:
+  en: 86a27233b0ce7b35
+  zh: 1604e9c783d05910
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable/alternatives-considered:
+  en: beeb772c46e8ae34
+  zh: dc112cebd33837a5
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable/consequences:
+  en: 50960a6b1d834d3a
+  zh: 10dd1fe6e204da50
+/agent-note-a-projection-dependent-image-offload-selection-made-sessions-permanently-unreadable/verification:
+  en: 9fc1505ce470535b
+  zh: 11eb6e3e55e75351

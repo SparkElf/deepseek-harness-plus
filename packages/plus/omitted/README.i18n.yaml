@@ -1,6 +1,40 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/plus/omitted/README.md
-README.md: e710be74bd50289824b03d4d2e3f4fe8227c6570
-README.zh.md: ce5bf948b7bef73ee7ac06a76a3dcc1137bd3313
+/:
+  en: 9d0ec381d0b50b82
+  zh: 605fddcd15d2e0ac
+/sparkelf-dsh-omitted:
+  en: 20d95a54ff8af5c5
+  zh: 08eec6d0b3984b73
+/sparkelf-dsh-omitted/table-of-contents:
+  en: 8724e60c450e3b8f
+  zh: dacafb1a47328010
+/sparkelf-dsh-omitted/summary:
+  en: 4498cf57aa5b3980
+  zh: 050840816a26a2b0
+/sparkelf-dsh-omitted/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 41e3cac6e6e3e5e5
+/sparkelf-dsh-omitted/dev-note:
+  en: 0fcaf6e2257443d4
+  zh: 2dc0acd6f49384a2
+/sparkelf-dsh-omitted/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-omitted/model-experience/omitted-capability-substitution:
+  en: b022b0bf0d579815
+  zh: b022b0bf0d579815
+/sparkelf-dsh-omitted/model-experience/omitted-capability-substitution/what-the-model-sees:
+  en: 9cf0916942339579
+  zh: 99f35b7a8abbb52e
+/sparkelf-dsh-omitted/model-experience/omitted-capability-substitution/token-effect:
+  en: c8b7b528415fca43
+  zh: dfabcdea687cad99
+/sparkelf-dsh-omitted/model-experience/omitted-capability-substitution/kv-cache-effect:
+  en: e03cd0f2d2bd4c4a
+  zh: c514454099911d75
+/sparkelf-dsh-omitted/known-limitations-and-deferred-work:
+  en: 38b99600798eb170
+  zh: 7ac7905dcc51be75

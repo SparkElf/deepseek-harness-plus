@@ -1,6 +1,31 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-17-supervisor-owns-its-manifest.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-17-supervisor-owns-its-manifest.md
-2026-09-17-supervisor-owns-its-manifest.md: 0a1be9ad1a108c0a8ac1d02d0a264a968e34d0fb
-2026-09-17-supervisor-owns-its-manifest.zh.md: ef8d0059a6aabfc351c702dd0d0a02a5a8f7cbdc
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns:
+  en: a037018eea854921
+  zh: 81b3b9706d58de87
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/problem:
+  en: 232fa4b50a341f7a
+  zh: 44072166f255cb4e
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/why-it-reached-production:
+  en: 5daba2a3a123df39
+  zh: 75e4ab25a4642dcb
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/a-later-measurement-every-phase-writes-not-only-stop:
+  en: e256a12621ce58d4
+  zh: 89f374887d7d3ac9
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/proposal:
+  en: a5a431113de480df
+  zh: 3522c696c49b67b8
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/findings-this-change-rests-on:
+  en: 934c284abc8034d1
+  zh: 9a84a74d6ac97446
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/acceptance-criteria:
+  en: a0b79d2daebf0e6f
+  zh: 8a9dc5677d990493
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/alternatives-considered:
+  en: 7bb32f8227492c18
+  zh: 65f631aa51e92474
+/agent-note-stop-the-supervisor-before-editing-the-manifest-it-owns/risks:
+  en: 157caeb1d09e94b2
+  zh: c54ce4a40a1bb22d

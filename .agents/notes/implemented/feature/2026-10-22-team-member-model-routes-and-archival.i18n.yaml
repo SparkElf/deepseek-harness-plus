@@ -1,6 +1,37 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-10-22-team-member-model-routes-and-archival.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-10-22-team-member-model-routes-and-archival.md
-2026-10-22-team-member-model-routes-and-archival.md: f8c7c87fec6ec1d1c6b92aac04ba7e6b35dd383c
-2026-10-22-team-member-model-routes-and-archival.zh.md: 48fc6187d0a25ba6c57502da73b08dcc9a329c16
+/agent-note-durable-teammate-model-routes-and-archival:
+  en: 9adade0784a578c4
+  zh: 409748356be3432c
+/agent-note-durable-teammate-model-routes-and-archival/problem:
+  en: 3fa3ca2fc8341f46
+  zh: be7f140cbc6e50d8
+/agent-note-durable-teammate-model-routes-and-archival/decision:
+  en: eda7fb6ec223ba98
+  zh: 34a538fa1a997b75
+/agent-note-durable-teammate-model-routes-and-archival/decision/route-resolution:
+  en: f59ab74e8c1a540b
+  zh: 4168c499268e9193
+/agent-note-durable-teammate-model-routes-and-archival/decision/update-timing:
+  en: 2fd7d9d32c54858e
+  zh: 949d71f37fd54cb3
+/agent-note-durable-teammate-model-routes-and-archival/decision/archival:
+  en: 4e4ca6ddeed10a53
+  zh: 954978d213fb6cd0
+/agent-note-durable-teammate-model-routes-and-archival/decision/projection-transitions:
+  en: 6c63601bcf5f9efb
+  zh: dc6cf39e24449a18
+/agent-note-durable-teammate-model-routes-and-archival/alternatives-considered:
+  en: 55d261c930dde7f0
+  zh: fe6a260c73a66285
+/agent-note-durable-teammate-model-routes-and-archival/testing:
+  en: c0a43684e4eabcf0
+  zh: 0882b75830f688b3
+/agent-note-durable-teammate-model-routes-and-archival/related-decisions:
+  en: 9460e466a6e60021
+  zh: 98ba59974cd23a87
+/agent-note-durable-teammate-model-routes-and-archival/consequences:
+  en: 8f1e070fb1677e83
+  zh: 064c8245b9a3ed32

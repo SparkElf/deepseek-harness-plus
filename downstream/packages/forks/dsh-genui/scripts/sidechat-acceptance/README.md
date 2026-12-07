@@ -1,5 +1,7 @@
 # Dual-plugin sidechat acceptance
 
+English | [中文](README.zh.md)
+
 This test-only gate exercises packed GenUI and Better Sidebar through the real
 DSH host and browser. It uses a fresh synthetic workspace and HOME, loopback
 host authentication, and bounded deterministic replay. It does not use provider

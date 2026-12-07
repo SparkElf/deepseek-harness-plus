@@ -15,8 +15,8 @@
   en: 127ea90553cb6af7
   zh: 7b1c5aec8558c684
 /deepseek-harness-desktop/application-overview:
-  en: 9cb42315ef8c0688
-  zh: 9093fe88648c69c6
+  en: 74773b0bb2257cb1
+  zh: c96a0024bf6e17c1
 /deepseek-harness-desktop/terminal-command:
   en: 988bf8bb84cf7c9a
   zh: 28cefc949c7f52ce
@@ -27,8 +27,8 @@
   en: c4352414bfb711ae
   zh: 7ecdc0cf2a308505
 /deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
-  en: 0e0f989a0825690f
-  zh: 2a7955ba638aaea3
+  en: f16a1c8e15670037
+  zh: 34adf8dc81606c7b
 /deepseek-harness-desktop/bundled-command-runtime:
   en: 372297005b57a08b
   zh: 074a635ac17e4362
@@ -57,14 +57,14 @@
   en: 80f8f18b571864b6
   zh: 45af1d593b7e1b64
 /deepseek-harness-desktop/updates:
-  en: e786e4a253786978
-  zh: 127352984ada8236
+  en: 67f615edb169c8c9
+  zh: a03f706c65005486
 /deepseek-harness-desktop/updates/local-desktop-settings:
-  en: 4c3b0070c60b73eb
-  zh: 4e2d911900192654
+  en: 7a1ab889d6705b81
+  zh: 2942fa4c4f4e8e1e
 /deepseek-harness-desktop/updates/mandatory-update-policy:
-  en: 6aa60c616822f03a
-  zh: 5050f169b0e1940e
+  en: 27992faa0c2fc30b
+  zh: d0fcf60a3c776553
 /deepseek-harness-desktop/updates/local-updater-qualification:
   en: b577fbf5819f94b2
   zh: 62c42fb057258bad

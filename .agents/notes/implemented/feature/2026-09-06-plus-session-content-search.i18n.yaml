@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-06-plus-session-content-search.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-06-plus-session-content-search.md
-2026-09-06-plus-session-content-search.md: cd0c0662a5c6d2a1c54db7351f43227c5c0e38a1
-2026-09-06-plus-session-content-search.zh.md: 6b6bfcc2cbf89877e898cc00a1a73c81374de972
+/agent-note-plus-keeps-a-durable-session-content-index:
+  en: e49a0d73d6e2cf19
+  zh: a989009118bee177
+/agent-note-plus-keeps-a-durable-session-content-index/problem:
+  en: 80aa77d296d0352a
+  zh: 31df005960e0e34f
+/agent-note-plus-keeps-a-durable-session-content-index/decision:
+  en: 749305fad7179d21
+  zh: 99bfeee36fb045e0
+/agent-note-plus-keeps-a-durable-session-content-index/alternatives-considered:
+  en: 0241627a981589f3
+  zh: 3ee4178819b4ea3b
+/agent-note-plus-keeps-a-durable-session-content-index/consequences:
+  en: f3a6c1e75d01849a
+  zh: 620ab4e6a2843d33
+/agent-note-plus-keeps-a-durable-session-content-index/related:
+  en: 01df1eb199d09d2b
+  zh: dae01c99f54fdb23

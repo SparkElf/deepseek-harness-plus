@@ -1,13 +1,15 @@
-# dsh-quant-infra — 量化基础设施开发包
+# dsh-quant-infra — quant infrastructure development kit
 
-> 从 dsh-quant（Everything-Plugin Quant OS）衍生的**基建骨架**——data + trading 双模块 + OMS 订单生命周期。
-> 设计: `PRDT/knowledge/ai/dsh-quant-infra-design-2026-09.md`
+English | [中文](README.zh.md)
 
-## 一句话
+> The **infrastructure skeleton** derived from dsh-quant (Everything-Plugin Quant OS) — data + trading dual modules + OMS order lifecycle.
+> Design: `PRDT/knowledge/ai/dsh-quant-infra-design-2026-09.md`
 
-**量化系统的"操作系统"**：数据怎么进（data）、订单怎么走（OMS/lifecycle）、交易怎么跑（trading）——上层策略只管信号，不管基建。
+## One-liner
 
-## 结构
+**The "operating system" of a quant system**: how data enters (data), how orders flow (OMS/lifecycle), how trading runs (trading) — upper-layer strategies only own signals, not infrastructure.
+
+## Structure
 
 ```
 infra/
@@ -24,9 +26,9 @@ infra/
 └── index.ts        # 统一入口（barrel）
 ```
 
-**信号流（闭环）**：`onBar/onTick → Signal → signalToOrder() → Order(NEW) → 风控门（VALIDATED/REJECTED）→ broker.submit（PENDING→FILLED）`
+**Signal flow (closed loop)**: `onBar/onTick → Signal → signalToOrder() → Order(NEW) → risk gate (VALIDATED/REJECTED) → broker.submit (PENDING→FILLED)`
 
-## OMS 订单生命周期（核心）
+## OMS order lifecycle (core)
 
 ```
 NEW → VALIDATED → PENDING → PARTIALLY_FILLED → FILLED
@@ -34,19 +36,19 @@ NEW → VALIDATED → PENDING → PARTIALLY_FILLED → FILLED
    REJECTED    PENDING_CANCEL  PENDING_CANCEL → CANCELLED
 ```
 
-- **不可逆状态机**：非法流转抛错（防错）
-- **审计事件**：每步 {ts, from, to, reason}——全生命周期可回放（赤诚）
-- **撤单竞态**：PENDING_CANCEL → FILLED 允许（可能已成交）
+- **Irreversible state machine**: illegal transitions throw (error prevention)
+- **Audit events**: every step {ts, from, to, reason} — the whole lifecycle is replayable (sincerity)
+- **Cancel race**: PENDING_CANCEL → FILLED is allowed (it may already have filled)
 
-## 设计原则
+## Design principles
 
-1. 纯函数核心（零依赖可测）
-2. 状态机不可逆（防错）
-3. Broker 可插拔（模拟→纸面→实盘只换 adapter——POKX 边界哲学）
-4. 审计留痕（每步 lifecycle 事件）
-5. 上层策略无关
+1. Pure-function core (zero-dependency testable)
+2. Irreversible state machine (error prevention)
+3. Pluggable Broker (sim → paper → live only swaps the adapter — the POKX boundary philosophy)
+4. Audit trail (a lifecycle event per step)
+5. Upper-layer strategy agnostic
 
-## 运行测试
+## Running tests
 
 ```bash
 node --experimental-strip-types infra/oms/lifecycle.test.ts      # 16 通过 / 0 失败
@@ -54,13 +56,13 @@ node --experimental-strip-types infra/trading/trading.test.ts    # 18 通过 / 0
 # 合计 34 测试全绿（node >= 22.6 原生 TS 类型剥离，零依赖）
 ```
 
-## 风控门（trading/risk）
+## Risk gate (trading/risk)
 
-- 下单前闸门：全部规则通过 → `VALIDATED`；任一拒绝 → `REJECTED`（审计留痕 `risk:<rule>:<reason>`）
-- 内置规则：`sanityRule` / `maxNotionalRule` / `maxExposureRule` / `varNotionalRule`
-- **复用 dsh-quant dsh-risk**：VaR 约束的 `var95` 用 `riskMetrics(returns).var95` 计算喂入——已验证数学复用在调用侧，infra 零依赖
+- Pre-order gate: all rules pass → `VALIDATED`; any rejection → `REJECTED` (audit trail `risk:<rule>:<reason>`)
+- Built-in rules: `sanityRule` / `maxNotionalRule` / `maxExposureRule` / `varNotionalRule`
+- **Reuses dsh-quant dsh-risk**: the VaR constraint's `var95` is computed by `riskMetrics(returns).var95` and fed in — verified math reuse on the caller side; infra stays zero-dependency
 
-## 关联
-- 母项目: dsh-quant（alpha/combo 在上层）
-- 消费方: PMMT/PTFT（PMMT 的 paper_trader 可接 OMS）
-- 哲学: P-Research Eval 主线（审计 = eval trail）· POKX 边界（不接实盘）
+## Relations
+- Parent project: dsh-quant (alpha/combo on the upper layer)
+- Consumers: PMMT/PTFT (PMMT's paper_trader can attach to the OMS)
+- Philosophy: the P-Research Eval main line (audit = eval trail) · the POKX boundary (no live trading)

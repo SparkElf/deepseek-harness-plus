@@ -32,4 +32,4 @@ Host 与 Client pass 构建五个 IM 包：`core` 保留自己的双 entry 配�
 
 ## 相关
 
-- [TypeScript 项目布局](../../../docs/development.md#typescript-project-layout) — workspace pass 消费的源平面与产物平面。
+- [TypeScript 项目布局](../../../../docs/development.zh.md#typescript-project-layout) — workspace pass 消费的源平面与产物平面。

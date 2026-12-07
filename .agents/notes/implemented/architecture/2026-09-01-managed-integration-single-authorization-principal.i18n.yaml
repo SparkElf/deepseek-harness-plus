@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-01-managed-integration-single-authorization-principal.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-01-managed-integration-single-authorization-principal.md
-2026-09-01-managed-integration-single-authorization-principal.md: 421e700ba063889c9d6f756248f79a8cfb39a7ac
-2026-09-01-managed-integration-single-authorization-principal.zh.md: da37aff4138af9b15b0fef3b482ea26b66dcb0f8
+/agent-note-one-authorization-principal-for-trusted-managed-integrations:
+  en: ef270d5f910dcaea
+  zh: 95684129add8ba59
+/agent-note-one-authorization-principal-for-trusted-managed-integrations/problem:
+  en: c3a438441f83a344
+  zh: 1189bdada0776ab3
+/agent-note-one-authorization-principal-for-trusted-managed-integrations/decision:
+  en: 1f45ccb771cc2108
+  zh: 624a922dfa91440b
+/agent-note-one-authorization-principal-for-trusted-managed-integrations/alternatives-considered:
+  en: 6becb0cbb1e1d8c9
+  zh: 5ab74c07f2940359
+/agent-note-one-authorization-principal-for-trusted-managed-integrations/consequences:
+  en: 2042ec3ebf974d93
+  zh: f80771ab7b6947a2

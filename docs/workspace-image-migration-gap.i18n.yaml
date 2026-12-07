@@ -1,2 +1,31 @@
-workspace-image-migration-gap.md: 50d12f280144c7048920bb27e8f7ac92d45d3757
-workspace-image-migration-gap.zh.md: 4f8bf68dec5859ad9b30dc3f36c834ee9175a4ea
+# Bilingual-pair consistency record for workspace-image-migration-gap.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/workspace-image-migration-gap.md
+/workspace-image-migration-gaps:
+  en: 7cd4753894200705
+  zh: 8184dacad4739648
+/workspace-image-migration-gaps/scope:
+  en: da4a277024947d4e
+  zh: cb4780a05d8268a5
+/workspace-image-migration-gaps/closed-since-the-b-08-skeleton-2026-11-26:
+  en: a07a23bba2e54bb9
+  zh: be1670fada0f15c6
+/workspace-image-migration-gaps/candidate-build-2026-11-26:
+  en: 0996c2e05c09a6c0
+  zh: 95d03709856772a4
+/workspace-image-migration-gaps/gap-inventory:
+  en: 859f3ce05680fa06
+  zh: 19aec459f3dcc6e9
+/workspace-image-migration-gaps/decisions-this-skeleton-makes:
+  en: b287e705a749a83c
+  zh: 2b0144f813f4272e
+/workspace-image-migration-gaps/next-steps:
+  en: 482259bdace95f00
+  zh: 025c0a762855f844
+/workspace-image-migration-gaps/what-must-not-happen-before-the-switch:
+  en: 628765c7def3e069
+  zh: 0605b699f0d1fedb
+/workspace-image-migration-gaps/source-evidence:
+  en: 6656fd6010767daf
+  zh: 379c910aef62d18f

@@ -1,5 +1,7 @@
 # Government and Office fonts
 
+English | [中文](README.zh.md)
+
 These font binaries are distributed by SparkElf under authorization for this package. They are not covered by the repository MIT license.
 
 Each file's family name is the Chinese name a government document asks for, because the Office

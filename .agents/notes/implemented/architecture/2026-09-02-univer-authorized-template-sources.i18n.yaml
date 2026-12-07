@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-02-univer-authorized-template-sources.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-02-univer-authorized-template-sources.md
-2026-09-02-univer-authorized-template-sources.md: 5eefcbaeaa633d5af197ae6663ac41f07931915a
-2026-09-02-univer-authorized-template-sources.zh.md: edcfa9da8afda6a0385bf4e3b5dd09dc1d871e7f
+/agent-note-authorize-univer-template-files-by-source-ownership:
+  en: df9c98d798011541
+  zh: fb32ec87554bb864
+/agent-note-authorize-univer-template-files-by-source-ownership/problem:
+  en: 8c245f5dc78a5f50
+  zh: 07ead4550da12ee0
+/agent-note-authorize-univer-template-files-by-source-ownership/decision:
+  en: 6877dff1a285baa4
+  zh: adc1a83820a1fb61
+/agent-note-authorize-univer-template-files-by-source-ownership/alternatives-considered:
+  en: 00f29c872817d899
+  zh: 018261f86befc3d6
+/agent-note-authorize-univer-template-files-by-source-ownership/consequences:
+  en: 6d13349cd97305be
+  zh: 38f022c64313d038

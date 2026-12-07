@@ -1,5 +1,7 @@
 # officecli-pdf
 
+English | [中文](README.zh.md)
+
 OfficeCLI exporter plugin (`kind: exporter`, extensions: `.pdf`) for
 `@sparkelf/dsh-officecli`. It converts `.docx`, `.xlsx`, and `.pptx` to PDF through the
 DSH officeKit service, never through a second rendering engine.

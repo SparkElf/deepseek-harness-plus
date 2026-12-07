@@ -22,7 +22,7 @@
  * WITHOUT dsh-context and proves the entries and the tab type are simply
  * absent (the plugin still mounts).
  *
- * Provenance of the data (stated plainly, because it is not model execution):
+ * Source of the data (stated plainly, because it is not model execution):
  * the parent session is created by this spec through the public
  * `session/create` RPC; the child session and the background job are seeded by
  * the lane's host fixture (`./context-fixture-plugin.mjs`, installed ONLY into

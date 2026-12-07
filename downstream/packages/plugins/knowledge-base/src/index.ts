@@ -194,14 +194,14 @@ import { BUILT_IN_ROLES, KNOWLEDGE_ACTIONS, isKnowledgeAction, permissionToDataO
 import { addTombstone, readTrash, removeTombstone, writeTrash } from './trash.ts'
 import {
   assertIndexOutsideTrees,
-  attachProvenance,
+  attachChunkBoxes,
   documentIndexStatus,
   ensureDocumentOutline,
   findChunkForPath,
   findChunkId,
   indexPathFor,
   isIndexableTextPath,
-  readChunkProvenance,
+  readChunkSource,
   readDocumentOutline,
   rewriteDocumentOutline,
   saveDocumentOutline,
@@ -3699,7 +3699,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         await syncKnowledgeIndex(true).catch(() => undefined)
         if (outcome.blocks !== undefined && outcome.blocks.length > 0) {
           const actualRelPath = await actualRelPathForView(ctx, config, relPath).catch(() => relPath)
-          await attachProvenance({
+          await attachChunkBoxes({
             indexPath: knowledgeIndexPath(),
             markdownPath: markdownSiblingOf(actualRelPath),
             sourcePath: join(localConfig(config).actualRoot, actualRelPath),
@@ -5509,7 +5509,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             if (chunkId === undefined) {
               return writeJson(res, 404, { error: 'chunk not found', code: 'not-found' })
             }
-            const chunk = await readChunkProvenance({
+            const chunk = await readChunkSource({
               indexPath: knowledgeIndexPath(),
               docId,
               chunkId,
@@ -5577,7 +5577,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             if (match === undefined) {
               return writeJson(res, 404, { error: 'no chunk for this path/line', code: 'not-found' })
             }
-            const chunk = await readChunkProvenance({
+            const chunk = await readChunkSource({
               indexPath: knowledgeIndexPath(),
               docId: match.docId,
               chunkId: match.chunkId,
@@ -7222,7 +7222,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       if (resolvedChunkId === undefined) {
         throw new KnowledgeToolError('not-found', 'no such document chunk', `${String(input.docId)}/${String(input.chunkId)}`)
       }
-      const chunk = await readChunkProvenance({
+      const chunk = await readChunkSource({
         indexPath: knowledgeIndexPath(),
         docId: input.docId,
         chunkId: resolvedChunkId,

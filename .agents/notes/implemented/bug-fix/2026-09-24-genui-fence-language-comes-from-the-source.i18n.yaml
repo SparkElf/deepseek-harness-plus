@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-24-genui-fence-language-comes-from-the-source.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-09-24-genui-fence-language-comes-from-the-source.md
-2026-09-24-genui-fence-language-comes-from-the-source.md: 18e1bd3202a889865089a0610425833dfc70e601
-2026-09-24-genui-fence-language-comes-from-the-source.zh.md: 3b2a7cd17b67eb36c557868fa8ad6d8aef774f64
+/agent-note-the-host-drops-the-fence-language-label-so-the-renderer-reads-the-source:
+  en: 1cb1514860f222ca
+  zh: 1bfdb295e3873ad8
+/agent-note-the-host-drops-the-fence-language-label-so-the-renderer-reads-the-source/problem:
+  en: df46da45f889a9a8
+  zh: a776662a08a0aa10
+/agent-note-the-host-drops-the-fence-language-label-so-the-renderer-reads-the-source/decision:
+  en: ec4c3b00f0371726
+  zh: 99e34e5a80a491ca
+/agent-note-the-host-drops-the-fence-language-label-so-the-renderer-reads-the-source/findings-this-change-rests-on:
+  en: 8b2bc8163b66045d
+  zh: ee20ab5c64a90fe5
+/agent-note-the-host-drops-the-fence-language-label-so-the-renderer-reads-the-source/alternatives-considered:
+  en: e2223eb15edaeaf7
+  zh: c0bf4b0b13aed76d
+/agent-note-the-host-drops-the-fence-language-label-so-the-renderer-reads-the-source/consequences:
+  en: 560416b764fa45f4
+  zh: 532b69f12d0026d7

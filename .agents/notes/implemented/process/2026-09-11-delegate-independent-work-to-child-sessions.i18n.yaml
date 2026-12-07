@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-11-delegate-independent-work-to-child-sessions.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-09-11-delegate-independent-work-to-child-sessions.md
-2026-09-11-delegate-independent-work-to-child-sessions.md: 822322563339bb77dae993f6f8fe8c3194b6b009
-2026-09-11-delegate-independent-work-to-child-sessions.zh.md: 93e376c9c31907cb9ab687d8220459e2cbfb1d32
+/agent-note-delegate-independent-work-to-child-sessions:
+  en: a16d941515709b81
+  zh: 15e48a5327618b91
+/agent-note-delegate-independent-work-to-child-sessions/problem:
+  en: bda1bf226c705f65
+  zh: 85cb174ee3b6bf03
+/agent-note-delegate-independent-work-to-child-sessions/decision:
+  en: a07eb75e5cbce78e
+  zh: b8d04e533b7021a0
+/agent-note-delegate-independent-work-to-child-sessions/alternatives-considered:
+  en: 677b8697fd5e69cf
+  zh: 6bb2b76448a5a9f9
+/agent-note-delegate-independent-work-to-child-sessions/consequences:
+  en: 0958510ff43d3482
+  zh: 90734c2cf7428f77
+/agent-note-delegate-independent-work-to-child-sessions/verification:
+  en: 2e5a24924986834a
+  zh: 5adba43751e57fd6

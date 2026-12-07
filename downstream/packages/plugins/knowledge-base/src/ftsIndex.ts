@@ -143,9 +143,9 @@ export interface FtsChunkBox {
 }
 
 /**
- * Collapse provenance boxes to exactly one union rectangle per page.
+ * Collapse source boxes to exactly one union rectangle per page.
  *
- * `kb_chunk_boxes` intentionally stores one row per extracted block so provenance stays
+ * `kb_chunk_boxes` intentionally stores one row per extracted block so source evidence stays
  * inspectable, but every reader (search hit, chunk endpoint, PDF viewer) wants the chunk's
  * painted region: one rectangle per page. Unioning at the SQL boundary means a citation never
  * receives a list of paragraph boxes that a client might paint one by one before merging.
@@ -210,7 +210,7 @@ export interface FtsSearchHit {
   chunkKey?: string
   /** Stable citation token: kb://doc/<docId>/chunk/<chunkKey or chunkId> */
   citation: string
-  /** All provenance boxes for this chunk, grouped by page by the viewer. */
+  /** All source boxes for this chunk, grouped by page by the viewer. */
   boxes?: FtsChunkBox[]
   /** First box's page, kept for convenience. */
   page?: number
@@ -1287,7 +1287,7 @@ async function syncIndexUnlocked(options: {
       } else {
         docId = existing.id
         const mime = file.relPath.toLowerCase().endsWith('.md') || file.relPath.toLowerCase().endsWith('.markdown') ? 'text/markdown' : 'text/plain'
-        // Reindexing replaces chunk ids; carry provenance boxes across by
+        // Reindexing replaces chunk ids; carry source boxes across by
         // (line, ord) so a source_path migration cannot silently lose bboxes.
         carriedBoxes = readBoxes.all(docId) as typeof carriedBoxes
         oldChunks = db.prepare('SELECT id, content, chunk_key, ord, line FROM kb_chunks WHERE doc_id = ?').all(docId) as Array<{ id: number; content: string; chunk_key: string | null; ord: number | null; line: number }>
@@ -1328,7 +1328,7 @@ async function syncIndexUnlocked(options: {
         if (oldChunk.chunk_key !== null && oldChunk.chunk_key !== '') {
           insertKeyAlias.run(docId, oldChunk.chunk_key, candidate.key, ratio)
         }
-        // Provenance moves with the text so a pure re-chunk does not lose the PDF boxes.
+        // Source boxes move with the text so a pure re-chunk does not lose the PDF boxes.
         for (const box of oldBoxMap.get(oldChunk.id) ?? []) {
           insertBox.run(candidate.id, box.page, box.bbox_json, box.block_index, box.occurrence, box.confidence, box.page_width, box.page_height)
         }
@@ -1643,10 +1643,10 @@ async function searchIndexUnlocked(options: {
         occurrence: number | null; confidence: number | null;
         page_width: number | null; page_height: number | null;
       }>
-      // `kb_chunk_boxes` keeps one row per extracted block as provenance. Readers get the
+      // `kb_chunk_boxes` keeps one row per extracted block as source evidence. Readers get the
       // page union instead: exactly one bbox per page, so no client can paint a paragraph
       // stack before merging it.
-      const provenanceBoxes: FtsChunkBox[] = rawBoxes.map(box => ({
+      const sourceBoxes: FtsChunkBox[] = rawBoxes.map(box => ({
         page: box.page,
         bbox: bboxCoordinates(box.bbox_json),
         ...(box.block_index === null ? {} : { blockIndex: box.block_index }),
@@ -1654,13 +1654,12 @@ async function searchIndexUnlocked(options: {
         ...(box.confidence === null ? {} : { confidence: box.confidence }),
         ...(box.confidence !== null && box.confidence < 0.6 ? { approximate: true } : {}),
       }))
-      const boxes = unionBoxesByPage(provenanceBoxes)
+      const boxes = unionBoxesByPage(sourceBoxes)
       const markdownPath = row.markdown_path ?? row.path
       const sourcePath = row.source_path ?? sourcePathFor(row.path)
       // Only a plain text source has an honest line anchor. A `.docx`/`.xlsx`/`.pdf`
       // indexed through its `.md` sibling must open the original and use boxes/sheet/cell.
       const textSource = sourcePath === markdownPath && isTextSourcePath(sourcePath)
-      const provenance = boxes.length > 0 || row.mime === 'application/pdf' || !textSource
       const lineCount = row.content.split('\n').length
       const firstBox = boxes[0]
       const approximate = boxes.some(box => box.approximate === true)
@@ -1912,7 +1911,7 @@ async function searchRelatedSections(
 }
 
 /** One MinerU block, as extract.ts reports it. */
-export interface ProvenanceBlock {
+export interface SourceBlock {
   page: number
   bbox: readonly [number, number, number, number]
   text: string
@@ -1926,24 +1925,24 @@ export interface ProvenanceBlock {
 }
 
 /**
- * Attach MinerU page/bbox provenance to the chunks already indexed for one document.
+ * Attach MinerU page/bbox source boxes to the chunks already indexed for one document.
  *
  * The Markdown and FTS rows stay pure text; bbox lives only in `kb_chunk_boxes`.
  */
-export async function attachProvenance(options: {
+export async function attachChunkBoxes(options: {
   indexPath: string
   markdownPath: string
   sourcePath?: string
-  blocks: readonly ProvenanceBlock[]
+  blocks: readonly SourceBlock[]
 }): Promise<{ chunks: number; boxes: number; pages: number }> {
-  return withIndexLock(() => withBusyRetry(() => attachProvenanceUnlocked(options)))
+  return withIndexLock(() => withBusyRetry(() => attachChunkBoxesUnlocked(options)))
 }
 
-async function attachProvenanceUnlocked(options: {
+async function attachChunkBoxesUnlocked(options: {
   indexPath: string
   markdownPath: string
   sourcePath?: string
-  blocks: readonly ProvenanceBlock[]
+  blocks: readonly SourceBlock[]
 }): Promise<{ chunks: number; boxes: number; pages: number }> {
   if (options.blocks.length === 0) return { chunks: 0, boxes: 0, pages: 0 }
   const db = new DatabaseSync(options.indexPath)
@@ -2029,7 +2028,7 @@ function rebuildUnionsForChunk(db: DatabaseSync, chunkId: number): number {
   return byPage.size
 }
 
-/** Read one chunk and all of its provenance boxes by stable id. */
+/** Read one chunk and all of its source boxes by stable id. */
 /**
  * Resolve a path (original or derived Markdown sibling) plus an optional 1-based
  * line to the chunk that contains it. The viewer needs this for inline
@@ -2142,16 +2141,16 @@ async function findChunkIdUnlocked(options: {
   } finally { db.close() }
 }
 
-export async function readChunkProvenance(options: {
+export async function readChunkSource(options: {
   indexPath: string
   docId: number
   chunkId: number
   query?: string
-}): ReturnType<typeof readChunkProvenanceUnlocked> {
-  return withIndexLock(() => withBusyRetry(() => readChunkProvenanceUnlocked(options)))
+}): ReturnType<typeof readChunkSourceUnlocked> {
+  return withIndexLock(() => withBusyRetry(() => readChunkSourceUnlocked(options)))
 }
 
-async function readChunkProvenanceUnlocked(options: {
+async function readChunkSourceUnlocked(options: {
   indexPath: string
   docId: number
   chunkId: number
@@ -2198,7 +2197,7 @@ async function readChunkProvenanceUnlocked(options: {
       SELECT page, bbox_json, block_index, occurrence, confidence
       FROM kb_chunk_boxes WHERE chunk_id = ? ORDER BY page, block_index, id
     `).all(options.chunkId) as Array<{ page: number; bbox_json: string; block_index: number | null; occurrence: number | null; confidence: number | null }>
-    const provenanceBoxes: FtsChunkBox[] = rawBoxes.map(box => ({
+    const sourceBoxes: FtsChunkBox[] = rawBoxes.map(box => ({
       page: box.page,
       bbox: bboxCoordinates(box.bbox_json),
       ...(box.block_index === null ? {} : { blockIndex: box.block_index }),
@@ -2208,15 +2207,15 @@ async function readChunkProvenanceUnlocked(options: {
     }))
     const unionRows = db.prepare('SELECT page, bbox_json FROM kb_chunk_unions WHERE chunk_id = ? ORDER BY page').all(options.chunkId) as Array<{ page: number; bbox_json: string }>
     // The public `boxes` field is the painted contract: one union per page. The block-level
-    // rows stay in SQLite for provenance and debugging, not in the response.
-    const approximatePages = new Set(provenanceBoxes.filter(box => box.approximate === true).map(box => box.page))
+    // rows stay in SQLite for source tracing and debugging, not in the response.
+    const approximatePages = new Set(sourceBoxes.filter(box => box.approximate === true).map(box => box.page))
     const boxes: FtsChunkBox[] = unionRows.length > 0
       ? unionRows.map(union => ({
         page: union.page,
         bbox: bboxCoordinates(union.bbox_json),
         ...(approximatePages.has(union.page) ? { approximate: true } : {}),
       }))
-      : unionBoxesByPage(provenanceBoxes)
+      : unionBoxesByPage(sourceBoxes)
     const markdownPath = row.markdown_path ?? row.path
     const sourcePath = row.source_path ?? sourcePathFor(row.path)
     const textSource = sourcePath === markdownPath && isTextSourcePath(sourcePath)

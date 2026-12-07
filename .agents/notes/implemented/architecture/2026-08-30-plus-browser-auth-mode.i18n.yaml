@@ -1,6 +1,25 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-08-30-plus-browser-auth-mode.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-30-plus-browser-auth-mode.md
-2026-08-30-plus-browser-auth-mode.md: 5ac8b3ddaaf8b9046ad7d342d3ebb690997ae416
-2026-08-30-plus-browser-auth-mode.zh.md: 4bf2baec63a2bf34d9fb01495d3213966bf5ae52
+/agent-note-plus-browser-authentication-policy:
+  en: fdbca91666b4c7ae
+  zh: 48409ba21289612a
+/agent-note-plus-browser-authentication-policy/problem:
+  en: 5d293000593ed67a
+  zh: 49be7ce622b24c57
+/agent-note-plus-browser-authentication-policy/decision:
+  en: 1fdcc0babd6f3b3e
+  zh: 82bf6b13cd084921
+/agent-note-plus-browser-authentication-policy/verification:
+  en: d0be96284ecb7c8b
+  zh: 50476e8b3f20183e
+/agent-note-plus-browser-authentication-policy/alternatives-considered:
+  en: 2b0915f4d437d48a
+  zh: ccecd472e62a64c2
+/agent-note-plus-browser-authentication-policy/consequences:
+  en: 59d45640c748f193
+  zh: 138154151aba96a7
+/agent-note-plus-browser-authentication-policy/retirement:
+  en: a9e1f6202056e733
+  zh: a1c3241176dbab98

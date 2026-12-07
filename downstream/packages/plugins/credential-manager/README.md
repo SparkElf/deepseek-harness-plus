@@ -1,102 +1,103 @@
 # @sparkelf/dsh-credential-manager
 
-DSH 右侧栏的第三方系统凭据清单。为 Prefect、DataOps、数据库、HTTP API、SSH 与自定义系统提供统一的元数据 CRUD、加密密钥存储、受审批保护的 AI 工具，以及一条**只做本地校验、不发起网络请求**的连接测试入口。另为同进程插件提供一个 Host-only 的凭据匹配/读取 seam（外部驾驶舱登录 broker 使用）。
+English | [中文](README.zh.md)
 
-> 状态：MVP（0.1.0）。代码、测试、构建产物均在 `/root/projects/dsh-credential-manager`，**未安装到任何运行中的 profile，也未重启 DSH 服务**。
+A third-party-system credential inventory in the DSH right sidebar. It provides unified metadata CRUD, encrypted key storage, approval-guarded AI tools, and a connection-test entry that **only validates locally and makes no network request** for Prefect, DataOps, databases, HTTP APIs, SSH, and custom systems. It also provides a Host-only credential match/read seam for in-process plugins (used by the external cockpit login broker).
 
----
-
-## 1. 它解决什么问题
-
-DSH 里接第三方系统的插件越来越多，每个插件都在自己解决“地址放哪、密钥放哪、AI 怎么安全地创建和维护”。本插件把这件事收成一层：
-
-- 右侧栏新增「凭据」页，按类型管理所有第三方系统凭据；
-- 非敏感元数据（名称、类型、地址、端口、标签、启用状态）与加密 secret 严格分离；
-- secret 只写不读：列表、详情、HTTP API、AI 工具都不会返回值；
-- AI 通过 7 个工具增删改查，**每个工具都走审批**，删除还要 `confirm=true` + 精确名称；
-- 为后续 `credential_request` / `credential_db_query` 预留接口与安全要求，但 MVP 不实现任意网络/数据库代理，避免 SSRF。
+> Status: MVP (0.1.0). Code, tests, and build artifacts are all in `/root/projects/dsh-credential-manager`; **it is not installed into any running profile, and the DSH service was not restarted**.
 
 ---
 
-## 2. 功能
+## 1. What it solves
 
-### 右侧栏
+More and more DSH plugins connect to third-party systems, and each solves "where the address lives, where the key lives, how AI safely creates and maintains it" on its own. This plugin collapses that into one layer:
 
-- 列表、搜索（名称/描述/类型/标签）、类型筛选；
-- 创建 / 编辑 / 删除；
-- 启用 / 停用；
-- 测试连接入口（MVP 为本地配置校验，不联网）；
-- 详情页展示连接信息、密钥字段的“已配置/未配置”、最近一次校验的逐项结果；
-- 删除弹窗要求**手工输入完整凭据名称**才能确认；
-- 所有密钥输入框为 `type=password`，保存成功后立即清空组件内状态，不回填、不缓存。
+- A new "Credentials" page in the right sidebar manages all third-party system credentials by type;
+- Non-sensitive metadata (name, type, address, port, tags, enabled state) is strictly separated from encrypted secrets;
+- Secrets are write-only: list, detail, HTTP API, and AI tools never return values;
+- AI creates/reads/updates/deletes through 7 tools, **each going through approval**; deletion also requires `confirm=true` + the exact name;
+- Interfaces and security requirements are reserved for future `credential_request` / `credential_db_query`, but the MVP implements no arbitrary network/database proxy, avoiding SSRF.
 
-### 类型模板
+---
 
-| type | 默认认证 | 非敏感配置 | 密钥字段 |
+## 2. Features
+
+### Right sidebar
+
+- List, search (name/description/type/tags), type filter;
+- Create / edit / delete;
+- Enable / disable;
+- Connection-test entry (MVP is local config validation, no network);
+- The detail page shows connection info, "configured/not configured" for key fields, and the itemized result of the last validation;
+- The delete dialog requires **manually typing the full credential name** to confirm;
+- All key inputs are `type=password`; component state clears immediately after a successful save, with no refill and no cache.
+
+### Type templates
+
+| type | Default auth | Non-sensitive config | Key fields |
 |---|---|---|---|
-| `prefect` | API Key / Basic | `apiUrl`、`workspace` | `apiKey`、`password` |
-| `dataops` | Bearer Token | `baseUrl`、`tenant` | `token` |
-| `database` | 用户名/密码 | `engine`、`host`、`port`、`database`、`username`、`ssl` | `password` |
-| `http` | 无 / Bearer / Basic / Header | `baseUrl`、`username`、`headerName`、`timeoutMs` | `token`、`password`、`headerValue` |
-| `ssh` | 密码 / 私钥 | `host`、`port`、`username` | `password`、`privateKey`、`passphrase` |
-| `custom` | 自定义密钥 | `endpoint`、`secretLabel` | `secret`、`secondary` |
+| `prefect` | API Key / Basic | `apiUrl`, `workspace` | `apiKey`, `password` |
+| `dataops` | Bearer Token | `baseUrl`, `tenant` | `token` |
+| `database` | username/password | `engine`, `host`, `port`, `database`, `username`, `ssl` | `password` |
+| `http` | none / Bearer / Basic / Header | `baseUrl`, `username`, `headerName`, `timeoutMs` | `token`, `password`, `headerValue` |
+| `ssh` | password / private key | `host`, `port`, `username` | `password`, `privateKey`, `passphrase` |
+| `custom` | custom key | `endpoint`, `secretLabel` | `secret`, `secondary` |
 
-模板定义在 `src/templates.ts`，新增类型只需要加一条数据，不需要改存储或工具代码。
+Templates are defined in `src/templates.ts`; adding a type only needs one data row, no storage or tool code change.
 
 ---
 
-## 3. 安全模型
+## 3. Security model
 
-### 3.1 元数据与 secret 分离
+### 3.1 Metadata/secret separation
 
-| 数据 | 存放位置 | 是否加密 | 谁会读到 |
+| Data | Storage | Encrypted | Who reads it |
 |---|---|---|---|
-| 名称、类型、描述、标签、地址、端口、用户名、启用状态、`configuredSecretFields`（字段名） | `~/.dsh/credential-manager.json` | 否（本来就不敏感） | Host、UI、AI 工具 |
-| secret 值 | `~/.dsh/workbench-vault.json`：namespace `credential-manager`，id 为凭据 UUID | 是（AES-256-GCM，密钥 `~/.dsh/workbench-vault.key`，`0600`） | 仅 Host（`readSecret`） |
-| `secretRef`（环境变量名） | 元数据 JSON | 否（只是引用名） | Host、UI、AI 工具 |
+| name, type, description, tags, address, port, username, enabled state, `configuredSecretFields` (field names) | `~/.dsh/credential-manager.json` | no (not sensitive by nature) | Host, UI, AI tools |
+| secret values | `~/.dsh/workbench-vault.json`: namespace `credential-manager`, id is the credential UUID | yes (AES-256-GCM, key `~/.dsh/workbench-vault.key`, `0600`) | Host only (`readSecret`) |
+| `secretRef` (env var name) | metadata JSON | no (just a reference name) | Host, UI, AI tools |
 
-原则：
+Principles:
 
-- **元数据 JSON 永远不写 secret 值**，文件权限 `0600`；
-- **列表/详情/工具输出永远不包含 secret 值**；
-- **日志只记录字段名，不记录值**；审计事件形如
-  `{ action, credentialId, name, type, detail: { secretFields: ['apiKey'] } }`；
-- `readSecret(id)` 是 Host-only 方法，**没有**注册到 HTTP API，也**没有**注册成模型工具；它通过下文的 `ctx.credentialManager` seam 供同进程插件调用；
-- 配置里的敏感键名（`password`、`token`、`apiKey`、`privateKey`…）会被拒绝，防止把密钥误写进元数据；
-- 配置值里出现 `-----BEGIN` 会被拒绝；
-- 读取磁盘上的旧元数据时会再做一次输出脱敏（防止手工改文件绕过校验）。
+- **The metadata JSON never writes secret values**; file mode `0600`;
+- **List/detail/tool output never contains secret values**;
+- **Logs record field names only, never values**; audit events look like `{ action, credentialId, name, type, detail: { secretFields: ['apiKey'] } }`;
+- `readSecret(id)` is a Host-only method, **not** registered to the HTTP API and **not** registered as a model tool; in-process plugins call it through the `ctx.credentialManager` seam below;
+- Sensitive key names in config (`password`, `token`, `apiKey`, `privateKey`…) are rejected, preventing keys from being miswritten into metadata;
+- `-----BEGIN` appearing in a config value is rejected;
+- Reading old on-disk metadata applies output redaction again (preventing manual file edits from bypassing validation).
 
-### 3.2 加密后端
+### 3.2 Encryption backend
 
-生产路径使用 **@sparkelf/dsh-workbench-vault**：
+The production path uses **@sparkelf/dsh-workbench-vault**:
 
-- 共享文件 `~/.dsh/workbench-vault.json`，每个值用 AES-256-GCM 加密；
-- 32 字节密钥在 `~/.dsh/workbench-vault.key`，权限 `0600`；
-- namespace 固定为 `credential-manager`，与其它 Workbench 插件共享文件但互不覆盖；
-- `apply()` 总是选择 vault，因此 `ctx.credentials` 不会收到本插件创建的原始 secret。
+- Shared file `~/.dsh/workbench-vault.json`, each value encrypted with AES-256-GCM;
+- A 32-byte key in `~/.dsh/workbench-vault.key`, mode `0600`;
+- The namespace is fixed to `credential-manager`, sharing the file with other Workbench plugins without overwriting each other;
+- `apply()` always chooses the vault, so `ctx.credentials` never receives raw secrets created by this plugin.
 
-`CredentialManagerStore` 也接受 **`ctx.credentials` grant record** 作为备选后端（scope `credential-manager`，id `cred-<sha256(id) 前 32 位>`）。只有部署方的凭据提供方**保证加密落盘**时才应这样组合；本机 `dsh-credentials-local` 把 grant payload 写进 `0600` 的 YAML，并不加密内容，所以默认不把原始 secret 交给它。
+`CredentialManagerStore` also accepts a **`ctx.credentials` grant record** as an alternative backend (scope `credential-manager`, id `cred-<first 32 of sha256(id)>`). Combine this only when the deployment's credential provider **guarantees encrypted persistence**; the local `dsh-credentials-local` writes the grant payload into `0600` YAML without encrypting content, so raw secrets are not handed to it by default.
 
-`ctx.credentials` 仍然参与 `secret_ref`：`apply()` 用 `ctx.credentials.describe(credentialRef(name))` 只读取“是否已配置”，不读取值。
+`ctx.credentials` still participates in `secret_ref`: `apply()` uses `ctx.credentials.describe(credentialRef(name))` to read only "whether configured", not the value.
 
-### 3.3 工具审批
+### 3.3 Tool approval
 
-`src/tools.ts` 中 7 个工具全部先调用审批门：
+All 7 tools in `src/tools.ts` call the approval gate first:
 
 ```ts
 await approve({ toolName, exec, reason })
 // outcome !== 'allowed-once' -> 直接失败
 ```
 
-- 没有 `exec.agent` 的调用直接拒绝；
-- 审批被拒绝、取消、不可用都会失败关闭；
-- 删除的额外门槛：`confirm === true` **且** `confirm_name` 与当前名称完全一致；
-- 删除先移除加密记录、再移除元数据；加密记录删除失败时整个删除中止并报错，不会留下“列表里没有、密钥还在”的孤儿；
-- 工具描述明确告诉模型 `secret` 是 write-only、优先用 `secret_ref`。
+- A call without `exec.agent` is rejected outright;
+- Rejected, cancelled, or unavailable approval all fail closed;
+- Extra deletion gate: `confirm === true` **and** `confirm_name` exactly matches the current name;
+- Deletion removes the encrypted record first, then the metadata; if encrypted-record deletion fails, the whole deletion aborts with an error, leaving no "gone from the list but key still present" orphan;
+- Tool descriptions explicitly tell the model that `secret` is write-only and to prefer `secret_ref`.
 
-### 3.4 为什么 MVP 不做“真连接测试”
+### 3.4 Why the MVP has no "real connection test"
 
-`credential_test` 只做本地校验：必填配置、URL 协议、端口范围、TLS 开关、密钥是否已配置、`secret_ref` 是否可解析。返回：
+`credential_test` only validates locally: required config, URL scheme, port range, TLS toggle, whether keys are configured, and whether `secret_ref` resolves. It returns:
 
 ```json
 {
@@ -107,67 +108,67 @@ await approve({ toolName, exec, reason })
 }
 ```
 
-不向用户填写的地址发请求，因此不能被模型当作 SSRF 探测工具。
+It sends no request to the user-entered address, so the model cannot use it as an SSRF probe.
 
-### 3.5 Host-only 服务 seam（`ctx.credentialManager`）
+### 3.5 Host-only service seam (`ctx.credentialManager`)
 
-`apply()` 通过 `ctx.provide('credentialManager', ...)` 注册一个只对 Host 内其它插件可见的服务对象；它不是 HTTP 路由，也不是模型工具：
+`apply()` registers a service object visible only to other in-Host plugins via `ctx.provide('credentialManager', ...)`; it is neither an HTTP route nor a model tool:
 
-| 方法 | 返回值 | 说明 |
+| Method | Returns | Description |
 |---|---|---|
-| `listForSite({ type, origin })` | `CredentialSiteOption[]` | 只返回启用、类型匹配且 endpoint origin 精确匹配的元数据 |
-| `describeForSite(id, { type, origin })` | `CredentialSiteOption` | 再次校验类型/origin/启用状态；不匹配抛 `credential_not_available` |
-| `readSecret(id)` | `Record<string,string> \| undefined` | 返回加密值；调用方必须已在 Host 内完成站点匹配，且不得写日志/审计/页面/模型 |
+| `listForSite({ type, origin })` | `CredentialSiteOption[]` | returns only enabled, type-matching metadata whose endpoint origin exactly matches |
+| `describeForSite(id, { type, origin })` | `CredentialSiteOption` | re-validates type/origin/enabled state; mismatch throws `credential_not_available` |
+| `readSecret(id)` | `Record<string,string> \| undefined` | returns encrypted values; the caller must already have completed site matching in the Host, and must not write logs/audit/page/model |
 
-`CredentialSiteOption` 只含 `id/name/type/authKind/username/origin/tags/secretConfigured`，没有 secret 值。origin 查询必须是 HTTPS；credential 的 `baseUrl` / `endpoint` 必须是 http(s) 绝对地址。`listForSite` 不含任何密钥，调用方必须在登录前再用 `describeForSite` 证明凭据仍匹配站点。
+`CredentialSiteOption` contains only `id/name/type/authKind/username/origin/tags/secretConfigured`, no secret values. Origin queries must be HTTPS; a credential's `baseUrl` / `endpoint` must be an http(s) absolute address. `listForSite` contains no keys; the caller must use `describeForSite` again before login to prove the credential still matches the site.
 
-### 3.6 未来连接器的安全前提
+### 3.6 Security prerequisites for future connectors
 
-`src/connectors.ts` 预留了 `CredentialRequestSeam` / `CredentialDbQuerySeam`，但**没有注册工具**。将来实现时必须满足：
+`src/connectors.ts` reserves `CredentialRequestSeam` / `CredentialDbQuerySeam` but **registers no tools**. A future implementation must satisfy:
 
-- 目标 origin 来自凭据模板/元数据，不能由模型自由输入；
-- scheme/host/port 走部署白名单；
-- 禁止重定向；每一跳 DNS 结果检查 loopback、link-local、私网、云元数据地址，并固定到已校验 IP；
-- 响应大小与时间上限，结果进模型前脱敏；
-- `credential_db_query` 只允许单条只读语句、行数上限、超时；
-- 两个操作都要显式审批，并写不含 secret / 完整响应体的审计。
+- The target origin comes from the credential template/metadata, not free model input;
+- scheme/host/port go through a deployment allowlist;
+- Redirects forbidden; each hop's DNS result is checked for loopback, link-local, private, and cloud-metadata addresses and pinned to the validated IP;
+- Response size and time limits; results redacted before entering the model;
+- `credential_db_query` allows only a single read-only statement, row limit, and timeout;
+- Both operations require explicit approval and write audit without secrets / full response bodies.
 
 ---
 
-## 4. AI 工具
+## 4. AI tools
 
-| 工具 | 审批 | 行为 | 返回值 |
+| Tool | Approval | Behavior | Returns |
 |---|---|---|---|
-| `credential_list` | 是 | 按类型/关键词/启用状态列出 | 元数据数组，`count` |
-| `credential_get` | 是 | 读一条凭据 | 元数据 + 类型模板字段名；**无 secret** |
-| `credential_create` | 是 | 创建凭据；`secret` write-only | 元数据摘要 |
-| `credential_update` | 是 | 更新元数据/轮换 secret；省略字段保持不变 | 元数据摘要 |
-| `credential_delete` | 是 + 双确认 | 删除凭据和加密记录 | `{ deleted, secretCleanup }` |
-| `credential_test` | 是 | 本地配置校验 | `{ ok, mode, networkAttempted:false, checks }` |
-| `credential_templates` | 是 | 列出类型、配置字段、认证方式、密钥字段名 | 模板数组 |
+| `credential_list` | yes | list by type/keyword/enabled state | metadata array, `count` |
+| `credential_get` | yes | read one credential | metadata + type-template field names; **no secret** |
+| `credential_create` | yes | create a credential; `secret` write-only | metadata summary |
+| `credential_update` | yes | update metadata / rotate secret; omitted fields unchanged | metadata summary |
+| `credential_delete` | yes + double confirm | delete the credential and encrypted record | `{ deleted, secretCleanup }` |
+| `credential_test` | yes | local config validation | `{ ok, mode, networkAttempted:false, checks }` |
+| `credential_templates` | yes | list types, config fields, auth methods, key field names | template array |
 
-`credential_create` 的 `secret` 与 `secret_ref` 互斥。推荐让用户先在 DSH 凭据里配置环境变量，再由 AI 传 `secret_ref`；这样 secret 不进入模型上下文。
+`credential_create`'s `secret` and `secret_ref` are mutually exclusive. Prefer letting the user configure the env var in DSH credentials first, then AI passes `secret_ref`; this keeps the secret out of model context.
 
-> 注意：如果让 AI 直接传 `secret`，明文会出现在该次工具调用的会话记录里（插件本身不写日志、不写元数据、不回显，但无法删除上游的调用记录）。生产环境应优先用右侧栏录入，或使用 `secret_ref`。
+> Note: if AI passes `secret` directly, the plaintext appears in that tool call's session record (the plugin itself writes no log, no metadata, no echo, but cannot delete the upstream call record). Production should prefer right-sidebar entry or `secret_ref`.
 
-### 删除契约（两层）
+### Deletion contract (two layers)
 
-1. 工具层：`confirm: true` + `confirm_name` 精确匹配；
-2. 存储层：`delete(id, { confirmed: true, name })` 再校验一次。
+1. Tool layer: `confirm: true` + exact `confirm_name` match;
+2. Storage layer: `delete(id, { confirmed: true, name })` validates again.
 
-任一层不满足都拒绝，且不会先删 secret 再报错。
+Either layer failing rejects, and it never deletes the secret first then errors.
 
 ---
 
-## 5. 安装与构建
+## 5. Install and build
 
-### 前置
+### Prerequisites
 
-- DSH `0.2.1-rc.2`（Host 与 client 包版本见 `package.json`）
+- DSH `0.2.1-rc.2` (Host and client package versions in `package.json`)
 - Node `^22.19.0 || >=24`
 - pnpm
 
-### 构建与测试
+### Build and test
 
 ```bash
 cd /root/projects/dsh-credential-manager
@@ -178,7 +179,7 @@ pnpm build
 pnpm pack
 ```
 
-产物：
+Artifacts:
 
 ```text
 lib/index.js        Host ESM 入口
@@ -187,13 +188,13 @@ lib/client.js       浏览器 module-loader bundle
 sparkelf-dsh-credential-manager-0.1.0.tgz
 ```
 
-### 安装到 profile（本任务未执行）
+### Install into a profile (not done in this task)
 
 ```bash
 dsh plugin --profile <profile> add ./sparkelf-dsh-credential-manager-0.1.0.tgz
 ```
 
-该命令会读取 `package.json` 的 `dsh.bundle.patch`，把 `cordis.patch.yml` 的 `credential-manager` 行并入 profile。若走手工方式，在 profile 的 `cordis.patch.yml` 增加：
+This command reads `package.json`'s `dsh.bundle.patch` and merges the `credential-manager` row of `cordis.patch.yml` into the profile. For the manual route, add to the profile's `cordis.patch.yml`:
 
 ```yaml
 - insert:
@@ -201,43 +202,43 @@ dsh plugin --profile <profile> add ./sparkelf-dsh-credential-manager-0.1.0.tgz
       name: '@sparkelf/dsh-credential-manager'
 ```
 
-安装后按该部署的正常方式重启 DSH（不要直接 kill 进程；DataOps 工作区使用 `dataops-dsh-service`）。本任务没有执行安装或重启。
+After install, restart DSH the deployment's normal way (do not kill the process directly; DataOps workspaces use `dataops-dsh-service`). This task performed no install or restart.
 
-### 验证
+### Verify
 
-1. 打开会话右侧栏，点“添加”选择「凭据」；
-2. 新建一个 Prefect 凭据，填 `apiUrl` 和 API Key；
-3. 保存后确认列表只显示“密钥已配置”，详情不回显值；
-4. 点“测试”，应看到逐项本地校验结果和“未发起网络连接”；
-5. 点“删除”，必须输入完整名称才能确认。
+1. Open the session right sidebar, click "Add" and choose "Credentials";
+2. Create a Prefect credential, fill `apiUrl` and the API Key;
+3. After saving, confirm the list shows only "key configured" and the detail does not echo the value;
+4. Click "Test"; you should see itemized local validation results and "no network connection made";
+5. Click "Delete"; you must type the full name to confirm.
 
 ---
 
 ## 6. Host API
 
-所有请求为同源 `POST /dsh-credential-manager/api/<method>`，JSON body，响应 `no-store`。
+All requests are same-origin `POST /dsh-credential-manager/api/<method>`, JSON body, response `no-store`.
 
-| method | body | 说明 |
+| method | body | Description |
 |---|---|---|
-| `state` | `{}` | 元数据列表 + 计算出的 `secretConfigured` |
-| `templates` | `{}` | 类型模板 |
-| `credentials.save` | `{ credential, secret? }` | 有 `credential.id` 为更新，否则创建 |
-| `credentials.delete` | `{ credentialId, confirm: true, confirmName }` | 两层确认 |
-| `credentials.toggle` | `{ credentialId, enabled }` | 启用/停用 |
-| `credentials.test` | `{ credentialId }` | 本地校验 |
+| `state` | `{}` | metadata list + computed `secretConfigured` |
+| `templates` | `{}` | type templates |
+| `credentials.save` | `{ credential, secret? }` | update when `credential.id` present, else create |
+| `credentials.delete` | `{ credentialId, confirm: true, confirmName }` | two-layer confirmation |
+| `credentials.toggle` | `{ credentialId, enabled }` | enable/disable |
+| `credentials.test` | `{ credentialId }` | local validation |
 
-以上是浏览器可访问的同源 HTTP API，**不包含**读 secret 的方法。跨插件读取走 `ctx.credentialManager`（3.5），不经过 HTTP。
+The above is the browser-accessible same-origin HTTP API and **excludes** any secret-reading method. Cross-plugin reads go through `ctx.credentialManager` (3.5), not HTTP.
 
-边界：
+Boundaries:
 
-- 请求体上限 1 MiB；
-- 错误响应只包含字段名/原因，不含 secret；
-- 没有 CORS 头；跨源 JSON POST 会被浏览器预检拦截；
-- 路由不提供“读 secret”方法。
+- Request body limit 1 MiB;
+- Error responses contain only field names/reasons, no secrets;
+- No CORS headers; cross-origin JSON POST is blocked by browser preflight;
+- The route provides no "read secret" method.
 
 ---
 
-## 7. 代码结构
+## 7. Code structure
 
 ```text
 src/
@@ -266,7 +267,7 @@ tests/
 
 ---
 
-## 8. 测试与构建结果（本机实测）
+## 8. Test and build results (measured on this host)
 
 ```text
 pnpm typecheck  -> exit 0
@@ -274,40 +275,40 @@ pnpm test       -> 5 files, 23 tests passed
 pnpm build      -> lib/index.js 54.2 KB; lib/client.js 959.5 KB（gzip 261 KB，含 react-icons）
 ```
 
-覆盖点：
+Coverage points:
 
-- secret 不出现在 `list` / `get` / `state` / 工具输出 / 元数据文件；
-- WorkbenchVault 加密文件中不出现明文，`readSecret` 才能取回；同时配置 vault 与 credentials 时 vault 优先；
-- 类型、必填配置、URL 协议、未知 secret 字段、重复名称、类型不可变；
-- 删除：`confirmed=false`、名称不匹配、缺少 `confirm=true` 都拒绝；
-- 元数据创建/读取/更新/启停/删除；
-- 每个工具都调用审批；审批拒绝时 store 不发生变化；
-- `credential_test` 的 `networkAttempted` 恒为 `false`；
-- `apply` 注册的 7 个工具与 `dsh.plugin.json` 的 `contributes.tools` 完全一致；
-- `ctx.credentialManager` 只返回启用且 type/origin 匹配的元数据，`readSecret` 只经 Host service 返回值；
-- 真实 HTTP server 上的路由：保存/列表/删除/未知方法/非法 JSON/超大 body，响应不出现 secret。
-
----
-
-## 9. 未实现 / 已知限制
-
-- **没有真实连接测试**：Prefect/DataOps/数据库/SSH 都没有发网络请求；详情页明确写“本地校验”。
-- **没有系统打通**：不拉 Prefect flow、不执行 DataOps API、不跑 SQL、不建 SSH 连接。
-- **没有 `credential_request` / `credential_db_query` 工具**：只有接口与安全要求，见 `src/connectors.ts`。
-- **类型不可变**：创建后不能把 `prefect` 改成 `ssh`，要新建。
-- **无导入/导出、无批量操作、无密钥轮换历史**。
-- **Host service 信任同进程插件**：`readSecret` 没有按调用方身份鉴权；任何能加载进 Host 的插件都能调用。它只用于可信插件之间，不能替代进程隔离。
-- **生产使用 WorkbenchVault**：`ctx.credentials` 只用于 `secret_ref` 解析；`dsh-credentials-local` 的 grant payload 不加密，故不作为原始 secret 后端。
-- **WorkbenchVault 是共享文件**：同一 Host 进程内写入串行化，跨进程并发写没有额外文件锁。
-- **UI 文案中文优先**，英文为回退；模板标签为中文（产品名除外）。
-- **未安装到运行中的 profile**，因此没有真实 DSH 页面截图；`lib/client.js` 已通过构建，但尚未在 3080 上加载验证。
-- `@deepseek-ai/dsh-agent` 因 peer 依赖被 pnpm 自动装成 `0.2.1-rc.4`；插件不直接 import 它。
+- Secrets never appear in `list` / `get` / `state` / tool output / metadata files;
+- No plaintext in the WorkbenchVault encrypted file; only `readSecret` retrieves it; vault wins when both vault and credentials are configured;
+- Type, required config, URL scheme, unknown secret fields, duplicate names, type immutability;
+- Deletion: `confirmed=false`, name mismatch, missing `confirm=true` all rejected;
+- Metadata create/read/update/toggle/delete;
+- Every tool calls approval; store unchanged when approval rejects;
+- `credential_test`'s `networkAttempted` is always `false`;
+- The 7 tools registered by `apply` exactly match `dsh.plugin.json`'s `contributes.tools`;
+- `ctx.credentialManager` returns only enabled, type/origin-matching metadata; `readSecret` returns values only through the Host service;
+- Routes on a real HTTP server: save/list/delete/unknown method/invalid JSON/oversized body, with no secrets in responses.
 
 ---
 
-## 10. 版本与兼容
+## 9. Not implemented / known limits
 
-- `peerDependencies` 声明 `>=0.2.1-rc.2`；
-- Host 端只用 `ctx.webServer`、`ctx.tools`、`ctx.approval`、`ctx.credentials` 四个公开 seam，外加 `@sparkelf/dsh-workbench-vault` 的加密存储；
-- Client 端只用 `ctx.slots`、`ctx.sidebarRightTabs`、`ctx.locale`，tab 注册遵循 `@deepseek-ai/dsh-client-ui-sidebar-right` 的 `id/kind/title/guide` 契约；
-- CSS 颜色使用 `--dsw-alias-*` 主题 token，跟随 DSH 明暗主题。
+- **No real connection test**: Prefect/DataOps/database/SSH make no network request; the detail page explicitly says "local validation".
+- **No system integration**: no Prefect flow pull, no DataOps API execution, no SQL run, no SSH connection.
+- **No `credential_request` / `credential_db_query` tools**: only interfaces and security requirements, see `src/connectors.ts`.
+- **Type immutability**: after creation you cannot change `prefect` to `ssh`; create a new one.
+- **No import/export, no bulk operations, no key-rotation history**.
+- **The Host service trusts in-process plugins**: `readSecret` does not authenticate by caller identity; any plugin loadable into the Host can call it. It is only for trusted plugins and cannot replace process isolation.
+- **Production uses WorkbenchVault**: `ctx.credentials` is only for `secret_ref` resolution; `dsh-credentials-local`'s grant payload is unencrypted, so it is not a raw-secret backend.
+- **WorkbenchVault is a shared file**: writes serialize within one Host process; cross-process concurrent writes have no extra file lock.
+- **UI copy is Chinese-first**, English fallback; template labels are Chinese (except product names).
+- **Not installed into a running profile**, so there are no real DSH page screenshots; `lib/client.js` builds but is not yet load-verified on 3080.
+- `@deepseek-ai/dsh-agent` was auto-installed by pnpm as `0.2.1-rc.4` due to peer dependencies; the plugin does not import it directly.
+
+---
+
+## 10. Version and compatibility
+
+- `peerDependencies` declares `>=0.2.1-rc.2`;
+- The Host uses only the four public seams `ctx.webServer`, `ctx.tools`, `ctx.approval`, `ctx.credentials`, plus `@sparkelf/dsh-workbench-vault` encrypted storage;
+- The Client uses only `ctx.slots`, `ctx.sidebarRightTabs`, `ctx.locale`; tab registration follows `@deepseek-ai/dsh-client-ui-sidebar-right`'s `id/kind/title/guide` contract;
+- CSS colors use `--dsw-alias-*` theme tokens, following DSH light/dark themes.

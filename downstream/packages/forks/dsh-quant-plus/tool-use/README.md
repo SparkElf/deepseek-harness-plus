@@ -1,15 +1,16 @@
-# tool-use/ — 工具使用
+# tool-use/ — tool usage
 
-quant_* 工具的使用示例、典型工作流（fetch → stats → quality → indicators →
-backtest）、提示词模板。
+English | [中文](README.zh.md)
 
-- 内部联动：对应 PAT（PENGYI AGENT TEAM，private）的 tool-use 维度。
+Usage examples for quant_* tools, typical workflows (fetch → stats → quality → indicators → backtest), and prompt templates.
 
-## Skill 映射（2026-08-16 升级）
+- Internal linkage: corresponds to the tool-use dimension of PAT (PENGYI AGENT TEAM, private).
 
-| 官方 skill | 用途 |
+## Skill mapping (2026-08-16 upgrade)
+
+| Official skill | Purpose |
 |---|---|
-| dsh-pre-push-checks | 工具改动后跑最小验证集（build+test+gen+verify）|
-| dsh-find-simplifications | 纯函数审阅：重复计算/死分支 |
+| dsh-pre-push-checks | run the minimal verification set after tool changes (build+test+gen+verify) |
+| dsh-find-simplifications | pure-function review: repeated computation/dead branches |
 
-dsh-quant 自有 skill：`quant-research`（工具链顺序 + 契约）→ 见 skill/README.md。
+dsh-quant's own skill: `quant-research` (toolchain order + contracts) → see skill/README.md.

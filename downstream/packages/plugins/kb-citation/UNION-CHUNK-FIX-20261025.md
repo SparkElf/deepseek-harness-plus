@@ -28,7 +28,7 @@
 
 | 层 | 修复前 | 说明 |
 | --- | --- | --- |
-| 存储 `kb_chunk_boxes` | 一行一个提取块（MinerU block / 段落 / 表格行） | 这是 provenance，不是绘制粒度；`attachProvenance` 按 block 逐条插入 |
+| 存储 `kb_chunk_boxes` | 一行一个提取块（MinerU block / 段落 / 表格行） | 这是来源块，不是绘制粒度；`attachChunkBoxes` 按 block 逐条插入 |
 | 存储 `kb_chunk_unions` | 每 chunk、每 page 一行（主键 `chunk_id,page`） | 表已存在，`rebuildUnionsForChunk` 会写，但读接口没用它当主字段 |
 | `/api/chunk`、`/api/resolve` | `boxes` = `kb_chunk_boxes` 原始多条；另带 `unionBoxes` | 客户端只解析了 `body.boxes`，完全忽略 `unionBoxes` |
 | `kb_search` 命中 | 同样返回原始多条 | 模型/查看器拿到的是块级框 |
@@ -72,7 +72,7 @@
     - overlap 只在同一 chapter 内、且目标块不是结构块开头时加，避免把上一块文字拼到
       `第三章` 前面。
   - 新增 `unionBoxesByPage`（L93）：按页聚合、输出 `[{page,bbox}]`，保留 `approximate`。
-  - `searchIndex`、`readChunkProvenance`：`boxes` 改为每页 1 个 union；`unionBoxes` 与
+  - `searchIndex`、`readChunkSource`：`boxes` 改为每页 1 个 union；`unionBoxes` 与
     `boxes` 同值。`kb_chunks_boxes` 仍保留块级行，不再对外返回。
   - `CHUNKER_VERSION` 从 `structure-v2-keyed` 升到 `structure-v3-keyed`（L759），下次
     `syncIndex` 会重建所有文档。
@@ -119,7 +119,7 @@ Tests       1051 passed (1051)
   - `splits list items 15-17 from 第三章 and 第七条 instead of merging all three`
   - `never appends an article heading to the previous body`
 - `fts-index.spec.ts > citation box contract`
-  - `keeps per-block provenance in storage but serves one union per page`
+  - `keeps per-block source boxes in storage but serves one union per page`
   - `remaps an old content-keyed citation after re-chunking and expires deleted text`
 - `sources.test.ts > fetchChunkGroups`
   - `prefers the API unionBoxes so every page arrives as one rectangle`

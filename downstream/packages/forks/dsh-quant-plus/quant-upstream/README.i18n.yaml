@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/quant-upstream/README.md
+/quant-upstream-quant-industry-chain-upstream-column:
+  en: fcc5bb0473935ab4
+  zh: b740168e06ecea5c
+/quant-upstream-quant-industry-chain-upstream-column/industry-chain-position-three-layer-framework:
+  en: a3926f4e5c8e1515
+  zh: 456d2b4a4f48233e
+/quant-upstream-quant-industry-chain-upstream-column/inclusion-criteria-aligned-with-quant-history-s-dd-standard:
+  en: e0fbdc9862260c97
+  zh: d10e5b3ebd9aeffc
+/quant-upstream-quant-industry-chain-upstream-column/profile-list:
+  en: aa7e08451cdba6e1
+  zh: 294ce0282ee86b98
+/quant-upstream-quant-industry-chain-upstream-column/column-philosophy:
+  en: 7f482b4abd6832a9
+  zh: be26242e48e1451a
+/quant-upstream-quant-industry-chain-upstream-column/product-philosophy-spectrum-of-the-upstream-seven:
+  en: 4b74620b8867f68b
+  zh: b1307ae295c35e4d
+/quant-upstream-quant-industry-chain-upstream-column/reflux-closed-loop-2026-08-22-addition-p-research-philosophy:
+  en: 82b385f7161d3f73
+  zh: a961c10c7dbbc3fd

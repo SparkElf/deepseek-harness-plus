@@ -1,3 +1,7 @@
+# GenUI for DeepSeek Harness
+
+English | [中文](README.zh.md)
+
 <div align="center">
 
 <img src="./assets/genui-logo.svg" width="380" alt="GenUI for DeepSeek Harness">
@@ -14,7 +18,7 @@
 [![Topic: dsh-plugin](https://img.shields.io/badge/ecosystem-dsh--plugin-purple?style=flat-square)](https://github.com/topics/dsh-plugin)
 
 <p align="center">
-  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+  <strong>English</strong> · <a href="./README.zh.md">简体中文</a>
 </p>
 
 <p align="center">

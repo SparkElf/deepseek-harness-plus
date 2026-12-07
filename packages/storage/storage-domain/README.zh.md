@@ -145,7 +145,7 @@ domain.table('workspaces').update(id, (r) => ({ ...r, path: newPath }))
 
 - **变更只在单进程内可见**——`domain/changed` 是进程内事件；在跨进程修订模式落地前，第二个主机进程或重新连接的 GUI 无法观察变更（[Agent Note](../../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)）。
 - **没有跨表事务、二级索引或多段键**——每次写入针对一张表或全局槽位；这些扩展列在 Agent Note 的范围外清单中。
-- **没有不兼容值迁移执行器**——`compatibleVersions` 允许当前解码器读取旧数据；消费方在重写选定记录时转换其值。当前版本戳下仍可能包含历史行。后端差异、升级、降级拒绝与移除旧读取器参阅[领域版本](../../../docs/subsystems/storage.zh.md#domain-versioning)。
+- **没有不兼容值迁移执行器**——`compatibleVersions` 允许当前解码器读取旧数据；消费方在重写选定记录时转换其值。当前版本戳下仍可能包含历史行。后端差异、升级、降级拒绝与移除旧读取器参阅[领域版本](../../../docs/subsystems/storage.zh.md#declaring-a-domain)。
 
 <a id="dev-note"></a>
 ### 开发备注

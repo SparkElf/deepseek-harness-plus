@@ -30,7 +30,7 @@ try {
 1. **两种形式只差编码。** 用 Explorer 从未打开过的目录做单变量对照：原生路径选中了 `子目录/测试文件.txt`，URL 形式没有任何变化。
 2. **ASCII 对照排除了参数拼接。** 同一 ASCII 路径在两种形式下均正确，所以把 `/select,` 与路径分成两个 argv 或合并成一个都不是原因。这也否定了先前把它当作根因的判断。
 3. **判据是窗口状态而非退出码。** Explorer 委托给已运行实例后总是以 1 退出，退出码无法区分成功与失败；`Shell.Application.Windows()` 的 `LocationName` 与 `Document.SelectedItems()` 才是可判定的观测。
-4. **补丁平面与上游平面分离。** 仓库源码 `packages/util/native-command/src` 是上游平面，其现有单测断言 `file:///C:/work/%E6%8A%A5%E5%91%8A.txt`，即把缺陷固化了。行为修复位于补丁平面；上游修复走独立分支（[工作流](../../../../docs/development.zh.md#patched-third-party-packages)）。
+4. **补丁平面与上游平面分离。** 仓库源码 `packages/util/native-command/src` 是上游平面，其现有单测断言 `file:///C:/work/%E6%8A%A5%E5%91%8A.txt`，即把缺陷固化了。行为修复位于补丁平面；上游修复走独立分支（[工作流](../process/2026-09-01-patched-third-party-plugin-workflow.zh.md)）。
 5. **Explorer 无法从服务会话抢占前台。** 同一条命令由 Windows 原生进程发出会到达前台，而由 systemd 托管的 DSH 会话发出则不会，且 `AppActivate` 会报告成功却不移动窗口。这是 Windows 的前台锁，因此被定位的窗口停留在浏览器之后。改启动器无法修复它；若产品希望用户察觉，应在 UI 反馈处处理。
 
 ## 已考虑但未采用的方案

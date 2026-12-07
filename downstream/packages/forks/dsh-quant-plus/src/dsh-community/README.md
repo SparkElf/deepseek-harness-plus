@@ -1,27 +1,28 @@
-# dsh-community 域（开源生态域）
+# dsh-community domain (open-source ecosystem domain)
 
-dsh-quant 独有的「自我造血」域：开源侧用自己的工具度量自己的生态影响力。
-内部五队（PDAT/PAAT/PCPT/PRT/PET）没有对应物——这是开源侧相对内部的独有资产。
+English | [中文](README.zh.md)
 
-## 模块
+dsh-quant's unique "self-sustaining" domain: the open-source side measures its own ecosystem influence with its own tools. The internal five teams (PDAT/PAAT/PCPT/PRT/PET) have no counterpart — this is the open-source side's unique asset relative to the internal side.
 
-- `github.ts` — GitHub 仓库生态数据（星标/复刻/议题/PR/最新 release），公共 API，无需凭据
-- `npm.ts` — npm 包生态数据（最新版/周下载/月下载），公共 API
-- `pulse.ts` — 影响力评分 `ossPulse`（0-100 + A/B/C/D 等级 + 行动建议），纯函数可手算
+## Modules
 
-## pulse 公式（可解释、可手算）
+- `github.ts` — GitHub repository ecosystem data (stars/forks/issues/PRs/latest release), public API, no credentials
+- `npm.ts` — npm package ecosystem data (latest version/weekly downloads/monthly downloads), public API
+- `pulse.ts` — influence score `ossPulse` (0-100 + A/B/C/D grade + action advice), a hand-computable pure function
 
-| 分项 | 权重 | 输入 | 中性值 |
+## pulse formula (explainable, hand-computable)
+
+| Component | Weight | Input | Neutral value |
 |---|---|---|---|
-| stars 星标基数 | 20% | stars 分档 | —（必填）|
-| downloads npm 周下载 | 15% | downloadsWeekly 分档 | 50 |
-| momentum 星标增速 | 25% | (stars - starsPrevious)/max(1, starsPrevious) | 50 |
-| health 社区健康 | 20% | (openIssues+openPRs)/max(1, stars) 分档 | 50 |
-| freshness 发布新鲜度 | 20% | daysSinceRelease 分档 | 50 |
+| stars base | 20% | stars tier | — (required) |
+| downloads npm weekly | 15% | downloadsWeekly tier | 50 |
+| momentum star growth | 25% | (stars - starsPrevious)/max(1, starsPrevious) | 50 |
+| health community health | 20% | (openIssues+openPRs)/max(1, stars) tier | 50 |
+| freshness release freshness | 20% | daysSinceRelease tier | 50 |
 
-等级：>=80 A · >=60 B · >=40 C · 否则 D。建议按最弱分项给出具体行动。
+Grades: >=80 A · >=60 B · >=40 C · otherwise D. Advice gives concrete actions for the weakest component.
 
-## 用法（模型视角）
+## Usage (model perspective)
 
 ```
 quant_repo_stats(owner, repo) + quant_npm_stats(pkg)
@@ -29,4 +30,4 @@ quant_repo_stats(owner, repo) + quant_npm_stats(pkg)
   → 每天一条生态健康播报 + 行动建议
 ```
 
-不吃自己的狗粮的生态工具不是好工具——本域的第一个正式用户就是 dsh-quant 自己。
+An ecosystem tool that does not eat its own dog food is not a good tool — this domain's first formal user is dsh-quant itself.

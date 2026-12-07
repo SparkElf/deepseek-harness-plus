@@ -8,6 +8,25 @@
 
 骨架按字节镜像了 DataOps 的构建上下文，并能解析构建计划。它不产出镜像：8 个输入按设计缺席，其中一个无法镜像，因为 DataOps 自己没有纳入版本控制。下面的记录把「构建需要的输入」「从未完成的构建语义」「尚不存在的证据」分开列出。
 
+## B-08 骨架以来已关闭（2026-11-26）
+
+- **G2 已关闭**：`context/platform-sidecars/workspace-gateway.mjs` 现已按其 DataOps 源码与 SHA-256 镜像。
+- **G3 已关闭**：`context/workspace-web-gateway-protocol/` 已自包含；`build-workspace-final.sh` 默认使用它，不再要求 `WORKSPACE_GATEWAY_PROTOCOL_CONTEXT`。
+
+剩余输入阻塞仅为 G1/G4：`dsh-src.tar.gz`、Plus tarball 与四个 vendor tarball。它们存在于本地 DataOps 工作区但被 gitignore；需要一个 release-artifact 或显式提交决定。
+
+## 候选构建（2026-11-26）
+
+在本地供给全部输入后，候选镜像构建成功：
+
+```text
+dataops-ai-workspace-candidate:base-py312                 4.85GB
+dataops-ai-workspace-candidate:plus-cli-py312-0.2.9-alpha.106
+dataops-ai-workspace-candidate:local                      11.9GB
+```
+
+证据：`images/workspace/acceptance/candidate-20261126.json`。未覆盖任何 `final`/`local` 生产 tag，也未切换 3000。G1/G4 仍需干净克隆预检（生成的 `dsh-src.tar.gz`、Plus pack 与 vendor tarball 按设计被 gitignore）；G6/G7/G8/G9 仍在。
+
 ## 缺口清单
 
 | ID | 缺口 | 证据 | 影响 | 下一步 |

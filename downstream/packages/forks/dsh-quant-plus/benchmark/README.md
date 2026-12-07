@@ -1,15 +1,16 @@
-# benchmark/ — 基准
+# benchmark/ — benchmarks
 
-指标数值正确性的基准集（手算基准）、回测基准场景、跨所一致性基准。
-欢迎 PR 贡献新的基准数据与基准场景。
+English | [中文](README.zh.md)
 
-- 内部联动：对应 PAT（PENGYI AGENT TEAM，private）的 benchmark 维度。
+Benchmark sets for indicator numeric correctness (hand-computed baselines), backtest benchmark scenarios, and cross-exchange consistency benchmarks. PRs contributing new benchmark data and scenarios are welcome.
 
-## Skill 映射（2026-08-16 升级）
+- Internal linkage: corresponds to the benchmark dimension of PAT (PENGYI AGENT TEAM, private).
 
-| 官方 skill | 用途 |
+## Skill mapping (2026-08-16 upgrade)
+
+| Official skill | Purpose |
 |---|---|
-| dsh-code-review | 基准测试评审：契约先行 |
-| dsh-pre-push-checks | benchmark 随发版验证集运行 |
+| dsh-code-review | benchmark test review: contract first |
+| dsh-pre-push-checks | benchmarks run with the release verification set |
 
-benchmark 即 162 个手算单元测试 + 4 Loader 组合 + verify 实时集成。
+benchmark = 162 hand-computed unit tests + 4 Loader compositions + verify live integration.

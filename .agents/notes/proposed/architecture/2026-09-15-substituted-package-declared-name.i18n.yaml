@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-15-substituted-package-declared-name.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-09-15-substituted-package-declared-name.md
-2026-09-15-substituted-package-declared-name.md: d55cebeb98059967b62645cd056e5dd4e21e1df2
-2026-09-15-substituted-package-declared-name.zh.md: 26318479fd5981bbbfaa54d0456ca9034591ba8e
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location:
+  en: 681c46d66e7922ec
+  zh: e2118bdbd9e1fbb1
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/problem:
+  en: 7312f881a0b9b0d3
+  zh: 0d51c3057bca5462
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/proposal:
+  en: 9b8360aa440f7161
+  zh: 3982ea550bfd11cc
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/findings-this-change-rests-on:
+  en: 8b0cdf11c178e90f
+  zh: 06b5d7deb8850578
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/acceptance-criteria:
+  en: ebddfe1749252e42
+  zh: 7602767785fc1127
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/alternatives-considered:
+  en: 63ac1c633d3ef51f
+  zh: 77dd6488b062cf32
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/risks:
+  en: cfbe82a4230ef4cb
+  zh: c0c58930a378504c
+/agent-note-a-substituted-package-must-declare-the-name-of-its-location/consequences:
+  en: b93581ba82b123bf
+  zh: ae695bb68c2e287a

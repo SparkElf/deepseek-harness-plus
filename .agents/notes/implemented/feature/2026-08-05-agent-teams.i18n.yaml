@@ -1,6 +1,31 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-08-05-agent-teams.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-08-05-agent-teams.md
-2026-08-05-agent-teams.md: aa4064d9e416de309346183851ec75a7aabd80d5
-2026-08-05-agent-teams.zh.md: e6fa35300a6034ec17a64abd83cddf0303b5b121
+/agent-note-durable-agent-teams-over-continuable-children:
+  en: c914d8148bfc4bf9
+  zh: a8115f87c0ac6cae
+/agent-note-durable-agent-teams-over-continuable-children/problem:
+  en: bab62798c2dc07b4
+  zh: fe42c5abf9127d37
+/agent-note-durable-agent-teams-over-continuable-children/decision:
+  en: 58568b3a9b5f60d5
+  zh: 02d67b6cb0736c0a
+/agent-note-durable-agent-teams-over-continuable-children/provisioning-and-recovery:
+  en: dd30fd42a256731d
+  zh: ec40f5975a0273d3
+/agent-note-durable-agent-teams-over-continuable-children/mailbox-and-task-transactions:
+  en: b1c3c149801ae383
+  zh: 692cde4e004f0d79
+/agent-note-durable-agent-teams-over-continuable-children/shared-checkout-boundary:
+  en: 3969de3b44e412c8
+  zh: 12be5854816cb808
+/agent-note-durable-agent-teams-over-continuable-children/alternatives-considered:
+  en: bb266fe7a97f0828
+  zh: 7c86c2d6d11ba02a
+/agent-note-durable-agent-teams-over-continuable-children/testing:
+  en: fd44cd0dca8fd0be
+  zh: 7f37f50368e58569
+/agent-note-durable-agent-teams-over-continuable-children/consequences:
+  en: c3740ae56809e537
+  zh: 76a1e77d14cb6f26

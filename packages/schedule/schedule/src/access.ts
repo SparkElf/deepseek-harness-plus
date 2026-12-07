@@ -21,17 +21,30 @@ import type {
 /** Role used when a deployment supplies no explicit Schedule access policy. */
 export const DEFAULT_SCHEDULE_ROLE: ScheduleRole = 'user'
 
-/** Whether a role may enumerate other Sessions' reminders. */
+/**
+ * Whether a role may enumerate other Sessions' reminders.
+ * @param role - the caller's deployment role.
+ * @returns `true` for super administrators, administrators, and department administrators.
+ */
 export function canListAll(role: ScheduleRole): boolean {
   return role === 'super_admin' || role === 'admin' || role === 'dept_admin'
 }
 
-/** Resolve the caller role from configuration. */
+/**
+ * Resolve the caller role from configuration.
+ * @param config - the composed deployment access policy, when present.
+ * @returns the configured role, or {@link DEFAULT_SCHEDULE_ROLE} when no policy is composed.
+ */
 export function callerRole(config: ScheduleAccessConfig | undefined): ScheduleRole {
   return config?.role ?? DEFAULT_SCHEDULE_ROLE
 }
 
-/** Resolve one Session's owner label, preferring an explicit override. */
+/**
+ * Resolve one Session's owner label, preferring an explicit override.
+ * @param config - the composed deployment access policy, when present.
+ * @param sessionId - the Session whose owner label is resolved.
+ * @returns the per-Session override when configured, else the deployment owner, else a user-only label from the Session id.
+ */
 export function ownerForSession(
   config: ScheduleAccessConfig | undefined,
   sessionId: SessionId,
@@ -49,12 +62,23 @@ export function ownerForSession(
   return { userId: sessionId }
 }
 
-/** Stable denial for one out-of-scope list request. */
+/**
+ * Stable denial for one out-of-scope list request.
+ * @param message - the model-facing denial text.
+ * @returns a `forbidden` management error carrying that message.
+ */
 export function forbidden(message: string): ScheduleManagementError {
   return { code: 'forbidden', message }
 }
 
-/** Resolve and validate the server-owned filters for `schedule_list_all`. */
+/**
+ * Resolve and validate the server-owned filters for `schedule_list_all`.
+ * @param role - the caller's deployment role.
+ * @param ownDepartment - the department configured for a department administrator.
+ * @param department - the requested department filter, when the caller supplied one.
+ * @param user - the requested user filter, when the caller supplied one.
+ * @returns the validated filters, or a `forbidden` error when the role or department scope disallows the request.
+ */
 export function listAllScope(
   role: ScheduleRole,
   ownDepartment: string | undefined,
@@ -98,7 +122,16 @@ function approvalService(ctx: Context): ApprovalService | undefined {
   return (ctx as unknown as { get(name: string): unknown }).get('approval') as ApprovalService | undefined
 }
 
-/** Require one human approval for a Schedule write. */
+/**
+ * Require one human approval for a Schedule write.
+ * @param ctx - the context whose global store may compose the approval service.
+ * @param agent - the Agent requesting the write.
+ * @param toolName - the management tool performing the write.
+ * @param callId - the tool call id presented to the approver.
+ * @param reason - the model-authored justification presented to the approver.
+ * @param signal - aborts the pending approval request.
+ * @returns `allowed: true` after a one-time approval, else `allowed: false` with the rejection or unavailable-approval error.
+ */
 export async function requestWriteApproval(
   ctx: Context,
   agent: Agent,

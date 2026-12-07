@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Document-level provenance has two halves that must agree: the legacy scanner
+ * Document-level origin has two halves that must agree: the legacy scanner
  * copies `origin` / `reviewStatus` / `authority` from real front matter into the
  * graph payload, and the embedded canvas paints the same three chips in the topic
  * card header and the document list.
@@ -44,7 +44,7 @@ const scopeRoot: KnowledgeGraphScopeRoot = {
   groupLabel: '',
 }
 
-/** Write one legacy graph with provenance-bearing and provenance-less files. */
+/** Write one legacy graph with origin-bearing and origin-less files. */
 async function legacyGraph(): Promise<string> {
   const actualRoot = await tempRoot()
   const graph = join(actualRoot, 'global', '知识图谱', '平台建设')
@@ -98,7 +98,7 @@ async function legacyGraph(): Promise<string> {
   return actualRoot
 }
 
-describe('legacy scanner document provenance', () => {
+describe('legacy scanner document origin', () => {
   it('copies origin/reviewStatus/authority from topic and document front matter', async () => {
     const actualRoot = await legacyGraph()
     const tree = await scanKnowledgeGraphs({
@@ -139,7 +139,7 @@ describe('legacy scanner document provenance', () => {
     expect(topic?.documents).toHaveLength(3)
   })
 
-  it('leaves provenance absent when the front matter has none, so legacy cards are unchanged', async () => {
+  it('leaves origin absent when the front matter has none, so legacy cards are unchanged', async () => {
     const actualRoot = await tempRoot()
     await write(join(actualRoot, 'global', '知识图谱', '旧图谱', '旧主题', 'index.md'), [
       '# 旧主题',
@@ -213,7 +213,7 @@ const canvasPayload = {
   selectedTopicId: null,
 }
 
-describe('graph canvas provenance badges', () => {
+describe('graph canvas origin badges', () => {
   it('ships the badge renderer and calls it from the topic header and document rows', () => {
     expect(GRAPH_CANVAS_HTML).toContain('function badgesHtml')
     expect(GRAPH_CANVAS_HTML).toContain('badgesHtml(t)')

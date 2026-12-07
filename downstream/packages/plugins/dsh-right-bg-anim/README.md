@@ -1,66 +1,68 @@
 # dsh-right-bg-anim
 
-> 由 SparkElf 作为 DSH Plus 自有插件维护，源码位于 [deepseek-harness-plus](https://github.com/SparkElf/deepseek-harness-plus) 的 `downstream/packages/plugins/dsh-right-bg-anim`。
+English | [中文](README.zh.md)
 
-DSH 装饰插件：**只在新会话的主内容区（侧边栏右侧）叠加一层透明流体动画**，其余界面全部保持官方原样。
+> Maintained by SparkElf as a DSH Plus owned plugin; source lives in `downstream/packages/plugins/dsh-right-bg-anim` of [deepseek-harness-plus](https://github.com/SparkElf/deepseek-harness-plus).
 
-## 效果
+A DSH decoration plugin: **it only overlays a transparent fluid animation on the main content area of a new session (right of the sidebar)**; the rest of the UI stays exactly official.
 
-- **流体薄膜**：WebGL2 实时流体，随鼠标方向、速度产生水波、卷曲与渐进恢复。
-- **弹性网格**：鼠标靠近时推开节点、拉伸连线，静止后自动休眠。
-- **明暗双主题**：跟随宿主 `body[data-ds-dark-theme]`，切换主题即时重算配色，无需刷新。
-- **只在新建会话显示**：进入已有对话后自动隐藏，官方背景原样恢复。
+## Effects
 
-## 两种合成模式（设置页可切换）
+- **Fluid film**: WebGL2 real-time fluid that produces ripples, curls, and gradual recovery following mouse direction and speed.
+- **Elastic grid**: pushes nodes apart and stretches links when the mouse approaches; auto-sleeps when idle.
+- **Light/dark dual theme**: follows the host `body[data-ds-dark-theme]`; recomputes colors instantly on theme switch, no refresh.
+- **Only shown on new sessions**: auto-hides after entering an existing conversation; the official background restores as-is.
 
-| 模式 | 做法 | 观感 |
+## Two composition modes (switchable on the settings page)
+
+| Mode | Approach | Look |
 | --- | --- | --- |
-| **玻璃薄膜**（默认） | 半透明着色薄片叠加在背景上，官方底色仍占主导 | 玻璃质感、可见度可调 |
-| **调制雾感** | 自身不带颜色，用 `mix-blend-mode: soft-light` 只调制背景明暗 | 雾气拂过页面 |
+| **Glass film** (default) | a semi-transparent tinted sheet overlaid on the background; the official base color still dominates | glass texture, adjustable visibility |
+| **Modulated fog** | carries no color itself; uses `mix-blend-mode: soft-light` to modulate only the background's light/dark | fog drifting over the page |
 
-> 实测约束：`soft-light` 在**两个极端底色上都不响应**——官方深色底 `#151517` 上中灰仅移动约 1.6/255，纯白底 `#ffffff` 上几乎为 0。所以单一混合模式无法同时服务两套主题：深色底用 `soft-light` **提亮**（0xD8 ≈ +19.9），浅色底改用 `multiply` **压暗**（0x60 ≈ −127），色阶随之取反。这是本插件显式处理的适配点。
+> Measured constraint: `soft-light` **does not respond on either extreme base color** — on the official dark base `#151517` mid-gray moves only ~1.6/255, and on pure white `#ffffff` almost 0. So a single blend mode cannot serve both themes: the dark base uses `soft-light` to **brighten** (0xD8 ≈ +19.9), the light base switches to `multiply` to **darken** (0x60 ≈ −127), with the color scale inverted accordingly. This is the adaptation point the plugin handles explicitly.
 
-## 设置项
+## Settings
 
-设置 → 通用 → **新会话背景动画**：
+Settings → General → **New-session background animation**:
 
-- 启用开关
-- 效果模式：玻璃薄膜 / 调制雾感
-- 明显程度：玻璃模式=薄膜不透明度；调制模式=雾感强度
-- 网格强度：0–3
-- 流动速度：0.2–3
+- Enable switch
+- Effect mode: glass film / modulated fog
+- Prominence: glass mode = film opacity; modulated mode = fog intensity
+- Grid strength: 0–3
+- Flow speed: 0.2–3
 
-**参数按「模式 × 主题」分别记忆**。两种模式所需的量级相差一个数量级（玻璃约 0.04 就够，调制在深色底需要约 0.48 才可见），共用一个值会在切换时错位，因此：
+**Parameters are remembered per "mode × theme"**. The two modes need magnitudes an order of magnitude apart (glass ~0.04 suffices; modulation needs ~0.48 on the dark base to be visible); sharing one value would misalign on switch, so:
 
-- 切换模式 → 落到该模式上次用过的值（首次即该模式默认值）；
-- 切换明暗主题 → 各自保留，互不覆盖。
+- Switching mode → falls back to that mode's last-used value (first time = that mode's default);
+- Switching light/dark theme → each kept separately, never overwriting the other.
 
-默认值：
+Defaults:
 
-| 模式 | 深色 | 浅色 |
+| Mode | Dark | Light |
 | --- | --- | --- |
-| 玻璃薄膜 | 0.04 | 0.04 |
-| 调制雾感 | **0.48** | 0.1 |
-| 网格强度 | 1 | 1.8 |
+| Glass film | 0.04 | 0.04 |
+| Modulated fog | **0.48** | 0.1 |
+| Grid strength | 1 | 1.8 |
 
-> 浅色主题下 `multiply` 作用在白底上比深色下的 `soft-light` 强得多，因此浅色的雾感默认取较轻的 0.1，并把网格加粗到 1.8 作为主要可见元素。
+> Under the light theme `multiply` on white is much stronger than `soft-light` on dark, so the light fog default takes the lighter 0.1 and thickens the grid to 1.8 as the main visible element.
 
-## 安装
+## Install
 
 ```bash
 dsh plugin --profile <你的profile> add dsh-right-bg-anim
 ```
 
-安装后刷新页面即可。
+Refresh the page after install.
 
-## 它刻意不做的事
+## What it deliberately does not do
 
-- ❌ 不覆盖任何官方 CSS（上游主题插件的 89 条全局规则全部丢弃）
-- ❌ 不覆盖 `--dsw-*` token，不锁定深色
-- ❌ 不修改侧边栏、输入框、按钮、弹窗
-- ❌ 无鱼儿动画
+- ❌ Does not override any official CSS (all 89 global rules of the upstream theme plugin are discarded)
+- ❌ Does not override `--dsw-*` tokens or lock dark mode
+- ❌ Does not modify the sidebar, input box, buttons, or dialogs
+- ❌ No fish animation
 
-## 目录
+## Directory
 
 ```text
 src/
@@ -79,15 +81,15 @@ scripts/build.mjs         # 零依赖单文件打包（含重名守卫）
 lib/                      # 构建产物
 ```
 
-## 构建
+## Build
 
 ```bash
 node scripts/build.mjs
 ```
 
-## 致谢
+## Acknowledgements
 
-动画算法 fork 自 [dsh-official-homepage-theme](https://github.com/JohnnyTing/dsh-official-homepage-theme)@1.0.7（MIT）。本项目的改动集中在容器化（限制在右侧主内容区）、透明化、去主题化与参数化。
+The animation algorithm is forked from [dsh-official-homepage-theme](https://github.com/JohnnyTing/dsh-official-homepage-theme)@1.0.7 (MIT). This project's changes focus on containerization (confined to the right main content area), transparency, de-theming, and parameterization.
 
 ## License
 

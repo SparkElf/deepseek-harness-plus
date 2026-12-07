@@ -1,10 +1,11 @@
-# dsh-execution（PET 映射：执行与交付域）
+# dsh-execution (PET mapping: execution and delivery domain)
 
-研究与产品化的交付端（不接实盘）。
+English | [中文](README.zh.md)
 
-- chart.ts：图表数据面（dsh-chart 协议：K线/序列/标注）
-- fund.ts：基金模拟（1 亿起步/净值 1.00/管理费/高水位提成）——游戏化前身
-- report.ts：Markdown 研究报告组装
+The delivery end of research and productization (no live trading).
 
-边界（诚实声明）：本域为研究交付，不提供实盘交易、下单、账户接口；
-实盘执行属于用户自己的基础设施（与内部 PET 线互补不重叠）。
+- chart.ts: chart data plane (dsh-chart protocol: candles/series/annotations)
+- fund.ts: fund simulation (100M start/NAV 1.00/management fee/high-water-mark performance fee) — the gamified predecessor
+- report.ts: Markdown research report assembly
+
+Boundary (honest statement): this domain is research delivery; it provides no live trading, order placement, or account interfaces; live execution belongs to the user's own infrastructure (complementary to, not overlapping with, the internal PET line).

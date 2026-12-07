@@ -1,5 +1,7 @@
 # seed/ — tracked copies of build inputs
 
+English | [中文](README.zh.md)
+
 The workspace build context keeps large artifacts out of version control. `xlsx-0.20.3.tgz` is the
 one exception: the public path used to depend on `cdn.sheetjs.com` for the upstream tarball and
 then repack it, and that CDN can truncate or stall. Committing the already-repacked artifact makes

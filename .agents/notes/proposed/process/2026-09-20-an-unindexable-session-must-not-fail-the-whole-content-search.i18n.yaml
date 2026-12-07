@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-20-an-unindexable-session-must-not-fail-the-whole-content-search.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-20-an-unindexable-session-must-not-fail-the-whole-content-search.md
-2026-09-20-an-unindexable-session-must-not-fail-the-whole-content-search.md: 5e259048a0e77b737ebc8b8d7e6541c8a46ee6e8
-2026-09-20-an-unindexable-session-must-not-fail-the-whole-content-search.zh.md: 160cb07262083f14e063724ac5c5ded0b4b6f0d1
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search:
+  en: 052a420f9b13f784
+  zh: 2fc9b7e867b85333
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/problem:
+  en: 466b29462adbaef4
+  zh: 93cc11543a826d28
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/why-it-happened:
+  en: af094b7f4588db5c
+  zh: 1be544bfcce6e586
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/proposal:
+  en: 2b5e61e7aef28482
+  zh: 7564c6c1f33bbdce
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/findings-this-change-rests-on:
+  en: 7891337e821e466c
+  zh: 374952ac97c01846
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/acceptance-criteria:
+  en: b64f2eb8618322ae
+  zh: 14e4c92c653121e4
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/alternatives-considered:
+  en: fd0eb158c75e5406
+  zh: bbd2d3613cd8ea77
+/agent-note-an-unindexable-session-must-not-fail-the-whole-content-search/risks:
+  en: 55e4a6eeabc08c6e
+  zh: 13c0e0d76d9a9ecf

@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-16-read-the-extension-point-first.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-16-read-the-extension-point-first.md
-2026-09-16-read-the-extension-point-first.md: b5c6bd12ff5809d47fb7f9cc300e7fbaacecb03f
-2026-09-16-read-the-extension-point-first.zh.md: 2e95459e1874e075e8a06ad76e6a2678a830376c
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism:
+  en: 1e42260856eecb74
+  zh: 0b0864e4931d64ac
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/problem:
+  en: ff03592a74c9f0b9
+  zh: 9be52bab56543ad1
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/why-it-reached-the-workspace:
+  en: d007eb6067faf132
+  zh: 3316330b7a37b74f
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/proposal:
+  en: 09fac29cc801309a
+  zh: 0fb3cb465d8750ab
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/acceptance-criteria:
+  en: 806a33c3b57f11e3
+  zh: 462742efe2f7116b
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/alternatives-considered:
+  en: 204c062ac80dbece
+  zh: b92e3c7fad962d30
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/risks:
+  en: e55d01a7579d6e82
+  zh: 020218cf6df8c745
+/agent-note-read-the-failing-extension-point-before-choosing-a-delivery-mechanism/findings-this-change-rests-on:
+  en: 30f8dbb0c3ace7c3
+  zh: 55978ca9a581f5c0

@@ -1,6 +1,16 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write python/sdk/README.md
-README.md: bfca3b0dda6c97bbef255815f33ca81121832f4e
-README.zh.md: 3824b6d35bcaa0bdec92584c53ce7036130d85c0
+/deepseek-harness-python-sdk:
+  en: 43f7de064985e731
+  zh: 17be4d1b88c7be94
+/deepseek-harness-python-sdk/start-a-runtime:
+  en: 9a069c1a7cbb0779
+  zh: 84f9e497fc0e3198
+/deepseek-harness-python-sdk/customize-plugins:
+  en: d32ee602f121e6af
+  zh: 57498e8aeff0087c
+/deepseek-harness-python-sdk/results-and-notifications:
+  en: 2658424dd12e1ad9
+  zh: 166f5212ddfb9690

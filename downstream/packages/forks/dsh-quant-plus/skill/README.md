@@ -1,59 +1,51 @@
-# dsh-quant Skill 体系：官方全量引用 + 工作流映射
+# dsh-quant skill system: full official reference + workflow mapping
 
-dsh 的 skill 体系已开源（`deepseek-ai/deepseek-harness` 的 `packages/skill/` 能力族
-+ `.agents/skills/` 官方技能库）。本目录把官方 skills **全量引用**到 dsh-quant，
-并与 dsh-quant 的工作流做**映射对应**，落到 **tool use**（工具怎么用）与
-**planning**（研究怎么规划）两个平面。
+English | [中文](README.zh.md)
 
-## 1. 官方 skill 体系（引用）
+dsh's skill system is open source (the `packages/skill/` capability family of `deepseek-ai/deepseek-harness` + the `.agents/skills/` official skill library). This directory **fully references** the official skills into dsh-quant and **maps** them onto dsh-quant workflows, landing on two planes: **tool use** (how tools are used) and **planning** (how research is planned).
 
-能力族四包：`skill`（注册/查找 `ctx.skills`）、`skill-badge`（内置徽章）、
-`skill-filesystem`（本地目录发现 `<name>/SKILL.md`）、`tool-skill`（模型可见的
-目录/加载工具）。规范：`docs/subsystems/skills.md`——kebab-case 命名、
-frontmatter `name` + `description`、可选 `disable-model-invocation` /
-`user-invocable`。
+## 1. The official skill system (reference)
 
-## 2. 官方 11 skills 全量清单 × dsh-quant 映射
+The four capability-family packages: `skill` (registration/lookup `ctx.skills`), `skill-badge` (built-in badge), `skill-filesystem` (local directory discovery `<name>/SKILL.md`), `tool-skill` (the model-visible catalog/load tools). Specification: `docs/subsystems/skills.md` — kebab-case naming, frontmatter `name` + `description`, optional `disable-model-invocation` / `user-invocable`.
 
-| 官方 skill | 官方用途 | dsh-quant 映射（tool use） | dsh-quant 映射（planning） |
+## 2. Full list of the 11 official skills × dsh-quant mapping
+
+| Official skill | Official purpose | dsh-quant mapping (tool use) | dsh-quant mapping (planning) |
 |---|---|---|---|
-| dsh-pre-push-checks | 推送前最小检查集 | 发版前 `npm run build && npm test && npm run gen:tools && verify.ts`（见 `quant-release-cycle`）| 发版计划：改动面 → 最小验证集 → tag → 自动发布 |
-| dsh-code-review | PR 评审标准 | 评审 PR 时对照域契约（null 对齐/无未来函数/isConcurrencySafe）| 评审计划：先契约后实现，先测试后代码 |
-| dsh-prose-standard | 文字标准 | ML_GUIDE/域 README/工具 description 的措辞（模型视角、无营销词）| 文档计划：每个版本补 CHANGELOG + log + README 三件套 |
-| dsh-doc-standards | 文档结构标准 | 教程 vs 参考分离：README=参考、docs/ML_GUIDE=教程、log/=过程记录 | 文档规划：新功能先定文档落点 |
-| dsh-translate-docs | 双语文档工作流 | 中英双语文档的翻译与配对校验 | 发布计划：X 文案中英双语并行 |
-| dsh-doc-site-sync | 文档站同步 | dsh-quant-ui pages.dev 部署后的链接校验 | UI 发版计划：demo 截图 + 站点同步 |
-| dsh-archive-agent-notes | Agent Notes 生命周期 | log/ 的归档判定（v0.x 记录 vs 过程笔记）| 知识管理计划：结论入库、过程可弃 |
-| dsh-find-simplifications | 找简化点 | 工具纯函数审阅（重复计算/死分支）| 迭代计划：每个大版本后做一次简化扫描 |
-| dsh-merging-stacked-prs | 依赖 PR 栈落地 | awesome-dsh-plugin fork 同步/force-push 的规范（上游 rebase）| PR 计划：先同步上游再改分支 |
-| dsh-trim-cot-leakage | 修剪推理残留 | 提交信息/文档去除「我试了/后来改成」类叙事 | 写作计划：结论先行，过程进 log |
-| record-browser-gif | 浏览器演示 GIF | UI 演示动图（替换静态截图场景）| 产品计划：UI 变更必配演示 |
+| dsh-pre-push-checks | minimal pre-push check set | before release `npm run build && npm test && npm run gen:tools && verify.ts` (see `quant-release-cycle`) | release plan: change surface → minimal verification set → tag → automatic publication |
+| dsh-code-review | PR review standard | review PRs against domain contracts (null alignment/no look-ahead/isConcurrencySafe) | review plan: contracts before implementation, tests before code |
+| dsh-prose-standard | prose standard | wording of ML_GUIDE/domain READMEs/tool descriptions (model perspective, no marketing words) | documentation plan: every version adds the CHANGELOG + log + README trio |
+| dsh-doc-standards | documentation structure standard | tutorial vs reference separation: README=reference, docs/ML_GUIDE=tutorial, log/=process records | documentation planning: new features fix their documentation home first |
+| dsh-translate-docs | bilingual documentation workflow | translation and pairing verification of Chinese-English bilingual docs | release plan: X copy in Chinese and English in parallel |
+| dsh-doc-site-sync | documentation site sync | link verification after dsh-quant-ui pages.dev deployment | UI release plan: demo screenshots + site sync |
+| dsh-archive-agent-notes | Agent Notes lifecycle | log/ archival judgment (v0.x records vs process notes) | knowledge management plan: conclusions enter the store, process is disposable |
+| dsh-find-simplifications | find simplification points | tool pure-function review (repeated computation/dead branches) | iteration plan: one simplification scan after each major version |
+| dsh-merging-stacked-prs | landing dependent PR stacks | the awesome-dsh-plugin fork sync/force-push convention (upstream rebase) | PR plan: sync upstream before changing branches |
+| dsh-trim-cot-leakage | trim reasoning residue | strip "I tried/later changed" narration from commit messages/docs | writing plan: conclusions first, process into log |
+| record-browser-gif | browser demo GIF | UI demo animations (replacing static-screenshot scenarios) | product plan: UI changes always ship a demo |
 
-## 3. dsh-quant 自有 skills
+## 3. dsh-quant's own skills
 
-| skill | 位置 | 用途 |
+| skill | Location | Purpose |
 |---|---|---|
-| quant-research | `skill/quant-research/SKILL.md` | 量化研究全流程：工具链顺序 + 对齐约定 + 验证金标准 |
-| quant-release-cycle | `skill/quant-release-cycle/SKILL.md` | 发版纪律：官方 pre-push-checks 的 dsh-quant 落地版 |
+| quant-research | `skill/quant-research/SKILL.md` | the full quant research flow: toolchain order + alignment conventions + verification gold standard |
+| quant-release-cycle | `skill/quant-release-cycle/SKILL.md` | release discipline: the dsh-quant landing of the official pre-push-checks |
 
-## 4. 七维度文件夹映射（0.9.0 建立，本次升级为映射索引）
+## 4. Seven-dimension folder mapping (established 0.9.0, upgraded to a mapping index this time)
 
-| 维度 | 官方 skill | dsh-quant 工具/工作流 |
+| Dimension | Official skill | dsh-quant tools/workflows |
 |---|---|---|
-| skill/ | 全部 11 个（本 README §2）| 本目录两个自有 skill |
-| tool-use/ | pre-push-checks、find-simplifications | 43 个 quant_* 工具的调用链（见 quant-research）|
-| memory/ | archive-agent-notes | log/ 版本记录 + 域 README（长期记忆）|
-| rag/ | —（数据检索）| quant_data_guide 渠道知识库 = 内置 RAG 语料 |
-| benchmark/ | code-review、pre-push-checks | 162 手算基准单测（benchmark 即测试）|
-| eval/ | prose-standard、trim-cot-leakage | factorEvaluate/walkForward 的 OOS 评价 = 研究评估 |
-| plan/ | doc-standards、merging-stacked-prs | 研究管线规划（PDAT→PET）+ subagent 每标的并行计划 |
+| skill/ | all 11 (this README §2) | this directory's two own skills |
+| tool-use/ | pre-push-checks, find-simplifications | the call chains of the 43 quant_* tools (see quant-research) |
+| memory/ | archive-agent-notes | log/ version records + domain READMEs (long-term memory) |
+| rag/ | — (data retrieval) | the quant_data_guide channel knowledge base = built-in RAG corpus |
+| benchmark/ | code-review, pre-push-checks | 162 hand-computed baseline unit tests (benchmark is the tests) |
+| eval/ | prose-standard, trim-cot-leakage | factorEvaluate/walkForward OOS evaluation = research evaluation |
+| plan/ | doc-standards, merging-stacked-prs | research pipeline planning (PDAT→PET) + one-subagent-per-asset parallel plans |
 
-各文件夹内 README.md 给出单维度详表。
+Each folder's README.md gives the single-dimension detail table.
 
-## 5. 加载方式（dsh 会话内）
+## 5. Loading (inside a dsh session)
 
-- `skill-filesystem` 指向本目录（或 npm 安装后指向
-  `node_modules/dsh-quant/skill`）→ `quant-research` / `quant-release-cycle`
-  进入目录；
-- 模型通过 `skill` 工具加载：`skill(name="quant-research")` 后按指南执行
-  tool use 与 planning。
+- `skill-filesystem` points at this directory (or after npm install at `node_modules/dsh-quant/skill`) → `quant-research` / `quant-release-cycle` enter the catalog;
+- the model loads via the `skill` tool: after `skill(name="quant-research")`, execute tool use and planning per the guide.

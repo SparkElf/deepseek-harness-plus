@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-02-plus-supervisor-packages.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-09-02-plus-supervisor-packages.md
-2026-09-02-plus-supervisor-packages.md: c052a29d5efba7ce2b5a5eccff484e17ca53e3fd
-2026-09-02-plus-supervisor-packages.zh.md: bda6b54ab7c855674d5e2681f13c716f56844e39
+/agent-note-plus-supervisor-and-desktop-npm-packages:
+  en: 58982476ddbfb224
+  zh: 05e9f12d21491fc9
+/agent-note-plus-supervisor-and-desktop-npm-packages/problem:
+  en: ecbb04d40b44c537
+  zh: 51999180abc4eced
+/agent-note-plus-supervisor-and-desktop-npm-packages/proposal:
+  en: f88d3b6518782cb1
+  zh: c3e7983e749dfbee
+/agent-note-plus-supervisor-and-desktop-npm-packages/package-ownership:
+  en: 693f5e543505352f
+  zh: b53f006009b53d8d
+/agent-note-plus-supervisor-and-desktop-npm-packages/alternatives-considered:
+  en: f85d666d25991ae5
+  zh: af679b6821c4cf3a
+/agent-note-plus-supervisor-and-desktop-npm-packages/acceptance-criteria:
+  en: ef7afc23b6e3789e
+  zh: 0ba0cdb39cca1c6f
+/agent-note-plus-supervisor-and-desktop-npm-packages/risks:
+  en: 5fa80f730fabee8c
+  zh: 47b891e281e72bc9
+/agent-note-plus-supervisor-and-desktop-npm-packages/verification:
+  en: ef5ab106ff3cf13e
+  zh: e5a8bed8933c57c6

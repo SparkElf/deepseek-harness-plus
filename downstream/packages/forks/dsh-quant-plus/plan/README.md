@@ -1,16 +1,16 @@
-# plan/ — 计划
+# plan/ — plans
 
-路线图与版本计划的存放处（与 log/ 更新记录配套）。当前 roadmap：
-0.9.x 数据质量/标注维度扩充（欢迎 PR）→ 1.0.0 稳定 API + 中文 README。
+English | [中文](README.zh.md)
 
-- 内部联动：对应 PAT（PENGYI AGENT TEAM，private）的 planning 维度。
+Home for the roadmap and version plans (paired with the log/ update records). Current roadmap: 0.9.x data-quality/annotation dimension expansion (PRs welcome) → 1.0.0 stable API + Chinese README.
 
-## Skill 映射（2026-08-16 升级）
+- Internal linkage: corresponds to the planning dimension of PAT (PENGYI AGENT TEAM, private).
 
-| 官方 skill | 用途 |
+## Skill mapping (2026-08-16 upgrade)
+
+| Official skill | Purpose |
 |---|---|
-| dsh-doc-standards | 计划中的文档落点规划 |
-| dsh-merging-stacked-prs | 依赖 PR 栈落地计划 |
+| dsh-doc-standards | documentation placement planning in plans |
+| dsh-merging-stacked-prs | landing plan for dependent PR stacks |
 
-规划模板：单标的 → quant_research_pipeline；多标的 → subagent 每标的
-并行；发版 → quant-release-cycle。详见 skill/README.md §2。
+Planning templates: single asset → quant_research_pipeline; multiple assets → one subagent per asset in parallel; release → quant-release-cycle. Details: see skill/README.md §2.

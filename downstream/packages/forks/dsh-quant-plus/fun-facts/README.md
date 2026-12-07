@@ -1,21 +1,23 @@
-# 🎩 Fun Facts — dsh-quant 的奇闻轶事库
+# 🎩 Fun Facts — the dsh-quant trivia library
 
-量化世界的八卦、冷知识、行业真相——每一条都值得在终端里讲给别人听。
+English | [中文](README.zh.md)
 
-## 目录
+Gossip, trivia, and industry truths from the quant world — each one worth telling someone in a terminal.
 
-| # | 标题 | 一句话 |
+## Contents
+
+| # | Title | One-liner |
 |---|------|--------|
-| 001 | [Bloomberg 终端本质上是巨型 TUI](001-bloomberg-terminal-is-a-giant-tui.md) | 华尔街最贵的软件，是一个文字界面 |
+| 001 | [The Bloomberg terminal is essentially a giant TUI](001-bloomberg-terminal-is-a-giant-tui.md) | Wall Street's most expensive software is a text interface |
 
-## 投稿规范
+## Submission rules
 
-1. 文件名：`NNN-slug.md`（三位序号）
-2. 结构：`## The fact`（事实）+ `## Why this matters to us`（与我们项目的关系）
-3. 事实要有出处意识——不确定的标注"待考证"，不编造
-4. 有趣的 > 正确的？不。**正确且有趣的** 才配进这里。
+1. Filename: `NNN-slug.md` (three-digit sequence)
+2. Structure: `## The fact` + `## Why this matters to us` (the relation to our project)
+3. Facts need source awareness — mark uncertain ones "to be verified"; do not fabricate
+4. Interesting > correct? No. Only **correct AND interesting** belongs here.
 
-## 原则
+## Principle
 
-> Fun facts 是这个仓库的"人文层"：量化不只是因子和回测，也是人和故事。
-> 每一个 fun fact 都应该能让我们更理解"为什么我们做这些事"。
+> Fun facts are this repository's "humanities layer": quant is not only factors and backtests, but also people and stories.
+> Every fun fact should help us better understand "why we do these things".

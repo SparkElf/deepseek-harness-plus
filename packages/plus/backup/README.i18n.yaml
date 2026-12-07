@@ -1,6 +1,40 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/plus/backup/README.md
-README.md: 543f8bc850fc01e68d03735450a99372e7c68455
-README.zh.md: 090bd8e8cfec3776cdda407446a8baf35a05f39e
+/:
+  en: 7f07ceabbedc4a57
+  zh: 13f4d69716774d45
+/sparkelf-dsh-plugin-backup:
+  en: 4e179cc5b964e83f
+  zh: b33e8c0b736b90dc
+/sparkelf-dsh-plugin-backup/summary:
+  en: e539c7af8ea58388
+  zh: bb81bd69a34ba0ec
+/sparkelf-dsh-plugin-backup/table-of-contents:
+  en: 4e53164159b5ce41
+  zh: c4f70c197850a8fc
+/sparkelf-dsh-plugin-backup/use-this-package:
+  en: 6a008e4bd4ab9cf7
+  zh: 42cfe530732f7d98
+/sparkelf-dsh-plugin-backup/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-plugin-backup/model-experience/backup-operations:
+  en: 9b043d18e87379c9
+  zh: 9b043d18e87379c9
+/sparkelf-dsh-plugin-backup/model-experience/backup-operations/what-the-model-sees:
+  en: a0f30d87cb12eae4
+  zh: cd6a283949ed4c5e
+/sparkelf-dsh-plugin-backup/model-experience/backup-operations/token-effect:
+  en: d6a3ce74416194f9
+  zh: 4c531eb933d08904
+/sparkelf-dsh-plugin-backup/model-experience/backup-operations/kv-cache-effect:
+  en: d1228b9a20bcd617
+  zh: b0e8ccc18d6e01c6
+/sparkelf-dsh-plugin-backup/known-limitations-and-deferred-work:
+  en: 29586095c3f870ed
+  zh: 1e17d383b6ea7eb7
+/sparkelf-dsh-plugin-backup/known-limitations-and-deferred-work/dev-note:
+  en: 2d1a76ecdd61d92b
+  zh: 17150892a11b3304

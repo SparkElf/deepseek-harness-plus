@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for agent-team.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/agent-team.md
-agent-team.md: 1e898e80c60f023441803023660ee5d9097639f3
-agent-team.zh.md: 0c310d786dcee80577ed397ce661a3cda97f0dfb
+/agent-teams:
+  en: c525a2fd74fe5752
+  zh: 0e3eb997b3436e53
+/agent-teams/identity-and-roster:
+  en: b9a2bc5231479e41
+  zh: e7d90c6f427b9249
+/agent-teams/durable-mailbox:
+  en: 9f858845e529edaf
+  zh: 6439a69dc52a20f2
+/agent-teams/shared-task-dag:
+  en: 83ff4e55e6c1c3db
+  zh: e2156b94d905447f
+/agent-teams/replay:
+  en: bea5c88bab1c3c7b
+  zh: 430af2ef57ee4bb4

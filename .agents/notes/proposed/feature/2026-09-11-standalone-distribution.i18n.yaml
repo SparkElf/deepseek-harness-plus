@@ -1,6 +1,31 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-11-standalone-distribution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/feature/2026-09-11-standalone-distribution.md
-2026-09-11-standalone-distribution.md: 110798feb2d8a24b99b1f489f3bcd2dbcdfb7155
-2026-09-11-standalone-distribution.zh.md: 6fbb7bbbea4edf26acc0523693c8f3f875084643
+/agent-note-standalone-plus-distribution:
+  en: 3959680744e61d3b
+  zh: e497563f661433b7
+/agent-note-standalone-plus-distribution/problem:
+  en: 71956a4132187ebe
+  zh: 651c1ca395e97b4f
+/agent-note-standalone-plus-distribution/decision:
+  en: 9fc876f5e19f2002
+  zh: 4f3ca192974a795d
+/agent-note-standalone-plus-distribution/alternatives-considered:
+  en: f8accc2fe1a6333b
+  zh: 96c4890fbaa4981b
+/agent-note-standalone-plus-distribution/consequences:
+  en: 582bb78ad828f2b1
+  zh: b85bde5f7916a57a
+/agent-note-standalone-plus-distribution/proposal:
+  en: df08cc99f3d0253d
+  zh: cbd1ccfb14ced494
+/agent-note-standalone-plus-distribution/acceptance-criteria:
+  en: faf2afacfded1a24
+  zh: 944adf5972e2170b
+/agent-note-standalone-plus-distribution/risks:
+  en: 8f0cde0004ce3586
+  zh: adbc638cc220bdfe
+/agent-note-standalone-plus-distribution/verification:
+  en: 4a2430459e24ab5e
+  zh: fcafdb2a8aad7d3a

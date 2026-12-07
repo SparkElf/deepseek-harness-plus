@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for schedule.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/schedule.md
-schedule.md: 82d221260ec4ca1411ab981801d89226753703b2
-schedule.zh.md: f60edcc53d610aa29afed36fce10b100c401e27c
+/session-local-schedule:
+  en: d9c45890973c8312
+  zh: 1b1ac7fb2bc16359
+/session-local-schedule/durable-records:
+  en: 65b12288096cbacb
+  zh: 50a39aaf9fd16b76
+/session-local-schedule/absolute-time-input:
+  en: 3b0b07f59cc2952b
+  zh: eba8758760140d09
+/session-local-schedule/fixed-rate-input-and-catch-up:
+  en: 071aa73c5c4ca8cd
+  zh: 34f4ea9a0d0e3f90
+/session-local-schedule/durable-changes-and-replay:
+  en: cc9573bae1cabf26
+  zh: 9d32f9efcbb7b3c1
+/session-local-schedule/active-views-and-management:
+  en: 2ec522d005a291ec
+  zh: e65fdbb0e0704a8c
+/session-local-schedule/read-only-web-catalog:
+  en: 3bfdb5370bd16560
+  zh: 4f243cc227f393c2
+/session-local-schedule/live-delivery:
+  en: 95a78df72f98f9b8
+  zh: ffaa6f163cdf9034

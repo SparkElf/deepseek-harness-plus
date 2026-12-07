@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-08-20-plugin-ownership-and-distribution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-20-plugin-ownership-and-distribution.md
-2026-08-20-plugin-ownership-and-distribution.md: 28d805dd3ca67979d78cc9dfe33ed13153fa8d4d
-2026-08-20-plugin-ownership-and-distribution.zh.md: d0fdf28d3b01eb14ad99b70c5ffd5637064dc7c7
+/agent-note-plugin-ownership-and-distribution-are-independent-decisions:
+  en: 4ed51d65cd941998
+  zh: 7b7a2d27612c2b9a
+/agent-note-plugin-ownership-and-distribution-are-independent-decisions/problem:
+  en: 4310b1047169b7ad
+  zh: 0422e9fb08e51f2f
+/agent-note-plugin-ownership-and-distribution-are-independent-decisions/decision:
+  en: bc580f909b7294ad
+  zh: c033fd0ad541da16
+/agent-note-plugin-ownership-and-distribution-are-independent-decisions/alternatives-considered:
+  en: 98ce4e4df154b946
+  zh: 986dbbccdd72c7e4
+/agent-note-plugin-ownership-and-distribution-are-independent-decisions/consequences:
+  en: 1e1b96f895d6847e
+  zh: 0e9df06e289c61f7

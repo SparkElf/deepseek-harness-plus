@@ -163,7 +163,7 @@ export interface SubagentStartRequest {
   readonly label?: string
   /**
    * The delegation tool call that requested this child, when a tool spawned it.
-   * Durable creation provenance recorded in the parent catalog so a list can
+   * Durable creation source recorded in the parent catalog so a list can
    * tell tool-spawned subagents from other children; omitted by programmatic
    * callers that are not a tool call.
    */

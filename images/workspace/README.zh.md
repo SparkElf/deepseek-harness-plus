@@ -11,17 +11,17 @@ images/workspace/
 ├── README.md                  this file
 ├── inputs.lock.json           digests of the mirror and of the artifacts a build must supply
 ├── seed/
-│   └── xlsx-0.20.3.tgz        公开路径使用的固定 SheetJS tarball 副本
+│   └── xlsx-0.20.3.tgz        tracked copy of the pinned SheetJS tarball for the public path
 ├── context/                   docker build context, mirrors infra/docker-workspace
 │   ├── Dockerfile             base layer (Node 26 + Python 3.12 + LibreOffice + Playwright)
 │   ├── Dockerfile.plus-cli-src  plus-inputs + source-build + plus-build
 │   ├── Dockerfile.runtime-cli   runtime layer
-│   ├── apply-plus.sh          分阶段 source patch/构建与 profile 安装
-│   ├── runtime-prune.sh       可选 build-only 裁剪（RUNTIME_PRUNE=1）
+│   ├── apply-plus.sh          phased source patches/build and profile install
+│   ├── runtime-prune.sh       optional build-only prune (RUNTIME_PRUNE=1)
 │   └── ...                    scripts and inputs copied by those three files
 ├── scripts/
 │   ├── build-workspace-final.sh  three-layer build entry
-│   ├── build-plus-staged.sh      source-build / plus-build 分阶段测量入口
+│   ├── build-plus-staged.sh      source-build / plus-build measurement entry
 │   ├── prepare-inputs.sh         supply and verify the untracked build artifacts
 │   └── check-parity.sh           digest comparison against the DataOps source tree
 └── acceptance/
@@ -50,7 +50,7 @@ base            Dockerfile --target workspace-base
   -> plus-inputs  Plus tarball metadata edits and global install
   -> source-build apply-plus.sh --phase source: patches -> one official build -> marker
   -> plus-build   apply-plus.sh --phase profile: profile install/link, no rebuild
-                  (最终阶段保留原名称和原 tag)
+                  (the final stage keeps the existing name and tags)
   -> runtime      Dockerfile.runtime-cli: entrypoint, workspace gateway, dataops-dsh-service, sshd
   -> final-YYYYMMDD-HHMM, plus final and local aliases
 ```

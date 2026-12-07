@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-01-plus-office-video-preview-bundles.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-01-plus-office-video-preview-bundles.md
-2026-09-01-plus-office-video-preview-bundles.md: ccb0723274cbfbf0e048f692a70dff3df915a2bc
-2026-09-01-plus-office-video-preview-bundles.zh.md: 98ddb95f21956d9a0303ae0679763183f315c26c
+/agent-note-plus-office-and-video-preview-bundles:
+  en: 7cbed7e91882cbab
+  zh: acad91aa7c444485
+/agent-note-plus-office-and-video-preview-bundles/problem:
+  en: 6b36c24eefa9b566
+  zh: fa6f5eb2082855f8
+/agent-note-plus-office-and-video-preview-bundles/decision:
+  en: 447b57686c5a3e94
+  zh: caccc23e196be3eb
+/agent-note-plus-office-and-video-preview-bundles/alternatives-considered:
+  en: 81c4644a6e22cfbf
+  zh: 7be3e9ed1b1bcf3b
+/agent-note-plus-office-and-video-preview-bundles/consequences:
+  en: 331adcba9fa84a44
+  zh: 9c164974c8e9b750

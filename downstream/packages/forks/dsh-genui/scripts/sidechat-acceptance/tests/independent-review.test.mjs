@@ -99,7 +99,7 @@ test('helper evidence cannot prove away: a four-session snapshot is rejected', (
   snapshot.sessions['session-away'] = { actions: [], completedTurns: [] }
   assert.throws(() => validateSnapshot(snapshot, initial, 11), /exactly parent/)
 })
-test('helper evidence cannot authenticate arbitrary IDs: durable provenance is host-adapter responsibility', () => {
+test('helper evidence cannot authenticate arbitrary IDs: durable source evidence is host-adapter responsibility', () => {
   const snapshot = evidence(next)
   snapshot.sessions[ids[1]].actions[0].messageId = 'arbitrary-opaque-value'
   assert.equal(validateSnapshot(snapshot, next, 11).sessions[ids[1]].actions[0].messageId, 'arbitrary-opaque-value')

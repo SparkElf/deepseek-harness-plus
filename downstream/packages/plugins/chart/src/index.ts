@@ -47,7 +47,7 @@ export function apply(ctx: Context): void {
       sourceResultRef: {
         type: 'string',
         required: true,
-        description: 'The single opaque resultRef whose chart-ready data was used to prepare this chart. It is provenance, not the replay data source.',
+        description: 'The single opaque resultRef whose chart-ready data was used to prepare this chart. It is a source reference, not the replay data source.',
       },
       option: {
         type: 'object',

@@ -955,7 +955,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
             Geometry follows the reference image, measured at
             `/root/projects/kb-notes/CARD-SPEC-VERIFIED-BY-KBUI.md`: a horizontal
             row, a 20.5 CSS px rounded colour plate, and the three parts vertically
-            centred. The stylesheet carries the per-value provenance. */}
+            centred. The stylesheet carries the per-value origin. */}
         {cards.map(card => (
           <div key={card.id} className={styles.cardSlot}>
             <button

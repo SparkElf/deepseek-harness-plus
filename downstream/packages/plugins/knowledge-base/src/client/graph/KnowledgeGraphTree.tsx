@@ -145,7 +145,7 @@ function TreeRow(props: {
   open?: boolean
   active?: boolean
   trailing?: string
-  /** Provenance chips shown after the name, before the trailing count. */
+  /** Origin chips shown after the name, before the trailing count. */
   badges?: ReactNode
   glyph: ReactNode
   onClick: () => void

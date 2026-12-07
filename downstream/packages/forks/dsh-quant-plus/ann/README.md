@@ -1,5 +1,7 @@
 # dsh-quant Announcements
 
+English | [中文](README.zh.md)
+
 This directory preserves public communication snapshots with their publication
 context, source asset, metrics boundary, and timestamp.
 

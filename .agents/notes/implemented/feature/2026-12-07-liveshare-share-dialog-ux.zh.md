@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-`ShareMemberPicker`（packages/experimental/liveshare/src/client/ShareMemberPicker.tsx）是对 `liveshareShares/members` 返回的目录的可搜索多选。匹配经 `TextSearchIndex` 遵循[客户端搜索规则](../../../packages/client/AGENTS.md#search-and-filter)：显示名、用户名与部门按模糊匹配，不透明的主体 id 按连续子串匹配。已选成员以可移除的标签保留，选择跨搜索不丢失。目录读取失败或回答为空时，选择器改为手动输入：输入成员主体后回车添加为标签，重复与空白忽略。目录读取进行中显示共享的 skeleton 脉冲。邀请状态仍由 `ShareInvitePanel` 承载，其待邀请/已接纳/已结束状态改用语义色。
+`ShareMemberPicker`（packages/experimental/liveshare/src/client/ShareMemberPicker.tsx）是对 `liveshareShares/members` 返回的目录的可搜索多选。匹配经 `TextSearchIndex` 遵循[客户端搜索规则](../../../../packages/client/AGENTS.md#search-and-filter)：显示名、用户名与部门按模糊匹配，不透明的主体 id 按连续子串匹配。已选成员以可移除的标签保留，选择跨搜索不丢失。目录读取失败或回答为空时，选择器改为手动输入：输入成员主体后回车添加为标签，重复与空白忽略。目录读取进行中显示共享的 skeleton 脉冲。邀请状态仍由 `ShareInvitePanel` 承载，其待邀请/已接纳/已结束状态改用语义色。
 
 目录读取随生效地址变化重读：Relay 按地址解析成员，因此所有者首次保存地址前被拒绝的目录在保存后立即变为可搜索，无需重开弹窗。
 

@@ -130,7 +130,7 @@ const CONTEXT_PRIVACY: ReadonlySet<Privacy> = new Set<Privacy>(['normal', 'priva
 /**
  * The body without the promotion audit footer.
  *
- * Every promotion ends with `---` and `由 … 于 … 审核晋升。`, which is provenance,
+ * Every promotion ends with `---` and `由 … 于 … 审核晋升。`, which is origin evidence,
  * not memory content. The audit trail stays in the document; the model sees the
  * statement only. Dropping it here also lets two re-promotions of the same
  * statement dedupe by title + body instead of appearing once per timestamp.
