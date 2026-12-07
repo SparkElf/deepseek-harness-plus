@@ -1,6 +1,9 @@
 /** Liveshare owner-side share dialog. */
 
-import { useEffect, useState, type ReactNode } from 'react'
+import {
+  useCallback, useEffect, useState,
+  type ChangeEvent, type FocusEvent, type KeyboardEvent, type ReactNode,
+} from 'react'
 import {
   Button, IconCloseOutlineRegular, IconQuestionOutlineRegular, Input, Modal,
   Tooltip, writeClipboard,
@@ -83,6 +86,9 @@ export function LiveshareShareDialog({
     refresh: refreshIdentity,
   })
 
+  /** The inline save action beside the address field, offered while the draft is unsaved. */
+  const saveDraft = useCallback((): void => { void saveRelay(relayDraft) }, [saveRelay, relayDraft])
+
   /**
    * Adopt the record the host answered a create with.
    *
@@ -120,7 +126,7 @@ export function LiveshareShareDialog({
    *
    * A second close after the warning discards them: the warning states that before it happens.
    */
-  const requestClose = (): void => {
+  const requestClose = useCallback((): void => {
     if (isCreating()) return
     /* v8 ignore start -- the edit panel's dirty close is covered through its own surface. */
     if (edit.dirty && !edit.discardWarned) {
@@ -129,7 +135,35 @@ export function LiveshareShareDialog({
     }
     /* v8 ignore stop */
     onClose()
-  }
+  }, [isCreating, edit, onClose])
+
+  /** Record an address edit without letting the host's own answer replace the draft. */
+  const onRelayChange = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    editDraft(event.target.value)
+  }, [editDraft])
+
+  /** Leaving the field saves an unsaved draft, the same action the inline button runs. */
+  const onRelayBlur = useCallback((): void => {
+    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)
+  }, [relayDraft, relayNamed, relayDraftUnsaved, saveRelay])
+
+  const onRelayKey = useCallback((event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      void saveRelay(relayDraft)
+    }
+  }, [relayDraft, saveRelay])
+
+  /** A read-only address field selects its whole value on focus, for a manual copy. */
+  const selectOnFocus = useCallback((event: FocusEvent<HTMLInputElement>): void => {
+    event.target.select()
+  }, [])
+
+  const onCopy = useCallback((): void => { void copy() }, [copy])
+
+  const onCreate = useCallback((): void => { void create() }, [create])
+
+  const onSavePermissions = useCallback((): void => { void edit.savePermissions() }, [edit])
 
   /** Whether this dialog may configure and create the share: a verified owner is the only prerequisite. */
   const canConfigure = (): boolean => mayCreateShare(ownerIdentity)
@@ -146,6 +180,10 @@ export function LiveshareShareDialog({
 
   /** The Relay address a waiting attempt offers to open by hand. */
   const manualLogin = activeLogin()?.link
+
+  const onCopyLoginLink = useCallback((): void => {
+    if (manualLogin !== undefined) void copyLoginLink(manualLogin)
+  }, [manualLogin, copyLoginLink])
 
   /**
    * The one status line the dialog states right now.
@@ -257,8 +295,9 @@ export function LiveshareShareDialog({
           </header>
           <div className={css.body}>
             {/* The address comes first: nothing downstream — connectivity, sign-in, or creating the
-            share — can be settled before the owner has saved one. An untouched field states that no
-            address is set; the owner types one and saves it, which is what puts it in force. */}
+            share — can be settled before one is in force. The field prefills from the host's saved
+            address; an unsaved draft carries its own inline Save action, and saving immediately runs
+            the connectivity check that unlocks the steps below. */}
             <div className={css.field}>
               <span className={css.label}>{t('dialog.relay')}</span>
               <div className={css.linkRow}>
@@ -269,19 +308,23 @@ export function LiveshareShareDialog({
                   aria-label={t('dialog.relay')}
                   title={relayDraft}
                   placeholder={t('dialog.relayUnset')}
-                  onChange={(event) => { editDraft(event.target.value) }}
-                  onBlur={() => {
-                    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      void saveRelay(relayDraft)
-                    }
-                  }}
+                  onChange={onRelayChange}
+                  onBlur={onRelayBlur}
+                  onKeyDown={onRelayKey}
                 />
+                {relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())
+                  ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={relayBusy}
+                      onClick={saveDraft}
+                    >
+                      {t('dialog.relaySave')}
+                    </Button>
+                  )
+                  : null}
               </div>
-              {relayDraftUnsaved() ? <span className={css.hint}>{t('dialog.relayUnsavedHint')}</span> : null}
               {relayError === '' ? null : <span className={css.testFail} role="alert">{relayError}</span>}
             </div>
             {link === '' ? null : (
@@ -293,9 +336,9 @@ export function LiveshareShareDialog({
                     value={link}
                     readOnly
                     aria-label={t('dialog.shareLink')}
-                    onFocus={(event) => { event.target.select() }}
+                    onFocus={selectOnFocus}
                   />
-                  <Button variant="outline" onClick={() => { void copy() }}>
+                  <Button variant="outline" onClick={onCopy}>
                     {t(copied ? 'dialog.copied' : 'dialog.copy')}
                   </Button>
                 </div>
@@ -328,22 +371,26 @@ export function LiveshareShareDialog({
                     value={manualLogin}
                     readOnly
                     aria-label={t('dialog.identity.loginLink')}
-                    onFocus={(event) => { event.target.select() }}
+                    onFocus={selectOnFocus}
                   />
-                  <Button variant="outline" onClick={() => { void copyLoginLink(manualLogin) }}>
+                  <Button variant="outline" onClick={onCopyLoginLink}>
                     {t(copiedLoginLink === manualLogin ? 'dialog.copied' : 'dialog.copy')}
                   </Button>
                 </div>
                 <span className={css.hint}>{t('dialog.identity.loginManual')}</span>
               </div>
             )}
-            {link === '' ? <ShareCreateForm form={createForm} shares={shares} disabled={!canConfigure()} t={t} /> : null}
+            {link === '' ? <ShareCreateForm form={createForm} shares={shares} relayAddress={effectiveRelay ?? ''} disabled={!canConfigure()} t={t} /> : null}
             {/* What the share grants, edited here for an existing share. It belongs to the share, not to
             the address and account flow above it, so it renders only once a share exists; the panel
             footer carries the one save that submits all three fields. */}
             <ShareEditPanel visible={link !== ''} edit={edit} t={t} />
             {/* Per-member invitation status with revoke/re-invite, shown once a share exists. */}
-            <ShareInvitePanel shares={shares} shareId={link === '' ? undefined : edit.editableShare} t={t} />
+            {link === '' ? null : (
+              <div className={css.groupCard}>
+                <ShareInvitePanel shares={shares} shareId={edit.editableShare} t={t} />
+              </div>
+            )}
             {modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null}
             {error === '' ? null : <div className={css.error} role="alert">{error}</div>}
           </div>
@@ -356,7 +403,7 @@ export function LiveshareShareDialog({
                   disabled={busy || testing || !relayNamed || relayDraftUnsaved() || connectivity === 'unreachable'
                   || permission === 'blocked' || !mayCreateShare(ownerIdentity)}
                   title={createBlockedReason()}
-                  onClick={() => { void create() }}
+                  onClick={onCreate}
                 >
                   {busy ? t('dialog.creating') : testing ? t('dialog.testing') : t('dialog.create')}
                 </Button>
@@ -373,7 +420,7 @@ export function LiveshareShareDialog({
                 <Button
                   variant="primary"
                   disabled={!edit.dirty || edit.saveBusy || edit.editableShare === undefined}
-                  onClick={() => { void edit.savePermissions() }}
+                  onClick={onSavePermissions}
                 >
                   {t(edit.saveBusy ? 'dialog.permissions.saving' : 'dialog.permissions.save')}
                 </Button>

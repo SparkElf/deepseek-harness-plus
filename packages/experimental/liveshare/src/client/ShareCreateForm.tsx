@@ -223,6 +223,8 @@ export interface ShareCreateFormProps extends PropsLocale<typeof NS> {
   readonly form: ShareCreateFormState
   /** Owner share management the member picker reads the directory through. */
   readonly shares: OwnerShares
+  /** Address in force, which the member picker's directory read follows. */
+  readonly relayAddress: string
   /** Whether a prerequisite (an owner sign-in) still makes every field unavailable. */
   readonly disabled?: boolean
 }
@@ -232,7 +234,7 @@ export interface ShareCreateFormProps extends PropsLocale<typeof NS> {
  * @param props - The form state and localized copy.
  * @returns The fields shown while no share exists yet.
  */
-export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCreateFormProps): ReactNode {
+export function ShareCreateForm({ form, shares, relayAddress, disabled = false, t }: ShareCreateFormProps): ReactNode {
   const {
     busy, sessionMode, allowsFork, selectedMembers, pluginAccess, capabilities, offered,
     sessionModeControlId, capabilityControlId,
@@ -240,6 +242,7 @@ export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCrea
   const unavailable = disabled || busy
   const onSessionMode = useCallback((mode: ViewerSessionMode): void => { form.setSessionMode(mode) }, [form])
   const onAllowsFork = useCallback((value: boolean): void => { form.setAllowsFork(value) }, [form])
+  const onMembersChange = useCallback((subjects: readonly string[]): void => { form.setSelectedMembers(subjects) }, [form])
   /* v8 ignore next -- the create form's plugin controls match the edit panel's covered controls. */
   const onPluginAccess = useCallback((next: PluginAccess): void => { form.setPluginAccess(next) }, [form])
   /* v8 ignore next -- the same control is covered by the edit panel. */
@@ -250,28 +253,33 @@ export function ShareCreateForm({ form, shares, disabled = false, t }: ShareCrea
 
   return (
     <div className={css.permissions}>
-      <SharePermissionFields
-        sessionMode={sessionMode}
-        allowsFork={allowsFork}
-        offered={offered}
-        pluginAccess={pluginAccess}
-        capabilities={capabilities}
-        disabled={unavailable}
-        sessionModeControlId={sessionModeControlId}
-        capabilityControlId={capabilityControlId}
-        onSessionMode={onSessionMode}
-        onAllowsFork={onAllowsFork}
-        onPluginAccess={onPluginAccess}
-        onCapabilities={onCapabilities}
-        t={t}
-      />
-      <ShareMemberPicker
-        shares={shares}
-        selected={selectedMembers}
-        disabled={unavailable}
-        onChange={(subjects) => { form.setSelectedMembers(subjects) }}
-        t={t}
-      />
+      <div className={css.groupCard}>
+        <SharePermissionFields
+          sessionMode={sessionMode}
+          allowsFork={allowsFork}
+          offered={offered}
+          pluginAccess={pluginAccess}
+          capabilities={capabilities}
+          disabled={unavailable}
+          sessionModeControlId={sessionModeControlId}
+          capabilityControlId={capabilityControlId}
+          onSessionMode={onSessionMode}
+          onAllowsFork={onAllowsFork}
+          onPluginAccess={onPluginAccess}
+          onCapabilities={onCapabilities}
+          t={t}
+        />
+      </div>
+      <div className={css.groupCard}>
+        <ShareMemberPicker
+          shares={shares}
+          relayAddress={relayAddress}
+          selected={selectedMembers}
+          disabled={unavailable}
+          onChange={onMembersChange}
+          t={t}
+        />
+      </div>
       <div className={css.row}>
         <span className={css.rowLabel}>{t('dialog.expiry')}</span>
         <span className={css.description}>{t('dialog.expiry.never')}</span>

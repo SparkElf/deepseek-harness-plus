@@ -20,7 +20,14 @@ export const zh = {
   'dialog.allowsForkHint': '勾选后，成员可在自己的工作区创建分叉会话，复制源会话已完成前缀快照（非实时同步），不污染源会话。',
   'dialog.members': '分享成员',
   'dialog.membersHint': '选择本部署内的成员定向邀请；不选则为链接分享。',
-  'dialog.membersEmpty': '暂无可选成员',
+  'dialog.membersSearch': '搜索成员',
+  'dialog.membersSearchEmpty': '没有匹配的成员',
+  'dialog.membersManual': '手动添加成员',
+  'dialog.membersManualHint': '未接入成员目录；输入成员 ID 后回车添加',
+  'dialog.membersManualPlaceholder': '输入成员 ID，回车添加',
+  'dialog.membersRemove': '移除 {name}',
+  'dialog.membersLoading': '正在读取成员目录…',
+  'dialog.memberWithDepartment': '{name}（{department}）',
   'dialog.membersSelected': '已选 {count} 位成员',
   'dialog.invites': '成员邀请',
   'dialog.invitesEmpty': '暂无成员邀请',
@@ -36,6 +43,7 @@ export const zh = {
   'dialog.invites.reinviteFailed': '重邀失败，请重试。',
   'dialog.sessionMode.notGranted': '此 Harness 未回读会话权限：所有者端版本过旧时请先升级，再重新创建分享。',
   'dialog.permissions': '分享权限',
+  'dialog.permissions.about': '说明',
   'dialog.permissions.save': '保存修改',
   'dialog.permissions.saving': '保存中…',
   'dialog.permissions.saved': '已保存分享权限与插件端点。',
@@ -63,6 +71,7 @@ export const zh = {
   'dialog.selectedRetired': '这是旧版“指定同事可看”的分享：范围保持不变，新建分享只能选择上面两种方式。',
   'dialog.description': '创建一个只读 Liveshare 链接：{title}',
   'dialog.relay': '分享服务地址',
+  'dialog.relaySave': '保存地址',
 
 
   'dialog.relaySaved': '已保存，新的分享将使用该地址。',
@@ -122,7 +131,7 @@ export const zh = {
 
 
 
-  'dialog.addressHint': '请先保存分享服务地址。',
+  'dialog.addressHint': '尚未设置分享服务地址',
 
   'dialog.connectivityChecking': '正在测试分享服务地址连通性…',
 
@@ -274,7 +283,14 @@ export const en: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': 'When checked, a member can fork a child session into their own workspace, copying the source completed-prefix snapshot (not live sync) without touching the source session.',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'Search members',
+  'dialog.membersSearchEmpty': 'No matching members',
+  'dialog.membersManual': 'Add members manually',
+  'dialog.membersManualHint': 'No member directory connected; type a member ID and press Enter to add it',
+  'dialog.membersManualPlaceholder': 'Member ID, press Enter to add',
+  'dialog.membersRemove': 'Remove {name}',
+  'dialog.membersLoading': 'Loading member directory…',
+  'dialog.memberWithDepartment': '{name} ({department})',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'Member invitations',
   'dialog.invitesEmpty': 'No member invitations',
@@ -290,6 +306,7 @@ export const en: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
   'dialog.sessionMode.notGranted': 'This Harness did not report the session permission back: an older owner build needs an upgrade before the share can carry it.',
   'dialog.permissions': 'Share permissions',
+  'dialog.permissions.about': 'Details',
   'dialog.permissions.save': 'Save changes',
   'dialog.permissions.saving': 'Saving…',
   'dialog.permissions.saved': 'Share permissions and plugin endpoints saved.',
@@ -317,6 +334,7 @@ export const en: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'This share keeps its older "specific colleagues" scope; new shares offer only the two modes above.',
   'dialog.description': 'Create a read-only Liveshare link for {title}',
   'dialog.relay': 'Share service address',
+  'dialog.relaySave': 'Save address',
 
 
   'dialog.relaySaved': 'Saved. New shares use this address.',
@@ -376,7 +394,7 @@ export const en: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': 'Save the share service address first.',
+  'dialog.addressHint': 'No share service address is set',
 
   'dialog.connectivityChecking': 'Testing whether the share service address answers…',
 
@@ -528,7 +546,14 @@ export const ja: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': '視聴者が分岐したセッションは、元のセッションと同じ権限を持ちます。',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'メンバーを検索',
+  'dialog.membersSearchEmpty': '一致するメンバーがいません',
+  'dialog.membersManual': 'メンバーを手動で追加',
+  'dialog.membersManualHint': 'メンバーディレクトリ未接続；メンバー ID を入力して Enter で追加',
+  'dialog.membersManualPlaceholder': 'メンバー ID を入力、Enter で追加',
+  'dialog.membersRemove': '{name} を削除',
+  'dialog.membersLoading': 'メンバーディレクトリを読み込み中…',
+  'dialog.memberWithDepartment': '{name}（{department}）',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'メンバー招待',
   'dialog.invitesEmpty': 'メンバー招待はありません',
@@ -544,6 +569,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': '再招待できませんでした。もう一度お試しください。',
   'dialog.sessionMode.notGranted': 'この Harness はセッション権限を返しませんでした。オーナー側のバージョンが古い場合は、先にアップグレードしてから共有を作り直してください。',
   'dialog.permissions': '共有の権限',
+  'dialog.permissions.about': '詳細',
   'dialog.permissions.save': '変更を保存',
   'dialog.permissions.saving': '保存中…',
   'dialog.permissions.saved': '共有の権限とプラグインのエンドポイントを保存しました。',
@@ -571,6 +597,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'これは旧版の「特定の同僚が閲覧可能」な共有です。範囲はそのままで、新しい共有では上記の 2 つの方式だけを選べます。',
   'dialog.description': '読み取り専用の Liveshare リンクを作成します：{title}',
   'dialog.relay': '共有サービスのアドレス',
+  'dialog.relaySave': 'アドレスを保存',
 
 
   'dialog.relaySaved': '保存しました。新しい共有はこのアドレスを使います。',
@@ -630,7 +657,7 @@ export const ja: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': '先に共有サービスのアドレスを保存してください。',
+  'dialog.addressHint': '共有サービスアドレスが未設定です',
 
   'dialog.connectivityChecking': '共有サービスアドレスへの接続を確認しています…',
 
@@ -782,7 +809,14 @@ export const es: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': 'Las sesiones bifurcadas conservan los mismos permisos que la sesión original.',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'Buscar miembros',
+  'dialog.membersSearchEmpty': 'Ningún miembro coincide',
+  'dialog.membersManual': 'Añadir miembros manualmente',
+  'dialog.membersManualHint': 'Sin directorio de miembros conectado; escribe un ID de miembro y pulsa Enter para añadirlo',
+  'dialog.membersManualPlaceholder': 'ID de miembro, Enter para añadir',
+  'dialog.membersRemove': 'Quitar a {name}',
+  'dialog.membersLoading': 'Cargando el directorio de miembros…',
+  'dialog.memberWithDepartment': '{name} ({department})',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'Member invitations',
   'dialog.invitesEmpty': 'No member invitations',
@@ -798,6 +832,7 @@ export const es: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
   'dialog.sessionMode.notGranted': 'Este Harness no devolvió el permiso de la sesión: si la versión del propietario es anterior, debe actualizarse antes de que el recurso compartido pueda llevarlo.',
   'dialog.permissions': 'Permisos del recurso compartido',
+  'dialog.permissions.about': 'Detalles',
   'dialog.permissions.save': 'Guardar cambios',
   'dialog.permissions.saving': 'Guardando…',
   'dialog.permissions.saved': 'Se guardaron los permisos del recurso compartido y los extremos de los complementos.',
@@ -825,6 +860,7 @@ export const es: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'Este recurso compartido conserva el alcance anterior de «compañeros concretos»; los nuevos solo ofrecen los dos modos anteriores.',
   'dialog.description': 'Crea un enlace de Liveshare de solo lectura para {title}',
   'dialog.relay': 'Dirección del servicio para compartir',
+  'dialog.relaySave': 'Guardar dirección',
 
 
   'dialog.relaySaved': 'Guardado. Los nuevos recursos compartidos usan esta dirección.',
@@ -884,7 +920,7 @@ export const es: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': 'Guarda primero la dirección del servicio para compartir.',
+  'dialog.addressHint': 'Aún no hay una dirección del servicio de compartición',
 
   'dialog.connectivityChecking': 'Comprobando si responde la dirección del servicio para compartir…',
 
@@ -1036,7 +1072,14 @@ export const fr: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': 'Les sessions dupliquées conservent les mêmes permissions que la session source.',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'Rechercher des membres',
+  'dialog.membersSearchEmpty': 'Aucun membre correspondant',
+  'dialog.membersManual': 'Ajouter des membres manuellement',
+  'dialog.membersManualHint': 'Aucun annuaire de membres connecté ; saisissez un ID de membre puis Entrée pour l’ajouter',
+  'dialog.membersManualPlaceholder': 'ID de membre, Entrée pour ajouter',
+  'dialog.membersRemove': 'Retirer {name}',
+  'dialog.membersLoading': 'Chargement de l’annuaire des membres…',
+  'dialog.memberWithDepartment': '{name} ({department})',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'Member invitations',
   'dialog.invitesEmpty': 'No member invitations',
@@ -1052,6 +1095,7 @@ export const fr: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
   'dialog.sessionMode.notGranted': 'Ce Harness n’a pas renvoyé l’autorisation de la session : une version plus ancienne du propriétaire doit être mise à jour avant que le partage puisse la porter.',
   'dialog.permissions': 'Autorisations du partage',
+  'dialog.permissions.about': 'Détails',
   'dialog.permissions.save': 'Enregistrer les modifications',
   'dialog.permissions.saving': 'Enregistrement…',
   'dialog.permissions.saved': 'Autorisations du partage et points de terminaison des plugins enregistrés.',
@@ -1079,6 +1123,7 @@ export const fr: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'Ce partage conserve l’ancien périmètre « collègues précis » ; les nouveaux partages ne proposent que les deux modes ci-dessus.',
   'dialog.description': 'Créer un lien Liveshare en lecture seule pour {title}',
   'dialog.relay': 'Adresse du service de partage',
+  'dialog.relaySave': 'Enregistrer l’adresse',
 
 
   'dialog.relaySaved': 'Enregistré. Les nouveaux partages utilisent cette adresse.',
@@ -1138,7 +1183,7 @@ export const fr: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': 'Enregistrez d’abord l’adresse du service de partage.',
+  'dialog.addressHint': 'Aucune adresse du service de partage définie',
 
   'dialog.connectivityChecking': 'Test de réponse de l’adresse du service de partage…',
 
@@ -1290,7 +1335,14 @@ export const de: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': 'Geforkte Sitzungen behalten dieselben Berechtigungen wie die Quellsitzung.',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'Mitglieder suchen',
+  'dialog.membersSearchEmpty': 'Keine passenden Mitglieder',
+  'dialog.membersManual': 'Mitglieder manuell hinzufügen',
+  'dialog.membersManualHint': 'Kein Mitgliederverzeichnis verbunden; Mitglieds-ID eingeben und mit Enter hinzufügen',
+  'dialog.membersManualPlaceholder': 'Mitglieds-ID, Enter zum Hinzufügen',
+  'dialog.membersRemove': '{name} entfernen',
+  'dialog.membersLoading': 'Mitgliederverzeichnis wird geladen…',
+  'dialog.memberWithDepartment': '{name} ({department})',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'Member invitations',
   'dialog.invitesEmpty': 'No member invitations',
@@ -1306,6 +1358,7 @@ export const de: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
   'dialog.sessionMode.notGranted': 'Dieses Harness hat die Sitzungsberechtigung nicht zurückgemeldet: Eine ältere Eigentümer-Version muss aktualisiert werden, bevor die Freigabe sie tragen kann.',
   'dialog.permissions': 'Freigabeberechtigungen',
+  'dialog.permissions.about': 'Details',
   'dialog.permissions.save': 'Änderungen speichern',
   'dialog.permissions.saving': 'Wird gespeichert…',
   'dialog.permissions.saved': 'Freigabeberechtigungen und Plugin-Endpunkte gespeichert.',
@@ -1333,6 +1386,7 @@ export const de: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'Diese Freigabe behält ihren älteren Bereich „bestimmte Kollegen“; neue Freigaben bieten nur die beiden Modi oben.',
   'dialog.description': 'Erstelle einen schreibgeschützten Liveshare-Link für {title}',
   'dialog.relay': 'Adresse des Freigabedienstes',
+  'dialog.relaySave': 'Adresse speichern',
 
 
   'dialog.relaySaved': 'Gespeichert. Neue Freigaben verwenden diese Adresse.',
@@ -1392,7 +1446,7 @@ export const de: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': 'Speichere zuerst die Adresse des Freigabedienstes.',
+  'dialog.addressHint': 'Noch keine Freigabedienst-Adresse festgelegt',
 
   'dialog.connectivityChecking': 'Antwort der Adresse des Freigabedienstes wird geprüft…',
 
@@ -1544,7 +1598,14 @@ export const ru: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': 'Ответвлённые сессии сохраняют те же разрешения, что и исходная сессия.',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'Поиск участников',
+  'dialog.membersSearchEmpty': 'Нет подходящих участников',
+  'dialog.membersManual': 'Добавить участников вручную',
+  'dialog.membersManualHint': 'Каталог участников не подключён; введите ID участника и нажмите Enter',
+  'dialog.membersManualPlaceholder': 'ID участника, Enter — добавить',
+  'dialog.membersRemove': 'Убрать {name}',
+  'dialog.membersLoading': 'Загрузка каталога участников…',
+  'dialog.memberWithDepartment': '{name} ({department})',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'Member invitations',
   'dialog.invitesEmpty': 'No member invitations',
@@ -1560,6 +1621,7 @@ export const ru: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
   'dialog.sessionMode.notGranted': 'Этот Harness не вернул разрешение сеанса: более старая версия владельца должна быть обновлена, прежде чем общий доступ сможет его нести.',
   'dialog.permissions': 'Разрешения общего доступа',
+  'dialog.permissions.about': 'Подробнее',
   'dialog.permissions.save': 'Сохранить изменения',
   'dialog.permissions.saving': 'Сохранение…',
   'dialog.permissions.saved': 'Разрешения общего доступа и конечные точки плагинов сохранены.',
@@ -1587,6 +1649,7 @@ export const ru: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'Этот общий доступ сохраняет старую область «определённые коллеги»; новые общие доступы предлагают только два режима выше.',
   'dialog.description': 'Создать ссылку Liveshare только для чтения для {title}',
   'dialog.relay': 'Адрес сервиса общего доступа',
+  'dialog.relaySave': 'Сохранить адрес',
 
 
   'dialog.relaySaved': 'Сохранено. Новые общие доступы используют этот адрес.',
@@ -1646,7 +1709,7 @@ export const ru: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': 'Сначала сохраните адрес сервиса общего доступа.',
+  'dialog.addressHint': 'Адрес службы обмена не задан',
 
   'dialog.connectivityChecking': 'Проверка, отвечает ли адрес сервиса общего доступа…',
 
@@ -1798,7 +1861,14 @@ export const pt: Record<keyof typeof zh, string> = {
   'dialog.allowsForkHint': 'As sessões ramificadas mantêm as mesmas permissões da sessão original.',
   'dialog.members': 'Share members',
   'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
-  'dialog.membersEmpty': 'No members available',
+  'dialog.membersSearch': 'Buscar membros',
+  'dialog.membersSearchEmpty': 'Nenhum membro corresponde',
+  'dialog.membersManual': 'Adicionar membros manualmente',
+  'dialog.membersManualHint': 'Nenhum diretório de membros conectado; digite um ID de membro e pressione Enter para adicionar',
+  'dialog.membersManualPlaceholder': 'ID do membro, Enter para adicionar',
+  'dialog.membersRemove': 'Remover {name}',
+  'dialog.membersLoading': 'Carregando o diretório de membros…',
+  'dialog.memberWithDepartment': '{name} ({department})',
   'dialog.membersSelected': '{count} members selected',
   'dialog.invites': 'Member invitations',
   'dialog.invitesEmpty': 'No member invitations',
@@ -1814,6 +1884,7 @@ export const pt: Record<keyof typeof zh, string> = {
   'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
   'dialog.sessionMode.notGranted': 'Este Harness não retornou a permissão da sessão: uma versão mais antiga do proprietário precisa ser atualizada antes de o compartilhamento poder carregá-la.',
   'dialog.permissions': 'Permissões do compartilhamento',
+  'dialog.permissions.about': 'Detalhes',
   'dialog.permissions.save': 'Salvar alterações',
   'dialog.permissions.saving': 'Salvando…',
   'dialog.permissions.saved': 'Permissões do compartilhamento e endpoints dos plugins salvos.',
@@ -1841,6 +1912,7 @@ export const pt: Record<keyof typeof zh, string> = {
   'dialog.selectedRetired': 'Este compartilhamento mantém o escopo antigo de “colegas específicos”; os novos compartilhamentos oferecem apenas os dois modos acima.',
   'dialog.description': 'Crie um link do Liveshare somente leitura para {title}',
   'dialog.relay': 'Endereço do serviço de compartilhamento',
+  'dialog.relaySave': 'Salvar endereço',
 
 
   'dialog.relaySaved': 'Salvo. Novos compartilhamentos usam este endereço.',
@@ -1900,7 +1972,7 @@ export const pt: Record<keyof typeof zh, string> = {
 
 
 
-  'dialog.addressHint': 'Salve primeiro o endereço do serviço de compartilhamento.',
+  'dialog.addressHint': 'Nenhum endereço do serviço de compartilhamento definido',
 
   'dialog.connectivityChecking': 'Testando se o endereço do serviço de compartilhamento responde…',
 

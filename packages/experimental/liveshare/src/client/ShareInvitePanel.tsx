@@ -8,7 +8,7 @@
  * @module @deepseek-ai/dsh-experimental-liveshare/src/client/ShareInvitePanel
  */
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ShareInviteView } from '../share-api-types.ts'
@@ -27,9 +27,37 @@ export interface ShareInvitePanelProps extends PropsLocale<typeof NS> {
 /** Invitation states that still admit the member, so the owner may revoke them. */
 const ACTIVE_STATUSES: ReadonlySet<ShareInviteView['status']> = new Set(['pending', 'accepted_remote', 'forked'])
 
+/** Status ink: admitted members read as success, a waiting one as secondary, an ended one as tertiary. */
+const STATUS_CLASS: Record<ShareInviteView['status'], string | undefined> = {
+  pending: css.invitePending,
+  accepted_remote: css.inviteActive,
+  forked: css.inviteActive,
+  rejected: css.inviteEnded,
+  expired: css.inviteEnded,
+  revoked: css.inviteEnded,
+}
+
 /** Locale key for one invitation status. */
 function statusKey(status: ShareInviteView['status']): `dialog.invites.status.${ShareInviteView['status']}` {
   return `dialog.invites.status.${status}`
+}
+
+/** One invitation row: its action names its own member subject. */
+function InviteRow({ invite, statusLabel, actionLabel, busy, onAction }: {
+  readonly invite: ShareInviteView
+  readonly statusLabel: string
+  readonly actionLabel: string
+  readonly busy: boolean
+  readonly onAction: (subjectId: string) => void
+}): ReactNode {
+  const act = useCallback((): void => { onAction(invite.subjectId) }, [onAction, invite.subjectId])
+  return (
+    <div className={css.inviteRow}>
+      <span className={css.identityName}>{invite.displayName}</span>
+      <span className={STATUS_CLASS[invite.status]}>{statusLabel}</span>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={act}>{actionLabel}</Button>
+    </div>
+  )
 }
 
 /**
@@ -94,9 +122,8 @@ export function ShareInvitePanel({ shares, shareId, t }: ShareInvitePanelProps):
     return () => { active = false; clearInterval(timer) }
   }, [shareId, shares])
 
-  if (shareId === undefined) return null
-
-  const revoke = async (subjectId: string): Promise<void> => {
+  const revoke = useCallback(async (subjectId: string): Promise<void> => {
+    if (shareId === undefined) return
     setBusy(subjectId)
     setError('')
     try {
@@ -109,9 +136,10 @@ export function ShareInvitePanel({ shares, shareId, t }: ShareInvitePanelProps):
     } finally {
       setBusy(undefined)
     }
-  }
+  }, [subjects, shares, shareId, t])
 
-  const reinvite = async (subjectId: string): Promise<void> => {
+  const reinvite = useCallback(async (subjectId: string): Promise<void> => {
+    if (shareId === undefined) return
     setBusy(subjectId)
     setError('')
     try {
@@ -124,7 +152,12 @@ export function ShareInvitePanel({ shares, shareId, t }: ShareInvitePanelProps):
     } finally {
       setBusy(undefined)
     }
-  }
+  }, [shares, shareId, t])
+
+  const onRevoke = useCallback((subjectId: string): void => { void revoke(subjectId) }, [revoke])
+  const onReinvite = useCallback((subjectId: string): void => { void reinvite(subjectId) }, [reinvite])
+
+  if (shareId === undefined) return null
 
   return (
     <div className={css.permissionBlock}>
@@ -136,31 +169,14 @@ export function ShareInvitePanel({ shares, shareId, t }: ShareInvitePanelProps):
         : (
           <div className={css.memberList}>
             {invites.map(invite => (
-              <div key={invite.subjectId} className={css.inviteRow}>
-                <span className={css.identityName}>{invite.displayName}</span>
-                <span className={css.description}>{t(statusKey(invite.status))}</span>
-                {ACTIVE_STATUSES.has(invite.status)
-                  ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy !== undefined}
-                      onClick={() => { void revoke(invite.subjectId) }}
-                    >
-                      {t('dialog.invites.revoke')}
-                    </Button>
-                  )
-                  : (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy !== undefined}
-                      onClick={() => { void reinvite(invite.subjectId) }}
-                    >
-                      {t('dialog.invites.reinvite')}
-                    </Button>
-                  )}
-              </div>
+              <InviteRow
+                key={invite.subjectId}
+                invite={invite}
+                statusLabel={t(statusKey(invite.status))}
+                actionLabel={t(ACTIVE_STATUSES.has(invite.status) ? 'dialog.invites.revoke' : 'dialog.invites.reinvite')}
+                busy={busy !== undefined}
+                onAction={ACTIVE_STATUSES.has(invite.status) ? onRevoke : onReinvite}
+              />
             ))}
           </div>
         )}

@@ -114,6 +114,9 @@
       "path": "../../typert/protocol"
     },
     {
+      "path": "../../util/text-search"
+    },
+    {
       "path": "../../util/values"
     },
     {

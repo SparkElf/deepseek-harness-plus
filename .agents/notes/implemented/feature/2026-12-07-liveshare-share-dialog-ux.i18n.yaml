@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-liveshare-share-dialog-ux.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-07-liveshare-share-dialog-ux.md
+/agent-note-liveshare-share-dialog-searchable-member-selection-and-inline-relay-save:
+  en: 796dbb375523616a
+  zh: c5408fff96746e8c
+/agent-note-liveshare-share-dialog-searchable-member-selection-and-inline-relay-save/problem:
+  en: deadb13ce948078f
+  zh: 7410cfe82ad48773
+/agent-note-liveshare-share-dialog-searchable-member-selection-and-inline-relay-save/decision:
+  en: 151b8fadfcafdd28
+  zh: 11469eadb5c5c0b4
+/agent-note-liveshare-share-dialog-searchable-member-selection-and-inline-relay-save/alternatives-considered:
+  en: ad6f67fab430d651
+  zh: 59023daa76d1827b
+/agent-note-liveshare-share-dialog-searchable-member-selection-and-inline-relay-save/consequences:
+  en: cf680d92ce0f7324
+  zh: 799b50596c0ff905
+/agent-note-liveshare-share-dialog-searchable-member-selection-and-inline-relay-save/related:
+  en: b266dffd682acbcc
+  zh: 111d04d819d1a8bc
