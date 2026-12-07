@@ -48,7 +48,7 @@ describe('frontend-dev edition projection', () => {
   for (const id of ['personal', 'team', 'intranet-team']) {
     it(`${id} installs the skill carrier at the pinned version and mounts it as a bundle`, () => {
       const { dependencies, bundles } = project(id)
-      expect(dependencies[FRONTEND]).toBe('0.1.0')
+      expect(dependencies[FRONTEND]).toBe('0.1.1')
       expect(bundles).toContain(FRONTEND)
     })
   }
