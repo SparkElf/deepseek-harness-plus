@@ -46,6 +46,7 @@ const PURPLE: readonly (readonly [string, string])[] = [['0%', '#C084FC'], ['100
 const SKY: readonly (readonly [string, string])[] = [['0%', '#7DD3FC'], ['100%', '#0284C7']]
 const INDIGO: readonly (readonly [string, string])[] = [['0%', '#818CF8'], ['100%', '#4338CA']]
 
+/** The gradient logo body for every functional skill kind, keyed by {@link SkillLogoKind}. */
 export const SKILL_LOGO_ARTWORK: Record<SkillLogoKind, SkillLogoArtwork> = {
   // The user-supplied knowledge-base reference, verbatim geometry and stops.
   book: {
