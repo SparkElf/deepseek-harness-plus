@@ -9,7 +9,7 @@ const script = resolve(import.meta.dirname, 'serial-heavy.sh')
 const bash = ['/bin/bash', '/usr/bin/bash'].find(candidate => existsSync(candidate)) ?? 'bash'
 
 /** Environment with every host policy variable removed, so each case states its own. */
-function policyEnv(overrides: Record<string, string>): NodeJS.ProcessEnv {
+function policyEnv(overrides: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const name of ['CI', 'DSH_TYPESCRIPT_COMPILER', 'DSH_ALLOW_LOCAL_TS6', 'DSH_ALLOW_LOCAL_TS7', 'DSH_ALLOW_LOCAL_LINT', 'OXLINT_TSGOLINT_PATH']) {
     Reflect.deleteProperty(env, name)
