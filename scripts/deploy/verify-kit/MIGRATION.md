@@ -63,21 +63,25 @@
 | `tests/kg-tools-probe.mjs` | 3000, 32000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批3删除（A） |
 | `tests/kg-tree-compare.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批3删除（A） |
 | `tests/p8080-verify.mjs` | 8080 | open-ai-workspace, portal-login, nav-knowledge, nav-skills, nav-agents, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.nav-skills, flows.nav-agents, flows.open-workspace | 🗑 批3删除（A） |
-| `tests/plaza-click.mjs` | 8080 | open-ai-workspace, portal-login, nav-agents, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-agents, flows.open-workspace | ⏳ 待迁移 |
-| `tests/plaza-explore.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/plaza-verify.mjs` | 8080 | open-ai-workspace, portal-login, nav-agents, open-workspace | 2 | flows.open-ai-workspace, flows.portal-login, flows.nav-agents, flows.open-workspace | ⏳ 待迁移 |
+| `tests/plaza-click.mjs` | 8080 | open-ai-workspace, portal-login, nav-agents, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-agents, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/plaza-explore.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/plaza-verify.mjs` | 8080 | open-ai-workspace, portal-login, nav-agents, open-workspace | 2 | flows.open-ai-workspace, flows.portal-login, flows.nav-agents, flows.open-workspace | 🗑 批4删除（B+C） |
 | `tests/plus-web/global-setup.mjs` | — | open-workspace, read-model-selector | 0 | flows.open-workspace, flows.read-model-selector | ⏳ 待迁移 |
 | `tests/plus-web/plus-web.spec.mjs` | — | nav-skills, nav-plugins, open-workspace, read-model-selector | 0 | flows.nav-skills, flows.nav-plugins, flows.open-workspace, flows.read-model-selector | ⏳ 待迁移 |
-| `tests/probe-nav.mjs` | 8080 | open-ai-workspace, portal-login, nav-skills, nav-plugins, nav-agents, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-skills, flows.nav-plugins, flows.nav-agents, flows.open-workspace | ⏳ 待迁移 |
-| `tests/resources-tab-check.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/reveal-verify.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
+| `tests/probe-nav.mjs` | 8080 | open-ai-workspace, portal-login, nav-skills, nav-plugins, nav-agents, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-skills, flows.nav-plugins, flows.nav-agents, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/resources-tab-check.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/reveal-verify.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
 | `tests/share-dialog-acceptance.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace, open-share-panel | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace, flows.open-share-panel | ⏳ 待迁移 |
 | `tests/skill-action-row-verify.mjs` | — | nav-skills | 2 | flows.nav-skills | ⏳ 待迁移 |
-| `tests/tab-reveal-verify.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/task-form-err.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/taskcenter-form-probe.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/where-selected.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
+| `tests/tab-reveal-verify.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/task-form-err.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/taskcenter-form-probe.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
+| `tests/where-selected.mjs` | 8080 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批4删除（A） |
 | `tests/workbench-verify.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, nav-skills, nav-plugins, nav-agents, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.nav-skills, flows.nav-plugins, flows.nav-agents, flows.open-workspace | 🗑 批3删除（A） |
+
+## 带断言脚本的逐条删除理由
+
+- `tests/plaza-verify.mjs`（批4，B+C）：页面根 `task-manager-page` 与状态视图/空态由 `packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx` 覆盖；其断言的广场 tab/body（`task-manager-plaza-tab`/`task-manager-plaza-body`/`data-kb-workflow`）testid 不存在于本仓源码，属 dataops 仓 kb-workflow overlay 贡献；8080 网关载体已停。
 
 ## ops 侧自写脚本（不在仓内基线，迁移到 ops verify-lib 转调）
 
