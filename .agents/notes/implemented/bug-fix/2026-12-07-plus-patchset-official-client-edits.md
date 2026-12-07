@@ -34,7 +34,7 @@ A Plus mirror is reconstructed from the exact official base revision plus the re
 
 ## Consequences
 
-The mirror rebuild reproduces master for `ui-tool`, `ui-conversation`, `ui-workspace`, and `ui-subagent`, so the Chinese tool-failure copy and the avatar corner-ring survive a rebuild. The registration audit reports zero uncovered modified official packages. Two pre-existing stale covered packages remain flagged for a follow-up; they are republished packages whose patches still apply cleanly but do not encode master's latest edits.
+The mirror rebuild reproduces master for `ui-tool`, `ui-conversation`, `ui-workspace`, and `ui-subagent`, so the Chinese tool-failure copy and the avatar corner-ring survive a rebuild. The registration audit reports zero uncovered modified official packages. The two pre-existing stale covered packages it flagged (`permission-presets`, `workspace`) are registered by the [stale-pair follow-up](2026-12-07-plus-patchset-permission-workspace-stale.md).
 
 ## Testing
 

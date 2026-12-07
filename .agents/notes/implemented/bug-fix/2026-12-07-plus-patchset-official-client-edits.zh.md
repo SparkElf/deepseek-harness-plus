@@ -34,7 +34,7 @@ Plus mirror 由精确官方 base revision 加已登记 patch set 重建，因此
 
 ## Consequences
 
-mirror 重建对 `ui-tool`、`ui-conversation`、`ui-workspace`、`ui-subagent` 复现 master，故中文工具失败文案与头像角落小环在重建后存活。登记审计报零个未覆盖的有改动官方包。两个先前存在的陈旧已覆盖包仍标记待后续；它们是 republished 包，其 patch 仍能干净应用但未编码 master 最新改动。
+mirror 重建对 `ui-tool`、`ui-conversation`、`ui-workspace`、`ui-subagent` 复现 master，故中文工具失败文案与头像角落小环在重建后存活。登记审计报零个未覆盖的有改动官方包。它标记的两个先前存在的陈旧已覆盖包（`permission-presets`、`workspace`）已由[陈旧对后续 note](2026-12-07-plus-patchset-permission-workspace-stale.zh.md)登记。
 
 ## Testing
 

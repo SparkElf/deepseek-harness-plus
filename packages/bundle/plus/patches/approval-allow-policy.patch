@@ -106,3 +106,43 @@ index 2dda47ff1d..558f56b767 100644
      // Enter the promise chain BEFORE dispatching: a listener that throws
      // SYNCHRONOUSLY (before its first await) must land in the same rejection
      // path as an async one — `Promise.resolve(call())` would let it escape
+diff --git a/packages/interaction/permission-presets/tests/permission-presets.spec.ts b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
+index 4da3b9fa31..eef5214a6a 100644
+--- a/packages/interaction/permission-presets/tests/permission-presets.spec.ts
++++ b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
+@@ -309,6 +309,35 @@ describe('PermissionPresetService', () => {
+   })
+ })
+ 
++describe('retired preset identities in stored sessions', () => {
++  async function delegatedSeed(id: string) {
++    const source = await freshSession(fixtureCtx, id)
++    source.append('permission/preset', { preset: 'delegated-full-access' })
++    source.append('sandbox/mode', { mode: 'danger-full-access' })
++    source.append('approval/policy', { policy: 'never' })
++    return source
++  }
++
++  it('derives custom without rewriting knobs when the retired bundle matches no configured preset', async () => {
++    const ctx = await mounted({ config: { presets: {
++      'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
++      'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
++    } } })
++    const source = await delegatedSeed('retired-source-custom')
++    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-custom'), seed: source.snapshotEvents() })).agent.session
++    expect(ctx.permissionPresets.current(resumed)).toBe(CUSTOM_PRESET)
++    expect(resumed.snapshotEvents().filter(event => event.type === 'permission/preset')).toHaveLength(1)
++    expect(resumed.snapshotEvents().at(-1)?.type).toBe('session/end-seed')
++  })
++
++  it('matches the official full-access bundle when the deployment composes full access with never', async () => {
++    const ctx = await mounted()
++    const source = await delegatedSeed('retired-source-official')
++    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-official'), seed: source.snapshotEvents() })).agent.session
++    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
++  })
++})
++
+ describe('new-session default', () => {
+   it('rejects persisted Auto before publication when its integration is absent', async () => {
+     const ctx = await mounted()
