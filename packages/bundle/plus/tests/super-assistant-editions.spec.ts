@@ -60,7 +60,7 @@ describe('super-assistant edition projection', () => {
     for (const id of ['personal', 'team', 'intranet-team']) {
       const { dependencies, bundles } = project(id)
       expect(dependencies[BOT], id).toBe('0.2.9-alpha.150')
-      expect(dependencies[SKILL_CENTER], id).toBe('0.2.9-alpha.137')
+      expect(dependencies[SKILL_CENTER], id).toBe('0.2.9-alpha.138')
       expect(bundles, id).not.toContain(BOT)
       expect(bundles, id).not.toContain(SKILL_CENTER)
     }

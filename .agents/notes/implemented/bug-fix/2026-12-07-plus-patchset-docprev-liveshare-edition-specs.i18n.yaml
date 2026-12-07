@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-patchset-docprev-liveshare-edition-specs.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-patchset-docprev-liveshare-edition-specs.md
+/agent-note-register-the-document-preview-and-liveshare-fork-edits-and-sync-three-edition-specs:
+  en: 86675d3a0c7b8c7e
+  zh: 96cb0a787a934925
+/agent-note-register-the-document-preview-and-liveshare-fork-edits-and-sync-three-edition-specs/problem:
+  en: f88d597451743e19
+  zh: babd4576e84454c9
+/agent-note-register-the-document-preview-and-liveshare-fork-edits-and-sync-three-edition-specs/decision:
+  en: d3e28986b36a33cc
+  zh: e8e118369c5dd54d
+/agent-note-register-the-document-preview-and-liveshare-fork-edits-and-sync-three-edition-specs/alternatives-considered:
+  en: d00dd373d6957ae5
+  zh: 2944ae7ec3d66ed8
+/agent-note-register-the-document-preview-and-liveshare-fork-edits-and-sync-three-edition-specs/consequences:
+  en: 1d3b9e1236ab88fb
+  zh: 521e18a9f0a598ee
+/agent-note-register-the-document-preview-and-liveshare-fork-edits-and-sync-three-edition-specs/testing:
+  en: ab160b302bc66c0d
+  zh: c5095cf3fd6c5872

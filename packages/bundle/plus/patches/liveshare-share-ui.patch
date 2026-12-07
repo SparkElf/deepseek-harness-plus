@@ -63,10 +63,21 @@ index cdf3e61b5f..7bfc4160c5 100644
  ### 会话档位
  
 diff --git a/packages/experimental/liveshare/package.json b/packages/experimental/liveshare/package.json
-index 401f421c27..988f2fd2da 100644
+index 401f421c27..af74cbb092 100644
 --- a/packages/experimental/liveshare/package.json
 +++ b/packages/experimental/liveshare/package.json
-@@ -154,6 +154,7 @@
+@@ -76,7 +76,9 @@
+     "@deepseek-ai/dsh-scope": "workspace:*",
+     "@deepseek-ai/dsh-fs": "workspace:*",
+     "@deepseek-ai/dsh-tools": "workspace:*",
+-    "@deepseek-ai/dsh-error": "workspace:*"
++    "@deepseek-ai/dsh-error": "workspace:*",
++    "@deepseek-ai/dsh-session": "workspace:*",
++    "@deepseek-ai/dsh-agent": "workspace:*"
+   },
+   "devDependencies": {
+     "@deepseek-ai/dsh-session": "workspace:*",
+@@ -154,6 +156,7 @@
      "@deepseek-ai/dsh-tool-fs": "workspace:*",
      "@deepseek-ai/dsh-tools": "workspace:*",
      "@deepseek-ai/dsh-typert-registry": "workspace:*",

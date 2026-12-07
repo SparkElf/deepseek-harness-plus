@@ -29,7 +29,7 @@ Both workspace entries patch `src/index.ts`, and `workspace-storage-restore`'s `
 
 **A separate `workspace-archive-admission` entry.** Rejected: a new id sorts before bootstrap and would split the test file across two entries, re-creating the overlap the post-sibling form avoids.
 
-**Fix every stale covered package in this change.** Rejected for scope: the full audit also flags `packages/client/ui-sidebar-documentpreview` (eight files) and `packages/experimental/liveshare` (`package.json`) as covered-but-not-reproducing master. Both are pre-existing at `origin/master`, outside the named pair, and listed for a follow-up.
+**Fix every stale covered package in this change.** Rejected for scope: the full audit also flags `packages/client/ui-sidebar-documentpreview` (eight files) and `packages/experimental/liveshare` (`package.json`) as covered-but-not-reproducing master. Both are pre-existing at `origin/master`, outside the named pair, and registered by the [document-preview/LiveShare follow-up](2026-12-07-plus-patchset-docprev-liveshare-edition-specs.md).
 
 ## Consequences
 

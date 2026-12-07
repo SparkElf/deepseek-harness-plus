@@ -29,7 +29,7 @@ Plus mirror 由精确官方 base revision 加已登记 patch set 重建，因此
 
 **单列一个 `workspace-archive-admission` 条目。** 否决：新 id 排在 bootstrap 之前，会把测试文件拆到两个条目，重新制造 post-sibling 形式所避免的重叠。
 
-**在本改动里修掉每个陈旧已覆盖包。** 因范围否决：全量审计还标记 `packages/client/ui-sidebar-documentpreview`（八文件）与 `packages/experimental/liveshare`（`package.json`）为已覆盖但不复现 master。两者在 `origin/master` 先前存在、超出命名的这对包，列清单留待后续。
+**在本改动里修掉每个陈旧已覆盖包。** 因范围否决：全量审计还标记 `packages/client/ui-sidebar-documentpreview`（八文件）与 `packages/experimental/liveshare`（`package.json`）为已覆盖但不复现 master。两者在 `origin/master` 先前存在、超出命名的这对包，已由[document-preview/LiveShare 后续 note](2026-12-07-plus-patchset-docprev-liveshare-edition-specs.zh.md)登记。
 
 ## Consequences
 

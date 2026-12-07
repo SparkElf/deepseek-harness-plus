@@ -78,12 +78,19 @@ describe('review and environment edition defaults', () => {
     for (const row of rows) expect(row.config).toBeUndefined()
   })
 
-  it('republishes official-bundles with the environment option listed', () => {
-    // The official plugin manager hides the environment bundle even while enabled; the Plus
-    // patch removes it from HIDDEN_BUNDLES so the experimental plugins page lists its card.
-    expect(facts.redirectIds['@deepseek-ai/dsh-official-bundles']).toBe('official-bundles-environment-visible')
-    expect(facts.redirects['@deepseek-ai/dsh-official-bundles'])
-      .toBe('npm:@sparkelf/dsh-official-bundles@' + facts.runtimeVersion)
+  it('source-links official-bundles with the environment option listed', () => {
+    // official-bundles is source-linked (republish:false): the mirror builds it from the patched
+    // source through linkOfficialPackages, so it carries no npm redirect. The Plus patch still
+    // removes the environment bundle from HIDDEN_BUNDLES so the experimental plugins page lists
+    // its card even while the official plugin manager hides it.
+    expect(facts.redirectIds['@deepseek-ai/dsh-official-bundles']).toBeUndefined()
+    expect(facts.redirects['@deepseek-ai/dsh-official-bundles']).toBeUndefined()
+    const manifest = JSON.parse(readFileSync(join(distributionDirectory, 'package.json'), 'utf8')) as {
+      dshPlus: { patchSet: { entries: { id: string; target: { republish?: boolean; reason?: string } }[] } }
+    }
+    const entry = manifest.dshPlus.patchSet.entries.find(item => item.id === 'official-bundles-environment-visible')
+    expect(entry?.target.republish).toBe(false)
+    expect(typeof entry?.target.reason).toBe('string')
     const payload = readFileSync(join(distributionDirectory, 'patches/official-bundles-environment-visible.patch'), 'utf8')
     expect(payload).toContain("-  '@deepseek-ai/dsh-client-ui-environment',")
   })
