@@ -252,7 +252,7 @@
     "verify:plus-mirror-promotion": "tsx scripts/verify-plus-mirror-promotion.ts",
     "test:plus-web": "pnpm run build && playwright test --config tests/plus-web/playwright.config.mjs",
     "verify:platform-module-exports": "node scripts/check-browser-platform-module-exports.mjs --served",
-    "verify:skill-center-panel": "node scripts/check-skill-center-panel.mjs",
+    "verify:skill-center-panel": "node scripts/deploy/verify-kit/run-ego.mjs --task scripts/check-skill-center-panel.mjs",
     "release:sync-mirror": "tsx scripts/release/sync-plus-mirror.ts",
     "release:verify-published": "tsx scripts/release/verify-published.ts",
     "release:local": "tsx scripts/release/local-publish.ts",

@@ -1,13 +1,32 @@
 # verify-kit 迁移清单（Migration inventory）
 
 存量 ad-hoc 验收脚本的单一事实源是 `scripts/verify-kit-usage.baseline.json`（门禁基线 = 退役清单）。
-本表由基线 + 流标记扫描生成；迁移一个脚本 = 改写为 kit 任务 + 从基线删除其条目（门禁 prune 校验）。
+本表由基线 + 流标记扫描生成，迁移完成后为处置记录；迁移一个脚本 = 改写为 kit 任务或删除留 git 史 + 从基线删除其条目（门禁 prune 校验）。
 
 ## 汇总
 
 - 流标记命中：nav-knowledge ×33、nav-skills ×9、nav-agents ×8、open-super-assistant ×2、nav-plugins ×7、open-workspace ×47、open-ai-workspace ×44、portal-login ×44、open-share-panel ×2、read-model-selector ×2
 - 载体端口硬编码：:3000 ×38、:3080 ×1、:8080 ×9、:19999 ×3、:32000 ×28
 - 基线存量发现：139 处 / 48 文件（playwright-carrier 48、browser-launch 48、password-literal-fill 43）
+- 当前基线：0 处 / 0 文件（批1–5 全部退役：47 删除、1 转 kit；逐批 prune，门禁绿）。
+
+## 批次提交记录
+
+| 批次 | 提交 | 处置 | 基线变化 |
+|---|---|---|---|
+| 1 | `9327be4ed9` | 删 10 个 kg 探针（A） | 139→109 |
+| 2 | `e56b7cc61e` | 删 10 个 open/preview 系探针（A） | 109→79 |
+| 3 | `9602a1cac8` | 删 10 个 dump/走线记录脚本（A） | 79→51 |
+| 4 | `9802b8fd80` | 删 9 探针 + plaza-verify（A/B+C） | 51→22 |
+| 5a | `83a4480ea9` | 删 7 个带断言批次验收（B/C） | 22→2 |
+| 5b | 本 PR | check-skill-center-panel 转 kit + 活载体实测 | 2→0 |
+
+## check-skill-center-panel 转 kit 实测
+
+载体为生产 3080，URL/token 经 run-ego 参数传入；任务 passed（21.8s）：cards=6、genui 过滤=2、恢复=6、详情 body 4249 字符无 frontmatter、焦点环为品牌色（searchField box-shadow）、无 crash face/红横幅。截图（panel/detail × desktop/mobile）上传 `verify-scripts-migration-assets` 分支并 sha256 回读 ok：
+
+- <https://github.com/SparkElf/deepseek-harness-plus/raw/verify-scripts-migration-assets/skill-center-panel-desktop.png>
+- <https://github.com/SparkElf/deepseek-harness-plus/raw/verify-scripts-migration-assets/skill-center-detail-desktop.png>
 
 状态标记：⏳ 待迁移；🗑 批N删除（理由分类见下，原件留 git 史）；✅ 已转 kit 任务。
 
@@ -21,6 +40,7 @@
 
 | 脚本 | 硬编码端口 | 命中流 | 基线发现数 | kit 替代 | 状态 |
 |---|---|---|---|---|---|
+| `scripts/check-skill-center-panel.mjs` | 3080 | — | 2 | kit fixtures/auth + flows.navSkills + shot | ✅ 批5转 kit（活载体实测绿） |
 | `scripts/deploy/verify-client.mjs` | 3080 | — | 0 | — | ✅ 无需迁移（纯 HTTP boot 清单探针，无浏览器载体；URL 已参数化） |
 | `tests/bot-scope-web/bot-scope.spec.mjs` | — | nav-knowledge, nav-skills, nav-agents, open-super-assistant | 0 | flows.nav-knowledge, flows.nav-skills, flows.nav-agents, flows.open-super-assistant | ⛔ 豁免（CI-only Playwright） |
 | `tests/bot-scope-web/support/dev-instance.mjs` | — | nav-knowledge | 0 | flows.nav-knowledge | ⛔ 豁免（CI-only Playwright） |
