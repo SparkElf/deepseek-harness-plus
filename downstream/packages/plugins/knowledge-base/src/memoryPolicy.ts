@@ -1,5 +1,5 @@
 /**
- * Memory policy: the redline and AI-provenance decisions the Host must enforce.
+ * Memory policy: the redline and AI-origin decisions the Host must enforce.
  *
  * This module is deliberately a pure function set. It never reads configuration,
  * the filesystem or the caller's session; the authenticated viewer and the loaded
@@ -39,7 +39,7 @@ export type { GraphViewer, MemoryAuthority, MemoryOrigin, MemoryReviewStatus }
 /** The actions a caller can ask the policy about. */
 export type MemoryAction = 'view' | 'subscribe' | 'internalize' | 'edit' | 'publish' | 'setAuthority'
 
-/** The node fields the policy reads. Provenance stays optional so a legacy node
+/** The node fields the policy reads. Origin stays optional so a legacy node
  * that predates the field reaches the publish guard instead of being typed away. */
 export type PolicyNode = Pick<LoadedGraphNode, 'id' | 'authority' | 'internalizable'>
   & Partial<Pick<LoadedGraphNode, 'origin' | 'reviewStatus'>>
@@ -94,7 +94,7 @@ export interface RuntimeInjectionTags {
  * The node shape {@link runtimeInjectionTags} reads.
  *
  * A full `LoadedGraphNode` is assignable. The optional members let a legacy node
- * that predates the provenance field still be injected with the human fallback.
+ * that predates the origin field still be injected with the human fallback.
  */
 export type RuntimeInjectionNode = Pick<LoadedGraphNode, 'authority'>
   & Partial<Pick<LoadedGraphNode, 'origin' | 'internalizable'>>
@@ -147,7 +147,7 @@ function allow(): PolicyDecision {
 }
 
 /**
- * Decide one memory action against the subject's redline/provenance policy.
+ * Decide one memory action against the subject's redline/origin policy.
  *
  * The function is intentionally strict about missing context: an action that needs
  * a subject denies instead of guessing, and publish/setAuthority need an explicit
@@ -198,7 +198,7 @@ export function decideMemoryAction(input: DecideMemoryActionInput): PolicyDecisi
     case 'publish':
       if (input.node === undefined) return deny('missing-subject')
       // AI-generated content is publishable, but an unstamped node has no
-      // provenance and must not silently become published knowledge.
+      // origin and must not silently become published knowledge.
       if (input.node.origin === undefined) return deny('missing-origin')
       if (!hasPublishRights(input.viewer, input.isOwner)) return deny('admin-or-owner-required')
       return allow()

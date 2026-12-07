@@ -216,7 +216,7 @@ describe('migration reconciliation against the new manifest', () => {
     expect(independent?.origin).toBe('ai')
     expect(independent?.reviewStatus).toBe('draft')
 
-    // The provenance is present in the serialized node data, not just a field
+    // The origin is present in the serialized node data, not just a field
     // a UI could reconstruct from somewhere else.
     const serialized = JSON.stringify(loaded.nodes)
     expect(serialized).toContain('"origin":"ai"')
@@ -224,7 +224,7 @@ describe('migration reconciliation against the new manifest', () => {
     // `generatedBy` is part of the design's frontmatter (design §7) but not of
     // the loader's GraphNodeAttributes contract (interfaces §1), so it must
     // survive in the migrated body even though the attribute projection drops
-    // it. That keeps the provenance recoverable without inventing a field.
+    // it. That keeps the origin recoverable without inventing a field.
     const independentBody = await readFile(join(root, '图谱文档/采购图谱/模板/独立文档.md'), 'utf8')
     expect(independentBody).toContain('generatedBy: model/fixture')
     expect(independentBody).toContain('origin: ai')
@@ -238,7 +238,7 @@ describe('migration reconciliation against the new manifest', () => {
   })
 })
 
-describe('AI provenance gates publishing', () => {
+describe('AI origin gates publishing', () => {
   const admin: GraphViewer = {
     userId: 'admin-1',
     isAdmin: true,

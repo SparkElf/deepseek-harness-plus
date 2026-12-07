@@ -119,7 +119,7 @@ describe('fetchChunkGroups', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       path: '/workspace/department/scan.pdf',
       unionBoxes: [{ page: 1, bbox: '[0.05,0.1,0.95,0.9]' }, { page: 2, bbox: '[0.1,0.2,0.8,0.7]' }],
-      // Raw provenance is still present and must not be painted.
+      // Raw source boxes are still present and must not be painted.
       boxes: [{ page: 1, bbox: '[0.1,0.1,0.2,0.2]' }, { page: 1, bbox: '[0.3,0.3,0.4,0.4]' }],
     }), { status: 200, headers: { 'content-type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
@@ -742,7 +742,7 @@ describe('native fileLink styling', () => {
   })
 })
 
-describe('office path + chunkId provenance', () => {
+describe('office path + chunkId source', () => {
   it('carries chunkText/paragraphs/chunkOrdinal into the citation branch', async () => {
     const { resolveOpenTarget } = await import('../src/client/citation-view.ts')
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
@@ -831,7 +831,7 @@ describe('citation line verification and chunk identity', () => {
     return lines.join('\n')
   }
 
-  function provenance(ordinal: number, key: string, chunkText: string): string {
+  function sourceResponse(ordinal: number, key: string, chunkText: string): string {
     return JSON.stringify({
       docId: 49, chunkId: 25863 + ordinal, chunkKey: key, chunkOrdinal: ordinal,
       path: 'global/规则.docx', chunkText, quote: chunkText.slice(0, 40), boxes: [],
@@ -845,9 +845,9 @@ describe('citation line verification and chunk identity', () => {
       if (href.endsWith('/knowledge-base/api/resolve')) {
         const body = JSON.parse(String(init?.body)) as { line?: number }
         if (body.line === 69) {
-          return Promise.resolve(new Response(provenance(options.retryOrdinal ?? 6, options.retryKey ?? '1fe09e0dbfb4184d', options.retryText ?? LINE), { status: 200 }))
+          return Promise.resolve(new Response(sourceResponse(options.retryOrdinal ?? 6, options.retryKey ?? '1fe09e0dbfb4184d', options.retryText ?? LINE), { status: 200 }))
         }
-        return Promise.resolve(new Response(provenance(8, 'wrongchunk', WRONG), { status: 200 }))
+        return Promise.resolve(new Response(sourceResponse(8, 'wrongchunk', WRONG), { status: 200 }))
       }
       if (href.endsWith('/knowledge-base/api/read')) {
         return Promise.resolve(new Response(JSON.stringify({ kind: 'text', content: source }), { status: 200 }))

@@ -10,7 +10,7 @@
 
 `render_chart` 接收：
 
-- `sourceResultRef`：恰好一个生成该图表的数据结果引用，仅作为 provenance。
+- `sourceResultRef`：恰好一个生成该图表的数据结果引用，仅作为来源引用。
 - `option`：完整、JSON 可序列化的 ECharts option；必须包含历史 replay 所需的数据。
 - `title`：可选的短图表标题。
 
@@ -37,7 +37,7 @@ Web Client 为 `render_chart` 注册 keyed tool view，并负责 ECharts 初始�
 仓库测试覆盖：
 
 - Host tool canonical result 与 durable presentation metadata
-- 空 provenance 拒绝
+- 空来源引用拒绝
 - Host real Loader composition
 - Client keyed view 注册与 lifecycle disposal
 - Client real Loader composition
@@ -58,11 +58,11 @@ The current `feat/chart` branch is release-candidate source. This document does 
 
 `render_chart` accepts:
 
-- `sourceResultRef`: exactly one result reference used to prepare the chart, retained only as provenance.
+- `sourceResultRef`: exactly one result reference used to prepare the chart, retained only as a source reference.
 - `option`: a complete JSON-serializable ECharts option containing the data required for history replay.
 - `title`: an optional short chart title.
 
-The Host stores the complete option in the durable tool result. A direct call uses presentation metadata; a nested Code Mode call appends a chart-owned block to `tool/code-dispatch.content`, whose log-only content never re-enters model context. The Web Client validates both projections through the same parser. History replay, resume, and fork therefore do not depend on a still-live DataOps resultRef; `sourceResultRef` records provenance only.
+The Host stores the complete option in the durable tool result. A direct call uses presentation metadata; a nested Code Mode call appends a chart-owned block to `tool/code-dispatch.content`, whose log-only content never re-enters model context. The Web Client validates both projections through the same parser. History replay, resume, and fork therefore do not depend on a still-live DataOps resultRef; `sourceResultRef` records the source reference only.
 
 The Web Client registers a keyed tool view for `render_chart` and owns ECharts initialization, `setOption`, container resize, Harness light/dark theme changes, and disposal. The normal completed result shows the title and interactive chart rather than option JSON, resultRef, package names, or Host/Client implementation explanations. Loading, unavailable, and failure states expose only necessary user-facing state, and raw renderer exceptions are not surfaced in the normal UI.
 
@@ -85,7 +85,7 @@ The package declares Host composition through `dsh.bundle` and its Web Client en
 Repository tests cover:
 
 - Host canonical result and durable presentation metadata
-- rejection of blank provenance
+- rejection of blank source references
 - real Host Loader composition
 - keyed Client view registration and lifecycle disposal
 - real Client Loader composition

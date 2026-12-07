@@ -70,6 +70,6 @@ The repository requires an Agent Note for a non-trivial change. This task forbid
 - Do not treat `local` as the baseline; it is 1.3GB smaller than what production runs.
 - Do not prune the runtime image to reach the 2–4GB target before proving which paths DSH resolves.
 
-## Provenance
+## Source evidence
 
 Source tree `dataops` at commit `e5c411e68e83cd3e03897af3c0a6cefca50d3e39`, captured 2026-11-26. The three Dockerfile digests match the B-07 baseline (`413bbee8…`, `bada4021…`, `0fc4b5eb…`). File-level digests and the expected artifact digests are in [inputs.lock.json](../images/workspace/inputs.lock.json); measurements and targets are in [baseline-20261126.json](../images/workspace/acceptance/baseline-20261126.json).

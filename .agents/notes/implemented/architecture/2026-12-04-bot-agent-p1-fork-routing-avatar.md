@@ -22,7 +22,7 @@ P0 ([bot agents are storage-domain entities](2026-12-03-bot-agent-management.md)
 
 **Routing never proposes the super assistant or an unregistered preset.** The built-in stays the user's main assistant; a deleted bot stops being offered immediately because the listener offers only live registrations.
 
-**The avatar marker is creation provenance, not session origin.** A list distinguishes tool-spawned subagents by `sourceToolCallId`, so programmatic children (workflows) and historical entries keep the plain activity dot. Historical catalog versions 0–3 carry no marker and render no avatar.
+**The avatar marker is a creation source record, not session origin.** A list distinguishes tool-spawned subagents by `sourceToolCallId`, so programmatic children (workflows) and historical entries keep the plain activity dot. Historical catalog versions 0–3 carry no marker and render no avatar.
 
 ## Alternatives considered
 

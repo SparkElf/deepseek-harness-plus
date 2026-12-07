@@ -276,7 +276,7 @@ kb://doc/<docId>/chunk/<key>
 
 ### 分块与 bbox 契约
 
-- `kb_chunk_boxes` 按提取块（段落/表格行/OCR block）逐条保存 provenance，供排查与
+- `kb_chunk_boxes` 按提取块（段落/表格行/OCR block）逐条保存来源块，供排查与
   重新聚合使用，**不是**前端绘制粒度。
 - `POST /knowledge-base/api/chunk`、`/api/resolve` 与 `kb_search` 的 `boxes` 字段均为
   **每页 1 个 union**；`kb_chunk_unions` 缓存该结果，旧索引没有缓存时由 API 现算。

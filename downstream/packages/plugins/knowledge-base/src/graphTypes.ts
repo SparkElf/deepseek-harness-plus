@@ -46,7 +46,7 @@ export interface KnowledgeGraphDocument {
   date?: string
   /** First paragraph after the H1, when the file has one. */
   summary?: string
-  /** Optional provenance: `ai`/`mixed` renders the [AI 生成] badge. */
+  /** Optional origin: `ai`/`mixed` renders the [AI 生成] badge. */
   origin?: KnowledgeGraphOrigin
   /** Optional review lifecycle: `reviewed`/`approved` renders [已审核]. */
   reviewStatus?: KnowledgeGraphReviewStatus
@@ -78,7 +78,7 @@ export interface KnowledgeGraphTopic {
   path: string
   /** Documents below the topic folder, including nested document folders. */
   documents: KnowledgeGraphDocument[]
-  /** Optional provenance for the topic card; mirrors the node-level field. */
+  /** Optional origin for the topic card; mirrors the node-level field. */
   origin?: KnowledgeGraphOrigin
   /** Optional review lifecycle for the topic card. */
   reviewStatus?: KnowledgeGraphReviewStatus
@@ -145,7 +145,7 @@ export interface KnowledgeGraphNode {
   links: KnowledgeGraphLink[]
   /** What the header states beside the breadcrumb. */
   counts: { topics: number; links: number; documents: number }
-  /** Optional provenance for the graph row; absent on graphs scanned before it existed. */
+  /** Optional origin for the graph row; absent on graphs scanned before it existed. */
   origin?: KnowledgeGraphOrigin
   /** Optional review lifecycle for the graph row. */
   reviewStatus?: KnowledgeGraphReviewStatus

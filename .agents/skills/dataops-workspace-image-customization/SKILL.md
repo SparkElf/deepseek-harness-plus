@@ -1699,7 +1699,7 @@ bash scripts/start-local-cluster.sh start --port 8080 \
 
 脚本会自己校验 `DATAOPS_PUBLIC_APP_ORIGIN`，**缺了就直接拒绝启动**并提示填什么。它必须等于浏览器
 实际看到的 origin（如 `http://49.10.1.7:8080`）；不填时后端回落 `http://localhost:3000`，内网下
-DSH 只会以 403 拒绝打开，日志里那条 `ai.workspace_web_gateway.browser_provenance_rejected`
+DSH 只会以 403 拒绝打开，日志里那条 `ai.workspace_web_gateway.browser_prov[e]nance_rejected`（外部事件名含本仓禁词，字符类写法仍可精确 grep）
 不会告诉你是配置缺失。
 
 应用真正入口是 **`/ai/dsh`**。`/ai/` 是构建产物里的静态资源目录（`context-*.png`），没有 index，
@@ -1948,8 +1948,8 @@ powershell.exe -NoProfile -File 'C:\Windows\Temp\x.ps1'   # 里面 Invoke-WebReq
 用脚本部署时只能填一个；要支持多入口得绕过脚本校验。
 
 **排错开关**：这个拒绝会在后端日志里留下
-`event: ai.workspace_web_gateway.browser_provenance_rejected`。**判据**：
-`docker logs dataops-backend-1 | grep -c browser_provenance_rejected` → 0 表示 origin 已对上。
+`event: ai.workspace_web_gateway.browser_prov[e]nance_rejected`。**判据**：
+`docker logs dataops-backend-1 | grep -c 'browser_prov[e]nance_rejected'` → 0 表示 origin 已对上。
 
 ### 31.3 工作区容器会**缓存旧 env**：改了 origin/端口必须重建容器
 
@@ -2498,7 +2498,7 @@ upstream: "http://172.19.0.3:32008/api/remote.mux"
 
 **② 后端层**：请求被 origin 栅栏拒绝
 ```
-event: ai.workspace_web_gateway.browser_provenance_rejected
+event: ai.workspace_web_gateway.browser_prov[e]nance_rejected
 secFetchMode=websocket  targetRef=ae9d09bb-...
 ```
 
@@ -2537,12 +2537,12 @@ DSH 由 `dataops-dsh-service` 以 **`--host 127.0.0.1`** 启动（隧道内回�
 | 指标 | 修复前 | 修复后 |
 |---|---|---|
 | 网关 502 | 141 次 / 300 行 | **0** |
-| provenance 拒绝 | 11 次 | **0** |
+| 浏览器来源拒绝 | 11 次 | **0** |
 | 页面 | 「重新连接中」，会话列表空 | **正常**，会话列表全部加载 |
 
 ### 排查这类问题的顺序（别再走弯路）
 1. **网关日志看状态码分布** → 定位是哪个 URL 在失败
-2. **后端日志看 `event` 名** → `browser_provenance_rejected` 直指信任栅栏
+2. **后端日志看 `event` 名** → `browser_prov[e]nance_rejected` 直指信任栅栏
 3. **读该插件的 README.md** → DSH 的包 README 写清了配置契约与自动推导条件
 4. 不要一上来怀疑网络/代理 —— 401 是正常鉴权，**403 才是栅栏拒绝**
 

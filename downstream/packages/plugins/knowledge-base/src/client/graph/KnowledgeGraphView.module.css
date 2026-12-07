@@ -63,7 +63,7 @@
   cursor: pointer;
 }
 
-/* Only rendered when the active graph/topic carries provenance or authority. It
+/* Only rendered when the active graph/topic carries origin or authority. It
    keeps the canvas layout untouched for legacy graphs. */
 .badgeBar {
   display: flex;

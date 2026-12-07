@@ -5,7 +5,7 @@
 - **真机（admin pid 21425，已安装 4845，target `http://127.0.0.1:32008`）冷点击首框 1.74–2.05s**，热点击 45–58ms；首框在第 14 页、视口内，`scrollTop=13274 / scrollHeight=19283 / clientHeight=1024`，**不再停在末页**。
 - 只 materialize 目标页：`chunkOrdinal=12 → estimate=13 → primary=[14,13]`，先到 14；页面文本层就绪前用 PDF 文本 fast path 出框，DOM 文本层就绪后精修。
 - 不再调用 `renderAllPdfPages`，不再扫 19 页；后续页只在窗口未命中时作为正确性回退。
-- 同一 doc 的页面文本、已确认块页、chunk provenance 都做了缓存，重复点击直接命中。
+- 同一 doc 的页面文本、已确认块页、chunk 来源信息都做了缓存，重复点击直接命中。
 - union 蓝框 / amber 命中框 / 官方 `fileLink` chip 样式未改。
 
 ## 复现（修复前基线）

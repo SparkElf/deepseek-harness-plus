@@ -325,7 +325,7 @@ export function Sidebar(props: { ctx: Context; store: SidebarStore }) {
     draggingRef.current = draggingBottom
     if (!draggingBottom) measureCenter()
     // draggingRef is a stable ref object from useCenterColumn (same
-    // provenance note as the hook's own comments).
+    // origin note as the hook's own comments).
   }, [draggingBottom, measureCenter, draggingRef])
 
   // Clamp mirror of setBottomHeight for mid-drag values (the store re-clamps

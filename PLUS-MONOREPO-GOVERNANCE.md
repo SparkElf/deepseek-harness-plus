@@ -151,7 +151,7 @@ downstream publish       # 可选：发布变更的 @sparkelf 包
 - 旧仓库 README 加迁移说明，并打最终 tag；
 - 观察 1–2 个 release cycle（或 30 天）后再决定是否 delete。
 
-删除只适用于：没有唯一 commit/tag/issue/release、没有 npm provenance 依赖、团队确认不回滚、且有完整备份。
+删除只适用于：没有唯一 commit/tag/issue/release、没有 npm attestation 依赖、团队确认不回滚、且有完整备份。
 
 ### 1.9 构建发版流程影响
 

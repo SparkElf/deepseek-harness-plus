@@ -155,7 +155,7 @@ export function KnowledgeGraphView(props: KnowledgeGraphViewProps) {
   const graphBadges = activeGraph === undefined ? [] : originBadgeItems(activeGraph)
   const topicBadges = activeTopic === undefined ? [] : originBadgeItems(activeTopic)
   // The bar speaks for the subject currently on screen: the selected topic when it
-  // carries provenance, otherwise the graph itself. The tree already keeps the
+  // carries origin, otherwise the graph itself. The tree already keeps the
   // other level's chips visible, so the canvas does not need a second stack.
   const topicHasBadges = activeTopic !== undefined && topicBadges.length > 0
   const badgeSubject = topicHasBadges ? activeTopic : activeGraph

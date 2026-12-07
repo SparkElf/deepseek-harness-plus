@@ -248,7 +248,7 @@ export function parseBoxes(raw: string | undefined): CitationBox[] | undefined {
   if (raw.trim().startsWith('[') || raw.trim().startsWith('{')) {
     try { values = JSON.parse(raw) as unknown } catch { return undefined }
   }
-  // MinerU provenance stores `bbox` as a JSON object: {"bbox":[x1,y1,x2,y2],...}.
+  // MinerU source-box data stores `bbox` as a JSON object: {"bbox":[x1,y1,x2,y2],...}.
   if (typeof values === 'object' && values !== null && !Array.isArray(values)) {
     const record = values as Record<string, unknown>
     if (record.bbox !== undefined) values = record.bbox

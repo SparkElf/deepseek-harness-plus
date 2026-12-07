@@ -24,6 +24,6 @@
 
 ## 发布流程
 
-主题分支整合验证 → 合入 dev 并推送 → 等待 Linux/Windows/plugin-mount CI → dev 合入 main → tag `v0.28.0-alpha.0` → GitHub prerelease → Release workflow 使用 npm Trusted Publishing / OIDC → 检查 npm alpha、latest 和 provenance。
+主题分支整合验证 → 合入 dev 并推送 → 等待 Linux/Windows/plugin-mount CI → dev 合入 main → tag `v0.28.0-alpha.0` → GitHub prerelease → Release workflow 使用 npm Trusted Publishing / OIDC → 检查 npm alpha、latest 和 attestation。
 
 此记录中的本地结果不代替远端 CI 或实际 npm 发布结果。3080 独立预览实例保留，3384 与真实用户 profile 不变。
