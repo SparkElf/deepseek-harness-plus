@@ -59,6 +59,20 @@ describe('npm baseline package discovery', () => {
     ])
   })
 
+  it('excludes the Plus family publish set from the official baseline', () => {
+    const root = fixture([
+      'packages/core/session/package.json',
+      'packages/bundle/plus/package.json',
+      'packages/plus/backup/package.json',
+      'vendor/cordis/package.json',
+    ])
+
+    expect(discoverNpmBaselineManifests(root)).toEqual([
+      'packages/core/session/package.json',
+      'vendor/cordis/package.json',
+    ])
+  })
+
   it('retains experimental packages when the configured denylist is empty', () => {
     const manifests = [
       'packages/experimental/inspector/package.json',

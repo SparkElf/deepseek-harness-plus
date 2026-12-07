@@ -1,5 +1,13 @@
 /** Explicit exceptions and Host packages for the published dependency policy. */
 
+/**
+ * Scope whose packages publish the ranged-compatibility patchset: their workspace
+ * members are peers at published version ranges spanning the supported official base
+ * lines. The official npm-section topology and workspace ranges do not apply to these
+ * manifests; Host runtime export classification and root-provided type packages still do.
+ */
+export const RANGED_COMPATIBILITY_PACKAGE_SCOPE = '@sparkelf/'
+
 /** Packages treated as Client/Host packages without declaring `dsh.client`. */
 const CLIENT_FACE_INCLUDE: readonly string[] = []
 
@@ -75,6 +83,8 @@ const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
  */
 const SAFE_HOST_DEPENDENCY_EXPORTS = {
   '@deepseek-ai/dsh-atomic-write': ['withFileLock', 'writeFileAtomic'],
+  // Pure YAML parsing of the caller's content; each call builds its own line counter and document.
+  '@deepseek-ai/cordis-plugin-include': ['parseEntryYaml'],
   '@deepseek-ai/dsh-deque': ['Deque'],
   // Pure rendering of the caller's own value; no shared class identity or module state.
   '@deepseek-ai/dsh-error': ['errorMessage'],
@@ -82,6 +92,8 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
   '@deepseek-ai/dsh-fs-env': ['EnvironmentFiles'],
   // Builds a dispatcher from the resolved proxy policy; the caller owns and closes it.
   '@deepseek-ai/dsh-http-proxy': ['createRouteDispatcher'],
+  // Pure path resolution from the caller's configured value and environment mapping.
+  '@deepseek-ai/dsh-home-paths': ['resolveDshHome'],
   // Only read the caller's Context or make structural calls on the caller's launch snapshot; the fallback creates a
   // plain object on the spot, and neither function checks class identity or keeps module state.
   '@deepseek-ai/dsh-launch-environment': ['launchEnvironmentOf', 'launchedThroughSsh'],
@@ -96,7 +108,8 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
   // Messages and assembled blocks are plain data. Each caller owns its assembler.
   '@deepseek-ai/dsh-llm': ['BlockAssembler', 'callConfigEquals', 'createUserMessage'],
   '@deepseek-ai/dsh-session-format': ['sessionFormatLogFilename'],
-  '@deepseek-ai/dsh-storage-domain': ['defineDomain'],
+  // Both return plain declarations over the caller's own schema; nothing shares identity.
+  '@deepseek-ai/dsh-storage-domain': ['defineDomain', 'domainTable'],
   '@deepseek-ai/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
   // Both operate only on the caller's subprocess service and handle; the module memoizes only the binary path.
   '@deepseek-ai/dsh-util-ripgrep': ['readRipgrepLines', 'spawnRipgrep'],

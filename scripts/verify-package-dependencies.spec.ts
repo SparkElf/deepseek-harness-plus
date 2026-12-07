@@ -1390,3 +1390,50 @@ describe('root-provided type packages', () => {
     expect(collectRootTypePackageViolations(rootManifest, packages)).toEqual([])
   })
 })
+
+describe('ranged-compatibility scope exemption', () => {
+  const publishedRanges: PackageDependencyManifest = {
+    name: '@sparkelf/dsh-plugin-probe',
+    dependencies: { '@deepseek-ai/dsh-runtime': '^0.1.6-alpha.1 || ^0.2.2-rc.2' },
+    devDependencies: { [CORDIS]: 'workspace:^', '@deepseek-ai/dsh-runtime': 'workspace:^' },
+    peerDependencies: { [CORDIS]: '>=4.0.1', '@deepseek-ai/dsh-runtime': '^0.1.6-alpha.1 || ^0.2.2-rc.2' },
+  }
+
+  function sparkelfFacts(manifest: PackageDependencyManifest): PackageDependencyFacts {
+    return { ...facts(manifest), manifestPath: 'packages/plus/probe/package.json' }
+  }
+
+  it('accepts published peer ranges and section topology for @sparkelf manifests', () => {
+    const subject = sparkelfFacts(publishedRanges)
+    const state = { facts: [subject], packages: [], policyViolations: [], workspaceNames: subject.workspaceNames }
+
+    expect(collectPackageDependencyViolations(state)).toEqual([])
+  })
+
+  it('still enforces section topology and workspace ranges on official manifests', () => {
+    const subject = sparkelfFacts({ ...publishedRanges, name: '@deepseek-ai/dsh-probe' })
+    const state = { facts: [subject], packages: [], policyViolations: [], workspaceNames: subject.workspaceNames }
+
+    expect(collectPackageDependencyViolations(state).length).toBeGreaterThan(0)
+  })
+
+  it('leaves @sparkelf manifests unchanged under repair', () => {
+    const subject = sparkelfFacts(publishedRanges)
+    const before = JSON.stringify(subject.manifest)
+
+    repairPackageDependencyManifest(subject)
+
+    expect(JSON.stringify(subject.manifest)).toBe(before)
+  })
+
+  it('still removes root-provided type packages from @sparkelf manifests', () => {
+    const { rootManifest, packages } = workspaceFixture({
+      'package.json': { name: 'root', devDependencies: { '@types/react': '~19.3.2', '@types/react-dom': '~19.3.0' } },
+      'packages/plus/probe/package.json': { name: '@sparkelf/dsh-plugin-probe', devDependencies: { '@types/react': '~19.3.2' } },
+    })
+
+    expect(collectRootTypePackageViolations(rootManifest, packages)).toEqual([
+      rootTypeRemoval('packages/plus/probe/package.json', 'devDependencies.@types/react'),
+    ])
+  })
+})

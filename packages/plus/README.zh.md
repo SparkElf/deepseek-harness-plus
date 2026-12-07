@@ -16,7 +16,6 @@ kind: "package-group"
 | Package | 职责 | ctx key |
 |---|---|---|
 | [`backup/`](backup/README.zh.md) | 基于文件的DSH home流式export/restore及Settings Backup UI | 注册WebServer routes与Settings UI；不新增service |
-| [`subagent-settings/`](subagent-settings/README.zh.md) | settings-backed continuous/one-shot delegation及一个“子代理”Settings section | 消费official Subagent、Settings、Tool与Client slot services |
 | [`mcp-credentials/`](mcp-credentials/README.zh.md) | 带current credential-backed Bearer transport的official MCP client replacement | mount后注册namespaced MCP tools |
 | [`web-search-mixed/`](web-search-mixed/README.zh.md) | 回落搜索路由器：主注册提供方优先，缺失、不可用或失败时用备用提供方 | 向`ctx.web`注册一个搜索提供方 |
 

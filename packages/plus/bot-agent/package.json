@@ -96,8 +96,6 @@
     "@deepseek-ai/dsh-util-text-search": "workspace:^",
     "@deepseek-ai/dsh-workspace": "workspace:^",
     "@deepseek-ai/dsh-package-manifest": "workspace:^",
-    "@types/react": "~19.3.2",
-    "@types/react-dom": "~19.3.0",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

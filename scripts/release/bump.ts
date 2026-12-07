@@ -390,7 +390,7 @@ function main(): void {
     },
     allowPositionals: true,
   })
-  if (values.family === undefined) throw new Error('usage: bump.ts --family <dsh|vendor> [version]')
+  if (values.family === undefined) throw new Error('usage: bump.ts --family <dsh|plus|vendor> [version]')
 
   const family = releaseFamily(values.family)
   const root = process.cwd()
