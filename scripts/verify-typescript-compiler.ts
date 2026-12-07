@@ -60,6 +60,8 @@ const ENTRY_OWNED: ReadonlySet<string> = new Set([
   COMPILER_ENTRY,
   'scripts/typescript-compiler.spec.ts',
   'scripts/verify-typescript-compiler.spec.ts',
+  // The gate classifier spec asserts on command text that names compilers; it starts none.
+  'scripts/deploy/serial-heavy.spec.ts',
 ])
 
 /**
@@ -421,8 +423,8 @@ function main(): void {
     console.error('TypeScript 7 in the root package and TypeScript 6 in workspace packages that declare typescript.\n')
     for (const violation of violations) console.error(`  ${violation.file} (${violation.where}): ${violation.text}`)
     console.error(`\nIn a package script use \`${COMPILER_COMMAND_NAME} <arguments>\`; in a workflow, hook, or shell script,`)
-    console.error(`\`pnpm exec ${COMPILER_COMMAND_NAME} <arguments>\`. A repository script imports ${COMPILER_ENTRY}: it resolves the`)
-    console.error('command\'s compiler once with resolveCommandCompiler and starts it with implementationArgs.')
+  console.error(`\`pnpm exec ${COMPILER_COMMAND_NAME} <arguments>\`. A repository script imports ${COMPILER_ENTRY}: it resolves the`)
+  console.error('command\'s compiler once with resolveCommandCompiler and starts each batch step with compilerInvocation.')
   }
   for (const problem of problems) console.error(`verify-typescript-compiler: ${problem}`)
   process.exit(1)

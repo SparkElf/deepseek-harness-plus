@@ -2,22 +2,31 @@
 # Three-tier kernel-flock + MemAvailable + NODE_OPTIONS + cgroup v2 gate for multi-agent jobs.
 #
 # Usage:
-#   /root/.dsh/serial-heavy.sh [--light|--medium|--heavy|--no-slot|--auto] <command...>
-#   /root/.dsh/serial-heavy.sh --status
+#   serial-heavy.sh [--light|--medium|--heavy|--no-slot|--auto] <command...>
+#   serial-heavy.sh --status
 #
 # Tiers:
 #   --light / --no-slot : up to DSH_LIGHT_SLOTS (default 3) concurrent flock slots,
 #                         MemAvailable >= 2.5G, NODE_OPTIONS --max-old-space-size=1536,
-#                         cgroup v2 MemoryHigh=2G MemoryMax=3G MemorySwapMax=256M
+#                         cgroup v2 MemoryHigh=2G MemoryMax=3G MemorySwapMax=256M CPUQuota=200%
 #   --medium            : up to DSH_MEDIUM_SLOTS (default 2) concurrent flock slots,
 #                         MemAvailable >= 4.0G, NODE_OPTIONS --max-old-space-size=3072,
-#                         cgroup v2 MemoryHigh=3500M MemoryMax=4500M MemorySwapMax=512M
-#   --heavy             : 1 exclusive flock slot (/root/.dsh/heavy.lock),
+#                         cgroup v2 MemoryHigh=3500M MemoryMax=4500M MemorySwapMax=512M CPUQuota=300%
+#   --heavy             : 1 exclusive flock slot ($DSH_HOME/heavy.lock),
 #                         MemAvailable >= 7.0G, NODE_OPTIONS --max-old-space-size=4096,
-#                         cgroup v2 MemoryHigh=8G MemoryMax=10G MemorySwapMax=1G
-#   --auto (default)    : fail-closed classifier; unambiguous single-pkg vitest/lint/pairing
-#                         routes to light, pnpm install/tsdown/rebuild-client routes to medium,
-#                         full builds/typecheck/coverage/docker/unknown commands route to heavy.
+#                         cgroup v2 MemoryHigh=8G MemoryMax=10G MemorySwapMax=1G CPUQuota=400%
+#   --auto (default)    : fail-closed classifier; single-project compiles, vitest, and pairing
+#                         route to light, pnpm install/tsdown/multi-project compiles route to medium,
+#                         aggregate typecheck/full builds/lint/coverage/docker/unknown route to heavy.
+#
+# Local policy (CI=true exempts both guards):
+#   - Lint never runs locally: oxlint, run-oxlint.ts, tsrs-lint, and `pnpm run lint*` are refused.
+#     GitHub PR CI owns the lint gate; daily dev uses IDE diagnostics, tsrs typecheck, focused tests.
+#   - Compiler fallback is refused: DSH_TYPESCRIPT_COMPILER=typescript6/typescript7 and
+#     typecheck:cross-check need DSH_ALLOW_LOCAL_TS6=1 / DSH_ALLOW_LOCAL_TS7=1 for edge debugging.
+#
+# Sourcing this file defines its functions without running the gate, so specs can exercise
+# classify_command and the guards directly.
 set -euo pipefail
 
 DSH_HOME_DIR="${DSH_HOME:-/root/.dsh}"
@@ -32,7 +41,7 @@ LIGHT_MIN_AVAIL_KB="${DSH_LIGHT_MIN_AVAIL_KB:-2621440}"    # 2.5 GiB
 MEDIUM_MIN_AVAIL_KB="${DSH_MEDIUM_MIN_AVAIL_KB:-4194304}"  # 4.0 GiB
 HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-7340032}"    # 7.0 GiB
 
-mkdir -p "$LOCK_DIR" "$COMPILE_CACHE_DIR"
+LOCK_FILE_HELD=""
 
 mem_available_kb() {
   awk '/MemAvailable/{print $2; exit}' /proc/meminfo
@@ -66,6 +75,14 @@ classify_command() {
     printf 'heavy'
     return
   fi
+  # Aggregate programs (root tsconfig.host/client/solution) and the type-aware lint backend are heavy.
+  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])tsrs-lint' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsc-compat[[:space:]]+(-b|-p|--build|--project)[[:space:]]+(--noCheck[[:space:]]+)?tsconfig\.' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsc[[:space:]]+(-b|-p|--build|--project)[[:space:]]+tsconfig\.' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsrs[[:space:]]+(-b|-p|--build|--project)[[:space:]]+tsconfig\.'; then
+    printf 'heavy'
+    return
+  fi
   if printf '%s' "$cmd" | grep -Eiq '(run-oxlint\.ts|(^|[^[:alnum:]_.-])oxlint)([[:space:]]|$|[;&|])' && ! printf '%s' "$cmd" | grep -Fq '.oxlintrc.staged.json'; then
     printf 'heavy'
     return
@@ -74,7 +91,17 @@ classify_command() {
     printf 'medium'
     return
   fi
-  if printf '%s' "$cmd" | grep -Eiq '(vitest|test:stage-package|test:focused|tsc-compat[[:space:]]+-b[[:space:]]+packages/|\.oxlintrc\.staged\.json|verify-translation-pairing|verify-md-links|verify-agent-note-|dsh-verify-3091)'; then
+  # Two or more project paths after -b make a multi-project compile: medium.
+  if printf '%s' "$cmd" | grep -Eiq 'tsc-compat[[:space:]]+(-b|--build)[[:space:]]+(--noCheck[[:space:]]+)?[^[:space:]-][^[:space:]]*[[:space:]]+[^[:space:]-]' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsc[[:space:]]+(-b|--build)[[:space:]]+(--noCheck[[:space:]]+)?[^[:space:]-][^[:space:]]*[[:space:]]+[^[:space:]-]' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsrs[[:space:]]+(-b|--build)[[:space:]]+(--noCheck[[:space:]]+)?[^[:space:]-][^[:space:]]*[[:space:]]+[^[:space:]-]'; then
+    printf 'medium'
+    return
+  fi
+  if printf '%s' "$cmd" | grep -Eiq '(vitest|test:stage-package|test:focused|\.oxlintrc\.staged\.json|verify-translation-pairing|verify-md-links|verify-agent-note-|dsh-verify-3091)' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsc-compat[[:space:]]+(-b|-p|--build|--project)[[:space:]]+(--noCheck[[:space:]]+)?(packages|apps|native|vendor)/' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsc[[:space:]]+(-b|-p|--build|--project)[[:space:]]+(packages|apps|native|vendor)/' \
+    || printf '%s' "$cmd" | grep -Eiq 'tsrs[[:space:]]+(-b|-p|--build|--project)[[:space:]]+(packages|apps|native|vendor)/'; then
     printf 'light'
     return
   fi
@@ -83,15 +110,16 @@ classify_command() {
 
 guard_local_full_lint() {
   [ "${CI:-}" = "true" ] && return 0
-  [ "${DSH_ALLOW_LOCAL_LINT:-0}" = "1" ] && return 0
   local cmd="$*"
-  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])(pnpm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|npm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|(run-oxlint\.ts|oxlint)([[:space:]]|$|[;&|]))' \
-    && ! printf '%s' "$cmd" | grep -Fq '.oxlintrc.staged.json'; then
+  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])tsrs-lint' || printf '%s' "${OXLINT_TSGOLINT_PATH:-}" | grep -Fq 'tsrs-lint'; then
+    echo "serial-heavy: tsrs-lint must not run on this host; CI lint uses the pinned oxlint backend. Use tsrs typecheck and focused tests locally." >&2
+    return 2
+  fi
+  if printf '%s' "$cmd" | grep -Eiq '(^|[^[:alnum:]_-])(pnpm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|npm[[:space:]]+run[[:space:]]+lint([:=[:space:]]|$|[;&|])|(run-oxlint\.ts|oxlint)([[:space:]]|$|[;&|]))'; then
     cat >&2 <<'EOF'
-serial-heavy: local full type-aware lint is disabled by default to prevent host freezes/OOM.
+serial-heavy: lint never runs locally on this host (host freeze/OOM policy).
   Daily dev relies on IDE diagnostics, incremental tsrs typecheck, and focused Vitest;
-  GitHub PR CI runs full type-aware lint. Override only when strictly required with:
-    DSH_ALLOW_LOCAL_LINT=1 /root/.dsh/serial-heavy.sh --heavy <cmd>
+  GitHub PR CI owns the full type-aware lint gate. There is no local override.
 EOF
     return 2
   fi
@@ -109,7 +137,7 @@ guard_local_compiler_fallback() {
     cat >&2 <<'EOF'
 serial-heavy: fallback to typescript6 (8 GiB heap) is disabled on this host; use tsrs.
   Override only for intentional edge-parity checks with:
-    DSH_ALLOW_LOCAL_TS6=1 /root/.dsh/serial-heavy.sh --heavy <cmd>
+    DSH_ALLOW_LOCAL_TS6=1 serial-heavy.sh --heavy <cmd>
 EOF
     return 2
   fi
@@ -188,140 +216,151 @@ run_in_cgroup_or_direct() {
   "$@"
 }
 
-TIER="${DSH_GATE_TIER:-auto}"
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --light|--no-slot)
-      TIER="light"; shift ;;
-    --medium)
-      TIER="medium"; shift ;;
-    --heavy)
-      TIER="heavy"; shift ;;
-    --auto)
-      TIER="auto"; shift ;;
-    --status)
-      show_status; exit 0 ;;
-    --)
-      shift; break ;;
-    -h|--help)
-      sed -n '2,20p' "$0"; exit 0 ;;
-    *)
-      break ;;
-  esac
-done
+main() {
+  local TIER="${DSH_GATE_TIER:-auto}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --light|--no-slot)
+        TIER="light"; shift ;;
+      --medium)
+        TIER="medium"; shift ;;
+      --heavy)
+        TIER="heavy"; shift ;;
+      --auto)
+        TIER="auto"; shift ;;
+      --status)
+        show_status; exit 0 ;;
+      --)
+        shift; break ;;
+      -h|--help)
+        sed -n '2,29p' "$0"; exit 0 ;;
+      *)
+        break ;;
+    esac
+  done
 
-if [ $# -eq 0 ]; then
-  echo "serial-heavy: missing command" >&2
-  exit 2
-fi
-
-guard_local_full_lint "$*"
-guard_local_compiler_fallback "$*"
-
-if [ "$TIER" = "auto" ]; then
-  TIER=$(classify_command "$*")
-fi
-
-# Guarantee Node v24.22.3 first on PATH even if launched from legacy runtime env
-if [ -d "$NODE_BIN_V24" ]; then
-  case ":${PATH}:" in
-    *":${NODE_BIN_V24}:"*) ;;
-    *) export PATH="${NODE_BIN_V24}:${PATH}" ;;
-  esac
-fi
-
-if [ -z "${NODE_COMPILE_CACHE:-}" ]; then
-  export NODE_COMPILE_CACHE="$COMPILE_CACHE_DIR"
-fi
-
-export RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}"
-export TOKIO_WORKER_THREADS="${TOKIO_WORKER_THREADS:-4}"
-
-if [ "${CI:-}" != "true" ]; then
-  if [ "${DSH_ALLOW_LOCAL_TS6:-0}" != "1" ] && [ "${DSH_ALLOW_LOCAL_TS7:-0}" != "1" ]; then
-    export DSH_TYPESCRIPT_COMPILER="tsrs"
-  elif [ -z "${DSH_TYPESCRIPT_COMPILER:-}" ]; then
-    export DSH_TYPESCRIPT_COMPILER="tsrs"
-  fi
-fi
-
-case "$TIER" in
-  light)
-    MIN_AVAIL_KB="$LIGHT_MIN_AVAIL_KB"
-    HEAP_MB="${DSH_LIGHT_HEAP_MB:-1536}"
-    MEM_HIGH="${DSH_LIGHT_MEM_HIGH:-2G}"
-    MEM_MAX="${DSH_LIGHT_MEM_MAX:-3G}"
-    SWAP_MAX="${DSH_LIGHT_SWAP_MAX:-256M}"
-    CPU_QUOTA="${DSH_LIGHT_CPU_QUOTA:-200%}"
-    ;;
-  medium)
-    MIN_AVAIL_KB="$MEDIUM_MIN_AVAIL_KB"
-    HEAP_MB="${DSH_MEDIUM_HEAP_MB:-3072}"
-    MEM_HIGH="${DSH_MEDIUM_MEM_HIGH:-3500M}"
-    MEM_MAX="${DSH_MEDIUM_MEM_MAX:-4500M}"
-    SWAP_MAX="${DSH_MEDIUM_SWAP_MAX:-512M}"
-    CPU_QUOTA="${DSH_MEDIUM_CPU_QUOTA:-300%}"
-    ;;
-  heavy)
-    MIN_AVAIL_KB="$HEAVY_MIN_AVAIL_KB"
-    HEAP_MB="${DSH_HEAVY_HEAP_MB:-4096}"
-    MEM_HIGH="${DSH_HEAVY_MEM_HIGH:-8G}"
-    MEM_MAX="${DSH_HEAVY_MEM_MAX:-10G}"
-    SWAP_MAX="${DSH_HEAVY_SWAP_MAX:-1G}"
-    CPU_QUOTA="${DSH_HEAVY_CPU_QUOTA:-400%}"
-    ;;
-  *)
-    echo "serial-heavy: invalid tier '$TIER'" >&2
+  if [ $# -eq 0 ]; then
+    echo "serial-heavy: missing command" >&2
     exit 2
-    ;;
-esac
-
-export NODE_OPTIONS
-NODE_OPTIONS=$(sanitize_node_options "${NODE_OPTIONS:-}" "$HEAP_MB")
-
-LOCK_FILE_HELD=""
-INNER_DEPTH=$(( ${DSH_SERIAL_HEAVY_DEPTH:-0} + 1 ))
-OUTER_TIER="${DSH_SERIAL_HEAVY_ACTIVE_TIER:-}"
-
-# Avoid self-deadlock on nested calls when an outer tier already holds >= rank lock
-skip_lock=0
-if [ -n "$OUTER_TIER" ]; then
-  if [ "$OUTER_TIER" = "heavy" ]; then
-    skip_lock=1
-  elif [ "$OUTER_TIER" = "medium" ] && [ "$TIER" != "heavy" ]; then
-    skip_lock=1
-  elif [ "$OUTER_TIER" = "light" ] && [ "$TIER" = "light" ]; then
-    skip_lock=1
   fi
-fi
 
-if [ "$skip_lock" -eq 0 ]; then
+  guard_local_full_lint "$*"
+  guard_local_compiler_fallback "$*"
+
+  mkdir -p "$LOCK_DIR" "$COMPILE_CACHE_DIR"
+
+  if [ "$TIER" = "auto" ]; then
+    TIER=$(classify_command "$*")
+  fi
+
+  # Guarantee Node v24.22.3 first on PATH even if launched from legacy runtime env
+  if [ -d "$NODE_BIN_V24" ]; then
+    case ":${PATH}:" in
+      *":${NODE_BIN_V24}:"*) ;;
+      *) export PATH="${NODE_BIN_V24}:${PATH}" ;;
+    esac
+  fi
+
+  if [ -z "${NODE_COMPILE_CACHE:-}" ]; then
+    export NODE_COMPILE_CACHE="$COMPILE_CACHE_DIR"
+  fi
+
+  export RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}"
+  export TOKIO_WORKER_THREADS="${TOKIO_WORKER_THREADS:-4}"
+
+  if [ "${CI:-}" != "true" ]; then
+    if [ "${DSH_ALLOW_LOCAL_TS6:-0}" != "1" ] && [ "${DSH_ALLOW_LOCAL_TS7:-0}" != "1" ]; then
+      export DSH_TYPESCRIPT_COMPILER="tsrs"
+    elif [ -z "${DSH_TYPESCRIPT_COMPILER:-}" ]; then
+      export DSH_TYPESCRIPT_COMPILER="tsrs"
+    fi
+  fi
+
+  local MIN_AVAIL_KB HEAP_MB MEM_HIGH MEM_MAX SWAP_MAX CPU_QUOTA
   case "$TIER" in
     light)
-      acquire_slot_flock "light" "$LIGHT_SLOTS" "$MIN_AVAIL_KB" 1
+      MIN_AVAIL_KB="$LIGHT_MIN_AVAIL_KB"
+      HEAP_MB="${DSH_LIGHT_HEAP_MB:-1536}"
+      MEM_HIGH="${DSH_LIGHT_MEM_HIGH:-2G}"
+      MEM_MAX="${DSH_LIGHT_MEM_MAX:-3G}"
+      SWAP_MAX="${DSH_LIGHT_SWAP_MAX:-256M}"
+      CPU_QUOTA="${DSH_LIGHT_CPU_QUOTA:-200%}"
       ;;
     medium)
-      acquire_slot_flock "medium" "$MEDIUM_SLOTS" "$MIN_AVAIL_KB" 2
+      MIN_AVAIL_KB="$MEDIUM_MIN_AVAIL_KB"
+      HEAP_MB="${DSH_MEDIUM_HEAP_MB:-3072}"
+      MEM_HIGH="${DSH_MEDIUM_MEM_HIGH:-3500M}"
+      MEM_MAX="${DSH_MEDIUM_MEM_MAX:-4500M}"
+      SWAP_MAX="${DSH_MEDIUM_SWAP_MAX:-512M}"
+      CPU_QUOTA="${DSH_MEDIUM_CPU_QUOTA:-300%}"
       ;;
     heavy)
-      LOCK_FILE_HELD="$HEAVY_LOCK"
-      exec 9>"$HEAVY_LOCK"
-      flock 9
-      wait_mem_kb "$MIN_AVAIL_KB" 5
+      MIN_AVAIL_KB="$HEAVY_MIN_AVAIL_KB"
+      HEAP_MB="${DSH_HEAVY_HEAP_MB:-4096}"
+      MEM_HIGH="${DSH_HEAVY_MEM_HIGH:-8G}"
+      MEM_MAX="${DSH_HEAVY_MEM_MAX:-10G}"
+      SWAP_MAX="${DSH_HEAVY_SWAP_MAX:-1G}"
+      CPU_QUOTA="${DSH_HEAVY_CPU_QUOTA:-400%}"
+      ;;
+    *)
+      echo "serial-heavy: invalid tier '$TIER'" >&2
+      exit 2
       ;;
   esac
-fi
 
-avail_kb_now=$(mem_available_kb)
-export DSH_SERIAL_HEAVY_DEPTH="$INNER_DEPTH"
-export DSH_SERIAL_HEAVY_ACTIVE_TIER="${OUTER_TIER:-$TIER}"
+  export NODE_OPTIONS
+  NODE_OPTIONS=$(sanitize_node_options "${NODE_OPTIONS:-}" "$HEAP_MB")
 
-echo "[serial-heavy] tier=$TIER slot=${LOCK_FILE_HELD:-nested} available=$(awk -v k="$avail_kb_now" 'BEGIN{printf "%.1fG", k/1048576}') max_old_space=${HEAP_MB}M cgroup=${MEM_HIGH}/${MEM_MAX}/swap=${SWAP_MAX}: $*" >&2
+  LOCK_FILE_HELD=""
+  local INNER_DEPTH=$(( ${DSH_SERIAL_HEAVY_DEPTH:-0} + 1 ))
+  local OUTER_TIER="${DSH_SERIAL_HEAVY_ACTIVE_TIER:-}"
 
-if [ "$skip_lock" -eq 1 ]; then
-  # Already executing inside an active tier cgroup scope; preserve outer fence
-  "$@"
-else
-  clean_cmd=$(printf '%s' "$*" | tr '\n\r' '  ' | cut -c1-120)
-  run_in_cgroup_or_direct "dsh-${TIER}: ${clean_cmd}" "$MEM_HIGH" "$MEM_MAX" "$SWAP_MAX" "$CPU_QUOTA" "$@"
+  # Avoid self-deadlock on nested calls when an outer tier already holds >= rank lock
+  local skip_lock=0
+  if [ -n "$OUTER_TIER" ]; then
+    if [ "$OUTER_TIER" = "heavy" ]; then
+      skip_lock=1
+    elif [ "$OUTER_TIER" = "medium" ] && [ "$TIER" != "heavy" ]; then
+      skip_lock=1
+    elif [ "$OUTER_TIER" = "light" ] && [ "$TIER" = "light" ]; then
+      skip_lock=1
+    fi
+  fi
+
+  if [ "$skip_lock" -eq 0 ]; then
+    case "$TIER" in
+      light)
+        acquire_slot_flock "light" "$LIGHT_SLOTS" "$MIN_AVAIL_KB" 1
+        ;;
+      medium)
+        acquire_slot_flock "medium" "$MEDIUM_SLOTS" "$MIN_AVAIL_KB" 2
+        ;;
+      heavy)
+        LOCK_FILE_HELD="$HEAVY_LOCK"
+        exec 9>"$HEAVY_LOCK"
+        flock 9
+        wait_mem_kb "$MIN_AVAIL_KB" 5
+        ;;
+    esac
+  fi
+
+  local avail_kb_now
+  avail_kb_now=$(mem_available_kb)
+  export DSH_SERIAL_HEAVY_DEPTH="$INNER_DEPTH"
+  export DSH_SERIAL_HEAVY_ACTIVE_TIER="${OUTER_TIER:-$TIER}"
+
+  echo "[serial-heavy] tier=$TIER slot=${LOCK_FILE_HELD:-nested} available=$(awk -v k="$avail_kb_now" 'BEGIN{printf "%.1fG", k/1048576}') max_old_space=${HEAP_MB}M cgroup=${MEM_HIGH}/${MEM_MAX}/swap=${SWAP_MAX}: $*" >&2
+
+  if [ "$skip_lock" -eq 1 ]; then
+    # Already executing inside an active tier cgroup scope; preserve outer fence
+    "$@"
+  else
+    local clean_cmd
+    clean_cmd=$(printf '%s' "$*" | tr '\n\r' '  ' | cut -c1-120)
+    run_in_cgroup_or_direct "dsh-${TIER}: ${clean_cmd}" "$MEM_HIGH" "$MEM_MAX" "$SWAP_MAX" "$CPU_QUOTA" "$@"
+  fi
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
 fi

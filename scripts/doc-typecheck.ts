@@ -15,7 +15,7 @@ import { builtDeclarationPath, isFrozenUpgradeGuidePath } from './doc-typecheck-
 import { markdownFences } from './markdown.ts'
 import { partitionPairedMarkdownDerivatives } from './paired-markdown-derivatives.ts'
 import { isArchivedAgentNotePath } from './repo-files.ts'
-import { implementationArgs, resolveCommandCompiler } from './typescript-compiler.ts'
+import { compilerInvocation, resolveCommandCompiler } from './typescript-compiler.ts'
 import type { TypeScriptCompiler } from './typescript-compiler.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -192,7 +192,8 @@ function compileBlocksStandalone(blocks: Block[], face: 'host' | 'client', compi
       writeFileSync(join(tmp, `block-${index}.ts`), block.code.endsWith('\n') ? block.code : `${block.code}\n`)
     }
     try {
-      execFileSync(process.execPath, implementationArgs(compiler, ['-b', join(tmp, 'tsconfig.json')]), {
+      const invocation = compilerInvocation(compiler, ['-b', join(tmp, 'tsconfig.json')])
+      execFileSync(invocation.command, invocation.args, {
         cwd: repositoryRoot,
         stdio: 'pipe',
       })

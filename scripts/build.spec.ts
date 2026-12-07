@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildCompiler, buildGates, parseBuildArguments } from './build.ts'
-import { compilerDisplayCommand, describeCompiler, implementationArgs, resolveCompiler } from './typescript-compiler.ts'
+import { aggregateBuildArgs, aggregateCheckArgs, referencedProjectsArgs } from './compile-referenced-projects.ts'
+import { compilerDisplayCommand, compilerInvocation, describeCompiler, resolveCompiler } from './typescript-compiler.ts'
 
 const root = resolve(import.meta.dirname, '..')
 
@@ -68,40 +69,31 @@ describe('repository build CLI', () => {
   })
 
   it.each([
-    [{}, 'typescript7', 'typescript6'],
-    [{ CI: 'true' }, 'typescript7', 'typescript6'],
-    [{ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', CI: 'true' }, 'typescript6', 'typescript7'],
-    [{ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' }, 'typescript6', 'tsrs'],
-    [{ CI: 'true', DSH_TYPESCRIPT_COMPILER: 'typescript7' }, 'typescript6', 'typescript7'],
-    [{ DSH_TYPESCRIPT_COMPILER: 'tsrs' }, 'typescript6', 'tsrs'],
-    [{ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', DSH_TYPESCRIPT_COMPILER: 'typescript6' }, 'typescript7', 'typescript6'],
-  ] as const)('cross-checks the build of %j with %s', (selection, expected, builds) => {
+    {},
+    { CI: 'true' },
+    { DSH_TYPESCRIPT_COMPILER: 'typescript6' },
+    { DSH_TYPESCRIPT_COMPILER: 'typescript7' },
+    { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' },
+  ])('cross-check names the other major explicitly, whatever the environment %j', (selection) => {
     const env: NodeJS.ProcessEnv = { ...selection }
     const { compiler, description } = buildCompiler(true, env)
-    expect(compiler).toBe(expected)
-    expect(description).toBe(`${describeCompiler(expected)} (cross-check of ${builds})`)
-    // Every process the command starts resolves the compiler that checks, not the one that builds.
-    expect(env.DSH_TYPESCRIPT_COMPILER).toBe(expected)
+    expect(compiler).toBe('typescript6')
+    expect(description).toBe(`${describeCompiler('typescript6')} (cross-check of tsrs)`)
+    // Every process the command starts sees the name of the compiler that checks, not the one that builds.
+    expect(env.DSH_TYPESCRIPT_COMPILER).toBe('typescript6')
   })
 
   it.each([
-    [{}, 'typescript6', ''],
-    [{ CI: 'true' }, 'typescript6', ''],
-    [{ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' }, 'tsrs', ' (DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER=1)'],
-    [{ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', CI: 'true' }, 'typescript7', ' (DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER=1)'],
-    [{ DSH_TYPESCRIPT_COMPILER: 'tsrs' }, 'tsrs', ''],
-    [{ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', CI: 'true', DSH_TYPESCRIPT_COMPILER: 'typescript6' }, 'typescript6', ''],
-  ] as const)('resolves %j to %s for a build, with the start-line note %j', (selection, expected, selectedBy) => {
+    {},
+    { CI: 'true' },
+    { DSH_TYPESCRIPT_COMPILER: 'typescript6' },
+    { DSH_TYPESCRIPT_COMPILER: 'ts6' },
+    { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' },
+    { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: 'true' },
+  ])('resolves %j to the locked tsrs for a build', (selection) => {
     const env: NodeJS.ProcessEnv = { ...selection }
-    expect(buildCompiler(false, env)).toEqual({ compiler: expected, description: `${describeCompiler(expected)}${selectedBy}` })
-    expect(env.DSH_TYPESCRIPT_COMPILER).toBe(expected)
-  })
-
-  it.each([false, true])('resolves no compiler for an unknown name or an experimental switch value other than 1 (cross-check %j)', (crossCheck) => {
-    expect(() => buildCompiler(crossCheck, { DSH_TYPESCRIPT_COMPILER: 'ts6' })).toThrow('names no compiler')
-    const misconfigured: NodeJS.ProcessEnv = { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: 'true', DSH_TYPESCRIPT_COMPILER: 'typescript6' }
-    expect(() => buildCompiler(crossCheck, misconfigured)).toThrow('DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER must be 1 when set, got "true"')
-    expect(misconfigured.DSH_TYPESCRIPT_COMPILER).toBe('typescript6')
+    expect(buildCompiler(false, env)).toEqual({ compiler: 'tsrs', description: describeCompiler('tsrs') })
+    expect(env.DSH_TYPESCRIPT_COMPILER).toBe('tsrs')
   })
 
   it.each([
@@ -158,14 +150,20 @@ describe('repository build steps', () => {
     expect(compilerSteps.map(gate => gate.id)).toEqual(scope === 'check'
       ? ['host-check', 'client-check']
       : ['host-src', 'client-src', 'host-check', 'client-check'])
-    const launch = implementationArgs(compiler, [])
-    for (const gate of compilerSteps) expect([gate.command, ...gate.args.slice(0, launch.length)]).toEqual([process.execPath, ...launch])
+    for (const gate of compilerSteps) {
+      const face = gate.id.startsWith('host') ? 'host' : 'client'
+      const args = gate.id.endsWith('-src')
+        ? referencedProjectsArgs(root, face)
+        : scope === 'typecheck' ? aggregateBuildArgs(face) : aggregateCheckArgs(face)
+      const expected = compilerInvocation(compiler, args)
+      expect([gate.command, ...gate.args]).toEqual([expected.command, ...expected.args])
+    }
   })
 
   it.each(['typescript6', 'typescript7', 'tsrs'] as const)('builds the same steps for %s, with the Node options of its table row', (name) => {
     const gates = buildGates(root, 'typecheck', name)
     expect(gates.map(gate => [gate.id, gate.needs])).toEqual(buildGates(root, 'typecheck', compiler).map(gate => [gate.id, gate.needs]))
-    expect(gates.find(gate => gate.id === 'client-check')?.args).toEqual(implementationArgs(name, ['-b', 'tsconfig.client.json']))
+    expect(gates.find(gate => gate.id === 'client-check')?.args).toEqual(compilerInvocation(name, ['-b', 'tsconfig.client.json']).args)
     expect(gates.filter(isCompilerStep).every(gate => gate.displayCommand?.startsWith(compilerDisplayCommand(name, '')))).toBe(true)
   })
 

@@ -15,7 +15,7 @@ import {
 } from './compile-referenced-projects.ts'
 import { runCiBench } from './run-ci-bench.ts'
 import { removeFixtureSafely } from './test-fixture-cleanup.ts'
-import { implementationArgs, resolveCompiler } from './typescript-compiler.ts'
+import { compilerInvocation, implementationArgs, resolveCompiler } from './typescript-compiler.ts'
 import { setPublishedFiles, writeTypertWorkspace } from './typert-workspace.fixture.ts'
 
 /** The compiler a command resolves on this machine. */
@@ -427,9 +427,10 @@ describe('package project compilation', () => {
   it.each(['typescript6', 'typescript7', 'tsrs'] as const)('starts %s itself in each compiler step', (name) => {
     const { root } = fixture()
     const compilerSteps = libraryBuildSteps(root, name, 'all').filter(step => step.id.endsWith('-src'))
+    const invocation = compilerInvocation(name, ['-b', 'leaf package'])
     expect(compilerSteps.map(step => [step.command, step.args])).toEqual([
-      [process.execPath, implementationArgs(name, ['-b', 'leaf package'])],
-      [process.execPath, implementationArgs(name, ['-b', 'leaf package'])],
+      [invocation.command, invocation.args],
+      [invocation.command, invocation.args],
     ])
   })
 

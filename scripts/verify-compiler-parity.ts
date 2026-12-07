@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { load as loadYaml } from 'js-yaml'
 import { referencedProjectsArgs, runPnpmCommand } from './compile-referenced-projects.ts'
-import { IMPLEMENTATIONS, compilerManifest, implementationArgs, isCompiler } from './typescript-compiler.ts'
+import { IMPLEMENTATIONS, compilerInvocation, compilerManifest, isCompiler } from './typescript-compiler.ts'
 import type { TypeScriptCompiler } from './typescript-compiler.ts'
 
 /** Compiler steps compared, in the order `pnpm run typecheck` runs them for one face after the other. */
@@ -170,14 +170,17 @@ function build(root: string, compiler: TypeScriptCompiler, prepare: () => void):
   prepare()
   const outcome = (step: ParityStep, args: readonly string[]): StepOutcome => {
     const started = performance.now()
-    const { error, status, stdout, stderr } = spawnSync(process.execPath, implementationArgs(compiler, [...args, '--pretty', 'false']), {
+    const invocation = compilerInvocation(compiler, [...args, '--pretty', 'false'], process.env, root)
+    const { error, status, stdout, stderr } = spawnSync(invocation.command, invocation.args, {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 1 << 30,
     })
     if (error !== undefined) throw error
     console.log(`verify-compiler-parity: ${compiler} ${step}: exit ${String(status)} in ${((performance.now() - started) / 1000).toFixed(1)}s`)
-    return { status, stdout, stderr }
+    // The resource gate announces its tier on stderr; that line is host state, not compiler output.
+    const compilerStderr = stderr.split('\n').filter(line => !line.startsWith('[serial-heavy] ')).join('\n')
+    return { status, stdout, stderr: compilerStderr }
   }
   const args = stepArguments(root)
   const steps = {
