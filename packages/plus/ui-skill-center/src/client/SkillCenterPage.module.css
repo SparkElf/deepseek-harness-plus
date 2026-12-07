@@ -384,8 +384,8 @@
 
 /* ---- Market row --------------------------------------------------------- */
 
-/* One installed skill: hue tile, name/summary body, then the switch, publish CTA,
-   and overflow menu. The body opens the detail dialog; the row paints the
+/* One installed skill: hue tile, name/summary body, then the switch and the
+   overflow menu. The body opens the detail page; the row paints the
    translucent hover fill, with a focus-within equivalent for keyboard and touch. */
 .row {
   display: flex;
@@ -487,10 +487,6 @@
   flex: none;
   align-items: center;
   gap: 8px;
-}
-
-.rowCta {
-  flex: none;
 }
 
 .switch {
@@ -841,6 +837,11 @@
   color-scheme: dark;
 }
 
+/* The delete confirmation's destructive action: error ink on the outline button. */
+.deleteAction:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .publishDialog.publishDialog {
   width: min(720px, calc(100vw - 32px));
   max-width: 100%;
@@ -1055,10 +1056,6 @@
   .switch {
     /* Keep the 36×20 track but grow the hit area to 44px. */
     margin: 12px 4px;
-  }
-
-  .rowCta {
-    min-height: 44px;
   }
 
   .searchClear {

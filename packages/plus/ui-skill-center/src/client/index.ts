@@ -18,6 +18,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 export type { SkillCenterSectionOwnerProps } from './slot-contract.ts'
 import { SkillCenterPage } from './SkillCenterPage.tsx'
 import { SkillCenterPanelIcon } from './SkillCenterPanelIcon.tsx'
+import { createDeleteNoticeSource, SkillDeleteNotice } from './DeleteNotice.tsx'
 import { en, zh, type SkillCenterLocaleKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -44,6 +45,10 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-skill-center: dictionaries')
   const t = ctx.locale.bind(NS)
 
+  // One failure source behind one `shell.overlay` entry announces a failed
+  // deletion, so the notice outlives the panel the deletion started in.
+  const deleteNotice = createDeleteNoticeSource()
+
   ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',
     key: PANEL_ID,
@@ -53,7 +58,15 @@ export function apply(ctx: Context): void {
       // installed, so a profile without such a plugin renders the page as it always has.
       'skill-center.section': { kind: 'list', scope: 'root' },
     },
+    inject: () => ({ reportDeleteFailure: deleteNotice.report }),
   }, SkillCenterPage))
+
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay',
+    id: 'skill-center.delete-notice',
+    locale: NS,
+    inject: () => ({ hooks: deleteNotice.hooks, dismiss: deleteNotice.dismiss }),
+  }, SkillDeleteNotice))
 
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist',

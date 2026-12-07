@@ -18,11 +18,11 @@ A skill center for the dsh Web sidebar: browses loaded skills as a market of sem
 - **Semantic icon table**: an ordered needle table over the skill name, then its routing description, then its market category resolves each row to an icon kind. Document kinds (markdown, spreadsheet, pdf, slides, Word, web) and the TypeScript / JavaScript brand squares delegate to the shared primitives file artwork; the remaining kinds (docker, python, shell, git, chart, cloud, search, shield, pen, office, form, book, plugin, layout, memory) are logo-style marks whose graphic body carries the colors. The market category (ai / coding / git / devops / search / security / data / writing / design / browser / general) still drives the filter pills and the detail category tag.
 - **Search**: a debounced local-first query through the shared `TextSearchIndex` (name and translated title fuzzily, routing text and path as substrings). A pasted `github.com` repository URL surfaces an add card whose `+` runs the install route and then reads as added.
 - **Details**: a row opens an inner page: a head with the semantic icon, name, and a shared badge only for approved eligible skills over two columns — the reading column previews the selected package file (SKILL.md by default), and the 320px action sidebar carries one action row (the enable/disable toggle plus, for non-bundled skills, the publish or unshare action), the compact facts card (when-to-use, category, and a reader-facing source label; no raw level, provider, or filesystem path), and the package file tree whose rows switch the preview. On desktop the detail fills the panel height and the document and the file tree each scroll inside their own column, keeping the back action and the head in place. Files are read when the detail opens, so a long skill costs nothing until it is asked for.
-- **Row actions**: the model-invocation switch stays inline on every row; a shared badge (已共享) appears only once the plaza approves an eligible skill and never on bundled rows; the publish CTA and the overflow unshare entry appear only for non-bundled skills, because runtime-bundled skills are not workspace content the plaza carries; the overflow menu holds the detail, unshare, and danger delete actions.
+- **Row actions**: the model-invocation switch and the overflow-menu trigger are the row's only controls; a shared badge (已共享) appears only once the plaza approves an eligible skill and never on bundled rows. The overflow menu holds publish/resubmit and unshare for non-bundled skills only (runtime-bundled skills are not workspace content the plaza carries), then detail, then the danger delete action behind a hairline. Delete is enabled for a skill that owns its file, withheld for symlinked and pathless rows, and on bundled rows stays disabled with the built-in reason as its tooltip.
 - **GitHub add**: `POST /api/dsh-skill-center/install-github` shallow-clones a repository through an injectable clone runner, scans the conventions it may hold skills under, copies each into the user skill root, and always removes the temporary checkout.
 - **Enable / disable**: rewrites `disable-model-invocation` in the skill's YAML frontmatter. The field is edited in place rather than re-serialized, so comments, key order, and the body survive.
 - **Create**: writes a standard `SKILL.md` under the user or project root.
-- **Delete**: moves the skill into a `.trash` sibling directory, where it can be restored.
+- **Delete**: a confirmation dialog naming the skill gates the request; confirming moves the skill into a `.trash` sibling directory, where it can be restored, and reloads the list. A failed delete keeps the row and reports the failure through one app-wide `shell.overlay` toast that outlives the panel.
 - **Narrow screens (≤860px)**: one column of rows, the tab strip becomes a fixed bottom bar with safe-area clearance, the category filter folds into a burger drawer over a scrim, touch targets grow to 44px, and hover-only fills gain focus and active equivalents.
 
 ## Table of Contents
@@ -49,7 +49,7 @@ The market layout, category color table, group preview, and add state machine ar
 
 ## Install
 
-The host half mounts the `/api/dsh-skill-center` route family; the client half registers the sidebar entry and page. Mount both through a profile composition.
+The host half mounts the `/api/dsh-skill-center` route family; the client half registers the sidebar entry, the page, and the deletion-failure notice in the shell's overlay slot. Mount both through a profile composition.
 
 ## Model Experience
 
