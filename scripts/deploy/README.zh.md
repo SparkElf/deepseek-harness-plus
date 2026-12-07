@@ -8,6 +8,7 @@
 |---|---|
 | `dsh-plus-switch <mirror>` | 把服务的 release 切换到另一个 mirror。在触碰服务之前先校验目标，把每一步记录进 phase 文件，失败时回滚。 |
 | `fix-nested-links.mjs --release <dir>` | 恢复 release 内的 `pnpm install` 重写掉的逐包依赖链接。它读取 scope 检查器自己的报告，因此两者不可能对「缺什么」产生分歧。 |
+| `repair-release-links.mjs --release <dir> [--check] [--json]` | 恢复 release 内每个 workspace 副本声明的依赖链接，包括已发布包的嵌套安装副本。当某个硬依赖在任何位置都无来源时拒绝。在 `preflight-start.mjs` 与 `dsh-plus-build` 中运行。 |
 | `migrate-session-v3.mjs [--dry-run]` | 当 v4 日志已覆盖全部事件时，归档该会话被取代的 `session.v3.jsonl.zstd`。 |
 | `serial-heavy.sh [--light\|--medium\|--heavy] <cmd...>` | 用内核级 `flock` 槽位锁、`MemAvailable` 水位闸门、`NODE_OPTIONS` 堆上限、`systemd-run --scope` 内存/Swap/CPU cgroup 上限以及宿主机 `tsrs` 编译器默认值，护栏并发构建、测试与类型检查。本地拒绝 lint 与 `typescript6`/`typescript7` 回退（CI 豁免）；`--auto` 将单工程编译分入 light、多工程 medium、根聚合程序 heavy。source 该文件仅定义函数，供单测调用。 |
 | `dsh-lefthook-wrapper` | 宿主机 `lefthook` 包装（`/usr/local/bin/lefthook`）：强制注入 `DSH_TYPESCRIPT_COMPILER=tsrs`、限制 Rust 线程并把 DSH 的 `pre-push` 类型检查串行纳入 `serial-heavy.sh --heavy`。 |
@@ -27,6 +28,14 @@
 ## 为什么需要链接修复器
 
 release 会安装自己的依赖图，而那次安装会重写哪些包从 profile 解析。scope 检查会报告每个依赖不再可解析的包；修复器精确恢复这些链接。跳过它会让部署能够启动，然后每个工具调用都以 `reading 'prepare'` 失败，因为重复的模块实例给出了两个 scheduler Symbol。
+
+## 为什么需要 release 链接闸门
+
+profile 里的 `pnpm install` 会把 profile 的 hoisted 依赖图与指向 release 源码的 union 链接做调和。当 profile 清单自上次安装以来发生变化时，这次调和会用 registry 副本替换 union 符号链接，并删掉被链接的 release 目录自己的 `node_modules`。2026-12-07 在最小夹具上实测：profile 清单新增一个依赖后，重装直接删掉了 `packages/util/values/node_modules`；plus-134 靠手工补回 1321 个 workspace 链接和 17 个嵌套副本链接才能启动。
+
+`fix-nested-links.mjs` 只恢复 profile-scope 检查器点名的链接，而检查器遍历的是 workspace 源码，不是 `node_modules` 下的安装副本。`repair-release-links.mjs` 两者都遍历：每个 workspace 包，以及已发布包的每个嵌套实体目录副本。它按 pnpm 拓扑（workspace 源码、release 根、profile、virtual store）恢复每条缺失或断裂的链接，并在某个平台受支持包的硬依赖在任何位置都无来源时拒绝。peer 与 optional 依赖在有来源时恢复，但永不拒绝，因为 `autoInstallPeers: false` 与平台可选包会让它们合法地缺席。
+
+闸门在两条必经路径上运行：`preflight-start.mjs` 在每次启动前，`dsh-plus-build` 在根 install 之后、且先证明 mirror 未被运行中部署使用。它取代已退役的 `scripts/release/repair-release-links.py`——后者跳过嵌套副本，也从不拒绝。
 
 ## 为什么要归档 v3 日志
 

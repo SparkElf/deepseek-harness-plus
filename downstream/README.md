@@ -23,16 +23,19 @@ Current status: migration (26 migrated, 1 excluded, 0 blocked). The lock, releas
 
 1. `dsh-plus manifest` / `dsh-plus install` in the release home (with mainland registry & `.pnpmfile.cjs` `xlsx` handling),
 2. `dsh-plus apply --dsh-root <release>` (writes `patchedDependencies` & applies source patches),
-3. `dsh-plus-build <release>` (`pnpm install` twice + `pnpm run build --profile official` + `repair-release-links.py` / scope link repair).
+3. `dsh-plus-build <release>` (`pnpm install` twice + the release link integrity gate + `pnpm run build --profile official` + scope link repair).
 
 When running manually step-by-step:
 
 1. `pnpm install` in the profile (materialise the dependency tree),
 2. `dsh-plus apply --dsh-root <release>` (writes `patchedDependencies`),
 3. `pnpm install` in the profile again — without it the declared patch is never applied,
-4. `python3 scripts/release/repair-release-links.py <release>` — a profile install prunes
-   the nested `node_modules` of `packages/`, `vendor/` and `apps/`, which makes the boot
-   interlock refuse with `Cannot find package @deepseek-ai/cordis-plugin-loader`.
+4. `node scripts/deploy/supervisor/repair-release-links.mjs --release <release>` — a profile install
+   prunes the nested `node_modules` of `packages/`, `vendor/` and `apps/`, including the nested
+   installed copies of shipped packages, which makes the boot interlock refuse with `Cannot find
+   package @deepseek-ai/cordis-plugin-loader`. `dsh-plus-build` and `preflight-start.mjs` run this
+   gate automatically; the manual command is the fallback. It replaces the retired
+   `scripts/release/repair-release-links.py`, which skipped the nested copies under `node_modules`.
 
 Measured on plus 0.2.9-alpha.120: skipping step 3 left `@anysearch/anysearch-dsh` without
 its `agents` inject and `web_search` failed; skipping step 4 left the release unbootable.
