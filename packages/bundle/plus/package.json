@@ -1174,7 +1174,7 @@
           },
           "file": "./patches/official-bundles-environment-visible.patch",
           "retireWhen": "官方 plugin-manager 原生向部署列出 environment 可选 bundle 后退役",
-          "republish": true
+          "republish": false
         }
       ]
     },
