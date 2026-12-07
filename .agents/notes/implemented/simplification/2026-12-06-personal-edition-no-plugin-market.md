@@ -20,6 +20,10 @@ In a bare personal projection the market's only client-only auto-shim is `@deeps
 
 **Drop `office-frame-forwarding` from the personal mount set.** Rejected: it would shrink the mount set the edition ships today. The explicit insert preserves the mount; the package stays a personal dependency through the patch set's redirect.
 
+## Consequences
+
+The `plus-office-preview` insert keeps the personal client-only mount set whole without depending on the market's auto-shim: the market's bundle-layer check skips its shim once the Plus layer names the package, so the insert and a mounted market do not double-mount. The editions still differ only in their manifest, not in the shared patch set. The exclusion itself is reversed by [the sidebar-row decision](../bug-fix/2026-12-07-personal-market-sidebar-row-only.md); the insert and its rationale remain.
+
 ## Verification
 
 `market-edition.spec.ts` reads the shipped manifest and patch layer: personal excludes `dshmarket`, team keeps it, and the Plus layer inserts `office-frame-forwarding`. Bare projections of both editions confirm the personal client-only shim diff is empty and the team mount set is unchanged (the market's bundle-layer check skips its shim once the Plus layer names the package). A working-tree `plus-130` mirror boots the personal profile and its sidebar carries no market row.

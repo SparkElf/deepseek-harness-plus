@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-10-06-generated-peer-overrides-name-published-versions.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-10-06-generated-peer-overrides-name-published-versions.md
+/agent-note-a-generated-peer-override-names-only-versions-the-registry-published:
+  en: 71b09f5bda41dbe1
+  zh: d44cc30a17ffcce6
+/agent-note-a-generated-peer-override-names-only-versions-the-registry-published/problem:
+  en: a099be8846b42d7c
+  zh: ecbdfcd5cc93bb21
+/agent-note-a-generated-peer-override-names-only-versions-the-registry-published/decision:
+  en: 65d313cc8784400b
+  zh: b7e8546a3378726b
+/agent-note-a-generated-peer-override-names-only-versions-the-registry-published/alternatives-considered:
+  en: 785426106e6b9c99
+  zh: e9504cbf60bc8d5a
+/agent-note-a-generated-peer-override-names-only-versions-the-registry-published/consequences:
+  en: 653c09db09c662ce
+  zh: 368852fe653617e4

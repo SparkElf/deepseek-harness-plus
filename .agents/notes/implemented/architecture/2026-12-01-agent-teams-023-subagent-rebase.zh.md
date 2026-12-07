@@ -34,6 +34,10 @@ fork 保留它的五个包、version-2 持久 payload（`team/member`、`team/ta
 
 host profile 禁用 base mirror `agent-team`、`tool-agent-team` 行与全局 `tool-subagent-control`，再以新 id 插入 experimental 行；已废弃的 `tool-subagent-list-agents` 行与 `backgroundMode` 配置被移除。web profile 在插入 experimental UI 前禁用 mirror `ui-agent-team` 行。浏览器 UI 通过 `ctx.uiWorkspace.openSession(SubagentAddress)` 导航，并通过 `sessions.subagentAddress` 解析 Lead，替代已移除的 `openSubagent`/`refreshSubagents`/`list.current` API；locale 与 slot 声明移到 `/client` 模块 specifier，icon 使用当前 `*OutlineRegular` 名字，包对齐到 React 19。
 
+## 考虑过的替代方案
+
+**采纳 base mirror `packages/team/agent-team`。** 否决：mirror 只保留任务板，把 teammate 当作普通 subagent，会丢掉 fork 的持久 roster、peer mailbox、逐成员模型路由与归档。本次 re-base 改为在 0.2.3 API 上保留这些特性。
+
 ## 后果
 
 - teammate 是 managed subagent：完成轮次且 inbox 为空的 teammate 会 settle 并变为 `inactive`；后续消息冷恢复它。这取代旧的驻留 idle 生命周期。

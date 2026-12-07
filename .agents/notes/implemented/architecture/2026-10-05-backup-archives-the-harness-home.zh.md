@@ -24,6 +24,10 @@ Backup 插件从 Settings 文档推导它归档的目录：`dirname(ctx.settings
 
 在 Harness home 之外再归档 profile 层，会带上一个 profile 归属方每次启动都重写的文件，导入可能重新引入过期的能力行。真正存活的是 Harness home 自己的 patch 文件，它已作为普通顶层条目被归档。
 
+## 后果
+
+归档携带部署写在 Harness home 下的用户数据：会话日志、附件、Workspace 存储、`.credentials.yaml` 与 `.anonymous-user-id`，以及 home 自己的 patch 文件（作为普通顶层条目）。profile 层不在归档内，导入因此不会重新引入 profile 归属方每次启动都重写的能力行。manifest 的 `settingsFile` 仍是 Settings 文档的 basename，供导入与接收方 profile 的文档比对。
+
 ## 测试
 
 两个 spec 覆盖本次修复触及的两半。`archive.spec.ts` 断言各 scope 下 planner 的条目，以及归档字节来自被扫描的根；`index.spec.ts` 断言 `apply` 选择的根，因为 planner 把该根作为参数接收、观察不到它。回退根会让 `index.spec.ts` 以 profile 路径失败。该包此前没有任何测试，这正是「扫到几乎为空的根」长期未被发现的原因。

@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-10-05-backup-archives-the-harness-home.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-05-backup-archives-the-harness-home.md
-2026-10-05-backup-archives-the-harness-home.md: 15d9c9b1b917fb4c93f83b8cf3d380d2b837d9c2
-2026-10-05-backup-archives-the-harness-home.zh.md: 9adc325a8aace1a8ed14c3664cc163404f4435d0
+/agent-note-backup-scans-the-harness-home-not-the-profile-directory:
+  en: 02a821ad3ef8ba1e
+  zh: 8e54a0cce0feecb1
+/agent-note-backup-scans-the-harness-home-not-the-profile-directory/problem:
+  en: 94af2e04c5d45d00
+  zh: e4ea94206049ae51
+/agent-note-backup-scans-the-harness-home-not-the-profile-directory/decision:
+  en: 96a39ae771d06f00
+  zh: 210b2421d965e032
+/agent-note-backup-scans-the-harness-home-not-the-profile-directory/alternatives-considered:
+  en: 90082627cb0410dc
+  zh: d98982d6d22978fc
+/agent-note-backup-scans-the-harness-home-not-the-profile-directory/consequences:
+  en: b684a7d8fcdbabe2
+  zh: 5a457c066f138e01
+/agent-note-backup-scans-the-harness-home-not-the-profile-directory/tests:
+  en: 2f95ecc53e616861
+  zh: f7216d3b31e41b12
