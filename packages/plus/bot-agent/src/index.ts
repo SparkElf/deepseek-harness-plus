@@ -362,18 +362,26 @@ export function apply(ctx: Context, config: Config = {}): void {
     // The built-in's dedicated session is archive-protected: every archive path
     // (single, bulk, stopActivity) is refused with the stable Remote code the
     // browser turns into the reinitialize dialog. The closure flag admits the
-    // reinitialization's own archive; the shared tail keeps boot setup and
-    // reinitialization one sequential writer over the marker.
-    let reinitArchiveAdmitted = false
+    // super session's own sanctioned archives (reinitialization and the boot
+    // migration of a room-registered session); the shared tail keeps boot setup
+    // and reinitialization one sequential writer over the marker.
+    let superArchiveAdmitted = false
     let superTail: Promise<unknown> = Promise.resolve()
     const runSuper = <T>(operation: () => Promise<T>): Promise<T> => {
-      const run = superTail.then(operation)
+      const run = superTail.then(async () => {
+        superArchiveAdmitted = true
+        try {
+          return await operation()
+        } finally {
+          superArchiveAdmitted = false
+        }
+      })
       superTail = run.then(() => undefined, () => undefined)
       return run
     }
     const archiveGuardDisposer = ctx.on('workspace/session-archive-admission', async ({ sessionId }, next) => {
       const marker = domain.global.get()
-      if (!reinitArchiveAdmitted && marker.sessionId !== '' && String(sessionId) === marker.sessionId) {
+      if (!superArchiveAdmitted && marker.sessionId !== '' && String(sessionId) === marker.sessionId) {
         throw new RemoteError(
           SUPER_SESSION_ARCHIVE_PROTECTED,
           `session '${marker.sessionId}' is the super assistant's dedicated session and cannot be archived directly; `
@@ -386,12 +394,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     const superReinit = (): Promise<SuperSessionOutcome> => runSuper(async () => {
       const host = superSessionHost(ctx, domain)
       if (host === undefined) throw new Error('bot-agent: super session reinitialization needs the schedule and workspace services')
-      reinitArchiveAdmitted = true
-      try {
-        return await reinitSuperSession(host)
-      } finally {
-        reinitArchiveAdmitted = false
-      }
+      return await reinitSuperSession(host)
     })
     const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn', superReinit)
     const routeDisposers = routes.map(route => ctx.webServer.register(route))

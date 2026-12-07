@@ -16,6 +16,14 @@
  * registry's global pin set, retried while the fresh session's persistence
  * catches up.
  *
+ * The creation cwd is a stable deployment anchor, never the display order's
+ * head: newly created workspaces prepend, and a group-chat room workspace at
+ * the head would register the session where the workspace browser never shows
+ * it. A marker session already registered under a room workspace is migrated
+ * on setup: it is archived with its content preserved and rebuilt at the
+ * stable anchor, because workspace membership follows the immutable creation
+ * cwd and cannot be re-homed in place.
+ *
  * The setup logic sits behind {@link SuperSessionHost} so the create/greet/pin
  * rules are testable without the schedule or workspace services; the wiring in
  * {@link ensureSuperSession} implements the seam against the live context.
@@ -106,10 +114,14 @@ export interface SuperSessionScheduleFace {
 
 /** The workspace registry surface this module uses: default cwd, archive set, pin set, forced archive. */
 export interface SuperSessionRegistryFace {
-  list(): ReadonlyArray<{ readonly path: string }>
+  list(): ReadonlyArray<{ readonly path: string; readonly title: string; readonly sessionIds: readonly string[] }>
+  /** The durable first-use default workspace, when the deployment initialized one. */
+  readonly defaultWorkspace?: { readonly path: string } | undefined
+  /** Resolve the workspace registered at an exact directory path, when the registry supports it. */
+  resolveByPath?(path: string): Promise<{ readonly path: string } | undefined>
   readonly archivedSessionIds: readonly string[]
   pinSession(sessionId: string): Promise<void>
-  /** Archive one session, stopping its running work; only the reinitialization path calls this. */
+  /** Archive one session, stopping its running work; only reinitialization and the room-workspace migration call this. */
   archiveSession(sessionId: string, options: { readonly stopActivity: true }): Promise<void>
 }
 
@@ -155,12 +167,20 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
   const title = superSessionTitle(host.bot)
   const marker = host.marker.read()
   const archived = host.registry.archivedSessionIds.includes(marker.sessionId)
-  if (marker.sessionId !== '' && !archived && await host.sessionExists(marker.sessionId)) {
+  const misHomed = marker.sessionId !== '' && !archived && roomOwns(host.registry, marker.sessionId)
+  if (marker.sessionId !== '' && !archived && !misHomed && await host.sessionExists(marker.sessionId)) {
     const leftover = (await host.schedule.list({ limit: 200 })).items.find(item =>
       item.title === title && item.target.kind !== 'new' && item.target.sessionId === marker.sessionId)
     if (leftover !== undefined) await deleteTask(host, leftover.id)
     await ensurePinned(host, marker.sessionId)
     return { sessionId: marker.sessionId, created: false }
+  }
+  if (misHomed) {
+    host.logger.warn(
+      `bot-agent: super session ${marker.sessionId} is registered under a group-chat room workspace; `
+      + 'archiving it with its content preserved and rebuilding it in the deployment workspace',
+    )
+    await host.registry.archiveSession(marker.sessionId, { stopActivity: true })
   }
   const items = (await host.schedule.list({ limit: 200 })).items
   // A task targeting the dead marker id is a leftover of the deleted session;
@@ -176,7 +196,7 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
   if (found !== undefined) {
     task = found
   } else {
-    const cwd = host.registry.list()[0]?.path ?? process.cwd()
+    const cwd = await selectSuperSessionCwd(host.registry)
     task = await host.schedule.create({
       title,
       prompt: superSessionGreetingPrompt(host.bot),
@@ -203,6 +223,53 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
   await deleteTask(host, task.id)
   await ensurePinned(host, sessionId)
   return { sessionId, created: !delivered }
+}
+
+/**
+ * Group-chat room workspaces are auxiliary: the group-chat plugin creates one
+ * per room under `<home>/group-chat/rooms/<id>` titled `群聊·<name>`, and the
+ * workspace browser hides those groups entirely (ui-workspace `tree.ts`). A
+ * session registered there never renders as a top-level sidebar row, so the
+ * super session is neither created nor left in one. The predicate mirrors the
+ * browser's room recognition.
+ * @param path - workspace directory.
+ * @param title - workspace display title.
+ * @returns whether the workspace is a group-chat room.
+ */
+function isGroupRoomWorkspace(path: string, title: string): boolean {
+  return path.includes('/group-chat/rooms/') || title.startsWith('群聊·')
+}
+
+/**
+ * Whether a group-chat room workspace accounts the session. Membership follows
+ * the immutable creation cwd, so a room-owned session cannot be re-homed in
+ * place; setup rebuilds it at the stable anchor instead.
+ * @param registry - the live workspace registry face.
+ * @param sessionId - the marked super session.
+ * @returns whether a room workspace owns the session.
+ */
+function roomOwns(registry: SuperSessionRegistryFace, sessionId: string): boolean {
+  return registry.list().some(workspace =>
+    isGroupRoomWorkspace(workspace.path, workspace.title) && workspace.sessionIds.includes(sessionId))
+}
+
+/**
+ * Resolve the stable creation cwd: the durable first-use default workspace,
+ * else the workspace registered at the deployment launch directory (the same
+ * anchor a workspace-less new session uses), else the first non-room workspace
+ * in registry order, else the launch directory itself.
+ * @param registry - the live workspace registry face.
+ * @returns the directory the creation task carries.
+ */
+async function selectSuperSessionCwd(registry: SuperSessionRegistryFace): Promise<string> {
+  const launchDirectory = process.cwd()
+  const registeredLaunch = registry.resolveByPath === undefined
+    ? undefined
+    : await registry.resolveByPath(launchDirectory)
+  const stable = registry.defaultWorkspace?.path ?? registeredLaunch?.path
+  if (stable !== undefined) return stable
+  return registry.list().find(workspace => !isGroupRoomWorkspace(workspace.path, workspace.title))?.path
+    ?? launchDirectory
 }
 
 /**

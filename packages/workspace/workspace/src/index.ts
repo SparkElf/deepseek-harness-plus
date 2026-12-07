@@ -448,6 +448,17 @@ export class WorkspaceRegistry extends Service {
   }
 
   /**
+   * The durable first-use default Workspace, when one was initialized. Display
+   * order moves and newly created Workspaces prepend, so a consumer that needs
+   * a stable deployment anchor reads this instead of the order's head.
+   * @returns the default Workspace entity, or undefined when none was initialized.
+   */
+  get defaultWorkspace(): Workspace | undefined {
+    const id = this.requireState().defaultWorkspaceId
+    return id === undefined ? undefined : this.entities.get(id)
+  }
+
+  /**
    * Synchronous workspace projection in durable registry order. Every
    * entity's `sessionIds` getter is already filtered by the startup/live
    * canonical-cwd header index; this method performs no persistence reads.
