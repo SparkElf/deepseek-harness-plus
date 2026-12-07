@@ -10,7 +10,7 @@ Plus分发pin了`@deepseek-ai/dsh-experimental-auto-review`并把它列进完整
 
 ## Decision
 
-默认值归edition bundle行所有：`personal`、`team`、`intranet-team`各自在`bundles`挂载`@deepseek-ai/dsh-experimental-auto-review`与`@deepseek-ai/dsh-client-ui-environment`，并在`packages`列名。auto-review没有`Config`/`enabled`字段——挂载其bundle即启用——因此不改任何official包默认值。`dshPlus.profile.dependencies`把environment族（`dsh-client-ui-environment`、`dsh-environment`、`dsh-environment-ssh`、`dsh-environment-ssh-config`、`dsh-tool-environment`）pin到已审runtime `0.2.3-alpha.4`；已发布包携带精确依赖，安装因此各解析唯一版本。bundle自身patch插入`environment`、`environment-ssh-config`、`tool-environment`与client行且不覆写config：SSH-config发现按用户`~/.ssh/config`的每个具体Host alias注册一个environment，tool-environment保持`switch`风格且`allowHostSwitch`为false，模型没有`change_host`工具。新patchSet条目`official-bundles-environment-visible`把environment bundle从`@deepseek-ai/dsh-official-bundles`的`HIDDEN_BUNDLES`移除并重发布该包，实验插件页因此列出其卡片。插件管理器开关仍是用户关闭这两项能力的出口。`tests/review-env-editions.spec.ts`守卫挂载集、族pin、无config插入与可见性redirect；edition投影可解析门禁与boot零skip/waiting门禁覆盖组装后的profile。
+默认值归edition bundle行所有：`personal`、`team`、`intranet-team`各自在`bundles`挂载`@deepseek-ai/dsh-experimental-auto-review`与`@deepseek-ai/dsh-client-ui-environment`，并在`packages`列名。auto-review没有`Config`/`enabled`字段——挂载其bundle即启用——因此不改任何official包默认值。`dshPlus.profile.dependencies`把environment族（`dsh-client-ui-environment`、`dsh-environment`、`dsh-environment-ssh`、`dsh-environment-ssh-config`、`dsh-tool-environment`）pin到已审runtime `0.2.3-alpha.4`；已发布包携带精确依赖，安装因此各解析唯一版本。bundle自身patch插入`environment`、`environment-ssh-config`、`tool-environment`与client行且不覆写config：SSH-config发现按用户`~/.ssh/config`的每个具体Host alias注册一个environment，tool-environment保持`switch`风格且`allowHostSwitch`为false，模型没有`change_host`工具。新patchSet条目`official-bundles-environment-visible`把environment bundle从`@deepseek-ai/dsh-official-bundles`的`HIDDEN_BUNDLES`移除；条目源链（`republish: false`），mirror经`linkOfficialPackages`从补丁源码构建该包，实验插件页因此列出其卡片。插件管理器开关仍是用户关闭这两项能力的出口。`tests/review-env-editions.spec.ts`守卫挂载集、族pin、无config插入与可见性patch条目；edition投影可解析门禁与boot零skip/waiting门禁覆盖组装后的profile。
 
 ## Alternatives considered
 
@@ -22,7 +22,7 @@ Plus分发pin了`@deepseek-ai/dsh-experimental-auto-review`并把它列进完整
 
 ## Consequences
 
-每个Plus edition启动审查门与environment注册表；boot门禁拒绝skip任一bundle或留行waiting的profile。environment卡片出现在实验插件页、与未排名的official选项同列，关闭它会移除New Session环境选项并停止注册SSH alias。重发布的`@sparkelf/dsh-official-bundles`构建必须在patch应用后切出，因为plugin-manager client bundle在构建时烘焙`HIDDEN_BUNDLES`。headless与其他official profile不受影响。
+每个Plus edition启动审查门与environment注册表；boot门禁拒绝skip任一bundle或留行waiting的profile。environment卡片出现在实验插件页、与未排名的official选项同列，关闭它会移除New Session环境选项并停止注册SSH alias。mirror的`@deepseek-ai/dsh-official-bundles`构建必须在patch应用后切出，因为plugin-manager client bundle在构建时烘焙`HIDDEN_BUNDLES`。headless与其他official profile不受影响。
 
 ## Rollback
 
