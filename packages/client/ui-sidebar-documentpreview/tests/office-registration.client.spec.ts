@@ -252,6 +252,37 @@ it('cancels the Host request on disposal and waits for its completion', async ()
   } finally { completed.resolve(converted); await closing }
 })
 
+it('settles a never-returning Host conversion to a retryable timeout and cancels its RPC', async () => {
+  const h = await harness({ timeoutMs: 20 })
+  const started = Promise.withResolvers<AbortSignal>()
+  h.render.mockImplementation((_session, _path, _priority, signal) => {
+    started.resolve(signal!)
+    return new Promise((_resolve, reject) => { signal?.addEventListener('abort', () => reject(signal.reason), { once: true }) })
+  })
+  try {
+    const pending = h.read()
+    const signal = await started.promise
+    await expect(pending).rejects.toThrow(en.timeout)
+    expect(signal.aborted).toBe(true)
+  } finally { await h.close() }
+})
+
+it('reports a caller cancellation before the deadline as cancellation, not timeout', async () => {
+  const h = await harness({ timeoutMs: 60_000 })
+  const started = Promise.withResolvers<AbortSignal>()
+  h.render.mockImplementation((_session, _path, _priority, signal) => {
+    started.resolve(signal!)
+    return new Promise((_resolve, reject) => { signal?.addEventListener('abort', () => reject(signal.reason), { once: true }) })
+  })
+  const controller = new AbortController()
+  try {
+    const pending = h.read(controller.signal)
+    await started.promise
+    controller.abort(new Error('caller cancelled'))
+    await expect(pending).rejects.toThrow('caller cancelled')
+  } finally { controller.abort(); await h.close() }
+})
+
 it('replaces cached PDFs on connection reset', async () => {
   const h = await harness()
   try {

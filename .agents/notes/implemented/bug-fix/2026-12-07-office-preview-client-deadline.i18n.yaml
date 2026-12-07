@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-office-preview-client-deadline.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-office-preview-client-deadline.md
+/agent-note-office-preview-read-carries-a-client-deadline:
+  en: 7e31d849077c4061
+  zh: feb89e312faa03bc
+/agent-note-office-preview-read-carries-a-client-deadline/problem:
+  en: d2e136a82d143907
+  zh: 1cb987dab76c463b
+/agent-note-office-preview-read-carries-a-client-deadline/decision:
+  en: 25d5abe029983691
+  zh: ea333a6d5080acb5
+/agent-note-office-preview-read-carries-a-client-deadline/alternatives-considered:
+  en: ddb28040a655da01
+  zh: 6348b73621d8b348
+/agent-note-office-preview-read-carries-a-client-deadline/consequences:
+  en: 05efd5450f19f6ee
+  zh: 870ce6df70c0b999
+/agent-note-office-preview-read-carries-a-client-deadline/testing:
+  en: 1d4b3aaf0c7d4010
+  zh: 18bc3e615259931f

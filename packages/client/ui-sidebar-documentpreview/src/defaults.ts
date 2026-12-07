@@ -7,6 +7,7 @@ export const OFFICE_DEFAULTS: Readonly<OfficeLimits> = Object.freeze({
   maxCachedBytes: 64 * 1024 * 1024,
   maxPending: 8,
   maxReaders: 32,
+  timeoutMs: 90_000,
 })
 
 /** Spreadsheet parser limits a Config without `excel` keys resolves to. */
