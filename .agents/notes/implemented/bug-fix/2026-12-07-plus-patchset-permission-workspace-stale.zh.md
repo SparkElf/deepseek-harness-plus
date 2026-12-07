@@ -17,7 +17,7 @@ Plus mirror 由精确官方 base revision 加已登记 patch set 重建，因此
 
 **给单条目的 permission-presets 补上缺失的测试段。** `approval-allow-policy` 是覆盖 `packages/interaction/permission-presets` 的唯一条目，其 patch 从不触碰该测试文件，故缺失 delta 就是朴素的 `git diff <base> master -- tests/permission-presets.spec.ts`。追加该段不动 `packages/bundle/base` 与 `packages/interaction/user-approval` 段，三包仍复现 master。
 
-**把末位 workspace 兄弟重生成为「兄弟应用后」diff。** `workspace-storage-restore.patch` 变为从（base + `workspace-bootstrap-ordinary-origin`）到 master 的 diff，限于 `packages/workspace/workspace/`。它按 patch-set 顺序在 bootstrap 之后应用，携带 bootstrap 未复现的一切：完整测试 delta（+159 = 原 storage-restore +105 与 archive-admission +54）、archive-admission 的 `src/index.ts` delta（+24）与三个 README。这同时移除了重复 bootstrap 的冗余 `src/index.ts` 段。其 `retireWhen` 拓宽为点名它如今携带的两种行为，使未来退役不会丢掉 archive-admission 接缝。
+**把末位 workspace 兄弟重生成为「兄弟应用后」diff。** `workspace-storage-restore.patch` 变为从（base + `workspace-bootstrap-ordinary-origin`）到 master 的 diff，限于 `packages/workspace/workspace/`。它按 patch-set 顺序在 bootstrap 之后应用，携带 bootstrap 未复现的一切（跨 `src/index.ts`、`tests/workspace.spec.ts` 与三个 README 的 storage-restore、archive-admission 与 `defaultWorkspace` fork delta），并移除重复 bootstrap 的冗余 `src/index.ts` 段。其 `retireWhen` 拓宽为点名它携带的行为，使未来退役不会丢掉它们。
 
 **保持既有 republish 语义。** 两包均 republished（`@sparkelf/dsh-permission-presets`、`@sparkelf/dsh-workspace`）；两条目都不带 `republish: false`，扩展它们不改任何 redirect。不引入新的源链条目。
 
