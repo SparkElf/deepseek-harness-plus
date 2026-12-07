@@ -131,10 +131,13 @@ describe('createSnapshotStore', () => {
       setItem: (k: string, v: string) => { backing.set(k, v) },
       removeItem: (k: string) => { backing.delete(k) },
     })
+    vi.useFakeTimers()
     const store = createSnapshotStore<string>('', { persist: { name: 'spec-draft' } })
     store.set('hello')
+    vi.advanceTimersByTime(300)
     const revived = createSnapshotStore<string>('', { persist: { name: 'spec-draft' } })
     expect(revived.getSnapshot()).toBe('hello')
+    vi.useRealTimers()
   })
 
   it('persists to localStorage under the given name and rehydrates', () => {
@@ -144,11 +147,16 @@ describe('createSnapshotStore', () => {
       setItem: (k: string, v: string) => { backing.set(k, v) },
       removeItem: (k: string) => { backing.delete(k) },
     })
+    vi.useFakeTimers()
     const store = createSnapshotStore(init(), { persist: { name: 'spec-store' } })
     store.update((d) => { d.a.n = 42 })
+    // Persisted writes are debounced: the entry lands after the trailing window.
+    expect(backing.has('spec-store')).toBe(false)
+    vi.advanceTimersByTime(300)
     expect(backing.has('spec-store')).toBe(true)
     const revived = createSnapshotStore(init(), { persist: { name: 'spec-store' } })
     expect(revived.getSnapshot().a.n).toBe(42)
+    vi.useRealTimers()
   })
 
   it('reports rehydration failures without preventing store creation', () => {
@@ -177,14 +185,84 @@ describe('createSnapshotStore', () => {
       removeItem: () => {},
     })
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.useFakeTimers()
     const store = createSnapshotStore(init(), { persist: { name: 'spec-broken-write' } })
 
     expect(() => { store.update((draft) => { draft.a.n = 7 }) }).not.toThrow()
     expect(store.getSnapshot().a.n).toBe(7)
+    vi.advanceTimersByTime(300)
     expect(report).toHaveBeenCalledWith(
       "snapshot store 'spec-broken-write' persistence failed:",
       failure,
     )
+    vi.useRealTimers()
+  })
+
+  it('coalesces a burst of edits into one trailing write of the latest state', () => {
+    const backing = new Map<string, string>()
+    const setItem = vi.fn((k: string, v: string) => { backing.set(k, v) })
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem,
+      removeItem: (k: string) => { backing.delete(k) },
+    })
+    vi.useFakeTimers()
+    const store = createSnapshotStore<string>('', { persist: { name: 'spec-burst' } })
+    for (const text of ['h', 'he', 'hel', 'hell', 'hello']) {
+      store.set(text)
+      vi.advanceTimersByTime(50)
+    }
+    expect(setItem).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(300)
+    expect(setItem).toHaveBeenCalledTimes(1)
+    expect(backing.get('spec-burst')).toBe(JSON.stringify('hello'))
+    vi.useRealTimers()
+  })
+
+  it('flush writes the pending state immediately and cancel drops it', () => {
+    const backing = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem: (k: string, v: string) => { backing.set(k, v) },
+      removeItem: (k: string) => { backing.delete(k) },
+    })
+    vi.useFakeTimers()
+    const store = createSnapshotStore<string>('', { persist: { name: 'spec-flush' } })
+    store.set('draft')
+    store.persistence!.flush()
+    expect(backing.get('spec-flush')).toBe(JSON.stringify('draft'))
+    store.set('discarded')
+    store.persistence!.cancel()
+    vi.advanceTimersByTime(600)
+    expect(backing.get('spec-flush')).toBe(JSON.stringify('draft'))
+    vi.useRealTimers()
+  })
+
+  it('pagehide and tab-hide flush the pending write before the page goes away', () => {
+    const backing = new Map<string, string>()
+    const handlers: Record<string, () => void> = {}
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem: (k: string, v: string) => { backing.set(k, v) },
+      removeItem: (k: string) => { backing.delete(k) },
+    })
+    vi.stubGlobal('window', { addEventListener: (type: string, fn: () => void) => { handlers[type] = fn } })
+    const documentStub = {
+      visibilityState: 'visible',
+      addEventListener: (type: string, fn: () => void) => { handlers[type] = fn },
+    }
+    vi.stubGlobal('document', documentStub)
+    vi.useFakeTimers()
+    const store = createSnapshotStore<string>('', { persist: { name: 'spec-pagehide' } })
+    store.set('last words')
+    expect(backing.has('spec-pagehide')).toBe(false)
+    handlers['pagehide']!()
+    expect(backing.get('spec-pagehide')).toBe(JSON.stringify('last words'))
+    store.set('hidden tab')
+    documentStub.visibilityState = 'hidden'
+    handlers['visibilitychange']!()
+    expect(backing.get('spec-pagehide')).toBe(JSON.stringify('hidden tab'))
+    vi.useRealTimers()
   })
 })
 
@@ -237,6 +315,7 @@ describe('defineStore', () => {
       setItem: (k: string, v: string) => { backing.set(k, v) },
       removeItem: (k: string) => { backing.delete(k) },
     })
+    vi.useFakeTimers()
     const handle = defineStore({
       init: () => ({ draft: '' }),
       persist: 'spec.chat',
@@ -245,6 +324,7 @@ describe('defineStore', () => {
     handle.create('s1').actions.setDraft('one')
     handle.create('s2').actions.setDraft('two')
     handle.create().actions.setDraft('root')
+    vi.advanceTimersByTime(300)
     expect(JSON.parse(backing.get('spec.chat.s1')!)).toEqual({ draft: 'one' })
     expect(JSON.parse(backing.get('spec.chat.s2')!)).toEqual({ draft: 'two' })
     expect(JSON.parse(backing.get('spec.chat')!)).toEqual({ draft: 'root' })
@@ -255,6 +335,28 @@ describe('defineStore', () => {
     expect(backing.has('spec.chat.s1')).toBe(false)
     expect(backing.has('spec.chat.s2')).toBe(true)
     expect(backing.has('spec.chat')).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('clearPersisted cancels a pending debounced write so the entry cannot resurrect', () => {
+    const backing = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem: (k: string, v: string) => { backing.set(k, v) },
+      removeItem: (k: string) => { backing.delete(k) },
+    })
+    vi.useFakeTimers()
+    const handle = defineStore({
+      init: () => ({ draft: '' }),
+      persist: 'spec.cancel',
+      actions: { setDraft: (d, text: string) => { d.draft = text } },
+    })
+    const inst = handle.create('s1')
+    inst.actions.setDraft('pending')
+    inst.clearPersisted()
+    vi.advanceTimersByTime(600)
+    expect(backing.has('spec.cancel.s1')).toBe(false)
+    vi.useRealTimers()
   })
 
   it('clearPersisted is a no-op without a persist declaration or without storage', () => {

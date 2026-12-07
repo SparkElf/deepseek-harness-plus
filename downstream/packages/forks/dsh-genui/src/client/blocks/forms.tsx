@@ -439,10 +439,16 @@ export function InputNode({ node, onAction, answers }: {
     }
   }
   const ime = useImeComposing()
-  // renderNode 按字段标识和类型设置输入项身份，流式更新或切换标签页后不会串到其他字段。
+  // Field invariant: a non-blank initial value registers at mount; later edits
+  // register through onChange. renderNode keys this input by field id and type,
+  // so an id/type change remounts instead of re-registering through an effect.
+  const mounted = useRef(false)
   useEffect(() => {
+    if (mounted.current) return
+    mounted.current = true
     if (!secret && id !== undefined && value.trim() !== '') setField?.(id, value)
-  }, [id, value, secret, setField])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <label className={css.field}>
       {node.label !== undefined && <span>{renderInline(node.label, false)}</span>}

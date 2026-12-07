@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-07-genui-question-input-keystroke-lag.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-genui-question-input-keystroke-lag.md
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke:
+  en: b63a044e490d5622
+  zh: 284f6e40b018ee85
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke/problem:
+  en: f1b3166120728da2
+  zh: 6fbecacc9f0c7214
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke/decision:
+  en: add668aee02558d4
+  zh: c20bde17cba8656e
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke/measurement:
+  en: 2a242e6766e1bc64
+  zh: 301ee7058ef41766
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke/alternatives-considered:
+  en: 31eaff0aed871886
+  zh: c23eaceb029ae402
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke/consequences:
+  en: ec6a7c5e59373a14
+  zh: dff493c2c7a979b0
+/agent-note-genui-and-question-composer-inputs-stay-local-first-per-keystroke/testing:
+  en: e3b434067dc85d9f
+  zh: 7c21c32fae66ab1a

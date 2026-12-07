@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useId, useMemo, useRef, useState,
+  memo, useCallback, useEffect, useId, useMemo, useRef, useState,
   type ChangeEvent, type FocusEvent, type KeyboardEvent, type RefObject,
 } from 'react'
 import clsx from 'clsx'
@@ -265,7 +265,11 @@ export function QuestionComposer(props: QuestionComposerProps) {
 type QuestionFlowProps =
   { pending: PendingQuestion } & Pick<QuestionComposerProps, 't' | 'useStore' | 'useQuestionCard' | 'actions'>
 
-function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }: QuestionFlowProps) {
+// The composer seat re-renders on conversation updates (a concurrent turn's
+// streaming chunks). Every prop here is a stable framework binding or the
+// matched carrier, so memo keeps the whole card — options, tooltips, footer —
+// out of those parent renders; the card re-renders only for its own state.
+const QuestionFlow = memo(function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }: QuestionFlowProps) {
   const descriptionIdPrefix = useId()
   const questions = pending.questions
   // A read-only card built from a settled call's transcript: the same panel
@@ -797,4 +801,4 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }: Questi
       </section>
     </div>
   )
-}
+})
