@@ -49,7 +49,9 @@ async function boot(withPreset = true): Promise<Context> {
   await mountWorkingDirectoryFixture(ctx)
   subagentConfigs.set(ctx, await liveConfig(ctx, SubagentRuntime))
   await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-  await ctx.plugin(AgentPresets, { default: 'model-selection-test' })
+  // A composition without the preset definition configures no default either:
+  // the factory fallback resolves a configured default for every unbound Agent.
+  await ctx.plugin(AgentPresets, withPreset ? { default: 'model-selection-test' } : {})
   if (withPreset) {
     await ctx.agentPresets.register({ id: 'model-selection-test', plugins: [{
       name: 'cordis:subagentTool',
