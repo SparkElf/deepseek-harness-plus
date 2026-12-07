@@ -96,14 +96,14 @@ test -f "$ctx/dsh-src.tar.gz" || missing+=("DSH source tarball: $ctx/dsh-src.tar
 if [ ! -f "$gateway_context/index.js" ]; then
   missing+=("gateway protocol context has no index.js: $gateway_context")
 fi
-# `pin-plus-plugins.mjs` reads two of these tarballs and `COPY vendor/` carries the rest; a
-# missing file fails the Plus or Runtime layer after a long install, so resolve them here too.
+# `COPY vendor/` carries these tarballs into the image; a missing file fails the Plus or
+# Runtime layer after a long install, so resolve them here too. dataops-im/group-chat left
+# this list when their pins became registry specifiers (plugins#77); the vendored form is
+# reserved for packages the registry does not serve yet.
 for vendor_tarball in \
   xlsx-0.20.3.tgz \
   sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz \
-  sparkelf-dsh-dataops-managed-0.4.5.tgz \
-  sparkelf-dsh-dataops-im-0.1.2.tgz \
-  sparkelf-dsh-group-chat-0.5.12.tgz; do
+  sparkelf-dsh-dataops-managed-0.4.5.tgz; do
   test -f "$ctx/vendor/$vendor_tarball" || missing+=("vendor tarball: $ctx/vendor/$vendor_tarball (run scripts/prepare-inputs.sh)")
 done
 

@@ -148,7 +148,12 @@ describe('market sidebar-entry seed', () => {
 
   it('does not seed an edition that leaves the market default', () => {
     const profile = scratch()
-    seedMarketSidebarEntry(profile, edition({ marketSidebarEntry: undefined }))
+    // exactOptionalPropertyTypes forbids an explicit undefined override and the edition
+    // facts are readonly; rest-destructuring omits the optional property, expressing the
+    // same "market default" (absent) edition fact.
+    const { marketSidebarEntry: seededOff, ...marketDefault } = edition()
+    void seededOff
+    seedMarketSidebarEntry(profile, marketDefault)
     seedMarketSidebarEntry(profile, undefined)
     expect(existsSync(join(profile, '.dsh-market'))).toBe(false)
   })
