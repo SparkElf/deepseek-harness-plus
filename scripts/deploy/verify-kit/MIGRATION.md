@@ -9,6 +9,14 @@
 - 载体端口硬编码：:3000 ×38、:3080 ×1、:8080 ×9、:19999 ×3、:32000 ×28
 - 基线存量发现：139 处 / 48 文件（playwright-carrier 48、browser-launch 48、password-literal-fill 43）
 
+状态标记：⏳ 待迁移；🗑 批N删除（理由分类见下，原件留 git 史）；✅ 已转 kit 任务。
+
+## 删除理由分类
+
+- **A 一次性探针/dump**：无断言、无失败退出码，调试用 DOM/React fiber/几何 dump 或走线记录；登录与导航走线由 kit flows（openDsh/openAiWorkspace/navKnowledge/navSkills/navPlugins/navAgents）覆盖，无唯一验收覆盖。
+- **B owner spec 已覆盖**：断言在本仓 owner-local client spec 有对应覆盖，live 批次验收为一次性产物。
+- **C 跨仓种子批次验收**：断言的 UI 实现属 dataops 仓（本仓无 KnowledgePanel/kg canvas/plaza tab testid），断言绑定演示种子数据（制度文件夹、平台建设/工作轨迹图谱、任务总线卡片、hello.txt、checkRule.sh、≥6 主体），内嵌 DSH :32000 无稳定载体；一次性发行批次验收，原件留 git 史。
+
 ## 脚本清单
 
 | 脚本 | 硬编码端口 | 命中流 | 基线发现数 | kit 替代 | 状态 |
@@ -29,16 +37,16 @@
 | `tests/kg-home-refresh.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
 | `tests/kg-kb-regression.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace, open-share-panel | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace, flows.open-share-panel | ⏳ 待迁移 |
 | `tests/kg-mode-acceptance.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-3000.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-3000b.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-chat.mjs` | 3000, 32000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-ctx.mjs` | 3000, 32000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-errors.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-fiberctx.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-fiberctx2.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-graphtab.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-iframe-localhost.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
-| `tests/kg-probe-iframe.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
+| `tests/kg-probe-3000.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-3000b.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-chat.mjs` | 3000, 32000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-ctx.mjs` | 3000, 32000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-errors.mjs` | 3000 | open-ai-workspace, portal-login, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-fiberctx.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-fiberctx2.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-graphtab.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-iframe-localhost.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批1删除（A） |
+| `tests/kg-probe-iframe.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | 🗑 批1删除（A） |
 | `tests/kg-probe-layout.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
 | `tests/kg-probe-open.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |
 | `tests/kg-probe-open2.mjs` | 3000, 32000 | open-ai-workspace, portal-login, nav-knowledge, open-workspace | 3 | flows.open-ai-workspace, flows.portal-login, flows.nav-knowledge, flows.open-workspace | ⏳ 待迁移 |

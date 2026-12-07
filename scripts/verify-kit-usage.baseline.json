@@ -41,56 +41,6 @@
     "58fdf3d0a24d44b3e7309ef52e0b00975a9d9668906631b7c0dd6f4b8f2f5ea5": 1,
     "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
   },
-  "tests/kg-probe-3000.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-3000b.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-chat.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-ctx.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-errors.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-fiberctx.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-fiberctx2.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-graphtab.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-iframe-localhost.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
-  "tests/kg-probe-iframe.mjs": {
-    "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
-    "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
-    "ec311533683eceb9b5bf684fc1a4888f474283da5ac6b4ae5a2f777aa13ca26d": 1
-  },
   "tests/kg-probe-layout.mjs": {
     "006465663ea3688ca09a33c29abc7de53ff7adefe98efe5db5c27ad7b9aff5a5": 1,
     "30066961ad01ab8051d05e273a5641c53944a40e6c01bfffd7ff0a0218652fa3": 1,
