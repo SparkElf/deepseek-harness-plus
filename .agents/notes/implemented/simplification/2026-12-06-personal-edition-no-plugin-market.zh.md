@@ -20,6 +20,10 @@ Status: implemented
 
 **把 `office-frame-forwarding` 从个人版挂载集去掉。** 否决：那会缩小版本今天交付的挂载集。显式 insert 保留该挂载；该包仍通过 patch set 的 redirect 作为个人版依赖。
 
+## 后果
+
+`plus-office-preview` insert 让个人版 client-only 挂载集在不依赖市场自动 shim 的情况下保持完整：Plus 层命名该包后，市场的 bundle 层检查跳过其 shim，显式 insert 与已挂载的市场不会双挂。各版本仍只在 manifest 上不同，共享 patch set 不变。排除本身由[侧栏行决定](../bug-fix/2026-12-07-personal-market-sidebar-row-only.zh.md)反转；insert 及其理由保留。
+
 ## 验证
 
 `market-edition.spec.ts` 读取交付的 manifest 与 patch 层：个人版不含 `dshmarket`、团队版保留、Plus 层 insert `office-frame-forwarding`。双版本裸装投影确认个人版 client-only shim 差集为空、团队版挂载集不变（Plus 层命名该包后市场的 bundle 层检查跳过其 shim）。working-tree `plus-130` mirror 启动个人版 profile，其侧边栏无市场行。

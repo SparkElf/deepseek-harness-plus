@@ -23,3 +23,7 @@ Status: implemented
 从 `sourceBase.revision` 推导下限可以省掉需要维护的第二个值，但仓库没有把 git revision 映射到已发布版本的途径：官方 tag 在上游远端，而发布本身已在 overrides 里携带它所指的版本。推导出的下限也会阻止一次补丁发布独立于 base 抬高下限，而后者正是当前表达一次经过评审的兼容性决策的方式。
 
 在 `generate-manifest.ts` 里把下限改写成精确版本会 pin 住启动器依赖，但下限是被发布出去的，是消费者读取兼容性的依据，并且已经是 manifest 生成器消费的唯一输入。
+
+## 后果
+
+发布一个新 patch 版本的 prerelease 时，必须随 overrides 一同移动 `dshPlus.compatibility.dsh`；没移动时 `verify-plus-governance` 失败并同时点名两个版本。不兼容在闸门处暴露，而不是在已部署镜像上以远端 `DSH_START_FAILED` 出现。下限保持只增不减的范围，补丁发布可独立于 base 抬高它。

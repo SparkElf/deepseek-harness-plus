@@ -34,6 +34,10 @@ Lead-target delivery still calls `Agent.steer()` with the `team-message` source.
 
 The host profile disables the base mirror `agent-team` and `tool-agent-team` rows and the global `tool-subagent-control`, then inserts the experimental rows under new ids; the obsolete `tool-subagent-list-agents` row and `backgroundMode` config are gone. The web profile disables the mirror `ui-agent-team` row before inserting the experimental UI. The browser UI navigates through `ctx.uiWorkspace.openSession(SubagentAddress)` and resolves the Lead through `sessions.subagentAddress`, replacing the removed `openSubagent`/`refreshSubagents`/`list.current` API; locale and slot declarations move to the `/client` module specifier, icons use the current `*OutlineRegular` names, and the package aligns to React 19.
 
+## Alternatives considered
+
+**Adopt the base mirror `packages/team/agent-team`.** Rejected: the mirror keeps only a task board and treats teammates as ordinary subagents, dropping the fork's durable roster, peer mailbox, per-member model routing, and archival. The re-base keeps those features on the 0.2.3 API instead.
+
 ## Consequences
 
 - Teammates are managed subagents: a teammate that finishes its turn with an empty inbox settles and becomes `inactive`; a later message cold-resumes it. This replaces the old resident-idle lifecycle.
