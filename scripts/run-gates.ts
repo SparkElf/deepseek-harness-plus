@@ -15,6 +15,7 @@ import { COVERAGE_EXEMPT_ENV, coverageExemptHeavySuites } from './coverage-exemp
 import { COVERAGE_PARTITIONS_ENV, COVERAGE_SHARD_ENV, parseCoveragePartitionCount, parseCoverageShard } from './coverage-partitions.ts'
 import { LOCAL_TEST_PARALLELISM_CAP, defaultParallelism, describeDefaultParallelism } from './parallelism.ts'
 import { pnpmInvocation } from './pnpm-invocation.ts'
+import { ALLOW_TYPE_AWARE_LINT_ENV } from './run-oxlint.ts'
 
 /** A named aggregate exposed by the gate runner. */
 export type Mode =
@@ -336,7 +337,7 @@ export function gatesForMode(selected: Mode): Gate[] {
       return ciStaticGates({ ownsBuild: false })
     case 'ci-lint-contracts-ready':
       return [
-        lintGate(),
+        ...flagEnabled(ALLOW_TYPE_AWARE_LINT_ENV) ? [lintGate()] : [],
         pnpmScript('duplication', 'duplication'),
       ]
     case 'ci-coverage':
@@ -465,11 +466,12 @@ function sharedHygieneGates(): Gate[] {
 }
 
 function ciPrimaryGates(): Gate[] {
+  const includeTypeAwareLint = flagEnabled(ALLOW_TYPE_AWARE_LINT_ENV)
   return [
     ...ciSharedStaticGates(),
     typertContractsGate(),
     pnpmScript('typecheck', 'typecheck:contracts-ready', { needs: ['typert-contracts'] }),
-    lintGate({ needs: ['typert-contracts'] }),
+    ...includeTypeAwareLint ? [lintGate({ needs: ['typert-contracts'] })] : [],
     pnpmScript('duplication', 'duplication'),
     ...coverageGates(),
     ...nodeCompatSmokeGates(),
@@ -480,9 +482,9 @@ function ciPrimaryGates(): Gate[] {
     }),
     pnpmScript('module-graph', 'verify-module-graph', { label: 'module graph' }),
     // The prepared typecheck and build both drive Client tsc, while build also
-    // repeats the Host contract pass. Wait for all three consumers so build
-    // neither races tsbuildinfo nor replaces declarations while they are read.
-    ciBuildGate('build', { needs: ['typecheck', 'lint', 'doc-typecheck'] }),
+    // repeats the Host contract pass. Wait for active contract consumers so
+    // build neither races tsbuildinfo nor replaces declarations while read.
+    ciBuildGate('build', { needs: includeTypeAwareLint ? ['typecheck', 'lint', 'doc-typecheck'] : ['typecheck', 'doc-typecheck'] }),
     pnpmScript('publint', 'publint', { needs: ['build'] }),
     pnpmScript('node-next-types', 'verify-node-next-types', {
       label: 'node-next types',

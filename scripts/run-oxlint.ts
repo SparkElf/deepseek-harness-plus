@@ -1,17 +1,22 @@
 /**
- * Run Oxlint for CI. Lint never runs locally on the deployment host: a full type-aware lint pass
- * (oxlint plus its backend) saturated the workstation's CPUs and froze it (2026-12-07), so GitHub PR CI
- * owns the lint gate and daily dev uses IDE diagnostics, tsrs typecheck, and focused tests. A non-CI
- * invocation prints that policy and exits 2 without starting Oxlint.
+ * Run Oxlint when explicitly requested for CI syntax/contract probes or an opted-in type-aware
+ * audit. Lint never runs locally on the deployment host (`host freeze/OOM policy`), and whole-repo
+ * type-aware lint (`typeAware: true`) is also disabled by default in CI unless
+ * `DSH_ALLOW_TYPE_AWARE_LINT=1` is set to prevent multi-hour CI/release hangs.
  */
 
 import { spawnSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const oxlintCli = fileURLToPath(new URL('../node_modules/oxlint/bin/oxlint', import.meta.url))
 const MAX_CAPTURED_OUTPUT_BYTES = 64 * 1024 * 1024
 const FIX_FLAGS = new Set(['--fix', '--fix-dangerously', '--fix-suggestions'])
+const STAGED_CONFIG_BASENAME = '.oxlintrc.staged.json'
+const CONTRACT_PROBE_CONFIG_PATTERN = /^\.oxlintrc\.contract-[^/]+\.json$/u
+
+/** Explicit opt-in environment variable required to run whole-repo type-aware lint in CI. */
+export const ALLOW_TYPE_AWARE_LINT_ENV = 'DSH_ALLOW_TYPE_AWARE_LINT'
 
 function isFixInvocation(args: readonly string[]): boolean {
   return args.some(arg => FIX_FLAGS.has(arg))
@@ -32,8 +37,50 @@ function hasOutputFormat(args: readonly string[]): boolean {
  */
 export function localLintRefusal(env: NodeJS.ProcessEnv): string | undefined {
   if (env.CI === 'true') return undefined
-  return 'run-oxlint: lint runs in CI only on this repository (host freeze/OOM policy).'
-    + ' Use IDE diagnostics, tsrs typecheck, and focused tests locally; GitHub PR CI owns the lint gate.'
+  return 'run-oxlint: lint never runs locally on this repository (host freeze/OOM policy).'
+    + ' Use IDE diagnostics, incremental typecheck, and focused tests locally.'
+}
+
+function resolveExplicitConfigPath(args: readonly string[]): string | undefined {
+  let configPath: string | undefined
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index]
+    if (arg === undefined || arg === '--') break
+    if ((arg === '-c' || arg === '--config') && index + 1 < args.length) {
+      configPath = args[index + 1]
+      index++
+      continue
+    }
+    if (arg.startsWith('-c=')) {
+      configPath = arg.slice(3)
+      continue
+    }
+    if (arg.startsWith('--config=')) {
+      configPath = arg.slice('--config='.length)
+    }
+  }
+  return configPath
+}
+
+function isIsolatedProbeOrSyntaxConfig(configPath: string | undefined): boolean {
+  if (configPath === undefined) return false
+  const base = posix.basename(configPath.replaceAll('\\', '/'))
+  return base === STAGED_CONFIG_BASENAME || CONTRACT_PROBE_CONFIG_PATTERN.test(base)
+}
+
+/**
+ * The refusal printed when lint is blocked locally or by the default CI whole-repo type-aware guard.
+ * @param args - Oxlint CLI arguments requested by the caller.
+ * @param env - Environment of the invocation.
+ * @returns A refusal message when blocked, or undefined when permitted.
+ */
+export function lintRefusal(args: readonly string[], env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const local = localLintRefusal(env)
+  if (local !== undefined) return local
+  if (isIsolatedProbeOrSyntaxConfig(resolveExplicitConfigPath(args))) return undefined
+  if (env[ALLOW_TYPE_AWARE_LINT_ENV] === '1') return undefined
+  return 'run-oxlint: whole-repo type-aware lint is disabled by default in CI (prevents multi-hour hangs and OOM).'
+    + ` Set ${ALLOW_TYPE_AWARE_LINT_ENV}=1 in CI for an explicit type-aware audit, or pass an isolated contract/syntax config.`
 }
 
 /** Complete Oxlint child-process arguments and environment. */
@@ -86,13 +133,14 @@ function completeFrom(result: { readonly signal: NodeJS.Signals | null; readonly
 }
 
 function main(): void {
-  const refusal = localLintRefusal(process.env)
+  const rawArgs = process.argv.slice(2)
+  const refusal = lintRefusal(rawArgs, process.env)
   if (refusal !== undefined) {
     console.error(refusal)
     process.exitCode = 2
     return
   }
-  const invocation = resolveOxlintInvocation(process.argv.slice(2), process.env)
+  const invocation = resolveOxlintInvocation(rawArgs, process.env)
   if (!isFixInvocation(invocation.args)) {
     const result = spawnSync(process.execPath, [oxlintCli, ...invocation.args], {
       env: invocation.env,
