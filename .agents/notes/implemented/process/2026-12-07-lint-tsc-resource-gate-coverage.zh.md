@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-2026-12-07，一次使用 `tsrs-lint` type-aware 后端的 oxlint（801% CPU）与一次未经闸门的 `typescript6` 聚合 typecheck（8 GiB V8 堆）在其他代理任务旁边绕开 [serial-heavy.sh](../../../../scripts/deploy/serial-heavy.sh) 运行；load 冲到 217，WSL 宿主机冻结六小时。`LOCAL_TEST_PARALLELISM_CAP` 只约束 Vitest fork：[run-oxlint.ts](../../../../scripts/run-oxlint.ts)、`tsc-compat` 与 build/typecheck 入口都直接启动 linter 和编译器，且 `typescript6` 的命令行堆参数覆盖了闸门的 `NODE_OPTIONS` 上限——即使包了闸，编译仍按 8 GiB 跑。[多代理治理 note](2026-12-07-multi-agent-build-test-governance.zh.md) 已把闸门入仓版本化，但保留了显式选择 `typescript6` 的口子；事故表明入口自身必须强制执行策略。
+2026-12-07，一次使用 `tsrs-lint` type-aware 后端的 oxlint（801% CPU）与一次未经闸门的 `typescript6` 聚合 typecheck（8 GiB V8 堆）在其他代理任务旁边绕开 [serial-heavy.sh](../../../../scripts/deploy/serial-heavy.sh) 运行；load 冲到 217，WSL 宿主机冻结六小时。`LOCAL_TEST_PARALLELISM_CAP` 只约束 Vitest fork：[run-oxlint.ts](../../../../scripts/run-oxlint.ts)、`tsc-compat` 与 build/typecheck 入口都直接启动 linter 和编译器，且 `typescript6` 的命令行堆参数覆盖了闸门的 `NODE_OPTIONS` 上限——即使包了闸，编译仍按 8 GiB 跑。[多代理治理 note](2026-12-07-multi-agent-build-test-governance.zh.md) 已把闸门入仓版本化，但保留了显式选择 `typescript6` 的口子；事故表明入口自身必须强制执行策略。[宿主机 lint 护栏 note](2026-12-07-vitest-oxlint-native-mirror-optimizations.zh.md) 随后加入了 `DSH_ALLOW_LOCAL_LINT=1` 逃逸；用户的全禁命令将其移除。
 
 ## Decision
 

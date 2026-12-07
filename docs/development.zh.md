@@ -67,7 +67,7 @@ pnpm run typecheck
 | `tsconfig.json` | solution 根：`extends` base、`files: []`、引用两个 aggregate。它是 tsserver 发现入口，也是显式执行整张 Project Reference 图时的入口；经继承的 `paths` 充当 tsx 运行 `scripts/` 时的解析配置。 | 否 |
 | `tsconfig.host.json` | Host aggregate：Host 包、示例、测试、脚本和 website，以及 `api/remotes` 的 Host 特例 project。 | 是 |
 | `tsconfig.client.json` | Client aggregate：`packages/client/*` 包及其测试、`apps/web`，以及 `api/remotes` 的 Client 特例 project。 | 是 |
-| `tsconfig.base.json` | 共享 compilerOptions 与源码 `paths` 映射。同时是各 vitest 配置让 vite-tsconfig-paths 指向的解析门面：它没有 `include`，因此其 `paths` 适用于任何 importer。 | 否 |
+| `tsconfig.base.json` | 共享 compilerOptions 与源码 `paths` 映射。同时也是各 vitest 配置通过 Vite 原生 `resolve.tsconfigPaths` 读取的解析门面：它没有 `include`，因此其 `paths` 适用于任何 importer。 | 否 |
 | `tsconfig.base.client.json` | 浏览器编译设置（`jsx`、DOM lib、`types: []`），由 Client aggregate 和每个 `packages/client/*` 包 extends。 | 否 |
 
 这些 program 可以用三种可互换的 TypeScript 编译器编译和做类型检查：`typescript6` 是 `typescript` 依赖里的 JavaScript 编译器；`typescript7` 是官方的原生编译器，冷跑 `typecheck` 或 `build` 时比 `typescript6` 快四到五倍；`tsrs` 即 [tsrs](https://github.com/oxc-project/tsrs)，是 TypeScript 7 的 Rust 移植，速度更快，内存约为 `typescript6` 的一半。会编译的命令按下面三条规则判断，最先满足的那条决定所用的编译器：

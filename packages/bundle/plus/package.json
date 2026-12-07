@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.181",
+  "version": "0.2.9-alpha.184",
   "publishConfig": {
     "access": "public"
   },
@@ -1170,11 +1170,12 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-official-bundles"
-            ]
+            ],
+            "republish": false,
+            "reason": "mirror 经 linkOfficialPackages 从补丁源码构建（同 tool-session-query-plus），免 registry alias 与 workspace 依赖坏包"
           },
           "file": "./patches/official-bundles-environment-visible.patch",
-          "retireWhen": "官方 plugin-manager 原生向部署列出 environment 可选 bundle 后退役",
-          "republish": true
+          "retireWhen": "官方 plugin-manager 原生向部署列出 environment 可选 bundle 后退役"
         }
       ]
     },

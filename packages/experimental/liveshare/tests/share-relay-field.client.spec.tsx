@@ -41,7 +41,7 @@ function callsOf(host: OwnerSharesDouble, method: OwnerSharesCall['method']): re
   return host.calls.filter(call => call.method === method).map(call => call.argument)
 }
 
-/** Save the field by leaving it, which is the dialog's only save action. */
+/** Save the field by leaving it; the inline Save button and Enter are the other two paths. */
 async function saveAddress(): Promise<void> {
   await act(async () => { fireEvent.blur(screen.getByLabelText('Share service address')) })
 }
@@ -158,10 +158,32 @@ describe('Liveshare relay URL field', () => {
     expect(callsOf(host, 'setRelay')).toEqual([{ relayUrl: 'https://configured.example.test' }])
   })
 
-  it('puts the address before the sign-in action it gates', async () => {
+  it('offers an inline save action for an unsaved draft and saves through it', async () => {
+    const host = await showDialog()
+    // A settled address carries no save action; typing a different one reveals it beside the field.
+    expect(screen.queryByRole('button', { name: 'Save address' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Share service address'), { target: { value: 'https://new.example.test' } })
+    const save = screen.getByRole('button', { name: 'Save address' })
+    await act(async () => { fireEvent.click(save) })
+
+    expect(callsOf(host, 'setRelay')).toEqual([{ relayUrl: 'https://new.example.test' }])
+    // Saving immediately probes the address it put in force, and the settled field drops the action.
+    expect(callsOf(host, 'testRelay').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Save address' })).toBeNull()
+    expect(screen.getByLabelText('Share service address')).toHaveProperty('value', 'https://new.example.test')
+  })
+
+  it('shows no save action while the field is empty', async () => {
+    await showDialog({ state: {} }, '')
+    expect(screen.queryByRole('button', { name: 'Save address' })).toBeNull()
+    // The unset state is a neutral inline fact, not an instruction that blocks the page.
+    expect(screen.getByRole('status').textContent).toBe(en['dialog.addressHint'])
+  })
+
+  it('puts the address before the verification action it gates', async () => {
     await showDialog({ identity: relay => ({ state: 'unverified', relay }) })
     const field = screen.getByLabelText('Share service address')
-    const verify = await screen.findByRole('button', { name: 'Sign in' })
+    const verify = await screen.findByRole('button', { name: en['dialog.identity.verify'] })
     // The owner sets the address first; the control that opens a sign-in at it comes after.
     expect(field.compareDocumentPosition(verify) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -171,21 +193,20 @@ describe('Liveshare relay URL field', () => {
       identity: relay => ({ state: 'unverified', relay }),
     })
     // The saved address answers, so its own verification is the step the owner may act on.
-    const verify = await screen.findByRole('button', { name: 'Sign in' })
+    const verify = await screen.findByRole('button', { name: en['dialog.identity.verify'] })
     expect(verify).toHaveProperty('disabled', false)
 
     fireEvent.change(screen.getByLabelText('Share service address'), { target: { value: 'https://new.example.test' } })
-    expect(screen.getByRole('button', { name: 'Sign in' })).toHaveProperty('disabled', true)
-    expect(screen.getByRole('button', { name: 'Sign in' }).getAttribute('title'))
-      .toBe(en['dialog.identity.verifyBlocked'])
+    // An unsaved draft withdraws the verification action and states the address step inline.
+    expect(screen.queryByRole('button', { name: en['dialog.identity.verify'] })).toBeNull()
     expect(screen.getByRole('button', { name: 'Create share' })).toHaveProperty('disabled', true)
     // Sign-in gates the share configuration: every choice below the address is unavailable, not just
     // the create action.
     expect(screen.getByRole('tab', { name: 'Read only' })).toHaveProperty('disabled', true)
-    expect(screen.getByRole('switch', { name: en['dialog.allowsFork'] })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('checkbox', { name: en['dialog.allowsFork'] })).toHaveProperty('disabled', true)
     expect(screen.getByText(en['dialog.expiry.never'])).toBeDefined()
     // The flow states the address step and why it blocks, rather than a reason this page invented.
-    expect(screen.getByRole('status').textContent).toBe('This address is not saved yet; save it to put it in force.')
+    expect(screen.getByRole('status').textContent).toBe(en['dialog.relayUnsavedHint'])
   })
 
   it('lets verification resume once the saved address answers', async () => {
@@ -198,7 +219,9 @@ describe('Liveshare relay URL field', () => {
 
     // Saving puts the new address in force, asks whether it answers, and re-reads its identity.
     expect(screen.getByLabelText('Share service address')).toHaveProperty('value', 'https://new.example.test')
-    await vi.waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toHaveProperty('disabled', false) })
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: en['dialog.identity.verify'] })).toHaveProperty('disabled', false)
+    })
     const identityReads = callsOf(host, 'identity').filter(argument =>
       typeof argument === 'object' && argument !== null
       && (argument as { readonly relay?: unknown }).relay === 'https://new.example.test')
@@ -210,13 +233,11 @@ describe('Liveshare relay URL field', () => {
       identity: relay => ({ state: 'verified', relay, displayName: '许翰翔' }),
       postBody: { effective: 'https://new.example.test' },
     })
-    expect(await screen.findByText('许翰翔')).toBeDefined()
     fireEvent.change(screen.getByLabelText('Share service address'), { target: { value: 'https://new.example.test' } })
     await saveAddress()
 
     // A credential belongs to the address that issued it, so the save states what happens next.
     expect(screen.getByText(en['dialog.relayReverify'])).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Sign in again' })).toBeDefined()
   })
 
   it('withholds verification and creation while the address does not answer', async () => {
@@ -228,19 +249,19 @@ describe('Liveshare relay URL field', () => {
 
     // The Host's own diagnosis is printed unchanged, and the step it belongs to is the current one.
     expect(await screen.findByText(error)).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Sign in' })).toHaveProperty('disabled', true)
+    expect(screen.queryByRole('button', { name: en['dialog.identity.verify'] })).toBeNull()
     expect(screen.getByRole('button', { name: 'Create share' })).toHaveProperty('disabled', true)
     expect(screen.getByRole('button', { name: 'Create share' }).getAttribute('title')).toBe(error)
   })
 
-  it('offers to verify again on the address in force for a verified owner', async () => {
+  it('keeps the configuration available for a verified owner on the address in force', async () => {
     await showDialog({
       identity: relay => ({ state: 'verified', relay, displayName: '许翰翔' }),
     })
-    expect(await screen.findByText('许翰翔')).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Sign in again' })).toHaveProperty('disabled', false)
+    // A verified owner needs no standing account row: the permission step settles on its own.
+    await vi.waitFor(() => { expect(screen.getByRole('status').textContent).toBe(en['dialog.permissionOk']) })
     expect(screen.getByRole('tab', { name: 'Read only' })).toHaveProperty('disabled', false)
-    expect(screen.getByRole('switch', { name: en['dialog.allowsFork'] })).toHaveProperty('disabled', false)
-    expect(screen.getByRole('button', { name: 'Sign in again' })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('checkbox', { name: en['dialog.allowsFork'] })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: 'Create share' })).toHaveProperty('disabled', false)
   })
 })

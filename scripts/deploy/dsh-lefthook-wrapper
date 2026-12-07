@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Host lefthook wrapper: prevents silent typescript6 fallback and serializes DSH pre-push
+# typechecks through /root/.dsh/serial-heavy.sh --heavy while preserving stdin and test mocks.
+set -euo pipefail
+
+DSH_HOME_DIR="${DSH_HOME:-/root/.dsh}"
+SERIAL_GATE="${DSH_HOME_DIR}/serial-heavy.sh"
+SELF_REAL="$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")"
+
+find_real_lefthook() {
+  local dir="$PWD" resolved cand old_ifs
+  while [ -n "$dir" ] && [ "$dir" != "/" ]; do
+    cand="$dir/node_modules/.bin/lefthook"
+    if [ -x "$cand" ]; then
+      resolved="$(readlink -f "$cand" 2>/dev/null || true)"
+      if [ "$resolved" != "$SELF_REAL" ]; then
+        printf '%s' "$cand"
+        return 0
+      fi
+    fi
+    dir="$(dirname "$dir")"
+  done
+
+  old_ifs="$IFS"
+  IFS=':'
+  for dir in ${PATH:-}; do
+    [ -n "$dir" ] || continue
+    cand="$dir/lefthook"
+    [ -x "$cand" ] || continue
+    resolved="$(readlink -f "$cand" 2>/dev/null || true)"
+    [ "$resolved" != "$SELF_REAL" ] || continue
+    IFS="$old_ifs"
+    printf '%s' "$cand"
+    return 0
+  done
+  IFS="$old_ifs"
+  return 1
+}
+
+REAL_LEFTHOOK="$(find_real_lefthook)" || {
+  echo "dsh-lefthook-wrapper: cannot locate real lefthook binary" >&2
+  exit 127
+}
+
+if [ "${CI:-}" != "true" ]; then
+  if [ "${DSH_ALLOW_LOCAL_TS6:-0}" != "1" ] && [ "${DSH_ALLOW_LOCAL_TS7:-0}" != "1" ]; then
+    export DSH_TYPESCRIPT_COMPILER="tsrs"
+  fi
+  export RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-4}"
+  export TOKIO_WORKER_THREADS="${TOKIO_WORKER_THREADS:-4}"
+fi
+
+if [ "${1:-}" = "run" ] && [ "${2:-}" = "pre-push" ] && [ "${CI:-}" != "true" ]; then
+  REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || printf '%s' "$PWD")"
+  if [ -f "$REPO_ROOT/scripts/typecheck-changed.ts" ] && [ -x "$SERIAL_GATE" ] && [ "${DSH_SERIAL_HEAVY_ACTIVE_TIER:-}" != "heavy" ]; then
+    exec "$SERIAL_GATE" --heavy -- "$REAL_LEFTHOOK" "$@"
+  fi
+fi
+
+exec "$REAL_LEFTHOOK" "$@"

@@ -73,7 +73,10 @@ export function SharePermissionFields({
           )}
         </div>
         {modeUnsupported || sessionMode === undefined ? null : (
-          <p className={css.hint}>{t(`dialog.sessionMode.hint.${sessionMode}` as const)}</p>
+          <details className={css.hintDisclosure}>
+            <summary>{t('dialog.permissions.about')}</summary>
+            <p className={css.hint}>{t(`dialog.sessionMode.hint.${sessionMode}` as const)}</p>
+          </details>
         )}
         {/* The share sandbox bounds a viewer's tools, not the PTC program a viewer starts. */}
         <p className={css.warning} role="note">{t('dialog.ptcSandboxWarning')}</p>
@@ -88,7 +91,10 @@ export function SharePermissionFields({
             onChange={onAllowsFork}
           />
         </div>
-        <p className={css.hint}>{t('dialog.allowsForkHint')}</p>
+        <details className={css.hintDisclosure}>
+          <summary>{t('dialog.permissions.about')}</summary>
+          <p className={css.hint}>{t('dialog.allowsForkHint')}</p>
+        </details>
       </div>
       <div className={css.permissionBlock}>
         {offered.length === 0

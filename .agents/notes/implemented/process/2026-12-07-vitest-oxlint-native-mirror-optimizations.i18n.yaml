@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-vitest-oxlint-native-mirror-optimizations.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-vitest-oxlint-native-mirror-optimizations.md
+/agent-note-optimize-vitest-resolution-native-notices-caching-deploy-mirror-reuse-and-host-lint-guards:
+  en: 8a3475710ca45a11
+  zh: 68180531ca6c9c54
+/agent-note-optimize-vitest-resolution-native-notices-caching-deploy-mirror-reuse-and-host-lint-guards/problem:
+  en: b4516f303d3eae76
+  zh: 650266cf544b9f9d
+/agent-note-optimize-vitest-resolution-native-notices-caching-deploy-mirror-reuse-and-host-lint-guards/decision:
+  en: 9f81d953bd54e566
+  zh: 0c9986257a12f980
+/agent-note-optimize-vitest-resolution-native-notices-caching-deploy-mirror-reuse-and-host-lint-guards/alternatives-considered:
+  en: f6fb2638480fdcbf
+  zh: f1b7a84bad859d8e
+/agent-note-optimize-vitest-resolution-native-notices-caching-deploy-mirror-reuse-and-host-lint-guards/consequences:
+  en: 1935fb28f989e157
+  zh: da2de2fe9710b309

@@ -37,7 +37,7 @@
 .panelTitle {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .headerGap { flex: 1; }
@@ -153,9 +153,28 @@
 
 .capabilities legend { padding: 0 4px; }
 
-.permissions { display: flex; flex-direction: column; gap: 14px; }
-.permissionSections { display: flex; flex-direction: column; gap: 16px; }
+.permissions { display: flex; flex-direction: column; gap: 12px; }
+.permissionSections { display: flex; flex-direction: column; gap: 12px; }
 .permissionBlock { display: flex; flex-direction: column; gap: 6px; }
+
+/* One semantic group of the share flow: its own hairline card, inside the body's rhythm. */
+.groupCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+}
+
+/* Long permission explanations stay available without crowding the controls. */
+.hintDisclosure summary {
+  cursor: pointer;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.hintDisclosure[open] summary { margin-bottom: 4px; }
 .methodItem { display: flex; flex-direction: column; gap: 2px; }
 .methodDescription {
   display: -webkit-box;
@@ -168,7 +187,7 @@
   -webkit-line-clamp: 2;
 }
 .permissionBlock + .permissionBlock {
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 0.5px solid var(--dsw-alias-border-l2);
 }
 
@@ -431,6 +450,80 @@
   border-radius: 6px;
 }
 
+/* Picked members stay visible as removable chips above the search field. */
+.memberChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.memberChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+}
+
+.memberChipName {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memberChipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .memberChipRemove:hover {
+    background: var(--dsw-alias-bg-layer-1);
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.memberChipRemove:disabled { cursor: default; opacity: 0.5; }
+
+/* Directory read in flight: the same pulse the detail document's skeleton uses. */
+.memberSkeleton {
+  display: block;
+  height: 12px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-skeleton);
+  animation: dsh-liveshare-member-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+}
+
+.memberSkeleton:nth-child(2) { width: 75%; }
+.memberSkeleton:nth-child(3) { width: 55%; }
+
+@keyframes dsh-liveshare-member-skeleton {
+  0% { opacity: 1; }
+  40% { opacity: 0.6; }
+  80%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memberSkeleton { animation: none; }
+}
+
 /* One member invitation row: name, status, and the revoke/re-invite action. */
 .inviteRow {
   display: grid;
@@ -438,4 +531,9 @@
   align-items: center;
   gap: 8px;
   min-height: 24px;
+  font-size: 12px;
 }
+
+.invitePending { color: var(--dsw-alias-label-secondary); }
+.inviteActive { color: var(--dsw-alias-state-success-primary); }
+.inviteEnded { color: var(--dsw-alias-label-tertiary); }
