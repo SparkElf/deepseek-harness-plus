@@ -19,6 +19,7 @@ import { writeModuleGraph } from './gen-module-graph.ts'
 import {
   hasClientDeclaration,
   PACKAGE_DEPENDENCY_POLICY,
+  RANGED_COMPATIBILITY_PACKAGE_SCOPE,
   type PackageDependencyPolicy,
 } from './package-dependency-policy.ts'
 import type {
@@ -900,15 +901,17 @@ function managedRuntimeEdges(
   state: PackageDependencyState,
   expectedSection: 'dependencies' | 'peer-dev',
 ): ManagedRuntimeEdge[] {
-  return state.facts.flatMap(facts => [...expectedPackageDependencies(facts)]
-    .filter(([name, rule]) => name !== CORDIS && rule.section === expectedSection)
-    .map(([dependency]) => ({
-      consumer: facts.manifest.name ?? facts.manifestPath,
-      dependency,
-      exports: [...new Set(facts.hostRuntimeExportUses
-        .filter(use => use.packageName === dependency)
-        .map(use => `${use.specifier}#${use.exportName}`))].sort(),
-    })))
+  return state.facts
+    .filter(facts => facts.manifest.name?.startsWith(RANGED_COMPATIBILITY_PACKAGE_SCOPE) !== true)
+    .flatMap(facts => [...expectedPackageDependencies(facts)]
+      .filter(([name, rule]) => name !== CORDIS && rule.section === expectedSection)
+      .map(([dependency]) => ({
+        consumer: facts.manifest.name ?? facts.manifestPath,
+        dependency,
+        exports: [...new Set(facts.hostRuntimeExportUses
+          .filter(use => use.packageName === dependency)
+          .map(use => `${use.specifier}#${use.exportName}`))].sort(),
+      })))
     .sort((left, right) =>
       left.consumer.localeCompare(right.consumer) || left.dependency.localeCompare(right.dependency))
 }
@@ -942,37 +945,41 @@ export function collectPackageDependencyViolations(state: PackageDependencyState
   const violations = [...state.policyViolations]
   if (violations.length > 0) return [...new Set(violations)].sort()
   for (const facts of state.facts) {
-    for (const [name, rule] of expectedPackageDependencies(facts)) {
-      const actual = declaredSections(facts.manifest, name)
-      const expectedRange = workspaceRange(name)
-      if (rule.section === 'peer-dev') {
-        if (actual.length === 2
-          && actual.includes('peerDependencies')
-          && actual.includes('devDependencies')
-          && section(facts.manifest, 'peerDependencies')[name] === expectedRange
-          && section(facts.manifest, 'devDependencies')[name] === expectedRange
-          && facts.manifest.peerDependenciesMeta?.[name] === undefined) continue
-        violations.push(
-          `${facts.manifestPath}: ${name} must be matching peerDependencies + devDependencies at ${expectedRange}; found ${describeSections(actual)}`,
-        )
-        continue
-      }
-      const expectedSection = rule.section
-      const range = section(facts.manifest, expectedSection)[name]
-      if (actual.length === 1
-        && actual[0] === expectedSection
-        && (!facts.workspaceNames.has(name) || range === expectedRange)) continue
-      violations.push(
-        `${facts.manifestPath}: ${name} (${rule.origins.join(', ')}) must be ${expectedSection}-only`
-        + (facts.workspaceNames.has(name) ? ` at ${expectedRange}` : '')
-        + `; found ${describeSections(actual)}`,
-      )
-    }
-    for (const sectionName of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'] as const) {
-      for (const [name, range] of Object.entries(section(facts.manifest, sectionName))) {
+    // The ranged-compatibility patchset publishes workspace members as peers at published
+    // version ranges, so the official section topology and workspace ranges do not apply.
+    if (facts.manifest.name?.startsWith(RANGED_COMPATIBILITY_PACKAGE_SCOPE) !== true) {
+      for (const [name, rule] of expectedPackageDependencies(facts)) {
+        const actual = declaredSections(facts.manifest, name)
         const expectedRange = workspaceRange(name)
-        if (!facts.workspaceNames.has(name) || range === expectedRange) continue
-        violations.push(`${facts.manifestPath}: ${sectionName}.${name} must use ${expectedRange}, found ${range}`)
+        if (rule.section === 'peer-dev') {
+          if (actual.length === 2
+            && actual.includes('peerDependencies')
+            && actual.includes('devDependencies')
+            && section(facts.manifest, 'peerDependencies')[name] === expectedRange
+            && section(facts.manifest, 'devDependencies')[name] === expectedRange
+            && facts.manifest.peerDependenciesMeta?.[name] === undefined) continue
+          violations.push(
+            `${facts.manifestPath}: ${name} must be matching peerDependencies + devDependencies at ${expectedRange}; found ${describeSections(actual)}`,
+          )
+          continue
+        }
+        const expectedSection = rule.section
+        const range = section(facts.manifest, expectedSection)[name]
+        if (actual.length === 1
+          && actual[0] === expectedSection
+          && (!facts.workspaceNames.has(name) || range === expectedRange)) continue
+        violations.push(
+          `${facts.manifestPath}: ${name} (${rule.origins.join(', ')}) must be ${expectedSection}-only`
+          + (facts.workspaceNames.has(name) ? ` at ${expectedRange}` : '')
+          + `; found ${describeSections(actual)}`,
+        )
+      }
+      for (const sectionName of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'] as const) {
+        for (const [name, range] of Object.entries(section(facts.manifest, sectionName))) {
+          const expectedRange = workspaceRange(name)
+          if (!facts.workspaceNames.has(name) || range === expectedRange) continue
+          violations.push(`${facts.manifestPath}: ${sectionName}.${name} must use ${expectedRange}, found ${range}`)
+        }
       }
     }
     for (const name of Object.keys(facts.manifest.peerDependenciesMeta ?? {})) {
@@ -1058,10 +1065,12 @@ function preferredRange(
 
 /**
  * Apply the dependency policy to one in-memory manifest.
+ * Ranged-compatibility manifests keep their published peer ranges; repair leaves them unchanged.
  * @param facts - Source uses and manifest to repair.
  * @throws When a third-party dependency has no declared range; the manifest remains unchanged.
  */
 export function repairPackageDependencyManifest(facts: PackageDependencyFacts): void {
+  if (facts.manifest.name?.startsWith(RANGED_COMPATIBILITY_PACKAGE_SCOPE) === true) return
   const repairs = [...expectedPackageDependencies(facts)].map(([name, rule]) => ({
     name, rule, range: preferredRange(facts, name, rule.section),
   }))

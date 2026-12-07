@@ -2,6 +2,7 @@
 
 import { globSync } from 'node:fs'
 import { PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES } from './experimental-package-policy.ts'
+import { releaseFamily } from './release/families.ts'
 
 const PACKAGE_PATTERNS = [
   'vendor/*/package.json',
@@ -11,7 +12,8 @@ const PACKAGE_PATTERNS = [
 ] as const
 
 /**
- * Discover baseline manifests while excluding the configured private experimental directories.
+ * Discover baseline manifests while excluding the configured private experimental directories
+ * and the Plus family's own publish set, which publishes on the independent plus version line.
  * @param root - repository root to scan.
  * @param privateDirectories - repository-relative experimental directories excluded from publication.
  * @returns Sorted repository-relative manifest paths with forward slashes.
@@ -22,6 +24,9 @@ export function discoverNpmBaselineManifests(
 ): string[] {
   return globSync(PACKAGE_PATTERNS, {
     cwd: root,
-    exclude: privateDirectories.map(directory => `${directory}/package.json`),
+    exclude: [
+      ...privateDirectories.map(directory => `${directory}/package.json`),
+      ...releaseFamily('plus').patterns,
+    ],
   }).map(path => path.replaceAll('\\', '/')).sort()
 }

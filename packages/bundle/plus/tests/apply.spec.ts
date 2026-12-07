@@ -27,18 +27,14 @@ describe('Plus official package scope', () => {
   it('keeps the retired Subagent Settings plugin out of the composed profile', () => {
     // DSH 0.1.7-rc.1 moved the browser settings service from settingsScope to configForms and
     // ships its own @deepseek-ai/dsh-client-ui-settings-subagent, which dsh-web-app mounts
-    // directly. The third-party plugin still injects settingsScope, so it can never activate,
-    // and a pending client entry fails the whole browser boot with "Failed to load plugins".
-    // The package therefore stays published for consumers who pin it deliberately, while this
-    // profile must no longer mount it.
+    // directly. The third-party plugin injected settingsScope, so it could never activate,
+    // and a pending client entry failed the whole browser boot with "Failed to load plugins".
+    // The profile stopped mounting it then, and the package is retired from the tree; these
+    // guards keep the name out of the composed profile.
     const manifest = JSON.parse(readFileSync(
       fileURLToPath(new URL('../package.json', import.meta.url)),
       'utf8',
     )) as { dependencies: Record<string, string>; dshPlus: { profile: { bundles: string[] } } }
-    const subagentManifest = JSON.parse(readFileSync(
-      fileURLToPath(new URL('../../../plus/subagent-settings/package.json', import.meta.url)),
-      'utf8',
-    )) as { dsh: { client: unknown } }
     const plusPatch = readFileSync(fileURLToPath(new URL('../cordis.patch.yml', import.meta.url)), 'utf8')
 
     expect(manifest.dshPlus.profile.bundles).not.toContain('@sparkelf/dsh-plugin-subagent-settings')
@@ -47,7 +43,6 @@ describe('Plus official package scope', () => {
     // plugin still contributes the pending entry that fails the boot even when no patch
     // row names it.
     expect(manifest.dependencies).not.toHaveProperty('@sparkelf/dsh-plugin-subagent-settings')
-    expect(subagentManifest.dsh.client).toBeDefined()
     expect(plusPatch).not.toContain('plus-subagent-settings-client')
     expect(plusPatch).not.toContain('plus-subagent-settings')
     expect(plusPatch).not.toContain('plus-subagent-fork-settings')

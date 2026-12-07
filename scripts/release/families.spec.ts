@@ -172,7 +172,6 @@ describe('release families', () => {
     expect(names).toContain('@sparkelf/dsh-bot-agent')
     expect(names).toContain('@sparkelf/dsh-patch-better-locale-peer-range')
     expect(names.every(name => name.startsWith('@sparkelf/'))).toBe(true)
-    expect(names).not.toContain('@sparkelf/dsh-plugin-subagent-settings')
   })
 
   it('attributes overlapping workspace directories by npm scope', () => {
