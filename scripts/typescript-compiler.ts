@@ -3,47 +3,49 @@
  *
  * `DSH_TYPESCRIPT_COMPILER` names one of three interchangeable implementations: `typescript6`, the JavaScript
  * compiler of the `typescript` dependency; `typescript7`, the official native compiler installed under that
- * alias; and `tsrs`, the Rust port of the same TypeScript 7 release. Every command-line compilation in the
- * repository starts the selected one with the same arguments.
+ * alias; and `tsrs`, the Rust port of the same TypeScript 7 release.
  *
- * {@link resolveCompilerSelection} is the only decision, and applies three rules in order. The variable names
- * the implementation on any machine. Without it, `DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER=1` selects the
- * {@link EXPERIMENTAL_COMPILERS} entry of the machine. Without either, every machine compiles with
- * {@link DEFAULT_COMPILER}, as it did before the native compilers were installed. A command resolves once,
- * where it starts. Each of its steps that compiles then starts that implementation with
- * {@link implementationArgs}, which reads the implementation's row of {@link IMPLEMENTATIONS} and nothing else.
+ * Selection is locked to {@link DEFAULT_COMPILER} (`tsrs`). {@link resolveCompilerSelection} ignores
+ * `DSH_TYPESCRIPT_COMPILER` and every other environment value: the typescript6 fallback ran an 8 GiB heap
+ * outside the host resource gate and froze the workstation (2026-12-07), and tsrs emits byte-identical
+ * output, so no machine selects another implementation for its builds and checks. The variable still names
+ * the resolved compiler in the environment of a command's children. Verification tools that must compare
+ * implementations start one by name instead of selecting it: `verify-compiler-parity`, the Wine gate,
+ * `verify-node-next-types`, and `build.ts --cross-check` pass the implementation they need to
+ * {@link implementationArgs} directly.
  *
  * Command text starts the compiler with the `tsc-compat` command: `tsc-compat -b tsconfig.client.json` in a
  * package script, and `pnpm exec tsc-compat -b tsconfig.client.json` in a terminal, workflow, hook, or shell
  * script. [Its package](./tsc-compat/package.json) is a local dependency of the root manifest, so pnpm puts
  * the command on the `PATH` of every workspace package script, and its launcher calls
- * {@link runSelectedCompiler}. That process is the start of its own command, so it resolves and then starts
- * the implementation. A repository script imports this module instead. Every package script, workflow, and
- * repository script starts a compiler through this module, because a bare `tsc` resolves to a different
- * TypeScript major depending on which workspace package runs it
+ * {@link runSelectedCompiler}. A repository script imports this module instead. Every package script,
+ * workflow, and repository script starts a compiler through this module, because a bare `tsc` resolves to a
+ * different TypeScript major depending on which workspace package runs it
  * ([call-site check](./verify-typescript-compiler.ts)). The module is not a command itself: run as one, it
  * names `tsc-compat` and exits with 1.
  *
+ * A batch step starts the compiler with {@link compilerInvocation}, which places the compile behind the
+ * [host resource gate](./resource-gate.ts) at the tier of its project scope and lets an explicit
+ * `NODE_OPTIONS` heap cap win over the implementation's own Node options. Interactive watch mode starts
+ * directly with {@link implementationArgs}, never holding a gate slot.
+ *
  * The compiler API that gates, Typert, and tests import is the `typescript` dependency, TypeScript 6,
- * whatever this module selects.
+ * whatever this module starts.
  *
  * The `tsc-compat` launcher runs under plain `node` and imports this file. Node type stripping accepts
- * erasable syntax only and resolves no tsconfig `paths`, so the file imports only `node:` modules.
+ * erasable syntax only and resolves no tsconfig `paths`, so the file imports only `node:` modules and
+ * sibling modules with the same constraint.
  */
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gatedInvocation } from './resource-gate.ts'
+import type { ResourceGateTier } from './resource-gate.ts'
 
-/** Environment variable that names the compiler implementation. */
+/** Environment variable that names the resolved compiler for the children of a command; selection ignores it. */
 export const COMPILER_SELECTOR = 'DSH_TYPESCRIPT_COMPILER'
-
-/**
- * Environment variable that, set to `1`, selects {@link EXPERIMENTAL_COMPILERS} where
- * `DSH_TYPESCRIPT_COMPILER` names no implementation. Unset or empty is off, and any other value is an error.
- */
-export const EXPERIMENTAL_COMPILER_SWITCH = 'DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER'
 
 /** How one compiler implementation starts. */
 export interface CompilerImplementation {
@@ -51,7 +53,7 @@ export interface CompilerImplementation {
   readonly package: string
   /** Key of the launcher in the package's `bin` map. */
   readonly bin: string
-  /** Node options the launcher needs. */
+  /** Node options the launcher needs when the environment caps no heap. */
   readonly nodeArguments: readonly string[]
   /** Compiler arguments that make its watch mode poll for changes; empty when it has no polling option. */
   readonly pollingWatchArguments: readonly string[]
@@ -60,9 +62,9 @@ export interface CompilerImplementation {
 }
 
 /**
- * The compiler implementations by the name `DSH_TYPESCRIPT_COMPILER` gives them. `typescript6` runs on the
- * V8 heap, and the Host programs exceed Node's default heap limit. The native compilers reject the watch
- * options of `typescript6` and have no polling option of their own.
+ * The compiler implementations by name. `typescript6` runs on the V8 heap, and the Host programs exceed
+ * Node's default heap limit; a `NODE_OPTIONS` heap cap (a resource-gate tier) replaces its 8 GiB default.
+ * The native compilers reject the watch options of `typescript6` and have no polling option of their own.
  */
 export const IMPLEMENTATIONS = {
   typescript6: {
@@ -80,30 +82,16 @@ export const IMPLEMENTATIONS = {
 export type TypeScriptCompiler = keyof typeof IMPLEMENTATIONS
 
 /**
- * Implementation that compiles on every machine when the environment selects none. It is the compiler the
- * repository used before the native compilers were installed, so what an unconfigured machine checks, builds,
- * and releases does not change.
+ * Implementation that compiles on every machine. Selection is locked to it: tsrs emits byte-identical
+ * output to the official compiler of the release it reproduces, without the V8 heap of typescript6.
  */
-export const DEFAULT_COMPILER: TypeScriptCompiler = 'typescript6'
-
-/**
- * Implementations that the experimental switch selects: the official native compiler on a CI machine
- * (`CI=true`), and its faster port on any other machine.
- */
-export const EXPERIMENTAL_COMPILERS = {
-  ci: 'typescript7',
-  local: 'tsrs',
-} as const satisfies Record<'ci' | 'local', TypeScriptCompiler>
+export const DEFAULT_COMPILER: TypeScriptCompiler = 'tsrs'
 
 /** A resolved compiler and what selected it. */
 export interface CompilerSelection {
   readonly compiler: TypeScriptCompiler
-  /**
-   * `named` when `DSH_TYPESCRIPT_COMPILER` names the compiler, `experimental` when the experimental switch
-   * selected it, and `default` when the environment selects nothing. A process inside a command that already
-   * resolved reads `named`, because the command names its result in the environment.
-   */
-  readonly source: 'named' | 'experimental' | 'default'
+  /** Always `locked`: the environment selects no implementation. */
+  readonly source: 'locked'
 }
 
 /**
@@ -115,42 +103,20 @@ export function isCompiler(name: string): name is TypeScriptCompiler {
   return Object.hasOwn(IMPLEMENTATIONS, name)
 }
 
-function experimentalSwitchEnabled(env: NodeJS.ProcessEnv): boolean {
-  const value = env[EXPERIMENTAL_COMPILER_SWITCH]
-  if (value === undefined || value === '') return false
-  if (value === '1') return true
-  throw new Error(`typescript-compiler: ${EXPERIMENTAL_COMPILER_SWITCH} must be 1 when set, got ${JSON.stringify(value)}`)
-}
-
 /**
- * Resolve the compiler that the environment selects, and what selected it. No other code reads `CI` or the
- * experimental switch to choose a compiler.
- * @param env - Environment carrying `DSH_TYPESCRIPT_COMPILER`, `DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER`, and `CI`.
- * @returns The implementation `DSH_TYPESCRIPT_COMPILER` names. When that variable is unset or empty and the
- *   experimental switch is `1`, the {@link EXPERIMENTAL_COMPILERS} entry of the machine: `ci` with `CI=true`,
- *   `local` otherwise. When neither selects, {@link DEFAULT_COMPILER}.
- * @throws If `DSH_TYPESCRIPT_COMPILER` names no implementation, or if the experimental switch has a value other
- *   than `1`, whether or not an implementation is named.
+ * Resolve the compiler that compiles on this machine: always {@link DEFAULT_COMPILER}. The environment
+ * names no implementation; a verification tool that needs another one passes it by name.
+ * @param _env - Environment of the command; read by no rule.
+ * @returns The locked implementation.
  */
-export function resolveCompilerSelection(env: NodeJS.ProcessEnv = process.env): CompilerSelection {
-  const experimental = experimentalSwitchEnabled(env)
-  const requested = env[COMPILER_SELECTOR]
-  if (requested !== undefined && requested !== '') {
-    if (isCompiler(requested)) return { compiler: requested, source: 'named' }
-    throw new Error(
-      `typescript-compiler: ${COMPILER_SELECTOR}=${JSON.stringify(requested)} names no compiler;`
-      + ` expected one of ${Object.keys(IMPLEMENTATIONS).join(', ')}`,
-    )
-  }
-  if (experimental) return { compiler: EXPERIMENTAL_COMPILERS[env.CI === 'true' ? 'ci' : 'local'], source: 'experimental' }
-  return { compiler: DEFAULT_COMPILER, source: 'default' }
+export function resolveCompilerSelection(_env: NodeJS.ProcessEnv = process.env): CompilerSelection {
+  return { compiler: DEFAULT_COMPILER, source: 'locked' }
 }
 
 /**
- * Resolve the compiler that the environment selects.
- * @param env - Environment that {@link resolveCompilerSelection} reads.
- * @returns The implementation of that selection.
- * @throws As {@link resolveCompilerSelection}.
+ * Resolve the compiler that compiles on this machine.
+ * @param env - Environment of the command; read by no rule.
+ * @returns {@link DEFAULT_COMPILER}.
  */
 export function resolveCompiler(env: NodeJS.ProcessEnv = process.env): TypeScriptCompiler {
   return resolveCompilerSelection(env).compiler
@@ -161,7 +127,6 @@ export function resolveCompiler(env: NodeJS.ProcessEnv = process.env): TypeScrip
  * the command starts, including a package script that runs `tsc-compat`, then compiles with the same implementation.
  * @param env - Environment of this process; receives the resolved name in `DSH_TYPESCRIPT_COMPILER`.
  * @returns The resolved implementation.
- * @throws As {@link resolveCompiler}.
  */
 export function resolveCommandCompiler(env: NodeJS.ProcessEnv = process.env): TypeScriptCompiler {
   const compiler = resolveCompiler(env)
@@ -206,27 +171,40 @@ export function describeCompiler(compiler: TypeScriptCompiler): string {
 /**
  * Describe the compiler a command resolved, for its start line.
  * @param selection - Selection the command resolved where it started.
- * @returns The description of the compiler, followed by the experimental switch when the switch selected it.
+ * @returns The description of the compiler.
  * @throws If the package is not installed.
  */
 export function describeCompilerSelection(selection: CompilerSelection): string {
-  const description = describeCompiler(selection.compiler)
-  return selection.source === 'experimental' ? `${description} (${EXPERIMENTAL_COMPILER_SWITCH}=1)` : description
+  return describeCompiler(selection.compiler)
 }
+
+/** An explicit `NODE_OPTIONS` heap cap, as a resource-gate tier sets. */
+const NODE_HEAP_CAP = /--max-old-space-size(?:=|\s+)\d+/u
 
 /**
  * Resolve the Node arguments that start one implementation. A step passes the compiler its command resolved;
- * a caller that must compile with one particular implementation names it.
+ * a caller that must compile with one particular implementation names it. An explicit `NODE_OPTIONS` heap cap
+ * wins over the implementation's own heap option, so a gated typescript6 compile runs at the tier's cap
+ * instead of its 8 GiB default.
  * @param compiler - Implementation to start.
  * @param compilerArguments - Arguments after the compiler command, exactly as `tsc` would receive them.
+ * @param env - Environment whose `NODE_OPTIONS` may cap the heap.
  * @returns Arguments for `process.execPath`.
  * @throws If the package is not installed or declares no such command.
  */
-export function implementationArgs(compiler: TypeScriptCompiler, compilerArguments: readonly string[]): string[] {
+export function implementationArgs(
+  compiler: TypeScriptCompiler,
+  compilerArguments: readonly string[],
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
   const implementation: CompilerImplementation = IMPLEMENTATIONS[compiler]
   const launcher = compilerManifest(compiler).bin?.[implementation.bin]
   if (launcher === undefined) throw new Error(`typescript-compiler: ${implementation.package} declares no ${implementation.bin} command`)
-  return [...implementation.nodeArguments, join(dirname(manifestPath(compiler)), launcher), ...compilerArguments]
+  const capped = env.NODE_OPTIONS !== undefined && NODE_HEAP_CAP.test(env.NODE_OPTIONS)
+  const nodeArguments = capped
+    ? implementation.nodeArguments.filter(argument => !argument.startsWith('--max-old-space-size'))
+    : implementation.nodeArguments
+  return [...nodeArguments, join(dirname(manifestPath(compiler)), launcher), ...compilerArguments]
 }
 
 /**
@@ -239,28 +217,112 @@ export function compilerDisplayCommand(compiler: TypeScriptCompiler, summary: st
   return `${IMPLEMENTATIONS[compiler].bin} ${summary}`
 }
 
+const REPOSITORY_ROOT = resolve(import.meta.dirname, '..')
+
+/** Compiler flags that consume the next argument as their value rather than a project path. */
+const VALUE_FLAGS = new Set([
+  '--pretty', '--target', '--module', '--moduleResolution', '--outDir', '--rootDir', '--declarationDir',
+  '--tsBuildInfoFile', '--locale', '--jsx', '--newLine', '--lib', '--types', '--typeRoots',
+  '--generateCpuProfile', '--maxNodeModuleJsDepth',
+])
+
+/** Whether one absolute path is a repository-root aggregate program rather than a package project. */
+function isRootAggregate(absolute: string): boolean {
+  if (dirname(absolute) !== REPOSITORY_ROOT) return false
+  const base = basename(absolute)
+  if (base === 'tsconfig.json') return true
+  return base.startsWith('tsconfig.') && base.endsWith('.json') && !base.includes('.base.')
+}
+
 /**
- * Run the `tsc-compat` command in this process: resolve the compiler that the environment selects and start it.
- * Where Node can replace its process, the compiler replaces this one and the call does not return. Where it
- * cannot, as on Windows, the compiler runs as a child, and its exit code becomes the exit code of this process.
- * A selection that {@link resolveCompiler} rejects prints that error and sets exit code 1 without starting a
- * compiler.
+ * Concurrency tier of one batch compiler invocation. A root aggregate program is heavy; one project is
+ * light; several projects are medium. An invocation without project paths compiles the working directory's
+ * project: light in a package, heavy at the repository root. Report flags alone (`--version`, `--help`,
+ * `--showConfig`) are light.
+ * @param compilerArguments - Arguments after the compiler command.
+ * @param cwd - Directory the compiler runs in.
+ * @returns The tier of the work.
+ */
+export function compilerGateTier(compilerArguments: readonly string[], cwd: string = process.cwd()): ResourceGateTier {
+  const reportFlags = new Set(['--version', '-v', '--help', '-h', '--showConfig'])
+  if (compilerArguments.length > 0 && compilerArguments.every(argument => reportFlags.has(argument))) return 'light'
+  let build = false
+  const projects: string[] = []
+  let consumed = false
+  for (const [index, argument] of compilerArguments.entries()) {
+    if (consumed) {
+      consumed = false
+      continue
+    }
+    if (argument === '-b' || argument === '--build') {
+      build = true
+      continue
+    }
+    if (argument === '-p' || argument === '--project') {
+      const next = compilerArguments[index + 1]
+      if (next !== undefined && !next.startsWith('-')) {
+        projects.push(next)
+        consumed = true
+      }
+      continue
+    }
+    if (VALUE_FLAGS.has(argument)) {
+      consumed = true
+      continue
+    }
+    if (argument.startsWith('-')) continue
+    if (build) projects.push(argument)
+  }
+  if (projects.length === 0) projects.push('tsconfig.json')
+  if (projects.some(project => isRootAggregate(resolve(cwd, project)))) return 'heavy'
+  return projects.length === 1 ? 'light' : 'medium'
+}
+
+/** One compiler start as a child-process invocation. */
+export interface CompilerInvocation {
+  readonly command: string
+  readonly args: string[]
+}
+
+/**
+ * Start one batch compile behind the host resource gate at the tier of its project scope. Watch mode is
+ * interactive and long-lived: it starts directly, never holding a gate slot.
+ * @param compiler - Implementation the command resolved, or the one a verification tool names.
+ * @param compilerArguments - Arguments after the compiler command.
+ * @param env - Environment of the entry; selects the gate and caps the heap.
+ * @param cwd - Directory the compiler runs in.
+ * @returns The gate script with the tier and the compiler invocation, or the compiler invocation itself.
+ * @throws If the package is not installed or declares no such command.
+ */
+export function compilerInvocation(
+  compiler: TypeScriptCompiler,
+  compilerArguments: readonly string[],
+  env: NodeJS.ProcessEnv = process.env,
+  cwd: string = process.cwd(),
+): CompilerInvocation {
+  const args = implementationArgs(compiler, compilerArguments, env)
+  if (compilerArguments.some(argument => argument === '--watch' || argument === '-w')) {
+    return { command: process.execPath, args }
+  }
+  return gatedInvocation(process.execPath, args, compilerGateTier(compilerArguments, cwd), env)
+}
+
+/**
+ * Run the `tsc-compat` command in this process: resolve the compiler and start it behind the resource gate.
+ * Where Node can replace its process, the started program replaces this one and the call does not return.
+ * Where it cannot, as on Windows, the program runs as a child, and its exit code becomes the exit code of
+ * this process.
  * @param compilerArguments - Arguments after the command, exactly as `tsc` would receive them.
- * @throws If the package of the selected compiler is not installed or declares no such command.
+ * @throws If the package of the compiler is not installed or declares no such command.
  */
 export function runSelectedCompiler(compilerArguments: readonly string[]): void {
-  let compiler: TypeScriptCompiler
-  try {
-    compiler = resolveCompiler()
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error)
-    process.exitCode = 1
-    return
-  }
-  const args = implementationArgs(compiler, compilerArguments)
+  const compiler = resolveCompiler()
+  const invocation = compilerInvocation(compiler, compilerArguments)
   // Node cannot replace its process on Windows; there the compiler runs as a child.
-  if (process.platform !== 'win32' && process.execve !== undefined) process.execve(process.execPath, [process.execPath, ...args])
-  process.exitCode = spawnSync(process.execPath, args, { stdio: 'inherit' }).status ?? 1
+  if (process.platform !== 'win32' && process.execve !== undefined) {
+    process.execve(invocation.command, [invocation.command, ...invocation.args])
+  }
+  process.exitCode = spawnSync(invocation.command, invocation.args, { stdio: 'inherit' }).status ?? 1
 }
 
 if (import.meta.main) {

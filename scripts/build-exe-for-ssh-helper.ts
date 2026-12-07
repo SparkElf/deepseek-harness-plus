@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { build } from 'tsdown'
 import { create as createTar } from 'tar'
-import { implementationArgs, resolveCompiler } from './typescript-compiler.ts'
+import { compilerInvocation, resolveCompiler } from './typescript-compiler.ts'
 import { verifyRuntimeClosure } from './verify-runtime-closure.ts'
 import { pnpmInvocation, restoreLegacyHoists } from './executable-packaging.ts'
 import { materializeStagedLinks, deduplicateStagedWorkspacePackages } from './build-exe-for-python-sdk-staging.ts'
@@ -44,7 +44,8 @@ async function pnpm(...args: string[]): Promise<void> { const [command, argv] = 
 async function compileRuntime(dependencies: Readonly<Record<string, string>>): Promise<void> {
   await pnpm('exec', 'tsx', 'native/system/scripts/build.ts')
   // Resolved in the environment of the build commands, so this step and the package scripts they run start the same compiler.
-  await run(process.execPath, implementationArgs(resolveCompiler(buildEnvironment), ['-b', closureDirectory, 'native/system/packages/entry']))
+  const invocation = compilerInvocation(resolveCompiler(buildEnvironment), ['-b', closureDirectory, 'native/system/packages/entry'])
+  await run(invocation.command, invocation.args)
   const names = new Set([closureName, ...Object.keys(dependencies)])
   for (const path of globSync(['packages/*/*/package.json', 'vendor/*/package.json', 'vendor/im/*/package.json'], { cwd: root }).sort()) {
     if (!names.has((await manifest(join(root, path))).name)) continue

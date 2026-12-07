@@ -15,8 +15,9 @@
  *
  * `--cross-check`, with `--scope typecheck` (`pnpm run typecheck:cross-check`), type-checks with the
  * official compiler of the other TypeScript major than the one that builds on this machine. That
- * compiler does not accept the build's incremental state, so it compiles every project, and the next
- * build compiles every project again.
+ * compiler is named explicitly, as a verification tool names one; the locked selection never chooses it.
+ * It does not accept the build's incremental state, so it compiles every project, and the next build
+ * compiles every project again.
  */
 
 import { rmSync } from 'node:fs'
@@ -36,12 +37,13 @@ import { pnpmCommand } from './release/process.ts'
 import { defaultParallelism, describeDefaultParallelism } from './parallelism.ts'
 import {
   COMPILER_SELECTOR,
+  DEFAULT_COMPILER,
   IMPLEMENTATIONS,
   compilerDisplayCommand,
+  compilerInvocation,
   describeCompiler,
   describeCompilerSelection,
-  implementationArgs,
-  resolveCommandCompiler,
+  isCompiler,
   resolveCompilerSelection,
 } from './typescript-compiler.ts'
 import type { TypeScriptCompiler } from './typescript-compiler.ts'
@@ -150,12 +152,13 @@ export function buildGates(
   }
   if (scope !== 'artifacts') {
     for (const face of ['host', 'client'] as const) {
+      const invocation = compilerInvocation(compiler, scope === 'typecheck' ? aggregateBuildArgs(face) : aggregateCheckArgs(face))
       gates.push({
         id: `${face}-check`,
         label: `${face} aggregate check`,
         displayCommand: compilerDisplayCommand(compiler, `${scope === 'typecheck' ? '-b' : '-p'} tsconfig.${face}.json`),
-        command: process.execPath,
-        args: implementationArgs(compiler, scope === 'typecheck' ? aggregateBuildArgs(face) : aggregateCheckArgs(face)),
+        command: invocation.command,
+        args: invocation.args,
         needs: scope === 'check' ? [] : [`${face}-src`],
         env,
       })
@@ -195,25 +198,26 @@ function pnpmGate(
 
 /**
  * Resolve the compiler that every step of one build invocation starts, and name it in the environment.
- * @param crossCheck - Use the official compiler of the other TypeScript major than the one that builds in
- *   this environment, as the `crossCheck` column of the [implementation table](./typescript-compiler.ts) names it.
+ * A cross-check names the other major explicitly instead of selecting it.
+ * @param crossCheck - Type-check with the official compiler of the other TypeScript major, as the
+ *   `crossCheck` column of the [implementation table](./typescript-compiler.ts) names it.
  * @param env - Environment of this process; receives the name of the returned compiler.
- * @returns The compiler, and its description for the start line: with the experimental switch when the switch
- *   selected it, or with the compiler that builds when this is a cross-check.
- * @throws If the environment names no known compiler or sets the experimental switch to a value other than `1`.
+ * @returns The compiler, and its description for the start line.
+ * @throws If the cross-check column names no known compiler.
  */
 export function buildCompiler(
   crossCheck: boolean,
   env: NodeJS.ProcessEnv = process.env,
 ): { readonly compiler: TypeScriptCompiler; readonly description: string } {
-  const builds = resolveCompilerSelection(env)
-  // A cross-check selects its compiler as a caller would, so every process it starts resolves the same one.
-  if (crossCheck) env[COMPILER_SELECTOR] = IMPLEMENTATIONS[builds.compiler].crossCheck
-  const compiler = resolveCommandCompiler(env)
-  return {
-    compiler,
-    description: crossCheck ? `${describeCompiler(compiler)} (cross-check of ${builds.compiler})` : describeCompilerSelection(builds),
+  if (crossCheck) {
+    const named = IMPLEMENTATIONS[DEFAULT_COMPILER].crossCheck
+    if (!isCompiler(named)) throw new Error(`build: the cross-check column names no compiler: ${named}`)
+    env[COMPILER_SELECTOR] = named
+    return { compiler: named, description: `${describeCompiler(named)} (cross-check of ${DEFAULT_COMPILER})` }
   }
+  const selection = resolveCompilerSelection(env)
+  env[COMPILER_SELECTOR] = selection.compiler
+  return { compiler: selection.compiler, description: describeCompilerSelection(selection) }
 }
 
 /**

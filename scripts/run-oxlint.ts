@@ -1,8 +1,13 @@
+/**
+ * Run Oxlint for CI. Lint never runs locally on the deployment host: a full type-aware lint pass
+ * (oxlint plus its backend) saturated the workstation's CPUs and froze it (2026-12-07), so GitHub PR CI
+ * owns the lint gate and daily dev uses IDE diagnostics, tsrs typecheck, and focused tests. A non-CI
+ * invocation prints that policy and exits 2 without starting Oxlint.
+ */
+
 import { spawnSync } from 'node:child_process'
-import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defaultParallelism } from './parallelism.ts'
 
 const oxlintCli = fileURLToPath(new URL('../node_modules/oxlint/bin/oxlint', import.meta.url))
 const MAX_CAPTURED_OUTPUT_BYTES = 64 * 1024 * 1024
@@ -20,6 +25,17 @@ function hasOutputFormat(args: readonly string[]): boolean {
     || arg.startsWith('--format='))
 }
 
+/**
+ * The refusal a non-CI invocation prints.
+ * @param env - Environment of the invocation.
+ * @returns The policy message outside CI, undefined in CI.
+ */
+export function localLintRefusal(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.CI === 'true') return undefined
+  return 'run-oxlint: lint runs in CI only on this repository (host freeze/OOM policy).'
+    + ' Use IDE diagnostics, tsrs typecheck, and focused tests locally; GitHub PR CI owns the lint gate.'
+}
+
 /** Complete Oxlint child-process arguments and environment. */
 export interface OxlintInvocation {
   readonly args: readonly string[]
@@ -27,18 +43,18 @@ export interface OxlintInvocation {
 }
 
 /**
- * Apply the repository worker bound to both Oxlint backends.
- * `DSH_OXLINT_THREADS` selects the bound; without it, CI keeps Oxlint's own default and other runs use the
- * [local worker budget](./parallelism.ts). A caller's own `--threads` without `DSH_OXLINT_THREADS` passes through.
+ * Apply the CI worker bound to both Oxlint backends. `DSH_OXLINT_THREADS` selects the bound and caps the
+ * Go backend (`GOMAXPROCS`) and the Rust backend (`RAYON_NUM_THREADS`, `TOKIO_WORKER_THREADS`) alike;
+ * without it CI keeps Oxlint's own default. A caller's own `--threads` without `DSH_OXLINT_THREADS`
+ * passes through.
  * @param args - Oxlint CLI arguments requested by the caller.
  * @param env - Environment inherited by the Oxlint process.
- * @param cpus - CPU count Node reports for this process.
  * @returns the complete CLI arguments and child environment.
+ * @throws If `DSH_OXLINT_THREADS` is not a positive integer, or competes with a direct `--threads`.
  */
 export function resolveOxlintInvocation(
   args: readonly string[],
   env: NodeJS.ProcessEnv,
-  cpus: number = availableParallelism(),
 ): OxlintInvocation {
   const resolvedArgs = [...args]
   if (env.CI === 'true' && !hasOutputFormat(args)) resolvedArgs.push('--format=default')
@@ -54,11 +70,10 @@ export function resolveOxlintInvocation(
     if (explicit) throw new Error('run-oxlint: use DSH_OXLINT_THREADS instead of passing --threads directly.')
     return { args: resolvedArgs, env: { ...env } }
   }
-  if (!explicit && env.CI === 'true') return { args: resolvedArgs, env: { ...env } }
-  const threads = explicit ? raw : String(defaultParallelism(env, cpus))
+  if (!explicit) return { args: resolvedArgs, env: { ...env } }
   return {
-    args: [...resolvedArgs, `--threads=${threads}`],
-    env: { ...env, GOMAXPROCS: threads },
+    args: [...resolvedArgs, `--threads=${raw}`],
+    env: { ...env, GOMAXPROCS: raw, RAYON_NUM_THREADS: raw, TOKIO_WORKER_THREADS: raw },
   }
 }
 
@@ -71,6 +86,12 @@ function completeFrom(result: { readonly signal: NodeJS.Signals | null; readonly
 }
 
 function main(): void {
+  const refusal = localLintRefusal(process.env)
+  if (refusal !== undefined) {
+    console.error(refusal)
+    process.exitCode = 2
+    return
+  }
   const invocation = resolveOxlintInvocation(process.argv.slice(2), process.env)
   if (!isFixInvocation(invocation.args)) {
     const result = spawnSync(process.execPath, [oxlintCli, ...invocation.args], {

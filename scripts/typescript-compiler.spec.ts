@@ -9,10 +9,10 @@ import { removeFixtureSafely } from './test-fixture-cleanup.ts'
 import {
   COMPILER_SELECTOR,
   DEFAULT_COMPILER,
-  EXPERIMENTAL_COMPILERS,
-  EXPERIMENTAL_COMPILER_SWITCH,
   IMPLEMENTATIONS,
   compilerDisplayCommand,
+  compilerGateTier,
+  compilerInvocation,
   compilerManifest,
   describeCompiler,
   describeCompilerSelection,
@@ -26,6 +26,7 @@ import type { TypeScriptCompiler } from './typescript-compiler.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const entry = resolve(root, 'scripts/typescript-compiler.ts')
+const managedGate = resolve(root, 'scripts/deploy/serial-heavy.sh')
 const compilers: readonly TypeScriptCompiler[] = ['typescript6', 'typescript7', 'tsrs']
 
 /** Directory and manifest of the package that provides the `tsc-compat` command. */
@@ -48,11 +49,16 @@ function project(source = 'export const value: number = 42\n'): string {
   return directory
 }
 
-/** Environment for a child that must not inherit this process's `CI`, compiler name, or experimental switch. */
+/**
+ * Environment for a child that starts its compiler directly, whatever the host gate state: no `CI`,
+ * compiler name, heap cap, or gate marker is inherited, and the resource gate is disabled.
+ */
 function environment(overrides: Record<string, string>): NodeJS.ProcessEnv {
   const inherited = { ...process.env }
-  for (const name of ['CI', COMPILER_SELECTOR, EXPERIMENTAL_COMPILER_SWITCH]) Reflect.deleteProperty(inherited, name)
-  return { ...inherited, ...overrides }
+  for (const name of ['CI', COMPILER_SELECTOR, 'NODE_OPTIONS', 'DSH_SERIAL_HEAVY', 'DSH_SERIAL_HEAVY_ACTIVE_TIER', 'DSH_SERIAL_HEAVY_DEPTH']) {
+    Reflect.deleteProperty(inherited, name)
+  }
+  return { ...inherited, DSH_DISABLE_RESOURCE_GATE: '1', ...overrides }
 }
 
 /** Run the launcher of `tsc-compat` with Node, as the shim of the command does. */
@@ -111,112 +117,43 @@ describe('implementation table', () => {
 })
 
 describe('compiler resolution', () => {
-  const machines = [{}, { CI: 'true' }, { CI: 'false' }]
-  /** Environments in which neither variable selects: unset and empty are the same. */
-  const unselected = [
-    {},
-    { [COMPILER_SELECTOR]: '' },
-    { [EXPERIMENTAL_COMPILER_SWITCH]: '' },
-    { [COMPILER_SELECTOR]: '', [EXPERIMENTAL_COMPILER_SWITCH]: '' },
-  ]
-
-  it('resolves TypeScript 6 on every machine when the environment selects nothing', () => {
-    expect(DEFAULT_COMPILER).toBe('typescript6')
-    for (const env of unselected) {
-      for (const machine of machines) {
-        expect(resolveCompilerSelection({ ...env, ...machine })).toEqual({ compiler: 'typescript6', source: 'default' })
-      }
-    }
-  })
-
-  it('resolves the official native compiler on a CI machine and tsrs on any other under the experimental switch', () => {
-    expect(EXPERIMENTAL_COMPILERS).toEqual({ ci: 'typescript7', local: 'tsrs' })
-    for (const unnamed of [{}, { [COMPILER_SELECTOR]: '' }]) {
-      const env = { ...unnamed, [EXPERIMENTAL_COMPILER_SWITCH]: '1' }
-      expect(resolveCompilerSelection({ ...env, CI: 'true' })).toEqual({ compiler: 'typescript7', source: 'experimental' })
-      expect(resolveCompilerSelection(env)).toEqual({ compiler: 'tsrs', source: 'experimental' })
-      expect(resolveCompilerSelection({ ...env, CI: 'false' })).toEqual({ compiler: 'tsrs', source: 'experimental' })
-    }
-  })
-
-  it.each(compilers)('resolves %s by name on any machine, whatever the experimental switch', (compiler) => {
-    for (const machine of machines) {
-      for (const experimental of [{}, { [EXPERIMENTAL_COMPILER_SWITCH]: '' }, { [EXPERIMENTAL_COMPILER_SWITCH]: '1' }]) {
-        expect(resolveCompilerSelection({ ...machine, ...experimental, [COMPILER_SELECTOR]: compiler }))
-          .toEqual({ compiler, source: 'named' })
-      }
-    }
-  })
-
-  it.each(['ts6', 'tsgo', 'TSRS', ' tsrs', 'typescript'])('rejects the unknown name %j on any machine and lists every name', (value) => {
-    const message = `${COMPILER_SELECTOR}=${JSON.stringify(value)} names no compiler; expected one of typescript6, typescript7, tsrs`
-    expect(() => resolveCompiler({ [COMPILER_SELECTOR]: value })).toThrow(message)
-    expect(() => resolveCompiler({ [COMPILER_SELECTOR]: value, CI: 'true' })).toThrow(message)
-    expect(() => resolveCompiler({ [COMPILER_SELECTOR]: value, [EXPERIMENTAL_COMPILER_SWITCH]: '1' })).toThrow(message)
-  })
-
-  it.each(['true', '0', 'yes', 'on', ' 1', '1 '])('rejects the experimental switch value %j, also beside a named compiler', (value) => {
-    const message = `typescript-compiler: ${EXPERIMENTAL_COMPILER_SWITCH} must be 1 when set, got ${JSON.stringify(value)}`
-    for (const machine of machines) {
-      expect(() => resolveCompiler({ ...machine, [EXPERIMENTAL_COMPILER_SWITCH]: value })).toThrow(message)
-      for (const compiler of compilers) {
-        expect(() => resolveCompiler({ ...machine, [EXPERIMENTAL_COMPILER_SWITCH]: value, [COMPILER_SELECTOR]: compiler })).toThrow(message)
-      }
-    }
-  })
-
-  it('returns the implementation of the selection, and fails as the selection does', () => {
+  it('locks every machine to tsrs, whatever the environment names', () => {
+    expect(DEFAULT_COMPILER).toBe('tsrs')
     const environments: NodeJS.ProcessEnv[] = [
       {},
       { CI: 'true' },
-      { [EXPERIMENTAL_COMPILER_SWITCH]: '1' },
-      { [EXPERIMENTAL_COMPILER_SWITCH]: '1', CI: 'true' },
-      { [EXPERIMENTAL_COMPILER_SWITCH]: '1', [COMPILER_SELECTOR]: 'typescript6' },
+      { CI: 'false' },
+      { [COMPILER_SELECTOR]: '' },
+      { [COMPILER_SELECTOR]: 'typescript6' },
+      { [COMPILER_SELECTOR]: 'typescript7' },
+      { [COMPILER_SELECTOR]: 'tsrs' },
+      { [COMPILER_SELECTOR]: 'ts6' },
+      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' },
+      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', CI: 'true' },
+      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: 'true' },
+      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', [COMPILER_SELECTOR]: 'typescript6' },
+      { DSH_BUILD_CLIENT_PROFILE: 'official', GOGC: '50', NODE_ENV: 'production' },
     ]
-    expect(environments.map(env => resolveCompiler(env))).toEqual(['typescript6', 'typescript6', 'tsrs', 'typescript7', 'typescript6'])
-    expect(environments.map(env => resolveCompilerSelection(env).compiler)).toEqual(environments.map(env => resolveCompiler(env)))
+    for (const env of environments) {
+      expect(resolveCompilerSelection(env)).toEqual({ compiler: 'tsrs', source: 'locked' })
+      expect(resolveCompiler(env)).toBe('tsrs')
+    }
   })
 
-  it('ignores the build profile and every other variable', () => {
-    const others = { DSH_BUILD_CLIENT_PROFILE: 'official', GOGC: '50', GOMEMLIMIT: '6GiB', NODE_ENV: 'production' }
-    expect(resolveCompiler({ ...others, [COMPILER_SELECTOR]: 'tsrs' })).toBe('tsrs')
-    expect(resolveCompiler(others)).toBe('typescript6')
-    expect(resolveCompiler({ ...others, CI: 'true' })).toBe('typescript6')
-    expect(resolveCompiler({ ...others, [EXPERIMENTAL_COMPILER_SWITCH]: '1' })).toBe('tsrs')
-    expect(resolveCompiler({ ...others, [EXPERIMENTAL_COMPILER_SWITCH]: '1', CI: 'true' })).toBe('typescript7')
-  })
-
-  it('names the resolved compiler in the environment of the command that resolves it', () => {
-    const ci: NodeJS.ProcessEnv = { CI: 'true' }
-    expect(resolveCommandCompiler(ci)).toBe('typescript6')
-    expect(ci).toEqual({ CI: 'true', [COMPILER_SELECTOR]: 'typescript6' })
-    const local: NodeJS.ProcessEnv = {}
-    expect(resolveCommandCompiler(local)).toBe('typescript6')
-    expect(local).toEqual({ [COMPILER_SELECTOR]: 'typescript6' })
-    const selected: NodeJS.ProcessEnv = { CI: 'true', [COMPILER_SELECTOR]: 'tsrs' }
-    expect(resolveCommandCompiler(selected)).toBe('tsrs')
-    expect(selected).toEqual({ CI: 'true', [COMPILER_SELECTOR]: 'tsrs' })
-    const unknown: NodeJS.ProcessEnv = { [COMPILER_SELECTOR]: 'ts6' }
-    expect(() => resolveCommandCompiler(unknown)).toThrow('names no compiler')
-    expect(unknown).toEqual({ [COMPILER_SELECTOR]: 'ts6' })
-    const misconfigured: NodeJS.ProcessEnv = { [EXPERIMENTAL_COMPILER_SWITCH]: 'true' }
-    expect(() => resolveCommandCompiler(misconfigured)).toThrow('must be 1 when set')
-    expect(misconfigured).toEqual({ [EXPERIMENTAL_COMPILER_SWITCH]: 'true' })
-  })
-
-  it('gives the processes of a command the compiler that the experimental switch selected, as a name', () => {
-    const command: NodeJS.ProcessEnv = { [EXPERIMENTAL_COMPILER_SWITCH]: '1' }
-    expect(resolveCommandCompiler(command)).toBe('tsrs')
-    expect(command).toEqual({ [EXPERIMENTAL_COMPILER_SWITCH]: '1', [COMPILER_SELECTOR]: 'tsrs' })
-    // Inside the command the name decides, whatever `CI` one of its steps sets.
-    expect(resolveCompilerSelection({ ...command, CI: 'true' })).toEqual({ compiler: 'tsrs', source: 'named' })
+  it('names the locked compiler in the environment of the command that resolves it', () => {
+    const env: NodeJS.ProcessEnv = { CI: 'true', [COMPILER_SELECTOR]: 'typescript6' }
+    expect(resolveCommandCompiler(env)).toBe('tsrs')
+    expect(env).toEqual({ CI: 'true', [COMPILER_SELECTOR]: 'tsrs' })
+    const empty: NodeJS.ProcessEnv = {}
+    expect(resolveCommandCompiler(empty)).toBe('tsrs')
+    expect(empty).toEqual({ [COMPILER_SELECTOR]: 'tsrs' })
   })
 })
 
 describe('compiler launch', () => {
   it.each(compilers)('starts %s by name with the Node options of its table row', (compiler) => {
     const implementation = IMPLEMENTATIONS[compiler]
-    const args = implementationArgs(compiler, ['--version'])
+    const args = implementationArgs(compiler, ['--version'], {})
     expect(args.slice(0, -2)).toEqual(implementation.nodeArguments)
     expect(args.at(-2)).toMatch(new RegExp(`[\\\\/]bin[\\\\/]${implementation.bin}$`))
     const version = spawnSync(process.execPath, args, { encoding: 'utf8', env: environment({}) })
@@ -225,7 +162,16 @@ describe('compiler launch', () => {
   })
 
   it.each(compilers)('passes compiler arguments to %s unchanged, keeping project paths relative', (compiler) => {
-    expect(implementationArgs(compiler, ['-b', 'packages/util/brand', '--noCheck']).slice(-3)).toEqual(['-b', 'packages/util/brand', '--noCheck'])
+    expect(implementationArgs(compiler, ['-b', 'packages/util/brand', '--noCheck'], {}).slice(-3)).toEqual(['-b', 'packages/util/brand', '--noCheck'])
+  })
+
+  it('lets an explicit NODE_OPTIONS heap cap replace the heap option of the table row', () => {
+    const capped = { NODE_OPTIONS: '--max-old-space-size=1536' }
+    expect(implementationArgs('typescript6', ['-b'], {}).slice(0, -2)).toEqual(['--max-old-space-size=8192'])
+    expect(implementationArgs('typescript6', ['-b'], capped).slice(0, -2)).toEqual([])
+    expect(implementationArgs('typescript6', ['-b'], { NODE_OPTIONS: '--max-old-space-size 2048 --experimental-vm-modules' }).slice(0, -2)).toEqual([])
+    expect(implementationArgs('typescript6', ['-b'], { NODE_OPTIONS: '--experimental-vm-modules' }).slice(0, -2)).toEqual(['--max-old-space-size=8192'])
+    expect(implementationArgs('tsrs', ['-b'], capped).slice(0, -2)).toEqual([])
   })
 
   it('installs TypeScript 6 and two implementations of one TypeScript 7 release', () => {
@@ -234,80 +180,106 @@ describe('compiler launch', () => {
     expect(compilerManifest('tsrs').tsrs?.typescriptVersion).toBe(compilerManifest('typescript7').version)
   })
 
-  it.each(compilers)('the command starts %s when the environment selects it, on any machine', (compiler) => {
+  it('the command starts the locked compiler on any machine, whatever the environment names', () => {
     for (const machine of [{}, { CI: 'true' }]) {
-      const result = runCommand(['--version'], { ...machine, [COMPILER_SELECTOR]: compiler })
-      expect(result.status, result.stderr).toBe(0)
-      expect(result.stdout).toContain(compilerManifest(compiler).version)
+      for (const named of [{}, { [COMPILER_SELECTOR]: 'typescript6' }, { [COMPILER_SELECTOR]: 'ts6' }, { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' }]) {
+        const result = runCommand(['--version'], { ...machine, ...named })
+        expect(result.status, result.stderr).toBe(0)
+        expect(result.stdout).toContain(compilerManifest('tsrs').version)
+      }
     }
   })
 
-  /** Everything an official compiler prints for `--version`. */
-  const versionLine = (compiler: 'typescript6' | 'typescript7'): string => `Version ${compilerManifest(compiler).version}`
-
-  it('the command starts TypeScript 6 on any machine without a selection', () => {
-    expect(runCommand(['--version']).stdout.trim()).toBe(versionLine('typescript6'))
-    expect(runCommand(['--version'], { CI: 'true' }).stdout.trim()).toBe(versionLine('typescript6'))
-  })
-
-  it('the command starts the experimental compiler of the machine under the switch, and a named compiler before it', () => {
-    const experimental = { [EXPERIMENTAL_COMPILER_SWITCH]: '1' }
-    // tsrs prints the TypeScript release it reproduces and then its own version; the official compiler prints the release alone.
-    expect(runCommand(['--version'], experimental).stdout.trim()).toContain(`${versionLine('typescript7')} (tsrs ${compilerManifest('tsrs').version}`)
-    expect(runCommand(['--version'], { ...experimental, CI: 'true' }).stdout.trim()).toBe(versionLine('typescript7'))
-    expect(runCommand(['--version'], { ...experimental, [COMPILER_SELECTOR]: 'typescript6' }).stdout.trim()).toBe(versionLine('typescript6'))
-  })
-
-  it('fails the command without starting a compiler for an unknown name', () => {
-    const unknown = runCommand(['--version'], { [COMPILER_SELECTOR]: 'ts6' })
-    expect([unknown.status, unknown.stdout]).toEqual([1, ''])
-    expect(unknown.stderr.trim())
-      .toBe(`typescript-compiler: ${COMPILER_SELECTOR}="ts6" names no compiler; expected one of typescript6, typescript7, tsrs`)
-  })
-
-  it('fails the command without starting a compiler for an experimental switch value other than 1', () => {
-    for (const selection of [{}, { [COMPILER_SELECTOR]: 'typescript6' }]) {
-      const misconfigured = runCommand(['--version'], { ...selection, [EXPERIMENTAL_COMPILER_SWITCH]: 'true' })
-      expect([misconfigured.status, misconfigured.stdout]).toEqual([1, ''])
-      expect(misconfigured.stderr.trim()).toBe(`typescript-compiler: ${EXPERIMENTAL_COMPILER_SWITCH} must be 1 when set, got "true"`)
-    }
-  })
-
-  it.each(compilers)('reports diagnostics and a failing exit code from %s', (compiler) => {
+  it.each(compilers)('reports diagnostics and a failing exit code from %s started by name', (compiler) => {
     const directory = project('export const value: number = "invalid"\n')
-    const result = runCommand(['-p', directory, '--pretty', 'false'], { [COMPILER_SELECTOR]: compiler })
+    const args = implementationArgs(compiler, ['-p', directory, '--pretty', 'false'], {})
+    const result = spawnSync(process.execPath, args, { encoding: 'utf8', env: environment({}) })
     expect(result.status).not.toBe(0)
     expect(result.stdout).toContain('src/index.ts(1,14): error TS2322')
   })
 
-  it.each(compilers)('runs %s as a child and forwards its exit code where Node cannot replace its process', (compiler) => {
+  it('runs the compiler as a child and forwards its exit code where Node cannot replace its process', () => {
     // Node on Windows has no execve; the override takes the command down the same branch.
     const windows = ['--import', 'data:text/javascript,Object.defineProperty(process,"platform",{value:"win32"})']
-    const passed = runCommand(['--version'], { [COMPILER_SELECTOR]: compiler }, windows)
+    const passed = runCommand(['--version'], {}, windows)
     expect(passed.status, passed.stderr).toBe(0)
-    expect(passed.stdout).toContain(compilerManifest(compiler).version)
-    const failed = runCommand(['-p', project('export const value: number = "invalid"\n'), '--pretty', 'false'], { [COMPILER_SELECTOR]: compiler }, windows)
+    expect(passed.stdout).toContain(compilerManifest('tsrs').version)
+    const failed = runCommand(['-p', project('export const value: number = "invalid"\n'), '--pretty', 'false'], {}, windows)
     expect(failed.status).toBeGreaterThan(0)
     expect(failed.stdout).toContain('src/index.ts(1,14): error TS2322')
   })
 
-  it.runIf(process.platform === 'linux')('gives the compiler process the Node options of its table row', async () => {
-    const child = spawn(process.execPath, [launcher, '-b', project(), '--watch'], { env: environment({ [COMPILER_SELECTOR]: 'typescript6' }), stdio: 'ignore' })
+  it.runIf(process.platform === 'linux')('gives the watch compiler process the Node options of its table row', async () => {
+    const child = spawn(process.execPath, [launcher, '-b', project(), '--watch'], { env: environment({}), stdio: 'ignore' })
     onTestFinished(() => { child.kill('SIGKILL') })
-    const compilerLauncher = implementationArgs('typescript6', []).at(-1) ?? ''
+    const compilerLauncher = implementationArgs('tsrs', [], {}).at(-1) ?? ''
     const commandLine = (): string[] => readFileSync(`/proc/${String(child.pid)}/cmdline`, 'utf8').split('\0')
     // The command replaces its own process, so the same process id then runs the compiler. The command line
     // reads as empty while the kernel replaces the program, so wait for the compiler and not for the command to go.
     for (let attempt = 0; attempt < 400 && !commandLine().includes(compilerLauncher); attempt++) await sleep(25)
-    expect(commandLine().slice(1, 3)).toEqual([...IMPLEMENTATIONS.typescript6.nodeArguments, compilerLauncher])
+    expect(commandLine().slice(1, 2)).toEqual([compilerLauncher])
+  }, 30_000)
+})
+
+describe('resource gate placement', () => {
+  it('tiers compiler arguments by project scope', () => {
+    expect(compilerGateTier(['-b', 'packages/util/brand'], root)).toBe('light')
+    expect(compilerGateTier(['-b', '--noCheck', 'packages/util/brand'], root)).toBe('light')
+    expect(compilerGateTier(['-p', 'packages/util/brand/tsconfig.json', '--pretty', 'false'], root)).toBe('light')
+    expect(compilerGateTier(['-b', 'packages/util/brand', '--verbose'], root)).toBe('light')
+    expect(compilerGateTier(['-b', 'leaf', '--pretty', 'false'], root)).toBe('light')
+    expect(compilerGateTier(['-b', 'packages/util/brand', 'packages/util/brand-core'], root)).toBe('medium')
+    expect(compilerGateTier(['-b', '--noCheck', 'packages/a', 'packages/b'], root)).toBe('medium')
+    expect(compilerGateTier(['-b', 'tsconfig.host.json'], root)).toBe('heavy')
+    expect(compilerGateTier(['-p', 'tsconfig.client.json'], root)).toBe('heavy')
+    expect(compilerGateTier(['-b', 'tsconfig.json'], root)).toBe('heavy')
+    expect(compilerGateTier(['-b'], join(root, 'packages/util/brand'))).toBe('light')
+    expect(compilerGateTier(['-b'], root)).toBe('heavy')
+    expect(compilerGateTier([], root)).toBe('heavy')
+    expect(compilerGateTier(['--version'], root)).toBe('light')
+    expect(compilerGateTier(['--showConfig'], root)).toBe('light')
+    expect(compilerGateTier(['-b', '/tmp/elsewhere/tsconfig.json'], root)).toBe('light')
+  })
+
+  it('starts batch compiles directly in CI and on other platforms', () => {
+    const args = ['-b', 'packages/util/brand']
+    expect(compilerInvocation('tsrs', args, { CI: 'true' }, root))
+      .toEqual({ command: process.execPath, args: implementationArgs('tsrs', args, { CI: 'true' }) })
+  })
+
+  it('places a local batch compile behind the named gate at the tier of its scope', () => {
+    const env = { DSH_SERIAL_HEAVY: managedGate }
+    const single = compilerInvocation('tsrs', ['-b', 'packages/util/brand'], env, root)
+    expect(single.command).toBe(managedGate)
+    expect(single.args.slice(0, 3)).toEqual(['--light', '--', process.execPath])
+    const aggregate = compilerInvocation('tsrs', ['-b', 'tsconfig.client.json'], env, root)
+    expect(aggregate.args.slice(0, 3)).toEqual(['--heavy', '--', process.execPath])
+  })
+
+  it('starts watch mode directly, never holding a gate slot', () => {
+    const invocation = compilerInvocation('tsrs', ['-b', 'packages/util/brand', '--watch'], { DSH_SERIAL_HEAVY: managedGate }, root)
+    expect(invocation.command).toBe(process.execPath)
+  })
+
+  it.runIf(process.platform === 'linux')('runs the command through the managed gate end to end', () => {
+    const home = mkdtempSync(join(tmpdir(), 'dsh-serial-gate-'))
+    onTestFinished(() => { removeFixtureSafely(home) })
+    const env = environment({})
+    Reflect.deleteProperty(env, 'DSH_DISABLE_RESOURCE_GATE')
+    env.DSH_HOME = home
+    env.DSH_DISABLE_CGROUP = '1'
+    const result = spawnSync(process.execPath, [launcher, '--version'], { cwd: root, encoding: 'utf8', env })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain(compilerManifest('tsrs').version)
+    expect(result.stderr).toContain('[serial-heavy] tier=light')
   }, 30_000)
 })
 
 // These cases start the command through pnpm on every platform, Windows included, where a pnpm process takes
 // seconds to start: each has a 120 s limit and no platform condition.
 describe('the tsc-compat command', () => {
-  /** What `--version` prints for the default compiler. */
-  const defaultVersion = `Version ${compilerManifest('typescript6').version}`
+  /** What `--version` prints for the locked compiler. */
+  const lockedVersion = compilerManifest('tsrs').version
   const versionLines = (output: string): string[] => output.split(/\r?\n/).filter(line => line.startsWith('Version '))
 
   it('is a local dependency of the root manifest, so one installation serves every workspace package', () => {
@@ -324,31 +296,24 @@ describe('the tsc-compat command', () => {
 
   // pnpm puts the commands of the root package on the PATH of every workspace package; the nested packages
   // install no copy of their own, and two of them declare `typescript`, whose `tsc` there is TypeScript 6.
-  it.each(['.', 'apps/desktop', 'native/system/packages/entry', 'packages/util/brand'])('starts the default compiler by name from %s', (directory) => {
+  it.each(['.', 'apps/desktop', 'native/system/packages/entry', 'packages/util/brand'])('starts the locked compiler by name from %s', (directory) => {
     const result = runCommandByName(directory, ['--version'])
     expect(result.status, result.stderr).toBe(0)
-    expect(result.stdout.trim()).toBe(defaultVersion)
+    expect(result.stdout).toContain(lockedVersion)
   }, 120_000)
 
-  it('starts the compiler that the environment names, from a nested workspace package', () => {
-    const result = runCommandByName('native/system/packages/entry', ['--version'], { [COMPILER_SELECTOR]: 'tsrs' })
+  it('starts the locked compiler even when the environment names another one, from a nested workspace package', () => {
+    const result = runCommandByName('native/system/packages/entry', ['--version'], { [COMPILER_SELECTOR]: 'typescript6' })
     expect(result.status, result.stderr).toBe(0)
-    expect(result.stdout).toContain(`tsrs ${compilerManifest('tsrs').version}`)
+    expect(result.stdout).toContain(`tsrs ${lockedVersion}`)
   }, 120_000)
 
   // Package scripts chain the command in one line, as in `tsc-compat --noEmit && tsc-compat -b --dry`.
   it('runs each command of a script line in a nested workspace package', () => {
     const result = runScriptLine('native/system/packages/entry', 'tsc-compat --version && tsc-compat --version')
     expect(result.status, result.stderr).toBe(0)
-    expect(versionLines(result.stdout)).toEqual([defaultVersion, defaultVersion])
-  }, 120_000)
-
-  it('stops a script line at the first command that fails', () => {
-    const result = runScriptLine('native/system/packages/entry', 'tsc-compat --version && tsc-compat --version', { [COMPILER_SELECTOR]: 'ts6' })
-    expect(result.status).toBeGreaterThan(0)
-    expect(versionLines(result.stdout)).toEqual([])
-    // One report: the second command of the line did not start.
-    expect(result.stderr.match(/names no compiler/g)).toHaveLength(1)
+    expect(versionLines(result.stdout)).toHaveLength(2)
+    for (const line of versionLines(result.stdout)) expect(line).toContain(compilerManifest('typescript7').version)
   }, 120_000)
 
   it('the entry module refuses to run as a command and names tsc-compat', () => {
@@ -370,13 +335,8 @@ describe('compiler reports', () => {
     expect(describeCompiler(compiler)).toBe(`${compiler} ${compilerManifest(compiler).version}`)
   })
 
-  it('names the experimental switch in the start line of a command whose compiler the switch selected, and nothing otherwise', () => {
-    const startLine = (env: NodeJS.ProcessEnv): string => describeCompilerSelection(resolveCompilerSelection(env))
-    expect(startLine({ [EXPERIMENTAL_COMPILER_SWITCH]: '1' })).toBe(`${describeCompiler('tsrs')} (${EXPERIMENTAL_COMPILER_SWITCH}=1)`)
-    expect(startLine({ [EXPERIMENTAL_COMPILER_SWITCH]: '1', CI: 'true' })).toBe(`${describeCompiler('typescript7')} (${EXPERIMENTAL_COMPILER_SWITCH}=1)`)
-    expect(startLine({})).toBe(describeCompiler('typescript6'))
-    expect(startLine({ CI: 'true' })).toBe(describeCompiler('typescript6'))
-    expect(startLine({ [COMPILER_SELECTOR]: 'tsrs' })).toBe(describeCompiler('tsrs'))
-    expect(startLine({ [EXPERIMENTAL_COMPILER_SWITCH]: '1', [COMPILER_SELECTOR]: 'tsrs' })).toBe(describeCompiler('tsrs'))
+  it('describes the locked selection without a switch note', () => {
+    expect(describeCompilerSelection(resolveCompilerSelection({ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' }))).toBe(describeCompiler('tsrs'))
+    expect(describeCompilerSelection(resolveCompilerSelection({}))).toBe(describeCompiler('tsrs'))
   })
 })

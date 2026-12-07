@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import ts from 'typescript'
 import { pnpmCommand } from './release/process.ts'
-import { compilerDisplayCommand, implementationArgs, resolveCommandCompiler } from './typescript-compiler.ts'
+import { compilerDisplayCommand, compilerInvocation, resolveCommandCompiler } from './typescript-compiler.ts'
 import type { TypeScriptCompiler } from './typescript-compiler.ts'
 
 type CompilationMode = 'checked' | 'benchmark-emit'
@@ -132,12 +132,13 @@ function compilerStep(
   mode: CompilationMode,
   needs: readonly LibraryStepId[],
 ): LibraryStep {
+  const invocation = compilerInvocation(compiler, referencedProjectsArgs(root, face, mode))
   return {
     id: face === 'host' ? 'host-src' : 'client-src',
     label: `${face} compiler`,
     displayCommand: compilerDisplayCommand(compiler, `-b${mode === 'benchmark-emit' ? ' --noCheck' : ''} <tsconfig.${face}.json references>`),
-    command: process.execPath,
-    args: implementationArgs(compiler, referencedProjectsArgs(root, face, mode)),
+    command: invocation.command,
+    args: invocation.args,
     needs,
   }
 }

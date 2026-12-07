@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { implementationArgs } from './typescript-compiler.ts'
+import { compilerInvocation } from './typescript-compiler.ts'
 
 const root = resolve(import.meta.dirname, '..')
 
@@ -150,8 +150,9 @@ try {
   // repository. With `preserveSymlinks` over the project's linked `node_modules`, the TypeScript 7 compilers
   // load each package once per link path and need 47 to 63 GB where TypeScript 6 needs under 1 GB. The
   // consumer contract checked here is NodeNext resolution of the emitted declarations, which both majors
-  // implement.
-  execFileSync(process.execPath, implementationArgs('typescript6', ['-p', resolve(tmp, 'tsconfig.json'), '--pretty', 'false']), {
+  // implement. The resource gate caps its heap when one applies.
+  const invocation = compilerInvocation('typescript6', ['-p', resolve(tmp, 'tsconfig.json'), '--pretty', 'false'])
+  execFileSync(invocation.command, invocation.args, {
     cwd: root,
     stdio: 'pipe',
   })

@@ -16,7 +16,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { renderChangeScope } from './change-scope.ts'
-import { implementationArgs, resolveCommandCompiler } from './typescript-compiler.ts'
+import { compilerInvocation, resolveCommandCompiler } from './typescript-compiler.ts'
 
 /** Whether the outgoing change needs no compiler, a project subset, or the full typecheck. */
 export type TypecheckMode = 'skip' | 'focused' | 'full'
@@ -136,9 +136,8 @@ function main(): number {
   const typertStatus = generateTypert(root)
   if (typertStatus !== 0) return typertStatus
   const compiler = resolveCommandCompiler(process.env)
-  return run(process.execPath, implementationArgs(compiler, [
-    '-b', ...projects.map(project => join(project, 'tsconfig.json')),
-  ]), root)
+  const invocation = compilerInvocation(compiler, ['-b', ...projects.map(project => join(project, 'tsconfig.json'))], process.env, root)
+  return run(invocation.command, invocation.args, root)
 }
 
 const entryPath = process.argv[1]
