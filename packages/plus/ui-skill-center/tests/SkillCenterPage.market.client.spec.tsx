@@ -58,6 +58,7 @@ function mount(): void {
     t,
     renderSlot: () => null,
     useWorkspaces: () => [{ path: '/ws', sessionIds: ['s1'] }],
+    reportDeleteFailure: vi.fn(),
   } as unknown as ComponentProps<typeof SkillCenterPage>
   render(<SkillCenterPage {...props} />)
   fireEvent.click(document.querySelector('[data-tab="personal"]') as HTMLElement)

@@ -70,6 +70,7 @@ function mount(): void {
     t,
     renderSlot: () => null,
     useWorkspaces: () => [{ path: '/ws', sessionIds: ['s1'] }],
+    reportDeleteFailure: vi.fn(),
   } as unknown as ComponentProps<typeof SkillCenterPage>
   render(<SkillCenterPage {...props} />)
   // The page opens on 内置; the local cards under test live in 个人.
@@ -78,8 +79,8 @@ function mount(): void {
 
 async function openDialog(): Promise<void> {
   await waitFor(() => expect(screen.getAllByText('alpha').length).toBeGreaterThan(0))
-  const share = [...document.querySelectorAll('button')].find(button => button.textContent === '上架')!
-  fireEvent.click(share)
+  fireEvent.click(screen.getByRole('button', { name: zh['action.more'] }))
+  fireEvent.click(await screen.findByText(zh['plaza.share']))
   await waitFor(() => expect(document.querySelector('[data-share-dialog]')).not.toBeNull())
 }
 

@@ -19,6 +19,9 @@
       "path": "../../client/ui-primitives"
     },
     {
+      "path": "../../client/ui-layout"
+    },
+    {
       "path": "../../client/ui-renderer"
     },
     {

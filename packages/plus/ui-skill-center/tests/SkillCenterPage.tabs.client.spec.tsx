@@ -54,6 +54,7 @@ function mount(overrides: Partial<ComponentProps<typeof SkillCenterPage>> = {}):
     renderSlot: (key: string, _owner: unknown, opts?: { fallback?: React.ReactNode }) =>
       key === 'skill-center.section' ? <div data-plaza-contribution /> : opts?.fallback ?? null,
     useWorkspaces: () => [{ path: '/ws', sessionIds: ['s1'] }],
+    reportDeleteFailure: vi.fn(),
     ...overrides,
   } as unknown as ComponentProps<typeof SkillCenterPage>
   render(<SkillCenterPage {...props} />)

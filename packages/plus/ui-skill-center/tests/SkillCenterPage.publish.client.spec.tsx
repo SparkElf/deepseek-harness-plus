@@ -58,6 +58,7 @@ function mount(): void {
     t,
     renderSlot: () => null,
     useWorkspaces: () => [{ path: '/ws', sessionIds: ['s1'] }],
+    reportDeleteFailure: vi.fn(),
   } as unknown as ComponentProps<typeof SkillCenterPage>
   render(<SkillCenterPage {...props} />)
 }
@@ -65,8 +66,8 @@ function mount(): void {
 async function openDialog(): Promise<HTMLElement> {
   fireEvent.click(document.querySelector('[data-tab="personal"]') as HTMLElement)
   await waitFor(() => expect(screen.getAllByText('alpha').length).toBeGreaterThan(0))
-  const share = [...document.querySelectorAll('button')].find(button => button.textContent === '上架')!
-  fireEvent.click(share)
+  fireEvent.click(screen.getByRole('button', { name: zh['action.more'] }))
+  fireEvent.click(await screen.findByText(zh['plaza.share']))
   await waitFor(() => expect(document.querySelector('[data-share-dialog]')).not.toBeNull())
   return screen.getByRole('dialog')
 }
@@ -122,7 +123,7 @@ describe('bundled rows never offer publish', () => {
   const publishButtons = (): HTMLButtonElement[] =>
     [...document.querySelectorAll('button')].filter(button => button.textContent === '上架' || button.textContent === '重新提交')
 
-  it('renders the builtin tab with the switch but no publish CTA anywhere', async () => {
+  it('renders the builtin tab with the switch but no publish entry anywhere', async () => {
     stubFetch({}, mixedGroups)
     mount()
     await waitFor(() => expect(document.querySelector('[data-skill-name="builtin-demo"]')).not.toBeNull())
@@ -132,16 +133,22 @@ describe('bundled rows never offer publish', () => {
     expect(row.querySelector('[data-plaza-shared]')).toBeNull()
     expect(row.textContent).not.toContain('未共享')
     expect(publishButtons()).toEqual([])
+    // Even the opened overflow menu offers no publish entry for a bundled row.
+    fireEvent.click(row.querySelector('[aria-label="更多操作"]') as HTMLElement)
+    expect(publishButtons()).toEqual([])
   })
 
-  it('keeps the publish CTA on the personal tab of the same list', async () => {
+  it('keeps publish in the personal row menu of the same list', async () => {
     stubFetch({}, mixedGroups)
     mount()
     await waitFor(() => expect(document.querySelector('[data-skill-name="builtin-demo"]')).not.toBeNull())
     expect(publishButtons()).toEqual([])
     fireEvent.click(document.querySelector('[data-tab="personal"]') as HTMLElement)
+    // The row surface itself carries no publish button; the menu holds it.
+    const row = document.querySelector('[data-skill-name="alpha"]') as HTMLElement
+    expect([...row.querySelectorAll('button')].some(button => button.textContent === '上架')).toBe(false)
+    fireEvent.click(row.querySelector('[aria-label="更多操作"]') as HTMLElement)
     await waitFor(() => expect(publishButtons().length).toBe(1))
-    expect(document.querySelector('[data-skill-name="alpha"] [class*="rowCta"]')).not.toBeNull()
     expect(document.querySelector('[data-tab-panel="personal"] [data-plaza-shared]')).toBeNull()
   })
 })

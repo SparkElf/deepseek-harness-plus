@@ -1,10 +1,10 @@
 /**
  * One skill market row: a semantic file icon, the name and summary, the model
  * invocation switch, a shared badge only once the plaza approves an eligible
- * skill, a visible publish CTA for non-bundled skills, and an overflow menu
- * holding the detail, unshare (non-bundled), and danger delete actions. The
- * row body opens the skill's inner detail page (owned by the panel), not a
- * dialog.
+ * skill, and an overflow menu holding the publish/unshare (non-bundled),
+ * detail, and danger delete actions. The row surface keeps only the switch
+ * and the menu trigger; the row body opens the skill's inner detail page
+ * (owned by the panel), not a dialog.
  *
  * Design-referenced from LobeHub's skill market (installed row → overflow menu
  * with danger uninstall) with original components, glyphs, and copy.
@@ -13,7 +13,6 @@
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import {
-  Button,
   IconEllipsisOutlineRegular,
   IconEyeOutlineRegular,
   IconShareOutlineRegular,
@@ -57,7 +56,7 @@ export function SkillRow({
   const closeMenu = useCallback(() => { setMenuOpen(false) }, [])
   const toggleMenu = useCallback(() => { setMenuOpen(value => !value) }, [])
   const openDetail = useCallback(() => { onOpenDetail(skill, groupKey) }, [onOpenDetail, skill, groupKey])
-  const shareClick = useCallback(() => { onShare(skill) }, [onShare, skill])
+  const shareSelect = useCallback(() => { setMenuOpen(false); onShare(skill) }, [onShare, skill])
   const detailSelect = useCallback(() => { setMenuOpen(false); onOpenDetail(skill, groupKey) }, [onOpenDetail, skill, groupKey])
   const unshareSelect = useCallback(() => {
     setMenuOpen(false)
@@ -97,11 +96,6 @@ export function SkillRow({
           aria-pressed={skill.modelInvocable}
           onClick={() => { onToggle(skill, !skill.modelInvocable) }}
         />
-        {eligible && canSubmit(share.status) ? (
-          <Button variant="primary" size="sm" className={css.rowCta} disabled={shareBusy || shareDisabled} onClick={shareClick}>
-            {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
-          </Button>
-        ) : null}
         <Menu
           open={menuOpen}
           onClose={closeMenu}
@@ -120,9 +114,15 @@ export function SkillRow({
             </button>
           )}
         >
-          <MenuItemButton icon={<IconEyeOutlineRegular size={14} />} onSelect={detailSelect}>
-            {t('action.showDetail')}
-          </MenuItemButton>
+          {eligible && canSubmit(share.status) ? (
+            <MenuItemButton
+              icon={<IconShareOutlineRegular size={14} />}
+              disabled={shareBusy || shareDisabled}
+              onSelect={shareSelect}
+            >
+              {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
+            </MenuItemButton>
+          ) : null}
           {eligible && share.sharedByMe && share.record !== undefined ? (
             <MenuItemButton
               icon={<IconShareOutlineRegular size={14} />}
@@ -132,8 +132,22 @@ export function SkillRow({
               {t('plaza.unshare')}
             </MenuItemButton>
           ) : null}
-          {deletable ? (
-            <MenuItemButton danger icon={<IconTrashOutlineRegular size={14} />} onSelect={deleteSelect}>
+          <MenuItemButton icon={<IconEyeOutlineRegular size={14} />} onSelect={detailSelect}>
+            {t('action.showDetail')}
+          </MenuItemButton>
+          {!eligible ? (
+            <MenuItemButton
+              danger
+              separatorBefore
+              icon={<IconTrashOutlineRegular size={14} />}
+              disabled
+              disabledReason={t('delete.builtinBlocked')}
+              onSelect={deleteSelect}
+            >
+              {t('action.delete')}
+            </MenuItemButton>
+          ) : deletable ? (
+            <MenuItemButton danger separatorBefore icon={<IconTrashOutlineRegular size={14} />} onSelect={deleteSelect}>
               {t('action.delete')}
             </MenuItemButton>
           ) : null}

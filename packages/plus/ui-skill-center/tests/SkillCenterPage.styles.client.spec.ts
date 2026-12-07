@@ -117,7 +117,6 @@ describe('SkillCenterPage narrow-screen framework', () => {
     expect(narrow).toMatch(/\.burger\s*\{[^}]*display: inline-flex/u)
     expect(narrow).toMatch(/\.filterPanel\s*\{[^}]*position: fixed/u)
     expect(narrow).toMatch(/\.iconButton\s*\{[^}]*width: 44px[^}]*height: 44px/u)
-    expect(narrow).toMatch(/\.rowCta\s*\{[^}]*min-height: 44px/u)
   })
 })
 
