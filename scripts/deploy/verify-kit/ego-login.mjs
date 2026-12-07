@@ -6,6 +6,9 @@ import { readablePath } from './paths.mjs'
 /** Selectors whose presence plus non-empty body text marks the DSH web app rendered. */
 const APP_READY_SELECTORS = ['#root', 'main', 'nav', '[class*="sidebar"]', '[class*="session"]']
 
+/** Workbench evidence for an already-authenticated portal: nav copy or a zh daypart greeting (all four dayparts). */
+export const PORTAL_WORKBENCH_EVIDENCE = /工作台|workbench|早上好|上午好|下午好|晚上好/iu
+
 /**
  * Parse a curl Netscape cookie jar into CDP cookie parameters.
  * @param text - cookie jar text; `#HttpOnly_` prefixes mark httpOnly cookies.
@@ -199,16 +202,16 @@ export async function loginPortal(page, { baseUrl, credentialsFile, loginQuery =
     if (openedLogin) hasLoginForm = await passwordForm()
   }
   if (!hasLoginForm) {
-    const evidence = await page.evaluate(() => {
+    const evidence = await page.evaluate(arg => {
       const text = document.body.innerText
       const entries = [...document.querySelectorAll('button, [role=button], a')]
       return {
-        workbench: /工作台|workbench|晚上好|上午好|下午好/iu.test(text),
+        workbench: new RegExp(arg.evidence, 'iu').test(text),
         logout: /退出|Logout|Sign out/iu.test(text),
         loginEntry: entries.some(el => /^(登录|Sign in|Log in)$/iu.test((el.textContent || '').trim())),
         head: text.slice(0, 200),
       }
-    })
+    }, { evidence: PORTAL_WORKBENCH_EVIDENCE.source })
     if (evidence.loginEntry) throw new Error(`ego-login: portal shows a login entry but no password form appeared (head=${JSON.stringify(evidence.head)})`)
     if (!evidence.workbench && !evidence.logout) {
       throw new Error(`ego-login: portal neither shows a login form nor workbench evidence (head=${JSON.stringify(evidence.head)})`)
