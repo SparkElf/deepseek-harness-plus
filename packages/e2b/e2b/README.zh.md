@@ -31,6 +31,7 @@ kind: "package-reference"
 
 当工作应与宿主机器隔离时——例如你希望 agent 的文件编辑与命令运行发生在某个可丢弃的环境中——选择 E2B 家族。当在宿主上运行没有问题的时候，选择本地的文件系统与子进程包。本包对模型不可见，也不增加任何请求成本。
 
+<a id="minimal-configuration"></a>
 ### 最小配置
 
 三个设置很重要：API 密钥（或 `E2B_API_KEY` 环境变量）、绝对远程工作目录与沙箱生命周期。密钥错误、相对工作目录或无效生命周期都会在任何远程工作开始前拒绝启动。
@@ -52,7 +53,7 @@ kind: "package-reference"
 | `cwd` | `/home/user/workspace` | 家族共享的远程工作目录；必须是绝对 POSIX 路径 |
 | `timeoutMs` | `300,000` | 沙箱生命周期（毫秒）；到期后沙箱被删除 |
 
-生成的[配置目录](README.zh.md#最小配置)是每个受支持字段及其 JSDoc 的穷尽式真源。
+生成的[配置目录](README.zh.md#minimal-configuration)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
 ### 你能得到什么
 
@@ -105,7 +106,7 @@ kind: "package-reference"
 - [E2B 提供方家族地图](../README.zh.md)——三个包与可选组合。
 - [子进程子系统](../../../docs/subsystems/subprocess.zh.md)——子进程 seam 约定与生成的 Cordis 表面，包括 `ctx.e2b`。
 - [可移植执行世界决策](../../../.agents/notes/implemented/architecture/2026-07-28-portable-execution-world-consumers.zh.md)——消费方为何委托给 `ctx.fs` 与 `ctx.subprocess`，以及留在宿主中的内容。
-- [生成配置目录](README.zh.md#最小配置)——每个受支持配置字段及其源声明。
+- [生成配置目录](README.zh.md#minimal-configuration)——每个受支持配置字段及其源声明。
 
 -----
 

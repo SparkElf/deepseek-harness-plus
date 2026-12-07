@@ -1,6 +1,37 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-10-30-skill-permission-metadata.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-10-30-skill-permission-metadata.md
-2026-10-30-skill-permission-metadata.md: 79a4ed2e989aa69032a14e243b2c71820914df33
-2026-10-30-skill-permission-metadata.zh.md: 1d018b917d030df6020c504a1c011f8d440fb27b
+/agent-note-skill-audience-and-permission-metadata:
+  en: c50f99b32043d570
+  zh: 0e398de663d35916
+/agent-note-skill-audience-and-permission-metadata/problem:
+  en: d20cc41c12980f9e
+  zh: cd343cd951fd79be
+/agent-note-skill-audience-and-permission-metadata/decision:
+  en: 9104cd216829ad92
+  zh: ee6017b52ddd97c2
+/agent-note-skill-audience-and-permission-metadata/decision/filtering-boundaries:
+  en: 9c58b9df58b26d68
+  zh: bccd2dfb0409aaa8
+/agent-note-skill-audience-and-permission-metadata/decision/viewer-resolution:
+  en: 52256973b9487954
+  zh: 2d9f1698da25f441
+/agent-note-skill-audience-and-permission-metadata/decision/source-parsing:
+  en: 74733d04d745503d
+  zh: f01c82dda19eb7ea
+/agent-note-skill-audience-and-permission-metadata/decision/what-this-is-not:
+  en: c44a35e3ad1cc348
+  zh: ad5e9ab6df50430f
+/agent-note-skill-audience-and-permission-metadata/alternatives-considered:
+  en: a58c1d6148dfb2d4
+  zh: 83a22a8274dfba82
+/agent-note-skill-audience-and-permission-metadata/testing:
+  en: 89aea4eec6f0c139
+  zh: d5fff371c2ca4580
+/agent-note-skill-audience-and-permission-metadata/related-decisions:
+  en: d372b9192fccbf29
+  zh: 50259a87de37b591
+/agent-note-skill-audience-and-permission-metadata/consequences:
+  en: 9c70ebceea74440f
+  zh: 225507afccbbc743

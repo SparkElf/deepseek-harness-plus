@@ -1,6 +1,25 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-16-mirror-local-changes-need-patches.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-16-mirror-local-changes-need-patches.md
-2026-09-16-mirror-local-changes-need-patches.md: e488cd9921a97eb51c9a3c4f0b66a3db5f75d501
-2026-09-16-mirror-local-changes-need-patches.zh.md: 9e4d6d650551b5cf7a1664f154a379c813ad328f
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch:
+  en: 16c7eee43a1b01b7
+  zh: c6ceb35cf8131f39
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch/problem:
+  en: 260c2f1dbda7e21c
+  zh: d1726689a6a86b98
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch/why-it-reached-production:
+  en: a25ab51c8318f742
+  zh: 51e9855fd96c56ed
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch/proposal:
+  en: 68c4d6cf4fa3d603
+  zh: 2528273c138dff25
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch/acceptance-criteria:
+  en: bb4f0a063f6cc0d5
+  zh: 68add2ae6de8e0f5
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch/alternatives-considered:
+  en: e97e8c7295b6cbe9
+  zh: 461185e1c8cfc0ec
+/agent-note-a-mirror-rebuild-must-carry-every-local-change-as-a-patch/risks:
+  en: 9a7638b225c7946a
+  zh: a351d4d863ed639d

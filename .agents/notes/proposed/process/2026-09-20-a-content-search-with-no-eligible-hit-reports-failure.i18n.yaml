@@ -1,6 +1,25 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-20-a-content-search-with-no-eligible-hit-reports-failure.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-20-a-content-search-with-no-eligible-hit-reports-failure.md
-2026-09-20-a-content-search-with-no-eligible-hit-reports-failure.md: fbaf3a0f3e67d81bda12286eadefc56eead5e488
-2026-09-20-a-content-search-with-no-eligible-hit-reports-failure.zh.md: 38cdc7fb99b464901d84cd6a7b26b82f1a9d3954
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure:
+  en: 4be2f0f196c6c613
+  zh: 8f78ac36de026040
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure/problem:
+  en: 72beb2dae8eac4f6
+  zh: 7da0ed56a3c24d8c
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure/proposal:
+  en: 6cb86cb0e7f6a3ca
+  zh: 23f467b844556742
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure/findings-this-change-rests-on:
+  en: b198f2a130877aa2
+  zh: de09deb723eb6280
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure/acceptance-criteria:
+  en: 7edd0e1a535964ec
+  zh: 09108d2508ad8079
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure/alternatives-considered:
+  en: 7e7e0e7e2d97c986
+  zh: 241a0e2cf6c1a683
+/agent-note-a-content-search-whose-every-hit-is-filtered-out-reports-failure/risks:
+  en: eb67de3707f36f73
+  zh: b0bdeb9fa48d8216

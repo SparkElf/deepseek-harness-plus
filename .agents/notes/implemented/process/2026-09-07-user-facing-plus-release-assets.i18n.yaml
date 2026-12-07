@@ -1,6 +1,19 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-07-user-facing-plus-release-assets.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-09-07-user-facing-plus-release-assets.md
-2026-09-07-user-facing-plus-release-assets.md: 12da42aa95306dcedb1829d1686138683685ece6
-2026-09-07-user-facing-plus-release-assets.zh.md: 4274a6f5df42a180e467f65a09c21162936c2177
+/agent-note-user-facing-plus-release-assets:
+  en: 9292c60aafc3b746
+  zh: e68d3ec710179bd8
+/agent-note-user-facing-plus-release-assets/problem:
+  en: 455f419fd16619f5
+  zh: a429ff53fc57cfdf
+/agent-note-user-facing-plus-release-assets/decision:
+  en: 72df4a1040dd0f60
+  zh: 7882a16488c4706d
+/agent-note-user-facing-plus-release-assets/alternatives-considered:
+  en: 5cf14da057c90bb3
+  zh: e5f896996d4dafea
+/agent-note-user-facing-plus-release-assets/consequences:
+  en: 9ba00cb80dd205e1
+  zh: cccd130be7bd9a28

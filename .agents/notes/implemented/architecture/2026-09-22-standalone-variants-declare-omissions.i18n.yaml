@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-22-standalone-variants-declare-omissions.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-22-standalone-variants-declare-omissions.md
-2026-09-22-standalone-variants-declare-omissions.md: 6970c105b7059b7300b8aff8b85dec2e5d5001fc
-2026-09-22-standalone-variants-declare-omissions.zh.md: d6783db276d476ff5c91721cae6dc9a19bae6955
+/agent-note-a-reduced-standalone-variant-declares-what-it-omits:
+  en: fec551b3c08fbede
+  zh: d308e93059f6915a
+/agent-note-a-reduced-standalone-variant-declares-what-it-omits/problem:
+  en: c217d2a4fd0f5a93
+  zh: 0decb462af082213
+/agent-note-a-reduced-standalone-variant-declares-what-it-omits/decision:
+  en: c41736bb2cae6ad0
+  zh: 5cfee820845b0bba
+/agent-note-a-reduced-standalone-variant-declares-what-it-omits/findings-this-change-rests-on:
+  en: 0f8044cb429c5217
+  zh: d7fb182fd5cd6ca0
+/agent-note-a-reduced-standalone-variant-declares-what-it-omits/alternatives-considered:
+  en: 432e5f7a0c7eb331
+  zh: 610c1aa10cff642e
+/agent-note-a-reduced-standalone-variant-declares-what-it-omits/consequences:
+  en: d96eaae6333d7091
+  zh: 67835ab460cf24ef

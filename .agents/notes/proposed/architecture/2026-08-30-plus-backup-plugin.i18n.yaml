@@ -1,6 +1,34 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-08-30-plus-backup-plugin.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-08-30-plus-backup-plugin.md
-2026-08-30-plus-backup-plugin.md: 85be1d050b6751e171706a1e7ab3a41c005a3983
-2026-08-30-plus-backup-plugin.zh.md: ed20313fde1785a31097239de90881acb2262b6e
+/agent-note-plus-backup-as-one-full-stack-plugin:
+  en: f08c1e367c798e15
+  zh: 48e993de7a888fd0
+/agent-note-plus-backup-as-one-full-stack-plugin/problem:
+  en: b2bd23904d4a7a68
+  zh: e243e76ddabf891d
+/agent-note-plus-backup-as-one-full-stack-plugin/proposal:
+  en: 2d3449dcfd02fbfa
+  zh: 1a4109125d7572df
+/agent-note-plus-backup-as-one-full-stack-plugin/package-and-runtime-ownership:
+  en: 0d4fb99c35d2a362
+  zh: 374b512edb5341f8
+/agent-note-plus-backup-as-one-full-stack-plugin/data-and-error-flow:
+  en: 9ff09a3509bd8e26
+  zh: 70be6b0971e39086
+/agent-note-plus-backup-as-one-full-stack-plugin/migration-and-deletion:
+  en: fdf494a3961b1651
+  zh: a612e502d12d103f
+/agent-note-plus-backup-as-one-full-stack-plugin/delivery-stage-and-verification:
+  en: 2d76100bea187224
+  zh: f211f3340f0e3cc9
+/agent-note-plus-backup-as-one-full-stack-plugin/alternatives-considered:
+  en: 4f57239c40c34845
+  zh: 8a99be0fc64d3610
+/agent-note-plus-backup-as-one-full-stack-plugin/acceptance-criteria:
+  en: 27fcb6772ebf011f
+  zh: 17f3823c44090deb
+/agent-note-plus-backup-as-one-full-stack-plugin/risks:
+  en: 91eaa85776f68e42
+  zh: 81bf8bbc4f2d183c

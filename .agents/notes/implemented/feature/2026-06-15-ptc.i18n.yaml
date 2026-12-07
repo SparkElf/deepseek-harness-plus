@@ -1,6 +1,46 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-06-15-ptc.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-06-15-ptc.md
-2026-06-15-ptc.md: 43bd4a4fd5c49a449ceccb7f1889b80b0844214d
-2026-06-15-ptc.zh.md: a6aaf203186ad3023ce39a9df04fc1b233db88eb
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry:
+  en: 9506116227b22bd0
+  zh: c2d42a9f483cfbe3
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/problem:
+  en: d0e498a9f72f62ab
+  zh: 1479483e89cb7f3b
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision:
+  en: 38bb93d8ba60e95e
+  zh: 8e7dbcfdafe6b23a
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/the-registry-owns-the-mode:
+  en: c77acb19b2d65763
+  zh: 86ed1a8547d7bb26
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/the-run-code-tool-and-the-dispatch-bridge:
+  en: 78d251b6061ab3c1
+  zh: 463be01c9284b1bf
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/observability-tool-ptc-dispatch:
+  en: b8e4cf9433c7ee18
+  zh: e5f4e8d7d03d3a7b
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/the-code-runtime-seam:
+  en: b66e398c866a2222
+  zh: 19de9a17dbe12b93
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/the-worker-thread-runtime:
+  en: 808142bde6b337c4
+  zh: bd66ad6139f738fc
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/trust-posture:
+  en: 55105483710ff81a
+  zh: ba5f8d2113e9d1a1
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/decision/what-the-model-sees:
+  en: 43653fd91ab9165b
+  zh: 6ddfa853e69b2d80
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/consequences:
+  en: 761eb6c1aeb7af18
+  zh: 5434456a3d0a1b65
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/testing:
+  en: 440e1eeac10f5a52
+  zh: 7215aee1873766e7
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/alternatives-considered:
+  en: 9c63cd4890490d67
+  zh: c5adabc5a76f5b72
+/agent-note-ptc-mode-the-model-writes-typescript-against-the-tool-registry/risks:
+  en: 96b53bfbd87aa06b
+  zh: 67bce8245280cc96

@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for conversation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/conversation.md
-conversation.md: 61e76e1b057be7b47150bd623b3e04400b50e394
-conversation.zh.md: 5b54625fcfe9ac451e79a42c387a5cf0836ee39a
+/conversation-assembly:
+  en: 986c210044271162
+  zh: afe3372d8b68d963
+/conversation-assembly/data-model-and-ownership:
+  en: 5a609ae8fae8e3fe
+  zh: 4919260f89922090
+/conversation-assembly/target-activation:
+  en: d8f63d2102f50d3a
+  zh: ec9ade7cbe56eb51
+/conversation-assembly/replayable-event-families:
+  en: 879d652d2954cbc9
+  zh: 04eb12d15b1c76f3
+/conversation-assembly/definition-and-typed-chat-payload:
+  en: 3007d2ab42c29238
+  zh: 3328267dec7ad31d
+/conversation-assembly/predecessor-reads:
+  en: da849b3b5da81da8
+  zh: 467a05d89664602f
+/conversation-assembly/window-update-paths:
+  en: 1e22169d3d7b8ff1
+  zh: 669d03d2148e9a46
+/conversation-assembly/verification-obligations:
+  en: 73e5fa8c36aa13e5
+  zh: 4f7b8cbcded4eb8e

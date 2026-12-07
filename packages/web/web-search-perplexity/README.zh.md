@@ -31,6 +31,7 @@ kind: "package-reference"
 
 当部署持有 Perplexity API 密钥、并希望一次搜索同时获得模型生成的答案与可引用来源时选择此后端。密钥为空或端点基址无法解析时，提供方不可用——每次搜索调用都会以结构化错误失败。
 
+<a id="minimal-configuration"></a>
 ### 最小配置
 
 加载 web 服务与本提供方；API 密钥回退到启动环境中的 `$PERPLEXITY_API_KEY`，其余设置都有安全默认值。
@@ -50,7 +51,7 @@ kind: "package-reference"
 | `maxTokens` | `1024` | 生成答案 token 上限（`max_tokens`）；必须是正整数 |
 | `searchRecency` | （未设置） | 以 `search_recency_filter` 发送的新近程度窗口：`day`、`week`、`month` 或 `year`。未设置时不发送过滤条件 |
 
-生成的[配置目录](README.zh.md#最小配置)是每个受支持字段及其 JSDoc 的穷尽式真源。
+生成的[配置目录](README.zh.md#minimal-configuration)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
 ### 搜索返回什么
 
@@ -103,7 +104,7 @@ kind: "package-reference"
 - [web 包映射](../README.zh.md)——六包家族与各角色。
 - [dsh-web](../web/README.zh.md)——本提供方注册进入的 web 服务。
 - [dsh-tool-web](../tool-web/README.zh.md)——渲染本提供方来源的面向模型 `web_search` 工具。
-- [生成配置目录](README.zh.md#最小配置)——每个受支持配置字段及其源声明。
+- [生成配置目录](README.zh.md#minimal-configuration)——每个受支持配置字段及其源声明。
 - [web 能力 seam 决策](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)——搜索与抓取为何共用一项提供方选择服务。
 
 -----

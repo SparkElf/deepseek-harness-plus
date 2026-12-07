@@ -1,6 +1,22 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-10-30-plus-patchset-and-component-ownership.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-30-plus-patchset-and-component-ownership.md
-2026-10-30-plus-patchset-and-component-ownership.md: 0d86b31402b09750e5cfbfc53ccd89a16bb909cc
-2026-10-30-plus-patchset-and-component-ownership.zh.md: 11d5ce3d64d501d9c7d49aa87ce19aba6010b5d7
+/agent-note-plus-is-the-only-patch-layer-and-the-installer-chooses-an-edition:
+  en: 6d41e5fc498acb6f
+  zh: 0edf470e773e81bc
+/agent-note-plus-is-the-only-patch-layer-and-the-installer-chooses-an-edition/problem:
+  en: 3de5316ec6403dba
+  zh: 6f61833784e09525
+/agent-note-plus-is-the-only-patch-layer-and-the-installer-chooses-an-edition/decision:
+  en: 0e35acecae017c3f
+  zh: e1d9188b6230b8c6
+/agent-note-plus-is-the-only-patch-layer-and-the-installer-chooses-an-edition/current-applications:
+  en: 28539e1e0fd96640
+  zh: d69ffcf92dc2a763
+/agent-note-plus-is-the-only-patch-layer-and-the-installer-chooses-an-edition/alternatives-considered:
+  en: 83b6d3764bd7e6e6
+  zh: 39aab4eb33626be0
+/agent-note-plus-is-the-only-patch-layer-and-the-installer-chooses-an-edition/consequences:
+  en: 3247fc9add55de88
+  zh: 4a22d455dd0574e4

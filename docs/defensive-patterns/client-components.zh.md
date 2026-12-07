@@ -389,7 +389,7 @@ useEffect(() => {
 客户端包的每项构建调整都经该包的 tsdown 插件完成，包内不新开自己的构建分支。样式走 CSS Module，只有图像、GIF 与 SVG 需要内联——且内联到 CSS 而不是 JSX。TSX 里绝不内联大文本，`style` 对象只放运行期计算的值，因为静态值与多样式切换属于 CSS Module 的 class name。
 
 - 判定方式：包内新开构建分支而不是走 tsdown 插件；feature 样式里出现字面颜色、组件库或 Tailwind；TSX 里出现 base64 数据或大文本；`style` 对象承载静态值或样式切换。
-- 不在范围内：运行期计算的值（量到的 gutter、进度百分比）可以进 `style`，组件局部自定义属性也可以承载布局值。[组件规则](../web-styling.zh.md#组件规则) 正家负责 token、CSS Module 与 class name 规则。
+- 不在范围内：运行期计算的值（量到的 gutter、进度百分比）可以进 `style`，组件局部自定义属性也可以承载布局值。[组件规则](../web-styling.zh.md#component-rules) 正家负责 token、CSS Module 与 class name 规则。
 - 例外：新增构建分支或新的内联形态在落地前于 review 中说明理由，由所属包的规则决定是否保留。
 - 修法：把样式切换移进用 `className` 切换的 CSS Module class，base64 交给构建链写进 CSS，并从 TSX 模块里删掉大文本常量。
 
@@ -425,7 +425,7 @@ const HUGE = '...several KB of text...'   // large text inline in the module
 选择器最右侧的复合选择器通过 class、id、属性或标签名指明它所设置样式的元素；设计需要的状态由组件设置成对应的 class 或属性。Chromium 按该复合选择器的键把每条规则归类，只拿带有该键的元素来测试它。没有键的规则会对每个需要重算样式的元素都测试一遍，其中的 `:not()`、`:empty`、`:has()` 也会在每个元素上完整求值；写在祖先上的 `:has()` 则使祖先内部任何变化都重算其整棵子树。在长会话里，一条这样的规则就能把每段流式内容或每一帧滚动变成整文档的工作，而单看任何一处 diff 都发现不了。诸如"非空行之后的间距""行获得焦点时的标签"这类视觉需求都有结构化的写法：组件知道这个状态，就把它命名出来。
 
 - 判定方式：hygiene 检查组中的 [`verify-css-selectors`](../../scripts/verify-css-selectors.ts) 拒绝三类写法：最右侧复合选择器没有键、却通过 `:not()`、`:empty` 或 `:has()` 匹配（`:empty:not([class])`、`.row > :not(.nav)`）；整个选择器没有任何 class、id 或属性（`*`、`body *`、`:hover`）；`:has()` 不在最右侧复合选择器上（`.row:has(.x) .label`）。评审同样拒绝换一种写法绕过检查、表达同一条件的规则。
-- 不在范围内：带键的复合选择器可以使用 `:not()` 或 `:empty`（`.reasoning:empty`、`.row:not([hidden])`），因为键已限定候选元素；以 class 限定的通配和位置选择器（`.card *`、`.list > :first-child`、`.list > * + *`）以及写在被设置样式元素自身上的 `:has()`（`.row:has(> .icon)`）都允许使用。检查列出的基础样式表不受前两类限制。其余选择器写法由[组件规则](../web-styling.zh.md#组件规则)负责。
+- 不在范围内：带键的复合选择器可以使用 `:not()` 或 `:empty`（`.reasoning:empty`、`.row:not([hidden])`），因为键已限定候选元素；以 class 限定的通配和位置选择器（`.card *`、`.list > :first-child`、`.list > * + *`）以及写在被设置样式元素自身上的 `:has()`（`.row:has(> .icon)`）都允许使用。检查列出的基础样式表不受前两类限制。其余选择器写法由[组件规则](../web-styling.zh.md#component-rules)负责。
 - 例外：无法加键的规则在紧邻其上一行写 `/* css-selector-gate: <理由> */` 说明原因，并由评审认可该理由。现有选择器记录在[检查的基线](../../scripts/css-selectors.baseline.json)中；基线只减不增，修掉一处后运行 `pnpm run verify-css-selectors --prune`。
 - 修法：写 `:not`、`:empty` 或 `:has` 之前，先问设计指的是哪个元素、哪种状态，再把两者都命名出来。给规则所设置样式的元素加 class 或 `data-*` 属性；"有状态""已展开""为空"之类的状态在组件中算出，渲染成 class、`aria-*` 或 `data-*` 属性；"位于可见行之后"用带键复合选择器之间的兄弟组合符表达；父元素需要改变子元素样式时，在父元素上设置 CSS 自定义属性，由子元素带键的规则读取。
 

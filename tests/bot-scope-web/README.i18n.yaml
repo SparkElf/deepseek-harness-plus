@@ -11,3 +11,6 @@
 /bot-scope-playwright-system-acceptance/cases:
   en: dabaca8624c649f0
   zh: 08bdfbce94565da3
+/bot-scope-playwright-system-acceptance/ci-only:
+  en: ea4ea6c794048a81
+  zh: ea4ea6c794048a81

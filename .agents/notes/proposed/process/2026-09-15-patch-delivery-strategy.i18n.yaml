@@ -1,6 +1,37 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-09-15-patch-delivery-strategy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-15-patch-delivery-strategy.md
-2026-09-15-patch-delivery-strategy.md: e21163fc1097d196f274827bfdf5885ac3bdeb3f
-2026-09-15-patch-delivery-strategy.zh.md: 18f2dce2906898e9c0ed18387cb3a23bad60444b
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation:
+  en: 81f83988dba50aba
+  zh: 96626acb36c52ece
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/problem:
+  en: 2eaff75d7649d58b
+  zh: fa4f95abd3ff9659
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/proposal:
+  en: 84dddfb970653ed7
+  zh: 2a35fc6385dc6624
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/proposal/the-four-delivery-mechanisms-cheapest-first:
+  en: be4888bf2838f7ea
+  zh: 2d557f05caa1c074
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/proposal/per-patch-classification:
+  en: 8482c9f1efc14695
+  zh: 8ef562904035114d
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/proposal/order-of-work:
+  en: e5662d490b0af7b5
+  zh: e55e419c83ea3352
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/findings-this-change-rests-on:
+  en: eae23b76eccdcd90
+  zh: 3c4c369ff4d332c2
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/acceptance-criteria:
+  en: d965b7ef0f4e9ccf
+  zh: e4e0955c5026c1c8
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/alternatives-considered:
+  en: d2e945d5203d3df3
+  zh: 82989eaf51e683c7
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/risks:
+  en: ca610463ce1ad8ae
+  zh: d4c11b6e9dcb2578
+/agent-note-every-declared-patch-is-deliverable-to-a-registry-installation/consequences:
+  en: ef210bb9cfc2b98b
+  zh: 6638a61905c6b763

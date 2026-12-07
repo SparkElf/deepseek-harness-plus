@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-11-09-the-source-mirror-must-run-dsh-plus-apply.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-11-09-the-source-mirror-must-run-dsh-plus-apply.md
-2026-11-09-the-source-mirror-must-run-dsh-plus-apply.md: efc5f4b8df039d21cad2611b11896f8e4b135842
-2026-11-09-the-source-mirror-must-run-dsh-plus-apply.zh.md: 3a1705bb3a6ab327c443f9f978d2988fba0c1ca8
+/agent-note-the-source-mirror-must-run-dsh-plus-apply:
+  en: 27c5d067d9230d63
+  zh: 1729c2371578c31e
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/problem:
+  en: a0566ee3e6e3d130
+  zh: 88e7ab056c0f10c6
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/proposal:
+  en: 30515b20fcc601aa
+  zh: d157579c35c5adcc
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/deployment-outcome:
+  en: 87beea9aa8a103dc
+  zh: 83f49950f4bc3aae
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/evidence:
+  en: 39ee20821a68c350
+  zh: c30b2cb902a41348
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/alternatives-considered:
+  en: 03a19a7beb46c992
+  zh: 4f71ba2fc5a3c78d
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/acceptance-criteria:
+  en: 2ea415b986f018ec
+  zh: d8dadf523d26d964
+/agent-note-the-source-mirror-must-run-dsh-plus-apply/risks:
+  en: d60efe5f4653e89b
+  zh: 483919029e5b85e2

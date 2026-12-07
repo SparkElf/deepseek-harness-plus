@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-07-23-client-plugin-loading-model.md
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload:
-  en: 44c4ef732c381264
-  zh: ce375eb5efd6ce2d
+  en: 874618fd5ad1d06a
+  zh: a5e4bfad490fab34
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/problem:
   en: 46c4b208707e024e
   zh: b6f86a6374b251da
@@ -12,29 +12,26 @@
   en: a15c7c13f167e5ac
   zh: a15c7c13f167e5ac
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/package-membership-and-module-requests:
-  en: 62965981b4d2916c
-  zh: 403214e15c846632
+  en: bbf1f48fc043f71e
+  zh: 3d2b6c96ab5a8080
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/one-module-system-one-plugin-governor:
-  en: 51df5a30c9337f22
-  zh: f4533cd731c86890
+  en: 92db25ee4e417a97
+  zh: 03ebca90a09dd9b3
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/combo-external-script-arrival-and-source-maps:
-  en: 04b9f0138b5d2288
-  zh: 2a749db57f6e7a10
+  en: cf16a15c9352ba21
+  zh: d7ebef049d21b425
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/the-loading-flow-end-to-end:
-  en: 1f7db6ecfc0b0831
-  zh: f6bf37dc921a7d40
-/agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/live-graph-reconciliation:
-  en: d7777566a2594654
-  zh: 509cad4a363184ae
+  en: 90b94b3422bb1bd4
+  zh: 5b20f639e0d0e04c
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/hot-reload-one-driver-plugin-self-watched-bundles:
-  en: d31506b6ccca554e
-  zh: 91f4eb62927ebabe
+  en: 22821648e1f5e5fe
+  zh: beaf5b34c7b6affe
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/package-ownership:
   en: 94ca0d09e6fd1e3a
   zh: d5949a2bdec795ba
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/consequences:
-  en: cfeb5dc97753e46f
-  zh: 92da07a598f7cfb0
+  en: f4e0ea1cd42843dd
+  zh: ef74fbad2cfb28a0
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/alternatives-considered:
-  en: b8f036f50cff7cd8
-  zh: 6d623c4a1f4314b1
+  en: 5f6cbcca4cdc2526
+  zh: 053102cadbfb414e

@@ -1,6 +1,28 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
+# Bilingual-pair consistency record for 2026-11-16-reasoning-summary-must-be-model-configurable.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-11-16-reasoning-summary-must-be-model-configurable.md
-2026-11-16-reasoning-summary-must-be-model-configurable.md: 84bfabeb60b8c59ca16c4b894f74285ad44702f2
-2026-11-16-reasoning-summary-must-be-model-configurable.zh.md: 45b840381148fd4c82911458d997184371a5a2c0
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary:
+  en: 583b04536da04767
+  zh: 0e246d8f7959821b
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/problem:
+  en: 50685985909c72ce
+  zh: 34b1a1d1c2efd622
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/proposal:
+  en: 049ef0b631008659
+  zh: 90014ea26c9e8ce2
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/consequences:
+  en: b89a3b96d8a56387
+  zh: 0ec0d086be71a6f6
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/relation-to-existing-notes:
+  en: b9f85306bf861b80
+  zh: 6d349e6cdb65f5cb
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/alternatives-considered:
+  en: 26684161a417515c
+  zh: d64262dbc7a6e6a8
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/acceptance-criteria:
+  en: 2031759a3403e4fb
+  zh: 3ad4e52bce799823
+/agent-note-a-model-must-be-able-to-pin-or-drop-reasoning-summary/risks:
+  en: ef7ce363463fe843
+  zh: f39bc64c82c7dd74

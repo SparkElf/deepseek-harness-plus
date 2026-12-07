@@ -14,7 +14,7 @@ Status: implemented
 
 从发行物中移除该插件：`packages/bundle/plus/cordis.patch.yml` 与 `images/workspace/context/dataops-dsh-embedded.patch.yml` 里的 insert 块、`packages/bundle/plus/package.json` 里的 `@sparkelf/dsh-image-hoist` 依赖、`downstream/image/Dockerfile` 与 `downstream/tools/downstream.mjs` 里的 copy，以及 `THIRD_PARTY_NOTICES.md` 里的那一行。
 
-这取代了[所有权说明](../architecture/2026-10-30-plus-patchset-and-component-ownership.md)中 `image hoist 回放` 那条“继续作为自研插件”的应用记录。
+这取代了[所有权说明](../architecture/2026-10-30-plus-patchset-and-component-ownership.zh.md)中 `image hoist 回放` 那条“继续作为自研插件”的应用记录。
 
 ## 备选方案
 

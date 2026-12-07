@@ -32,4 +32,4 @@ Status: implemented
 
 ## 相关
 
-[distribution Agent Note](../architecture/2026-08-29-ranged-plus-patchset-distribution.md) 拥有包形态与物化；[bundle-lock roster Agent Note](2026-12-07-plus-lock-bundle-workspace-roster.md) 拥有 bundle lock 版本解析。
+[distribution Agent Note](../architecture/2026-08-29-ranged-plus-patchset-distribution.zh.md) 拥有包形态与物化；[bundle-lock roster Agent Note](2026-12-07-plus-lock-bundle-workspace-roster.zh.md) 拥有 bundle lock 版本解析。
