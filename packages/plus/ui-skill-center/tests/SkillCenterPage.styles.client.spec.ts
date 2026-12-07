@@ -117,7 +117,6 @@ describe('SkillCenterPage narrow-screen framework', () => {
     expect(narrow).toMatch(/\.burger\s*\{[^}]*display: inline-flex/u)
     expect(narrow).toMatch(/\.filterPanel\s*\{[^}]*position: fixed/u)
     expect(narrow).toMatch(/\.iconButton\s*\{[^}]*width: 44px[^}]*height: 44px/u)
-    expect(narrow).toMatch(/\.rowCta\s*\{[^}]*min-height: 44px/u)
   })
 })
 
@@ -175,36 +174,39 @@ describe('publish dialog frame', () => {
   })
 })
 
-describe('SkillDetail viewport-fixed columns', () => {
-  const desktop = css.slice(css.indexOf('@media (min-width: 861px)'))
-
-  it('locks the detail page and bounds both columns to the panel height', () => {
-    expect(desktop).toMatch(/\.pageDetail\s*\{[^}]*overflow: hidden/u)
-    expect(desktop).toMatch(/\.pageDetail \.safeArea,\s*\.pageDetail \.pageContent\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
-    expect(desktop).toMatch(/\.detailPage\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
-    expect(desktop).toMatch(/\.detailColumns\s*\{[^}]*grid-template-rows: minmax\(0, 1fr\)[^}]*align-items: stretch/u)
-    expect(desktop).toMatch(/\.detailSide\s*\{[^}]*min-height: 0[^}]*overflow-y: auto/u)
+describe('SkillDetail viewport-fixed regions at every width', () => {
+  it('locks the detail page and bounds both regions to the panel height', () => {
+    expect(declarations('.pageDetail')?.get('overflow')).toBe('hidden')
+    expect(css).toMatch(/\.pageDetail \.safeArea,\s*\.pageDetail \.pageContent\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(css).toMatch(/\.detailPage\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
+    const columns = declarations('.detailColumns')
+    expect(columns?.get('grid-template-rows')).toBe('minmax(0, 1fr)')
+    expect(columns?.get('align-items')).toBe('stretch')
+    expect(columns?.get('flex')).toBe('1')
+    expect(css).toMatch(/\.detailSide\s*\{[^}]*min-height: 0[^}]*overflow-y: auto/u)
   })
 
   it('gives the file tree its own scrollport instead of stretching the page', () => {
     const scroll = declarations('.treeScroll')
     expect(scroll?.get('overflow-y')).toBe('auto')
-    expect(scroll?.get('max-height')).toBe('60vh')
-    expect(desktop).toMatch(/\.sideTreeCard\s*\{[^}]*flex: 1[^}]*min-height: 160px/u)
-    expect(desktop).toMatch(/\.treeScroll\s*\{[^}]*flex: 1[^}]*min-height: 0[^}]*max-height: none/u)
+    expect(scroll?.get('flex')).toBe('1')
+    expect(scroll?.get('min-height')).toBe('0')
+    expect(scroll?.get('max-height')).toBeUndefined()
+    expect(declarations('.sideTreeCard')?.get('flex')).toBe('1')
+    expect(declarations('.sideTreeCard')?.get('min-height')).toBe('160px')
   })
 
-  it('lets the document and raw-text previews fill the reading column with one scrollport', () => {
-    expect(desktop).toMatch(/\.previewCard\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
-    expect(desktop).toMatch(/\.previewBody\s*\{[^}]*flex: 1[^}]*min-height: 0/u)
-    expect(desktop).toMatch(/\.previewBody \[data-detail-document\] > \[role='region'\]\s*\{[^}]*flex: 1[^}]*max-height: none/u)
-    expect(desktop).toMatch(/\.previewBody \.bodyPre\s*\{[^}]*flex: 1[^}]*max-height: none/u)
+  it('lets the document and raw-text previews fill the reading region with one scrollport', () => {
+    expect(css).toMatch(/\.previewCard\s*\{[^}]*display: flex[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(css).toMatch(/\.previewBody\s*\{[^}]*display: flex[^}]*flex: 1[^}]*min-height: 0/u)
+    expect(css).toMatch(/\.previewBody \[data-detail-document\] > \[role='region'\]\s*\{[^}]*flex: 1[^}]*max-height: none/u)
+    expect(css).toMatch(/\.previewBody \.bodyPre\s*\{[^}]*flex: 1[^}]*max-height: none/u)
   })
 
-  it('keeps the stacked page scroll and the tree cap on narrow screens', () => {
-    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'), css.indexOf('@media (min-width: 861px)'))
-    expect(narrow).not.toMatch(/\.pageDetail/u)
-    expect(narrow).toMatch(/\.detailColumns\s*\{[^}]*grid-template-columns: 1fr/u)
-    expect(declarations('.treeScroll')?.get('max-height')).toBe('60vh')
+  it('stacks narrow screens into two bounded rows that each scroll inside themselves', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
+    expect(narrow).toMatch(/\.detailColumns\s*\{[^}]*grid-template-columns: 1fr[^}]*grid-template-rows: minmax\(0, 1fr\) minmax\(0, 1fr\)/u)
+    // The page lock applies at every width: no min-width media query gates it.
+    expect(css).not.toMatch(/@media \(min-width: 861px\)/u)
   })
 })

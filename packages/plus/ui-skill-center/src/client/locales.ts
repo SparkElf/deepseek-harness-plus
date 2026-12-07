@@ -52,6 +52,10 @@ export interface SkillCenterLocale {
   'create.rootUser': string
   'create.rootProject': string
   'delete.confirm': string
+  'delete.title': string
+  'delete.pending': string
+  'delete.failed': string
+  'delete.builtinBlocked': string
   'plaza.sharedTag': string
   'plaza.share': string
   'plaza.resubmit': string
@@ -172,7 +176,11 @@ export const zh: SkillCenterLocale = {
   'create.root': '位置',
   'create.rootUser': '用户级',
   'create.rootProject': '项目级',
-  'delete.confirm': '删除后可从 .trash 恢复。确定删除？',
+  'delete.confirm': '确定删除「{name}」？删除后可从 .trash 恢复。',
+  'delete.title': '删除技能',
+  'delete.pending': '正在删除…',
+  'delete.failed': '删除失败',
+  'delete.builtinBlocked': '内置技能不可删除',
   'plaza.sharedTag': '已共享',
   'plaza.share': '上架',
   'plaza.resubmit': '重新提交',
@@ -290,7 +298,11 @@ export const en: SkillCenterLocale = {
   'create.root': 'Location',
   'create.rootUser': 'User',
   'create.rootProject': 'Project',
-  'delete.confirm': 'Deleting moves it into .trash, where it can be restored. Delete?',
+  'delete.confirm': 'Delete "{name}"? It moves into .trash, where it can be restored.',
+  'delete.title': 'Delete skill',
+  'delete.pending': 'Deleting…',
+  'delete.failed': 'Delete failed',
+  'delete.builtinBlocked': 'Built-in skills cannot be deleted',
   'plaza.sharedTag': 'Shared',
   'plaza.share': 'Publish',
   'plaza.resubmit': 'Resubmit',

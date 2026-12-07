@@ -2,8 +2,9 @@
 /**
  * Local skill cards render the plaza's review state through actions and one
  * badge: only an approved share shows 已共享; local/pending/rejected carry no
- * badge (rejected keeps its review note and 重新提交). A 503 shows the
- * not-ready banner and disables publishing rather than inventing a status.
+ * badge (rejected keeps its review note and the menu's 重新提交). A 503 shows
+ * the not-ready banner and disables the menu's publish entry rather than
+ * inventing a status.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentProps } from 'react'
@@ -55,6 +56,7 @@ function mount(): void {
     t,
     renderSlot: () => null,
     useWorkspaces: () => [{ path: '/ws', sessionIds: ['s1'] }],
+    reportDeleteFailure: vi.fn(),
   } as unknown as ComponentProps<typeof SkillCenterPage>
   render(
     <SkillCenterPage {...props} />,
@@ -83,11 +85,17 @@ describe('SkillCenterPage plaza cards', () => {
     expect(card('gamma').dataset.plazaStatus).toBe('rejected')
     expect(card('gamma').querySelector('[data-plaza-shared]')).toBeNull()
     expect(card('gamma').textContent).not.toContain('已驳回')
-    expect(card('gamma').textContent).toContain('重新提交')
     expect(card('gamma').textContent).toContain('需要示例')
     expect(card('delta').dataset.plazaStatus).toBe('local')
-    expect(card('delta').textContent).toContain('上架')
     expect(card('delta').textContent).not.toContain('未共享')
+    // Resubmit and publish are overflow-menu entries, not inline row copy.
+    expect(card('gamma').textContent).not.toContain('重新提交')
+    expect(card('delta').textContent).not.toContain('上架')
+    fireEvent.click(card('gamma').querySelector('[aria-label="更多操作"]') as HTMLElement)
+    expect(await screen.findByText('重新提交')).toBeTruthy()
+    fireEvent.click(document.body)
+    fireEvent.click(card('delta').querySelector('[aria-label="更多操作"]') as HTMLElement)
+    expect(await screen.findByText('上架')).toBeTruthy()
   })
 
   it('disables publishing and shows the not-ready banner on 503', async () => {
@@ -96,7 +104,8 @@ describe('SkillCenterPage plaza cards', () => {
     await waitFor(() => expect(screen.getByText(/共享服务未就绪/)).toBeTruthy())
     expect(document.querySelectorAll('[data-skill-name][data-plaza-status="local"]').length).toBe(4)
     const delta = document.querySelector('[data-skill-name="delta"]') as HTMLElement
-    const share = [...delta.querySelectorAll('button')].find(button => button.textContent === '上架')!
+    fireEvent.click(delta.querySelector('[aria-label="更多操作"]') as HTMLElement)
+    const share = (await screen.findByText('上架')).closest('button') as HTMLButtonElement
     expect(share.hasAttribute('disabled')).toBe(true)
   })
 })

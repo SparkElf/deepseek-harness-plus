@@ -9,6 +9,7 @@ procedure; the deployment home holds the copies that execute.
 |---|---|
 | `dsh-plus-switch <mirror>` | Move the served release to another mirror. Validates the target before touching the service, records each step in a phase file, and rolls back on failure. |
 | `fix-nested-links.mjs --release <dir>` | Restore the per-package dependency links a `pnpm install` inside a release rewrites. Reads the scope checker's own report, so the two cannot disagree about what is missing. |
+| `repair-release-links.mjs --release <dir> [--check] [--json]` | Restore every workspace copy's declared dependency links across the release, including the nested installed copies of shipped packages. Refuses when a hard dependency has no source. Runs in `preflight-start.mjs` and `dsh-plus-build`. |
 | `migrate-session-v3.mjs [--dry-run]` | Archive a Session's superseded `session.v3.jsonl.zstd` once its v4 log covers every event. |
 | `serial-heavy.sh [--light\|--medium\|--heavy] <cmd...>` | Guard concurrent agent builds, tests, and typechecks with kernel `flock` slot locks, `MemAvailable` gates, `NODE_OPTIONS` heap limits, `systemd-run --scope` memory/swap/CPU cgroups, and the host `tsrs` compiler default. Refuses local lint and `typescript6`/`typescript7` fallbacks (CI exempt); `--auto` tiers single-project compiles light, multi-project medium, aggregate programs heavy. Sourcing defines its functions for specs. |
 | `dsh-lefthook-wrapper` | Host `lefthook` shim (`/usr/local/bin/lefthook`): locks `DSH_TYPESCRIPT_COMPILER=tsrs`, caps Rust worker pools, and serializes DSH `pre-push` typechecks through `serial-heavy.sh --heavy`. |
@@ -16,6 +17,7 @@ procedure; the deployment home holds the copies that execute.
 | `dsh-plus-mirror build --tag <tag> --into <mirror> [--reuse-from <prev>]` | Build a deployable Plus release tree (with optional `--reuse-from` verified base cloning via `.dsh-mirror-base.json`), apply source patches, create and relink `profiles/plus`, carry patch state, and check scope. |
 | `dsh-verify-3091 <worktree> -- <cmd...>` | Acquire `/root/.dsh/locks/verify-3091.lock`, reset isolated runtime state, start a single-worktree target web server on `:3091` for UI screenshot verification, export authenticated `VERIFY_*` environment variables, and tear down on exit. |
 | `dsh-upload-screenshot --repo <remote> --branch <name> --file <path>` | Push verification screenshots directly to a remote branch via a temporary bare git object index (`LEFTHOOK=0`), avoiding full-repo clones while rejecting protected branches. |
+| `verify-kit/` | Shared UI acceptance harness (`@sparkelf/dsh-verify-kit`, private repo-level tool package): Playwright-style fixtures over ego-browser, one login/boot/shot/assert/flows logic source; the ops home's `/root/.dsh/verify-lib/` shims delegate here. `verify-verify-kit-usage` rejects new ad-hoc acceptance code. See [verify-kit/README.md](verify-kit/README.md). |
 
 ## Why the step order matters
 
@@ -37,6 +39,27 @@ profile. The scope check reports each package whose dependencies stopped resolvi
 restores exactly those links. Skipping it leaves a deployment that starts and then fails every
 tool call with `reading 'prepare'`, because the duplicate module instances give two scheduler
 Symbols.
+
+## Why the release link gate exists
+
+A profile `pnpm install` reconciles the profile's hoisted graph against the union links that point
+into the release sources. When the profile manifest changed since the last install, that reconcile
+replaces a union symlink with the registry copy and deletes the linked release directory's own
+`node_modules`. Measured 2026-12-07 on a minimal fixture: after the profile manifest gained a
+dependency, the re-install deleted `packages/util/values/node_modules` outright; plus-134 needed
+1321 workspace links and 17 nested-copy links restored by hand before it could boot.
+
+`fix-nested-links.mjs` restores only what the profile-scope checker names, and the checker walks the
+workspace sources, not the installed copies under `node_modules`. `repair-release-links.mjs` walks
+both: every workspace package and every nested real-directory copy of a shipped package. It restores
+each missing or broken link from the pnpm topology (workspace source, release root, profile, virtual
+store) and refuses when a hard dependency of a platform-supported package has no source anywhere.
+Peer and optional dependencies are restored when a source exists but never refuse, because
+`autoInstallPeers: false` and platform-optional packages leave them legitimately absent.
+
+The gate runs on both mandatory paths: `preflight-start.mjs` before every start, and `dsh-plus-build`
+after the root install on a mirror it first proves is not in use. It replaces the retired
+`scripts/release/repair-release-links.py`, which skipped the nested copies and never refused.
 
 ## Why the v3 log is archived
 

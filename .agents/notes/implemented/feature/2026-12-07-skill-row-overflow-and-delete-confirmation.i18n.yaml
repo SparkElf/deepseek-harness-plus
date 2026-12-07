@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-skill-row-overflow-and-delete-confirmation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-07-skill-row-overflow-and-delete-confirmation.md
+/agent-note-skill-row-actions-live-in-the-overflow-menu-deletion-confirms-in-a-dialog:
+  en: fc3c32910518f43a
+  zh: 9ad652426132d379
+/agent-note-skill-row-actions-live-in-the-overflow-menu-deletion-confirms-in-a-dialog/problem:
+  en: 7f37a8985755852e
+  zh: 0ba44f4f435aca47
+/agent-note-skill-row-actions-live-in-the-overflow-menu-deletion-confirms-in-a-dialog/decision:
+  en: adff8f9aa22b4d9e
+  zh: 9433387ed1e089a6
+/agent-note-skill-row-actions-live-in-the-overflow-menu-deletion-confirms-in-a-dialog/alternatives-considered:
+  en: 494b594f2395d1a1
+  zh: 2fc6716b469e1d32
+/agent-note-skill-row-actions-live-in-the-overflow-menu-deletion-confirms-in-a-dialog/consequences:
+  en: 1e68277885346fde
+  zh: 339a38740a83e625

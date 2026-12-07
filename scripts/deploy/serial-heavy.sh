@@ -19,9 +19,9 @@
 #                         route to light, pnpm install/tsdown/multi-project compiles route to medium,
 #                         aggregate typecheck/full builds/lint/coverage/docker/unknown route to heavy.
 #
-# Local policy (CI=true exempts both guards):
+# Local policy (CI=true exempts both guards in this wrapper; whole-repo CI lint also requires DSH_ALLOW_TYPE_AWARE_LINT=1):
 #   - Lint never runs locally: oxlint, run-oxlint.ts, tsrs-lint, and `pnpm run lint*` are refused.
-#     GitHub PR CI owns the lint gate; daily dev uses IDE diagnostics, tsrs typecheck, focused tests.
+#     Whole-repo type-aware lint is also disabled in CI by default; daily dev uses IDE diagnostics, tsrs typecheck, focused tests.
 #   - Compiler fallback is refused: DSH_TYPESCRIPT_COMPILER=typescript6/typescript7 and
 #     typecheck:cross-check need DSH_ALLOW_LOCAL_TS6=1 / DSH_ALLOW_LOCAL_TS7=1 for edge debugging.
 #
@@ -119,7 +119,7 @@ guard_local_full_lint() {
     cat >&2 <<'EOF'
 serial-heavy: lint never runs locally on this host (host freeze/OOM policy).
   Daily dev relies on IDE diagnostics, incremental tsrs typecheck, and focused Vitest;
-  GitHub PR CI owns the full type-aware lint gate. There is no local override.
+  whole-repo type-aware lint is also off by default in CI (`DSH_ALLOW_TYPE_AWARE_LINT=1` opt-in). There is no local override.
 EOF
     return 2
   fi

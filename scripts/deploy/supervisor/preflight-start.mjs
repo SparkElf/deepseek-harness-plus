@@ -20,8 +20,9 @@
  * defect through the supported tool (originals are moved, never deleted), and proves
  * one module instance before any accept happens.
  *
- * Order: (0) repair the known defect classes a runtime replacement reintroduces, (1) repair
- * profile scope, (2) prove module identity, (3) import the profile's own plugins, (4) re-accept a
+ * Order: (0) repair the known defect classes a runtime replacement reintroduces and restore the
+ * release's workspace dependency links, (1) repair profile scope, (2) prove module identity,
+ * (3) import the profile's own plugins, (4) re-accept a
  * stale fingerprint. Acceptance comes last on purpose: it is the step that says "this profile is
  * fit to serve", so it must not run before every defect is gone. Each earlier step answers a
  * question the later ones cannot: the scope fence sees duplicate package names, module identity
@@ -50,6 +51,10 @@ const REPAIR = join(SUPERVISOR, 'repair-profile-scope.mjs')
 // the profile holds, which is the defect measured on 2026-09-28: mcp-client could not find
 // @modelcontextprotocol/client and every tool call failed until the link was restored by hand.
 const NESTED = join(SUPERVISOR, 'fix-nested-links.mjs')
+// Restores every workspace copy's declared dependency links across the release, including the nested
+// installed copies the scope checker does not walk. A profile install prunes them; this runs before the
+// scope check so the later steps see a tree whose imports resolve.
+const RELEASE_LINKS = join(SUPERVISOR, 'repair-release-links.mjs')
 const IDENTITY = join(SUPERVISOR, 'check-module-identity.mjs')
 const KNOWN = join(SUPERVISOR, 'repair-known-defects.mjs')
 const GUARD = join(SUPERVISOR, 'profile-guard.mjs')
@@ -234,6 +239,25 @@ else {
     say('defect: ' + cliModules + ' is missing -- a package manager rewrote the release tree')
     say('         See /root/.dsh/PROFILE-PNPM-INCIDENT-20261016.md for the repair')
   }
+}
+
+// 0c. Release link integrity. The trace above names the cause; this repairs the damage across the
+// whole release, not only the profile scope. A profile install reconciles its hoisted graph against
+// the union links into the release sources and, when the profile manifest changed since the last
+// install, deletes the linked release directory's own node_modules (measured on plus-134: 1321
+// workspace links and 17 nested-copy links gone before it could boot). Restore every workspace
+// copy's declared links before the scope check so the later steps see a tree whose imports resolve.
+// Fail closed only on a positive defect: a hard dependency with no source refuses the start; a
+// missing or crashing checker is reported and passes, the same doctrine as the other steps.
+if (DRY) say('release link check skipped (dry run)')
+else if (!existsSync(RELEASE_LINKS)) say('release link repair unavailable; continuing')
+else {
+  const linked = run(RELEASE_LINKS, ['--release', release, '--profile', profileRoot], 300_000)
+  for (const line of (linked.stdout ?? '').split(LF).filter(Boolean)) say(line)
+  if (linked.status === 1) {
+    refuse('release link integrity: a declared dependency has no source in the release, profile, or virtual store' +
+      (linked.stderr.trim() === '' ? '' : LF + linked.stderr.trim().slice(-400)))
+  } else if (linked.status !== 0) say('release link check did not complete (exit ' + String(linked.status) + '); continuing')
 }
 
 // 1. Profile scope: one module instance per @deepseek-ai package.

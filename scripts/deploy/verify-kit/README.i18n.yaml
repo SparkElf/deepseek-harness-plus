@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write scripts/deploy/verify-kit/README.md
+/verify-kit-shared-ui-acceptance-harness:
+  en: 77fb7566770280a5
+  zh: 1aa54e614cf1e928
+/verify-kit-shared-ui-acceptance-harness/worker-reuse-directive:
+  en: 295415cc049335b4
+  zh: d02c7d7f8269634b
+/verify-kit-shared-ui-acceptance-harness/modules:
+  en: 2fe0d03d54860f4c
+  zh: 7656f86b7f14212b
+/verify-kit-shared-ui-acceptance-harness/quick-start:
+  en: 3324f24d199fac1c
+  zh: d1a4100eadd4b40e
+/verify-kit-shared-ui-acceptance-harness/login-semantics:
+  en: b169c14f549bea8d
+  zh: 0acbb43b398860c1
+/verify-kit-shared-ui-acceptance-harness/self-test:
+  en: f2c4f1e91e74337a
+  zh: 95893624402ff1ef

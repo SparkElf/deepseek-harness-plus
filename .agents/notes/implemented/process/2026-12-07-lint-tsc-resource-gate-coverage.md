@@ -4,6 +4,8 @@ Status: implemented
 
 English | [中文](2026-12-07-lint-tsc-resource-gate-coverage.zh.md)
 
+Default CI execution of whole-repo type-aware lint is superseded by [Disable whole-repo type-aware lint in CI by default](2026-12-07-disable-ci-repo-type-aware-lint.md).
+
 ## Problem
 
 On 2026-12-07 an oxlint run with the `tsrs-lint` type-aware backend (801% CPU) and an ungated `typescript6` aggregate typecheck (8 GiB V8 heap) ran beside other agent work outside [serial-heavy.sh](../../../../scripts/deploy/serial-heavy.sh); load reached 217 and the WSL host froze for six hours. `LOCAL_TEST_PARALLELISM_CAP` bounds only Vitest forks: [run-oxlint.ts](../../../../scripts/run-oxlint.ts), `tsc-compat`, and the build/typecheck entries started their linter and compilers directly, and the `typescript6` command-line heap flag overrode the gate's `NODE_OPTIONS` cap, so even a wrapped compile ran at 8 GiB. The [multi-agent governance note](2026-12-07-multi-agent-build-test-governance.md) had versioned the gate and left explicit `typescript6` selection open; the incident showed the entries themselves must enforce the policy. The [host lint guards note](2026-12-07-vitest-oxlint-native-mirror-optimizations.md) then added a `DSH_ALLOW_LOCAL_LINT=1` escape; the user's full ban removes it.

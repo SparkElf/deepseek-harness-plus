@@ -412,7 +412,7 @@ describe('gate graph validation', () => {
       'rescope-vendor', 'publint', 'constraints', 'default-product-isolation', 'product-use', 'official-bundle-catalog', 'provider-data', 'package-dependencies', 'application-entrypoints',
       'dsh-package-licenses', 'node-next-types', 'client-package-consumer-types',
       'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
-      'typescript-compiler', 'plugin-record-callers', 'no-unknown-casts', 'no-nested-ternary', 'empty-catch', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
+      'typescript-compiler', 'plugin-record-callers', 'no-unknown-casts', 'verify-kit-usage', 'no-nested-ternary', 'empty-catch', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
       'cordis-config', 'runtime-closure',
     ])
   })
@@ -916,9 +916,17 @@ describe('gate graph validation', () => {
 })
 
 describe('Oxlint gate', () => {
-  it('uses the package script when no worker bound is configured', () => {
-    const subject = withEnv('DSH_OXLINT_THREADS', undefined, () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')[0]))
+  it('omits repo-wide type-aware lint by default in CI lanes', () => {
+    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', undefined, () =>
+      withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')))
+
+    expect(subject.map(item => item.id)).toEqual(['duplication'])
+  })
+
+  it('uses the package script when explicitly enabled and no worker bound is configured', () => {
+    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
+      withEnv('DSH_OXLINT_THREADS', undefined, () =>
+        withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')[0])))
 
     expect(subject).toMatchObject({
       id: 'lint',
@@ -928,9 +936,10 @@ describe('Oxlint gate', () => {
     })
   })
 
-  it('surfaces the configured worker bound on the shared package script', () => {
-    const subject = withEnv('DSH_OXLINT_THREADS', '4', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')[0]))
+  it('surfaces the configured worker bound when explicitly enabled on the shared package script', () => {
+    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
+      withEnv('DSH_OXLINT_THREADS', '4', () =>
+        withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')[0])))
 
     expect(subject).toMatchObject({
       id: 'lint',
@@ -942,9 +951,10 @@ describe('Oxlint gate', () => {
 })
 
 describe('Typert contract preparation', () => {
-  it('prepares primary source consumers once before they run', () => {
-    const subject = withEnv('DSH_OXLINT_THREADS', undefined, () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-primary')))
+  it('prepares primary source consumers once before they run and skips repo-wide lint by default', () => {
+    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', undefined, () =>
+      withEnv('DSH_OXLINT_THREADS', undefined, () =>
+        withPnpmEntrypoint(() => gatesForMode('ci-primary'))))
 
     expect(subject.find(item => item.id === 'typert-contracts')).toMatchObject({
       displayCommand: 'pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts',
@@ -952,7 +962,6 @@ describe('Typert contract preparation', () => {
     })
     for (const [id, script] of [
       ['typecheck', 'typecheck:contracts-ready'],
-      ['lint', 'lint:contracts-ready'],
       ['doc-typecheck', 'doc-typecheck:contracts-ready'],
     ] as const) {
       expect(subject.find(item => item.id === id)).toMatchObject({
@@ -961,7 +970,18 @@ describe('Typert contract preparation', () => {
         needs: ['typert-contracts'],
       })
     }
+    expect(subject.find(item => item.id === 'lint')).toBeUndefined()
     expect(subject.find(item => item.id === 'build')?.needs).toEqual([
+      'typecheck',
+      'doc-typecheck',
+    ])
+
+    const optedIn = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
+      withPnpmEntrypoint(() => gatesForMode('ci-primary')))
+    expect(optedIn.find(item => item.id === 'lint')).toMatchObject({
+      needs: ['typert-contracts'],
+    })
+    expect(optedIn.find(item => item.id === 'build')?.needs).toEqual([
       'typecheck',
       'lint',
       'doc-typecheck',
@@ -1043,10 +1063,11 @@ describe('Typert contract preparation', () => {
   it('reuses contracts from the validated consumer build', () => {
     const subject = withPnpmEntrypoint(() => gatesForMode('ci-consumers'))
 
-    // Lint and duplication run in their own lane; the consumers graph only
-    // keeps the readers that consume built artifacts.
+    // Whole-repo type-aware lint is disabled by default in CI gates unless opted
+    // in; the consumers graph keeps the readers that consume built artifacts.
     expect(subject.map(item => item.id)).not.toContain('lint-and-duplication')
-    expect(withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready'))).toContainEqual(expect.objectContaining({
+    expect(withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
+      withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')))).toContainEqual(expect.objectContaining({
       id: 'lint',
     }))
     expect(subject.find(item => item.id === 'doc-typecheck')).toMatchObject({

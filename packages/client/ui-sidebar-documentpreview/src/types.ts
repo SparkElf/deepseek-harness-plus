@@ -11,6 +11,9 @@ export interface OfficeLimits {
   maxPending: number
   /** Maximum readers including source and renderer metadata lookups. */
   maxReaders: number
+  /** Deadline in milliseconds of one Client preview read; a Host RPC that never settles (lost connection during a
+   * release reload) still reaches a retryable timeout instead of an endless loading indicator. */
+  timeoutMs: number
 }
 
 /** Browser spreadsheet parser and dense cell allocation limits. */

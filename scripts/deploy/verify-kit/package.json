@@ -1,0 +1,18 @@
+{
+  "name": "@sparkelf/dsh-verify-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared UI acceptance harness: Playwright-style fixtures over ego-browser, DSH/portal login, :3091 boot wrapper, screenshot upload with sha256 readback, and common assertions. Repo-level tool package; not published and not a runtime capability.",
+  "type": "module",
+  "exports": {
+    "./fixtures": "./fixtures.mjs",
+    "./ego-login": "./ego-login.mjs",
+    "./ego-page": "./ego-page.mjs",
+    "./flows": "./flows.mjs",
+    "./shot": "./shot.mjs",
+    "./assert": "./assert.mjs",
+    "./boot-target": "./boot-target.mjs",
+    "./paths": "./paths.mjs",
+    "./package.json": "./package.json"
+  }
+}

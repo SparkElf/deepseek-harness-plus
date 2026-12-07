@@ -167,6 +167,8 @@ const testIncludes = [
   'vendor/im/*/tests/**/*.spec.{ts,tsx}',
   'apps/*/tests/**/*.spec.{ts,tsx}',
   'scripts/**/*.spec.ts',
+  // The verify kit is plain ESM (.mjs); its specs run beside the TS gate specs.
+  'scripts/**/*.spec.mjs',
   'website/tests/**/*.spec.ts',
 ]
 

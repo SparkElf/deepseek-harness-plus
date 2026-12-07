@@ -2,8 +2,10 @@
  * Skill center page. Browses the loaded skills as a market: semantic file icons,
  * source groups with a six-row preview and view-all, a text category filter, and a
  * local-first search that also offers to add a pasted GitHub repository. Each
- * row toggles model invocation, publishes to the plaza, and opens a detail
- * inner page with the package preview, the skill's facts, and its actions.
+ * row toggles model invocation and carries an overflow menu with the plaza
+ * publish/unshare, detail, and delete actions; a deletion asks for confirmation
+ * in a dialog and reports a failure to the app-wide notice overlay. The detail
+ * inner page carries the package preview, the skill's facts, and its actions.
  *
  * Rows carry semantic file icons (document artwork or a functional glyph
  * tile), the filter pills are text plus count, and the column opens flush
@@ -51,6 +53,12 @@ import {
 /** What the panel needs from its slot: the dictionary resolver. */
 export interface SkillCenterPageProps {
   t(key: SkillCenterLocaleKey, params?: Record<string, unknown>): string
+}
+
+/** What the panel reports to the app-wide deletion notice. */
+export interface SkillCenterInjected {
+  /** Report one failed deletion; the `shell.overlay` entry shows it as a warning banner. */
+  reportDeleteFailure: (message: string) => void
 }
 
 /** One workspace row as the root seat publishes it. */
@@ -139,8 +147,9 @@ function CategoryPill({ value, active, count, label, onSelect }: {
 export function SkillCenterPage({
   t,
   renderSlot,
+  reportDeleteFailure,
   ...runtime
-}: PropsRuntime<'main'> & PropsRenderSlots<'skill-center.section'> & SkillCenterPageProps): ReactNode {
+}: PropsRuntime<'main'> & PropsRenderSlots<'skill-center.section'> & SkillCenterPageProps & SkillCenterInjected): ReactNode {
   const api = useMemo(() => new SkillApi(), [])
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [tab, setTab] = useState<SkillCenterTab>('builtin')
@@ -156,6 +165,10 @@ export function SkillCenterPage({
   const [progress, setProgress] = useState<TranslationProgress | undefined>(undefined)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState({ name: '', description: '', whenToUse: '', content: '', root: 'user' as 'user' | 'project' })
+  // The row's delete action opens this confirmation; the request itself runs
+  // only after the dialog confirms, and a failure leaves the row in the list.
+  const [deleteTarget, setDeleteTarget] = useState<SkillEntry | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [githubBusy, setGithubBusy] = useState(false)
   const [githubAdded, setGithubAdded] = useState<string | null>(null)
   const [githubCount, setGithubCount] = useState(0)
@@ -299,16 +312,25 @@ export function SkillCenterPage({
     }
   }, [api, load])
 
-  const remove = useCallback(async (skill: SkillEntry): Promise<void> => {
-    if (skill.path === undefined) return
-    if (!window.confirm(t('delete.confirm'))) return
+  const closeDelete = useCallback((): void => {
+    if (deleting) return
+    setDeleteTarget(null)
+  }, [deleting])
+
+  const confirmDelete = useCallback(async (): Promise<void> => {
+    if (deleteTarget === null || deleteTarget.path === undefined) return
+    setDeleting(true)
     try {
-      await api.remove(skill.name, skill.path)
+      await api.remove(deleteTarget.name, deleteTarget.path)
+      setDeleteTarget(null)
       await load()
     } catch (error) {
-      setState({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
+      setDeleteTarget(null)
+      reportDeleteFailure(error instanceof Error ? error.message : String(error))
+    } finally {
+      setDeleting(false)
     }
-  }, [api, load, t])
+  }, [api, deleteTarget, load, reportDeleteFailure])
 
   const installGithub = useCallback(async (url: string): Promise<void> => {
     setGithubBusy(true)
@@ -449,13 +471,14 @@ export function SkillCenterPage({
     })
   }, [])
   const rowToggle = useCallback((s: SkillEntry, enabled: boolean) => { void toggle(s, enabled) }, [toggle])
-  const rowDelete = useCallback((s: SkillEntry) => { void remove(s) }, [remove])
+  const rowDelete = useCallback((s: SkillEntry) => { setDeleteTarget(s) }, [])
   const rowUnshare = useCallback((s: SkillEntry, id: number) => { void unshare(s, id) }, [unshare])
   const rowOpenDetail = useCallback((s: SkillEntry, groupKey: string) => { setDetailRef({ groupKey, name: s.name }) }, [])
   const closeDetail = useCallback(() => { setDetailRef(null) }, [])
   const toggleCreating = useCallback(() => { setCreating(v => !v) }, [])
   const closeCreating = useCallback(() => { setCreating(false) }, [])
   const submitDraft = useCallback(() => { void submit() }, [submit])
+  const confirmDeleteClick = useCallback(() => { void confirmDelete() }, [confirmDelete])
   const submitShareClick = useCallback(() => { void submitShare() }, [submitShare])
   const changeInput = useCallback((e: { target: { value: string } }) => { setInput(e.target.value) }, [])
   const clearSearch = useCallback(() => { setInput(''); setQuery('') }, [])
@@ -577,6 +600,27 @@ export function SkillCenterPage({
                 </select>
               </DraftField>
             </div>
+          </Modal>
+
+          <Modal
+            open={deleteTarget !== null}
+            onClose={closeDelete}
+            title={t('delete.title')}
+            closeLabel={t('action.close')}
+            className={css.dialog as string}
+            {...deleteTarget === null ? {} : { description: t('delete.confirm', { name: deleteTarget.i18n?.title ?? deleteTarget.name }) }}
+            footer={(
+              <>
+                <Button variant="outline" disabled={deleting} onClick={closeDelete}>
+                  {t('action.cancel')}
+                </Button>
+                <Button variant="outline" className={css.deleteAction} disabled={deleting} onClick={confirmDeleteClick}>
+                  {t('action.delete')}
+                </Button>
+              </>
+            )}
+          >
+            {deleting ? <div className={css.status} role="status">{t('delete.pending')}</div> : null}
           </Modal>
 
           <Modal

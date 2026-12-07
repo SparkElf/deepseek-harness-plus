@@ -52,6 +52,23 @@ pnpm install --no-frozen-lockfile
 echo "[build] install (2/2, so patch-added dependencies link)"
 pnpm install --no-frozen-lockfile
 
+# 1b. Release link integrity gate. A profile install reconciles its hoisted graph against the union
+#     links into the release sources and prunes the linked directories' own node_modules (measured on
+#     plus-134: 1321 workspace links and 17 nested-copy links gone). Restore every workspace copy's
+#     declared links here, after the root install and before the build reads any import or the mirror
+#     is ever switched to. Repair is only safe on a mirror no running deployment uses, so prove that
+#     first; the same gate runs in preflight-start.mjs on the tree about to start.
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+echo "[build] release link integrity"
+if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/release-in-use.mjs" --release "$MIRROR"; then
+  echo "[build] FAIL: $MIRROR is in use by a running deployment; refusing to repair or build it" >&2
+  exit 1
+fi
+if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/repair-release-links.mjs" --release "$MIRROR"; then
+  echo "[build] FAIL: release link integrity gate refused (a declared dependency has no source)" >&2
+  exit 1
+fi
+
 # 2. Build the official client profile. This is what sets DSH_CLIENT_BUILD_PROFILE.
 #    A mirror with no web bundle answers 404 on /, so it is part of the same step.
 echo "[build] build --profile official"
