@@ -1202,14 +1202,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 32px;
-  align-items: start;
+  align-items: stretch;
   min-width: 0;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* The detail's action sidebar stacks under the reading column. */
 @media (max-width: 860px) {
   .detailColumns {
     grid-template-columns: 1fr;
+    /* Both stacked regions stay bounded to the panel height and scroll inside
+       themselves, so the page never scrolls even on narrow screens. */
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
@@ -1297,7 +1303,8 @@
    Narrow screens cap it at 60vh; the desktop detail layout below gives it the
    sidebar's remaining height instead. */
 .treeScroll {
-  max-height: 60vh;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l1);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l1);
@@ -1378,93 +1385,78 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- Desktop detail: viewport-fixed columns ------------------------------ */
+/* ---- Detail: viewport-fixed regions at every width ----------------------- */
 
-/* The detail fills the panel height and each column scrolls inside itself, so
+/* The detail fills the panel height and each region scrolls inside itself, so
    the back action and the skill head stay put while a long document or a long
-   package file list scrolls. Narrow screens keep the stacked page scroll and
-   the 60vh tree cap above. */
-@media (min-width: 861px) {
-  .pageDetail {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
+   package file list scrolls. Narrow screens stack the two regions into two
+   bounded rows and each still scrolls inside itself; the page never scrolls. */
+.pageDetail {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
-  .pageDetail .safeArea,
-  .pageDetail .pageContent {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
+.pageDetail .safeArea,
+.pageDetail .pageContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 
-  .detailPage {
-    flex: 1;
-    min-height: 0;
-  }
+.detailPage {
+  flex: 1;
+  min-height: 0;
+}
 
-  .detailColumns {
-    flex: 1;
-    min-height: 0;
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-  }
+.detailMain {
+  min-height: 0;
+}
 
-  .detailMain {
-    min-height: 0;
-  }
+.previewCard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 
-  .previewCard {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
+.previewHead {
+  flex: none;
+}
 
-  .previewHead {
-    flex: none;
-  }
+.previewBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 
-  .previewBody {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
+/* The document region keeps the primitive's own scrollport and fills the
+   card; the primitive's viewport cap would nest a second scrollbar. */
+.previewBody [data-detail-document] {
+  flex: 1;
+  min-height: 0;
+}
 
-  /* The document region keeps the primitive's own scrollport and fills the
-     card; the primitive's viewport cap would nest a second scrollbar. */
-  .previewBody [data-detail-document] {
-    flex: 1;
-    min-height: 0;
-  }
+.previewBody [data-detail-document] > [role='region'] {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
 
-  .previewBody [data-detail-document] > [role='region'] {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-  }
+.previewBody .bodyPre {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
 
-  .previewBody .bodyPre {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-  }
+.detailSide {
+  min-height: 0;
+  overflow-y: auto;
+}
 
-  .detailSide {
-    min-height: 0;
-    overflow-y: auto;
-  }
-
-  .sideTreeCard {
-    flex: 1;
-    min-height: 160px;
-  }
-
-  .treeScroll {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-  }
+.sideTreeCard {
+  flex: 1;
+  min-height: 160px;
 }
