@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-lint-tsc-resource-gate-coverage.md
 /agent-note-lint-and-compiler-resource-gate-coverage:
-  en: 39831f2693a00ce9
-  zh: 823ee16defe6b84f
+  en: 0a19b522e474bc9e
+  zh: 67c22684acaea45b
 /agent-note-lint-and-compiler-resource-gate-coverage/problem:
   en: eb506044619c5304
   zh: 548d409d02bb5b10
