@@ -650,6 +650,24 @@ composeFrom(ctx: Context, parent: Context): string | undefined
  */
 composedPreset(ctx: Context): string | undefined
 
+/**
+ * Bind an Agent whose creation setup bound no preset to the Session's
+ * recorded preset, or the deployment default when none is recorded. The
+ * agent factory calls this before publication so a caller that composes no
+ * setup still runs the deployment's preset composition; a deployment with
+ * no recorded selection and no default keeps host composition. A bound
+ * preset that differs from the Session projection is appended as
+ * `agent-preset/selected`, keeping the composition reconstructable from the
+ * log.
+ * @param ctx - Agent context from its creation window; must carry a scope.
+ * @param session - Session whose recorded preset selection is preferred.
+ * @returns the bound preset, or undefined when the Agent already joined a
+ *   revision or no preset is recorded or configured.
+ * @throws RemoteError `agent-preset/not-found` or `agent-preset/invalid`
+ *   when the resolved preset is unavailable.
+ */
+async composeFallback(ctx: Context, session: Session): Promise<AgentPreset | undefined>
+
 /** Read a service supplied inside an Agent's isolated preset group.
  * @param agent Agent whose composition is queried.
  * @param name Cordis service name.

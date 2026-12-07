@@ -168,6 +168,43 @@ The Gateway decides each call through remote access, so a `share-viewer` Peer is
  * @returns The Liveshare server's decision about this host's credential.
  */
 @Remote('testPublish') testPublish(request: TestPublishRequest): Promise<RelayPublishView>
+
+/**
+ * Read the deployment member directory the owner picks invitees from.
+ * @returns The members of this deployment/tenant.
+ */
+@Remote('members') members(): Promise<MemberDirectory>
+
+/**
+ * Read one share's member invitations and their statuses.
+ * @param request - Share whose invitations are read.
+ * @returns The invitation list.
+ */
+@Remote('invites') invites(request: ShareInvitesRequest): Promise<ShareInviteList>
+
+/**
+ * Re-invite a member whose latest invitation ended.
+ * @param request - Share and member to re-invite.
+ * @returns The new pending invitation.
+ */
+@Remote('reinvite') reinvite(request: ReinviteMemberRequest): Promise<ShareInviteView>
+
+/**
+ * Replace one share's member ACL and re-register; the Relay derives invitation changes.
+ * @param request - Share, access mode, and member subjects.
+ * @returns The access the share now carries.
+ */
+@Remote('updateAccess') updateAccess(request: UpdateShareAccessRequest): Promise<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>
+
+/**
+ * Import a fork seed into this host's own workspace as a seeded child Session.
+ *
+ * The member-side half of a local fork: the platform carries the owner's completed-prefix seed here,
+ * and this host creates a child the member owns under the source share's inherited tier ceiling.
+ * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
+ * @returns The new child Session identity in this host's workspace.
+ */
+@Remote('importFork') importFork(request: ImportForkRequest): Promise<ImportForkValue>
 ```
 
 Source: [`packages/experimental/liveshare/src/host/share-remote.ts`](../../packages/experimental/liveshare/src/host/share-remote.ts)

@@ -1200,6 +1200,31 @@ const SERVICE_ROLES: ServiceRole[] = [
     mode: 'service',
     note: 'Publishes the owner share-management operations as one Typert Remote namespace that the owner client face calls; every method delegates to the same operations the same-origin routes used.',
   },
+  {
+    key: 'codeRuntime',
+    pkg: 'code-runtime',
+    title: 'Code execution seam',
+    mode: 'seam',
+    implementations: ['code-runtime-worker-thread', 'experimental-code-runtime-python'],
+    consumers: ['api-gateway'],
+    note: 'Runs structured programs against host-provided bindings; the worker-thread backend is the shipped implementation and the experimental Python backend registers the same seam. Program, budget, abort, and substrate failures resolve in CodeRunResult; only Service Definition contract misuse rejects.',
+  },
+  {
+    key: 'e2b',
+    pkg: 'e2b',
+    title: 'E2B sandbox POC',
+    mode: 'service',
+    consumers: ['fs-e2b', 'subprocess-e2b'],
+    note: 'Owns the E2B sandbox lifecycle through getSandbox; fs-e2b and subprocess-e2b adapt the filesystem and subprocess seams onto a remote E2B sandbox.',
+  },
+  {
+    key: 'invariants',
+    pkg: 'invariants',
+    title: 'Runtime invariant registry',
+    mode: 'core',
+    consumers: ['experimental-agent-team'],
+    note: 'Packages register owned runtime invariants; the registry installs each checker and reports failures. Registration is effect-scoped and disposed with the registering plugin.',
+  },
 ]
 
 function generatedHeader(title: string): string[] {
