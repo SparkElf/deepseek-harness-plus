@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.215",
+  "version": "0.2.9-alpha.216",
   "publishConfig": {
     "access": "public"
   },
@@ -1259,7 +1259,8 @@
           "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment"
+          "@deepseek-ai/dsh-client-ui-environment",
+          "@sparkelf/dsh-dolphinscheduler"
         ],
         "omit": [],
         "marketSidebarEntry": false
