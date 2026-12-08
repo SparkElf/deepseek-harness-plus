@@ -427,6 +427,34 @@ function purityResolveId(dir = REQUESTING_PACKAGE_DIR): ResolveId {
   return gate.resolveId as ResolveId
 }
 
+/** The inline-safe artifact gate's writeBundle hook. */
+function inlineSafeGate(): (options: unknown, bundle: Record<string, { type: string; fileName: string; code?: string }>) => void {
+  const configs = clientConfigs()
+  const plugins = (configs[0] as { plugins: { name: string; writeBundle?: unknown }[] }).plugins
+  const gate = plugins.find(p => p.name === 'dsh-client-inline-safe-gate')
+  if (typeof gate?.writeBundle !== 'function') throw new Error('inline-safe gate plugin missing from client config')
+  return gate.writeBundle as (options: unknown, bundle: Record<string, { type: string; fileName: string; code?: string }>) => void
+}
+
+describe('client bundle inline-safe artifact gate', () => {
+  const writeBundle = inlineSafeGate()
+  const chunk = (code: string) => ({ 'client.js': { type: 'chunk', fileName: 'client.js', code } })
+
+  it('reds an INLINE_SAFE module left as an external require (the alpha.139 nav regression)', () => {
+    expect(() => writeBundle({}, chunk('var x=require("@deepseek-ai/dsh-util-text-search");'))).toThrow(/inline-safe gate/)
+    expect(() => writeBundle({}, chunk("var x=require('@deepseek-ai/dsh-util-time');"))).toThrow(/inline-safe gate/)
+    expect(() => writeBundle({}, chunk('var x=require("@deepseek-ai/dsh-deque");'))).toThrow(/inline-safe gate/)
+  })
+
+  it('passes an artifact that inlines the wire layer (no external require)', () => {
+    expect(() => writeBundle({}, chunk('function searchBitflags(){} var TextSearchIndex=class{};'))).not.toThrow()
+  })
+
+  it('leaves non-INLINE_SAFE platform externals alone', () => {
+    expect(() => writeBundle({}, chunk('var react=require("react");var slots=require("@deepseek-ai/dsh-client-ui-slots");'))).not.toThrow()
+  })
+})
+
 function cssModulePlugin(): CssModulePlugin {
   const configs = clientConfigs()
   const plugins = (configs[0] as { plugins: CssModulePlugin[] }).plugins

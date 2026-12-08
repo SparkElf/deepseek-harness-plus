@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-08-client-inline-safe-external-strand.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-08-client-inline-safe-external-strand.md
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires:
+  en: 1fa6721ce9aff2be
+  zh: b94efde31aa73b4c
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires/problem:
+  en: 8de56b18f498080c
+  zh: f395d230ed6539b2
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires/decision:
+  en: ffe4bfb367590fbb
+  zh: 7d5d7f98a71e37b9
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires/alternatives-considered:
+  en: 7d8fa4ccf87ca923
+  zh: 7030121ab07b8d12
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires/consequences:
+  en: 28631621586f35b9
+  zh: 854bea2ff3d63cb8
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires/testing:
+  en: d91ce03cc587cef4
+  zh: 1473d6aa3d3cf946
+/agent-note-inline-safe-client-wire-layers-must-inline-not-strand-as-external-requires/related:
+  en: eaf320864351ec32
+  zh: b4f60c9d23a5b3a2
