@@ -44,7 +44,7 @@
  * shows the wire error inline — a broken settings surface never crashes the
  * shell.
  */
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular,
   IconPlusOutlineRegular,
@@ -58,11 +58,16 @@ import clsx from 'clsx'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SidebarPrefs } from '../prefs-shared.ts'
+import { Switch } from './Switch.tsx'
 import { api } from './api.ts'
 import { parsePrefs } from './prefs.ts'
 import { AddPluginModal, type PluginKind } from './add-plugin-modal.tsx'
 import { t } from './locales.ts'
 import type { SidebarStore } from './state.ts'
+import { mergeGuideEntries, type NativeGuideCatalog, type NativeGuideEntry } from './native/guide-catalog.ts'
+import { orderGuideEntries } from './native/guide-layout.ts'
+import { GuideOrderList } from './native/guide-order.tsx'
+import { GuideRowsInput } from './native/guide-rows.tsx'
 import type {
   BetterSidebarService,
   FileViewerDescriptor,
@@ -76,6 +81,8 @@ import css from './SideCardSection.module.css'
 export interface SideCardSectionInjected {
   store: SidebarStore
   service: BetterSidebarService
+  /** Live host guide cards; absent in harness renders that do not mount the start page. */
+  guideCatalog?: NativeGuideCatalog
 }
 
 /** Full section props: the runtime share plus the injected face. */
@@ -113,6 +120,10 @@ function iconOf(icon: ReactNode | ((size: number) => ReactNode) | undefined, siz
 function tabInventory(tabs: readonly TabDescriptor[]): TabDescriptor[] {
   return tabs.filter(tab => tab.hidden !== true).sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
 }
+
+/** An empty, reference-stable guide inventory for harness renders without a catalog. */
+const EMPTY_GUIDE_ENTRIES: readonly NativeGuideEntry[] = []
+const NOOP_SUBSCRIBE = (): (() => void) => () => {}
 
 /** Viewer inventory order: priority desc (the catch-all `code` comes last). */
 function viewerOrder(a: FileViewerDescriptor, b: FileViewerDescriptor): number {
@@ -172,33 +183,6 @@ function SettingsRender(props: {
     )
   }
   return <>{content}</>
-}
-
-/**
- * The custom switch: a real checkbox (hidden, native semantics and focus)
- * driving a styled track/thumb. Used by the general toggle rows and the
- * secondary settings popup rows.
- */
-function Switch(props: {
-  checked: boolean
-  onChange: (next: boolean) => void
-  label: string
-}) {
-  const { checked, onChange, label } = props
-  return (
-    <label className={css.switch}>
-      <input
-        type="checkbox"
-        className={css.switchInput}
-        checked={checked}
-        aria-label={label}
-        onChange={event => { onChange(event.currentTarget.checked) }}
-      />
-      <span className={css.switchTrack} aria-hidden="true">
-        <span className={css.switchThumb} />
-      </span>
-    </label>
-  )
 }
 
 /**
@@ -597,8 +581,16 @@ export function SettingsBody(props: {
   // Plugin rows read their values from the descriptor's OWN blob through
   // an explicit value source — no projection onto the prefs face, so a
   // plugin key can never collide with (or silently read) a host pref of
-  // the same name.
+  // the same name. A key the user never wrote falls back to the row's own
+  // declared `defaultValue` (filled in when the descriptor was registered):
+  // without it a fresh document shows "no value" for a feature that already
+  // behaves as its default.
   const pluginBlob = prefs.pluginSettings[feature.id] ?? {}
+  const readPluginValue = (key: string): unknown => {
+    const stored = pluginBlob[key]
+    if (stored !== undefined) return stored
+    return pluginToggles.find(row => row.key === key)?.defaultValue
+  }
   return (
     <div>
       {(toggles.length > 0 || pluginToggles.length > 0) && (
@@ -621,7 +613,7 @@ export function SettingsBody(props: {
               onCommit={onPluginCommit}
               onSelectValue={onPluginSelectValue}
               onPatterns={onPluginPatterns}
-              valueSource={(key) => pluginBlob[key]}
+              valueSource={readPluginValue}
             />
           )}
         </div>
@@ -648,7 +640,7 @@ export function SettingsBody(props: {
  * @param props - composed slot props (runtime share + injected store/service).
  * @returns the section element tree.
  */
-export function SideCardSection({ store, service }: SideCardSectionProps) {
+export function SideCardSection({ store, service, guideCatalog }: SideCardSectionProps) {
   const [prefs, setPrefs] = useState<SidebarPrefs>(() => store.getPrefs())
   const [error, setError] = useState<string | null>(null)
   // Which feature's secondary settings popup is open (null = closed).
@@ -675,6 +667,23 @@ export function SideCardSection({ store, service }: SideCardSectionProps) {
     setTabs(tabInventory(service.getTabs()))
     setViewers([...service.getFileViewers()].sort(viewerOrder))
   }), [service])
+
+  // The host's registered guide cards: the start-page inventory. The catalog
+  // is optional so harness renders (and a host without the native surface)
+  // simply see no start-page rows.
+  const subscribeGuide = guideCatalog?.subscribe ?? NOOP_SUBSCRIBE
+  const snapshotGuide = guideCatalog === undefined
+    ? () => EMPTY_GUIDE_ENTRIES
+    : () => guideCatalog.getSnapshot()
+  const guideEntries = useSyncExternalStore(subscribeGuide, snapshotGuide, snapshotGuide)
+  const guideInventory = mergeGuideEntries(guideEntries, tabs, prefs.tabsEnabled)
+  const orderedGuide = orderGuideEntries(guideInventory, prefs.guideOrder)
+  const guideSwitchHidden: Record<string, boolean> = {}
+  for (const entry of orderedGuide) {
+    guideSwitchHidden[entry.key] = entry.descriptorId === undefined
+      ? prefs.guideHidden[entry.key] === true
+      : prefs.tabsEnabled[entry.descriptorId] === false
+  }
 
   // The settings document revision (guards concurrent writes). A ref: commits
   // read the freshest value at execution time, no re-render needed.
@@ -729,14 +738,20 @@ export function SideCardSection({ store, service }: SideCardSectionProps) {
     setPrefs(outcome.ok ? outcome.prefs : previous)
   }
 
-  /** Optimistically apply one pref patch, then commit (revert on failure). */
-  const applyPref = (patch: Record<string, unknown>): void => {
+  /**
+   * Optimistically apply one pref patch, then commit (revert on failure).
+   * @param patch - the full local value (the UI reads this shape).
+   * @param wirePatch - the patch to send (defaults to `patch`); the host
+   *   deep-merges nested plain objects, so a sparse local map must send only
+   *   the touched key.
+   */
+  const applyPref = (patch: Record<string, unknown>, wirePatch: Record<string, unknown> = patch): void => {
     const previous = optimisticRef.current
     const next = { ...previous, ...patch } as SidebarPrefs
     optimisticRef.current = next
     setPrefs(next)
     setError(null)
-    void commit(patch).then(outcome => applyOutcome(previous, outcome))
+    void commit(wirePatch).then(outcome => applyOutcome(previous, outcome))
   }
 
   /** Flip one per-tab enable switch (merge into the tabsEnabled map). */
@@ -747,6 +762,43 @@ export function SideCardSection({ store, service }: SideCardSectionProps) {
   /** Flip one per-viewer enable switch (merge into the viewersEnabled map). */
   const onToggleViewer = (id: string, next: boolean): void => {
     applyPref({ viewersEnabled: { ...optimisticRef.current.viewersEnabled, [id]: next } })
+  }
+
+  /** Hide/show one start-page card without touching its tab type. */
+  const onToggleGuide = (key: string, shown: boolean): void => {
+    const next = { ...optimisticRef.current.guideHidden }
+    if (shown) delete next[key]
+    else next[key] = true
+    // A deletion cannot ride the host's deep merge, so a re-shown card sends
+    // the explicit `false` while the UI keeps the sparse map.
+    applyPref({ guideHidden: next }, { guideHidden: { [key]: !shown } })
+  }
+
+  /**
+   * One unified switch: Better Sidebar types use the same feature switch as
+   * the card above; host/third-party types only have start-page visibility.
+   */
+  const onToggleGuideEntry = (entry: NativeGuideEntry, shown: boolean): void => {
+    if (entry.descriptorId === undefined) {
+      onToggleGuide(entry.key, shown)
+      return
+    }
+    applyPref({
+      tabsEnabled: { ...optimisticRef.current.tabsEnabled, [entry.descriptorId]: shown },
+    })
+  }
+
+  /** Move one card within the current explicit order. */
+  const onMoveGuide = (key: string, delta: -1 | 1): void => {
+    const keys = orderedGuide.map(entry => entry.key)
+    const at = keys.indexOf(key)
+    const to = at + delta
+    if (at < 0 || to < 0 || to >= keys.length) return
+    const next = [...keys]
+    const [moved] = next.splice(at, 1)
+    if (moved === undefined) return
+    next.splice(to, 0, moved)
+    applyPref({ guideOrder: next })
   }
 
   /** Flip one declaratively-declared toggle (a SidebarPrefs boolean field). */
@@ -996,6 +1048,78 @@ export function SideCardSection({ store, service }: SideCardSectionProps) {
             <span className={css.cardDesc}>{t('addPluginsTabCardDesc')}</span>
           </button>
         </div>
+      </div>
+
+      {/* 开始页: the host guide's inventory. These switches control the start
+          page only — the feature cards above still own availability. */}
+      <div className={css.group}>
+        <div className={css.groupHeading}>
+          <span>{t('settingsStartPageTitle')}</span>
+          <span className={css.count}>{orderedGuide.length}</span>
+        </div>
+        <p className={css.groupHint}>{t('settingsStartPageDesc')}</p>
+        <div className={css.row}>
+          <span className={css.rowText}>
+            <span className={css.title}>{t('settingsGuideTakeoverTitle')}</span>
+            <span className={css.desc}>{t('settingsGuideTakeoverDesc')}</span>
+          </span>
+          <Switch
+            label={t('settingsGuideTakeoverTitle')}
+            checked={prefs.guideTakeover}
+            onChange={(next) => { applyPref({ guideTakeover: next }) }}
+          />
+        </div>
+        <div className={css.row}>
+          <span className={css.rowText}>
+            <span className={css.title}>{t('settingsGuideRowsTitle')}</span>
+            <span className={css.desc}>{t('settingsGuideRowsDesc')}</span>
+          </span>
+          <GuideRowsInput
+            value={prefs.guideRows}
+            label={t('settingsGuideRowsTitle')}
+            onCommit={(next) => { applyPref({ guideRows: next }) }}
+          />
+        </div>
+        <div className={css.row}>
+          <span className={css.rowText}>
+            <span className={css.title}>{t('settingsGuideAlignTitle')}</span>
+            <span className={css.desc}>{t('settingsGuideAlignDesc')}</span>
+          </span>
+          <span className={css.segmented} role="radiogroup" aria-label={t('settingsGuideAlignTitle')}>
+            {(['center', 'top'] as const).map(value => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                className={clsx(css.segment, prefs.guideAlign === value && css.segmentOn)}
+                aria-checked={prefs.guideAlign === value}
+                onClick={() => { applyPref({ guideAlign: value }) }}
+              >
+                {t(value === 'center' ? 'settingsGuideAlignCenter' : 'settingsGuideAlignTop')}
+              </button>
+            ))}
+          </span>
+        </div>
+        <div className={css.guideOrderHeader}>
+          <span>{t('guideOrder')}</span>
+          <button
+            type="button"
+            className={css.guideReset}
+            onClick={() => { applyPref({ guideOrder: [] }) }}
+          >
+            {t('settingsGuideReset')}
+          </button>
+        </div>
+        {orderedGuide.length === 0
+          ? <p className={css.guideEmpty}>{t('guideEmpty')}</p>
+          : (
+            <GuideOrderList
+              entries={orderedGuide}
+              hidden={guideSwitchHidden}
+              onMove={onMoveGuide}
+              onToggle={(entry, hidden) => { onToggleGuideEntry(entry, !hidden) }}
+            />
+          )}
       </div>
 
       {/* 文件预览: one small card per registered file viewer. */}

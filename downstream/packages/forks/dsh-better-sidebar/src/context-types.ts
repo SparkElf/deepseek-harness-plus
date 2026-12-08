@@ -118,20 +118,12 @@ export interface SidebarSessionStore {
  * Host request admission plus the client transport recovery face.
  */
 export interface SidebarConnectionService {
-  /** Public Host/Origin and authentication policy (DSH 0.2.0-rc.2 through 0.2.2). */
-  requestRejection(request: { headers: Record<string, string | string[] | undefined> }): 401 | 403 | undefined
-  /**
-   * DSH 0.2.3 replaced `requestRejection` with `admit`; the webserver already
-   * applies the route's default `required` policy before the handler runs, so
-   * the fence only has to preserve the old base's extra check.
-   */
-  admit?(request: {
-    headers: Record<string, string | string[] | undefined>
-    method?: string
-    url?: string
-    transport?: 'http'
-    socket?: unknown
-  }): { peer?: unknown; rejection?: number }
+  /** Public Host/Origin and authentication policy (DSH 0.2.0-rc.2+). Deprecated
+   *  after 0.2.2-rc.3 and removed on DSH master — `admit` is the replacement. */
+  requestRejection?(request: { headers: Record<string, string | string[] | undefined> }): 401 | 403 | undefined
+  /** Host admission (DSH 0.2.2-rc.3+, the method `requestRejection` delegated to).
+   *  Returns an object carrying `rejection` when the request is refused. */
+  admit?(request: { headers: Record<string, string | string[] | undefined> }): unknown
   state: {
     getSnapshot(): 'connected' | 'disconnected' | 'connecting' | undefined
     subscribe(listener: () => void): () => void
@@ -382,9 +374,13 @@ export interface SidebarAgentPresetsService {
 }
 
 /**
- * The experimental Agent Teams service face (`ctx.agentTeams`, mounted only
- * when the deployment loads `dsh-experimental-agent-team-profile`; absent →
- * `ctx.get` returns undefined and the Teams block hides).
+ * The Agent Teams service face (`ctx.agentTeams`).
+ *
+ * DSH 0.2.2-rc.2 replaced the opt-in `dsh-experimental-agent-team` package
+ * with `@deepseek-ai/dsh-agent-team` in the base composition. The service is
+ * therefore always mounted, while a session opts in per tree
+ * (`enabled: false` by default); the Teams block still hides when the Lead's
+ * `agentTeam` projection says the session runs no team.
  *
  * Only the WRITE half is mirrored here. DSH 0.1.7 deleted the 0.1.6
  * `remoteView` / `remoteCreateTask` / `remoteUpdateTask` trio (the browser UI
@@ -394,14 +390,17 @@ export interface SidebarAgentPresetsService {
  * never touch this service any more; the two remaining calls each need the
  * exact live Lead Agent as their authority credential, hence the host routes.
  *
- * Rejections are THROWN now, not returned: `createTask` / `updateTask` hand
- * back the committed view, and a stale revision throws a `TeamError`
- * (`HarnessError` subclass, `code === 'TEAM_TASK_STALE_REVISION'`) instead of
- * resolving the 0.1.6 `TeamTaskMutationResult` union.
+ * 0.2.2-rc.2 removed the roster's `tryMembership` probe: the current service
+ * exposes `isEnabled`, and a team member is a direct subagent of the Lead
+ * (the roster is read from `subagentCatalog`, never from this service).
+ *
+ * Rejections are THROWN, not returned: `createTask` / `updateTask` hand back
+ * the committed view, and a stale revision throws a `TeamError`
+ * (`HarnessError` subclass, `code === 'TEAM_TASK_STALE_REVISION'`).
  */
 export interface SidebarAgentTeamsService {
-  /** The agent's team membership, or undefined for a non-team/stale agent. */
-  tryMembership(agent: unknown): unknown
+  /** Whether Team tools and the task board are enabled for this agent's tree. */
+  isEnabled(agent: unknown): boolean
   /** Create one shared task (CAS-free; ids are server-issued). */
   createTask(agent: unknown, req: SidebarCreateTeamTaskRequest): Promise<SidebarTeamTaskView>
   /** Compare-and-set mutation of one shared task (stale revision → throws). */
@@ -409,59 +408,17 @@ export interface SidebarAgentTeamsService {
 }
 
 /**
- * One team member as the runtime-enriched `listMembers` view reports it.
- * NOT consumed by this plugin any more (the projection below carries the
- * durable half and the live channel carries activity, see
- * ./client/team-projection.ts); kept as the mirror of the service's own
- * vocabulary so a future reader does not re-derive it.
- */
-export interface SidebarTeamMemberView {
-  /** The member's session id (the teammate's child session under the lead). */
-  id: string
-  name: string
-  role: 'lead' | 'teammate'
-  status: 'running' | 'idle' | 'inactive' | 'provisioning' | 'failed'
-  description?: string
-  provider?: string
-  context?: 'fresh' | 'fork'
-  model?: string
-  diagnostics: string[]
-}
-
-/**
- * One durable roster row of the Lead Session's `agentTeam` projection. Phase
- * is the DURABLE lifecycle (the Lead row is always `active`); turn activity is
- * overlaid from the session's own status (see ./client/team-projection.ts).
- */
-export interface SidebarTeamMemberProjection {
-  /** The member's session id (the teammate's child session under the lead). */
-  id: string
-  name: string
-  role: 'lead' | 'teammate'
-  phase: 'provisioning' | 'active' | 'failed'
-  /** The provisioning failure, when the durable row records one. */
-  error?: string
-}
-
-/**
- * The Lead Session's published team state: the durable roster (where the host
- * still publishes one), the saved Team-mode selection, the non-deleted task
- * views (enriched per task exactly like the service's own views), and the
- * first rejected Team record when the board had to stop at its last valid
- * state.
+ * The Lead Session's published team state: the durable mode selection, the
+ * non-deleted task views, and the first rejected Team record when the board had
+ * to stop at its last valid state.
  *
- * DSH 0.2.2-rc.2 CHANGED THIS WIRE CONTRACT: the projection no longer carries
- * `members` (the roster is the existing `subagentCatalog` projection — see
- * `packages/team/agent-team/src/types.ts`, `TeamProjection`), and it now
- * carries `enabled`, the saved Team-mode selection. Both fields are optional
- * here so one adapter reads hosts on either side of the change: a host that
- * publishes `members` still wins, and a host that does not gets its roster
- * rebuilt from the catalog instead of mapping `undefined`.
+ * The roster is NOT part of this value. Since the Team package migration the
+ * wire value carries no `members`; a team member is a direct subagent of the
+ * Lead and is read from the Lead's `subagentCatalog` instead (see
+ * ./client/team-projection.ts).
  */
 export interface SidebarTeamProjection {
-  /** Durable roster rows on hosts that still publish them (≤0.2.2-alpha.x). */
-  members?: readonly SidebarTeamMemberProjection[]
-  /** Saved Team-mode selection; absent on hosts that predate the flag. */
+  /** The durable Team-mode selection; `false` means this session runs no team. */
   enabled?: boolean
   tasks: readonly SidebarTeamTaskView[]
   failure?: string
@@ -630,6 +587,12 @@ export interface SidebarSubagentCatalogEntry {
   mode: 'one-shot' | 'continuable' | 'unknown'
   /** Mode-specific label; continuable children always carry one. */
   label?: string
+  /**
+   * The child's agent name, unique among its siblings (catalog payload v3).
+   * Absent on entries recorded before names existed, and on modes that never
+   * carried one.
+   */
+  name?: string
 }
 
 /** The client sessions service face (only the list feed is needed). */

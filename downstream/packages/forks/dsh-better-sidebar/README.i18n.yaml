@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-better-sidebar/README.md
 /dsh-better-sidebar:
-  en: a9c4308ac8ff0d7b
-  zh: abf83252dc8cfdbe
+  en: 224783531f405241
+  zh: f5cc4f09c17e442b
 /dsh-better-sidebar/features:
-  en: 0b101c3ba7478cae
-  zh: 938be441b7e7ebc7
+  en: 9b912d4d7404f32b
+  zh: 81512c4e425636c8
 /dsh-better-sidebar/features/git-graph-read-only-commit-graph:
   en: 07bfd76568afd237
   zh: b1759232859ee233
@@ -15,32 +15,32 @@
   en: b1db5e4ffcc730f4
   zh: b12fe599e5525052
 /dsh-better-sidebar/installation:
-  en: 6335063356328acd
-  zh: 70d4b10127f0ebac
+  en: a0e8978f905683d1
+  zh: 75ed3cf6f8706086
 /dsh-better-sidebar/recent-updates:
-  en: dccdb4750a65a2d3
-  zh: ebcc2ac8553b9a75
+  en: 5c7a4780237bd134
+  zh: d4d4735f0eb59017
 /dsh-better-sidebar/plugin-ecosystem:
-  en: ab0c93554c0424db
-  zh: b8eeaa24fa267f73
+  en: 44e2e5b627d31122
+  zh: 12f9e87b8bc6bd35
 /dsh-better-sidebar/plugin-ecosystem/tab-plugins-sidebar-pages:
-  en: eaf8e3fd122868a5
-  zh: b99f756b16cd72af
+  en: c350a0e192fff735
+  zh: 88bf3302bb238e53
 /dsh-better-sidebar/plugin-ecosystem/viewer-plugins-file-viewers:
   en: 1b4e2d180f8a3554
   zh: d06dc2ae921b4edd
 /dsh-better-sidebar/plugin-ecosystem/enhancements-tools:
-  en: 5dfaa2a6b01b70b0
-  zh: c8baf180146ea224
+  en: fb5d30078a5bb1a4
+  zh: 31f4318a4aa5c90a
 /dsh-better-sidebar/community:
-  en: 7a24df45eb7b7446
-  zh: a77a5ae95412ca72
+  en: e64fffec900b144f
+  zh: 8dfccad1c9f2b1c6
 /dsh-better-sidebar/contributing:
   en: 48dbcdeafe6bf58f
   zh: 081b34ff3186581f
 /dsh-better-sidebar/contributors:
-  en: 9f693f9e16ee59b4
-  zh: 5c495b912d8f9402
+  en: 741fb730cb6f68ea
+  zh: ed92f1a286bac369
 /dsh-better-sidebar/friends:
   en: 0ad485529cd573ca
   zh: feee94b0d53eae9d

@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest'
-import { loadBootDecision, loadExternalDisable, loadPrefs, type SidebarSettingsClient } from '../src/client/prefs.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  awaitBootDecision,
+  loadBootDecision,
+  loadExternalDisable,
+  loadPrefs,
+  type BootDecision,
+  type SidebarSettingsClient,
+} from '../src/client/prefs.ts'
 import { SIDEBAR_PREFS_DEFAULTS } from '../src/prefs-shared.ts'
 
 /** A fake settings wire face whose settingsGet resolves to one raw value. */
@@ -51,6 +58,11 @@ describe('side card preferences', () => {
         tabsEnabled: {},
         viewersEnabled: {},
         pluginSettings: {},
+        guideRows: 6,
+        guideOrder: [],
+        guideHidden: {},
+        guideAlign: 'center',
+        guideTakeover: true,
       })
   })
 
@@ -76,6 +88,11 @@ describe('side card preferences', () => {
         tabsEnabled: {},
         viewersEnabled: {},
         pluginSettings: {},
+        guideRows: 6,
+        guideOrder: [],
+        guideHidden: {},
+        guideAlign: 'center',
+        guideTakeover: true,
       })
   })
 
@@ -101,6 +118,11 @@ describe('side card preferences', () => {
         tabsEnabled: {},
         viewersEnabled: {},
         pluginSettings: {},
+        guideRows: 6,
+        guideOrder: [],
+        guideHidden: {},
+        guideAlign: 'center',
+        guideTakeover: true,
       })
     expect((await loadPrefs(wire({ autoOpenSubagent: 1 }))).autoOpenSubagent)
       .toBe(true)
@@ -216,6 +238,36 @@ describe('side card preferences', () => {
     expect(parsed.viewersEnabled).toEqual({ image: false })
   })
 
+  it('validates the start-page preferences: rows >= 1, a clean order, boolean visibility', async () => {
+    // Rows are a maximum, 1-based, and malformed/zero values fall back to 6.
+    expect((await loadPrefs(wire({}))).guideRows).toBe(6)
+    for (const bad of [undefined, null, 0, -1, 2.5, '4', NaN]) {
+      expect((await loadPrefs(wire({ guideRows: bad }))).guideRows).toBe(6)
+    }
+    expect((await loadPrefs(wire({ guideRows: 1 }))).guideRows).toBe(1)
+    expect((await loadPrefs(wire({ guideRows: 42 }))).guideRows).toBe(42)
+
+    // The order keeps first-seen order, trims, drops blanks/non-strings and dedupes.
+    expect((await loadPrefs(wire({ guideOrder: [' b ', 'a', 'b', '', 3] }))).guideOrder)
+      .toEqual(['b', 'a'])
+    expect((await loadPrefs(wire({ guideOrder: 'a' }))).guideOrder).toEqual([])
+
+    // Visibility is an open boolean map; absent means visible.
+    expect((await loadPrefs(wire({ guideHidden: { a: true, b: false, c: 'yes' } }))).guideHidden)
+      .toEqual({ a: true, b: false })
+    expect((await loadPrefs(wire({ guideHidden: [] }))).guideHidden).toEqual({})
+
+    // Vertical alignment: only the two known values survive.
+    expect((await loadPrefs(wire({ guideAlign: 'top' }))).guideAlign).toBe('top')
+    expect((await loadPrefs(wire({ guideAlign: 'center' }))).guideAlign).toBe('center')
+    expect((await loadPrefs(wire({ guideAlign: 'bottom' }))).guideAlign).toBe('center')
+
+    // Takeover is on by default; only an explicit false disarms it.
+    expect((await loadPrefs(wire({}))).guideTakeover).toBe(true)
+    expect((await loadPrefs(wire({ guideTakeover: 'no' }))).guideTakeover).toBe(true)
+    expect((await loadPrefs(wire({ guideTakeover: false }))).guideTakeover).toBe(false)
+  })
+
 })
 
 describe('external disable (aionui-panel provider choice)', () => {
@@ -255,5 +307,55 @@ describe('boot decision (one fetch for prefs + external disable)', () => {
     const decision = await loadBootDecision(wire({ customCss: 'html { }' }))
     expect(decision.suspended).toBe(false)
     expect(decision.prefs.customCss).toBe('html { }')
+  })
+})
+
+/** A promise plus its resolver, for a settings read that answers late. */
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((settle) => { resolve = settle })
+  return { promise, resolve }
+}
+
+describe('boot decision timeout (slow settings route)', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('adopts a prefs answer that lands after the first-paint budget', async () => {
+    vi.useFakeTimers()
+    const view = deferred<{ value?: unknown; revision?: number; externalDisable?: boolean }>()
+    const slow: SidebarSettingsClient = {
+      settingsGet: () => view.promise,
+      settingsUpdate: async () => ({ value: {}, revision: 2 }),
+    }
+    const late: BootDecision[] = []
+    const pending = awaitBootDecision(slow, (decision) => { late.push(decision) }, 2000)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await pending, 'the boot path mounts on the defaults at the budget').toBeNull()
+    expect(late, 'no answer exists yet, so nothing is applied').toEqual([])
+
+    // The SAME read answers after the budget. The store's own
+    // settings/document-updated path only fires on a DOCUMENT change, so this
+    // continuation is the only way a disabled third-party tab type (or the
+    // external-disable flag) reaches the store on a slow boot (#1159).
+    view.resolve({
+      value: { tabsEnabled: { 'dsh-mnemon:memory': false }, customCss: 'html { }' },
+      revision: 1,
+      externalDisable: true,
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(late).toHaveLength(1)
+    expect(late[0]?.prefs.tabsEnabled).toEqual({ 'dsh-mnemon:memory': false })
+    expect(late[0]?.prefs.customCss).toBe('html { }')
+    expect(late[0]?.suspended).toBe(true)
+  })
+
+  it('never runs the late continuation when the answer wins the race', async () => {
+    vi.useFakeTimers()
+    const late = vi.fn()
+    const decision = await awaitBootDecision(wire({ customCss: 'html { }' }), late, 2000)
+    expect(decision?.prefs.customCss).toBe('html { }')
+    expect(decision?.suspended).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(late, 'an in-time answer must not be applied twice').not.toHaveBeenCalled()
   })
 })

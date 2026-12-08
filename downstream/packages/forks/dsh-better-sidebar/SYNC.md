@@ -1,14 +1,25 @@
 # Syncing `@sparkelf/dsh-better-sidebar`
 
-- Upstream: `SparkElf/DSH-better-sidebar`, branch `main`, synced at
-  `3b2a8ded762b78719853aed5e6d7b907ce015006` (0.30.1-sparkelf.21).
-- Published target: 0.30.1-sparkelf.22. The .22 release commit was never pushed;
-  `src/context-types.ts` and `src/index.ts` were taken from the published tarball.
-- Sync steps:
-  1. `git clone git@github-sparkelf:SparkElf/DSH-better-sidebar.git /tmp/bs`
-  2. diff `/tmp/bs/src` against this tree, keeping the DSH 0.2.3 `connection.admit`
-     compatibility fence in `src/index.ts`.
-  3. carry the version bump and the two published source files forward if `main`
-     still stops at .21.
-  4. update `upstream.json`, run `pnpm --filter @sparkelf/dsh-better-sidebar run build`.
+- Upstream: `omdsh-dev/DSH-better-sidebar`, tag `v0.33.0` (commit `0f4b87c4`),
+  synced 2026-12-09 via three-way merge; published as `0.33.0-sparkelf.1`.
+- The monorepo tree is the authoritative fork source. GitHub
+  `SparkElf/DSH-better-sidebar` main stops at `0.30.1-sparkelf.21` and is NOT
+  the sync source; `.23`–`.25` were published from this tree.
+- Sync steps (the 0.33.0 precedent):
+  1. Clone upstream into a scratch dir; branch at the previous upstream base
+     tag (`v0.30.1`).
+  2. Overlay this tree's tracked files as the "ours" commit; merge the new
+     upstream tag.
+  3. Resolve conflicts: retire sparkelf fences upstream superseded (the admit
+     fence, the team dual-host adapter); keep sparkelf features (KB save-events,
+     sandbox confirm dialog, null-path guard, reveal bus, tab menu, host-only
+     inheritance split, degraded live route).
+  4. Copy the merged tree back into a dedicated worktree: exclude
+     `.git`/`.github`/`node_modules`/`lib`/lockfiles/`README_ZH.md`, reconcile
+     upstream deletions, rebuild `README.zh.md` from upstream `README_ZH.md`
+     plus the monorepo nav line and evidence-archive screenshot paths.
+  5. Update `upstream.json`, the version triple (package.json / dsh.plugin.json /
+     SIDEBAR_SERVICE_VERSION) and both CHANGELOGs; run gates (typecheck, focused
+     tests, build) in the worktree; publish with `--tag sparkelf` and open the
+     pin PR.
 - Do not copy `lib/`, `node_modules/`, `pnpm-lock.yaml`, or `pnpm-workspace.yaml`.

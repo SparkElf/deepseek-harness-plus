@@ -111,9 +111,11 @@
    for keeping the window draggable while a diagram is enlarged.
    Deliberately NOT applied to the other interactive popups (`.selectionPopup`
    is a `<button>`; FloatingWindow / AnchoredPopover own pointer drags and are
-   not scrims): the shell's `:is(button, a, input, …)` rule already keeps those
-   no-drag, and `initial !important` would outrank it and start a window drag on
-   press instead — the click-swallow regression of issues #103/#111. */
+   not scrims): DSH 0.2.2 resets every element to `initial` and lets only
+   marked chrome rows declare `drag`, while each body child keeps the shell's
+   `no-drag` box, so those popups are already non-draggable. Applying
+   `initial !important` there would erase their region and start a window drag
+   on press instead — the click-swallow regression of issues #103/#111. */
 :global(html[data-platform] body > [data-dsh-better-sidebar]),
 :global([data-dsh-panel-host]) {
   -webkit-app-region: initial !important;
@@ -229,6 +231,22 @@
   transition:
     transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),
     height var(--ds-transition-duration-slow) var(--ds-ease-in-out),
+    visibility 0s linear var(--ds-transition-duration-slow);
+}
+
+/* 宿主右侧栏全屏时，底部工作台不该浮在全屏面板前方：全屏面板铺满中心区，
+   工作台凭自身 z-index 叠在上面，既破坏全屏整体感也挡住操作。宿主把全屏态
+   暴露在 panel 的 data-sidebar-right-panel="fullscreen"（普通态为 "push"）。
+   用一条 body:has(...) 规则据此视觉收起：只改视觉、不动 store 的 bottomOpen，
+   退出全屏即自动失效，工作台连同原展开状态一起恢复，无需记忆逻辑。
+   :has() 在此是安全的——匹配的是宿主的 panel 属性，流式聊天不会改它，浏览器
+   的失效集合只在该属性变化时才重算，不像 layout.css 盯 #root 子树的那种用法。 */
+body:has([data-sidebar-right-panel="fullscreen"]) .bottomPanel {
+  transform: translateY(102%);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),
     visibility 0s linear var(--ds-transition-duration-slow);
 }
 
@@ -495,15 +513,16 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   overflow: hidden;
 }
 
-/* The native tab chip's glyph (drawn by the plugin inside the host's
-   `sidebar.right.pane.tab.title` slot, which is the chip's content): sized to
-   the text, aligned on its baseline box, and separated from the title the way
-   the workbench strip separates its own glyph from its label. */
+/* The host title row owns centring and its 5px gap. Nested themed glyphs
+   must not add an inline SVG's baseline space to the icon's box. */
 .chipIcon {
   display: inline-flex;
   align-items: center;
-  margin-right: 6px;
   flex: none;
+}
+
+.chipIcon svg {
+  display: block;
 }
 
 /* "This page has something you have not looked at": a small solid dot on the
@@ -518,7 +537,7 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   height: 6px;
   margin-left: 6px;
   border-radius: 50%;
-  background: var(--dsw-alias-danger);
+  background: var(--dsw-alias-state-error-primary);
   vertical-align: middle;
 }
 
@@ -527,7 +546,7 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--dsw-alias-danger);
+  background: var(--dsw-alias-state-error-primary);
 }
 
 /* One tab's mounted content; inactive tabs stay mounted but hidden so
@@ -1087,6 +1106,40 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   color: var(--dsw-alias-label-tertiary);
 }
 
+/* Externally registered row actions (feature `fileActions`, `row: true`):
+   glyph buttons beside the reference button, revealed with it on hover or
+   focus. The trailing affordances ride the reference button's auto margin,
+   so a second and third button simply follow it. */
+.explorerAction {
+  flex: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.explorerAction:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.explorerAction:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.explorerRow:hover .explorerAction,
+.explorerRow:focus-within .explorerAction {
+  display: inline-flex;
+}
+
 .explorerError {
   font: var(--dsw-font-xxs-12);
   color: var(--dsw-alias-state-error-primary);
@@ -1442,6 +1495,20 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
+/* Inside DSH's right Sidebar the pane body starts under the host's 38px tab
+   strip. The host's own files pane (`ui-sidebar-files`' FilesBody) opens with
+   a 38px header and a .5px `border-l3` hairline; matching both puts this
+   header's bottom rule on the session tab bar's line at the split. With the
+   roomier workbench header (6px padding + a 1px l1 border) it sat 3px lower
+   in a different shade — measured on DSH 0.2.1-rc.1: left rule y=75.0,
+   this one y=77.3. The bottom workbench keeps the taller header. */
+.nativeTabHost .editorTreeSearch {
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+}
+
 .editorSearchInput {
   flex: 1;
   min-width: 0;
@@ -1538,6 +1605,42 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   overflow-wrap: anywhere;
 }
 
+/* Inline media (video / audio) preview: the file route already serves the
+   container with its real type and honours Range, so this pane is only the
+   stage + the transport the element brings itself. The stage fill is a token
+   like every other surface — a skin restyles the letterbox with the panel. */
+.mediaPreview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.mediaPreviewVideo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.mediaPreviewAudio {
+  width: 100%;
+  margin: auto 0;
+}
+
+.mediaPreviewNotice {
+  padding: 16px;
+  text-align: center;
+  font: var(--dsw-font-xxs-12);
+  color: var(--dsw-alias-label-tertiary);
+}
+
 /* Binary / download-only files (legacy OLE .doc/.xls/.ppt, unknown binaries):
    a centered notice plus a download link — the user always gets the file. */
 .editorBinary {
@@ -1582,6 +1685,25 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   padding: 12px 16px;
   font: var(--dsw-font-xxs-12);
   color: var(--dsw-alias-state-error-primary);
+}
+
+.editorErrorHint {
+  margin-top: 8px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.editorErrorCandidates,
+.editorErrorActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.editorErrorCandidates {
+  align-items: flex-start;
+  flex-direction: column;
 }
 
 .editorBanner {
@@ -1721,115 +1843,6 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   width: 100%;
   border: none;
   background: var(--dsw-alias-bg-base);
-}
-
-/* ── Browser tab ──────────────────────────────────────────────────────── */
-
-.browser {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.browserBar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-}
-
-.browserInput {
-  flex: 1;
-  min-width: 0;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xxs-12);
-}
-
-.browserInput:focus {
-  outline: none;
-  border-color: var(--dsw-alias-border-l2);
-}
-
-.browserMessage {
-  flex: none;
-  padding: 4px 12px;
-  font: var(--dsw-font-xxxs-11);
-  color: var(--dsw-alias-state-warn-label);
-  background: var(--dsw-alias-state-warn-tertiary);
-}
-
-.browserFrame {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  border: none;
-  background: var(--dsw-alias-bg-base);
-}
-
-.browserStart {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  text-align: center;
-  font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* Embed-refusal panel (X-Frame-Options / frame-ancestors): replaces the
-   blank refused iframe with the reason + open-in-browser actions. */
-.browserBlocked {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 24px;
-  text-align: center;
-  color: var(--dsw-alias-state-warn-primary);
-}
-
-.browserBlockedTitle {
-  font: var(--dsw-font-xxs-strong-12);
-  color: var(--dsw-alias-label-primary);
-}
-
-.browserBlockedDesc {
-  max-width: 280px;
-  font: var(--dsw-font-xxxs-11);
-  color: var(--dsw-alias-label-secondary);
-}
-
-.browserBlockedActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.browserBlockedButton {
-  padding: 4px 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xxxs-11);
-  cursor: pointer;
-}
-
-.browserBlockedButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .editorCm {
@@ -2082,8 +2095,8 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
      pointer-events — without this reset the open modal cancels every
      window-drag strip under it plus the macOS double-click-title zoom.
      Same contract as the panel host rule above; `initial` computes to the
-     neutral `none`, and the toolbar's buttons keep their own no-drag from
-     the shell's `:is(button, …)` rule. */
+     neutral `none`, and DSH 0.2.2's element-wide `initial` reset leaves the
+     toolbar buttons non-draggable without a second declaration. */
   -webkit-app-region: initial !important;
   z-index: 1000;
   display: flex;
@@ -2094,9 +2107,10 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   backdrop-filter: blur(2px);
 }
 
+/* `top` is written inline by mermaid.tsx (it has to clear the shell's native
+   window-control band, #805). */
 .mermaidModalToolbar {
   position: absolute;
-  top: 16px;
   right: 16px;
   display: flex;
   gap: 8px;
@@ -2124,27 +2138,46 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
 .mermaidModalStage {
   width: 90vw;
   height: 80vh;
+  box-sizing: border-box;
   overflow: hidden;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.mermaidModalStage :global(svg) {
-  max-width: none;
-  max-height: none;
-  cursor: grab;
-  transform-origin: center center;
-  user-select: none;
-  -webkit-user-drag: none;
+  /* The zoom modal's FIXED viewport surface. The white card used to be painted
+     on the diagram's own <svg> — the very element the modal transforms — so
+     `scale()` grew the white area together with the diagram and the
+     content:viewport ratio never changed (issue #683: "跟没有缩放没区别").
+     The paint belongs to the viewport, the transform to the content. */
   background: var(--dsw-alias-bg-layer-1);
   padding: 16px;
   border-radius: 12px;
 }
 
-.mermaidModalStage :global(svg):active {
+/* The clipping box INSIDE the padding ring: the (transformed) svg overflows
+   here, so the white ring survives any zoom, and the whole area — not just the
+   drawn diagram — is a drag surface. */
+.mermaidViewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}
+
+.mermaidViewport:active {
   cursor: grabbing;
+}
+
+.mermaidModalStage :global(svg) {
+  max-width: none;
+  max-height: none;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .mermaidModalHint {
@@ -2161,10 +2194,12 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
    selection in the preview/code viewers. Portalled to document.body and
    position:fixed, so the editor's overflow clips cannot crop it; flat
    chrome like the rest of the sidebar (hairline border, no shadow).
-   Fills come from the menu/overlay pair, not the layer/hover pair: this
-   button floats over text with no panel behind it, while skins make the
-   layer tokens translucent (~0.45) and interactive-bg-hover a bare
-   0.06-0.08 tint, neither of which is readable over the text beneath. */
+   Fills come from the host's floating-button pair, the same one DSH's own
+   selection quote action uses (`--dsw-alias-button-floating-fill/hover` in
+   @deepseek-ai/dsh-message-quotes' QuoteSelectionAction): its opaque
+   defaults read the same over any surface. Never go back to the menu/layer
+   tokens (translucent by default) or `interactive-bg-hover` (a bare
+   0.06-0.08 tint, unreadable over text). */
 .selectionPopup {
   position: fixed;
   z-index: 60;
@@ -2175,15 +2210,18 @@ body[data-dsh-sidebar-dragging] .bottomPanel {
   padding: 0 10px;
   border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 6px;
-  background: var(--dsw-specific-menu);
+  background: var(--dsw-alias-button-floating-fill);
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-xxxs-strong-11);
   white-space: nowrap;
   cursor: pointer;
 }
 
-.selectionPopup:hover {
-  background: var(--dsw-alias-interactive-bg-hover-solid);
+/* Keyboard focus takes the hover step so the chip stays visible when
+   tabbed to; a button this small otherwise looks unchanged while focused. */
+.selectionPopup:hover,
+.selectionPopup:focus-visible {
+  background: var(--dsw-alias-button-floating-hover);
 }
 
 .editorPdf {

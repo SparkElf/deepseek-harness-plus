@@ -1,22 +1,30 @@
 {
   "schemaVersion": 1,
-  "repo": "SparkElf/DSH-better-sidebar",
-  "ref": "refs/heads/main",
-  "commit": "3b2a8ded762b78719853aed5e6d7b907ce015006",
-  "commitDate": "2026-11-18T11:42:22+08:00",
-  "version": "0.30.1-sparkelf.22",
+  "repo": "omdsh-dev/DSH-better-sidebar",
+  "ref": "refs/tags/v0.33.0",
+  "commit": "0f4b87c49dc6ae4aef7371be0a78f9d277a7b4e0",
+  "commitDate": "2026-11-24T14:37:07+08:00",
+  "version": "0.33.0-sparkelf.1",
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-better-sidebar",
-    "version": "0.30.1-sparkelf.22"
+    "version": "0.33.0-sparkelf.1"
   },
-  "source": "git main at 3b2a8de (0.30.1-sparkelf.21) plus the two source files published in the 0.30.1-sparkelf.22 npm tarball",
+  "source": "three-way merge in a scratch clone: base upstream v0.30.1, ours monorepo 0.30.1-sparkelf.25, theirs upstream v0.33.0 (tag commit 0f4b87c4)",
   "sourceDeltas": [
-    "src/context-types.ts: optional connection.admit() for DSH 0.2.3",
-    "src/index.ts: prefer connection.admit() over requestRejection() when present"
+    "retained: KB save-events (SaveActor/SaveListener/emitFileSaved service + FileTree extraMenuItems)",
+    "retained: HTML preview sandbox confirm-dialog UX (sandboxChoice/sandboxPrompt, requestSandboxPrompt toolbar control, htmlSandbox toolbar state) layered on upstream HtmlPreviewFrame",
+    "retained: tab-adapter null-path guard (only string paths land on tab.path)",
+    "retained: reveal-bus/revealPaths file-tree reveal broadcast, listing-filter, native tab-menu, file-tree-sort, TabBar row layout",
+    "retained: host-only sidechat-inheritance split + session-store host external in tsdown.config.ts",
+    "retained: subagents.live degraded catalog-unavailable 200 path",
+    "retired: sparkelf.22 connection.admit fence — upstream 0.33.0 connection.authentication inject sub-fiber supersedes it",
+    "retired: team-projection dual-host adapter — upstream catalog-only roster + enabled gate (rc.2+ baseline)",
+    "adopted upstream: peer baseline rc.1 -> rc.2, engines.dsh >=0.2.2-rc.3 <0.3.0, dependencies slimmed to ws/yaml"
   ],
   "notes": [
-    "GitHub main carries 0.30.1-sparkelf.21 and never received the .22 version bump or release commit.",
-    "The .22 npm tarball is byte-identical to the .21 repository except those two source files and the version field; the build configuration comes from the repository."
+    "GitHub SparkElf/DSH-better-sidebar main still stops at 0.30.1-sparkelf.21; the monorepo tree is the authoritative fork source (.23-.25 were published from here).",
+    "Upstream README_ZH.md content was merged into monorepo README.zh.md (nav line + evidence-archive screenshot paths re-applied); README_ZH.md itself is not tracked here, and package.json files lists README.zh.md.",
+    "dsh-baseline.spec.ts CI assertions are conditional and markdown-slug.spec.ts reads README.zh.md: the monorepo does not track the standalone .github workflows or the README_ZH.md spelling."
   ]
 }

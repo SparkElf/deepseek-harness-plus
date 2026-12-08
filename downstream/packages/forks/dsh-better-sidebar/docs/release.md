@@ -7,7 +7,7 @@
 
 - 版本号 `X.Y.Z`；预发布带后缀（`X.Y.Z-alpha.N` / `X.Y.Z-rc.N`）。
 - [release.yml](../.github/workflows/release.yml) 在 **GitHub Release 发布**时触发；版本号含 `-` 发到 npm 的 `alpha`，否则发到 `latest`。
-- 认证走 npm **Trusted Publishing（OIDC）**，不配 `NPM_TOKEN`，attestation 随包上传。
+- 认证走 npm **Trusted Publishing（OIDC）**，不配 `NPM_TOKEN`，provenance 随包上传。
 - 只验证不发版：`gh workflow run release.yml --ref main -f dry_run=true`。
 
 ## 2. 什么时候可以发

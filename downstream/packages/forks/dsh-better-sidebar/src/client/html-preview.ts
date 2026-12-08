@@ -29,3 +29,14 @@
  * sandboxed.
  */
 export const HTML_IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-downloads allow-modals'
+
+/**
+ * The sandbox tokens of the DESKTOP-SHELL blob preview iframe. The trusted top
+ * frame fetches the document and its local assets and inlines them into a
+ * self-contained `blob:` document (see HtmlPreviewFrame / html-preview-inline.ts),
+ * so the frame issues no cookie-authenticated route request and never needs
+ * `allow-same-origin`: it stays in an opaque origin, which is both sufficient
+ * for the inlined content and stricter than the web route-src frame above.
+ * `allow-top-navigation` is withheld for the same reason as HTML_IFRAME_SANDBOX.
+ */
+export const HTML_BLOB_SANDBOX = 'allow-scripts allow-popups allow-downloads allow-modals'

@@ -92,7 +92,7 @@
         "@sparkelf/dsh-workbench-vault": "0.1.2",
         "@sparkelf/dsh-ssh-manager": "0.7.5",
         "@sparkelf/dsh-api-client": "0.5.3",
-        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.25",
+        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.9",
         "dsh-video-preview": "0.1.4",
         "@sparkelf/dsh-mobile-bridge": "0.2.21",

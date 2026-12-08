@@ -31,6 +31,7 @@ import { hostRouteUrl as resolveHostRoute } from './host-route-url.ts'
 import { builtinFileIcon, builtinFolderIcon } from './file-icons.tsx'
 import type { SessionScope } from './api.ts'
 import type { SidebarPrefs } from '../prefs-shared.ts'
+import type { EditLimitReason } from '../editor-limits.ts'
 import { bindSidechatSurfaces, type SidechatSurfaceAdapter } from './sidechat-surface.ts'
 import { armLineEnd } from './line-target.ts'
 export type { SidechatSurface, SidechatSurfaceAdapter } from './sidechat-surface.ts'
@@ -107,6 +108,19 @@ export interface SidebarSettingToggle {
   /** Whether a `type: 'select'` row allows picking several options (the
    *  stored value is then an array of option values); defaults to false. */
   multi?: boolean
+  /**
+   * The value the row SHOWS (and the feature acts on) before the user ever
+   * wrote it (v0.12.0+ `pluginToggles` rows). Those rows read their value from
+   * the descriptor's own `pluginSettings[id]` blob, which is EMPTY on a fresh
+   * document — and unlike a host pref, a plugin value has no schema default to
+   * lean on, so a select row would render its "no value" placeholder while the
+   * feature already behaves as its default. Declaring the initial value here
+   * keeps the row honest without the user having to re-pick it.
+   *
+   * Ignored by `toggles` rows: their host pref already resolves the schema
+   * default, and the settings seam drops keys that are not PrefsSchema fields.
+   */
+  defaultValue?: unknown
 }
 
 /** Props of a descriptor's custom settings panel (`settings.render`). */
@@ -217,6 +231,13 @@ export interface TabDescriptor {
    * are given. Builtins: explorer/git/subagent use `single: true`.
    */
   single?: boolean
+  /**
+   * Opt into independent native page occurrences (e.g. one side-chat tab per
+   * thread). Native guide opens otherwise focus the same page in each pane.
+   * A predicate is re-evaluated on every open and native sync, so a settings
+   * flip re-registers the native type without a restart.
+   */
+  multiple?: boolean | (() => boolean)
   /**
    * If provided, opening a tab whose `dedupeKey(tab)` matches an existing
    * tab's key focuses the existing one instead of creating a new one.
@@ -339,11 +360,13 @@ export interface FileViewerProps {
   size?: number
   /**
    * Present when the host refused to hand the document over because the file
-   * exceeds the editable threshold. The viewer renders a read-only paged
-   * preview instead of an editor: CodeMirror has to hold the whole document in
-   * the browser, which is exactly what a file this size makes impossible.
+   * is above the editable threshold, or because one of its lines is too long
+   * for CodeMirror's per-line virtualization (#1165). The viewer renders a
+   * read-only paged preview instead of an editor: CodeMirror has to hold the
+   * whole document in the browser, which is exactly what a file this size —
+   * or this line — makes impossible. `reason` carries which limit was hit.
    */
-  largeFile?: { size: number }
+  largeFile?: { size: number; reason?: EditLimitReason }
   /** Last-modified time (ms) of the loaded bytes — the built-in text editor's
    *  save baseline (a file that changed on disk since refuses the write).
    *  Absent for viewers/loads that carry no baseline. */
@@ -394,6 +417,13 @@ export interface EditorToolbarControls {
   save(): void
   /** HTML previews only: reopen the sandbox prompt from the header icon. */
   requestSandboxPrompt?(): void
+  /**
+   * Open the viewer's find panel (the header's magnifier). OPTIONAL: a viewer
+   * with no find surface omits it, and the host renders no find button. The
+   * built-in text editor flips a markdown/html/jsonl preview to edit first,
+   * because the panel lives in the CodeMirror surface (issue #1214).
+   */
+  search?(): void
 }
 
 /** Describes one file previewer (builtins register themselves too). */
@@ -538,6 +568,126 @@ export interface FileIconDescriptor {
   icon: (path: string, size: number, open?: boolean) => ReactNode
 }
 
+/** The row a file action is asked about — everything `when` sees. */
+export interface FileActionRow {
+  /** ABSOLUTE path of the row the action was invoked on. */
+  path: string
+  /** The tree's workspace root (absolute), when the tree knows one. */
+  root: string | undefined
+  /** The host session whose conversation owns this tree. */
+  sessionId?: string
+  /** Whether the target is a directory row. */
+  isDir: boolean
+}
+
+/** What a tab action is handed when it runs. */
+export interface TabActionContext {
+  /** The tab whose header drew the button. */
+  tabId: string
+  /** The tab's type (`editor`, `terminal`, …). */
+  tabType: string
+  /** The session the tab belongs to. */
+  sessionId: string
+  /** The tab's file path; `''` for a path-less tab (the Files home). */
+  path: string
+  /** Whether the tab shows a directory instead of a file. */
+  isDir: boolean
+  /** The tab's current title. */
+  title: string
+  /**
+   * Show a message in the sidebar's own error strip. Use it for anything the
+   * user must read; an exception thrown by `run` reaches the same strip as
+   * `error.message`.
+   */
+  fail: (message: string) => void
+}
+
+/**
+ * Describes one external tab action (feature `tabActions`): a button in the
+ * editor's header, right of the built-in save / reload / tree controls.
+ *
+ * The callback runs CLIENT-SIDE only — the plugin that registers it owns the
+ * work (its own routes, its own toasts). The header contributes the entry
+ * point and the error strip; it never uploads, copies or moves anything.
+ */
+export interface TabActionDescriptor {
+  /** Unique id (`'my-plugin:upload'`). Re-registering the same id throws. */
+  id: string
+  /** Button label (i18n-friendly: string or a thunk). Empty = glyph only. */
+  label: string | (() => string)
+  /** Tooltip / accessible name; defaults to the label. */
+  title?: string | (() => string)
+  /** Leading glyph for the button. */
+  icon?: ReactNode | ((size: number) => ReactNode)
+  /** Order among external actions; ascending, default 0. */
+  order?: number
+  /**
+   * Whether the action applies to one tab. Called once per header render, so
+   * it must be cheap and side-effect free. Omitted = every editor tab.
+   */
+  when?: (context: Omit<TabActionContext, 'fail'>) => boolean
+  /**
+   * Do the work. A rejected promise is reported as `error.message` in the
+   * sidebar's error strip; a resolved one says nothing (the owner reports its
+   * own outcome). Runs are guarded per (id, tabId): a second press while the
+   * first is in flight is ignored.
+   */
+  run: (context: TabActionContext) => void | Promise<void>
+}
+
+/** What a file action is handed when it runs. */
+export interface FileActionContext extends FileActionRow {
+  /**
+   * Show a message in the file tree's own error strip (the same strip a failed
+   * rename or open-in-app lands in). Use it for anything the user must read;
+   * an exception thrown by `run` reaches the same strip as `error.message`.
+   */
+  fail: (message: string) => void
+}
+
+/**
+ * Describes one external file action (feature `fileActions`): a row-menu item,
+ * and optionally a hover button on the row itself.
+ *
+ * The callback runs CLIENT-SIDE only — the plugin that registers it owns the
+ * work (its own routes, its own toasts). The tree contributes the entry point
+ * and the failure strip; it never uploads, copies or moves anything itself.
+ */
+export interface FileActionDescriptor {
+  /** Unique id (`'my-plugin:upload'`). Re-registering the same id throws. */
+  id: string
+  /** Menu and hover label (i18n-friendly: string or a thunk). */
+  label: string | (() => string)
+  /** Leading glyph for the menu row and the hover button. */
+  icon?: ReactNode | ((size: number) => ReactNode)
+  /** Order among external actions; ascending, default 0 (built-ins are unaffected). */
+  order?: number
+  /**
+   * Render a hover button on the row as well as the menu item (default
+   * false: menu only). The button shows the same label through `title` /
+   * `aria-label`, so a glyph-only affordance stays readable.
+   */
+  row?: boolean
+  /**
+   * Claim DIRECTORY rows too (default false). The action gets `isDir` in its
+   * context either way, so it can refine the decision itself.
+   */
+  dirs?: boolean
+  /**
+   * Whether the action applies to one row. Called per row render (for `row`)
+   * and once per menu open, so it must be cheap and side-effect free. Omitted
+   * = every row this descriptor's `dirs` setting allows.
+   */
+  when?: (row: FileActionRow) => boolean
+  /**
+   * Do the work. A rejected promise is reported as `error.message` in the
+   * tree's error strip; a resolved one says nothing (the owner reports its
+   * own outcome). Runs are guarded per (id, path): a second press while the
+   * first is in flight is ignored.
+   */
+  run: (context: FileActionContext) => void | Promise<void>
+}
+
 /**
  * Reserved `exts` values that claim DIRECTORY rows instead of file
  * extensions: `'folder'` matches a closed directory, `'folder-open'` an
@@ -662,7 +812,9 @@ export interface NativePathTab {
  */
 export interface SidebarSurface {
   /** Open a page type in one session's native surface. */
-  openTab(input: { sessionId: string; kind: string; params: NativeTabParams; revealIfOpened: boolean; preferNewPane?: boolean }): void
+  openTab(input: { sessionId: string; kind: string; params: NativeTabParams; revealIfOpened: boolean; preferNewPane?: boolean; reveal?: boolean; reuseTab?: () => boolean; matchTab?: (tab: SidebarTab) => boolean }): void
+  /** Find a bound occurrence across live and saved native layouts. */
+  findTab?(sessionId: string, kind: string, match: (tab: SidebarTab) => boolean): string | undefined
   /** Open a resource address in one session's native surface. */
   openResource(input: { sessionId: string; address: string; line?: number; revealIfOpened: boolean; preferNewPane?: boolean }): void
   /** The file address of one path (the native surface owns the grammar). */
@@ -706,9 +858,27 @@ export interface BetterSidebarService {
   registerTab(descriptor: TabDescriptor): () => void
   registerFileViewer(descriptor: FileViewerDescriptor): () => void
   registerFileIcon(descriptor: FileIconDescriptor): () => void
+  /**
+   * Contribute an action to the file tree's row menu (feature `fileActions`).
+   * Menu items appear in `order` (then registration) order, after the
+   * built-in open/download rows and before the copy/mutation rows the tree
+   * owns; `row: true` also puts a hover button on the row next to the
+   * reference button. The registration is disposed with the plugin fiber.
+   */
+  registerFileAction(descriptor: FileActionDescriptor): () => void
+  /**
+   * Contribute a button to the editor's header (feature `tabActions`).
+   * Buttons appear right of the built-in controls, in `order` (then
+   * registration) order. The registration is disposed with the plugin fiber.
+   */
+  registerTabAction(descriptor: TabActionDescriptor): () => void
   getTabs(): readonly TabDescriptor[]
   getFileViewers(): readonly FileViewerDescriptor[]
   getFileIcons(): readonly FileIconDescriptor[]
+  /** Every registered file action, in the order the tree renders them. */
+  getFileActions(): readonly FileActionDescriptor[]
+  /** Every registered tab action, in the order the header renders them. */
+  getTabActions(): readonly TabActionDescriptor[]
   /**
    * Find a SPECIFIC registered file icon for a path (priority desc, then
    * registration order): a `names` match first, then an `exts` match.
@@ -807,6 +977,8 @@ export interface BetterSidebarService {
    * background conversation's pages. Without a scope nothing changes.
    */
   closeTab(tabId: string, scope?: SessionScope): void
+  /** Test membership before binding an asynchronous result to a tab. */
+  hasTab?(tabId: string, sessionId: string): boolean
   /** Subscribe to registry changes (register/dispose). */
   subscribe(listener: () => void): () => void
   /** The plugin version this service instance was built from ('0.12.0'). */
@@ -970,7 +1142,7 @@ export function matchUrlTarget(tabs: readonly TabDescriptor[], url: URL): TabDes
  * The plugin version this service instance reports. Keep in lockstep with
  * `package.json`'s version — `tests/service.spec.ts` asserts the pair.
  */
-export const SIDEBAR_SERVICE_VERSION = '0.30.1-sparkelf.25'
+export const SIDEBAR_SERVICE_VERSION = '0.33.0-sparkelf.1'
 
 /**
  * Monotonic capability list consumers use to gate new API usage (features
@@ -993,6 +1165,14 @@ export const SIDEBAR_SERVICE_VERSION = '0.30.1-sparkelf.25'
  *   right-aligned action area rendered at the tab strip's right end.
  * - 'settingPatterns': SidebarSettingToggle type 'patterns' (editable
  *   string-list row, committed as one string[] value).
+ * - 'fileActions' (v0.31.0): registerFileAction/getFileActions — external
+ *   contributions to the file tree's row menu (and, with `row: true`, a
+ *   hover button on the row). The callback is client-side only: the tree
+ *   supplies the entry point and the error strip, the owner does the work.
+ * - 'tabActions' (v0.31.0): registerTabAction/getTabActions — external buttons
+ *   in the editor header (right of save/reload/tree). Same contract as
+ *   `fileActions`: the header supplies the entry point, the owner does the
+ *   work.
  *
  * v0.19.0 REMOVED 'floatWindows': the free-window feature is gone (DSH 0.1.5
  * owns the right column, so the plugin keeps only its bottom workbench).
@@ -1013,6 +1193,8 @@ export const SIDEBAR_FEATURES = [
   'rightActions',
   'settingPatterns',
   'hostRouteUrl',
+  'fileActions',
+  'tabActions',
 ] as const
 
 /** Run one plugin callback; a throw is logged and never breaks the caller. */
@@ -1029,10 +1211,22 @@ function safeCall(fn: () => void): void {
  * tab/viewer registries (Map + listener set) and proxies openTab/closeTab
  * to the store's reducer. One instance per client plugin activation.
  */
+/**
+ * Whether one tab type opts into independent native page occurrences.
+ * @param descriptor - the registered descriptor.
+ * @returns the current flag, evaluating a dynamic predicate.
+ */
+export function isMultipleTab(descriptor: Pick<TabDescriptor, 'multiple'>): boolean {
+  const multiple = descriptor.multiple
+  return typeof multiple === 'function' ? multiple() : multiple === true
+}
+
 export function createBetterSidebarService(store: SidebarStore): BetterSidebarService {
   const tabs = new Map<string, TabDescriptor>()
   const viewers = new Map<string, FileViewerDescriptor>()
   const fileIcons = new Map<string, FileIconDescriptor>()
+  const fileActions = new Map<string, FileActionDescriptor>()
+  const tabActions = new Map<string, TabActionDescriptor>()
   const listeners = new Set<() => void>()
   /** The native right-Sidebar write face, installed by the client half. */
   let surface: SidebarSurface | undefined
@@ -1162,6 +1356,46 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     }
   }
 
+  const registerFileAction = (descriptor: FileActionDescriptor): (() => void) => {
+    if (fileActions.has(descriptor.id)) {
+      throw new Error(`[dsh-better-sidebar] file action "${descriptor.id}" already registered`)
+    }
+    fileActions.set(descriptor.id, descriptor)
+    notify()
+    return () => {
+      if (fileActions.get(descriptor.id) === descriptor) {
+        fileActions.delete(descriptor.id)
+        notify()
+      }
+    }
+  }
+
+  /**
+   * External actions in render order: `order` ascending, then registration
+   * order (Map insertion is stable, and `Array#sort` is stable, so equal
+   * orders keep the order they registered in).
+   */
+  const getFileActions = (): readonly FileActionDescriptor[] =>
+    Array.from(fileActions.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+
+  const registerTabAction = (descriptor: TabActionDescriptor): (() => void) => {
+    if (tabActions.has(descriptor.id)) {
+      throw new Error(`[dsh-better-sidebar] tab action "${descriptor.id}" already registered`)
+    }
+    tabActions.set(descriptor.id, descriptor)
+    notify()
+    return () => {
+      if (tabActions.get(descriptor.id) === descriptor) {
+        tabActions.delete(descriptor.id)
+        notify()
+      }
+    }
+  }
+
+  /** External tab actions in render order — same ranking as the file rows. */
+  const getTabActions = (): readonly TabActionDescriptor[] =>
+    Array.from(tabActions.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+
   // Registrations in ranking order: priority desc, stable for equal
   // priorities (insertion order) — the same ranking `matchFileViewer` uses.
   const rankedFileIcons = (): FileIconDescriptor[] =>
@@ -1252,7 +1486,7 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
       const icon = safeIcon(registered, path, size, open)
       if (icon !== undefined) return icon
     }
-    return builtinFolderIcon(open, size)
+    return builtinFolderIcon(size)
   }
 
   // The enable switches come from the user's side card prefs (the shared
@@ -1309,6 +1543,36 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     const targetSessionId = scope?.sessionId ?? store.getSnapshot().sessionId
     if (targetSessionId === undefined) return
     const callbackScope: SessionScope = scope ?? { sessionId: targetSessionId }
+    // Re-evaluate this at placement too: a queued native open may acquire a
+    // bottom owner while its session is off screen.
+    const reuseBottom = (match: (tab: SidebarTab) => boolean): boolean => {
+      const state = store.getSessionState(targetSessionId)
+      const bottom = state === undefined ? undefined : allLeaves(state.bottomSplits).flatMap(leaf => leaf.tabs).find(match)
+      if (bottom === undefined) return false
+      if (seed.reveal !== false) {
+        reduceInSession(targetSessionId, state => ({
+          ...activateTabReducer(state, findPaneIdOf(state, bottom.id), bottom.id), bottomOpen: true,
+        }))
+        clearUnreadFor(bottom.type, targetSessionId)
+        safeCall(() => descriptor.onActivate?.(bottom, callbackScope))
+      }
+      return true
+    }
+    // A thread is one conversation across BOTH carriers. Opening its history
+    // entry must not duplicate it on the other surface (closing either copy
+    // would otherwise archive the thread still displayed by the first).
+    if (isMultipleTab(descriptor) && descriptor.dedupeKey !== undefined && seed.meta !== undefined) {
+      const candidate: SidebarTab = { id: seed.id ?? seed.type, type: seed.type, title: seed.title ?? '', meta: seed.meta }
+      const key = descriptor.dedupeKey(candidate)
+      if (key !== undefined) {
+        const match = (tab: SidebarTab): boolean => tab.type === seed.type && descriptor.dedupeKey?.(tab) === key
+        if (reuseBottom(match)) return
+        if (surface?.findTab?.(targetSessionId, seed.type, match) !== undefined) {
+          surface.openTab({ sessionId: targetSessionId, kind: seed.type, params: { meta: seed.meta }, revealIfOpened: true, reveal: seed.reveal !== false, matchTab: match, reuseTab: () => reuseBottom(match) })
+          return
+        }
+      }
+    }
     // ── Native right Sidebar ──────────────────────────────────────────────
     // With the native surface installed, every open except an explicit
     // bottom-panel one — and except a `bottomOnly` type, which has no native
@@ -1387,9 +1651,12 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
         // A component type's path seed stays on the page open (regression
         // #632: rerouting every path seed into openResource sent the open to
         // the editor, so the registered component never mounted).
+        const dedupeKey = descriptor.dedupeKey
+        const key = isMultipleTab(descriptor) ? dedupeKey?.(synthetic) : undefined
         surface.openTab({
           sessionId: targetSessionId,
           kind: seed.type,
+          ...(key === undefined ? {} : { matchTab: (tab: SidebarTab) => dedupeKey?.(tab) === key, reuseTab: () => reuseBottom(tab => tab.type === seed.type && dedupeKey?.(tab) === key), reveal: seed.reveal !== false }),
           params: {
             title,
             ...(typeof seed.path === 'string' ? { path: seed.path } : {}),
@@ -1426,8 +1693,8 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
       if (descriptor.createTab !== undefined) {
         const result = descriptor.createTab(state)
         if (result === null) return state
-        tab = result.tab
-        next = applyDedupe(state, result.tab, descriptor, land)
+        tab = { ...result.tab, ...(seed.meta === undefined ? {} : { meta: seed.meta }) }
+        next = applyDedupe(state, tab, descriptor, land)
         if (result.patch !== undefined) next = { ...next, ...result.patch }
       } else {
         tab = {
@@ -1685,9 +1952,13 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     registerSaveActor,
     registerSaveListener,
     emitFileSaved,
+    registerFileAction,
+    registerTabAction,
     getTabs,
     getFileViewers,
     getFileIcons,
+    getFileActions,
+    getTabActions,
     matchFileIcon,
     matchFolderIcon,
     fileIcon,
@@ -1698,6 +1969,11 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     matchFileViewer,
     openTab,
     closeTab,
+    hasTab: (tabId, sessionId) => {
+      if (surface?.has(tabId, sessionId) === true) return true
+      const state = store.getSessionState(sessionId)
+      return state !== undefined && tabOpenIn(state, tabId)
+    },
     subscribe,
     version: SIDEBAR_SERVICE_VERSION,
     features: SIDEBAR_FEATURES,

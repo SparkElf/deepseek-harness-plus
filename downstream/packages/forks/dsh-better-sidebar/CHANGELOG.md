@@ -2,6 +2,234 @@
 
 > 本文档收录 dsh-better-sidebar 的完整发布历史（最新版摘要见 [README](README.zh.md)；同步发布于 [GitHub Releases](https://github.com/omdsh-dev/DSH-better-sidebar/releases)）。
 
+### v0.33.0-sparkelf.1
+
+- ⬆️ **同步上游 v0.31.0 → v0.33.0**（三方合并，merge-base v0.30.1）：侧边对话 PTC 工具树与独立页模式、开始页接管（两列自适应/行数可配/「更多」收纳）、Markdown `data:`/`file://` 图片、桌面壳沙箱 HTML 预览自包含 blob 帧、保存击键保护、超长单行有界预览、WSL Git UNC 重拼、局域网 HTTP `freshId`、设置迟到读取接住、Git 详情关闭按钮常驻页签行、全屏时底部工作台纯 CSS 收起。
+- 🧩 **DSH 0.2.3 准入采纳上游方案**：`admit` 改在 `ctx.inject(['connection.authentication'])` 子 fiber 内调用，退役 sparkelf.22 的临时 admit 围栏；0.2.3 宿主 `/sidebar/*` 恢复可用。
+- 🧹 **team 投影双宿主兼容层退役**：名册唯一来源 `subagentCatalog` + `enabled` 门（上游 rc.2+ 干净基线）；基线抬到 0.2.2-rc.2 peers、`engines.dsh >=0.2.2-rc.3 <0.3.0`，发布包依赖瘦身仅 `ws`/`yaml`。
+- 🎨 **保留 sparkelf 特性**：KB 保存事件（`SaveActor`/`SaveListener`/`emitFileSaved` + 文件树 `extraMenuItems`）、HTML 沙箱确认弹窗 UX（叠加于上游 `HtmlPreviewFrame`）、页签 null-path 守卫、文件树 reveal 广播、原生页签右键菜单、行布局、host-only `sidechat-inheritance` 拆分、`subagents.live` 降级 200。
+
+### v0.33.0
+
+- 🧩 **DSH 0.2.3 上 `/sidebar/*` 恢复可用**（关联 [#1204](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1204)）：0.2.3 把 `admit` 的凭据校验委托给嵌套服务 `connection.authentication`，cordis 只允许**显式注入**该服务的调用方读取它；插件此前只注入 `connection`，`admit` 一被调用就抛 `cannot get property "connection.authentication" without inject`，被宿主兜底成空 body 的 400——底部终端 chunk 加载、打开文件、侧边对话全部只剩 `HTTP 400`。现在准入改走 `ctx.inject(['connection.authentication'])` 子 fiber 里的 `admit`；rc.2–rc.5 没有该服务，子 fiber 不激活，继续走 `requestRejection` / 直接 `admit`，旧宿主行为不变。
+  - 🧪 测试：`tests/trusted-hosts.spec.ts` 新增「0.2.3 宿主：插件上下文调用 `admit` 抛错、经注入的 provider 上下文放行」三档（放行 / 401 / 403），旧宿主两条路径的既有断言保留。
+
+- 🧷 **Git 详情面板的关闭按钮常驻在 Tabs 同一行的最右侧**（[#991](https://github.com/omdsh-dev/DSH-better-sidebar/issues/991)）：底部面板的「提交详情 / 内容 / 差异」是一条 Tabs，但关闭整块面板的 X 原先画在「内容 / 差异」的页内头行上——切到「提交详情」时它整条头行都不渲染，于是那个页签根本没有关闭入口，只能先切页签再点 X。现在关闭按钮属于 Tabs 那一行：无论选中哪个页签都停在最右端、位置不变，点击关闭的是整块面板；「内容 / 差异」头行里那个重复的 X 已移除。只有一个视图、没有 Tabs 行的预览仍保持原来的头行位置。
+  - 🧪 测试：`tests/changes-tab.spec.tsx` 逐个页签断言面板里**只有一个**关闭按钮、它挂在 Tabs 那一行且排在 tablist 之后（行尾），并从「提交详情」页签点击它关闭整块面板。
+
+- 🧷 **空白新会话在右侧栏展开时仍能打开底部工作台**（[#989](https://github.com/omdsh-dev/DSH-better-sidebar/issues/989)）：blank 会话里宿主不渲染会话头 utilities，插件的底部工作台入口只剩右上角那一个备用入口；而它在宿主右侧面板展开时整个不渲染，于是「先开右栏」就再也打不开底部工作台（#1053 修的是正常会话的会话头入口，这一处当时被留了下来）。现在展开态照常渲染，并改锚**面板左缘**——那一格是会话头那一行的右端空位，与收起态入口同一列，不压面板内容。
+  - 🧪 测试：`tests/dock-fallback.spec.tsx` 把「展开态不渲染」改成「展开态渲染且锚在面板左缘（756px）」并断言点击仍能打开；`tests/e2e/blank-session-dock-entry.e2e.ts` 新增真实宿主用例：空白会话展开右栏后入口仍在、屏上恰好一个、右缘不越过面板左缘、点击打开底部面板。
+
+- 🗂 **文件树的搜索头与会话页签的分隔线接上同一条线**（贡献者 PR [#1011](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1011) @yanzhaohui1999）：右侧栏的面板体直接落在宿主 38px 页签条下面，而文件树的搜索头还在用底部工作台的度量（6px 内边距 + 1px `border-l1`），它的下边线落在 y=79、会话页签条的分隔线在 y=76（DSH 0.2.2-rc.5），接缝处因此错开 3px，粗细与色阶也不一致。现在改用宿主 `ui-sidebar-files` 面板自己那套头：38px border-box + 0.5px `border-l3` 细线，下边线与会话页签条重合；底部工作台保留原来的宽内边距。
+
+- 🎛 **Changes 的「Git / 本轮文件」切换恢复会话页的下划线 Tabs**（[#1235](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1235)）：#1101 为摆脱宿主私有哈希类名（#1098）改用公开的 `SegmentedControl`，视觉随之退回灰底胶囊——与会话页页头的下划线 Tabs 不是一套，#939 的结论等于丢了。现在这条切换由插件自己的样式表绘制：13px/500、未选中三级文字、选中态品牌色 + 2px 下划线压在页头分隔线上、24px 间距（#939 的审阅结论），ARIA 关联与左右方向键 / Home / End 漫游焦点照旧；不引用任何宿主私有类名，宿主改版不再影响它。
+  - 🧪 测试：`tests/changes-tab.spec.tsx` 断言页签条是插件自己的 `lensTabs/lensTab`、下划线由 `changes.module.css` 的主题 Token 画出，并保留键盘 / 持久化 / 刷新用例。
+
+- 🖥 **右侧栏全屏时底部工作台自动收起**（贡献者 PR [#1233](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1233) @WinterXMQ）：宿主把右侧栏切到全屏后，面板铺满中心区，而底部工作台凭自身层级浮在它前面，既破坏全屏的整体感，也挡住面板里的操作。现在按宿主暴露的 `data-sidebar-right-panel="fullscreen"`（普通态为 `push`）用一条 `body:has(...)` 规则做视觉收起：滑出屏幕、隐藏、不接收指针事件。规则只改视觉、不碰 store 的 `bottomOpen`，退出全屏即自动失效，工作台连同原来的展开状态一起恢复。
+  - 🧪 测试：`tests/panel-host-css.spec.ts` 断言收起规则存在（`translateY(102%)` / `pointer-events: none` / `visibility: hidden`）且规则里不出现 `bottomOpen`——纯 CSS 收起，不需要记忆与恢复逻辑。
+
+- 🎛 **原生页签的图标与宿主标题的几何对齐**（贡献者 PR [#945](https://github.com/omdsh-dev/DSH-better-sidebar/pull/945) @hairyf）：页签 chip 里的图标此前按插件自己的 14px 尺寸加 6px 右外边距绘制，与宿主标题行自带的居中与 5px 间距叠在一起，图标偏小、偏左。现在图标取宿主页签条自己的 16px，居中与间距交给宿主标题行，并让内联 SVG 以块级显示，不再把基线空隙算进图标盒。
+  - 🧪 测试：`tests/native-surface.spec.ts` 钉住 chip 图标为 16px；`tests/e2e/mount.e2e.ts` 在真实宿主里把 files / git 页签的图标宽高、图标与标题间距、垂直居中逐项与官方页签标题的实测几何比对（jsdom 看不出内联 SVG 的基线偏移）。
+
+- 🎛 **任务图谱的视图切换控件改成方形**（贡献者 PR [#948](https://github.com/omdsh-dev/DSH-better-sidebar/pull/948) @hairyf）：图谱 / 树视图切换是一组分段控件，内部分段仍带圆角，在容器圆角里露出四个小尖角。现在内部分段改为直角、容器裁切溢出，分段与容器边缘齐平。
+  - 🧪 测试：`tests/tasks-motion.spec.ts` 钉住 `.controls` 的 `overflow: hidden` 与两个分段按钮的 `border-radius: 0`。
+
+- 🧷 **安装下限改由 `package.json#engines.dsh` 独立裁决（`>=0.2.2-rc.3 <0.3.0`）**：宿主预检先读该字段，字段存在时不再看 14 条 DSH peer，因此停在 0.2.1 及更早宿主的安装失败会被插件市场判成「先升级 DSH」，不再当作插件缺陷自动开 issue。0.2.2-rc.2 及更早的 0.2.2 宿主继续使用 v0.32.1。
+
+- 🧩 **DSH master（0.2.2-rc.3 之后）删除 `connection.requestRejection` 后，`/sidebar/*` 不再全部裸 400**（[#1204](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1204)）：HTTP/WS 准入改为先调用 `requestRejection`（rc.1–rc.3 行为不变），该方法缺席时改用官方替代 `admit` 并读同一个 `rejection` 字段；两者都没有时仍然直接抛错，不重建信任表。此前宿主删掉该方法后，每个请求在第一句就抛 `TypeError`，被宿主兜底成空 body 的 400，界面只剩 `HTTP 400`。
+  - 🧪 测试：`tests/trusted-hosts.spec.ts` 新增「`requestRejection` 缺席时走 `admit`」三档（放行 / 401 / 403），并保留「两者都没有仍抛 TypeError」的既有断言。
+
+- 💻 **侧边对话显示 PTC（run_code）工具调用树**：`run_code` 行收起时显示模型写的 description，展开后显示程序代码和最终结果；程序内通过 PTC 派发的 bash / read / grep / edit 等子调用缩进挂在它下方，根行收起也可见，并复用终端 / diff / read / search / web 结构卡片。运行中、失败、无 start 的 dispatch 都有对应显示；PTC 内成功 write/edit 的文件也进入可点击路径提及。`present` 仍保留顶层交付卡片，同时在子调用区留下一行。
+  - 🧪 测试：`tests/sidechat-ptc-rows.spec.ts`（配对 / 运行态 / 失败 / 无 start / 嵌套 / 父行缺失 / 身份复用）、`tests/sidechat-ptc-subcalls.spec.tsx`（description 摘要、代码体、缩进与卡片、根行收起仍可见）、`tests/sidechat-mention-sources.spec.tsx`（PTC mutation 进入提及、read 不进入）。
+
+- 🧩 **局域网明文 HTTP 下侧边对话与底部终端页签恢复正常**（[#1166](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1166)）：浏览器只在**安全上下文**（https 或 localhost）暴露 `crypto.randomUUID`；用 `http://<局域网 IP>:<端口>` 打开 GUI 时它是 `undefined`，而新开侧边对话页签、新开底部终端都直接调用它——异常发生在宿主创建页签的过程中，界面只剩一个空面板。现在这三处改为一个内部 `freshId()`：有 `randomUUID` 就用它，否则用 `crypto.getRandomValues`（不受安全上下文限制）取 64 位随机数 + 毫秒时间戳兜底，id 仍然唯一。
+  - 🧪 测试：`tests/builtins.spec.ts` 在删掉 `crypto.randomUUID` 的全局环境下驱动真实 `createTab` 工厂，断言侧边对话与终端各自产出非空且互不相同的 id。
+
+- ⚙️ **开始页「调整顺序」里关掉的卡片能重新打开了**（[#1212](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1212)）：宿主设置路由对嵌套普通对象做**深合并**，所以「把 key 删掉」表达不了「显示」——存下来的 `true` 会存活下来，开关自己弹回关。现在两处写入（开始页弹窗与设置页）都改为发送**该 key 的显式布尔值** `{ guideHidden: { <key>: false } }`；读取侧一律按 `=== true` 判断，所以存下来的 `false` 天然表示显示，不需要额外的形状归一。
+  - 🧪 测试：`tests/native-guide.spec.tsx` 驱动真实 `NativeGuide` 走「更多 → 调整顺序 → 重新打开卡片」，断言线上参数确实是 `{ guideHidden: { a: false } }`。
+
+- ⏱️ **设置读得慢时，侧边卡片的开关不再被永久忽略**（[#1159](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1159)）：启动时用「2 秒首绘预算」抢设置文档，超时就按默认值挂载。但抢输的那次读取结果被直接丢弃，而 `settings/document-updated` 只在文档**变更**时触发、不会为一次迟到的读触发——于是 `tabsEnabled: { <id>: false }` 整个会话都没被看见，被禁用的第三方页签一直留在「+ / 更多工具」里，直到用户在设置里开一次再关一次。现在超时后仍会接住**同一次读取**的迟到结果并应用（带 generation 守卫，避免覆盖更新的设置更新；dispose 后不再触碰 store）。首绘预算与「先按默认值挂载」的行为都不变。
+  - 🧪 测试：`tests/prefs.spec.ts` 新增「启动决策超时」两例：迟到结果只回调一次并带上禁用项与 suspended 标记；准时返回时迟到回调永不执行。
+
+- 🐧 **WSL 工作区里 Git 页签不再恒显示「加载失败」**（贡献者 PR [#1206](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1206) @llwinty）：`git rev-parse --show-toplevel` 是在发行版**内部**跑的，因此返回发行版里的 POSIX 路径（`/home/...`）；而后续每条 git 命令都靠 UNC 拼写（`\\wsl.localhost\<发行版>\...`）反推发行版，于是拿到这个 POSIX 根的每条命令都掉回 Windows 侧 git，以 `cannot change to '/home/...'` 失败，整页没有任何分支/分组/提交框。现在发现到的根（以及 worktree 清单里的每个 linked checkout）会按发现它的 cwd 重新拼回同一 share 的 UNC 拼写。贡献者已在本机 Windows + 真实 WSL 仓库上做过修复前后 A/B，并把修复后的 `lib/index.js` 换进已安装包做过端到端验证。
+  - 🧪 测试：`tests/git-spawn.spec.ts` 覆盖根的重新拼写、linked checkout、非 WSL 路径不受影响，以及后续命令确实经 `wsl.exe` 执行。
+
+- 🔍 **宿主接管页头时也有「查找」入口了**（[#1214](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1214)）：v0.32.1 给编辑器自带工具条加的查找按钮，在侧栏真实的合并式页头（`EditorHost` 以 `toolbar: 'host'` 接管）下整行不渲染，markdown / html / jsonl 预览态更是没有任何查找入口，只剩可能被第三方插件全局截获的 Cmd/Ctrl+F。现在内置编辑器把查找命令注册给宿主页头：文件可编辑时页头显示查找按钮，点击与自带工具条按钮走同一套逻辑——预览态先切到编辑，再打开 CodeMirror 的查找面板（含替换行）。没有查找面的 viewer 不注册该命令，页头也就不显示按钮。
+  - 🧪 测试：`tests/editor-host.spec.tsx` 用真实 `TextEditor` 走「页头查找按钮 → 搜索面板打开 + markdown 预览切编辑」；`tests/editor-find.spec.tsx` 增加 host 模式命令测试。
+
+- 🪲 **单行几百 KB 的压缩文件不再在点「编辑」时卡死渲染进程**（[#1165](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1165)）：327 KB 的压缩 HTML（整份文件只有一行）能通过 5 MB 的字节上限，但 CodeMirror 按行虚拟化——一行几百 KB 会在首帧一次性解析、着色、排版，渲染进程直接卡死，只能重启。现在 `fs.read` 在宿主侧对已解码文档的**前 64 K 字符（65,536）**做一次有界探测：任一行达到 20,000 字符就以 `{ kind: 'too-large', reason: 'line' }` 拒绝文档，客户端从不扫描字节，也不会为它创建任何 CodeMirror 状态。它走既有的只读分页预览，提示改为「文件含超长单行（大小）」，不再假装是「文件过大」，下载出口照旧。字节上限（5 MiB）与分页逻辑都不变。
+  - 🧪 测试：`tests/editor-limits.spec.ts`（单行超限 / 正常多行 / 临界值 / CRLF / 有界探测）、`tests/editor-large-file.spec.tsx`（长单行提示 + 无编辑器）、`tests/editor-load.spec.ts` 与 `tests/editor-host.spec.tsx`（`reason` 沿线透传）。
+
+- 🎯 **侧边对话「回到最新」胶囊不再塌成细条、端部恢复正圆**（[#1208](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1208)）：胶囊所在的 `.sidechatToLatestSlot` 是 `height: 0` 的绝对定位 flex 槽位（抄宿主 `ui-chat` 的 `.toBottomSlot` 配方），但子项没有尺寸约束——默认 `align-items: stretch` 会在零高容器里把它拉到 0 高，内容高度被丢掉，只剩 `padding + border` 的 10px，文字于是溢出到胶囊外。宿主自己的 `.toBottom` 靠显式 `34px` 高度绕开了同一个坑，这里改用 `align-items: flex-end` + `flex: none` 让胶囊保持自身内容高度（30px）。同时补上 `corner-shape: round`：宿主 `corner-shape.css` 对 `*` 施加 `superellipse(1.5)`，会把 `border-radius: 999px` 的胶囊端部削平，宿主的全圆元素都成对声明退出该效果，本插件此前漏了这条。该按钮在 v0.31.0 引入，v0.31.0–v0.32.1 均受影响。
+  - 🧪 真实宿主 + Chromium 挂载冒烟确认侧边对话渲染无回归；修复前后在 Chrome 157 用宿主真实 token 样式表做过 A/B 对照（高度 10px→30px、文字溢出 true→false、`corner-shape` 恢复 `superellipse(1)`）。
+
+- 🌿 **多仓库工作区的仓库切换器改成响应式**（贡献者 PR [#1130](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1130) @iasiv5）：容器工作区发现多个仓库时，「更改」上方一行在宽度足够时横排仓库胶囊，放不下时自动改为「仓库 ▾」下拉；两种形态共用位置消歧标签（深层仓库显示 `名 (相对父路径)`，如 `knowhow (ob-harness/contexts)`），当前根始终可见，服务端回退根以禁用项如实显示实际根而不是冒充候选。单仓库工作区不显示；「更多操作 → 仓库」保留为兜底；切换仍走既有 `chooseRepo`，读数、写操作与提交图继续钉在选中的根上。
+  - 🧪 测试：`tests/git-repo-labels.spec.ts`（32 例：POSIX / Windows / UNC / 扩展路径、同名消歧、顺序与输入不变）与 `tests/git-repo-switcher.spec.tsx`（宽时胶囊、窄时下拉、标签与回退禁用项、单仓不显示）。
+
+- 💬 **侧边对话页面模式可配置**（贡献者 PR [#1115](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1115) @pennxiang）：默认仍是「共用一页」——再次打开聚焦同一个页签，并回到本会话最近的侧边对话；在「设置 → 侧边卡片 → 侧边对话」的齿轮里可切换「每个对话独立页」。独立模式下每个线程一个原生 occurrence，按 `(sessionId, contentId)` 精确恢复，跨原生栏与底部工作台按 threadId 去重；关闭原生页签会归档并释放该线程，创建过程中关闭页签不会留下孤儿线程。切换模式只影响之后的新打开，已开页签保持原样。
+  - 🧪 测试：`tests/sidechat-native-multiple.spec.ts`（独立页双开、精确恢复、跨载体去重、关闭/并发/存储边界、模式翻转重注册）、`tests/sidechat-view.spec.tsx`（共用页回退 + 独立页创建/归档）、`tests/builtins.spec.ts`（动态谓词默认 false）、`tests/sidechat-submit-key-pref.spec.tsx`（两个设置行并存）；真实宿主 Chromium 覆盖共用页重复打开与独立页三线程刷新恢复。
+
+- 🔗 **聊天里的完整绝对 Markdown 路径可点击**（贡献者 PR [#882](https://github.com/omdsh-dev/DSH-better-sidebar/pull/882) @wang-kaopu）：每轮最后一条助手消息里，完整的绝对 `.md` / `.markdown` 内联代码路径可点击，并按当前会话的文件地址在原生侧栏打开；路径不存在时显示宿主文件读取错误。宿主已有的文件提及优先；`chatFileMentions.forClosing` 的第三个参数 `getFileTriggerProps` 原样转发，原有文件提及右键菜单与点击行为不变；卸载后旧链接不再打开新文件。
+  - 🧪 测试：`tests/chat-mentions.spec.tsx`（POSIX / Windows / UNC 路径判定、stock 优先、三参转发、服务晚到/释放/后装包装、MarkdownText 只认领可点击路径）。
+
+- 📦 **发布包只安装运行时真正需要的依赖**（[#1191](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1191)）：`dependencies` 只保留 host 半真正 import 的 `ws` / `yaml`；已经打进 `lib/client*.js` 的 CodeMirror、mermaid、xterm、react-icons、dompurify、clsx、rxjs 等移入 `devDependencies`。安装不再多拉约 240 MB / 1.26 万个文件，插件实际运行时仍只有插件本体加 `ws` / `yaml`。`src` 与 `./src/*` 导出**保留**，不做破坏性删除。
+  - 🧪 守护：`tests/market-manifest.spec.ts` 同时校验仓库清单与 `pnpm pack` 后的发布清单，dependencies 必须恰好是 `ws` / `yaml`，且 `src` 仍在 `files` 里。
+
+- 🧩 **「添加页签插件」弹窗的推荐目录新增 9 个条目**：页签插件目录收录 Session Sources、dsh-artifacts、dsh-conductor、dsh-mail、dsh-phone、dsh-voice、dsh-pr-inbox、dsh-zotero-workspace（22 → 30 条），文件预览插件目录收录 dsh-bioviewer（5 → 6 条）；同时把 dsh-memory-delta 的钉版抬到 v1.3.4、修正 dsh-dev-git-graph 的仓库地址（已改名为 kp-z/dsh-plugins），并从这些安装命令里去掉了多余的 better-sidebar 前置依赖。
+  - 🧪 守护：`tests/plugin-list.spec.ts`。
+
+### v0.32.1
+
+- 🧩 **适配 DSH 0.2.2-rc.2**：插件基线抬到 0.2.2 线的最新 RC，同时跟上这一版宿主的客户端契约与团队服务。
+  - **右键菜单与「打开方式」子菜单交给宿主定位**：DSH 0.2.2-rc.2 把菜单改为 CSS 锚点定位、子菜单改为独立浮层，插件改用新的 `anchorPoint`；原先自己改写子菜单左右/上下翻转的 workaround 已删除，不再与宿主的新放置逻辑打架。
+  - **团队任务板写入迁移到内置 Agent Team 服务**：实验包升级为 base composition 里的 `@deepseek-ai/dsh-agent-team`，按会话开启；插件用 `isEnabled` 判断 Team 模式，任务读取仍走 `agentTeam` 投影与子代理名册。
+  - **依赖与安装脚本同步**：14 条 DSH peer 下限改为 `^0.2.2-rc.2`，dev 钉版同步并把新增的 `dsh-error` 传递 peer 提升进开发依赖；Cordis 4.1.0 / include 1.1.0。
+  - **支持线**：DSH 0.2.2-rc.2+ 使用本版本；仍停在 **0.2.2-rc.1** 的宿主请固定 **v0.32.0**。
+  - 🖼 **插件页有了图文详情**：DSH 的插件页现在展示右侧栏总览图与「每个会话独立」示意图，并用编号说明文件、编辑器、文件变动、任务与侧边对话；`locale/*.json` 的 `meta.detail` 指向 `detail/DETAIL*.md`，SVG 随 npm 包发布。
+  - 🧪 测试：宿主菜单子卡改为 portal 后，打开方式/子菜单用例改按子卡标记定位；团队写路由单测改为 `isEnabled` 三条分支；基线/peer 守护同步；新增 `tests/plugin-detail.spec.ts` 与 tarball 详情资源断言；真实 0.2.2-rc.2 宿主 + Chromium 的挂载冒烟见适配记录。
+
+### v0.32.0
+
+- 🧭 **开始页由插件接管，支持两列自适应、可配置行数和「更多」收纳**：右侧栏展开时不再用宿主自带的单列卡片页。宽屏（≥520px）每行两张、窄屏一张；默认最多 6 行（可在设置或「调整顺序」弹窗中改为 ≥1 行），超出容量的入口收进「更多」卡片，菜单行统一为图标 + 标题，可直接打开，也可打开「调整顺序」。开始页内容默认垂直居中，可切换为靠上；设置中新增「接管开始页」开关（默认开），关闭后恢复宿主自带开始页。开始页卡片点击后用新页面替换指南页，和宿主原行为一致。
+  - 🧪 测试：`tests/guide-layout.spec.ts`（排序 / 隐藏 / 列数与容量 / More 占格 / 最小容量）、`tests/native-guide.spec.tsx`（卡片、More、终端 Shell 菜单、catalog 订阅、chain 注册与释放）。
+  - 卡片副标题固定为一行，宽度不足时以省略号截断，长描述不再把卡片撑成两行；「更多」菜单的图标放在固定 14px 盒子里并垂直居中，不再比文字高 2px。
+- 🗂 **设置里的「开始页」清单接管所有已注册到官方侧边栏的入口**：本插件、宿主终端和第三方 tab 都按 `providerId::entryId` 列出，默认显示；本插件自己的 tab 使用与「侧边栏内容」功能卡片相同的 `tabsEnabled` 功能开关（关闭即禁用并移出开始页，清单行保留以便重新打开）；宿主/第三方入口的开关只控制开始页显示，不注销 tab 类型，也不影响快捷键、资源打开或已打开页签。支持上移/下移和恢复默认顺序，排序持久化。
+  - 🧪 测试：`tests/side-card-section.spec.tsx`（原生入口清单、默认开启、顺序与隐藏状态）、`tests/prefs.spec.ts`（行数 / 顺序 / 可见性校验）。
+- 🖥 **终端卡片保留原生 Shell 菜单**：开始页的终端卡片右侧有「…」，菜单通过宿主 `webTerminals.launchShells` 读取 Shell 列表，选择后写入宿主偏好并以该 Shell 打开终端；宿主没有这些能力时卡片退化为普通入口。修复 `launchShells` / `selectShell` 丢失 `this` 导致「Shell 加载失败：Cannot read properties of undefined (reading 'remote')」的问题，并加回归测试。其他第三方自定义开始页卡片组件无法在 chain 接管页中复用，会显示为通用卡片（原因见 `docs/host-contracts.md` §9）。
+- 🧩 **「更多」保留宿主的浏览/创建插件动作**：开始页的「更多」卡片现在常驻（不再只在溢出时出现），菜单按图标 + 标题列出溢出入口，并恢复宿主原生的「浏览更多插件」与「创建你的插件」（走 `pluginNavigation.openList()` 与 `uiWorkspace.startSession(..., { agentPreset: 'cordis', whenDraftExists: 'append' })`）；服务缺失时对应行自动隐藏。
+- 🎛 **统一开始页开关**：调整顺序与开始页清单里，Better Sidebar 自己的 tab 使用和「侧边栏内容」卡片相同的功能开关（`tabsEnabled`），关闭即禁用并从开始页移除，清单行保留并可重新打开；宿主/第三方 tab 仍使用「在开始页显示」开关。同时修复开关关闭后无法再点开的问题：受控 checkbox 的异步写回会被原生 toggle 抢先重置，现改为由 label/input 的点击显式驱动、从 prop 推导下一状态。
+- 🧪 挂载冒烟新增真实宿主断言：开始页由插件接管（`data-dsh-guide-grid`）、列数跟随面板宽度、终端卡片提供 Shell 菜单；现有 guide 选择器与条目断言保持不变。
+- 📇 插件在 DSH 插件列表里的描述现在会提示侧边栏配置入口：左下角「设置 → 侧边卡片」。`package.json` / `dsh.plugin.json` / `locale/*.json` 同步，并继续使用已有的 36×36 渐变 SVG 图标。
+
+- ⚡ **超大单行文件的 diff 不再把界面卡死**：共用高亮器 `scanLine` 原先对每个字符都执行 `exec(line.slice(i))`，会一直向后找到下一个空白才停——压缩成单行的 JSON/JS 上就是 O(n²)（实测 618 KB 单行 1.9 s，2 MB 约 20 s），点开差异时主线程长任务直接表现为「加载中」假死。现在改为单字符空白判定，整行只线性扫描一次（2.6 MB 实测 57 ms）；同时超过 20 K 字符的行在差异面板只渲染有界纯文本预览（折叠 2 K / 展开 20 K），不再生成多 MB 的文本节点与 `title`。普通长短行行为不变；完整内容仍可在内容页或源文件查看。
+  - 🧪 测试：`tests/changes-ops.spec.ts`（1 MB minified 行线性扫描且 token 覆盖全行、长行仍推进块注释状态）、`tests/diff-fold-expand.spec.tsx`（超预算行折叠/展开均有界、500 字符行仍完整渲染）。
+
+### v0.31.1
+
+- 🔗 **Markdown 里的 `file://` 图片地址也能显示了**：`file:` 不交给渲染器或 DOMPurify（前者会拒绝、后者会剥掉 src），而是先还原成绝对本地路径，再走与相对图片相同的会话媒体路由。支持 POSIX 路径、Windows 盘符（`file:///C:/...`，含百分号编码）、`localhost` 与 UNC（`file://server/share/...`）；原始 HTML 的 `<img src="file:///...">` 同样在消毒前完成映射。与 VSCode Markdown 预览的 webview 资源映射同一思路。
+  - 🧪 测试：`tests/markdown-images.spec.ts`、`tests/markdown-html-render.spec.tsx`、`test:mount` 的 `file://` 图片断言。
+
+### v0.31.0
+
+- 🖼 **Markdown 语法里的 `data:image` 图片能显示了**：预览的图片词表此前只放行本地路径，`data:` 一律退回 alt 文本；现在 `data:image/*` 原样交给宿主渲染器（其白名单本就接受 `data:`），`data:text/html` 等仍拒绝。相对/绝对本地图片在桌面壳下的 page-base 修复（#1043）同批进入本版，0.30.1 用户升级后本地图片不再只剩斜体 alt。
+  - 🧪 测试：`tests/markdown-images.spec.ts`、`tests/markdown-html-render.spec.tsx`、`tests/html-preview-inline.spec.ts`。
+- 🪟 **桌面壳里开启沙箱的 HTML 预览不再空白（403）**：壳只给 origin 为 `dsh-app://app` 的子帧注入转发标记，沙箱 iframe 是不透明源，主文档导航直接被壳拒绝。现在顶层可信帧取回 HTML 与同源静态资源，内联成自包含文档后交给 sandboxed `blob:` iframe；相对 CSS/JS/图片/字体正常，iframe 仍无 `allow-same-origin`，浏览器与“关闭沙箱”路径不变。嵌套 iframe / Worker / 脚本运行时相对请求仍受壳限制。
+  - 🧪 测试：`tests/html-preview-frame.spec.tsx`、`tests/html-preview-inline.spec.ts`、`tests/sandbox-views.spec.tsx`、`test:mount` 的本地图片断言。
+
+- 🐞 **GBK 文件里的欧元符号不再被写成 ICU 拒绝的单字节 `0x80`**：改用标准两字节 `0xA2E3`，修复 Node 24.21 / ICU 78 下保存后重开变乱码；新增字面量测试钉住编码与回读。
+
+- 🧵 **fork 块改成默认折叠的原生 disclosure：折叠时只剩那条「分支前的主会话」分割线，展开才看到继承的问答**：`data-sidechat-fork-point` 现在是受控的 `<details>`（默认 closed），`<summary>` 就是开头那条分割线（`sideChatForkDivider` 文案 + 展开 chevron，不含任何继承正文），body 展开后仍是原顺序「提问 → 回答 → 结尾分割线」，没有回答时只有提问与结尾线；折叠/展开不改变转录行数，块内除 summary 外没有任何 `button` / `a`。
+  - 🧪 测试：`tests/sidechat-fork-point.spec.tsx`（默认 closed 且位于首行之上、summary 只有分割线文案与 chevron、展开顺序、无回答时不出 assistant 块、行数不变、块内无 button/a）。
+- 📝 **草稿属于线程，不再属于「这一次绑定」——切走再切回，写了一半的问题和截图都还在**：上游的 `useSidechatDraft(childId)` 在卸载时丢掉文字并 `revoke` 每张预览，读者换去别的线程再回来就两手空空。现在卸载时按 `childId` 把草稿存进模块级缓存，重新挂载同一个线程原样取回（同一个 `File`、同一个 preview URL，不重新 mint）；缓存上限 **8 个线程**、按最近保存顺序 LRU 淘汰，被淘汰那份的每张 preview 逐个 `URL.revokeObjectURL`；`childId === undefined` 不保存；`accept()`（发送成功）之后该线程不再留持久化副本，发送还没落地时切走也不保存（免得已经发出去的文字复活再发一次）；`remove(id)` 仍只 revoke 那一张，缓存副本里也不会留已 revoke 的 URL。
+  - 🧪 测试：`tests/sidechat-draft-persistence.spec.tsx`（往返恢复同一 id / `File` / preview、重复挂载不重 mint、两个线程互不串、未绑定不持久化、LRU 上限与淘汰 revoke、accept 后重挂为空、remove 只 revoke 一张）。
+- 🧭 **侧边对话的子会话按父会话的 workspace 路径 attach，工具仍在读者当前目录里运行**：宿主的 workspace attach 要求子会话 **header 的 cwd 严格等于 workspace 路径**（`packages/workspace/workspace/src/entity.ts`），而 `sidechat.start` 此前用同一个 `parentCwd`（取 `workingDirectory.get()`，即实时工作目录）同时喂 `meta.cwd` 与种子里的 `working-directory/change` 戳——读者在主会话里 `cd` 到 workspace 之外后再新建侧边对话，子会话 header cwd 就成了那个外部路径，fork 直接失败（`session/workspace-attach-failed … its cwd resolves to '…'`）。现在两个问题各用各的答案：`meta.cwd` 取**父会话的 header cwd**（workspace 路径，供 attach），种子末尾的 `working-directory/change` 戳仍取**实时 cwd**（工具真正运行的位置）；父会话没有 header cwd 时两者都回落实时 cwd，组合里没有 `workingDirectory` 服务时两者都用 header cwd，两者都没有时不发明 cwd。`directorySeed` 的生成条件不变。
+  - 🧪 测试：`tests/sidechat-start-workspace-cwd.spec.ts`（attach 用 header cwd 且绝不等于实时 cwd、戳仍是实时 cwd、无 header cwd 回落、两者相同时一致、无服务时用 header cwd、两者都缺不发明 cwd）与 `tests/sidechat-routes.spec.ts`（两处断言翻转为 header cwd）。
+- ⏱ **建线程的超时不再写死 15 秒，改成可按部署配置，默认 120 秒**：新建侧边对话要把父会话整段日志拷进种子，父会话一大（生产里有十几 MB 压缩日志的会话）15 秒根本不够，于是被 `AbortSignal.timeout` 直接 abort，用户看到的是 `thread creation failed: The operation was aborted due to timeout`——一个读起来像模型故障的报错。现在这个预算属于部署：插件配置新增 `createTimeoutMs`（整数，5000–600000 毫秒，默认 120000，越界或小数按配置错误拒绝而不是静默截断），`sidechat.start` 从解析后的配置取值；失败仍包成 `thread creation failed: …` + 500。
+  - 🧪 测试：`tests/sidechat-create-timeout-config.spec.ts`（默认 120000、显式值原样透传、schema 填默认并接受上下边界、越界/小数被拒、路由按配置构造取消信号且不再出现 15000、未传配置时回落默认、create 拒绝仍包成 500）。
+- 🧷 **从侧栏打开的历史会话里也能新建侧边对话了**：`sidechat.start` 只在 LIVE 注册表里找父会话的 agent，于是「重启后还没跑过回合」的冷存储会话被直接判成 `409 parent session "…" is not running`——而「不在 live 表里」并不等于「没在运行」：宿主本来就能把它 resume 起来。现在 live 表未命中时再用结构探针问一次 `ctx.get('sessionController').resolveAgent(sessionId)`，只有真的拿到 `{ agent }` 才采用；服务缺失、resume 抛错、或宿主回 `{ error }`（Session 域失败）时保持原来的 409 与原文案；父会话本来就 live 时**绝不**触发 resume。
+  - 🧪 测试：`tests/sidechat-start-cold-parent.spec.ts`（冷父会话经宿主 resume 后正常建线程且子会话绑定父 id；live 父会话零 resume；无服务/抛错/`{ error }` 三种失败都保持 409 原文案且不创建线程）。
+- 🎨 **上一批记下的三处「欠账」令牌也换成了宿主真实的拼写，此前根本没画出来的颜色、边框与字号回来了**：`--dsw-alias-danger` / `--dsw-alias-bg-l2` / `--dsw-font-xs-regular-13` 在宿主 `ui-theme` 里零定义，引用它们的 11 条声明在 computed-value 阶段整条失效——侧边对话的错误横幅文案与失败行的文案/边框、侧栏页签与条目上的未读红点、终端面板的状态栏与错误块背景、以及 changes 面板的 markdown 正文与图谱说明的字体简写，全部没有画出来（或退回浏览器默认）。现在换成宿主真实定义的 `--dsw-alias-state-error-primary` / `--dsw-alias-bg-layer-2` / `--dsw-font-xs-13`（在宿主 `packages/client/ui-theme/src/styles/` 里逐个核实存在）。只改令牌名：那些规则里的其它属性、选择器与格式逐条不动。守卫的欠账名单随之清空，并把这三个旧拼写钉成「再写回来立即变红」的回归项；排版契约同步记录唯一一处跟着变的 paint 值。
+  - 🧪 测试：`tests/css-host-tokens.spec.ts`（欠账名单为空、三个旧名字作为回归项钉住、全部 `var(--dsw-…)` 引用无未解析）与 `tests/sidechat-typography-contract.spec.tsx`（错误横幅与失败行改走 `--dsw-alias-state-error-primary`，其余 12 条规则的排版快照不变）。
+- 🧱 **侧边栏那些「一直没画出来」的边框回来了，并加了一条静态守卫**：CSS 变量在 computed-value 阶段解析，名字不存在会让**整条声明**失效——没有报错、没有提示。插件里有 6 处引用了宿主根本没定义的 `--dsw-alias-hairline`（模型按钮、可折叠行的引导竖线、相邻代码块之间的分隔线、composer 的兜底边框、以及 fork 横幅的卡片边与内部分隔），于是这些边线全部是空的。现在按视觉轻重换成宿主真实定义的 `--dsw-alias-border-l1` / `-l2`（composer 保留 `-l2-darkmode-thin`，只换兜底）。另加 `tests/css-host-tokens.spec.ts`：扫描 `src/client/**/*.css` 里所有 `var(--dsw-…)`，不带兜底的引用必须命中宿主令牌快照或插件自己声明的名字；已有的三处同类欠账（`--dsw-alias-danger` / `--dsw-alias-bg-l2` / `--dsw-font-xs-regular-13`）逐条列在测试里并标注应替换的宿主令牌，任一欠账被修好而未从名单移除也会红（名单只准变短）。
+  - 🧪 测试：`tests/css-host-tokens.spec.ts`（先自检扫描面，再断言无未解析引用、欠账名单无过期条目；把任一修复改回 `--dsw-alias-hairline` 立即变红）。
+
+- 🗂 **侧边对话跟随主会话的「工作细节」设置**：主会话把一轮的思考与工具行收进一个可展开的「工作细节」控制行，侧边对话却完全不读这个偏好——同一段对话在右侧面板里永远是一堵过程行，读者把设置调成「精简」也毫无变化。现在侧边对话从宿主的公开设置服务（`ctx.get('configForms')` → `ui-chat`，结构性探针，不进 inject）读 `transcriptView` 与 `collapseTiming`，并按宿主同一套规则归一（`normal` / `expanded` → `detailed`；服务缺失、表单尚未 ready 或值不可用时保持客户端默认——Web 为 `detailed`、桌面壳为 `standard`）。`compact` / `standard` / `detailed` 下，**每一轮已结算的过程行**（思考 / 工具）收进一个 `<details data-sidechat-turn-fold>`（默认收起，行上按主会话的轮次文案显示，行仍在 DOM 里）；**未结算的轮次**有同一控制行但保持展开；`verbose` 完全不折叠。提问与回答永远不进折叠。`collapseTiming` 为 `next-input` 时最新一轮保持展开、`completion`（默认）时照常收起；`standard` / `detailed` 还会把运行中的工具名/命令或思考首行写到该控制行的 tooltip 上，`compact` 只留通用文案。设置变更实时生效（订阅推送即重渲染，无需重挂载）。
+  - 🧪 测试：`tests/sidechat-work-details-mode.spec.tsx`（三种折叠模式各一控制行且默认收起、过程行仍在 DOM、提问/回答不在折叠内、`next-input` 保留最新一轮、`verbose` 不折叠、未结算轮次不隐藏、运行行在 `compact` 无细节而 `standard`/`detailed` 有、订阅推送实时跟随、无服务/未 ready/legacy 值都落到正确默认）。
+
+- 🧭 **压缩与重试现在有交代，压缩检查点也不再冒充用户消息或「已注入上下文」**：压缩的检查点是一条 `surfaceOp: replace` 的 `user/message`，而 user 分支此前没有 replacement 判定，于是它按 `source.kind` 被 `isContextInjectionMessage` 收成「已注入上下文」行——历史被压缩的那一刻，转录却宣称「有上下文被注入」，展开后满屏是被替换掉的旧对话摘要。现在 **replacement 判定前置到注入判定之前**：replacement `user/message` 既不是 user 行也不是注入行。只有 checkpoint（`source.kind === 'compact-checkpoint'`）落地才出**一行** `compaction`（seq 取 checkpoint 自己的 seq，带 summary 与 shadowed 项数 / Token 数；summary 收在 `<details>` 里，行上只有标签与计数）；`compaction/start|summary|end` 单独不出行；summary 不在窗口内也仍有一行、不空白。重试按 `retryId` 折叠成一行：`llm/retry` 更新该行、`llm/retry-started` 只把状态改成 `started` 不再加行，行 seq 保持链上首个事件（读作「已重试 N 次」+ provider 的失败原因）；无 `retryId` 不出行，`mode: 'always'` 不编造上限。4 个新文案进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-compaction-retry-rows.spec.tsx`（整笔事务恰好一行且落在 checkpoint、无 checkpoint 不出行、summary 缺失仍有一行、摘要只由 compaction 行承载且不成为可见行、计数按词典渲染；重试折叠成一行、`retry-started` 不加行、`always` 无上限、无 `retryId` 不出行、行上显示「已重试 N 次」与失败原因）。
+
+- 🖼 **侧边对话里的图片与文件内容块都能看到了**：转录映射原先只保留 `text` 块，于是读者附上的截图、工具产出的图片、以及交给模型的文档在这里全部消失——转录等于宣称这段对话是纯文本。现在 user / assistant / tool-result 三处来源的 `image` 块都出缩略图，字节**只**走 `ctx.get('remote').session.attachment({ sessionId, attachmentId })`（`sessionId` 取线程自己的 id——侧线程不是客户端保留的会话，宿主 `uiConversation.imageUrl` 那条路对它无效），base64 → `Blob`（type 取该媒体的 mediaType）→ `URL.createObjectURL`，卸载时 revoke；同一个 attachmentId **只请求一次**，多个块共享一个请求与一个对象 URL。`file` 块渲染宿主同款芯片（名称 + 文件大小），**零 RPC**。读取被拒 / 抛错 / 组合里没有 remote 时渲染 `sideChatAttachmentImageFailed` 占位而不是坏图；畸形块（缺 `attachmentId` 或 `name`）整块跳过，不请求也不崩。两个文案进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-attachment-blocks.spec.tsx`（三处来源都出缩略图、同一附件只请求一次且共享一个 URL、绝不经过 `uiConversation`、三种失败都出占位且不产生 `<img>`、文件块零 RPC 且大小走宿主格式化、畸形块跳过、卸载时 revoke 全部对象 URL）。
+
+- 🔧 **折叠的工具行不再拿原始参数 JSON 当摘要**：`toolArgsSummary` 只认 `command` / `file_path` / `path` / `pattern` / `query` / `url` / `prompt` 这几个键，认不出就回退**整段原始 JSON**——于是 `{"custom":"v"}` 这种不认识形状的工具行，折叠状态显示的是转义引号而不是任何可读信息。现在没有识别键时取**第一个字符串字段**（或第一个数组字段的元素，按对象自身顺序），三者都没有（全是数字/布尔/嵌套对象）就返回空摘要而不是 JSON；「有识别键但值为空白」与「参数根本不是对象（不可解析 / 裸数组）」仍按原样显示原始文本——前者是工具自己的词汇，后者除了原文没有别的可读内容。
+  - 🧪 测试：`tests/sidechat-transcript.spec.ts`（`{"custom":"v"}` → `v`、无字符串/数组字段时摘要不含 `{` 与 `"`）。
+- 🔎 **grep / glob / web_search / web_fetch 的结果现在画成宿主的结构化卡片**：只有 bash / edit / write / read / present 有卡片，其余工具（含使用频率仅次于 bash 的这几个）落到原始参数 JSON 加原始输出。宿主本身也不解析那段文本：它读 `tool/result` 的 `meta` 再画真正的卡片，形状不够精确就退回通用行。现在侧边对话镜像了这套收窄——`grep` 的 `matches` / `glob` 的 `paths` 走宿主 `SearchBlock`（`data-search`），`web_search` 的 `search` / `web_fetch` 的 `fetch` 走宿主 `WebBlock`（`data-web`）；`meta` 缺失、`shape` 不对、字段缺失或类型不符、以及**失败的结果**，全部保持原有带标签的两段行（参数 / 结果），既不会空白也不会出现半张卡。卡片的 chrome 全部取词典：复制按钮复用 `copy` / `copied`，计数摘要用函数型文案（`{shown}` / `{total}` / `{files}`），8 个新 key 进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-search-web-cards.spec.tsx`（四种形状各一张卡且内容正确、八种不合格 meta 全部回退带标签两段行、失败结果永不出卡、复制按钮取词典文案）。
+- 🖼 **侧边对话里的图片可以放大看原图，和主对话一样**：宿主只在外层 `MarkdownDelegateProvider` 提供了 `fileImages` 时，才把 `<img>` 包进预览按钮并在点击时挂载 `ImageLightbox`——主对话一直提供，侧边对话只给了 `openFile`，于是同一张截图在主栏能放大、在这里点不动。现在转录的 provider 补上 `fileImages`（`resolve` 故意恒返回 `undefined`：本地图片已由渲染前的 media URL 改写处理，而「解析不出 URL」正是让 `[截图](a.png)` 这类图片链接不长出 hover 预览卡的条件）。远程图片外层多出宿主预览按钮（无障碍名取 `sideChatImageOpen`），点击打开 `ImageLightbox`（`role="dialog"` / `aria-modal` / `sideChatImageDialog`，关闭控件 `sideChatImageClose`），Escape 关闭，且打开不发任何请求（复用原图 URL）。五个文案（含 loading / failed 两份失败态）进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-lightbox.spec.tsx`（图片在预览按钮内且 `aria-label` 前缀为词典文案、点击挂载对话框且 Escape 关闭、`resolve` 拒绝时长不出 hover 预览、打开不产生请求）。
+- 🔗 **侧边对话里的行内文件提及可以点开了——而且只认本线程真的产出过的文件**：主对话里 `` `src/client/api.ts` `` 这种行内代码之所以可点，是因为聊天视图给 `MarkdownText` 传了 `fileMentions` 解析器；侧边对话从没传过，所以同一段回答在这里是死文本。现在转录把**本线程自己的行**重建成同一份词汇表：只有真正产出/修改文件的调用（`write` / `edit` / `str_replace_editor` 的目标路径，对齐宿主 `mutationPath` 的集合；`str_replace_editor` 还按 `command` 判别，`view` 这类只读命令不算；失败的调用不算——失败判定改用宿主自己的 `message.isError`，工具抛裸错误时也能识别；`read` 读到的东西、`grep` / `glob` 的搜索根不算产出——否则目录也会变成可点的「提及」），加上交付事件（`deliverables`）的 `files[].path`。token 等于路径或文件名、且**恰好只有一个**匹配才变成提及控件（`title` 是解析后的路径，无障碍名取 `sideChatMentionOpen`），点击经 `openSidebarFile` → `openTab({ type: 'editor', path })` 打开到编辑器；歧义的文件名（两个 `dup.ts`）和集合外的 token 保持原来的惰性 `<code>`。解析不发任何请求：词汇表就是线程自己的行。`sideChatMentionOpen` 进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-file-mentions.spec.tsx`（产出的文件名与全路径可点、交付文件可点、未产出/歧义保持惰性、点击打开到编辑器、打开不产生任何请求）。
+- 🐞 **发送收尾只清「发起这次发送的线程」，不再清掉读者刚切过去的新线程**：`handleSend` 在 `sidechat.prompt` 返回后无条件 `setComposer('')`，而 composer 是按绑定线程交换的单份状态——请求在飞时切线程（宿主只在一轮对话认领消息时才落盘，「已发出但还没结束」是常态），读者在新线程刚打的字会被这次收尾一起清掉：没有报错、没有请求，草稿就没了。现在收尾按 `sendThreadKey` 定位：只删该线程的草稿，且只有当前仍绑定该线程时才清 composer。
+  - 🧪 测试：`tests/sidechat-send-race.spec.tsx`（在飞时切线程后新线程草稿原样保留、发起的线程仍被清空、绑定未变时照常清空）。
+- 📝 **草稿跟着线程走，不再跟着页签跑**：composer 是组件级的单个 `useState('')`，而换绑定时只重置转录缓存、info 徽标与揭示/跟随状态——草稿不重置。于是半个问题会跟着读者跑到另一个线程：归档后回退重绑、或壳重新下发 `tab.meta.threadId` 时，A 线程的文字留在 B 线程的输入框里，一个回车就发错会话。现在草稿按**绑定 threadId** 存：切到没草稿的线程是空的、切回原线程原样恢复、发送只清该线程（其它线程不受影响）、新建线程从空草稿开始且不动既有线程。
+  - 🧪 测试：`tests/sidechat-draft-isolation.spec.tsx`（跨线程不串、切回恢复、只清发送线程、新建线程隔离）。
+- 🔧 **通用工具行不再同时糊出原始 JSON 和原始输出**：只有 bash / edit / write / read / present 有结构化卡片，其余工具（grep / glob / web_search 以及所有宿主未知工具）落到两个**无标签**的 `<pre>`——一堵转义引号的墙。现在折叠行仍然是「工具名 + 一行参数摘要」（不含原始 JSON、不含结果），展开体拆成两段带标签的区块：`参数` → 原始参数、`结果` → 原始输出，标签在前、参数在结果之前；bash 等专属卡片完全不变。两个标签进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-tool-row-noise.spec.tsx`（折叠行只有摘要、展开体标签顺序、bash 终端卡守护）。
+
+- ✂️ **超长线程被截断时，转录会说明「上面还有更早的历史」**：`sidechat.events` 路由把响应截到最新 8000 条事件时不留任何标记，客户端于是把「截断后的尾巴」当成线程开头——读者看到的第一条就是某个问题的答案，却没有任何解释。现在路由回传一个**增量**布尔 `truncated`（`true` ⇔ **该线程自身的日志超过上限**，即读者看到的是不完整历史——小 delta 轮询同样为 true，字段描述线程而不是单次响应；`events`/`live`/`pending` 形状不变，旧客户端忽略它照常解析），客户端在滚动区内、首个挂载行之前渲染一条 `sideChatTruncatedNotice` 提示；它不占行数、不带行钩子，短线程与显式 `false` 都完全不显示。文案进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-truncation-route.spec.ts`（cap 边界、返回最新的尾巴、delta 路径不报截断、响应保持增量）与 `tests/sidechat-truncation-notice.spec.tsx`（提示在滚动区顶部、取词典文案、不是行、整线程/`false` 时不存在）。
+
+- 🛑 **被停下的轮次不再「悄悄结束」，撞到输出上限也有交代**：`turn/end` 此前只认 `reason.kind === 'error'`，其它结束原因全部丢弃——于是按下停止后转录只是不再增长（分不清「答完了」还是「被杀掉了」），而 `max-tokens` 截断看起来和正常结束一模一样。现在 `aborted` / `interrupted` 会留下一条「本轮已被停止」，`max-tokens` 留下「输出已达上限，回答被截断」（两句不同，因为读者接下来要做的事不同），同一轮内 attempt 的终止原因与随后的 `turn/end` 去重为一条；error 路径与正常完成的行为不变。两句话进全部 21 份词典。
+  - 🧪 测试：`tests/sidechat-terminal-rows.spec.tsx`（两种停止原因恰好一条 terminal 行、max-tokens 单独一句、attempt+turn/end 去重、error/completed 不变、视图里确实显示对应文案）。
+
+- 🧠 **侧边对话的「思考」行按 Markdown 渲染，并标出思考字数**：推理正文此前是一段 `white-space: pre-wrap` 的纯文本，模型写的 `**重点**`、`- 条目`、`` `命令` `` 和源码链接都原样糊在读者眼前——这是侧边对话里最后一处与主对话不一致的地方（主对话的 reasoning 是 markdown）。现在思考正文走宿主的 `MarkdownText`，与助手正文同一个渲染组件、同一个 `MarkdownDelegateProvider` 作用域：强调变 `<strong>`、列表变 `<li>`、行内码变 `<code>`，本地 `[文件](<path:line>)` 链接同样被宿主接管、点击经 `betterSidebar.openTab` 打开到对应行。折叠条上同时显示 `sideChatReasoningSummary`（{chars} 字符，取原始正文长度；思考行没有时长数据，因此不编造耗时）。
+  - 🧪 测试：`tests/sidechat-reasoning-markdown.spec.tsx`（元素化渲染 / 链接被 claim 且点击打开到行 / 折叠摘要取词典文案）。
+
+- ⌨️ **快捷键与布局组合键不再误发侧边对话的消息**：keydown 此前只认 Enter + Shift + IME，于是 `Alt+Enter`（macOS 上 Option 是打重音／符号的键）、`AltGraph+Enter`（部分布局的切换手势）、`Ctrl+Meta+Enter` 都会直接提交并清空草稿；`Shift+Ctrl/Meta+Enter` 则既不提交也不消费，凭空多出一个换行；按住 Enter 还会一次接一次地连发。现在对齐宿主 composer 的第一道线：修饰键组合（Alt / AltGraph / Ctrl+Meta / Shift+Ctrl|Meta）既不提交也不换行（事件被消费）。`repeat` 的按住事件**永不提交**，但「消费」按它重述的手势判定：重述提交手势（`enter` 的裸 Enter、`mod-enter` 的 Cmd/Ctrl+Enter）时被消费、不叠换行；重述换行手势（`Shift+Enter`、`mod-enter` 下的裸 Enter）时保留原生换行。**活跃 IME 组合优先级最高**：`isComposing` / `keyCode 229` / 正在组合中时，即使同时带 Alt 或 repeat 也整体交还输入法（既不提交也不消费）。裸 Enter / Cmd+Enter / Shift+Enter 的既有行为不变。
+  - 🧪 测试：`tests/sidechat-composer-guards.spec.tsx`（两种模式下五组修饰键、提交手势与换行手势各自的 repeat、229 不消费、真实手势不被吞）与 `tests/sidechat-composition-priority.spec.tsx`（活跃组合压过 Alt/repeat）。
+
+- ▶️ **运行中的侧边对话可以同时「发送」和「停止」**：composer 此前是 `running ? 停止 : 发送` 的二元切换——运行中发送按钮直接消失，读者以为不能追问（而键盘 Enter 一直能发，宿主会把消息收进线程的收件箱）。现在运行中两个控件同时留在 composer bar：发送照常排队（恰好一次 `sidechat.prompt`、不会 cancel），停止只 cancel、不发送。可用性按控件各自判断：草稿只决定发送是否可用，**不会**让停止变灰（`busy` 才同时禁两者）；停止之后草稿与发送按钮都保留。
+  - 🧪 测试：`tests/sidechat-send-while-running.spec.tsx`（并存且都不隐藏、发送只排队不取消、停止只取消、空草稿只禁发送）。
+
+- 📐 **侧边对话的转录文字跟随宿主的「内容字号」设置**：转录正文（用户气泡 / 助手叙述 / 队列气泡）此前写死 `14px/22px`，转录 chrome（工具与思考行、原始工具文本、用量尾行、交付卡标题与行、提示行、错误条与失败行、队列 meta）写死 `12px/18px`；读者把内容字号调大时只有 markdown 正文变大，周围这些辅助行纹丝不动，层级与节奏就散了。现在正文走主字号轴 `--dsh-content-font-size` + `--dsh-content-font-delta`，chrome 走次级轴 `--dsh-content-font-size-secondary` + `--dsh-content-font-delta-secondary`（与宿主 `MessageItem` 同一套写法），颜色 / 间距 / 气泡几何逐条不动。浮标、运行状态行与 hero 主按钮**不跟随**内容字号——它们是固定的控件档位（`--dsw-font-xs-13` / `--dsw-font-xxs-12`），不属于转录正文。原始工具文本改用 `var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)`：宿主并没有定义 `--dsw-font-mono`，此前那条声明在计算值阶段被整条丢弃，代码文本其实一直不是等宽。`docs/external-plugin-guide.md` §12 同步补上这条令牌边界（`--dsh-content-font-*` 只准出现在 type 声明里）。
+  - 🧪 测试：`tests/sidechat-typography-contract.spec.tsx` 钉住 13 条规则的字号轴、固定 12/13/14px 组合令牌退役、颜色字面量与几何快照不变、以及「内容字号变量只出现在 `font`/`font-size`/`line-height`」；`tests/sidechat-pill-typography.spec.tsx` 钉住浮标/状态行只用宿主真实存在的字号令牌（`--dsw-font-s-12` / `-s-13` 这类零定义名字不得出现）。
+
+- 🪶 **长侧边对话只挂载尾部窗口，滚上去阅读不再被拽回底部**：转录此前一次性挂载整段历史（每张代码卡、表格、图片都在 DOM 里），且每次增长都无条件把滚动条钉到底——宿主在流式期间约每 250 ms 推一次失效，于是长线程既慢，又没法回看刚生成的内容。现在**最多挂载尾部 50 行**（映射本身仍产出全部行，被窗口化的只有 DOM），未挂载的历史折成顶部 spacer（内联 px 高度，按隐藏行数线性）并配「展开更早的 {hidden} 条」按钮：每次再挂 25 行，没有隐藏行时按钮消失，逐段揭到尽头即可把全部映射行重新挂载回来。跟随滚动改成「近底部意图」：`scrollHeight - clientHeight - scrollTop <= 24` 判跟随，跟随时增长只把 `scrollTop` 写到**底部偏移**（不是原始 `scrollHeight`）；**不跟随时**的转录增长不写 `scrollTop`，唯一例外是「展开更早的行」——那一次会按内容高度差补一次偏移（`scrollTop += Δ`，跟随时则钉到新几何的底部），否则读者正在读的那一行会被新插入的行顶走。离开底部后出现「回到最新」浮标：零高度 slot + 贴内容列右缘（不再用 `bottom: 120px` 魔法数），slot 在转录盒内、composer 是它的兄弟节点，因此不会压住输入框。新增 `sideChatRevealEarlier` / `sideChatToLatest` 文案（21 份词典全覆盖）。
+  - 🧪 测试：`tests/sidechat-windowed-transcript.spec.tsx`（尾窗 / spacer 线性 / 揭示步长 / 文案取自词典）、`tests/sidechat-scroll-follow.spec.tsx`（近底部跟随、不拽回、回底控件）与 `tests/sidechat-reveal-anchor.spec.tsx`（揭示时按高度差锚定阅读位置、跟随时钉到新底部）；`tests/sidechat-composer-typing-cost.spec.tsx` 仍保持「一次敲键 0 行重渲染」。
+
+- ⌨️ **侧边对话的发送键可配置（Enter / Cmd·Ctrl+Enter），并补上 IME 安全与打字成本**：输入框此前写死「非 Shift 的 Enter 提交」，中日韩输入法还在挑候选词时按 Enter 就会把半成品发出去；旧判断也只认 `isComposing`，Safari 在 `compositionend` 之后才送 closing keydown 的那一路会漏判。现在「侧边卡片」设置页里侧边对话卡片的齿轮下新增「发送键」下拉（`Enter 发送` / `Cmd/Ctrl + Enter 发送`，默认 `Enter`），值存进该功能自己的 `pluginSettings.sidechat.submitKey`（走既有 settings 路由，不新增 host PrefsSchema 字段），已打开的页签即时跟随。IME guard 对齐宿主 composer：`isComposing`、遗留 `keyCode === 229`、`compositionend` 后 10 ms 宽限，且 guard 优先于 Cmd/Ctrl 和弦。顺带两笔成本修复：转录行改为按输入 memo 复用（一次敲键不再重跑未变化行的 `toolArgsSummary` / `formatTokens` / Markdown 渲染），`growComposer()` 的 `scrollHeight` 强制回流挪到下一帧。
+  - 🧪 测试：`tests/sidechat-composer-keymap.spec.tsx`（发送键 + IME guard 契约）与 `tests/sidechat-composer-typing-cost.spec.tsx`（长转录下单次敲键 0 行重渲染）转绿；新增 `tests/sidechat-submit-key-pref.spec.tsx` 钉住默认值、`parsePrefs` 对非法值的归一，以及「值确实喂给 `SideChatView`」。
+  - 🐞 **设置页的「发送键」在全新配置下显示「—」而不是实际生效的 `Enter`**：插件自有的设置行（`pluginToggles`）此前只读 `pluginSettings[<id>]` blob，新文档里它是空的，select 行于是渲染成「无值」，而 composer 其实已经按 Enter 发送。现在行可以声明 `defaultValue`（值须 JSON 可序列化），首次写入前即显示并返回该值、写入后存储值优先；switch 行行为不变（读不到布尔本来就是关闭）。发送键行已用上它，`docs/external-plugin-guide.md` §4.1 / §8 同步说明这一字段。
+  - 🐞 **IME 组合收尾的那个回车不再混进一个换行**：Safari 在 `compositionend` 之后才送 closing keydown，guard 拦住提交是对的，但 textarea 仍会自己插入换行——宿主 composer 的语义是「既不提交也不换行」。现在宽限窗内的回车会被消费（`preventDefault()`），活跃组合中的按键仍原样交给输入法（不消费，避免干扰候选框），Shift+Enter 在任何状态都保留原生换行。
+    - 🧪 测试：新增 `tests/sidechat-ime-consuming-enter.spec.tsx` 钉住三种状态（closing 消费不提交 / active 不消费不提交 / closing 下的 Shift+Enter 不消费）。
+
+- 🎨 **「添加到对话」悬浮按钮改用宿主的浮动按钮令牌，不再透出底色**：此前取的是默认主题下带透明度的**菜单**令牌 `--dsw-specific-menu`，在 Markdown 预览里看着正常，到代码/文本视图（CodeMirror 透明底）就整块发虚。现在与宿主自己的选区引用动作（`@deepseek-ai/dsh-message-quotes`）用同一对令牌：常态 `--dsw-alias-button-floating-fill`、悬停与键盘聚焦 `--dsw-alias-button-floating-hover`；几何与扁平边框不变。
+  - 🧪 测试：`tests/theme.spec.ts` 新增 1 例钉住 `.selectionPopup` 的两个填充值，并禁止退回菜单令牌与 `interactive-bg-hover`。
+
+- 🪟 **浮层不再把自己的标题栏摆进桌面壳的原生窗口控件带**（[#805](https://github.com/omdsh-dev/DSH-better-sidebar/issues/805) 同根因）：Windows 桌面壳用 `titleBarOverlay` 在视口顶部画原生「最小化/最大化/关闭」，那条带子里的指针事件到不了网页。任务详情浮窗（`FloatingWindow`）的最小顶部距离写死 8px、自身标题栏 34px，× 正好落在带子里点不动；节点详情弹层（`AnchoredPopover`）与 mermaid 放大图工具栏同理。新增 `src/client/viewport-inset.ts` 读标准 `navigator.windowControlsOverlay`（`visible` + `getTitlebarAreaRect()`，订阅 `geometrychange`，`resize` 兜底）求出带高，三处消费者把可交互区压在带子下方；拖拽/重排的纵向下限同步，带子出现时把已摆好的浮层抬起、消失时不主动下拉（用户摆的位置不被最大化/还原弹走）。**只读探测、零配置**：不写 CSS 变量、不写 DOM 属性、不加偏好键、不复活 #430 删掉的 `--dsh-title-bar-strip`；API 缺失 / `visible:false` / 读取抛错一律退化为 0，普通浏览器与网页版的位置与今天逐字一致。
+  - 🧪 测试：新增 `tests/viewport-inset.spec.ts`（11 例：API 缺失 / 读到带高 / 高度 0 / `visible:false` / 抛错 / 小数取整 / `y+height` 取值 / 只在值真变时通知 / `resize` 兜底 / `visible` 运行时翻转 / 换源清理监听）；`tests/floating-window.spec.tsx` 新增 6 例（锚点在带内抬起 / 拖拽不越界 / 带子出现抬起 / 带子消失不下拉 / 高度上限让出带子 / 幽灵接口保持原 8px）；新增 `tests/anchored-popover.spec.tsx`（3 例：带内抬起 / 无带子保持原位 / 视口最顶保持历史位置）；挂载 lane 注入假 WCO 断言放大图工具栏 16→52→16 的真实布局。
+
+- **目录目标不再按文件读取**（[#1029](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1029)，同一根因覆盖 [#933](https://github.com/omdsh-dev/DSH-better-sidebar/issues/933)）：打开路径是文件夹时（会话里的目录链接、`sidebar_open` 目录、编辑器地址栏粘贴目录），`fs.read` / `fs.readPage` 返回专用错误码 `fs-directory`；`EditorHost` 捕获后把当前页签升级为文件夹窗口（`meta.dir: true` + 文件树），不再把原始 `"…" is a directory` 错误画成页签内容。升级时先把相对目标按会话工作区解析成**平台原生绝对路径**（Windows 分隔符规整、去尾部分隔符，见 `resolveNativeSidebarPath`）再作为文件夹根——host 返回的层级路径是 `path.resolve` 后的绝对路径，而 FileTree 按请求的根路径缓存层级；根是相对路径或混合斜杠时两者键不一致，文件树会永远停在「加载中」占位。
+
+- 🐞 **侧栏不再被钉死在已删除的 linked worktree 上**（[#960](https://github.com/omdsh-dev/DSH-better-sidebar/issues/960)）：worktree 被外部删除（`git worktree remove`、或直接删目录）后，进程级的路径/顶层缓存仍会把它当作活跃根目录返回，文件树报「文件夹不存在」、git 面板报「不是 git 仓库」，主仓库完好却只能重启恢复。现在缓存命中时会校验目标目录是否仍在（一次 `stat()`，相比它要避免的 ~7ms git 进程开销可忽略），已消失即失效并回落到会话 cwd 对应的仓库顶层。
+
+- 🐞 **任务管理页在 DSH 0.2.2 线上不再整页崩在 `Cannot read properties of undefined (reading 'map')`**：0.2.2 的 `agentTeam` Session 投影不再携带 `members`（上游 Team 包迁移 `122dc3af42` 把名册移出投影，wire 只剩 `enabled` / `tasks` / `failure`），而本插件仍按 0.1.7 的形状读 `team.members.map(...)` —— `members` 是 `undefined` 时这里直接抛 `TypeError`，被面板级错误边界接住，于是「任务管理」整页只剩一行红字和一个永远无效的「重试」。
+  - **影响面**：DSH **0.2.2** 线（凡带 Team 包迁移的宿主，含 0.2.2-rc.1 之后）上，只要该会话启用了 Team 模式（`agentTeam` 投影存在），打开「任务管理」即触发；与工作区、会话内容、插件配置无关。重试不会好 —— 投影的形状不会变。0.1.7 / 0.2.1 线不受影响，那些宿主的 `agentTeam` 仍然带 `members`。
+  - **修复**：名册改由 **Lead 的 `subagentCatalog`** 重建。0.2.2 的成员真源就是它 —— 团队成员即 Lead 的直接 subagent，catalog 一行一个。实现为「Lead 行 + catalog 行」，名字取 `name ?? label ?? id`；投影新增 `enabled`：为 `false` 时不画团队板，**旧宿主没有该字段时视为启用**，因此这次改动对 0.1.7 / 0.2.1 线向后兼容。
+  - **随之消失的两项**（上游已不再提供，不是本次取舍）：roster 的 `phase`（`provisioning` / `failed`）与 per-member `error`。成员状态只剩「运行中 / 待命」；一次失败的 spawn 不会在 catalog 里留下行，名册上没有它的位置。
+  - **另一个可观察变化**：团队模式下**所有**直接子 agent 都是成员，不再存在"部分成员"，所以「已完成」折叠组只在**无团队**的树里出现（成员恒为待命），同一父节点下不会再有 done / idle 两个组并存。
+  - 🧪 测试：`tests/team-projection.spec.ts` 重写为 catalog 驱动的名册（`enabled:false` 隐藏、旧宿主无 `enabled` 仍显示、Summary 的 run 位优先于 live 驻留）；`tests/tasks-model.spec.ts` 与 `tests/tasks-page.spec.tsx` 改用 catalog 名构造成员，并把"同父下 done/idle 不再共存"写进用例注释。
+
+- **Markdown 文件链接错误恢复**：Windows 路径因转义丢失分隔符时，侧栏会检查有限数量的候选路径；唯一命中时自动打开，多个命中时提供选择。文件不存在时显示可读提示，并提供复制路径、文件管理器打开和重试操作。
+
+- 🛡 **数据安全与保存竞态的一批修复**（[#1146](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1146)、[#1131](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1131)、[#1132](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1132)）：git 路径改为字面匹配（「丢弃改动」不再误伤 a1.txt 这类同名文件）、归档条目拒绝 - 开头并分隔选项、搜索单次失败不再永久禁用引擎、编辑器保存回调加过期守卫、恢复草稿带回自己的 mtime 基线（不再绕过 fs-conflict）、同源多标签页的引用记录不再互相覆盖；发布流程的 workflow_dispatch 默认 dry-run。
+
+- 📝 **Markdown / 文件链接的一批修复**（[#1154](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1154)、[#1043](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1043)、[#963](https://github.com/omdsh-dev/DSH-better-sidebar/pull/963)）：嵌套代码区掩码可稳定还原（不再把整段代码块变成 U+FFFD 占位符）、桌面壳的本地图片按页面基址解析、相对文件链接按会话 cwd 而非仓库根解析（缺失文件不再静默打开仓库根同名文件）。
+
+- 🧵 **侧聊 / 任务 / 推送通道的一批修复**（[#1152](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1152)、[#1149](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1149)、[#954](https://github.com/omdsh-dev/DSH-better-sidebar/pull/954)、[#1108](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1108)、[#1026](https://github.com/omdsh-dev/DSH-better-sidebar/pull/1026)）：切模型后新模型收到 model changed 提示、Tasks 写路由按请求重读可选服务（晚挂载不再永久 503）、agent-opens 增加应用层心跳与永不停止的指数退避重连、单实例 tab chip 标题跟随 registry、任务行与任务板使用同一状态规则。
+
+- 🔍 **mermaid 放大视图只缩放图内容**（[#829](https://github.com/omdsh-dev/DSH-better-sidebar/pull/829)）：白卡固定在视口、打开即适配，滚轮与拖拽不再连白边一起放大。
+
+- 🧩 **编辑器头部也能挂外部按钮了（`registerTabAction`，新能力 `'tabActions'`）**：文件 tab 进的是本插件的 `editor` / `code` 视图，宿主的 `sidebar.right.tab.document.actions` 插槽属于**宿主自己的**文档预览面，于是「上传到云端」「存到云盘」「在 App 中打开」这类由宿主插槽承载的按钮会整体消失（用户实测：禁用本插件后按钮才出现）。现在 `ctx.betterSidebar.registerTabAction({ id, label, title, icon, order, when, run })` 在刷新与文件树开关右侧加按钮：回调拿到 `tabId / tabType / sessionId / path / isDir / title` 与一个 `fail` 出口，失败落进编辑器上方的错误条，同一 (id, tabId) 在飞行中的重复点击被忽略，`when` 抛错只隐藏该注册。说明与「这一面为什么需要自己的扩展点」写进[指南 §7.4](docs/external-plugin-guide.md)。
+  - 🧪 测试：新增 `tests/tab-actions.spec.tsx`（10 例：能力声明与初始为空、注册序 = order 升序 + 注册序、重复 id 抛错、旧 disposer 不能拆掉新注册、dispose 清表、头部渲染与 run 上下文、挂载后注册的按钮会补上、`when` 过滤与抛错隔离、异步执行中重复点击被忽略、失败进错误条）。
+
+- 🧩 **插件可以往文件树的行菜单里加自己的动作（`registerFileAction`，新能力 `'fileActions'`）**：此前文件树的右键菜单完全由插件自己组装（打开方式 / 下载 / 上传到此目录 / 复制 / 重命名 / 删除），外部插件没有任何位置能加一项——「把这个文件传到我的云端」这类入口只能另开界面。现在 `ctx.betterSidebar.registerFileAction({ id, label, icon, row, dirs, order, when, run })` 注册的项排在内置打开/下载行之后、复制/重命名之前；`row: true` 再在行右侧「引用」按钮旁加一个悬停按钮（要求同时给 `icon`）。回调拿到的是行的**绝对路径**加上这棵树的根与会话，失败按既有策略落进文件树的错误条（`run` 抛错即 `error.message`），**树只提供入口，不替注册方上传、复制或移动任何东西**；同一 (id, path) 在飞行中的重复点击会被忽略。`when` 抛错只隐藏该注册，不打断文件树。接入面与两条约定写进[指南 §7.3](docs/external-plugin-guide.md)。
+  - 🧪 测试：新增 `tests/file-actions.spec.tsx`（12 例：注册序 = order 升序 + 注册序、重复 id 抛错、旧 disposer 不能拆掉新注册、菜单位置、绝对路径/根/会话、目录默认不认领、`when` 判定与抛错隔离、悬停按钮与 `title`/`aria-label`、无图标只进菜单、reject 落错误条且成功静默）。
+
+
+- 🎬 **侧边栏内置音视频预览**：`.mp4` / `.m4v` / `.webm` / `.ogv` / `.mov` / `.mp3` / `.m4a` / `.aac` / `.wav` / `.flac` / `.ogg` 等容器不再落进 `code` 兜底、被判二进制后只剩「下载查看」。新增内置 `media` viewer（`fetchStrategy: 'mediaUrl'`：音频走 `<audio>`、视频走 `<video>`，`preload="metadata"` 不预下整片，解码失败或地址缺失时仍保留下载链接）；`/sidebar/file` 同步补齐媒体 MIME 表与 HTTP **Range**——单段请求答 206 + `content-range`（后缀区间、越界钳制、越界起点答 416 + `bytes */size`），多段 / 非 `bytes` 头回退整份 200。播放器因此可拖时间轴、不必等整份下载；`?download=1` 的续传同样受益。
+- 🧪 测试：`tests/file-stream-route.spec.ts` 新增 Range 真机用例（窗口 / 后缀 / 越界钳制 / 416 / 回退 200 / 视频 MIME）与 `byteRangeOf` 单测；`tests/builtins.spec.ts` 钉住 `media` 的认领面与 `mediaUrl` 策略；`tests/smoke.spec.ts` 钉住媒体 MIME 表；`tests/locales.spec.ts` 的 21 种语言键集对齐覆盖新增 `viewerMedia` / `mediaUnplayable`。
+
+
+- 🧭 **Diff/内容视图补上「在资源管理器中定位 / 在应用中打开」出口**（[#1092](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1092)）：从对话 diff 卡片进入的文件视图不再是死胡同；宿主可打开本地路径时，页头在刷新/展开旁提供这两个入口，不可用的部署不显示死按钮。
+
+- ⌨️ **终端支持 Ctrl/Cmd+C 与 Ctrl/Cmd+V 复制粘贴**（[#1103](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1103)）：有选区时 Ctrl+C 复制并清空选区，没有选区时仍把 Ctrl+C 交给 shell（SIGINT）；Ctrl+V 粘贴，Ctrl+Shift+C/V 同样可用。macOS 的 Cmd+C/V 走同一条路径。
+
+- 🧭 **空白会话 + 右栏收起时，备用「展开底部面板」不再压住主题左上角按钮**（[#1157](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1157)）：主题把锚点隐藏后仍留在 DOM 里、rect 全为 0，旧逻辑把它当成真实位置并撞上 macOS 红绿灯下限；现在零尺寸锚点按不存在处理，退回右上角兜底。
+
+- 🪟 **Windows「在资源管理器中打开」对含空格 / 逗号 / # / % 的路径不再打开错误目录**（[#513](https://github.com/omdsh-dev/DSH-better-sidebar/issues/513)）：Explorer 改收 `/select,` + file URL 两个参数，URL 只转义 `%`、`,`、`#`，空格与非 ASCII 原样保留；不再让 Node 把整个 `/select,<path>` 加引号。
+
 ### v0.30.1-sparkelf.23
 
 - 🎨 **右栏 Start 页（guide）的布局归还宿主单一所有权**：删掉了 `sidebar.module.css` 里对宿主 `[data-sidebar-right-guide]` 的全局覆盖块（把宿主 guide 改成小方卡网格、隐藏快捷键 kbd 等）。guide 的视觉 owner 是宿主 `ui-sidebar-right`，插件不再跨命名空间改写它的布局；升级后右栏 Start 页跟随宿主自己的 guide 排版，宿主改 guide 标记时也不会再留下失配的覆盖规则。
