@@ -110,6 +110,8 @@ export interface DeepSeekRequestAuth {
 export interface DeepSeekAdapterOptions<Connection extends DeepSeekConnectionOptions = DeepSeekConnectionOptions> {
   /** Report unusable native Messages replay metadata without exposing content or signatures. */
   onReplayDegrade?: (detail: { provider: string; model: string; reason: string }) => void
+  /** Report a JSON-mode response format the Messages wire cannot carry; the request proceeds and the reply stays prose. */
+  onResponseFormatIgnored?: (detail: { provider: string; model: string }) => void
   /** Report extension fields omitted from one request because the merged request failed to serialize. */
   onExtensionsOmitted?: (detail: { provider: string; model: string; fields: readonly string[]; error: unknown }) => void
   /** Report an extension acceptance failure after HTTP 2xx; the request continues. */

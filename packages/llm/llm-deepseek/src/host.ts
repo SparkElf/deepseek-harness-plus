@@ -52,6 +52,7 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
   const degradedReplays = new Set<string>()
   const omittedRoutes = new Set<string>()
   const unacceptedRoutes = new Set<string>()
+  const jsonModeRoutes = new Set<string>()
   const adapter = new DeepSeekAdapter({
     ...dependencies,
     resolveUserId: () => userId ??= getOrCreateAnonymousUserId(),
@@ -60,6 +61,12 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
       if (degradedReplays.has(key)) return
       degradedReplays.add(key)
       ctx.logger.warn(`llm-deepseek: unusable Messages replay state on assistant history for route "${provider}/${model}"; sending provider-neutral content (${reason})`)
+    },
+    onResponseFormatIgnored: ({ provider, model }) => {
+      const route = `${provider}/${model}`
+      if (jsonModeRoutes.has(route)) return
+      jsonModeRoutes.add(route)
+      ctx.logger.warn(`llm-deepseek: dropped JSON-mode response format for route "${route}": the Messages wire has no JSON-mode field; the reply stays prose`)
     },
     onExtensionsOmitted: ({ provider, model, fields, error }) => {
       const route = `${provider}/${model}`

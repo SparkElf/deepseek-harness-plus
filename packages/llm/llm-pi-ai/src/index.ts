@@ -313,6 +313,12 @@ export function apply(ctx: Context, config: Config): void {
     onThinkingOmitted: ({ provider, model, count }) => {
       ctx.logger.debug(`llm-pi-ai: omitted stale thinking from ${count} assistant message(s) for route "${provider}/${model}"`)
     },
+    onResponseFormatIgnored: ({ provider, model, api }) => {
+      ctx.logger.warn(
+        `llm-pi-ai: dropped JSON-mode response format for route "${provider}/${model}":`
+        + ` protocol "${api}" has no JSON-mode request field; the reply stays prose`,
+      )
+    },
   })
   // Independent of the route set: signing in is what makes a route worth
   // adding, so the flows are offered before any profile names their provider.
