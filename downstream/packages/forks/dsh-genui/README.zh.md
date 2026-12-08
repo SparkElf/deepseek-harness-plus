@@ -11,8 +11,8 @@
   文字回答依旧完整，富交互组件即刻上线。
 </p>
 
-[![npm version](https://img.shields.io/npm/v/@changfenhuang/dsh-genui.svg?style=flat-square&color=3B82F6)](https://www.npmjs.com/package/@changfenhuang/dsh-genui)
-[![DSH Compatibility](https://img.shields.io/badge/DSH-^0.2.0--rc.1%20||%20^0.2.1--rc.1%20||%20^0.2.2--alpha.2-10B981?style=flat-square)](https://github.com/omdsh-dev/dsh-genui)
+[![npm version](https://img.shields.io/npm/v/@sparkelf/dsh-genui.svg?style=flat-square&color=3B82F6)](https://www.npmjs.com/package/@sparkelf/dsh-genui)
+[![DSH Compatibility](https://img.shields.io/badge/DSH-Web%20compatibility-10B981?style=flat-square)](.github/workflows/compatibility.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Topic: dsh-plugin](https://img.shields.io/badge/ecosystem-dsh--plugin-purple?style=flat-square)](https://github.com/topics/dsh-plugin)
@@ -36,7 +36,7 @@
 GenUI 将大模型的文本回答无缝升级为**安全、可交互的原生 DSH 界面**。
 
 > [!IMPORTANT]
-> 安装 GenUI 时请使用完整 npm 包名 **`@changfenhuang/dsh-genui`**。安装步骤见[快速开始](#-quick-start)。
+> 安装 GenUI 时请使用完整 npm 包名 **`@sparkelf/dsh-genui`**。安装步骤见[快速开始](#-quick-start)。
 
 例如当你询问「这个月订单表现如何？」，模型给出的回答不再只是一串文字，而是边打字边在正文中展开一张**可排序的数据面板**、一段**内嵌音视频**、一个**可拖拽调参的函数图像**、一组**即时判卷的测验**，或是一个**常驻的会话工作区**——文本与 UI 和谐共存，浑然一体。
 
@@ -87,7 +87,7 @@ https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 ### 1. 环境准备
 
 安装前请确认满足以下条件：
-- **DSH 版本**：`^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-alpha.2`。安装包浏览器验收覆盖 `0.2.0-rc.1`、`0.2.1-rc.3` 与 npm 精确安装的 `0.2.2-rc.1`（当前 `latest` / `next`）和 `0.2.2-alpha.2`；`0.2.1-rc.4` 与 `0.2.1-rc.5` 继续单独执行公开接口、完整单元测试与构建检查。当前 RC 与 alpha 宿主要求 **Node.js >=24.9.0**，图片集合、计算字段和地图使用官方本地回放验收；第三方侧栏接入在 rc.3 上验收。
+- **DSH 兼容性**：安装包在真实 Web 回放会话中，针对从 `0.2.0-rc.1` 到 `0.2.3-alpha.4` 的 22 个 npm 精确宿主版本完成验收。**例外：原版 `0.2.3-alpha.1` 不受支持**：它[在加载插件前就无法启动](https://github.com/deepseek-ai/deepseek-harness/discussions/14062)，请升级到 `0.2.3-alpha.2` 或更高版本。Web 矩阵使用 Node.js 24.22.3，不对原生 Desktop 构建做认证。
 - **pnpm 处于 PATH 中**：`dsh plugin` 底层依赖 pnpm。如尚未安装，请执行 `corepack enable` 或 `npm i -g pnpm`，之后**重新打开终端**，确认 `pnpm -v` 可正常输出。
 
 ### 2. 一键安装与激活
@@ -96,11 +96,11 @@ https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 
 ```sh
 # Public npm package (works without an npm account)
-dsh plugin --profile web add @changfenhuang/dsh-genui
+dsh plugin --profile web add @sparkelf/dsh-genui
 ```
 
 > [!TIP]
-> **仅作为依赖引入？** 若仅作为 Node 项目依赖引入而不注入 DSH 宿主，执行 `npm install @changfenhuang/dsh-genui` 即可。
+> **仅作为依赖引入？** 若仅作为 Node 项目依赖引入而不注入 DSH 宿主，执行 `npm install @sparkelf/dsh-genui` 即可。
 
 ### 3. 60 秒验证
 
@@ -123,7 +123,7 @@ dsh plugin --profile web add @changfenhuang/dsh-genui
 >    若在 v0.9.2 之前使用过 GitHub 源或旧组织名安装，请执行：
 >    ```sh
 >    dsh plugin --profile web remove @omdsh-dev/dsh-genui
->    dsh plugin --profile web add @changfenhuang/dsh-genui
+>    dsh plugin --profile web add @sparkelf/dsh-genui
 >    ```
 
 ---
@@ -148,6 +148,8 @@ dsh-genui Capabilities
 - **零破坏降级**：若未安装或禁用插件，`dsh-ui` 围栏将退回为优雅的 Markdown 代码块，绝不破坏会话内容。
 
 ### 2. 🎨 30+ 丰富组件生态 (Components Matrix)
+- **自由展示区（`visual`）**：模型可以直接在回答里排版票券、预览界面、绘制示意图或搭建小型交互工具。每个 visual 承载一段自包含 HTML 片段，内联 CSS、SVG 与可选 JavaScript。
+  - 组件合集中的海报编辑器支持修改标题、切换配色与图案、调整线条密度并预览效果。[组件合集](https://omdsh-dev.github.io/dsh-genui/anthology.html) · [原型源码](src/client/examples/poster-studio.ts)
 - **展示与排版**：包含指标卡（`stat`，支持 Hero 超大字号与微趋势线 Sparkline）、表格（`table`）、时间线（`timeline`）、代码对比（`diff`）、步骤条（`steps`）、文件树（`file-tree`，支持点击展开折叠）、提示卡（`callout`）、徽章（`badge`）等。
 - **内容字号**：卡片字号会随宿主「设置 → 外观 → 内容字号」增大；宿主设置为 17px 或更小时保留各组件原有字号。独立导出的 HTML 保留原有字号。
 - **高级表格**：
@@ -185,7 +187,7 @@ dsh-genui Capabilities
   - **探索成就**：内置 12 项探索趣味成就，本地计数记录使用足迹。
 
 ### 6. 🛡️ 安全沙箱与容错自愈 (Safety & Self-Healing)
-- **严格安全防线**：所有组件严格受白名单结构约束，杜绝一切外部代码注入与 `eval` 执行；**严禁索取与收集密码、API Key 等任何敏感凭据**，密码类输入强制打码且绝不持久化。
+- GenUI 对组件字段做校验。`visual` 的标记与脚本运行在与聊天隔离的沙箱文档中。GenUI 禁止索取密码与任何敏感凭据。
 - **同回合轮内自修 (Fence Steer Repair)**：若模型生成的 `dsh-ui` 围栏存在格式缺陷，插件自动捕获错误并在**同一回合内**将精确节点诊断反馈给模型，触发自主纠正与重发（可配置 `fenceFeedback: false` 关闭）。
 - **节点级自愈降级**：单个语法异常节点被静默舍弃，同级其他正常组件继续完好渲染，绝不因个别节点错误拖垮整屏界面；Mermaid 常见语法缺陷自动修复重试。
 
@@ -297,14 +299,17 @@ pnpm run test            # Run Vitest unit tests
 pnpm run check:host-api dsh-v0.2.1-rc.3  # Check the retained rc.3 host API
 pnpm run check:host-api dsh-v0.2.1-rc.4  # Check the earlier rc.4 API
 pnpm run check:host-api dsh-v0.2.1-rc.5  # Check the earlier rc.5 API, full suite and build
-pnpm run check:host-api dsh-v0.2.2-rc.1  # Check the current npm latest / next API, full suite and build
+pnpm run check:host-api dsh-v0.2.2-rc.1  # Check the earlier 0.2.2 RC API, full suite and build
+pnpm run check:host-api dsh-v0.2.2-rc.5  # Check the current RC API, full suite and build
 pnpm run check:host-api dsh-v0.2.2-alpha.2  # Check the supported npm alpha API, full suite and build
 node scripts/verify-pack.mjs --keep  # Verify and inspect npm tarball
 ```
 
 ### End-to-End (E2E) Testing
 
-CI and the release workflow install `0.2.2-alpha.2` from npm with `node scripts/prepare-published-host.mjs 0.2.2-alpha.2`, then verify the packed plugin in a fresh web profile. This lane uses `DSH_HOST_LAYOUT=registry` and `DSH_HOST_VERSION=0.2.2-alpha.2` with the returned `DSH_ROOT` and `DSH_BIN`; the source-host lanes remain pinned to their official tags. The same registry-host lane also installs `0.2.2-rc.1`, with `DSH_HOST_VERSION=0.2.2-rc.1`. Registry-host checks pin Cordis framework dependencies to the versions recorded in each host’s published manifest so later dependency resolution cannot change the host graph. Both current RC and alpha API, gallery/computed and Linux Map checks must pass before npm publication. Actions use official local replay; Android device and original Windows Desktop acceptance remain separate.
+CI and the release workflow use `scripts/prepare-published-host.mjs` to install exact npm hosts `0.2.2-rc.5` and `0.2.2-alpha.2` for browser checks in fresh web profiles. Set `DSH_HOST_LAYOUT=registry` and `DSH_HOST_VERSION` to the exact version, and use the returned `DSH_ROOT` and `DSH_BIN`. The setup pins Cordis dependencies to each host's published manifest. Gallery, computed fields and Linux Map use official local replay. Source-host jobs stay pinned to official tags, with third-party sidebar integration checked on `0.2.1-rc.3`.
+
+CI checks prompt assembly and a real Web conversation with the packed plugin on `0.2.3-alpha.3` and `0.2.3-alpha.4`, using Node.js `24.22.3`. The [exact-version matrix](scripts/compat-host-versions.json) installs one identical tarball on all 23 npm-released hosts from 0.2.0-rc.1 through 0.2.3-alpha.4, opens a real deterministic Web conversation, verifies a table and a schedule, and checks a single round-trip action. The release job publishes that same tarball only after the matrix and existing deeper release checks pass. Web checks are not native Desktop or physical-device acceptance.
 
 - **Visual E2E Smoke (No Model API Key Required)**:
   ```sh
@@ -323,7 +328,7 @@ To customize plugin behaviors, add configurations under `cordis.patch.yml` in yo
 
 ```yaml
 - id: genui
-  name: '@changfenhuang/dsh-genui'
+  name: '@sparkelf/dsh-genui'
   config:
     renderUiTool: false   # Disable registering the render_ui tool card (fences and panel remain active)
     fenceFeedback: false  # Disable automatic same-turn steer correction on malformed fences
@@ -348,7 +353,7 @@ If a compatible loader or model-invocable GenUI skill is unavailable, a compact 
 
 ### Embedding into Other Applications
 
-You can import `GenuiBlock`, `GenuiActionContext`, and `processGenuiSpec` from `@changfenhuang/dsh-genui/embed` to embed the renderer into any React application supporting CSS Modules.
+You can import `GenuiBlock`, `GenuiActionContext`, and `processGenuiSpec` from `@sparkelf/dsh-genui/embed` to embed the renderer into any React application supporting CSS Modules.
 
 ### dsh-go integration
 
@@ -403,7 +408,7 @@ DSH plugin management calls `pnpm` under the hood. Run `corepack enable` or `npm
 <details>
 <summary><strong>Q: npm install returns 404?</strong></summary>
 
-The package is public and requires no login. Verify the package name via `npm view @changfenhuang/dsh-genui version`. If a version was published very recently, allow a few moments for registry mirrors to synchronize.
+The package is public and requires no login. Verify the package name via `npm view @sparkelf/dsh-genui version`. If a version was published very recently, allow a few moments for registry mirrors to synchronize.
 </details>
 
 <details>
@@ -411,15 +416,15 @@ The package is public and requires no login. Verify the package name via `npm vi
 
 Heavier engines are lazy-loaded through plugin-provided static routes upon their first appearance. Hard refresh your browser (`Cmd + Shift + R`). If the issue persists, reinstall the package:
 ```sh
-dsh plugin --profile web remove @changfenhuang/dsh-genui
-dsh plugin --profile web add @changfenhuang/dsh-genui
+dsh plugin --profile web remove @sparkelf/dsh-genui
+dsh plugin --profile web add @sparkelf/dsh-genui
 ```
 </details>
 
 <details>
 <summary><strong>Q: 渲染 dsh-ui 时界面出现白屏？</strong></summary>
 
-当前版本要求 DSH `^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-alpha.2`。如运行在较老版本的 DSH 上可能存在 React 上下文兼容问题，请升级 DSH 宿主。
+当前版本要求 DSH `^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2`。如运行在较老版本的 DSH 上可能存在 React 上下文兼容问题，请升级 DSH 宿主。
 </details>
 
 ---

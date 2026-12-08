@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-genui/README.md
 /genui-for-deepseek-harness:
-  en: a41d33c83470caae
-  zh: eb8ed27136e7d60f
+  en: bdc5085e530881de
+  zh: 545902fd08809217
 /genui-for-deepseek-harness/real-interface-showcase:
   en: a5388c7ea2e75546
   zh: 77635bd47c2da8af
@@ -21,14 +21,14 @@
   en: 8ec74775c35e8133
   zh: 041de6b4cd4d0f81
 /genui-for-deepseek-harness/quick-start/1-prerequisites:
-  en: 905ba040bc3cfd8c
-  zh: c711039091550d20
+  en: da84c6af495f218d
+  zh: ec9b45ac05277d9f
 /genui-for-deepseek-harness/quick-start/2-install-activate:
-  en: ef6d0431d0b35224
-  zh: c853d6843918a1bc
+  en: 6ced547a93d6e2e0
+  zh: 9441a449bb7b0599
 /genui-for-deepseek-harness/quick-start/3-verify-in-60-seconds:
-  en: 4fcdc2ecc408aef6
-  zh: 211796f59c0e54bc
+  en: 539b94f5943a25db
+  zh: f9c66ef9a568666e
 /genui-for-deepseek-harness/capability-matrix:
   en: a3bccc72471318be
   zh: 2d2651a40262ce93
@@ -36,8 +36,8 @@
   en: ea9b3d5423cb3d0e
   zh: a9a77ad7491bebe0
 /genui-for-deepseek-harness/capability-matrix/2-30-component-ecosystem:
-  en: e9e995d242f3fb16
-  zh: 2ac441ca7f64b4d3
+  en: aae42b110df6fbb2
+  zh: ca2c0843569c88b4
 /genui-for-deepseek-harness/capability-matrix/3-local-first-responsiveness:
   en: df33844aa8ababb3
   zh: ff8259cb5c68de84
@@ -48,8 +48,8 @@
   en: 017dbdf1d991aa55
   zh: e8c24169dae374a9
 /genui-for-deepseek-harness/capability-matrix/6-sandboxing-guards-self-healing:
-  en: 5bcdc0665aeec72b
-  zh: 9893da14c70d2a0b
+  en: a66a8f1e86a2ba68
+  zh: 93f3b74912ce0690
 /genui-for-deepseek-harness/quick-examples:
   en: 8537f6fde2075dd2
   zh: fad1f41b8b92e914
@@ -75,14 +75,14 @@
   en: 27822ef8fecceebf
   zh: 27822ef8fecceebf
 /genui-for-deepseek-harness/developer-guide/end-to-end-e2e-testing:
-  en: b18e5ec39a27fbd7
-  zh: b18e5ec39a27fbd7
+  en: 81a97620633d44e7
+  zh: 81a97620633d44e7
 /genui-for-deepseek-harness/developer-guide/advanced-profile-configurations:
   en: 05c2b1606ddcc402
   zh: 05c2b1606ddcc402
 /genui-for-deepseek-harness/developer-guide/embedding-into-other-applications:
-  en: e324a1e5e1305bc0
-  zh: e324a1e5e1305bc0
+  en: 634b5cad9f30019d
+  zh: 634b5cad9f30019d
 /genui-for-deepseek-harness/developer-guide/dsh-go-integration:
   en: 497d966076ddc9bb
   zh: 497d966076ddc9bb
@@ -93,8 +93,8 @@
   en: 51f5892b9a0c5150
   zh: 51f5892b9a0c5150
 /genui-for-deepseek-harness/faq-troubleshooting:
-  en: e33190edbbacea2e
-  zh: 13b6e36546df349c
+  en: 633793e562529415
+  zh: 8ee0d3ca7cbfd113
 /genui-for-deepseek-harness/roadmap-evaluation:
   en: 82beca33bcf8a3d2
   zh: 73844d1e07a585df

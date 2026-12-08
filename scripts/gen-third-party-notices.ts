@@ -104,6 +104,8 @@ export function isOwnerAuthorizedRuntime(name: string): boolean {
 const OVERRIDES: Record<string, { license?: string; repo?: string }> = {
   '@anysearch/anysearch-dsh': { license: 'MIT', repo: 'https://github.com/anysearch-team/anysearch-dsh' },
   ssh2: { license: 'MIT', repo: 'https://github.com/mscdex/ssh2' },
+  // npm package.json omits `license`; the shipped LICENSE is Apache-2.0 (Twitter, Inc.).
+  'twitter-text': { license: 'Apache-2.0', repo: 'https://github.com/twitter/twitter-text' },
   // Rust workspaces publishing npm bins without `license` in package.json.
   'oxlint': { license: 'MIT', repo: 'https://github.com/oxc-project/oxc' },
   'oxlint-tsgolint': { license: 'MIT', repo: 'https://github.com/oxc-project/tsgolint' },
