@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 /**
- * The plaza tab's public-market section: ClawHub rows browse out of the box with
- * a source badge, the unconfigured skills.sh source shows its needs-auth hint
- * without emptying the page, and an install only posts after the confirmation
- * dialog — carrying confirmed=true — while cancel posts nothing.
+ * The plaza tab's public-market section: ClawHub entries browse out of the box
+ * as rows in the built-in section's shape — category pills, file icon, inline
+ * source badge, one description line, install on the right edge — the
+ * unconfigured skills.sh source keeps its needs-auth chip and an explicit
+ * status row without emptying the page, and an install only posts after the
+ * confirmation dialog — carrying confirmed=true — while cancel posts nothing.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentProps } from 'react'
@@ -76,7 +78,7 @@ function mount(): void {
 }
 
 describe('plaza public market', () => {
-  it('browses clawhub out of the box and shows the skills.sh needs-auth hint', async () => {
+  it('browses clawhub out of the box as rows and shows the skills.sh needs-auth hint', async () => {
     stubFetch([])
     mount()
     await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
@@ -88,6 +90,48 @@ describe('plaza public market', () => {
     const chip = document.querySelector('[data-market-source="skills-sh"][data-market-state="needs-auth"]')
     expect(chip?.textContent).toContain('未配置 Vercel OIDC token')
     expect(document.querySelector('[data-market-card="docx"]')).toBeTruthy()
+  })
+
+  it('renders the built-in row shape: icon, one description line, install on the right edge', async () => {
+    stubFetch([])
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
+    const row = document.querySelector('[data-market-card="pdf"]') as HTMLElement
+    // The row carries the shared market-row structure, not a bordered card.
+    expect(row.tagName).toBe('LI')
+    expect(row.querySelector('svg')).toBeTruthy()
+    expect(row.textContent).toContain('PDF toolkit')
+    expect(row.querySelector('[data-market-badge="clawhub"]')).toBeTruthy()
+    const install = [...row.querySelectorAll('button')].find(button => button.textContent === '安装')
+    expect(install).toBeTruthy()
+    // No card-grid metadata faces remain on the row.
+    expect(row.textContent).not.toContain('安装量')
+  })
+
+  it('filters rows through the category pill row shared with the built-in section', async () => {
+    stubFetch([])
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
+    const pills = document.querySelector('[data-market-categories]') as HTMLElement
+    expect(pills.textContent).toContain('全部')
+    expect(pills.textContent).toContain('文档写作')
+    fireEvent.click(screen.getByRole('button', { name: /文档写作/ }))
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeNull())
+    expect(document.querySelector('[data-market-card="docx"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '全部' }))
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
+  })
+
+  it('keeps an explicit same-shape status row for the needs-auth source', async () => {
+    stubFetch([])
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
+    const rows = document.querySelector('[data-market-source-rows]') as HTMLElement
+    const status = rows.querySelector('[data-market-source="skills-sh"][data-market-state="needs-auth"]') as HTMLElement
+    expect(status.tagName).toBe('LI')
+    expect(status.textContent).toContain('skills.sh')
+    expect(status.textContent).toContain('未配置 Vercel OIDC token，未启用')
+    expect(status.getAttribute('title')).toBe('Vercel OIDC token not configured')
   })
 
   it('installs only after the confirmation dialog, with confirmed=true', async () => {

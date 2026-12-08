@@ -436,6 +436,12 @@
   border-radius: 10px;
 }
 
+/* A market source-status row reuses the row shape without a click action. */
+.rowMainStatic {
+  composes: rowMain;
+  cursor: default;
+}
+
 .rowBody {
   display: flex;
   flex: 1;
@@ -1461,7 +1467,7 @@
   min-height: 160px;
 }
 
-/* Public-market section: head row, source status chips, and entry cards. */
+/* Public-market section: head row, source status chips, and market rows. */
 .marketHead {
   display: flex;
   align-items: center;
@@ -1502,35 +1508,6 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.marketCard {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-1);
-}
-
-.marketCardTop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.marketName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 22px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .marketBadge {
   display: inline-flex;
   align-items: center;
@@ -1547,40 +1524,6 @@
 
 .marketBadgeCapability {
   color: var(--dsw-alias-label-tertiary);
-}
-
-.marketOrigin {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 18px;
-  overflow-wrap: anywhere;
-}
-
-.marketDesc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.marketMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.marketEnd {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-  padding-top: 4px;
 }
 
 .marketConfirmRow {

@@ -1,16 +1,26 @@
 /**
  * The public-market share of the plaza tab: browses the aggregated ClawHub and
- * optional skills.sh listings, and installs one entry only after the user
- * confirms its source and risk notice in a dialog. The internal DataOps plaza
- * section renders beside it through the page's slot when that plugin is mounted.
+ * optional skills.sh listings in the same row shape as the built-in and
+ * personal sections — a category pill row, a semantic file icon, the name with
+ * an inline source badge, one description line, and the install action on the
+ * row's right edge where the invocation switch sits on installed rows. A
+ * source that cannot answer (needs-auth, error, rate-limited) keeps an explicit
+ * status row of the same shape naming its state. An install posts only after
+ * the user confirms the entry's source and risk notice in a dialog. The
+ * internal DataOps plaza section renders beside it through the page's slot
+ * when that plugin is mounted.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/MarketSection
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconDownloadOutlineRegular, IconRefreshOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconDownloadOutlineRegular, IconRefreshOutlineRegular, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillApi } from './api.ts'
 import type { MarketListing, MarketSkill, MarketSourceId, MarketSourceState } from './api.ts'
+import { categoryCounts, classifySkill, type SkillCategory } from './categories.ts'
+import { CategoryPill } from './CategoryPill.tsx'
+import { SkillFileIcon } from './SkillFileIcon.tsx'
+import { Burger } from './mobile.tsx'
 import type { SkillCenterLocaleKey } from './locales.ts'
 import css from './SkillCenterPage.module.css'
 
@@ -35,6 +45,9 @@ const STATE_KEY: Record<MarketSourceState, SkillCenterLocaleKey> = {
   'rate-limited': 'market.sourceRateLimited',
 }
 
+/** The source states that keep an explicit status row beside the listing. */
+const BLOCKED_STATES: readonly MarketSourceState[] = ['needs-auth', 'error', 'rate-limited']
+
 /** Props the plaza tab passes to the market section. */
 export interface MarketSectionProps {
   /** The page's current search text, shared with every other section. */
@@ -56,6 +69,8 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   const [confirm, setConfirm] = useState<MarketSkill | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [category, setCategory] = useState<SkillCategory | 'all'>('all')
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -84,6 +99,11 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
     }
   }
 
+  const toggleDrawer = useCallback(() => { setDrawerOpen(value => !value) }, [])
+  const selectAllCategory = useCallback(() => { setCategory('all') }, [])
+  const selectCategory = useCallback((value: SkillCategory) => { setCategory(value) }, [])
+  const openConfirm = useCallback((skill: MarketSkill) => { setConfirm(skill) }, [])
+
   const head = (count: number | null): ReactNode => (
     <div className={css.marketHead}>
       <h2 className={css.groupTitle}>
@@ -111,6 +131,10 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
 
   const { listing } = state
   const countOf = (source: MarketSourceId): number => listing.skills.filter(skill => skill.source === source).length
+  const classified = listing.skills.map(skill => ({ skill, category: classifySkill({ name: skill.name, description: skill.description }) }))
+  const counts = categoryCounts(classified.map(row => row.category))
+  const shown = category === 'all' ? classified : classified.filter(row => row.category === category)
+  const blocked = listing.sources.filter(status => BLOCKED_STATES.includes(status.state))
   return (
     <section data-market-section>
       {head(listing.skills.length)}
@@ -124,31 +148,72 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
         ))}
       </div>
       {notice === null ? null : <p className={css.status} role="status">{notice}</p>}
-      {listing.skills.length === 0 ? <div className={css.status}>{t('market.empty')}</div> : null}
-      <ul className={css.cards}>
-        {listing.skills.map(skill => (
-          <li key={skill.source + ':' + skill.id} className={css.marketCard} data-market-card={skill.name} data-market-source={skill.source}>
-            <div className={css.marketCardTop}>
-              <span className={css.marketName}>{skill.displayName ?? skill.name}</span>
-              <span className={css.marketBadge} data-market-badge={skill.source}>
-                {t(SOURCE_LABEL_KEY[skill.source])}
-                <span className={css.marketBadgeCapability}>{SOURCE_PUBLISHABLE[skill.source] ? t('market.publishable') : t('market.readOnly')}</span>
-              </span>
-            </div>
-            {skill.origin === undefined ? null : <div className={css.marketOrigin}>{skill.origin}</div>}
-            <div className={css.marketDesc}>{skill.description ?? ''}</div>
-            <div className={css.marketMeta}>
-              {skill.installs === undefined ? null : <span>{t('market.installs')} {skill.installs}</span>}
-              {skill.tags.map(tag => <span key={tag} className={css.mark}>{tag}</span>)}
-            </div>
-            <div className={css.marketEnd}>
-              <Button variant="outline" size="sm" icon={<IconDownloadOutlineRegular size={14} />} disabled={busy} onClick={() => { setConfirm(skill) }}>
-                {t('market.install')}
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {counts.length > 0 ? (
+        <Burger open={drawerOpen} onToggle={toggleDrawer} label={t('filter.label')}>
+          <div className={css.pills} role="group" aria-label={t('filter.label')} data-market-categories>
+            <Pill active={category === 'all'} onClick={selectAllCategory}>{t('filter.all')}</Pill>
+            {counts.map(({ category: value, count }) => (
+              <CategoryPill
+                key={value}
+                value={value}
+                active={category === value}
+                count={count}
+                label={t(('category.' + value) as SkillCenterLocaleKey)}
+                onSelect={selectCategory}
+              />
+            ))}
+          </div>
+        </Burger>
+      ) : null}
+      {blocked.length === 0 ? null : (
+        <ul className={css.cards} data-market-source-rows>
+          {blocked.map(status => (
+            <li
+              key={status.source}
+              className={css.row}
+              data-market-source={status.source}
+              data-market-state={status.state}
+              {...status.message === undefined ? {} : { title: status.message }}
+            >
+              <div className={css.rowMainStatic}>
+                <SkillFileIcon name={status.source} category="general" size={40} />
+                <span className={css.rowBody}>
+                  <span className={css.rowTitleRow}>
+                    <span className={css.rowTitle}>{t(SOURCE_LABEL_KEY[status.source])}</span>
+                  </span>
+                  <span className={css.rowSummary}>{t(STATE_KEY[status.state])}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {shown.length === 0 ? <div className={css.status}>{t('market.empty')}</div> : (
+        <ul className={css.cards} data-market-list>
+          {shown.map(({ skill, category: skillCategory }) => (
+            <li key={skill.source + ':' + skill.id} className={css.row} data-market-card={skill.name} data-market-source={skill.source} data-category={skillCategory}>
+              <button type="button" className={css.rowMain} onClick={() => { openConfirm(skill) }}>
+                <SkillFileIcon name={skill.name} category={skillCategory} description={skill.description} size={40} />
+                <span className={css.rowBody}>
+                  <span className={css.rowTitleRow}>
+                    <span className={css.rowTitle}>{skill.displayName ?? skill.name}</span>
+                    <span className={css.marketBadge} data-market-badge={skill.source}>
+                      {t(SOURCE_LABEL_KEY[skill.source])}
+                      <span className={css.marketBadgeCapability}>{SOURCE_PUBLISHABLE[skill.source] ? t('market.publishable') : t('market.readOnly')}</span>
+                    </span>
+                  </span>
+                  <span className={css.rowSummary}>{skill.description ?? ''}</span>
+                </span>
+              </button>
+              <div className={css.rowEnd}>
+                <Button variant="outline" size="sm" icon={<IconDownloadOutlineRegular size={14} />} disabled={busy} onClick={() => { openConfirm(skill) }}>
+                  {t('market.install')}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       <Modal
         open={confirm !== null}
         onClose={() => { if (!busy) setConfirm(null) }}

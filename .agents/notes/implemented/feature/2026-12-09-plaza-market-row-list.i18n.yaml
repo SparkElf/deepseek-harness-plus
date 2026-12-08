@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-plaza-market-row-list.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-09-plaza-market-row-list.md
+/agent-note-plaza-public-market-row-list:
+  en: 55d377fb0e8c94d6
+  zh: 599b184f71094149
+/agent-note-plaza-public-market-row-list/problem:
+  en: d3b028cde0bc0b62
+  zh: b883c85bd502ba64
+/agent-note-plaza-public-market-row-list/decision:
+  en: 768c706e506f935d
+  zh: 40953a286b8c9383
+/agent-note-plaza-public-market-row-list/alternatives-considered:
+  en: 15a8d82783639432
+  zh: de6f847215e606a5
+/agent-note-plaza-public-market-row-list/consequences:
+  en: 70a0aa72bd3399f5
+  zh: 73bcd1559ac0cf81
+/agent-note-plaza-public-market-row-list/testing:
+  en: 9ae396ada3586b73
+  zh: e03467db1e220354
+/agent-note-plaza-public-market-row-list/related:
+  en: d7a6069ad133d813
+  zh: 921b1d706e15eeec
