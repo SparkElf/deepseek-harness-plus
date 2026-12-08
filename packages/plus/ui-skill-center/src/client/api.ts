@@ -16,6 +16,8 @@ const API = {
   file: 'api/dsh-skill-center/file',
   translationProgress: 'api/dsh-skill-center/translation-progress',
   installGithub: 'api/dsh-skill-center/install-github',
+  market: 'api/dsh-skill-center/market',
+  marketInstall: 'api/dsh-skill-center/market/install',
   plaza: 'integrations/dataops/skill-plaza',
   reviewContext: 'integrations/dataops/review-context',
   rbac: 'integrations/dataops/rbac',
@@ -151,6 +153,91 @@ export class PlazaUnavailableError extends Error {}
 /** One thrown API error carrying the host's message. */
 export class ApiError extends Error {}
 
+/** The public markets the host aggregates. */
+export type MarketSourceId = 'clawhub' | 'skills-sh'
+
+/** What one market source could do on the last read. */
+export type MarketSourceState = 'ok' | 'stale' | 'error' | 'needs-auth' | 'rate-limited'
+
+/** One market source's outcome, reported beside the merged rows. */
+export interface MarketSourceStatus {
+  source: MarketSourceId
+  state: MarketSourceState
+  message?: string
+  fetchedAt?: string
+}
+
+/** One public-market entry as the host serves it. */
+export interface MarketSkill {
+  source: MarketSourceId
+  id: string
+  name: string
+  displayName?: string
+  description?: string
+  tags: string[]
+  installs?: number
+  updatedAt?: string
+  url?: string
+  origin?: string
+  risk?: { suspicious?: boolean; verdict?: 'clean' | 'suspicious' | 'malicious' }
+}
+
+/** The merged market listing and every source's outcome. */
+export interface MarketListing {
+  query: string
+  skills: MarketSkill[]
+  sources: MarketSourceStatus[]
+}
+
+/** The market source ids the client accepts from the wire. */
+const MARKET_SOURCE_IDS: readonly MarketSourceId[] = ['clawhub', 'skills-sh']
+
+/** Narrow one wire row to a market entry; anything else is dropped. */
+function asMarketSkill(value: unknown): MarketSkill | null {
+  if (typeof value !== 'object' || value === null) return null
+  const row = value as Record<string, unknown>
+  const source = MARKET_SOURCE_IDS.find(id => id === row.source)
+  if (source === undefined || typeof row.id !== 'string' || typeof row.name !== 'string') return null
+  const risk = typeof row.risk === 'object' && row.risk !== null ? row.risk as Record<string, unknown> : undefined
+  const verdict = risk?.verdict === 'clean' || risk?.verdict === 'suspicious' || risk?.verdict === 'malicious' ? risk.verdict : undefined
+  return {
+    source,
+    id: row.id,
+    name: row.name,
+    ...typeof row.displayName === 'string' ? { displayName: row.displayName } : {},
+    ...typeof row.description === 'string' ? { description: row.description } : {},
+    tags: Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+    ...typeof row.installs === 'number' ? { installs: row.installs } : {},
+    ...typeof row.updatedAt === 'string' ? { updatedAt: row.updatedAt } : {},
+    ...typeof row.url === 'string' ? { url: row.url } : {},
+    ...typeof row.origin === 'string' ? { origin: row.origin } : {},
+    ...risk === undefined ? {} : { risk: { ...risk.suspicious === true ? { suspicious: true } : {}, ...verdict === undefined ? {} : { verdict } } },
+  }
+}
+
+/** Narrow the market listing payload at the wire boundary. */
+function asMarketListing(value: unknown): MarketListing {
+  const row = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  const skills = Array.isArray(row.skills) ? row.skills.flatMap(entry => asMarketSkill(entry) ?? []) : []
+  const sources = Array.isArray(row.sources)
+    ? row.sources.flatMap(entry => {
+      if (typeof entry !== 'object' || entry === null) return []
+      const status = entry as Record<string, unknown>
+      const source = MARKET_SOURCE_IDS.find(id => id === status.source)
+      const rawState = typeof status.state === 'string' ? status.state : undefined
+      const state = rawState === 'ok' || rawState === 'stale' || rawState === 'error' || rawState === 'needs-auth' || rawState === 'rate-limited' ? rawState : undefined
+      if (source === undefined || state === undefined) return []
+      return [{
+        source,
+        state,
+        ...typeof status.message === 'string' ? { message: status.message } : {},
+        ...typeof status.fetchedAt === 'string' ? { fetchedAt: status.fetchedAt } : {},
+      }]
+    })
+    : []
+  return { query: typeof row.query === 'string' ? row.query : '', skills, sources }
+}
+
 /** Skill center API client. */
 export class SkillApi {
   /** Fetch the grouped skill list. */
@@ -185,6 +272,25 @@ export class SkillApi {
   /** Install the skills a GitHub repository holds into the user skill root. */
   async installGithub(url: string): Promise<{ ok: true; installed: string[]; repo: string }> {
     return this.request(routeUrl(API.installGithub), { method: 'POST', body: { url } })
+  }
+
+  /**
+   * Read the aggregated public market.
+   * @param query - search text; empty browses each source's popular list.
+   * @returns the merged listing and every source's status.
+   */
+  async market(query: string): Promise<MarketListing> {
+    const url = query.trim() === '' ? routeUrl(API.market) : routeUrl(API.market) + '?q=' + encodeURIComponent(query)
+    return asMarketListing(await this.request<unknown>(url))
+  }
+
+  /**
+   * Install one confirmed market entry into the user skill root.
+   * @param payload - the entry's source and id, with the user's confirmation.
+   * @returns the installed skill names.
+   */
+  async marketInstall(payload: { source: MarketSourceId; id: string; confirmed: true }): Promise<{ ok: true; installed: string[] }> {
+    return this.request(routeUrl(API.marketInstall), { method: 'POST', body: payload })
   }
 
   /**
