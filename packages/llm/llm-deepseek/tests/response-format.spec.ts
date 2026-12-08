@@ -20,8 +20,8 @@ describe('GenerateOptions.responseFormat', () => {
     const llm = adapter({ baseURL: http.url }, { onResponseFormatIgnored: detail => ignored.push(detail) })
     await chunks(llm.stream(options({ responseFormat: 'json_object' })))
     await chunks(llm.stream(options({ responseFormat: 'json_object' })))
-    expect(http.requests[0].body).not.toHaveProperty('response_format')
-    expect(http.requests[1].body).not.toHaveProperty('response_format')
+    expect(http.requests[0]!.body).not.toHaveProperty('response_format')
+    expect(http.requests[1]!.body).not.toHaveProperty('response_format')
     expect(ignored).toEqual([{ provider: 'deepseek-official', model: MODEL }, { provider: 'deepseek-official', model: MODEL }])
   })
 
@@ -30,7 +30,7 @@ describe('GenerateOptions.responseFormat', () => {
     const ignored: unknown[] = []
     const llm = adapter({ baseURL: http.url }, { onResponseFormatIgnored: detail => ignored.push(detail) })
     await chunks(llm.stream(options()))
-    expect(http.requests[0].body).not.toHaveProperty('response_format')
+    expect(http.requests[0]!.body).not.toHaveProperty('response_format')
     expect(ignored).toEqual([])
   })
 })
