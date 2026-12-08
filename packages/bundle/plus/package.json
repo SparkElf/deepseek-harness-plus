@@ -123,7 +123,7 @@
         "@deepseek-ai/dsh-spill": "0.2.3-alpha.4",
         "@anysearch/anysearch-dsh": "0.1.8",
         "@deepseek-ai/dsh-workflow": "0.2.3-alpha.4",
-        "@sparkelf/dsh-artifact-app": "0.1.5",
+        "@sparkelf/dsh-artifact-app": "0.1.7",
         "@sparkelf/dsh-dataops-managed": "0.4.5",
         "@sparkelf/dsh-data-insight": "0.1.2",
         "@sparkelf/dsh-frontend-dev": "0.1.1",
