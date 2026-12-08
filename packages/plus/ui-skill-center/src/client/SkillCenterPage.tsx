@@ -32,6 +32,7 @@ import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-
 import type {} from './slot-contract.ts'
 import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'
+import { CategoryPill } from './CategoryPill.tsx'
 import { SkillRow } from './SkillRow.tsx'
 import { SkillDetail } from './SkillDetail.tsx'
 import { MarketSection } from './MarketSection.tsx'
@@ -120,23 +121,6 @@ function DraftField({ label, children }: { label: string; children: ReactNode })
       <span className={css.fieldLabel}>{label}</span>
       {children}
     </div>
-  )
-}
-
-/** One category filter pill; module-level so its click handler stays stable per value. */
-function CategoryPill({ value, active, count, label, onSelect }: {
-  value: SkillCategory
-  active: boolean
-  count: number
-  label: string
-  onSelect: (value: SkillCategory) => void
-}): ReactNode {
-  const click = useCallback(() => { onSelect(value) }, [onSelect, value])
-  return (
-    <Pill active={active} onClick={click}>
-      {label}
-      <span className={css.pillCount}>{count}</span>
-    </Pill>
   )
 }
 
