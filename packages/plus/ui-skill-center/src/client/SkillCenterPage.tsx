@@ -34,6 +34,7 @@ import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'
 import { SkillRow } from './SkillRow.tsx'
 import { SkillDetail } from './SkillDetail.tsx'
+import { MarketSection } from './MarketSection.tsx'
 import { Burger, SafeArea, TabBar } from './mobile.tsx'
 import {
   categoryCounts, classifySkill, parseGitHubRepo, sourceLabelKey,
@@ -846,9 +847,8 @@ export function SkillCenterPage({
 
                 {tab === 'plaza' ? (
                   <div className={css.plazaPanel} data-plaza-panel>
-                    {renderSlot('skill-center.section', { query }, {
-                      fallback: <div className={css.status}>{t('plaza.sectionFallback')}</div>,
-                    })}
+                    <MarketSection query={query} t={t} onInstalled={() => { void load() }} />
+                    {renderSlot('skill-center.section', { query }, { fallback: null })}
                   </div>
                 ) : null}
               </div>

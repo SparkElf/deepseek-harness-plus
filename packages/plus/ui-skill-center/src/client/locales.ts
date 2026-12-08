@@ -78,7 +78,31 @@ export interface SkillCenterLocale {
   'plaza.scopeForbidden': string
   'plaza.scopeHintAdmin': string
   'plaza.scopeHintUser': string
-  'plaza.sectionFallback': string
+  'market.title': string
+  'market.empty': string
+  'market.failed': string
+  'market.retry': string
+  'market.refresh': string
+  'market.install': string
+  'market.installed': string
+  'market.installFailed': string
+  'market.confirmTitle': string
+  'market.confirm': string
+  'market.riskWarning': string
+  'market.riskSuspicious': string
+  'market.overwriteHint': string
+  'market.source': string
+  'market.origin': string
+  'market.installs': string
+  'market.publishable': string
+  'market.readOnly': string
+  'market.source.clawhub': string
+  'market.source.skills-sh': string
+  'market.sourceOk': string
+  'market.sourceStale': string
+  'market.sourceError': string
+  'market.needsAuth': string
+  'market.sourceRateLimited': string
   'filter.all': string
   'filter.label': string
   'group.viewAll': string
@@ -203,7 +227,31 @@ export const zh: SkillCenterLocale = {
   'plaza.scopeForbidden': '无权选择该范围，请改用部门专属或私有',
   'plaza.scopeHintAdmin': '超管/管理员可选全局或任意部门',
   'plaza.scopeHintUser': '普通用户/部门管理员只能选本部门或私有',
-  'plaza.sectionFallback': '技能广场服务未就绪，暂时无法浏览',
+  'market.title': '公开技能市场',
+  'market.empty': '没有匹配的技能。',
+  'market.failed': '市场加载失败，请重试。',
+  'market.retry': '重试',
+  'market.refresh': '刷新',
+  'market.install': '安装',
+  'market.installed': '已安装到用户技能目录。',
+  'market.installFailed': '安装未完成，请重试。',
+  'market.confirmTitle': '安装公开技能',
+  'market.confirm': '确认安装',
+  'market.riskWarning': '第三方公开内容，未经本工作区审核；安装前请确认来源可信。',
+  'market.riskSuspicious': '来源标记该技能可疑，请谨慎。',
+  'market.overwriteHint': '同名本地技能将被覆盖。',
+  'market.source': '来源',
+  'market.origin': '出处',
+  'market.installs': '安装量',
+  'market.publishable': '可发布',
+  'market.readOnly': '只读',
+  'market.source.clawhub': 'ClawHub',
+  'market.source.skills-sh': 'skills.sh',
+  'market.sourceOk': '正常',
+  'market.sourceStale': '展示缓存',
+  'market.sourceError': '暂不可达',
+  'market.needsAuth': '未配置 Vercel OIDC token，未启用',
+  'market.sourceRateLimited': '限流退避中',
   'filter.all': '全部',
   'filter.label': '按分类筛选',
   'group.viewAll': '查看全部',
@@ -325,7 +373,31 @@ export const en: SkillCenterLocale = {
   'plaza.scopeForbidden': 'You cannot use that visibility; pick department or private',
   'plaza.scopeHintAdmin': 'Super admins/admins may publish globally or to any department',
   'plaza.scopeHintUser': 'Users and department admins may publish to their own department or privately',
-  'plaza.sectionFallback': 'The skill plaza is not available yet',
+  'market.title': 'Public skill markets',
+  'market.empty': 'No matching skills.',
+  'market.failed': 'The market could not be loaded. Try again.',
+  'market.retry': 'Try again',
+  'market.refresh': 'Refresh',
+  'market.install': 'Install',
+  'market.installed': 'Installed into your user skill root.',
+  'market.installFailed': 'The install could not be completed. Try again.',
+  'market.confirmTitle': 'Install public skill',
+  'market.confirm': 'Confirm install',
+  'market.riskWarning': 'Third-party public content, not reviewed by this workspace; verify the source before installing.',
+  'market.riskSuspicious': 'The source flags this skill as suspicious; proceed with caution.',
+  'market.overwriteHint': 'A local skill of the same name will be overwritten.',
+  'market.source': 'Source',
+  'market.origin': 'Origin',
+  'market.installs': 'Installs',
+  'market.publishable': 'publishable',
+  'market.readOnly': 'read-only',
+  'market.source.clawhub': 'ClawHub',
+  'market.source.skills-sh': 'skills.sh',
+  'market.sourceOk': 'OK',
+  'market.sourceStale': 'Serving cached rows',
+  'market.sourceError': 'Temporarily unreachable',
+  'market.needsAuth': 'Not enabled: no Vercel OIDC token configured',
+  'market.sourceRateLimited': 'Rate-limited, backing off',
   'filter.all': 'All',
   'filter.label': 'Filter by category',
   'group.viewAll': 'View all',

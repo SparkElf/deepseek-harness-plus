@@ -1,5 +1,5 @@
 ---
-description: "Sidebar skill center: browse loaded skills as a semantic-icon market, toggle model invocation, create, delete, and add a GitHub repository's skills."
+description: "Sidebar skill center: browse loaded skills as a semantic-icon market, toggle model invocation, create, delete, add a GitHub repository's skills, and browse and install public-market skills in the plaza tab."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A skill center for the dsh Web sidebar: browses loaded skills as a market of semantic-icon rows grouped by source, enables or disables model invocation, creates skills, deletes them into a recoverable trash, and adds the skills a GitHub repository holds. Connectors are managed on the official Plugins / Connectors pages, not here. Narrow screens collapse to one column with a bottom tab bar and a burger filter drawer.
+A skill center for the dsh Web sidebar: browses loaded skills as a market of semantic-icon rows grouped by source, enables or disables model invocation, creates skills, deletes them into a recoverable trash, and adds the skills a GitHub repository holds. The plaza tab browses the public ClawHub market (plus a token-configured skills.sh index) and installs one entry after a source-and-risk confirmation. Connectors are managed on the official Plugins / Connectors pages, not here. Narrow screens collapse to one column with a bottom tab bar and a burger filter drawer.
 
 ## What it does
 
@@ -20,6 +20,7 @@ A skill center for the dsh Web sidebar: browses loaded skills as a market of sem
 - **Details**: a row opens an inner page: a head with the semantic icon, name, and a shared badge only for approved eligible skills over two columns — the reading column previews the selected package file (SKILL.md by default), and the 320px action sidebar carries one action row (the enable/disable toggle plus, for non-bundled skills, the publish or unshare action), the compact facts card (when-to-use, category, and a reader-facing source label; no raw level, provider, or filesystem path), and the package file tree whose rows switch the preview. On desktop the detail fills the panel height and the document and the file tree each scroll inside their own column, keeping the back action and the head in place. Files are read when the detail opens, so a long skill costs nothing until it is asked for.
 - **Row actions**: the model-invocation switch and the overflow-menu trigger are the row's only controls; a shared badge (已共享) appears only once the plaza approves an eligible skill and never on bundled rows. The overflow menu holds publish/resubmit and unshare for non-bundled skills only (runtime-bundled skills are not workspace content the plaza carries), then detail, then the danger delete action behind a hairline. Delete is enabled for a skill that owns its file, withheld for symlinked and pathless rows, and on bundled rows stays disabled with the built-in reason as its tooltip.
 - **GitHub add**: `POST /api/dsh-skill-center/install-github` shallow-clones a repository through an injectable clone runner, scans the conventions it may hold skills under, copies each into the user skill root, and always removes the temporary checkout.
+- **Public market**: the plaza tab aggregates the anonymous ClawHub catalog and, when `skillsShTokenRef` names a credential holding a Vercel OIDC token, the skills.sh index. Each source carries its own cache, ETag revalidation, 429 backoff, and failure status, so one unreachable source never empties the page. Cards show a source badge with the market's publish capability; installing opens a confirmation dialog with the source, origin, and a third-party risk notice, and only a confirmed request installs. Native ClawHub entries install from their ZIP archive, skills.sh index entries through their origin GitHub repository (the install-github clone path), and skills.sh API entries from their file snapshot — all through the same scan-and-copy writer into the user skill root.
 - **Enable / disable**: rewrites `disable-model-invocation` in the skill's YAML frontmatter. The field is edited in place rather than re-serialized, so comments, key order, and the body survive.
 - **Create**: writes a standard `SKILL.md` under the user or project root.
 - **Delete**: a confirmation dialog naming the skill gates the request; confirming moves the skill into a `.trash` sibling directory, where it can be restored, and reloads the list. A failed delete keeps the row and reports the failure through one app-wide `shell.overlay` toast that outlives the panel.
@@ -42,6 +43,8 @@ Reading goes through the official `ctx.skills` registry, so the catalog and its 
 The three writes have no official equivalent; the registry is read-only. The content route resolves the file the panel listed first, then through `ctx.skills.get()`, then through the configured `translationRoot`: a bundled skill serves its body from inside an installed package, where the registry reports a path or a provider raises, so one source is never the only answer.
 
 The `files` and `file` routes serve the skill's real package for the detail page: `files` walks the skill directory (dot entries and symlinks skipped, bounded in count and depth) and `file` reads one selected relative path confined to the package root, stripping frontmatter only from the main file, marking binary content, and capping a preview at 256 KB.
+
+The market aggregator (`src/market.ts`) is one instance per activation: its listing cache and rate-limit backoff live on the instance. ClawHub is the out-of-the-box source; skills.sh stays `needs-auth` until a token resolves, because every skills.sh endpoint requires a Vercel OIDC token. The install route re-resolves the entry's files from the source rather than trusting a client-supplied reference, refuses a ClawHub `malicious` moderation verdict, and requires `confirmed=true`.
 
 Every colour, border, and label weight comes from the shared alias tokens (`--dsw-alias-*`), and the sidebar glyph is `IconSkillOutline16` from `@deepseek-ai/dsh-client-ui-primitives`, so the panel and its row match the official panels beside them.
 
@@ -67,6 +70,9 @@ No runtime invariant companion is published. The package owns no durable package
 - **The list omits file paths**: a registry-served row has no path, so the panel can neither offer its deletion nor read its body by path; whether either applies is known only when the action is attempted.
 - **Grouping follows the discovery source label, not the file path**: a provider that reports an unrecognized source lands in the custom group.
 - **GitHub add needs git on the host**: the install route shells out to `git clone --depth 1`; a host without git reports a readable clone failure and installs nothing.
+- **skills.sh needs a Vercel OIDC token**: every skills.sh API endpoint authenticates with a short-lived Vercel OIDC token, so the source stays off (`needs-auth`) until `skillsShTokenRef` names a credential holding one; ClawHub browsing and installing work without it.
+- **Market publishing is deferred**: the badges mark ClawHub publishable and skills.sh read-only, but no publish route ships this round; publishing to a public market is a separate follow-up.
+- **Market install overwrites a same-name local skill**: it shares the install-github copy contract; the confirmation dialog states the overwrite before the request.
 - **The mobile framework is package-local**: the global bottom navigation (sessions / bots / skills / mine) belongs to the shell frame, and the shared promotion plus the agent-market application are deferred to a coordinated follow-up.
 
 <a id="dev-note"></a>

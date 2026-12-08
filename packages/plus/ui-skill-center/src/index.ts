@@ -21,18 +21,20 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
 // Type-only: pull in the `ctx.skills` and `ctx.sessions` service merges the
 // `inject` list names, so the plugin body reads them with their declarations.
 import type { SkillSummary } from '@deepseek-ai/dsh-skill'
 import type {} from '@deepseek-ai/dsh-session'
 import { readSkillTranslation, readTranslationProgress } from './translations.ts'
 import type { SkillTranslation } from './translations.ts'
+import { SkillMarket } from './market.ts'
 
 /** Stable cordis plugin name. */
 export const name = 'ui-skill-center'
 
 /** Services required before the routes can mount. */
-export const inject = ['webServer', 'skills', 'sessions']
+export const inject = ['webServer', 'skills', 'sessions', 'credentials']
 
 /** Route paths, mirrored by the browser half. */
 export const ROUTES = {
@@ -46,6 +48,8 @@ export const ROUTES = {
   health: '/api/dsh-skill-center/health',
   translationProgress: '/api/dsh-skill-center/translation-progress',
   installGithub: '/api/dsh-skill-center/install-github',
+  market: '/api/dsh-skill-center/market',
+  marketInstall: '/api/dsh-skill-center/market/install',
 } as const
 
 /** Plugin configuration. */
@@ -64,6 +68,15 @@ export interface Config {
    * checkout that holds the translated set. Unset means English only.
    */
   translationRoot?: string
+  /**
+   * DSH credential reference holding a Vercel OIDC token for the skills.sh API.
+   *
+   * Every skills.sh endpoint requires that token, so the source stays off until
+   * this is configured; ClawHub browsing and installing work without it.
+   */
+  skillsShTokenRef?: string
+  /** Public-market listing cache lifetime in milliseconds; defaults to 60 seconds. */
+  marketCacheTtlMs?: number
 }
 
 /** One source group, in display order. */
@@ -219,7 +232,7 @@ export interface ScannedSkill {
 }
 
 /** The Markdown a skill directory may declare its bundle with. */
-const SKILL_FILE = 'SKILL.md'
+export const SKILL_FILE = 'SKILL.md'
 
 /**
  * Read one root directory for skills.
@@ -864,7 +877,33 @@ export function parseRepoUrl(text: string): { owner: string; repo: string; url: 
 }
 
 /** The skill roots a repository may hold its skills under, in scan order. */
-const REPO_SKILL_ROOTS = ['', 'skills', '.agents/skills', '.dsh/skills'] as const
+export const REPO_SKILL_ROOTS = ['', 'skills', '.agents/skills', '.dsh/skills'] as const
+
+/**
+ * Copy scanned skills into a destination root, one folder per skill.
+ *
+ * A directory skill copies its whole folder; a flat Markdown skill becomes a
+ * folder holding SKILL.md. An existing folder of the same name is overwritten,
+ * which is the install-github contract the market install shares.
+ * @param found - the skills a scan produced, keyed by name.
+ * @param destRoot - the root directory that receives the skill folders.
+ * @returns the installed names, sorted.
+ */
+export async function copyScannedSkills(found: ReadonlyMap<string, ScannedSkill>, destRoot: string): Promise<string[]> {
+  await mkdir(destRoot, { recursive: true })
+  const installed: string[] = []
+  for (const skill of found.values()) {
+    const target = join(destRoot, skill.name)
+    if (basename(skill.path) === SKILL_FILE) {
+      await cp(dirname(skill.path), target, { recursive: true })
+    } else {
+      await mkdir(target, { recursive: true })
+      await cp(skill.path, join(target, SKILL_FILE))
+    }
+    installed.push(skill.name)
+  }
+  return installed.sort((a, b) => a.localeCompare(b))
+}
 
 /**
  * The install-github handler: shallow-clone a repository and copy the skills it
@@ -890,20 +929,8 @@ export async function handleInstallGithub(
       }
     }
     if (found.size === 0) throw new Error('repository holds no skills')
-    const dest = userSkillRoot(deps.dshHome)
-    await mkdir(dest, { recursive: true })
-    const installed: string[] = []
-    for (const skill of found.values()) {
-      const target = join(dest, skill.name)
-      if (basename(skill.path) === SKILL_FILE) {
-        await cp(dirname(skill.path), target, { recursive: true })
-      } else {
-        await mkdir(target, { recursive: true })
-        await cp(skill.path, join(target, SKILL_FILE))
-      }
-      installed.push(skill.name)
-    }
-    return { ok: true, installed: installed.sort((a, b) => a.localeCompare(b)), repo: parsed.repo }
+    const installed = await copyScannedSkills(found, userSkillRoot(deps.dshHome))
+    return { ok: true, installed, repo: parsed.repo }
   } finally {
     await rm(checkout, { recursive: true, force: true })
   }
@@ -955,9 +982,10 @@ async function resolveSkillPath(
 /**
  * Build the skill-center routes.
  * @param deps - resolved roots, the registry snapshot, and the session list.
+ * @param market - the live public-market aggregator; absent answers 503 on the market routes.
  * @returns the routes for `ctx.webServer.register`.
  */
-export function makeRoutes(deps: SkillRoutesDeps): WebRoute[] {
+export function makeRoutes(deps: SkillRoutesDeps, market?: SkillMarket): WebRoute[] {
   return [
     { kind: 'exact', path: ROUTES.health, handler: (_req, res) => writeJson(res, 200, { ok: true }) },
     {
@@ -1075,6 +1103,31 @@ export function makeRoutes(deps: SkillRoutesDeps): WebRoute[] {
         }
       },
     },
+    {
+      kind: 'exact',
+      path: ROUTES.market,
+      handler: async (req, res) => {
+        if (market === undefined) { writeJson(res, 503, { error: 'skill market is not active' }); return }
+        try {
+          const params = new URL(req.url ?? '/', 'http://localhost').searchParams
+          writeJson(res, 200, await market.list(params.get('q') ?? ''))
+        } catch (error) {
+          deps.logger.warn(error)
+          writeJson(res, 500, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    },
+    {
+      kind: 'exact',
+      path: ROUTES.marketInstall,
+      handler: async (req, res) => {
+        if (market === undefined) { writeJson(res, 503, { error: 'skill market is not active' }); return }
+        try { writeJson(res, 200, await market.install(deps, await readJson(req, 1 << 20))) } catch (error) {
+          deps.logger.warn(error)
+          writeJson(res, 400, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    },
   ]
 }
 
@@ -1105,5 +1158,13 @@ export function apply(ctx: Context, config: Config = {}): void {
     }),
     ...config.translationRoot === undefined ? {} : { translationRoot: config.translationRoot },
   }
-  for (const route of makeRoutes(deps)) ctx.effect(() => ctx.webServer.register(route), 'ui-skill-center: route ' + route.path)
+  const tokenRef = config.skillsShTokenRef
+  const market = new SkillMarket({
+    logger: deps.logger,
+    ...tokenRef === undefined ? {} : {
+      skillsShToken: async () => (await ctx.credentials.resolve(credentialRef(tokenRef)))?.value,
+    },
+    ...config.marketCacheTtlMs === undefined ? {} : { ttlMs: config.marketCacheTtlMs },
+  })
+  for (const route of makeRoutes(deps, market)) ctx.effect(() => ctx.webServer.register(route), 'ui-skill-center: route ' + route.path)
 }

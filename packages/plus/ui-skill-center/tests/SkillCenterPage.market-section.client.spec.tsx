@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+/**
+ * The plaza tab's public-market section: ClawHub rows browse out of the box with
+ * a source badge, the unconfigured skills.sh source shows its needs-auth hint
+ * without emptying the page, and an install only posts after the confirmation
+ * dialog — carrying confirmed=true — while cancel posts nothing.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ComponentProps } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SkillCenterPage } from '../src/client/SkillCenterPage.tsx'
+import { zh } from '../src/client/locales.ts'
+import type { SkillEntry } from '../src/client/api.ts'
+
+const skills: SkillEntry[] = [
+  { name: 'local-one', description: 'L', level: 'user-dsh', modelInvocable: true, userInvocable: true },
+]
+
+const marketListing = {
+  query: '',
+  skills: [
+    {
+      source: 'clawhub', id: 'awspace/pdf', name: 'pdf', displayName: 'Pdf', description: 'PDF toolkit',
+      tags: ['knowledge'], installs: 53262, url: 'https://clawhub.ai/awspace/skills/pdf', origin: 'awspace',
+    },
+    {
+      source: 'clawhub', id: 'skills-sh:anthropics/skills/docx', name: 'docx', displayName: 'docx',
+      description: 'DOCX toolkit', tags: [], installs: 100, origin: 'anthropics/skills',
+      risk: { suspicious: true },
+    },
+  ],
+  sources: [
+    { source: 'clawhub', state: 'ok', fetchedAt: '2026-12-08T00:00:00.000Z' },
+    { source: 'skills-sh', state: 'needs-auth', message: 'Vercel OIDC token not configured' },
+  ],
+}
+
+const original = globalThis.fetch
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+  vi.restoreAllMocks()
+})
+
+function stubFetch(installBodies: Record<string, unknown>[]): void {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.includes('/api/dsh-skill-center/market/install')) {
+      installBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
+      return new Response(JSON.stringify({ ok: true, installed: ['pdf'], source: 'clawhub', id: 'awspace/pdf' }), { status: 200 })
+    }
+    if (url.includes('/api/dsh-skill-center/market')) {
+      return new Response(JSON.stringify(marketListing), { status: 200 })
+    }
+    if (url.includes('/api/dsh-skill-center/list')) {
+      return new Response(JSON.stringify({
+        cwd: '/ws', projectRoots: ['/ws'], complete: true,
+        groups: [{ key: 'user-dsh', title: '用户 ~/.dsh/skills', skills }],
+      }), { status: 200 })
+    }
+    if (url.includes('/api/dsh-skill-center/translation-progress')) return new Response('{}', { status: 200 })
+    return new Response('{}', { status: 200 })
+  }) as unknown as typeof fetch
+}
+
+function mount(): void {
+  const t = (key: keyof typeof zh): string => zh[key]
+  const props = {
+    t,
+    renderSlot: () => null,
+    useWorkspaces: () => [{ path: '/ws', sessionIds: ['s1'] }],
+    reportDeleteFailure: vi.fn(),
+  } as unknown as ComponentProps<typeof SkillCenterPage>
+  render(<SkillCenterPage {...props} />)
+  fireEvent.click(document.querySelector('[data-tab="plaza"]') as HTMLElement)
+}
+
+describe('plaza public market', () => {
+  it('browses clawhub out of the box and shows the skills.sh needs-auth hint', async () => {
+    stubFetch([])
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
+    // The old whole-page not-ready fallback is gone.
+    expect(screen.queryByText('技能广场服务未就绪，暂时无法浏览')).toBeNull()
+    const badge = document.querySelector('[data-market-card="pdf"] [data-market-badge="clawhub"]')
+    expect(badge?.textContent).toContain('ClawHub')
+    expect(badge?.textContent).toContain('可发布')
+    const chip = document.querySelector('[data-market-source="skills-sh"][data-market-state="needs-auth"]')
+    expect(chip?.textContent).toContain('未配置 Vercel OIDC token')
+    expect(document.querySelector('[data-market-card="docx"]')).toBeTruthy()
+  })
+
+  it('installs only after the confirmation dialog, with confirmed=true', async () => {
+    const bodies: Record<string, unknown>[] = []
+    stubFetch(bodies)
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-market-card="pdf"]')).toBeTruthy())
+    fireEvent.click(document.querySelector('[data-market-card="pdf"] button') as HTMLElement)
+    // The dialog carries the source badge and the risk notice before any post.
+    await waitFor(() => expect(document.querySelector('[data-market-confirm-dialog]')).toBeTruthy())
+    expect(document.querySelector('[data-market-confirm-dialog]')?.textContent).toContain('第三方公开内容')
+    expect(bodies).toHaveLength(0)
+    fireEvent.click(screen.getByText('确认安装'))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({ source: 'clawhub', id: 'awspace/pdf', confirmed: true })
+    await waitFor(() => expect(screen.getByText('已安装到用户技能目录。')).toBeTruthy())
+  })
+
+  it('cancel posts nothing and a suspicious entry warns in the dialog', async () => {
+    const bodies: Record<string, unknown>[] = []
+    stubFetch(bodies)
+    mount()
+    await waitFor(() => expect(document.querySelector('[data-market-card="docx"]')).toBeTruthy())
+    fireEvent.click(document.querySelector('[data-market-card="docx"] button') as HTMLElement)
+    await waitFor(() => expect(document.querySelector('[data-market-confirm-dialog]')).toBeTruthy())
+    expect(document.querySelector('[data-market-confirm-dialog]')?.textContent).toContain('来源标记该技能可疑')
+    fireEvent.click(screen.getByText('取消'))
+    await waitFor(() => expect(document.querySelector('[data-market-confirm-dialog]')).toBeNull())
+    expect(bodies).toHaveLength(0)
+  })
+})
