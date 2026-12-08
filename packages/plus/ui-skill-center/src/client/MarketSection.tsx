@@ -1,7 +1,7 @@
 /**
  * The public-market share of the plaza tab: browses the aggregated ClawHub and
- * optional skills.sh listings in the same row shape as the built-in and
- * personal sections — a category pill row, a semantic file icon, the name with
+ * LobeHub listings (plus the optional skills.sh adapter when configured) in the
+ * same row shape as the built-in and personal sections — a category pill row, a semantic file icon, the name with
  * an inline source badge, one description line, and the install action on the
  * row's right edge where the invocation switch sits on installed rows. A
  * source that cannot answer (needs-auth, error, rate-limited) keeps an explicit
@@ -27,12 +27,14 @@ import css from './SkillCenterPage.module.css'
 /** Source badge copy keys; the badge also carries the publish capability. */
 const SOURCE_LABEL_KEY: Record<MarketSourceId, SkillCenterLocaleKey> = {
   'clawhub': 'market.source.clawhub',
+  'lobehub': 'market.source.lobehub',
   'skills-sh': 'market.source.skills-sh',
 }
 
 /** Whether a source's market accepts publishing; skills.sh is a read-only index. */
 const SOURCE_PUBLISHABLE: Record<MarketSourceId, boolean> = {
   'clawhub': true,
+  'lobehub': false,
   'skills-sh': false,
 }
 

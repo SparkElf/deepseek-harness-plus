@@ -72,7 +72,8 @@ export interface Config {
    * DSH credential reference holding a Vercel OIDC token for the skills.sh API.
    *
    * Every skills.sh endpoint requires that token, so the source stays off until
-   * this is configured; ClawHub browsing and installing work without it.
+   * this is configured. skills.sh is the optional legacy source; ClawHub and
+   * LobeHub browsing and installing work without it.
    */
   skillsShTokenRef?: string
   /** Public-market listing cache lifetime in milliseconds; defaults to 60 seconds. */
@@ -1159,10 +1160,33 @@ export function apply(ctx: Context, config: Config = {}): void {
     ...config.translationRoot === undefined ? {} : { translationRoot: config.translationRoot },
   }
   const tokenRef = config.skillsShTokenRef
+  // The anonymous LobeHub device registration lives in the runtime home (outside
+  // any repository), so repeated reads reuse it instead of the rate-limited
+  // registration endpoint.
+  const lobehubCredsFile = join(dshHome, 'skill-center-lobehub-client.json')
   const market = new SkillMarket({
     logger: deps.logger,
     ...tokenRef === undefined ? {} : {
       skillsShToken: async () => (await ctx.credentials.resolve(credentialRef(tokenRef)))?.value,
+    },
+    lobehubCredentials: {
+      read: async () => {
+        try {
+          const row: unknown = JSON.parse(await readFile(lobehubCredsFile, 'utf8'))
+          if (typeof row !== 'object' || row === null) return undefined
+          const record = row as Record<string, unknown>
+          const clientId = typeof record.clientId === 'string' ? record.clientId : undefined
+          const clientSecret = typeof record.clientSecret === 'string' ? record.clientSecret : undefined
+          return clientId === undefined || clientSecret === undefined ? undefined : { clientId, clientSecret }
+        } catch {
+          // An absent or unreadable cache means the next read registers anonymously.
+          return undefined
+        }
+      },
+      write: async (credentials) => {
+        await mkdir(dshHome, { recursive: true })
+        await writeFile(lobehubCredsFile, JSON.stringify(credentials), { mode: 0o600 })
+      },
     },
     ...config.marketCacheTtlMs === undefined ? {} : { ttlMs: config.marketCacheTtlMs },
   })

@@ -1,13 +1,17 @@
 /**
  * Public-market aggregation: per-source row mapping, the out-of-the-box ClawHub
- * browse, the token-gated skills.sh source, per-source cache/ETag/429 backoff and
- * fallback, name+source dedup, the anthropics coverage contract, and the
- * confirmed-install gate with its three fetch kinds.
+ * and LobeHub browse, the optional token-gated skills.sh source, per-source
+ * cache/ETag/429 backoff and fallback, name+source dedup, the anthropics
+ * coverage contract, and the confirmed-install gate with its fetch kinds.
  *
  * The ClawHub row fixtures mirror the live API verified on 2026-12-08: search
  * serves native `owner/slug` references and `skills-sh:owner/repo/slug` index
  * entries, catalog list rows carry ownerHandle/slug, and download ZIPs are flat
  * (SKILL.md at the archive root).
+ *
+ * The LobeHub fixtures mirror the live API verified on 2026-12-09: anonymous
+ * device registration, the HS256 client-assertion token exchange, bearer-gated
+ * list/search, and public detail/download routes that refuse a bearer header.
  */
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -90,11 +94,23 @@ function skillsShApiRow(source: string, slug: string, extra: Record<string, unkn
 
 type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>
 
-function marketWith(handler: Handler, opts: { token?: string; now?: () => number; ttlMs?: number } = {}): SkillMarket {
+/** The quiet LobeHub stub: one anonymous registration, one bearer, empty rows. */
+const defaultLobeHub: Handler = (url) => {
+  if (url.includes('/api/v1/clients/register')) return json({ client_id: 'server_test', client_secret: 'secret_test' })
+  if (url.includes('/oauth/token')) return json({ access_token: 'm2m-test', token_type: 'Bearer', expires_in: 3600 })
+  return json({ items: [], totalCount: 0 })
+}
+
+function marketWith(handler: Handler, opts: { token?: string; now?: () => number; ttlMs?: number; lobehub?: Handler; creds?: { read(): Promise<{ clientId: string; clientSecret: string } | undefined>; write(c: { clientId: string; clientSecret: string }): Promise<void> } } = {}): SkillMarket {
+  const lobehubHandler = opts.lobehub ?? defaultLobeHub
   return new SkillMarket({
     logger: silent,
-    fetcher: (async (input: RequestInfo | URL, init?: RequestInit) => handler(String(input), init)) as typeof fetch,
+    fetcher: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      return url.startsWith('https://market.lobehub.com') ? lobehubHandler(url, init) : handler(url, init)
+    }) as typeof fetch,
     ...opts.token === undefined ? {} : { skillsShToken: async () => opts.token },
+    ...opts.creds === undefined ? {} : { lobehubCredentials: opts.creds },
     ...opts.now === undefined ? {} : { now: opts.now },
     ...opts.ttlMs === undefined ? {} : { ttlMs: opts.ttlMs },
   })
@@ -171,15 +187,16 @@ describe('anthropics coverage contract', () => {
 })
 
 describe('skills.sh source gate', () => {
-  it('stays off without a token and never calls the API', async () => {
+  it('stays out of the listing without a token and never calls the API', async () => {
     const urls: string[] = []
     const market = marketWith((url) => {
       urls.push(url)
       return json({ results: [nativeRow('awspace', 'pdf')] })
     })
     const listing = await market.list('pdf')
-    expect(urls.every(url => url.startsWith('https://clawhub.ai'))).toBe(true)
-    expect(listing.sources.find(s => s.source === 'skills-sh')).toMatchObject({ state: 'needs-auth' })
+    expect(urls.some(url => url.startsWith('https://skills.sh'))).toBe(false)
+    expect(listing.sources.find(s => s.source === 'skills-sh')).toBeUndefined()
+    expect(listing.sources.map(s => s.source)).toEqual(['clawhub', 'lobehub'])
     expect(listing.skills).toHaveLength(1)
   })
 
@@ -364,9 +381,139 @@ describe('install gate', () => {
 
 describe('publish gate', () => {
   it('only clawhub is publishable; no anthropics source and no publish route exist', () => {
-    expect(Object.keys(MARKET_SOURCES)).toEqual(['clawhub', 'skills-sh'])
+    expect(Object.keys(MARKET_SOURCES)).toEqual(['clawhub', 'lobehub', 'skills-sh'])
     expect(MARKET_SOURCES.clawhub.publishable).toBe(true)
+    expect(MARKET_SOURCES.lobehub.publishable).toBe(false)
     expect(MARKET_SOURCES['skills-sh'].publishable).toBe(false)
     expect(Object.values(ROUTES).some(path => path.includes('publish'))).toBe(false)
+  })
+})
+
+/** One LobeHub list row as the live API serves it. */
+function lobehubApiRow(identifier: string, name: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    identifier,
+    name,
+    description: `${name} description`,
+    author: 'anthropics',
+    category: 'pdf-documents',
+    version: '1.0.6',
+    installCount: 3702,
+    updatedAt: '2026-12-08T00:00:00.000Z',
+    github: { url: 'https://github.com/anthropics/skills', stars: 182250, forks: 21592, watchers: 1119 },
+    ...extra,
+  }
+}
+
+describe('lobehub source', () => {
+  it('registers anonymously, exchanges the client assertion, and browses with the bearer', async () => {
+    const seen: { url: string; method?: string; auth?: string; body?: string }[] = []
+    const market = marketWith(() => json({ results: [nativeRow('awspace', 'pdf')] }), {
+      lobehub: (url, init) => {
+        const auth = new Headers(init?.headers).get('authorization')
+        seen.push({ url, method: init?.method, ...auth === null ? {} : { auth }, ...typeof init?.body === 'string' ? { body: init.body } : {} })
+        if (url.includes('/api/v1/clients/register')) return json({ client_id: 'server_live', client_secret: 'secret_live' })
+        if (url.includes('/oauth/token')) return json({ access_token: 'm2m-live', token_type: 'Bearer', expires_in: 3600 })
+        return json({ items: [lobehubApiRow('anthropics-skills-pdf', 'pdf')], totalCount: 1 })
+      },
+    })
+    const listing = await market.list('pdf')
+    const register = seen.find(entry => entry.url.includes('/clients/register'))
+    expect(register?.method).toBe('POST')
+    const regBody = JSON.parse(register?.body ?? '{}') as Record<string, unknown>
+    expect(regBody.clientName).toBe('dsh-skill-center')
+    expect(regBody.clientType).toBe('server')
+    expect(typeof regBody.deviceId).toBe('string')
+    const token = seen.find(entry => entry.url.includes('/oauth/token'))
+    const params = new URLSearchParams(token?.body ?? '')
+    expect(params.get('grant_type')).toBe('client_credentials')
+    expect(params.get('client_assertion_type')).toBe('urn:ietf:params:oauth:client-assertion-type:jwt-bearer')
+    const [header, payload] = (params.get('client_assertion') ?? '').split('.')
+    expect(JSON.parse(Buffer.from(header ?? '', 'base64url').toString())).toMatchObject({ alg: 'HS256' })
+    expect(JSON.parse(Buffer.from(payload ?? '', 'base64url').toString())).toMatchObject({ iss: 'server_live', sub: 'server_live', aud: 'https://market.lobehub.com/oauth/token' })
+    const list = seen.find(entry => entry.url.includes('/api/v1/skills?'))
+    expect(list?.auth).toBe('Bearer m2m-live')
+    expect(listing.skills.map(skill => skill.source)).toEqual(['clawhub', 'lobehub'])
+    expect(listing.skills[1]).toMatchObject({
+      source: 'lobehub', id: 'anthropics-skills-pdf', name: 'pdf', origin: 'anthropics',
+      url: 'https://github.com/anthropics/skills', installs: 3702,
+      install: { kind: 'lobehub-zip', identifier: 'anthropics-skills-pdf' },
+    })
+    expect(listing.sources.find(s => s.source === 'lobehub')?.state).toBe('ok')
+  })
+
+  it('caches the device registration and reuses the bearer across reads', async () => {
+    let clock = 1_000_000
+    let registers = 0
+    let tokens = 0
+    let stored: { clientId: string; clientSecret: string } | undefined
+    const market = marketWith(() => json({ results: [] }), {
+      now: () => clock,
+      ttlMs: 1000,
+      creds: {
+        read: async () => stored,
+        write: async (value) => { stored = value },
+      },
+      lobehub: (url) => {
+        if (url.includes('/clients/register')) { registers += 1; return json({ client_id: 'server_cached', client_secret: 'secret_cached' }) }
+        if (url.includes('/oauth/token')) { tokens += 1; return json({ access_token: 'm2m-cached', expires_in: 3600 }) }
+        return json({ items: [lobehubApiRow('anthropics-skills-pdf', 'pdf')] })
+      },
+    })
+    await market.list('')
+    expect(stored).toEqual({ clientId: 'server_cached', clientSecret: 'secret_cached' })
+    clock += 2000
+    await market.list('')
+    expect(registers).toBe(1)
+    expect(tokens).toBe(1)
+  })
+
+  it('429 backs off lobehub without touching clawhub', async () => {
+    let clock = 1_000_000
+    const market = marketWith(() => json({ results: [nativeRow('awspace', 'pdf')] }), {
+      now: () => clock,
+      ttlMs: 1000,
+      lobehub: (url) => {
+        if (url.includes('/clients/register')) return json({ client_id: 'server_rl', client_secret: 'secret_rl' })
+        if (url.includes('/oauth/token')) return json({ access_token: 'm2m-rl', expires_in: 3600 })
+        return json({ error: 'rate limited' }, 429, { 'retry-after': '60' })
+      },
+    })
+    const listing = await market.list('pdf')
+    expect(listing.sources.find(s => s.source === 'lobehub')).toMatchObject({ state: 'rate-limited' })
+    expect(listing.sources.find(s => s.source === 'clawhub')?.state).toBe('ok')
+    expect(listing.skills).toHaveLength(1)
+  })
+
+  it('a denied registration keeps clawhub browsable', async () => {
+    const market = marketWith(() => json({ results: [nativeRow('awspace', 'pdf')] }), {
+      lobehub: (url) => {
+        if (url.includes('/clients/register')) return json({ error: 'browser_signature_banned' }, 403)
+        return json({ items: [] })
+      },
+    })
+    const listing = await market.list('pdf')
+    expect(listing.sources.find(s => s.source === 'lobehub')?.state).toBe('error')
+    expect(listing.sources.find(s => s.source === 'clawhub')?.state).toBe('ok')
+    expect(listing.skills).toHaveLength(1)
+  })
+
+  it('installs a lobehub ZIP through the public detail and download routes', async () => {
+    const archive = zipSync({ 'SKILL.md': strToU8(skillFile('pdf')), 'reference.md': strToU8('# ref') })
+    const seen: { url: string; auth: string | null }[] = []
+    const market = marketWith(() => json({ results: [] }), {
+      lobehub: (url, init) => {
+        seen.push({ url, auth: new Headers(init?.headers).get('authorization') })
+        if (url.includes('/download')) return new Response(archive, { status: 200, headers: { 'content-type': 'application/zip' } })
+        return json({ identifier: 'anthropics-skills-pdf', name: 'pdf', author: { name: 'anthropics' } })
+      },
+    })
+    const result = await market.install(depsWithClone({}), { source: 'lobehub', id: 'anthropics-skills-pdf', confirmed: true })
+    expect(result.installed).toEqual(['pdf'])
+    expect(await readFile(join(home, 'skills', 'pdf', 'SKILL.md'), 'utf8')).toContain('name: pdf')
+    // The public routes refuse a bearer; the install must not send one.
+    expect(seen.every(entry => entry.auth === null)).toBe(true)
+    expect(seen.some(entry => entry.url.includes('/api/v1/skills/anthropics-skills-pdf?locale=en-US'))).toBe(true)
+    expect(seen.some(entry => entry.url.includes('/api/v1/skills/anthropics-skills-pdf/download'))).toBe(true)
   })
 })

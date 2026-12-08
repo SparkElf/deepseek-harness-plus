@@ -97,6 +97,7 @@ export interface SkillCenterLocale {
   'market.publishable': string
   'market.readOnly': string
   'market.source.clawhub': string
+  'market.source.lobehub': string
   'market.source.skills-sh': string
   'market.sourceOk': string
   'market.sourceStale': string
@@ -246,6 +247,7 @@ export const zh: SkillCenterLocale = {
   'market.publishable': '可发布',
   'market.readOnly': '只读',
   'market.source.clawhub': 'ClawHub',
+  'market.source.lobehub': 'LobeHub',
   'market.source.skills-sh': 'skills.sh',
   'market.sourceOk': '正常',
   'market.sourceStale': '展示缓存',
@@ -392,6 +394,7 @@ export const en: SkillCenterLocale = {
   'market.publishable': 'publishable',
   'market.readOnly': 'read-only',
   'market.source.clawhub': 'ClawHub',
+  'market.source.lobehub': 'LobeHub',
   'market.source.skills-sh': 'skills.sh',
   'market.sourceOk': 'OK',
   'market.sourceStale': 'Serving cached rows',
