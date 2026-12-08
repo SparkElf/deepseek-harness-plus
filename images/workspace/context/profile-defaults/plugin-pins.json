@@ -17,7 +17,7 @@
     "@sparkelf/dsh-officecli": "0.3.2",
     "@sparkelf/dsh-office-viewer-fonts": "0.1.10",
     "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.25",
-    "@sparkelf/dsh-knowledge-base": "0.6.58",
+    "@sparkelf/dsh-knowledge-base": "0.6.59",
     "@sparkelf/dsh-dataops-managed": "0.4.5",
     "@sparkelf/dsh-data-insight": "0.1.2",
     "@sparkelf/dsh-api-client": "0.5.5",
