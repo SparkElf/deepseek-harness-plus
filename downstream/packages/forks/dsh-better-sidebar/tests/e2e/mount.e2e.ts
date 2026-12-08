@@ -30,7 +30,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import { pathToFileURL } from 'node:url'
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { PAGE_URL, composerEditable, createHostApi, dismissOnboarding, gotoPage, hostRpc, sendFirstMessage, sidebarApi } from './host'
 
 /** Workspace the sidebar renders against (created by the lane's seeding). */
@@ -49,6 +50,10 @@ const SEEDED_MD_FILE = 'diagram.md'
  *  inline tags in table cells), opened through the Files window's tree to
  *  prove raw-HTML runs render as sanitized DOM and the TOC outline works. */
 const SEEDED_README_FILE = 'readme-style.md'
+
+/** A 1×1 PNG for the markdown local-image probe. */
+const SEEDED_PNG = 'pic.png'
+const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 
 /**
  * The plugin's crash markers. The client mounts inside an error boundary that
@@ -105,6 +110,10 @@ async function seedSession(): Promise<void> {
     'tail text',
     '',
   ].join('\n'))
+  // The local-image probe: the markdown preview's media route must serve the
+  // relative path, and a data:image destination must render as an <img>.
+  writeFileSync(join(WORKSPACE_PATH, SEEDED_PNG), Buffer.from(ONE_PIXEL_PNG, 'base64'))
+  const seededPngUrl = pathToFileURL(join(WORKSPACE_PATH, SEEDED_PNG)).href
   // The README-style probe file: raw-HTML runs (badge wall div with an
   // embedded script, a <details> nesting a fence + heading) plus inline tags
   // inside a table cell. The script must be sanitized away in the preview.
@@ -118,6 +127,12 @@ async function seedSession(): Promise<void> {
     '',
     '<a id="readme-anchor"></a>',
     '## Setup',
+    '',
+    '![local image](pic.png)',
+    '',
+    `![data image](data:image/png;base64,${ONE_PIXEL_PNG})`,
+    '',
+    `![file url image](${seededPngUrl})`,
     '',
     '[docs link][def]',
     '',
@@ -160,12 +175,121 @@ test.afterAll(async () => {
   await api?.dispose()
 })
 
+/** Set the side-chat page mode through the scratch profile's settings route. */
+async function setSidechatTabs(mode: 'single' | 'multiple'): Promise<void> {
+  const current = await api.post(sidebarApi('settings.get'), { data: {} })
+  expect(current.ok(), `settings.get: ${current.status()}`).toBe(true)
+  const body = await current.json() as { value?: { pluginSettings?: Record<string, Record<string, unknown>> } }
+  const pluginSettings = {
+    ...(body.value?.pluginSettings ?? {}),
+    sidechat: { ...(body.value?.pluginSettings?.sidechat ?? {}), tabs: mode },
+  }
+  const update = await api.post(sidebarApi('settings.update'), { data: { patch: { pluginSettings } } })
+  expect(update.ok(), `settings.update (sidechat tabs): ${update.status()} ${await update.text()}`).toBe(true)
+}
+
+/** Stub the side-chat transport for deterministic host/DOM-only assertions. */
+async function stubSidechat(page: Page): Promise<{ starts: () => number; pulls: string[] }> {
+  const state = { starts: 0, pulls: [] as string[] }
+  await page.route('**/sidebar/api/sidechat.*', async route => {
+    const method = route.request().url().split('/').pop()
+    const body = route.request().postDataJSON() as { childId?: string }
+    let value: unknown = { accepted: true }
+    if (method === 'sidechat.start') value = { childId: `test-thread-${++state.starts}` }
+    if (method === 'sidechat.info') value = { live: false, preset: 'test' }
+    if (method === 'sidechat.models') value = { available: false, groups: [], failures: [] }
+    if (method === 'sidechat.events') {
+      state.pulls.push(body.childId ?? '')
+      value = { events: [], live: [], pending: [] }
+    }
+    await route.fulfill({ json: { ok: true, value } })
+  })
+  return { starts: () => state.starts, pulls: state.pulls }
+}
+
+test('sidechat default: repeated guide opens keep the one shared page', async ({ page }) => {
+  await setSidechatTabs('single')
+  const sidechat = await stubSidechat(page)
+  await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-dsh-better-sidebar]')).toBeAttached({ timeout: 90_000 })
+  await dismissOnboarding(page)
+  await sendFirstMessage(page)
+  await page.locator('[data-sidebar-right-expand]').first().click()
+  await page.locator('[data-sidebar-right-guide-entry="sidechat"]').click()
+  await expect.poll(() => sidechat.starts()).toBe(1)
+  const tabs = page.locator('[data-sidebar-right-panel] [role="tab"]')
+  const initial = await tabs.count()
+  await page.locator('[data-dockkit-add-tab]').first().click()
+  await page.locator('[data-sidebar-right-guide-entry="sidechat"]').click()
+  // The host focuses the shared page; no second thread and no second tab.
+  await expect(tabs).toHaveCount(initial)
+  expect(sidechat.starts()).toBe(1)
+})
+
+test('sidechat multi-instance: both plus buttons preserve independent tabs across reload', async ({ page }) => {
+  await setSidechatTabs('multiple')
+  const sidechat = await stubSidechat(page)
+  await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-dsh-better-sidebar]')).toBeAttached({ timeout: 90_000 })
+  await dismissOnboarding(page)
+  await sendFirstMessage(page)
+  await page.locator('[data-sidebar-right-expand]').first().click()
+  await page.locator('[data-sidebar-right-guide-entry="sidechat"]').click()
+  await expect.poll(() => sidechat.starts()).toBe(1)
+  await expect.poll(() => sidechat.pulls.includes('test-thread-1')).toBe(true)
+  const tabs = page.locator('[data-sidebar-right-panel] [role="tab"]')
+  const initial = await tabs.count()
+  await page.locator('[data-dockkit-add-tab]').first().click()
+  await page.locator('[data-sidebar-right-guide-entry="sidechat"]').click()
+  await expect.poll(() => sidechat.starts()).toBe(2)
+  await expect(tabs).toHaveCount(initial + 1)
+  await expect.poll(() => sidechat.pulls.includes('test-thread-2')).toBe(true)
+  await page.locator('[data-dsh-native-tab-host]:visible button[aria-label="新建对话"], [data-dsh-native-tab-host]:visible button[aria-label="New thread"]').click()
+  await expect.poll(() => sidechat.starts()).toBe(3)
+  await expect(tabs).toHaveCount(initial + 2)
+  await expect.poll(() => sidechat.pulls.includes('test-thread-3')).toBe(true)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-sidebar:v1:native-sidechat-bindings') ?? '[]') as Array<{ threadId: string }>)
+  expect(saved.map(row => row.threadId).sort()).toEqual(['test-thread-1', 'test-thread-2', 'test-thread-3'])
+  sidechat.pulls.length = 0
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-dsh-better-sidebar]')).toBeAttached({ timeout: 90_000 })
+  await expect(tabs).toHaveCount(initial + 2, { timeout: 30_000 })
+  for (let index = 0; index < await tabs.count(); index++) await tabs.nth(index).click()
+  await expect.poll(() => new Set(sidechat.pulls).size).toBe(3)
+  expect(sidechat.starts(), 'reload must not create replacement threads').toBe(3)
+  await setSidechatTabs('single')
+})
+
 test('plugin mounts into the DSH shell and survives a built-in tab sweep', async ({ page }) => {
   const pageErrors: string[] = []
   const consoleErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(String(error)))
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text())
+  })
+
+  // A fake Window Controls Overlay so the test can play the desktop shell's
+  // native window-control band. It starts at 0 (plain-browser behaviour, so
+  // every other assertion in this lane stays exactly as before); the mermaid
+  // section below raises it and measures the REAL layout.
+  await page.addInitScript(() => {
+    const listeners = new Set<() => void>()
+    const band = { height: 0, visible: true }
+    Object.defineProperty(navigator, 'windowControlsOverlay', {
+      configurable: true,
+      value: {
+        get visible() { return band.visible },
+        getTitlebarAreaRect: () => ({ x: 0, y: 0, width: window.innerWidth, height: band.height }),
+        addEventListener: (type: string, listener: () => void) => {
+          if (type === 'geometrychange') listeners.add(listener)
+        },
+        removeEventListener: (_type: string, listener: () => void) => { listeners.delete(listener) },
+      },
+    })
+    ;(window as unknown as { __setTitlebarBand(height: number): void }).__setTitlebarBand = (height) => {
+      band.height = height
+      for (const listener of listeners) listener()
+    }
   })
 
   // Load the shell. The app renders into #root; the plugin appends its own
@@ -269,6 +393,24 @@ test('plugin mounts into the DSH shell and survives a built-in tab sweep', async
     'a freshly expanded surface shows the guide page',
   ).toBeVisible({ timeout: 30_000 })
 
+  // The start page is the PLUGIN's chain takeover, not the host's shipped
+  // guide: the marker exists only on the plugin's grid, and its column count
+  // follows the measured pane width (two columns from 520px on).
+  const startPage = page.locator('[data-dsh-guide-grid]')
+  await expect(startPage, 'the plugin start-page takeover must own the guide body').toBeVisible({ timeout: 30_000 })
+  const startPageGeometry = await startPage.evaluate((element) => ({
+    width: element.clientWidth,
+    columns: element.getAttribute('data-guide-columns'),
+    align: element.getAttribute('data-guide-align'),
+  }))
+  expect(startPageGeometry.columns).toBe(startPageGeometry.width >= 520 ? '2' : '1')
+  expect(startPageGeometry.align).toBe('center')
+  // The host's terminal card keeps its native shell menu under the takeover.
+  await expect(
+    page.locator('[data-sidebar-right-guide-entry="terminal"] [data-guide-shell-menu]'),
+    'the terminal card must expose the host shell menu',
+  ).toHaveCount(1, { timeout: 30_000 })
+
   // Every built-in descriptor must be registered as a native tab type: the
   // guide lists one entry per type, so a missing entry is a real regression
   // (descriptor removed, registration failed, or the type got disabled).
@@ -287,6 +429,30 @@ test('plugin mounts into the DSH shell and survives a built-in tab sweep', async
     page.locator('[data-sidebar-right-guide-entry="browser"]'),
     'the web profile must not offer a browser guide entry at DSH 0.1.7',
   ).toHaveCount(0)
+
+  // Compare real boxes with the official compass title: jsdom cannot catch
+  // a nested inline SVG's baseline offset or the host gap plus our margin.
+  const chipGeometry = (node: Element) => {
+    const svg = node.querySelector('svg')!
+    const icon = svg.getBoundingClientRect()
+    const row = node.getBoundingClientRect()
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+    let text: Node | null
+    while ((text = walker.nextNode()) !== null) {
+      if (text.textContent?.trim() && !svg.contains(text)) break
+    }
+    if (text === null) throw new Error('tab title text is missing')
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    return {
+      width: icon.width,
+      height: icon.height,
+      gap: range.getBoundingClientRect().left - icon.right,
+      offset: icon.top + icon.height / 2 - (row.top + row.height / 2),
+    }
+  }
+  const activeChipTitle = pane.locator('[data-dockkit-tab][aria-selected="true"] [data-dockkit-tab-title]').first()
+  const officialGeometry = await activeChipTitle.evaluate(chipGeometry)
 
   // Sweep every type through the guide. Each open mounts a real viewer (the
   // editor and mermaid chunks arrive lazily); a failure anywhere surfaces as a
@@ -312,6 +478,13 @@ test('plugin mounts into the DSH shell and survives a built-in tab sweep', async
     }
     await page.waitForTimeout(1_500)
     await assertNoCrash()
+    if (kind === 'files' || kind === 'git') {
+      const geometry = await activeChipTitle.evaluate(chipGeometry)
+      expect(geometry.width).toBe(officialGeometry.width)
+      expect(geometry.height).toBe(officialGeometry.height)
+      expect(Math.abs(geometry.gap - officialGeometry.gap), `${kind} icon/title spacing`).toBeLessThan(0.5)
+      expect(Math.abs(geometry.offset - officialGeometry.offset), `${kind} icon vertical centring`).toBeLessThan(0.5)
+    }
   }
 
   // The sweep opened the Side Chat type, whose view auto-creates a thread and
@@ -555,6 +728,67 @@ test('plugin mounts into the DSH shell and survives a built-in tab sweep', async
   const modal = page.locator('[data-mermaid-modal]')
   await pane.locator('[data-mermaid-diagram] svg').first().click()
   await expect(modal, 'clicking the diagram must open the zoom modal').toHaveCount(1, { timeout: 10_000 })
+  // Issue #683: the modal must zoom the CONTENT while the painted card stays
+  // put. Measured in the real browser because this is a LAYOUT defect — jsdom
+  // reports every rect as 0 and cannot tell the two apart. The pre-fix code
+  // painted the card on the transformed <svg>, so three "+" steps grew the
+  // white sheet 1.728× together with the diagram and the content:viewport
+  // ratio never changed ("跟没有缩放没区别"); the same three steps must now
+  // leave the viewport's box byte-identical.
+  const zoomGeometry = await page.evaluate(() => {
+    const viewport = document.querySelector<HTMLElement>('[data-mermaid-viewport]')
+    const stage = viewport?.parentElement ?? null
+    const svg = viewport?.querySelector('svg') ?? null
+    const box = (element: Element | null): { width: number; height: number } => {
+      const rect = element?.getBoundingClientRect()
+      return { width: Math.round(rect?.width ?? 0), height: Math.round(rect?.height ?? 0) }
+    }
+    const scaleOf = (element: Element | null): number => {
+      const matrix = /matrix\(([-\d.]+)/.exec(element === null ? '' : getComputedStyle(element).transform)
+      return matrix === null ? 1 : Number(matrix[1])
+    }
+    const before = {
+      stage: box(stage), viewport: box(viewport), svg: box(svg), scale: scaleOf(svg),
+      stageBackground: stage === null ? '' : getComputedStyle(stage).backgroundColor,
+      svgBackground: svg === null ? '' : getComputedStyle(svg).backgroundColor,
+      svgPadding: svg === null ? '' : getComputedStyle(svg).padding,
+    }
+    const zoomIn = [...document.querySelectorAll<HTMLButtonElement>('[data-mermaid-modal] button')]
+      .find(button => button.textContent === '+')
+    for (let step = 0; step < 3; step += 1) zoomIn?.click()
+    const after = { stage: box(stage), viewport: box(viewport), svg: box(svg), scale: scaleOf(svg) }
+    return { before, after }
+  })
+  expect(
+    zoomGeometry.before.scale,
+    'the modal must open framed at or below 1:1 instead of clipping the diagram at 100%',
+  ).toBeLessThanOrEqual(1)
+  expect(
+    zoomGeometry.before.svg.height,
+    'the framed diagram must fit inside the viewport',
+  ).toBeLessThanOrEqual(zoomGeometry.before.viewport.height + 1)
+  expect(
+    zoomGeometry.after.scale,
+    'the + button must scale the content up',
+  ).toBeGreaterThan(zoomGeometry.before.scale)
+  expect(zoomGeometry.after.svg, 'the content grows').not.toEqual(zoomGeometry.before.svg)
+  expect(
+    zoomGeometry.after.viewport,
+    'the viewport must NOT scale with the content (issue #683)',
+  ).toEqual(zoomGeometry.before.viewport)
+  expect(
+    zoomGeometry.after.stage,
+    'the painted card must NOT scale with the content either',
+  ).toEqual(zoomGeometry.before.stage)
+  expect(
+    zoomGeometry.before.stageBackground,
+    'the card surface belongs to the fixed stage',
+  ).not.toBe('rgba(0, 0, 0, 0)')
+  expect(
+    zoomGeometry.before.svgBackground,
+    'the transformed svg must carry no surface of its own',
+  ).toBe('rgba(0, 0, 0, 0)')
+  expect(zoomGeometry.before.svgPadding, 'nor the padding ring').toBe('0px')
   // While it is up, the modal is the plugin's OTHER viewport-sized BODY CHILD:
   // without the app-region reset the shell's blanket `body > :not(#root)`
   // no-drag makes it cancel every window-drag strip (and the macOS
@@ -576,7 +810,30 @@ test('plugin mounts into the DSH shell and survives a built-in tab sweep', async
     return result
   })
   expect(modalRegions.modal, 'the zoom modal must opt out of app-region computation').toBe('none')
-  expect(modalRegions.button, 'its buttons must stay no-drag').toBe('no-drag')
+  // DSH 0.2.2 removed the blanket control rule: only chrome rows/controls
+  // declare no-drag, and everything else computes the neutral `initial`
+  // (`none`), which contributes no drag box. That is exactly what a toolbar
+  // button inside the modal needs — a click must never start a window drag.
+  expect(modalRegions.button, 'its buttons must never start a window drag').toBe('none')
+  // Issue #805: the shell draws its native window controls OVER the page's
+  // top-right and those pointer events never reach the document, so the
+  // toolbar must sit below that band. At the reporter's 42px overlay a bare
+  // 16px inset left only the bottom 10px of each 36px button clickable while
+  // `elementFromPoint` still answered the button — the control read as dead.
+  // Play the band and measure the real layout.
+  const toolbar = page.locator('[data-mermaid-modal] [data-mermaid-toolbar]')
+  const toolbarTop = async (): Promise<number> => await toolbar.evaluate(
+    (element) => Math.round(element.getBoundingClientRect().top),
+  )
+  expect(await toolbarTop(), 'with no band the toolbar keeps its 16px inset').toBe(16)
+  await page.evaluate(() => {
+    ;(window as unknown as { __setTitlebarBand(h: number): void }).__setTitlebarBand(36)
+  })
+  await expect.poll(toolbarTop, 'a 36px band must push the toolbar clear of it').toBe(52)
+  await page.evaluate(() => {
+    ;(window as unknown as { __setTitlebarBand(h: number): void }).__setTitlebarBand(0)
+  })
+  await expect.poll(toolbarTop, 'shrinking the band must pull the toolbar back').toBe(16)
   await page.keyboard.press('Escape')
   await expect(modal, 'Esc must close the zoom modal').toHaveCount(0, { timeout: 10_000 })
   await assertNoCrash()
@@ -650,11 +907,35 @@ test('plugin mounts into the DSH shell and survives a built-in tab sweep', async
     pane.locator('[data-dsh-html-segment] img[src*="img.shields.io"]'),
     'the badge-wall div must render its image as a real element',
   ).toHaveCount(1, { timeout: 30_000 })
+  // Local image: a relative markdown destination must resolve through the
+  // plugin media route and actually decode. Data image: the vocabulary now
+  // admits data:image, so it must render as an <img>, not alt text.
+  const localImages = pane.locator('img[src*="/sidebar/file"]')
+  await expect(localImages, 'the relative and file: URL markdown images must render through the media route').toHaveCount(2, { timeout: 30_000 })
+  for (let index = 0; index < 2; index += 1) {
+    const image = localImages.nth(index)
+    await image.scrollIntoViewIfNeeded()
+    await expect.poll(
+      () => image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+      { message: 'each local markdown image (relative and file: URL) must decode in the real browser' },
+    ).toBeGreaterThan(0)
+  }
+  const dataImage = pane.locator('img[src^="data:image/png;base64,"]').first()
+  await expect(dataImage, 'a markdown data:image must render as an <img>').toHaveCount(1, { timeout: 30_000 })
+  await dataImage.scrollIntoViewIfNeeded()
+  await expect.poll(
+    () => dataImage.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    { message: 'the data:image markdown image must decode' },
+  ).toBeGreaterThan(0)
   await expect(
     pane.locator('script'),
     'the embedded <script> must be sanitized away',
   ).toHaveCount(0)
-  const details = pane.locator('details')
+  // Scoped by the authored summary, not by the whole panel: the Side Chat tab
+  // keeps its own <details> controls (and their nested tool/reasoning rows)
+  // mounted in the same column, so a bare `pane.locator('details')` counts
+  // those too.
+  const details = pane.locator('details:has(summary:has-text("Steps"))')
   await expect(details, 'the details run must render as a real element').toHaveCount(1, { timeout: 30_000 })
   await expect(details.locator('summary'), 'the details summary must render').toHaveCount(1)
   // Direct child, not merely a descendant: HTML only honors a summary there,
@@ -1039,8 +1320,20 @@ test('the explorer @-reference button keeps earlier chips (no whole-draft rewrit
   // ones stay chips (the flattened-draft bug used to eat them on any insert).
   const composer = chips.first().locator('xpath=ancestor::*[@contenteditable="true"][1]')
   const typeInComposer = async (text: string): Promise<void> => {
-    await composer.click()
-    await page.keyboard.press('End')
+    // DSH 0.2.2 renders a folder mention as an editable text entity
+    // (`canInsertTextBefore: true`), so typing where a click happens to land
+    // can legitimately split the token. Put the caret at the very END of the
+    // composer instead of relying on click position plus `End` (which a chip
+    // or an entity can consume).
+    await composer.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      range.collapse(false)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      ;(element as HTMLElement).focus()
+    })
     await page.keyboard.type(text)
   }
 
@@ -1108,3 +1401,22 @@ test('the explorer @-reference button keeps earlier chips (no whole-draft rewrit
   expect(pageErrors, 'no page error while inserting references').toEqual([])
 })
 
+
+test('the Plugins page can serve the shipped detail document image', async ({ page }) => {
+  // The Plugins page resolves locale meta.detail through the host's
+  // readBundleDetail and then loads each image through this route. Proving
+  // the route answers the installed package catches a detail path that only
+  // exists in the source tree (or a package.json#files omission) before a
+  // user ever opens the page.
+  await gotoPage(page)
+  const url = new URL('/api/plugin-manager/detail-file', PAGE_URL)
+  url.searchParams.set('bundle', 'dsh-better-sidebar')
+  url.searchParams.set('document', 'detail/DETAIL.zh.md')
+  url.searchParams.set('path', 'overview.zh.svg')
+  const response = await page.request.get(url.href)
+  expect(response.status(), 'the plugin detail image route').toBe(200)
+  expect(response.headers()['content-type'], 'the image media type').toContain('image/svg+xml')
+  const body = await response.text()
+  expect(body, 'the shipped overview SVG').toContain('<svg')
+  expect(body, 'not an empty placeholder').toContain('viewBox')
+})

@@ -38,7 +38,7 @@ function distribution(row: string): string {
       profile: {
         bundles,
         compatibility: [],
-        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.30.1-sparkelf.25' },
+        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1' },
         allowBuilds: {},
       },
       patchSet: {

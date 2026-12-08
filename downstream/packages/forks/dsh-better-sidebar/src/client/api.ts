@@ -8,10 +8,12 @@
  * request). Failures surface as {@link SidebarApiError} with the wire code.
  */
 import type { SidechatImageUpload } from '../sidechat-images.ts'
+import type { EditLimitReason } from '../editor-limits.ts'
 import { encodeHtmlUrl } from '../html-route.ts'
 import { hostRouteUrl } from './host-route-url.ts'
 import { resolveSidebarPath } from './paths.ts'
 import type {
+  SidechatForkPoint,
   SidechatLiveEvent,
   SidechatLogEvent,
   SidechatModelCatalog,
@@ -185,11 +187,13 @@ export interface FsTextResult { kind: 'text'; content: string; size: number; mti
  *  `head` carries the first bytes (base64) for viewer detect sniffing. */
 export interface FsBinaryResult { kind: 'binary'; size: number; mtimeMs?: number; head: string }
 /**
- * The file is above the editable threshold: the host sends no document, only
- * the size and a 4 KiB sniff head. The viewer answers with a read-only paged
- * preview, and the head still lets a `detect`-based viewer claim the file.
+ * The host refused the document: above the editable byte threshold, or with a
+ * line above the edit buffer's line limit (#1165). It sends no document, only
+ * the size, a 4 KiB sniff head and (on a current host) which limit was hit.
+ * The viewer answers with a read-only paged preview, and the head still lets a
+ * `detect`-based viewer claim the file.
  */
-export interface FsTooLargeResult { kind: 'too-large'; size: number; mtimeMs?: number; head: string }
+export interface FsTooLargeResult { kind: 'too-large'; size: number; mtimeMs?: number; head: string; reason?: EditLimitReason }
 /** One `fs.read` outcome. */
 export type FsReadResult = FsTextResult | FsBinaryResult | FsTooLargeResult
 
@@ -640,7 +644,17 @@ export const api = {
    *  pending bubbles, deduped by id against the durable `user/message` rows
    *  the claim later writes. */
   sidechatEvents: (childId: string, afterSeq?: number, signal?: AbortSignal) =>
-    call<{ events: SidechatLogEvent[]; live: SidechatLiveEvent[]; pending: SidechatPendingInput[] }>('sidechat.events', {
+    call<{
+      events: SidechatLogEvent[]
+      live: SidechatLiveEvent[]
+      pending: SidechatPendingInput[]
+      /** The route cut the head of the log to its event cap: `events` is a TAIL
+       *  slice, so the transcript must say history is missing above it. */
+      truncated?: boolean
+      /** The FIRST pull of a seeded thread: where it forked off the parent
+       *  conversation, and the parent's last exchange there (additive). */
+      fork?: SidechatForkPoint
+    }>('sidechat.events', {
       childId,
       ...(afterSeq !== undefined ? { afterSeq } : {}),
     }, signal),

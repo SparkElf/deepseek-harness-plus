@@ -19,6 +19,7 @@
  * own. See docs/plans/2026-10-05-bottom-terminal-tab.md.
  */
 import { IconCodeOutlineRegular, IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useCallback, useSyncExternalStore } from 'react'
 import {
   changesTabIcon, filesTabIcon, sidechatTabIcon, tasksTabIcon, terminalTabIcon,
 } from './tab-icons.tsx'
@@ -34,8 +35,13 @@ import { consumeSidechatSeed, SideChatView, sidechatThreadIdOf } from '../SideCh
 import { LazyTerminalBottom } from '../terminal-lazy.tsx'
 import { INSTANCE_FIELD, closeBottomTerminal, webTerminals } from '../terminal-client.ts'
 import { api } from '../api.ts'
+import { sidechatSubmitKeyOf, sidechatTabsModeOf } from '../prefs.ts'
+import {
+  SIDECHAT_SUBMIT_KEY_DEFAULT, SIDECHAT_SUBMIT_KEY_SETTING,
+  SIDECHAT_TABS_DEFAULT, SIDECHAT_TABS_SETTING,
+} from '../../prefs-shared.ts'
 import type { Context } from '../../context-types.ts'
-import type { TabDescriptor } from '../service.ts'
+import type { TabComponentProps, TabDescriptor } from '../service.ts'
 
 /** Host session surface (`ctx.get('uiWorkspace')`). Archive is optional. */
 interface ArchiveSessionFace {
@@ -67,6 +73,61 @@ function releaseSidechat(ctx: Context, threadId: string): void {
       dispose()
     }
   })()
+}
+
+/**
+ * The side-chat tab body.
+ *
+ * The composer's submit gesture is a user preference, so it must not be frozen
+ * at mount: this body subscribes to the sidebar store's prefs snapshot (its
+ * identity only changes on a settings write) and hands the resolved mode to
+ * the view, which makes flipping the setting in the Side card settings page
+ * reach an ALREADY MOUNTED tab. The value itself lives in the side-chat
+ * feature's own plugin-owned settings blob (see `prefs-shared.ts`).
+ * @param props - the composed tab props (ctx / store / scope / tab / visible).
+ * @returns the side-chat view bound to the live submit-key preference.
+ */
+function SideChatTab(props: TabComponentProps) {
+  const { ctx, store, scope, tab, visible } = props
+  const prefs = useSyncExternalStore(
+    useCallback((notify: () => void) => store.subscribe(notify), [store]),
+    useCallback(() => store.getSnapshot().prefs, [store]),
+  )
+  return (
+    <SideChatView
+      ctx={ctx}
+      scope={scope}
+      tab={tab}
+      visible={visible}
+      submitKey={sidechatSubmitKeyOf(prefs)}
+      multipleTabs={sidechatTabsModeOf(prefs) === 'multiple'}
+    />
+  )
+}
+
+/**
+ * A fresh, collision-resistant id for a tab minted at open time.
+ *
+ * `crypto.randomUUID` is restricted to secure contexts: a GUI served over
+ * plain `http://` on a LAN address exposes `crypto` but no `randomUUID`,
+ * and the unguarded calls used to take Side Chat and the bottom terminal down
+ * entirely (#1166). `getRandomValues` carries no such restriction, so the
+ * fallback keeps real entropy and only adds a base36 timestamp for
+ * readability — the ids only have to stay unique within one tab strip.
+ */
+function freshId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  const random = new Uint32Array(2)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(random)
+  } else {
+    // No Web Crypto at all: two draws still stagger ids minted together.
+    random[0] = Math.floor(Math.random() * 0x1_0000_0000)
+    random[1] = Math.floor(Math.random() * 0x1_0000_0000)
+  }
+  return `${Date.now().toString(36)}-${Array.from(random, part => part.toString(36)).join('-')}`
 }
 
 /** The 6 built-in tab descriptors (the host owns the right-Sidebar terminal and browser). */
@@ -243,6 +304,14 @@ export function builtinTabs(ctx: Context): readonly TabDescriptor[] {
     },
     {
       id: 'sidechat',
+      // The page mode is a user preference: the shared page (today's default)
+      // keeps the host's one-page identity, while "one page per thread" opts
+      // into independent native occurrences. A predicate keeps the native
+      // registration and service dedupe in step with the settings write.
+      multiple: () => {
+        const service = ctx.get('betterSidebar')
+        return service !== undefined && sidechatTabsModeOf(service.getSnapshot().prefs) === 'multiple'
+      },
       title: () => t('sideChat'),
       description: () => t('guideDescSidechat'),
       icon: sidechatTabIcon,
@@ -265,7 +334,7 @@ export function builtinTabs(ctx: Context): readonly TabDescriptor[] {
         }
         return {
           tab: {
-            id: `sidechat:new-${crypto.randomUUID()}`,
+            id: `sidechat:new-${freshId()}`,
             type: 'sidechat',
             title: t('sideChatUntitled'),
             meta: { autoCreate: true },
@@ -283,9 +352,53 @@ export function builtinTabs(ctx: Context): readonly TabDescriptor[] {
         const threadId = sidechatThreadIdOf(tab)
         if (threadId !== undefined) releaseSidechat(ctx, threadId)
       },
-      component: ({ ctx, scope, tab, visible }) => (
-        <SideChatView ctx={ctx} scope={scope} tab={tab} visible={visible} />
-      ),
+      // The composer's submit gesture (Enter vs Cmd/Ctrl+Enter) is a
+      // plugin-owned setting: a select row under the side-chat card's gear in
+      // the Side card settings page, persisted in
+      // `pluginSettings.sidechat` — the feature-scoped seam, so no host
+      // PrefsSchema field is involved. `SideChatTab` reads it live, and
+      // `defaultValue` keeps the row honest before the first write (a fresh
+      // document has no blob, while the composer already sends on Enter).
+      settings: {
+        pluginToggles: [{
+          key: SIDECHAT_TABS_SETTING,
+          type: 'select',
+          defaultValue: SIDECHAT_TABS_DEFAULT,
+          title: () => t('settingsSidechatTabsTitle'),
+          desc: () => t('settingsSidechatTabsDesc'),
+          options: [
+            {
+              value: 'single',
+              title: () => t('settingsSidechatTabsSingle'),
+              desc: () => t('settingsSidechatTabsSingleDesc'),
+            },
+            {
+              value: 'multiple',
+              title: () => t('settingsSidechatTabsMultiple'),
+              desc: () => t('settingsSidechatTabsMultipleDesc'),
+            },
+          ],
+        }, {
+          key: SIDECHAT_SUBMIT_KEY_SETTING,
+          type: 'select',
+          defaultValue: SIDECHAT_SUBMIT_KEY_DEFAULT,
+          title: () => t('settingsSidechatSubmitKeyTitle'),
+          desc: () => t('settingsSidechatSubmitKeyDesc'),
+          options: [
+            {
+              value: 'enter',
+              title: () => t('settingsSidechatSubmitEnter'),
+              desc: () => t('settingsSidechatSubmitEnterDesc'),
+            },
+            {
+              value: 'mod-enter',
+              title: () => t('settingsSidechatSubmitModEnter'),
+              desc: () => t('settingsSidechatSubmitModEnterDesc'),
+            },
+          ],
+        }],
+      },
+      component: SideChatTab,
     },
     {
       // The bottom workbench's terminal (#774). NOT the host's right-Sidebar
@@ -311,10 +424,10 @@ export function builtinTabs(ctx: Context): readonly TabDescriptor[] {
       // host binding by instance+run).
       createTab: () => ({
         tab: {
-          id: `terminal-bottom:${crypto.randomUUID()}`,
+          id: `terminal-bottom:${freshId()}`,
           type: 'terminal-bottom',
           title: t('terminal'),
-          meta: { [INSTANCE_FIELD]: crypto.randomUUID() },
+          meta: { [INSTANCE_FIELD]: freshId() },
         },
       }),
       // The service is probed, never injected (it is absent on deployments

@@ -298,7 +298,7 @@ function tryRegisterOnce(ctx: Context): boolean {
     borrowed = false
     // Positive proof the chip build is live (a silent feature-off reads
     // exactly like a stale bundle served by the host).
-    console.info('[dsh-better-sidebar] quote chips ready')
+    console.debug('[dsh-better-sidebar] quote chips ready')
     return true
   } catch (error) {
     // The host message (ui-input-trigger service) is `slash source
@@ -311,7 +311,7 @@ function tryRegisterOnce(ctx: Context): boolean {
       // commit, and a log line per selection would drown the console.
       if (!borrowed) {
         borrowed = true
-        console.info('[dsh-better-sidebar] quote chips ready (source already registered by the other bundle instance)')
+        console.debug('[dsh-better-sidebar] quote chips ready (source already registered by the other bundle instance)')
       }
       return true
     }
@@ -356,11 +356,6 @@ export function registerQuoteSource(ctx: Context): () => void {
   }
 }
 
-/** Whether this module instance currently owns a registered quote source. */
-export function quoteSourceReady(): boolean {
-  return sourceReady
-}
-
 // ── Insert (popup commit) ───────────────────────────────────────────────────
 
 /**
@@ -402,6 +397,10 @@ export function insertQuoteChip(ctx: Context, sessionId: string, sel: QuoteSelec
     }
   }
   loadStore()
+  // `saveStore` rewrites the whole key from this instance's memory, and other
+  // pages of the origin write the same key: merge their records in first, or
+  // the write erases them and their chips block the send in the codec.
+  readStoreIntoMemory()
   const n = nextN++
   const clipboardText = headerOf(sel.path, sel.cwd, sel.lines)
   // Built ONCE and kept in its size-reduced form (a raw selection is

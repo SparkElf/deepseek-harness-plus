@@ -13,6 +13,16 @@
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  // The monorepo root carries React 19 for the base, while this fork and its
+  // npm-pinned rc.2 host packages render with React 18. Vitest inlines
+  // `dsh-client-ui-primitives` (its built lib imports katex CSS), and the
+  // inlined source's react imports would otherwise resolve to the workspace's
+  // React 19, mixing dispatchers with the fork's react-dom 18. Dedupe forces
+  // every react / react-dom resolution (bare and subpath) to this package's own
+  // React 18 copies so the whole program renders against one instance.
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+  },
   test: {
     // Bridge Node's `localStorage` accessor to jsdom's store (see the file).
     setupFiles: ['tests/setup.ts'],
@@ -54,6 +64,9 @@ export default defineConfig({
       // list is the only thing vitest reads. Left out, `pnpm test` collects
       // those stale copies and reports THEIR failures as ours.
       '**/.delta/**',
+      // Same for the agent worktree lanes (and the reason `pnpm lint` needs
+      // the matching ignore): their spec copies would double-collect.
+      '**/.agents/worktrees/**',
       '**/node_modules/**',
       '**/dist/**',
       '**/cypress/**',

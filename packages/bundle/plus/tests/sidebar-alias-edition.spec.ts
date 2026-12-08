@@ -66,7 +66,7 @@ function aliasedDistribution(): string {
       omission: { package: '@sparkelf/dsh-omitted', version: '0.2.1-alpha.48' },
       profile: {
         bundles: ['@deepseek-ai/dsh-base', SIDEBAR_KEY],
-        dependencies: { [SIDEBAR_KEY]: 'npm:' + SIDEBAR_REAL + '@0.30.1-sparkelf.25' },
+        dependencies: { [SIDEBAR_KEY]: 'npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.1' },
         allowBuilds: {},
       },
       patchSet: {
@@ -94,7 +94,7 @@ describe('shipped edition bundle spelling', () => {
     const { dependencies, bundles } = project(editionId)
     expect(bundles).toContain(SIDEBAR_KEY)
     expect(bundles).not.toContain(SIDEBAR_REAL)
-    expect(dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.30.1-sparkelf.25')
+    expect(dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.1')
   })
 
   it('personal mounts the system patrol the guardian profile layer configures', () => {
@@ -110,6 +110,6 @@ describe('projectEdition follows the redirect alias for bundles', () => {
     const projection = projectEdition(facts, 'personal')
     expect(projection.bundles).toContain(SIDEBAR_KEY)
     expect(projection.bundles).not.toContain(SIDEBAR_REAL)
-    expect(projection.dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.30.1-sparkelf.25')
+    expect(projection.dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.1')
   })
 })

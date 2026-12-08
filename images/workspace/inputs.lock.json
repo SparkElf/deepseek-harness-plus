@@ -449,7 +449,7 @@
       }
     },
     {
-      "path": "context/vendor/sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz",
+      "path": "context/vendor/sparkelf-dsh-better-sidebar-0.33.0-sparkelf.1.tgz",
       "bytes": 5671886,
       "sha256": "3ff330e5359277098fc9ee700558bce550d2d92d987853941a2b58a0e42f50d4",
       "required": true,
@@ -457,8 +457,8 @@
       "source": {
         "kind": "npm",
         "package": "@sparkelf/dsh-better-sidebar",
-        "version": "0.30.1-sparkelf.25",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.30.1-sparkelf.25.tgz"
+        "version": "0.33.0-sparkelf.1",
+        "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.33.0-sparkelf.1.tgz"
       }
     }
   ],

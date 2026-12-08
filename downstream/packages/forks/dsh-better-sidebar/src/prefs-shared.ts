@@ -66,10 +66,15 @@ export interface SidebarPrefs {
   /**
    * Whether the editor tab runs in merged mode: a path input replaces the
    * plain header and a toggleable file-tree panel (with a global name
-   * search) docks at the tab's right edge. On by default; also makes brand
-   * new sessions seed an empty editor tab (tree panel open) instead of the
-   * explorer tab. The switch lives under the editor card's gear in the
-   * Side card settings; off restores the pre-merge editor exactly.
+   * search) docks at the tab's right edge. Off by default; on makes a tree
+   * click switch the open file in place (same tab id and meta) instead of
+   * opening another window. The switch lives under the editor card's gear in
+   * the Side card settings.
+   *
+   * This no longer seeds anything: since the plugin's own right panel was
+   * retired (the host owns the right column and its tab list), a brand-new
+   * session starts with no tab at all, and the host's start page — which this
+   * plugin takes over — is what the first open lands on. See `guideTakeover`.
    */
   editorExplorer: boolean
   /**
@@ -142,6 +147,93 @@ export interface SidebarPrefs {
    * numbers / booleans; custom panels are responsible for their own).
    */
   pluginSettings: Record<string, Record<string, unknown>>
+  /**
+   * Maximum number of rows the native start page draws before the overflow
+   * collapses into its "More" card. The wide layout puts two cards on a row
+   * and a narrow one puts one; the minimum is a single row and there is no
+   * upper bound (a huge value simply never overflows).
+   */
+  guideRows: number
+  /**
+   * Explicit start-page order, as `providerId::entryId` keys (the host guide
+   * card identity). Keys absent from this list follow in registration order;
+   * keys that no longer exist are ignored. Empty means "registry order".
+   */
+  guideOrder: string[]
+  /**
+   * Start-page visibility overrides keyed by `providerId::entryId`. An absent
+   * key means VISIBLE, so old documents need no migration and a newly
+   * registered entry shows by default. `false` hides the card from the start
+   * page only: the tab type stays registered, and shortcuts, resource opens
+   * and already-open tabs are untouched.
+   */
+  guideHidden: Record<string, boolean>
+  /**
+   * Where the start-page grid sits when it is shorter than the pane: vertically
+   * centered (default) or pinned to the top. When the grid is taller than the
+   * pane it always scrolls from the top.
+   */
+  guideAlign: 'center' | 'top'
+  /**
+   * Whether the plugin replaces the host's shipped guide body. On by default;
+   * off restores the host's own start page while every other plugin feature
+   * stays exactly as it is.
+   */
+  guideTakeover: boolean
+}
+
+// ── Side-chat composer preferences ──────────────────────────────────────────
+//
+// The composer's submit gesture is a FEATURE-scoped preference, so it rides the
+// feature's own plugin-owned settings blob
+// (`pluginSettings['sidechat']`) instead of adding a top-level field: that is
+// the seam the settings page already renders for a tab descriptor
+// (`settings.pluginToggles`) and persists through the same settings route, with
+// no host PrefsSchema field needed. The vocabulary lives here (and not in the
+// client keymap module) because `prefs.ts` validates it — see
+// `parseSidechatSubmitKey` and `parsePrefs`.
+
+/** The side-chat tab descriptor id; also the key of its settings blob. */
+export const SIDECHAT_PREFS_ID = 'sidechat'
+
+/** The plugin-owned setting key holding the native page mode. */
+export const SIDECHAT_TABS_SETTING = 'tabs'
+
+/** Whether side chats share one native page or each thread gets its own. */
+export type SidechatTabsMode = 'single' | 'multiple'
+
+/** Pages every document that never chose a mode gets: today's shared page. */
+export const SIDECHAT_TABS_DEFAULT: SidechatTabsMode = 'single'
+
+/**
+ * Validate one stored page-mode value. Anything that is not a known mode (an
+ * absent value, a hand-edited document) falls back to the shared page, so a
+ * bad preference can never make a plain + -> Side Chat open vanish.
+ * @param value - the raw stored value.
+ * @returns a known side-chat page mode.
+ */
+export function parseSidechatTabsMode(value: unknown): SidechatTabsMode {
+  return value === 'multiple' ? 'multiple' : SIDECHAT_TABS_DEFAULT
+}
+
+/** The plugin-owned setting key holding the composer's submit gesture. */
+export const SIDECHAT_SUBMIT_KEY_SETTING = 'submitKey'
+
+/** Which gesture submits a side-chat message. */
+export type SidechatSubmitKey = 'enter' | 'mod-enter'
+
+/** The submit key every document that never chose one gets (host semantics). */
+export const SIDECHAT_SUBMIT_KEY_DEFAULT: SidechatSubmitKey = 'enter'
+
+/**
+ * Validate one stored submit-key value. Anything that is not a known mode (an
+ * absent value, a legacy string, a hand-edited document) falls back to the
+ * default, so a bad preference can never wedge the composer.
+ * @param value - the raw stored value.
+ * @returns a known submit-key mode.
+ */
+export function parseSidechatSubmitKey(value: unknown): SidechatSubmitKey {
+  return value === 'mod-enter' ? 'mod-enter' : SIDECHAT_SUBMIT_KEY_DEFAULT
 }
 
 /** The stock exclude list (VS Code ships a similar files.exclude default). */
@@ -170,4 +262,12 @@ export const SIDEBAR_PREFS_DEFAULTS: SidebarPrefs = {
   tabsEnabled: {},
   viewersEnabled: {},
   pluginSettings: {},
+  // Six rows: on a wide pane that is twelve card slots (the current set of
+  // native entries fits without a "More" card), while a narrow pane still
+  // scrolls through six. The value is a maximum, not a fixed height.
+  guideRows: 6,
+  guideOrder: [],
+  guideHidden: {},
+  guideAlign: 'center',
+  guideTakeover: true,
 }

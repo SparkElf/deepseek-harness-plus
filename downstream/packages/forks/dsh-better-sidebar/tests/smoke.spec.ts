@@ -90,6 +90,20 @@ describe('host plugin smoke', () => {
     expect(mediaTypeForPath('/work/archive.bin')).toBe('application/octet-stream')
   })
 
+  it('serves media containers with their real type, not octet-stream', () => {
+    // `<video>` / `<audio>` choose a demuxer from this header: answering a
+    // container as application/octet-stream makes playback a coin flip even
+    // when the bundled ffmpeg can decode it.
+    expect(mediaTypeForPath('/work/clip.mp4')).toBe('video/mp4')
+    expect(mediaTypeForPath('/work/clip.M4V')).toBe('video/mp4')
+    expect(mediaTypeForPath('/work/clip.webm')).toBe('video/webm')
+    expect(mediaTypeForPath('/work/take.mov')).toBe('video/quicktime')
+    expect(mediaTypeForPath('/work/voice.MP3')).toBe('audio/mpeg')
+    expect(mediaTypeForPath('/work/voice.m4a')).toBe('audio/mp4')
+    expect(mediaTypeForPath('/work/voice.wav')).toBe('audio/wav')
+    expect(mediaTypeForPath('/work/nothing.unknown')).toBe('application/octet-stream')
+  })
+
   it('mounts the fenced routes', () => {
     const routes: SidebarWebRoute[] = []
     const upgrades: SidebarWebUpgradeRoute[] = []
@@ -1042,28 +1056,28 @@ describe('session cwd resolution over the API route', () => {
     }
   })
 
-  it('fs.read resolves repo-relative paths (untracked diff fallback)', async () => {
+  it('fs.read resolves paths from an explicitly selected repository', async () => {
     const route = mount({
       sessions: {
         get: () => ({ header: { cwd: join(process.cwd(), 'src') } }),
       },
     })
-    const result = await invoke(route, 'fs.read', { sessionId: 's-sub', path: 'src/git.ts' })
+    const result = await invoke(route, 'fs.read', { sessionId: 's-sub', repoRoot: process.cwd(), path: 'src/git.ts' })
     expect(result.ok).toBe(true)
     const value = result as unknown as { ok: boolean; value?: { kind: string; content: string } }
     expect(value.value?.kind).toBe('text')
     expect(value.value?.content).toContain('runGit')
   })
 
-  it('reads repo-root-relative paths outside a nested session workspace (fence removed)', async () => {
+  it('reads an explicitly addressed file outside a nested session workspace', async () => {
     const route = mount({
       sessions: {
         get: () => ({ header: { cwd: join(process.cwd(), 'src') } }),
       },
     })
-    // ⚠️ PERMISSION CHANGE: `package.json` sits ABOVE the nested session cwd.
-    // The containment guard is gone, so this now reads like any other path.
-    const result = await invoke(route, 'fs.read', { sessionId: 's-sub', path: 'package.json' })
+    // Explicit parent traversal remains allowed; a missing relative file must
+    // not acquire the same meaning implicitly.
+    const result = await invoke(route, 'fs.read', { sessionId: 's-sub', path: '../package.json' })
     expect(result.ok).toBe(true)
     expect((result.value as { content?: string } | undefined)?.content).toContain('"name"')
   })
@@ -1234,8 +1248,9 @@ describe('session cwd resolution over the API route', () => {
       expect(Buffer.byteLength(content, 'utf8')).toBeGreaterThan(5 * 1024 * 1024)
       writeFileSync(target, Buffer.from(content, 'utf8'))
       const result = await invoke(route, 'fs.read', { sessionId: 'readcap', path: target })
-      const value = result.value as { kind?: string; size?: number; content?: string; head?: string } | undefined
+      const value = result.value as { kind?: string; size?: number; content?: string; head?: string; reason?: string } | undefined
       expect(value?.kind).toBe('too-large')
+      expect(value?.reason).toBe('size')
       expect(value?.size).toBe(Buffer.byteLength(content, 'utf8'))
       // No document rides along — that is the point.
       expect(value?.content).toBeUndefined()
@@ -1243,6 +1258,30 @@ describe('session cwd resolution over the API route', () => {
       // whole number of characters (the reader takes a byte prefix, and the
       // paged route is what reassembles text).
       expect(typeof value?.head).toBe('string')
+      expect(Buffer.from(value!.head!, 'base64').length).toBe(4096)
+    } finally {
+      removeTree(root)
+    }
+  })
+
+  it('fs.read refuses a single-line document above the edit-buffer line limit (#1165)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-sidebar-fs-longline-'))
+    const workspace = join(root, 'workspace')
+    mkdirSync(workspace)
+    try {
+      const route = mount({ sessions: { get: () => ({ header: { cwd: workspace } }) } })
+      const target = join(workspace, 'minified.html')
+      // The reported shape: one 327 KB line, far below the 5 MiB byte cap.
+      // CodeMirror would lay that single line out in one frame and hang.
+      const content = '<html>' + 'x'.repeat(327 * 1024) + '</html>'
+      writeFileSync(target, content)
+      const result = await invoke(route, 'fs.read', { sessionId: 'longline', path: target })
+      const value = result.value as { kind?: string; size?: number; content?: string; head?: string; reason?: string } | undefined
+      expect(value?.kind).toBe('too-large')
+      expect(value?.reason).toBe('line')
+      expect(value?.content).toBeUndefined()
+      expect(value?.size).toBe(Buffer.byteLength(content, 'utf8'))
+      // Only the sniff head rides the refusal — never the document.
       expect(Buffer.from(value!.head!, 'base64').length).toBe(4096)
     } finally {
       removeTree(root)
