@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for 2026-12-08-llm-response-format.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-08-llm-response-format.md
+/agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade:
+  en: e874fdde0417a75d
+  zh: 6933279874142429
+/agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade/problem:
+  en: 37d630534b370372
+  zh: cfa61f0af56d1251
+/agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade/decision:
+  en: 73e6555096cb4852
+  zh: 5b0e061eda86a4d4
+/agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade/consequences:
+  en: dcd20ebded04d755
+  zh: 97cb12d163b284c4

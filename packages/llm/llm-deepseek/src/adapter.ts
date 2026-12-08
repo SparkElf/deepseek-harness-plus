@@ -68,6 +68,10 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
   }
 
   private async * generate(options: GenerateOptions<string>, connection: C): AsyncGenerator<StreamChunk> {
+    // The Messages wire has no JSON-mode request field; serialize never reads responseFormat.
+    if (options.responseFormat === 'json_object') {
+      this.dependencies.onResponseFormatIgnored?.({ provider: options.provider, model: options.model })
+    }
     const consumer = new AbortController()
     const signal = options.signal === undefined ? consumer.signal : AbortSignal.any([consumer.signal, options.signal])
     using watchdog = idleWatchdog(signal, connection.streamIdleTimeoutMs, 'MESSAGES_IDLE')

@@ -591,6 +591,14 @@ export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {
    * `stop`). The stop string itself is not included in the output.
    */
   stop?: string[]
+  /**
+   * Output-format constraint for callers that parse the reply as JSON.
+   * `json_object` asks the provider for JSON-mode output; adapters whose wire
+   * protocol has no JSON-mode request field ignore it and report the
+   * degradation, so callers keep their own parsing fallback. Omission and
+   * `text` leave the provider's default prose output.
+   */
+  responseFormat?: 'text' | 'json_object'
   signal?: AbortSignal
   /**
    * Session identity stamped by the loop for request routing. Replay uses it

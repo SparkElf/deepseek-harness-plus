@@ -78,6 +78,13 @@ const ANTHROPIC_TOOL_UPDATE_PLACEHOLDER: ToolSchema = {
   parameters: { type: 'object', properties: {} },
 }
 
+/**
+ * Wire protocols whose pi-ai implementation merges `samplingParams` into the
+ * request body, which is how a JSON-mode `response_format` field reaches an
+ * OpenAI-compatible endpoint. Every other protocol ignores the field.
+ */
+const JSON_MODE_APIS: ReadonlySet<string> = new Set(['openai-completions', 'openai-responses', 'azure-openai-responses'])
+
 /** One resolution's frozen view: the profiles and the collection built from them. */
 interface PiAiSnapshot {
   /** The resolved profiles this collection was built from, used as its identity. */
@@ -137,6 +144,12 @@ export interface PiAiAdapterOptions {
    * conversation report them again.
    */
   onThinkingOmitted?: (detail: { provider: string; model: string; count: number }) => void
+  /**
+   * Observe one request whose JSON-mode response format was dropped because
+   * the route's wire protocol has no JSON-mode request field; the request
+   * proceeds and the reply stays prose.
+   */
+  onResponseFormatIgnored?: (detail: { provider: string; model: string; api: Api }) => void
 }
 
 /** The two auth injectables a pi-ai collection is built with. */
@@ -505,6 +518,11 @@ export class PiAiAdapter extends LlmAdapter {
     const profile = this.profileOf(snapshot, options.provider)
     const model = this.modelOf(snapshot, options.provider, options.model)
     const updates = conversationUpdates(model)
+    const jsonMode = options.responseFormat === 'json_object'
+    const carriesJsonMode = jsonMode && JSON_MODE_APIS.has(model.api)
+    if (jsonMode && !carriesJsonMode) {
+      this.config.onResponseFormatIgnored?.({ provider: options.provider, model: options.model, api: model.api })
+    }
     // pi-ai collapses Anthropic tool updates without an initially active declaration.
     const tools = options.tools ?? []
     const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history'
@@ -563,6 +581,7 @@ export class PiAiAdapter extends LlmAdapter {
         onResponse: (response) => { lastResponse = response },
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
+        ...carriesJsonMode ? { samplingParams: { response_format: { type: 'json_object' } } } : {},
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
         signal: watchdog.signal,
         headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
