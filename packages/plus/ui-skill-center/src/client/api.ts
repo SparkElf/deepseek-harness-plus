@@ -154,7 +154,7 @@ export class PlazaUnavailableError extends Error {}
 export class ApiError extends Error {}
 
 /** The public markets the host aggregates. */
-export type MarketSourceId = 'clawhub' | 'skills-sh'
+export type MarketSourceId = 'clawhub' | 'lobehub' | 'skills-sh'
 
 /** What one market source could do on the last read. */
 export type MarketSourceState = 'ok' | 'stale' | 'error' | 'needs-auth' | 'rate-limited'
@@ -190,7 +190,7 @@ export interface MarketListing {
 }
 
 /** The market source ids the client accepts from the wire. */
-const MARKET_SOURCE_IDS: readonly MarketSourceId[] = ['clawhub', 'skills-sh']
+const MARKET_SOURCE_IDS: readonly MarketSourceId[] = ['clawhub', 'lobehub', 'skills-sh']
 
 /** Narrow one wire row to a market entry; anything else is dropped. */
 function asMarketSkill(value: unknown): MarketSkill | null {

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-plaza-lobehub-source-swap.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-09-plaza-lobehub-source-swap.md
+/agent-note-plaza-lobehub-source-swap:
+  en: fe690cc7d5cd8370
+  zh: d967dd64f6123615
+/agent-note-plaza-lobehub-source-swap/problem:
+  en: 7b53ce9cfbe6963f
+  zh: eba2bff92f6f6b98
+/agent-note-plaza-lobehub-source-swap/decision:
+  en: 8724b163b74c76c0
+  zh: d041fe1f5f924a71
+/agent-note-plaza-lobehub-source-swap/alternatives-considered:
+  en: e450e1c7a61cd3ce
+  zh: c7bf7bf7d2756688
+/agent-note-plaza-lobehub-source-swap/consequences:
+  en: 43620a227e78664f
+  zh: c3ae66e576fbb042
+/agent-note-plaza-lobehub-source-swap/testing:
+  en: 8c767a3b61d9105e
+  zh: bc8a485033f1f53d
+/agent-note-plaza-lobehub-source-swap/related:
+  en: 2a82c0e988880026
+  zh: 5499254dcb6a0f37

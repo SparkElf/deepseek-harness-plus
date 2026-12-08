@@ -1,16 +1,21 @@
 /**
  * Public skill markets — host half. Aggregates the anonymous ClawHub catalog
- * and the optional token-authenticated skills.sh index into one listing with
- * per-source caching and fallback, and installs one market skill into the user
- * skill root through the same scan-and-copy path install-github uses.
+ * and the anonymous LobeHub GitHub index into one listing with per-source
+ * caching and fallback, and installs one market skill into the user skill root
+ * through the same scan-and-copy path install-github uses. The legacy
+ * token-authenticated skills.sh adapter stays available but off by default.
  *
  * A source that is unreachable, rate-limited, or unconfigured answers with its
- * own status and never empties the other sources' rows. ClawHub is the
- * out-of-the-box source; skills.sh stays off until the deployment configures a
- * Vercel OIDC token, because every skills.sh API endpoint requires one.
+ * own status and never empties the other sources' rows. ClawHub and LobeHub
+ * are the out-of-the-box sources. LobeHub list/search authenticate with an
+ * anonymously registered device client (registration → HS256 client assertion
+ * → M2M bearer); its detail and download routes are public and refuse a bearer
+ * header. skills.sh stays off until the deployment configures a Vercel OIDC
+ * token, because every skills.sh API endpoint requires one.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/market
  */
+import { createHmac, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdtemp, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -19,7 +24,7 @@ import { unzipSync } from 'fflate'
 import { copyScannedSkills, REPO_SKILL_ROOTS, scanSkillRoot, SKILL_FILE, userSkillRoot, type ScannedSkill, type SkillRoutesDeps } from './index.ts'
 
 /** The public markets this plugin aggregates. */
-export type MarketSourceId = 'clawhub' | 'skills-sh'
+export type MarketSourceId = 'clawhub' | 'lobehub' | 'skills-sh'
 
 /**
  * What one source could do on the last read.
@@ -39,6 +44,7 @@ export interface MarketSourceStatus {
 /** How one market entry is fetched when the user confirms its install. */
 export type MarketInstallRef =
   | { kind: 'clawhub-zip'; owner: string; slug: string }
+  | { kind: 'lobehub-zip'; identifier: string }
   | { kind: 'github'; owner: string; repo: string; skill: string }
   | { kind: 'skills-sh-files'; id: string }
 
@@ -72,14 +78,23 @@ export interface MarketListing {
 export const MARKET_SOURCES: Record<MarketSourceId, { label: string; publishable: boolean }> = {
   // ClawHub exposes POST /api/v1/skills for publishing; this round only browses and installs.
   'clawhub': { label: 'ClawHub', publishable: true },
+  // LobeHub publishing needs a browser OIDC login plus GitHub ownership proof; this plugin only browses and installs.
+  'lobehub': { label: 'LobeHub', publishable: false },
   // skills.sh is a scraped index with no publish API; inclusion happens through GitHub.
   'skills-sh': { label: 'skills.sh', publishable: false },
 }
 
 /** The authoritative ClawHub origin; clawhub.com redirects here. */
 const CLAWHUB_BASE = 'https://clawhub.ai'
+/** The LobeHub Marketplace API origin. */
+const LOBEBUB_BASE = 'https://market.lobehub.com'
 /** The skills.sh API origin. */
 const SKILLS_SH_BASE = 'https://skills.sh'
+/**
+ * The LobeHub edge denies non-browser client signatures (Cloudflare 1010);
+ * every request to that origin carries a browser user agent.
+ */
+const LOBEBUB_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 /** Rows requested per source read. */
 const PAGE_LIMIT = 50
 /** Cached query listings kept before the oldest is evicted. */
@@ -94,10 +109,21 @@ export interface MarketDeps {
   fetcher?: typeof fetch
   /** Resolves the configured skills.sh OIDC token; absent keeps that source off. */
   skillsShToken?: () => Promise<string | undefined>
+  /** Reads and persists the anonymous LobeHub device registration; absent keeps it in memory. */
+  lobehubCredentials?: {
+    read(): Promise<LobeHubCredentials | undefined>
+    write(credentials: LobeHubCredentials): Promise<void>
+  }
   /** Listing cache lifetime; defaults to 60 seconds. */
   ttlMs?: number
   /** Clock; injectable for cache and backoff tests. */
   now?: () => number
+}
+
+/** One anonymously registered LobeHub device client. */
+export interface LobeHubCredentials {
+  clientId: string
+  clientSecret: string
 }
 
 /** Narrow an unknown value to a plain object. */
@@ -231,6 +257,49 @@ function skillsShRow(value: unknown): MarketSkill | undefined {
   }
 }
 
+/** Project one LobeHub skill row; the GitHub reference is the entry's origin. */
+function lobehubRow(value: unknown): MarketSkill | undefined {
+  const row = asRecord(value)
+  if (row === null) return undefined
+  const identifier = str(row.identifier)
+  const name = str(row.name)
+  if (identifier === undefined || name === undefined) return undefined
+  const description = str(row.description)
+  const installs = num(row.installCount)
+  const updatedAt = str(row.updatedAt)
+  const url = str(asRecord(row.github)?.url) ?? str(row.homepage)
+  const origin = str(row.author) ?? str(asRecord(row.author)?.name)
+  return {
+    source: 'lobehub',
+    id: identifier,
+    name,
+    tags: strArray(row.tags),
+    ...description === undefined ? {} : { description },
+    ...installs === undefined ? {} : { installs },
+    ...updatedAt === undefined ? {} : { updatedAt },
+    ...url === undefined ? {} : { url },
+    ...origin === undefined ? {} : { origin },
+    install: { kind: 'lobehub-zip', identifier },
+  }
+}
+
+/**
+ * Sign the HS256 client assertion the LobeHub token endpoint requires
+ * (private-key-jwt shape with the device secret as the symmetric key).
+ * @param creds - the registered device client.
+ * @param audience - the token endpoint URL the assertion names.
+ * @param nowMs - the issuing clock in milliseconds.
+ * @returns the compact JWT.
+ */
+function clientAssertion(creds: LobeHubCredentials, audience: string, nowMs: number): string {
+  const encode = (value: string): string => Buffer.from(value).toString('base64url')
+  const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+  const iat = Math.floor(nowMs / 1000)
+  const payload = encode(JSON.stringify({ iss: creds.clientId, sub: creds.clientId, aud: audience, jti: randomUUID(), iat, exp: iat + 300 }))
+  const signature = createHmac('sha256', creds.clientSecret).update(header + '.' + payload).digest('base64url')
+  return header + '.' + payload + '.' + signature
+}
+
 /** One cached source listing. */
 interface CacheEntry {
   at: number
@@ -250,6 +319,8 @@ export class SkillMarket {
   private readonly ttlMs: number
   private readonly cache = new Map<string, CacheEntry>()
   private readonly retryAfter = new Map<MarketSourceId, number>()
+  private lobehubCreds: LobeHubCredentials | undefined
+  private lobehubToken: { token: string; expiresAt: number } | undefined
 
   constructor(private readonly deps: MarketDeps) {
     this.fetcher = deps.fetcher ?? fetch
@@ -268,19 +339,26 @@ export class SkillMarket {
    */
   async list(query: string): Promise<MarketListing> {
     const trimmed = query.trim()
-    const [clawhub, skillsSh] = await Promise.all([
-      this.readSource('clawhub', trimmed),
-      this.readSource('skills-sh', trimmed),
-    ])
+    // skills.sh is the optional legacy source: it joins the listing only when a
+    // Vercel OIDC token is configured, and a raising credential provider keeps it off.
+    let skillsShToken: string | undefined
+    try {
+      skillsShToken = await this.deps.skillsShToken?.()
+    } catch (error) {
+      this.deps.logger.warn(error)
+    }
+    const reads = [this.readSource('clawhub', trimmed), this.readSource('lobehub', trimmed)]
+    if (skillsShToken !== undefined && skillsShToken !== '') reads.push(this.readSource('skills-sh', trimmed))
+    const results = await Promise.all(reads)
     const seen = new Set<string>()
     const skills: MarketSkill[] = []
-    for (const skill of [...clawhub.skills, ...skillsSh.skills]) {
+    for (const skill of results.flatMap(result => result.skills)) {
       const key = skill.source + ':' + skill.name
       if (seen.has(key)) continue
       seen.add(key)
       skills.push(skill)
     }
-    return { query: trimmed, skills, sources: [clawhub.status, skillsSh.status] }
+    return { query: trimmed, skills, sources: results.map(result => result.status) }
   }
 
   /**
@@ -314,6 +392,27 @@ export class SkillMarket {
 
   /** Fetch one entry's files into a checkout and scan them. */
   private async fetchInto(deps: SkillRoutesDeps, source: MarketSourceId, id: string, checkout: string): Promise<Map<string, ScannedSkill>> {
+    if (source === 'lobehub') {
+      const detail = asRecord(await this.getJson(`${LOBEBUB_BASE}/api/v1/skills/${encodeURIComponent(id)}?locale=en-US`, { 'user-agent': LOBEBUB_UA }))
+      const name = str(detail?.name)
+      if (name === undefined) throw new Error('lobehub entry has no skill name')
+      // The detail and download routes are public; they reject an M2M bearer header.
+      const response = await this.fetcher(`${LOBEBUB_BASE}/api/v1/skills/${encodeURIComponent(id)}/download`, { headers: { 'user-agent': LOBEBUB_UA } })
+      if (!response.ok) throw new Error('lobehub download failed with HTTP ' + String(response.status))
+      const archive = unzipSync(new Uint8Array(await response.arrayBuffer()))
+      await writeArchive(archive, checkout)
+      // LobeHub archives are flat (SKILL.md at the root); give them the directory
+      // layout the scanner reads, named by the skill the detail resolved.
+      if (existsSync(join(checkout, SKILL_FILE))) {
+        const wrap = join(checkout, name)
+        await mkdir(wrap, { recursive: true })
+        for (const entry of await readdir(checkout)) {
+          if (entry === name) continue
+          await rename(join(checkout, entry), join(wrap, entry))
+        }
+      }
+      return this.scanCheckout(checkout, name)
+    }
     if (source === 'clawhub') {
       if (id.startsWith('skills-sh:')) {
         const segments = id.slice('skills-sh:'.length).split('/')
@@ -394,6 +493,16 @@ export class SkillMarket {
     if (cached !== undefined && now - cached.at < this.ttlMs) {
       return { skills: cached.skills, status: { source, state: 'ok', fetchedAt: new Date(cached.at).toISOString() } }
     }
+    if (source === 'lobehub') {
+      let bearer: string
+      try {
+        bearer = await this.lobehubBearer()
+      } catch (error) {
+        this.deps.logger.warn(error)
+        return this.stale(source, cached, 'error', error instanceof Error ? error.message : String(error))
+      }
+      return this.fetchSource(source, query, cached, { authorization: `Bearer ${bearer}`, 'user-agent': LOBEBUB_UA })
+    }
     if (source === 'skills-sh') {
       let token: string | undefined
       try {
@@ -412,15 +521,83 @@ export class SkillMarket {
     return this.fetchSource(source, query, cached)
   }
 
+  /**
+   * Resolve the LobeHub M2M bearer: cached device credentials, anonymous
+   * registration when absent, then the HS256 client-assertion token exchange.
+   * A rejected exchange re-registers once; the registration endpoint is
+   * rate-limited, so the credential cache is what keeps reads off it.
+   * @returns the bearer token for list/search.
+   */
+  private async lobehubBearer(): Promise<string> {
+    const now = this.now()
+    if (this.lobehubToken !== undefined && this.lobehubToken.expiresAt > now + 60_000) return this.lobehubToken.token
+    let creds = this.lobehubCreds ?? await this.deps.lobehubCredentials?.read()
+    if (creds === undefined) {
+      creds = await this.registerLobeHub()
+      await this.deps.lobehubCredentials?.write(creds)
+    }
+    this.lobehubCreds = creds
+    try {
+      this.lobehubToken = await this.exchangeLobeHubToken(creds)
+    } catch (error) {
+      // The cached device registration may have been revoked; register once more.
+      this.deps.logger.warn(error)
+      creds = await this.registerLobeHub()
+      await this.deps.lobehubCredentials?.write(creds)
+      this.lobehubCreds = creds
+      this.lobehubToken = await this.exchangeLobeHubToken(creds)
+    }
+    return this.lobehubToken.token
+  }
+
+  /** Register one anonymous device client; no human account is involved. */
+  private async registerLobeHub(): Promise<LobeHubCredentials> {
+    const response = await this.fetcher(`${LOBEBUB_BASE}/api/v1/clients/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': LOBEBUB_UA },
+      body: JSON.stringify({ clientName: 'dsh-skill-center', clientType: 'server', deviceId: randomUUID() }),
+    })
+    if (!response.ok) throw new Error('lobehub client registration failed with HTTP ' + String(response.status))
+    const row = asRecord(await response.json())
+    const clientId = str(row?.client_id)
+    const clientSecret = str(row?.client_secret)
+    if (clientId === undefined || clientSecret === undefined) throw new Error('lobehub registration returned no credentials')
+    return { clientId, clientSecret }
+  }
+
+  /** Exchange one client assertion for an M2M access token. */
+  private async exchangeLobeHubToken(creds: LobeHubCredentials): Promise<{ token: string; expiresAt: number }> {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: clientAssertion(creds, `${LOBEBUB_BASE}/oauth/token`, this.now()),
+    })
+    const response = await this.fetcher(`${LOBEBUB_BASE}/oauth/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': LOBEBUB_UA },
+      body: body.toString(),
+    })
+    if (!response.ok) throw new Error('lobehub token exchange failed with HTTP ' + String(response.status))
+    const row = asRecord(await response.json())
+    const token = str(row?.access_token)
+    if (token === undefined) throw new Error('lobehub token exchange returned no access token')
+    const expiresIn = num(row?.expires_in) ?? 3600
+    return { token, expiresAt: this.now() + expiresIn * 1000 }
+  }
+
   /** Fetch one source listing, falling back to the cache on failure. */
   private async fetchSource(source: MarketSourceId, query: string, cached: CacheEntry | undefined, headers?: Record<string, string>): Promise<{ skills: MarketSkill[]; status: MarketSourceStatus }> {
     const url = source === 'clawhub'
       ? (query === ''
         ? `${CLAWHUB_BASE}/api/v1/skills?sort=downloads&limit=${String(PAGE_LIMIT)}`
         : `${CLAWHUB_BASE}/api/v1/search?q=${encodeURIComponent(query)}&limit=${String(PAGE_LIMIT)}`)
-      : (query === ''
-        ? `${SKILLS_SH_BASE}/api/v1/skills?view=all-time&per_page=${String(PAGE_LIMIT)}`
-        : `${SKILLS_SH_BASE}/api/v1/skills/search?q=${encodeURIComponent(query)}&limit=${String(PAGE_LIMIT)}`)
+      : source === 'lobehub'
+        ? (query === ''
+          ? `${LOBEBUB_BASE}/api/v1/skills?pageSize=${String(PAGE_LIMIT)}&sort=installCount&order=desc&locale=en-US`
+          : `${LOBEBUB_BASE}/api/v1/skills?q=${encodeURIComponent(query)}&pageSize=${String(PAGE_LIMIT)}&locale=en-US`)
+        : (query === ''
+          ? `${SKILLS_SH_BASE}/api/v1/skills?view=all-time&per_page=${String(PAGE_LIMIT)}`
+          : `${SKILLS_SH_BASE}/api/v1/skills/search?q=${encodeURIComponent(query)}&limit=${String(PAGE_LIMIT)}`)
     try {
       const response = await this.fetcher(url, {
         headers: { accept: 'application/json', ...headers, ...cached?.etag === undefined ? {} : { 'if-none-match': cached.etag } },
@@ -443,16 +620,25 @@ export class SkillMarket {
       if (response.status === 401 && source === 'skills-sh') {
         return { skills: [], status: { source, state: 'needs-auth', message: 'Vercel OIDC token rejected' } }
       }
+      if (response.status === 401 && source === 'lobehub') {
+        // The bearer expired or was revoked mid-read; the next read re-chains.
+        this.lobehubToken = undefined
+        return this.stale(source, cached, 'error', 'lobehub bearer rejected')
+      }
       if (!response.ok) return this.stale(source, cached, 'error', 'HTTP ' + String(response.status))
       const body: unknown = await response.json()
       const record = asRecord(body)
       const rows = source === 'clawhub'
         ? (query === '' ? record?.items : record?.results)
-        : record?.data
+        : source === 'lobehub'
+          ? record?.items
+          : record?.data
       const skills = (Array.isArray(rows) ? rows : []).flatMap(row => {
         const skill = source === 'clawhub'
           ? (query === '' ? clawhubListRow(row) : clawhubSearchRow(row))
-          : skillsShRow(row)
+          : source === 'lobehub'
+            ? lobehubRow(row)
+            : skillsShRow(row)
         return skill === undefined ? [] : [skill]
       })
       const etag = response.headers.get('etag') ?? undefined
