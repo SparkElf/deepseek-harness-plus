@@ -4,14 +4,20 @@
 // dialog. Evidence archives locally; nothing uploads.
 const { test } = globalThis.__VERIFY_KIT__
 const KIT = 'file://wsl.localhost/Ubuntu-24.04/root/projects/dsh-skill-market-wt/scripts/deploy/verify-kit'
-const { clickWithFallback } = await import(`${KIT}/ego-page.mjs`)
+const { clickWithFallback, clickByText } = await import(`${KIT}/ego-page.mjs`)
 
 /** The installed entry is a small native ClawHub skill whose name collides with no bundled skill. */
 const TARGET_QUERY = 'research-growth-signals'
 const TARGET_NAME = 'research-growth-signals'
 
-test('plaza browses ClawHub out of the box', async ({ page, flows, shot, assert }) => {
-  await flows.navSkills(page)
+/** Open the skill center via the left-nav 技能 entry (the personal-edition entry point). */
+async function openSkillCenter(page) {
+  await clickByText(page, ['技能', '技能中心', 'Skills', 'Skill Center'], { timeout: 10000 })
+  await page.waitForTimeout(2500)
+}
+
+test('plaza browses ClawHub out of the box', async ({ page, shot, assert }) => {
+  await openSkillCenter(page)
   await clickWithFallback(page, '[data-tab="plaza"]')
   await page.waitForTimeout(4000)
   const text = String(await page.snapshot({ scope: 'full_page' }))
@@ -24,7 +30,6 @@ test('plaza browses ClawHub out of the box', async ({ page, flows, shot, assert 
 })
 
 test('search reaches the target entry and install passes the confirmation gate', async ({ page, shot }) => {
-  // The page search field drives every section; type the target query there.
   const input = 'input[type="search"], input[placeholder*="搜索"], input[placeholder*="Search"]'
   await clickWithFallback(page, input)
   await page.keyboard.insertText(TARGET_QUERY)
@@ -45,7 +50,7 @@ test('search reaches the target entry and install passes the confirmation gate',
   console.log(JSON.stringify({ install: 'ok', target: TARGET_NAME, confirmShots, shots }))
 })
 
-test('the installed skill appears in the personal skill list', async ({ page, flows, shot }) => {
+test('the installed skill appears in the personal skill list', async ({ page, shot }) => {
   await clickWithFallback(page, '[data-tab="personal"]')
   await page.waitForTimeout(2500)
   const text = String(await page.snapshot({ scope: 'full_page' }))
