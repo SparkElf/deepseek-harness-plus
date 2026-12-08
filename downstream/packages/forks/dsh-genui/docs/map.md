@@ -104,7 +104,7 @@ official main and worker distributions and fails closed if either changes;
 an upgrade requires a fresh audit. The original browser offline/reload,
 zero-network, CSP and worker-cleanup assertions remain the acceptance gate.
 
-Bundler hosts should copy the **built** `@changfenhuang/dsh-genui/assets/maplibre`
+Bundler hosts should copy the **built** `@sparkelf/dsh-genui/assets/maplibre`
 IIFE alongside the other assets and call `setGenuiAssetBase` with that directory.
 Do not rebuild `asset-maplibre.ts` without the repository's resource plugin:
 plain source imports intentionally lack compiled worker/CSS resources and fall

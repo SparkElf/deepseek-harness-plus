@@ -327,6 +327,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@types/ssh2`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/three`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/turndown`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
+| [`@types/twitter-text`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/use-sync-external-store`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/ws`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/yauzl`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
@@ -375,6 +376,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`three`](https://github.com/mrdoob/three.js) | MIT |
 | [`tsdown`](https://github.com/rolldown/tsdown) | MIT |
 | [`tsrs`](https://github.com/oxc-project/tsrs) | Apache-2.0 |
+| [`twitter-text`](https://github.com/twitter/twitter-text) | Apache-2.0 |
 | [`typescript-eslint`](https://github.com/typescript-eslint/typescript-eslint) | MIT |
 | [`typescript-language-server`](https://github.com/typescript-language-server/typescript-language-server) | Apache-2.0 |
 | [`typescript7`](https://github.com/microsoft/TypeScript) | Apache-2.0 |

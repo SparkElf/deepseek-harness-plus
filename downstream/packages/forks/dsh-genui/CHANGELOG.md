@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [0.18.0]
+
+### 新增
+
+- 新增 `visual` 组件，在对话里展示 HTML/SVG 票券、海报等可视成果；支持预览和离线导出（#487）。
+
+- 新增 `schedule` 时间表和 `gantt` 甘特图。时间表可按周排课或用横向时间线排期，重叠时段自动错开。甘特图支持同日、多日和跨日任务，可显示进度、里程碑和可折叠分组（#472、#473）。
+- 社交帖预览组件 `x-post` 与 `linkedin-post`：发布前按平台样式预览草稿。`x-post` 一条或多条（串推用竖线相连），每条带 X 加权字数环，由 X 官方 `twitter-text` 解析器（`parseTweet`，v3 默认配置，开启 emoji 解析）计数并识别链接（URL 计 23、中日韩与 emoji 计 2，键帽 `1️⃣` 等 emoji 序列整体计 2，括号配对的 URL 整体识别；emoji 识别跟随 twitter-text 3.1.0 自带的 emoji 数据，部分较新的 emoji 会算得更多，如 `❤️‍🔥` 计 5；最后 20 字变黄、超出 280 或自定义 `limit` 变红，含 X 不允许的字符时同样变红并提示 X 会拒绝，空帖保持中性）；`linkedin-post` 按信息流**估算**折叠（桌面约 210 字符、手机约 140 字符，且最多 3 行，空行占整行；LinkedIn 未公布折叠位置，说明文字以「≈」开头并标注为估算），「…see more」本地展开，注明可见字符数并可切换桌面/手机。`twitter-text`（Apache-2.0）在构建时完整打包进 `lib/index.js`、`lib/client.js` 与独立导出运行时，列为开发依赖，安装本包不会再拉取它及其 core-js 2 依赖（见 `THIRD_PARTY_NOTICES.md`）。正文逐字保留换行与空行；图片沿用 `image` 的地址规则，头像缺失时画首字母。
+
+### 兼容性
+
+- 从 DSH `0.2.0-rc.1` 到 `0.2.3-alpha.4`，对 22 个 npm 精确版本逐一安装同一份 GenUI 包，在真实 Web 回放会话里验证表格、时间表和一次按钮回传。保留既有深度回归；预览版另验提示词组装。发布复用同一 tarball（#491）。
+- 唯一例外：原版 DSH `0.2.3-alpha.1` 在加载插件前因[宿主依赖错误](https://github.com/deepseek-ai/deepseek-harness/discussions/14062)启动失败，不在支持范围内。请升级到 `0.2.3-alpha.2` 或更新版本；插件不会修改宿主依赖。
+
+### 修复
+
+- 修复升级到 DeepSeek Harness `0.2.3-alpha.3` / `0.2.3-alpha.4` 后，启用 GenUI 的会话每轮都报 `tools?.schemas is not a function` 的问题。GenUI 现在能用新版宿主组装提示词，也支持旧版宿主的工具接口（#476、#477）。
+- 修复 `choices` 的分组多选。一个表单可以混用单选组和多选组，提交时会保留各组的选择，多选组支持设置可选项数量上限（#469）。
+- 客户端包把 `react-dom` 一并外置：此前只外置了 `react-dom/client`，`react-dom` 本体被打进 `lib/client.js`（开发依赖 18.3.1）。自 DSH 0.2.3-alpha.3（客户端升级到 React 19）起，插件内联的 react-dom 与宿主提供的 React 混用，`flushSync` 等入口读 `ReactCurrentBatchConfig` 直接抛错，整个客户端插件 import 失败，所有 `dsh-ui` 围栏退回原始代码块。宿主平台模块本来就提供 `react-dom`，直接外置即可（#480、#479）。
+- 修复 `table.wrap: true` 表格中跨行折行的行内代码（`.inlineCode`）在毛玻璃/壁纸主题下产生整行模糊遮挡（类似马赛克）与边框断口的问题：为 prose 表格内的 `.inlineCode` 显式声明 `box-decoration-break: clone`（每行碎片独立闭合圆角与边框）并禁用 `backdrop-filter`，避免浏览器按跨行碎片外接矩形采样模糊并盖住同行前后文字。
+
 ## [0.17.0] - 2026-11-22
 
 ### 新增
@@ -235,7 +256,7 @@
 ### 兼容性
 
 - `preview-latest` 与 Release API、packed smoke 宿主检查统一更新为 DSH `0.1.7-rc.2`，并保留 `0.1.7-rc.1` API 标签检查能力。
-- Session format v4 的 fence repair feedback 使用 producer-owned source kind `plugin:@changfenhuang/dsh-genui`，修复反馈消息因旧 source kind 被新版 DSH 拒绝、导致会话持久化失败的问题；旧 Session format 继续使用 legacy source，并同时识别两种插件来源（#218、PR #220）。
+- Session format v4 的 fence repair feedback 使用 producer-owned source kind `plugin:@sparkelf/dsh-genui`，修复反馈消息因旧 source kind 被新版 DSH 拒绝、导致会话持久化失败的问题；旧 Session format 继续使用 legacy source，并同时识别两种插件来源（#218、PR #220）。
 
 ### 修复
 
@@ -420,7 +441,7 @@
 
 ## [0.9.2] - 2026-08-24
 ### 文档
-- 在中英文 README 中补充原生 `npm install @changfenhuang/dsh-genui` 命令，并明确它只添加 Node 依赖；安装并激活 DSH 插件仍使用 `dsh plugin add`。
+- 在中英文 README 中补充原生 `npm install @sparkelf/dsh-genui` 命令，并明确它只添加 Node 依赖；安装并激活 DSH 插件仍使用 `dsh plugin add`。
 - 修正 npm 包已经公开后仍把 404 解释为“尚未发布”的过时提示；产品站安装命令同步改为 npm 公开包。
 
 ## [0.9.1] - 2026-08-22
@@ -459,7 +480,7 @@
 - **chart 字段错误不再静默变成柱图**：常驻 prompt 携带紧凑 `kind/data` 签名；`validate_dsh_ui` 与 `render_ui` 共同拒绝 `variant`、非法 kind、非字符串 label 和非有限数字 value，且保留未知扩展字段。
 
 ### 发布
-- npm 发布作用域改为个人账号 `@changfenhuang/dsh-genui`；GitHub 仓库继续保留在 `omdsh-dev` 组织。同步更新运行时模块标识、资源路由、安装脚本、文档和测试，不保留旧 npm 名称兼容层。
+- npm 发布作用域改为个人账号 `@sparkelf/dsh-genui`；GitHub 仓库继续保留在 `omdsh-dev` 组织。同步更新运行时模块标识、资源路由、安装脚本、文档和测试，不保留旧 npm 名称兼容层。
 - **正式版与测试版分流**：发布版本带预发布后缀时必须勾选 GitHub Pre-release，并只进入 npm `next`；无后缀版本只能作为正式 Release 进入 `latest`。CI 与发布验收固定覆盖 `dsh-v0.1.1-rc.2` / `dsh-v0.1.2-alpha.1`，不再跟随可变的宿主开发分支。
 
 ### 兼容性

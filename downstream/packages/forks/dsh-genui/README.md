@@ -11,8 +11,8 @@ English | [中文](README.zh.md)
   Interactive, rich components rendered inline alongside the model's textual responses.
 </p>
 
-[![npm version](https://img.shields.io/npm/v/@changfenhuang/dsh-genui.svg?style=flat-square&color=3B82F6)](https://www.npmjs.com/package/@changfenhuang/dsh-genui)
-[![DSH Compatibility](https://img.shields.io/badge/DSH-^0.2.0--rc.1%20||%20^0.2.1--rc.1%20||%20^0.2.2--alpha.2-10B981?style=flat-square)](https://github.com/omdsh-dev/dsh-genui)
+[![npm version](https://img.shields.io/npm/v/@sparkelf/dsh-genui.svg?style=flat-square&color=3B82F6)](https://www.npmjs.com/package/@sparkelf/dsh-genui)
+[![DSH Compatibility](https://img.shields.io/badge/DSH-Web%20compatibility-10B981?style=flat-square)](.github/workflows/compatibility.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Topic: dsh-plugin](https://img.shields.io/badge/ecosystem-dsh--plugin-purple?style=flat-square)](https://github.com/topics/dsh-plugin)
@@ -36,7 +36,7 @@ English | [中文](README.zh.md)
 GenUI turns DeepSeek Harness (DSH) assistant replies into **safe, fully interactive UI surfaces**.
 
 > [!IMPORTANT]
-> Install GenUI using the full npm package name **`@changfenhuang/dsh-genui`**. See [Quick Start](#-quick-start) for setup.
+> Install GenUI using the full npm package name **`@sparkelf/dsh-genui`**. See [Quick Start](#-quick-start) for setup.
 
 Ask “How are this month’s orders doing?”, and instead of plain text or raw code blocks, the response streams out an **interactive sortable data table**, **audio/video players**, **draggable function plots**, **self-grading quizzes**, or a **persistent workspace dock** — all embedded seamlessly within the conversation.
 
@@ -85,7 +85,7 @@ https://github.com/user-attachments/assets/f5db33ec-7471-4d4a-a85b-79c9962ab4ef
 ### 1. Prerequisites
 
 Ensure your environment meets the following requirements:
-- **DSH Version**: `^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-alpha.2`. Packed browser acceptance covers `0.2.0-rc.1`, `0.2.1-rc.3` and the exact npm hosts `0.2.2-rc.1` (current `latest` / `next`) and `0.2.2-alpha.2`; `0.2.1-rc.4` and `0.2.1-rc.5` retain separate public-API, full-unit-suite and build checks. The current RC and alpha hosts require **Node.js >=24.9.0**. Its gallery, computed-field and Map acceptance uses official local replay; third-party sidebar integration is checked on rc.3.
+- **DSH compatibility**: The packed plugin is tested in real Web replay conversations against 22 exact npm host versions from `0.2.0-rc.1` through `0.2.3-alpha.4`. **Exception: stock `0.2.3-alpha.1` is unsupported**: it [fails to start before loading plugins](https://github.com/deepseek-ai/deepseek-harness/discussions/14062). Upgrade to `0.2.3-alpha.2` or later. The Web matrix uses Node.js 24.22.3 and does not certify native Desktop builds.
 - **pnpm on PATH**: The `dsh plugin` CLI requires pnpm. If missing: run `corepack enable` or `npm i -g pnpm`, then **open a new terminal** and confirm `pnpm -v` prints a version number.
 
 ### 2. Install & Activate
@@ -94,11 +94,11 @@ Run a single command in your terminal (all dependencies are fetched automaticall
 
 ```sh
 # Public npm package (works without an npm account)
-dsh plugin --profile web add @changfenhuang/dsh-genui
+dsh plugin --profile web add @sparkelf/dsh-genui
 ```
 
 > [!TIP]
-> **Adding only as a Node package?** Run `npm install @changfenhuang/dsh-genui`. Note that `npm install` only adds the dependency and does not register the plugin with DSH; use the `dsh plugin add` command above for DSH integration.
+> **Adding only as a Node package?** Run `npm install @sparkelf/dsh-genui`. Note that `npm install` only adds the dependency and does not register the plugin with DSH; use the `dsh plugin add` command above for DSH integration.
 
 ### 3. Verify in 60 Seconds
 
@@ -121,7 +121,7 @@ dsh plugin --profile web add @changfenhuang/dsh-genui
 >    If you installed from GitHub or the old org name before v0.9.2, clean up the stale key:
 >    ```sh
 >    dsh plugin --profile web remove @omdsh-dev/dsh-genui
->    dsh plugin --profile web add @changfenhuang/dsh-genui
+>    dsh plugin --profile web add @sparkelf/dsh-genui
 >    ```
 
 ---
@@ -145,6 +145,8 @@ dsh-genui Capabilities
 - **Graceful Fallback**: If the plugin is absent or disabled, fences degrade cleanly to standard Markdown code blocks without breaking the chat history.
 
 ### 2. 🎨 30+ Component Ecosystem
+- **Freeform visual (`visual`)**. The model can lay out a ticket, preview an interface, draw a diagram or build a small interactive tool directly in a reply. Each visual takes a self-contained HTML fragment with inline CSS, SVG and optional JavaScript.
+  - The poster editor in the component anthology lets you edit the title, switch palettes and motifs, adjust line density and preview the result. [Component anthology](https://omdsh-dev.github.io/dsh-genui/anthology.html) · [Prototype source](src/client/examples/poster-studio.ts)
 - **Display & Typography**: Hero banner, Stat cards (`stat` with eyebrow labels, deltas, and sparklines), Tables, Timelines, Code Diffs, Step progress, File trees (interactive expand/collapse), Callouts, and Badges.
 - **Content Font Size**: Card typography grows with the host's Appearance → Content Font Size setting above 17px. At 17px or below, each component keeps its existing size. Standalone HTML exports keep their existing sizes.
 - **Advanced Tables**:
@@ -182,7 +184,7 @@ dsh-genui Capabilities
   - **Achievements**: Unlock 12 built-in local exploration badges as you interact with various components.
 
 ### 6. 🛡️ Sandboxing, Guards & Self-Healing
-- **Security by Design**: Strictly whitelisted JSON components; zero script injection or `eval`; **strict prohibition of passwords or secret collection**.
+- GenUI validates component fields. A `visual` runs its markup and scripts in a sandboxed document isolated from the chat. GenUI prohibits requests for passwords and secrets.
 - **Same-Turn Fence Steering**: If a generated fence fails validation, diagnostic errors are fed back to the model within the **same turn** so it can self-correct (can be disabled via `fenceFeedback: false`).
 - **Resilient Fallbacks**: Malformed nodes are safely discarded while siblings render normally (single node errors never crash the fence); Mermaid syntax glitches are automatically repaired.
 
@@ -294,14 +296,17 @@ pnpm run test            # Run Vitest unit tests
 pnpm run check:host-api dsh-v0.2.1-rc.3  # Check the retained rc.3 host API
 pnpm run check:host-api dsh-v0.2.1-rc.4  # Check the earlier rc.4 API
 pnpm run check:host-api dsh-v0.2.1-rc.5  # Check the earlier rc.5 API, full suite and build
-pnpm run check:host-api dsh-v0.2.2-rc.1  # Check the current npm latest / next API, full suite and build
+pnpm run check:host-api dsh-v0.2.2-rc.1  # Check the earlier 0.2.2 RC API, full suite and build
+pnpm run check:host-api dsh-v0.2.2-rc.5  # Check the current RC API, full suite and build
 pnpm run check:host-api dsh-v0.2.2-alpha.2  # Check the supported npm alpha API, full suite and build
 node scripts/verify-pack.mjs --keep  # Verify and inspect npm tarball
 ```
 
 ### End-to-End (E2E) Testing
 
-CI and the release workflow install `0.2.2-alpha.2` from npm with `node scripts/prepare-published-host.mjs 0.2.2-alpha.2`, then verify the packed plugin in a fresh web profile. This lane uses `DSH_HOST_LAYOUT=registry` and `DSH_HOST_VERSION=0.2.2-alpha.2` with the returned `DSH_ROOT` and `DSH_BIN`; the source-host lanes remain pinned to their official tags. The same registry-host lane also installs `0.2.2-rc.1`, with `DSH_HOST_VERSION=0.2.2-rc.1`. Registry-host checks pin Cordis framework dependencies to the versions recorded in each host’s published manifest so later dependency resolution cannot change the host graph. Both current RC and alpha API, gallery/computed and Linux Map checks must pass before npm publication. Actions use official local replay; Android device and original Windows Desktop acceptance remain separate.
+CI and the release workflow use `scripts/prepare-published-host.mjs` to install exact npm hosts `0.2.2-rc.5` and `0.2.2-alpha.2` for browser checks in fresh web profiles. Set `DSH_HOST_LAYOUT=registry` and `DSH_HOST_VERSION` to the exact version, and use the returned `DSH_ROOT` and `DSH_BIN`. The setup pins Cordis dependencies to each host's published manifest. Gallery, computed fields and Linux Map use official local replay. Source-host jobs stay pinned to official tags, with third-party sidebar integration checked on `0.2.1-rc.3`.
+
+CI checks prompt assembly and a real Web conversation with the packed plugin on `0.2.3-alpha.3` and `0.2.3-alpha.4`, using Node.js `24.22.3`. The [exact-version matrix](scripts/compat-host-versions.json) installs one identical tarball on all 23 npm-released hosts from 0.2.0-rc.1 through 0.2.3-alpha.4, opens a real deterministic Web conversation, verifies a table and a schedule, and checks a single round-trip action. The release job publishes that same tarball only after the matrix and existing deeper release checks pass. Web checks are not native Desktop or physical-device acceptance.
 
 - **Visual E2E Smoke (No Model API Key Required)**:
   ```sh
@@ -320,7 +325,7 @@ To customize plugin behaviors, add configurations under `cordis.patch.yml` in yo
 
 ```yaml
 - id: genui
-  name: '@changfenhuang/dsh-genui'
+  name: '@sparkelf/dsh-genui'
   config:
     renderUiTool: false   # Disable registering the render_ui tool card (fences and panel remain active)
     fenceFeedback: false  # Disable automatic same-turn steer correction on malformed fences
@@ -345,7 +350,7 @@ If a compatible loader or model-invocable GenUI skill is unavailable, a compact 
 
 ### Embedding into Other Applications
 
-You can import `GenuiBlock`, `GenuiActionContext`, and `processGenuiSpec` from `@changfenhuang/dsh-genui/embed` to embed the renderer into any React application supporting CSS Modules.
+You can import `GenuiBlock`, `GenuiActionContext`, and `processGenuiSpec` from `@sparkelf/dsh-genui/embed` to embed the renderer into any React application supporting CSS Modules.
 
 ### dsh-go integration
 
@@ -400,7 +405,7 @@ DSH plugin management calls `pnpm` under the hood. Run `corepack enable` or `npm
 <details>
 <summary><strong>Q: npm install returns 404?</strong></summary>
 
-The package is public and requires no login. Verify the package name via `npm view @changfenhuang/dsh-genui version`. If a version was published very recently, allow a few moments for registry mirrors to synchronize.
+The package is public and requires no login. Verify the package name via `npm view @sparkelf/dsh-genui version`. If a version was published very recently, allow a few moments for registry mirrors to synchronize.
 </details>
 
 <details>
@@ -408,15 +413,15 @@ The package is public and requires no login. Verify the package name via `npm vi
 
 Heavier engines are lazy-loaded through plugin-provided static routes upon their first appearance. Hard refresh your browser (`Cmd + Shift + R`). If the issue persists, reinstall the package:
 ```sh
-dsh plugin --profile web remove @changfenhuang/dsh-genui
-dsh plugin --profile web add @changfenhuang/dsh-genui
+dsh plugin --profile web remove @sparkelf/dsh-genui
+dsh plugin --profile web add @sparkelf/dsh-genui
 ```
 </details>
 
 <details>
 <summary><strong>Q: The chat screen goes blank when rendering a fence?</strong></summary>
 
-This version requires DSH `^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-alpha.2`. Older host versions lack necessary React slot/context capabilities; please upgrade DSH.
+This version requires DSH `^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2`. Older host versions lack necessary React slot/context capabilities; please upgrade DSH.
 </details>
 
 ---

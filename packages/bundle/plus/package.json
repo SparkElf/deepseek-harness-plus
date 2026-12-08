@@ -106,7 +106,7 @@
         "@deepseek-ai/dsh-session-auto-resume": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-client-ui-brand-official": "0.2.3-alpha.4",
-        "@sparkelf/dsh-genui": "0.17.0-sparkelf.4",
+        "@sparkelf/dsh-genui": "0.18.0-sparkelf.1",
         "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-attachment": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-compaction": "0.2.3-alpha.4",
@@ -1459,7 +1459,7 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:^",
-    "@sparkelf/dsh-genui": "0.17.0-sparkelf.2",
+    "@sparkelf/dsh-genui": "workspace:*",
     "@types/semver": ">=7.7.1"
   },
   "bin": {

@@ -4,7 +4,7 @@ GenUI renders settled `dsh-ui` fences from a provider-declared sidechat surface.
 
 ## Optional Cordis service
 
-Providers expose the optional `genuiSidechat` service with `registerSidechatSurfaceAdapter(adapter)`. GenUI also registers with the existing `betterSidebar` service for BetterSidebar installations. The service method receives `{ id: 'dsh-genui', mount(surface) }`; registration and each mounted surface return cleanup functions. The public `SidechatSurface` and `SidechatSurfaceService` types are exported from `@changfenhuang/dsh-genui/client`.
+Providers expose the optional `genuiSidechat` service with `registerSidechatSurfaceAdapter(adapter)`. GenUI also registers with the existing `betterSidebar` service for BetterSidebar installations. The service method receives `{ id: 'dsh-genui', mount(surface) }`; registration and each mounted surface return cleanup functions. The public `SidechatSurface` and `SidechatSurfaceService` types are exported from `@sparkelf/dsh-genui/client`.
 
 A provider surface supplies:
 

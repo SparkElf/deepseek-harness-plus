@@ -9,7 +9,8 @@ import * as GenUI from '../src/plugin/index.ts'
 import { COMPONENT_SCHEMAS } from '../src/client/genui-runtime/schema.ts'
 
 /** Assemble the prompt with a visible Skill tool when requested. */
-async function assemble(config?: GenUI.GenuiPluginConfig, skillTool: boolean | 'scoped' | 'incompatible' = true, userSkill?: string) {
+async function assemble(config?: GenUI.GenuiPluginConfig, skillTool: boolean | 'scoped' | 'incompatible' = true, userSkill?: string,
+  toolListing: 'getAll' | 'schemas' = 'getAll') {
   const ctx = new Context()
   const scope = skillTool === 'scoped' || skillTool === 'incompatible' ? {} : undefined
   await ctx.plugin(SystemPrompt)
@@ -21,13 +22,15 @@ async function assemble(config?: GenUI.GenuiPluginConfig, skillTool: boolean | '
     }
     const loader = { name: 'skill', parameters: { type: 'object', properties: { name: { type: 'string' } } }, output: { schema: { type: 'object', properties: { content: { type: 'string' } } } } }
     const definitions = new Map<string, { name: string }>([['skill', skillTool === 'incompatible' ? { name: 'skill' } : loader]])
+    const listing = () => [...definitions.values()].map(tool => ({ name: tool.name }))
     ctx.provide('tools', {
       register: (tool: { name: string }) => {
         definitions.set(tool.name, tool)
         return () => { definitions.delete(tool.name) }
       },
       get: (name: string, viewingScope?: object) => name === 'skill' && scope && viewingScope !== scope ? undefined : definitions.get(name),
-      schemas: () => [...definitions.values()].map(tool => ({ name: tool.name })),
+      // 0.2.3-alpha.3 replaced schemas() with getAll(); the plugin must load on both sides of that release.
+      ...toolListing === 'getAll' ? { getAll: listing } : { schemas: listing },
     } as never)
   }
   await ctx.plugin(GenUI, config)
@@ -66,6 +69,10 @@ function emitTurnStopping(ctx: Context, session: object, steer: (message: { cont
 }
 
 describe('genui:fence section', () => {
+  it('lists tools through schemas() on hosts before 0.2.3-alpha.3', async () => {
+    const legacy = await assemble(undefined, true, 'User preference: concise.', 'schemas')
+    expect(legacy.sections.find(section => section.name === 'genui:fence')!.text).toContain('MUST call the skill tool')
+  })
   it('uses current fields when an older user skill shadows the bundled reference', async () => {
     const stale = await assemble(undefined, true, 'User preference: concise. Old fields and delivery examples.')
     expect(stale.sections.find(section => section.name === 'genui:reference')?.text).toContain('shownPeople')
@@ -187,7 +194,7 @@ describe('genui:fence section', () => {
         const text = assembly.sections.find(section => section.name === 'genui:fence')!.text
         expect(text).toContain('fenceSection: full')
         expect(text).toContain('不必等用户提醒')
-        for (const component of ['table', 'chart', 'diagram', 'compare', 'input']) expect(text).toContain(component)
+        for (const component of ['table', 'chart', 'diagram', 'compare', 'input', 'visual']) expect(text).toContain(component)
         expect(text).toContain('MUST 服从用户明确的纯文字要求')
         expect(text).toContain('SHOULD 优先直接用最小的合适组件')
         expect(text).toContain('普通解释和短清单默认正文')
