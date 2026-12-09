@@ -1,8 +1,8 @@
 /** Shared acceptance flows: every repeated UI walk lives here once; carrier URLs and ports are always parameters. */
-import { gotoStable, acknowledgeOverlays, clickByText, clickWithFallback, waitForText, pageText } from './ego-page.mjs'
+import { gotoStable, acknowledgeOverlays, clickByText, clickPanelRow, clickWithFallback, waitForText, pageText } from './ego-page.mjs'
 import { loginDsh, loginPortal } from './ego-login.mjs'
 
-/** Nav label candidates cover the zh default and the fresh-home English default. */
+/** Nav row labels cover the zh default and the fresh-home English default; panel flows match them exactly, never as substring text. */
 const NAV = {
   knowledge: ['知识库', 'Knowledge Base', 'Knowledge'],
   skills: ['技能中心', '技能', 'Skill Center', 'Skills'],
@@ -56,44 +56,51 @@ async function navTo(page, candidates, markers, timeout) {
   return { clicked, ready }
 }
 
+/** Panel destinations resolve through exact sidebar-row labels so session titles containing the label never win the click. */
+async function navToPanel(page, candidates, markers, timeout) {
+  const clicked = await clickPanelRow(page, candidates, { timeout: 10000 })
+  const ready = await waitForText(page, markers, { timeout })
+  return { clicked, ready }
+}
+
 /**
  * Navigate to the knowledge base destination.
  * @param page - ego page on a DSH carrier (direct or portal iframe; ego actions search frames).
- * @param options - `{labels?, markers?, timeout?}` to override the default zh/en candidates.
+ * @param options - `{labels?, markers?, timeout?}`; labels are exact sidebar row labels (aria-label, then exact row text), never substring text.
  * @returns `{clicked, ready}` evidence.
  */
 export async function navKnowledge(page, { labels = NAV.knowledge, markers = ['知识库', 'Knowledge', '图谱', 'Graph', '文档', 'Documents'], timeout = 30000 } = {}) {
-  return navTo(page, labels, markers, timeout)
+  return navToPanel(page, labels, markers, timeout)
 }
 
 /**
  * Navigate to the skill center destination.
  * @param page - ego page on a DSH carrier.
- * @param options - `{labels?, markers?, timeout?}`.
+ * @param options - `{labels?, markers?, timeout?}`; labels are exact sidebar row labels (aria-label, then exact row text), never substring text.
  * @returns `{clicked, ready}` evidence.
  */
 export async function navSkills(page, { labels = NAV.skills, markers = ['技能', 'Skill', '内置', 'Built-in', '个人', 'Personal'], timeout = 30000 } = {}) {
-  return navTo(page, labels, markers, timeout)
+  return navToPanel(page, labels, markers, timeout)
 }
 
 /**
  * Navigate to the plugin market destination.
  * @param page - ego page on a DSH carrier.
- * @param options - `{labels?, markers?, timeout?}`.
+ * @param options - `{labels?, markers?, timeout?}`; labels are exact sidebar row labels (aria-label, then exact row text), never substring text.
  * @returns `{clicked, ready}` evidence.
  */
 export async function navPlugins(page, { labels = NAV.plugins, markers = ['插件', 'Plugin', '市场', 'Market', '安装', 'Install'], timeout = 30000 } = {}) {
-  return navTo(page, labels, markers, timeout)
+  return navToPanel(page, labels, markers, timeout)
 }
 
 /**
  * Navigate to the agents/automation destination.
  * @param page - ego page on a DSH carrier.
- * @param options - `{labels?, markers?, timeout?}`.
+ * @param options - `{labels?, markers?, timeout?}`; labels are exact sidebar row labels (aria-label, then exact row text), never substring text.
  * @returns `{clicked, ready}` evidence.
  */
 export async function navAgents(page, { labels = NAV.agents, markers = ['智能体', 'Agent', '自动化', 'Automation', '工作流', 'Workflow'], timeout = 30000 } = {}) {
-  return navTo(page, labels, markers, timeout)
+  return navToPanel(page, labels, markers, timeout)
 }
 
 /**
