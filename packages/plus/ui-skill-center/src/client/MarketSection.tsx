@@ -5,20 +5,24 @@
  * an inline source badge, one description line, and the install action on the
  * row's right edge where the invocation switch sits on installed rows. A
  * source that cannot answer (needs-auth, error, rate-limited) keeps an explicit
- * status row of the same shape naming its state. An install posts only after
+ * status row of the same shape naming its state. The merged listing pages
+ * continuously at 24 rows across sources through the shared page-number pager,
+ * keeping each row's source badge; the head count and category counts stay
+ * global. An install posts only after
  * the user confirms the entry's source and risk notice in a dialog. The
  * internal DataOps plaza section renders beside it through the page's slot
  * when that plugin is mounted.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/MarketSection
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconDownloadOutlineRegular, IconRefreshOutlineRegular, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillApi } from './api.ts'
 import type { MarketListing, MarketSkill, MarketSourceId, MarketSourceState } from './api.ts'
 import { categoryCounts, classifySkill, type SkillCategory } from './categories.ts'
 import { CategoryPill } from './CategoryPill.tsx'
+import { ListPager, PAGE_SIZE } from './ListPager.tsx'
 import { SkillFileIcon } from './SkillFileIcon.tsx'
 import { Burger } from './mobile.tsx'
 import type { SkillCenterLocaleKey } from './locales.ts'
@@ -55,7 +59,7 @@ export interface MarketSectionProps {
   /** The page's current search text, shared with every other section. */
   query: string
   /** Translate one skill-center message key. */
-  t: (key: SkillCenterLocaleKey) => string
+  t: (key: SkillCenterLocaleKey, params?: Record<string, unknown>) => string
   /** Reload the local skill list after an install landed. */
   onInstalled: () => void
 }
@@ -72,6 +76,8 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [category, setCategory] = useState<SkillCategory | 'all'>('all')
+  const [page, setPage] = useState(1)
+  const listRef = useRef<HTMLUListElement>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const load = useCallback(async () => {
@@ -83,6 +89,9 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   }, [api, query])
 
   useEffect(() => { void load() }, [load])
+
+  // A new query or category reads the listing from the first page.
+  useEffect(() => { setPage(1) }, [query, category])
 
   const install = async (): Promise<void> => {
     if (confirm === null || busy) return
@@ -136,6 +145,9 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   const classified = listing.skills.map(skill => ({ skill, category: classifySkill({ name: skill.name, description: skill.description }) }))
   const counts = categoryCounts(classified.map(row => row.category))
   const shown = category === 'all' ? classified : classified.filter(row => row.category === category)
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
+  const current = Math.min(page, pageCount)
+  const paged = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
   const blocked = listing.sources.filter(status => BLOCKED_STATES.includes(status.state))
   return (
     <section data-market-section>
@@ -191,30 +203,33 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
         </ul>
       )}
       {shown.length === 0 ? <div className={css.status}>{t('market.empty')}</div> : (
-        <ul className={css.cards} data-market-list>
-          {shown.map(({ skill, category: skillCategory }) => (
-            <li key={skill.source + ':' + skill.id} className={css.row} data-market-card={skill.name} data-market-source={skill.source} data-category={skillCategory}>
-              <button type="button" className={css.rowMain} onClick={() => { openConfirm(skill) }}>
-                <SkillFileIcon name={skill.name} category={skillCategory} description={skill.description} size={40} />
-                <span className={css.rowBody}>
-                  <span className={css.rowTitleRow}>
-                    <span className={css.rowTitle}>{skill.displayName ?? skill.name}</span>
-                    <span className={css.marketBadge} data-market-badge={skill.source}>
-                      {t(SOURCE_LABEL_KEY[skill.source])}
-                      <span className={css.marketBadgeCapability}>{SOURCE_PUBLISHABLE[skill.source] ? t('market.publishable') : t('market.readOnly')}</span>
+        <>
+          <ul className={css.cards} data-market-list ref={listRef}>
+            {paged.map(({ skill, category: skillCategory }) => (
+              <li key={skill.source + ':' + skill.id} className={css.row} data-market-card={skill.name} data-market-source={skill.source} data-category={skillCategory}>
+                <button type="button" className={css.rowMain} onClick={() => { openConfirm(skill) }}>
+                  <SkillFileIcon name={skill.name} category={skillCategory} description={skill.description} size={40} />
+                  <span className={css.rowBody}>
+                    <span className={css.rowTitleRow}>
+                      <span className={css.rowTitle}>{skill.displayName ?? skill.name}</span>
+                      <span className={css.marketBadge} data-market-badge={skill.source}>
+                        {t(SOURCE_LABEL_KEY[skill.source])}
+                        <span className={css.marketBadgeCapability}>{SOURCE_PUBLISHABLE[skill.source] ? t('market.publishable') : t('market.readOnly')}</span>
+                      </span>
                     </span>
+                    <span className={css.rowSummary}>{skill.description ?? ''}</span>
                   </span>
-                  <span className={css.rowSummary}>{skill.description ?? ''}</span>
-                </span>
-              </button>
-              <div className={css.rowEnd}>
-                <Button variant="outline" size="sm" icon={<IconDownloadOutlineRegular size={14} />} disabled={busy} onClick={() => { openConfirm(skill) }}>
-                  {t('market.install')}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+                </button>
+                <div className={css.rowEnd}>
+                  <Button variant="outline" size="sm" icon={<IconDownloadOutlineRegular size={14} />} disabled={busy} onClick={() => { openConfirm(skill) }}>
+                    {t('market.install')}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <ListPager page={current} pageCount={pageCount} t={t} onPageChange={setPage} listRef={listRef} />
+        </>
       )}
       <Modal
         open={confirm !== null}
