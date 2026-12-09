@@ -6,8 +6,8 @@ import { readablePath } from './paths.mjs'
 /** Selectors whose presence plus non-empty body text marks the DSH web app rendered. */
 const APP_READY_SELECTORS = ['#root', 'main', 'nav', '[class*="sidebar"]', '[class*="session"]']
 
-/** Workbench evidence for an already-authenticated portal: nav copy or a zh daypart greeting (all four dayparts). */
-export const PORTAL_WORKBENCH_EVIDENCE = /工作台|workbench|早上好|上午好|下午好|晚上好/iu
+/** Workbench evidence for an already-authenticated portal: nav copy or a zh daypart greeting (DataOps HomePage's 凌晨好/早上好/中午好/下午好/晚上好, plus legacy 上午好). */
+export const PORTAL_WORKBENCH_EVIDENCE = /工作台|workbench|凌晨好|早上好|上午好|中午好|下午好|晚上好/iu
 
 /**
  * Parse a curl Netscape cookie jar into CDP cookie parameters.
