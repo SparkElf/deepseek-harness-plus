@@ -21,7 +21,7 @@ ops 侧 `/root/.dsh/verify-lib/` 是一行 re-export 转调 shim，指向本目�
 | `fixtures.mjs` | ego | `test.extend` 运行器：worker/test 双 scope、auto `auth`（登录一次+storageState 复用）、串行、逆序 teardown |
 | `ego-login.mjs` | ego | DSH 登录（storageState→cookie jar 注入→一次性 launch-token commit goto→开放靶机）与门户凭据文件登录；凭据禁打印 |
 | `ego-page.mjs` | ego | 稳定 goto（commit/domcontentloaded，重试≤1）、onboarding/预览弹窗 acknowledge、backdrop/inert 清理、后台程序化点击兜底 |
-| `flows.mjs` | ego | 全部重复流：open-dsh、open-ai-workspace、nav-knowledge/skills/plugins/agents、open-super-assistant、open-share-panel、open-cockpit-share、read-model-selector、open-memory-settings、dismiss-toast |
+| `flows.mjs` | ego | 全部重复流：open-dsh、open-ai-workspace、nav-knowledge/skills/plugins/agents、open-super-assistant、open-share-panel、open-cockpit-share、read-model-selector、open-memory-settings（账号菜单→设置→通用设置，主动型开关所在）、read-schedule-row（只匹配任务列表 `ul` 内的行，侧栏同名会话不参与）、dismiss-toast |
 | `shot.mjs` | ego+WSL | desktop 1440×900 + mobile 390×844 + full_page 截图；默认本地归档到 `/root/.dsh/evidence/`；opt-in（`--public-ok`、仅私有仓）经 dsh-upload-screenshot 资产分支上传；sha256 回读（HTTPS raw，git 对象兜底） |
 | `assert.mjs` | ego+WSL | 选择器唯一、列表加载、无红 banner、文本在场；runtime.log ready/clean、零 skip、HTTP 200 |
 | `boot-target.mjs` | WSL | dsh-verify-3091 封装（repo/profile/overlay/mock-port/keep-home）、VERIFY_* 导出、harness 自有 teardown trap |

@@ -1,6 +1,7 @@
 // Proactive master-switch acceptance on the isolated :3091 carrier.
 // Kit globals come from the generated run-ego entry; helpers are the kit's own.
 import { acknowledgeOverlays, cleanupBackdrop } from '../scripts/deploy/verify-kit/ego-page.mjs'
+import { openMemorySettings, readScheduleRow } from '../scripts/deploy/verify-kit/flows.mjs'
 const { test } = globalThis.__VERIFY_KIT__
 
 const SWITCH_TITLE = ['启用主动型智能体', 'Enable proactive agent']
@@ -9,12 +10,9 @@ const SWITCH_DESC = [
   'One switch for proactive-agent automation tasks, skills, and proactive memory; ordinary memory is unaffected',
 ]
 const AUTOMATION = ['自动化任务', 'Automation tasks']
-const SETTINGS = ['设置', 'Settings']
-const ACCOUNT_MENU = ['账号菜单', 'Account menu', 'Account']
 const MANUAL_CREATE = ['手动创建', 'Create manually']
 const ALL_FILTER = ['全部', 'All']
 const FILTER_GROUP = ['任务状态', 'Task status']
-const PAUSED = ['已暂停', 'Paused']
 const ORDINARY_TITLE = '普通提醒任务'
 
 /** Click the first button whose aria-label exactly matches one candidate (sidebar rows are icon-first). */
@@ -29,22 +27,10 @@ async function clickByAria(page, candidates) {
   if (!hit.ok) throw new Error(`no button with aria-label among [${candidates.join('|')}]; present: ${JSON.stringify(hit.labels)}`)
 }
 
-/** Open the settings modal through the account menu (the web profile's documented path). */
+/** Open the settings modal through the kit's account-menu flow (overlays cleared first). */
 async function openSettings(page) {
   await clearOverlays(page)
-  await clickByAria(page, ACCOUNT_MENU)
-  await page.waitForTimeout(700)
-  const clicked = await page.evaluate(labels => {
-    const item = [...document.querySelectorAll('button, [role="menuitem"], [role="menuitembutton"], a')]
-      .find(node => labels.some(l => (node.textContent || '').trim().startsWith(l)))
-    if (!item) return false
-    item.click()
-    return true
-  }, SETTINGS)
-  if (!clicked) throw new Error(`settings entry not found in account menu; body head: ${await bodyHead(page)}`)
-  await page.waitForTimeout(1200)
-  const open = await page.evaluate(() => !!document.querySelector('[data-shortcut-modal="settings"]'))
-  if (!open) throw new Error('settings modal did not open')
+  await openMemorySettings(page)
 }
 
 /** Wait until the client finished loading plugins (the sidebar controls exist). */
@@ -105,11 +91,8 @@ async function clickSwitch(page) {
 
 /** Whether a task row currently carries the paused marker; null when the row is absent. */
 async function rowPaused(page, title) {
-  return page.evaluate(({ title, paused }) => {
-    const row = [...document.querySelectorAll('button')].find(b => (b.textContent || '').includes(title))
-    if (!row) return null
-    return paused.some(p => (row.textContent || '').includes(p))
-  }, { title, paused: PAUSED })
+  const row = await readScheduleRow(page, { title })
+  return row.present ? row.paused : null
 }
 
 /** Open the automation page and show every status, polling for the filter group. */
@@ -169,9 +152,8 @@ async function createTask(page, title, instruction) {
     return true
   })
   if (!submitted) throw new Error(`create submit not found/enabled for ${title}; body head: ${await bodyHead(page)}`)
-  await page.waitForTimeout(1500)
-  const present = await page.evaluate(t => (document.body.textContent || '').includes(t), title)
-  if (!present) throw new Error(`task row did not appear: ${title}; body head: ${await bodyHead(page)}`)
+  const row = await readScheduleRow(page, { title, timeout: 10000 })
+  if (!row.present) throw new Error(`task row did not appear in the task list: ${title}; body head: ${await bodyHead(page)}`)
 }
 
 /** Close the settings modal through its close control, falling back to Escape. */
