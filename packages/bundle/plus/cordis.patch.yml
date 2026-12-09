@@ -54,6 +54,14 @@
         - agents
         - tools
 
+    # Proactive agent master switch: the General settings row over the live
+    # `proactive.enabled` field (the entry id names the settings namespace).
+    # With the proactive package mounted its `proactiveAgent` service executes
+    # the linkage; without it this plugin pauses/resumes the `proactive:`
+    # schedules itself.
+    - id: proactive
+      name: '@sparkelf/dsh-proactive-toggle'
+
     - id: plus-backup
       name: '@sparkelf/dsh-plugin-backup'
 

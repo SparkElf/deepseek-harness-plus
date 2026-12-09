@@ -552,6 +552,14 @@
       "@deepseek-ai/dsh-experimental-code-runtime-python": ["./packages/experimental/code-runtime-python/src"],
       "@sparkelf/dsh-client-ui-skill-center": ["./packages/plus/ui-skill-center/src/index.ts"],
       "@sparkelf/dsh-client-ui-skill-center/client": ["./packages/plus/ui-skill-center/src/client/index.ts"],
+      "@sparkelf/dsh-proactive-toggle": ["./packages/plus/proactive-toggle/src/index.ts"],
+      "@sparkelf/dsh-proactive-toggle/client": ["./packages/plus/proactive-toggle/src/client/index.ts"],
+      "@sparkelf/dsh-omitted": ["./packages/plus/omitted/src"],
+      "@sparkelf/dsh-plugin-backup": ["./packages/plus/backup/src"],
+      "@sparkelf/dsh-plugin-mcp-credentials": ["./packages/plus/mcp-credentials/src"],
+      "@sparkelf/dsh-plus": ["./packages/bundle/plus/src"],
+      "@sparkelf/dsh-web-runtime-compat": ["./packages/plus/web-runtime-compat/src"],
+      "@sparkelf/dsh-web-search-mixed": ["./packages/plus/web-search-mixed/src"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],
@@ -795,13 +803,7 @@
       "@deepseek-ai/dsh-workflow-ptc": ["./packages/workflow/workflow-ptc/src"],
       "@deepseek-ai/dsh-working-directory": ["./packages/session/working-directory/src"],
       "@deepseek-ai/dsh-workspace": ["./packages/workspace/workspace/src"],
-      "@deepseek-ai/dsh-workspace-changes": ["./packages/deliverables/workspace-changes/src"],
-      "@sparkelf/dsh-omitted": ["./packages/plus/omitted/src"],
-      "@sparkelf/dsh-plugin-backup": ["./packages/plus/backup/src"],
-      "@sparkelf/dsh-plugin-mcp-credentials": ["./packages/plus/mcp-credentials/src"],
-      "@sparkelf/dsh-plus": ["./packages/bundle/plus/src"],
-      "@sparkelf/dsh-web-runtime-compat": ["./packages/plus/web-runtime-compat/src"],
-      "@sparkelf/dsh-web-search-mixed": ["./packages/plus/web-search-mixed/src"]
+      "@deepseek-ai/dsh-workspace-changes": ["./packages/deliverables/workspace-changes/src"]
       // END generated package aliases
     }
   }

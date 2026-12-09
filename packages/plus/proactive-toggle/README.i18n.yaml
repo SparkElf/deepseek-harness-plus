@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/proactive-toggle/README.md
+/:
+  en: c338fb3e8de2958e
+  zh: 210e6489b338e72c
+/sparkelf-dsh-proactive-toggle:
+  en: a4ecdbfb4d807ddb
+  zh: 019b0755a0c75ebe
+/sparkelf-dsh-proactive-toggle/summary:
+  en: 8e48484ca5871348
+  zh: 99477bbd19b39e2d
+/sparkelf-dsh-proactive-toggle/what-it-does:
+  en: 761e301c31ad2ce9
+  zh: 10357f5707ae5b9d
+/sparkelf-dsh-proactive-toggle/table-of-contents:
+  en: 88a8e6ab9bf4e09b
+  zh: 155e58cff84dc399
+/sparkelf-dsh-proactive-toggle/design:
+  en: 407463f64453a0db
+  zh: a3c68556ff3fc138
+/sparkelf-dsh-proactive-toggle/install:
+  en: 18331ce4a2c70abb
+  zh: 0ed8f56d6fc63ba9
+/sparkelf-dsh-proactive-toggle/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-proactive-toggle/model-experience/what-the-model-sees:
+  en: a2703f1edeb58036
+  zh: 8cb938a6f9c886ae
+/sparkelf-dsh-proactive-toggle/model-experience/token-effect:
+  en: eb75da717eb906df
+  zh: f219f0b6cf8b0ed7
+/sparkelf-dsh-proactive-toggle/model-experience/kv-cache-effect:
+  en: a360e3f0d436f7e8
+  zh: 8c03c4e184012ccc
+/sparkelf-dsh-proactive-toggle/known-limitations-and-deferred-work:
+  en: 9380c7394b299e12
+  zh: f246c8494ab16a70
