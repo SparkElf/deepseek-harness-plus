@@ -1069,8 +1069,10 @@
     line-height: 14px;
   }
 
-  /* The market head keeps two rows at most: title + ordering, then sources. */
-  .marketHeadGrid {
+  /* The market head keeps two rows at most: title + ordering, then sources.
+     The double class outranks the later .marketHead flex rule at equal
+     specificity, so the grid wins inside this media block. */
+  .marketHead.marketHeadGrid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'title sort' 'sources sources';

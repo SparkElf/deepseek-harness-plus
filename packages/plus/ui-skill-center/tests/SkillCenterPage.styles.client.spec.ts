@@ -210,3 +210,14 @@ describe('SkillDetail viewport-fixed regions at every width', () => {
     expect(css).not.toMatch(/@media \(min-width: 861px\)/u)
   })
 })
+
+describe('market head narrow grid', () => {
+  it('keeps the two-row head grid outranking the base flex rule', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
+    // The double class beats the later .marketHead flex declaration at equal
+    // specificity; a single-class grid rule here would lose to it.
+    expect(narrow).toMatch(/\.marketHead\.marketHeadGrid\s*\{[^}]*display: grid[^}]*grid-template-areas: 'title sort' 'sources sources'/u)
+    expect(declarations('.marketHeadGrid')).toBeUndefined()
+    expect(declarations('.marketHead')?.get('display')).toBe('flex')
+  })
+})
