@@ -1,16 +1,8 @@
 diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
-index 858ffebc70..ebe7d686cb 100644
+index 858ffebc70..6ee1cc4d90 100644
 --- a/packages/skill/tool-skill/README.i18n.yaml
 +++ b/packages/skill/tool-skill/README.i18n.yaml
-@@ -15,14 +15,14 @@
-   en: d152484eb41ac6b4
-   zh: 09388d293f9be9cb
- /deepseek-ai-dsh-tool-skill/use-this-package:
--  en: f91aaa0ca6f226be
--  zh: 8bed9b529b48d0fb
-+  en: 633cb494ab14a7ce
-+  zh: 8647ccca09bf3e0a
- /deepseek-ai-dsh-tool-skill/use-this-package/when-to-choose-it:
+@@ -21,8 +21,8 @@
    en: b7d33bd969826ee3
    zh: 4e155a0f14b41541
  /deepseek-ai-dsh-tool-skill/use-this-package/mount-and-configure:
