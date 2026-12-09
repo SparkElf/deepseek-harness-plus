@@ -167,16 +167,66 @@ export async function readModelSelector(page, { selectors = ['[data-testid="mode
   return { current, options: read.options }
 }
 
+/** Account-menu aria-labels (zh/en) owning the Settings entry on the web carrier. */
+const ACCOUNT_MENU_LABELS = ['账号菜单', 'Account menu']
+
 /**
- * Open Settings and reach the Memory section.
- * @param page - ego page on a DSH carrier with the memory capability.
- * @param options - `{settingsLabels?, memoryLabels?, markers?, timeout?}`.
+ * Open Settings through the account menu and land on the General section, the
+ * home of the proactive master switch (`settings.general.item`). The former
+ * Memory-section walk is gone from this carrier: a substring 记忆 click matched
+ * the 记忆守护会话 sidebar session and opened its schedule detail instead.
+ * @param page - ego page on a DSH carrier with the settings shell.
+ * @param options - `{accountLabels?, settingsLabels?, markers?, timeout?}`; accountLabels are exact aria-labels, settingsLabels are menu-item text prefixes (the item appends its shortcut keycap), markers are General-section text.
  * @returns `{clicked, ready}` evidence.
  */
-export async function openMemorySettings(page, { settingsLabels = ['设置', 'Settings'], memoryLabels = ['记忆', 'Memory'], markers = ['记忆', 'Memory', '守护', 'guardian', '偏好', 'Preferences'], timeout = 30000 } = {}) {
-  await clickByText(page, settingsLabels, { timeout: 10000 })
+export async function openMemorySettings(page, { accountLabels = ACCOUNT_MENU_LABELS, settingsLabels = ['设置', 'Settings'], markers = ['通用设置', 'General', '常规', 'Preferences'], timeout = 30000 } = {}) {
+  const accountSelector = accountLabels.map(label => `button[aria-label="${label}"]`).join(', ')
+  const account = await clickWithFallback(page, accountSelector, { timeout: 10000 })
+  await page.waitForTimeout(700)
+  const settings = await page.evaluate(labels => {
+    const items = [...document.querySelectorAll('[role=menu] [role=menuitem], [role=menu] button, [role=menuitem], [role=menuitembutton]')]
+    const item = items.find(node => labels.some(label => (node.textContent || '').trim().startsWith(label)))
+    if (!item) return null
+    item.click()
+    return (item.textContent || '').trim().slice(0, 40)
+  }, settingsLabels)
+  if (settings === null) throw new Error(`flows: settings entry [${settingsLabels.join('|')}] not found in the account menu`)
   await page.waitForTimeout(800)
-  return navTo(page, memoryLabels, markers, timeout)
+  const open = await page.evaluate(() => Boolean(document.querySelector('[data-shortcut-modal="settings"]')))
+  if (!open) throw new Error('flows: settings modal did not open from the account menu')
+  const ready = await waitForText(page, markers, { timeout })
+  return { clicked: { account, settings }, ready }
+}
+
+/** Task-list aria-labels (zh/en/ja) scoping schedule row reads away from sidebar session titles. */
+export const SCHEDULE_LIST_LABELS = ['任务列表', 'Task catalog', 'タスク一覧']
+
+/**
+ * Read one automation task row inside the task-list container only: a sidebar
+ * session titled like a schedule (proactive:heartbeat, 记忆守护会话) never
+ * matches. The row is the button whose aria-label equals the task title.
+ * @param page - ego page on the automation panel.
+ * @param options - `{title, listLabels?, pausedLabels?, timeout?, interval?}`; title is the exact task title, pausedLabels are the row's paused-status markers.
+ * @returns `{present, paused, text}`; present=false (paused=null) when the list or row never appeared within timeout.
+ */
+export async function readScheduleRow(page, { title, listLabels = SCHEDULE_LIST_LABELS, pausedLabels = ['已暂停', 'Paused'], timeout = 10000, interval = 500 } = {}) {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const row = await page.evaluate(({ title, listLabels, pausedLabels }) => {
+      for (const label of listLabels) {
+        for (const list of document.querySelectorAll(`ul[aria-label="${label}"]`)) {
+          const row = [...list.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === title)
+          if (row) {
+            const text = (row.textContent || '').replace(/\s+/gu, ' ').trim()
+            return { present: true, paused: pausedLabels.some(marker => text.includes(marker)), text: text.slice(0, 200) }
+          }
+        }
+      }
+      return { present: false, paused: null, text: '' }
+    }, { title, listLabels, pausedLabels })
+    if (row.present || Date.now() >= deadline) return row
+    await page.waitForTimeout(interval)
+  }
 }
 
 /**
