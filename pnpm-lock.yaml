@@ -5231,9 +5231,6 @@ importers:
       '@sparkelf/dsh-plugin-mcp-credentials':
         specifier: 0.2.9-alpha.106
         version: 0.2.9-alpha.106(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-llm@packages+llm+llm)(supports-color@9.4.0)
-      '@sparkelf/dsh-proactive-toggle':
-        specifier: workspace:*
-        version: link:../../plus/proactive-toggle
       '@sparkelf/dsh-web-search-mixed':
         specifier: workspace:>=0.2.9-alpha.124
         version: link:../../plus/web-search-mixed
@@ -12048,6 +12045,9 @@ importers:
       '@deepseek-ai/dsh-session-store':
         specifier: workspace:*
         version: link:../session-store
+      '@deepseek-ai/dsh-skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
       '@deepseek-ai/dsh-system-prompt':
         specifier: workspace:*
         version: link:../system-prompt
@@ -23781,6 +23781,9 @@ importers:
       '@deepseek-ai/dsh-scope':
         specifier: workspace:*
         version: link:../../core/scope
+      '@deepseek-ai/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
 
   packages/skill/skill-filesystem:
     dependencies:
