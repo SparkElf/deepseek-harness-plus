@@ -589,6 +589,7 @@
     { "path": "./packages/shared-texture/shared-texture/tsconfig.host.json" },
     { "path": "./packages/plus/backup/tsconfig.host.json" },
     { "path": "./packages/plus/bot-agent/tsconfig.host.json" },
+    { "path": "./packages/plus/proactive-toggle/tsconfig.host.json" },
     { "path": "./packages/plus/mcp-credentials" },
     { "path": "./packages/plus/omitted" },
     { "path": "./packages/plus/ui-skill-center/tsconfig.host.json" },

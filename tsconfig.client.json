@@ -178,6 +178,7 @@
     { "path": "./packages/experimental/client-ui-agent-team" },
     { "path": "./packages/plus/backup/tsconfig.client.json" },
     { "path": "./packages/plus/bot-agent/tsconfig.client.json" },
+    { "path": "./packages/plus/proactive-toggle/tsconfig.client.json" },
     { "path": "./packages/plus/ui-skill-center/tsconfig.client.json" },
     { "path": "./apps/web" }
   ]
