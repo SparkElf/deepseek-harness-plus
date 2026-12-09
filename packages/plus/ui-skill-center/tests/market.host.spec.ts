@@ -411,7 +411,7 @@ describe('lobehub source', () => {
     const market = marketWith(() => json({ results: [nativeRow('awspace', 'pdf')] }), {
       lobehub: (url, init) => {
         const auth = new Headers(init?.headers).get('authorization')
-        seen.push({ url, method: init?.method, ...auth === null ? {} : { auth }, ...typeof init?.body === 'string' ? { body: init.body } : {} })
+        seen.push({ url, ...init?.method === undefined ? {} : { method: init.method }, ...auth === null ? {} : { auth }, ...typeof init?.body === 'string' ? { body: init.body } : {} })
         if (url.includes('/api/v1/clients/register')) return json({ client_id: 'server_live', client_secret: 'secret_live' })
         if (url.includes('/oauth/token')) return json({ access_token: 'm2m-live', token_type: 'Bearer', expires_in: 3600 })
         return json({ items: [lobehubApiRow('anthropics-skills-pdf', 'pdf')], totalCount: 1 })
