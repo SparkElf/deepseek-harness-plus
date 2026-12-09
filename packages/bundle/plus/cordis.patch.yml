@@ -59,6 +59,9 @@
     # With the proactive package mounted its `proactiveAgent` service executes
     # the linkage; without it this plugin pauses/resumes the `proactive:`
     # schedules itself.
+    - id: proactive-agent
+      name: '@sparkelf/dsh-proactive-agent'
+
     - id: proactive
       name: '@sparkelf/dsh-proactive-toggle'
 
