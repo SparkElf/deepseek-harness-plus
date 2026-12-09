@@ -14,18 +14,18 @@ async function openSkillCenter(page) {
   await page.waitForTimeout(2500)
 }
 
-/** The served listing keyed by name, read in-page so the base URI matches the carrier. */
+/** The served listing keyed by the host's dedupe identity (source+name), read in-page so the base URI matches the carrier. */
 async function listingByName(page) {
   return page.evaluate(async () => {
     const response = await fetch(new URL('api/dsh-skill-center/market', document.baseURI))
     const listing = await response.json()
-    return Object.fromEntries(listing.skills.map(skill => [skill.name, skill]))
+    return Object.fromEntries(listing.skills.map(skill => [skill.source + ':' + skill.name, skill]))
   })
 }
 
-/** The rendered first-page row names. */
-async function domNames(page) {
-  return page.evaluate(() => [...document.querySelectorAll('[data-market-list] [data-market-card]')].map(row => row.dataset.marketCard))
+/** The rendered first-page rows with their source, the host's dedupe identity. */
+async function domRows(page) {
+  return page.evaluate(() => [...document.querySelectorAll('[data-market-list] [data-market-card]')].map(row => ({ source: row.dataset.marketSource, name: row.dataset.marketCard })))
 }
 
 /** Head geometry: the three head blocks' rects plus the refresh probe. */
@@ -62,8 +62,8 @@ test('plaza head is one desktop row without refresh, default installs descending
   if (!sameRow(geo)) throw new Error('head blocks are not on one desktop row: ' + JSON.stringify(geo))
   if (!(geo.sort.x > geo.chips.x)) throw new Error('sort trigger is not right of the source chips')
   const byName = await listingByName(page)
-  const names = await domNames(page)
-  const installs = names.map(name => byName[name]?.installs)
+  const rows = await domRows(page)
+  const installs = rows.map(row => byName[row.source + ':' + row.name]?.installs)
   const seenMissing = installs.some(value => value === undefined)
   for (let index = 1; index < installs.length; index += 1) {
     const prev = installs[index - 1]
@@ -87,10 +87,10 @@ test('ordering switches re-sort, reset the pager, and keep counts global', async
   await clickByText(page, ['名称 A-Z', 'Name A-Z'], { timeout: 5000 })
   await page.waitForTimeout(1500)
   const byName = await listingByName(page)
-  const names = await domNames(page)
-  for (let index = 1; index < names.length; index += 1) {
-    const a = byName[names[index - 1]]
-    const b = byName[names[index]]
+  const rows = await domRows(page)
+  for (let index = 1; index < rows.length; index += 1) {
+    const a = byName[rows[index - 1].source + ':' + rows[index - 1].name]
+    const b = byName[rows[index].source + ':' + rows[index].name]
     if ((a.displayName ?? a.name).localeCompare(b.displayName ?? b.name) > 0) throw new Error('name order is not A-Z at row ' + String(index))
   }
   const afterName = await headGeometry(page)
@@ -101,8 +101,8 @@ test('ordering switches re-sort, reset the pager, and keep counts global', async
   await clickWithFallback(page, '[data-market-sort-trigger]')
   await clickByText(page, ['最近更新', 'Recently updated'], { timeout: 5000 })
   await page.waitForTimeout(1500)
-  const updatedNames = await domNames(page)
-  const stamps = updatedNames.map(name => byName[name]?.updatedAt)
+  const updatedRows = await domRows(page)
+  const stamps = updatedRows.map(row => byName[row.source + ':' + row.name]?.updatedAt)
   for (let index = 1; index < stamps.length; index += 1) {
     const prev = stamps[index - 1]
     const cur = stamps[index]
