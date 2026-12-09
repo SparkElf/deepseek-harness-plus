@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use `dsh-tools` to expose typed capabilities to models, validate calls, enforce allow/deny/ask policy, and return finalized results without ending a turn on ordinary tool failures. Mount a native or PTC root registry to choose whether models call tools directly or through programs. Tool authors use `defineTool` to declare typed parameters and outputs, cooperative timeouts, parallel-safety, and optional UI presentation. Models see each permitted tool's declared name, description, and parameter schema; per-agent restrictions can narrow that visible set.
+Use `dsh-tools` to expose typed capabilities to models, validate calls, enforce allow/deny/ask policy, and return finalized results without ending a turn on ordinary tool failures. Mount a native or PTC root registry to choose whether models call tools directly or through programs. Tool authors use `defineTool` to declare typed parameters and outputs, cooperative timeouts, parallel-safety, and optional UI presentation. Models see each permitted tool's declared name, description, and parameter schema; per-agent restrictions can narrow that visible set. Registrations can also declare session disclosure: hidden-by-default tools that a per-agent coordinator unlocks from durable skill loads and reference reads.
 
 ## Table of Contents
 
@@ -90,6 +90,34 @@ A provider whose tool depends on Agent state includes an `AgentToolRegistry` (ex
 
 `ctx.tools.restrict(filter)` applies an allow or deny mask to the tools one agent inherits, including tools an ancestor includes from another registry; masks intersect, the scope's own registrations and inclusions stay visible, and the restriction lifts when disposed. An `allow` name must be inherited, while `deny` accepts a name nothing offers yet. Roots apply the mask to their entries and program bindings, and a restricted tool's `guidance` stops rendering for that agent. A policy that must match the definition that executed reads `exec.definition`. `projectToolSchema()` returns a definition's model-facing schema without its callbacks.
 
+### Declare session disclosure
+
+A registration can declare `group` and `disclosure: { default, unlockBy? }` to keep its schema out of sessions that do not need it. `default: 'hidden'` masks the tool from every newly created agent; `unlockBy` entries name what lifts the mask: `skill:<name>` unlocks when that skill loads, and `ref:<skill>:<refPath>` unlocks when that skill's reference file is read through the `skill` loader's `ref` parameter. A skill's frontmatter `sections` declaration binds groups to references: a group named there does not unlock on skill load, only on the bound reference read. The coordinator inside `ctx.tools` installs the mask as an ordinary scope restriction, replays the session's durable skill records at agent creation, recomputes when registrations or the skill catalog change, and releases the mask when the agent disposes. An optional `toolDisclosureExemptions` service (`ctx.get`) names sessions that keep every declared tool visible, such as plugin-owned guardian sessions. Disclosure changes only the model-facing schema: execution policy, guards, and approval are unchanged, a hard call to a masked tool fails as `UNKNOWN_TOOL`, undeclared tools stay visible, and any coordinator failure leaves the session unmasked. The [tools subsystem](../../../docs/subsystems/tools.md#session-disclosure) documents the declaration types.
+
+```ts
+import type { Context } from '@deepseek-ai/cordis'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+
+declare const ctx: Context
+
+ctx.tools.register(defineTool({
+  name: 'kb_file_write',
+  description: 'Write one knowledge file.',
+  parameters: {
+    path: { type: 'string', required: true, description: 'View-relative destination path' },
+  },
+  output: {
+    schema: { type: 'string' },
+    render: (_args, value) => [{ type: 'text', text: value }],
+  },
+  group: 'kb-files',
+  disclosure: { default: 'hidden', unlockBy: ['skill:knowledge-base'] },
+  async execute(args) {
+    return `wrote ${args.path}`
+  },
+}))
+```
+
 ### Enforce policy on calls
 
 `ctx.tools.guard(guard)` registers a monotonic synchronous guard after the extensible `tools/pre-execute` waterfall: a returned reason denies the call, and no later listener can turn that denial back into permission. The pipeline's events give plugins more control — `tools/pre-execute` decides allow/deny/ask, `tools/execute` wraps dispatch for timeout or retry, `tools/post-execute` inspects or replaces the result, and `tools/result` observes the frozen final outcome.
@@ -116,7 +144,7 @@ This section explains how the package realizes the behavior above; the observabl
 
 ### Design concept
 
-The registry holds typed `ToolDefinition`s in scoped layers and projects them onto the model-facing `ToolSchema` set at request time — `output`, `execute`, `finalizeContent`, `timeoutMs`, `environment`, and presentation callbacks never leak onto the wire. Built-in registries reuse the shared pipeline: `tools/pre-execute` (extensible allow/deny/ask) → registered monotonic guards → `tools/execute` (around-dispatch wrappers) → `tools/post-execute` (inspect/replace, attach context) → definition-owned `finalizeContent` → the observe-only `tools/result` event. Only the `tools/execute` view may replace the required signal, and the registry re-fuses the caller signal before the body.
+The registry holds typed `ToolDefinition`s in scoped layers and projects them onto the model-facing `ToolSchema` set at request time — `output`, `execute`, `finalizeContent`, `timeoutMs`, `environment`, `group`, `disclosure`, and presentation callbacks never leak onto the wire. Built-in registries reuse the shared pipeline: `tools/pre-execute` (extensible allow/deny/ask) → registered monotonic guards → `tools/execute` (around-dispatch wrappers) → `tools/post-execute` (inspect/replace, attach context) → definition-owned `finalizeContent` → the observe-only `tools/result` event. Only the `tools/execute` view may replace the required signal, and the registry re-fuses the caller signal before the body.
 
 ### Source map
 
@@ -124,6 +152,7 @@ The registry holds typed `ToolDefinition`s in scoped layers and projects them on
 - [`src/contracts.ts`](src/contracts.ts) — Tool definitions, invocation results, guards and decisions.
 - [`src/registry.ts`](src/registry.ts) — `ToolRegistry` and batch input/output.
 - [`src/entries.ts`](src/entries.ts) — Registrations and live inclusions of registries without scopes.
+- [`src/disclosure.ts`](src/disclosure.ts) — Disclosure unlock keys, declaration validation, and the per-agent visibility coordinator.
 - [`src/step.ts`](src/step.ts) — `ToolStep`, the entries one model step declared.
 - [`src/agent-tools.ts`](src/agent-tools.ts) — `AgentToolRegistry`, tools added per Agent.
 - [`src/native-registry.ts`](src/native-registry.ts) — `NativeToolRegistry`, whose entries are model-callable tools.
@@ -177,7 +206,7 @@ In normal mode the model sees each visible definition's exact name, description,
 
 #### Token effect
 
-Fixed per-request cost proportional to the visible definitions. Restrictions that hide tools remove their entire schema cost for that agent.
+Fixed per-request cost proportional to the visible definitions. Restrictions that hide tools remove their entire schema cost for that agent. Disclosure declarations keep hidden-by-default schemas out of a session until a skill load or reference read unlocks them, removing their cost from sessions that never use the capability.
 
 #### KV Cache effect
 
@@ -208,6 +237,8 @@ These limits define when the registry needs special care. They are current packa
 - **`tools/pre-execute` deliberately cannot rewrite `exec.arguments`** — logged and rendered args would desync from what ran; the rewrite design is [a proposed Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md).
 - **Caller-defined subagent and workflow structured outputs remain object-rooted** — this is a consumer-level guard; the shared schema vocabulary and tool outputs support every JSON root.
 - **`timeoutMs` on a definition is declarative only** — the registry never enforces deadlines; enforcement requires the `@deepseek-ai/dsh-tool-call-timeout-policy` wrapper.
+- **Disclosure replays skill records, not pre-event tool calls** — a session persisted before the skill events existed replays its user-explicit skill invocations on resume, but a skill loaded only through the loader tool in that older log is not reconstructed; the model reloads the skill to unlock its groups.
+- **Disclosure is not a security boundary** — it masks schemas only; execution policy, guards, and approval remain the enforcement layer, and a coordinator failure leaves the session unmasked.
 - **Some tool prompt text stays when its tool is restricted** — only a definition's `guidance` follows the tool's availability. Sections registered apart from their tool with `systemPrompt.section()`, such as bash's, stay while their plugin is loaded. So do the sections of per-Agent providers (Web, Plan, Office, Team) and CUA, the delegation depth context, the `send_message` and `list_agents` lines of the subagent identity context, and the skill catalog message.
 
 `defineTool()`, registry schema projection, and system-prompt assembly preserve `deferLoading: true`. The marker requests deferred definition loading and does not imply a `tool-addition` record; the [LLM package](../../../packages/llm/llm/README.md#known-limitations-and-deferred-work) documents provider enforcement limits.

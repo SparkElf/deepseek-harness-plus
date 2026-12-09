@@ -11,11 +11,12 @@ import './events.ts'
 import { projectToolSchema } from './schema.ts'
 import { RUN_CODE_NAME, ToolCompositionError, ToolNotFoundError } from './contracts.ts'
 import type { ToolDefinition, ToolGuidance, ToolRestriction, ToolExecution, ToolGuard, ToolGuardDenial } from './contracts.ts'
-import { assertToolDefinition, collectToolCandidates, findToolCandidate, listToolCandidates, mergeToolCandidate, resolveToolCandidate, resolveToolList } from './entries.ts'
+import { assertToolDefinition, collectToolCandidates, findToolCandidate, listToolCandidates, mergeToolCandidate, resolveToolCandidate, resolveToolCandidates, resolveToolList } from './entries.ts'
 import type { ToolCandidate, ToolSource } from './entries.ts'
 import type { ToolStep } from './step.ts'
 import { ToolExecutionPipeline } from './pipeline.ts'
 import { executeToolBatch } from './batch.ts'
+import { DisclosureCoordinator } from './disclosure.ts'
 
 declare module '@deepseek-ai/dsh-system-prompt' {
   interface AssembleContext {
@@ -134,6 +135,8 @@ export class ToolsService extends Service implements ToolRegistry {
   private readonly includedRoots = new WeakSet<ToolRegistry>()
   /** Registered tools with guidance by section name; their registrations render the shared section. */
   private readonly guidanceTools = new Map<string, ToolDefinition[]>()
+  /** Per-agent disclosure masks, driven by registration declarations and durable skill facts. */
+  private readonly disclosure: DisclosureCoordinator
   /** The registrations each scope sees, which every selected root includes. */
   private readonly registrations: ToolSource = {
     get: (name, scope) => this.registered(name, scope),
@@ -151,6 +154,15 @@ export class ToolsService extends Service implements ToolRegistry {
         knownNames: [...new Set([...declared.map(definition => definition.name), ...this.names(scope).known])],
       }
     })
+    this.disclosure = new DisclosureCoordinator(ctx, {
+      declarations: scope => this.disclosureDeclarations(scope),
+      restrict: (agent, deny) => agent.ctx.tools.restrict({ deny }),
+    })
+    ctx.on('agent/created', async ({ agent }) => { await this.disclosure.track(agent) })
+    ctx.on('agent/disposed', ({ agent }) => { this.disclosure.release(agent) })
+    ctx.on('session/event', (session, event) => { this.disclosure.onSessionEvent(session, event) })
+    ctx.on('tools/change', () => { this.disclosure.onDeclarationsChanged() })
+    ctx.on('skills/change', () => { this.disclosure.onDeclarationsChanged() })
   }
 
   /**
@@ -305,18 +317,53 @@ export class ToolsService extends Service implements ToolRegistry {
   private visible(scope: ScopeKey | undefined): Map<string, ToolCandidate> {
     return this.read(() => {
       const layers = this.layers.chainLayers(scope)
-      const own = this.layers.peek(scope)
-      const inherited = this.layers.global.candidates(scope)
-      for (const layer of layers) {
-        if (layer === own) continue
-        for (const [name, candidate] of layer.candidates(scope)) inherited.set(name, candidate)
-      }
+      const { candidates, own } = this.merged(scope)
       const visible = new Map<string, ToolCandidate>()
-      for (const [name, candidate] of inherited) {
-        if (layers.every(layer => layer.admits(name))) visible.set(name, candidate)
+      for (const [name, candidate] of candidates) {
+        if (own.has(name) || layers.every(layer => layer.admits(name))) visible.set(name, candidate)
       }
-      for (const [name, candidate] of own?.candidates(scope) ?? []) visible.set(name, candidate)
       return visible
+    })
+  }
+
+  /**
+   * Merge every layer's contributions for one scope, nearest wins, before
+   * restrictions. The viewing scope's own contributions shadow inherited ones.
+   * @param scope - the viewing scope, or undefined for the unscoped view.
+   * @returns merged candidates by name, and the names the viewing scope's own
+   *   registrations and inclusions offer (exempt from the scope's restrictions).
+   */
+  private merged(scope: ScopeKey | undefined): { candidates: Map<string, ToolCandidate>; own: ReadonlySet<string> } {
+    const layers = this.layers.chainLayers(scope)
+    const own = this.layers.peek(scope)
+    const ownCandidates = own?.candidates(scope)
+    const candidates = this.layers.global.candidates(scope)
+    for (const layer of layers) {
+      if (layer === own) continue
+      for (const [name, candidate] of layer.candidates(scope)) candidates.set(name, candidate)
+    }
+    for (const [name, candidate] of ownCandidates ?? []) candidates.set(name, candidate)
+    return { candidates, own: new Set(ownCandidates?.keys() ?? []) }
+  }
+
+  /**
+   * Resolve the definitions one scope sees before restrictions, for disclosure
+   * matching. A name several definitions offer is omitted: the assembly that
+   * resolves it fails the ambiguity, and disclosure leaves it visible.
+   * @param scope - the viewing scope (the agent).
+   * @returns resolved definitions in merge order.
+   */
+  private disclosureDeclarations(scope: ScopeKey | undefined): readonly ToolDefinition[] {
+    return this.read(() => {
+      const definitions: ToolDefinition[] = []
+      for (const [name, candidate] of this.merged(scope).candidates) {
+        try {
+          definitions.push(...resolveToolCandidates(new Map([[name, candidate]])))
+        } catch {
+          // Swallows only the ambiguity failure of a multiply-offered name; nothing else throws here.
+        }
+      }
+      return definitions
     })
   }
 
@@ -612,6 +659,7 @@ export * from './registry.ts'
 export * from './schema.ts'
 export * from './json-schema.ts'
 export * from './presentation.ts'
+export { isSkillRelativeRefPath } from './disclosure.ts'
 export type { ToolStep } from './step.ts'
 export type { AgentToolRegistry } from './agent-tools.ts'
 export type { NativeToolRegistry } from './native-registry.ts'

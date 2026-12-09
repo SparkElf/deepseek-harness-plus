@@ -329,13 +329,17 @@
     },
     {
       "name": "skill",
-      "description": "Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.",
+      "description": "Load the full instructions for a skill, or one reference file inside it with `ref`. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.",
       "parameters": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
             "description": "The exact skill name from the available skills list."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Optional skill-relative reference path (such as references/graph.md). When present, loads that reference file instead of the skill body; the skill must have a directory resource base."
           }
         },
         "required": [

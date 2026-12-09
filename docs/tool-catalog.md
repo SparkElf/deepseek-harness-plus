@@ -2145,7 +2145,7 @@ A fixed foreground workflow starts one fresh structured child per round; the mod
 
 ### `skill`
 
-Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.
+Load the full instructions for a skill, or one reference file inside it with `ref`. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.
 
 ```json
 {
@@ -2154,6 +2154,10 @@ Load the full instructions for a skill. Call it before acting on a task that nam
     "name": {
       "type": "string",
       "description": "The exact skill name from the available skills list."
+    },
+    "ref": {
+      "type": "string",
+      "description": "Optional skill-relative reference path (such as references/graph.md). When present, loads that reference file instead of the skill body; the skill must have a directory resource base."
     }
   },
   "required": [
@@ -2273,7 +2277,7 @@ Search prior events in one authorized session; the current session excludes the 
     },
     "query": {
       "type": "string",
-      "description": "Literal full-text query over the target session."
+      "description": "Literal full-text query over the target session. Use specific keywords or phrases; single-character stopwords, punctuation-only, and blank queries are rejected."
     },
     "seq_from": {
       "type": "integer",
@@ -2346,7 +2350,7 @@ Source: [`packages/experimental/tool-session-query/src/index.ts`](../packages/ex
 
 ### `session_search`
 
-Search prior sessions in the caller workspace and return the strongest matching event from each session.
+Search prior sessions in the caller workspace and return the strongest matching event from each session, or omit query to list the most recent sessions by creation time (default last 7 days, limit default 20). With a query, use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.
 
 ```json
 {
@@ -2354,7 +2358,11 @@ Search prior sessions in the caller workspace and return the strongest matching 
   "properties": {
     "query": {
       "type": "string",
-      "description": "Literal full-text query over prior session history."
+      "description": "Optional literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected. Omit it to list the most recent sessions by creation time instead of searching."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "Maximum recent sessions returned when query is omitted. Defaults to 20, capped by the deployment result bound. Ignored when query is provided."
     },
     "session_ids": {
       "type": "array",
@@ -2428,10 +2436,7 @@ Search prior sessions in the caller workspace and return the strongest matching 
         ]
       }
     }
-  },
-  "required": [
-    "query"
-  ]
+  }
 }
 ```
 

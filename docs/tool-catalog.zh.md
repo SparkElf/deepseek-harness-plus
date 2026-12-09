@@ -2151,7 +2151,7 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
 
 ### `skill`
 
-加载某项 skill（技能）的完整说明。在执行点名某项 skill 或与会话 skill 目录中某项 skill 明确匹配的任务前，请调用此工具。
+加载某项 skill（技能）的完整说明，或用 `ref` 加载其中一个 reference 文件。在执行点名某项 skill 或与会话 skill 目录中某项 skill 明确匹配的任务前，请调用此工具。
 
 ```json
 {
@@ -2160,6 +2160,10 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
     "name": {
       "type": "string",
       "description": "The exact skill name from the available skills list."
+    },
+    "ref": {
+      "type": "string",
+      "description": "Optional skill-relative reference path (such as references/graph.md). When present, loads that reference file instead of the skill body; the skill must have a directory resource base."
     }
   },
   "required": [
@@ -2267,7 +2271,7 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
 
 ### `session_event_search`
 
-在一个已获授权的会话中搜索先前事件；如果搜索当前会话，则排除执行此次调用的步骤。
+对目标会话中的既往事件做字面全文查询。使用具体关键词或短语；仅含单字停用词、纯标点或空白的查询会被拒绝。
 
 ```json
 {
@@ -2279,7 +2283,7 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
     },
     "query": {
       "type": "string",
-      "description": "Literal full-text query over the target session."
+      "description": "Literal full-text query over the target session. Use specific keywords or phrases; single-character stopwords, punctuation-only, and blank queries are rejected."
     },
     "seq_from": {
       "type": "integer",
@@ -2352,7 +2356,7 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
 
 ### `session_search`
 
-搜索调用方工作区中的先前会话，并从每个会话返回匹配度最高的事件。
+在调用方工作区中搜索既往会话，返回每个会话最强的匹配事件；省略 query 时按创建时间列出最近会话（默认最近 7 天，limit 默认 20）。带查询时使用具体关键词或时间窗口；仅含单字停用词、纯标点或空白的查询会被拒绝。
 
 ```json
 {
@@ -2360,7 +2364,11 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
   "properties": {
     "query": {
       "type": "string",
-      "description": "Literal full-text query over prior session history."
+      "description": "Optional literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected. Omit it to list the most recent sessions by creation time instead of searching."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "Maximum recent sessions returned when query is omitted. Defaults to 20, capped by the deployment result bound. Ignored when query is provided."
     },
     "session_ids": {
       "type": "array",
@@ -2434,10 +2442,7 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
         ]
       }
     }
-  },
-  "required": [
-    "query"
-  ]
+  }
 }
 ```
 

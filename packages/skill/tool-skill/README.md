@@ -54,13 +54,17 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 ### What the model gets
 
 - **A session catalog.** For every Agent in the scope where the `skill` tool is registered, when either model-invocable skills exist or discovery is incomplete, the agent receives a durable user-role message before its first request, listing each confirmed skill's name and a capped description; a non-empty catalog tells the model to load a skill with the tool before acting on it, and never to infer instructions from the summary alone.
-- **A loader tool.** The model calls `skill` with the exact skill name and receives the full instruction body plus resource guidance in a canonical `<skill_content>` block; the result is retained as ordinary tool history.
+- **A loader tool.** The model calls `skill` with the exact skill name and receives the full instruction body plus resource guidance in a canonical `<skill_content>` block; the result is retained as ordinary tool history. An optional `ref` argument loads one skill-relative reference file instead of the body, returned as plain text; the path must stay inside the skill's directory resource base after symlink resolution.
 - **Explicit user invocation.** A `/name` token in direct user input that names a user-invocable skill injects that skill's instructions into the step, without the model having to load it.
 - **Live catalog updates.** Later membership, description, model-invocability, or completeness changes append a replacement catalog; removing every skill appends an empty catalog that retires older names.
 
 ### Observable success and failures
 
-Loading a listed skill returns its full instructions; the model sees one canonical shape whether the load came from the tool or from a user's explicit invocation. An invalid name reports `Error: invalid arguments: invalid skill name "<name>"`, an unknown name reports the skill is unknown or no longer available, and a skill disabled for model invocation reports it is not available for model invocation. The catalog is omitted entirely when no catalog was ever published and discovery is complete with no model-invocable skills; after a catalog has been published, removing every skill instead appends an empty catalog that retires older names. A scope that restricts the `skill` tool, or registers its own `skill`, still receives this plugin's catalog.
+Loading a listed skill returns its full instructions; the model sees one canonical shape whether the load came from the tool or from a user's explicit invocation. An invalid name reports `Error: invalid arguments: invalid skill name "<name>"`, an unknown name reports the skill is unknown or no longer available, and a skill disabled for model invocation reports it is not available for model invocation. The catalog is omitted entirely when no catalog was ever published and discovery is complete with no model-invocable skills; after a catalog has been published, removing every skill instead appends an empty catalog that retires older names. A scope that restricts the `skill` tool, or registers its own `skill`, still receives this plugin's catalog. A malformed `ref` reports invalid arguments; a missing, escaping, or unreadable reference, a skill without a directory resource base, and a skill in a non-local tool environment report `SKILL_READ_FAILED`.
+
+### Durable skill records
+
+Every successful load appends a `skill/invocation` session record (`via: 'tool'` for the loader, `via: 'user'` for an explicit user invocation), and every successful reference read appends `skill/reference-read` with the skill name and reference path. The [tools disclosure coordinator](../../core/tools/README.md#declare-session-disclosure) unlocks declared tool groups from these records, and a resumed session replays them. The user path's injected message keeps its own `skill-invocation` source for transcript presentation.
 
 -----
 
@@ -175,7 +179,7 @@ Prefix-stable while the tool definition and visibility are unchanged. Shadowing,
 
 #### What the model sees
 
-A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below.
+A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below. A successful `ref` call returns the reference file's text verbatim, without the skill wrapper.
 
 ##### Skill result template
 
@@ -264,7 +268,8 @@ These limits define when the catalog or the loader is a poor fit. They are curre
 
 - **The catalog omits `whenToUse`, source, and provider metadata** — routing is based only on name and a capped description; `whenToUse` remains provider metadata and is not rendered by the loaded wrapper either.
 - **Loaded instruction bodies have no size cap** — a provider can return a skill large enough to consume substantial next-step context; only catalog descriptions are truncated.
-- **Resources are guidance, not attachments** — the tool reports a base directory/URL/opaque hint but neither enumerates nor fetches referenced files for the model.
+- **Resources are guidance, not attachments** — the tool reports a base directory/URL/opaque hint and does not enumerate a skill directory; the `ref` argument fetches exactly one named reference file, and reading reference files through the generic file tools records no `skill/reference-read`.
+- **Reference loading is host-local** — a skill whose files live in a non-local tool environment refuses `ref` loads; the model reads those files through the environment's file tools.
 - **Loading is one-shot text** — there is no partial, streaming, or cached-content handle when a remote provider is slow or a skill body is large.
 - **Catalog replacement is whole-list** — one changed name or description appends every visible summary; this keeps stale-name retirement explicit but costs tokens proportional to the catalog.
 - **The catalog follows the registration, not the tool the model can call** — an Agent whose scope restricts `skill`, or registers a different `skill`, still receives this plugin's catalog, so its summaries can point at a tool the Agent cannot call or that another plugin answers.

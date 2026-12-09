@@ -36,6 +36,9 @@
       "path": "../../core/scope"
     },
     {
+      "path": "../../skill/skill"
+    },
+    {
       "path": "../../interaction/user-approval"
     }
   ]
