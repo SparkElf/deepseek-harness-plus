@@ -1,8 +1,8 @@
 diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
-index 858ffebc70..6ee1cc4d90 100644
+index 858ffebc70..1127876be3 100644
 --- a/packages/skill/tool-skill/README.i18n.yaml
 +++ b/packages/skill/tool-skill/README.i18n.yaml
-@@ -21,8 +21,8 @@
+@@ -21,14 +21,17 @@
    en: b7d33bd969826ee3
    zh: 4e155a0f14b41541
  /deepseek-ai-dsh-tool-skill/use-this-package/mount-and-configure:
@@ -11,13 +11,48 @@ index 858ffebc70..6ee1cc4d90 100644
 +  en: 49549e10216c3f5d
 +  zh: 062ccfe9c7139430
  /deepseek-ai-dsh-tool-skill/use-this-package/what-the-model-gets:
-   en: b7635bf2c90eb972
-   zh: 2088a32dc1f0ade0
+-  en: b7635bf2c90eb972
+-  zh: 2088a32dc1f0ade0
++  en: 7bc9632c08ae46e5
++  zh: a6f938605899e87d
+ /deepseek-ai-dsh-tool-skill/use-this-package/observable-success-and-failures:
+-  en: a943cfead31cd26a
+-  zh: 33fa031b58626977
++  en: 81517ee07d7a28dc
++  zh: b4a2bca5fa98a56a
++/deepseek-ai-dsh-tool-skill/use-this-package/durable-skill-records:
++  en: 59233bbabfa82209
++  zh: 14b7fcc6f8c18826
+ /deepseek-ai-dsh-tool-skill/understand-the-implementation:
+   en: 1aa627255c35178f
+   zh: 44d8633ea56765d3
+@@ -90,8 +93,8 @@
+   en: f8ffc2b983f05ffc
+   zh: 8573891441963be4
+ /deepseek-ai-dsh-tool-skill/model-experience/tool-result/what-the-model-sees:
+-  en: a1bc95abf3a7493c
+-  zh: e3d200040493c0a7
++  en: b270e56776e2e74d
++  zh: 4303e0a29a68b30e
+ /deepseek-ai-dsh-tool-skill/model-experience/tool-result/what-the-model-sees/skill-result-template:
+   en: 66220f8d7628e5cc
+   zh: d8469e173485a5ca
+@@ -138,8 +141,8 @@
+   en: 127c0139472bfaab
+   zh: 805dc2f730c47f40
+ /deepseek-ai-dsh-tool-skill/known-limitations-and-deferred-work:
+-  en: 55ba63e09963a7d6
+-  zh: 04b252406c4ba64a
++  en: e73f364f7bab64a1
++  zh: 57e55f65cb11f5c0
+ /deepseek-ai-dsh-tool-skill/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: 3bb0c20c93f16f98
 diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/README.md
-index b9eb87d11e..6931c9d24b 100644
+index b9eb87d11e..92ee109de5 100644
 --- a/packages/skill/tool-skill/README.md
 +++ b/packages/skill/tool-skill/README.md
-@@ -47,6 +47,7 @@ Load the plugin together with the skill registry and at least one provider. The
+@@ -47,19 +47,24 @@ Load the plugin together with the skill registry and at least one provider. The
  |---|---|---|
  | `catalogDescriptionMaxLength` | `500` | Maximum normalized description length rendered in the session catalog; minimum 3 |
  | `excludedSkills` | `[]` | Exact skill names this tool omits from the session catalog, named loads and user `/name` invocations |
@@ -25,11 +60,49 @@ index b9eb87d11e..6931c9d24b 100644
  
  The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-skill) is the exhaustive source for every accepted field.
  
+ ### What the model gets
+ 
+ - **A session catalog.** For every Agent in the scope where the `skill` tool is registered, when either model-invocable skills exist or discovery is incomplete, the agent receives a durable user-role message before its first request, listing each confirmed skill's name and a capped description; a non-empty catalog tells the model to load a skill with the tool before acting on it, and never to infer instructions from the summary alone.
+-- **A loader tool.** The model calls `skill` with the exact skill name and receives the full instruction body plus resource guidance in a canonical `<skill_content>` block; the result is retained as ordinary tool history.
++- **A loader tool.** The model calls `skill` with the exact skill name and receives the full instruction body plus resource guidance in a canonical `<skill_content>` block; the result is retained as ordinary tool history. An optional `ref` argument loads one skill-relative reference file instead of the body, returned as plain text; the path must stay inside the skill's directory resource base after symlink resolution.
+ - **Explicit user invocation.** A `/name` token in direct user input that names a user-invocable skill injects that skill's instructions into the step, without the model having to load it.
+ - **Live catalog updates.** Later membership, description, model-invocability, or completeness changes append a replacement catalog; removing every skill appends an empty catalog that retires older names.
+ 
+ ### Observable success and failures
+ 
+-Loading a listed skill returns its full instructions; the model sees one canonical shape whether the load came from the tool or from a user's explicit invocation. An invalid name reports `Error: invalid arguments: invalid skill name "<name>"`, an unknown name reports the skill is unknown or no longer available, and a skill disabled for model invocation reports it is not available for model invocation. The catalog is omitted entirely when no catalog was ever published and discovery is complete with no model-invocable skills; after a catalog has been published, removing every skill instead appends an empty catalog that retires older names. A scope that restricts the `skill` tool, or registers its own `skill`, still receives this plugin's catalog.
++Loading a listed skill returns its full instructions; the model sees one canonical shape whether the load came from the tool or from a user's explicit invocation. An invalid name reports `Error: invalid arguments: invalid skill name "<name>"`, an unknown name reports the skill is unknown or no longer available, and a skill disabled for model invocation reports it is not available for model invocation. The catalog is omitted entirely when no catalog was ever published and discovery is complete with no model-invocable skills; after a catalog has been published, removing every skill instead appends an empty catalog that retires older names. A scope that restricts the `skill` tool, or registers its own `skill`, still receives this plugin's catalog. A malformed `ref` reports invalid arguments; a missing, escaping, or unreadable reference, a skill without a directory resource base, and a skill in a non-local tool environment report `SKILL_READ_FAILED`.
++
++### Durable skill records
++
++Every successful load appends a `skill/invocation` session record (`via: 'tool'` for the loader, `via: 'user'` for an explicit user invocation), and every successful reference read appends `skill/reference-read` with the skill name and reference path. The [tools disclosure coordinator](../../core/tools/README.md#declare-session-disclosure) unlocks declared tool groups from these records, and a resumed session replays them. The user path's injected message keeps its own `skill-invocation` source for transcript presentation.
+ 
+ -----
+ 
+@@ -174,7 +179,7 @@ Prefix-stable while the tool definition and visibility are unchanged. Shadowing,
+ 
+ #### What the model sees
+ 
+-A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below.
++A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below. A successful `ref` call returns the reference file's text verbatim, without the skill wrapper.
+ 
+ ##### Skill result template
+ 
+@@ -263,7 +268,8 @@ These limits define when the catalog or the loader is a poor fit. They are curre
+ 
+ - **The catalog omits `whenToUse`, source, and provider metadata** — routing is based only on name and a capped description; `whenToUse` remains provider metadata and is not rendered by the loaded wrapper either.
+ - **Loaded instruction bodies have no size cap** — a provider can return a skill large enough to consume substantial next-step context; only catalog descriptions are truncated.
+-- **Resources are guidance, not attachments** — the tool reports a base directory/URL/opaque hint but neither enumerates nor fetches referenced files for the model.
++- **Resources are guidance, not attachments** — the tool reports a base directory/URL/opaque hint and does not enumerate a skill directory; the `ref` argument fetches exactly one named reference file, and reading reference files through the generic file tools records no `skill/reference-read`.
++- **Reference loading is host-local** — a skill whose files live in a non-local tool environment refuses `ref` loads; the model reads those files through the environment's file tools.
+ - **Loading is one-shot text** — there is no partial, streaming, or cached-content handle when a remote provider is slow or a skill body is large.
+ - **Catalog replacement is whole-list** — one changed name or description appends every visible summary; this keeps stale-name retirement explicit but costs tokens proportional to the catalog.
+ - **The catalog follows the registration, not the tool the model can call** — an Agent whose scope restricts `skill`, or registers a different `skill`, still receives this plugin's catalog, so its summaries can point at a tool the Agent cannot call or that another plugin answers.
 diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/README.zh.md
-index 150a8c6435..435fd2d11b 100644
+index 150a8c6435..64058fb7f5 100644
 --- a/packages/skill/tool-skill/README.zh.md
 +++ b/packages/skill/tool-skill/README.zh.md
-@@ -47,6 +47,7 @@ agent 可以在会话期间发现并加载 skill。对于注册了 `skill` 工
+@@ -47,19 +47,24 @@ agent 可以在会话期间发现并加载 skill。对于注册了 `skill` 工
  |---|---|---|
  | `catalogDescriptionMaxLength` | `500` | 会话目录中渲染的规范化描述最大长度；最小为 3 |
  | `excludedSkills` | `[]` | 此工具按确切名称排除的 Skill，对会话目录、按名加载和用户的 `/name` 调用均生效 |
@@ -37,11 +110,205 @@ index 150a8c6435..435fd2d11b 100644
  
  生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tool-skill)是每个受支持字段的穷尽式真源。
  
+ ### 模型得到什么
+ 
+ - **会话目录。** 对于注册了 `skill` 工具的作用域中的每个 Agent，只要存在模型可调用 skill 或发现不完整，该 agent 就会在首次请求前收到一条持久的用户角色消息，列出每个已确认 skill 的名称与有长度上限的描述；非空目录告诉模型在着手任务前先用工具加载 skill，且绝不能仅凭摘要推断指令。
+-- **加载工具。** 模型以精确的 skill 名称调用 `skill`，并收到完整指令正文以及规范的 `<skill_content>` 块中的资源指引；该结果作为普通工具历史保留。
++- **加载工具。** 模型以精确的 skill 名称调用 `skill`，并收到完整指令正文以及规范的 `<skill_content>` 块中的资源指引；该结果作为普通工具历史保留。可选的 `ref` 参数改为加载一个技能内相对 reference 文件，以纯文本返回；路径在符号链接解析后必须保持在该技能的 directory resource base 内。
+ - **用户显式调用。** 直接用户输入中的 `/name` token 若指名某个用户可调用 skill，会把该 skill 的指令注入该步骤，而无需模型自行加载。
+ - **实时目录更新。** 后续成员关系、描述、模型可调用性或完整性变化会追加替换目录；删除全部 skill 时会追加空目录，停用较早的名称。
+ 
+ ### 可观察的成功与失败
+ 
+-加载列出的 skill 会返回其完整指令；无论加载来自工具还是用户的显式调用，模型看到的都是同一种规范形态。无效名称会报告 `Error: invalid arguments: invalid skill name "<name>"`，未知名称会报告该 skill 未知或已不可用，被禁用模型调用的 skill 会报告其不可用于模型调用。如果从未发布过目录，并且发现完整且不存在模型可调用 skill，则会整体省略目录；目录发布后，删除全部 skill 会改为追加空目录来停用旧名称。限制 `skill` 工具或注册了自己的 `skill` 的作用域，仍会收到本插件的目录。
++加载列出的 skill 会返回其完整指令；无论加载来自工具还是用户的显式调用，模型看到的都是同一种规范形态。无效名称会报告 `Error: invalid arguments: invalid skill name "<name>"`，未知名称会报告该 skill 未知或已不可用，被禁用模型调用的 skill 会报告其不可用于模型调用。如果从未发布过目录，并且发现完整且不存在模型可调用 skill，则会整体省略目录；目录发布后，删除全部 skill 会改为追加空目录来停用旧名称。限制 `skill` 工具或注册了自己的 `skill` 的作用域，仍会收到本插件的目录。非法 `ref` 报告参数无效；缺失、越界或不可读的 reference、没有 directory resource base 的技能、以及位于非本地工具环境中的技能报告 `SKILL_READ_FAILED`。
++
++### 持久技能记录
++
++每次成功加载追加一条 `skill/invocation` 会话记录（加载器为 `via: 'tool'`，用户显式调用为 `via: 'user'`），每次成功 reference 读取追加一条 `skill/reference-read`，携带技能名与 reference 路径。[tools 披露协调器](../../core/tools/README.zh.md#declare-session-disclosure)依据这些记录解锁已声明的工具组，恢复的会话会重放它们。用户路径注入的消息保留其自身的 `skill-invocation` source 用于转录呈现。
+ 
+ -----
+ 
+@@ -174,7 +179,7 @@ A user may also invoke a skill directly; its <skill_content> block then appears
+ 
+ #### 模型看到什么
+ 
+-成功调用使用下方结果模板，以及提供方管理的资源指引、目录资源指引、URL 资源指引或不透明资源指引。
++成功调用使用下方结果模板，以及提供方管理的资源指引、目录资源指引、URL 资源指引或不透明资源指引。成功的 `ref` 调用逐字返回 reference 文件文本，不带技能包装层。
+ 
+ ##### Skill 结果模板
+ 
+@@ -263,7 +268,8 @@ Load referenced resources only as needed.
+ 
+ - **目录省略 `whenToUse`、来源和提供方元数据**——路由只基于名称和有长度上限的描述；`whenToUse` 仍是提供方元数据，加载后的包装层也不渲染它。
+ - **已加载指令正文没有大小上限**——提供方可返回足以占用大量下一步上下文的 skill；只有目录描述会被截断。
+-- **资源是指引，而非附件**——工具报告基础目录/URL/不透明提示，但既不列举也不为模型获取引用文件。
++- **资源是指引，而非附件**——工具报告基础目录/URL/不透明提示，不列举技能目录；`ref` 参数只获取一个指名的 reference 文件，通过通用文件工具读取 reference 文件不会记录 `skill/reference-read`。
++- **reference 加载仅限宿主本地**——文件位于非本地工具环境中的技能会拒绝 `ref` 加载；模型通过该环境的文件工具读取这些文件。
+ - **加载是一次性文本**——远程提供方缓慢或 skill 正文很大时，不提供部分内容、流式输出或缓存内容句柄。
+ - **目录替换采用全量列表**——一个名称或描述发生变化，就会追加所有可见摘要；这样能显式停用陈旧名称，但 token 成本与目录大小成正比。
+ - **目录跟随注册项，而不是模型能调用的工具**——作用域限制了 `skill` 或注册了另一个 `skill` 的 Agent 仍会收到本插件的目录，因此目录中的摘要可能指向该 Agent 无法调用的工具，或指向由另一个插件响应的工具。
 diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill/tool-skill/tests/tool-skill.spec.ts
-index 39c7f65a09..83b9b9be83 100644
+index 39c7f65a09..e75ce936a3 100644
 --- a/packages/skill/tool-skill/tests/tool-skill.spec.ts
 +++ b/packages/skill/tool-skill/tests/tool-skill.spec.ts
-@@ -1097,6 +1097,48 @@ describe('dsh-tool-skill', () => {
+@@ -3,7 +3,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+ import { afterEach, describe, expect, it } from 'vitest'
+ import { createUnpublishedSession, MemorySessionDataService, unsupportedModel, provideWorkingDirectoryFixture, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+-import { mkdir, rm, writeFile } from 'node:fs/promises'
++import { mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { tmpdir } from 'node:os'
+ import { Context } from '@deepseek-ai/cordis'
+@@ -976,7 +976,7 @@ describe('dsh-tool-skill', () => {
+       callId: brandString<ToolCallId>('c1'),
+       name: 'skill',
+       arguments: { name: 'project-skill' },
+-      agent: { session: { header: { cwd: project } } } as never,
++      agent: await agentForCwd(ctx, project),
+     })
+ 
+     expect(result.isError).toBe(false)
+@@ -1005,6 +1005,137 @@ describe('dsh-tool-skill', () => {
+     expect(block.text).not.toContain('# Skill:')
+   })
+ 
++  it('records a skill/invocation event when the loader tool loads a skill', async () => {
++    const home = await tempDir('tool-invocation-event')
++    await writeSkill(join(home, '.dsh/skills'), 'evented-skill', 'Evented skill', 'Evented instructions.')
++    const ctx = await setup(home)
++    const agent = await agentForCwd(ctx, home)
++
++    const result = await executeToolFixture(ctx, {
++      signal: testToolSignal, callId: brandString<ToolCallId>('inv1'), name: 'skill', arguments: { name: 'evented-skill' }, agent,
++    })
++
++    expect(result.isError).toBe(false)
++    const events = agent.session.snapshotEvents().filter(event => event.type === 'skill/invocation')
++    expect(events).toHaveLength(1)
++    expect(events[0]?.data).toEqual({ name: 'evented-skill', via: 'tool' })
++  })
++
++  it('records a skill/invocation event for a user-explicit gesture', async () => {
++    const home = await tempDir('tool-gesture-event')
++    await writeSkill(join(home, '.dsh/skills'), 'gesture-skill', 'Gesture skill', 'Gesture instructions.')
++    const ctx = await setup(home)
++    const agent = await agentForCwd(ctx, home)
++
++    const decision = await proposeStep(ctx, agent, [createUserMessage({
++      content: [{ type: 'text', text: '/gesture-skill' }],
++      source: { kind: 'user' },
++    })])
++
++    if (decision.kind !== 'enter') throw new Error('expected enter')
++    const events = agent.session.snapshotEvents().filter(event => event.type === 'skill/invocation')
++    expect(events).toHaveLength(1)
++    expect(events[0]?.data).toEqual({ name: 'gesture-skill', via: 'user' })
++  })
++
++  it('loads a reference file through the ref parameter and records skill/reference-read', async () => {
++    const home = await tempDir('tool-ref-load')
++    const skillDir = join(home, '.dsh/skills', 'ref-skill')
++    await writeSkill(join(home, '.dsh/skills'), 'ref-skill', 'Ref skill', 'Body.')
++    await mkdir(join(skillDir, 'references'), { recursive: true })
++    await writeFile(join(skillDir, 'references', 'graph.md'), 'Graph reference content.')
++    const ctx = await setup(home)
++    const agent = await agentForCwd(ctx, home)
++
++    const result = await executeToolFixture(ctx, {
++      signal: testToolSignal, callId: brandString<ToolCallId>('ref1'), name: 'skill',
++      arguments: { name: 'ref-skill', ref: 'references/graph.md' }, agent,
++    })
++
++    expect(result.isError).toBe(false)
++    if (result.isError) throw new Error('expected reference success')
++    expect(result.value).toMatchObject({ name: 'ref-skill', ref: 'references/graph.md', content: 'Graph reference content.' })
++    const block = result.content[0]
++    if (block?.type !== 'text') throw new Error('expected text reference result')
++    expect(block.text).toBe('Graph reference content.')
++    const reads = agent.session.snapshotEvents().filter(event => event.type === 'skill/reference-read')
++    expect(reads).toHaveLength(1)
++    expect(reads[0]?.data).toEqual({ name: 'ref-skill', ref: 'references/graph.md' })
++    expect(agent.session.snapshotEvents().filter(event => event.type === 'skill/invocation')).toHaveLength(0)
++  })
++
++  it('rejects escaping, absolute, symlinked, and missing reference paths', async () => {
++    const home = await tempDir('tool-ref-safety')
++    const skillDir = join(home, '.dsh/skills', 'safe-skill')
++    await writeSkill(join(home, '.dsh/skills'), 'safe-skill', 'Safe skill', 'Body.')
++    await mkdir(join(skillDir, 'references'), { recursive: true })
++    await writeFile(join(home, 'outside.md'), 'Outside content.')
++    await symlink(join(home, 'outside.md'), join(skillDir, 'references', 'link.md'))
++    const ctx = await setup(home)
++    const agent = await agentForCwd(ctx, home)
++    const call = async (ref: string, callId: string) => executeToolFixture(ctx, {
++      signal: testToolSignal, callId: brandString<ToolCallId>(callId), name: 'skill',
++      arguments: { name: 'safe-skill', ref }, agent,
++    })
++
++    const escaping = await call('../outside.md', 'esc1')
++    const absolute = await call(join(home, 'outside.md'), 'abs1')
++    const dotted = await call('references/../../outside.md', 'dot1')
++    const linked = await call('references/link.md', 'lnk1')
++    const missing = await call('references/missing.md', 'mis1')
++
++    expect(escaping.error?.info?.code).toBe('INVALID_ARGS')
++    expect(absolute.error?.info?.code).toBe('INVALID_ARGS')
++    expect(dotted.error?.info?.code).toBe('INVALID_ARGS')
++    expect(linked.error?.info?.code).toBe('SKILL_READ_FAILED')
++    expect(missing.error?.info?.code).toBe('SKILL_READ_FAILED')
++    expect(agent.session.snapshotEvents().filter(event => event.type === 'skill/reference-read')).toHaveLength(0)
++  })
++
++  it('refuses reference loading for skills without a directory resource base', async () => {
++    const home = await tempDir('tool-ref-opaque')
++    const ctx = await setup(home)
++    ctx.skills.register({
++      name: 'opaque-ref-skill',
++      description: 'Opaque skill',
++      source: 'runtime',
++      provider: 'runtime',
++      resourceBase: { kind: 'opaque', description: 'runtime memory' },
++      content: 'Opaque instructions.',
++    })
++
++    const result = await executeToolFixture(ctx, {
++      signal: testToolSignal, callId: brandString<ToolCallId>('opq1'), name: 'skill',
++      arguments: { name: 'opaque-ref-skill', ref: 'references/part.md' },
++    })
++
++    expect(result.error?.info?.code).toBe('SKILL_READ_FAILED')
++  })
++
++  it('refuses reference loading for a skill in a non-local tool environment', async () => {
++    const home = await tempDir('tool-ref-environment')
++    const selected = new Set<Agent['session']>()
++    const ctx = await setup(home, {}, session => selected.has(session) ? { id: 'build', cwd: '/srv/app' } : undefined)
++    ctx.skills.register({
++      name: 'remote-ref-skill',
++      description: 'Remote skill',
++      source: 'runtime',
++      provider: 'runtime',
++      resourceBase: { kind: 'directory', path: '/srv/app/skills/remote-ref-skill' },
++      content: 'Remote instructions.',
++    })
++    const agent = await agentForCwd(ctx, home)
++    selected.add(agent.session)
++
++    const result = await executeToolFixture(ctx, {
++      signal: testToolSignal, callId: brandString<ToolCallId>('env1'), name: 'skill',
++      arguments: { name: 'remote-ref-skill', ref: 'references/part.md' }, agent,
++    })
++
++    expect(result.error?.info?.code).toBe('SKILL_READ_FAILED')
++    expect(agent.session.snapshotEvents().filter(event => event.type === 'skill/reference-read')).toHaveLength(0)
++  })
++
+   it('renders provider-managed resource hints for non-local skills', async () => {
+     const home = await tempDir('tool-resource-hints')
+     const ctx = await setup(home)
+@@ -1097,6 +1228,48 @@ describe('dsh-tool-skill', () => {
      expect(unknownBlock.text).toContain('skill "missing" is unknown or no longer available')
    })
  
