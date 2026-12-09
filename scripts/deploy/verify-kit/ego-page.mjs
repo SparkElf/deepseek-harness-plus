@@ -203,6 +203,70 @@ export async function clickByText(page, candidates, { timeout = 8000 } = {}) {
   throw new Error(`ego-page: no clickable text among [${candidates.join('|')}]: ${String(lastError).slice(0, 200)}`)
 }
 
+/** Global-panel nav aria-labels (zh/en/ja) scoping sidebar row matches away from session titles. */
+export const PANEL_NAV_LABELS = ['全局面板', 'Global panels', 'グローバルパネル']
+
+/**
+ * Click a sidebar navigation row by exact label, never by substring text: a session title
+ * containing the label (e.g. 技能) must not win the match. The first attempt targets
+ * `button[aria-label]` rows inside the global-panel nav; the fallback walks same-origin
+ * documents for exact aria-label equality, then exact trimmed-text equality on interactive
+ * rows, covering in-panel tabs (图谱) named through a flow's labels override.
+ * @param page - ego page.
+ * @param candidates - exact row labels in preference order (zh/en).
+ * @param options - `{timeout?}` for the ego attempt.
+ * @returns the click receipt: `{via: 'ego' | 'programmatic', selector}` from the nav-scoped
+ *   attempt, or `{via: 'programmatic-exact', label, mode}` from the exact fallback.
+ */
+export async function clickPanelRow(page, candidates, { timeout = 8000 } = {}) {
+  const navSelector = candidates
+    .flatMap(candidate => PANEL_NAV_LABELS.map(nav => `nav[aria-label="${nav}"] button[aria-label="${candidate}"]`))
+    .join(', ')
+  let navError
+  try {
+    return await clickWithFallback(page, navSelector, { timeout })
+  } catch (error) {
+    navError = error
+  }
+  const exact = await page.evaluate(labels => {
+    const visible = el => {
+      const rect = el.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0
+    }
+    const docs = [document]
+    for (const frame of document.querySelectorAll('iframe')) {
+      const doc = (() => {
+        try {
+          return frame.contentDocument
+        } catch (error) {
+          return null
+        }
+      })()
+      if (doc) docs.push(doc)
+    }
+    for (const label of labels) {
+      for (const doc of docs) {
+        const byAria = [...doc.querySelectorAll(`button[aria-label="${label}"], [role=tab][aria-label="${label}"], a[aria-label="${label}"], [role=menuitem][aria-label="${label}"]`)].find(visible)
+        if (byAria) {
+          byAria.click()
+          return { label, mode: 'aria-label' }
+        }
+      }
+      for (const doc of docs) {
+        const byText = [...doc.querySelectorAll('button, [role=button], [role=tab], [role=menuitem], a')]
+          .find(el => visible(el) && (el.textContent || '').trim() === label)
+        if (byText) {
+          byText.click()
+          return { label, mode: 'exact-text' }
+        }
+      }
+    }
+    return null
+  }, candidates)
+  if (exact) return { via: 'programmatic-exact', ...exact }
+  throw new Error(`ego-page: no exact nav row among [${candidates.join('|')}]: ${String(navError).slice(0, 160)}`)
+}
+
 /**
  * Count top-document CSS matches for uniqueness assertions.
  * @param page - ego page.
