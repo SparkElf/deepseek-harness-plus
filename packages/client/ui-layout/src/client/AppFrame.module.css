@@ -386,6 +386,43 @@
   left: 12px;
 }
 
+/* Narrow-frame return control: a global panel owns the main view, and this
+   chrome button returns to the conversation. It shares the leading seat's band
+   and 28px rhythm; the drawer opener shifts beside it while a panel is active. */
+.panelBack {
+  position: absolute;
+  top: 11px;
+  left: 12px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+@media (hover: hover) {
+  .panelBack:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.frame[data-sidebar-drawer]:has([data-panel-back]) .leadingSeat {
+  left: 48px;
+}
+
+.frame[data-sidebar-drawer]:has([data-panel-back]) {
+  /* 12px seat offset + 28px return + 8px gap + 28px opener + 8px gap. */
+  --dsh-frame-leading-clearance: 84px;
+}
+
 :global([data-platform='darwin']) .frame[data-sidebar-drawer] {
   --dsh-frame-leading-clearance: 160px;
 }

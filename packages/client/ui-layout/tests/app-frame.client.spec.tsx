@@ -320,6 +320,20 @@ describe('AppFrame', () => {
       expect(document.title).toBe(panelId === null ? 'Session title — DSH Local Build' : 'DSH Local Build')
     }
   })
+
+  it('offers a return control on a narrow drawer while a global panel owns the main view', () => {
+    resize(390)
+    const { instance, frame } = mountFrame()
+    expect(frame.hasAttribute('data-sidebar-drawer')).toBe(true)
+    expect(frame.querySelector('[data-panel-back]')).toBeNull()
+    act(() => { instance.actions.selectPanel('panel-a' as MainPanelId) })
+    const back = frame.querySelector('[data-panel-back]') as HTMLButtonElement
+    expect(back).not.toBeNull()
+    expect(back.getAttribute('aria-label')).toBe('back')
+    fireEvent.click(back)
+    expect(instance.getSnapshot().panelInfo.activePanelId).toBeNull()
+    expect(frame.querySelector('[data-panel-back]')).toBeNull()
+  })
 })
 
 describe('AppFrame normal width concessions', () => {
