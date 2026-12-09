@@ -75,7 +75,6 @@
         "@sparkelf/dsh-api-client",
         "@sparkelf/dsh-right-bg-anim",
         "@sparkelf/dsh-mobile-bridge",
-        "@sparkelf/dsh-quant",
         "@sparkelf/dsh-artifact-app",
         "@sparkelf/dsh-knowledge-base",
         "@sparkelf/dsh-system-patrol",
@@ -1216,7 +1215,6 @@
           "@sparkelf/dsh-api-client",
           "@sparkelf/dsh-right-bg-anim",
           "@sparkelf/dsh-mobile-bridge",
-          "@sparkelf/dsh-quant",
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
           "@sparkelf/dsh-knowledge-base",
@@ -1239,7 +1237,6 @@
           "dsh-video-preview",
           "@sparkelf/dsh-right-bg-anim",
           "@sparkelf/dsh-mobile-bridge",
-          "@sparkelf/dsh-quant",
           "@sparkelf/dsh-genui",
           "dsh-sql-workbench",
           "dsh-better-sidebar",
@@ -1438,7 +1435,6 @@
           "@deepseek-ai/dsh-computer-use",
           "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp",
           "@sparkelf/dsh-mobile-bridge",
-          "@sparkelf/dsh-quant",
           "dsh-video-preview"
         ]
       }
