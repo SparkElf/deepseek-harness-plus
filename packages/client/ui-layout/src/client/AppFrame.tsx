@@ -64,6 +64,30 @@ function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'use
 }
 
 /**
+ * Narrow-frame return control: while a global panel owns the main view, one
+ * gesture returns to the conversation. It subscribes to the panel selection
+ * itself so the column frame does not re-render its other slots on a panel
+ * switch; the stylesheet shifts the drawer opener beside it via `:has`.
+ */
+function PanelBack({ usePanelInfo, actions, t }: Pick<AppFrameProps, 'usePanelInfo' | 'actions' | 't'>) {
+  const panelActive = usePanelInfo(info => info.activePanelId !== null)
+  if (!panelActive) return null
+  return (
+    <button
+      type="button"
+      className={css.panelBack}
+      data-panel-back
+      aria-label={t('back')}
+      onClick={() => { actions.selectPanel(null) }}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  )
+}
+
+/**
  * Right column grid item. Zero-width unless the occupant asked for a track; the
  * occupant's panel is positioned against the column's right edge, which never
  * moves, so it can hang over the centre when there is no track.
@@ -353,6 +377,7 @@ export function AppFrame({
           {leading}
         </div>
       )}
+      {drawer && <PanelBack usePanelInfo={usePanelInfo} actions={actions} t={t} />}
       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (

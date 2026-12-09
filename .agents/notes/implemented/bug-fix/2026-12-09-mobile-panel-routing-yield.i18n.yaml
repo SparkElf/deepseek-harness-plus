@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-mobile-panel-routing-yield.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-09-mobile-panel-routing-yield.md
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport:
+  en: b4d61c95d4598744
+  zh: 1d73683ba0e361ec
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport/problem:
+  en: a6105653612ab151
+  zh: ffd3d96cd462a831
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport/decision:
+  en: 0bcf0b32fac2c9be
+  zh: 0bc594f0f086e258
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport/alternatives-considered:
+  en: 38fd7a7a34217c1d
+  zh: bfb8e93e3edd0698
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport/consequences:
+  en: cf2b71ea2c81c444
+  zh: eeca02e8076cd94b
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport/testing:
+  en: cce7966aebbe3459
+  zh: 689b6ff7f924a2de
+/agent-note-a-global-main-panel-takes-over-the-narrow-shell-viewport/related:
+  en: 4f61cd7ea7ad646e
+  zh: 4f61cd7ea7ad646e

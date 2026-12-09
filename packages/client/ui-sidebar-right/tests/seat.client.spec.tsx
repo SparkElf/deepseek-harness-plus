@@ -781,6 +781,35 @@ describe('RightbarSeat presentation', () => {
   })
 })
 
+describe('RightbarSeat narrow global-panel yield', () => {
+  it('yields the auto-fullscreen guide to a global main panel on a narrow frame and restores it on return', async () => {
+    const h = await mountSeat(390, false)
+    h.open('retained.txt')
+    const panel = element(h.view.container, '[data-sidebar-right-panel]')
+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
+    const retained = h.layout()
+    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
+    // The guide stands down so the global panel owns the narrow viewport; the
+    // recorded expansion is untouched, so returning restores the guide.
+    expect(h.frame.closeRightbar).toHaveBeenCalled()
+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(false)
+    expect(h.layout()).toBe(retained)
+    act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
+    expect(h.layout()).toBe(retained)
+  })
+
+  it('keeps the desktop right column shown beside a global main panel', async () => {
+    const h = await mountSeat(1440, true)
+    h.open('retained.txt')
+    const panel = element(h.view.container, '[data-sidebar-right-panel]')
+    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
+  })
+})
+
 describe('RightbarSeat fullscreen entry', () => {
   it('retains the previous report until its transform finishes, then leaves the track in place on exit', async () => {
     const h = await mountSeat()
