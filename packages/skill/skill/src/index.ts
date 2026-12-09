@@ -12,6 +12,7 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-session/types'
 import { errorMessage } from '@deepseek-ai/dsh-error'
 import { SkillError } from './error.ts'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -55,6 +56,48 @@ export interface SkillInvocationPolicy {
   readonly modelInvocable: boolean
   /** Whether human-facing command catalogs and loaders include this skill. */
   readonly userInvocable: boolean
+}
+
+/**
+ * One reference-bound tool group from a skill's frontmatter `sections`
+ * declaration. Reading the reference file unlocks the named tool groups;
+ * a group named here does not unlock on skill load.
+ */
+export interface SkillSection {
+  /** Skill-relative reference path, such as `references/graph.md`. */
+  readonly ref: string
+  /** Tool group names the reference read unlocks. */
+  readonly tools: readonly string[]
+}
+
+declare module '@deepseek-ai/dsh-session/types' {
+  interface SessionEventMap {
+    /**
+     * One successful skill load, on either path: the model-facing `skill`
+     * loader tool or a user-explicit invocation. The disclosure coordinator
+     * unlocks the skill's declared tool groups from this record, and a
+     * resumed session replays it. The user path's injected message keeps its
+     * own `skill-invocation` source for transcript presentation.
+     */
+    'skill/invocation': {
+      /** Loaded skill name. */
+      name: string
+      /** Which entry loaded the skill: the loader tool or a user gesture. */
+      via: 'tool' | 'user'
+    }
+    /**
+     * One successful read of a skill reference file through the `skill`
+     * loader's `ref` parameter. The disclosure coordinator unlocks the
+     * groups bound to this skill-and-reference pair, and a resumed session
+     * replays it.
+     */
+    'skill/reference-read': {
+      /** Skill whose reference was read. */
+      name: string
+      /** Skill-relative reference path that was read. */
+      ref: string
+    }
+  }
 }
 
 /** Invocation-neutral skill metadata returned by `ctx.skills.list()`. */

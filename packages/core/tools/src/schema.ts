@@ -4,7 +4,7 @@ import { HarnessError } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
 import { snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type { ToolDefinition, ToolEnvironmentMode, ToolExecution, ToolExecutionResult, ToolGuidance, ToolRunContext, ToolResult } from './contracts.ts'
+import type { ToolDefinition, ToolDisclosure, ToolEnvironmentMode, ToolExecution, ToolExecutionResult, ToolGuidance, ToolRunContext, ToolResult } from './contracts.ts'
 import { assertSupportedJsonSchema, isJsonSchemaRecord, isPlainJsonArray, JsonSchemaError, validateJsonSchemaValue } from './json-schema.ts'
 import type { JsonSchemaNode, JsonSchemaScalar, ObjectJsonSchema } from './json-schema.ts'
 import type { ToolCallView, ToolResultView } from './presentation.ts'
@@ -505,6 +505,10 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
   readonly environment?: ToolEnvironmentMode
   /** Existing prompt guidance; see {@link ToolDefinition.guidance}. */
   readonly guidance?: ToolGuidance
+  /** Tool group key shared by registrations that unlock together; see {@link ToolDefinition.group}. */
+  readonly group?: string
+  /** Session visibility declaration; see {@link ToolDefinition.disclosure}. */
+  readonly disclosure?: ToolDisclosure
   /**
    * Pure classifier for sibling overlap.
    * @param args - typed validated arguments.
@@ -601,6 +605,8 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.guidance !== undefined ? { guidance: options.guidance } : {}),
     ...(options.environment !== undefined ? { environment: options.environment } : {}),
+    ...(options.group !== undefined ? { group: options.group } : {}),
+    ...(options.disclosure !== undefined ? { disclosure: options.disclosure } : {}),
     async execute(args: unknown, exec: ToolRunContext): Promise<JsonValue> {
       const violations = validate(args)
       if (violations.length > 0) throw new ToolArgsError(violations)

@@ -5,6 +5,7 @@ import { assertSupportedJsonSchema } from './json-schema.ts'
 import { RUN_CODE_NAME, ToolCompositionError } from './contracts.ts'
 import type { ToolDefinition } from './contracts.ts'
 import type { ToolRegistry } from './registry.ts'
+import { assertToolDisclosure } from './disclosure.ts'
 
 /** The read methods of a registry that another registry includes. */
 export type ToolSource = Pick<ToolRegistry, 'get' | 'getAll'>
@@ -50,6 +51,7 @@ export function assertToolDefinition(definition: ToolDefinition): void {
   if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
     throw new TypeError(`tool "${name}" timeoutMs must be a positive finite number`)
   }
+  assertToolDisclosure(definition)
   // Reserved unconditionally: any Agent may select a PTC root for itself, so a
   // name free under the deployment default would collide once a preset mounted one.
   if (name === RUN_CODE_NAME) {

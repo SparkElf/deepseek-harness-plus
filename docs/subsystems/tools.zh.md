@@ -8,7 +8,7 @@
 
 ## `ToolDefinition` — 一个已注册的工具
 
-由一个 `ToolSchema`（面向模型的字段）、必需的规范输出声明、`execute` 函数、仅供宿主使用的调度器元数据、可选的最终内容回调和可选 UI 展示函数组成。注册表持有这些定义，循环通过它们分派调用。`projectToolSchema()` 通过显式允许列表构建每个面向模型的 `ToolSchema`；`output`/`execute`/`projectContent`/`finalizeContent`/`timeoutMs`/`guidance`/`isConcurrencySafe`/`presentCall`/`presentResult` 绝不能泄漏到模型请求中。
+由一个 `ToolSchema`（面向模型的字段）、必需的规范输出声明、`execute` 函数、仅供宿主使用的调度器元数据、可选的最终内容回调和可选 UI 展示函数组成。注册表持有这些定义，循环通过它们分派调用。`projectToolSchema()` 通过显式允许列表构建每个面向模型的 `ToolSchema`；`output`/`execute`/`projectContent`/`finalizeContent`/`timeoutMs`/`guidance`/`group`/`disclosure`/`isConcurrencySafe`/`presentCall`/`presentResult` 绝不能泄漏到模型请求中。
 
 ```ts type-equiv
 /** Tool-owned canonical output contract used after the body returns a JSON value. */
@@ -75,6 +75,19 @@ interface ToolDefinition extends ToolSchema {
    * than `ctx.tools` ignore it.
    */
   readonly guidance?: ToolGuidance
+  /**
+   * Tool group key shared by registrations that unlock together. A skill's
+   * frontmatter `sections` declaration names groups to bind to reference
+   * reads; disclosure matching uses the group only there. Omission leaves
+   * the tool ungrouped. Never model-visible.
+   */
+  readonly group?: string
+  /**
+   * Session visibility declaration; omission keeps the tool visible in every
+   * session. Never model-visible: schema projection keeps only name,
+   * description, and parameters.
+   */
+  readonly disclosure?: ToolDisclosure
   /**
    * How `execute` relates to the machine a call runs on. Omitted: the tool
    * runs only in the local environment, and a call that targets another
@@ -254,6 +267,55 @@ interface ToolRestriction {
 ```
 
 <a id="tool-registries-roots-and-model-steps"></a>
+
+<a id="session-disclosure"></a>
+## 会话披露（Session disclosure）
+
+注册通过 `group` 与 `disclosure` 声明会话可见性；`ctx.tools` 内部的披露协调器把这些声明变成按 agent 的掩码。agent 创建时，协调器用该作用域声明提供的全部 `default: 'hidden'` 工具（减去该会话持久技能事实已解锁的工具）限制该 agent 的作用域。一条 [`skill/invocation`](skills.zh.md) 记录解锁 `unlockBy` 指名该技能的工具，但其组被该技能 frontmatter `sections` 声明绑定到某个 reference 的工具除外；一条 `skill/reference-read` 记录解锁 `unlockBy` 指名该「技能+reference」对的工具，加上绑定到该 reference 的组。协调器在创建时重放会话历史，在注册或技能目录变化时重算，并在 agent 销毁时通过安装掩码的 scope effect 释放它。
+
+可选服务 `toolDisclosureExemptions` 指名哪些会话的 agent 保持全部已声明工具可见；拥有插件自建会话的插件在创建这些会话之前提供它。披露是 token 经济层，不是安全边界：执行策略、guard 与审批不变，硬调被遮工具以 `UNKNOWN_TOOL` 失败，协调器的任何失败都让受影响会话保持不遮。未声明 disclosure 的工具在每个会话中保持可见。
+
+```ts type-equiv
+/**
+ * Session visibility declaration for one registered tool. The disclosure
+ * coordinator masks a `default: 'hidden'` tool from a new agent's model
+ * schema until a durable skill fact unlocks it; execution policy, guards,
+ * and approval are unchanged. Omission keeps the tool visible in every
+ * session, and a coordinator failure leaves every tool visible.
+ */
+interface ToolDisclosure {
+  /** Visibility before any unlock: `visible` keeps the schema resident, `hidden` masks it until an unlock key matches. */
+  readonly default: 'visible' | 'hidden'
+  /**
+   * Unlock keys, each `skill:<name>` or `ref:<skill>:<refPath>`. A `skill:`
+   * key unlocks when that skill loads; a `ref:` key unlocks when that skill's
+   * reference file is read (`refPath` is the skill-relative path, such as
+   * `references/graph.md`). A tool whose `group` appears in the skill's
+   * frontmatter `sections` declaration is ref-bound: its `skill:` keys for
+   * that skill do not unlock on skill load, only the bound reference reads
+   * do. Malformed entries fail registration.
+   */
+  readonly unlockBy?: readonly string[]
+}
+```
+
+```ts type-equiv
+/**
+ * Optional service (`ctx.get('toolDisclosureExemptions')`) naming sessions
+ * whose agents keep every declared tool visible. A plugin that owns
+ * plugin-created sessions provides it before those agents are created; the
+ * disclosure coordinator consults it once at agent creation. An absent
+ * service exempts nothing; a failing check leaves that session unmasked.
+ */
+interface ToolDisclosureExemptions {
+  /**
+   * Decide one session's exemption.
+   * @param sessionId - session whose agent is being created.
+   * @returns whether the session's agent keeps every declared tool visible.
+   */
+  isExempt(sessionId: SessionId): boolean | Promise<boolean>
+}
+```
 
 ## 工具注册表、根注册表与模型步骤
 

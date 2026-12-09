@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-tool-disclosure.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-tool-disclosure.md
+/agent-note-session-tool-disclosure-from-registration-declarations:
+  en: e7f3c67568b4b1b5
+  zh: 7c919888370b9312
+/agent-note-session-tool-disclosure-from-registration-declarations/problem:
+  en: f1d044fa0eeda3ee
+  zh: 8e1a3499eebacbd3
+/agent-note-session-tool-disclosure-from-registration-declarations/decision:
+  en: c110996c68d692ef
+  zh: 39c836db065b44ab
+/agent-note-session-tool-disclosure-from-registration-declarations/alternatives-considered:
+  en: 95281614a503280f
+  zh: 00b71bd72cca57cc
+/agent-note-session-tool-disclosure-from-registration-declarations/consequences:
+  en: 3818a60448192e43
+  zh: 13e60e0aedf59150
+/agent-note-session-tool-disclosure-from-registration-declarations/testing:
+  en: dfa4601cbb15c2e8
+  zh: 727d1bad9d44f316

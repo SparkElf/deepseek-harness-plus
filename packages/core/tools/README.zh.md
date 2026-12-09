@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用 `dsh-tools` 可向模型公开类型化能力、校验调用、执行允许／拒绝／询问策略，并在普通工具失败时返回最终结果而不中止当前轮次。挂载原生或 PTC 根注册表，以选择模型直接调用工具还是通过程序调用工具。工具作者使用 `defineTool` 声明类型化参数与输出、协作式超时、并行安全属性和可选 UI 展示。模型会看到每个获准工具声明的名称、描述与参数 schema；按 agent 设置的限制可缩小该可见集合。
+使用 `dsh-tools` 可向模型公开类型化能力、校验调用、执行允许／拒绝／询问策略，并在普通工具失败时返回最终结果而不中止当前轮次。挂载原生或 PTC 根注册表，以选择模型直接调用工具还是通过程序调用工具。工具作者使用 `defineTool` 声明类型化参数与输出、协作式超时、并行安全属性和可选 UI 展示。模型会看到每个获准工具声明的名称、描述与参数 schema；按 agent 设置的限制可缩小该可见集合。注册还可以声明会话披露：默认隐藏的工具由按 agent 的协调器依据持久技能加载与 reference 读取记录解锁。
 
 ## 目录
 
@@ -91,6 +91,35 @@ ctx.tools.register(defineTool({
 
 `ctx.tools.restrict(filter)` 对单个 agent 继承的工具应用允许或拒绝掩码，包括祖先作用域从其他注册表引入的工具；掩码取交集，该作用域自身的注册与引入保持可见，限制在 dispose（资源释放）时解除。`allow` 中的名称必须是继承的工具名，而 `deny` 可以接受尚无任何来源提供的名称。根注册表把该掩码应用到其条目与程序绑定上，而被限制工具的 `guidance` 对该 agent 停止渲染。需要匹配实际执行的定义的策略读取 `exec.definition`。`projectToolSchema()` 返回定义面向模型的 schema，不含其回调。
 
+<a id="declare-session-disclosure"></a>
+### 声明会话披露
+
+注册可以声明 `group` 与 `disclosure: { default, unlockBy? }`，让不需要它的会话看不到其 schema。`default: 'hidden'` 对每个新创建的 agent 遮蔽该工具；`unlockBy` 条目指名解除遮蔽的条件：`skill:<name>` 在该技能加载时解锁，`ref:<skill>:<refPath>` 在通过 `skill` 加载器的 `ref` 参数读取该技能的 reference 文件时解锁。技能 frontmatter 的 `sections` 声明把组绑定到 reference：出现在其中的组不会在技能加载时解锁，只在读取绑定的 reference 时解锁。`ctx.tools` 内部的协调器把掩码安装为普通的作用域限制，在 agent 创建时重放会话的持久技能记录，在注册或技能目录变化时重算，并在 agent 销毁时释放掩码。可选服务 `toolDisclosureExemptions`（`ctx.get`）指名保持全部已声明工具可见的会话，例如插件自建的守护会话。披露只改变面向模型的 schema：执行策略、guard 与审批不变，硬调被遮工具以 `UNKNOWN_TOOL` 失败，未声明的工具保持可见，协调器的任何失败都让会话保持不遮。声明类型见[tools 子系统](../../../docs/subsystems/tools.zh.md#session-disclosure)。
+
+```ts
+import type { Context } from '@deepseek-ai/cordis'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+
+declare const ctx: Context
+
+ctx.tools.register(defineTool({
+  name: 'kb_file_write',
+  description: 'Write one knowledge file.',
+  parameters: {
+    path: { type: 'string', required: true, description: 'View-relative destination path' },
+  },
+  output: {
+    schema: { type: 'string' },
+    render: (_args, value) => [{ type: 'text', text: value }],
+  },
+  group: 'kb-files',
+  disclosure: { default: 'hidden', unlockBy: ['skill:knowledge-base'] },
+  async execute(args) {
+    return `wrote ${args.path}`
+  },
+}))
+```
+
 ### 对调用实施策略
 
 `ctx.tools.guard(guard)` 在可扩展的 `tools/pre-execute` waterfall（瀑布式事件）之后注册单调同步守卫：返回的理由会拒绝调用，后续监听器无法把该拒绝重新变为允许。流水线事件给插件更多控制——`tools/pre-execute` 决定允许／拒绝／询问，`tools/execute` 为超时或重试包装分发，`tools/post-execute` 检查或替换结果，`tools/result` 观测冻结的最终结果。
@@ -117,7 +146,7 @@ ctx.tools.register(defineTool({
 
 ### 设计理念
 
-注册表在作用域层中持有类型化 `ToolDefinition`，并在请求时把它们投影为面向模型的 `ToolSchema` 集合——`output`、`execute`、`finalizeContent`、`timeoutMs`、`environment` 与呈现回调绝不会泄漏到协议上。内置注册表复用共享流水线：`tools/pre-execute`（可扩展的允许／拒绝／询问）→ 已注册单调守卫 → `tools/execute`（环绕分发包装层）→ `tools/post-execute`（检查／替换、附加上下文）→ 由定义持有的 `finalizeContent` → 仅观测的 `tools/result` 事件。只有 `tools/execute` 视图可以替换必填信号，注册表会在调用主体前重新融合调用方信号。
+注册表在作用域层中持有类型化 `ToolDefinition`，并在请求时把它们投影为面向模型的 `ToolSchema` 集合——`output`、`execute`、`finalizeContent`、`timeoutMs`、`environment`、`group`、`disclosure` 与呈现回调绝不会泄漏到协议上。内置注册表复用共享流水线：`tools/pre-execute`（可扩展的允许／拒绝／询问）→ 已注册单调守卫 → `tools/execute`（环绕分发包装层）→ `tools/post-execute`（检查／替换、附加上下文）→ 由定义持有的 `finalizeContent` → 仅观测的 `tools/result` 事件。只有 `tools/execute` 视图可以替换必填信号，注册表会在调用主体前重新融合调用方信号。
 
 ### 源码地图
 
@@ -125,6 +154,7 @@ ctx.tools.register(defineTool({
 - [`src/contracts.ts`](src/contracts.ts) — 工具定义、调用结果、守卫与策略决策.
 - [`src/registry.ts`](src/registry.ts) — `ToolRegistry` 与批量输入输出。
 - [`src/entries.ts`](src/entries.ts) — 不带作用域的注册与对注册表的实时引入。
+- [`src/disclosure.ts`](src/disclosure.ts) — 披露解锁键、声明校验与按 agent 的可见性协调器。
 - [`src/step.ts`](src/step.ts) — `ToolStep`，即一个模型步骤声明的条目。
 - [`src/agent-tools.ts`](src/agent-tools.ts) — `AgentToolRegistry`，即按 Agent 添加的工具。
 - [`src/native-registry.ts`](src/native-registry.ts) — `NativeToolRegistry`，其条目是可由模型调用的工具。
@@ -178,7 +208,7 @@ ctx.tools.register(defineTool({
 
 #### Token 影响
 
-每次请求的固定成本与可见定义成正比。隐藏工具的限制会为该 agent 移除其全部 schema 成本。
+每次请求的固定成本与可见定义成正比。隐藏工具的限制会为该 agent 移除其全部 schema 成本。披露声明让默认隐藏的 schema 在技能加载或 reference 读取解锁之前不进入会话，从而为从未使用该能力的会话移除其成本。
 
 #### KV Cache 影响
 
@@ -209,6 +239,8 @@ ctx.tools.register(defineTool({
 - **`tools/pre-execute` 有意不允许改写 `exec.arguments`**：否则日志记录与呈现的参数会与实际运行内容失去同步；改写设计记录在[拟议的 Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.zh.md)中。
 - **调用方定义的 subagent 与工作流结构化输出仍要求对象根**：这是消费方层面的守卫；共享 schema 词汇与工具输出支持任意 JSON 根。
 - **定义中的 `timeoutMs` 仅作声明之用**：注册表绝不会强制执行截止时间；要强制执行，必须使用 `@deepseek-ai/dsh-tool-call-timeout-policy` 包装层。
+- **披露重放的是技能记录，而非事件出现前的工具调用** — 在技能事件出现之前持久化的会话，恢复时会重放其用户显式技能调用，但旧日志中仅通过加载器工具加载的技能不会被重建；模型重新加载该技能即可解锁其组。
+- **披露不是安全边界** — 它只遮蔽 schema；执行策略、guard 与审批仍是强制层，协调器失败时让会话保持不遮。
 - **部分工具提示词文本在该工具被限制时仍会保留**：只有定义中的 `guidance` 跟随工具的可用性。用 `systemPrompt.section()` 与工具分开注册的段（例如 bash 的段）在其插件加载期间一直保留。按 Agent 提供工具的提供方（Web、Plan、Office、Team）与 CUA 的段、委派深度上下文、subagent 身份上下文中的 `send_message` 与 `list_agents` 两行，以及 skill（技能）目录消息也是如此。
 
 `defineTool()`、注册表模式投影和系统提示组装会保留 `deferLoading: true`。该标记请求延迟加载工具定义，并不意味着存在 `tool-addition` 记录；提供方执行语义的限制见 [LLM 包](../../../packages/llm/llm/README.zh.md#known-limitations-and-deferred-work)。

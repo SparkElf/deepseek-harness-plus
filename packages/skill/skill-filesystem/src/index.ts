@@ -35,6 +35,7 @@ import {
   type SkillProvider,
   type SkillProviderControl,
   type SkillProviderObservation,
+  type SkillSection,
   type SkillSource,
 } from '@deepseek-ai/dsh-skill'
 
@@ -906,7 +907,7 @@ async function parseSkillFile(
     ...optionalString(parsed.data, 'summary'),
     ...optionalString(parsed.data, 'whenToUse'),
     invocation,
-    ...optionalMetadata(parsed.data),
+    ...optionalMetadata(parsed.data, ctx, path),
     path: raw.path,
     content: parsed.body.trim(),
   }
@@ -1110,10 +1111,50 @@ function frontmatterBoolean(data: Record<string, unknown>, key: string): boolean
   throw new TypeError(`frontmatter field "${key}" must be a boolean`)
 }
 
-function optionalMetadata(data: Record<string, unknown>): { metadata?: Record<string, unknown> } {
+/**
+ * The author metadata block plus the validated top-level `sections`
+ * declaration. Invalid sections are warned about and dropped, leaving the
+ * skill's tool groups whole-skill: more visible, never less.
+ */
+function optionalMetadata(data: Record<string, unknown>, ctx: Context, path: string): { metadata?: Record<string, unknown> } {
   const value = data.metadata
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    return { metadata: value as Record<string, unknown> }
+  const metadata: Record<string, unknown> = typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? { ...value as Record<string, unknown> }
+    : {}
+  if (Object.hasOwn(data, 'sections')) {
+    const sections = parseSections(data.sections)
+    if (sections === undefined) {
+      ctx.logger.warn(`skill file ${path}: invalid sections frontmatter ignored; its tool groups stay whole-skill`)
+    } else {
+      metadata.sections = sections
+    }
   }
-  return {}
+  return Object.keys(metadata).length > 0 ? { metadata } : {}
+}
+
+/**
+ * Validate the frontmatter `sections` declaration: an array of
+ * `{ref, tools}` entries binding skill-relative reference paths to tool
+ * group names.
+ * @param value - raw frontmatter sections value.
+ * @returns the validated entries, or undefined when any entry is malformed.
+ */
+function parseSections(value: unknown): SkillSection[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const sections: SkillSection[] = []
+  for (const entry of value as readonly unknown[]) {
+    if (typeof entry !== 'object' || entry === null) return undefined
+    const { ref, tools } = entry as { ref?: unknown; tools?: unknown }
+    if (typeof ref !== 'string' || !isSectionRefPath(ref)) return undefined
+    if (!Array.isArray(tools)) return undefined
+    if (!tools.every((tool): tool is string => typeof tool === 'string' && tool.length > 0)) return undefined
+    sections.push({ ref, tools: tools as readonly string[] })
+  }
+  return sections
+}
+
+/** Whether a sections reference path is skill-relative: no absolute form, no empty/`.`/`..` segments, no NUL. */
+function isSectionRefPath(ref: string): boolean {
+  if (ref.length === 0 || ref.startsWith('/') || ref.startsWith('\\') || /^[a-zA-Z]:/.test(ref) || ref.includes('\0')) return false
+  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
 }

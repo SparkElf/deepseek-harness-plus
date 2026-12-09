@@ -185,6 +185,22 @@ type SkillRegistration = Omit<SkillDefinition, 'invocation' | 'provider'> & {
 }
 ```
 
+技能 frontmatter 的 `sections` 声明把 reference 读取绑定到工具组。filesystem 提供方把顶层 `sections` 数组校验后并入 `metadata.sections`；非法声明会被警告并丢弃，让该技能的组保持整技能解锁。[tools 披露协调器](tools.zh.md#session-disclosure)读取该声明：出现在任一条目中的组是 ref 绑定的，因此加载技能不会解锁它，读取绑定的 reference 才会。
+
+```ts type-equiv
+/**
+ * One reference-bound tool group from a skill's frontmatter `sections`
+ * declaration. Reading the reference file unlocks the named tool groups;
+ * a group named here does not unlock on skill load.
+ */
+interface SkillSection {
+  /** Skill-relative reference path, such as `references/graph.md`. */
+  readonly ref: string
+  /** Tool group names the reference read unlocks. */
+  readonly tools: readonly string[]
+}
+```
+
 ## 查找与配置
 
 skill 查找对 cwd 敏感，因为提供方可能暴露工作区本地的 skill；`environment` 给出其文件系统中含有 `cwd` 的非本地工具环境，提供方因此在该环境读取项目 skill，而安装在宿主上的 skill 仍留在宿主；由于没有提供方监视另一台机器上的文件，注册表的目录缓存既不会命中也不会保存这类查找。可选的 signal 为调用方取消提供方的工作。注册表读取还通过 `SkillViewOptions` 携带观察 scope——消费方传入调用中的 agent，agent 本身就是自己的 scope key；注册表消费 `scope` 做层选择，提供方只从同一个借用的选项对象中读取其 `SkillLookupOptions` 约定。取消在目录选择前后（包括缓存命中时）都会检查，并与发现和完整定义加载竞争。如果找不到 git root，本地提供方将所提供的 cwd 本身视为项目根目录。
@@ -235,7 +251,7 @@ interface Config {
 
 在后续每个模型步骤之前，消费方都会应用精确的工具可见性，并对完整快照中 `<available_skills>` 标签之间精确渲染的条目计算 digest。它以该插件所发布、最新一条可识别且仍可见的目录消息中的相同条目作为比较基线。digest 发生变化时，会通过 `agent.inject()` 追加一条持久的完整目录替换；删除所有 skill 时会追加一条显式的空替换。不完整快照会保留上一份可用模型视图。如果压缩（compaction）隐藏了所有历史目录消息，下一份完整快照会重新建立当前目录；如果视图为空且从未发布目录，则不发送任何内容。这些目录消息属于会话历史，而非 World State。
 
-面向模型的 `skill({ name })` 工具校验 kebab-case 名称，在与调用策略无关的目录中查找摘要，并在加载前通过 `isModelInvocable` 拒绝无权访问的 skill；随后它根据调用方 agent 的 cwd 重新读取完整定义，并在返回内容前再次检查策略。该工具将无法解析的 skill 报告为未知或已不可用，并返回包含 `<skill_content name="...">`、`<skill_resources>` 和 `<skill_instructions>` 的工具结果。`resourceBase` 仅按需解析显式引用的脚本、参考资料和资产；加载结果不枚举 skill 目录。因此，仅修改正文会改变后续工具调用，而不会生成目录消息或改写先前工具结果。
+面向模型的 `skill({ name })` 工具校验 kebab-case 名称，在与调用策略无关的目录中查找摘要，并在加载前通过 `isModelInvocable` 拒绝无权访问的 skill；随后它根据调用方 agent 的 cwd 重新读取完整定义，并在返回内容前再次检查策略。该工具将无法解析的 skill 报告为未知或已不可用，并返回包含 `<skill_content name="...">`、`<skill_resources>` 和 `<skill_instructions>` 的工具结果。`resourceBase` 仅按需解析显式引用的脚本、参考资料和资产；加载结果不枚举 skill 目录。因此，仅修改正文会改变后续工具调用，而不会生成目录消息或改写先前工具结果。加载器还接受可选的 `ref`：一个技能内相对 reference 路径，代替技能正文加载；它在符号链接解析后限定于技能的 directory resource base 内，非 directory base 与非本地环境会被拒绝。每次成功加载追加一条持久 `skill/invocation` 记录（加载器为 `via: 'tool'`，用户显式手势为 `via: 'user'`），每次成功 reference 读取追加 `skill/reference-read`；[tools 披露协调器](tools.zh.md#session-disclosure)依据这些记录解锁已声明的工具组，恢复的会话会重放它们。
 
 ## 浏览器 Session 目录
 

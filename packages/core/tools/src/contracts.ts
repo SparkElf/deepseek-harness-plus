@@ -5,7 +5,7 @@ import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { ToolCallId, ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
 import type { PromptSectionOrderName } from '@deepseek-ai/dsh-system-prompt'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { UserMessage } from '@deepseek-ai/dsh-session'
+import type { SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { JsonSchemaNode } from './json-schema.ts'
 import type { ToolCallView, ToolResultView } from './presentation.ts'
@@ -51,6 +51,44 @@ export interface ToolGuidance {
   readonly text: string | ((available: readonly string[]) => string)
   /** Notice for Sessions that saw the section once no registration of it remains. */
   readonly retirement?: string
+}
+
+/**
+ * Session visibility declaration for one registered tool. The disclosure
+ * coordinator masks a `default: 'hidden'` tool from a new agent's model
+ * schema until a durable skill fact unlocks it; execution policy, guards,
+ * and approval are unchanged. Omission keeps the tool visible in every
+ * session, and a coordinator failure leaves every tool visible.
+ */
+export interface ToolDisclosure {
+  /** Visibility before any unlock: `visible` keeps the schema resident, `hidden` masks it until an unlock key matches. */
+  readonly default: 'visible' | 'hidden'
+  /**
+   * Unlock keys, each `skill:<name>` or `ref:<skill>:<refPath>`. A `skill:`
+   * key unlocks when that skill loads; a `ref:` key unlocks when that skill's
+   * reference file is read (`refPath` is the skill-relative path, such as
+   * `references/graph.md`). A tool whose `group` appears in the skill's
+   * frontmatter `sections` declaration is ref-bound: its `skill:` keys for
+   * that skill do not unlock on skill load, only the bound reference reads
+   * do. Malformed entries fail registration.
+   */
+  readonly unlockBy?: readonly string[]
+}
+
+/**
+ * Optional service (`ctx.get('toolDisclosureExemptions')`) naming sessions
+ * whose agents keep every declared tool visible. A plugin that owns
+ * plugin-created sessions provides it before those agents are created; the
+ * disclosure coordinator consults it once at agent creation. An absent
+ * service exempts nothing; a failing check leaves that session unmasked.
+ */
+export interface ToolDisclosureExemptions {
+  /**
+   * Decide one session's exemption.
+   * @param sessionId - session whose agent is being created.
+   * @returns whether the session's agent keeps every declared tool visible.
+   */
+  isExempt(sessionId: SessionId): boolean | Promise<boolean>
 }
 
 /** A registered tool: its schema plus the execution function. */
@@ -105,6 +143,19 @@ export interface ToolDefinition extends ToolSchema {
    * than `ctx.tools` ignore it.
    */
   readonly guidance?: ToolGuidance
+  /**
+   * Tool group key shared by registrations that unlock together. A skill's
+   * frontmatter `sections` declaration names groups to bind to reference
+   * reads; disclosure matching uses the group only there. Omission leaves
+   * the tool ungrouped. Never model-visible.
+   */
+  readonly group?: string
+  /**
+   * Session visibility declaration; omission keeps the tool visible in every
+   * session. Never model-visible: schema projection keeps only name,
+   * description, and parameters.
+   */
+  readonly disclosure?: ToolDisclosure
   /**
    * How `execute` relates to the machine a call runs on. Omitted: the tool
    * runs only in the local environment, and a call that targets another

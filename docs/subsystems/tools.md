@@ -8,7 +8,7 @@ Source: [`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index
 
 ## `ToolDefinition` — a registered tool
 
-A `ToolSchema` (the model-facing fields) plus a mandatory canonical output declaration, the `execute` function, host-only scheduler metadata, an optional final-content callback, and optional UI presenters. The registry holds these; the loop dispatches calls through them. `projectToolSchema()` builds each model-facing `ToolSchema` by an explicit allowlist — `output`/`execute`/`projectContent`/`finalizeContent`/`timeoutMs`/`guidance`/`isConcurrencySafe`/`presentCall`/`presentResult` must never leak into a model request.
+A `ToolSchema` (the model-facing fields) plus a mandatory canonical output declaration, the `execute` function, host-only scheduler metadata, an optional final-content callback, and optional UI presenters. The registry holds these; the loop dispatches calls through them. `projectToolSchema()` builds each model-facing `ToolSchema` by an explicit allowlist — `output`/`execute`/`projectContent`/`finalizeContent`/`timeoutMs`/`guidance`/`group`/`disclosure`/`isConcurrencySafe`/`presentCall`/`presentResult` must never leak into a model request.
 
 ```ts type-equiv
 /** Tool-owned canonical output contract used after the body returns a JSON value. */
@@ -75,6 +75,19 @@ interface ToolDefinition extends ToolSchema {
    * than `ctx.tools` ignore it.
    */
   readonly guidance?: ToolGuidance
+  /**
+   * Tool group key shared by registrations that unlock together. A skill's
+   * frontmatter `sections` declaration names groups to bind to reference
+   * reads; disclosure matching uses the group only there. Omission leaves
+   * the tool ungrouped. Never model-visible.
+   */
+  readonly group?: string
+  /**
+   * Session visibility declaration; omission keeps the tool visible in every
+   * session. Never model-visible: schema projection keeps only name,
+   * description, and parameters.
+   */
+  readonly disclosure?: ToolDisclosure
   /**
    * How `execute` relates to the machine a call runs on. Omitted: the tool
    * runs only in the local environment, and a call that targets another
@@ -250,6 +263,54 @@ interface ToolRestriction {
   readonly allow?: readonly string[]
   /** Inherited tool names removed from visibility; a name nothing offers is accepted. */
   readonly deny?: readonly string[]
+}
+```
+
+## Session disclosure
+
+Registrations declare session visibility with `group` and `disclosure`; the disclosure coordinator inside `ctx.tools` turns those declarations into per-agent masks. At agent creation it restricts the agent's scope with every `default: 'hidden'` tool the scope's declarations offer, minus the tools the session's durable skill facts already unlock. A [`skill/invocation`](skills.md) record unlocks the tools whose `unlockBy` names that skill, except tools whose group the skill's frontmatter `sections` declaration binds to a reference; a `skill/reference-read` record unlocks the tools whose `unlockBy` names that skill-and-reference pair plus the groups bound to the reference. The coordinator replays the session's history at creation, recomputes when registrations or the skill catalog change, and releases each mask through the scope effect that installed it when the agent disposes.
+
+An optional `toolDisclosureExemptions` service names sessions whose agents keep every declared tool visible; a plugin that owns plugin-created sessions provides it before creating them. Disclosure is a token-economy layer, not a security boundary: execution policy, guards, and approval are unchanged, a hard call to a masked tool fails as `UNKNOWN_TOOL`, and any coordinator failure leaves the affected session unmasked. Tools without a disclosure declaration stay visible in every session.
+
+```ts type-equiv
+/**
+ * Session visibility declaration for one registered tool. The disclosure
+ * coordinator masks a `default: 'hidden'` tool from a new agent's model
+ * schema until a durable skill fact unlocks it; execution policy, guards,
+ * and approval are unchanged. Omission keeps the tool visible in every
+ * session, and a coordinator failure leaves every tool visible.
+ */
+interface ToolDisclosure {
+  /** Visibility before any unlock: `visible` keeps the schema resident, `hidden` masks it until an unlock key matches. */
+  readonly default: 'visible' | 'hidden'
+  /**
+   * Unlock keys, each `skill:<name>` or `ref:<skill>:<refPath>`. A `skill:`
+   * key unlocks when that skill loads; a `ref:` key unlocks when that skill's
+   * reference file is read (`refPath` is the skill-relative path, such as
+   * `references/graph.md`). A tool whose `group` appears in the skill's
+   * frontmatter `sections` declaration is ref-bound: its `skill:` keys for
+   * that skill do not unlock on skill load, only the bound reference reads
+   * do. Malformed entries fail registration.
+   */
+  readonly unlockBy?: readonly string[]
+}
+```
+
+```ts type-equiv
+/**
+ * Optional service (`ctx.get('toolDisclosureExemptions')`) naming sessions
+ * whose agents keep every declared tool visible. A plugin that owns
+ * plugin-created sessions provides it before those agents are created; the
+ * disclosure coordinator consults it once at agent creation. An absent
+ * service exempts nothing; a failing check leaves that session unmasked.
+ */
+interface ToolDisclosureExemptions {
+  /**
+   * Decide one session's exemption.
+   * @param sessionId - session whose agent is being created.
+   * @returns whether the session's agent keeps every declared tool visible.
+   */
+  isExempt(sessionId: SessionId): boolean | Promise<boolean>
 }
 ```
 

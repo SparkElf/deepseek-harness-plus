@@ -332,6 +332,60 @@ describe('FileSystemSkillProvider', () => {
     expect(await ctx.skills.get('Bad_Name')).toBeUndefined()
   })
 
+  it('parses the sections declaration into metadata beside the author metadata block', async () => {
+    const home = await tempDir('skill-sections')
+    const root = join(home, '.dsh/skills')
+    await mkdir(root, { recursive: true })
+    await writeFile(join(root, 'bound-skill.md'), [
+      '---',
+      'name: bound-skill',
+      'description: bound description',
+      'metadata:',
+      '  owner: tests',
+      'sections:',
+      '  - ref: references/graph.md',
+      '    tools:',
+      '      - kg',
+      '  - ref: references/organize.md',
+      '    tools:',
+      '      - kb-files',
+      '      - kb-admin',
+      '---',
+      '',
+      'Bound body.',
+    ].join('\n'))
+    await writeFile(join(root, 'empty-sections.md'), '---\nname: empty-sections\ndescription: empty\nsections: []\n---\n\nEmpty sections body.')
+    const ctx = await setupLocal(home)
+
+    expect(await ctx.skills.get('bound-skill')).toMatchObject({
+      metadata: {
+        owner: 'tests',
+        sections: [
+          { ref: 'references/graph.md', tools: ['kg'] },
+          { ref: 'references/organize.md', tools: ['kb-files', 'kb-admin'] },
+        ],
+      },
+      content: 'Bound body.',
+    })
+    expect(await ctx.skills.get('empty-sections')).toMatchObject({ metadata: { sections: [] } })
+  })
+
+  it('drops malformed sections with a warning and keeps the skill loadable', async () => {
+    const home = await tempDir('skill-bad-sections')
+    const root = join(home, '.dsh/skills')
+    await mkdir(root, { recursive: true })
+    await writeFile(join(root, 'escaping-ref.md'), '---\nname: escaping-ref\ndescription: escaping\nsections:\n  - ref: ../outside.md\n    tools: [kg]\n---\n\nEscaping body.')
+    await writeFile(join(root, 'bad-tools.md'), '---\nname: bad-tools\ndescription: bad tools\nsections:\n  - ref: references/part.md\n    tools: [42]\n---\n\nBad tools body.')
+    await writeFile(join(root, 'not-an-array.md'), '---\nname: not-an-array\ndescription: not array\nsections: references/part.md\n---\n\nNot array body.')
+    const ctx = await setupLocal(home)
+
+    for (const name of ['escaping-ref', 'bad-tools', 'not-an-array']) {
+      const skill = await ctx.skills.get(name)
+      expect(skill?.content).toBeDefined()
+      expect(skill?.metadata).toBeUndefined()
+    }
+  })
+
   it('accepts the documented boolean spellings for invocation frontmatter', async () => {
     const home = await tempDir('skill-invocation-booleans')
     const root = join(home, '.dsh/skills')

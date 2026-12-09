@@ -3,7 +3,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createUnpublishedSession, MemorySessionDataService, unsupportedModel, provideWorkingDirectoryFixture, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Context } from '@deepseek-ai/cordis'
@@ -976,7 +976,7 @@ describe('dsh-tool-skill', () => {
       callId: brandString<ToolCallId>('c1'),
       name: 'skill',
       arguments: { name: 'project-skill' },
-      agent: { session: { header: { cwd: project } } } as never,
+      agent: await agentForCwd(ctx, project),
     })
 
     expect(result.isError).toBe(false)
@@ -1003,6 +1003,137 @@ describe('dsh-tool-skill', () => {
       '</skill_content>',
     ].join('\n'))
     expect(block.text).not.toContain('# Skill:')
+  })
+
+  it('records a skill/invocation event when the loader tool loads a skill', async () => {
+    const home = await tempDir('tool-invocation-event')
+    await writeSkill(join(home, '.dsh/skills'), 'evented-skill', 'Evented skill', 'Evented instructions.')
+    const ctx = await setup(home)
+    const agent = await agentForCwd(ctx, home)
+
+    const result = await executeToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>('inv1'), name: 'skill', arguments: { name: 'evented-skill' }, agent,
+    })
+
+    expect(result.isError).toBe(false)
+    const events = agent.session.snapshotEvents().filter(event => event.type === 'skill/invocation')
+    expect(events).toHaveLength(1)
+    expect(events[0]?.data).toEqual({ name: 'evented-skill', via: 'tool' })
+  })
+
+  it('records a skill/invocation event for a user-explicit gesture', async () => {
+    const home = await tempDir('tool-gesture-event')
+    await writeSkill(join(home, '.dsh/skills'), 'gesture-skill', 'Gesture skill', 'Gesture instructions.')
+    const ctx = await setup(home)
+    const agent = await agentForCwd(ctx, home)
+
+    const decision = await proposeStep(ctx, agent, [createUserMessage({
+      content: [{ type: 'text', text: '/gesture-skill' }],
+      source: { kind: 'user' },
+    })])
+
+    if (decision.kind !== 'enter') throw new Error('expected enter')
+    const events = agent.session.snapshotEvents().filter(event => event.type === 'skill/invocation')
+    expect(events).toHaveLength(1)
+    expect(events[0]?.data).toEqual({ name: 'gesture-skill', via: 'user' })
+  })
+
+  it('loads a reference file through the ref parameter and records skill/reference-read', async () => {
+    const home = await tempDir('tool-ref-load')
+    const skillDir = join(home, '.dsh/skills', 'ref-skill')
+    await writeSkill(join(home, '.dsh/skills'), 'ref-skill', 'Ref skill', 'Body.')
+    await mkdir(join(skillDir, 'references'), { recursive: true })
+    await writeFile(join(skillDir, 'references', 'graph.md'), 'Graph reference content.')
+    const ctx = await setup(home)
+    const agent = await agentForCwd(ctx, home)
+
+    const result = await executeToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>('ref1'), name: 'skill',
+      arguments: { name: 'ref-skill', ref: 'references/graph.md' }, agent,
+    })
+
+    expect(result.isError).toBe(false)
+    if (result.isError) throw new Error('expected reference success')
+    expect(result.value).toMatchObject({ name: 'ref-skill', ref: 'references/graph.md', content: 'Graph reference content.' })
+    const block = result.content[0]
+    if (block?.type !== 'text') throw new Error('expected text reference result')
+    expect(block.text).toBe('Graph reference content.')
+    const reads = agent.session.snapshotEvents().filter(event => event.type === 'skill/reference-read')
+    expect(reads).toHaveLength(1)
+    expect(reads[0]?.data).toEqual({ name: 'ref-skill', ref: 'references/graph.md' })
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'skill/invocation')).toHaveLength(0)
+  })
+
+  it('rejects escaping, absolute, symlinked, and missing reference paths', async () => {
+    const home = await tempDir('tool-ref-safety')
+    const skillDir = join(home, '.dsh/skills', 'safe-skill')
+    await writeSkill(join(home, '.dsh/skills'), 'safe-skill', 'Safe skill', 'Body.')
+    await mkdir(join(skillDir, 'references'), { recursive: true })
+    await writeFile(join(home, 'outside.md'), 'Outside content.')
+    await symlink(join(home, 'outside.md'), join(skillDir, 'references', 'link.md'))
+    const ctx = await setup(home)
+    const agent = await agentForCwd(ctx, home)
+    const call = async (ref: string, callId: string) => executeToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>(callId), name: 'skill',
+      arguments: { name: 'safe-skill', ref }, agent,
+    })
+
+    const escaping = await call('../outside.md', 'esc1')
+    const absolute = await call(join(home, 'outside.md'), 'abs1')
+    const dotted = await call('references/../../outside.md', 'dot1')
+    const linked = await call('references/link.md', 'lnk1')
+    const missing = await call('references/missing.md', 'mis1')
+
+    expect(escaping.error?.info?.code).toBe('INVALID_ARGS')
+    expect(absolute.error?.info?.code).toBe('INVALID_ARGS')
+    expect(dotted.error?.info?.code).toBe('INVALID_ARGS')
+    expect(linked.error?.info?.code).toBe('SKILL_READ_FAILED')
+    expect(missing.error?.info?.code).toBe('SKILL_READ_FAILED')
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'skill/reference-read')).toHaveLength(0)
+  })
+
+  it('refuses reference loading for skills without a directory resource base', async () => {
+    const home = await tempDir('tool-ref-opaque')
+    const ctx = await setup(home)
+    ctx.skills.register({
+      name: 'opaque-ref-skill',
+      description: 'Opaque skill',
+      source: 'runtime',
+      provider: 'runtime',
+      resourceBase: { kind: 'opaque', description: 'runtime memory' },
+      content: 'Opaque instructions.',
+    })
+
+    const result = await executeToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>('opq1'), name: 'skill',
+      arguments: { name: 'opaque-ref-skill', ref: 'references/part.md' },
+    })
+
+    expect(result.error?.info?.code).toBe('SKILL_READ_FAILED')
+  })
+
+  it('refuses reference loading for a skill in a non-local tool environment', async () => {
+    const home = await tempDir('tool-ref-environment')
+    const selected = new Set<Agent['session']>()
+    const ctx = await setup(home, {}, session => selected.has(session) ? { id: 'build', cwd: '/srv/app' } : undefined)
+    ctx.skills.register({
+      name: 'remote-ref-skill',
+      description: 'Remote skill',
+      source: 'runtime',
+      provider: 'runtime',
+      resourceBase: { kind: 'directory', path: '/srv/app/skills/remote-ref-skill' },
+      content: 'Remote instructions.',
+    })
+    const agent = await agentForCwd(ctx, home)
+    selected.add(agent.session)
+
+    const result = await executeToolFixture(ctx, {
+      signal: testToolSignal, callId: brandString<ToolCallId>('env1'), name: 'skill',
+      arguments: { name: 'remote-ref-skill', ref: 'references/part.md' }, agent,
+    })
+
+    expect(result.error?.info?.code).toBe('SKILL_READ_FAILED')
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'skill/reference-read')).toHaveLength(0)
   })
 
   it('renders provider-managed resource hints for non-local skills', async () => {
