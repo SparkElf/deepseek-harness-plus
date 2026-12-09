@@ -1069,6 +1069,27 @@
     line-height: 14px;
   }
 
+  /* The market head keeps two rows at most: title + ordering, then sources. */
+  .marketHeadGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'title sort' 'sources sources';
+    row-gap: 8px;
+  }
+
+  .marketHeadGrid .groupTitle {
+    grid-area: title;
+  }
+
+  .marketHeadGrid .marketSources {
+    grid-area: sources;
+  }
+
+  .marketHeadGrid .marketSort {
+    grid-area: sort;
+    margin-left: 0;
+  }
+
   /* Compact rows with ≥44px touch targets on every control. */
   .row {
     gap: 10px;
@@ -1495,8 +1516,8 @@
 /* Public-market section: head row, source status chips, and market rows. */
 .marketHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   margin-bottom: 8px;
 }
@@ -1505,11 +1526,50 @@
   margin-bottom: 0;
 }
 
+.marketSort {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+
+/* LobeHub's sort-control form: ordering glyph, current label, chevron. */
+.sortTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sortTrigger:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.sortTrigger:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.sortMissing {
+  margin: 0 0 8px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .marketSources {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .sourceChip {

@@ -13,16 +13,25 @@
  * internal DataOps plaza section renders beside it through the page's slot
  * when that plugin is mounted.
  *
+ * The head is one row — title with the global count, the source status chips,
+ * and the ordering dropdown at the right edge (LobeHub's sort-control form:
+ * glyph, current label, chevron). The ordering re-sorts the merged cross-source
+ * list, resets the pager to the first page, and leaves every count and badge
+ * untouched; rows missing the active field sort last with a disclosed count.
+ * The listing reloads on tab entry and search, so the head carries no manual
+ * refresh action.
+ *
  * @module @sparkelf/dsh-client-ui-skill-center/client/MarketSection
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconDownloadOutlineRegular, IconRefreshOutlineRegular, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconChevronDownOutlineRegular, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular, Menu, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillApi } from './api.ts'
 import type { MarketListing, MarketSkill, MarketSourceId, MarketSourceState } from './api.ts'
 import { categoryCounts, classifySkill, type SkillCategory } from './categories.ts'
 import { CategoryPill } from './CategoryPill.tsx'
 import { ListPager, PAGE_SIZE } from './ListPager.tsx'
+import { DEFAULT_MARKET_SORT, MARKET_SORTS, MARKET_SORT_LABEL_KEY, compareMarketSkills, hasSortField, type MarketSort } from './market-sort.ts'
 import { SkillFileIcon } from './SkillFileIcon.tsx'
 import { Burger } from './mobile.tsx'
 import type { SkillCenterLocaleKey } from './locales.ts'
@@ -77,6 +86,8 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   const [notice, setNotice] = useState<string | null>(null)
   const [category, setCategory] = useState<SkillCategory | 'all'>('all')
   const [page, setPage] = useState(1)
+  const [sort, setSort] = useState<MarketSort>(DEFAULT_MARKET_SORT)
+  const [sortOpen, setSortOpen] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -90,8 +101,8 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
 
   useEffect(() => { void load() }, [load])
 
-  // A new query or category reads the listing from the first page.
-  useEffect(() => { setPage(1) }, [query, category])
+  // A new query, category, or ordering reads the listing from the first page.
+  useEffect(() => { setPage(1) }, [query, category, sort])
 
   const install = async (): Promise<void> => {
     if (confirm === null || busy) return
@@ -114,16 +125,18 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   const selectAllCategory = useCallback(() => { setCategory('all') }, [])
   const selectCategory = useCallback((value: SkillCategory) => { setCategory(value) }, [])
   const openConfirm = useCallback((skill: MarketSkill) => { setConfirm(skill) }, [])
+  const toggleSort = useCallback(() => { setSortOpen(value => !value) }, [])
+  const closeSort = useCallback(() => { setSortOpen(false) }, [])
+  const selectSort = useCallback((id: string) => { setSort(id as MarketSort); setSortOpen(false) }, [])
 
-  const head = (count: number | null): ReactNode => (
-    <div className={css.marketHead}>
+  const head = (count: number | null, chips?: ReactNode, sortControl?: ReactNode): ReactNode => (
+    <div className={css.marketHead + (chips === undefined ? '' : ' ' + css.marketHeadGrid)} data-market-head>
       <h2 className={css.groupTitle}>
         {t('market.title')}
         {count === null ? null : <span className={css.groupCount}>{count}</span>}
       </h2>
-      <button type="button" className={css.iconButton} aria-label={t('market.refresh')} title={t('market.refresh')} onClick={() => { void load() }}>
-        <IconRefreshOutlineRegular size={14} />
-      </button>
+      {chips}
+      {sortControl === undefined ? null : <span className={css.marketSort}>{sortControl}</span>}
     </div>
   )
 
@@ -145,22 +158,53 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
   const classified = listing.skills.map(skill => ({ skill, category: classifySkill({ name: skill.name, description: skill.description }) }))
   const counts = categoryCounts(classified.map(row => row.category))
   const shown = category === 'all' ? classified : classified.filter(row => row.category === category)
-  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
+  const ordered = [...shown].sort((a, b) => compareMarketSkills(a.skill, b.skill, sort))
+  const missing = sort === 'name' ? 0 : ordered.filter(row => !hasSortField(row.skill, sort)).length
+  const pageCount = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE))
   const current = Math.min(page, pageCount)
-  const paged = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const paged = ordered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
   const blocked = listing.sources.filter(status => BLOCKED_STATES.includes(status.state))
+  const chips = (
+    <div className={css.marketSources} data-market-sources>
+      {listing.sources.map(status => (
+        <span key={status.source} className={css.sourceChip} data-market-source={status.source} data-market-state={status.state}>
+          <strong>{t(SOURCE_LABEL_KEY[status.source])}</strong>
+          <span>{t(STATE_KEY[status.state])}</span>
+          {status.state === 'ok' || status.state === 'stale' ? <span className={css.pillCount}>{countOf(status.source)}</span> : null}
+        </span>
+      ))}
+    </div>
+  )
+  const sortControl = (
+    <Menu
+      open={sortOpen}
+      onClose={closeSort}
+      align="end"
+      selectedId={sort}
+      selection="check"
+      items={MARKET_SORTS.map(id => ({ id, label: t(MARKET_SORT_LABEL_KEY[id]) }))}
+      onSelect={selectSort}
+      anchor={(
+        <button
+          type="button"
+          className={css.sortTrigger}
+          data-market-sort-trigger
+          aria-haspopup="listbox"
+          aria-expanded={sortOpen}
+          aria-label={t('market.sort.label')}
+          onClick={toggleSort}
+        >
+          <IconChevronsUpDownOutlineRegular size={14} />
+          <span>{t(MARKET_SORT_LABEL_KEY[sort])}</span>
+          <IconChevronDownOutlineRegular size={12} />
+        </button>
+      )}
+    />
+  )
   return (
     <section data-market-section>
-      {head(listing.skills.length)}
-      <div className={css.marketSources} data-market-sources>
-        {listing.sources.map(status => (
-          <span key={status.source} className={css.sourceChip} data-market-source={status.source} data-market-state={status.state}>
-            <strong>{t(SOURCE_LABEL_KEY[status.source])}</strong>
-            <span>{t(STATE_KEY[status.state])}</span>
-            {status.state === 'ok' || status.state === 'stale' ? <span className={css.pillCount}>{countOf(status.source)}</span> : null}
-          </span>
-        ))}
-      </div>
+      {head(listing.skills.length, chips, sortControl)}
+      {missing === 0 ? null : <p className={css.sortMissing} role="status" data-market-sort-missing>{t('market.sort.missing', { n: missing })}</p>}
       {notice === null ? null : <p className={css.status} role="status">{notice}</p>}
       {counts.length > 0 ? (
         <Burger open={drawerOpen} onToggle={toggleDrawer} label={t('filter.label')}>
