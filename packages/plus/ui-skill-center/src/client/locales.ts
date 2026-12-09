@@ -108,6 +108,10 @@ export interface SkillCenterLocale {
   'filter.label': string
   'group.viewAll': string
   'group.viewLess': string
+  'pager.label': string
+  'pager.prev': string
+  'pager.next': string
+  'pager.page': string
   'category.ai': string
   'category.coding': string
   'category.git': string
@@ -258,6 +262,10 @@ export const zh: SkillCenterLocale = {
   'filter.label': '按分类筛选',
   'group.viewAll': '查看全部',
   'group.viewLess': '收起',
+  'pager.label': '分页',
+  'pager.prev': '上一页',
+  'pager.next': '下一页',
+  'pager.page': '第 {n} 页',
   'category.ai': 'AI',
   'category.coding': '编程',
   'category.git': 'Git',
@@ -405,6 +413,10 @@ export const en: SkillCenterLocale = {
   'filter.label': 'Filter by category',
   'group.viewAll': 'View all',
   'group.viewLess': 'Show less',
+  'pager.label': 'Pagination',
+  'pager.prev': 'Previous page',
+  'pager.next': 'Next page',
+  'pager.page': 'Page {n}',
   'category.ai': 'AI',
   'category.coding': 'Coding',
   'category.git': 'Git',

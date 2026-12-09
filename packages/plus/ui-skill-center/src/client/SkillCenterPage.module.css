@@ -382,6 +382,31 @@
   outline-offset: 2px;
 }
 
+/* ---- Pagination --------------------------------------------------------- */
+
+/* LobeHub's market pager placement: right-aligned under the list. Page numbers
+   reuse the shared Pill atom and prev/next reuse the icon button, so the narrow
+   screen's 44px touch targets and focus rings apply unchanged. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pagerGap {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* ---- Market row --------------------------------------------------------- */
 
 /* One installed skill: hue tile, name/summary body, then the switch and the

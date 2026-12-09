@@ -1,7 +1,8 @@
 /**
  * Skill center page. Browses the loaded skills as a market: semantic file icons,
  * source groups with a six-row preview and view-all, a text category filter, and a
- * local-first search that also offers to add a pasted GitHub repository. Each
+ * local-first search that also offers to add a pasted GitHub repository. Complete
+ * lists page at 24 rows through one shared page-number pager. Each
  * row toggles model invocation and carries an overflow menu with the plaza
  * publish/unshare, detail, and delete actions; a deletion asks for confirmation
  * in a dialog and reports a failure to the app-wide notice overlay. The detail
@@ -14,7 +15,7 @@
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillCenterPage
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Button,
   FileTypeIcon,
@@ -33,6 +34,7 @@ import type {} from './slot-contract.ts'
 import css from './SkillCenterPage.module.css'
 import { CloseGlyph } from './glyphs.tsx'
 import { CategoryPill } from './CategoryPill.tsx'
+import { ListPager, PAGE_SIZE } from './ListPager.tsx'
 import { SkillRow } from './SkillRow.tsx'
 import { SkillDetail } from './SkillDetail.tsx'
 import { MarketSection } from './MarketSection.tsx'
@@ -90,9 +92,8 @@ type TabSkill = SkillEntry & { groupKey: string; category: SkillCategory }
 /** The three top-level sections of the page. */
 type SkillCenterTab = 'builtin' | 'personal' | 'plaza'
 
-/** Group preview cap (2×3) and complete category-list cap, per the design reference. */
+/** Group preview cap (2×3) per the design reference; complete lists page at PAGE_SIZE. */
 const PREVIEW_LIMIT = 6
-const FLAT_LIMIT = 24
 /** Keystroke settle delay before the query applies. */
 const DEBOUNCE_MS = 250
 
@@ -124,6 +125,50 @@ function DraftField({ label, children }: { label: string; children: ReactNode })
   )
 }
 
+/** One source group's render inputs. */
+interface SkillGroupSectionProps {
+  group: Group
+  expanded: boolean
+  t: (key: SkillCenterLocaleKey, params?: Record<string, unknown>) => string
+  onToggle: (key: string) => void
+  renderRow: (skill: SkillEntry, category: SkillCategory, groupKey: string) => ReactNode
+}
+
+/**
+ * Render one source group with its preview/expand toggle. The expanded list
+ * pages at PAGE_SIZE; collapsing returns to the preview and resets the page.
+ * @param props - the group, expansion state, translator, toggle, and row renderer.
+ * @returns the group section.
+ */
+function SkillGroupSection({ group, expanded, t, onToggle, renderRow }: SkillGroupSectionProps): ReactNode {
+  const [page, setPage] = useState(1)
+  const listRef = useRef<HTMLUListElement>(null)
+  useEffect(() => { if (!expanded) setPage(1) }, [expanded])
+  const pageCount = Math.max(1, Math.ceil(group.skills.length / PAGE_SIZE))
+  const current = Math.min(page, pageCount)
+  const shown = expanded
+    ? group.skills.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+    : group.skills.slice(0, PREVIEW_LIMIT)
+  return (
+    <div className={css.group}>
+      <h2 className={css.groupTitle}>
+        {t(sourceLabelKey(group.key))}
+        <span className={css.groupCount}>{group.skills.length}</span>
+        {group.skills.length > PREVIEW_LIMIT ? (
+          <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { onToggle(group.key) }}>
+            {expanded ? t('group.viewLess') : t('group.viewAll')}
+            <IconChevronRightOutlineRegular size={14} />
+          </button>
+        ) : null}
+      </h2>
+      <ul className={css.cards} ref={listRef}>
+        {group.skills.length === 0 ? null : shown.map(skill => renderRow(skill, classifySkill(skill), group.key))}
+      </ul>
+      {expanded ? <ListPager page={current} pageCount={pageCount} t={t} onPageChange={setPage} listRef={listRef} /> : null}
+    </div>
+  )
+}
+
 /**
  * The skill center panel.
  * @param props - the slot's runtime share: the dictionary resolver and the workspace rows.
@@ -141,6 +186,8 @@ export function SkillCenterPage({
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<SkillCategory | 'all'>('all')
+  const [flatPage, setFlatPage] = useState(1)
+  const flatListRef = useRef<HTMLUListElement>(null)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [drawerOpen, setDrawerOpen] = useState(false)
   // The detail page resolves its entry from the live list on every render, so a
@@ -219,6 +266,9 @@ export function SkillCenterPage({
     return () => { clearTimeout(timer) }
   }, [input])
 
+  // A new query, category, or tab reads its flat list from the first page.
+  useEffect(() => { setFlatPage(1) }, [query, category, tab])
+
   useEffect(() => {
     let cancelled = false
     void api.reviewContext()
@@ -282,9 +332,14 @@ export function SkillCenterPage({
   const flat = searching || category !== 'all'
   const flatSkills = useMemo(() => {
     const base = searching ? matches : tabSkills
-    const filtered = category === 'all' ? base : base.filter(skill => skill.category === category)
-    return searching ? filtered : filtered.slice(0, FLAT_LIMIT)
+    return category === 'all' ? base : base.filter(skill => skill.category === category)
   }, [searching, matches, tabSkills, category])
+  const flatPageCount = Math.max(1, Math.ceil(flatSkills.length / PAGE_SIZE))
+  const flatCurrent = Math.min(flatPage, flatPageCount)
+  const pagedSkills = useMemo(
+    () => flatSkills.slice((flatCurrent - 1) * PAGE_SIZE, flatCurrent * PAGE_SIZE),
+    [flatSkills, flatCurrent],
+  )
   const githubRepo = useMemo(() => parseGitHubRepo(query), [query])
 
   const toggle = useCallback(async (skill: SkillEntry, enabled: boolean): Promise<void> => {
@@ -800,32 +855,24 @@ export function SkillCenterPage({
                     ) : null}
 
                     {state.kind === 'ready' && flat ? (
-                      <ul className={css.cards} data-flat-list>
-                        {flatSkills.map(skill => renderRow(skill, skill.category, skill.groupKey))}
-                      </ul>
+                      <>
+                        <ul className={css.cards} data-flat-list ref={flatListRef}>
+                          {pagedSkills.map(skill => renderRow(skill, skill.category, skill.groupKey))}
+                        </ul>
+                        <ListPager page={flatCurrent} pageCount={flatPageCount} t={t} onPageChange={setFlatPage} listRef={flatListRef} />
+                      </>
                     ) : null}
 
-                    {state.kind === 'ready' && !flat ? visibleGroups.map((group) => {
-                      const isExpanded = expanded.has(group.key)
-                      const shown = isExpanded ? group.skills : group.skills.slice(0, PREVIEW_LIMIT)
-                      return (
-                        <div className={css.group} key={group.key}>
-                          <h2 className={css.groupTitle}>
-                            {t(sourceLabelKey(group.key))}
-                            <span className={css.groupCount}>{group.skills.length}</span>
-                            {group.skills.length > PREVIEW_LIMIT ? (
-                              <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { toggleGroup(group.key) }}>
-                                {isExpanded ? t('group.viewLess') : t('group.viewAll')}
-                                <IconChevronRightOutlineRegular size={14} />
-                              </button>
-                            ) : null}
-                          </h2>
-                          <ul className={css.cards}>
-                            {group.skills.length === 0 ? null : shown.map(skill => renderRow(skill, classifySkill(skill), group.key))}
-                          </ul>
-                        </div>
-                      )
-                    }) : null}
+                    {state.kind === 'ready' && !flat ? visibleGroups.map(group => (
+                      <SkillGroupSection
+                        key={group.key}
+                        group={group}
+                        expanded={expanded.has(group.key)}
+                        t={t}
+                        onToggle={toggleGroup}
+                        renderRow={renderRow}
+                      />
+                    )) : null}
                   </>
                 ) : null}
 

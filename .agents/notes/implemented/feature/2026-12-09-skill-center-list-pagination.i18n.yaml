@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-skill-center-list-pagination.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-09-skill-center-list-pagination.md
+/agent-note-skill-center-list-pagination:
+  en: 2881034c77a65b2b
+  zh: 971dc8cdb1e3d164
+/agent-note-skill-center-list-pagination/problem:
+  en: 3a0ef96c86614bda
+  zh: b4f987ba4dd54a07
+/agent-note-skill-center-list-pagination/decision:
+  en: 67c4ba93bd32965b
+  zh: 73bed70eb90754f5
+/agent-note-skill-center-list-pagination/alternatives-considered:
+  en: cff3704e0904beb6
+  zh: 76579cbdb5b8822d
+/agent-note-skill-center-list-pagination/consequences:
+  en: 3a40c5baeb2c2722
+  zh: 64cd898a4bcc5d54
+/agent-note-skill-center-list-pagination/testing:
+  en: 93f73668623767a8
+  zh: 7553bd76c65bbaaa
+/agent-note-skill-center-list-pagination/related:
+  en: 8317c7db13d94e52
+  zh: f1c9a7e0de15d7da
