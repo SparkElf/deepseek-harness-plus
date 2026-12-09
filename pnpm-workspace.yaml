@@ -65,6 +65,12 @@ allowBuilds:
   '@google/genai': false
   protobufjs: false
   node-addon-require-builtin: false
+  # core-js@2 (pulled in by twitter-text) only prints an advertising banner in
+  # postinstall; deny it like the other no-op scripts. An onlyBuiltDependencies
+  # whitelist does not answer pnpm 11's reviewed-builds gate: with
+  # `onlyBuiltDependencies: [core-js]` present, install still failed with
+  # ERR_PNPM_IGNORED_BUILDS core-js@2.6.12.
+  core-js: false
   # JSONL durability calls MoveFileExW with write-through publication on Windows.
   # Consumers pin 3.1.1: Koffi 3.3.2's source build fails under GCC 13 when
   # optional prebuilts are omitted. Upgrade all consumers together after the
@@ -244,6 +250,3 @@ patchedDependencies:
   mdast-util-gfm-autolink-literal@2.0.1: patches/mdast-util-gfm-autolink-literal@2.0.1.patch
   micromark-extension-gfm-autolink-literal@2.1.0: patches/micromark-extension-gfm-autolink-literal@2.1.0.patch
   node-pty@1.2.0-beta.15: patches/node-pty@1.2.0-beta.15.patch
-
-onlyBuiltDependencies:
-  - core-js

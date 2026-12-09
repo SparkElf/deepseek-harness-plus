@@ -1,5 +1,5 @@
 diff --git a/packages/subagent/subagent/README.i18n.yaml b/packages/subagent/subagent/README.i18n.yaml
-index 6e7ee3422b..d28d5fea62 100644
+index 6e7ee3422b..bd000f30d8 100644
 --- a/packages/subagent/subagent/README.i18n.yaml
 +++ b/packages/subagent/subagent/README.i18n.yaml
 @@ -24,8 +24,8 @@
@@ -24,19 +24,19 @@ index 6e7ee3422b..d28d5fea62 100644
  /deepseek-ai-dsh-subagent/use-this-package/child-model-choices:
    en: f4dd97ce98cba523
    zh: 21040f0c0777b605
-@@ -87,8 +87,8 @@
-   en: f7cec22ba9d3fb4f
-   zh: 67b1d40f9b136f71
- /deepseek-ai-dsh-subagent/model-experience/settlement-notice/what-the-model-sees:
--  en: 2c737f83fc1ae9f5
--  zh: 50c2001eb567ca95
-+  en: 45d8a22bad10fba2
-+  zh: 0ebd7f4570150713
- /deepseek-ai-dsh-subagent/model-experience/settlement-notice/token-effect:
-   en: 435e801179ee02c8
-   zh: 72551f95c5ee7bca
+@@ -60,8 +60,8 @@
+   en: ba22f6dd5f15f405
+   zh: a469c6a4e49adea9
+ /deepseek-ai-dsh-subagent/understand-the-implementation/restoring-child-composition:
+-  en: a8ae8fec313bbf63
+-  zh: b2711228c67b2885
++  en: ab240aeca78c8d60
++  zh: 9fefb7cd2291a3f1
+ /deepseek-ai-dsh-subagent/understand-the-implementation/ownership-and-invariants:
+   en: 46ecefd726b0c2f1
+   zh: 15c3ee54f2e49add
 diff --git a/packages/subagent/subagent/README.md b/packages/subagent/subagent/README.md
-index ce341e8b2d..71634afbce 100644
+index ce341e8b2d..f08ccbf0d2 100644
 --- a/packages/subagent/subagent/README.md
 +++ b/packages/subagent/subagent/README.md
 @@ -52,9 +52,11 @@ The limits section on the **Plugins → Subagent** page edits the Host’s `suba
@@ -62,8 +62,17 @@ index ce341e8b2d..71634afbce 100644
  
  <a id="child-model-choices"></a>
  ### Child model choices
+@@ -151,7 +153,7 @@ Successful local creation appends a `subagent/catalog` fact to the parent Sessio
+ 
+ Cold resume mounts the target's saved preset from its `agentPreset` projection or creation header without reading its creator's current composition. A missing or broken saved preset rejects restoration. The original subagent provider need not remain registered.
+ 
+-Targets without a saved preset use host composition. Historical descriptors that saved a persona or tool restriction reapply it after preset composition. Persisted permission policies replay from the target's own log. Restoration uses the currently registered preset definition, without preserving an earlier revision across restarts.
++Targets without a saved preset join the deployment default through the agent factory's composition fallback. Historical descriptors that saved a persona or tool restriction reapply it after preset composition. Persisted permission policies replay from the target's own log. Restoration uses the currently registered preset definition, without preserving an earlier revision across restarts.
+ 
+ The restored Agent reads its model from the child's `modelSelection` projection: a pending choice takes precedence over the latest request, and adapter-defaulted effort remains implicit. A historical descriptor that saved an initial route supplies it only when the projection has no model. The fold includes inherited fork history, so an older fork can resume with an inherited parent choice rather than its descriptor model. New children record their own initial choice after inherited history. A child with neither a recorded choice nor a complete saved route is rejected before activation; selecting its model makes it resumable. Restoration never consults the current creator or root model.
+ 
 diff --git a/packages/subagent/subagent/README.zh.md b/packages/subagent/subagent/README.zh.md
-index 657521048b..f2eadbc39c 100644
+index 657521048b..cc3f41b153 100644
 --- a/packages/subagent/subagent/README.zh.md
 +++ b/packages/subagent/subagent/README.zh.md
 @@ -52,9 +52,11 @@ kind: "package-reference"
@@ -89,6 +98,15 @@ index 657521048b..f2eadbc39c 100644
  
  <a id="child-model-choices"></a>
  ### 子级模型选择
+@@ -151,7 +153,7 @@ kind: "package-reference"
+ 
+ 冷恢复从目标的 `agentPreset` 投影或创建 header 读取已保存的 preset 并挂载，不读取创建者当前组装。已保存的 preset 缺失或损坏时拒绝恢复。原始 subagent 提供方不必仍然注册。
+ 
+-没有保存 preset 的目标使用宿主组装。保存了 persona 或工具限制的历史 descriptor 在 preset 组装后重新应用它们。持久权限策略从目标自身日志回放。恢复使用当前注册的 preset 定义，不跨重启保留旧代际。
++没有保存 preset 的目标经 agent 工厂的组合回退加入部署默认预设。保存了 persona 或工具限制的历史 descriptor 在 preset 组装后重新应用它们。持久权限策略从目标自身日志回放。恢复使用当前注册的 preset 定义，不跨重启保留旧代际。
+ 
+ 恢复的 Agent 从子级的 `modelSelection` 投影读取模型：待生效的选择优先于最近请求，适配器补充的默认强度保持隐式。保存了初始路由的历史 descriptor 仅在投影没有模型时提供该路由。折叠包含继承的 fork 历史，因此旧 fork 可能使用继承的父级选择恢复，而非 descriptor 中的模型。新子级在继承历史后记录自身初始选择。既没有已记录选择、也没有完整已保存路由的子级在激活前被拒绝恢复；为其选择模型后即可恢复。恢复不读取创建者或树根的当前模型。
+ 
 diff --git a/packages/subagent/subagent/src/catalog.ts b/packages/subagent/subagent/src/catalog.ts
 index 836f725d0a..94a1ff1571 100644
 --- a/packages/subagent/subagent/src/catalog.ts
@@ -434,7 +452,7 @@ index 36ed39b8e1..69ec13b953 100644
  
  /** One current direct-child discovery row materialized from parent facts. */
 diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagent/src/types.ts
-index a6f67ab882..90a3fc7a4a 100644
+index a6f67ab882..28af37968f 100644
 --- a/packages/subagent/subagent/src/types.ts
 +++ b/packages/subagent/subagent/src/types.ts
 @@ -9,7 +9,7 @@
@@ -555,7 +573,7 @@ index d77313c11e..33d1dcb421 100644
          .toEqual([undefined, undefined, undefined, 'reviewer', 'auditor'])
      } finally {
 diff --git a/packages/subagent/subagent/tests/continuation-presets.spec.ts b/packages/subagent/subagent/tests/continuation-presets.spec.ts
-index 8a9e3916b1..244ee69a9e 100644
+index 8a9e3916b1..2456abafd2 100644
 --- a/packages/subagent/subagent/tests/continuation-presets.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation-presets.spec.ts
 @@ -65,7 +65,7 @@ async function setup(
@@ -651,6 +669,19 @@ index 8a9e3916b1..244ee69a9e 100644
    it('restores a nested target with its own preset while its creator remains offline', async () => {
      const { ctx, parent, adapter } = await setup(['hang', textResponse('leaf'), textResponse('continued')])
      parkParent(ctx, parent)
+@@ -290,7 +312,11 @@ describe('continuable child presets', () => {
+     await continueChild(ctx, childId)
+     const stored = await settled(ctx, childId)
+     expect(stored.meta.agentPreset).toBe(agentPreset)
+-    expect(stored.events.some(event => event.type === 'agent-preset/selected')).toBe(false)
++    // A historical child without a recorded preset joins the deployment default
++    // through the factory fallback and logs that selection; a recorded preset
++    // is mounted by the restoration setup, which logs nothing new.
++    expect(stored.events.filter(event => event.type === 'agent-preset/selected').map(event => event.data.agentPreset))
++      .toEqual(agentPreset === undefined ? ['coding'] : [])
+     expect((adapter.requests[0]?.tools ?? []).map(tool => tool.name)).toEqual([])
+     const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
+     expect(system).toContain('Historical child persona.')
 diff --git a/packages/subagent/subagent/tests/local-activation.ts b/packages/subagent/subagent/tests/local-activation.ts
 index 4baaf348aa..644c6f3289 100644
 --- a/packages/subagent/subagent/tests/local-activation.ts

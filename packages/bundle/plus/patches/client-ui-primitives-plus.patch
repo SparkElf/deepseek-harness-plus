@@ -613,10 +613,10 @@ index d99311126a..29e2158f6b 100644
  export type { TooltipSide } from './Tooltip.tsx'
 diff --git a/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts b/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts
 new file mode 100644
-index 0000000000..da58813e13
+index 0000000000..b1c00667cb
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts
-@@ -0,0 +1,188 @@
+@@ -0,0 +1,189 @@
 +/**
 + * Gradient logo artwork for the functional skill icons: the graphic body
 + * itself carries multi-stop linear gradients (the user-supplied open-book
@@ -665,6 +665,7 @@ index 0000000000..da58813e13
 +const SKY: readonly (readonly [string, string])[] = [['0%', '#7DD3FC'], ['100%', '#0284C7']]
 +const INDIGO: readonly (readonly [string, string])[] = [['0%', '#818CF8'], ['100%', '#4338CA']]
 +
++/** The gradient logo body for every functional skill kind, keyed by {@link SkillLogoKind}. */
 +export const SKILL_LOGO_ARTWORK: Record<SkillLogoKind, SkillLogoArtwork> = {
 +  // The user-supplied knowledge-base reference, verbatim geometry and stops.
 +  book: {
