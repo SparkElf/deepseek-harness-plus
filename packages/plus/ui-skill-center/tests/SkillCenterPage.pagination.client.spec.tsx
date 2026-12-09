@@ -52,7 +52,9 @@ function marketSkills(count: number): Record<string, unknown>[] {
       name: `skill-${String(index).padStart(3, '0')}`,
       description: 'Placeholder entry',
       tags: [],
-      installs: index,
+      // Descending with index, so the default most-installed ordering reads in
+      // index order and the paging assertions stay about the pager itself.
+      installs: count - index,
     }
   })
 }

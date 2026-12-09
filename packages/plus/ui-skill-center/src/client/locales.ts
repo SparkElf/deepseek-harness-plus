@@ -82,7 +82,6 @@ export interface SkillCenterLocale {
   'market.empty': string
   'market.failed': string
   'market.retry': string
-  'market.refresh': string
   'market.install': string
   'market.installed': string
   'market.installFailed': string
@@ -104,6 +103,11 @@ export interface SkillCenterLocale {
   'market.sourceError': string
   'market.needsAuth': string
   'market.sourceRateLimited': string
+  'market.sort.label': string
+  'market.sort.installs': string
+  'market.sort.name': string
+  'market.sort.updated': string
+  'market.sort.missing': string
   'filter.all': string
   'filter.label': string
   'group.viewAll': string
@@ -236,7 +240,6 @@ export const zh: SkillCenterLocale = {
   'market.empty': '没有匹配的技能。',
   'market.failed': '市场加载失败，请重试。',
   'market.retry': '重试',
-  'market.refresh': '刷新',
   'market.install': '安装',
   'market.installed': '已安装到用户技能目录。',
   'market.installFailed': '安装未完成，请重试。',
@@ -258,6 +261,11 @@ export const zh: SkillCenterLocale = {
   'market.sourceError': '暂不可达',
   'market.needsAuth': '未配置 Vercel OIDC token，未启用',
   'market.sourceRateLimited': '限流退避中',
+  'market.sort.label': '排序',
+  'market.sort.installs': '安装量最多',
+  'market.sort.name': '名称 A-Z',
+  'market.sort.updated': '最近更新',
+  'market.sort.missing': '{n} 条缺少该排序数据，已排在末位',
   'filter.all': '全部',
   'filter.label': '按分类筛选',
   'group.viewAll': '查看全部',
@@ -387,7 +395,6 @@ export const en: SkillCenterLocale = {
   'market.empty': 'No matching skills.',
   'market.failed': 'The market could not be loaded. Try again.',
   'market.retry': 'Try again',
-  'market.refresh': 'Refresh',
   'market.install': 'Install',
   'market.installed': 'Installed into your user skill root.',
   'market.installFailed': 'The install could not be completed. Try again.',
@@ -409,6 +416,11 @@ export const en: SkillCenterLocale = {
   'market.sourceError': 'Temporarily unreachable',
   'market.needsAuth': 'Not enabled: no Vercel OIDC token configured',
   'market.sourceRateLimited': 'Rate-limited, backing off',
+  'market.sort.label': 'Sort by',
+  'market.sort.installs': 'Most installed',
+  'market.sort.name': 'Name A-Z',
+  'market.sort.updated': 'Recently updated',
+  'market.sort.missing': '{n} entries lack this sort field and are listed last',
   'filter.all': 'All',
   'filter.label': 'Filter by category',
   'group.viewAll': 'View all',

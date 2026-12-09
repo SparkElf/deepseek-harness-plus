@@ -14,7 +14,7 @@ One shared page-number pager (`ListPager`) pages every complete list at 24 rows:
 
 - **Pattern reuse.** Page numbers render through the shared Pill atom and prev/next through the panel's icon button, so focus rings, hover fills, and the narrow screen's 44px touch targets apply unchanged; the only new CSS is the right-aligned pager container, the ellipsis span, and the disabled icon-button state.
 - **Global counts, first-page resets.** Category chip counts and the market head count read the full filtered listing, never the page; a new query, category, or tab resets to page 1, and collapsing a group resets its page.
-- **Cross-source continuity.** The pager slices the host-merged listing in served order, so a page boundary crosses sources without reordering; each row keeps its source badge.
+- **Cross-source continuity.** The pager slices the plaza listing after the head's ordering control sorts it (most-installed by default; see [Plaza market ordering control](2026-12-09-plaza-sort-control.md)), so a page boundary crosses sources without dropping badges; each row keeps its source badge.
 - **Scroll and keyboard.** A page change scrolls the list back to its top (`scrollIntoView` guarded for jsdom); every pager control is a real button with aria-labels and `aria-current="page"`. Long page runs window to first/last anchors plus the current neighbourhood with ellipses.
 
 ## Alternatives considered
