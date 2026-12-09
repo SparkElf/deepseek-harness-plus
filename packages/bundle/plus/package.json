@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.242",
+  "version": "0.2.9-alpha.243",
   "publishConfig": {
     "access": "public"
   },
@@ -160,7 +160,7 @@
         "@deepseek-ai/dsh-environment-ssh-config": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-tool-environment": "0.2.3-alpha.4",
         "@sparkelf/dsh-dolphinscheduler": "0.1.0",
-        "@sparkelf/dsh-proactive-agent": "0.1.4",
+        "@sparkelf/dsh-proactive-agent": "0.1.6",
         "@sparkelf/dsh-proactive-toggle": "0.1.0"
       },
       "allowBuilds": {
