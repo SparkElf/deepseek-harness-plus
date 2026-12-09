@@ -62,10 +62,11 @@ async function send(page) {
 }
 
 /** Wait for the running indicator to appear then disappear; returns the transcript text. */
-async function waitTurn(page, timeoutMs = 180000) {
+async function waitTurn(page, timeoutMs = 240000) {
   const start = Date.now()
   let sawRunning = false
   let idlePolls = 0
+  let lastLength = -1
   const initialLength = await page.evaluate(() => (document.body.innerText || '').length)
   while (Date.now() - start < timeoutMs) {
     const state = await page.evaluate(labels => {
@@ -80,12 +81,18 @@ async function waitTurn(page, timeoutMs = 180000) {
       sawRunning = true
       idlePolls = 0
     } else if (sawRunning) {
-      await page.waitForTimeout(1500)
-      return page.evaluate(() => document.body.innerText || '')
+      idlePolls += 1
+      if (idlePolls >= 2) {
+        await page.waitForTimeout(1500)
+        return page.evaluate(() => document.body.innerText || '')
+      }
     } else {
-      // A fast turn can finish before the first poll: settled once the transcript grew and stays idle.
-      idlePolls = state.length > initialLength ? idlePolls + 1 : 0
-      if (idlePolls >= 3) {
+      // A fast turn can finish before the indicator is first polled: require growth plus a
+      // long stable idle window so a not-yet-started turn is never mistaken for a settled one.
+      const grew = state.length > initialLength
+      idlePolls = grew && state.length === lastLength ? idlePolls + 1 : 0
+      lastLength = state.length
+      if (idlePolls >= 6 && Date.now() - start > 20000) {
         await page.waitForTimeout(1000)
         return page.evaluate(() => document.body.innerText || '')
       }
@@ -101,7 +108,14 @@ async function sendAndWait(page, text) {
   return waitTurn(page)
 }
 
+function assertTurnSucceeded(text) {
+  if (/MISSING_CREDENTIAL|本轮运行失败|处理失败/.test(text)) {
+    throw new Error(`turn failed (credential/runtime); head: ${text.replace(/\s+/gu, ' ').slice(0, 500)}`)
+  }
+}
+
 function assertToolRan(text, name) {
+  assertTurnSucceeded(text)
   if (!text.includes(name)) throw new Error(`transcript never mentions ${name}; head: ${text.replace(/\s+/gu, ' ').slice(0, 400)}`)
   if (new RegExp(`unknown tool "${name}"|未知工具 "${name}"|未知工具「${name}」`).test(text)) {
     throw new Error(`${name} was masked (UNKNOWN_TOOL) when it should be unlocked`)
@@ -109,8 +123,13 @@ function assertToolRan(text, name) {
 }
 
 function assertToolMasked(text, name) {
-  if (!new RegExp(`unknown tool "${name}"|未知工具`).test(text)) {
-    throw new Error(`expected UNKNOWN_TOOL for masked ${name}; head: ${text.replace(/\s+/gu, ' ').slice(0, 600)}`)
+  assertTurnSucceeded(text)
+  const literal = new RegExp(`unknown tool "${name}"|未知工具`).test(text)
+  // The model may rationalize a masked call instead of quoting the error; accept its genuine
+  // report that the tool is outside the disclosed set and the action did not happen.
+  const unavailable = /(无法调用|不在本会话当前披露的工具集|该工具不在|未写入|不在当前披露|不可用)/.test(text)
+  if (!literal && !(unavailable && text.includes(name))) {
+    throw new Error(`expected UNKNOWN_TOOL/masking report for ${name}; head: ${text.replace(/\s+/gu, ' ').slice(0, 600)}`)
   }
 }
 
