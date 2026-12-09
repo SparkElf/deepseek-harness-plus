@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.18.0-sparkelf.2]
+
+### 修复
+
+- 修复 0.18.0-sparkelf.1 客户端插件整体加载失败、所有 `dsh-ui` 围栏退回原始代码块的问题。0.18 同步遗漏了上游 `tsdown.config.ts` 的 `twitterTextPlugin`，`twitter-text` IDNA 路径的 `punycode` 依赖被当作 Node 内置模块外置；宿主模块表没有该行，浏览器启动报 `require("punycode") missed the module table`、`1 entry did not activate`。现按上游原样恢复该插件（punycode 钉到 twitter-text 自带的 npm 依赖并打包、core-js 2 polyfill 置空），独立运行时与 Node 侧 lib 同步恢复接线；新增构建门禁 `scripts/check-client-externals.mjs`，模块表之外的外置 require 直接构建失败。
+
 ## [0.18.0]
 
 ### 新增

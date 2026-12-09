@@ -3,9 +3,9 @@
 - Upstream: `omdsh-dev/dsh-genui`, tag `v0.18.0` (commit `40a9050620778887ad8c62bd172e0d1244cf8e39`).
   npm upstream package is `@changfenhuang/dsh-genui`; the unrelated `lhuans/dsh-genui`
   (`dsh-genui` on npm, 0.3.x line) is NOT this fork's upstream.
-- Published target: 0.18.0-sparkelf.1.
+- Published target: 0.18.0-sparkelf.2.
 - Version-line mapping: `0.17.0-sparkelf.x` ↔ upstream `v0.17.0`;
-  `0.18.0-sparkelf.1` ↔ upstream `v0.18.0`.
+  `0.18.0-sparkelf.x` ↔ upstream `v0.18.0`.
 
 ## Fork delta (kept)
 
@@ -32,6 +32,23 @@
   ("durable source evidence" for the concrete-terms gate).
 - Internal screenshots stay local: `assets/demo-thumb.png` and the internal
   `docs/screenshots/*` are not re-added from upstream.
+- `scripts/check-client-externals.mjs` (fork-private build gate, wired into
+  `build` and `check`): the client bundle's factory requires must stay within
+  the host module table; any foreign external reds the build.
+
+## Fixed in 0.18.0-sparkelf.2 (sync drift)
+
+The v0.18.0 sync kept the fork's 0.17 `tsdown.config.ts` instead of taking
+upstream's, dropping upstream's `twitterTextPlugin` / `TWITTER_TEXT_PACKAGES`
+and the lib-half `deps`/`plugins` wiring. Without the plugin, twitter-text's
+IDNA `require('punycode')` resolved to Node's deprecated builtin and stayed
+external in `lib/client.js`; the host module table has no `punycode` row, so
+the whole client import failed (`1 entry did not activate`) and every dsh-ui
+fence fell back to a raw code block on plus-173/alpha.226. sparkelf.2 restores
+the upstream config verbatim (scope rename only): punycode pinned to
+twitter-text's own npm dependency and bundled, core-js 2 polyfills emptied,
+standalone and lib halves wired the same way. The externals gate above makes
+the next drift fail the build instead of the conversation.
 
 ## Retired at v0.18.0 (now upstream)
 
