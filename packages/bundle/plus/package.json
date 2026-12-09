@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.247",
+  "version": "0.2.9-alpha.248",
   "publishConfig": {
     "access": "public"
   },
@@ -175,7 +175,9 @@
         "ssh2": true
       }
     },
-    "sourceBase": "67a67c658a",
+    "sourceBase": {
+      "revision": "f7d5cff2e644eb61c50db20614c77ad4d14b0e74"
+    },
     "patchSet": {
       "formatVersion": 1,
       "entries": [
