@@ -1,6 +1,6 @@
 import { SHIPPED_LOCALE_IDS } from '../../../scripts/shipped-locales.ts'
 import { describe, expect, it } from 'vitest'
-import { en, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale, ja, zh, es, fr, de, ru, pt } from '../src/locale.ts'
+import { brandDesktopLocale, en, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale, ja, zh, es, fr, de, ru, pt } from '../src/locale.ts'
 
 describe('desktop locale dictionaries', () => {
   it('uses the same concise Chinese configuration error in the toast and details', () => {
@@ -50,6 +50,23 @@ describe('desktop locale dictionaries', () => {
     expect(resolveDesktopStartupLocale(null, ['ja-JP']).id).toBe('ja')
     expect(resolveDesktopStartupLocale(null, []).id).toBe('en')
     expect(resolveDesktopStartupLocale('ja', ['zh-CN']).id).toBe('ja')
+  })
+
+  it('brands every dictionary without touching placeholders or the locale id', () => {
+    for (const locale of [resolveDesktopLocale('en'), resolveDesktopLocale('zh-CN'), resolveDesktopLocale('ja')]) {
+      const branded = brandDesktopLocale(locale, 'DSH Plus')
+      expect(branded.id).toBe(locale.id)
+      expect(branded.messages.welcomeBrand).toBe('DSH Plus')
+      expect(branded.messages.aboutMenu).toContain('DSH Plus')
+      expect(branded.messages.aboutMenu).not.toContain('DeepSeek Harness')
+      expect(branded.messages.cliCommandLocation).toBe(locale.messages.cliCommandLocation)
+      for (const key of Object.keys(locale.messages) as (keyof typeof en)[]) {
+        expect(branded.messages[key]).toBe(locale.messages[key].replaceAll('DeepSeek Harness', 'DSH Plus'))
+      }
+    }
+    const locale = resolveDesktopLocale('en')
+    expect(brandDesktopLocale(locale, undefined)).toBe(locale)
+    expect(brandDesktopLocale(locale, 'DeepSeek Harness').messages).toEqual(locale.messages)
   })
 
 })

@@ -1,6 +1,6 @@
-﻿<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
+<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
 [CmdletBinding()]
-param([string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
+param([string]$OutputDirectory, [string]$BrandAssetDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
 $ErrorActionPreference = 'Stop'
 $installerRoot = Join-Path $PSScriptRoot '../installer'
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../.desktop-build/targets/win-x64/installer-ui' }
@@ -68,8 +68,17 @@ if ($TestProgress -or $CompileProgressOnly) {
     }
 }
 Add-Type -AssemblyName System.Drawing
+$assetRoot = Join-Path $installerRoot 'assets'
+if ($BrandAssetDirectory) {
+    $assetRoot = Join-Path $BrandAssetDirectory 'installer-assets'
+    foreach ($required in @('brand.png', 'brand-2x.png', 'brand-dark.png', 'brand-dark-2x.png', 'uninstaller-sidebar.png')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $assetRoot $required))) {
+            throw "Brand asset directory is missing installer-assets/$required."
+        }
+    }
+}
 foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninstaller-sidebar')) {
-    $image = [Drawing.Image]::FromFile((Join-Path $installerRoot "assets/$asset.png"))
+    $image = [Drawing.Image]::FromFile((Join-Path $assetRoot "$asset.png"))
     try {
         $bitmap = [Drawing.Bitmap]::new($image.Width, $image.Height, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
         try {
