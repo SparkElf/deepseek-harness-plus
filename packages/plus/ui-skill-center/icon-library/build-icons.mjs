@@ -164,7 +164,7 @@ for (const [skill, plan] of Object.entries(GRADIENT_PLAN)) {
   skillToFile[skill] = file
 }
 
-// Reused master icons that keep their own skill (excel/word/pptx/memory/data-insight/skill-authoring/book).
+// Reused master icons that keep their own skill (excel/word/pptx/memory/skill-authoring/book).
 for (const [name, src] of Object.entries(REUSE)) {
   if (gradients.some(g => g.reuse === name)) continue
   const content = read(join(REPO, src))
@@ -228,6 +228,7 @@ const PACKAGE_PLACEMENT = [
   ['packages/connector/wecom/skills/wecom', 'brands/wecom.svg'],
   ['packages/connector/tencent-meeting/skills/tencent-meeting', 'brands/tencent-meeting.svg'],
   ['downstream/packages/plugins/officecli/skills/data-dashboard', 'gradients/data-dashboard.svg'],
+  ['downstream/packages/plugins/data-insight/skills/data-insight-analysis', 'gradients/data-insight-analysis.svg'],
   ['downstream/packages/plugins/frontend-dev-skills/skills/design-md-spec', 'gradients/design-md-spec.svg'],
   ['downstream/packages/plugins/frontend-dev-skills/skills/extract-design-md', 'gradients/extract-design-md.svg'],
   ['downstream/packages/plugins/frontend-dev-skills/skills/modern-web-guidance', 'gradients/modern-web-guidance.svg'],
