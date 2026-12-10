@@ -1,0 +1,3 @@
+- insert:
+    - id: proactive-agent
+      name: '@sparkelf/dsh-proactive-agent'
