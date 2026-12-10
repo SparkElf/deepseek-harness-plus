@@ -27,6 +27,17 @@ const EXTERNAL_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
 ]
 
 /**
+ * 托管外部 BI 的 meta 开关：`artifact-app-hosted` content="true" 表示正文是
+ * 纯全幅 iframe 嵌入外部系统原生 UI，宿主不得注入任何壳（主题/SDK/顶栏/卡片）。
+ */
+const HOSTED_META_PATTERN = /<meta(?=[^>]*\bname\s*=\s*["']artifact-app-hosted["'])(?=[^>]*\bcontent\s*=\s*["']true["'])[^>]*>/iu
+
+/** Whether one cockpit document declares itself a hosted external-BI pure embed. */
+export function isHostedCockpit(html: string): boolean {
+  return HOSTED_META_PATTERN.test(html)
+}
+
+/**
  * Validate one cockpit HTML document against the template contract.
  * @param html - document bytes as text.
  * @param maxBytes - configured size ceiling.
@@ -39,9 +50,12 @@ export function assertCockpitHtml(html: string, maxBytes: number): void {
     throw new Error('HTML 超过 ' + String(maxBytes) + ' 字节上限（当前 ' + String(bytes) + ' 字节）')
   }
   const missing: string[] = []
-  if (!/window\.artifactApp/u.test(html) && !/\bartifactApp\s*\./u.test(html)) missing.push('缺少 window.artifactApp')
-  if (!/artifactApp\.ready\s*\(/u.test(html)) missing.push('缺少 artifactApp.ready()')
-  if (!/data-slot\s*=\s*["']charts["']/iu.test(html)) missing.push('缺少 data-slot="charts"')
+  // 托管纯嵌入正文没有 SDK 契约标记：只校验体积与外链资源，忠实透传外部 UI。
+  if (!isHostedCockpit(html)) {
+    if (!/window\.artifactApp/u.test(html) && !/\bartifactApp\s*\./u.test(html)) missing.push('缺少 window.artifactApp')
+    if (!/artifactApp\.ready\s*\(/u.test(html)) missing.push('缺少 artifactApp.ready()')
+    if (!/data-slot\s*=\s*["']charts["']/iu.test(html)) missing.push('缺少 data-slot="charts"')
+  }
   for (const rule of EXTERNAL_PATTERNS) {
     if (rule.pattern.test(html)) missing.push('禁止' + rule.label)
   }
@@ -86,8 +100,14 @@ export function cockpitCsp(origin: string): string {
     // 允许同源：驾驶舱要带会话 Cookie 调宿主的网关（/dsh-artifact-app/gateway/…）。
     // 只给 allow-scripts 会让文档变成不透明源——contentDocument 读不到、Cookie 不发，
     // 表现就是「HTML 明明 200 了，iframe 里一片空白」。
-    'sandbox allow-scripts allow-same-origin',
+    // allow-forms 与 entry shell 的 iframe sandbox 同合同：正文内嵌的登录表单
+    // （同源代理 BI 登录门）需要提交；CSP sandbox 同样传播到嵌套 iframe。
+    'sandbox allow-scripts allow-same-origin allow-forms',
     "default-src 'none'",
+    // 驾驶舱正文允许嵌入同源子 iframe（如门户 /bi-proxy/ 同源代理的外部大屏）。
+    // 不写 frame-src 会回落到 default-src 'none'，子 iframe 一律被浏览器拦死，
+    // 表现就是「壳正常、主展示区一片空白」。跨源嵌入仍然禁止。
+    "frame-src 'self'",
     "style-src 'unsafe-inline'",
     "script-src 'unsafe-inline' 'unsafe-eval'",
     // 素材托管后图片来自门户 origin（绝对 URL），只允许 data:/blob: 会把它们全拦掉。

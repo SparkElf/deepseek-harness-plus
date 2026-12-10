@@ -21,6 +21,14 @@ describe('fetchWanxiangBranding', () => {
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ cache: 'no-store', credentials: 'same-origin' })
   })
 
+  it('rides the per-tab route prefix when no origin is given', async () => {
+    vi.stubGlobal('document', { baseURI: 'http://dsh.test/dsh/t/token-1/' })
+    const fetchMock = vi.fn(async () => respond(200, { name: '万相AI中台', logo: '' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchWanxiangBranding()).resolves.toEqual({ name: '万相AI中台', logo: '' })
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/dsh/t/token-1${BRANDING_PATH}`)
+  })
+
   it('keeps the default logo when the Host reports an empty value', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => respond(200, { name: '万相AI中台', logo: '' })))
     await expect(fetchWanxiangBranding({ origin: 'http://dsh.test' })).resolves.toEqual({

@@ -58,6 +58,9 @@ beforeEach(() => {
     api: api as unknown as ArtifactApi,
     hub: {} as never,
     config: { workspaceRoot: '/workspace', htmlMaxBytes: 1024 } as Config,
+    // The external registry tools never touch the share store; registration only
+    // captures it for the cockpit_share execute path.
+    store: {} as never,
   })
 })
 

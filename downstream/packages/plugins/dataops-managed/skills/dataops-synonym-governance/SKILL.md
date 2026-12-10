@@ -1,5 +1,6 @@
 ---
 name: dataops-synonym-governance
+summary: 维护资源检索的同义词组
 description: 超管维护资源检索的同义词组：从数据目录自底向上抽词，由模型判定同义关系，经用户确认后用 synonym_group_* 工具写入。只解决“同一个词的不同写法”，不处理指标和术语。
 ---
 

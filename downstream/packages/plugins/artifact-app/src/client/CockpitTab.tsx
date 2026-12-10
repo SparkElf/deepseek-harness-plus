@@ -11,6 +11,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CockpitViewer } from './CockpitViewer.tsx'
 import { ExternalCockpitPanel } from './ExternalCockpitPanel.tsx'
+import { tabUrl } from './tab-url.ts'
+import { CockpitShareDialog, type ShareTarget } from './CockpitShareDialog.tsx'
 
 /** Minimal tab record Better Sidebar passes. */
 interface TabRecord {
@@ -44,6 +46,7 @@ interface AppRow {
   currentVersion: number
   publishedVersion: number
   updatedAt: string
+  canManage?: boolean
 }
 
 interface TemplateRow {
@@ -476,20 +479,21 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
   const [reloadToken, setReloadToken] = useState(0)
   const [view, setView] = useState<'internal' | 'external'>('internal')
   const [externalReload, setExternalReload] = useState(0)
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     setTemplateError(null)
     setComponentError(null)
-    const fetchList = (url: string) => fetch(url, { headers: { accept: 'application/json' } })
+    const fetchList = (url: string) => fetch(tabUrl(url), { headers: { accept: 'application/json' } })
       .then(async (response) => {
         const payload = await response.json() as { items?: TemplateRow[]; error?: string }
         if (!response.ok) throw new Error(payload.error ?? 'HTTP ' + String(response.status))
         return readItems<TemplateRow>(payload)
       })
     const [appsResult, templatesResult, componentsResult] = await Promise.allSettled([
-      fetch('/dsh-artifact-app/apps?pageSize=50', { headers: { accept: 'application/json' } })
+      fetch(tabUrl('/dsh-artifact-app/apps?pageSize=50'), { headers: { accept: 'application/json' } })
         .then(async (response) => {
           const payload = await response.json() as { items?: AppRow[]; error?: string }
           if (!response.ok) throw new Error(payload.error ?? 'HTTP ' + String(response.status))
@@ -564,7 +568,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
   const [exportNotice, setExportNotice] = useState('')
 
   const fetchToken = async (): Promise<string> => {
-    const response = await fetch('/dsh-artifact-app/token', { headers: { accept: 'application/json' }, cache: 'no-store' })
+    const response = await fetch(tabUrl('/dsh-artifact-app/token'), { headers: { accept: 'application/json' }, cache: 'no-store' })
     const payload = await response.json() as { token?: string; error?: string }
     if (!response.ok || typeof payload.token !== 'string' || payload.token.trim() === '') {
       throw new Error(payload.error ?? '读取 DataOps 登录凭证失败')
@@ -578,7 +582,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
     setExportNotice('')
     try {
       const token = await fetchToken()
-      const url = '/dsh-artifact-app/gateway/api/artifact-apps/' + encodeURIComponent(selected.viewerId) + '/export?mode=' + mode
+      const url = tabUrl('/dsh-artifact-app/gateway/api/artifact-apps/' + encodeURIComponent(selected.viewerId) + '/export?mode=' + mode)
       const response = await fetch(url, { headers: { 'x-dataops-token': token } })
       if (!response.ok) throw new Error('导出失败（HTTP ' + String(response.status) + '）')
       const blob = await response.blob()
@@ -672,6 +676,21 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
                 </svg>
               </button>
             ) : null}
+            {selected.kind === 'app' && apps.find((app) => app.id === selected.viewerId)?.canManage === true ? (
+              <button
+                type="button"
+                className="dsh-ac__icon"
+                title="分享"
+                aria-label="分享"
+                data-action="share"
+                onClick={() => setShareTarget({ id: selected.viewerId, name: selected.name })}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                  <path d="M8.6 13.5l6.8 4" /><path d="M15.4 6.5l-6.8 4" />
+                </svg>
+              </button>
+            ) : null}
           </div>
           <div data-artifact-fullscreen-host style={{ flex: 1, minHeight: 0 }}>
             <CockpitViewer artifactId={selected.viewerId} reloadToken={reloadToken} />
@@ -718,6 +737,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
           </div>
         ) : null}
         {notice !== '' ? <div className="dsh-ac__toast" role="status">{notice}</div> : null}
+        {shareTarget !== null ? <CockpitShareDialog cockpit={shareTarget} onClose={() => setShareTarget(null)} /> : null}
       </div>
     )
   }
@@ -823,6 +843,14 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
                         data-action="insert"
                         onClick={() => addToConversation({ kind: 'app', id: app.id, name: app.name, catalog: app.catalog })}
                       >添加到对话</button>
+                      {app.canManage === true ? (
+                        <button
+                          type="button"
+                          className="dsh-ac__btn"
+                          data-action="share"
+                          onClick={() => setShareTarget({ id: app.id, name: app.name })}
+                        >分享</button>
+                      ) : null}
                     </div>
                   </article>
                 ))}
@@ -933,6 +961,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
       </div>
       )}
       {notice !== '' ? <div className="dsh-ac__toast" role="status">{notice}</div> : null}
+      {shareTarget !== null ? <CockpitShareDialog cockpit={shareTarget} onClose={() => setShareTarget(null)} /> : null}
     </div>
   )
 }

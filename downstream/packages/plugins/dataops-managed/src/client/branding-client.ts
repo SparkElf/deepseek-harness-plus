@@ -4,6 +4,7 @@ import {
   normalizeWanxiangBranding,
   type WanxiangBranding,
 } from './brand-store.ts'
+import { tabUrl } from './tab-url.ts'
 
 /** Same-origin route registered by the Host half. */
 export const BRANDING_PATH = '/integrations/dataops/branding'
@@ -27,8 +28,11 @@ export async function fetchWanxiangBranding(
   options: { origin?: string; signal?: AbortSignal } = {},
 ): Promise<WanxiangBranding | null> {
   try {
-    const origin = options.origin ?? window.location.origin
-    const response = await fetch(new URL(BRANDING_PATH, origin), {
+    // The portal mounts DSH under a per-tab route prefix, so the brand read rides the
+    // same document base as every other workspace request. An explicit origin (tests)
+    // addresses the Host route directly.
+    const url = options.origin === undefined ? tabUrl(BRANDING_PATH) : new URL(BRANDING_PATH, options.origin)
+    const response = await fetch(url, {
       cache: 'no-store',
       credentials: 'same-origin',
       signal: options.signal,

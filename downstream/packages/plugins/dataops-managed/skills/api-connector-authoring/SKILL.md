@@ -1,5 +1,6 @@
 ---
 name: api-connector-authoring
+summary: 从接口文档创建 API Connector 并导入接口资源
 description: 从接口文档（OpenAPI/Swagger/接口说明）创建 API Connector 并导入为接口资源时使用
 metadata:
   permissions:

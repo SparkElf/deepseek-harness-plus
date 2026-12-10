@@ -1,5 +1,6 @@
 /**
- * The model tools that drive cockpit artifacts and the external cockpit registry.
+ * The model tools that drive cockpit artifacts, the external cockpit registry, and
+ * external share links.
  *
  * They are deliberately thin: every authorization and data decision stays on the
  * DataOps API, and the tools only shape a small JSON answer for the model. HTML is
@@ -18,6 +19,9 @@ import type { Context } from '@deepseek-ai/cordis'
 import { ArtifactApi, type GrantInput } from './api.ts'
 import type { Config } from './config.ts'
 import { assertExternalCockpitId } from './external.ts'
+import { losslessJson } from './lossless-json.ts'
+import { SHARE_VIEW_PATH } from './share-routes.ts'
+import { ShareStore, shareStatus, type ShareRecord } from './shares.ts'
 import { assertCockpitHtml } from './templates.ts'
 import type { OpenCockpitHub } from './open-hub.ts'
 
@@ -34,6 +38,7 @@ export interface ToolDeps {
   api: ArtifactApi
   hub: OpenCockpitHub
   config: Config
+  store: ShareStore
 }
 
 /** Resolve a tool-supplied HTML path inside the configured workspace root. */
@@ -426,7 +431,10 @@ export function registerCockpitTools(deps: ToolDeps): void {
         return { principalType, principalId: grant.principal_id, action }
       })
       const result = await api.putGrants(args.cockpit_id, grants)
-      return toolJson({ ok: true, ownerId: result.ownerId, grants: result.grants })
+      // The backend answers a grant replacement with { success, count }, not the owner/grant list
+      // a read returns; copying absent fields would leave undefined values the Host tool-output
+      // snapshot rejects. Report the real count and normalize the answer to lossless JSON.
+      return toolJson(losslessJson({ ok: true, count: result.count }))
     },
   })), 'artifact-app: cockpit grant tool')
 
@@ -503,4 +511,121 @@ export function registerCockpitTools(deps: ToolDeps): void {
       })
     },
   })), 'artifact-app: external cockpit link tool')
+
+  ctx.effect(() => ctx.tools.register(defineTool({
+    name: 'cockpit_share',
+    description:
+      'Manage external share links for one published cockpit: create/list/update/revoke. '
+      + 'A share link opens a read-only viewer behind Wanxiang sign-in; its signed token grants temporary READ '
+      + 'to signed-in accounts without a permanent grant, bounded by expiry, use count and revocation. '
+      + 'Only call when the user explicitly asks to share a cockpit or manage its share links; never share automatically.',
+    parameters: {
+      cockpit_id: { type: 'string', required: true },
+      action: { type: 'string', enum: ['create', 'list', 'update', 'revoke'], required: true },
+      share_id: { type: 'string', description: 'Share id; required for update/revoke.' },
+      expires_in_seconds: { type: 'number', description: 'create: omit for no expiry. update: omit to keep, 0 for no expiry. Max 366 days.' },
+      max_uses: { type: 'number', description: 'create: omit for unlimited opens. update: omit to keep, 0 for unlimited.' },
+      label: { type: 'string', description: 'Optional note shown in share management.' },
+    },
+    output: { schema: open, render: textOutput },
+    execute: async (args: {
+      cockpit_id: string
+      action: string
+      share_id?: string
+      expires_in_seconds?: number
+      max_uses?: number
+      label?: string
+    }) => {
+      const { store } = deps
+      const app = await api.getApp(args.cockpit_id)
+      if (app.canManage !== true) throw new Error('仅所有者或持有 MANAGE 授权的账号可以管理分享')
+      const actor = async (): Promise<string | null> => {
+        try { return (await api.me()).user?.id ?? null } catch { return null }
+      }
+      const urlFor = (token: string): { url: string | null; path: string } => {
+        const path = SHARE_VIEW_PATH + '/' + token
+        const base = config.webBaseUrl.trim().replace(/\/+$/u, '')
+        return { url: base === '' ? null : base + path, path }
+      }
+      const view = async (record: ShareRecord): Promise<Record<string, ToolJson>> => {
+        const token = record.revokedAt !== null ? null : await store.sign(record)
+        return toolJson({
+          id: record.id,
+          cockpitId: record.cockpitId,
+          label: record.label,
+          status: shareStatus(record),
+          createdAt: record.createdAt,
+          expiresAt: record.expiresAt,
+          maxUses: record.maxUses,
+          usedCount: record.usedCount,
+          revokedAt: record.revokedAt,
+          ...(token === null ? { url: null, path: null } : urlFor(token)),
+        })
+      }
+      const readPositive = (value: number | undefined, field: string, max: number): number | undefined => {
+        if (value === undefined) return undefined
+        if (!Number.isInteger(value) || value <= 0 || value > max) throw new Error(field + ' 必须是 1..' + String(max) + ' 的整数')
+        return value
+      }
+      const ownedRecord = async (): Promise<ShareRecord> => {
+        if (args.share_id === undefined || args.share_id.trim() === '') throw new Error('update/revoke 需要 share_id')
+        const record = await store.get(args.share_id.trim())
+        if (record === undefined) throw new Error('分享不存在：' + args.share_id)
+        if (record.cockpitId !== app.id) throw new Error('该分享不属于驾驶舱 ' + app.id)
+        return record
+      }
+
+      if (args.action === 'create') {
+        if (app.status !== 'PUBLISHED' || app.publishedVersion <= 0) throw new Error('仅已发布的驾驶舱可以生成外链分享')
+        const seconds = readPositive(args.expires_in_seconds, 'expires_in_seconds', 366 * 24 * 60 * 60)
+        const maxUses = readPositive(args.max_uses, 'max_uses', 1_000_000)
+        const record = await store.create({
+          cockpitId: app.id,
+          cockpitName: app.name,
+          createdBy: await actor() ?? 'unknown',
+          expiresAt: seconds === undefined ? null : Date.now() + seconds * 1000,
+          maxUses: maxUses ?? null,
+          label: (args.label ?? '').trim().slice(0, 200),
+        })
+        const token = await store.sign(record)
+        await store.audit({ event: 'create', shareId: record.id, cockpitId: app.id, actor: record.createdBy, detail: '生成外链（工具）' })
+        const address = urlFor(token)
+        return toolJson({
+          ok: true,
+          share: await view(record),
+          token,
+          ...address,
+          hint: address.url === null
+            ? '未配置 webBaseUrl：把 path 拼到万相门户 origin 后分发；打开需登录万相账号。'
+            : '把 url 发给接收者；打开需登录万相账号，只读查看。',
+        })
+      }
+      if (args.action === 'list') {
+        const records = await store.list(app.id)
+        const items = []
+        for (const record of records) items.push(await view(record))
+        return toolJson({ ok: true, total: items.length, items, audit: await store.auditTail(app.id, 10) })
+      }
+      if (args.action === 'update') {
+        const record = await ownedRecord()
+        const patch: { expiresAt?: number | null; maxUses?: number | null; label?: string } = {}
+        if (args.expires_in_seconds !== undefined) {
+          patch.expiresAt = args.expires_in_seconds === 0 ? null : Date.now() + readPositive(args.expires_in_seconds, 'expires_in_seconds', 366 * 24 * 60 * 60)! * 1000
+        }
+        if (args.max_uses !== undefined) patch.maxUses = args.max_uses === 0 ? null : readPositive(args.max_uses, 'max_uses', 1_000_000)!
+        if (args.label !== undefined) patch.label = args.label.trim().slice(0, 200)
+        if (Object.keys(patch).length === 0) throw new Error('update 至少需要一个要修改的字段')
+        const updated = await store.update(record.id, patch)
+        await store.audit({ event: 'update', shareId: record.id, cockpitId: app.id, actor: await actor(), detail: '修改有效期/次数/备注（工具）' })
+        return toolJson({ ok: true, share: updated === undefined ? null : await view(updated) })
+      }
+      if (args.action === 'revoke') {
+        const record = await ownedRecord()
+        await store.revoke(record.id)
+        await store.audit({ event: 'revoke', shareId: record.id, cockpitId: app.id, actor: await actor(), detail: '吊销外链（工具）' })
+        return toolJson({ ok: true, revoked: record.id })
+      }
+      throw new Error('action 必须是 create/list/update/revoke')
+    },
+  })), 'artifact-app: cockpit share tool')
 }

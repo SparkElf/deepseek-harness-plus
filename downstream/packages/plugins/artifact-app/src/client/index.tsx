@@ -10,6 +10,7 @@
  */
 
 import { useEffect } from 'react'
+import { tabUrl } from './tab-url.ts'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { CockpitTab, type CockpitReferenceInput } from './CockpitTab.tsx'
 import { ArtifactFileViewer, isArtifactFile } from './ArtifactFileViewer.tsx'
@@ -71,7 +72,7 @@ interface UpdatedEvent {
 function OpenCockpitBridge({ service, scope }: { service: BetterSidebarLike; scope?: { sessionId?: string } }) {
   useEffect(() => {
     if (typeof EventSource !== 'function') return undefined
-    const source = new EventSource('/dsh-artifact-app/open/events')
+    const source = new EventSource(tabUrl('/dsh-artifact-app/open/events'))
     const open = (event: MessageEvent): void => {
       let parsed: OpenEvent
       try { parsed = JSON.parse(String(event.data)) as OpenEvent } catch { return }

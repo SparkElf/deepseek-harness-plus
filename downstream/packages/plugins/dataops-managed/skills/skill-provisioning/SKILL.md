@@ -1,5 +1,6 @@
 ---
 name: skill-provisioning
+summary: 按用户/部门批量分配技能
 description: 给指定用户或部门批量分配技能时使用。先 preview 列出部门+子部门、受影响用户数、覆盖/冲突明细，得到用户明确确认后才 bind/apply；绑定只改配置，现有用户需 apply 才生效。仅超管、管理员与非超管的部门管理员可用。
 metadata:
   permissions:

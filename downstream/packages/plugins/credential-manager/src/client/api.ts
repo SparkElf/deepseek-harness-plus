@@ -6,7 +6,10 @@ interface ApiError {
 }
 
 async function call<T>(method: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const response = await fetch('/dsh-credential-manager/api/' + method, {
+  // 按 document base 解析，携带门户 per-tab 路径前缀（/dsh/t/<token>/）。
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  const response = await fetch(prefix + 'dsh-credential-manager/api/' + method, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),

@@ -1,6 +1,10 @@
 /**
  * Small HTTP helpers shared by the plugin's routes.
  *
+ * The render, gateway, share, and external cockpit routes read bodies, write JSON and
+ * resolve the browser-facing origin through one implementation instead of separate
+ * copies that can drift.
+ *
  * @module http
  */
 
@@ -47,4 +51,24 @@ export const writeJson = (response: ServerResponse, status: number, value: unkno
     'x-content-type-options': 'nosniff',
   })
   response.end(JSON.stringify(value))
+}
+
+/** The browser-facing origin of this DSH instance. */
+export const requestOrigin = (request: IncomingMessage): string => {
+  const header = (name: string): string | undefined => {
+    const value = request.headers[name]
+    return Array.isArray(value) ? value[0] : value
+  }
+  const proto = header('x-forwarded-proto')?.split(',')[0]?.trim() || 'http'
+  const host = header('x-forwarded-host')?.split(',')[0]?.trim() || header('host') || '127.0.0.1:3080'
+  return proto + '://' + host
+}
+
+/** The Bearer token the gateway attached to one request, if any. */
+export const bearerToken = (request: IncomingMessage): string | null => {
+  const raw = request.headers.authorization
+  const authorization = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? ''
+  if (!authorization.startsWith('Bearer ')) return null
+  const token = authorization.slice(7).trim()
+  return token === '' ? null : token
 }

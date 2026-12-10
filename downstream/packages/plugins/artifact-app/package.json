@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-artifact-app",
-  "version": "0.1.1",
+  "version": "0.1.16",
   "description": "DataOps cockpit artifacts in the DSH right sidebar: templates, render host, SSE open bridge and model tools.",
   "type": "module",
   "main": "./lib/index.js",
@@ -33,8 +33,10 @@
     "lib/index.d.ts",
     "lib/client.js",
     "lib/client.js.map",
+    "lib/copilot.js",
     "cordis.patch.yml",
     "skills/artifact-app-authoring/SKILL.md",
+    "icon.svg",
     "README.md"
   ],
   "scripts": {
@@ -78,10 +80,13 @@
     "@deepseek-ai/dsh-skill": "0.1.7-rc.2",
     "@deepseek-ai/dsh-tools": "0.1.7-rc.2",
     "@deepseek-ai/dsh-user-approval": "0.1.7-rc.2",
+    "@deepseek-ai/dsh-util-values": "0.1.7-rc.2",
     "@deepseek-ai/schemastery": "3.18.2",
+    "@testing-library/react": "^16.3.0",
     "@types/node": "^22.0.0",
     "@types/react": "~18.3.1",
     "@types/react-dom": "^18.3.0",
+    "jsdom": "^26.1.0",
     "playwright": "1.62.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -91,5 +96,6 @@
     "playwright": {
       "optional": true
     }
-  }
+  },
+  "icon": "./icon.svg"
 }

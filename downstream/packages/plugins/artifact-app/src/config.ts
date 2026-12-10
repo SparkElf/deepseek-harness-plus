@@ -39,6 +39,12 @@ export interface Config {
   externalBrowserChannel: string
   /** Admin-authored login recipes keyed by registry id; registry recipes take precedence. */
   externalLoginRecipes: Record<string, unknown>
+  /** Signed-in ask requests allowed per caller IP per minute. */
+  askRatePerMinute: number
+  /** Share-token ask requests allowed per token per minute. */
+  askShareRatePerMinute: number
+  /** Expose the copilot ask tool through WebMCP registerTool; default off. */
+  webMcpEnabled: boolean
 }
 
 /** Schemastery parser for the artifact-app config. */
@@ -56,4 +62,7 @@ export const Config: z<Config> = z.object({
   externalHeadedEnabled: z.boolean().default(true),
   externalBrowserChannel: z.string().default(''),
   externalLoginRecipes: z.dict(z.any()).default({}),
+  askRatePerMinute: z.number().default(12),
+  askShareRatePerMinute: z.number().default(6),
+  webMcpEnabled: z.boolean().default(false),
 })

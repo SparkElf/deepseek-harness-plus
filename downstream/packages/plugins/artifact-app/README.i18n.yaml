@@ -3,17 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/artifact-app/README.md
 /sparkelf-dsh-artifact-app:
-  en: 6a04200d51f83361
-  zh: dba5cd7a63ccb83d
+  en: 50724fa15656f2bb
+  zh: 12510750359e3255
 /sparkelf-dsh-artifact-app/composition:
-  en: 1a0d3e3282f42d0c
-  zh: 95c03792170987af
+  en: 342319274ba01262
+  zh: 6c047fcec9901315
 /sparkelf-dsh-artifact-app/tools:
-  en: 29f02e442ada324e
-  zh: 925b9437983060b0
+  en: 2fb7cdd0fcc86afc
+  zh: 78f5337e2ab6dd36
 /sparkelf-dsh-artifact-app/client:
-  en: b49b90b785a9b273
-  zh: b74b082c31e2f219
+  en: 54a35e277ff27f24
+  zh: 366c52d9dac4c91b
 /sparkelf-dsh-artifact-app/external-cockpits-m1:
   en: d098ac0647fdec60
   zh: b3a87b6a19dac1a0
@@ -26,12 +26,30 @@
 /sparkelf-dsh-artifact-app/external-cockpits-m2-credentials-host-login-screenshots/security-boundary:
   en: 059e78984107e62a
   zh: 10de7dcbbc36f674
+/sparkelf-dsh-artifact-app/ask-the-cockpit-cockpit-copilot:
+  en: 44f3c0f2e45f908e
+  zh: 3e6b49380bdd1015
+/sparkelf-dsh-artifact-app/external-share-links:
+  en: 801bbbedf3adbaa0
+  zh: f80ca9998ae9e568
+/sparkelf-dsh-artifact-app/external-share-links/link-and-sign-in-path-cookie-sso:
+  en: 634190b136ccaafe
+  zh: 088adbbda1c6a4dd
+/sparkelf-dsh-artifact-app/external-share-links/permission-checks:
+  en: 95ff2132c38f4231
+  zh: 9b3865fc567d7910
+/sparkelf-dsh-artifact-app/external-share-links/token-design:
+  en: accea02b9520b09c
+  zh: 67efdddb6149773e
+/sparkelf-dsh-artifact-app/external-share-links/routing-boundary-important:
+  en: ae62a150d0935e7b
+  zh: c9cd8b12313a3f56
 /sparkelf-dsh-artifact-app/configuration:
   en: 37f210b46aa90130
   zh: 2d7d5609a9ed3cc3
 /sparkelf-dsh-artifact-app/security:
-  en: dc1a702675a5129d
-  zh: 5c3ca1087da20d3f
+  en: 761fbacabaddd2ef
+  zh: 38930ca9438fc8bf
 /sparkelf-dsh-artifact-app/development:
   en: 08b48c3d0b1898f2
   zh: 6aa206f09591de9b

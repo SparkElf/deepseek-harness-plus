@@ -30,6 +30,8 @@ export const PREVIEW_PATH = '/dsh-artifact-app/preview'
 export const RENDER_PATH = '/dsh-artifact-app/render'
 /** Gateway prefix the sandboxed cockpit HTML may call. */
 export const GATEWAY_PATH = '/dsh-artifact-app/gateway'
+/** Standalone copilot script the share shell loads when the artifact enables asking. */
+export const COPILOT_PATH = '/dsh-artifact-app/copilot.js'
 
 /** Tab type registered by the client half. */
 export const ARTIFACT_TAB_TYPE = 'dataops-artifact-apps'

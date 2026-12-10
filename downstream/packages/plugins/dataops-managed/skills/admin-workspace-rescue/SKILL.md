@@ -1,5 +1,6 @@
 ---
 name: admin-workspace-rescue
+summary: 超管代维另一用户的 DSH 工作区
 description: 超管代维另一个用户的 DSH 工作区时使用。包含临时 SSH 隧道的开通与撤销、常见故障的定位与修复顺序（workspace 记录、会话迁移、备份恢复）、安全红线与 24 小时到期规则。仅超级管理员可见。
 ---
 

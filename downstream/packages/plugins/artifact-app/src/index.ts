@@ -14,23 +14,24 @@ import type { IncomingMessage } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { BUNDLED_SKILL_RANK } from '@deepseek-ai/dsh-skill'
-import { ArtifactApi, DataOpsError, type TokenSource } from './api.ts'
+import { ArtifactApi, DataOpsError, resolveCockpitAssetUrls, type TokenSource } from './api.ts'
+import { AskConversations, AskRateLimiter, registerAskRoute, type AskLlmFace, type AskModelFace, type AskRunDeps } from './ask.ts'
 import { Config as ConfigSchema, type Config as ConfigValues } from './config.ts'
 import { ExternalLoginBroker } from './external-broker.ts'
 import { registerExternalCockpitRoutes } from './external-routes.ts'
-import { readJsonBody, writeJson } from './http.ts'
+import { readJsonBody, requestOrigin, writeJson } from './http.ts'
 import {
   APPS_PATH,
   ARTIFACT_TAB_TYPE,
   CONFIG_PATH,
   EXTERNAL_COCKPITS_PATH,
+  COPILOT_PATH,
   GATEWAY_PATH,
   OPEN_EVENTS_PATH,
   OpenCockpitHub,
@@ -39,7 +40,9 @@ import {
   TEMPLATES_PATH,
   TOKEN_PATH,
 } from './open-hub.ts'
-import { assertCockpitHtml, cockpitCsp, injectCockpitRuntime } from './templates.ts'
+import { registerShareRoutes } from './share-routes.ts'
+import { ShareStore } from './shares.ts'
+import { assertCockpitHtml, cockpitCsp, injectCockpitRuntime, isHostedCockpit } from './templates.ts'
 import { registerCockpitTools } from './tools.ts'
 
 export const Config = ConfigSchema
@@ -48,7 +51,10 @@ export * from './api.ts'
 export * from './external.ts'
 export * from './external-broker.ts'
 export * from './external-routes.ts'
+export * from './ask.ts'
 export * from './open-hub.ts'
+export * from './share-routes.ts'
+export * from './shares.ts'
 export * from './templates.ts'
 
 /** Cordis plugin name. */
@@ -64,17 +70,6 @@ const SKILL_ROOT = fileURLToPath(new URL('../', import.meta.url))
 /** Preserve a DataOps client error; report upstream/network failures as 502. */
 const proxyStatus = (error: unknown): number =>
   error instanceof DataOpsError && error.status >= 400 && error.status < 500 ? error.status : 502
-
-/** The browser-facing origin of this DSH instance. */
-const requestOrigin = (request: IncomingMessage): string => {
-  const header = (name: string): string | undefined => {
-    const value = request.headers[name]
-    return Array.isArray(value) ? value[0] : value
-  }
-  const proto = header('x-forwarded-proto')?.split(',')[0]?.trim() || 'http'
-  const host = header('x-forwarded-host')?.split(',')[0]?.trim() || header('host') || '127.0.0.1:3080'
-  return proto + '://' + host
-}
 
 /** Cache the principal's create capability; the backend still authorizes every call. */
 class PermissionCache {
@@ -107,7 +102,8 @@ class PermissionCache {
 const buildSkill = () => ({
   name: SKILL_NAME,
   description:
-    '根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含模板选择、data-slot 填写、artifactApp 运行时约束、HTML 文件预览和发布前用户确认。',
+    '根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含模板选择、data-slot 填写、块血缘 data-provenance、问一问开关、artifactApp 运行时约束、HTML 文件预览和发布前用户确认。',
+  summary: '制作数据驾驶舱/大屏看板并发布',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: SKILL_NAME,
   source: 'bundled' as const,
@@ -129,13 +125,25 @@ export function apply(ctx: Context, config: ConfigValues): void {
   const api = new ArtifactApi(config.baseUrl, tokens, config.requestTimeoutMs)
   const hub = new OpenCockpitHub(ctx.logger)
   const permissions = new PermissionCache(api)
+  const shares = new ShareStore(ShareStore.defaultDir())
   const previewIds = new Map<string, string>()
+  const conversations = new AskConversations()
+  const askRate = new AskRateLimiter(config.askRatePerMinute)
+  const shareAskRate = new AskRateLimiter(config.askShareRatePerMinute)
+  const askDeps: AskRunDeps = {
+    api,
+    conversations,
+    llm: () => ctx.get('llm') as AskLlmFace | undefined,
+    model: () => ctx.get('agentDefaultModel') as AskModelFace | undefined,
+    logger: ctx.logger,
+  }
   let runtimeScript: Promise<string> | undefined
   let echartsScript: Promise<string> | undefined
   const runtime = (): Promise<string> => (runtimeScript ??= api.runtimeScript())
   const echarts = (): Promise<string> => (echartsScript ??= api.echartsScript())
 
   ctx.effect(() => () => hub.dispose(), 'artifact-app: SSE clients')
+  ctx.effect(() => () => conversations.dispose(), 'artifact-app: ephemeral ask conversations')
 
   // Client config: absolute render and gateway addresses for the current browser.
   ctx.effect(() => ctx.webServer.register({
@@ -149,6 +157,7 @@ export function apply(ctx: Context, config: ConfigValues): void {
         gatewayBaseUrl: GATEWAY_PATH + '/api/artifact-apps',
         tabType: ARTIFACT_TAB_TYPE,
         dataopsWebBaseUrl: config.webBaseUrl.trim() || requestOrigin(request),
+        webMcpEnabled: config.webMcpEnabled,
       })
     },
   }), 'artifact-app: config route')
@@ -307,21 +316,19 @@ export function apply(ctx: Context, config: ConfigValues): void {
         }
         // 组件是参考实现，没有 artifactApp 契约标记；只有应用/驾驶舱模板才校验。
         if (!isComponent) assertCockpitHtml(body.html, config.htmlMaxBytes)
-        // 把 asset://<逻辑名> 解析成素材 URL（shared 优先，模板素材需模板 id；当前应用没记模板时退化为 shared）
-        const logicalNames = [...new Set([...body.html.matchAll(/asset:\/\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,62})/gu)].map((m) => m[1]))]
-        let resolvedHtml = body.html
-        if (logicalNames.length > 0) {
-          // 解析顺序：模板素材优先（模板包里的 assets/），再用 shared 兜底。
-          const assetTemplateId = (body as { templateId?: string | null }).templateId ?? undefined
-          const templateUrls = assetTemplateId === undefined
-            ? {}
-            : await api.resolveAssets(logicalNames, 'template', assetTemplateId).catch(() => ({} as Record<string, string>))
-          const rest = logicalNames.filter((name) => templateUrls[name] === undefined)
-          const sharedUrls = rest.length === 0 ? {} : await api.resolveAssets(rest, 'shared').catch(() => ({} as Record<string, string>))
-          for (const [name, url] of Object.entries({ ...sharedUrls, ...templateUrls })) {
-            resolvedHtml = resolvedHtml.split('asset://' + name).join(url)
-          }
+        // 托管外部 BI：纯全幅 iframe 正文原样透传，不注入主题/SDK/ECharts，忠实外部原生 UI。
+        if (isHostedCockpit(body.html)) {
+          response.writeHead(200, {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': cockpitCsp(requestOrigin(request)),
+            'x-content-type-options': 'nosniff',
+            'cache-control': 'no-store',
+          })
+          response.end(body.html)
+          return
         }
+        // 把 asset://<逻辑名> 解析成素材 URL（shared 优先，模板素材需模板 id；当前应用没记模板时退化为 shared）
+        const resolvedHtml = await resolveCockpitAssetUrls(api, body.html, body.templateId ?? undefined)
         const withRuntime = injectCockpitRuntime(resolvedHtml, {
           runtimeJs: await runtime(),
           ...(config.injectRuntime ? { echartsJs: await echarts() } : {}),
@@ -416,7 +423,30 @@ export function apply(ctx: Context, config: ConfigValues): void {
     },
   }), 'artifact-app: gateway route')
 
-  registerCockpitTools({ ctx, api, hub, config })
+  // Standalone copilot script for the share shell; the React client bundles the same core.
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: COPILOT_PATH,
+    handler: async (_request, response) => {
+      try {
+        const script = await readFile(new URL('../lib/copilot.js', import.meta.url), 'utf8')
+        response.writeHead(200, {
+          'content-type': 'application/javascript; charset=utf-8',
+          'cache-control': 'public, max-age=300',
+          'x-content-type-options': 'nosniff',
+        })
+        response.end(script)
+      } catch {
+        writeJson(response, 404, { error: 'copilot 脚本未构建' })
+      }
+    },
+  }), 'artifact-app: copilot script route')
+
+  registerAskRoute({ ctx, ...askDeps, rate: askRate })
+
+  registerShareRoutes({ ctx, api, store: shares, config, runtime, echarts, ask: askDeps, shareAskRate })
+
+  registerCockpitTools({ ctx, api, hub, config, store: shares })
 
   // Skill disclosure follows the create capability; a user without it never sees the skill.
   const skill = buildSkill()

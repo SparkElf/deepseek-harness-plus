@@ -1,5 +1,6 @@
 ---
 name: prefect-script-authoring
+summary: 编写并发布 Prefect 工作流
 description: 用纯 Prefect Python（@flow/@task）编写 DataOps 工作流定义、发布部署并运行；通过 workflow_query / workflow_definition / workflow_deployment / workflow_run_control 四个超管工具操作时使用
 metadata:
   permissions:

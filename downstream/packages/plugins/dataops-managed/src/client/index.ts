@@ -21,6 +21,7 @@ import { canSeeManagedSettings, subscribeManagedSettingsVisibility } from './set
 import { REVIEW_CONTEXT_PATH, reviewDemoMode } from './review-client.ts'
 import type { ManagedDataOpsSectionInjected } from './ManagedDataOpsSection.tsx'
 import { en, zh, type ManagedDataOpsKey } from './locales.ts'
+import { currentTabToken, tabUrl } from './tab-url.ts'
 
 /** Minimal public composer surface used by the resource-reference hand-off. */
 type SessionInputLike = {
@@ -45,8 +46,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 
 const NS = 'settings.dataops-managed'
-const AUTH_UPDATED_MESSAGE = 'dataops-auth-updated'
 const MANAGED_AUTH_PATH = 'integrations/dataops/managed-auth'
+/** 父页续期 per-tab 路由令牌后投递的消息；iframe 原地换前缀，不重挂。 */
+const ROUTE_TOKEN_MESSAGE = 'dataops-route-token'
+/** 交互地图预览链接：点击时附上当前 tab 路由令牌（导航无法带头部）。 */
+const CASE_PERSON_MAP_PATH = '/api/ai/case-person-map/'
 
 /** Sidebar entry and main page id for the permission centre. */
 const PERMISSION_PANEL_ID = 'dataops-permissions'
@@ -94,7 +98,7 @@ const autoPairLocalBridge = async (): Promise<void> => {
     if (!status.ok) return
     const snapshot = await status.json() as { paired?: unknown }
     if (snapshot.paired === true) return
-    const created = await fetch('/integrations/dataops/browser-bridge/auto-pair', { method: 'POST' })
+    const created = await fetch(tabUrl('/integrations/dataops/browser-bridge/auto-pair'), { method: 'POST' })
     if (!created.ok) return
     const payload = await created.json() as { code?: unknown; serverUrl?: unknown }
     if (typeof payload.code !== 'string' || typeof payload.serverUrl !== 'string') return
@@ -415,20 +419,60 @@ export function apply(ctx: ClientContext): void {
   }, 'dataops-managed: resource tab and open bridge')
 
   const synchronizeJwt = async (): Promise<void> => {
-    const response = await fetch(new URL(MANAGED_AUTH_PATH, window.location.origin), {
+    // 按 document base 解析：门户 per-tab 挂载前缀（/dsh/t/<token>/）随请求上送。
+    const response = await fetch(new URL(MANAGED_AUTH_PATH, document.baseURI), {
       method: 'POST',
       credentials: 'same-origin',
     })
     if (!response.ok) throw new Error(`DataOps managed JWT synchronization failed with HTTP ${String(response.status)}`)
   }
+  /**
+   * 原地替换 per-tab 路由令牌。
+   *
+   * DSH 的相对请求按 document.baseURI 解析，而 <base href="./"> 在文档解析时冻结；
+   * 因此续期要同时 replaceState 换路径段并重设 base 元素，后续相对请求与插件
+   * tabUrl() 才都携带新令牌。已建立的 WS 观察流不受影响（路由只在升级时校验）。
+   */
+  const applyRouteToken = (token: string): void => {
+    const url = new URL(window.location.href)
+    const next = url.pathname.replace(/^\/dsh\/t\/[^/]+/u, `/dsh/t/${token}`)
+    if (next === url.pathname) return
+    window.history.replaceState(null, '', next + url.search + url.hash)
+    document.querySelector('base')?.setAttribute('href', './')
+  }
   const onMessage = (event: MessageEvent<unknown>): void => {
-    if (event.source !== window.parent
-      || (event.data as { type?: unknown } | null)?.type !== AUTH_UPDATED_MESSAGE) return
-    void synchronizeJwt().catch(error => console.error('dataops-managed.jwt_sync_failed', error))
+    if (event.source !== window.parent || event.origin !== window.location.origin) return
+    const data = event.data as { type?: unknown; token?: unknown } | null
+    if (data?.type !== ROUTE_TOKEN_MESSAGE || typeof data.token !== 'string' || data.token === '') return
+    applyRouteToken(data.token)
   }
   ctx.effect(() => {
     window.addEventListener('message', onMessage)
     void synchronizeJwt().catch(error => console.error('dataops-managed.jwt_sync_failed', error))
     return () => window.removeEventListener('message', onMessage)
-  }, 'dataops-managed: JWT synchronization')
+  }, 'dataops-managed: JWT synchronization and route token renewal')
+
+  /**
+   * 交互地图预览链接在点击时附上当前 tab 路由令牌。
+   *
+   * 链接 URL 由技能脚本生成（不含浏览器 tab 上下文），导航请求无法携带头部；
+   * 后端 AuthGuard 的 tab 兜底从 dsh_tab query 读取令牌。只处理同源地图路由，
+   * 根挂载（独立 DSH，无令牌）时不改写。
+   */
+  ctx.effect(() => {
+    const onLinkClick = (event: MouseEvent): void => {
+      const token = currentTabToken()
+      if (token === null) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const anchor = target.closest('a[href]')
+      if (anchor === null) return
+      const url = new URL(anchor.getAttribute('href') ?? '', window.location.href)
+      if (url.origin !== window.location.origin || !url.pathname.startsWith(CASE_PERSON_MAP_PATH)) return
+      url.searchParams.set('dsh_tab', token)
+      anchor.setAttribute('href', url.pathname + url.search + url.hash)
+    }
+    document.addEventListener('click', onLinkClick, true)
+    return () => document.removeEventListener('click', onLinkClick, true)
+  }, 'dataops-managed: case-person-map link tab token')
 }

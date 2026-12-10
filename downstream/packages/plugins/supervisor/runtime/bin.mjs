@@ -6,7 +6,7 @@
  *   serve                 run the Supervisor in this process (the systemd unit)
  *   status                report state, port, and web pid without changing anything
  *   start | stop          bring Web up or down under this Supervisor
- *   restart               capture Sessions, stop, start, recover
+ *   restart               stop, start, then continue Sessions per the manifest's sessionRecovery mode
  *   reload                adopt the manifest on disk, then restart Web onto it
  *   rebuild-and-restart   restart with a build first
  */

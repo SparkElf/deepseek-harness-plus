@@ -1,6 +1,7 @@
 ---
 name: artifact-app-authoring
-description: 根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含模板选择、data-slot 填写、artifactApp 运行时约束、HTML 文件预览和发布前用户确认；没有用户明确同意不得发布。
+summary: 制作数据驾驶舱/大屏看板并发布
+description: 根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含模板选择、data-slot 填写、块血缘 data-provenance、问一问开关、artifactApp 运行时约束、托管外部 BI 纯全幅忠实嵌入（artifact-app-hosted）、HTML 文件预览和发布前用户确认；没有用户明确同意不得发布。
 metadata:
   permissions:
     - artifact-app:create
@@ -21,7 +22,7 @@ metadata:
 
 ## 二、硬规则
 
-1. **先选模板，不要从零写 HTML。** 先 `artifact_template_list`，按业务场景选一个；再 `artifact_template_get` 拿骨架和 `data-slot` 契约。
+1. **先选模板，不要从零写 HTML。** 先 `artifact_template_list`，按业务场景选一个；再 `artifact_template_get` 拿骨架和 `data-slot` 契约。托管外部 BI 驾驶舱除外——不选模板、不写自有布局，见硬规则 12。
 2. **只填 `data-slot`。** 不改 `window.artifactApp` 运行时，不删 required markers，不改模板的布局与 CSS 变量。
 3. **HTML 写到固定目录**：`/workspace/artifact-apps/<slug>.html`，文件头必须有
    `<meta name="artifact-app" content="cockpit">`，
@@ -36,6 +37,26 @@ metadata:
 7. **状态用 `artifactApp.ui.loading/empty/error/noPermission`**；403 用 `artifactApp.requestAccess(resourceRef)`。
 8. **格式化用 `artifactApp.format.number/percent/currency/date`**；配置从 `artifactApp.config` 读；启动时调 `artifactApp.ready()`。
 9. **发布必须用户明确确认。** 先让用户看到预览，问「确认发布吗？」；只有用户明确说「发布 / 确认」后才调用 `cockpit_publish`。
+10. **指标块必须附血缘（硬要求）。** 每个语义块（KPI、图表容器、表格、榜单）挂 `data-provenance='{"resourceRef":"…","sql":"…","aggKey":"…","asOf":"…"}'`：baked 静态块回填当次 `execute_sql` 的 {resourceRef, sql, 聚合口径 aggKey, asOf}；query 块同写，并给 `artifactApp.query` 传 `key`（运行时把真实 sources/sql/asOf 记入 `window.__provenance[key]` 兜底，块上可加 `data-query-key` 指向它）。多源块在 data-provenance 里写全 `sources:[{resourceRef,alias}]`；可选 `label`（块显示名，浮窗 chips 文案用）。sql 必须与实际取数 SQL 逐字一致（空白可差）。
+11. **「问一问」开关。** 只有用户明确要驾驶舱「能问 / 能追问」时，才在 HTML head 写 `<meta name="artifact-app-ai-copilot" content="true">`；默认不写。开启后 hover 语义块浮现「问一问」浮窗，追问以块声明的 SQL 为种子改参重跑；缺 data-provenance 的块不可问。
+12. **托管外部 BI 驾驶舱必须忠实呈现外部系统原生 UI：不得添加任何自有侧栏、顶栏、底栏、快捷入口、卡片、品牌条或状态条；嵌入即全幅，视觉与直连外部系统一致。**（用户明令原句，逐字执行）
+    - 适用：用户要把一个**已有外部系统**（外部 BI / 大屏 / 平台，如同源代理 `/bi-proxy/`、`/aj-proxy/` 背后的系统）托管进驾驶舱。这不是「做可视化」，是「开一扇忠实的窗」：正文只有一个占满视口的 iframe 指向外部系统，不复刻它的导航、仪表板清单或任何页面元素。
+    - head 必须写 `<meta name="artifact-app-hosted" content="true">`。宿主见到该标记后：分享入口页与渲染一律纯嵌入——无品牌顶栏、无「只读分享」badge、不注入主题/SDK/ECharts、不挂 copilot；工作区内渲染同样原样透传。
+    - 同时写 `<meta name="artifact-app-ai-copilot" content="false">`：托管默认关「问一问」。
+    - 禁止把外部系统的域/仪表板清单做成自有快捷卡片、侧栏入口或导航 tab；用户另要入口时**另立驾驶舱**，不混进托管正文。
+    - **验收判据**：share 页截图（匿名/登录视角）与直连外部 BI 的截图对照，除浏览器自身 UI 外**无任何附加元素**；iframe 占满视口，无左栏/顶栏/底栏留白。不满足即未完成，不得交付。
+    - 最小模板（整份正文，照抄改 title 与 src）：
+
+      ```html
+      <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="artifact-app" content="cockpit">
+      <meta name="artifact-app-hosted" content="true">
+      <meta name="artifact-app-ai-copilot" content="false">
+      <title>外部平台名</title>
+      <style>html,body{margin:0;padding:0;height:100%;overflow:hidden}iframe{display:block;width:100%;height:100%;border:0}</style>
+      </head><body><iframe src="/bi-proxy/" allow="fullscreen" title="外部平台名"></iframe></body></html>
+      ```
 
 ## 二·补、组件参考库（component_search / component_read）
 
@@ -55,7 +76,7 @@ metadata:
 - 删除或改写 `window.artifactApp`、`data-slot` 标记、模板的 required markers。
 - 写 `/workspace/artifact-apps/` 之外的文件。
 - 调 auth、用户 / 角色 / 部门管理、工作区生命周期接口。
-- 未经用户确认调 `cockpit_publish` / `cockpit_delete` / `cockpit_grant`。
+- 未经用户确认调 `cockpit_publish` / `cockpit_delete` / `cockpit_grant` / `cockpit_share`。
 
 ## 四、流程
 
@@ -67,7 +88,8 @@ metadata:
 6. **改**：用户提修改就直接改同一个 HTML 文件，重新打开/刷新预览。
 7. **改刷新频率 / 保持连接**：用户说「每分钟刷一次」→ `cockpit_update` 改 `refresh_interval_seconds`；说「打开后保持连接」→ `keep_connection=true`。默认保持连接是 false，不要主动打开。
 8. **发布**：用户确认后 `cockpit_publish({ html_path, name?, description?, catalog?, template_id?, template_version?, artifact_id? })`。不带 `artifact_id` 是新建发布；带 `artifact_id` 是发新版本。
-9. **分享**：用户明确指定主体后才 `cockpit_grant`；删除必须先让用户确认，`cockpit_delete` 会再走一次插件审批。
+9. **分享**：用户明确指定主体后才 `cockpit_grant`；用户明确要外链时才 `cockpit_share`（create/list/update/revoke，
+   打开需登录万相、只读、可设有效期/次数/吊销），绝不自动分享；删除必须先让用户确认，`cockpit_delete` 会再走一次插件审批。
 
 ## 五、HTML 合同
 
@@ -78,6 +100,8 @@ metadata:
 - 适配窄栏：`width:100%`、`height:100%`、CSS Grid、`clamp()` 字号。
 - 中文标签；金额/百分比带单位和千分位。
 - 不在 HTML 源码里出现 token、内网 IP、数据库名。
+- 每个语义块带 data-provenance（见硬规则 10）；「问一问」开启时 head 带 aiCopilot meta（见硬规则 11）。
+- 托管外部 BI（硬规则 12）：正文豁免 SDK 契约标记（window.artifactApp / ready() / data-slot），只有全幅 iframe 与三个 meta；不得注入任何自有视觉元素。
 
 ## 六、取数示例
 
@@ -90,7 +114,8 @@ artifactApp.every(artifactApp.config.refreshIntervalSeconds * 1000, async () => 
     const payload = await artifactApp.query({
       sources: [{ resourceRef: 'urn:dataops:resource:123', alias: 'sales' }],
       sql: 'SELECT month, SUM(amount) AS amount FROM sales GROUP BY month ORDER BY month',
-      maxRows: 500
+      maxRows: 500,
+      key: 'trend'
     });
     artifactApp.chart(document.getElementById('trend'), {
       xAxis: { type: 'category', data: payload.rows.map(row => row[0]) },
@@ -101,6 +126,13 @@ artifactApp.every(artifactApp.config.refreshIntervalSeconds * 1000, async () => 
     artifactApp.ui.error(document.getElementById('trend'), '取数失败：' + error.message);
   }
 });
+```
+
+对应的图表容器块挂血缘（sql 与上面逐字一致）：
+
+```html
+<div id="trend" data-slot="charts" data-query-key="trend"
+     data-provenance='{"resourceRef":"urn:dataops:resource:123","sql":"SELECT month, SUM(amount) AS amount FROM sales GROUP BY month ORDER BY month","aggKey":"amount","asOf":"2026-12-08T05:00:00Z","label":"月度销售额"}'></div>
 ```
 
 ## 七、模板清单怎么选

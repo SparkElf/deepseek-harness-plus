@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { tabUrl } from './tab-url.ts'
 import { CockpitViewer } from './CockpitViewer.tsx'
 
 /** Props the Better Sidebar file viewer passes. */
@@ -48,7 +49,7 @@ export function ArtifactFileViewer({ path, content, largeFile }: ArtifactFileVie
     setError(null)
     void (async () => {
       try {
-        const response = await fetch('/dsh-artifact-app/preview', {
+        const response = await fetch(tabUrl('/dsh-artifact-app/preview'), {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({ path, html: content }),
