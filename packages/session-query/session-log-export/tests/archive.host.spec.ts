@@ -1228,6 +1228,34 @@ describe('brief export mode', () => {
     expect(assistant?.surfaceOp).toBe('append')
   })
 
+  it('strips the provider replay state from brief assistant sources and keeps it in full', () => {
+    const replayState = {
+      stopReason: 'stop',
+      blocks: [{ type: 'reasoning', thinkingSignature: '{"summary":[{"type":"summary_text","text":"hidden thinking summary"}],"id":"rs_replay"}' }],
+    }
+    const withReplay: SessionEvent = {
+      type: 'assistant/message', seq: SessionSeq(2), time: 1001, surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: createAssistantMessage({ content: [{ type: 'text', text: 'visible reply' }], source: { provider: 'mock', model: 'mock', replayState } }),
+        stream: [],
+      },
+    }
+    const events: readonly SessionEvent[] = [userTextEvent, withReplay]
+    const before = structuredClone(events)
+    const brief = SessionLogExport.briefSessionEvents(events)
+    const assistant = brief[1]
+    if (assistant?.type !== 'assistant/message') throw new Error('expected the assistant message to survive')
+    expect(assistant.data.message.source).toEqual({ kind: 'model', provider: 'mock', model: 'mock' })
+    const stored = log('session-root', undefined, events)
+    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
+    expect(text).not.toContain('replayState')
+    expect(text).not.toContain('thinkingSignature')
+    expect(text).not.toContain('hidden thinking summary')
+    expect(SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')).toBe(logText(stored))
+    expect(events).toEqual(before)
+  })
+
   it('keeps full and omitted modes byte-identical to the original serialization', () => {
     const stored = log('session-root', undefined, mixedEvents)
     expect(SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')).toBe(logText(stored))
