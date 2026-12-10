@@ -6,6 +6,7 @@
     ".github/review-ownership/README.md",
     "docs/AGENTS.md",
     "docs/cordis-api/inherited.md",
+    "docs/design/mobile-p0-webview.md",
     "docs/design/proactive-agent-history.md",
     "docs/design/proactive-agent-task-prompts.md",
     "docs/design/proactive-agent.md",

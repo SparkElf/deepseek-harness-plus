@@ -159,7 +159,7 @@ deepseek-harness-plus-police/
   → 手机原生：收推送 → 本地通知（种类级文案，不含会话内容）→ 点按开壳 → bridge 页 → E2EE 隧道取详情
 ```
 
-- **外层扩展**：desktop→relay 帧新增可选 `push:{kind:'approval-required'|'completed'|'failed'}`；中继转发前剥离（与 id 前缀同等待遇）。blob 内层协议不变。
+- **外层扩展**：desktop→relay 帧新增可选 `push:{kind:'approval-needed'|'turn-done'|'turn-failed'}`（定稿名，契约包 `PUSH_EVENT_KINDS` 单源）；中继转发前剥离（与 id 前缀同等待遇）。blob 内层协议不变。
 - **注册扩展**：`POST /bridge/api/push/register {platform:'fcm'|'apns'|'push-kit', token}`（设备 token 鉴权）；DeviceRecord（store.ts:26-33）新增 `pushToken/platform` 字段；撤销设备时同步失效 pushToken（复用现有撤销 owner，不新增第二撤销路径）。
 - **隐私边界**：推送通道（Google/Apple/华为服务器）与中继只见**事件种类+设备路由 ID**，无会话 ID/标题/内容；详情只在点按后经 E2EE 隧道获取。隐私政策与 Play Data Safety 如实披露（§7.2）。
 - **协议版本**：外层信封新增 `v` 字段（现无版本号，实读确认）；bridge-contract 包 pin `bridgeProtocolVersion`，壳启动握手校验，不匹配提示升级壳/桌面插件（演进自跟成本的对策，§9.5）。
@@ -287,7 +287,7 @@ deepseek-harness-plus-police/
 - **ADR-1 壳框架=自研三端薄壳，不引入 Capacitor 运行时**。背景：已批「WebView 容器壳（Capacitor=Electron 移动类似物）」是形态裁定；Capacitor 安卓引擎替换仅有 0-star 社区 fork（Firefox 源码 fork、120MB、Gradle 9 插件不兼容），鸿蒙无官方适配，本项目三个原生端口全定制。取舍：放弃 Capacitor 插件生态/统一 CLI（本项目复用价值≈0），换取桥契约单源与警官注入最简。后果：三端各 ~1000 行壳自维护；平台 API 均为官方一等能力（GeckoView/WKWebView/ArkWeb）。
 - **ADR-2 Android 内核=官方 GeckoView AAR（maven.mozilla.org，pin 162.0.20261204170453）**。特征≥Chrome135 ✓、MPL-2.0 开源、Mozilla 每周发布节奏 ✓；体积按 ABI 拆分，P0 实测。
 - **ADR-3 UI 单源=隧道 relay，壳不打包 UI**。现成 E2EE 资产缓存已实现单源；壳打包会破坏 E2EE 与单源。
-- **ADR-4 推送=外层最小元数据提示+原生通道**。备选「纯 E2EE 内层事件+手机常驻 WS」不可达（锁屏/杀进程/ iOS 后台限制）；外层只暴露事件种类，隐私披露兜底。
+- **ADR-4 推送=外层最小元数据提示+原生通道**。备选「纯 E2EE 内层事件+手机常驻 WS」不可达（锁屏/杀进程/ iOS 后台限制）；外层只暴露事件种类+设备路由 ID+推送 token，无会话 ID/标题/内容——契约以闭集 `{kind}` 校验（多一字段即拒）保证零会话内容，隐私政策与 Play Data Safety 如实披露（披露正文见 mobile/README.md「隐私披露」节）。
 - **ADR-5 降级=chrome60 第二构建目标+特性探测唯一 owner**。不做 UA 嗅探、不做第二套 UI；TLA 入口排除。
 - **ADR-6 鸿蒙=ArkWeb 薄壳，不选 RNOH/Capacitor 适配**（§6 证据）。
 - **ADR-7 警官=公开槽+私有实现+file:// 构建注入+police edition 投影**，不发私有 npm；隔离门禁实证。

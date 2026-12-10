@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-mobile-shell-bridge-contract.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-10-mobile-shell-bridge-contract.md
+/agent-note-mobile-shell-bridge-contract-one-json-message-source-kind-only-push-metadata-chrome60-fallback:
+  en: bafe2bc65c31f3e3
+  zh: 5838c8f6efae7037
+/agent-note-mobile-shell-bridge-contract-one-json-message-source-kind-only-push-metadata-chrome60-fallback/problem:
+  en: 6a9aa1936f07e493
+  zh: 7fa7e1799b670b92
+/agent-note-mobile-shell-bridge-contract-one-json-message-source-kind-only-push-metadata-chrome60-fallback/decision:
+  en: 4f6d0b0b4ab1c8c9
+  zh: a7fce62da3edc955
+/agent-note-mobile-shell-bridge-contract-one-json-message-source-kind-only-push-metadata-chrome60-fallback/alternatives-considered:
+  en: 9f7e7830826d201f
+  zh: cfb944319adf14b1
+/agent-note-mobile-shell-bridge-contract-one-json-message-source-kind-only-push-metadata-chrome60-fallback/consequences:
+  en: 0eafd1438072b566
+  zh: 0a53f76ffe3690af
+/agent-note-mobile-shell-bridge-contract-one-json-message-source-kind-only-push-metadata-chrome60-fallback/testing:
+  en: a95400fcbb209671
+  zh: b46acce0da593ecb
