@@ -16,7 +16,7 @@ Supervisor 恢复提示词与会话自动续跑重叠：两者都会给被重启
 
 会话自动续跑是续跑被中断会话的唯一 owner。Plus patch 层把它的行设为 `policy: resume` 与 `unsettledPolicy: resume`，使稳定重启与崩溃循环都自动续跑。恢复编排语义——把已暂停目标重新置执行、续派被中断的子代理——由部署的全局唤醒规则承载，而非一条续跑提示词。
 
-Supervisor 恢复端点按 phase3 simplify 退役。`@sparkelf/dsh-plugin-supervisor` 0.1.21 变为 daemon-only：删除 `plus-supervisor-recovery` Host 插件、其 bundle patch，以及 daemon 的 `waitForRecoveryEntry`、capture、recover、recovery-pending 步骤。进程编排、respawn、进度页与 profile guard 保留。该包退出每个版本的 bundle 列表，仍以 pin 0.1.21 留在 package 列表，使 daemon 可执行文件照常安装。这退役了 [Plus Supervisor 包提案](../../proposed/architecture/2026-09-02-plus-supervisor-packages.zh.md) 的恢复部分，其 daemon 编排与包归属仍然存续。
+Supervisor 恢复端点按 phase3 simplify 从每个 Plus 版本退役。`@sparkelf/dsh-plugin-supervisor` 0.1.21 删除了 `plus-supervisor-recovery` Host 插件、其 bundle patch，以及 daemon 的 `waitForRecoveryEntry`、capture、recover、recovery-pending 步骤；进程编排、respawn、进度页与 profile guard 保留。该包退出每个版本的 bundle 列表，仍以 daemon-only 发布 pin 留在 package 列表，使 daemon 可执行文件照常安装。这退役了 [Plus Supervisor 包提案](../../proposed/architecture/2026-09-02-plus-supervisor-packages.zh.md) 的恢复部分，其 daemon 编排与包归属仍然存续。合并后的 0.1.23 包同时为仍挂载包装的 dataops-web 组合提供 endpoint 模式；Plus 各版本保持 daemon-only 模式，该双语义契约由[四包源线合并](2026-12-10-four-package-source-line-merge.zh.md)承载。
 
 ## 备选方案
 
