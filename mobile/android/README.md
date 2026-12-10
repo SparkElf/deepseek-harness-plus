@@ -26,7 +26,7 @@ GeckoView 依赖 pin org.mozilla.geckoview:geckoview-omni-<abi>:162.0.2026120417
 
 ## 桥
 
-GeckoView 官方 WebExtension 模式：assets/bridge-ext/ 内置扩展，setMessageDelegate(delegate, "dsh-native") 与 browser.runtime.connectNative("dsh-native") 对接。因 Gecko 内容脚本隔离世界对页面不可见，适配层为双脚本：content.js（隔离世界，持 port）+ page.js（world:"MAIN"，定义 window.dshNative），经 window.postMessage 中继。安装前握手 app.getInfo(id=0)：原生校验顶层 + 配置 origin，页面校验 bridgeProtocolVersion===1，不匹配不安装。
+GeckoView 官方 WebExtension 模式：assets/bridge-ext/ 内置扩展，setMessageDelegate(delegate, "dsh_native") 与 browser.runtime.connectNative("dsh_native") 对接（原生应用名须匹配 ^\w+(\.\w+)*$，连字符非法——首轮冒烟实测纠正）。适配层为三段链：background.js（扩展 background 页，持 connectNative port——Gecko 实测 nativeMessaging 仅允许 privileged 扩展上下文，content script 直连报 Native messaging not allowed）↔ content.js（隔离世界，runtime.sendMessage/tabs.sendMessage 中继）↔ page.js（world:"MAIN"，定义 window.dshNative，window.postMessage 中继；隔离世界 window 属性对页面不可见）。安装前握手 app.getInfo(id=0)：原生校验顶层 + 配置 origin，页面校验 bridgeProtocolVersion===1，不匹配不安装。
 
 端口（契约单源 mobile/bridge-contract，M1 所有）：
 

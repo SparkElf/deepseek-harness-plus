@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var bridge: GeckoBridge
     private var session: GeckoSession? = null
     private var canGoBack = false
+    private var currentUrl: String? = null
     private var cameraCallback: GeckoSession.PermissionDelegate.Callback? = null
     private var pendingFile: PendingFile? = null
 
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
 
         val runtime = GeckoRuntime.create(this)
         val registry = PortRegistry(appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION))
-        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry))
+        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry)) { currentUrl }
         bridge.install()
 
         val geckoSession = GeckoSession()
@@ -66,6 +67,21 @@ class MainActivity : ComponentActivity() {
         geckoSession.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onCanGoBack(session: GeckoSession, value: Boolean) {
                 canGoBack = value
+            }
+
+            override fun onLocationChange(
+                session: GeckoSession,
+                uri: String?,
+                permissions: List<GeckoSession.PermissionDelegate.ContentPermission>,
+                isTopLevel: Boolean,
+            ) {
+                if (isTopLevel && uri != null) currentUrl = uri
+            }
+        }
+        geckoSession.progressDelegate = object : GeckoSession.ProgressDelegate {
+            override fun onPageStart(session: GeckoSession, url: String) {
+                // 早于 document_start 内容脚本握手，保证首条消息的 origin 门有值。
+                currentUrl = url
             }
         }
         geckoSession.permissionDelegate = object : GeckoSession.PermissionDelegate {

@@ -16,6 +16,7 @@ class GeckoBridge(
     private val runtime: GeckoRuntime,
     private val config: ShellConfig,
     private val dispatcher: BridgeDispatcher,
+    private val currentUrl: () -> String?,
 ) {
     private val ports = CopyOnWriteArrayList<WebExtension.Port>()
 
@@ -28,13 +29,23 @@ class GeckoBridge(
             extension.setMessageDelegate(object : WebExtension.MessageDelegate {
                 override fun onConnect(port: WebExtension.Port) {
                     val sender = port.sender
-                    if (!sender.isTopLevel || !config.isAllowedOrigin(sender.url)) {
+                    // port 来自扩展 background（Gecko 仅允许 privileged 上下文用 nativeMessaging），
+                    // sender.url 是 moz-extension 背景页；origin 门改用会话顶层 URL 逐消息校验。
+                    if (sender.environmentType != WebExtension.MessageSender.ENV_TYPE_EXTENSION ||
+                        sender.webExtension?.id != extension.id
+                    ) {
+                        Log.d(TAG, "bridge port disconnected: identity gate")
                         port.disconnect()
                         return
                     }
                     ports.add(port)
                     port.setDelegate(object : WebExtension.PortDelegate {
                         override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                            if (!config.isAllowedOrigin(currentUrl())) {
+                                Log.d(TAG, "bridge port disconnected: origin gate")
+                                port.disconnect()
+                                return
+                            }
                             val request = message as? JSONObject
                             if (request == null) {
                                 port.postMessage(BridgeDispatcher.malformed())
@@ -56,6 +67,7 @@ class GeckoBridge(
 
     /** 推送到达 → 向全部已连接页面发 push.event（payload 闭集 {kind}）。 */
     fun emitPushEvent(kind: String) {
+        if (!config.isAllowedOrigin(currentUrl())) return
         val message = dispatcher.pushEventMessage(kind) ?: return
         for (port in ports) port.postMessage(message)
     }
