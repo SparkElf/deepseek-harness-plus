@@ -22,6 +22,7 @@ import { assertExternalCockpitId } from './external.ts'
 import { losslessJson } from './lossless-json.ts'
 import { SHARE_VIEW_PATH } from './share-routes.ts'
 import { ShareStore, shareStatus, type ShareRecord } from './shares.ts'
+import { listCockpitStyles, readCockpitStyleHtml, readCockpitStyleManifest, resolveDefaultStyle } from './styles.ts'
 import { assertCockpitHtml } from './templates.ts'
 import type { OpenCockpitHub } from './open-hub.ts'
 
@@ -169,6 +170,53 @@ export function registerCockpitTools(deps: ToolDeps): void {
       })
     },
   })), 'artifact-app: template get tool')
+
+  ctx.effect(() => ctx.tools.register(defineTool({
+    name: 'artifact_style_list',
+    description:
+      'List the bundled visual style templates (id, name, theme, scenarios, palette, license). '
+      + 'Styles are self-contained HTML skeletons sharing one layout grid; pick one by visual scenario '
+      + 'when the user names a look (科技蓝黑/淡雅白底/红金/国风科技融合) or no DataOps business template fits. '
+      + 'The default style applies when the user names none.',
+    parameters: {},
+    output: { schema: open, render: textOutput },
+    execute: async () => {
+      const items = await listCockpitStyles()
+      const fallback = resolveDefaultStyle(items, config.defaultStyle)
+      return toolJson({
+        ok: true,
+        defaultStyle: fallback.id,
+        items: items.map((manifest) => ({
+          id: manifest.id,
+          name: manifest.name,
+          description: manifest.description,
+          theme: manifest.theme,
+          scenarios: manifest.scenarios,
+          palette: manifest.palette,
+          slots: manifest.slots,
+          license: manifest.license,
+          version: manifest.version,
+        })),
+      })
+    },
+  })), 'artifact-app: style list tool')
+
+  ctx.effect(() => ctx.tools.register(defineTool({
+    name: 'artifact_style_get',
+    description:
+      'Read one bundled visual style template: manifest plus its full self-contained HTML skeleton. '
+      + 'Fill the data-slot regions with real data (artifactApp.query/callApi) and attach the block-lineage attributes of authoring hard rule 10; '
+      + 'keep the shared grid, the token layer and the artifactApp runtime markers unchanged. '
+      + 'The document theme follows the style manifest; the host injects the matching theme reset.',
+    parameters: {
+      style_id: { type: 'string', required: true, description: 'Style id from artifact_style_list, e.g. tech-blue.' },
+    },
+    output: { schema: open, render: textOutput },
+    execute: async (args: { style_id: string }) => {
+      const [manifest, html] = await Promise.all([readCockpitStyleManifest(args.style_id), readCockpitStyleHtml(args.style_id)])
+      return toolJson({ ok: true, ...manifest, html })
+    },
+  })), 'artifact-app: style get tool')
 
   ctx.effect(() => ctx.tools.register(defineTool({
     name: 'component_search',

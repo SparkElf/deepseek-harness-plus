@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN" data-artifact-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="artifact-app" content="cockpit">
+<meta name="artifact-app-theme" content="light">
+<meta name="artifact-app-style" content="fusion">
+<title>国风科技融合 · 驾驶舱风格模板</title>
+<style>
+/* ===== 风格 token：国风科技融合（fusion）===== */
+:root{
+  color-scheme:light;
+  --bg:#f7f4ec;
+  --bg-image:radial-gradient(900px 420px at 85% -6%,rgba(58,90,92,.08),transparent 62%),radial-gradient(700px 380px at 6% 108%,rgba(138,109,59,.07),transparent 60%),linear-gradient(180deg,#faf7f0 0%,#f7f4ec 65%,#f1ede1 100%);
+  --panel-bg:rgba(255,253,248,.86);
+  --panel-border:rgba(58,90,92,.35);
+  --panel-radius:10px;
+  --panel-shadow:0 1px 2px rgba(47,64,64,.05),0 6px 16px rgba(47,64,64,.07);
+  --text-1:#2f3f3f;--text-2:#5c6f6f;--text-3:#8a9797;
+  --accent:#2563eb;--accent-2:#3a5a5c;--accent-3:#8a6d3b;
+  --up:#2f7d5d;--down:#b04a3a;
+  --track:rgba(58,90,92,.14);
+  --chart-axis:rgba(58,90,92,.4);--chart-grid:rgba(58,90,92,.12);
+  --kpi-value-color:#2f4040;
+  --font-display:"Songti SC","STSong","SimSun","PingFang SC",serif;
+  --font-body:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+/* ===== 共享栅格（四风格一致；改布局请四份同步）===== */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+/* html body 比宿主注入的主题重置（html,body）高一级：风格 token 永远盖过重置底色。 */
+html body{font-family:var(--font-body);color:var(--text-1);background:var(--bg-image),var(--bg)}
+.cockpit{display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px);height:100%;min-height:520px;padding:clamp(10px,1.6vh,18px) clamp(12px,1.6vw,22px);overflow:auto}
+.cockpit__header{flex:none;display:flex;align-items:center;gap:14px;padding:2px 2px 8px}
+.cockpit__title-wrap{flex:1;min-width:0}
+.cockpit__title{margin:0;font-family:var(--font-display);font-size:clamp(17px,2.3vh,26px);font-weight:700;letter-spacing:.04em;line-height:1.25;color:var(--text-1)}
+.cockpit__subtitle{margin:3px 0 0;font-size:clamp(10px,1.3vh,12px);color:var(--text-2);letter-spacing:.02em}
+.cockpit__clock{flex:none;font-size:clamp(10px,1.4vh,13px);color:var(--text-2);font-variant-numeric:tabular-nums;text-align:right;line-height:1.5}
+.kpis{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,1vw,14px)}
+.kpi{position:relative;display:flex;flex-direction:column;gap:4px;padding:clamp(9px,1.4vh,14px) clamp(10px,1.1vw,16px);background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:var(--panel-radius);box-shadow:var(--panel-shadow);overflow:hidden}
+.kpi__label{font-size:clamp(10px,1.3vh,12px);color:var(--text-2);letter-spacing:.03em}
+.kpi__value{font-family:var(--font-display);font-size:clamp(19px,3vh,30px);font-weight:700;line-height:1.15;color:var(--kpi-value-color,var(--text-1));font-variant-numeric:tabular-nums}
+.kpi__unit{font-size:.5em;font-weight:500;color:var(--text-2);margin-left:3px}
+.kpi__delta{font-size:clamp(9px,1.2vh,11px);font-variant-numeric:tabular-nums;color:var(--text-3)}
+.kpi__delta.is-up{color:var(--up)}
+.kpi__delta.is-down{color:var(--down)}
+.grid{flex:1;min-height:0;display:grid;gap:clamp(8px,1vw,14px);grid-template-columns:1fr 1.35fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:"l1 c r1" "l2 c r2"}
+.panel{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:var(--panel-radius);box-shadow:var(--panel-shadow);overflow:hidden}
+.panel--l1{grid-area:l1}.panel--c{grid-area:c}.panel--r1{grid-area:r1}.panel--l2{grid-area:l2}.panel--r2{grid-area:r2}
+.panel__title{flex:none;display:flex;align-items:center;gap:7px;margin:0;padding:clamp(8px,1.2vh,12px) clamp(10px,1.1vw,15px) clamp(5px,.8vh,8px);font-size:clamp(11px,1.5vh,14px);font-weight:600;letter-spacing:.05em;color:var(--text-1)}
+.panel__body{flex:1;min-height:0;position:relative;padding:0 clamp(6px,.7vw,10px) clamp(6px,.9vh,10px)}
+.chart{width:100%;height:100%;min-height:120px}
+.state{display:flex;height:100%;min-height:80px;align-items:center;justify-content:center;color:var(--text-2);font-size:12px}
+.rank{list-style:none;margin:0;padding:2px 4px;display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);height:100%;justify-content:space-evenly;overflow:auto}
+.rank__item{display:flex;flex-direction:column;gap:3px}
+.rank__row{display:flex;align-items:baseline;gap:8px;font-size:clamp(10px,1.4vh,12.5px)}
+.rank__no{flex:none;width:1.5em;font-family:var(--font-display);font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.rank__name{flex:1;min-width:0;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank__value{flex:none;color:var(--text-2);font-variant-numeric:tabular-nums}
+.rank__bar{height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.rank__fill{height:100%;border-radius:2px;background:var(--rank-fill,var(--accent))}
+.cockpit__footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 0;font-size:clamp(9px,1.2vh,11px);color:var(--text-3)}
+@media (max-width:900px){
+  .cockpit{height:auto;min-height:100%}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"l1" "c" "r1" "l2" "r2"}
+  .panel__body{flex:none;height:230px}
+  .panel--r1 .panel__body{height:auto;min-height:180px}
+}
+/* ===== 风格装饰：国风科技融合（自绘云纹 / 水墨描边 / 印章点缀）===== */
+.panel,.kpi{box-shadow:inset 0 0 0 1px rgba(58,90,92,.08),var(--panel-shadow)}
+.cockpit__header{border-bottom:1px solid rgba(58,90,92,.3);position:relative;padding-bottom:10px}
+.cockpit__header::after{content:"";position:absolute;left:0;bottom:-1px;width:96px;height:2px;background:linear-gradient(90deg,var(--accent-2),transparent)}
+.cockpit__title{letter-spacing:.12em}
+.cockpit__title::before{content:"";display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:2px;background:#b04a3a;box-shadow:0 0 0 2px rgba(176,74,58,.18);vertical-align:2px}
+.panel__title{font-family:var(--font-display);letter-spacing:.1em}
+.panel__title::before{content:"";width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 32% 32%,var(--accent),var(--accent-2));box-shadow:0 0 6px rgba(37,99,235,.45)}
+.panel__title::after{content:"";flex:1;height:1px;margin-left:6px;background:linear-gradient(90deg,rgba(58,90,92,.35),transparent)}
+.rank__fill{background:linear-gradient(90deg,var(--accent-2),var(--accent));box-shadow:0 0 5px rgba(37,99,235,.35)}
+.rank__no{font-family:var(--font-display);color:var(--accent-2)}
+</style>
+</head>
+<body>
+<div class="cockpit">
+  <header class="cockpit__header" data-slot="title">
+    <div class="cockpit__title-wrap">
+      <h1 class="cockpit__title">城市运行数据驾驶舱</h1>
+      <p class="cockpit__subtitle">示例数据 · 模板骨架：替换 data-slot 内容并接入 artifactApp 取数</p>
+    </div>
+    <svg class="cockpit__cloud" width="86" height="26" viewBox="0 0 86 26" fill="none" aria-hidden="true" style="flex:none;opacity:.6">
+<path d="M6 18c0-5 4-9 9-9 1-5 6-8 11-7 3-3 8-3 11 0 5-1 10 2 11 7 5 0 9 4 9 9" stroke="#3a5a5c" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M14 22h52M22 25h36" stroke="#3a5a5c" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
+<circle cx="70" cy="10" r="2.2" fill="#2563eb" opacity=".7"/>
+</svg>
+    <div class="cockpit__clock" id="cockpit-clock">--</div>
+  </header>
+  <section class="kpis" data-slot="kpis" aria-label="核心指标">
+    <article class="kpi">
+      <div class="kpi__label">今日办件</div>
+      <div class="kpi__value">1,284<span class="kpi__unit">件</span></div>
+      <div class="kpi__delta is-up">▲ 12.6% 较昨日</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi__label">按期办结率</div>
+      <div class="kpi__value">96.8<span class="kpi__unit">%</span></div>
+      <div class="kpi__delta is-up">▲ 2.1pt 较上月</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi__label">在办事项</div>
+      <div class="kpi__value">342<span class="kpi__unit">件</span></div>
+      <div class="kpi__delta is-down">▼ 8 件 较昨日</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi__label">群众满意度</div>
+      <div class="kpi__value">98.2<span class="kpi__unit">%</span></div>
+      <div class="kpi__delta is-up">▲ 0.4pt 较上月</div>
+    </article>
+  </section>
+  <main class="grid">
+    <section class="panel panel--l1">
+      <h2 class="panel__title">月度办件趋势</h2>
+      <div class="panel__body"><div class="chart" id="chart-trend" data-slot="charts"></div></div>
+    </section>
+    <section class="panel panel--c">
+      <h2 class="panel__title">区域办件与办结率</h2>
+      <div class="panel__body"><div class="chart" id="chart-main" data-slot="charts"></div></div>
+    </section>
+    <section class="panel panel--r1">
+      <h2 class="panel__title">热门事项排行</h2>
+      <div class="panel__body"><ol class="rank" id="rank-list" data-slot="table"></ol></div>
+    </section>
+    <section class="panel panel--l2">
+      <h2 class="panel__title">事项分类构成</h2>
+      <div class="panel__body"><div class="chart" id="chart-bar" data-slot="charts"></div></div>
+    </section>
+    <section class="panel panel--r2">
+      <h2 class="panel__title">按期办结率</h2>
+      <div class="panel__body"><div class="chart" id="chart-gauge" data-slot="charts"></div></div>
+    </section>
+  </main>
+  <footer class="cockpit__footer" data-slot="footer">
+    <span>数据来源：模板示例（静态演示数据，接入时替换为 artifactApp.query 真实取数并挂真实血缘）</span>
+    <span id="asof">更新时间：--</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* 示例数据（静态演示）。真实驾驶舱：用 artifactApp.query / callApi 取数后替换，
+     并按制作技能硬规则 10 给每个语义块挂真实血缘属性。 */
+  var DEMO = {
+    months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+    trend: [820,760,910,980,1040,1120,1090,1180,1260,1230,1310,1284],
+    regions: ['城东区','城西区','城南区','城北区','高新区','滨湖区'],
+    regionDone: [312,287,265,241,356,223],
+    regionRate: [96.2,95.1,97.4,94.8,98.1,96.6],
+    categories: ['民生服务','城市管理','市场监管','生态环境','交通运输'],
+    categoryCount: [428,316,254,187,99],
+    rank: [
+      { name: '社保待遇资格认证', value: 356 },
+      { name: '居住证签注办理', value: 291 },
+      { name: '医保异地就医备案', value: 244 },
+      { name: '公积金提取申请', value: 208 },
+      { name: '不动产登记查询', value: 185 }
+    ],
+    onTimeRate: 96.8
+  };
+  var css = function (name, fallback) {
+    var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value === '' ? fallback : value;
+  };
+  var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+  var now = new Date();
+  var stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var clock = document.getElementById('cockpit-clock');
+  if (clock) clock.innerHTML = stamp + '<br>示例数据 · 模板骨架';
+  var asof = document.getElementById('asof');
+  if (asof) asof.textContent = '更新时间：' + stamp;
+  var axis = {
+    axisLine: { lineStyle: { color: css('--chart-axis', 'rgba(140,160,200,.35)') } },
+    axisLabel: { color: css('--text-2', '#8ea0c8'), fontSize: 10 },
+    splitLine: { lineStyle: { color: css('--chart-grid', 'rgba(140,160,200,.14)') } }
+  };
+  var tip = { trigger: 'axis', backgroundColor: css('--panel-bg', '#0b101c'), borderColor: css('--panel-border', 'rgba(120,150,200,.3)'), textStyle: { color: css('--text-1', '#e6edf7'), fontSize: 11 } };
+  function renderCharts() {
+    if (!window.artifactApp || typeof window.artifactApp.chart !== 'function') return;
+    var accent = css('--accent', '#00d8ff');
+    var accent2 = css('--accent-2', '#3b82f6');
+    var accent3 = css('--accent-3', '#8b5cf6');
+    artifactApp.chart(document.getElementById('chart-trend'), {
+      tooltip: tip, grid: { left: 34, right: 12, top: 18, bottom: 24 },
+      xAxis: Object.assign({ type: 'category', data: DEMO.months, boundaryGap: false }, axis),
+      yAxis: Object.assign({ type: 'value' }, axis),
+      series: [{ type: 'line', data: DEMO.trend, smooth: true, symbol: 'none', lineStyle: { width: 2, color: accent, shadowBlur: 8, shadowColor: accent }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: accent }, { offset: 1, color: 'transparent' }] }, opacity: 0.22 } }]
+    });
+    artifactApp.chart(document.getElementById('chart-main'), {
+      tooltip: tip, legend: { data: ['办件量','按期办结率'], textStyle: { color: css('--text-2', '#8ea0c8'), fontSize: 10 }, top: 0, right: 4 },
+      grid: { left: 38, right: 38, top: 30, bottom: 24 },
+      xAxis: Object.assign({ type: 'category', data: DEMO.regions }, axis),
+      yAxis: [Object.assign({ type: 'value', name: '件', nameTextStyle: { color: css('--text-3', '#6b7a99'), fontSize: 9 } }, axis), Object.assign({ type: 'value', name: '%', min: 90, max: 100, nameTextStyle: { color: css('--text-3', '#6b7a99'), fontSize: 9 }, splitLine: { show: false } }, axis)],
+      series: [
+        { name: '办件量', type: 'bar', data: DEMO.regionDone, barWidth: '42%', itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: accent }, { offset: 1, color: accent2 }] }, borderRadius: [3, 3, 0, 0] } },
+        { name: '按期办结率', type: 'line', yAxisIndex: 1, data: DEMO.regionRate, smooth: true, symbol: 'circle', symbolSize: 5, lineStyle: { width: 2, color: accent3 }, itemStyle: { color: accent3 } }
+      ]
+    });
+    artifactApp.chart(document.getElementById('chart-bar'), {
+      tooltip: tip, grid: { left: 66, right: 26, top: 10, bottom: 18 },
+      xAxis: Object.assign({ type: 'value' }, axis),
+      yAxis: Object.assign({ type: 'category', data: DEMO.categories.slice().reverse() }, axis),
+      series: [{ type: 'bar', data: DEMO.categoryCount.slice().reverse(), barWidth: '46%', itemStyle: { color: accent2, borderRadius: [0, 3, 3, 0] }, label: { show: true, position: 'right', color: css('--text-2', '#8ea0c8'), fontSize: 10 } }]
+    });
+    artifactApp.chart(document.getElementById('chart-gauge'), {
+      series: [{
+        type: 'gauge', startAngle: 210, endAngle: -30, min: 0, max: 100, radius: '92%', center: ['50%', '58%'],
+        progress: { show: true, width: 10, itemStyle: { color: accent } },
+        axisLine: { lineStyle: { width: 10, color: [[1, css('--track', 'rgba(140,160,200,.18)')]] } },
+        axisTick: { show: false }, splitLine: { show: false },
+        axisLabel: { color: css('--text-3', '#6b7a99'), fontSize: 9, distance: -18 },
+        pointer: { show: false },
+        title: { show: true, offsetCenter: [0, '34%'], color: css('--text-2', '#8ea0c8'), fontSize: 11 },
+        detail: { valueAnimation: true, offsetCenter: [0, '2%'], fontSize: 24, fontWeight: 700, color: css('--text-1', '#e6edf7'), formatter: '{value}%' },
+        data: [{ value: DEMO.onTimeRate, name: '按期办结率' }]
+      }]
+    });
+  }
+  var rankList = document.getElementById('rank-list');
+  if (rankList) {
+    var max = DEMO.rank[0].value;
+    rankList.innerHTML = DEMO.rank.map(function (item, index) {
+      return '<li class="rank__item"><div class="rank__row"><span class="rank__no">' + (index + 1) + '</span><span class="rank__name">' + item.name + '</span><span class="rank__value">' + item.value + ' 件</span></div><div class="rank__bar"><div class="rank__fill" style="width:' + Math.round(item.value / max * 100) + '%"></div></div></li>';
+    }).join('');
+  }
+  if (window.artifactApp && typeof window.artifactApp.ready === 'function') window.artifactApp.ready();
+  renderCharts();
+})();
+</script>
+
+</body>
+</html>

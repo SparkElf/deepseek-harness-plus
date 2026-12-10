@@ -37,12 +37,14 @@ import {
   OpenCockpitHub,
   PREVIEW_PATH,
   RENDER_PATH,
+  STYLES_PATH,
   TEMPLATES_PATH,
   TOKEN_PATH,
 } from './open-hub.ts'
 import { registerShareRoutes } from './share-routes.ts'
 import { ShareStore } from './shares.ts'
-import { assertCockpitHtml, cockpitCsp, injectCockpitRuntime, isHostedCockpit } from './templates.ts'
+import { listCockpitStyles, readCockpitStyleHtml, resolveDefaultStyle } from './styles.ts'
+import { assertCockpitHtml, cockpitCsp, cockpitDocumentTheme, injectCockpitRuntime, isHostedCockpit } from './templates.ts'
 import { registerCockpitTools } from './tools.ts'
 
 export const Config = ConfigSchema
@@ -55,6 +57,7 @@ export * from './ask.ts'
 export * from './open-hub.ts'
 export * from './share-routes.ts'
 export * from './shares.ts'
+export * from './styles.ts'
 export * from './templates.ts'
 
 /** Cordis plugin name. */
@@ -102,7 +105,7 @@ class PermissionCache {
 const buildSkill = () => ({
   name: SKILL_NAME,
   description:
-    '根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含模板选择、data-slot 填写、块血缘 data-provenance、问一问开关、artifactApp 运行时约束、HTML 文件预览和发布前用户确认。',
+    '根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含业务模板与风格模板选择（默认 tech-blue）、data-slot 填写、块血缘属性、问一问开关、artifactApp 运行时约束、HTML 文件预览和发布前用户确认。',
   summary: '制作数据驾驶舱/大屏看板并发布',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: SKILL_NAME,
@@ -219,6 +222,22 @@ export function apply(ctx: Context, config: ConfigValues): void {
     },
   }), 'artifact-app: templates route')
 
+  // Bundled visual style skeletons. Local package files: no DataOps call, no credential.
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: STYLES_PATH,
+    handler: async (request, response) => {
+      if (request.method !== 'GET') { writeJson(response, 405, { error: 'GET only' }); return }
+      try {
+        const items = await listCockpitStyles()
+        resolveDefaultStyle(items, config.defaultStyle)
+        writeJson(response, 200, { items, defaultStyle: config.defaultStyle })
+      } catch (error) {
+        writeJson(response, 500, { error: error instanceof Error ? error.message : String(error) })
+      }
+    },
+  }), 'artifact-app: styles route')
+
   // External cockpit registry list proxy. The browser holds no DataOps token; only the
   // sanitized registry fields reach it. Registration/management stays in the DataOps portal.
   ctx.effect(() => ctx.webServer.register({
@@ -297,17 +316,22 @@ export function apply(ctx: Context, config: ConfigValues): void {
         const url = new URL(request.url ?? '/', 'http://dsh.internal')
         const rest = url.pathname.slice(RENDER_PATH.length).replace(/^\/+/u, '')
         const id = decodeURIComponent(rest)
-        // Two address forms: `<appId>` renders a published cockpit and `template/<id>` renders a
-        // template skeleton. Reject anything else so neither branch can read outside its id.
+        // Three address forms: `<appId>` renders a published cockpit, `template/<id>` a DataOps
+        // template skeleton, `style/<id>` a bundled visual style. Reject anything else so no
+        // branch can read outside its id.
         const templatePrefix = 'template/'
         const templateId = id.startsWith(templatePrefix) ? id.slice(templatePrefix.length) : undefined
-        const targetId = templateId ?? id
+        const stylePrefix = 'style/'
+        const styleId = id.startsWith(stylePrefix) ? id.slice(stylePrefix.length) : undefined
+        const targetId = templateId ?? styleId ?? id
         if (targetId === '' || targetId.includes('/') || targetId.includes('\\') || targetId.includes('..') || targetId.startsWith('.')) {
           writeJson(response, 400, { error: '缺少驾驶舱 id' }); return
         }
         let body: { html: string; templateId?: string | null }
         let isComponent = false
-        if (templateId === undefined) {
+        if (styleId !== undefined) {
+          body = { html: await readCockpitStyleHtml(styleId) }
+        } else if (templateId === undefined) {
           body = await api.getAppHtml(targetId)
         } else {
           const meta = await api.getTemplate(targetId)
@@ -332,6 +356,7 @@ export function apply(ctx: Context, config: ConfigValues): void {
         const withRuntime = injectCockpitRuntime(resolvedHtml, {
           runtimeJs: await runtime(),
           ...(config.injectRuntime ? { echartsJs: await echarts() } : {}),
+          theme: cockpitDocumentTheme(resolvedHtml),
         })
         response.writeHead(200, {
           'content-type': 'text/html; charset=utf-8',

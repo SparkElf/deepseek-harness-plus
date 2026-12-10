@@ -40,6 +40,10 @@ interface InputTriggersLike {
 /** Reference source id shared by the chip codec and the inserted reference. */
 const REFERENCE_SOURCE = 'dataops-artifact-app'
 
+/** Asset kinds a cockpit reference can carry; anything else degrades to app. */
+const referenceAssetKind = (value: unknown): 'app' | 'template' | 'style' =>
+  value === 'template' || value === 'style' ? value : 'app'
+
 /** Tab id shared by registration, the bridge and the tools. */
 export const ARTIFACT_TAB_TYPE = 'dataops-artifact-apps'
 /** File viewer id. */
@@ -142,7 +146,7 @@ export function apply(ctx: ClientContext): void {
                 const parsed = JSON.parse(ref) as { assetKind?: unknown; id?: unknown; name?: unknown; catalog?: unknown }
                 return '引用驾驶舱：\n\n```cockpit-ref\n' + JSON.stringify({
                   kind: REFERENCE_SOURCE,
-                  assetKind: parsed.assetKind === 'template' ? 'template' : 'app',
+                  assetKind: referenceAssetKind(parsed.assetKind),
                   id: parsed.id,
                   name: parsed.name,
                   catalog: parsed.catalog ?? null,

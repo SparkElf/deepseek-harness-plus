@@ -9,6 +9,9 @@
  * @module templates
  */
 
+/** Color scheme a cockpit document renders with; dark is the historical default. */
+export type CockpitTheme = 'dark' | 'light'
+
 /** One failed contract check. */
 export class TemplateContractError extends Error {
   readonly code = 'TEMPLATE_CONTRACT_MISSING'
@@ -35,6 +38,27 @@ const HOSTED_META_PATTERN = /<meta(?=[^>]*\bname\s*=\s*["']artifact-app-hosted["
 /** Whether one cockpit document declares itself a hosted external-BI pure embed. */
 export function isHostedCockpit(html: string): boolean {
   return HOSTED_META_PATTERN.test(html)
+}
+
+/** Optional theme declaration: `<meta name="artifact-app-theme" content="dark|light">`. */
+const THEME_META_PATTERN = /<meta(?=[^>]*\bname\s*=\s*["']artifact-app-theme["'])(?=[^>]*\bcontent\s*=\s*["'](dark|light)["'])[^>]*>/iu
+/** Fallback theme declaration: the static `<html data-artifact-theme="dark|light">` attribute. */
+const HTML_THEME_PATTERN = /<html[^>]*\bdata-artifact-theme\s*=\s*["'](dark|light)["'][^>]*>/iu
+
+/**
+ * Resolve the theme a cockpit document declares.
+ *
+ * The meta tag wins over the html attribute; documents without either stay dark,
+ * which keeps every pre-existing cockpit rendering exactly as before.
+ * @param html - cockpit document text.
+ * @returns the declared theme, defaulting to dark.
+ */
+export function cockpitDocumentTheme(html: string): CockpitTheme {
+  const meta = THEME_META_PATTERN.exec(html)
+  if (meta !== null) return meta[1].toLowerCase() as CockpitTheme
+  const attribute = HTML_THEME_PATTERN.exec(html)
+  if (attribute !== null) return attribute[1].toLowerCase() as CockpitTheme
+  return 'dark'
 }
 
 /**
@@ -65,23 +89,33 @@ export function assertCockpitHtml(html: string, maxBytes: number): void {
 /** Keep an inline script from closing its own tag. */
 const inlineScript = (source: string): string => source.replace(/<\/script/giu, '<\\/script').replace(/<!--/gu, '<\\!--')
 
-/** Theme reset prepended to every rendered document. */
-const THEME_RESET = `<style id="dsh-artifact-app-theme">
+/** Theme reset prepended to every rendered document, one variant per color scheme. */
+const THEME_RESETS: Record<CockpitTheme, string> = {
+  dark: `<style id="dsh-artifact-app-theme">
 :root{color-scheme:dark}
 html,body{margin:0;width:100%;height:100%;background:#060a14;color:#e6edf7;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 body{overflow:auto}
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:rgba(120,150,200,.35);border-radius:4px}
-</style>`
+</style>`,
+  light: `<style id="dsh-artifact-app-theme">
+:root{color-scheme:light}
+html,body{margin:0;width:100%;height:100%;background:#f5f7fb;color:#1f2937;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{overflow:auto}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(100,116,139,.35);border-radius:4px}
+</style>`,
+}
 
 /**
  * Inject the theme reset, ECharts and the artifact runtime into a cockpit document.
  * @param html - validated document.
- * @param options - runtime sources; `echartsJs` is omitted when ECharts injection is off.
+ * @param options - runtime sources; `echartsJs` is omitted when ECharts injection is off;
+ * `theme` defaults to the document's own declaration (dark when undeclared).
  * @returns the document the render route serves.
  */
-export function injectCockpitRuntime(html: string, options: { runtimeJs: string; echartsJs?: string }): string {
-  const head = THEME_RESET
+export function injectCockpitRuntime(html: string, options: { runtimeJs: string; echartsJs?: string; theme?: CockpitTheme }): string {
+  const head = THEME_RESETS[options.theme ?? cockpitDocumentTheme(html)]
     + (options.echartsJs === undefined ? '' : '<script>' + inlineScript(options.echartsJs) + '</script>')
     + '<script>' + inlineScript(options.runtimeJs) + '</script>'
   if (/<\/head\s*>/iu.test(html)) return html.replace(/<\/head\s*>/iu, (match) => head + '\n' + match)

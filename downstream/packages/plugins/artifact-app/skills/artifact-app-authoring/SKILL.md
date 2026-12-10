@@ -1,7 +1,7 @@
 ---
 name: artifact-app-authoring
 summary: 制作数据驾驶舱/大屏看板并发布
-description: 根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含模板选择、data-slot 填写、块血缘 data-provenance、问一问开关、artifactApp 运行时约束、托管外部 BI 纯全幅忠实嵌入（artifact-app-hosted）、HTML 文件预览和发布前用户确认；没有用户明确同意不得发布。
+description: 根据数据资源制作驾驶舱 / 大屏 / 看板，或修改已有驾驶舱时使用。包含业务模板与风格模板选择（默认 tech-blue）、data-slot 填写、块血缘属性、问一问开关、artifactApp 运行时约束、托管外部 BI 纯全幅忠实嵌入（artifact-app-hosted）、HTML 文件预览和发布前用户确认；没有用户明确同意不得发布。
 metadata:
   permissions:
     - artifact-app:create
@@ -22,7 +22,7 @@ metadata:
 
 ## 二、硬规则
 
-1. **先选模板，不要从零写 HTML。** 先 `artifact_template_list`，按业务场景选一个；再 `artifact_template_get` 拿骨架和 `data-slot` 契约。托管外部 BI 驾驶舱除外——不选模板、不写自有布局，见硬规则 12。
+1. **先选模板，不要从零写 HTML。** 先 `artifact_template_list`，按业务场景选一个；再 `artifact_template_get` 拿骨架和 `data-slot` 契约。用户指定视觉风格（科技蓝黑/淡雅白底/红金/国风科技融合）或没有合适的业务模板时，改用本地风格模板库：`artifact_style_list` → `artifact_style_get`（用户没指定风格时用默认 tech-blue），见「二·补 2」。托管外部 BI 驾驶舱除外——不选模板、不写自有布局，见硬规则 12。
 2. **只填 `data-slot`。** 不改 `window.artifactApp` 运行时，不删 required markers，不改模板的布局与 CSS 变量。
 3. **HTML 写到固定目录**：`/workspace/artifact-apps/<slug>.html`，文件头必须有
    `<meta name="artifact-app" content="cockpit">`，
@@ -66,6 +66,22 @@ metadata:
 - 组件是**参考代码**，不是可实例化模板：不要把组件 id 当 `template_id` 传给 `cockpit_publish` / `cockpit_preview`。
 - 改造模板已有组件时，优先在模板实现上改，不要整段替换。
 
+## 二·补 2、风格模板库（artifact_style_list / artifact_style_get）
+
+插件内置四套**自包含单文件 HTML 风格骨架**，共享同一套布局栅格（页头 + 4 KPI 卡 + 三列两行栅格 + 页脚），只有配色/字体/圆角 token 与装饰层不同。素材全部自绘（MIT），不内置地图。
+
+| 风格 id | 名称 | 主题 | 适用场景 |
+| --- | --- | --- | --- |
+| `tech-blue` | 科技蓝黑（默认） | 深色 | 城运 / 应急 / 公安态势 |
+| `elegant-white` | 淡雅白底 | 浅色 | 领导驾驶舱 / 日常办公投屏 |
+| `red-gold` | 红金主题 | 深色 | 党建 / 组织 / 宣传 |
+| `fusion` | 国风科技融合 | 浅色 | 文旅 / 城市形象（宣纸白 + 墨青 + 数据光效） |
+
+- **怎么选**：用户点名视觉风格 → 按上表映射；没点名 → 默认 `tech-blue`（部署可用 `defaultStyle` 配置改默认）。业务模板（DataOps）优先覆盖业务口径；风格骨架解决「长什么样」。
+- **怎么填**：`artifact_style_get` 返回完整 HTML。替换 `data-slot` 区域与 DEMO 静态数据为 `artifactApp.query` / `callApi` 真实取数；每个语义块按硬规则 10 挂真实血缘属性。保留共享栅格、token 层与 `artifactApp` 契约标记；head 的 `artifact-app-theme` meta 与 `artifact-app-style` meta 不要删——宿主按它注入对应深/浅主题重置。
+- **边界**：风格 id 不是 DataOps `template_id`，不要把 `tech-blue` 等传给 `cockpit_publish` 的 `template_id`；发布时 `template_id` 只填真实业务模板（可不填）。
+- **地图**：风格骨架不内置地图。需要地图时用合规源（天地图/民政部 geojson）并标注审图号，涉国界线须符合规范；不得内嵌未过审的地图素材。
+
 ## 三、禁止
 
 - 直接 `fetch('/api/...')`、手写 `Authorization`、读取或打印 token。
@@ -81,7 +97,7 @@ metadata:
 ## 四、流程
 
 1. **确认资源与口径**：复用 `dataops-query` 的选表策略；`describe_resource` 看字段，`execute_sql` 聚合确认口径；不要拉明细全量。
-2. **选模板**：`artifact_template_list` → 按场景选一个 → `artifact_template_get`。
+2. **选模板**：`artifact_template_list` → 按场景选一个 → `artifact_template_get`；用户指定视觉风格或无合适业务模板时走风格库：`artifact_style_list` → `artifact_style_get`（默认 tech-blue）。
 3. **写 HTML**：在模板上填 `data-slot` 内容（KPI、图表容器、表格、榜单）、查询调用与 ECharts option。
 4. **写文件**：写到 `/workspace/artifact-apps/<slug>.html`，带 `artifact-app` 标记。
 5. **预览**：从文件树打开这个 HTML。插件文件查看器会自动建/复用草稿并渲染真实数据；不要另调预览工具（没有 `cockpit_preview`）。
@@ -140,6 +156,7 @@ artifactApp.every(artifactApp.config.refreshIntervalSeconds * 1000, async () => 
 - 警务：警情态势 / 案件侦办 / 治安巡防 / 重点人员场所管控。
 - 商业：经营大屏 / 通行运营 / 投资与项目 / 销售经营。
 - 没有现成业务主题：`blank`。
+- 视觉风格轴（与业务模板正交）：科技蓝黑 `tech-blue` / 淡雅白底 `elegant-white` / 红金 `red-gold` / 国风科技融合 `fusion`；用户没指定用默认 `tech-blue`。
 
 按「用户打开这个驾驶舱想问的问题」选，不按图表类型选。
 
