@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useEffect, useRef, useState } from 'react'
 import { VscChevronDown, VscDatabase } from 'react-icons/vsc'
 import type { ConnectionConfig } from '../types.ts'

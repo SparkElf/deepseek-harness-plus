@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { loadCatalog, loadObjectDetails, previewObjectPage, runQuery, testConnection } from './drivers.ts'
 import { WorkbenchStore } from './store.ts'
 import type {

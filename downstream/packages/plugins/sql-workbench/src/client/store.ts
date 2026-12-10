@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createContext, useContext } from 'react'
 import { createStore, useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'

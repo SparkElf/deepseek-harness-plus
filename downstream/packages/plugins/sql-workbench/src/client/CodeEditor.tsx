@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useEffect, useRef } from 'react'
 import { basicSetup } from 'codemirror'
 import { defaultKeymap, historyKeymap } from '@codemirror/commands'
