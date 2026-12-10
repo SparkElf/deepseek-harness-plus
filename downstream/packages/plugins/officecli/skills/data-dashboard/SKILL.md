@@ -1,420 +1,99 @@
 ---
 name: data-dashboard
-description: "Use this skill to build a multi-element Excel dashboard — Dashboard sheet on open, multiple formula-driven KPI cards, multiple charts, sparklines, and conditional formatting — from CSV or tabular input. Trigger on: 'dashboard', 'KPI dashboard', 'analytics dashboard', 'executive dashboard', 'metrics dashboard', 'CSV to dashboard', 'data visualization'. Output is a single .xlsx. Scene-layer on excel: inherits every xlsx hard rule. DO NOT invoke for: a single budget tracker / one-sheet CSV-with-formatting (use xlsx), a 3-statement / DCF / LBO financial model (use financial-model), a weekly report with at most 1 chart and fewer than 10 rows (use xlsx). 万相企业表格模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。"
+summary: 数据报告的可选 HTML 单页导出（默认询问，偏好开启自动附加）
+description: "Optional HTML export of a genui data report: one self-contained-or-CDN single-file HTML page, freely composed by the AI from the data (bento grid + gradient glow + interactive ECharts + attribution evidence chips + detail sparklines + risk cards + method & limits footer). NOT a default output of data analysis and NOT a resident dashboard skill. Use ONLY when (a) the user explicitly asks for an HTML report/page — trigger on: 'HTML 报告', 'HTML 看板', 'HTML 数据看板', '单页报告', '网页版报告', 'html report', 'html dashboard', 'export report as html', 'beautiful html page' — or (b) the host data-report preference prompt directs it: setting 「默认启用 HTML 数据看板汇报」 OFF (default) = end data-analysis answers with one short offer question and generate only after the user agrees; ON = attach the HTML report automatically alongside the in-chat answer. Assets come from a pinned tri-state supply (personal CDN / team proxy / offline inline) via scripts/resolve-assets.mjs; never bundle big libraries into the skill. 万相品牌：主色 #2563EB、中文微软雅黑、白底为主、蓝色只做高亮。"
 ---
 
-# Data Dashboard (scene-layer on excel)
+# Data Dashboard · 可选 HTML 导出（genui 报告的导出形态）
 
-## 万相企业模板与品牌约束（优先于本技能其余内容）
+数据类任务的**主汇报永远是对话内的 genui 回答**；本技能只负责它的可选导出形态——一份 AI 按数据自由排版的单页 HTML 图文并茂报告。不是固定 slide 模板，不是常驻看板技能，默认不触发。
 
-1. **默认模板**：无用户模板时使用万相企业表格版式——A4 横向或 16:9 屏幕阅读、首行品牌表头、冻结首行、列宽随内容、设置打印区域与统一页脚；不要留下空白 `Sheet1` 或默认模板痕迹。
-2. **字体**：中文标题「微软雅黑」加粗，正文「微软雅黑」10–11pt；英文/数字用 `Segoe UI`；禁止默认 Calibri。用户提供企业模板时跟随模板字体。
-3. **品牌色**：主色 `#2563EB`（表头、关键指标），深蓝 `#1D4ED8`，浅蓝底 `#EFF4FF`；正文 `#1F2937`，次要 `#4B5563`；背景 `#F5F7FB`，白卡片 `#FFFFFF`，边框 `#E6EBF2`；语义色只用于状态：绿 `#16A34A`、红 `#DC2626`、紫 `#7C3AED`。**禁止彩虹配色**，一张表/图不超过 2 个强调色。
-4. **表格**：表头 `#2563EB` 底 + 白色加粗字；斑马纹用 `#F5F7FB`；合计行加粗并加顶部边框；数字右对齐，单位写在表头；金额/百分比用固定 number format，不要写成文本。
-5. **图表**：单一主色 + 一个强调色，同一图表不超过 3 个系列；网格线 `#E6EBF2`；不要 3D、阴影、渐变。
-6. **技能边界**：创建与修改 `.xlsx` 统一走 `officecli`；禁止改用 `office-xlsx`、openpyxl、xlsxwriter 等通用技能另起工作簿。交付前确认无 Calibri、无彩虹色、无空白默认工作表。
+## 1. 触发与交互（先读这段）
 
+| 偏好状态 | 行为 |
+|---|---|
+| 用户显式要求 HTML 报告 | 直接生成，无需询问 |
+| 「默认启用 HTML 数据看板汇报」= 关（默认） | 数据类任务回答**末尾附一句简短询问**（是否生成 HTML 美观单页报告）；用户同意后才调用本技能。纯文档/编码/闲聊任务不问 |
+| 「默认启用 HTML 数据看板汇报」= 开 | 数据类任务在 genui 汇报之外**自动附加** HTML 单文件报告并给出路径，不再询问 |
 
-A dashboard is not "a spreadsheet with charts". It is a composition: **one Dashboard sheet the user lands on** with formula-driven KPI cards, cell-range-linked charts, sparklines, and semantic conditional formatting. Everything else (raw data, aggregations) is upstream infrastructure the user should never need to open. This skill teaches the composition pattern. Everything about the xlsx engine — cells, formulas, batch JSON, shell quoting, validate, HTML preview — comes from `excel` and is not re-taught here.
+- 偏好开关在 设置 → Office 报告；host 会把当前偏好注入会话提示词，以注入文本为准。
+- 询问只问一次、一句话；用户拒绝或跳过即止，不追问、不擅自生成。
+- HTML 报告是**补充**，绝不替代对话内回答；对话内结论与 HTML 内容必须同源同数。
 
-## Setup（万相工作区）
+## 2. 工作流
 
-本工作区已由 `@sparkelf/dsh-officecli` 提供 `officecli` 工具：直接执行官方二进制。**不要运行 curl/PowerShell 安装脚本，也不要另装 OfficeCLI。** 需要确认能力时用 `officecli --help` / `officecli help xlsx`。
+1. **先完成数据分析与 genui 汇报**（结论、图表、归因都在对话内成立）。
+2. 按上表决定生成与否。生成时**按数据自由排版**：数据形态决定版式（时序→走势 bento；对照→条形/雷达；构成→环图；明细→表格+sparkline），不套固定模板。
+3. 写 HTML 源文件（如 `reports/<name>.html`），第三方库一律用 **vendor 标记占位**（§4），不手写 CDN 地址、不内联大库。
+4. 跑资产生成器解析三态供给：
+   ```bash
+   node <本技能目录>/scripts/resolve-assets.mjs reports/<name>.html --mode auto
+   # 团队内网：--mode team --team-origin http://<门户origin>
+   # 离线/分享：--mode offline（可加 --team-origin 优先走内网源）
+   # 保留源文件另存：--out reports/<name>.final.html
+   ```
+   `<本技能目录>` 即技能 catalog 给出的 resourceBase 目录（`officecli load_skill data-dashboard` 返回本文件，同目录含 `scripts/` 与 `references/`）。
+5. **QA 门禁**（§5）全过才算完成。
+6. 交付：`present` HTML 文件 + 回答中给出路径；一句话说明形态（在线引用/自包含）与数据口径。
 
-## ⚠️ Help-First Rule
+## 3. HTML 形态要求（自由排版，但这些要素必须有）
 
-**When a prop name, enum value, or alias is uncertain, consult help before guessing.**
+参考解剖：`references/html-report-anatomy.md`（从已验证样例提炼的版式、token、sparkline/ECharts/reveal 模式）。本机已验证样例：`/root/projects/reports/a-share-weekly-insight-20261204.html`。
 
-```bash
-officecli help xlsx                          # element list
-officecli help xlsx chart                    # full schema for charts
-officecli help xlsx sparkline                # sparklines
-officecli help xlsx conditionalformatting    # all CF rule types
-```
+- **单页单文件**：一个 `.html` 交付物；CSS 内联 `<style>`；业务 JS 内联 `<script>`；第三方库按 §4 三态供给。
+- **bento 网格**：hero（渐变 lead 卡 + KPI 卡组）→ 不等宽 bento 图表面板（2fr:1fr / 1fr:1fr:1fr）→ 洞察 → 明细 → 风险 → footer；`max-width` 居中，≤900px 折单列。
+- **渐变光晕默认纯 CSS**：`linear-gradient` hero、conic/`@property` 旋转流光、aurora 光晕、shimmer 按需；0 依赖。群集/流体光效才按需引 three（§4），自写 boids/shader 优先。
+- **ECharts 交互图表**：tooltip/legend/resize 必须可用；每图有标题+副标题（口径/单位）；系列≤3、单一主色+一个强调色；涨跌语义色 绿 `#16A34A` / 红 `#DC2626`。
+- **归因证据**：每条洞察卡带证据 chip（`证据：…` 给出可复核的数字/来源）；引用外部资料给链接；无证据的推断标注「推断」。
+- **明细 sparkline**：明细表每行内联 SVG polyline（90×26 viewBox，min-max 归一化），仅时序数据有意义；截面数据不画 sparkline。
+- **风险与观察点**：风险卡组 + 进度条（`.bar>i` 宽度=程度），每条给参照数字。
+- **方法局限 footer**：数据来源、口径/单位、样本限制、免责声明、生成日期；这是报告可信度的一部分，不可省。
+- **万相品牌 token**：`--brand:#2563EB; --deep:#1D4ED8; --light:#EFF4FF; --ink:#1F2937; --mut:#4B5563; --bg:#F5F7FB; --card:#fff; --line:#E6EBF2; --up:#16A34A; --down:#DC2626; --purple:#7C3AED`；中文「微软雅黑」、数字 `tabular-nums`；白底为主，蓝色只做高亮/强调，禁止彩虹配色与大面积蓝底。
+- **动效克制**：`.reveal` + IntersectionObserver 入场即可；GSAP 仅在复杂编排时按需引入。Reveal.js/slide 形态只是可选演讲模式，不是默认。
+- 数字与对话内回答**同源同数**：HTML 里每个 KPI/图表数据都来自同一份分析结果，禁止另算一套。
 
-Help reflects the installed CLI version. When this skill and help disagree, **help wins**. DeferredAddKeys (`combosplit`, `holesize`) work on `add` only — see Reference.
+## 4. 资产三态供给（pinned，技能不 bundling 大库）
 
-## Mental Model & Inheritance
+库清单（各一类一个，版本 pin 死在生成器里）：
 
-This skill **inherits every xlsx hard rule** from `excel` — shell quoting, zero formula errors, visual delivery floor, batch JSON shape (`{"command":"set"|"add","path":...,"props":{...}}` — key is `command`, NOT `action`), batch JSON dotted-name rule, chart data-feed forms, batch+resident limits, `validate` discipline. Read excel first; honour those rules, do not re-teach them here.
+| 库 | 版本 | 用途 | vendor 标记 |
+|---|---|---|---|
+| ECharts full | 5.5.0 | 交互图表 | `<script data-vendor="echarts"></script>` |
+| marked | 12.0.2 | markdown 渲染（按需） | `<script data-vendor="marked"></script>` |
+| KaTeX | 0.16.10 | 公式（按需） | `<script data-vendor="katex"></script>` + `<link data-vendor="katex-css" rel="stylesheet">` |
+| GSAP + ScrollTrigger | 3.12.5 | 复杂动效（按需） | `<script data-vendor="gsap"></script>` + `<script data-vendor="gsap-scrolltrigger"></script>` |
+| three.js | 0.165.0 | 3D/群集/流体（按需，ESM） | `<script type="importmap" data-vendor="three-importmap"></script>`，业务代码 `<script type="module">` 里 `import * as THREE from 'three'` |
 
-**Reverse handoff — do NOT use this skill when:**
+三态（生成器 `--mode`）：
 
-- The ask is a **single-sheet CSV-with-formatting tracker** (no Dashboard sheet, no KPI cards, ≤ 1 chart) → go back to `excel`.
-- The ask is a **3-statement / DCF / LBO financial model** with blue-inputs / black-formulas / cross-sheet drivers → use `financial-model`.
-- The ask is a **weekly status report** with one SUMIF summary and one chart over < 10 rows → `excel`.
-
-This skill only accepts: "a Dashboard sheet the user opens first, multiple KPI cards, multiple charts, some CF / sparklines".
-
-## Shell & Execution Discipline
-
-→ see excel §Shell & Execution Discipline for the baseline (quoting, heredoc for `!`, incremental execution).
-
-Two increments specific to dashboards:
-
-- **Long chart `add` commands exceed 180 chars.** Always split across lines with trailing `\`; never pack a chart command onto a single line. The longer the command, the higher the chance a shell-escape bug hides inside it.
-- **Multi-instance counts use `query --json | jq length`, never `raw-get | grep -c`.** Example: `officecli query "$FILE" chart --json | jq '.data.results | length'` for "how many charts do I have?".
-
-## Core Principles
-
-Five non-negotiable principles. If any one is violated the output is not a dashboard, it is a spreadsheet that happens to have a chart.
-
-1. **Formula-driven KPIs.** Every KPI value on the Dashboard sheet is a formula — `SUM`, `AVERAGE`, `IFERROR((...-...)/...,0)`, whatever — referring to cells on the Data / Summary sheet. Never hardcode a computed number. When the underlying data changes tomorrow, KPIs update on open.
-
-2. **Cell-range references for charts.** Every chart series reads from a cell range: `series1.values="Sheet1!B2:B13"`. Inline `data="Revenue:100,200,300"` is for a 5-minute demo, not a delivered dashboard. The one exception: data requires an aggregation Excel cannot express (rare) — document the exception in a comment cell.
-
-3. **Dashboard-first architecture.** KPI label cells, KPI value cells, charts, sparklines all live on the **Dashboard** sheet — the single sheet a user lands on. Raw imports and `SUMIFS` rollups live on Data / Summary sheets, upstream of the Dashboard. The user should never need to switch tabs to find the answer.
-
-4. **Visible cells only for chart sources.** LibreOffice does not evaluate formulas in hidden columns or hidden sheets at render time. A chart whose `series1.values` points at a hidden-column `SUMIFS` renders blank. Pattern: aggregate into a **visible** Summary sheet, point charts at Summary cells, hide only helper columns that are not chart sources.
-
-5. **Data-size-aware complexity.** A 10-row dataset does not get 5 KPIs and 4 charts. A 200-row dataset does not get 1 KPI and 1 chart. Scale up the composition with the input (table in §Design Ideas). Overbuilding is as wrong as underbuilding.
-
-## Requirements
-
-All `excel` requirements apply (→ see excel §Requirements for Outputs). Dashboards add these:
-
-- **Dashboard sheet is the active tab on open.** Confirm 0-based sheet index with `officecli query "$FILE" sheet` BEFORE filling `activeTab="N"`. Never guess the index.
-- **`calc.fullCalcOnLoad=true`.** Set via `officecli set "$FILE" / --prop calc.fullCalcOnLoad=true`. Do NOT `raw-set` `<calcPr>` — it produces duplicate elements that fail validate.
-- **Refresh downstream cachedValue after every upstream edit.** `fullCalcOnLoad=true` schedules runtime recalc only; it does NOT refresh build-time `cachedValue`. After `set B=100 → set E==B+D → fix B=150`, E is stale until you re-issue E's formula (or close/reopen). Stale cache ships "Net Change = 0" to the board.
-- **Every chart has a descriptive title and every series has a name.** `"Series1"` in a legend is unfinished work.
-- **Every KPI value cell has a formula.** Verifiable: `officecli query "$FILE" 'Dashboard!:has(formula)' --json | jq '.data.results | length'` should equal your planned KPI count.
-- **Header row fill on every data sheet.** Data sheet, Summary sheet, and any secondary data sheet need row 1 filled (e.g., `fill=1F3864 + font.color=FFFFFF + font.bold=true`).
-- **10+ rows on Data sheet → ≥ 1 CF rule on a numeric column.** A 20-row table with zero visual scanning aid is a quality miss.
-- **Dashboard value columns sized to the widest expected cachedValue — not a fixed 22.** Rule of thumb at 24pt bold + currency numFmt: `width ≈ ceil((visible_chars + 2) × 1.3)`. A KPI holding `¥1,958,414,250` (14 visible chars with currency + commas) needs `width ≥ 28`; a 4-digit KPI still needs `width ≥ 22` as the floor. Hardcoding `22` for a 10+ digit KPI is how `###` ships to the user.
-- **Sparkline row height ≥ 20.** A sparkline in a default 15pt row is a flat squiggle — set `/Dashboard/row[N] height=22` (or 24 when paired with a 24pt KPI value cell in the same row).
-- **Print deliverables set `_xlnm.Print_Area` scoped to Dashboard** + hide non-Dashboard sheets + add `<pageSetup fitToPage/>`. Without all three, the print pipeline emits every sheet and Dashboard lands on page 2+. See §Print-ready delivery for the exact commands.
-
-## Quick Start
-
-Minimal viable dashboard: 12-month revenue CSV → 4 KPIs + 1 line chart + activeTab + fullCalcOnLoad. Adapt the numbers, don't copy-paste blind. Broken into phases so a single failed phase is obvious.
-
-**Phase 1 — Data sheet: create, import, format.**
-
-```bash
-FILE=my_dashboard.xlsx
-officecli create "$FILE"
-officecli import "$FILE" /Sheet1 --file sales.csv --header
-officecli set "$FILE" '/Sheet1/col[A]' --prop width=12
-officecli set "$FILE" '/Sheet1/col[B]' --prop width=15
-officecli set "$FILE" '/Sheet1/B2:B13' --prop numFmt='$#,##0'
-officecli set "$FILE" '/Sheet1/A1:B1' --prop fill=1F3864 --prop font.color=FFFFFF --prop font.bold=true
-```
-
-**Phase 2 — Dashboard sheet + one KPI card.**
-
-```bash
-officecli add "$FILE" / --type sheet --prop name=Dashboard
-officecli set "$FILE" '/Dashboard/col[A]' --prop width=22
-officecli set "$FILE" '/Dashboard/col[B]' --prop width=12
-officecli set "$FILE" /Dashboard/A1 --prop value="Total Revenue" --prop font.size=9 --prop font.color=666666 --prop bold=true
-officecli set "$FILE" /Dashboard/A2 --prop 'formula==SUM(Sheet1!B2:B13)' --prop numFmt='$#,##0' --prop font.size=24 --prop bold=true --prop font.color=2E7D32
-```
-
-**Phase 3 — Sparkline + chart.**
-
-```bash
-officecli add "$FILE" /Dashboard --type sparkline --prop cell=B2 --prop range='Sheet1!B2:B13' --prop type=line --prop color=4472C4 --prop highPoint=true --prop highMarkerColor=FF0000
-officecli add "$FILE" /Dashboard --type chart \
-  --prop chartType=line \
-  --prop title="Revenue Trend" \
-  --prop series1.name="Revenue" \
-  --prop series1.values='Sheet1!B2:B13' \
-  --prop series1.categories='Sheet1!A2:A13' \
-  --prop preset=dashboard --prop axisNumFmt='$#,##0' \
-  --prop x=0 --prop y=5 --prop width=10 --prop height=15
-```
-
-**Phase 4 — fullCalcOnLoad → activeTab (LAST) → close → validate.**
-
-```bash
-officecli set "$FILE" / --prop calc.fullCalcOnLoad=true
-
-# Resolve Dashboard's 0-based index from the actual sheet list — never hardcode.
-DASH_IDX=$(officecli query "$FILE" sheet --json \
-  | jq '[.data.results[].path] | index("/Dashboard")')
-officecli raw-set "$FILE" /workbook --xpath "//x:sheets" --action insertbefore \
-  --xml "<bookViews xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><workbookView activeTab=\"$DASH_IDX\" /></bookViews>"
-officecli close "$FILE"
-officecli validate "$FILE"
-```
-
-Verified end-to-end on a 12-row revenue CSV: `validate` reports no errors, Dashboard opens first, `Dashboard/A2.cachedValue` resolves (2,075,000 for the test data), chart renders with values linked.
-
-## Design Ideas
-
-Options, not templates. The user's data and audience drive the choices.
-
-### Layout patterns (pick one, stay consistent)
-
-**Pattern 1 — executive summary** (board packs): KPI strip A1:H4, charts stack from row 6.
-```
-┌ KPI1 │ KPI2 │ KPI3 │ KPI4 ┐  rows 1-4
-├──────┴──────┴──────┴──────┤
-│     Chart 1 (wide)        │  rows 6-18
-├───────────────┬───────────┤
-│   Chart 2     │  Chart 3  │  rows 20-32
-```
-
-**Pattern 2 — ops console** (live ops): KPIs down A:B, charts fill C:L.
-```
-│ KPI1 │                   │
-│ KPI2 │    Chart 1        │  rows 1-12
-│ KPI3 │                   │
-│ KPI4 ├───────────────────┤
-│ KPI5 │    Chart 2        │  rows 14-26
-```
-
-**Pattern 3 — scorecard** (≥ 6 KPIs, no dominant chart): grid of 2×3 cards (label / value / sparkline).
-```
-│ KPI1 │ KPI2 │ KPI3 │  rows 1-4
-│ KPI4 │ KPI5 │ KPI6 │  rows 5-8
-```
-
-### Complexity scaling by data size
-
-| Rows | KPIs | Charts | Sparklines | CF rules | Preset |
-|---|---|---|---|---|---|
-| < 10 | 1–2 | 1 | skip | 0–1 | `minimal` |
-| 10–50 | 2–3 | 2 | only if sequential time-series | 1–2 | `dashboard` |
-| 50–200 | 3–5 | 2–3 | only if sequential time-series | 2–3 | `dashboard` |
-| 200+ | 3–5 | 3 | only if sequential time-series | 3–4 | `dashboard` |
-
-### Chart type selection
-
-| Data pattern | Chart type | Notes |
+| 态 | 资产源 | 报告形态 |
 |---|---|---|
-| Trend over time, one series | `line` | Add `trendline=linear` to show direction on noisy series |
-| Trend over time, multiple components | `line` (multi-series) or `columnStacked` | Stacked when components sum to a meaningful total |
-| Comparison across categories in time order | `column` | Not `bar` — horizontal bars break left-to-right time reading |
-| Part-of-whole breakdown | `doughnut` | Prefer over `pie`: `chartType=pie` has a known LibreOffice blank-render regression |
-| Budget vs actual | `combo` with `combosplit=1` | First series as bars, rest as lines |
-| Correlation | `scatter` | X-axis via `categories` / `series1.categories` — `series1.xValues` is UNSUPPORTED |
+| `personal`（个人版·在线） | jsdelivr pinned URL | 引 URL，文件 ~50KB |
+| `team`（团队版·内网） | 万相静态代理 `/static/vendor/<lib>@<ver>/<file>`，manifest 供 SRI | 引代理 URL + `integrity`，~50KB |
+| `offline`（离线/内网离线/分享） | 生成时从对应源 fetch 后 inline（KaTeX woff2 字体转 data URL；three 走 importmap data URL） | 自包含单文件 |
+| `auto`（默认） | 给了 `--team-origin` 且 manifest 探测成功→team；否则→personal | 同上 |
 
-### Preset options
+规则：
+- **只写标记，不写地址**：源文件里第三方库一律 `data-vendor` 占位，地址/SRI/inline 全部由生成器落盘；重复运行幂等。
+- 团队 manifest 合同：`GET <origin>/api/static/vendor/manifest`（schemaVersion=1，libs→files→{bytes,sha256,integrity}）；探测 200 且所需库齐全才用团队源。
+- 按需引库：没有公式不引 KaTeX，没有复杂动效不引 GSAP，没有 3D 不引 three；光效默认纯 CSS。
+- 离线态 fetch 失败即报错退出，**不产出残缺报告**；无网环境先在有网环境生成 offline 版再带入。
+- 生成器输出 JSON 摘要（mode/resolved/warnings/bytes），把它当作资产门禁证据保留。
 
-`--prop preset=<name>` on every chart. Options: `minimal`, `dashboard`, `corporate`, `magazine`, `colorful`, `monochrome`, `dark`. Pick one and stay consistent across all charts on a single Dashboard — mixing presets reads as accidental.
+## 5. QA 门禁（REQUIRED — 全过才交付）
 
-### Conditional formatting — semantic colors
+**假设报告有问题，你的任务是找出来。** 用 ego-browser 打开产物实测（浏览器任务默认 ego-browser，先读该技能）：
 
-Four CF rule types; each uses `--type <shorthand>` at `add` time:
+1. **渲染门禁**：页面打开无 console error / pageerror；每个 ECharts 容器有可见图形（截图确认，不是「初始化了」）；sparkline 表格行行有走势；reveal 入场后内容可见。
+2. **资产门禁**：按生成器摘要核对——personal/team 态每个标记都解析成 URL（team 态带 integrity）；offline 态断网打开仍完整渲染（自包含，无外部请求）。
+3. **数据门禁**：抽查 ≥3 个 KPI/图表数值与对话内回答一致；证据 chip 的数字可复核；footer 口径/来源/局限齐全。
+4. **品牌门禁**：白底为主、主色 #2563EB、中文微软雅黑、无彩虹配色、无大面积蓝底；≤900px 视口折单列不破版。
+5. **交互门禁**：tooltip/legend/锚点导航可用；窗口 resize 图表自适应。
 
-| Intent | `--type` | Typical props |
-|---|---|---|
-| Magnitude bar (sales, spend) | `databar` | `sqref=B2:B13 color=4472C4` — explicit `min=0 max=<plausible>` recommended for predictable scaling, but omitting them is valid (defaults to data min/max) |
-| Heat map (rates, growth) | `colorscale` | `sqref=D2:D13 mincolor=FFCDD2 midcolor=FFFFFF maxcolor=C8E6C9` |
-| Status indicator | `iconset` | `sqref=E2:E13 iconset=3Arrows` — see help for the full enum |
-| Custom business rule | `formulacf` | `sqref=B2:B13 'formula=$B2>=100000' fill=C8E6C9 font.color=2E7D32` — `font.bold` works on CF too |
+任何一条失败：修源文件→重跑生成器→重测。截图存 gitignored `docs/evidence/.local/`。
 
-Semantic colors to stay consistent within a dashboard:
+## 6. 交付
 
-- good / positive: fill `C8E6C9`, font `2E7D32`
-- bad / negative: fill `FFCDD2`, font `C62828`
-- neutral: fill `F5F5F5`, font `666666`
-
-### KPI card anatomy
-
-A card is a label cell + a value cell. The label is small gray (font.size=9, font.color=666666, bold); the value is large bold (font.size=24, bold=true, numFmt, font.color signals tone). One row of light fill (e.g. `F0F4FF`) across the card area gives the "card" read without building merged-cell scaffolds. Value column width must be sized to the largest cachedValue — never narrower than 22, often 26–32 for 8+ digit currency (see Requirements).
-
-### Chart width budget by title length
-
-At the `dashboard` preset's default title font, the chart plot-box width (in column units) must stay ahead of the title string, or the title clips mid-word. Rule of thumb: `chart.width ≥ ceil(title.length × 0.18)`. A 35-character title ("Department: Year-End Headcount vs Attrition Rate") needs `width ≥ 7`; be safer and use 10–12. If the anchor cannot be widened, shorten the title to ≤ 25 characters — clipped titles in a board-ready deliverable are indefensible.
-
-`officecli get chart[N]` exposes numeric `width` (e.g. `width=480pt`) alongside `anchor` (e.g. `"A6:K21"`) at `.data.results[0].format`. Either is usable for Gate 2 — derive column span from anchor letters (A→K = 10 cols) when you need a column-unit budget.
-
-### Print-ready delivery (board-pack / investor-send / one-pager)
-
-Triggers: ask contains "print" / "一页" / "董事会" / "投资人". Four artefacts on the Dashboard sheet; non-Dashboard sheets hidden so the print pipeline emits one page only.
-
-```bash
-# 1. Print_Area scoped to Dashboard (xlnm convention).
-officecli add "$FILE" / --type namedrange --prop name=_xlnm.Print_Area --prop scope=Dashboard --prop 'refersTo=Dashboard!$A$1:$H$36'
-# 2. fit-to-page on Dashboard.
-officecli raw-set "$FILE" /Dashboard --xpath "//x:worksheet" --action prepend --xml '<sheetPr xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><pageSetUpPr fitToPage="1"/></sheetPr>'
-# 3. Landscape page setup.
-officecli raw-set "$FILE" /Dashboard --xpath "//x:sheetData" --action insertafter --xml '<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="1"/>'
-# 4. Hide non-Dashboard sheets — Print_Area scope alone does NOT stop the print pipeline from emitting every visible sheet.
-for S in Sheet1 Summary; do
-  officecli raw-set "$FILE" /workbook --xpath "//x:sheet[@name='$S']" --action setattr --xml "state=hidden" || true
-done
-```
-
-Delete any `Print_Area` set on Data / Summary sheets — conflicting scopes emit multi-page output.
-
-## QA (REQUIRED — Delivery Gate)
-
-**Assume there are problems. Your job is to find them.** A chart that was rendered does not mean a chart that was meaningful. "validate pass" is not delivery; "the Dashboard sheet reads like someone who knows the business made it" is delivery.
-
-### Minimum cycle before "done"
-
-Inherit the xlsx baseline (`view issues`, formula error queries, `validate`, HTML preview scan): → see excel §QA minimum cycle.
-
-Then run the dashboard-specific Delivery Gates. Each gate uses **COUNT-then-if** pattern with a `.data.*` wrapper — never chain `&& echo OK || echo FAIL`.
-
-**Gate 1 — KPI formula coverage.** Every planned KPI cell must carry a formula. Adjust `-lt 2` to your plan (4 KPIs → `-lt 4`).
-
-```bash
-KPI_FORMULAS=$(officecli query "$FILE" 'Dashboard!:has(formula)' --json | jq '.data.results | length')
-[ "$KPI_FORMULAS" -lt 2 ] && { echo "REJECT Gate 1: $KPI_FORMULAS formula cells on Dashboard"; exit 1; }
-```
-
-**Gate 2 — Chart count matches plan, every chart has data + plausible title width.**
-
-```bash
-CHART_COUNT=$(officecli query "$FILE" chart --json | jq '.data.results | length')
-[ "$CHART_COUNT" -lt 1 ] && { echo "REJECT Gate 2: zero charts"; exit 1; }
-col_num () { local c=$1 n=0; for ((k=0;k<${#c};k++)); do n=$((n*26+$(printf '%d' "'${c:$k:1}")-64)); done; echo "$n"; }
-for i in $(seq 1 "$CHART_COUNT"); do
-  JSON=$(officecli get "$FILE" "/Dashboard/chart[$i]" --json)
-  SC=$(echo "$JSON" | jq -r '.data.results[0].format.seriesCount // 0')
-  TITLE=$(echo "$JSON" | jq -r '.data.results[0].format.title // ""')
-  ANCHOR=$(echo "$JSON" | jq -r '.data.results[0].format.anchor // ""')
-  [ "$SC" = "0" ] || [ -z "$TITLE" ] && { echo "REJECT Gate 2: chart[$i] seriesCount=$SC title='$TITLE'"; exit 1; }
-  [ -z "$ANCHOR" ] && continue
-  LCOL=$(echo "${ANCHOR%%:*}" | sed 's/[0-9]*$//'); RCOL=$(echo "${ANCHOR##*:}" | sed 's/[0-9]*$//')
-  SPAN=$(( $(col_num "$RCOL") - $(col_num "$LCOL") + 1 ))
-  MIN=$(( (${#TITLE} * 18 + 99) / 100 ))
-  [ "$SPAN" -lt "$MIN" ] && { echo "REJECT Gate 2: chart[$i] title=${#TITLE} chars needs width ≥ $MIN, anchor spans $SPAN"; exit 1; }
-done
-```
-
-Narrower titles at preset `minimal` / `magazine` may clip earlier than the 0.18 factor — spot-check.
-
-**Gate 3 — Chart series names populated (no "Series1" in legend).**
-
-```bash
-for i in $(seq 1 "$CHART_COUNT"); do
-  BAD=$(officecli get "$FILE" "/Dashboard/chart[$i]" --json | jq '[.data.results[0].children[]? | select(.type == "series") | select((.format.name // "") | test("^Series[0-9]+$"; "i"))] | length')
-  [ "$BAD" -gt 0 ] && { echo "REJECT Gate 3: chart[$i] has $BAD auto-named series"; exit 1; }
-done
-```
-
-**Gate 4 — CF rules on Data sheet (10+ rows).**
-
-```bash
-CF_COUNT=$(officecli query "$FILE" conditionalformatting --json | jq '.data.results | length')
-[ "$CF_COUNT" -lt 1 ] && { echo "REJECT Gate 4: zero CF rules on 10+ row data sheet"; exit 1; }
-```
-
-Note: `query conditionalformatting` is the canonical element name; `query cf` returns 0 (not an alias).
-
-**Gate 5 — activeTab and fullCalcOnLoad set.** Compare against real Dashboard index (Dashboard-at-index-0 is a true pass).
-
-```bash
-DASH_IDX=$(officecli query "$FILE" sheet --json | jq '[.data.results[].path] | index("/Dashboard")')
-ACTIVE=$(officecli get "$FILE" /workbook --json | jq '.data.results[0].format.activeTab // -1')
-FULLCALC=$(officecli get "$FILE" /workbook --json | jq -r '.data.results[0].format["calc.fullCalcOnLoad"] // false')
-[ "$ACTIVE" != "$DASH_IDX" ] && { echo "REJECT Gate 5: activeTab=$ACTIVE Dashboard=$DASH_IDX"; exit 1; }
-[ "$FULLCALC" != "true" ] && { echo "REJECT Gate 5: calc.fullCalcOnLoad=$FULLCALC — stale caches will ship"; exit 1; }
-```
-
-**Gate 6 — Placeholder sweep.** No build-time tokens in rendered output.
-
-```bash
-LEAKS=$(officecli view "$FILE" text 2>/dev/null | grep -niE '\{\{|\$fy\$|<TODO>|xxxx|TBD' | wc -l | tr -d ' ')
-[ "$LEAKS" -gt 0 ] && { echo "REJECT Gate 6: $LEAKS placeholder tokens"; exit 1; }
-```
-
-**Gate 7 — Visual delivery floor (ported from xlsx).** Run `officecli view "$FILE" html` and Read the returned HTML path. Confirm:
-
-- No `###` in any Dashboard or Data cell (columns too narrow).
-- No truncated KPI labels, sheet tab names, or chart titles.
-- No placeholder tokens rendered as text (`$fy$24`, `{var}`, `<TODO>`, `xxxx`).
-- Pie / doughnut slices render with distinct fill colors (if collapsed in LibreOffice, verify in the user's target viewer before declaring broken — → see excel §Known Issues/Renderer caveats).
-- No empty chart anchors — every chart has a visible, plausible plot.
-- Dashboard sheet opens first (tab highlighted, active area scrolled to top).
-
-If `view html` is blocked (renderer conflict, headless, port busy), Gate 7 is still **mandatory** — run ALL fallback checks:
-
-```bash
-# a) Token / ### sweep.
-officecli view "$FILE" text 2>/dev/null | grep -nE '###|\{\{|<TODO>|\$fy\$|xxxx' && { echo "REJECT Gate 7: tokens or ### present"; exit 1; }
-# b) Per-KPI: cachedValue length × coef must fit col width. coef=0.55 fit-to-page, 0.85 otherwise.
-for CELL in A2 C2 E2 G2; do
-  CV=$(officecli get "$FILE" "/Dashboard/$CELL" --json | jq -r '.data.results[0].format.cachedValue // .data.results[0].text // ""')
-  W=$(officecli get "$FILE" "/Dashboard/col[${CELL%%[0-9]*}]" --json | jq -r '.data.results[0].format.width // 0')
-  CAP=$(echo "$W * 0.55" | bc -l | awk '{print int($1)}')
-  [ "${#CV}" -gt "$CAP" ] && { echo "REJECT Gate 7: $CELL '$CV' (${#CV} chars) > cap $CAP"; exit 1; }
-done
-# c) Rerun Gate 2 title × 0.18 ≤ anchor span.  d) Log which fallback was used and why.
-```
-
-Gate 7 must **NEVER** be skipped — skipping ships `###` to the user.
-
-If scene keywords include print / 一页 / board / 投资人 / 董事会, extend Gate 7 with a structural print-scope check:
-
-```bash
-if echo "$USER_REQ" | grep -qiE 'print|一页|投资人|董事会|board'; then
-  # Every non-Dashboard sheet must be hidden or veryHidden.
-  # query sheet --json carries the name in .preview (no .name/.state); visibility lives in
-  # each sheet's own get .format.hidden (absent => visible), so iterate + probe per sheet.
-  LEAKING=""
-  while IFS=$'\t' read -r SPATH SNAME; do
-    [ "$SNAME" = "Dashboard" ] && continue
-    HIDDEN=$(officecli get "$FILE" "$SPATH" --json | jq -r '.data.results[0].format.hidden // false')
-    [ "$HIDDEN" != "true" ] && LEAKING="$LEAKING $SNAME"
-  done < <(officecli query "$FILE" 'sheet' --json | jq -r '.data.results[] | [.path, .preview] | @tsv')
-  [ -n "$LEAKING" ] && { echo "REJECT Gate 7 print-scope: visible non-Dashboard sheet(s):$LEAKING — hide before delivery"; exit 1; }
-  # Dashboard must carry an explicit Print_Area named range.
-  PA=$(officecli query "$FILE" 'namedrange[name="_xlnm.Print_Area"]' --json | jq '.data.results | length')
-  [ "$PA" -ge 1 ] || { echo "REJECT Gate 7 print-scope: no _xlnm.Print_Area set"; exit 1; }
-fi
-```
-
-The user opens the file in their target viewer (Office / WPS / Numbers) for the final print preview — the skill does not render export artefacts.
-
-**Gate 8 — Formula sanity (cachedValue real, not stale/error).** `fullCalcOnLoad=true` refreshes at runtime, NOT build-time cache — so every formula cell must carry a non-empty, non-zero, non-error `cachedValue` now.
-
-```bash
-for CELL in A2 C2 E2 G2; do
-  JSON=$(officecli get "$FILE" "/Dashboard/$CELL" --json)
-  [ -z "$(echo "$JSON" | jq -r '.data.results[0].format.formula // ""')" ] && continue
-  CV=$(echo "$JSON" | jq -r '.data.results[0].format.cachedValue // ""')
-  case "$CV" in
-    "" | "0" | "#DIV/0!" | "#REF!" | "#N/A" | "#VALUE!" | "#NAME?" | "null")
-      echo "REJECT Gate 8: $CELL cachedValue='$CV' — re-issue formula or close+reopen"; exit 1 ;;
-  esac
-done
-```
-
-If a KPI is genuinely zero (e.g. "terminations this quarter" = 0), whitelist it in the loop and document — default assumption is "zero is broken".
-
-If anything fails, fix at source, re-run the full cycle.
-
-### Honest limits
-
-Scatter charts do not accept `series1.xValues` (UNSUPPORTED) — feed the x-axis via `categories` / `series1.categories`. LibreOffice chart color drift / pie-slice collapse / checkbox double-box are viewer artifacts — spot-check in Office / WPS / Numbers first.
-
-## Reference
-
-- **Shorthand `--type` at `add`:** `chart`, `sparkline`, `databar`, `colorscale`, `iconset`, `formulacf`. CF rules map to `help xlsx conditionalformatting`; path suffix `/Sheet/cf[N]`.
-- **Full schemas live in help:** `officecli help xlsx chart` / `sparkline` / `conditionalformatting`. This skill does not mirror them.
-- **DeferredAddKeys (add-only):** `combosplit`, `holesize`. See D-1. (`preset`, `trendline`, `referenceline`, `axisNumFmt` now work on `set` too — help shows `[add/set]`.)
-- **Build order:** charts + sparklines + CF + tabColors first → `calc.fullCalcOnLoad=true` via high-level `set` → `raw-set activeTab` **LAST** (after all sheets exist).
-
-## Known Issues & Pitfalls
-
-### Dashboard-specific
-
-| # | Issue | Mitigation |
-|---|---|---|
-| D-1 | `combosplit` is a DeferredAddKey — works on `add` only. (`preset`, `referenceline`, `trendline`, `axisNumFmt` now apply on `set` too — help shows `[add/set]`.) | Set `combosplit` at `add` time; cannot apply after the fact — remove + re-add. The other four can be applied or changed post-creation via `set`. |
-| D-2 | `referenceline` format is `value:color:label:dash` (color BEFORE label). `"0:Break-Even:FF0000:dash"` fails `Invalid color value`. | Order is value, color, label, dash. |
-| D-3 | Scatter charts do NOT accept `series1.xValues` (UNSUPPORTED). Feed the x-axis through `categories` / `series1.categories`. | `--prop series1.categories="Sheet1!A2:A13"` (or `--prop categories="Sheet1!A2:A13"`) |
-| D-4 | `formulacf` honors `font.bold` / `font.italic` (written to the dxf font and surfaced on readback), alongside `fill` and `font.color`. | Use any of `fill` / `font.color` / `font.bold` / `font.italic` to signal a CF rule. |
-| D-5 | Dashboard column widths default to 8.43 — KPI values at 24pt bold show `###` | Size by cachedValue bracket: 4–6 digits → 22–24; 7–9 digits (million) → 26–30; 10+ digits (亿 / billion) → 32–36; 百亿 / 10-digit + currency symbol + fit-to-page landscape → **40–44**. Formula `ceil((visible_chars+2)*1.3)` is a starting point; always verify via Gate 7 fallback b). Sparkline columns: 12. |
-| D-6 | `raw-set activeTab` must be the LAST mutation. Inserting before all sheets exist shifts indices. | Finish all sheets / charts / CF / sparklines / tabColors, then `raw-set`. |
-| D-7 | `calc.fullCalcOnLoad` via `raw-set` creates duplicate `<calcPr>` → validate fails | Use `officecli set "$FILE" / --prop calc.fullCalcOnLoad=true`. |
-| D-8 | LibreOffice does not evaluate hidden-column formulas at render → charts referencing hidden cells render blank | Aggregate into a visible Summary sheet, chart reads from Summary. Hide only columns that are not chart sources. |
-| D-9 | `chartType=pie` blank-renders in LibreOffice | Use `doughnut` as the safe substitute for part-of-whole breakdowns. |
-| D-10 | `SUMIFS` / `AVERAGEIFS` with date criteria fails silently if the criterion is a string | Wrap with `DATE()` or `DATEVALUE()`: `=SUMIFS(B2:B13,A2:A13,DATE(2025,1,5))`. |
-| D-11 | Summary sheet percentage formulas display as raw decimals (0.098) without `numFmt` | Set `numFmt="0.0%"` at the same `set` call as the formula. |
-| D-12 | `import --header` sets freeze + AutoFilter but does NOT set column widths. | Set widths on `col[]`. `numFmt` on a `col[]` path now applies a column-level style (`<col s=...>`, schema-valid, reads back as `numberformat`); it formats blank cells in the column. Cells with their own style still need a per-cell-range `numFmt`. |
-| D-13 | Sparkline `highpoint` is a bool (highlight on/off), not a color. `--prop highpoint=FF0000` errors `Invalid boolean value` | `--prop highPoint=true --prop highMarkerColor=FF0000`. Same pattern for lowPoint / firstPoint / lastPoint and their *MarkerColor. |
-| D-14 | Sparkline cross-sectional data is meaningless (a region or department has no ordering) | Skip sparklines unless rows are a sequential time-series (dates, months, quarters). |
-| D-15 | Empty chart `add` is rejected (`Chart requires a 'data' property`) at the CLI layer — legacy skills that relied on silent accept will fail here | Always provide `series1.values=` / `dataRange=` / inline `data=` at chart `add` time. Treat Gate 2 seriesCount check as a belt-and-braces verification. |
-| D-16 | `fullCalcOnLoad=true` guarantees a **runtime** recalc when the end user opens the file; it does NOT refresh the build-time `cachedValue` in XML. Build sequence `set B=100 → set E==B+D → fix B=150` leaves `E.cachedValue` stale (board sees "Net Change = 0"). | After all upstream edits are final, re-issue every downstream formula (`officecli set "$FILE" /Sheet/E2 --prop formula==B2+D2`) OR `close` + re-open the file. Gate 8 verifies. |
-| D-17 | The built-in calc engine does NOT evaluate `SUMPRODUCT` with array-predicate form `SUMPRODUCT((A2:A97=X)*C2:C97*D2:D97)` — cachedValue stays `0`/`null`, Gate 8 rejects. Runtime Excel / WPS compute fine, but board-delivered XLSX with stale cache still ships `0`. | Rewrite as helper column + `SUMIF`: `F2==C2*D2` on source sheet, then `=SUMIF(B:B, "Region X", F:F)`. Or pre-aggregate in Summary sheet and chart from there. |
-
-### Inherited (pointer only)
-
-Cross-sheet `!` trap, chart `anchor` / series immutability after create → see excel §Known Issues.
+- `present` 最终 HTML（offline 态交付自包含版；在线态交付引用版并说明需要网络/内网）。
+- 回答里给文件路径 + 一句话形态说明；不重复粘贴报告全文。
+- 用户只要对话内回答时，不产出文件。

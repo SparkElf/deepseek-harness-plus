@@ -1,5 +1,6 @@
 ---
 name: academic-paper
+summary: 按期刊/学位论文规范产出带引用与交叉引用的 .docx
 description: "Use this skill to build academic-style .docx output: journal / conference / thesis chapters carrying formal citation style (APA, Chicago, IEEE, MLA), numbered equations, figure & table cross-references, footnotes/endnotes, bibliography, or multi-column journal layout. Trigger on: 'research paper', 'journal paper', 'conference paper', 'manuscript', 'thesis', 'APA', 'MLA', 'Chicago', 'IEEE two-column', 'bibliography', 'hanging indent', 'citation style', 'abstract + keywords', 'equation numbering', 'cross-reference', paper with footnotes/endnotes. Output is a single .docx. 若产物是中文正式报告而非期刊投稿，必须按 GB/T 9704-2012 交付。"
 ---
 
@@ -43,7 +44,7 @@ Help is pinned to the installed CLI version. **When this skill and help disagree
 
 ## Mental Model & Inheritance
 
-**Inherits docx v2.** You should have read `skills/word/SKILL.md` first. This skill assumes you know how to add paragraphs, set styles, build tables, insert images, manage TOC/footer/headers, force page breaks, and run the Delivery Gate. If any of those are unfamiliar, open a second session on docx v2 before continuing.
+**Inherits docx v2.** You should have read `SKILL.md` first. This skill assumes you know how to add paragraphs, set styles, build tables, insert images, manage TOC/footer/headers, force page breaks, and run the Delivery Gate. If any of those are unfamiliar, open a second session on docx v2 before continuing.
 
 ## Shell & Execution Discipline
 

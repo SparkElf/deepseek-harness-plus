@@ -1,9 +1,27 @@
 ---
 name: pptx
-description: "Use this skill any time a .pptx file is involved -- as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx file; editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates, layouts, speaker notes, or comments. Trigger whenever the user mentions 'deck', 'slides', 'presentation', 'pitch', or references a .pptx filename. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。"
+summary: 制作企业版式 .pptx 演示文稿
+description: "Use this skill any time a .pptx file is involved -- as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx file; editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates, layouts, speaker notes, or comments. Trigger whenever the user mentions 'deck', 'slides', 'presentation', 'pitch', or references a .pptx filename. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。体裁深规则已并入本技能 references（触发词保留）：融资路演 -- 'pitch deck', 'investor deck', 'Series A deck', 'Series B deck', 'Series C deck', 'fundraising deck', 'seed pitch', 'VC deck', 'raising capital', 'term sheet presentation', 路演, 融资 --> references/pitch-deck.md；平滑切换动效 -- 'morph', 'morph transition', 'smooth transition', 'continuous animation across slides', 'Keynote-style transition', 'animated slide sequence', 'shape continuity across slides', 平滑切换, 连续动画 --> references/morph-ppt.md（52 风格库 references/morph-ppt/styles/INDEX.md）。"
 ---
 
 # OfficeCLI PPTX Skill
+
+## 体裁路由与共享层（先读再动手）
+
+本技能是 .pptx 的唯一外露入口；体裁深规则在 `references/` 按需加载（用 `read` 读相对本技能目录的文件），三格式共享规则在 `../_shared/`。
+
+| 触发 | 加载 |
+|---|---|
+| 融资路演：seed/A/B/C 轮、Convertible/SAFE、战略融资叙事弧 | [references/pitch-deck.md](references/pitch-deck.md) |
+| Morph 平滑切换/Keynote 式连续动效：跨页共享视觉元素变换 | [references/morph-ppt.md](references/morph-ppt.md) |
+| Morph 52 风格视觉库（按 palette/mood 分组，含 hex 三联） | [references/morph-ppt/styles/INDEX.md](references/morph-ppt/styles/INDEX.md) |
+| 渲染预览/溢出自检（document_render 常驻，触发词：渲染、预览、render、preview、溢出、重叠、字体回退） | [references/render-preview.md](references/render-preview.md) |
+| CLI 契约/三层转义/open-save 纪律 | [../_shared/officecli-cli.md](../_shared/officecli-cli.md) |
+| 中文字体/万相品牌色板铁律 | [../_shared/chinese-typography.md](../_shared/chinese-typography.md) |
+| 结构校验共同循环/问题归因 | [../_shared/validation-gate.md](../_shared/validation-gate.md) |
+| 交付 gate（token 泄漏/视觉/刷盘/原件路径） | [../_shared/delivery-gate.md](../_shared/delivery-gate.md) |
+
+**决策树**：.pptx 任务 → 融资路演叙事？是 → 先 `read` [references/pitch-deck.md](references/pitch-deck.md) → 用户明确要 morph/平滑切换/连续动画且 ≥2 连续页共享变换元素？是 → 先 `read` [references/morph-ppt.md](references/morph-ppt.md) → 都不是（董事会/销售/全员/产品发布/培训）→ 按本文件主干执行。两个体裁 reference 都继承本文件全部硬规则（视觉底线/网格/色板/connector 规范/Delivery Gate）。
 
 ## 万相企业模板与品牌约束（优先于本技能其余内容）
 
@@ -13,35 +31,15 @@ description: "Use this skill any time a .pptx file is involved -- as input, outp
 4. **版式**：12 列网格，左右 1.5cm 边距；统一标题位置与页脚（万相 + 页码）；图表、表格与正文对齐；不要 3D、阴影、艺术字。
 5. **技能边界**：创建与修改 `.pptx` 统一走 `officecli`；禁止改用 `office-pptx`、python-pptx 等通用技能。交付前确认无 Calibri、无彩虹色、无占位符、每页标题不超过 2 行。
 
+跨格式中文字体/万相品牌铁律的完整权威表见 [../_shared/chinese-typography.md](../_shared/chinese-typography.md)。
 
-## Setup（万相工作区）
+## CLI 与执行纪律
 
-本工作区已由 `@sparkelf/dsh-officecli` 提供 `officecli` 工具：直接执行官方二进制。**不要运行 curl/PowerShell 安装脚本，也不要另装 OfficeCLI。** 需要确认能力时用 `officecli --help` / `officecli help pptx`。
+完整 CLI 契约（Setup、Help-First、三层转义、batch heredoc、增量执行、open/save 生命周期、`$FILE` 约定）见 [../_shared/officecli-cli.md](../_shared/officecli-cli.md)——**写第一条命令前先读它**；属性/枚举不确定时 `officecli help pptx <element>` 是权威（触发信号：`UNSUPPORTED props:` 警告、未知动画 preset、`connector.shape=` 枚举漂移、prop 与别名分不清）。pptx 差异点：
 
-## ⚠️ Help-First Rule
-
-**This skill teaches what good slides look like, not every command flag. When a property name, enum value, or alias is uncertain, consult help BEFORE guessing.**
-
-```bash
-officecli help pptx                         # List all pptx elements
-officecli help pptx <element>               # Full element schema (e.g. shape, chart, animation, connector, zoom, group)
-officecli help pptx <verb> <element>        # Verb-scoped (e.g. add shape, set slide)
-officecli help pptx <element> --json        # Machine-readable schema
-```
-
-Help reflects the installed CLI version. When skill and help disagree, **help is authoritative**. Triggers to run help immediately: `UNSUPPORTED props:` warning, unknown animation preset, `connector.shape=` enum drifts, prop-vs-alias (`lineWidth` vs `line.width`, `color` vs `font.color`).
-
-## Shell & Execution Discipline
-
-**Shell quoting (zsh / bash).** ALWAYS quote element paths (`"/slide[1]/..."`) — zsh globs unquoted `[1]` to `no matches found`. Escaping happens at three layers — keep them separate (the CLI handles the second for you):
-
-1. **Shell.** `$` in a value still belongs to the shell — single-quote the whole value: `--prop text='$15M'`. Double-quoted `"$15M"` gets expanded to `M`. The CLI does NOT unescape `\$` for you.
-2. **CLI (`text=`).** The two-char escapes `\n` and `\t` ARE interpreted, consistently across pptx / docx / xlsx — `\n` is a line / paragraph break, `\t` is a tab. To produce a literal backslash-n in text, double it (`\\n`); this is rarely what you want.
-3. **JSON (batch heredoc).** The recipes below pipe `cat <<EOF | officecli batch` **unquoted** so `$SLIDE` / `$FILE` expand inside the body. That same unquoted heredoc also expands a literal `$` in a value: `"$1.42"` silently becomes `.42` and `"$2.4B"` becomes `.4B` (`$1` / `$2` are empty shell params). **Escape currency as `\$`** — `"text":"\$1.42"` — which still lets `$SLIDE` expand. `\n` / `\t` inside the JSON work either way. A fully-quoted `<<'EOF'` protects every `$` but then `$SLIDE` won't expand, so only use it when the body has no shell variables. After writing money values, `view text` and confirm the `$` survived.
-
-If in doubt, `view text` after writing and compare character-for-character.
-
-**Incremental execution.** One command → check exit code → continue. A 50-command script that fails at command 3 cascades silently. After any structural op (new slide, chart, animation, connector) run `get` before stacking more.
+- 本文件配方用**不带引号**的 `cat <<EOF | officecli batch` 让 `$SLIDE`/`$FILE` 展开；值里的字面 `$` 必须写 `\$`（`"text":"\$1.42"`），否则 `"$1.42"` 静默变 `.42`。写完货币值 `view text` 确认 `$` 还在。body 无 shell 变量时才用全引号 `<<'EOF'`。
+- `\n` 是段落断行、`\t` 是 tab；字面反斜杠 n 写 `\\n`。
+- 动画/zoom 是运行时特性，`view html` 与截图看不到——交付前在真实演示查看器确认。
 
 ## Requirements for Outputs
 
@@ -518,6 +516,8 @@ Then 4 connectors (`Decide→YesBox`, `Decide→NoBox`, `YesBox→Done`, `NoBox�
 ## QA (Required)
 
 **Assume there are problems.** First render is almost never correct. If you found zero issues, you were not looking hard enough.
+
+共享校验循环与问题归因见 [../_shared/validation-gate.md](../_shared/validation-gate.md)；交付 gate（token 泄漏/视觉/刷盘/原件路径）见 [../_shared/delivery-gate.md](../_shared/delivery-gate.md)。本节保留 pptx 专属 Gate 1–3。
 
 ### Delivery Gate (any failure = REJECT, do NOT deliver)
 

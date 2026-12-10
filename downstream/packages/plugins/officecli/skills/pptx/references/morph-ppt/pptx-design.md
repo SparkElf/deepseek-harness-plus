@@ -5,7 +5,7 @@ description: Morph-specific design notes — color + typography floor for deep-s
 
 # Morph Design Essentials
 
-`skills/officecli-pptx/SKILL.md` §Requirements / §Design Principles / §Visual delivery floor is the **source of truth for type hierarchy, contrast, and palette picking** in every pptx, morph or not. This file narrows that floor to the **stage-feel register** a morph deck typically shoots for: darker backgrounds, larger hero type, deeper opacity range for scene actors, and per-slide text-width generosity that survives `#sN-*` ghost churn. Where pptx SKILL.md already states a rule, the guidance here is an additive override **only if the slide is actively in a morph pair** — otherwise defer upward.
+`the pptx main SKILL.md` §Requirements / §Design Principles / §Visual delivery floor is the **source of truth for type hierarchy, contrast, and palette picking** in every pptx, morph or not. This file narrows that floor to the **stage-feel register** a morph deck typically shoots for: darker backgrounds, larger hero type, deeper opacity range for scene actors, and per-slide text-width generosity that survives `#sN-*` ghost churn. Where pptx SKILL.md already states a rule, the guidance here is an additive override **only if the slide is actively in a morph pair** — otherwise defer upward.
 
 ---
 
@@ -60,11 +60,11 @@ There are no universal palette formulas for morph decks. The four pptx canonical
 Decision path:
 
 1. **Match topic mood** → tech / fintech lean `dark--*`; healthcare / education lean `light--*` or `warm--*`; design / brand lean `bw--*` or `mixed--*`.
-2. **Respect user-specified hex** → if the brief names a brand color, scan `reference/styles/INDEX.md` Quick Lookup for the nearest hex trio; do not force-fit the mood label.
+2. **Respect user-specified hex** → if the brief names a brand color, scan `references/morph-ppt/styles/INDEX.md` Quick Lookup for the nearest hex trio; do not force-fit the mood label.
 3. **Vary by project** — avoid repeating the last three decks' palette family. `dark--premium-navy` on every pitch deck reads as a template, not a design choice.
 4. **Name the palette in `brief.md`** → "warm--earth-organic palette" is a commitment; "warm tones" is not.
 
-Use `reference/styles/` for inspiration (palette + signature gesture), **not** for coordinates — per `reference/styles/INDEX.md` L5-11, the build.sh coordinates are hand-tuned for demo content.
+Use `references/morph-ppt/styles/` for inspiration (palette + signature gesture), **not** for coordinates — per `references/morph-ppt/styles/INDEX.md` L5-11, the build.sh coordinates are hand-tuned for demo content.
 
 ---
 
@@ -131,9 +131,9 @@ Define 6-8 actors on Slide 1 if the deck tells a continuous-visual story:
 
 **Shape types** available via `--prop preset=`: `ellipse | rect | roundRect | triangle | diamond | star5 | hexagon`. Full list: `officecli help pptx shape`.
 
-### Naming (SKILL.md is authoritative)
+### Naming (references/morph-ppt.md is authoritative)
 
-Three-prefix system — `!!scene-*` / `!!actor-*` / `#sN-*`. Source of truth: `SKILL.md` §What is Morph? — core mechanics. This file adds only the Python-vs-shell quoting note below.
+Three-prefix system — `!!scene-*` / `!!actor-*` / `#sN-*`. Source of truth: `references/morph-ppt.md` §What is Morph? — core mechanics. This file adds only the Python-vs-shell quoting note below.
 
 **Python:** `#` and `!!` require no special quoting — pass as plain strings in `subprocess.run([..., "--prop", "name=#s1-title", ...])`.
 
@@ -194,7 +194,7 @@ Vary page types to avoid monotony. Each serves a different narrative purpose:
 
 ## 5) Shape Index Mechanics
 
-Shapes are numbered sequentially on each slide: `shape[1]`, `shape[2]`, `shape[3]`... When `transition=morph` is applied, CLI auto-prefixes `!!` to names — **use index paths after that** (see SKILL.md §Known Issues M-1).
+Shapes are numbered sequentially on each slide: `shape[1]`, `shape[2]`, `shape[3]`... When `transition=morph` is applied, CLI auto-prefixes `!!` to names — **use index paths after that** (see references/morph-ppt.md §Known Issues M-1).
 
 ### Index behavior
 
@@ -251,4 +251,4 @@ Format: `EFFECT[-DIRECTION][-DURATION][-TRIGGER]`. See `officecli help pptx anim
 
 ## 7) Style References
 
-52 visual style directories in `reference/styles/` — see `reference/styles/INDEX.md` for the catalog. Lookup workflow is in SKILL.md §Style library lookup workflow. Key rule: **learn the approach, do not copy coordinates** (the style build.sh files have known typesetting bugs per `INDEX.md` L5-11).
+52 visual style directories in `references/morph-ppt/styles/` — see `references/morph-ppt/styles/INDEX.md` for the catalog. Lookup workflow is in references/morph-ppt.md §Style library lookup workflow. Key rule: **learn the approach, do not copy coordinates** (the style build.sh files have known typesetting bugs per `INDEX.md` L5-11).

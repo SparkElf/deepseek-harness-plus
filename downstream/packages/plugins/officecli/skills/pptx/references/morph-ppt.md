@@ -1,5 +1,6 @@
 ---
 name: morph-ppt
+summary: 制作平滑切换（Morph）动效 .pptx 演示
 description: "Use this skill when the user wants a .pptx with smooth cross-slide animation — PowerPoint Morph transitions, Keynote-style continuous motion, shapes that grow / move / rotate as the slide advances. Trigger on: 'morph', 'morph transition', 'smooth transition', 'continuous animation across slides', 'Keynote-style transition', 'animated slide sequence', 'shape continuity across slides'. Output is a single .pptx. This skill is a scene layer on top of pptx — inherits every pptx v2 rule (visual floor, grid, palettes, connector canon, Delivery Gate 1–5a). DO NOT invoke for a generic deck, pitch deck, or board review without cross-slide motion — route those to pptx base or pitch-deck. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。"
 ---
 
@@ -16,7 +17,7 @@ description: "Use this skill when the user wants a .pptx with smooth cross-slide
 
 **This skill is a scene layer on top of `pptx`.** Every pptx hard rule — visual delivery floor (title ≥ 36pt / body ≥ 18pt / title ≥ 2× body), 12-column grid on 33.87×19.05cm, canonical palettes, chart-choice decision table, connector canon, shell escape, resident + batch, Delivery Gate 1–5a — is inherited, not re-taught. This file adds only what **Morph** needs on top: cross-slide shape-name binding, Scene Actors vs content prefixing, ghost discipline, `transition=morph` CLI quirks, 52-style visual library lookup, and a morph-specific fresh-eyes Gate 5b extension.
 
-When the pptx base rules cover it, the text here says `→ see pptx v2 §X`. Read `skills/pptx/SKILL.md` first if you have not.
+When the pptx base rules cover it, the text here says `→ see pptx v2 §X`. Read `SKILL.md` first if you have not.
 
 ## Setup（万相工作区）
 
@@ -38,13 +39,13 @@ Help reflects the installed CLI version. When skill and help disagree, **help wi
 
 ## Mental Model & Inheritance
 
-**Inherits pptx v2.** You should have read `skills/pptx/SKILL.md` first. This skill assumes you know how to: add slides + shapes + charts + connectors; address by `@name=` / `@id=`; quote paths; use `batch` heredocs; use `tailEnd=triangle` on flow connectors; run the Delivery Gate 1–5a; attribute `[AGENT-ERROR]` vs `[RENDERER-BUG]` vs `[SKILL gap]`. If any of those are unfamiliar, read pptx v2 first.
+**Inherits pptx v2.** You should have read `SKILL.md` first. This skill assumes you know how to: add slides + shapes + charts + connectors; address by `@name=` / `@id=`; quote paths; use `batch` heredocs; use `tailEnd=triangle` on flow connectors; run the Delivery Gate 1–5a; attribute `[AGENT-ERROR]` vs `[RENDERER-BUG]` vs `[SKILL gap]`. If any of those are unfamiliar, read pptx v2 first.
 
 **Inherited from pptx v2 (do NOT re-teach):**
 
 - Visual delivery floor — title ≥ 36pt / body ≥ 18pt / title ≥ 2× body, cover-richness, contrast floor, no `\$\t\n` literals, ≤ 1 animation per slide / ≤ 600ms.
 - Grid math — 33.87 × 19.05cm, edge margin ≥ 1.27cm, inter-block gap ≥ 0.76cm, ≥ 20% negative space. For N-card grids: `col = (33.87 − 2·margin − (N−1)·gap) / N`.
-- Four canonical palettes (Executive navy / Forest & moss / Warm terracotta / Charcoal minimal) — morph decks may pick a different mood from `reference/styles/`, but contrast rules still apply.
+- Four canonical palettes (Executive navy / Forest & moss / Warm terracotta / Charcoal minimal) — morph decks may pick a different mood from `references/morph-ppt/styles/`, but contrast rules still apply.
 - Chart-choice table — column vs bar vs line vs pie vs scatter vs large-text KPI; `> 3 series + > 8 categories` = split.
 - Connector canon — `shape=straight|elbow|curve`, `@id=` for from/to (C-P-6), `tailEnd=triangle` on every flow.
 - Shell escape 3-layer — `$` single-quoted, heredocs for batch, `<a:br/>` for real newlines.
@@ -64,7 +65,7 @@ Help reflects the installed CLI version. When skill and help disagree, **help wi
 
 ### Reverse handoff — when to go BACK to pptx base (or sibling skills)
 
-Stay in **pptx v2 base** for any deck without cross-slide motion (board reviews, sales decks, all-hands, training). Stay in **pitch-deck** for fundraising narrative arcs without morph. Use this skill only when the user explicitly asks for "morph" / "smooth transitions" / "continuous animation" AND ≥ 2 consecutive slides share a visual element that transforms. "Animated deck" meaning one-off entrance animations → pptx v2 §Animations, not morph.
+Stay in **pptx v2 base** for any deck without cross-slide motion (board reviews, sales decks, all-hands, training). Stay in **references/pitch-deck.md** for fundraising narrative arcs without morph. Use this skill only when the user explicitly asks for "morph" / "smooth transitions" / "continuous animation" AND ≥ 2 consecutive slides share a visual element that transforms. "Animated deck" meaning one-off entrance animations → pptx v2 §Animations, not morph.
 
 ## Shell & Execution Discipline
 
@@ -140,7 +141,7 @@ officecli add "$FILE" "/slide[3]" --type shape --prop 'name=!!actor-metric' \
 
 ## Morph Pair Planning (pre-code, REQUIRED)
 
-Before planning morph pairs, if the deck's audience / purpose / narrative is underspecified, run the planning prompt in `reference/decision-rules.md` to emit a `brief.md` first — a morph arc without a narrative spine collapses into "slide with motion", not "story with motion".
+Before planning morph pairs, if the deck's audience / purpose / narrative is underspecified, run the planning prompt in `references/morph-ppt/decision-rules.md` to emit a `brief.md` first — a morph arc without a narrative spine collapses into "slide with motion", not "story with motion".
 
 Plan every transition in a table inside `brief.md` **before** writing any `officecli add`. Renaming shapes mid-build is the #1 cause of ghost accumulation bugs.
 
@@ -216,7 +217,7 @@ officecli get "$FILE" /slide[2] --depth 1 --json | jq -r '.data.results[0].child
 
 ### (c) Continuous multi-slide morph (story arc) — use helpers
 
-**Visual outcome.** A 5-slide arc telling one continuous story: same 2 scene actors drift across the canvas as the narrative progresses; content (`#sN-*`) refreshes per slide and is ghosted on the next. Building this by hand is ~60 commands — use `reference/morph-helpers.py` to keep the build script short and auto-verified.
+**Visual outcome.** A 5-slide arc telling one continuous story: same 2 scene actors drift across the canvas as the narrative progresses; content (`#sN-*`) refreshes per slide and is ghosted on the next. Building this by hand is ~60 commands — use `references/morph-ppt/morph-helpers.py` to keep the build script short and auto-verified.
 
 ```python
 #!/usr/bin/env python3
@@ -240,7 +241,7 @@ for n in range(2, 6):
 helper("final-check", FILE)                   # structural pass; DOES NOT catch !! lingering in visible area
 ```
 
-Helper signatures and source: `reference/morph-helpers.py` (`clone`, `ghost`, `verify`, `final-check`). The shell equivalent is `reference/morph-helpers.sh` — pick one per platform; do not mix.
+Helper signatures and source: `references/morph-ppt/morph-helpers.py` (`clone`, `ghost`, `verify`, `final-check`). The shell equivalent is `references/morph-ppt/morph-helpers.sh` — pick one per platform; do not mix.
 
 **When to use helpers vs raw `officecli`.** For 2-3 slide decks, raw commands (recipes a, b) are clearer. For 5+ slides with repeating clone/ghost/verify cadence, helpers save ~40% of commands and provide built-in verification. Every slide is still closed by `officecli validate` before delivery.
 
@@ -320,18 +321,18 @@ Confirm the actor's target position does not overlap any `#sN-*` content shape's
 
 ## Style library lookup workflow
 
-`reference/styles/` holds 52 visual style directories (dark / light / warm / vivid / bw / mixed moods) — design inspiration, not templates. Use the library as **on-demand reference**, not as a content dump.
+`references/morph-ppt/styles/` holds 52 visual style directories (dark / light / warm / vivid / bw / mixed moods) — design inspiration, not templates. Use the library as **on-demand reference**, not as a content dump.
 
 **Why lookup, not copy.** Each of the 52 `build.sh` files is a complete style demo — but the coordinates were hand-tuned for that specific demo's content length. Copying them verbatim into a deck with different content produces overlaps and misalignment (flagged in `INDEX.md` L5-11). The library's value is the **design logic**: palette choice for a mood, signature shape, choreography pattern. Apply that logic to your own grid math.
 
 **Four-step lookup:**
 
-1. **Browse INDEX.** `reference/styles/INDEX.md` groups all 52 styles by palette category and mood (e.g. `dark--premium-navy` = authoritative / refined; `warm--earth-organic` = organic / grounded). The Quick Lookup table also shows each style's **primary hex trio** (bg / fg / accent) — if the user specified a brand color, scan the hex column to find the nearest match without opening every `style.md`. Pick 1 style that matches the topic mood OR aligns with the user-specified hex.
-2. **Read philosophy.** Open `reference/styles/<style-id>/style.md` for design intent — type pairing, color logic, signature elements.
-3. **Glance technique.** Open `reference/styles/<style-id>/build.sh` ONLY for technique reference (signature shapes, palette hex codes, choreography ideas) — **coordinates are known-buggy per `INDEX.md` L5-11**; do not copy them.
+1. **Browse INDEX.** `references/morph-ppt/styles/INDEX.md` groups all 52 styles by palette category and mood (e.g. `dark--premium-navy` = authoritative / refined; `warm--earth-organic` = organic / grounded). The Quick Lookup table also shows each style's **primary hex trio** (bg / fg / accent) — if the user specified a brand color, scan the hex column to find the nearest match without opening every `style.md`. Pick 1 style that matches the topic mood OR aligns with the user-specified hex.
+2. **Read philosophy.** Open `references/morph-ppt/styles/<style-id>/style.md` for design intent — type pairing, color logic, signature elements.
+3. **Glance technique.** Open `references/morph-ppt/styles/<style-id>/build.sh` ONLY for technique reference (signature shapes, palette hex codes, choreography ideas) — **coordinates are known-buggy per `INDEX.md` L5-11**; do not copy them.
 4. **Apply on your own canvas.** Build your deck using pptx v2 grid math + visual floor; borrow only the palette and the signature gesture.
 
-**Pointer:** `→ see reference/styles/<style-id>/` — never inline-copy coordinates from a style build.sh.
+**Pointer:** `→ see references/morph-ppt/styles/<style-id>/` — never inline-copy coordinates from a style build.sh.
 
 ## Delivery Gate (inherits pptx v2 + morph additions)
 
@@ -518,7 +519,7 @@ Every morph deck ships with three artifacts, each as a standalone file:
 1. `<topic>.pptx` — the deck, closed + `officecli validate` clean (Delivery Gate 1 OK).
 2. `build.sh` or `build.py` — the re-runnable script (bash for shell-native builds; Python for multi-slide arcs using `morph-helpers.py`). Must recreate the deck from a fresh `officecli create` call.
 3. `brief.md` — **standalone file, NOT embedded in anything else.** Contains:
-   - Section 1: topic / audience / purpose / narrative / style direction (1 named style from `reference/styles/INDEX.md`)
+   - Section 1: topic / audience / purpose / narrative / style direction (1 named style from `references/morph-ppt/styles/INDEX.md`)
    - Section 2: slide-by-slide outline (page type + one-sentence argument per slide)
    - Section 3: §Morph Pair Planning table (Pair / Slide A / Slide B / Actors / Ghosts) — the design record the reviewer needs to audit choreography
 
@@ -535,9 +536,9 @@ Standard adjustments table → see pptx v2 §Common Pitfalls / `swap` / `move` /
 
 ## References
 
-- `reference/decision-rules.md` — Pyramid Principle, SCQA, page-type menu, `brief.md` schema. Read during §Morph Pair Planning to decide narrative arc before writing commands.
-- `reference/pptx-design.md` — residual design notes (Scene Actors mechanics, page-type table, choreography patterns). Canvas / fonts / colors live in pptx v2 — this file covers only the morph-unique material.
-- `reference/morph-helpers.py` — Cross-platform (Mac / Windows / Linux) Python helpers for clone + ghost + verify + final-check. Import as a library or call via CLI args. Preferred for 5+ slide arcs.
-- `reference/morph-helpers.sh` — Bash equivalent. Pick one per project; do not mix.
-- `reference/styles/INDEX.md` — 52-style visual library, grouped by palette (dark / light / warm / vivid / bw / mixed) and mood. Lookup workflow in §Style library lookup workflow above.
-- `skills/pptx/SKILL.md` — base pptx v2 rules (visual floor, grid, canonical palettes, chart-choice, connector canon, Delivery Gate 1–5a, Known Issues C-P-1..7, Shell escape 3-layer).
+- `references/morph-ppt/decision-rules.md` — Pyramid Principle, SCQA, page-type menu, `brief.md` schema. Read during §Morph Pair Planning to decide narrative arc before writing commands.
+- `references/morph-ppt/pptx-design.md` — residual design notes (Scene Actors mechanics, page-type table, choreography patterns). Canvas / fonts / colors live in pptx v2 — this file covers only the morph-unique material.
+- `references/morph-ppt/morph-helpers.py` — Cross-platform (Mac / Windows / Linux) Python helpers for clone + ghost + verify + final-check. Import as a library or call via CLI args. Preferred for 5+ slide arcs.
+- `references/morph-ppt/morph-helpers.sh` — Bash equivalent. Pick one per project; do not mix.
+- `references/morph-ppt/styles/INDEX.md` — 52-style visual library, grouped by palette (dark / light / warm / vivid / bw / mixed) and mood. Lookup workflow in §Style library lookup workflow above.
+- `SKILL.md` — base pptx v2 rules (visual floor, grid, canonical palettes, chart-choice, connector canon, Delivery Gate 1–5a, Known Issues C-P-1..7, Shell escape 3-layer).

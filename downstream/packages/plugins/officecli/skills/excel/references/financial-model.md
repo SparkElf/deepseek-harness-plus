@@ -1,5 +1,6 @@
 ---
 name: financial-model
+summary: 构建三表联动/DCF/LBO 等公式驱动 Excel 财务模型
 description: "Use this skill when the user wants to build a financial model — 3-statement model, DCF valuation, LBO, SaaS unit economics, sensitivity / scenario analysis, debt schedule, or fundraising projections — in Excel. Trigger on: 'financial model', '3-statement model', 'P&L + BS + CF', 'DCF', 'WACC', 'NPV', 'terminal value', 'LBO', 'debt schedule', 'cash sweep', 'MOIC', 'IRR / XIRR', 'sensitivity table', 'scenario analysis', 'ARR model', 'unit economics', 'CAC / LTV', 'cap table forecast'. Output is a single formula-driven .xlsx. This skill is a scene layer on top of excel — it inherits every xlsx v2 rule (4-color code, visual floor, number formats, cache-drift, Known Issues, Delivery Gate minimum cycle). DO NOT invoke for a simple budget tracker, CSV dump, or operational KPI sheet — route those to excel base. 万相企业表格模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。"
 ---
 
@@ -17,7 +18,7 @@ description: "Use this skill when the user wants to build a financial model — 
 
 **This skill is a scene layer on top of `excel`.** Every xlsx hard rule — shell quoting, incremental execution, Help-First Rule, visual delivery floor, CFO 4-color code (blue input / black formula / green cross-sheet / yellow-fill assumption), number-format standards (years as text, zero as `-`, `%` one decimal, negatives in parens), assumption-cell discipline, CSV batch import, chart data-feed forms (a/b/c), the 5-gate Delivery cycle, cache-drift guidance, Known Issues (the cross-sheet `!` trap, batch + resident for formulas, renderer caveats) — is **inherited, not re-taught**. This file adds only what a **financial model** requires on top: three-zone architecture, 3 model-type recipes (3-statement / DCF / LBO), sensitivity + scenario protocols, financial-function patterns, circular-reference discipline, and model-specific Delivery Gates 4–6.
 
-When the xlsx base rules cover it, the text here says `→ see xlsx v2 §X`. Read `skills/excel/SKILL.md` first if you have not.
+When the xlsx base rules cover it, the text here says `→ see xlsx v2 §X`. Read `SKILL.md` first if you have not.
 
 ## Setup（万相工作区）
 
@@ -29,7 +30,7 @@ This skill teaches what a financial model requires, not every CLI flag. When a p
 
 ## Mental Model & Inheritance
 
-**Inherits xlsx v2.** Read `skills/excel/SKILL.md` first. This skill assumes you know `create` / `open` / `close`, `set` values/formulas, `batch` heredocs for cross-sheet formulas, `/SheetName/A1` paths, named ranges, the 5-gate Delivery cycle, the cross-sheet `!` trap, and that **cross-sheet formulas go non-resident (single batch OR individual `set`), never batch-while-resident**.
+**Inherits xlsx v2.** Read `SKILL.md` first. This skill assumes you know `create` / `open` / `close`, `set` values/formulas, `batch` heredocs for cross-sheet formulas, `/SheetName/A1` paths, named ranges, the 5-gate Delivery cycle, the cross-sheet `!` trap, and that **cross-sheet formulas go non-resident (single batch OR individual `set`), never batch-while-resident**.
 
 ## Shell & Execution Discipline
 

@@ -12,6 +12,7 @@ import {
 } from './style-packs.js'
 import { bundledSkillText, createSkillProviders } from './skills.js'
 import { startOfficeKitBridge } from './office-kit-bridge.js'
+import { installDataReportPreference, type ReportHostContext } from './report-routes.js'
 
 const require = createRequire(import.meta.url)
 const officecli = require('@officecli/officecli') as { binaryPath(): string }
@@ -210,10 +211,14 @@ export function apply(ctx: Context): void {
   // A bare test context has no lifecycle; only a real Host owns the bridge's listener.
   if (typeof ctx.effect === 'function') startOfficeKitBridge(ctx)
   for (const provider of createSkillProviders()) ctx.skills.registerProvider(() => provider)
+  // The HTML data-report preference: settings routes plus the prompt section that
+  // tells the model to ask (default) or attach. Optional neighbours are guarded
+  // inside, so a bare or headless context keeps the tool/skill half working.
+  installDataReportPreference(ctx as unknown as ReportHostContext)
 
   ctx.tools.register(defineTool({
     name: 'officecli',
-    description: 'Run the official OfficeCLI binary to create, read, validate, and modify original DOCX, XLSX, or PPTX files. Pass a pre-split argv array without the leading officecli command. `create` of a .docx defaults to the gbt9704-2012 style-pack template (GB/T 9704-2012 page geometry, fonts, black headings); pass --style-pack <name> to switch, or --minimal for the raw Word baseline. Before editing, load the matching bundled skill (`word`, `excel`, `pptx`, or a scene skill such as `data-dashboard` / `financial-model`) through the DSH skill loader; `officecli load_skill` is answered with the same Wanxiang-customized text. Use help for element schemas. Use absolute workspace file paths. Do not create HTML, PNG, PDF, or Univer preview copies. End a completed workflow with save and include each original file path in the final response.',
+    description: 'Run the official OfficeCLI binary to create, read, validate, and modify original DOCX, XLSX, or PPTX files. Pass a pre-split argv array without the leading officecli command. `create` of a .docx defaults to the gbt9704-2012 style-pack template (GB/T 9704-2012 page geometry, fonts, black headings); pass --style-pack <name> to switch, or --minimal for the raw Word baseline. Before editing, load the matching bundled skill (`word`, `excel`, `pptx`, or `data-dashboard` for HTML data reports) through the DSH skill loader; genre guides (academic-paper, word-form, financial-model, pitch-deck, morph-ppt) are references inside those skills, and `officecli load_skill <name>` still answers with the same Wanxiang-customized text for carriers and genres alike. Use help for element schemas. Use absolute workspace file paths. Do not create HTML, PNG, PDF, or Univer preview copies. End a completed workflow with save and include each original file path in the final response.',
     parameters: {
       command: {
         type: 'array',
