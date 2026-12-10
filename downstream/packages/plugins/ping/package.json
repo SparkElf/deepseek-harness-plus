@@ -8,6 +8,12 @@
   "dependencies": {
     "@deepseek-ai/cordis": "^4.0.4"
   },
+  "author": "SparkElf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/ping"
+  },
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",
@@ -15,18 +21,13 @@
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "lib/index.js",
-    "lib/index.d.ts",
-    "README.md"
-  ],
   "scripts": {
     "build": "tsdown",
     "test": "vitest run"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
-    "directory": "downstream/packages/plugins/ping"
-  }
+  "files": [
+    "lib/index.js",
+    "lib/index.d.ts",
+    "README.md"
+  ]
 }
