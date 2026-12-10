@@ -14,7 +14,7 @@
 - **目录账本**（`<usersRoot>/<userId>/proactive-agent/`，默认 `$DSH_HOME/.memory/users/local/proactive-agent/`，不在记忆扫描根）：
   - `proposals/{design,diff,skill,fix,misc,archive}` + `index.md` 清单；frontmatter 6 字段 `id/task/type/thread_ref/feedback/created_at`；零 status：feedback 空=待拍板，有值→archive，>90d→archive。
   - `reports/` 信息类产物；`summary/` 每次运行一份 md + `index.md`（含增量游标 cursor）；`inbox/` 不可信外部输入快照。
-- **工具**：`proactive_deliver`（auto-resume 同型投递：withoutInitiator→resolveAgent→superseded→followup(agent-message)→flush）与 `proactive_ledger`（目录读写；总开关 off 时写被拒、读与用户 feedback 保留）。
+- **工具**：`proactive_deliver`（auto-resume 同型投递：withoutInitiator→resolveAgent→superseded→followup(agent-message)→flush）与 `proactive_ledger`（目录读写；总开关 off 时写被拒、读与用户 feedback 保留；summary/proposal/report 写入必须带 `task`，缺失时报指引性错误「task is required for ledger action …; pass task=<task-id>」而非裸 segment 拒绝，读操作免 task）。
 - **门控**：无真实输入源 NO_ACTION；1:1 无第三方证据不抽承诺；会议无连接器且无显式信息不猜；洞察 ≥2 独立信源+工程后果才交付。
 - **Idle Planner**：一句 prompt 自判 + 4 只读 Worker（search/fetch/read/inspect 白名单，禁写；失败重试 ≤2/日按当日 summary 计数；联网降级标「未联网核验」）。
 - **回归简报**：静默 ≥6h 后首个用户消息触发，聚合活跃 proposals+到期承诺（可选 `proactiveCommitments` seam）→一页 L2 载荷；每日 ≤1 页，同日合并。

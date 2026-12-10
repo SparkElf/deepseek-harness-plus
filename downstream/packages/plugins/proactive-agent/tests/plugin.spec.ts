@@ -245,6 +245,34 @@ describe('startup reconciliation', () => {
   })
 })
 
+describe('ledger task guidance', () => {
+  it('rejects a write missing task with actionable guidance instead of a raw segment error', async () => {
+    await mount()
+    await directory.ensureLayout()
+    for (const action of ['summary', 'proposal', 'report']) {
+      await expect(host.tool('proactive_ledger').execute({ action }))
+        .rejects.toThrow(`task is required for ledger action "${action}"; pass task=<task-id>, e.g. task=patrol`)
+    }
+    // Nothing was written by the rejected attempts.
+    expect(await directory.listSummaries()).toHaveLength(0)
+  })
+
+  it('keeps read actions task-free and accepts writes with an explicit task', async () => {
+    await mount()
+    await directory.ensureLayout()
+    const active = await host.tool('proactive_ledger').execute({ action: 'active' }) as { ok: boolean }
+    expect(active.ok).toBe(true)
+    const cursor = await host.tool('proactive_ledger').execute({ action: 'cursor_read' }) as { ok: boolean }
+    expect(cursor.ok).toBe(true)
+    const written = await host.tool('proactive_ledger').execute({
+      action: 'summary', task: 'patrol', received: 'r', did: 'd', delivery: 'n/a',
+    }) as { ok: boolean; result: string }
+    expect(written.ok).toBe(true)
+    expect(written.result).toMatch(/^summary\//)
+    expect(written.result).toContain('patrol')
+  })
+})
+
 describe('enable-switch linkage', () => {
   it('off pauses every proactive schedule, disables the skill, gates writes, and records the toggle', async () => {
     await mount()
