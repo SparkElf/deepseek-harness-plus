@@ -1,12 +1,13 @@
 /** Verify Plus npm composition, independent patch packages, and curation ownership. */
 
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { satisfies, valid, validRange } from 'semver'
 import { loadCordisYaml } from './cordis-yaml.ts'
-import { assertEditionBundlesResolve } from '../packages/bundle/plus/src/manifest.ts'
+import { assertEditionBundlesResolve, readDistributionFacts } from '../packages/bundle/plus/src/manifest.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const distributionPath = 'packages/bundle/plus/package.json'
@@ -268,6 +269,33 @@ function main(): void {
   // Every edition's bundle rows must resolve in its projected dependencies: an npm alias
   // installs under its alias directory, so a row naming the scoped build mounts nothing.
   assertEditionBundlesResolve(resolve(root, 'packages/bundle/plus'))
+  // Police isolation (mobile P1 design §2.2/§4, ADR-P1-6): the public repo carries
+  // only the projection declaration — the cert-login row exists as a file: source,
+  // public editions carry no police row, and the injection directories hold no
+  // implementation files (only README/.gitignore; the overlay injects at build time).
+  const facts = readDistributionFacts(resolve(root, 'packages/bundle/plus'))
+  const police = facts.editions.police
+  if (police === undefined) throw new Error('dshPlus.editions.police is required (mobile P1 projection)')
+  if (!police.bundles.includes('@sparkelf/dsh-cert-login')) throw new Error('police edition must mount the cert-login bundle row')
+  const certSource = police.sources?.['@sparkelf/dsh-cert-login']
+  if (certSource === undefined || !certSource.startsWith('file:') || certSource.length === 'file:'.length) {
+    throw new Error('police cert-login row must carry a non-empty file: source specifier')
+  }
+  for (const id of ['personal', 'team', 'intranet-team']) {
+    const edition = facts.editions[id]
+    if (edition === undefined) throw new Error('public edition ' + id + ' is missing')
+    if (edition.bundles.includes('@sparkelf/dsh-cert-login') || Object.keys(edition.sources ?? {}).length > 0) {
+      throw new Error('public edition ' + id + ' must not carry police rows or file: sources')
+    }
+  }
+  const tracked = execFileSync('git', ['ls-files', 'mobile/android/police', 'mobile/ios/Police', 'mobile/harmony/police'], { cwd: root, encoding: 'utf8' })
+  const allowed = new Set(['README.md', 'README.zh.md', 'README.i18n.yaml', '.gitignore'])
+  for (const file of tracked.split('\n').filter(line => line !== '')) {
+    const base = file.slice(file.lastIndexOf('/') + 1)
+    if (!allowed.has(base)) {
+      throw new Error('police injection directory carries an implementation file: ' + file + ' (overlay injects at build time only)')
+    }
+  }
   console.info('verify-plus-governance: profile composition, patch packages, source base, and curation are consistent.')
 }
 
