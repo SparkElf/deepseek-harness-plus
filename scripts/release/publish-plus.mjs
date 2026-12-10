@@ -16,10 +16,11 @@
  * distribution. Plugin versions must already be bumped; npm refuses a duplicate version.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { workspaceVersions } from './plugins/workspace-protocol.mjs'
 
 const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const plusDir = resolve(rootDir, 'packages/bundle/plus')
@@ -62,21 +63,29 @@ function parseArgs(argv) {
   return { tag, dryRun, skipBuild, withPlugins }
 }
 
-/** Expand one dependency map in place. */
-function rewrite(map) {
+/**
+ * Expand one dependency map in place, including peerDependencies.
+ *
+ * Vendored members such as `@deepseek-ai/cordis` are not linked into the root
+ * `node_modules`; their version comes from the workspace source manifests.
+ *
+ * @param map - dependency map whose `workspace:` ranges are expanded.
+ */
+export function rewrite(map) {
   if (map === undefined) return
   for (const [name, range] of Object.entries(map)) {
     if (typeof range !== 'string' || !range.startsWith('workspace:')) continue
     let next = range.slice('workspace:'.length)
     if (next === '^' || next === '~' || next === '*') {
+      let version
       try {
-        const installed = JSON.parse(
+        version = JSON.parse(
           readFileSync(resolve(rootDir, 'node_modules', name, 'package.json'), 'utf8'),
-        )
-        next = next === '*' ? installed.version : `${next}${installed.version}`
+        ).version
       } catch {
-        next = '*'
+        version = workspaceVersions(rootDir).get(name)
       }
+      next = version === undefined ? '*' : next === '*' ? version : `${next}${version}`
     }
     map[name] = next
   }
@@ -93,7 +102,13 @@ function buildPlusBundle() {
   })
 }
 
-function verifyPackedTarball(tarballPath, stagingDir) {
+/**
+ * Verify the packed distribution tarball carries its payload and no unexpanded workspace ranges.
+ *
+ * @param tarballPath - packed `.tgz` to inspect.
+ * @param stagingDir - scratch directory the tarball is unpacked into.
+ */
+export function verifyPackedTarball(tarballPath, stagingDir) {
   const unpackedDir = join(stagingDir, 'unpacked')
   mkdirSync(unpackedDir, { recursive: true })
   execFileSync('tar', ['-xzf', tarballPath, '-C', unpackedDir], { stdio: 'inherit' })
@@ -186,6 +201,7 @@ function main() {
   rewrite(manifest.dependencies)
   rewrite(manifest.optionalDependencies)
   rewrite(manifest.devDependencies)
+  rewrite(manifest.peerDependencies)
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 
   const stagingDir = mkdtempSync(join(tmpdir(), 'dsh-plus-publish-'))
@@ -211,4 +227,7 @@ function main() {
   }
 }
 
-main()
+if (process.argv[1] !== undefined
+  && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  main()
+}
