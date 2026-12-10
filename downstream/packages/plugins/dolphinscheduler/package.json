@@ -1,0 +1,61 @@
+{
+  "name": "@sparkelf/dsh-dolphinscheduler",
+  "version": "0.1.1",
+  "icon": "./icon.svg",
+  "description": "DolphinScheduler operations skill pack for DeepSeek Harness: version-probed REST API guidance (3.3.0 primary, 2.x fallback), token auth handling, workflow/instance operations with per-action user approval, and curl templates verified against a live 3.3.0 standalone server.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "skills/dolphinscheduler-ops/SKILL.md",
+    "skills/dolphinscheduler-ops/i18n/*.json",
+    "skills/dolphinscheduler-ops/references/*.md",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "bundle": "tsdown",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../scripts/prepublish-guard.mjs",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/dolphinscheduler"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4",
+    "@deepseek-ai/dsh-skill": ">=0.2.0-rc.2"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.4",
+    "@deepseek-ai/dsh-skill": "0.2.0-rc.2",
+    "tsdown": "^0.22.2"
+  },
+  "author": "SparkElf"
+}

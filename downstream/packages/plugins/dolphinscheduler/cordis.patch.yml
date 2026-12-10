@@ -1,0 +1,3 @@
+- insert:
+    - id: dolphinscheduler-ops
+      name: '@sparkelf/dsh-dolphinscheduler'
