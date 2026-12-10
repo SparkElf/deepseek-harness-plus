@@ -1,0 +1,79 @@
+package com.deepseek.dshplus.shell
+
+import android.util.Log
+import org.json.JSONObject
+import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.WebExtension
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * GeckoView 官方桥模式：内置 WebExtension + setMessageDelegate（原生侧）↔
+ * browser.runtime.connectNative port（content script 侧）。JSON 消息合同原样过 port，
+ * 页面世界适配由 assets/bridge-ext/ 的 content.js（隔离世界，port 持有者）+
+ * page.js（MAIN 世界，window.dshNative 定义者）经 window.postMessage 中继完成。
+ */
+class GeckoBridge(
+    private val runtime: GeckoRuntime,
+    private val config: ShellConfig,
+    private val dispatcher: BridgeDispatcher,
+    private val currentUrl: () -> String?,
+) {
+    private val ports = CopyOnWriteArrayList<WebExtension.Port>()
+
+    fun install() {
+        runtime.webExtensionController.installBuiltIn(EXTENSION_LOCATION).accept({ extension ->
+            if (extension == null) {
+                Log.e(TAG, "built-in bridge extension missing at $EXTENSION_LOCATION")
+                return@accept
+            }
+            extension.setMessageDelegate(object : WebExtension.MessageDelegate {
+                override fun onConnect(port: WebExtension.Port) {
+                    val sender = port.sender
+                    // port 来自扩展 background（Gecko 仅允许 privileged 上下文用 nativeMessaging），
+                    // sender.url 是 moz-extension 背景页；origin 门改用会话顶层 URL 逐消息校验。
+                    if (sender.environmentType != WebExtension.MessageSender.ENV_TYPE_EXTENSION ||
+                        sender.webExtension?.id != extension.id
+                    ) {
+                        Log.d(TAG, "bridge port disconnected: identity gate")
+                        port.disconnect()
+                        return
+                    }
+                    ports.add(port)
+                    port.setDelegate(object : WebExtension.PortDelegate {
+                        override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                            if (!config.isAllowedOrigin(currentUrl())) {
+                                Log.d(TAG, "bridge port disconnected: origin gate")
+                                port.disconnect()
+                                return
+                            }
+                            val request = message as? JSONObject
+                            if (request == null) {
+                                port.postMessage(BridgeDispatcher.malformed())
+                                return
+                            }
+                            dispatcher.handle(request) { response -> port.postMessage(response) }
+                        }
+
+                        override fun onDisconnect(port: WebExtension.Port) {
+                            ports.remove(port)
+                        }
+                    })
+                }
+            }, BridgeContract.NATIVE_APP_ID)
+        }, { failure ->
+            Log.e(TAG, "bridge extension install failed", failure)
+        })
+    }
+
+    /** 推送到达 → 向全部已连接页面发 push.event（payload 闭集 {kind}）。 */
+    fun emitPushEvent(kind: String) {
+        if (!config.isAllowedOrigin(currentUrl())) return
+        val message = dispatcher.pushEventMessage(kind) ?: return
+        for (port in ports) port.postMessage(message)
+    }
+
+    companion object {
+        private const val TAG = "DshShell"
+        private const val EXTENSION_LOCATION = "resource://android/assets/bridge-ext/"
+    }
+}

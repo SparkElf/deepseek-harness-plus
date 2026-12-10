@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "DSH Plus 薄壳入口模块"
+    },
+    {
+      "name": "ability_desc",
+      "value": "DSH Plus ArkWeb 容器"
+    },
+    {
+      "name": "ability_label",
+      "value": "DSH Plus"
+    },
+    {
+      "name": "camera_reason",
+      "value": "扫描桌面配对二维码需要使用相机"
+    }
+  ]
+}

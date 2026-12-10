@@ -1,0 +1,7 @@
+{
+  name: 'entry',
+  version: '0.1.0',
+  description: 'DSH Plus shell entry module',
+  main: '',
+  dependencies: {}
+}

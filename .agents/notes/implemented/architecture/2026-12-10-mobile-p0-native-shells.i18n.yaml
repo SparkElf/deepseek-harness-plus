@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-mobile-p0-native-shells.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-10-mobile-p0-native-shells.md
+/agent-note-mobile-p0-native-shells-consume-one-bridge-contract:
+  en: e17a2911ab46487d
+  zh: 25be168bfad118fb
+/agent-note-mobile-p0-native-shells-consume-one-bridge-contract/problem:
+  en: 1d13730eb46045ef
+  zh: 0dd883b084cc2b73
+/agent-note-mobile-p0-native-shells-consume-one-bridge-contract/decision:
+  en: 217646518c4754cd
+  zh: f254e397eb3316bc
+/agent-note-mobile-p0-native-shells-consume-one-bridge-contract/alternatives-considered:
+  en: aaaf668dec25c469
+  zh: 4bf3a8f1ce150eab
+/agent-note-mobile-p0-native-shells-consume-one-bridge-contract/consequences:
+  en: 0f13cafa9c66cbec
+  zh: 06b8d3cf2f4afa7c
+/agent-note-mobile-p0-native-shells-consume-one-bridge-contract/testing:
+  en: b8d21c6381e6b9c5
+  zh: 2e925d20c8153fd0
