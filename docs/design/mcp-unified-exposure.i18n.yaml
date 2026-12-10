@@ -1,0 +1,70 @@
+# Bilingual-pair consistency record for mcp-unified-exposure.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/mcp-unified-exposure.md
+/dsh-mcp-unified-exposure-design-for-review-r1:
+  en: 4151133b885ba277
+  zh: 6df6279ba009521d
+/dsh-mcp-unified-exposure-design-for-review-r1/0-one-sentence-conclusion:
+  en: a89e1f15f2536c9c
+  zh: 696f790d8dc5fb83
+/dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified:
+  en: 4b53c3f74a78cdaa
+  zh: 04c9ca0839b92719
+/dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-1-b-landed-the-coexistence-object-of-this-design-not-a-pending-item:
+  en: 532f4476945059ef
+  zh: 93e7c320bad9a804
+/dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-2-mcp-client-side-the-dual-reference-for-external-exposure:
+  en: 9d4e86e1b89a9a14
+  zh: 48e1a0c767f4c058
+/dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-3-external-exposure-precedent-the-direct-generalization-object-of-this-design:
+  en: 8345c1990e5b1a2f
+  zh: de020524c287e595
+/dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-4-dataops-backend-unified-mcp-auth-center-mapping-read-only-verified:
+  en: 8d80ac548222b29f
+  zh: ae8d3e848a88e7c6
+/dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-5-the-boundary-with-option-c-why-tools-do-not-move:
+  en: 5d315f1c4ce0eed3
+  zh: 64a70aef33c8779e
+/dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form:
+  en: 90e802f3a3074499
+  zh: 814d034efdc67fa0
+/dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-1-deployment-form-and-layering-decision-point-a-revised:
+  en: 89bce9b06efa2c34
+  zh: 1a4bb8e64654c70a
+/dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-2-connection-lifecycle-fresh-agent-per-connection-relay-hop-added:
+  en: c0976cd6420d1b99
+  zh: 8b066a87d39ab90a
+/dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-3-dynamic-disclosure-list-changed-external-forwarding-of-the-b-projection:
+  en: 5ce642166b251edc
+  zh: 5e5b1d5bdcc182cb
+/dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-4-connection-configuration-and-settings-panel-user-ruling:
+  en: 80f7ef65f25f49a2
+  zh: 797def8cb43423bb
+/dsh-mcp-unified-exposure-design-for-review-r1/3-authentication-and-trust-domain-unified-auth-center-token:
+  en: 49fc5f6620319a26
+  zh: ab2bbcc833047dd3
+/dsh-mcp-unified-exposure-design-for-review-r1/4-coexistence-with-b-without-conflict-argument:
+  en: ca7321d1dc7b5992
+  zh: a43982e077a7bc11
+/dsh-mcp-unified-exposure-design-for-review-r1/5-industry-comparison-principle-draft-4-reused-external-content-untrusted-evidence-only:
+  en: e9fd18e46ca69017
+  zh: 52c7f427c8ffb377
+/dsh-mcp-unified-exposure-design-for-review-r1/6-phased-task-list-acceptance-criteria:
+  en: 7c230f63c3e27e08
+  zh: 5b4b8df13a88f9d0
+/dsh-mcp-unified-exposure-design-for-review-r1/6-phased-task-list-acceptance-criteria/6-1-phases:
+  en: 7ba7064d9f944733
+  zh: 8cf190eb5ff55127
+/dsh-mcp-unified-exposure-design-for-review-r1/6-phased-task-list-acceptance-criteria/6-2-acceptance-criteria:
+  en: edb18da142e79e61
+  zh: d49fdeb7544f94a1
+/dsh-mcp-unified-exposure-design-for-review-r1/7-risk-list:
+  en: 825f9a89897b3286
+  zh: f413fea862bdc072
+/dsh-mcp-unified-exposure-design-for-review-r1/8-adr-summary-revision-record-review-decision-points:
+  en: 3abfa809372d1f72
+  zh: 17b28fb3d3d5e2d8
+/dsh-mcp-unified-exposure-design-for-review-r1/9-evidence-and-source-reading-paths:
+  en: cd5ee03d3328a9eb
+  zh: 6d82ea73185eba0c
