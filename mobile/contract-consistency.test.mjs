@@ -7,7 +7,7 @@
 // lead 集成顺序 M1 先行，合入后本测试自动升级为全包比对。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -124,7 +124,9 @@ test('contract package cross-check (activates when mobile/bridge-contract lands)
     for (const code of ERROR_CODES) assert.ok(schemaText.includes(`"${code}"`), `schema missing error code ${code}`)
   }
   if (existsSync(indexPath)) {
-    const source = readFileSync(indexPath, 'utf8')
+    // 常量可能分布在 src 多模块（index.ts 重导出）——拼接全部 src TS 源码比对。
+    const srcDir = path.join(mobileDir, 'bridge-contract/src')
+    const source = readdirSync(srcDir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(path.join(srcDir, f), 'utf8')).join('\n')
     const versionMatch = source.match(/bridgeProtocolVersion\s*=\s*(\d+)/u)
     assert.ok(versionMatch, 'contract package bridgeProtocolVersion constant not found')
     assert.equal(Number(versionMatch[1]), PROTOCOL_VERSION, 'contract package protocol version drifted')
