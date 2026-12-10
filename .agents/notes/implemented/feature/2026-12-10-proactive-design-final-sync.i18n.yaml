@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-proactive-design-final-sync.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-proactive-design-final-sync.md
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment:
+  en: abb6c0e3397dc715
+  zh: e20617beb3841147
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment/problem:
+  en: cbf94ce05830d57d
+  zh: 993477f487a69866
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment/decision:
+  en: 62652847a0461f5f
+  zh: 4eed377162f35d00
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment/alternatives-considered:
+  en: e4ecf6fab318f3b3
+  zh: 7a1587f55565697b
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment/consequences:
+  en: 892f3256ef19045d
+  zh: 452a1afb89d3135a
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment/testing:
+  en: b40f3064217c2869
+  zh: 7224ab8882fee110
+/agent-note-proactive-agent-design-docs-monorepo-migration-and-final-plan-alignment/related:
+  en: 7fbc5414a4e4431c
+  zh: b2bd0291b3f18392
