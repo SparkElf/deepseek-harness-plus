@@ -157,9 +157,11 @@ export const en = {
   upgradeStarted: 'Upgrade started. Reload this page when the workspace reconnects.',
   upgradeFailed: 'The workspace upgrade could not be started. Try again.',
   browserVersionTitle: 'Browser version is out of date',
-  browserVersionBody: 'This browser is version {version}; version {minimum} or newer is recommended for the local browser bridge. Download the fully offline bridge installer.',
+  browserVersionBody: 'This browser is version {version}; version {minimum} or newer is recommended for the local browser bridge. ',
   browserVersionAction: 'Download browser package',
   browserVersionLater: 'Later',
+  browserVersionGeckoHint: "Update through the browser's own update channel (Menu → Help → About Firefox), or switch to a current Chrome / Edge.",
+  browserVersionWebkitHint: 'Update Safari through system software update, or switch to a current Chrome / Edge.',
   upgradeRetry: 'Retry',
 } as const
 
@@ -325,8 +327,10 @@ export const zh: Record<ManagedDataOpsKey, string> = {
   upgradeStarted: '升级已开始。工作区重新连接后请刷新页面。',
   upgradeFailed: '工作区升级启动失败，请重试。',
   browserVersionTitle: '浏览器版本过低',
-  browserVersionBody: '当前浏览器版本 {version}，建议升级到 {minimum} 或更高版本后使用浏览器桥接。可下载完全离线的桥接安装包。',
+  browserVersionBody: '当前浏览器版本 {version}，建议升级到 {minimum} 或更高版本后使用浏览器桥接。',
   browserVersionAction: '下载浏览器安装包',
   browserVersionLater: '稍后',
+  browserVersionGeckoHint: '请通过浏览器自身更新通道升级（菜单 → 帮助 → 关于 Firefox），或改用最新版 Chrome / Edge。',
+  browserVersionWebkitHint: '请通过系统软件更新升级 Safari，或改用最新版 Chrome / Edge。',
   upgradeRetry: '重试',
 }
