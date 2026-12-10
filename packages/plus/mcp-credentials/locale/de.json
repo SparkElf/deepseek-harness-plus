@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP-Anmeldedaten-Authentifizierung",
+    "description": "Behält das offizielle MCP-Client-Verhalten bei und ergänzt für Streamable-HTTP-Verbindungen eine Bearer-Authentifizierung aus Anmeldedaten, die vor jeder Anfrage aufgelöst werden."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sandbox distant E2B",
+    "description": "Exécute les opérations sur les fichiers, les commandes shell et les terminaux de l'agent dans un sandbox Linux distant partagé avec une durée de vie configurée, créé au démarrage et supprimé à l'expiration ou à l'arrêt."
+  }
+}

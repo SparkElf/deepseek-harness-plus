@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent (bot) management",
+    "description": "Adds a sidebar Agents page with durable bot entities, a built-in super assistant, per-bot agent presets, and the session-row avatar."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Comprobaciones de invariantes en tiempo de ejecución",
+    "description": "Ejecuta las comprobaciones de invariantes propias de cada paquete dentro de una composición en vivo y notifica cada fallo atribuido al paquete dueño de la relación violada."
+  }
+}

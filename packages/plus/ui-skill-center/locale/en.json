@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Skill center",
+    "description": "Sidebar skill center that browses loaded skills as a semantic-icon market, toggles model invocation, creates and deletes skills, imports GitHub repository skills, and installs public-market skills from the plaza tab."
+  }
+}

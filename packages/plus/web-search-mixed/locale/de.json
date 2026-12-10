@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gemischte Websuche mit Fallback",
+    "description": "Leitet jede Suche über einen primären und einen als Fallback registrierten Anbieter; der Fallback bedient, wenn der primäre nicht registriert, nicht verfügbar oder fehlgeschlagen ist."
+  }
+}

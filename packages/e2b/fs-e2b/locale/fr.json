@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Système de fichiers du sandbox E2B",
+    "description": "Déplace les opérations sur les fichiers de l'agent dans le sandbox distant E2B partagé afin que lectures, écritures, modifications et métadonnées restent dans le même monde distant que les commandes, sans jamais toucher aux fichiers de l'hôte."
+  }
+}

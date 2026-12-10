@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Vérifications d'invariants à l'exécution",
+    "description": "Exécute les vérifications d'invariants propres à chaque paquet dans une composition active et signale chaque échec en l'attribuant au paquet propriétaire de la relation violée."
+  }
+}

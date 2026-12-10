@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Python 代码运行时（实验性）",
+    "description": "实验性运行时：每个请求在全新 CPython 子进程中执行模型生成的 Python，支持顶层 await、配置绑定与资源预算。"
+  }
+}

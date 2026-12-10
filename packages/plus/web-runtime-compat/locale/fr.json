@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Compatibilité webRuntime hérité",
+    "description": "Republie le service webRuntime d'avant 0.2.3 aux côtés de webStartup afin que les bundles tiers qui injectent encore l'ancien service continuent de fonctionner."
+  }
+}

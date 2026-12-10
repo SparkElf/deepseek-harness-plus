@@ -18,10 +18,12 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
-    "lib/index.js",
+"locale/*.json",
+        "lib/index.js",
     "py/**/*.py",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Backup and restore",
+    "description": "Streams authenticated export and validated restore of file-backed user data in three scopes: everything, configuration only, or sessions only, with browser progress."
+  }
+}

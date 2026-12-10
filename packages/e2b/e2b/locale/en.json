@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "E2B remote sandbox",
+    "description": "Runs agent file operations, shell commands, and terminals in one shared remote Linux sandbox with a configured lifetime, created at startup and deleted at expiry or shutdown."
+  }
+}

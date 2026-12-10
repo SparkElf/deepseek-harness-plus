@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Perplexity 网页搜索",
+    "description": "通过 Perplexity 搜索网页，一次调用返回模型生成的答案与可引用来源，来源数量按请求上限截断。"
+  }
+}

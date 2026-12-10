@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Búsqueda web Perplexity",
+    "description": "Busca en la web a través de Perplexity y devuelve una respuesta generada por el modelo junto con fuentes citables en una sola llamada, truncando las fuentes al límite solicitado."
+  }
+}

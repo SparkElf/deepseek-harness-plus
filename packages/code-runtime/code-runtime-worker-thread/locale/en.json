@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Worker-thread code runtime",
+    "description": "Executes model-written TypeScript in a fresh Node worker per request, with host bindings, ordered logs, and configurable compute, time, heap, and output limits."
+  }
+}

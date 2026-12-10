@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Kompatibilität für das alte webRuntime",
+    "description": "Veröffentlicht den webRuntime-Dienst von vor 0.2.3 erneut neben webStartup, damit Drittanbieter-Bundles, die noch den alten Dienst injizieren, weiter funktionieren."
+  }
+}

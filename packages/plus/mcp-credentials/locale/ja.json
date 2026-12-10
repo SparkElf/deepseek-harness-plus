@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP 資格情報認証",
+    "description": "公式 MCP クライアントの動作を維持しつつ、Streamable HTTP 接続にリクエストごとに資格情報から解決する Bearer 認証を追加します。"
+  }
+}

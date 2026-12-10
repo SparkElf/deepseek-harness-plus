@@ -22,10 +22,12 @@
       "types": "./lib/types/worker.d.ts",
       "default": "./lib/worker.cjs"
     },
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
-    "lib/index.js",
+"locale/*.json",
+        "lib/index.js",
     "lib/worker.cjs",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",

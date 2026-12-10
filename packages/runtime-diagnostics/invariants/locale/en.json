@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Runtime invariant checks",
+    "description": "Runs package-owned invariant checks inside a live composition and reports each failure attributed to the package that owns the violated relationship."
+  }
+}
