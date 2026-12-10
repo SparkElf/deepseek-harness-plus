@@ -90,7 +90,6 @@ export const PATCHED_WORKSPACES = [
   'packages/llm/llm-pi-ai',
   'packages/mcp/mcp-client',
   'packages/schedule/schedule',
-  'packages/session-query/session-log-export',
   'packages/session-query/session-query',
   'packages/session-query/session-query-sqlite',
   'packages/session/session-format-v0-to-v1',
