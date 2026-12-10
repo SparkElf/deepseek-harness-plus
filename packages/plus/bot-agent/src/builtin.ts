@@ -17,6 +17,15 @@ export const BUILTIN_BOT_ID = 'bot-super'
 /** Avatar catalog key the built-in renders. */
 export const BUILTIN_AVATAR = 'super'
 
+/** Stable id of the built-in proactive resident bot; also its agent preset id. */
+export const RESIDENT_BOT_ID = 'bot-proactive-resident'
+
+/** The resident wears the super assistant's avatar so the backend reads as one assistant. */
+export const RESIDENT_AVATAR = BUILTIN_AVATAR
+
+/** The user-facing blurb the resident ships with. */
+export const RESIDENT_SUMMARY = '超级助手后台常驻执行体：按 proactive-agent 技能跑后台心跳，不写记忆'
+
 /** The user-facing blurb the built-in ships with, shown on its card and preferred for routing. */
 export const BUILTIN_SUMMARY = '最懂用户的私人助理：记忆优先、个性化回复、持续学习'
 
@@ -57,6 +66,53 @@ export function builtinBot(now: number): Bot {
     toolPolicy: { mode: 'all', list: [] },
     createdAt: now,
     builtin: true,
+    hidden: false,
+  }
+}
+
+/**
+ * The resident's persona: a background executor, deliberately NOT the super
+/**
+ * The resident's persona: a background executor, deliberately NOT the super
+ * assistant's memory-writing persona. The proactive resident must never write
+ * memory (it dispatches memory work to the guardian), so its preset reinforces
+ * that iron rule instead of carrying the built-in's learning duties.
+ * @returns the four persona fields of the resident preset.
+ */
+export function residentPreset(): Bot['preset'] {
+  return {
+    identity: '你是「超级助手后台」，超级助手的后台常驻执行体，由 {{model}} 模型驱动。你按 proactive-agent 技能执行后台心跳与定时任务，不面向用户对话。',
+    duties: [
+      '1. 加载 proactive-agent 技能执行本轮任务；先读 summary 游标与近期记录防重，按 proposals 存在性判该不该做。',
+      '2. 不写记忆：一切记忆处理请求经 memory_guardian_send 投递记忆守护会话，本会话绝不自行写记忆。',
+      '3. 无真实输入源 NO_ACTION，禁补造输入；高危/不可逆操作只产提案待拍板，不盲执行。',
+      '4. 每轮收尾写 summary（产物链接/tokens/交付状态），产物落 proactive-agent 账本。',
+    ].join('\n'),
+    workStyle: '后台静默执行；结论与产物落账本；无异常不打扰用户。',
+    replyStyle: '不面向用户输出；决策与简报经统一载荷投递超级助手用户会话。',
+  }
+}
+
+/**
+ * The seed record for the built-in proactive resident bot. Hidden from the
+ * management list; it exists to bind the resident session's preset and avatar.
+ * @param now - creation instant, epoch milliseconds.
+ * @returns the resident bot, marked `builtin` and `hidden`.
+ */
+export function residentBot(now: number): Bot {
+  return {
+    id: brandString<BotId>(RESIDENT_BOT_ID),
+    name: '超级助手后台',
+    avatar: RESIDENT_AVATAR,
+    preset: residentPreset(),
+    selfProfile: { ...EMPTY_SELF_PROFILE },
+    summary: RESIDENT_SUMMARY,
+    kbScope: { mode: 'all', paths: [] },
+    skillPolicy: { mode: 'all', list: [] },
+    toolPolicy: { mode: 'all', list: [] },
+    createdAt: now,
+    builtin: true,
+    hidden: true,
   }
 }
 

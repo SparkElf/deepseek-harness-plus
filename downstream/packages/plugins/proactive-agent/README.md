@@ -9,6 +9,7 @@
 - **技能**：bundled `proactive-agent` 技能（25 件任务 reference，8 类文件夹），心跳会话按 schedule 唤醒加载执行；模型可调用性跟随 `proactive.enabled` 总开关。
 - **调度**：`proactive:` 标题前缀的 schedule 集（heartbeat 30m 巡检 / digest 08:30 / friction 21:30 / idle-planner 03:00 / A2 周日 20:30，Asia/Shanghai），全部投同一常驻心跳会话——首条以 `new_once` 预留 session id，宿主按 id 复活复用（`sessionController.resolveAgent`），仅真缺失才 `create`，随后全部 schedule 指向该 session（guardian-schedule 同型先例）。
 - **常驻会话身份**：标题「超级助手后台」（`sessionTitle` 命名，用户改名后不再覆盖）；工作目录取稳定工作区锚（defaultWorkspace→已登记启动目录→首个非群聊工作区→进程 cwd，`cwd` 配置可显式覆盖），跨 release 切换不变；经 `workspaceRegistry.resolveByPath(cwd).attachSession` 登记工作区成员并 `pinSession` 置顶（守护会话同口径）。会话被归档（清理裁量）时视为缺失，在稳定目录下新建唯一 resident 并写 `summary/` 审计（旧会话留档不删）；重启/换 release 不再泄漏新会话。
+- **超级助手同款头像**：`dressSession` 把 resident 的 agentPreset 绑到 bot-agent 的内置隐藏 resident bot（`RESIDENT_PRESET='bot-proactive-resident'`，avatar=`super`），侧栏头像由 bot-agent 按 preset→bot.avatar 渲染，与超级助手会话同款。仅当会话仍跑部署默认 preset 时绑定；用户手动选过的 preset 不覆盖（与标题同原则）。该 resident bot 的 persona 是后台执行体、强化「不写记忆」铁律，不含超级助手的写记忆职责。
 - **收尾兜底 summary**：常驻会话每个 schedule/webhook 轮次收尾时，若模型未经 `proactive_ledger` 写 summary（如 NO_ACTION/SLEEP 早退），代码按 turn 事件兜底落一份 `summary/`（outcome 按末条输出 NO_ACTION/SLEEP/error 推导 + tokens + 输出摘录）；总开关 off 时不写。
 - **目录账本**（`<usersRoot>/<userId>/proactive-agent/`，默认 `$DSH_HOME/.memory/users/local/proactive-agent/`，不在记忆扫描根）：
   - `proposals/{design,diff,skill,fix,misc,archive}` + `index.md` 清单；frontmatter 6 字段 `id/task/type/thread_ref/feedback/created_at`；零 status：feedback 空=待拍板，有值→archive，>90d→archive。

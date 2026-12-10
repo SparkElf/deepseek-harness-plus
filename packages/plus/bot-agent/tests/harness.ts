@@ -89,6 +89,11 @@ export async function harness(
   const routes: WebRoute[] = []
   ctx.provide('webServer', { register: (route: WebRoute) => { routes.push(route); return () => {} } } as never)
   await ctx.plugin(BotAgent)
+  // The plugin registers its prefix route inside an async effect that first seeds
+  // the built-in bots; wait for the route so callers never race the boot ordering.
+  for (let i = 0; i < 200 && !routes.some(route => route.kind === 'prefix'); i += 1) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
   return { ctx, routes, pool }
 }
 

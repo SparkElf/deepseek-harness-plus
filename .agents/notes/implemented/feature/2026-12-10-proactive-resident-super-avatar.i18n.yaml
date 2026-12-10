@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-proactive-resident-super-avatar.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-proactive-resident-super-avatar.md
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset:
+  en: 258a268fca617eee
+  zh: 7ee787900435fb63
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset/problem:
+  en: 1883b2b2536b9d64
+  zh: 935d4121209312c9
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset/decision:
+  en: 93d86c0dfe36718a
+  zh: eb44f84b1478ab18
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset/alternatives-considered:
+  en: f1798ececda03a20
+  zh: 2f15431df5534ac0
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset/consequences:
+  en: 7d8635a67f306636
+  zh: 466a67c788b61c3e
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset/testing:
+  en: 95a77be603ff72c3
+  zh: 449bab86bf41a223
+/agent-note-proactive-resident-wears-the-super-assistant-avatar-via-a-hidden-resident-bot-preset/related:
+  en: 8ee15429ecaafcd4
+  zh: eba63f30446ddf8d

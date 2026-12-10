@@ -65,6 +65,14 @@ export const inject = ['skills', 'tools']
 /** Display title of the resident heartbeat session; a user rename pins the title and is never overwritten. */
 export const RESIDENT_SESSION_TITLE = '超级助手后台'
 
+/**
+ * Agent preset the resident session binds to wear the super assistant's avatar.
+ * A stable protocol id shared with bot-agent's `RESIDENT_BOT_ID` (the built-in
+ * hidden resident bot, avatar `super`, background persona without memory writes).
+ * Kept as a literal so this plugin needs no runtime dependency on bot-agent.
+ */
+export const RESIDENT_PRESET = 'bot-proactive-resident'
+
 /** Deployment-tunable proactive behavior. */
 export interface Config {
   /** Deployment fallback before the `proactive` settings namespace exists. */
@@ -128,6 +136,8 @@ interface SessionControllerFace {
 /** The preset composition face (same selection a spawned subagent inherits). */
 interface AgentPresetsFace {
   composedPreset(ctx: Context): string | undefined
+  presetForSession(session: unknown): string | null
+  select(agent: unknown, agentPreset: string): Promise<string>
 }
 
 /** The workspace registry face that anchors, groups, and pins the resident (guardian precedent). */
@@ -366,7 +376,8 @@ export function apply(ctx: Context, config: Config): void {
    * delivery. A user-source title pins the name and is never overwritten.
    */
   const dressSession = async (sessionId: string, cwd: string): Promise<void> => {
-    const session = getAgents()?.get(sessionId)?.session
+    const agent = getAgents()?.get(sessionId)
+    const session = agent?.session
     const titles = getSessionTitle()
     if (titles !== undefined && session !== undefined) {
       try {
@@ -374,6 +385,22 @@ export function apply(ctx: Context, config: Config): void {
         if (snapshot === undefined || snapshot.source.kind !== 'user') titles.rename(session, RESIDENT_SESSION_TITLE)
       } catch (error) {
         log.warn(`naming resident session ${sessionId} failed`, error)
+      }
+    }
+    // Bind the resident preset so the row wears the super assistant's avatar
+    // (bot-agent resolves the avatar from the preset's bot). Only while the
+    // session still runs the deployment default: a preset the user chose is
+    // respected, never overwritten — the same principle as the pinned title.
+    const presets = getPresets()
+    if (presets !== undefined && agent !== undefined && session !== undefined) {
+      try {
+        const current = presets.presetForSession(session)
+        const defaultPreset = presets.composedPreset(ctx)
+        if (current !== RESIDENT_PRESET && (current === null || current === defaultPreset)) {
+          await presets.select(agent, RESIDENT_PRESET)
+        }
+      } catch (error) {
+        log.warn(`binding resident preset for ${sessionId} failed`, error)
       }
     }
     const registry = getWorkspaceRegistry()

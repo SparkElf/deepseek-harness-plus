@@ -61,6 +61,8 @@ const botFields = z.object({
   toolPolicy: policySchema.default({ mode: 'all', list: [] }),
   createdAt: z.number().int().nonnegative(),
   builtin: z.boolean().default(false),
+  /** Hidden bots bind sessions (avatar/preset) but stay out of the management list. */
+  hidden: z.boolean().default(false),
   templateId: z.string().optional(),
 })
 

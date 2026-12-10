@@ -229,7 +229,7 @@ describe('BotDetail scope persistence', () => {
     id: 'bot-x', name: 'Helper', avatar: 'super',
     preset: { identity: '', duties: '', workStyle: '', replyStyle: '' },
     summary: '', kbScope: allKb, skillPolicy: allPolicy, toolPolicy: allPolicy,
-    selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false,
+    selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false, hidden: false,
   }
 
   it('writes the edited tool policy and knowledge scope into the saved draft', async () => {

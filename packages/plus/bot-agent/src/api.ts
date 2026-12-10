@@ -103,6 +103,8 @@ export interface BotWire {
   toolPolicy: BotPolicyWire
   createdAt: number
   builtin: boolean
+  /** Hidden bots bind sessions but stay out of the management list. */
+  hidden: boolean
   /** Marketplace template this bot was copied from; absent for hand-made bots. */
   templateId?: string
 }
