@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.251",
+  "version": "0.2.9-alpha.252",
   "publishConfig": {
     "access": "public"
   },
@@ -121,7 +121,7 @@
         "@deepseek-ai/dsh-spill": "0.2.3-alpha.4",
         "@anysearch/anysearch-dsh": "0.1.8",
         "@deepseek-ai/dsh-workflow": "0.2.3-alpha.4",
-        "@sparkelf/dsh-artifact-app": "0.1.14",
+        "@sparkelf/dsh-artifact-app": "0.1.15",
         "@sparkelf/dsh-dataops-managed": "0.4.6",
         "@sparkelf/dsh-data-insight": "0.1.4",
         "@sparkelf/dsh-frontend-dev": "0.1.2",
@@ -134,7 +134,7 @@
         "@sparkelf/dsh-kb-citation": "0.1.6",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
-        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.146",
+        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.147",
         "@sparkelf/dsh-bot-agent": "0.2.9-alpha.151",
         "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
         "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
@@ -176,7 +176,7 @@
       }
     },
     "sourceBase": {
-      "revision": "f7d5cff2e644eb61c50db20614c77ad4d14b0e74"
+      "revision": "53ae55a7d7d05885471e73a5acbe228e7a93a58c"
     },
     "patchSet": {
       "formatVersion": 1,
