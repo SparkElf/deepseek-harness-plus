@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createMessage, createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
 import { type SessionId } from '@deepseek-ai/dsh-session'
@@ -58,6 +58,7 @@ function appendEmptyAssistantMessage(session: Session, turn: number, step: numbe
 function totals(overrides: Partial<SessionStatsProjection> = {}): SessionStatsProjection {
   return {
     turns: 0, steps: 0, llmMs: 0, toolMs: 0, ttftMs: 0, ttftSteps: 0, decodeMs: 0, decodeTokens: 0,
+    trimmedTurns: 0,
     ...overrides,
   }
 }
@@ -152,6 +153,20 @@ describe('sessionStats projection unit (registry drive)', () => {
     await fiber.dispose()
     expect('sessionStats' in ctx.sessionProjections.snapshot(session).values).toBe(false)
   })
+
+  it('counts context-trim marker deltas over the whole log', async () => {
+    const { ctx, session } = await harness(true)
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: '[context trim: 2 turns dropped]' }],
+      source: { kind: 'context-trim', droppedTurns: 2, form: 'notice', summary: 'dropped 2 turns' },
+    }), { surfaceOp: 'append' })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: '[context trim: 3 turns dropped]' }],
+      source: { kind: 'context-trim', droppedTurns: 1 },
+    }), { surfaceOp: 'append' })
+    expect(ctx.sessionProjections.snapshot(session).values.sessionStats)
+      .toMatchObject({ trimmedTurns: 3 })
+  })
 })
 
 /** Build one synthetic committed event with a controlled timestamp. */
@@ -186,6 +201,21 @@ describe('sessionStats wall-time fold (controlled timestamps)', () => {
     role: 'assistant',
     content: [{ type: 'text', text: 'answer' }],
     source: { kind: 'model', provider: 'mock', model: 'mock' },
+  })
+
+  it('sums per-round context-trim turn deltas and ignores other user messages', () => {
+    const marker = (droppedTurns: number) => createUserMessage({
+      content: [{ type: 'text', text: '[context trim]' }],
+      source: { kind: 'context-trim', droppedTurns },
+    })
+    expect(fold([
+      at(1_000, 'user/message', createUserMessage({
+        content: [{ type: 'text', text: 'prompt' }],
+        source: { kind: 'user' },
+      })),
+      at(2_000, 'user/message', marker(2)),
+      at(3_000, 'user/message', marker(1)),
+    ])).toEqual(totals({ trimmedTurns: 3 }))
   })
 
   function messageAt(
@@ -356,7 +386,7 @@ describe('sessionStats wall-time fold (controlled timestamps)', () => {
 
   it('accrues nothing for unrelated events and clamps negative clock skew to zero', () => {
     const state = sessionStatsProjectionDefinition.init()
-    const untouched = sessionStatsProjectionDefinition.apply(state, at(1, 'user/message', { content: [] }))
+    const untouched = sessionStatsProjectionDefinition.apply(state, at(1, 'user/message', { content: [], source: { kind: 'user' } }))
     expect(untouched).toBe(state)
     expect(fold([
       at(2_000, 'step/start', { turn: 1, step: 1 }),

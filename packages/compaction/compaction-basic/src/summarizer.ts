@@ -11,6 +11,8 @@ import type {
   ContentBlock, FinishReason, GenerateOptions, Message, RequestMessage, TokenUsage, ToolSchema,
 } from '@deepseek-ai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import { estimateContent, estimateToolsTokens, ROLE_OVERHEAD } from '@deepseek-ai/dsh-token-meter/estimate'
+import type { TokenMeter } from '@deepseek-ai/dsh-token-meter'
 
 interface SummaryConfig {
   readonly summarizationProvider: string
@@ -168,6 +170,26 @@ export function frameSummary(summary: readonly ContentBlock[]): ContentBlock[] {
     ...summary,
     { type: 'text', text: SUMMARY_CLOSE_TAG },
   ]
+}
+
+/**
+ * Heuristic price of one complete summarization request: the replayed prefix,
+ * the tool schemas, the trailing compaction instruction, and the output
+ * reservation charged to the same window. The summarizer fallback chain uses
+ * it to decide whether the shrunk region fits a candidate route's window.
+ * @param meter - singleton conversation meter pricing the replayed messages.
+ * @param input - replayed conversation prefix to condense.
+ * @param maxTokens - generation cap reserved against the candidate window.
+ * @returns estimated request-and-response tokens under the fixed heuristic.
+ */
+export function estimateSummarizationTokens(meter: TokenMeter, input: SummarizationInput, maxTokens: number): number {
+  let tokens = maxTokens
+    + estimateToolsTokens(input.tools === undefined
+      ? undefined
+      : { config: { provider: '', model: '' }, tools: [...input.tools] })
+    + estimateContent([{ type: 'text', text: COMPACTION_INSTRUCTION }]) + ROLE_OVERHEAD
+  for (const message of input.messages) tokens += meter.estimateMessage(message)
+  return tokens
 }
 
 /** Map a terminal summarization finish to its fail-closed error. */

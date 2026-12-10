@@ -37,6 +37,12 @@
       "path": "../../core/agent"
     },
     {
+      "path": "../../core/agent-default-model"
+    },
+    {
+      "path": "../../settings/settings"
+    },
+    {
       "path": "../../interaction/commands"
     },
     {

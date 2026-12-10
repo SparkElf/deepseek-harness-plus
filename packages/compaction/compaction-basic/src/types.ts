@@ -10,6 +10,7 @@ declare module '@deepseek-ai/dsh-llm/types' {
   }
 }
 
+import type { Volatile } from '@deepseek-ai/cordis'
 import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
 
 /** Policy fields shared by the default policy and exact model overrides. */
@@ -42,13 +43,40 @@ export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
   model: string
 }
 
+/**
+ * Trim-ladder policy keys. Direct construction and cordis.yml supply plain
+ * values; Loader resolution supplies stable live references whose values
+ * settings edits update in place.
+ */
+export interface TrimPolicyConfig {
+  /** Enable the escalating trim ladder on model-switch pressure and context-overflow recovery. Defaults to `true`; `false` keeps the pre-ladder behavior verbatim. */
+  autoTrimOnOverflow?: boolean | Volatile<boolean>
+  /** Maximum conversation turns one ladder run may drop before failing loud. Non-negative integer; `0` disables dropping. Defaults to `40`. */
+  maxDropTurns?: number | Volatile<number>
+  /** Recent turns the ladder never drops (hard floor). Positive integer. Defaults to `2`. */
+  minRetainTurns?: number | Volatile<number>
+  /** Present each drop round as an in-session notice row. Defaults to `true`; the durable marker and log records remain either way. */
+  trimNotice?: boolean | Volatile<boolean>
+}
+
 /** Basic compaction configuration with an optional exact-target policy table. */
-export interface BasicCompactionConfig extends CompactionPolicyConfig {
+export interface BasicCompactionConfig extends CompactionPolicyConfig, TrimPolicyConfig {
   /** Exact provider/model overrides; duplicate targets fail plugin load. */
   modelPolicies?: ModelCompactPolicyConfig[]
   /** Enable automatic step-boundary pressure and overflow-recovery listeners. Defaults to `true`. */
   auto?: boolean
 }
+
+/** Live trim-ladder policy readers; the Loader-resolved references survive settings edits. */
+export interface ResolvedTrimPolicy {
+  readonly autoTrimOnOverflow: Volatile<boolean>
+  readonly maxDropTurns: Volatile<number>
+  readonly minRetainTurns: Volatile<number>
+  readonly trimNotice: Volatile<boolean>
+}
+
+/** Loader-resolved configuration: the trim keys become stable live references. */
+export type ResolvedBasicCompactionConfig = Omit<BasicCompactionConfig, keyof TrimPolicyConfig> & ResolvedTrimPolicy
 
 /** Exactly one validated retention form. */
 export type ResolvedRetention =

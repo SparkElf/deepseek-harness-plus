@@ -103,6 +103,7 @@ function agent(session: SessionInterface, model?: string): Agent {
   return {
     session,
     options: model === undefined ? {} : { provider: model, model },
+    model: { current: () => undefined },
   } as Agent
 }
 
@@ -872,7 +873,7 @@ describe('pressure measurement and retention', () => {
 
   it('uses one unified measurement for each pressure-and-retention decision', async () => {
     const ctx = createContext()
-    const compact = service(compactConfig, ctx)
+    const compact = service({ ...compactConfig, autoTrimOnOverflow: false }, ctx)
     const measure = vi.spyOn(ctx.tokenMeter, 'measure')
     const stop = new Error('stop after first decision')
     vi.spyOn(compact, 'compactRegion').mockRejectedValueOnce(stop)
@@ -884,6 +885,7 @@ describe('pressure measurement and retention', () => {
   it('bounds retries when a shrinking checkpoint remains above threshold', async () => {
     const compact = service({
       auto: false,
+      autoTrimOnOverflow: false,
       compactionRetries: 0,
       thresholdRatio: 0.3,
       retainTokens: 180,
@@ -900,6 +902,7 @@ describe('pressure measurement and retention', () => {
   it('rounds a retention cut head-ward to preserve tool-call/result pairing', async () => {
     const compact = service({
       auto: false,
+      autoTrimOnOverflow: false,
       thresholdRatio: 0.8,
       retainTokens: 80,
     }, createContext(4_000))
@@ -1020,6 +1023,7 @@ describe('optional model-free tool-result pruning', () => {
       headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
+      autoTrimOnOverflow: false,
       thresholdRatio: 0.5,
       retainTokens: 50,
     })
@@ -1798,6 +1802,7 @@ describe('default one-shot summarizer', () => {
     const owner = {
       session: await createUnpublishedSession(fixtureCtx, { id: brandString<SessionId>(`incomplete-${String(options.model)}`) }) as SessionInterface,
       options,
+      model: { current: () => undefined },
     } as Agent
     await expect(compact.runSummarize(promptInput('history'), owner))
       .rejects.toThrow(/no provider\/model available for summarization/)
@@ -2017,7 +2022,7 @@ describe('model-switch pressure', () => {
   )
 
   it('stops after the destination retry budget while retaining completed checkpoints', async () => {
-    const { ctx, adapter } = harness({ compactionRetries: 2 })
+    const { ctx, adapter } = harness({ compactionRetries: 2, autoTrimOnOverflow: false })
     const calls = vi.spyOn(adapter, 'stream')
     for (const length of [1_600, 1_500, 1_400]) {
       const summary = new ScriptedAdapter([{ type: 'text', text: 'm'.repeat(length) }])
@@ -2057,7 +2062,7 @@ describe('model-switch pressure', () => {
   })
 
   it('rejects a failed summary without committing the destination model', async () => {
-    const { ctx } = harness({}, {
+    const { ctx } = harness({ autoTrimOnOverflow: false }, {
       kind: 'error', failure: { code: 'AUTH', message: 'summary credentials expired' },
     })
     const session = await conversation(fixtureCtx, 4)
@@ -2250,6 +2255,7 @@ describe('automatic listener and loader composition', () => {
     void new TestCompactionEngine(ctx, {
       headroomTokens: 0,
       maxTokens: 8192,
+      autoTrimOnOverflow: false,
       thresholdRatio: 0.5,
       retainTokens: 500,
     })

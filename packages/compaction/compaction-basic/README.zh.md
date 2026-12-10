@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-本包让长时 agent（智能体）会话在接近模型上下文上限时仍能正常工作。token 压力上升时，它会把最旧的历史压缩为摘要并保留近期消息；上下文溢出错误发生后，它会压缩并重试。你也可以通过 `/compact` 按需压缩，并选择先修剪超大工具输出。压缩使用一次额外的模型请求，并且只保留该请求返回的摘要文本。它无法缩减系统提示词、工具或会话前缀，也无法拆分单个不可分单元（例如一次超大工具调用）。
+本包让长时 agent（智能体）会话在接近模型上下文上限时仍能正常工作。token 压力上升时，它会把最旧的历史压缩为摘要并保留近期消息；上下文溢出错误发生后，它会压缩并重试。当摘要装不进更小的模型窗口时，默认开启的移出梯会深度 shadow 旧工具结果并丢弃最旧的对话轮次，每次丢弃都在会话内留下通知。你也可以通过 `/compact` 按需压缩，并选择先修剪超大工具输出。压缩使用一次额外的模型请求，并且只保留该请求返回的摘要文本。它无法缩减系统提示词、工具或会话前缀，也无法拆分单个不可分单元（例如一次超大工具调用）。
 
 ## 目录
 
@@ -29,7 +29,7 @@ kind: "package-reference"
 
 ### 你会得到什么
 
-默认设置下你会获得四种行为：会话向模型上下文上限增长时自动压缩；提供方确认上下文溢出错误后的恢复（先压缩再重试该请求）；通过 `/compact` 命令按需压缩；以及——挂载修剪器时——压缩前对超大工具输出的修剪。
+默认设置下你会获得五种行为：会话向模型上下文上限增长时自动压缩；提供方确认上下文溢出错误后的恢复（先压缩再重试该请求）；压缩装不进更小窗口时丢弃最旧轮次的上下文移出梯；通过 `/compact` 命令按需压缩；以及——挂载修剪器时——压缩前对超大工具输出的修剪。
 
 ### 最小可用组合
 
@@ -76,6 +76,10 @@ kind: "package-reference"
 | `maxOverflowRetries` | `1` | 已确认上下文窗口溢出后的最大重试次数；`0` 只禁用恢复。 |
 | `modelPolicies` | `[]` | 针对个别模型路由的精确 `{ provider, model, ...partialPolicy }` 覆盖。 |
 | `auto` | `true` | 启用自动压缩与溢出恢复；设为 `false` 则仅手动执行。 |
+| `autoTrimOnOverflow` | `true` | 在模型切换压力、溢出恢复与默认模型变更时启用移出梯；`false` 逐字保留梯前行为。可在设置界面热编辑。 |
+| `maxDropTurns` | `40` | 一次梯运行最多丢弃的对话轮数，超出即明确报错；`0` 禁止丢弃。可热编辑。 |
+| `minRetainTurns` | `2` | 梯永不丢弃的近期轮数（硬地板）；正整数。可热编辑。 |
+| `trimNotice` | `true` | 将每轮丢弃呈现为会话内通知行；关闭后持久标记与日志记录仍保留。可热编辑。 |
 
 配置错误会快速失败：未知设置、重复的按模型覆盖、无效 token 数、两种保留形式同时出现，或保留比例不小于阈值比例，都会在加载时拒绝插件。模型首次使用时，`W − O − B` 必须为正，且解析出的保留预算必须低于触发阈值。余量为零时，必须在全局或对应模型策略中显式设置正数 `maxTokens`。小窗口部署必须配置适合其容量的余量；降低 `thresholdRatio` 可以提早压缩。
 
@@ -88,6 +92,14 @@ kind: "package-reference"
 步骤选定的提供方或模型与最新持久路由不同时，自动压缩会在 `agent/pre-step` 按目标模型的容量、输出预留和压力策略测量现有历史，此时已领取的输入还没有提交给步骤，失败会把它放回队列而不是丢失。会话已有助手消息时，每次摘要（包括 `/compact` 和溢出恢复）都发给产生最新一条助手消息的模型，并使用该模型的摘要设置；首条助手消息之前，摘要使用最新请求头，再回退到 `AgentOptions` 对；新选中的模型在给出回答之前不会被使用，显式配置的摘要目标仍然优先。因此，当估算放行了目标模型、而它的第一次请求因过长被拒绝时，溢出恢复会用上一个给出回答的模型生成摘要，再重试目标请求。只有历史降到目标阈值以下，才会继续目标请求。失败会报告 `MODEL_SWITCH_COMPACTION_FAILED`，并保留原请求头；可选择更大窗口的模型，或修正报告的原因后重试。即使后续尝试失败，已经完成的裁剪或压缩仍保留在会话中。输出预留取最新请求头中调用方设置的 `maxTokens`；适配器默认的上限会被丢弃，由目标适配器自行决定。`auto: false` 会禁用该检查。
 
 即使历史很短，目标也必须有已注册的适配器、已声明的上下文容量和有效的压力预算。默认 65,536 token 的余量无法适配同等或更小的窗口；请按上例为该路由设置 `modelPolicies[].headroomTokens`。迁移方法见[升级指南](../../../docs/upgrade-guide/v0.2.1-alpha.4/model-switch-compaction/guide.zh.md)。
+
+旧路由无法撰写摘要时，摘要器回退到为下一步捕获的目标选择——仅当回放区域加输出上限装进该路由声明的窗口——再回退到显式配置的 `summarizationProvider`/`summarizationModel`。显式配置的目标在设置时仍是首选。没有任何路由可用且梯也装不进窗口时，切换以原始原因失败，原模型保持不变。
+
+### 摘要装不进时：上下文移出梯
+
+`autoTrimOnOverflow`（默认 `true`）开启时，每个触发点都先运行正常摘要。摘要尝试无法把历史降到目标阈值以下时——保留地板不低于更小窗口的阈值、摘要器不再可用、或尾段加摘要仍然溢出——后端升级为免模型操作：先经 pruner 的 `shadowOldResults` 深度 shadow 旧工具结果，再逐轮丢弃最旧的平衡对话段直到估算装进预算，上限 `maxDropTurns`。每轮丢弃都是持久 surface 替换，由相邻的 `compaction/prune` 记录计价，并留下 `context-trim` user 消息标记；`trimNotice` 开启时标记呈现为通知行，报告累计轮数、seq 范围、估算 token 与适配的路由。原始 session 日志保留全部被丢弃事件，`sessionStats.trimmedTurns` 对其计数。
+
+硬地板永不丢弃初始系统消息、fork 继承 seed 前缀、未闭合的 tool-call/result 配对与最后 `minRetainTurns` 轮。硬地板或 `maxDropTurns` 使进度停在阈值之上时，触发点带指引明确报错——选择更大上下文的模型或新建会话；绝不静默清空历史。默认模型设置变更会对跟随默认的闲置会话在后台运行同一梯，不等下一次请求失败。设 `autoTrimOnOverflow: false` 可逐字保留梯前行为。见[升级指南](../../../docs/upgrade-guide/v0.2.3-alpha.4/context-trim-ladder/guide.zh.md)。
 
 ### 通过 /compact 按需压缩
 
@@ -147,6 +159,7 @@ kind: "package-reference"
 | [`src/index.ts`](src/index.ts) | 插件入口：`BasicCompactionEngine`、自动 listener、入口点分发 |
 | [`src/answered-route.ts`](src/answered-route.ts) | 仅供宿主使用的投影，保存最新助手消息上记录的提供方／模型 |
 | [`src/region.ts`](src/region.ts) | 保留选择与共享的先记录标记压缩事务 |
+| [`src/trim.ts`](src/trim.ts) | 硬地板移出区域选择与持久的最旧段丢弃轮 |
 | [`src/summarizer.ts`](src/summarizer.ts) | 默认 `ctx.llm.stream()` 摘要、检查点框定、安全摘要投影 |
 | [`src/config.ts`](src/config.ts) | 加载时验证与路由模型策略解析 |
 | [`src/types.ts`](src/types.ts) | `BasicCompactionConfig` 与已解析策略词汇 |
@@ -186,9 +199,15 @@ kind: "package-reference"
 This is an automatically generated checkpoint condensing an earlier span of the conversation to free up context. Treat the captured context as established background and build on it without restating it. Continue the task directly from the messages that follow, without acknowledging this checkpoint.
 ```
 
+##### 上下文移出标记
+
+```markdown
+[context trim: N earlier conversation turns were dropped to fit the provider/model context window. Continue from the remaining history.]
+```
+
 #### Token 影响
 
-不依赖模型的剪枝可以完全避免辅助调用；否则它会先缩减该调用的文本记录，再用摘要替换较早范围。缩减检查比较框定后的摘要与所选范围，不计入之后的系统提示词重建，因此不保证完整的下一次请求更小。摘要会保留到后续压缩将其替换，但不可分的非工具单元仍可能超出预算。
+不依赖模型的剪枝可以完全避免辅助调用；否则它会先缩减该调用的文本记录，再用摘要替换较早范围。缩减检查比较框定后的摘要与所选范围，不计入之后的系统提示词重建，因此不保证完整的下一次请求更小。摘要会保留到后续压缩将其替换，但不可分的非工具单元仍可能超出预算。梯丢弃直接移除被丢轮次的 token，在被丢弃段的位置留下一条小的 `context-trim` 标记，累计轮数随每轮标记替换前任而增长；深度 shadow 的工具结果只保留 shadow 标记文本，被丢弃内容留在 session 日志中，但绝不再进入请求。
 
 #### KV Cache 影响
 
@@ -234,7 +253,8 @@ Be concise, structured, and focused on helping the next LLM seamlessly continue 
 这些限制说明自动压缩何时不合适，或何时需要特别注意；它们是当前包约束。
 
 - **计量准确度取决于固定启发式规则**——可复用提供方用量缺失时，会回退到字符数加结构开销，而非精确的 token 化；只有在适配器声明了请求图片定价的路由上，图片出现处才携带提供方精确的视觉 token。
-- **不会跳过已不可用的回答模型**——即使产生最新助手消息的模型已无法处理请求（例如凭据被撤销或额度用尽），摘要仍发给它。在新选中的模型给出第一次回答之前，`/compact` 和压力压缩会在该模型上失败；请发送一条消息让新模型给出回答，或配置 `summarizationModel`。
+- **已不可用的回答模型会触发升级**——摘要先发给产生最新助手消息的模型；它无法处理请求时，回退链尝试目标选择（仅当区域装进其声明窗口）与已配置的摘要器。没有任何路由可用时，`/compact` 失败，压力或切换触发点升级到移出梯或带原始原因明确报错。
+- **摘要器回退链需要已声明的窗口**——目标选择回退仅在该路由适配器声明的容量装得下回放区域时运行；未声明窗口会跳过它。
 - **摘要请求不会拆分**——当摘要模型装不下所选范围加压缩指令时（例如它自己的历史已经溢出），摘要请求失败，不写入检查点；请配置窗口更大的 `summarizationModel`。
 - **溢出分类由适配器维护**——提供方措辞可能改变；两个 DeepSeek 适配器将可识别的上下文限制失败规范化为 `CONTEXT_WINDOW_EXCEEDED`。
 - **部分不可分单元与仅 envelope 溢出仍不在表层压缩范围内**——恢复无法缩减系统／工具／前缀、拆分不可分的非工具节点，或修复不可剪枝剩余部分仍超出窗口的工具单元。可选 pruner 可以缩减原本不可分工具对内的文本型工具结果主体。

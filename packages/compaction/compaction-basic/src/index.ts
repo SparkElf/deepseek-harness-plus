@@ -15,14 +15,19 @@ import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import type { Agent, ModelSelection, PreStepDecision } from '@deepseek-ai/dsh-agent'
 import type { CommandId } from '@deepseek-ai/dsh-commands/types'
+import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 // Type-only: makes the optional sibling service available to `ctx.get()`.
 import type {} from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+// Type-only: the settings change event and default-model service the trim hook reads.
+import type {} from '@deepseek-ai/dsh-settings'
+import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { answeredRouteProjectionDefinition } from './answered-route.ts'
 import type { AnsweredRoute } from './answered-route.ts'
 import {
   resolveCompactSpec,
   resolveConfig,
   resolveTargetPolicy,
+  resolveTrimPolicy,
   TargetPressureConfigError,
 } from './config.ts'
 import {
@@ -30,22 +35,31 @@ import {
   compactSurfaceRegion,
   selectCompactableRange,
 } from './region.ts'
-import { summarizeWithLlm } from './summarizer.ts'
+import { estimateSummarizationTokens, summarizeWithLlm } from './summarizer.ts'
 import type { SummarizationInput, SummaryResult, SummaryRoute } from './summarizer.ts'
+import { collectTurnStarts, dropOldestTurnPair, selectTrimRegion } from './trim.ts'
+import type { TrimRunState } from './trim.ts'
 import type {
   BasicCompactionConfig,
   ModelCompactPolicyConfig,
+  ResolvedBasicCompactionConfig,
+  ResolvedCompactSpec,
   ResolvedConfig,
+  ResolvedTargetPolicy,
+  ResolvedTrimPolicy,
 } from './types.ts'
 
 export type {
   BasicCompactionConfig,
   CompactionPolicyConfig,
   ModelCompactPolicyConfig,
+  ResolvedBasicCompactionConfig,
   ResolvedCompactSpec,
   ResolvedConfig,
   ResolvedRetention,
   ResolvedTargetPolicy,
+  ResolvedTrimPolicy,
+  TrimPolicyConfig,
 } from './types.ts'
 
 /** Detach a route that names both provider and model; any other value is no route. */
@@ -137,7 +151,7 @@ const modelPolicy: z<ModelCompactPolicyConfig> = z.object({
 export class BasicCompactionEngine extends CompactionEngine {
   static inject = ['llm', 'tokenMeter', 'sessions', 'sessionProjections']
 
-  static Config: z<BasicCompactionConfig> = z.object({
+  static Config: z<BasicCompactionConfig, ResolvedBasicCompactionConfig> = z.object({
     thresholdRatio: thresholdRatioSchema,
     headroomTokens: headroomTokensSchema,
     retainRatio: retainRatioSchema,
@@ -149,10 +163,17 @@ export class BasicCompactionEngine extends CompactionEngine {
     maxOverflowRetries: maxOverflowRetriesSchema,
     modelPolicies: z.array(modelPolicy),
     auto: z.boolean(),
-  })
+    autoTrimOnOverflow: z.boolean().default(true).volatile(),
+    maxDropTurns: z.number().step(1).min(0).default(40).volatile(),
+    minRetainTurns: z.number().step(1).min(1).default(2).volatile(),
+    trimNotice: z.boolean().default(true).volatile(),
+  }) as z<BasicCompactionConfig, ResolvedBasicCompactionConfig>
 
   /** Resolved and validated compaction configuration. */
   readonly config: ResolvedConfig
+
+  /** Resolved trim-ladder policy; live references survive settings edits. */
+  readonly trim: ResolvedTrimPolicy
 
   private readonly warnedPressureConfigTargets = new Set<string>()
   private readonly overflowRetries = new WeakMap<Agent, number>()
@@ -163,6 +184,7 @@ export class BasicCompactionEngine extends CompactionEngine {
   constructor(ctx: Context, config: BasicCompactionConfig = {}) {
     super(ctx)
     this.config = resolveConfig(config)
+    this.trim = resolveTrimPolicy(config)
     this.answeredRoute = this.ctx.sessionProjections.register(answeredRouteProjectionDefinition)
     if (this.config.auto) this._registerAutomaticCompaction()
   }
@@ -282,6 +304,21 @@ export class BasicCompactionEngine extends CompactionEngine {
       this.overflowRetries.set(agent, retries + 1)
       return { kind: 'retry' }
     })
+
+    // A default-model change pre-evaluates idle sessions that follow the
+    // default, fitting a smaller window before the next request can fail.
+    // Running agents are covered by the model-switch pre-step check.
+    let lastDefault: ModelSelection | undefined
+    ctx.on('settings/document-updated', () => {
+      if (!this.trim.autoTrimOnOverflow.get()) return
+      const defaults = ctx.get('agentDefaultModel')
+      if (defaults === undefined) return
+      const selection = defaults.currentSelection()
+      if (lastDefault !== undefined
+        && lastDefault.provider === selection.provider && lastDefault.model === selection.model) return
+      lastDefault = selection
+      void this.trimForDefaultChange(selection)
+    })
   }
 
   /**
@@ -306,7 +343,93 @@ export class BasicCompactionEngine extends CompactionEngine {
     const config = target === undefined
       ? this.config
       : resolveTargetPolicy(this.config, target)
-    return summarizeWithLlm(this.ctx, config, input, agent, target, signal)
+    try {
+      return await summarizeWithLlm(this.ctx, config, input, agent, target, signal)
+    } catch (error: unknown) {
+      if (signal?.aborted === true) throw error
+      // A top-level explicit summarizer is already the chain's last resort;
+      // a per-model override still falls back to the top-level target.
+      const topLevel = completeRoute({
+        provider: this.config.summarizationProvider,
+        model: this.config.summarizationModel,
+      })
+      const primary = config.summarizationProvider.length === 0
+        ? target
+        : { provider: config.summarizationProvider, model: config.summarizationModel }
+      if (topLevel !== undefined && primary !== undefined
+        && primary.provider === topLevel.provider && primary.model === topLevel.model) throw error
+      return this.summarizeFallback(input, agent, target, error, signal)
+    }
+  }
+
+  /**
+   * Summarizer route fallback chain: when the conversation's previous route
+   * cannot summarize, try the selection captured for the next step with the
+   * already-shrunk prefix (only when the complete input fits that route's
+   * declared window), then the explicitly configured summarizer. The original
+   * failure is rethrown when no fallback applies; a failed fallback logs its
+   * own error and continues the chain.
+   */
+  private async summarizeFallback(
+    input: SummarizationInput,
+    agent: Agent,
+    conversation: SummaryRoute | undefined,
+    primaryError: unknown,
+    signal?: AbortSignal,
+  ): Promise<SummaryResult> {
+    const next = agent.model.current()
+    if (next !== undefined && conversation !== undefined
+      && (next.provider !== conversation.provider || next.model !== conversation.model)) {
+      const policy = resolveTargetPolicy(this.config, next)
+      if (await this.summarizationFits(input, next, policy.maxTokens, signal)) {
+        this.ctx.logger.warn(
+          `compaction: previous-route summarizer ${conversation.provider}/${conversation.model} failed; `
+          + `retrying on the selected target ${next.provider}/${next.model}`,
+        )
+        this.ctx.logger.warn(primaryError)
+        try {
+          return await summarizeWithLlm(
+            this.ctx,
+            { ...policy, summarizationProvider: '', summarizationModel: '' },
+            input,
+            agent,
+            next,
+            signal,
+          )
+        } catch (targetError: unknown) {
+          if (signal?.aborted === true) throw targetError
+          this.ctx.logger.warn(targetError)
+        }
+      }
+    }
+    const explicit = completeRoute({
+      provider: this.config.summarizationProvider,
+      model: this.config.summarizationModel,
+    })
+    if (explicit !== undefined
+      && (conversation === undefined
+        || explicit.provider !== conversation.provider || explicit.model !== conversation.model)) {
+      this.ctx.logger.warn(
+        `compaction: falling back to the configured summarizer ${explicit.provider}/${explicit.model}`,
+      )
+      return summarizeWithLlm(this.ctx, this.config, input, agent, undefined, signal)
+    }
+    throw primaryError
+  }
+
+  /**
+   * Whether the complete summarization request fits one route's declared
+   * window. Undeclared capacity cannot host the fallback.
+   */
+  private async summarizationFits(
+    input: SummarizationInput,
+    route: SummaryRoute,
+    maxTokens: number,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    const info = await this.ctx.llm.resolveModelInfo(route.provider, route.model, signal)
+    if (info.context === undefined) return false
+    return estimateSummarizationTokens(this.ctx.tokenMeter, input, maxTokens) <= info.context.contextWindow
   }
 
   /**
@@ -330,11 +453,65 @@ export class BasicCompactionEngine extends CompactionEngine {
       case 'pressure':
         return this.compactPressure(agent, header, signal, false)
       case 'context-overflow': {
-        this.ctx.get('toolResultPruner')?.pruneSession(agent.session)
+        const prune = this.ctx.get('toolResultPruner')
+        prune?.pruneSession(agent.session)
+        const target = routedTarget(agent.session)
+        const trimOn = this.trim.autoTrimOnOverflow.get()
+        let budget: number | undefined
+        let targetLabel = ''
+        if (trimOn && target !== undefined) {
+          try {
+            const policy = resolveTargetPolicy(this.config, target)
+            const info = await this.ctx.llm.resolveModelInfo(target.provider, target.model, signal)
+            // Without a declared window the ladder has no budget; the existing
+            // prune-plus-summary reduction still runs.
+            if (info.context !== undefined) {
+              const reserved = reservedCompletionTokens(header, info.defaultMaxTokens)
+              const candidate = info.context.contextWindow - reserved - policy.headroomTokens
+              if (candidate > 0) {
+                budget = candidate
+                targetLabel = `${target.provider}/${target.model}`
+              }
+            }
+          } catch (error: unknown) {
+            // An unresolvable route keeps the pre-ladder recovery; the ladder
+            // needs the routed capacity to budget its drops.
+            this.ctx.logger.warn(error)
+          }
+        }
         const measurement = this.ctx.tokenMeter.measure(agent.session)
         const range = selectCompactableRange(agent.session, measurement, 0)
-        if (range === null) return null
-        return this.compactRegion(range.start, range.end, agent, signal)
+        let result: CompactionResult | null = null
+        let summaryError: unknown
+        const run: TrimRunState = { droppedTurns: 0, droppedTokens: 0, firstDroppedSeq: undefined }
+        if (range !== null) {
+          try {
+            result = await this.compactRegion(range.start, range.end, agent, signal)
+          } catch (error: unknown) {
+            // Cancellation and the pre-ladder behavior propagate the failure;
+            // with the ladder on, the model-free rungs still get their chance.
+            if (!trimOn || signal.aborted) throw error
+            summaryError = error
+            this.ctx.logger.warn(error)
+          }
+        }
+        if (budget !== undefined) {
+          const after = this.ctx.tokenMeter.measure(agent.session)
+          if (after.totalTokens > budget) {
+            this.trimModelFree(
+              agent,
+              header,
+              after,
+              { budget, targetLabel },
+              run,
+              collectTurnStarts(agent.session),
+            )
+          }
+        }
+        // Without new drop progress the original failure keeps its pre-ladder
+        // reporting path in the request-error listener.
+        if (summaryError !== undefined && run.droppedTurns === 0) throw summaryError
+        return result
       }
       /* v8 ignore next -- closed-union exhaustiveness guard */
       default:
@@ -364,11 +541,13 @@ export class BasicCompactionEngine extends CompactionEngine {
         + 'configure contextWindow on that adapter model',
       )
     }
-    const spec = resolveCompactSpec(
-      policy,
-      info.context.contextWindow,
-      reservedCompletionTokens(header, info.defaultMaxTokens),
-    )
+    const reserved = reservedCompletionTokens(header, info.defaultMaxTokens)
+    const trimOn = this.trim.autoTrimOnOverflow.get()
+    // L2 lowers a conflicting retention floor for this run only; the stored
+    // policy is unchanged, and an unconflicting floor resolves identically.
+    const spec = trimOn
+      ? this.resolveTrimSpec(policy, info.context.contextWindow, reserved)
+      : resolveCompactSpec(policy, info.context.contextWindow, reserved)
     if (measurement.totalTokens < spec.thresholdTokens) return null
 
     // Once pressure qualifies, land the model-free pass before choosing a
@@ -378,6 +557,14 @@ export class BasicCompactionEngine extends CompactionEngine {
       measurement = meter.measure(agent.session, header)
     }
     if (measurement.totalTokens < spec.thresholdTokens) return null
+
+    if (trimOn) {
+      return this.compactWithTrim(agent, header, spec, measurement, {
+        budget: info.context.contextWindow - reserved - policy.headroomTokens,
+        targetLabel: targetKey,
+        requireBelowThreshold,
+      }, signal)
+    }
 
     let result: CompactionResult | null = null
     for (let attempt = 0; attempt <= spec.compactionRetries; attempt += 1) {
@@ -398,6 +585,278 @@ export class BasicCompactionEngine extends CompactionEngine {
       `compaction still above threshold after ${spec.compactionRetries + 1} compaction attempts `
       + `(${measurement.totalTokens} estimated tokens >= threshold ${spec.thresholdTokens})`,
     )
+  }
+
+  /**
+   * L2: resolve the pressure spec with the retention floor temporarily lowered
+   * to fit the routed window. The effective floor is the configured retention
+   * capped by the window minus output reservation, headroom, and summary
+   * generation budget, and kept below the pressure threshold so region
+   * selection can proceed. Unconflicting configurations resolve unchanged.
+   */
+  private resolveTrimSpec(
+    policy: ResolvedTargetPolicy,
+    contextWindow: number,
+    reserved: number,
+  ): ResolvedCompactSpec {
+    const { retainRatio: _retainRatio, retainTokens: _retainTokens, ...fields } = policy
+    const base = resolveCompactSpec({ ...fields, retainTokens: 0 }, contextWindow, reserved)
+    const configured = policy.retainTokens !== undefined
+      ? policy.retainTokens
+      : Math.floor((contextWindow - reserved) * policy.retainRatio)
+    // Only a floor at or above the threshold deadlocks region selection; an
+    // unconflicting policy resolves exactly as the pre-ladder path.
+    if (configured < base.thresholdTokens) return resolveCompactSpec(policy, contextWindow, reserved)
+    const effective = Math.max(0, Math.min(
+      configured,
+      contextWindow - reserved - policy.headroomTokens - policy.maxTokens,
+      base.thresholdTokens - policy.maxTokens,
+    ))
+    return resolveCompactSpec({ ...fields, retainTokens: effective }, contextWindow, reserved)
+  }
+
+  /**
+   * L1 and L3: the model-free ladder rungs. L1 deep-shadows old tool results
+   * inside the hard-floor window; L3 then drops the oldest balanced
+   * conversation span round by round while the estimate exceeds the pressure
+   * budget, bounded by maxDropTurns. Every drop is a durable surface
+   * replacement with its shadow-price record and context-trim marker; the
+   * original log is untouched.
+   * @param run - cumulative drop facts, shared with later escalation rounds.
+   * @param turnStarts - turn boundaries collected once for the whole run.
+   * @returns the remeasured pressure after the run.
+   */
+  private trimModelFree(
+    agent: Agent,
+    header: EpochHeader,
+    measurement: TokenMeasurement,
+    opts: { budget: number; targetLabel: string },
+    run: TrimRunState,
+    turnStarts: ReturnType<typeof collectTurnStarts>,
+  ): TokenMeasurement {
+    const session = agent.session
+    const meter = this.ctx.tokenMeter
+    // A failed summary may still have committed its replacement; price the
+    // current surface before selecting any drop window.
+    measurement = meter.measure(session, header)
+    const minRetainTurns = this.trim.minRetainTurns.get()
+    const maxDropTurns = this.trim.maxDropTurns.get()
+    const prune = this.ctx.get('toolResultPruner')
+    // L1 deep shadow only when the estimate exceeds the pressure budget; a
+    // summary that already fits keeps old tool results in their truncated form.
+    if (prune !== undefined && measurement.totalTokens > opts.budget) {
+      const region = selectTrimRegion(session, measurement, minRetainTurns, turnStarts)
+      if (region.endIdx > region.startIdx) {
+        prune.shadowOldResults(session, region.startIdx, region.endIdx)
+        measurement = meter.measure(session, header)
+      }
+    }
+    while (measurement.totalTokens > opts.budget && run.droppedTurns < maxDropTurns) {
+      const region = selectTrimRegion(session, measurement, minRetainTurns, turnStarts)
+      const round = dropOldestTurnPair(session, measurement, region, turnStarts, run, {
+        notice: this.trim.trimNotice.get(),
+        targetLabel: opts.targetLabel,
+      })
+      if (round === null) break
+      this.logDropRound(round, opts.targetLabel)
+      measurement = meter.measure(session, header)
+    }
+    return measurement
+  }
+
+  /**
+   * Normal summarization first, then the trim ladder as escalation: when the
+   * summary attempts cannot reach the threshold (or no range exists above the
+   * lowered floor), L1 deep-shadows old tool results and L3 drops the oldest
+   * balanced spans, retrying summaries on the shrunken surface. Drops are the
+   * minimum necessary lever — a summary that already fits keeps every turn.
+   * Both budgets are finite — summary attempts by compactionRetries, drops by
+   * maxDropTurns — and the hard floor stops drops, so the loop terminates.
+   * Exhausting both budgets above the threshold fails loud with guidance
+   * instead of silently clearing history.
+   */
+  private async compactWithTrim(
+    agent: Agent,
+    header: EpochHeader,
+    spec: ResolvedCompactSpec,
+    measurement: TokenMeasurement,
+    opts: { budget: number; targetLabel: string; requireBelowThreshold: boolean },
+    signal: AbortSignal,
+  ): Promise<CompactionResult | null> {
+    const session = agent.session
+    const meter = this.ctx.tokenMeter
+    const minRetainTurns = this.trim.minRetainTurns.get()
+    const maxDropTurns = this.trim.maxDropTurns.get()
+    let result: CompactionResult | null = null
+    let summaries = 0
+    let summaryError: unknown
+    // L4: the pre-ladder retry loop, verbatim in its successful outcomes.
+    while (summaries <= spec.compactionRetries) {
+      signal.throwIfAborted()
+      const range = selectCompactableRange(session, measurement, spec.retainTokens)
+      if (range === null) break
+      summaries += 1
+      try {
+        result = await this.compactRegion(range.start, range.end, agent, signal)
+      } catch (error: unknown) {
+        if (signal.aborted) throw error
+        // A summarizer that cannot shrink or answer leaves the ladder as the
+        // remaining lever; the failure is logged and kept as the cause.
+        summaryError = error
+        this.ctx.logger.warn(error)
+        break
+      }
+      measurement = meter.measure(session, header)
+      if (measurement.totalTokens < spec.thresholdTokens) return result
+    }
+    if (measurement.totalTokens < spec.thresholdTokens) return result
+
+    // L1 + L3: model-free reduction while the estimate exceeds the budget.
+    const turnStarts = collectTurnStarts(session)
+    const run: TrimRunState = { droppedTurns: 0, droppedTokens: 0, firstDroppedSeq: undefined }
+    measurement = this.trimModelFree(agent, header, measurement, opts, run, turnStarts)
+    if (measurement.totalTokens < spec.thresholdTokens) return result
+
+    // Escalation: alternate oldest-span drops with the remaining summary
+    // attempts until the estimate fits or both budgets are exhausted.
+    for (;;) {
+      signal.throwIfAborted()
+      const range = summaryError === undefined
+        ? selectCompactableRange(session, measurement, spec.retainTokens)
+        : null
+      if (range !== null && summaries <= spec.compactionRetries) {
+        summaries += 1
+        try {
+          result = await this.compactRegion(range.start, range.end, agent, signal)
+        } catch (error: unknown) {
+          if (signal.aborted) throw error
+          summaryError = error
+          this.ctx.logger.warn(error)
+        }
+        if (summaryError === undefined) {
+          measurement = meter.measure(session, header)
+          if (measurement.totalTokens < spec.thresholdTokens) return result
+          continue
+        }
+      }
+      if (run.droppedTurns >= maxDropTurns) break
+      const region = selectTrimRegion(session, measurement, minRetainTurns, turnStarts)
+      const round = dropOldestTurnPair(session, measurement, region, turnStarts, run, {
+        notice: this.trim.trimNotice.get(),
+        targetLabel: opts.targetLabel,
+      })
+      if (round === null) break
+      this.logDropRound(round, opts.targetLabel)
+      measurement = meter.measure(session, header)
+      if (measurement.totalTokens < spec.thresholdTokens) return result
+      // The shrunken surface may summarize usefully again.
+      summaryError = undefined
+    }
+    if (result === null && !opts.requireBelowThreshold) return null
+    const causeMessage = summaryError instanceof Error ? `: ${summaryError.message}` : ''
+    throw new Error(
+      'no safe compaction range can reduce context below threshold '
+      + `(${measurement.totalTokens} estimated tokens >= threshold ${spec.thresholdTokens}; `
+      + `dropped ${run.droppedTurns} turns, ${summaries} summary attempts)`
+      + causeMessage + this.trimFloorGuidance(),
+      summaryError === undefined ? undefined : { cause: summaryError },
+    )
+  }
+
+  /** Record one committed drop round with its seqs and heuristic savings. */
+  private logDropRound(round: { droppedTurns: number; shadowedSeqs: readonly SessionSeq[]; shadowedTokenCount: number }, targetLabel: string): void {
+    this.ctx.logger.info(
+      `context trim (${targetLabel}): dropped ${round.droppedTurns} turns `
+      + `(seqs ${round.shadowedSeqs[0]}-${round.shadowedSeqs[round.shadowedSeqs.length - 1]}, `
+      + `~${round.shadowedTokenCount} tokens)`,
+    )
+  }
+
+  /** Fail-loud guidance appended when the trim ladder cannot fit the window. */
+  private trimFloorGuidance(): string {
+    return '. The trim ladder preserves the system prompt, inherited fork seed, active tool-call pairs, '
+      + `and the last ${this.trim.minRetainTurns.get()} turns; `
+      + 'select a model with a larger context window or start a new session'
+  }
+
+  /**
+   * Pre-evaluate every idle agent that follows the changed default route and
+   * run the trim ladder plus one standalone compaction when its history
+   * exceeds the new window's threshold. Failures stay logged: the next
+   * request's model-switch pre-step check re-runs the ladder and fails loud
+   * there while preserving the previous model.
+   */
+  private async trimForDefaultChange(selection: ModelSelection): Promise<void> {
+    const agents = this.ctx.get('agents')
+    if (agents === undefined) return
+    for (const agent of agents.list()) {
+      const current = agent.model.current()
+      if (current === undefined
+        || current.provider !== selection.provider || current.model !== selection.model) continue
+      const previous = agent.session.requestHeader()
+      if (previous === undefined || agent.status !== 'idle') continue
+      const switched = switchedHeader(previous, selection)
+      if (switched === undefined) continue
+      try {
+        await agent.runMaintenance(async (signal) => {
+          const info = await this.ctx.llm.resolveModelInfo(selection.provider, selection.model, signal)
+          if (info.context === undefined) return
+          const policy = resolveTargetPolicy(this.config, selection)
+          const reserved = reservedCompletionTokens(switched, info.defaultMaxTokens)
+          const spec = this.resolveTrimSpec(policy, info.context.contextWindow, reserved)
+          let measurement = this.ctx.tokenMeter.measure(agent.session, switched)
+          if (measurement.totalTokens < spec.thresholdTokens) return
+          const targetLabel = `${selection.provider}/${selection.model}`
+          const summarizeStandalone = async (): Promise<boolean> => {
+            const range = selectCompactableRange(agent.session, measurement, spec.retainTokens)
+            if (range === null) return false
+            const result = await compactSurfaceRegion(
+              this.regionDependencies(),
+              agent.session,
+              range.start,
+              range.end,
+              agent,
+              {
+                owner: null,
+                stability: 'selected-span',
+                flush: async () => { await this.ctx.sessions.flush(agent.session) },
+              },
+              signal,
+            )
+            this.ctx.logger.info(
+              `compaction (default model change): shadowed ${result.shadowedSeqs.length} surface nodes `
+              + `(seqs ${result.shadowedRange.start}-${result.shadowedRange.end}, `
+              + `~${result.shadowedTokenCount} tokens)`,
+            )
+            measurement = this.ctx.tokenMeter.measure(agent.session, switched)
+            return measurement.totalTokens < spec.thresholdTokens
+          }
+          // Normal summary first; the ladder escalates only when it cannot fit.
+          try {
+            if (await summarizeStandalone()) return
+          } catch (error: unknown) {
+            if (signal.aborted) throw error
+            this.ctx.logger.warn(error)
+          }
+          // Background drops target the threshold directly; the next request's
+          // pre-step check owns any remaining summary work.
+          this.trimModelFree(
+            agent,
+            switched,
+            measurement,
+            { budget: spec.thresholdTokens, targetLabel },
+            { droppedTurns: 0, droppedTokens: 0, firstDroppedSeq: undefined },
+            collectTurnStarts(agent.session),
+          )
+        })
+      } catch (error: unknown) {
+        this.ctx.logger.warn(
+          `default-model trim skipped for session ${agent.session.id}: `
+          + `${error instanceof Error ? error.message : String(error)}`,
+        )
+        this.ctx.logger.warn(error)
+      }
+    }
   }
 
   /**

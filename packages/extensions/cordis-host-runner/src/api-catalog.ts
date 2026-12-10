@@ -5713,6 +5713,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'landed replacements and aggregate Unicode-code-point savings.',
         throws: ['when the session rejects a replacement; replacements committed earlier in the pass remain durable.'],
       },
+      {
+        signature: 'shadowOldResults(session: Session, fromIdx: number, protectedFromIdx: number): PruneResult',
+        description: 'Deep-shadow old tool results inside one positional surface window: replace the complete content with SHADOW_MARKER instead of truncating the middle. Only results whose text is larger than the marker are rewritten, so a second pass over the same window is a no-op. Each replacement follows the same shadow-price protocol as pruneSession: a `compaction/prune` metering event immediately before the single-node `tool/result` replace. The caller owns the window: positions below `fromIdx` (system head, inherited seed) and at or above `protectedFromIdx` (retained recent turns, open tool-call pairs) are never rewritten. Single-node replaces keep every surface position stable for the whole pass.',
+        parameters: [{ name: 'session', description: 'session whose current surface is rewritten.' }, { name: 'fromIdx', description: 'first surface position eligible for shadowing, inclusive.' }, { name: 'protectedFromIdx', description: 'first protected surface position, exclusive.' }],
+        returns: 'landed replacements and aggregate Unicode-code-point savings.',
+        throws: ['when the session rejects a replacement; replacements committed earlier in the pass remain durable.'],
+      },
     ],
   },
   {

@@ -19,7 +19,8 @@ export {}
  * has paged in. Counts and wall times all fold from the complete durable log;
  * every field is 0 until its first contributing event lands. Field names
  * mirror the client window fold so an assembly without this unit can fall
- * back to it wholesale.
+ * back to it wholesale, except `trimmedTurns`: a paged window cannot
+ * reconstruct drops whose markers left the window.
  */
 export interface SessionStatsProjection {
   /** Distinct turns carrying at least one closed step (`step/end`); rejected or empty turns are uncounted. */
@@ -38,6 +39,8 @@ export interface SessionStatsProjection {
   decodeMs: number
   /** Summed provider output tokens over the same decode-timed steps. */
   decodeTokens: number
+  /** Conversation turns dropped by context-trim replacements (`context-trim` marker deltas summed over the whole log). */
+  trimmedTurns: number
 }
 
 declare module '@deepseek-ai/dsh-session-projection/types' {

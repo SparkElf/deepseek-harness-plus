@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package keeps long agent conversations working near the model's context limit. As token pressure builds, it condenses the oldest history into a summary while preserving recent messages; after a context-overflow error, it condenses and retries. You can also request condensation with `/compact` and optionally trim oversized tool outputs first. Condensation uses one extra model request and retains only its summary text. It cannot reduce the system prompt, tools, or session prefix, or split one indivisible unit such as a single huge tool call.
+Keeps long conversations working near the model's context limit. As pressure builds, it condenses the oldest history into a summary, preserving recent messages; after a context-overflow error, it condenses and retries. When summaries cannot fit a smaller window, a default-on trim ladder deep-shadows old tool results and drops the oldest turns, notifying each drop in-session. `/compact` condenses on demand; the optional pruner trims oversized tool outputs first. Condensation uses one extra model request and keeps only its summary text. It cannot shrink the system prompt, tools, or session prefix, or split one indivisible unit like a huge tool call.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ Mount this package to get automatic conversation condensation in a composition t
 
 ### What you get
 
-With the default settings you get four behaviors: automatic condensation as the conversation grows toward the model's context limit; recovery after a confirmed context-overflow error, where the conversation condenses and the request retries; on-demand condensation through the `/compact` command; and — when the pruner is mounted — trimming of oversized tool outputs before condensation.
+With the default settings you get five behaviors: automatic condensation as the conversation grows toward the model's context limit; recovery after a confirmed context-overflow error, where the conversation condenses and the request retries; the context-trim ladder that drops oldest turns when condensation cannot fit a smaller window; on-demand condensation through the `/compact` command; and — when the pruner is mounted — trimming of oversized tool outputs before condensation.
 
 ### Smallest working composition
 
@@ -76,6 +76,10 @@ All settings are optional. With context window `W`, effective request output cap
 | `maxOverflowRetries` | `1` | Maximum retries after a confirmed context-window overflow; `0` disables recovery only. |
 | `modelPolicies` | `[]` | Exact `{ provider, model, ...partialPolicy }` overrides for individual model routes. |
 | `auto` | `true` | Enable automatic condensation and overflow recovery; set `false` for manual-only operation. |
+| `autoTrimOnOverflow` | `true` | Enable the trim ladder on model-switch pressure, overflow recovery, and default-model changes; `false` keeps the pre-ladder behavior verbatim. Live-editable in the settings UI. |
+| `maxDropTurns` | `40` | Maximum conversation turns one ladder run may drop before failing loud; `0` disables drops. Live-editable. |
+| `minRetainTurns` | `2` | Recent turns the ladder never drops (hard floor); positive integer. Live-editable. |
+| `trimNotice` | `true` | Present each drop round as an in-session notice row; the durable marker and log records remain either way. Live-editable. |
 
 Misconfiguration fails fast: unknown settings, duplicate per-model overrides, invalid token counts, both retention forms together, or a retention ratio at least as large as the threshold ratio reject the plugin at load. When the model is first used, `W − O − B` must be positive and the resolved retained budget must be below the trigger. Zero headroom requires an explicit positive `maxTokens`, globally or in that model policy. Small-window deployments must configure headroom that fits their capacity; lower `thresholdRatio` to compact earlier.
 
@@ -88,6 +92,14 @@ The oldest balanced span is replaced by one summary message and the recent tail 
 When a step's selected provider/model differs from the latest durable route, automatic compaction measures the existing history against the destination model's capacity, output reservation, and pressure policy at `agent/pre-step`, before the claimed input is committed to the step, so a failure returns that input to the queue instead of losing it. Once the session holds an assistant message, every summary, including `/compact` and overflow recovery, goes to the model that produced the latest one and uses that model's summary settings; before the first assistant message the summary uses the latest request header and then the `AgentOptions` pair; a newly selected model is not used until it has answered, and an explicitly configured summary target still takes precedence. When the estimate admits a destination that then rejects its first request as too long, overflow recovery therefore summarizes on the model that last answered and retries the destination request. The destination request proceeds only after history falls below its threshold. Failure reports `MODEL_SWITCH_COMPACTION_FAILED` and leaves the previous request header intact; select a larger model or retry after correcting the reported cause. Completed pruning or condensation remains in the session even when a later attempt fails. The output reservation is the latest header's caller-set `maxTokens`; an adapter-defaulted cap is dropped so the destination adapter materializes its own. `auto: false` disables the check.
 
 The destination must have a registered adapter, declared context capacity, and a valid pressure budget even for short history. The default 65,536-token headroom does not fit a window of that size or smaller; set `modelPolicies[].headroomTokens` for that route as in the example above. See the [upgrade guide](../../../docs/upgrade-guide/v0.2.1-alpha.4/model-switch-compaction/guide.md) for migration.
+
+When the previous route cannot write the summary, the summarizer falls back to the selection captured for the next step — only when the replayed region plus the output cap fits that route's declared window — and then to an explicitly configured `summarizationProvider`/`summarizationModel`. An explicitly configured target remains the primary when set. If no route answers and the ladder cannot fit the window, the switch fails with the original cause and the previous model stays intact.
+
+### When summaries cannot fit: the context-trim ladder
+
+With `autoTrimOnOverflow` (default `true`), normal summarization runs first on every trigger. When the summary attempts cannot bring history below the destination threshold — a retention floor at or above a smaller window's threshold, a summarizer that no longer answers, or a tail plus summary that still overflows — the backend escalates without model calls: it deep-shadows old tool results through the pruner's `shadowOldResults`, then drops the oldest balanced conversation span round by round until the estimate fits, bounded by `maxDropTurns`. Each drop is a durable surface replacement priced by an adjacent `compaction/prune` record and marked by a `context-trim` user message; with `trimNotice` the marker renders as a notice row reporting the cumulative turns, seq range, estimated tokens, and the fitted route. The original session log keeps every dropped event, and `sessionStats.trimmedTurns` counts them.
+
+The hard floor never drops the initial system message, the fork-inherited seed prefix, open tool-call/result pairs, or the last `minRetainTurns` turns. When the floor or `maxDropTurns` stops progress above the threshold, the trigger fails loud with guidance to select a larger-context model or start a new session; history is never silently cleared. A default-model settings change runs the same ladder in the background for idle sessions that follow the default, before their next request can fail. Set `autoTrimOnOverflow: false` to keep the pre-ladder behavior verbatim. See the [upgrade guide](../../../docs/upgrade-guide/v0.2.3-alpha.4/context-trim-ladder/guide.md).
 
 ### On-demand condensation with /compact
 
@@ -147,6 +159,7 @@ The transaction checks that the whole surface (automatic calls) or selected rang
 | [`src/index.ts`](src/index.ts) | Plugin entry: `BasicCompactionEngine`, automatic listeners, entry-point dispatch |
 | [`src/answered-route.ts`](src/answered-route.ts) | Host-only projection of the provider/model recorded on the latest assistant message |
 | [`src/region.ts`](src/region.ts) | Retention selection and the shared bracket-first compaction transaction |
+| [`src/trim.ts`](src/trim.ts) | Hard-floor trim region selection and the durable oldest-span drop round |
 | [`src/summarizer.ts`](src/summarizer.ts) | Default `ctx.llm.stream()` summarization, checkpoint framing, safe-summary projection |
 | [`src/config.ts`](src/config.ts) | Load-time validation and routed-model policy resolution |
 | [`src/types.ts`](src/types.ts) | `BasicCompactionConfig` and resolved policy vocabulary |
@@ -186,9 +199,15 @@ After a successful step crosses the threshold, the optional pruner first rewrite
 This is an automatically generated checkpoint condensing an earlier span of the conversation to free up context. Treat the captured context as established background and build on it without restating it. Continue the task directly from the messages that follow, without acknowledging this checkpoint.
 ```
 
+##### Context-trim marker
+
+```markdown
+[context trim: N earlier conversation turns were dropped to fit the provider/model context window. Continue from the remaining history.]
+```
+
 #### Token effect
 
-Model-free pruning can avoid the auxiliary call entirely; otherwise it reduces that call’s transcript before the summary replaces an older range. The shrink check compares the framed summary against the selected range; it excludes subsequent system-prompt rebuilding, so it does not guarantee that the complete next request is smaller. A summary remains until a later compaction replaces it, while an indivisible non-tool unit can still exceed the budget.
+Model-free pruning can avoid the auxiliary call entirely; otherwise it reduces that call’s transcript before the summary replaces an older range. The shrink check compares the framed summary against the selected range; it excludes subsequent system-prompt rebuilding, so it does not guarantee that the complete next request is smaller. A summary remains until a later compaction replaces it, while an indivisible non-tool unit can still exceed the budget. Ladder drops remove the dropped turns' tokens outright and leave one small `context-trim` marker at the dropped span's position, its cumulative turn count growing as each round's marker replaces its predecessor; deep-shadowed tool results keep only the shadow marker text, and dropped content stays in the session log but never re-enters a request.
 
 #### KV Cache effect
 
@@ -234,7 +253,8 @@ The replayed system prompt, tools, and shadowed-region messages match the conver
 These limits define when automatic condensation is a poor fit or needs special care; they are the current package constraints.
 
 - **Meter accuracy follows the fixed heuristic** — missing reusable provider usage falls back to character count plus structural overhead rather than exact tokenization; image occurrences carry provider-exact visual tokens only on routes whose adapter declares request-image pricing.
-- **An unavailable answering model is not skipped** — the summary goes to the model that produced the latest assistant message even when that model can no longer serve requests, for example after its credentials were revoked or its quota ran out. Until the newly selected model has answered once, `/compact` and pressure compaction fail on that model; send a prompt so the new model answers, or configure `summarizationModel`.
+- **An unavailable answering model escalates** — the summary first goes to the model that produced the latest assistant message; when it can no longer serve requests, the fallback chain tries the selected target (only when the region fits its declared window) and the configured summarizer. With no answering route, `/compact` fails, and pressure or switch triggers escalate to the trim ladder or fail loud with the original cause.
+- **The summarizer fallback chain needs a declared window** — the selected-target fallback only runs when the replayed region fits that route's adapter-declared capacity; an undeclared window skips it.
 - **A summary request is not split** — when the summarizing model cannot hold the selected range plus the instruction, for example after its own history overflowed, the summary request fails and no checkpoint is written; configure a larger `summarizationModel`.
 - **Overflow classification is adapter-maintained** — provider wording can change; both DeepSeek adapters normalize recognized context-limit failures to `CONTEXT_WINDOW_EXCEEDED`.
 - **Some indivisible-unit and envelope-only overflow remains outside surface compaction** — recovery cannot shrink system/tools/prefix, split an indivisible non-tool node, or repair a tool unit whose non-prunable remainder still exceeds the window. The optional pruner can shrink text-bearing tool-result bulk inside an otherwise indivisible pair.

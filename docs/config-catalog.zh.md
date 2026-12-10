@@ -1001,11 +1001,12 @@ export interface Config {
 ## `@deepseek-ai/dsh-compaction-basic`
 
 - `inject`: `llm` · `tokenMeter` · `sessions` · `sessionProjections`
-- `source`: [`packages/compaction/compaction-basic/src/types.ts:46`](../packages/compaction/compaction-basic/src/types.ts)
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/compaction/compaction-basic/src/types.ts:63`](../packages/compaction/compaction-basic/src/types.ts)
 
 ```ts config-catalog
 /** Basic compaction configuration with an optional exact-target policy table. */
-export interface BasicCompactionConfig extends CompactionPolicyConfig {
+export interface BasicCompactionConfig extends CompactionPolicyConfig, TrimPolicyConfig {
   /** Exact provider/model overrides; duplicate targets fail plugin load. */
   modelPolicies?: ModelCompactPolicyConfig[]
   /** Enable automatic step-boundary pressure and overflow-recovery listeners. Defaults to `true`. */
@@ -1032,6 +1033,22 @@ export interface CompactionPolicyConfig {
   compactionRetries?: number
   /** Maximum retries after canonical context overflow; `0` disables recovery. Defaults to `1`. */
   maxOverflowRetries?: number
+}
+
+/**
+ * Trim-ladder policy keys. Direct construction and cordis.yml supply plain
+ * values; Loader resolution supplies stable live references whose values
+ * settings edits update in place.
+ */
+export interface TrimPolicyConfig {
+  /** Enable the escalating trim ladder on model-switch pressure and context-overflow recovery. Defaults to `true`; `false` keeps the pre-ladder behavior verbatim. */
+  autoTrimOnOverflow?: boolean | Volatile<boolean>
+  /** Maximum conversation turns one ladder run may drop before failing loud. Non-negative integer; `0` disables dropping. Defaults to `40`. */
+  maxDropTurns?: number | Volatile<number>
+  /** Recent turns the ladder never drops (hard floor). Positive integer. Defaults to `2`. */
+  minRetainTurns?: number | Volatile<number>
+  /** Present each drop round as an in-session notice row. Defaults to `true`; the durable marker and log records remain either way. */
+  trimNotice?: boolean | Volatile<boolean>
 }
 
 /** Exact provider/model override merged over the default compaction policy. */
