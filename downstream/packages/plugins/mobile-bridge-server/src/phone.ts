@@ -26,6 +26,136 @@ async function decryptJSON(key, blob) {
 }
 `
 
+/** PWA head fragments injected into every relayed HTML document. */
+export const PWA_HEAD = '<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="apple-touch-icon" href="/bridge/icon-192.png"><script src="/bridge/pwa-install.js"></script>'
+
+/** Web app manifest for the phone companion; scope stays under /bridge/. */
+export const PWA_MANIFEST = JSON.stringify({
+  name: 'DeepSeek Harness',
+  short_name: 'DSH',
+  start_url: '/bridge/',
+  scope: '/bridge/',
+  display: 'standalone',
+  background_color: '#0d1015',
+  theme_color: '#0d1015',
+  icons: [
+    { src: '/bridge/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/bridge/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/bridge/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+})
+
+/**
+ * Always-visible install entry for the paired phone view: the floating button
+ * shows on every relayed page without waiting for Chrome's engagement-gated
+ * beforeinstallprompt. A captured prompt installs in one tap; otherwise the
+ * button opens per-browser manual steps (iOS share sheet / Android ⋮ menu /
+ * switch-browser advice). Installing OR dismissing hides the button and
+ * persists a flag so it never auto-returns; the guide says installation stays
+ * available from the browser menu. Standalone display mode is hidden from the
+ * first load.
+ */
+export const PWA_INSTALL_SOURCE = `/* DSH mobile bridge PWA install guide. */
+(function () {
+  var INSTALLED_KEY = 'dsh-bridge-pwa-installed'
+  var DISMISSED_KEY = 'dsh-bridge-pwa-dismissed'
+  function flag(key) { try { return localStorage.getItem(key) === '1' } catch (err) { return false } }
+  function persist(key) { try { localStorage.setItem(key, '1') } catch (err) {} }
+  function isHidden() {
+    return flag(INSTALLED_KEY) || flag(DISMISSED_KEY) || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+  }
+  if (isHidden()) return
+  var deferred = null
+  var btn = null
+  var closeBtn = null
+  function hideBtn() {
+    if (btn) { btn.remove(); btn = null }
+    if (closeBtn) { closeBtn.remove(); closeBtn = null }
+  }
+  function dismiss() { persist(DISMISSED_KEY); hideBtn() }
+  function ensureBtn() {
+    if (btn) return btn
+    if (isHidden()) return null
+    btn = document.createElement('button')
+    btn.id = 'dsh-pwa-install-btn'
+    btn.textContent = '安装到主屏幕'
+    btn.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:99999;height:44px;padding:0 22px;border:0;border-radius:22px;background:#405de6;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(64,93,230,.4)'
+    btn.onclick = function () {
+      if (deferred) {
+        var promptEvent = deferred
+        deferred = null
+        promptEvent.prompt()
+        promptEvent.userChoice.then(function (choice) { if (choice && choice.outcome === 'accepted') { persist(INSTALLED_KEY); hideBtn() } })
+        return
+      }
+      showGuide()
+    }
+    closeBtn = document.createElement('button')
+    closeBtn.id = 'dsh-pwa-install-close'
+    closeBtn.textContent = '×'
+    closeBtn.style.cssText = 'position:fixed;left:50%;transform:translateX(76px);bottom:24px;z-index:99999;width:32px;height:32px;border:0;border-radius:16px;background:rgba(13,16,21,.72);color:#aeb8c8;font:600 16px system-ui,sans-serif;line-height:1'
+    closeBtn.onclick = function (event) { if (event && event.stopPropagation) event.stopPropagation(); dismiss() }
+    document.body.appendChild(btn)
+    document.body.appendChild(closeBtn)
+    return btn
+  }
+  function guideKind() {
+    var ua = navigator.userAgent || ''
+    if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios'
+    if (/android/i.test(ua) && /chrome\\//i.test(ua)) return 'android'
+    return 'other'
+  }
+  function showGuide() {
+    var kind = guideKind()
+    var ua = navigator.userAgent || ''
+    var title = '安装到主屏幕'
+    var steps
+    if (kind === 'ios') {
+      title = '添加到主屏幕'
+      var safari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua)
+      steps = (safari ? '' : '请先在 Safari 中打开本页，然后：\\n') + '1. 点 Safari 底部「分享」按钮（方框向上箭头）\\n2. 选择「添加到主屏幕」\\n3. 点右上角「添加」，即可像 App 一样打开'
+    } else if (kind === 'android') {
+      title = '安装应用'
+      steps = '1. 点浏览器右上角 ⋮（三个点）菜单\\n2. 选择「安装应用」或「添加到主屏幕」\\n3. 确认安装，即可像 App 一样打开'
+    } else {
+      steps = '当前浏览器暂不支持一键安装。\\n请用 Chrome（Android）或 Safari（iPhone/iPad）打开本页，\\n再点「安装到主屏幕」按钮。'
+    }
+    var ov = document.createElement('div')
+    ov.id = 'dsh-pwa-guide'
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(13,16,21,.92);color:#f4f7fb;display:grid;place-items:center;font:14px/1.7 system-ui,sans-serif;text-align:center;padding:24px'
+    var card = document.createElement('div')
+    var heading = document.createElement('p')
+    heading.style.cssText = 'font-size:16px;font-weight:650;margin:0 0 10px'
+    heading.textContent = title
+    var body = document.createElement('p')
+    body.style.cssText = 'margin:0;white-space:pre-line'
+    body.textContent = steps
+    var note = document.createElement('p')
+    note.style.cssText = 'margin:14px 0 0;font-size:12px;color:#aeb8c8'
+    note.textContent = '关闭后不再显示此按钮；之后仍可随时在浏览器菜单中安装。'
+    var ok = document.createElement('button')
+    ok.textContent = '知道了'
+    ok.style.cssText = 'margin-top:18px;height:40px;padding:0 20px;border:0;border-radius:20px;background:#405de6;color:#fff;font:600 14px system-ui,sans-serif'
+    ok.onclick = function () { ov.remove(); dismiss() }
+    card.appendChild(heading)
+    card.appendChild(body)
+    card.appendChild(note)
+    card.appendChild(ok)
+    ov.appendChild(card)
+    ov.onclick = function (event) { if (event && event.target === ov) { ov.remove(); dismiss() } }
+    document.body.appendChild(ov)
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ensureBtn() })
+  window.addEventListener('appinstalled', function () {
+    try { localStorage.setItem(INSTALLED_KEY, '1') } catch (err) {}
+    deferred = null
+    hideBtn()
+  })
+  if (document.body) ensureBtn()
+  else document.addEventListener('DOMContentLoaded', function () { ensureBtn() })
+})()
+`
+
 export const SW_SOURCE = `/* DSH mobile bridge service worker: blind-server E2EE client. */
 ${CRYPTO_JS}
 let pairValue = null
@@ -34,6 +164,46 @@ let keyPromise = null
 let revoked = false
 const PAIR_CACHE = 'dsh-mobile-bridge-pair-v1'
 const PAIR_CACHE_KEY = '/bridge/.pair-state'
+// Decrypted static assets live in a per-pair CacheStorage bucket. The bucket
+// name carries a short digest of the pair key material (never the raw secret),
+// so a key rotation renames the bucket and the old decrypted bytes are pruned.
+const ASSET_CACHE_PREFIX = 'dshmb-assets-'
+const ASSET_EXT = /\\.(m?js|css|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|eot|wasm)$/i
+let assetCachePromise = null
+async function pairKeyId(pair) {
+  const material = new TextEncoder().encode('dsh-mobile-bridge/assets/v1:' + (pair.k ?? '') + ':' + pair.s)
+  const digest = await crypto.subtle.digest('SHA-256', material)
+  return Array.from(new Uint8Array(digest)).slice(0, 8).map(byte => byte.toString(16).padStart(2, '0')).join('')
+}
+function assetCache() {
+  if (!assetCachePromise) {
+    assetCachePromise = (async () => {
+      const name = ASSET_CACHE_PREFIX + await pairKeyId(pairValue)
+      const stale = (await caches.keys()).filter(key => key.startsWith(ASSET_CACHE_PREFIX) && key !== name)
+      await Promise.all(stale.map(key => caches.delete(key)))
+      return caches.open(name)
+    })().catch(error => { assetCachePromise = null; throw error })
+  }
+  return assetCachePromise
+}
+function htmlHasRev(url) {
+  return /[?&](rev|v|hash|version)=/i.test(url.search) || /[.-][0-9a-f]{8,}\\.html?$/i.test(url.pathname)
+}
+// Only GET static assets and the HTML shell are cacheable. API paths, SSE,
+// range requests, no-store and every non-GET method stay on the live relay.
+function assetCachePlan(request, url) {
+  if (request.method !== 'GET') return null
+  if (request.cache === 'no-store') return null
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return null
+  const accept = request.headers.get('accept') ?? ''
+  if (accept.includes('text/event-stream')) return null
+  if (request.headers.get('range') !== null) return null
+  if (request.mode === 'navigate' || accept.includes('text/html') || /\\.html?$/i.test(url.pathname)) {
+    return { key: url.href, mode: htmlHasRev(url) ? 'first' : 'swr' }
+  }
+  if (ASSET_EXT.test(url.pathname)) return { key: url.href, mode: 'first' }
+  return null
+}
 async function waitForPair() {
   if (pairValue) return pairValue
   const cache = await caches.open(PAIR_CACHE)
@@ -57,7 +227,7 @@ self.addEventListener('message', event => {
     if (!revoked) {
       const replacedError = new Error('pair replaced')
       for (const entry of pending.values()) {
-        if (entry.websocketPort) { entry.websocketPort.postMessage({ kind: 'websocket-error', message: replacedError.message }); entry.websocketPort.close() }
+        if (entry.websocketPort) { if (entry.openTimer != null) clearTimeout(entry.openTimer); entry.websocketPort.postMessage({ kind: 'websocket-error', message: replacedError.message }); entry.websocketPort.close() }
         else if (entry.controller) entry.controller.error(replacedError)
         else entry.reject(replacedError)
       }
@@ -65,11 +235,14 @@ self.addEventListener('message', event => {
     pending.clear()
     pairValue = event.data.pair
     keyPromise = null
+    assetCachePromise = null
     revoked = false
     for (const resolve of pairWaiters) resolve(pairValue)
     pairWaiters = []
     const persist = caches.open(PAIR_CACHE).then(cache => cache.put(PAIR_CACHE_KEY, new Response(JSON.stringify({ pair: pairValue }), { headers: { 'content-type': 'application/json' } })))
     event.waitUntil(persist.then(() => { event.ports[0].postMessage({ ready: true }) }))
+    // Rotation: open the new per-pair bucket and delete every older one.
+    event.waitUntil(assetCache().catch(error => { console.error('[dsh-mobile-bridge] asset cache rotation failed', error) }))
     return
   }
   if (event.data.type === 'application-websocket') {
@@ -112,6 +285,7 @@ function wsReady() {
       const settlePending = () => {
         for (const entry of pending.values()) {
           if (entry.websocketPort) {
+            if (entry.openTimer != null) clearTimeout(entry.openTimer)
             entry.websocketPort.postMessage({ kind: 'websocket-error', message: error.message })
             entry.websocketPort.close()
           } else if (entry.controller) {
@@ -123,6 +297,7 @@ function wsReady() {
       if (event.code === 4003 && isCurrent) {
         pairValue = null
         keyPromise = null
+        assetCachePromise = null
         revoked = true
         void caches.open(PAIR_CACHE).then(cache => cache.put(PAIR_CACHE_KEY, new Response(JSON.stringify({ revoked: true }), { headers: { 'content-type': 'application/json' } }))).catch(error => { console.error('[dsh-mobile-bridge] revoked pair persistence failed', error) })
         void self.clients.matchAll({ type: 'window' })
@@ -140,6 +315,7 @@ function wsReady() {
       if (!entry) return
       if (entry.websocketPort) {
         void decryptJSON(entry.key, frame.blob).then(payload => {
+          if (payload.kind === 'websocket-open' && entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
           entry.websocketPort.postMessage(payload)
           if (payload.kind === 'websocket-close') { entry.websocketPort.close(); pending.delete(frame.id) }
         }).catch(error => {
@@ -161,15 +337,33 @@ function wsReady() {
         }
         if ((full.headers?.['content-type'] ?? '').includes('text/html')) {
           let html = new TextDecoder().decode(body)
-          if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '<script src="/bridge/socket-client.js"></script></head>')
+          if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js"></script></head>')
+          else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
           body = new TextEncoder().encode(html)
         }
         pending.delete(frame.id)
-        entry.resolve(new Response(body, { status: full.status, headers: full.headers }))
+        const response = new Response(body, { status: full.status, headers: full.headers })
+        if (entry.cache && entry.cacheKey && full.status === 200) {
+          void entry.cache.put(entry.cacheKey, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] asset cache put failed', error) })
+        }
+        entry.resolve(response)
       })().catch(error => { console.error('[dsh-mobile-bridge] response decrypt failed', error); if (entry.controller) entry.controller.error(error); else entry.reject(error); pending.delete(frame.id) })
     }
   })
   return wsPromise
+}
+
+// Application-WS open handshake deadline. Slow mobile links used to hang the
+// app's stream open forever; a generous configurable default fails fast into a
+// retry instead. Page localStorage override wins over pair config, then 15s.
+const STREAM_OPEN_TIMEOUT_DEFAULT = 15000
+function resolveStreamOpenTimeout(command, pair) {
+  const candidates = [command && command.streamOpenTimeoutMs, pair && pair.streamOpenTimeoutMs]
+  for (const value of candidates) {
+    const parsed = typeof value === 'string' ? parseInt(value, 10) : value
+    if (typeof parsed === 'number' && Number.isFinite(parsed) && parsed >= 1000 && parsed <= 120000) return parsed
+  }
+  return STREAM_OPEN_TIMEOUT_DEFAULT
 }
 
 async function openApplicationSocket(command, port) {
@@ -177,9 +371,18 @@ async function openApplicationSocket(command, port) {
   if (revoked) throw new Error('device revoked')
   if (!keyPromise) keyPromise = deriveKey(pair.k ?? '', pair.s)
   const key = await keyPromise
-  const ws = await wsReady()
   const id = 'w' + (++counter)
-  pending.set(id, { key, websocketPort: port })
+  let ws
+  const entry = { key, websocketPort: port, openTimer: null }
+  pending.set(id, entry)
+  const failOpen = message => {
+    if (pending.get(id) !== entry) return
+    pending.delete(id)
+    if (entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
+    port.postMessage({ kind: 'websocket-error', message })
+    port.close()
+  }
+  entry.openTimer = setTimeout(() => failOpen('stream open timed out'), resolveStreamOpenTimeout(command, pair))
   port.onmessage = event => {
     void (async () => {
       const message = event.data
@@ -193,13 +396,62 @@ async function openApplicationSocket(command, port) {
     })
   }
   port.start()
-  const blob = await encryptJSON(key, { kind: 'websocket-open', path: command.path, protocols: command.protocols })
-  ws.send(JSON.stringify({ id, blob }))
+  try {
+    ws = await wsReady()
+    const blob = await encryptJSON(key, { kind: 'websocket-open', path: command.path, protocols: command.protocols })
+    ws.send(JSON.stringify({ id, blob }))
+  } catch (error) {
+    failOpen(error.message || 'stream open failed')
+    throw error
+  }
 }
 
 function revokedResponse() {
   const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备已下线</title><style>*{box-sizing:border-box}body{margin:0;padding:32px 20px;background:#0d1015;color:#f4f7fb;font:14px/1.5 system-ui,sans-serif}main{max-width:390px;margin:10vh auto;padding:8px}img{width:148px;height:auto}h1{margin:24px 0 8px;font-size:20px}p{margin:0;color:#aeb8c8}a{display:grid;height:44px;margin-top:24px;place-items:center;border-radius:8px;background:#405de6;color:white;font-weight:650;text-decoration:none}</style></head><body><main><img src="/bridge/deepseek-logo.svg" alt="DeepSeek"><h1>此设备已下线</h1><p>请在桌面端重新扫码后连接。</p><a href="/bridge/?revoked=1">返回配对</a></main></body></html>'
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+}
+
+// One live relay round trip. Cacheable GETs carry their bucket so the decrypted
+// 200 response is written back after decryption; everything else is unchanged.
+async function relayFetch(request, url, pair, plan, cache) {
+  if (!keyPromise) keyPromise = deriveKey(pair.k ?? '', pair.s)
+  const key = await keyPromise
+  const bodyBytes = new Uint8Array(await request.arrayBuffer())
+  const id = 'r' + (++counter)
+  const headers = { accept: request.headers.get('accept') ?? '' }
+  const contentType = request.headers.get('content-type')
+  if (contentType !== null) headers['content-type'] = contentType
+  const blob = await encryptJSON(key, {
+    kind: 'http',
+    method: request.method,
+    path: url.pathname + url.search,
+    headers,
+    body: bytesToBase64(bodyBytes),
+    bodyEncoding: 'base64',
+  })
+  let ws
+  try {
+    ws = await wsReady()
+  } catch (error) {
+    if (revoked) return revokedResponse()
+    console.error('[dsh-mobile-bridge] bridge connection failed', error)
+    return new Response('Mobile Bridge connection failed', { status: 502 })
+  }
+  if ((request.headers.get('accept') ?? '').includes('text/event-stream')) {
+    return new Promise((resolve, reject) => {
+      let controller
+      const readable = new ReadableStream({
+        start(value) { controller = value },
+        cancel() { pending.delete(id) },
+      })
+      pending.set(id, { key, controller, resolve: () => resolve(new Response(readable, { headers: { 'content-type': 'text/event-stream' } })), reject, status: 200, headers: {} })
+      ws.send(JSON.stringify({ id, blob, streamHint: true }))
+    })
+  }
+  return new Promise((resolve, reject) => {
+    pending.set(id, { key, resolve, reject, cache: plan && cache ? cache : null, cacheKey: plan ? plan.key : null })
+    ws.send(JSON.stringify({ id, blob }))
+  })
 }
 
 self.addEventListener('fetch', event => {
@@ -217,45 +469,26 @@ self.addEventListener('fetch', event => {
       if (event.request.mode === 'navigate') return revokedResponse()
       return new Promise(() => {})
     }
-    if (!keyPromise) keyPromise = deriveKey(pair.k ?? '', pair.s)
-    const key = await keyPromise
     const request = event.request
-    const bodyBytes = new Uint8Array(await request.arrayBuffer())
-    const id = 'r' + (++counter)
-    const headers = { accept: request.headers.get('accept') ?? '' }
-    const contentType = request.headers.get('content-type')
-    if (contentType !== null) headers['content-type'] = contentType
-    const blob = await encryptJSON(key, {
-      kind: 'http',
-      method: request.method,
-      path: url.pathname + url.search,
-      headers,
-      body: bytesToBase64(bodyBytes),
-      bodyEncoding: 'base64',
-    })
-    let ws
-    try {
-      ws = await wsReady()
-    } catch (error) {
-      if (revoked) return revokedResponse()
-      console.error('[dsh-mobile-bridge] bridge connection failed', error)
-      return new Response('Mobile Bridge connection failed', { status: 502 })
+    const plan = assetCachePlan(request, url)
+    let cache = null
+    if (plan) {
+      try {
+        cache = await assetCache()
+        const hit = await cache.match(plan.key)
+        if (hit) {
+          // Un-versioned shell: render the cached bytes now, refresh in background.
+          if (plan.mode === 'swr') {
+            event.waitUntil(relayFetch(request, url, pair, plan, cache).catch(error => { console.error('[dsh-mobile-bridge] asset revalidation failed', error) }))
+          }
+          return hit
+        }
+      } catch (error) {
+        console.error('[dsh-mobile-bridge] asset cache unavailable', error)
+        cache = null
+      }
     }
-    if ((request.headers.get('accept') ?? '').includes('text/event-stream')) {
-      return new Promise((resolve, reject) => {
-        let controller
-        const readable = new ReadableStream({
-          start(value) { controller = value },
-          cancel() { pending.delete(id) },
-        })
-        pending.set(id, { key, controller, resolve: () => resolve(new Response(readable, { headers: { 'content-type': 'text/event-stream' } })), reject, status: 200, headers: {} })
-        ws.send(JSON.stringify({ id, blob, streamHint: true }))
-      })
-    }
-    return new Promise((resolve, reject) => {
-      pending.set(id, { key, resolve, reject })
-      ws.send(JSON.stringify({ id, blob }))
-    })
+    return relayFetch(request, url, pair, plan, cache)
   })())
 })
 `
@@ -311,7 +544,12 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
       }
       this._port.port1.start()
       var protocolList = protocols === undefined ? [] : (Array.isArray(protocols) ? protocols : [protocols])
-      navigator.serviceWorker.controller.postMessage({ type: 'application-websocket', path: target.pathname + target.search, protocols: protocolList }, [this._port.port2])
+      var streamOpenTimeoutMs
+      try {
+        var rawTimeout = localStorage.getItem('dshmb-stream-open-timeout-ms')
+        if (rawTimeout !== null) { var parsedTimeout = parseInt(rawTimeout, 10); if (isFinite(parsedTimeout) && parsedTimeout > 0) streamOpenTimeoutMs = parsedTimeout }
+      } catch (err) {}
+      navigator.serviceWorker.controller.postMessage({ type: 'application-websocket', path: target.pathname + target.search, protocols: protocolList, streamOpenTimeoutMs: streamOpenTimeoutMs }, [this._port.port2])
     }
     _emit(event) {
       this.dispatchEvent(event)

@@ -14,7 +14,7 @@ import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { WebSocket, WebSocketServer, type RawData } from 'ws'
-import { SW_SOURCE, CLIENT_SOURCE, SOCKET_CLIENT_SOURCE } from './phone.ts'
+import { SW_SOURCE, CLIENT_SOURCE, SOCKET_CLIENT_SOURCE, PWA_MANIFEST, PWA_INSTALL_SOURCE } from './phone.ts'
 import { UserStore, type DeviceRecord } from './store.ts'
 import type { WechatConfig } from './wechat.ts'
 import { generateScheme } from './wechat-scheme.ts'
@@ -408,6 +408,27 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
       if (url.pathname === '/sw.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'service-worker-allowed': '/' })
         res.end(SW_SOURCE)
+        return
+      }
+      if (url.pathname === '/bridge/sw.js') {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'service-worker-allowed': '/bridge/' })
+        res.end(SW_SOURCE)
+        return
+      }
+      if (url.pathname === '/bridge/manifest.webmanifest') {
+        res.writeHead(200, { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(PWA_MANIFEST)
+        return
+      }
+      if (url.pathname === '/bridge/pwa-install.js') {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(PWA_INSTALL_SOURCE)
+        return
+      }
+      if (url.pathname === '/bridge/icon-192.png' || url.pathname === '/bridge/icon-512.png' || url.pathname === '/bridge/icon-maskable-512.png') {
+        const file = url.pathname.slice('/bridge/'.length)
+        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
+        res.end(readFileSync(new URL('./assets/' + file, import.meta.url)))
         return
       }
       if (req.method === 'POST' && url.pathname === '/bridge/api/email/code') {
