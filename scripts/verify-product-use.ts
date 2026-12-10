@@ -16,6 +16,8 @@ import { collectRuntimeLocalSourceSpecifiers, collectRuntimeSourceSpecifiers } f
 
 const PROFILE_SOURCE = 'packages/util/official-bundles/src/bundles.ts'
 const PROFILES = ['acp', 'web', 'headless', 'sdk', 'sdk-minimal']
+/** The Plus distribution bundle whose declared profile composes this fork's shipped Web product. */
+const PLUS_DISTRIBUTION = '@sparkelf/dsh-plus'
 const PICKER_SOURCE = 'packages/host/directory-picker-auto/src/index.ts'
 const DYNAMIC_MOUNTS: Readonly<Record<string, readonly string[]>> = {
   [PICKER_SOURCE]: ['BACKEND_PACKAGES'],
@@ -210,6 +212,24 @@ export function verifyProductUse(
     if (names.length === 0) failures.push(`${PROFILE_SOURCE}: shipped profile has no bundles`)
     scanEntries(composeEntries(layers(names, defaults)), profilePath, defaults)
   }
+  // The Plus distribution layers its declared profile over the official base. Only
+  // workspace bundles carry source patch files this scan can read; external bundles
+  // mount published packages, which this inventory does not carry.
+  const plus = packages.get(PLUS_DISTRIBUTION)
+  if (plus === undefined) {
+    failures.push(`${PLUS_DISTRIBUTION}: missing Plus distribution bundle`)
+  } else {
+    const manifest = JSON.parse(readFileSync(resolve(root, plus.directory, 'package.json'), 'utf8')) as {
+      dshPlus?: { profile?: { bundles?: unknown } }
+    }
+    const declared = manifest.dshPlus?.profile?.bundles
+    if (!Array.isArray(declared) || !declared.every((item): item is string => typeof item === 'string')) {
+      failures.push(`${plus.directory} (${plus.name}): dshPlus.profile.bundles must be a literal package list`)
+    } else {
+      const names = declared.filter(name => packages.has(name))
+      scanEntries(composeEntries(layers(names, defaults)), profilePath, defaults)
+    }
+  }
   const web = templates.web
   if (isRecord(web)) {
     const webBundles = stringList(web.bundles, `${PROFILE_SOURCE} web`)
@@ -259,7 +279,7 @@ function validCategory(path: string, category: ProductPackagePolicy['category'])
     case 'optional': return !path.startsWith('packages/test-support/')
     case 'test': return path.startsWith('packages/test-support/')
     case 'sdk': return path === 'packages/sdk/client'
-    case 'build': return path === 'packages/typert/generator'
+    case 'build': return path === 'packages/typert/generator' || path === 'packages/plus/omitted'
     case 'web-distribution': return path === 'packages/client/web' || path === 'packages/client/ui-dockkit'
     case 'declarations': return path === 'packages/util/package-manifest' || path === 'packages/client/config'
     default: return assertNever(category)
