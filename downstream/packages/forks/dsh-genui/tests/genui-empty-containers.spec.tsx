@@ -3,6 +3,7 @@
 // drew its border + title with a blank body, a table drew a header row over no
 // body, and an empty `diagram`/`file-tree` drew a framed rectangle — all of
 // which read as "failed to load" rather than "nothing to show".
+import './setup.ts'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 

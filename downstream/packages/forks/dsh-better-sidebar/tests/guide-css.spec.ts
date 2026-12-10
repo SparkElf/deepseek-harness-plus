@@ -2,10 +2,13 @@
  * Start-page card subtitles are a single line: descriptions longer than the
  * card width must end in an ellipsis instead of wrapping to a second line.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const css = readFileSync('src/client/native/guide.module.css', 'utf8')
+const css = readFileSync(resolve(PKG_ROOT, 'src/client/native/guide.module.css'), 'utf8')
 
 describe('start-page card description', () => {
   it('uses one-line ellipsis instead of a two-line clamp', () => {

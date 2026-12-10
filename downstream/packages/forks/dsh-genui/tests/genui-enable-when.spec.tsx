@@ -2,6 +2,7 @@
 // `enableWhen`: the control stays on screen but inert, with a reason. Different
 // job from `when` (which removes the branch): a step that applies but is not yet
 // reachable must stay discoverable, and must not silently accept input.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'

@@ -2,7 +2,9 @@
  * 因子环补全手算测试：RankIC / IC 衰减 / 因子中性化。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { factorEvaluate, factorNeutralize } from '../src/dsh-alpha/factor.ts'
 
 test('factorEvaluate: 完美单调因子 → IC=1, RankIC=1', () => {

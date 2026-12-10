@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'

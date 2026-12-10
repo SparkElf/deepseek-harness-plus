@@ -5,6 +5,7 @@
 // message settles, a body that still does not parse as JSON shows a visible
 // diagnostic (role=alert) with the parse position, keeping the raw code
 // block below so no content is lost.
+import './setup.ts'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderGenuiFence } from '../src/client/fence-render.tsx'

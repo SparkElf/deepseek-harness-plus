@@ -2,6 +2,7 @@
 // GenUI v1.2/v1.3: chart variants (line/donut/grouped bars), interactive
 // controls (radio/switch/textarea/accordion/copy), and lazy modules
 // (mermaid, scene3d) render from a ```dsh-ui fence without crashing.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

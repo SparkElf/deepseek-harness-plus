@@ -2,6 +2,7 @@
 // Conditional visibility (`when`): a decision tree reacts to the block's own
 // state, and a hidden field must neither submit a stale value nor look
 // unanswered. Those two rules are what make it a feature rather than CSS.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 

@@ -114,9 +114,9 @@ function createdOptions(create: ReturnType<typeof servicesFor>['create']): Creat
   return options as CreateOptions
 }
 
-/** The last `working-directory/change` event in the seed (the boundary stamp). */
+/** The last `workspace-root/change` event in the seed (the boundary stamp). */
 function lastStamp(options: CreateOptions): string | undefined {
-  const changes = (options.seed ?? []).filter(event => event.type === 'working-directory/change')
+  const changes = (options.seed ?? []).filter(event => event.type === 'workspace-root/change')
   const cwd = changes.at(-1)?.data?.cwd
   return typeof cwd === 'string' ? cwd : undefined
 }

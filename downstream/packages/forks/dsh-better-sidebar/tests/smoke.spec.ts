@@ -3,7 +3,7 @@
  * exercises the real integrations — route registration, git against the
  * actual repository, and a real directory listing. Runs with `pnpm test`.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir, homedir } from 'node:os'
@@ -19,6 +19,38 @@ import * as git from '../src/git.ts'
 import { listDirectory } from '../src/fs-tree.ts'
 import type { SidebarWebRoute, SidebarWebUpgradeRoute } from '../src/context-types.ts'
 import { removeTree } from './temp-tree.ts'
+
+/**
+ * A controlled git repository for the smoke integrations. The monorepo checkout
+ * is not the standalone fork repository these cases were written against: its
+ * root has no `src/`, its history far exceeds the lazy-paging stop probe, and
+ * `src/git.ts` lives under the fork directory rather than the repo root. The
+ * git/fs assertions therefore run against a fixture repo with a known small
+ * history, a `src/` + `package.json` root level, and a tracked `src/git.ts`.
+ */
+const repoFixtures: string[] = []
+function fixtureRepo(): string {
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-sidebar-smoke-repo-')))
+  repoFixtures.push(dir)
+  const run = (...args: string[]) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' })
+  run('init', '-q')
+  run('config', 'user.email', 'smoke@example.test')
+  run('config', 'user.name', 'Smoke Fixture')
+  mkdirSync(join(dir, 'src'), { recursive: true })
+  writeFileSync(join(dir, 'package.json'), '{"name":"smoke-fixture"}\n')
+  writeFileSync(join(dir, 'src', 'git.ts'), 'export async function runGit() { return "" }\n')
+  writeFileSync(join(dir, 'src', 'index.ts'), 'export {}\n')
+  run('add', '-A')
+  run('commit', '-q', '-m', 'root')
+  for (let i = 0; i < 12; i++) {
+    writeFileSync(join(dir, 'src', `f${i}.ts`), `export const v${i} = ${i}\n`)
+    run('add', '-A')
+    run('commit', '-q', '-m', `commit ${i}`)
+  }
+  writeFileSync(join(dir, 'src', 'git.ts'), 'export async function runGit() { return "dirty" }\n')
+  return dir
+}
+afterEach(() => { for (const dir of repoFixtures.splice(0)) removeTree(dir) })
 
 /**
  * The probe-budget factory is spied on so a batch's gate SHARING is asserted
@@ -258,7 +290,7 @@ describe('host plugin smoke', () => {
   })
 
   it('runs git status/log/branches against this repository', async () => {
-    const cwd = process.cwd()
+    const cwd = fixtureRepo()
     const status = await git.status(cwd)
     expect(status.isRepo).toBe(true)
     // PR checkouts have a detached HEAD; compare the native ref rather than
@@ -279,7 +311,7 @@ describe('host plugin smoke', () => {
   })
 
   it('enriches the log (full hash + refs) and renders commit diffs', async () => {
-    const cwd = process.cwd()
+    const cwd = fixtureRepo()
     const log = await git.log(cwd)
     const first = log[0]!
     expect(first.hashFull).toMatch(/^[0-9a-f]{40}$/)
@@ -296,7 +328,7 @@ describe('host plugin smoke', () => {
   })
 
   it('pages the log lazily with skip/count', async () => {
-    const cwd = process.cwd()
+    const cwd = fixtureRepo()
     const first = await git.log(cwd, 5, 0)
     expect(first).toHaveLength(5)
     const second = await git.log(cwd, 5, 5)
@@ -311,7 +343,7 @@ describe('host plugin smoke', () => {
   })
 
   it('lists the repository root level', async () => {
-    const listing = await listDirectory(process.cwd(), 1000)
+    const listing = await listDirectory(fixtureRepo(), 1000)
     expect(listing.entries.some(entry => entry.name === 'src' && entry.isDir)).toBe(true)
     expect(listing.entries.some(entry => entry.name === 'package.json' && !entry.isDir)).toBe(true)
     expect(listing.truncated).toBe(false)
@@ -1023,9 +1055,10 @@ describe('session cwd resolution over the API route', () => {
     // (e.g. `src/git.ts`); a session whose cwd sits inside the repo must
     // still load per-file diffs instead of failing with "not an absolute
     // path". The session header points INTO the repository.
+    const repo = fixtureRepo()
     const route = mount({
       sessions: {
-        get: () => ({ header: { cwd: join(process.cwd(), 'src') } }),
+        get: () => ({ header: { cwd: join(repo, 'src') } }),
       },
     })
     const result = await invoke(route, 'git.diff', { sessionId: 's-sub', path: 'src/git.ts', staged: false })
@@ -1057,12 +1090,13 @@ describe('session cwd resolution over the API route', () => {
   })
 
   it('fs.read resolves paths from an explicitly selected repository', async () => {
+    const repo = fixtureRepo()
     const route = mount({
       sessions: {
-        get: () => ({ header: { cwd: join(process.cwd(), 'src') } }),
+        get: () => ({ header: { cwd: join(repo, 'src') } }),
       },
     })
-    const result = await invoke(route, 'fs.read', { sessionId: 's-sub', repoRoot: process.cwd(), path: 'src/git.ts' })
+    const result = await invoke(route, 'fs.read', { sessionId: 's-sub', repoRoot: repo, path: 'src/git.ts' })
     expect(result.ok).toBe(true)
     const value = result as unknown as { ok: boolean; value?: { kind: string; content: string } }
     expect(value.value?.kind).toBe('text')
@@ -1070,9 +1104,10 @@ describe('session cwd resolution over the API route', () => {
   })
 
   it('reads an explicitly addressed file outside a nested session workspace', async () => {
+    const repo = fixtureRepo()
     const route = mount({
       sessions: {
-        get: () => ({ header: { cwd: join(process.cwd(), 'src') } }),
+        get: () => ({ header: { cwd: join(repo, 'src') } }),
       },
     })
     // Explicit parent traversal remains allowed; a missing relative file must

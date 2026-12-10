@@ -18,11 +18,12 @@
  * full npm package, which does provide the runtime stamp.
  */
 import { describe, expect, it } from 'vitest'
+import * as sessionRuntime from '@deepseek-ai/dsh-session'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
 const SRC = resolve(ROOT, 'src')
 
 /** The package whose plugin-facing surface is type-only for the listed symbols. */
@@ -39,13 +40,24 @@ function collectSources(dir: string): string[] {
   return out
 }
 
-/** Import statements that pull the package in without the `type` modifier. */
+/**
+ * Value imports of symbols the package does not export at runtime. The hazard is
+ * a type-only symbol (the branded `SessionLogOffset`, the `Session`/`SessionStore`
+ * types) pulled in without `import type`: ESM instantiation then fails on the
+ * missing runtime stamp. Genuine runtime helpers the package exports (such as
+ * `isSurfaceEligibleType`) are safe to value-import and are not flagged.
+ */
 function valueImportsOf(source: string): string[] {
   const pattern = new RegExp(
-    String.raw`^\s*import\s+(?!type\b)(?:[^'"]*?\sfrom\s+)?['"]${TYPE_ONLY_PACKAGE.replace(/[/@.]/g, (c) => `\\${c}`)}['"]`,
+    String.raw`^\s*import\s+(?!type\b)\{([^}]*)\}\s*from\s*['"]${TYPE_ONLY_PACKAGE.replace(/[/@.]/g, (c) => `\\${c}`)}['"]`,
     'gm',
   )
-  return [...source.matchAll(pattern)].map((match) => match[0].trim())
+  const offenders: string[] = []
+  for (const match of source.matchAll(pattern)) {
+    const names = match[1]!.split(',').map(raw => raw.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]!.trim()).filter(name => name !== '')
+    if (names.some(name => !(name in sessionRuntime))) offenders.push(match[0].trim())
+  }
+  return offenders
 }
 
 describe('host runtime imports', () => {

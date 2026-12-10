@@ -6,6 +6,7 @@
 //    keystrokes in an unrelated field cannot re-run node-identity effects
 //    (chart setOption, mermaid render) — the measured per-keystroke cost;
 // 4) submit still collects the latest keystroke value without waiting.
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

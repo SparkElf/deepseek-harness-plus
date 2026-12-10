@@ -279,7 +279,6 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@codemirror/language`](https://code.haverbeke.berlin/codemirror/language) | MIT |
 | [`@codemirror/legacy-modes`](https://code.haverbeke.berlin/codemirror/legacy-modes) | MIT |
 | [`@codemirror/search`](https://code.haverbeke.berlin/codemirror/search) | MIT |
-| [`@cordisjs/plugin-loader`](https://github.com/cordiverse/cordis) | MIT |
 | [`@electron/get`](https://github.com/electron/get) | MIT |
 | [`@electron/notarize`](https://github.com/electron/notarize) | MIT |
 | [`@eslint/js`](https://github.com/eslint/eslint) | MIT |
@@ -337,7 +336,6 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@yarnpkg/cli-dist`](https://github.com/yarnpkg/berry) | BSD-2-Clause |
 | [`abortcontroller-polyfill`](https://github.com/mo/abortcontroller-polyfill) | MIT |
 | [`app-builder-lib`](https://github.com/electron-userland/electron-builder) | MIT |
-| [`cordis`](https://github.com/cordiverse/cordis) | MIT |
 | [`core-js`](https://github.com/zloirock/core-js) | MIT |
 | [`cytoscape`](https://github.com/cytoscape/cytoscape.js) | MIT |
 | [`cytoscape-cose-bilkent`](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | MIT |

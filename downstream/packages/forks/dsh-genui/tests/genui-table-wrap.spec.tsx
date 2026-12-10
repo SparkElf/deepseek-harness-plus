@@ -17,13 +17,16 @@
 //      #326's column-collapse bug from coming back: wrapping long tokens with
 //      a readable minimum column width;
 //   4. the base data-table rules are still intact (nowrap + max-content).
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
 import type { GenuiSpec } from '../src/client/spec.ts'
 import { processGenuiSpec } from '../src/client/guard.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 afterEach(cleanup)
 
@@ -95,7 +98,7 @@ describe('table.wrap opt-in prose layout', () => {
   it('pins the prose stylesheet contract and the #326 guards', () => {
     // jsdom does not compute CSS-module styles, so the contract is asserted on
     // the stylesheet source — same approach as the #249/#326 regression specs.
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     // The prose table tracks its container instead of sizing to max-content.
     expect(css).toMatch(/\.tableWrapProse > \.table\s*\{[^}]*width:\s*100%[^}]*min-width:\s*0[^}]*table-layout:\s*auto/)
     // Long tokens participate in intrinsic sizing; the readable floor, rather

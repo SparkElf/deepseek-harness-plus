@@ -2,7 +2,9 @@
  * 期权与波动率手算测试（dsh-risk · Optiver 灵感板块）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { bsPrice, impliedVolatility, optionAnalytics } from '../src/dsh-risk/options.ts'
 import { realizedVolatility } from '../src/dsh-risk/volatility.ts'
 

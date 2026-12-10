@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 // The /panel slash command: default panel spec validity, source shape, and
 // the publish/clear/expand behavior of its claim's submit.
+import './setup.ts'
 import { describe, expect, it } from 'vitest'
 import { createPanelSlashSource, defaultPanelSpec } from '../src/client/panel-command.ts'
 import { getPanelExpandToken, getPanelSpec } from '../src/client/panel-store.ts'

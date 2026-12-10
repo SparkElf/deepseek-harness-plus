@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Teaching components: quiz judging, plot animation bar, reset, entrance reveal.
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 

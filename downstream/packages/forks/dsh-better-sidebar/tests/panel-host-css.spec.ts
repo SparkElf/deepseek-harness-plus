@@ -17,10 +17,13 @@
  * The rule's explicit viewport height is the other half of the contract
  * (issues #616 / #1014) — see the height test below.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const css = readFileSync('src/client/sidebar.module.css', 'utf8')
+const css = readFileSync(resolve(PKG_ROOT, 'src/client/sidebar.module.css'), 'utf8')
 
 /** Body of the `:global([data-dsh-panel-host])` rule (up to the un-indented `}`). */
 const hostRule = css.match(/:global\(\[data-dsh-panel-host\]\) \{([\s\S]*?)\n\}/)?.[1]

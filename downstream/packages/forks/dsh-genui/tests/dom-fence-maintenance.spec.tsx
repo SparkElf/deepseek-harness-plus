@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Synthetic observer regressions for #321. These exercise real React roots and
 // MutationObserver/rAF, not wall-clock benchmarks or a real DSH session.
+import './setup.ts'
 import { cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'

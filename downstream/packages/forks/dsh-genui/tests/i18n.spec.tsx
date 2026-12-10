@@ -9,6 +9,7 @@
  * the switching behaviour, and restores `zh` afterwards so suite order can
  * never leak a locale.
  */
+import './setup.ts'
 import { cleanup, act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EN } from '../src/client/i18n/en.ts'

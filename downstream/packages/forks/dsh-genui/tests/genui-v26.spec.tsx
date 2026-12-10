@@ -5,6 +5,7 @@
 //    questions lock until 重新作答 resets them locally;
 // 2) without answer data the submit keeps the v2.5 fallback (ONE action);
 // 3) actionable buttons show a brief local "已响应" feedback on click.
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

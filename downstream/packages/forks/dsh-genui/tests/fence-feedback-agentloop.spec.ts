@@ -4,12 +4,14 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { LlmRuntime, LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { apply as applyGenui } from '../src/plugin/index.ts'
 
@@ -75,13 +77,10 @@ describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => 
     { name: 'retries when a render correction returns reasoning and only whitespace', repairBrokenFence: true, blankBody: true },
   ])('$name', async ({ repairBrokenFence, blankBody }) => {
     const ctx = new Context()
-    for (const plugin of [SessionProjectionRegistry, SessionStore, AgentRegistry, SystemPrompt, ToolRuntime, LlmRuntime]) {
+    for (const plugin of [SessionProjectionRegistry, SessionStore, MemorySessionDataService, AgentRegistry, SystemPrompt, ToolRuntime, LlmRuntime]) {
       await ctx.plugin(plugin)
     }
-    if ('setExecutor' in ctx.tools) {
-      const module = '@deepseek-ai/dsh-tool-executor-native'
-      await ctx.plugin(await import(/* @vite-ignore */ module))
-    }
+    await ctx.plugin(NativeToolRegistry)
     applyGenui(ctx, {})
     // 工具注册走 inject fiber，给它一轮微任务落地。
     await new Promise(resolve => setTimeout(resolve, 100))

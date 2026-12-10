@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlotBlock } from '../src/client/PlotBlock.tsx'

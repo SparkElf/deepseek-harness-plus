@@ -83,7 +83,7 @@ export interface FloatingWindowProps {
    * The scrollable body element, for callers that follow a live tail. The
    * caller scrolls it; the window owns its size and its overflow.
    */
-  bodyRef?: RefObject<HTMLDivElement>
+  bodyRef?: RefObject<HTMLDivElement | null>
   /**
    * How the body stacks its children. `scroll` (default) flows them from the
    * top inside the scrolling box — right for a log or a table. `fill` makes

@@ -2,7 +2,9 @@
  * factor.ts 手算测试（alphalens 方法论）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { combineFactors, factorEvaluate } from '../src/dsh-alpha/factor.ts'
 
 test('factorEvaluate: 完美线性因子 → IC=1, 分层单调, longShort 正确', () => {

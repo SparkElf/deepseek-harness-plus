@@ -12,11 +12,13 @@
  * check cannot accidentally pass on a different message.
  */
 // @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { act, Simulate } from 'react-dom/test-utils'
+import { act } from 'react-dom/test-utils'
+import { fireEvent } from '@testing-library/react'
 import { ChangesTab, opCountOf } from '../src/client/changes/ChangesTab.tsx'
 import { createSidebarStore } from '../src/client/state.ts'
 import { api, type GitGraphEntry, type GitStatusEntry, type GitStatusResult, type GitWorktree } from '../src/client/api.ts'
@@ -25,6 +27,8 @@ import type { Context } from '../src/context-types.ts'
 import type { SidebarTab } from '../src/client/state.ts'
 
 import { setupReactAct } from './test-utils.ts'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 setupReactAct()
 
 const MAIN = 'C:/repo/main'
@@ -255,8 +259,8 @@ describe('ChangesTab', () => {
       await act(async () => { container.querySelector<HTMLButtonElement>(`button[aria-label="${t('refresh')}"]`)!.click() })
       await flushEffects()
       expect(ops).toHaveBeenCalledTimes(calls + 1)
-      const source = readFileSync('src/client/changes/ChangesTab.tsx', 'utf8')
-      const sheet = readFileSync('src/client/changes/changes.module.css', 'utf8')
+      const source = readFileSync(resolve(PKG_ROOT, 'src/client/changes/ChangesTab.tsx'), 'utf8')
+      const sheet = readFileSync(resolve(PKG_ROOT, 'src/client/changes/changes.module.css'), 'utf8')
       expect(source).not.toContain('wSkVaW')
       expect(sheet).not.toContain('wSkVaW')
       // The underline itself: the selected tab paints a 2px bar in the brand
@@ -389,7 +393,7 @@ describe('ChangesTab', () => {
     // Skin contract (guide §12): visual values ride `--dsw-font-*` / `--ds-*`
     // tokens. The row/band cluster is the one place in this sheet that used a
     // literal `font-size: 10px`, two pixels off the smallest host token.
-    const sheet = readFileSync('src/client/changes/changes.module.css', 'utf8')
+    const sheet = readFileSync(resolve(PKG_ROOT, 'src/client/changes/changes.module.css'), 'utf8')
     const block = sheet.match(/\n\.lineCounts \{([\s\S]*?)\n\}/)?.[1]
     expect(block, 'the .lineCounts rule must exist in changes.module.css').toBeDefined()
     expect(block!).toContain('font: var(--dsw-font-')
@@ -496,7 +500,7 @@ describe('ChangesTab', () => {
   })
 
   it('keeps operation paths and metadata on one line under width pressure', () => {
-    const sheet = readFileSync('src/client/changes/changes.module.css', 'utf8')
+    const sheet = readFileSync(resolve(PKG_ROOT, 'src/client/changes/changes.module.css'), 'utf8')
     const pathRule = sheet.match(/\n\.filePath \{([^}]+)\}/)?.[1]
     expect(pathRule).toContain('flex: 1')
     expect(pathRule).toContain('min-width: 0')
@@ -901,7 +905,7 @@ describe('ChangesTab', () => {
 
   it('keeps one inner scroller and pins the footer to the bottom (#194, #941)', () => {
     // jsdom has no layout engine, so the sheet itself is the docking evidence.
-    const sheet = readFileSync('src/client/changes/changes.module.css', 'utf8')
+    const sheet = readFileSync(resolve(PKG_ROOT, 'src/client/changes/changes.module.css'), 'utf8')
     const rule = (selector: string): string => {
       const block = sheet.match(new RegExp(`\\n\\${selector} \\{([^}]+)\\}`))?.[1]
       expect(block, `the ${selector} rule must exist in changes.module.css`).toBeDefined()
@@ -1227,7 +1231,7 @@ describe('ChangesTab bottom pane tabs', () => {
       const selected = (): (string | null)[] =>
         paneTabs(container).map(tab => tab.getAttribute('aria-selected'))
       const press = async (index: number, key: string): Promise<void> => {
-        await act(async () => { Simulate.keyDown(paneTabs(container)[index]!, { key }) })
+        await act(async () => { fireEvent.keyDown(paneTabs(container)[index]!, { key }) })
       }
       expect(selected()).toEqual(['true', 'false', 'false'])
       await press(0, 'ArrowRight')

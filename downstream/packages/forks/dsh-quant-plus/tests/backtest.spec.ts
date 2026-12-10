@@ -3,7 +3,9 @@
  * 运行：cd deepseek-harness && pnpm exec tsx --test ../quant-indicators/tests/backtest.spec.ts
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { backtestGrid, backtestMaCross } from '../src/dsh-ml/backtest.ts'
 
 test('backtest: V 形序列 — 一次买入持有到末尾（open trade）', () => {

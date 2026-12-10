@@ -2,6 +2,7 @@
 // Y-axis lock: dragging a parameter slider must change the CURVE (shape),
 // not rescale the y-axis numbers. The axis ticks stay put; the polyline's
 // screen coordinates move.
+import './setup.ts'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PlotBlock } from '../src/client/PlotBlock.tsx'

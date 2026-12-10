@@ -16,14 +16,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as primitives from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** The specifier whose named exports the plugin depends on. */
 const PACKAGE = '@deepseek-ai/dsh-client-ui-primitives'
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
 
 /**
  * Every TypeScript source under the given roots.
@@ -59,7 +59,7 @@ function importedSymbols(): string[] {
   for (const file of sourceFiles(['src', 'tests'])) {
     const source = readFileSync(file, 'utf8')
     for (const match of source.matchAll(
-      new RegExp(`import\\s+(type\\s+)?\\{([^}]*)\\}\\s+from\\s+['"]${PACKAGE}['"]`, 'g'),
+      new RegExp(`import\\s+(type\\s+)?\\{([^}]*)\\}\\s+from\\s+['"]${PACKAGE}(?:/client)?['"]`, 'g'),
     )) {
       // `import type { … }` imports nothing at runtime.
       if (match[1] !== undefined) continue

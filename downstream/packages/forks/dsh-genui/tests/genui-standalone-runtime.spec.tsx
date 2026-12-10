@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createGenuiArtifact } from '../src/client/artifact/create.ts'

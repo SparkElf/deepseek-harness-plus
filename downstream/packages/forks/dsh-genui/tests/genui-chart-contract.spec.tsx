@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderGenuiFence, resolveGenuiSpec } from '../src/client/fence-render.tsx'

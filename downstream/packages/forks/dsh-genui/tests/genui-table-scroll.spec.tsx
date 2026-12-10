@@ -4,14 +4,17 @@
 // `.tableWrap { overflow: hidden }` — the right side was unreachable and no
 // scrollbar existed. The wrapper must be a horizontal scroll container
 // (overflow-x: auto) so wide tables scroll instead of clipping.
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
 import { clearBlockState, saveBlockState } from '../src/client/interaction-store.ts'
 import type { GenuiSpec } from '../src/client/spec.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 afterEach(cleanup)
 
@@ -71,7 +74,7 @@ describe('GenUI table overflow', () => {
   it('tableWrap rule scrolls horizontally instead of clipping', () => {
     // jsdom cannot lay out, so the layout contract is pinned at the source
     // CSS level: the exact rule that regressed.
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     const match = /\.tableWrap\s*\{([^}]*)\}/.exec(css)
     expect(match, 'tableWrap rule must exist').not.toBeNull()
     const rule = match![1]!
@@ -86,14 +89,14 @@ describe('GenUI table overflow', () => {
   })
 
   it('does not animate table-row hover repaints (issue #55)', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     expect(css).toMatch(/\.table tbody tr:hover\s*\{[^}]*background:/)
     const restingRule = /\.table tbody tr\s*\{([^}]*)\}/.exec(css)
     expect(restingRule?.[1] ?? '').not.toMatch(/\btransition\s*:/)
   })
 
   it('keeps reveal content visible when its entrance animation is deferred (issue #442)', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     const rule = /\.reveal\s*\{([^}]*)\}/.exec(css)
     expect(rule, 'reveal rule must exist').not.toBeNull()
     // A delayed animation must not apply an invisible backwards fill state.
@@ -110,7 +113,7 @@ describe('GenUI table overflow', () => {
     // fill-mode both/forwards keeps the end keyframe (translateY(0)) applied
     // after completion. Every entrance/pop animation releases via
     // backwards/none so the natural styles take over after the animation.
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     const animations = [...css.matchAll(/animation:\s*([^;]+);/g)].map(m => m[1]!)
     expect(animations.length).toBeGreaterThan(0)
     for (const value of animations) {

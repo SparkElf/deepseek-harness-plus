@@ -4,10 +4,12 @@
 // ("charts: callouts", "prose: 要点") which the parser rejects as compact
 // nested mappings — the skill was invisible from install until quoted.
 // This test pins the file against the SAME parser the host uses.
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** Replicate skill-filesystem's parseFrontmatter: leading `---`, body until the
  * next `---` line. */
@@ -22,7 +24,7 @@ function frontmatterYaml(raw: string): string {
 }
 
 describe('SKILL.md frontmatter (host yaml parser)', () => {
-  const raw = readFileSync(join(process.cwd(), 'SKILL.md'), 'utf8')
+  const raw = readFileSync(join(PKG_ROOT, 'SKILL.md'), 'utf8')
 
   it('starts with the frontmatter fence', () => {
     expect(raw.startsWith('---\n')).toBe(true)
@@ -43,7 +45,7 @@ describe('SKILL.md frontmatter (host yaml parser)', () => {
 })
 
 describe('SKILL.md command-delivery contract', () => {
-  const raw = readFileSync(join(process.cwd(), 'SKILL.md'), 'utf8')
+  const raw = readFileSync(join(PKG_ROOT, 'SKILL.md'), 'utf8')
 
   it('requires a copy-paste-runnable heredoc for multi-line python', () => {
     // Real-session complaint: the model delivered a multi-line python as

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Achievements (0.9.5): rules, dedupe, persistence and the spec builder.
+import './setup.ts'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ACHIEVEMENTS, buildAchievementsSpec, checkAchievements, countSpecKinds, emptyState } from '../src/client/achievements.ts'
 import { getAchievementSnapshot, recordFence, recordInteraction, recordPanel, recordTemplateUse, subscribeAchievements } from '../src/client/achievement-store.ts'

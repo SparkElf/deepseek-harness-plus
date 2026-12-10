@@ -11,11 +11,11 @@
  * `foreignObject`, which an `<img>` never executes).
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, posix, resolve } from 'node:path'
+import { join, posix, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
 const LOCALE_DIR = 'locale'
 /** Markdown image syntax; destinations are the only paths the page loads. */
 const IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g

@@ -17,6 +17,28 @@ if (typeof globalThis.requestAnimationFrame !== 'function') {
   globalThis.cancelAnimationFrame = (id: number) => clearTimeout(id)
 }
 
+// jsdom lacks AnimationEvent: React 19 feature-detects it before attaching the
+// delegated `animationend` listener, so without it the reveal entrance handler
+// (GenuiBlock onAnimationEnd) never fires. A minimal Event subclass carries the
+// animationName/elapsedTime/pseudoElement fields the synthetic event reads.
+if (typeof window.AnimationEvent === 'undefined') {
+  class AnimationEventPolyfill extends Event {
+    readonly animationName: string
+    readonly elapsedTime: number
+    readonly pseudoElement: string
+    constructor(type: string, params: AnimationEventInit = {}) {
+      super(type, params)
+      this.animationName = params.animationName ?? ''
+      this.elapsedTime = params.elapsedTime ?? 0
+      this.pseudoElement = params.pseudoElement ?? ''
+    }
+  }
+  // @ts-expect-error test-only polyfill
+  window.AnimationEvent = AnimationEventPolyfill
+  // @ts-expect-error test-only polyfill
+  globalThis.AnimationEvent = AnimationEventPolyfill
+}
+
 // jsdom lacks PointerEvent: the panel resize drag and pointer interactions
 // in general rely on it. A MouseEvent subclass carries pointerId/pointerType
 // so fireEvent.pointerDown/pointerMove/pointerUp behave like the browser.

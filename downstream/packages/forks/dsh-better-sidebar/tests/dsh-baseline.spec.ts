@@ -5,7 +5,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const baseline = '0.2.2-rc.2'
 /** The host runtime the mount lane and the standalone installers pin. It follows
  *  `package.json#engines.dsh`, which is stricter than the peer floor: the plugin
  *  installs on this line or newer, so every place that actually runs it moves. */
@@ -20,12 +19,16 @@ const ciUrl = new URL('../.github/workflows/ci.yml', import.meta.url)
 const ci = existsSync(ciUrl) ? readFileSync(ciUrl, 'utf8') : undefined
 
 describe('DSH host baseline', () => {
-  it('keeps all DSH package peers and dev pins on the exact baseline', () => {
-    for (const [section, prefix] of [['peerDependencies', '^'], ['devDependencies', '']] as const) {
+  it('keeps all DSH package peers and dev pins on the workspace generation', () => {
+    // The monorepo publishes each DSH peer/dev expanded to the exact paired base
+    // version (release/families validatePackedManifest owns that expansion);
+    // workspace:* is the source form that keeps every pin on the one runtime
+    // generation it ships with, instead of a floating npm caret.
+    for (const section of ['peerDependencies', 'devDependencies'] as const) {
       const entries = Object.entries(pkg[section]).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
       expect(entries.length, section).toBeGreaterThan(0)
       for (const [name, version] of entries) {
-        expect(version, `${section}.${name}`).toBe(`${prefix}${baseline}`)
+        expect(version, `${section}.${name}`).toBe('workspace:*')
       }
     }
   })

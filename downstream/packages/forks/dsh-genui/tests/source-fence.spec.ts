@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { describe, expect, it } from 'vitest'
 import type { AssistantBlock, ChatSnapshot } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { hostFenceIndexOf } from '../src/client/dom-fence.tsx'

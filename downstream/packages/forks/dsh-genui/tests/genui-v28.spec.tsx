@@ -8,6 +8,7 @@
 // 5) negative chart values clamp (bars/donut) without breaking rendering;
 // 6) blur sends an action ONLY when the field value changed since the last
 //    delivery (no more empty focus-in/focus-out round trips).
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

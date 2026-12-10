@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-fork-runtime-test-layer-aligned-to-current-base.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-10-fork-runtime-test-layer-aligned-to-current-base.md
+/agent-note-fork-runtime-test-layer-realigned-to-the-current-base:
+  en: 8f4b77ddf65a8e18
+  zh: 750b96ba77be0819
+/agent-note-fork-runtime-test-layer-realigned-to-the-current-base/problem:
+  en: f1e3f0a95f0cd5d2
+  zh: 0013282c7b2078d0
+/agent-note-fork-runtime-test-layer-realigned-to-the-current-base/decision:
+  en: 587f496de50854d4
+  zh: c5a7ac9205f7a439
+/agent-note-fork-runtime-test-layer-realigned-to-the-current-base/alternatives-considered:
+  en: 37771224ae68832c
+  zh: 8fa250c7c0475252
+/agent-note-fork-runtime-test-layer-realigned-to-the-current-base/consequences:
+  en: 6f4afaad7e25a3d4
+  zh: 1308b729fca30702
+/agent-note-fork-runtime-test-layer-realigned-to-the-current-base/verification:
+  en: aecda5a25031f250
+  zh: 8e21b99f331af8f6

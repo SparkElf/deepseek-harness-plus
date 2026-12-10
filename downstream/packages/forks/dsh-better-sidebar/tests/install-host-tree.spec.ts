@@ -21,12 +21,12 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { removeTree } from './temp-tree.ts'
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
 const CHECK = resolve(ROOT, 'scripts/check-profile-host-tree.mjs')
 const SUBAGENT = '@deepseek-ai/dsh-subagent'
 const ATTACHMENT = '@deepseek-ai/dsh-attachment'

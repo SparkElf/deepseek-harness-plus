@@ -9,9 +9,10 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { resolve } from 'node:path'
-import { Service } from '@deepseek-ai/cordis'
+import { Context as CordisContext, Service } from '@deepseek-ai/cordis'
 import WorkingDirectoryService from '@deepseek-ai/dsh-working-directory'
-import { Session, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import { SUBAGENT_DESCRIPTOR_VERSION } from '@deepseek-ai/dsh-subagent'
 import { buildSidechatApi } from '../src/sidechat-routes.ts'
@@ -153,7 +154,7 @@ describe('sidechat.start', () => {
     // (packages/workspace/workspace/src/entity.ts:136), so a live cwd that had
     // `cd`-ed elsewhere must not become meta.cwd: it made the fork fail with
     // session/workspace-attach-failed. The live cwd still reaches the child
-    // through the seeded working-directory/change stamp.
+    // through the seeded workspace-root/change stamp.
     expect(services.create.mock.calls[0]![0]).toMatchObject({ meta: { cwd: '/p' } })
     expect(get).toHaveBeenCalledOnce()
   })
@@ -195,10 +196,10 @@ describe('sidechat.start', () => {
     const parent = agent('parent', {
       header: { cwd: original },
       events: [
-        ev('working-directory/change', 0, { cwd: previous }),
+        ev('workspace-root/change', 0, { cwd: previous }),
         ev('turn/start', 1, { turn: 1 }),
         ev('step/start', 2, { turn: 1, step: 1 }),
-        ev('working-directory/change', 3, { cwd: current }),
+        ev('workspace-root/change', 3, { cwd: current }),
         ev('tool/call', 4, { turn: 1, step: 1, callId: 'pending', name: 'bash', arguments: '{}' }),
       ],
     })
@@ -222,7 +223,7 @@ describe('sidechat.start', () => {
     const workingDirectory = new WorkingDirectoryService({
       reflect: { provide: () => {} },
       sessionProjections: {
-        register: (definition: DirectoryProjection) => { registered = definition; return { stateOf } },
+        register: (definition: DirectoryProjection & { key?: string }) => { if (definition.key === 'workingDirectory') registered = definition; return { stateOf } },
       },
       systemPrompt: { context: () => {}, getContextOrder: () => 0 },
       on: () => {},
@@ -240,18 +241,23 @@ describe('sidechat.start', () => {
     // Control proves that merely changing meta.cwd is insufficient: the
     // dangling-call cut dropped current but retained previous in the seed.
     const unstamped = buildSidechatInheritance(parent.session.snapshotEvents() as never).seed
-    expect(unstamped.map(event => event.type)).toEqual(['working-directory/change'])
+    expect(unstamped.map(event => event.type)).toEqual(['workspace-root/change'])
     expect(unstamped.reduce((cwd, event) => projection.apply(cwd, event as SessionEvent), projection.init({ cwd: current }))).toBe(previous)
-    const child = Session.create(options.sessionId, options.seed, {
-      ...options.meta, id: options.sessionId, version: SESSION_FORMAT_VERSION, createdAt: Date.now(), isSeeded: true,
-    }, SessionLogOffset(options.inheritedEventCount))
+    const memoryCtx = new CordisContext()
+    await memoryCtx.plugin(MemorySessionDataService)
+    const child = await createUnpublishedSession(memoryCtx, {
+      id: options.sessionId,
+      seed: options.seed,
+      meta: { ...options.meta, isSeeded: true },
+      inheritedEventCount: SessionLogOffset(options.inheritedEventCount),
+    })
     // The attach cwd is the parent HEADER cwd (the workspace path); the STAMP
     // is what carries the live cwd into the child's projection below.
     expect(child.header.cwd).toBe(original)
     expect(options.seed.every((event, index) => event.seq === index)).toBe(true)
     expect(child.ownEvents()[0]?.type).toBe('session/end-seed')
     expect(workingDirectory.get(child)).toBe(current)
-    expect(options.seed.at(-2)).toMatchObject({ type: 'working-directory/change', data: { cwd: current } })
+    expect(options.seed.at(-2)).toMatchObject({ type: 'workspace-root/change', data: { cwd: current } })
   })
 
   it('creates a seeded subagent-origin child and admits the boundary + question', async () => {
@@ -311,8 +317,6 @@ describe('sidechat.start', () => {
       mode: 'continuable',
       provider: 'sidechat',
       label: sideLabel('explain the event flow'),
-      agentProvider: 'test',
-      agentModel: 'model-x',
     })
     // First contact is SPLIT: the boundary rides agent.inject (plugin-stamped
     // context, no wake), the question is the follow-up that wakes the driver.
@@ -463,10 +467,11 @@ describe('sidechat.start', () => {
       seed: readonly { type: string; data: Record<string, unknown> }[]
     }
     expect(options.agentOptions).toEqual({ provider: 'openrouter', model: 'ox-alpha', reasoningEffort: 'high' })
-    // The durable descriptor keeps the same route (honest catalog row).
+    // The durable descriptor carries identity only (current writers record
+    // mode/provider/label); the inherited route is asserted on agentOptions above.
     expect(options.seed.at(-1)?.data).toMatchObject({
-      agentProvider: 'openrouter',
-      agentModel: 'ox-alpha',
+      mode: 'continuable',
+      provider: 'sidechat',
     })
   })
 

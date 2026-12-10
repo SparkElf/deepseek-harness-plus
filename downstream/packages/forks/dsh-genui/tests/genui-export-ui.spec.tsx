@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { Blob as NodeBlob } from 'node:buffer'
 import { URL as NodeURL } from 'node:url'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'

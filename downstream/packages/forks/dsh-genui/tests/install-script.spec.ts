@@ -5,13 +5,16 @@
 // target state is exercised without touching any real profile. The key
 // property: a symlink pointing at another file is never written through —
 // the sentinel bytes stay identical.
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const INSTALL = join(process.cwd(), 'scripts', 'install.sh')
+const INSTALL = join(PKG_ROOT, 'scripts', 'install.sh')
 const PACKAGE_SKILL = 'PACKAGE-SKILL-CONTENT-9f8e7d\n'
 
 interface Env {
@@ -37,7 +40,7 @@ function makeEnv(): Env {
     execFileSync('chmod', ['+x', join(bin, name)])
   }
   // simulated installed package (no exports map → legacy subpath resolve)
-  const pkg = join(profile, 'node_modules', '@changfenhuang', 'dsh-genui')
+  const pkg = join(profile, 'node_modules', '@sparkelf', 'dsh-genui')
   mkdirSync(pkg, { recursive: true })
   writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-genui', version: '0.0.0-test' }))
   writeFileSync(join(pkg, 'SKILL.md'), PACKAGE_SKILL)
@@ -120,7 +123,7 @@ describe('install.sh skill sync safety', { timeout: 30_000 }, () => {
 
   it('skips a symlink that resolves to the same package file (dev ln -s case)', () => {
     const e = env()
-    const pkgSkill = join(e.profile, 'node_modules', '@changfenhuang', 'dsh-genui', 'SKILL.md')
+    const pkgSkill = join(e.profile, 'node_modules', '@sparkelf', 'dsh-genui', 'SKILL.md')
     mkdirSync(dirname(e.dest), { recursive: true })
     symlinkSync(pkgSkill, e.dest)
     const { status, stdout } = e.run()
@@ -163,7 +166,7 @@ describe('install.sh skill sync safety', { timeout: 30_000 }, () => {
 
   it('fails loudly when the installed package lacks SKILL.md (incomplete install)', () => {
     const e = env()
-    rmSync(join(e.profile, 'node_modules', '@changfenhuang', 'dsh-genui', 'SKILL.md'))
+    rmSync(join(e.profile, 'node_modules', '@sparkelf', 'dsh-genui', 'SKILL.md'))
     const { status, stdout } = e.run()
     expect(status).not.toBe(0)
     expect(stdout).toContain('无法定位已安装包内的 SKILL.md')

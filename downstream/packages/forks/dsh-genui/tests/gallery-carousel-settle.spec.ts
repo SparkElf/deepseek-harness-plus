@@ -1,8 +1,12 @@
+// @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readGalleryCarouselPosition, settleGalleryCarousel } from '../scripts/gallery-browser-checks.mjs'
 import { galleryErrorDetails, gallerySafeError } from '../scripts/gallery-input-mode.mjs'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const state = (left = 0, previousCount = 0, nextCount = 1, maximum = 600) => ({ left, maximum,
   snapDistance: 0, previousCount, nextCount })
@@ -118,7 +122,7 @@ describe('carousel readiness (async synthetic controls, not Chromium acceptance)
     expect(galleryErrorDetails(error)).not.toHaveProperty('location')
   })
   it('keeps separate focus assertions and adds no focus repair or fixed settling wait', async () => {
-    const main = await readFile(join(process.cwd(), 'scripts/gallery-browser-checks.mjs'), 'utf8')
+    const main = await readFile(join(PKG_ROOT, 'scripts/gallery-browser-checks.mjs'), 'utf8')
     expect(main.match(/await track\.focus\(/g)).toHaveLength(1)
     expect(main).toContain("assert.ok(await active(track), 'Removed Next hands focus to the track')")
     expect(main).toContain("assert.ok(await active(track), 'Removed Previous hands focus to the track')")

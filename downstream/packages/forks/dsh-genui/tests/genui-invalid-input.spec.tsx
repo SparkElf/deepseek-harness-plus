@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { isRenderableProcess, processGenuiSpec, repairGenuiSpec } from '../src/client/guard.ts'
 import { createRenderUiTool, createValidateDshUiTool } from '../src/plugin/tool.ts'

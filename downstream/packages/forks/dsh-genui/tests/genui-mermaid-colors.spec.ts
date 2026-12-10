@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readMermaidThemeColor } from '../src/client/mermaid-colors.ts'
 

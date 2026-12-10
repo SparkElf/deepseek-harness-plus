@@ -6,6 +6,7 @@
 // listener; these tests pin both halves of that contract — the event gets
 // cancelled before it can scroll anything above the plot, and the zoom
 // itself still re-samples the curve around the cursor position.
+import './setup.ts'
 import { cleanup, render, act, type ReactNode } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useEffect, useRef } from 'react'

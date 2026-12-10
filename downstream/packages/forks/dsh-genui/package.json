@@ -78,7 +78,7 @@
   "dependencies": {
     "katex": "0.16.47",
     "mdast-util-from-markdown": "2.0.3",
-    "react": "^18.3.1"
+    "react": "19.3.1"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
@@ -108,6 +108,7 @@
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
     "@deepseek-ai/dsh-agent": "workspace:*",
     "@deepseek-ai/dsh-agent-default-model": "workspace:*",
+    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
     "@deepseek-ai/dsh-agent-loop": "workspace:*",
     "@deepseek-ai/dsh-api-gateway": "workspace:*",
     "@deepseek-ai/dsh-api-session-controller": "workspace:*",
@@ -148,6 +149,7 @@
     "@deepseek-ai/dsh-subagent": "workspace:*",
     "@deepseek-ai/dsh-system-prompt": "workspace:*",
     "@deepseek-ai/dsh-timeout": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
     "@deepseek-ai/dsh-tool-todo": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-typert-protocol": "workspace:*",
@@ -165,8 +167,8 @@
     "@testing-library/react": "^16.0.0",
     "@types/katex": "0.16.8",
     "@types/node": "^22.19.0",
-    "@types/react": "^18.0.0",
-    "@types/react-dom": "^18.0.0",
+    "@types/react": "19.3.2",
+    "@types/react-dom": "19.3.0",
     "@types/three": "^0.185.4",
     "@types/twitter-text": "3.1.10",
     "anser": "2.3.5",
@@ -183,7 +185,7 @@
     "mermaid": "11.16.0",
     "micromark-extension-gfm": "3.0.0",
     "micromark-extension-math": "3.1.0",
-    "react-dom": "^18.3.1",
+    "react-dom": "19.3.1",
     "semver": "^7.8.5",
     "shiki": "4.5.0",
     "simple-icons": "16.35.0",

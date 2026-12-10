@@ -9,6 +9,7 @@
 //    composition-end delay covers Safari's closing keydown;
 // 4) password inputs stay masked, never persist, never join submit
 //    collection, and restore blank — while their own action still delivers.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

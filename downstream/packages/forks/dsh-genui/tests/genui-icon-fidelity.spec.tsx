@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { render, cleanup, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { IconNode } from '../src/client/blocks/icon.tsx'

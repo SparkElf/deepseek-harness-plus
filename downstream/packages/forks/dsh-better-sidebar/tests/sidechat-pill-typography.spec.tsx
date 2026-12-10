@@ -42,12 +42,14 @@
  * with this repo and must not read the host checkout (CI has no DSH source
  * tree). Adding a host token is a deliberate edit here.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { resolve, dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const SHEET = 'src/client/SideChatView.module.css'
-const source = readFileSync(resolve(process.cwd(), SHEET), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const source = readFileSync(resolve(PKG_ROOT, SHEET), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 /**
  * The fixed font shorthands the host theme defines, one entry per size step

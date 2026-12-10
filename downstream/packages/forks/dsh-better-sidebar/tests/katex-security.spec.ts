@@ -18,7 +18,10 @@ describe('patched mathematical renderer in the delivered frame', () => {
   })
 
   it('embeds patched KaTeX instead of the version inside the prebuilt Mermaid UMD', () => {
-    expect(MERMAID_FRAME_HTML).toContain('0.18.2')
+    // The frame must carry the resolved secured KaTeX the host ships, not the
+    // vulnerable version bundled inside Mermaid's prebuilt UMD.
+    const katexVersion = (createRequire(import.meta.url)('katex/package.json') as { version: string }).version
+    expect(MERMAID_FRAME_HTML).toContain(katexVersion)
     expect(MERMAID_FRAME_HTML).not.toContain('0.16.47')
   })
 

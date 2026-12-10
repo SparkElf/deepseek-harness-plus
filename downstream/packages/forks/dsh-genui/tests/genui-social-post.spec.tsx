@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLocale } from '../src/client/i18n/index.ts'

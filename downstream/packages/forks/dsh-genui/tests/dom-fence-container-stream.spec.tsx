@@ -4,6 +4,7 @@
 // `parsePartialGenuiSpec`; this drives the real observer pipeline, so a
 // regression in the takeover path (skeleton never leaves, or the container waits
 // for its own close) fails here and not only in a unit test.
+import './setup.ts'
 import { cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'

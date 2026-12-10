@@ -3,12 +3,14 @@
 // column down to ~one CJK glyph per line ("vertical text"). jsdom cannot lay
 // out, so — same as the table-scroll/reveal contracts — pin the exact rule at
 // the source CSS level.
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const readRule = (name: string): string => {
-  const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+  const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
   const match = new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`).exec(css)
   expect(match, `${name} rule must exist`).not.toBeNull()
   return match![1]!

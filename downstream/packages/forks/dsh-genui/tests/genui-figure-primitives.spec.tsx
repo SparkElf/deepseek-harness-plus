@@ -4,6 +4,7 @@
 // hand-writing SVG coordinates, so the tests pin the *contract* the guard and
 // the SKILL promise: unknown icon names degrade instead of dropping the block,
 // cells are data (not nodes), and null cells stay aligned lanes.
+import './setup.ts'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'

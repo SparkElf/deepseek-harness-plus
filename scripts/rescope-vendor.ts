@@ -154,6 +154,18 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   { file: 'packages/client/ui-agent-preset/tests/components.client.spec.tsx', upstream: ['cordis'] },
   { file: 'packages/client/ui-agent-preset/tests/create-plugin-menu-item.client.spec.tsx', upstream: ['cordis'] },
   { file: 'packages/client/ui-agent-preset/tests/section-store.client.spec.ts', upstream: ['cordis'] },
+  // better-sidebar fork: `cordis` is an agent-preset id (product data), the same
+  // pattern as ui-agent-preset — renaming it changed which preset the native guide
+  // stages and which id the roster reports.
+  { file: 'downstream/packages/forks/dsh-better-sidebar/src/client/native/index.ts', upstream: ['cordis'] },
+  { file: 'downstream/packages/forks/dsh-better-sidebar/tests/native-guide.spec.tsx', upstream: ['cordis'] },
+  // The market guard asserts the published dependency fields carry no upstream
+  // `cordis` entry (the community-market squatting rule); the token is the rule's
+  // subject, not a module reference this fork imports.
+  { file: 'downstream/packages/forks/dsh-better-sidebar/tests/market-manifest.spec.ts', upstream: ['cordis'] },
+  // Historical design record: the `declare module 'cordis'` augmentation and the
+  // dev pin spell out what was true when the service-registry design was written.
+  { file: 'downstream/packages/forks/dsh-better-sidebar/docs/plans/2026-08-11-service-registry-design.md', upstream: ['cordis'], fixture: true },
   { file: 'packages/client/ui-conversation/src/client/input/submission-analytics.ts', upstream: ['cordis'] },
   { file: 'packages/client/ui-conversation/tests/service-orchestration.client.spec.ts', upstream: ['cordis'] },
   { file: 'packages/client/ui-entry-customization/src/client/index.ts', upstream: ['cordis'] },

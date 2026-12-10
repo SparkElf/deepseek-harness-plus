@@ -248,7 +248,7 @@ export function renderNode(
   // than disable a control for a reason the renderer cannot see.
   if (answers === undefined || evaluateWhen(node.enableWhen, answers)) return rendered
   return (
-    <div key={key} className={css.nodeGate} data-genui-gated="" aria-disabled="true" {...{ inert: '' }}>
+    <div key={key} className={css.nodeGate} data-genui-gated="" aria-disabled="true" inert={true}>
       {rendered}
       <span className={css.nodeGateReason}>{renderInline(node.disabledReason ?? t('block.gateReason'), false)}</span>
     </div>

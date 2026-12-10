@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

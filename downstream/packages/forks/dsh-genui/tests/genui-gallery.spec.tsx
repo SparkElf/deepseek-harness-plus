@@ -3,6 +3,7 @@
 // path (parse → repair → GenuiBlock) and every component family appears.
 // Regression net: if a future vocabulary addition breaks rendering of any
 // existing type, this file catches it.
+import './setup.ts'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

@@ -14,14 +14,17 @@
  * longer stacks on its own, so the grip wins even on a host build without the
  * attribute hook.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** Strip block comments so prose mentions are not read as declarations. */
 const stripComments = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, '')
 
-const shellCss = stripComments(readFileSync('src/client/sidebar.module.css', 'utf8'))
-const changesCss = stripComments(readFileSync('src/client/changes/changes.module.css', 'utf8'))
+const shellCss = stripComments(readFileSync(resolve(PKG_ROOT, 'src/client/sidebar.module.css'), 'utf8'))
+const changesCss = stripComments(readFileSync(resolve(PKG_ROOT, 'src/client/changes/changes.module.css'), 'utf8'))
 
 describe('floating tab resize grip', () => {
   it('raises the host grip above content that stacks at z-index 1', () => {

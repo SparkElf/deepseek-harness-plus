@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 // The session panel: store publish/subscribe isolation, dock rendering, the
 // action loop wiring, and the toolview→store publish path.
+import './setup.ts'
 import { StrictMode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
