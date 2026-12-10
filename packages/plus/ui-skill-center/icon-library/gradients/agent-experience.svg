@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs><linearGradient id="agentexperience-body" x1="18" y1="5" x2="18" y2="31" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A78BFA"/><stop offset="100%" stop-color="#6D28D9"/></linearGradient><linearGradient id="agentexperience-spark" x1="26" y1="6" x2="31" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F584E0"/><stop offset="100%" stop-color="#9333EA"/></linearGradient></defs>
+  <path d="M18 5l3.2 8.8L30 17l-8.8 3.2L18 29l-3.2-8.8L6 17l8.8-3.2Z" fill="url(#agentexperience-body)"/><path d="M28 6l1.2 3.3L32.5 10.5l-3.3 1.2L28 15l-1.2-3.3L23.5 10.5l3.3-1.2Z" fill="url(#agentexperience-spark)"/>
+</svg>

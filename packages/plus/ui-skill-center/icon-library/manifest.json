@@ -1,0 +1,1185 @@
+{
+  "$schema": "./manifest.schema.md",
+  "library": "@sparkelf/dsh-client-ui-skill-center/icon-library",
+  "placement": "packages/plus/ui-skill-center/icon-library (skill-center package-owned, shipped via files whitelist)",
+  "tiers": [
+    "official-file-icons (ui-primitives FileTypeIcon)",
+    "brand-logos (this library brands/)",
+    "original-gradient (this library gradients/)"
+  ],
+  "trademarkPolicy": "Brand logos are trademarks of their owners. They are used nominatively (nominative fair use) solely to identify the product a skill integrates or operates; no endorsement is implied. Assets are not relicensed; the recorded license covers the SVG drawing/source, and trademark rights remain with the brand owner.",
+  "sources": {
+    "first-party-connector": "Official DSH connector package brand SVG (packages/connector/*/icon.svg).",
+    "simple-icons": "simple-icons v16.35.0, CC0-1.0 (https://github.com/simple-icons/simple-icons).",
+    "lobehub-lobe-icons": "LobeHub lobe-icons, MIT (c) 2023 LobeHub (https://github.com/lobehub/lobe-icons). Harvested brand color variants only; no third-party original drawings.",
+    "base-artwork": "Shared gradient artwork in packages/client/ui-primitives (official brand colors).",
+    "vendor-png-vectorized": "ego lite official vendor PNG, vectorized to SVG (see adaptation).",
+    "original-gradient": "Original gradient drawing authored for this library (MIT).",
+    "reuse-master": "Verbatim reuse of a per-skill icon already merged on master."
+  },
+  "assets": [
+    {
+      "id": "brands:dingtalk",
+      "kind": "brand",
+      "file": "brands/dingtalk.svg",
+      "brand": "DingTalk",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/dingtalk/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "dingtalk"
+      ],
+      "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
+      "sha256": "142f7d34f415fcd23ccb24175deffdb5d088053544a2dcc01955a05a76be7878",
+      "bytes": 1061
+    },
+    {
+      "id": "brands:feishu",
+      "kind": "brand",
+      "file": "brands/feishu.svg",
+      "brand": "Feishu",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/feishu/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "feishu"
+      ],
+      "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
+      "sha256": "ee4915ebfdada2e0d2dfd5f0ba0c73ad5a1d2faa77848b3ec3cd4e87e5aa66c4",
+      "bytes": 5535
+    },
+    {
+      "id": "brands:wecom",
+      "kind": "brand",
+      "file": "brands/wecom.svg",
+      "brand": "WeCom",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/wecom/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "wecom"
+      ],
+      "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
+      "sha256": "f47c741fddc9415efb988ee915101be3eae8417dbdce579847c2912978113a36",
+      "bytes": 2452
+    },
+    {
+      "id": "brands:tencent-meeting",
+      "kind": "brand",
+      "file": "brands/tencent-meeting.svg",
+      "brand": "Tencent Meeting",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/tencent-meeting/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "tencent-meeting"
+      ],
+      "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
+      "sha256": "6ffc7d8c17ea1ead478cd209577b25d9e57555650e00fd7a104e132d495012a0",
+      "bytes": 1457
+    },
+    {
+      "id": "brands:tencent-docs",
+      "kind": "brand",
+      "file": "brands/tencent-docs.svg",
+      "brand": "Tencent Docs",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/tencent-docs/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "tencent-docs"
+      ],
+      "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
+      "sha256": "42806ac25af6e81dffa6f012ae9eecd3edf318ac31a565451bbf1e44a446fd93",
+      "bytes": 597
+    },
+    {
+      "id": "brands:notion",
+      "kind": "brand",
+      "file": "brands/notion.svg",
+      "brand": "Notion",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/notion/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "notion"
+      ],
+      "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
+      "sha256": "1d2c1a7225903d7a5a851a5c659655b7a71b232e311a30c2d46f3a61694d06e4",
+      "bytes": 3303
+    },
+    {
+      "id": "brands:linear",
+      "kind": "brand",
+      "file": "brands/linear.svg",
+      "brand": "Linear",
+      "source": "first-party-connector",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/connector/linear/icon.svg",
+      "license": "trademark-nominative",
+      "skills": [
+        "linear"
+      ],
+      "adaptation": "Recolored near-black geometry to Linear official indigo #5E6AD2 for dark-theme visibility.",
+      "sha256": "836cad167e6e4d06176d2f5f50c847d54e167a8844ba69592ee4d4dacaf5dc0f",
+      "bytes": 1157
+    },
+    {
+      "id": "brands:github",
+      "kind": "brand",
+      "file": "brands/github.svg",
+      "brand": "GitHub",
+      "source": "simple-icons",
+      "url": "https://github.com/simple-icons/simple-icons/blob/develop/icons/github.svg",
+      "license": "CC0-1.0",
+      "skills": [],
+      "adaptation": "CC0 geometry; monochrome fill replaced with a theme-neutral slate gradient (GitHub brand is black/white) for dual-theme visibility. Brand-needle fallback for github-* skills; the DSH git-workflow skills keep the approved git gradient.",
+      "sha256": "27efe47f5de064683b4fa0dc4608ce5175cac509aa2ed750891f75c2d8aca8cb",
+      "bytes": 1039
+    },
+    {
+      "id": "brands:wechat",
+      "kind": "brand",
+      "file": "brands/wechat.svg",
+      "brand": "WeChat",
+      "source": "simple-icons",
+      "url": "https://github.com/simple-icons/simple-icons/blob/develop/icons/wechat.svg",
+      "license": "CC0-1.0",
+      "skills": [],
+      "adaptation": "CC0 geometry; monochrome fill replaced with WeChat official green #07C160 gradient.",
+      "sha256": "b33ded681f32c5d3766efd7e5e1e2d0ec658d2156284d1c8c3042068bb54b09f",
+      "bytes": 1547
+    },
+    {
+      "id": "brands:deepseek",
+      "kind": "brand",
+      "file": "brands/deepseek.svg",
+      "brand": "DeepSeek",
+      "source": "lobehub-lobe-icons",
+      "url": "https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/deepseek-color.svg",
+      "license": "MIT",
+      "skills": [],
+      "note": "LobeHub lobe-icons (MIT, (c) 2023 LobeHub); official brand color variant.",
+      "sha256": "806ff4227ba0545e8b2b8f9ca28755641c59006bea8d1ea890d6cd1073cf7ba7",
+      "bytes": 2108
+    },
+    {
+      "id": "brands:obsidian",
+      "kind": "brand",
+      "file": "brands/obsidian.svg",
+      "brand": "Obsidian",
+      "source": "lobehub-lobe-icons",
+      "url": "https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/obsidian-color.svg",
+      "license": "MIT",
+      "skills": [
+        "obsidian"
+      ],
+      "note": "LobeHub lobe-icons (MIT, (c) 2023 LobeHub); official brand color variant.",
+      "sha256": "d1c5f056255e9fc9a1d9eed3db9ff48ffd132b31f90afd74f771c4f304289bf8",
+      "bytes": 1416
+    },
+    {
+      "id": "brands:docker",
+      "kind": "brand",
+      "file": "brands/docker.svg",
+      "brand": "Docker",
+      "source": "base-artwork",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts",
+      "license": "CC0-1.0",
+      "skills": [
+        "docker"
+      ],
+      "note": "Docker official blue #2496ED body from the shared gradient artwork (simple-icons geometry).",
+      "sha256": "6e79be9b12b750f0e37af6a6ff15fc34e8c4ec5b1b44fa56f561dca4160e59ce",
+      "bytes": 1784
+    },
+    {
+      "id": "brands:python",
+      "kind": "brand",
+      "file": "brands/python.svg",
+      "brand": "Python",
+      "source": "base-artwork",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts",
+      "license": "PSF",
+      "skills": [
+        "python"
+      ],
+      "note": "Python official blue/yellow body from the shared gradient artwork.",
+      "sha256": "7e11fdf283c9421121f503706e7f7ac8dd455b4dabb0d1ce225672ed3f2ca081",
+      "bytes": 2191
+    },
+    {
+      "id": "brands:ego-lite",
+      "kind": "brand",
+      "file": "brands/ego-lite.svg",
+      "brand": "ego lite",
+      "source": "vendor-png-vectorized",
+      "url": "file:///C:/Program%20Files/Citro%20Labs/ego%20lite/Application/Current/ego-skills/ego-browser/assets/logo.png",
+      "license": "trademark-nominative",
+      "skills": [
+        "ego-browser"
+      ],
+      "adaptation": "Official ego lite mark is a monochrome black PNG (circle XOR ellipse + ellipse). Vectorized to SVG geometry and recolored with a cyan→blue→indigo gradient for dual-theme visibility; geometry preserved.",
+      "sha256": "bfd7c8155f09b7b7555580e4123ed6daeec5e71b6b093a216520d6283c1062e5",
+      "bytes": 589
+    },
+    {
+      "id": "gradients:dataops-box-operations",
+      "kind": "gradient",
+      "file": "gradients/dataops-box-operations.svg",
+      "skills": [
+        "dataops-box-operations"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "server",
+      "hue": "blue",
+      "sha256": "ef182751ab48e3991e2d60025b2252b5e96cdd7ada5c3882dcb962b5321f595b",
+      "bytes": 856
+    },
+    {
+      "id": "gradients:dataops-intranet-transfer",
+      "kind": "gradient",
+      "file": "gradients/dataops-intranet-transfer.svg",
+      "skills": [
+        "dataops-intranet-transfer"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "transfer",
+      "hue": "teal",
+      "sha256": "e5a75652063d5c74300e8e3a21a3ca40dea22c81aa8120a5ce73b454c284e27d",
+      "bytes": 856
+    },
+    {
+      "id": "gradients:dataops-portal-theme",
+      "kind": "gradient",
+      "file": "gradients/dataops-portal-theme.svg",
+      "skills": [
+        "dataops-portal-theme"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "palette",
+      "hue": "purple",
+      "sha256": "db6bea47a4e494dbdde8e2f9c16f1086bb8f5831c7e165c223ba1eb0b2cdf68b",
+      "bytes": 715
+    },
+    {
+      "id": "gradients:dataops-web-frontend",
+      "kind": "gradient",
+      "file": "gradients/dataops-web-frontend.svg",
+      "skills": [
+        "dataops-web-frontend"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "frontend",
+      "hue": "sky",
+      "accent": "green",
+      "sha256": "5f6c2a0a45fbc7e0d7b94edf77875a09b552ea1f86aaac42ef4adf9899faa00d",
+      "bytes": 978
+    },
+    {
+      "id": "gradients:dataops-workspace-image-customization",
+      "kind": "gradient",
+      "file": "gradients/dataops-workspace-image-customization.svg",
+      "skills": [
+        "dataops-workspace-image-customization"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "container",
+      "hue": "sky",
+      "sha256": "73981eaffc924eeeab743398ab8f399d38f836011fa18a7107d8267c5a989ca6",
+      "bytes": 832
+    },
+    {
+      "id": "gradients:wanxiang-closeout",
+      "kind": "gradient",
+      "file": "gradients/wanxiang-closeout.svg",
+      "skills": [
+        "wanxiang-closeout"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "flag",
+      "hue": "blue",
+      "sha256": "0b9486864ea622326e7065c52c0197da460620ac6e583a4941e00604d3aa82aa",
+      "bytes": 515
+    },
+    {
+      "id": "gradients:dataops-push",
+      "kind": "gradient",
+      "file": "gradients/dataops-push.svg",
+      "skills": [
+        "dataops-push"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "git",
+      "sha256": "9d6bb44bcd75d726663bd7e4b7f6d27ec458e87cc3b12a6ad821485dc8b1c77f",
+      "bytes": 1200
+    },
+    {
+      "id": "gradients:dsh-doc",
+      "kind": "gradient",
+      "file": "gradients/dsh-doc.svg",
+      "skills": [
+        "dsh-doc"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "doc",
+      "hue": "blue",
+      "sha256": "0fe2ee858abd3148069b9f107c0013f8f5a8c05fec62b2e95e94fecd6b991b35",
+      "bytes": 843
+    },
+    {
+      "id": "gradients:dsh-doc-writing",
+      "kind": "gradient",
+      "file": "gradients/dsh-doc-writing.svg",
+      "skills": [
+        "dsh-doc-writing"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "doc",
+      "hue": "sky",
+      "sha256": "4f402feb9dc47b9fdfeeefdac19e81bc71d4aeaa46a371f1bb14193d498fe571",
+      "bytes": 830
+    },
+    {
+      "id": "gradients:dsh-create-upgrade-guide",
+      "kind": "gradient",
+      "file": "gradients/dsh-create-upgrade-guide.svg",
+      "skills": [
+        "dsh-create-upgrade-guide"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "doc",
+      "hue": "indigo",
+      "sha256": "bd34d69f66b0b4d1b7746f0b5bc2625186ce8c52eb4a9a6d72629f9c935e3253",
+      "bytes": 862
+    },
+    {
+      "id": "gradients:dsh-prose-standard",
+      "kind": "gradient",
+      "file": "gradients/dsh-prose-standard.svg",
+      "skills": [
+        "dsh-prose-standard"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "doc",
+      "hue": "cyan",
+      "sha256": "bd06191c8423976f5ccf868e371098fef02c156e840653ca9d3f45deb78d2186",
+      "bytes": 842
+    },
+    {
+      "id": "gradients:dsh-translate-docs",
+      "kind": "gradient",
+      "file": "gradients/dsh-translate-docs.svg",
+      "skills": [
+        "dsh-translate-docs"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "translate",
+      "hue": "blue",
+      "accent": "purple",
+      "sha256": "8963fa4147c8e474a8a14c7c746a449ce33fe530380ed2c21bcf7f515bf3de2f",
+      "bytes": 862
+    },
+    {
+      "id": "gradients:dsh-archive-agent-notes",
+      "kind": "gradient",
+      "file": "gradients/dsh-archive-agent-notes.svg",
+      "skills": [
+        "dsh-archive-agent-notes"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "archive",
+      "hue": "amber",
+      "sha256": "f884a578486fd7dab73cdd899dc90af4dca0b8f11f7568583fd9ec9fb40df147",
+      "bytes": 792
+    },
+    {
+      "id": "gradients:dsh-base-upgrade",
+      "kind": "gradient",
+      "file": "gradients/dsh-base-upgrade.svg",
+      "skills": [
+        "dsh-base-upgrade"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "rocket",
+      "hue": "sky",
+      "sha256": "bec5ee3840ac9cef84fa6e4a879965821282bb6b285c6afcd5225f94f53f0ad7",
+      "bytes": 837
+    },
+    {
+      "id": "gradients:dsh-promote-deployment",
+      "kind": "gradient",
+      "file": "gradients/dsh-promote-deployment.svg",
+      "skills": [
+        "dsh-promote-deployment"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "rocket",
+      "hue": "indigo",
+      "sha256": "3f5ebaa4501478bd20408ed27084421a3d0325f99290f3fd780d2c667bf559a2",
+      "bytes": 867
+    },
+    {
+      "id": "gradients:dsh-supervisor-restart",
+      "kind": "gradient",
+      "file": "gradients/dsh-supervisor-restart.svg",
+      "skills": [
+        "dsh-supervisor-restart"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "loop",
+      "hue": "sky",
+      "sha256": "dbd9ffe92ed9cf77f1630de6cf4678dd79d3d99f8b122d1f180a051a1edb0e18",
+      "bytes": 601
+    },
+    {
+      "id": "gradients:dsh-speed-up-perf",
+      "kind": "gradient",
+      "file": "gradients/dsh-speed-up-perf.svg",
+      "skills": [
+        "dsh-speed-up-perf"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "speed",
+      "hue": "amber",
+      "sha256": "74e445880d5cd8ec17efbae7eecb9b53e049954672c447fd88f0ec27b806cbd9",
+      "bytes": 711
+    },
+    {
+      "id": "gradients:dsh-ci-test-reliability",
+      "kind": "gradient",
+      "file": "gradients/dsh-ci-test-reliability.svg",
+      "skills": [
+        "dsh-ci-test-reliability"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "shield",
+      "hue": "green",
+      "sha256": "8fa28dd974394a4be516e0d67ae83096007628a8f63f50ba2b7acb24eff491a6",
+      "bytes": 930
+    },
+    {
+      "id": "gradients:dsh-error-handling",
+      "kind": "gradient",
+      "file": "gradients/dsh-error-handling.svg",
+      "skills": [
+        "dsh-error-handling"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "shield",
+      "hue": "red",
+      "sha256": "222a966a9b4a667c985167d8c14db5f6d87e4b0bb9c1c92beb4198cff2f1a7f1",
+      "bytes": 873
+    },
+    {
+      "id": "gradients:dsh-client-ui-ux",
+      "kind": "gradient",
+      "file": "gradients/dsh-client-ui-ux.svg",
+      "skills": [
+        "dsh-client-ui-ux"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "layout",
+      "hue": "cyan",
+      "sha256": "15cd4d37323933759dac5c86ca6d0a5e39528ef032240a6f376ba5c4ff4b0963",
+      "bytes": 928
+    },
+    {
+      "id": "gradients:dsh-responsive-ui",
+      "kind": "gradient",
+      "file": "gradients/dsh-responsive-ui.svg",
+      "skills": [
+        "dsh-responsive-ui"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "layout",
+      "hue": "teal",
+      "sha256": "e310f4b05ce1886fc498593f8742f7a9aac6615245e2a35dd9f6786c1612ae43",
+      "bytes": 936
+    },
+    {
+      "id": "gradients:dsh-official-plugin-artwork",
+      "kind": "gradient",
+      "file": "gradients/dsh-official-plugin-artwork.svg",
+      "skills": [
+        "dsh-official-plugin-artwork"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "pen",
+      "hue": "magenta",
+      "sha256": "0c830a6f6b77f28b8930612e179a1a13df1cf525748899284896d2d29b46a4c1",
+      "bytes": 794
+    },
+    {
+      "id": "gradients:dsh-plugin-ownership-and-distribution",
+      "kind": "gradient",
+      "file": "gradients/dsh-plugin-ownership-and-distribution.svg",
+      "skills": [
+        "dsh-plugin-ownership-and-distribution"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "plugin",
+      "hue": "yellow",
+      "sha256": "8d36c879b507000831aa7bf123e14b7d9c3fa109f2e285281b0747fc364891ba",
+      "bytes": 895
+    },
+    {
+      "id": "gradients:dsh-session-projection",
+      "kind": "gradient",
+      "file": "gradients/dsh-session-projection.svg",
+      "skills": [
+        "dsh-session-projection"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "projection",
+      "hue": "indigo",
+      "sha256": "145e0c73a21a174f86602836a2e9c4b7cebed0f7997b69b631806421d5168e43",
+      "bytes": 1108
+    },
+    {
+      "id": "gradients:dsh-skill-discovery-links",
+      "kind": "gradient",
+      "file": "gradients/dsh-skill-discovery-links.svg",
+      "skills": [
+        "dsh-skill-discovery-links"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "link",
+      "hue": "teal",
+      "sha256": "9676116fbbef0b1151d195f481e384b63b862852221ca331b7411db7e4eacd40",
+      "bytes": 969
+    },
+    {
+      "id": "gradients:dsh-find-simplifications",
+      "kind": "gradient",
+      "file": "gradients/dsh-find-simplifications.svg",
+      "skills": [
+        "dsh-find-simplifications"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "scissors",
+      "hue": "teal",
+      "accent": "sky",
+      "sha256": "2b4503e07d08937165ced54c0be6c975b3b6c3cb02578a7ce9525bdb7333fb35",
+      "bytes": 856
+    },
+    {
+      "id": "gradients:dsh-trim-cot-leakage",
+      "kind": "gradient",
+      "file": "gradients/dsh-trim-cot-leakage.svg",
+      "skills": [
+        "dsh-trim-cot-leakage"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "scissors",
+      "hue": "red",
+      "accent": "amber",
+      "sha256": "8b306177a89dcd5f8640cc8a87eafd33cfa3e7bf6826ec4cd9bd110de360456c",
+      "bytes": 831
+    },
+    {
+      "id": "gradients:dsh-cua-macos-signing",
+      "kind": "gradient",
+      "file": "gradients/dsh-cua-macos-signing.svg",
+      "skills": [
+        "dsh-cua-macos-signing"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "key",
+      "hue": "amber",
+      "sha256": "0e2c8835c9ebc2bce021b5eb5c9730b33710465e5227de07d222553c369fd7f7",
+      "bytes": 556
+    },
+    {
+      "id": "gradients:dsh-pre-push-checks",
+      "kind": "gradient",
+      "file": "gradients/dsh-pre-push-checks.svg",
+      "skills": [
+        "dsh-pre-push-checks"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "git",
+      "sha256": "18c0e36e1d75a7166eee2a6cddea9b1da9302e7368b7700123f5c4e4b744744d",
+      "bytes": 1240
+    },
+    {
+      "id": "gradients:dsh-code-review",
+      "kind": "gradient",
+      "file": "gradients/dsh-code-review.svg",
+      "skills": [
+        "dsh-code-review"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "code",
+      "hue": "indigo",
+      "sha256": "82fe598131f050ce729f91b57a5cb7a62594662f5c4c56d57ab73c0a104631ec",
+      "bytes": 589
+    },
+    {
+      "id": "gradients:dsh-pr-description",
+      "kind": "gradient",
+      "file": "gradients/dsh-pr-description.svg",
+      "skills": [
+        "dsh-pr-description"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "git",
+      "sha256": "e0cc0aef342e54b890b2ca3d0213707ea0abcffdf951bd64c347e1611622b605",
+      "bytes": 1240
+    },
+    {
+      "id": "gradients:dsh-repo-release-pr",
+      "kind": "gradient",
+      "file": "gradients/dsh-repo-release-pr.svg",
+      "skills": [
+        "dsh-repo-release-pr"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "git",
+      "sha256": "592890743f199c44a2397305d4363c17224137a069e122f684e1e98e73e45ec3",
+      "bytes": 1240
+    },
+    {
+      "id": "gradients:dsh-merging-stacked-prs",
+      "kind": "gradient",
+      "file": "gradients/dsh-merging-stacked-prs.svg",
+      "skills": [
+        "dsh-merging-stacked-prs"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "git",
+      "sha256": "25c77c8941c7e77be983ba78d0be62904e1f2546dbe64fa86b70d41595f0782a",
+      "bytes": 1272
+    },
+    {
+      "id": "gradients:architecture-planning",
+      "kind": "gradient",
+      "file": "gradients/architecture-planning.svg",
+      "skills": [
+        "architecture-planning"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "layout",
+      "hue": "indigo",
+      "sha256": "5778fc6b5a50abbc7de3e77f5bcfcabb916bd2a82e1ae6c4748f52ca6ed2fc65",
+      "bytes": 956
+    },
+    {
+      "id": "gradients:product-design",
+      "kind": "gradient",
+      "file": "gradients/product-design.svg",
+      "skills": [
+        "product-design"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "pen",
+      "hue": "purple",
+      "sha256": "dc12ada04865b8713062ffb485e04a32cce5048182d0de488a21f54e966b4af4",
+      "bytes": 750
+    },
+    {
+      "id": "gradients:design-taste-frontend",
+      "kind": "gradient",
+      "file": "gradients/design-taste-frontend.svg",
+      "skills": [
+        "design-taste-frontend"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "pen",
+      "hue": "magenta",
+      "accent": "amber",
+      "sha256": "bdcf03d8e72e26ca3748602dff86e593f6e3624ac85dbfae308c83dd58a3404f",
+      "bytes": 774
+    },
+    {
+      "id": "gradients:implementation",
+      "kind": "gradient",
+      "file": "gradients/implementation.svg",
+      "skills": [
+        "implementation"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "code",
+      "hue": "blue",
+      "sha256": "6ec2b64680275d410a74c60cfa226a119393bc4f48cee21692a663d2d48b0661",
+      "bytes": 633
+    },
+    {
+      "id": "gradients:code-review",
+      "kind": "gradient",
+      "file": "gradients/code-review.svg",
+      "skills": [
+        "code-review"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "code",
+      "hue": "teal",
+      "sha256": "76a6be6038c76b39bd05a65fade84ce59f94938747c6d1beb01caa4c7ca9ae51",
+      "bytes": 580
+    },
+    {
+      "id": "gradients:verification",
+      "kind": "gradient",
+      "file": "gradients/verification.svg",
+      "skills": [
+        "verification"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "shield",
+      "hue": "green",
+      "sha256": "83abd4c309f98e95920862d2b18ed20a94572aff9dc4d51d65774e2a656cd368",
+      "bytes": 898
+    },
+    {
+      "id": "gradients:test-governance",
+      "kind": "gradient",
+      "file": "gradients/test-governance.svg",
+      "skills": [
+        "test-governance"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "shield",
+      "hue": "teal",
+      "sha256": "e2c3cf2a45f5266f49a759df5ea32a3ba95dc904b31d5b4a0dd5a780a246fcbf",
+      "bytes": 865
+    },
+    {
+      "id": "gradients:triad-design-loop",
+      "kind": "gradient",
+      "file": "gradients/triad-design-loop.svg",
+      "skills": [
+        "triad-design-loop"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "loop",
+      "hue": "purple",
+      "sha256": "a36348ddde28ef86b4faa6a375958e9cec9b57dbbd4be59547ac290d1322452c",
+      "bytes": 586
+    },
+    {
+      "id": "gradients:agent-experience",
+      "kind": "gradient",
+      "file": "gradients/agent-experience.svg",
+      "skills": [
+        "agent-experience"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "agent",
+      "hue": "violet",
+      "sha256": "13b2ac31d13527473f0f59371d6f5b66c90c8adfd81985a2be6be5bff6991fd4",
+      "bytes": 745
+    },
+    {
+      "id": "gradients:cordis-styling-nitpicking",
+      "kind": "gradient",
+      "file": "gradients/cordis-styling-nitpicking.svg",
+      "skills": [
+        "cordis-styling-nitpicking"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "search",
+      "hue": "cyan",
+      "sha256": "282b314c522a346ddab744aa2a8734e6922aa8a1018d7d7f63d8a6b9171bbf31",
+      "bytes": 849
+    },
+    {
+      "id": "gradients:chroma-key-cutout",
+      "kind": "gradient",
+      "file": "gradients/chroma-key-cutout.svg",
+      "skills": [
+        "chroma-key-cutout"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "scissors",
+      "hue": "green",
+      "accent": "magenta",
+      "sha256": "138b8479b1739cbdafd88d1850bc78c2dd95e13939bb7c2d9d4ab9a8697e995d",
+      "bytes": 862
+    },
+    {
+      "id": "gradients:session-bridge",
+      "kind": "gradient",
+      "file": "gradients/session-bridge.svg",
+      "skills": [
+        "session-bridge"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "link",
+      "hue": "sky",
+      "sha256": "fba470f8ac7456043e30ada82ac0bfbc122ecf4122321cdbe3295e05a7437a65",
+      "bytes": 933
+    },
+    {
+      "id": "gradients:office-monthly-progress-report",
+      "kind": "gradient",
+      "file": "gradients/office-monthly-progress-report.svg",
+      "skills": [
+        "office-monthly-progress-report"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "doc",
+      "hue": "blue",
+      "sha256": "5cd918508fe5b0b2819042fa2ac643d597c46d73f8fda2ba0e839215bee87cb7",
+      "bytes": 927
+    },
+    {
+      "id": "gradients:online-course-automation",
+      "kind": "gradient",
+      "file": "gradients/online-course-automation.svg",
+      "skills": [
+        "online-course-automation"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "play",
+      "hue": "sky",
+      "sha256": "16dbd035791e250269ed319f59f31639f460a341384590fa60233dcf5afbae33",
+      "bytes": 550
+    },
+    {
+      "id": "gradients:online-exam-automation",
+      "kind": "gradient",
+      "file": "gradients/online-exam-automation.svg",
+      "skills": [
+        "online-exam-automation"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "shield",
+      "hue": "green",
+      "sha256": "3bf151240b4c95ff49983682809bd1cdf8baa87af2abb74d76327cb4d0a84ef7",
+      "bytes": 930
+    },
+    {
+      "id": "gradients:record-browser-gif",
+      "kind": "gradient",
+      "file": "gradients/record-browser-gif.svg",
+      "skills": [
+        "record-browser-gif"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "film",
+      "hue": "rose",
+      "accent": "amber",
+      "sha256": "9d363845a9d4bf3c5fcaab4052d6a69ff5967fcb154bec41ceeadb50aa05ae85",
+      "bytes": 631
+    },
+    {
+      "id": "gradients:baseline-worktree-failure-set-diff",
+      "kind": "gradient",
+      "file": "gradients/baseline-worktree-failure-set-diff.svg",
+      "skills": [
+        "baseline-worktree-failure-set-diff"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "diff",
+      "hue": "indigo",
+      "accent": "teal",
+      "sha256": "057150fc3766d5856d4bbf5f5f2aaafa0bfb8c5988fc0447476f1a2319e2ba7e",
+      "bytes": 1008
+    },
+    {
+      "id": "gradients:fanout-timeboxed-closeout",
+      "kind": "gradient",
+      "file": "gradients/fanout-timeboxed-closeout.svg",
+      "skills": [
+        "fanout-timeboxed-closeout"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "clock",
+      "hue": "amber",
+      "sha256": "5f4be4164265f28155423c43723d9abe27d9bc268fcdffc14191e7280c906881",
+      "bytes": 583
+    },
+    {
+      "id": "gradients:guardian-send-verify",
+      "kind": "gradient",
+      "file": "gradients/guardian-send-verify.svg",
+      "skills": [
+        "guardian-send-verify"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "shield",
+      "hue": "pink",
+      "sha256": "8a623698feded24a2c3a69d574ff3d31a5b82742759c81a9f84eee5257796676",
+      "bytes": 881
+    },
+    {
+      "id": "gradients:parallel-dev-subagents-lead-deploys",
+      "kind": "gradient",
+      "file": "gradients/parallel-dev-subagents-lead-deploys.svg",
+      "skills": [
+        "parallel-dev-subagents-lead-deploys"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "parallel",
+      "hue": "indigo",
+      "accent": "purple",
+      "sha256": "b1127404e0ee0cf714f4c9a01f85561b79154dce424ef091ce0c3b943972191e",
+      "bytes": 960
+    },
+    {
+      "id": "gradients:research-growth-signals",
+      "kind": "gradient",
+      "file": "gradients/research-growth-signals.svg",
+      "skills": [
+        "research-growth-signals"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "signal",
+      "hue": "teal",
+      "accent": "amber",
+      "sha256": "3db1634e53a4dbb6cf8fe5a339f67fbb6aa20212793a8adc72c340a5f0ad3e26",
+      "bytes": 964
+    },
+    {
+      "id": "gradients:restart-recovery-check-concurrency",
+      "kind": "gradient",
+      "file": "gradients/restart-recovery-check-concurrency.svg",
+      "skills": [
+        "restart-recovery-check-concurrency"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "loop",
+      "hue": "cyan",
+      "sha256": "e8adcbddc2ab1019ed020c0c498b731d7f9c9971db2f226c73d3747ce2d2ee56",
+      "bytes": 634
+    },
+    {
+      "id": "gradients:officecli",
+      "kind": "gradient",
+      "file": "gradients/officecli.svg",
+      "skills": [
+        "officecli"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "office",
+      "sha256": "326fd63d3529cf1524d703bd215bae45bbe5d2c1a14a9fc8d25d83ae1b5cda7f",
+      "bytes": 1290
+    },
+    {
+      "id": "gradients:officecli-xlsx",
+      "kind": "gradient",
+      "file": "gradients/officecli-xlsx.svg",
+      "skills": [
+        "officecli-xlsx"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/officecli/skills/excel/icon.svg",
+      "license": "MIT",
+      "reuse": "excel",
+      "sha256": "f67296ec4a3a284d82855bda82ea21c379b7fd698ccca60ecad73364b07a7bc0",
+      "bytes": 2085
+    },
+    {
+      "id": "gradients:wsl-disk-reclaim",
+      "kind": "gradient",
+      "file": "gradients/wsl-disk-reclaim.svg",
+      "skills": [
+        "wsl-disk-reclaim"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "disk",
+      "hue": "sky",
+      "sha256": "3aa0956ea8ecbf1d41a8f40d96395be4dbef8ded881523c653ac1db9860cf954",
+      "bytes": 788
+    },
+    {
+      "id": "gradients:data-dashboard",
+      "kind": "gradient",
+      "file": "gradients/data-dashboard.svg",
+      "skills": [
+        "data-dashboard"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "dashboard",
+      "hue": "indigo",
+      "accent": "amber",
+      "sha256": "0564cd0a3c22a17ef28b3e6d4dd94f88f5cffcf7c60abd7cb3557046ff521444",
+      "bytes": 996
+    },
+    {
+      "id": "gradients:design-md-spec",
+      "kind": "gradient",
+      "file": "gradients/design-md-spec.svg",
+      "skills": [
+        "design-md-spec"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "pen",
+      "hue": "purple",
+      "accent": "sky",
+      "sha256": "e448711cf433b30cee6ca4166b1cb52c12d2df1b2bc721d1ac6aed2433190d2d",
+      "bytes": 746
+    },
+    {
+      "id": "gradients:extract-design-md",
+      "kind": "gradient",
+      "file": "gradients/extract-design-md.svg",
+      "skills": [
+        "extract-design-md"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "search",
+      "hue": "magenta",
+      "sha256": "fc05d4b40fbaaab39e678dba02a64e53e6ba51e987ca8ac1f18ebea52af3cbfe",
+      "bytes": 809
+    },
+    {
+      "id": "gradients:modern-web-guidance",
+      "kind": "gradient",
+      "file": "gradients/modern-web-guidance.svg",
+      "skills": [
+        "modern-web-guidance"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "frontend",
+      "hue": "cyan",
+      "accent": "blue",
+      "sha256": "a8c6791fb2d8e01119dd5a63cc0d2f87d04547f816a77bcb0693d380d40314f3",
+      "bytes": 975
+    },
+    {
+      "id": "gradients:knowledge-base",
+      "kind": "gradient",
+      "file": "gradients/knowledge-base.svg",
+      "skills": [
+        "knowledge-base"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/knowledge-base/icon.svg",
+      "license": "MIT",
+      "reuse": "book",
+      "sha256": "8462ab8fb0c6265c795b382294bac96cae46d4a2e3dcfb3524edb60ffc01b5ab",
+      "bytes": 2437
+    },
+    {
+      "id": "gradients:word",
+      "kind": "gradient",
+      "file": "gradients/word.svg",
+      "skills": [
+        "word"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/officecli/skills/word/icon.svg",
+      "license": "MIT",
+      "reuse": "word",
+      "sha256": "3a8b2afc176e38e2f882156dcb25d3c99172cd107900eef7e7e8650e5adb0199",
+      "bytes": 1674
+    },
+    {
+      "id": "gradients:pptx",
+      "kind": "gradient",
+      "file": "gradients/pptx.svg",
+      "skills": [
+        "pptx"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/officecli/skills/pptx/icon.svg",
+      "license": "MIT",
+      "reuse": "pptx",
+      "sha256": "9194b9e8df9edf023ce06f278989dba224a9d11df7ff5fcc4a2bfc53bc87d884",
+      "bytes": 2055
+    },
+    {
+      "id": "gradients:memory",
+      "kind": "gradient",
+      "file": "gradients/memory.svg",
+      "skills": [
+        "memory"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/knowledge-base/skills/memory/icon.svg",
+      "license": "MIT",
+      "reuse": "memory",
+      "sha256": "c28c983f2e4db9f1b7a1134ab2e387de4950220e231100a82031ceeedbec1a80",
+      "bytes": 1406
+    },
+    {
+      "id": "gradients:data-insight-analysis",
+      "kind": "gradient",
+      "file": "gradients/data-insight-analysis.svg",
+      "skills": [
+        "data-insight-analysis"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/data-insight/skills/data-insight-analysis/icon.svg",
+      "license": "MIT",
+      "reuse": "data-insight-analysis",
+      "sha256": "e166311c44fa0c292db6f85f5445918dc91877d7b6f25bb9c1ac080828379754",
+      "bytes": 1691
+    },
+    {
+      "id": "gradients:skill-authoring",
+      "kind": "gradient",
+      "file": "gradients/skill-authoring.svg",
+      "skills": [
+        "skill-authoring"
+      ],
+      "source": "reuse-master",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/plus/ui-skill-center/skills/skill-authoring/icon.svg",
+      "license": "MIT",
+      "reuse": "skill-authoring",
+      "sha256": "1c42912bf2b213c2228c9b13c653cb9afcd078fab4a9102d12b247d4677a7791",
+      "bytes": 1482
+    }
+  ]
+}

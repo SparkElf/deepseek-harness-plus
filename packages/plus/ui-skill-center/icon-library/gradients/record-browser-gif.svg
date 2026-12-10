@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs><linearGradient id="recordbrowsergif-frame" x1="18" y1="6" x2="18" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FB7185"/><stop offset="100%" stop-color="#E11D48"/></linearGradient></defs>
+  <rect x="5" y="7" width="26" height="22" rx="3" fill="url(#recordbrowsergif-frame)"/><path d="M5 12h26M5 24h26" stroke="#F8FAFC" stroke-width="1.4" opacity="0.7"/><path d="M15 14.5l7 3.5-7 3.5Z" fill="#F8FAFC"/><circle cx="9" cy="9.5" r="1" fill="#F8FAFC"/><circle cx="27" cy="9.5" r="1" fill="#F8FAFC"/>
+</svg>

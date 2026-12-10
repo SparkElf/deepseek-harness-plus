@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs><linearGradient id="dshpluginownershipanddistribution-body" x1="18" y1="9" x2="18" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFE066"/><stop offset="100%" stop-color="#FFB300"/></linearGradient><linearGradient id="dshpluginownershipanddistribution-cable" x1="18" y1="22" x2="12" y2="31" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFC24D"/><stop offset="100%" stop-color="#FF7A00"/></linearGradient></defs>
+  <path d="M13 4v6M23 4v6" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/><path d="M10 10h16v5a8 8 0 0 1-16 0Z" fill="url(#dshpluginownershipanddistribution-body)"/><path d="M18 23v3.5c0 2.4-2.4 3.8-4.8 3.8" stroke="url(#dshpluginownershipanddistribution-cable)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+</svg>

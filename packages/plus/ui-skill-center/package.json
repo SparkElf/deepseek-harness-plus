@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-client-ui-skill-center",
-  "version": "0.2.9-alpha.149",
+  "version": "0.2.9-alpha.150",
   "description": "Skill center for the dsh web client: browses loaded skills grouped by source, enables or disables model invocation, creates skills, and deletes them into a recoverable trash",
   "publishConfig": {
     "access": "public"
@@ -22,6 +22,7 @@
       "types": "./lib/types/client/index.d.ts",
       "default": "./lib/client.js"
     },
+    "./assets/*": "./lib/assets/*",
     "./package.json": "./package.json"
   },
   "dsh": {
@@ -37,13 +38,16 @@
   },
   "scripts": {
     "bundle": "tsdown",
-    "watch": "tsdown --watch"
+    "watch": "tsdown --watch",
+    "prepublishOnly": "node scripts/assert-publish-freshness.mjs"
   },
   "files": [
     "lib/index.js",
     "lib/client.js",
+    "lib/assets",
     "lib/types/**/*.d.ts",
-    "skills/**"
+    "skills/**",
+    "icon-library/**"
   ],
   "license": "MIT",
   "dependencies": {

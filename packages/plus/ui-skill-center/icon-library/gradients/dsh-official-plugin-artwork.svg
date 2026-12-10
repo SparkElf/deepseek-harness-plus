@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs><linearGradient id="dshofficialpluginartwork-body" x1="24" y1="6" x2="11" y2="27" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F06AD8"/><stop offset="100%" stop-color="#C2299E"/></linearGradient><linearGradient id="dshofficialpluginartwork-nib" x1="6" y1="30" x2="11" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFC24D"/><stop offset="100%" stop-color="#FF7A00"/></linearGradient></defs>
+  <path d="M6 30l1.8-6.3L24 7.5l4.5 4.5L12.3 28.2Z" fill="url(#dshofficialpluginartwork-body)"/><path d="M6 30l1.8-6.3 4.5 4.5Z" fill="url(#dshofficialpluginartwork-nib)"/><path d="M21.8 9.7l4.5 4.5" stroke="#F8FAFC" stroke-width="1.6" opacity="0.8"/>
+</svg>

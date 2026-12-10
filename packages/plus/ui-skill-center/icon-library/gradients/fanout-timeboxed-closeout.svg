@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs><linearGradient id="fanouttimeboxedcloseout-ring" x1="8" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFC24D"/><stop offset="100%" stop-color="#FF7A00"/></linearGradient></defs>
+  <circle cx="18" cy="18" r="12" stroke="url(#fanouttimeboxedcloseout-ring)" stroke-width="3" fill="none"/><path d="M18 11v7l5 3" stroke="url(#fanouttimeboxedcloseout-ring)" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
