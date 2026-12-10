@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/design/mcp-unified-exposure.md
 /dsh-mcp-unified-exposure-design-for-review-r1:
-  en: 49a1f6d167aab031
-  zh: c1f29f3bfe6f6ba1
+  en: 4151133b885ba277
+  zh: 6df6279ba009521d
 /dsh-mcp-unified-exposure-design-for-review-r1/0-one-sentence-conclusion:
-  en: 4dc7998860fbf0c0
-  zh: cc07ac070feb0a74
+  en: a89e1f15f2536c9c
+  zh: 696f790d8dc5fb83
 /dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified:
   en: 4b53c3f74a78cdaa
   zh: 04c9ca0839b92719
@@ -21,8 +21,8 @@
   en: 8345c1990e5b1a2f
   zh: de020524c287e595
 /dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-4-dataops-backend-unified-mcp-auth-center-mapping-read-only-verified:
-  en: 4756ba45dc3bc482
-  zh: d797054f5ce672da
+  en: 8d80ac548222b29f
+  zh: ae8d3e848a88e7c6
 /dsh-mcp-unified-exposure-design-for-review-r1/1-current-baseline-all-source-verified/1-5-the-boundary-with-option-c-why-tools-do-not-move:
   en: 5d315f1c4ce0eed3
   zh: 64a70aef33c8779e
@@ -30,8 +30,8 @@
   en: 90e802f3a3074499
   zh: 814d034efdc67fa0
 /dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-1-deployment-form-and-layering-decision-point-a-revised:
-  en: c21331193518df7f
-  zh: 2c4c0517b7249d54
+  en: 89bce9b06efa2c34
+  zh: 1a4bb8e64654c70a
 /dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-2-connection-lifecycle-fresh-agent-per-connection-relay-hop-added:
   en: c0976cd6420d1b99
   zh: 8b066a87d39ab90a
@@ -39,11 +39,11 @@
   en: 5ce642166b251edc
   zh: 5e5b1d5bdcc182cb
 /dsh-mcp-unified-exposure-design-for-review-r1/2-architecture-backend-unified-entry-workspace-relay-first-version-form/2-4-connection-configuration-and-settings-panel-user-ruling:
-  en: b4797bea6e08e233
-  zh: bf7110a7598069fe
+  en: 80f7ef65f25f49a2
+  zh: 797def8cb43423bb
 /dsh-mcp-unified-exposure-design-for-review-r1/3-authentication-and-trust-domain-unified-auth-center-token:
-  en: 9b98977b793f818d
-  zh: b4e2103b524aa6a1
+  en: 49fc5f6620319a26
+  zh: ab2bbcc833047dd3
 /dsh-mcp-unified-exposure-design-for-review-r1/4-coexistence-with-b-without-conflict-argument:
   en: ca7321d1dc7b5992
   zh: a43982e077a7bc11
@@ -54,17 +54,17 @@
   en: 7c230f63c3e27e08
   zh: 5b4b8df13a88f9d0
 /dsh-mcp-unified-exposure-design-for-review-r1/6-phased-task-list-acceptance-criteria/6-1-phases:
-  en: 43712904d429ddd1
-  zh: 6703129cb986e867
+  en: 7ba7064d9f944733
+  zh: 8cf190eb5ff55127
 /dsh-mcp-unified-exposure-design-for-review-r1/6-phased-task-list-acceptance-criteria/6-2-acceptance-criteria:
   en: edb18da142e79e61
   zh: d49fdeb7544f94a1
 /dsh-mcp-unified-exposure-design-for-review-r1/7-risk-list:
-  en: 5603fead43f7a1fa
-  zh: c0c60e4ee9ec9fd1
+  en: 825f9a89897b3286
+  zh: f413fea862bdc072
 /dsh-mcp-unified-exposure-design-for-review-r1/8-adr-summary-revision-record-review-decision-points:
-  en: 4dedabbf6cf05921
-  zh: 60d9db3421cfe928
+  en: 3abfa809372d1f72
+  zh: 17b28fb3d3d5e2d8
 /dsh-mcp-unified-exposure-design-for-review-r1/9-evidence-and-source-reading-paths:
-  en: 94b0a231c6969c58
-  zh: 0d8ca0dfb473cc74
+  en: cd5ee03d3328a9eb
+  zh: 6d82ea73185eba0c

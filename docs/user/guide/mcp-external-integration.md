@@ -2,7 +2,7 @@
 
 English | [中文](mcp-external-integration.zh.md)
 
-Wanxiang (DataOps) exposes two unified MCP servers over Streamable HTTP: a read-only knowledge-base server and a data-query server. Every external AI client — Claude Desktop, Cursor, Codex, or your own platform — connects to the same deployment URLs with the same credential chain; there are no per-workspace URLs to discover. This guide covers token acquisition, client configuration, the tool surface, scope rules, error codes, and token lifecycle, and describes implemented behavior only. The agent-scoped session-tool exposure layer is a separate design under review ([design draft](../../design/mcp-unified-exposure.md)).
+Wanxiang (DataOps) exposes two unified MCP servers over Streamable HTTP: a read-only knowledge-base server and a data-query server. Every external AI client — Claude Desktop, Cursor, Codex, or your own platform — connects to the same deployment URLs; there are no per-workspace URLs to discover. This guide covers the three credential options, client configuration, the tool surface, scope rules, error codes, and token lifecycle. The agent-scoped session-tool exposure layer and direct auth-center-token acceptance are a separate design under review ([design draft](../../design/mcp-unified-exposure.md)); each section labels what is implemented today and what is design pending implementation.
 
 ## What you need
 
@@ -10,12 +10,22 @@ Wanxiang (DataOps) exposes two unified MCP servers over Streamable HTTP: a read-
 - Your deployment's base URL (ask your administrator; examples use `https://wanxiang.example.com`).
 - An MCP client that speaks Streamable HTTP, or a stdio bridge such as mcp-remote.
 
-## Get a token: the auth-center chain
+## Choose a credential (three options)
 
-The MCP endpoints accept a DataOps JWT as the Bearer. You obtain it by exchanging a unified auth-center token through the certificate-login endpoint — the same chain the police certificate login uses:
+### Option 1: the auth-center token directly (recommended; design, M1 pending)
+
+The first-version design has the MCP entry accept the unified auth-center token as the Bearer directly: an AuthGuard external-token path proxy-verifies it on every request through the existing verifyExternalAccessToken chain (SSO `/oauth2/userinfo`, claims `jh`=police number / `gmsfz`=ID number → account match), and the server signs an internal short JWT discarded after use. You never exchange tokens by hand; on expiry, obtain a fresh token from the auth center and keep calling. This acceptance path is not implemented at the MCP routes today — AuthGuard currently accepts only the DataOps JWT (Option 3); the per-request proxy-verification precedent exists on the resource SDK routes (`x-dataops-external-token`).
+
+### Option 2: API Key (long-term option)
+
+The platform's application-level `x-api-key` surface exists today on the resource SDK routes: the SDK gateway verifies the app key, and user identity rides the secondary-auth chain (strict mode accepts only the external unified auth token). The design extends the same surface to the MCP entry as the long-term option for server-to-server integrations; MCP acceptance is pending implementation.
+
+### Option 3: exchanged DataOps JWT (implemented today; debug-only)
+
+Exchange an auth-center token at `POST /api/auth/certlogin` — the same chain the police certificate login uses — and use the returned DataOps JWT as the Bearer. Per the user ruling this manual-exchange path is debug-only; prefer Option 1 once it lands.
 
 1. Obtain an auth-center access token from the unified auth center (SSO gateway) via certificate (PKI) or QR login. The token carries identity claims: `jh` (police number), `gmsfz` (ID number), `username`.
-2. Exchange it at `POST /api/auth/certlogin`:
+2. Exchange it:
 
 ```sh
 curl -sS -X POST "$BASE/api/auth/certlogin" \
@@ -23,24 +33,22 @@ curl -sS -X POST "$BASE/api/auth/certlogin" \
   -d '{"accessToken":"<auth-center token>","loginType":"pki"}'
 ```
 
-3. The backend validates the token against the SSO `/oauth2/userinfo` endpoint, matches your account by ID number → police number → username (a multi-match is refused), enriches or provisions identity from the police directory when needed, and issues a DataOps JWT. The response body is `{"accessToken":"<DataOps JWT>","user":{...}}`; use `accessToken` as the Bearer below. `loginType` is `pki` or `qrcode`; certificate-login rate limiting applies.
-
-The raw auth-center token is not accepted at the MCP endpoints directly — the exchange is the only path. The DataOps JWT is valid for 7 days by default; the auth-center token itself is short-lived (the backend stores it with a 1-hour hard TTL for re-verification).
+3. The backend validates the token against the SSO `/oauth2/userinfo` endpoint, matches your account by ID number → police number → username (a multi-match is refused), enriches or provisions identity from the police directory when needed, and issues a DataOps JWT. The response body is `{"accessToken":"<DataOps JWT>","user":{...}}`; use `accessToken` as the Bearer. `loginType` is `pki` or `qrcode`; certificate-login rate limiting applies. The JWT is valid for 7 days by default.
 
 ## Configure your client
 
-The generic shape is one URL plus an Authorization header. Cursor supports remote servers natively in `mcp.json` (Settings → Tools & MCP):
+The generic shape is one URL plus an Authorization header. Cursor supports remote servers natively in `mcp.json` (Settings → Tools & MCP); the Bearer is your chosen credential (the Option 1 auth-center token once implemented, the Option 3 JWT today):
 
 ```json
 {
   "mcpServers": {
     "wanxiang-knowledge": {
       "url": "https://wanxiang.example.com/api/ai/knowledge-mcp",
-      "headers": { "Authorization": "Bearer <DataOps JWT>" }
+      "headers": { "Authorization": "Bearer <credential>" }
     },
     "wanxiang-data-query": {
       "url": "https://wanxiang.example.com/api/ai/data-query/mcp",
-      "headers": { "Authorization": "Bearer <DataOps JWT>" }
+      "headers": { "Authorization": "Bearer <credential>" }
     }
   }
 }
@@ -53,17 +61,17 @@ Claude Desktop connects stdio servers natively; for these HTTP endpoints use the
   "mcpServers": {
     "wanxiang-knowledge": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://wanxiang.example.com/api/ai/knowledge-mcp", "--header", "Authorization: Bearer <DataOps JWT>"]
+      "args": ["-y", "mcp-remote", "https://wanxiang.example.com/api/ai/knowledge-mcp", "--header", "Authorization: Bearer <credential>"]
     }
   }
 }
 ```
 
-Client config shapes follow each client's public documentation ([Cursor MCP](https://cursor.com/docs/context/mcp), [mcp-remote](https://github.com/geelen/mcp-remote)); verify against your installed version. Replace the host with your deployment's base URL, and keep the JWT out of shared repositories.
+Client config shapes follow each client's public documentation ([Cursor MCP](https://cursor.com/docs/context/mcp), [mcp-remote](https://github.com/geelen/mcp-remote)); verify against your installed version. Replace the host with your deployment's base URL, and keep credentials out of shared repositories.
 
 ## Call the servers directly (curl)
 
-Both servers are stateless: each POST is independent and no session id is kept. Responses are SSE-framed (`text/event-stream`); send `Accept: application/json, text/event-stream`. Initialize first:
+Both servers are stateless: each POST is independent and no session id is kept. Responses are SSE-framed (`text/event-stream`); send `Accept: application/json, text/event-stream`. Initialize first (the example uses the implemented Option 3 JWT):
 
 ```sh
 curl -sS -X POST "$BASE/api/ai/knowledge-mcp" \
@@ -138,13 +146,15 @@ Write operations are labeled in their tool descriptions; governance decisions re
 
 Every tool call lands in the backend audit log (event `ai.mcp.tool_call`, channel tags `knowledge-mcp` / data-query), including refusals.
 
-## Token expiry and revocation
+A 401 on the auth-center path (Option 1, once implemented) means the per-request proxy verification refused the token: expired/invalid (`TOKEN_REJECTED`) or the auth-center gateway unreachable (`GATEWAY_UNAVAILABLE`) — both fail closed. Refresh mechanism: obtain a fresh token from the unified auth center (certificate/QR re-auth or the auth center's own refresh) and retry; the DataOps backend never refreshes auth-center tokens itself and never asks you to re-run certlogin on this path.
 
-- The DataOps JWT expires after 7 days by default. On expiry, obtain a fresh auth-center token and repeat the certlogin exchange.
-- `POST /api/auth/logout` with the Bearer revokes the token; a revoked token is refused immediately on new requests (HTTP 401).
+## Token expiry, refresh, and revocation
+
+- Option 1 (design): the auth-center token is short-lived (the backend stores it with a 1-hour hard TTL for re-verification); on expiry, re-obtain it from the auth center. Every request is proxy-verified, so a refreshed token takes effect immediately.
+- Option 3 (debug): the DataOps JWT expires after 7 days by default; on expiry repeat the certlogin exchange. `POST /api/auth/logout` with the Bearer revokes the token; a revoked token is refused immediately on new requests (HTTP 401).
 - Both MCP routes are sessionless: browser-session idle or expiry does not interrupt running agent work, but signature, expiry, revocation, and permissions are still verified on every request.
 - An administrator disabling the account refuses new requests immediately.
 
 ## Verification note
 
-Routes, guards, scope rules, error codes, and response shapes were verified against the backend source and live read-only calls on a local dev backend (initialize, tools/list, kb_search, 401/405 negatives; admin account). The certlogin exchange requires the intranet SSO gateway and was source-verified only; integrators verify it against their deployment. Non-admin scope refusal is source-verified (kb-scope-policy); live confirmation is owned by the deployment integrator.
+Routes, guards, scope rules, error codes, and response shapes were verified against the backend source and live read-only calls on a local dev backend (initialize, tools/list, kb_search, 401/405 negatives; admin account, Option 3 path). The certlogin exchange requires the intranet SSO gateway and was source-verified only; integrators verify it against their deployment. Option 1 direct acceptance and Option 2 MCP acceptance are design assertions (the per-request precedent is source-verified at sdk-secondary-auth.service.ts); auth-center verification tests run against a mock SSO userinfo endpoint injected via DATAOPS_SSO_USERINFO_BASE_URL. Non-admin scope refusal is source-verified (kb-scope-policy); live confirmation is owned by the deployment integrator.

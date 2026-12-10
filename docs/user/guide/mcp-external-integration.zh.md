@@ -2,7 +2,7 @@
 
 [English](mcp-external-integration.md) | 中文
 
-万相（DataOps）以 Streamable HTTP 暴露两个统一 MCP server：只读知识库 server 与问数 server。任何外部 AI 客户端——Claude Desktop、Cursor、Codex 或自有平台——都用同一条凭据链连接同一套部署 URL；不存在需要发现的每工作区 URL。本指南覆盖 token 获取、客户端配置、工具面、scope 规则、错误码与 token 生命周期，只描述已实现行为。agent-scoped 会话工具暴露层是另案送审设计（[设计稿](../../design/mcp-unified-exposure.zh.md)）。
+万相（DataOps）以 Streamable HTTP 暴露两个统一 MCP server：只读知识库 server 与问数 server。任何外部 AI 客户端——Claude Desktop、Cursor、Codex 或自有平台——都连接同一套部署 URL；不存在需要发现的每工作区 URL。本指南覆盖三种凭据选项、客户端配置、工具面、scope 规则、错误码与 token 生命周期。agent-scoped 会话工具暴露层与认证中心 token 直收是另案送审设计（[设计稿](../../design/mcp-unified-exposure.zh.md)）；下文各节标明今日已实现与待实施设计。
 
 ## 你需要准备
 
@@ -10,12 +10,22 @@
 - 你所在部署的 base URL（向管理员索取；示例用 `https://wanxiang.example.com`）。
 - 一个支持 Streamable HTTP 的 MCP 客户端，或 mcp-remote 之类的 stdio 桥。
 
-## 获取 token：认证中心链
+## 选择凭据（三选一）
 
-MCP 端点受理 DataOps JWT 作为 Bearer。获取方式是把统一认证中心 token 经证书登录端点交换——与警官证书登录同一条链：
+### 选项 1：认证中心 token 直收（推荐；设计，M1 待实施）
+
+第一版设计让 MCP 入口直收统一认证中心 token 作 Bearer：AuthGuard external-token 路径每请求经现成 verifyExternalAccessToken 链代验（SSO `/oauth2/userinfo`，claims `jh`=警号 / `gmsfz`=身份证号 → 账号匹配），服务端内部签短 JWT 用完即弃。你无需手动换令牌；过期时向认证中心取新 token 继续调用。该受理路径今日尚未在 MCP 路由实现——AuthGuard 目前只受理 DataOps JWT（选项 3）；每请求代验先例存在于资源 SDK 路由（`x-dataops-external-token`）。
+
+### 选项 2：API Key（长期选项）
+
+平台应用级 `x-api-key` 面今日存在于资源 SDK 路由：SDK gateway 验应用 key，用户身份走二次鉴权链（严格模式只接受外部统一认证 token）。设计把同一面扩展到 MCP 入口，作为服务端对服务端集成的长期选项；MCP 受理待实施。
+
+### 选项 3：换得的 DataOps JWT（今日已实现；仅调试用）
+
+到 `POST /api/auth/certlogin` 交换认证中心 token——与警官证书登录同一条链——用返回的 DataOps JWT 作 Bearer。按用户裁定，此手动交换路径仅调试用；选项 1 落地后优先用选项 1。
 
 1. 经统一认证中心（SSO 网关）以证书（PKI）或扫码登录获取认证中心 access token。token 携带身份 claims：`jh`（警号）、`gmsfz`（身份证号）、`username`。
-2. 到 `POST /api/auth/certlogin` 交换：
+2. 交换：
 
 ```sh
 curl -sS -X POST "$BASE/api/auth/certlogin" \
@@ -23,24 +33,22 @@ curl -sS -X POST "$BASE/api/auth/certlogin" \
   -d '{"accessToken":"<auth-center token>","loginType":"pki"}'
 ```
 
-3. 后端向 SSO `/oauth2/userinfo` 端点验证 token，按身份证号 → 警号 → 用户名匹配你的账号（多命中拒绝），必要时从警官目录补全/建号身份，然后签发 DataOps JWT。响应体为 `{"accessToken":"<DataOps JWT>","user":{...}}`；下文用 `accessToken` 作 Bearer。`loginType` 取 `pki` 或 `qrcode`；证书登录有速率限制。
-
-认证中心原始 token 不被 MCP 端点直接受理——交换是唯一路径。DataOps JWT 默认有效 7 天；认证中心 token 本身短时效（后端以 1 小时硬 TTL 存储供复核）。
+3. 后端向 SSO `/oauth2/userinfo` 端点验证 token，按身份证号 → 警号 → 用户名匹配你的账号（多命中拒绝），必要时从警官目录补全/建号身份，然后签发 DataOps JWT。响应体为 `{"accessToken":"<DataOps JWT>","user":{...}}`；用 `accessToken` 作 Bearer。`loginType` 取 `pki` 或 `qrcode`；证书登录有速率限制。JWT 默认有效 7 天。
 
 ## 配置你的客户端
 
-通用形状=一个 URL + 一个 Authorization 头。Cursor 在 `mcp.json` 原生支持远程 server（Settings → Tools & MCP）：
+通用形状=一个 URL + 一个 Authorization 头。Cursor 在 `mcp.json` 原生支持远程 server（Settings → Tools & MCP）；Bearer 用你选的凭据（选项 1 认证中心 token 待实现，今日用选项 3 JWT）：
 
 ```json
 {
   "mcpServers": {
     "wanxiang-knowledge": {
       "url": "https://wanxiang.example.com/api/ai/knowledge-mcp",
-      "headers": { "Authorization": "Bearer <DataOps JWT>" }
+      "headers": { "Authorization": "Bearer <credential>" }
     },
     "wanxiang-data-query": {
       "url": "https://wanxiang.example.com/api/ai/data-query/mcp",
-      "headers": { "Authorization": "Bearer <DataOps JWT>" }
+      "headers": { "Authorization": "Bearer <credential>" }
     }
   }
 }
@@ -53,17 +61,17 @@ Claude Desktop 原生连接 stdio server；接这些 HTTP 端点请在 `claude_d
   "mcpServers": {
     "wanxiang-knowledge": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://wanxiang.example.com/api/ai/knowledge-mcp", "--header", "Authorization: Bearer <DataOps JWT>"]
+      "args": ["-y", "mcp-remote", "https://wanxiang.example.com/api/ai/knowledge-mcp", "--header", "Authorization: Bearer <credential>"]
     }
   }
 }
 ```
 
-客户端配置形状依据各客户端公开文档（[Cursor MCP](https://cursor.com/docs/context/mcp)、[mcp-remote](https://github.com/geelen/mcp-remote)）；请按你安装的版本核对。把 host 替换为你所在部署的 base URL，JWT 不要进共享仓库。
+客户端配置形状依据各客户端公开文档（[Cursor MCP](https://cursor.com/docs/context/mcp)、[mcp-remote](https://github.com/geelen/mcp-remote)）；请按你安装的版本核对。把 host 替换为你所在部署的 base URL，凭据不要进共享仓库。
 
 ## 直接调用 server（curl）
 
-两个 server 都无状态：每条 POST 独立，不保留 session id。响应为 SSE 帧（`text/event-stream`）；请带 `Accept: application/json, text/event-stream`。先 initialize：
+两个 server 都无状态：每条 POST 独立，不保留 session id。响应为 SSE 帧（`text/event-stream`）；请带 `Accept: application/json, text/event-stream`。先 initialize（示例用已实现的选项 3 JWT）：
 
 ```sh
 curl -sS -X POST "$BASE/api/ai/knowledge-mcp" \
@@ -138,13 +146,15 @@ URL：`$BASE/api/ai/data-query/mcp`。权限点：AI agent 执行 + 数据资源
 
 每次工具调用都落后端审计日志（事件 `ai.mcp.tool_call`，通道 tag `knowledge-mcp` / 问数），含拒绝。
 
-## token 过期与撤销
+认证中心路径（选项 1，落地后）的 401 表示每请求代验拒绝了 token：过期/无效（`TOKEN_REJECTED`）或认证中心网关不可达（`GATEWAY_UNAVAILABLE`）——都 fail-closed。刷新机制：向统一认证中心取新 token（证书/扫码重认证或认证中心自身刷新）后重试；DataOps 后端不自行刷新认证中心 token，也不要求你在此路径重跑 certlogin。
 
-- DataOps JWT 默认 7 天过期。过期后取新的认证中心 token，重走 certlogin 交换。
-- 带 Bearer 调 `POST /api/auth/logout` 撤销 token；已撤销 token 的新请求立即被拒（HTTP 401）。
+## token 过期、刷新与撤销
+
+- 选项 1（设计）：认证中心 token 短时效（后端以 1 小时硬 TTL 存储供复核）；过期向认证中心重新获取。每请求代验，刷新后的 token 立即生效。
+- 选项 3（调试）：DataOps JWT 默认 7 天过期；过期重走 certlogin 交换。带 Bearer 调 `POST /api/auth/logout` 撤销 token；已撤销 token 的新请求立即被拒（HTTP 401）。
 - 两条 MCP 路由均 sessionless：浏览器会话闲置或到期不中断正在执行的 agent 工作，但签名、过期、撤销、权限仍逐请求校验。
 - 管理员停用账号后，新请求立即被拒。
 
 ## 核证说明
 
-路由、守卫、scope 规则、错误码与响应形状已对照后端源码并在本地开发后端只读实测（initialize、tools/list、kb_search、401/405 负例；admin 账号）。certlogin 交换需要内网 SSO 网关，仅源码核证；对接方在自己的部署上实测。非管理员 scope 拒绝为源码核证（kb-scope-policy）；实测确认归部署对接方。
+路由、守卫、scope 规则、错误码与响应形状已对照后端源码并在本地开发后端只读实测（initialize、tools/list、kb_search、401/405 负例；admin 账号，选项 3 路径）。certlogin 交换需要内网 SSO 网关，仅源码核证；对接方在自己的部署上实测。选项 1 直收与选项 2 MCP 受理是设计断言（每请求代验先例已源码核证 sdk-secondary-auth.service.ts）；认证中心验 token 测试经 DATAOPS_SSO_USERINFO_BASE_URL 注入 mock SSO userinfo 端点。非管理员 scope 拒绝为源码核证（kb-scope-policy）；实测确认归部署对接方。

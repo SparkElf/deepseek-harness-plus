@@ -13,7 +13,7 @@ The 2026-12-10 agent-scoped exposure draft (#796) recommended starting with a pe
 Adopt the replacement design ([docs/design/mcp-unified-exposure.md](../../../../docs/design/mcp-unified-exposure.md), review draft R1):
 
 - Deployment: the backend unified MCP entry is the first-version form. KB/data-query retrieval stays on the implemented backend unified servers (`ai/knowledge-mcp`, `ai/data-query/mcp`); the agent-scoped session-tool/skill layer is a backend→workspace relay (the mobile-bridge relay pattern) terminating in a fresh-agent-per-connection server. stdio remains an optional local-development mode.
-- Authentication: Bearer = the DataOps JWT exchanged from the unified auth-center token through the existing certlogin chain (SSO userinfo claims jh/gmsfz → account match → JWT). No owner-self-signed tokens.
+- Authentication: Bearer = the unified auth-center token accepted directly; an AuthGuard external-token path proxy-verifies every request through the existing verifyExternalAccessToken chain (SSO userinfo claims jh/gmsfz → account match) and signs a server-internal short JWT discarded after use — zero manual exchange. API Key (the existing x-api-key surface) is the long-term option; the certlogin-exchanged JWT is debug-only; OAuth 2.1 auto-refresh stays M3. No owner-self-signed tokens.
 - Scope: reuse the ai-knowledge-mcp scope vocabulary and the kb-scope-policy fail-closed gates; no second policy.
 - Phasing: the central gateway belongs to M1/M2, not an evaluation; M3 becomes attach/old-session + OAuth 2.1 evaluation.
 

@@ -3,20 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/guide/mcp-external-integration.md
 /connect-an-external-ai-client-to-wanxiang-mcp:
-  en: 8f4244751699d13d
-  zh: e5942ab0ddd19c96
+  en: 51638f1c336d9f31
+  zh: 2e0bf22bc7667195
 /connect-an-external-ai-client-to-wanxiang-mcp/what-you-need:
   en: 36f6c72ca3c8f864
   zh: de6e18e5b0c566b3
-/connect-an-external-ai-client-to-wanxiang-mcp/get-a-token-the-auth-center-chain:
-  en: b649a287aa937d1b
-  zh: 77b5bf6a2cc49015
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options:
+  en: 6205547a704209d7
+  zh: abd987d21c1bdb55
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-1-the-auth-center-token-directly-recommended-design-m1-pending:
+  en: c84d2f78774319bc
+  zh: 0d5f3b9939764fff
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-2-api-key-long-term-option:
+  en: 3146906dbc2f1b16
+  zh: 3d0b477c5290e009
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-3-exchanged-dataops-jwt-implemented-today-debug-only:
+  en: e5e919d915d47e5e
+  zh: 88d52776f880524b
 /connect-an-external-ai-client-to-wanxiang-mcp/configure-your-client:
-  en: 1d0e393c12a7ae93
-  zh: 0f0f2e43479127ea
+  en: 4379b22c7465a683
+  zh: fd1c5a7051714518
 /connect-an-external-ai-client-to-wanxiang-mcp/call-the-servers-directly-curl:
-  en: 0cf70fe9721c8344
-  zh: 7a336d0ea1e65533
+  en: a63d08f59a9665ad
+  zh: 0a13dfe745d3122e
 /connect-an-external-ai-client-to-wanxiang-mcp/knowledge-mcp-tools:
   en: 4567a1da7508e363
   zh: 495a5b032250230a
@@ -27,11 +36,11 @@
   en: ef9be70af8ae57e7
   zh: 8fe07fe9c13b0e5b
 /connect-an-external-ai-client-to-wanxiang-mcp/errors-and-refusal-codes:
-  en: 2f51db9ef1db5801
-  zh: b0c5fd353a36c342
-/connect-an-external-ai-client-to-wanxiang-mcp/token-expiry-and-revocation:
-  en: 8b5e0bf5620c1a96
-  zh: 47ecec1da99813e9
+  en: aab92a70190cd001
+  zh: 6abec62be4cfadd8
+/connect-an-external-ai-client-to-wanxiang-mcp/token-expiry-refresh-and-revocation:
+  en: 35ed9fb2b1c22472
+  zh: 4a5f707e79977af8
 /connect-an-external-ai-client-to-wanxiang-mcp/verification-note:
-  en: 333e83e3dec54717
-  zh: c8f5aded062d45bb
+  en: 905913cc63068f12
+  zh: 024eb6eacb6fa5d2

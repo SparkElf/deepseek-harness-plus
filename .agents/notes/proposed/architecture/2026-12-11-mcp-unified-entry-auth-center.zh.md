@@ -13,7 +13,7 @@ Status: proposed
 采纳替代设计（[docs/design/mcp-unified-exposure.zh.md](../../../../docs/design/mcp-unified-exposure.zh.md)，送审稿 R1）：
 
 - 部署：后端统一 MCP 入口为第一版形态。KB/问数检索留在已实现的后端统一 server（`ai/knowledge-mcp`、`ai/data-query/mcp`）；agent-scoped 会话工具/技能层=后端→工作区中继（mobile-bridge relay 模式），终点为每连接新建专属 Agent 的 server。stdio 保留本地开发态可选。
-- 鉴权：Bearer=经现成 certlogin 链从统一认证中心 token 换得的 DataOps JWT（SSO userinfo claims jh/gmsfz → 账号匹配 → JWT）。不允许 owner 自签 token。
+- 鉴权：Bearer=统一认证中心 token 直收；AuthGuard external-token 路径每请求经现成 verifyExternalAccessToken 链代验（SSO userinfo claims jh/gmsfz → 账号匹配），服务端内部签短 JWT 用完即弃——零手动交换。API Key（现成 x-api-key 面）为长期选项；certlogin 换得 JWT 仅调试用；OAuth 2.1 自动刷新留 M3。不允许 owner 自签 token。
 - scope：复用 ai-knowledge-mcp scope 词表与 kb-scope-policy fail-closed 闸门；不另造第二套策略。
 - 分期：中心 gateway 归 M1/M2，不是评估项；M3 改 attach/老会话 + OAuth 2.1 评估。
 
