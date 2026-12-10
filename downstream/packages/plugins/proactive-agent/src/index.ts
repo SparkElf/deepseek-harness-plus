@@ -136,6 +136,8 @@ interface SessionControllerFace {
 /** The preset composition face (same selection a spawned subagent inherits). */
 interface AgentPresetsFace {
   composedPreset(ctx: Context): string | undefined
+  /** The deployment default preset (`selectedDefault ?? default`); undefined when none is configured. */
+  readonly defaultId: string | undefined
   presetForSession(session: unknown): string | null
   select(agent: unknown, agentPreset: string): Promise<string>
 }
@@ -391,13 +393,19 @@ export function apply(ctx: Context, config: Config): void {
     // (bot-agent resolves the avatar from the preset's bot). Only while the
     // session still runs the deployment default: a preset the user chose is
     // respected, never overwritten — the same principle as the pinned title.
+    // The deployment default is the registry's `defaultId`, NOT this plugin's
+    // `composedPreset(ctx)`: the plugin ctx is not mounted under a preset
+    // generation, so its composed preset is undefined even when the session
+    // runs the deployment default ('standard'), which silently skipped the bind.
     const presets = getPresets()
     if (presets !== undefined && agent !== undefined && session !== undefined) {
       try {
         const current = presets.presetForSession(session)
-        const defaultPreset = presets.composedPreset(ctx)
-        if (current !== RESIDENT_PRESET && (current === null || current === defaultPreset)) {
+        const deploymentDefault = presets.defaultId
+        if (current !== RESIDENT_PRESET && (current === null || current === deploymentDefault)) {
           await presets.select(agent, RESIDENT_PRESET)
+        } else if (current !== RESIDENT_PRESET) {
+          log.warn(`resident ${sessionId} keeps the user-chosen preset ${String(current)}; super avatar not bound`)
         }
       } catch (error) {
         log.warn(`binding resident preset for ${sessionId} failed`, error)
