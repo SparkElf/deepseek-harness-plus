@@ -50,7 +50,7 @@ describe('skillBrand', () => {
 
 describe('SkillFileIcon brand priority over description needles', () => {
   it('keeps DingTalk on its brand logo despite a document/sheet description', () => {
-    const { container } = render(<SkillFileIcon name="dingtalk" category="office" description="创建文档和表格，管理日程" size={40} />)
+    const { container } = render(<SkillFileIcon name="dingtalk" category="general" description="创建文档和表格，管理日程" size={40} />)
     const ground = container.querySelector('[data-skill-brand="dingtalk"]') as HTMLElement
     expect(ground).not.toBeNull()
     expect(ground.getAttribute('data-skill-file-icon')).toBe('dingtalk')
@@ -59,13 +59,13 @@ describe('SkillFileIcon brand priority over description needles', () => {
   })
 
   it('keeps Feishu on its brand logo despite a slides description', () => {
-    const { container } = render(<SkillFileIcon name="feishu" category="office" description="制作幻灯和演示文稿" size={40} />)
+    const { container } = render(<SkillFileIcon name="feishu" category="general" description="制作幻灯和演示文稿" size={40} />)
     expect(container.querySelector('[data-skill-brand="feishu"]')).not.toBeNull()
     expect(container.querySelector('[data-file-type-mark]')).toBeNull()
   })
 
   it('keeps WeCom on its brand logo despite a spreadsheet description', () => {
-    const { container } = render(<SkillFileIcon name="wecom" category="office" description="处理表格和财务数据" size={40} />)
+    const { container } = render(<SkillFileIcon name="wecom" category="general" description="处理表格和财务数据" size={40} />)
     expect(container.querySelector('[data-skill-brand="wecom"]')).not.toBeNull()
     expect(container.querySelector('[data-file-type-mark]')).toBeNull()
   })
@@ -83,7 +83,7 @@ describe('SkillFileIcon brand priority over description needles', () => {
 
   it('lets the served artwork win over the brand mark', () => {
     const artwork = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4='
-    const { container } = render(<SkillFileIcon name="dingtalk" category="office" size={40} artwork={artwork} />)
+    const { container } = render(<SkillFileIcon name="dingtalk" category="general" size={40} artwork={artwork} />)
     expect(container.querySelector('[data-skill-artwork="package"]')).not.toBeNull()
     expect(container.querySelector('[data-skill-brand]')).toBeNull()
     expect((container.querySelector('img') as HTMLImageElement).getAttribute('src')).toBe(artwork)

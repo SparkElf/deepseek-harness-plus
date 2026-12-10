@@ -107,7 +107,7 @@ describe('icon-library publication', () => {
       ['downstream/packages/plugins/frontend-dev-skills/skills/design-md-spec', 'gradients/design-md-spec.svg'],
       ['downstream/packages/plugins/frontend-dev-skills/skills/extract-design-md', 'gradients/extract-design-md.svg'],
       ['downstream/packages/plugins/frontend-dev-skills/skills/modern-web-guidance', 'gradients/modern-web-guidance.svg'],
-    ]
+    ] as const
     const repo = dirname(dirname(dirname(PKG)))
     for (const [rel, asset] of pkgSkills) {
       const icon = join(repo, rel, 'icon.svg')
