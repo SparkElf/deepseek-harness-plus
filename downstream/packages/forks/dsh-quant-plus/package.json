@@ -54,14 +54,14 @@
     "cli"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc-compat -p tsconfig.json",
     "test:unit": "vitest run",
     "test:loader": "vitest run tests/loader-composition.spec.ts",
     "test:verify": "tsx verify.ts",
     "test": "npm run build && npm run typecheck && npm run test:unit",
     "prepublishOnly": "npm run build && npm test",
     "gen:tools": "tsx scripts/gen-tools-json.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc-compat --noEmit",
     "bench": "tsx benchmark/smoke.ts",
     "test:cov": "vitest run --coverage"
   },

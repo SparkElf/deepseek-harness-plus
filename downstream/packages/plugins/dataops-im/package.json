@@ -42,9 +42,9 @@
     "scripts/wecom-history-bridge.mjs"
   ],
   "scripts": {
-    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
     "bundle": "tsdown",
-    "typecheck": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck": "tsc-compat --noEmit -p tsconfig.build.json",
     "prepack": "pnpm run build",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
     "test": "vitest run"

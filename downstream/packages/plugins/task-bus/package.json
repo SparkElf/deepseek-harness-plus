@@ -40,7 +40,7 @@
   "scripts": {
     "build": "tsdown",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc-compat --noEmit -p tsconfig.json"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { minVersion, satisfies } from 'semver'
 import { parse, stringify } from 'yaml'
+import { compilerInvocation, resolveCommandCompiler } from '../../../../../scripts/typescript-compiler.ts'
 import { mergeExactVersionExceptions } from './host-dependency-policy.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -71,7 +72,10 @@ try {
     const installed = JSON.parse(await readFile(join(checkRoot, 'node_modules', name, 'package.json'), 'utf8'))
     assert.equal(installed.version, version, `${name} 必须使用 ${version} 的公开类型`)
   }
-  execFileSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], { cwd: checkRoot, stdio: 'inherit' })
+  // The isolated directory installs published hosts, not this workspace's compiler chain;
+  // the repository entry starts the locked compiler against the isolated project.
+  const typecheck = compilerInvocation(resolveCommandCompiler(), ['-p', 'tsconfig.json'], process.env, checkRoot)
+  execFileSync(typecheck.command, typecheck.args, { cwd: checkRoot, stdio: 'inherit' })
   // 全量套件使用已安装宿主的公开类型和运行依赖执行。
   execFileSync('pnpm', ['exec', 'vitest', 'run'], { cwd: checkRoot, stdio: 'inherit' })
   execFileSync('pnpm', ['exec', 'tsdown'], { cwd: checkRoot, stdio: 'inherit' })

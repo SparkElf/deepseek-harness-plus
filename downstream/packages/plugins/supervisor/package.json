@@ -42,7 +42,7 @@
     "dsh-plus-profile-guard": "runtime/profile-guard.mjs"
   },
   "scripts": {
-    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
     "bundle": "tsdown",
     "test": "node --test test/*.node-test.mjs",
     "pack:check": "node scripts/verify-pack.mjs",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Consumer-facing type surface check: build a tiny standalone consumer that
 # imports `dsh-better-sidebar/client/service` WITHOUT @types/node and with
-# skipLibCheck: false, then type-check it with the repo's tsc.
+# skipLibCheck: false, then type-check it with the repo's tsc-compat compiler.
 #
 # This is the exact scenario the v0.12.0 API work cares about: the shipped
 # declaration graph (service.d.ts -> context-types.d.ts -> state/api) must
@@ -33,14 +33,14 @@ mkdir -p "$WORK/node_modules"
 # and on Windows a native symlink pointing AT a junction does not traverse
 # for tsc (TS2307 on a link that visibly exists). Node's NATIVE realpath
 # (GetFinalPathNameByHandle on Windows) expands junctions, which bash-level
-# resolution may leave untouched; node is guaranteed here (tsc runs below).
+# resolution may leave untouched; node is guaranteed here (tsc-compat runs below).
 resolve_dir() { node -e 'process.stdout.write(require("node:fs").realpathSync.native(process.argv[1]))' "$1"; }
 ln -s "$(resolve_dir "$(pwd)")" "$WORK/node_modules/dsh-better-sidebar"
 # The vendored cordis base (and, through its realpath, cosmokit / standard-schema)
 # must resolve so the consumer can type `Context` against the DSH runtime scope.
 mkdir -p "$WORK/node_modules/@deepseek-ai"
 ln -s "$(resolve_dir "$(pwd)/node_modules/@deepseek-ai/cordis")" "$WORK/node_modules/@deepseek-ai/cordis"
-# Loud guard: both links must resolve to a package root, or tsc below would
+# Loud guard: both links must resolve to a package root, or the compiler below would
 # report misleading module-resolution errors.
 for pkg_json in "$WORK/node_modules/dsh-better-sidebar/package.json" "$WORK/node_modules/@deepseek-ai/cordis/package.json"; do
   if [ ! -f "$pkg_json" ]; then
@@ -116,11 +116,11 @@ EOF
 
 echo "[check-consumer-types] type-checking a browser-only consumer (no @types/node)..."
 echo "[check-consumer-types]   pass 1: skipLibCheck: true (the realistic consumer experience) — must be fully clean"
-./node_modules/.bin/tsc -p "$WORK/tsconfig.json" --skipLibCheck true
+pnpm exec tsc-compat -p "$WORK/tsconfig.json" --skipLibCheck true
 echo "[check-consumer-types]   pass 2: skipLibCheck: false — OUR declaration surface (lib/types/**) must be clean"
 echo "[check-consumer-types]   (upstream cordis/cosmokit declaration noise is filtered out; it predates this plugin)"
 set +e
-./node_modules/.bin/tsc -p "$WORK/tsconfig.json" --skipLibCheck false > "$WORK/strict.log" 2>&1
+pnpm exec tsc-compat -p "$WORK/tsconfig.json" --skipLibCheck false > "$WORK/strict.log" 2>&1
 STATUS=$?
 set -e
 # Fail only on errors that mention OUR package / declarations / the fixture.
@@ -136,4 +136,3 @@ if [ "$STATUS" -ne 0 ]; then
   grep -v "dsh-better-sidebar\|lib/types\|check\.ts" "$WORK/strict.log" | head -5 || true
 fi
 echo "[check-consumer-types] OK: the client/service declaration surface is node-free and self-contained."
-
