@@ -7,7 +7,9 @@
 ## 它做什么
 
 - **技能**：bundled `proactive-agent` 技能（25 件任务 reference，8 类文件夹），心跳会话按 schedule 唤醒加载执行；模型可调用性跟随 `proactive.enabled` 总开关。
-- **调度**：`proactive:` 标题前缀的 schedule 集（heartbeat 30m 巡检 / digest 08:30 / friction 21:30 / idle-planner 03:00 / A2 周日 20:30，Asia/Shanghai），全部投同一常驻心跳会话——首条以 `new_once` 预留 session id，经 `sessionController.createSession` 认领后全部指向该 session（guardian-schedule 同型先例）。
+- **调度**：`proactive:` 标题前缀的 schedule 集（heartbeat 30m 巡检 / digest 08:30 / friction 21:30 / idle-planner 03:00 / A2 周日 20:30，Asia/Shanghai），全部投同一常驻心跳会话——首条以 `new_once` 预留 session id，宿主按 id 复活复用（`sessionController.resolveAgent`），仅真缺失才 `create`，随后全部 schedule 指向该 session（guardian-schedule 同型先例）。
+- **常驻会话身份**：标题「超级助手后台」（`sessionTitle` 命名，用户改名后不再覆盖）；工作目录取稳定工作区锚（defaultWorkspace→已登记启动目录→首个非群聊工作区→进程 cwd，`cwd` 配置可显式覆盖），跨 release 切换不变；经 `workspaceRegistry.resolveByPath(cwd).attachSession` 登记工作区成员并 `pinSession` 置顶（守护会话同口径）。会话被归档（清理裁量）时视为缺失，在稳定目录下新建唯一 resident 并写 `summary/` 审计（旧会话留档不删）；重启/换 release 不再泄漏新会话。
+- **收尾兜底 summary**：常驻会话每个 schedule/webhook 轮次收尾时，若模型未经 `proactive_ledger` 写 summary（如 NO_ACTION/SLEEP 早退），代码按 turn 事件兜底落一份 `summary/`（outcome 按末条输出 NO_ACTION/SLEEP/error 推导 + tokens + 输出摘录）；总开关 off 时不写。
 - **目录账本**（`<usersRoot>/<userId>/proactive-agent/`，默认 `$DSH_HOME/.memory/users/local/proactive-agent/`，不在记忆扫描根）：
   - `proposals/{design,diff,skill,fix,misc,archive}` + `index.md` 清单；frontmatter 6 字段 `id/task/type/thread_ref/feedback/created_at`；零 status：feedback 空=待拍板，有值→archive，>90d→archive。
   - `reports/` 信息类产物；`summary/` 每次运行一份 md + `index.md`（含增量游标 cursor）；`inbox/` 不可信外部输入快照。
@@ -30,7 +32,7 @@
 | `enabled` | `true` | 部署级兜底（settings namespace 缺席时） |
 | `usersRoot` | `''`→`$DSH_HOME/.memory/users` | 记忆用户根（与 kb 同根） |
 | `userId` | `local` | 个人 scope owner |
-| `cwd` | `''`→进程 cwd | 心跳会话工作目录 |
+| `cwd` | `''`→稳定工作区锚 | 心跳会话工作目录显式覆盖；空=默认工作区优先的稳定链（跨 release 不变） |
 | `enabledTasks` | `['A1','A2','B1','14']` | 个人版默认启用集（per-edition+用户覆盖） |
 | `archiveDays` | `90` | 待拍板提案归档窗 |
 
@@ -38,8 +40,7 @@
 
 ```bash
 pnpm --filter @sparkelf/dsh-proactive-agent build   # tsc 声明 + tsdown ESM
-pnpm exec vitest run packages/proactive-agent --maxWorkers=1
-node scripts/validate-skills.mjs packages/proactive-agent
+pnpm --filter @sparkelf/dsh-proactive-agent test    # 包级 vitest（含 bundled 技能校验 skill.spec.ts）
 ```
 
-发布走仓库 tarball 闸门：`pnpm run publish:package -- --dir packages/proactive-agent`。
+发布走仓库 tarball 闸门：`pnpm run publish:plugin -- --dir downstream/packages/plugins/proactive-agent`。

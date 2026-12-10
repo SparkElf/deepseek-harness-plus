@@ -36,3 +36,4 @@ host spec 经真实 Loader（`liveConfig`）启动插件并断言：默认 `true
 
 - 主动 agent 终稿 §2.6（设计权威，`/root/projects/reports/proactive-agent-final-plan.md`）。
 - 兄弟任务：`p1-proactive-package`（执行者、schedule、技能、summary 单写者）与 `p1-kb-perception`（读同一 key 的感知写入/召回 gate）。
+- [Proactive resident 会话身份](../bug-fix/2026-12-10-proactive-resident-session-identity.zh.md)——开关 reconcile pass 在其下按 id 认领 resident 的布线。

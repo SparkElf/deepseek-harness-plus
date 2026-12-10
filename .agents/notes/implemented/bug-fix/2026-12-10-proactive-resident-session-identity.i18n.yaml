@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-proactive-resident-session-identity.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-10-proactive-resident-session-identity.md
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart:
+  en: 9f1a509158e092c8
+  zh: fa702447aec5e836
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart/problem:
+  en: c47e62dd87f858ea
+  zh: 39fc7b44fbef7fe7
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart/decision:
+  en: ddd033808b73e5ac
+  zh: ebe97979621a05f2
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart/alternatives-considered:
+  en: 9200d35af4323792
+  zh: 36630b2dfc6aeed0
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart/consequences:
+  en: 9144e5a7be95ad4d
+  zh: 1af10a27a3004a20
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart/testing:
+  en: 542a36970b36455f
+  zh: 8b97192fa71cfc07
+/agent-note-proactive-resident-session-is-resumed-by-id-named-and-grouped-never-re-created-per-restart/related:
+  en: 67f2cc68e0356882
+  zh: eaf5c868928b4e11

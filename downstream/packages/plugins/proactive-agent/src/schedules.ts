@@ -7,10 +7,10 @@
  *
  * Sharing one session: the heartbeat schedule is created with a `new_once`
  * target, which reserves a session id at creation. The wiring claims that id
- * (sessionController.create) so the resident session exists, then every
- * schedule — the heartbeat included — targets that one session. This is the
- * guardian-schedule precedent: `new_once` becomes a `session` target after its
- * first delivery anyway, so the context never forks.
+ * (resume by id; create only when truly missing) so the resident session
+ * exists, then every schedule — the heartbeat included — targets that one
+ * session. This is the guardian-schedule precedent: `new_once` becomes a
+ * `session` target after its first delivery anyway, so the context never forks.
  *
  * @module @sparkelf/dsh-proactive-agent/schedules
  */
@@ -124,10 +124,11 @@ export interface ReconcileResult {
 export interface ReconcileDeps {
   schedule: ScheduleFace
   /**
-   * Claim/create the resident session under the reserved id; idempotent.
-   * Resolves to the effective session id — the host may answer a different id
-   * when the reserved one already started a turn — or undefined when the claim
-   * failed and the session-targeted work must wait for a later pass.
+   * Resolve the resident session under the reserved id; idempotent. Reuses a
+   * live or persisted session by id and creates only when truly missing (or
+   * archived by cleanup, which answers a fresh id). Resolves to the effective
+   * session id, or undefined when the claim failed and the session-targeted
+   * work must wait for a later pass.
    */
   ensureSession(sessionId: string): Promise<string | undefined>
   cwd: string

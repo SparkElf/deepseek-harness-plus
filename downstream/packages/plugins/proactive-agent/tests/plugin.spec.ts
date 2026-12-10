@@ -7,7 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apply, isSessionCwdConflict, type Config, type ToggleResult } from '../src/index.ts'
+import { apply, RESIDENT_SESSION_TITLE, type Config, type ToggleResult } from '../src/index.ts'
 import { ProactiveDirectory } from '../src/directory.ts'
 
 interface FakeTask {
@@ -28,7 +28,7 @@ interface RegisteredProvider {
   get: () => Promise<Record<string, unknown> & { content: string }>
 }
 
-function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?: boolean; lazyController?: boolean } = {}) {
+function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?: boolean; lazyController?: boolean; noWorkspaceRegistry?: boolean } = {}) {
   const tasks: FakeTask[] = []
   let nextId = 1
   let nextSession = 1
@@ -37,13 +37,64 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   let servicesReady = !options.lazyServices
   // sessionController can lag the schedule service even after it appears.
   let controllerReady = !options.lazyController
-  // The real host surface is sessionController.create (SessionCreateRequest):
-  // the reserved id is a request field and the answer names the effective id.
-  const sessionCreate = vi.fn(async (request: { sessionId?: string; cwd?: string; agentPreset?: string }) => ({
-    sessionId: request.sessionId ?? 'session-created',
-  }))
   const followup = vi.fn()
   const flush = vi.fn(async () => true)
+  // Host-faithful session store: create stores under the requested id (or mints
+  // one when absent); resolveAgent resumes stored ids regardless of cwd and
+  // answers session/not-found for unknown ids. The delivery targets used across
+  // this suite start stored.
+  const storedSessions = new Set<string>(['user-1', 'user-session'])
+  const sessionCwds = new Map<string, string>([['user-1', '/workspace'], ['user-session', '/workspace']])
+  const liveAgents = new Map<string, { status: string; session: { id: string }; followup: typeof followup }>()
+  const sessionCreate = vi.fn(async (request: { sessionId?: string; cwd?: string; agentPreset?: string }) => {
+    const sessionId = request.sessionId ?? 'session-created'
+    storedSessions.add(sessionId)
+    sessionCwds.set(sessionId, request.cwd ?? process.cwd())
+    liveAgents.set(sessionId, { status: 'idle', session: { id: sessionId }, followup })
+    return { sessionId }
+  })
+  const resolveAgent = vi.fn(async (sessionId: string) => {
+    if (!storedSessions.has(sessionId)) {
+      return { error: Object.assign(new Error(`session "${sessionId}" not found`), { code: 'session/not-found' }) }
+    }
+    const agent = { status: 'idle', session: { id: sessionId }, followup }
+    liveAgents.set(sessionId, agent)
+    return { agent }
+  })
+  // Workspace registry fake: attachSession admits only a session whose recorded
+  // cwd equals the workspace path (the host's membership validation).
+  const workspaceMembers = new Map<string, string[]>()
+  const pinnedSessionIds: string[] = []
+  const registry = {
+    workspaces: [{ path: '/stable/projects', title: 'projects' }] as Array<{ path: string; title: string }>,
+    defaultWorkspace: { path: '/stable/projects' } as { path: string } | undefined,
+    archivedSessionIds: [] as string[],
+    list(): Array<{ path: string; title: string }> { return this.workspaces },
+    resolveByPath: vi.fn(async (path: string) => {
+      if (!registry.workspaces.some(workspace => workspace.path === path)) return undefined
+      return {
+        attachSession: async (sessionId: string): Promise<void> => {
+          const cwd = sessionCwds.get(sessionId)
+          if (cwd !== path) throw new Error(`cannot attach session '${sessionId}' to workspace '${path}': its cwd resolves to '${String(cwd)}'`)
+          const members = workspaceMembers.get(path) ?? []
+          if (!members.includes(sessionId)) workspaceMembers.set(path, [sessionId, ...members])
+        },
+      }
+    }),
+    pinSession: vi.fn(async (sessionId: string): Promise<void> => {
+      if (registry.archivedSessionIds.includes(sessionId)) throw new Error('archived session cannot be pinned')
+      if (!pinnedSessionIds.includes(sessionId)) pinnedSessionIds.unshift(sessionId)
+    }),
+  }
+  const sessionTitles = new Map<string, { title: string; source: { kind: string } }>()
+  const sessionTitle = {
+    get: (session: unknown): { title: string; source: { kind: string } } | undefined => sessionTitles.get((session as { id: string }).id),
+    rename: vi.fn((session: unknown, title: string) => {
+      const snapshot = { title, source: { kind: 'user' } }
+      sessionTitles.set((session as { id: string }).id, snapshot)
+      return snapshot
+    }),
+  }
   const warns: Array<{ message: string; error?: unknown }> = []
   const listeners = new Map<string, Array<(...args: unknown[]) => void>>()
   const disposers: Array<() => void> = []
@@ -75,13 +126,15 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
         case 'sessionController':
           return servicesReady && controllerReady ? {
             create: sessionCreate,
-            resolveAgent: async () => ({ agent: { status: 'idle', followup, session: { id: 'target' } } }),
+            resolveAgent,
           } : undefined
         case 'agents':
-          return { get: () => undefined, withoutInitiator: <T,>(operation: () => T): T => operation() }
+          return { get: (id: string) => liveAgents.get(id), withoutInitiator: <T,>(operation: () => T): T => operation() }
         case 'sessions': return servicesReady ? { flush } : undefined
         case 'settings': return { describe: () => [{ ns: 'proactive', value: { ...settingsValue } }] }
         case 'agentPresets': return { composedPreset: () => 'standard' }
+        case 'workspaceRegistry': return options.noWorkspaceRegistry === true ? undefined : registry
+        case 'sessionTitle': return sessionTitle
         default: return undefined
       }
     },
@@ -108,7 +161,10 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   }
   const activateServices = (): void => { servicesReady = true }
   const activateController = (): void => { controllerReady = true }
-  return { ctx, tasks, schedule, sessionCreate, followup, flush, fire, dispose, tool, providers, provided, settingsValue, warns, activateServices, activateController }
+  return {
+    ctx, tasks, schedule, sessionCreate, resolveAgent, followup, flush, fire, dispose, tool, providers, provided, settingsValue, warns,
+    activateServices, activateController, storedSessions, sessionCwds, liveAgents, registry, workspaceMembers, pinnedSessionIds, sessionTitle, sessionTitles,
+  }
 }
 
 type Host = ReturnType<typeof makeHost>
@@ -341,6 +397,7 @@ describe('lazy host services (F1 regression)', () => {
   it('a failed session claim warns on both sinks, keeps the reservation, and the retry builds all five', async () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
+      const originalCreate = host.sessionCreate.getMockImplementation()!
       host.sessionCreate.mockRejectedValue(new Error('session store refused'))
       await mount()
       // Heartbeat exists on its new_once reservation; nothing targets a missing session.
@@ -350,7 +407,7 @@ describe('lazy host services (F1 regression)', () => {
       expect(host.warns.some(entry => entry.message.includes('claiming heartbeat session'))).toBe(true)
       // The console sink carries the same warn into runtime.log.
       expect(consoleWarn.mock.calls.some(call => String(call[0]).includes('[proactive-agent]') && String(call[1]).includes('claiming heartbeat session'))).toBe(true)
-      host.sessionCreate.mockImplementation(async request => ({ sessionId: request.sessionId ?? 'session-created' }))
+      host.sessionCreate.mockImplementation(originalCreate)
       await settle(2400)
       expect(host.tasks).toHaveLength(5)
       const sessionId = service(host).heartbeatSessionId()
@@ -375,9 +432,9 @@ describe('lazy host services (F1 regression)', () => {
   })
 
   it('one failing task create leaves the other four built and names the failure', async () => {
-    const create = host.schedule.create as ReturnType<typeof vi.fn>
+    const create = host.schedule.create
     const original = create.getMockImplementation()!
-    create.mockImplementation(async (request: { title: string }) => {
+    create.mockImplementation(async (request: { title: string; target: { kind: string; sessionId?: string } }) => {
       if (request.title === 'proactive:digest') throw new Error('schedule store down')
       return original(request)
     })
@@ -389,67 +446,87 @@ describe('lazy host services (F1 regression)', () => {
   })
 })
 
-describe('cross-release resident replacement', () => {
+describe('resident session identity and reuse', () => {
   const PROACTIVE_TITLES = ['proactive:heartbeat', 'proactive:digest', 'proactive:friction', 'proactive:idle-planner', 'proactive:A2']
-  const staleRows = (sessionId = 'session-old-release'): void => {
+  const staleRows = (sessionId: string): void => {
     for (const title of PROACTIVE_TITLES) {
       host.tasks.push({ id: `sch-${title}`, title, status: 'active', target: { kind: 'session', sessionId } })
     }
   }
-  // The real refusal: RemoteError session/conflict from ApiSessionCwdConflict.
-  const conflictCreate = (freshId = 'session-fresh-release'): void => {
-    host.sessionCreate.mockImplementation(async (request: { sessionId?: string; cwd?: string }) => {
-      if (request.sessionId === 'session-old-release') {
-        throw Object.assign(
-          new Error('session "session-old-release" belongs to "/root/.dsh/releases/plus/plus-183", not "/root/.dsh/releases/plus/plus-184"'),
-          { code: 'session/conflict' },
-        )
-      }
-      return { sessionId: request.sessionId ?? freshId }
-    })
+  const storedResident = (sessionId: string, cwd: string): void => {
+    host.storedSessions.add(sessionId)
+    host.sessionCwds.set(sessionId, cwd)
   }
-  const freshClaims = (): unknown[][] => host.sessionCreate.mock.calls.filter(([request]) => (request as { sessionId?: string }).sessionId === undefined)
+  const mintedClaims = (): unknown[][] => host.sessionCreate.mock.calls.filter(([request]) => (request as { sessionId?: string }).sessionId === undefined)
 
-  it('boot: a stale cross-release reservation is abandoned, a fresh resident claimed, all five rows retargeted, old id archived in summary', async () => {
-    staleRows()
-    conflictCreate()
-    await mount()
-    expect(host.tasks).toHaveLength(5)
-    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId: 'session-fresh-release' })
-    expect(service(host).heartbeatSessionId()).toBe('session-fresh-release')
-    // The fresh claim carries the current cwd and no stale sessionId.
-    expect(freshClaims()).toHaveLength(1)
-    expect(host.sessionCreate).toHaveBeenCalledWith(expect.objectContaining({ cwd: '/workspace' }))
-    expect(host.warns.some(entry => entry.message.includes('claiming a fresh resident session'))).toBe(true)
-    // The replacement is persisted: old id archived (留档不删), refusal on disk.
-    const replacements = (await directory.listSummaries()).filter(record => record.meta.task === 'resident')
-    expect(replacements).toHaveLength(1)
-    const body = await readFile(directory.path(replacements[0].relPath), 'utf8')
-    expect(body).toContain('session-old-release')
-    expect(body).toContain('session-fresh-release')
-    expect(body).toContain('belongs to')
-    expect(body).toContain('留档不删')
-  })
-
-  it('ownership match reuses the resident: no fresh claim, no replacement summary, no retarget', async () => {
+  it('restart: a started resident is resumed by id — no create, no retarget, no leak', async () => {
+    storedResident('session-mine', '/workspace')
     staleRows('session-mine')
-    conflictCreate()
     await mount()
-    expect(host.tasks).toHaveLength(5)
-    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId: 'session-mine' })
-    expect(service(host).heartbeatSessionId()).toBe('session-mine')
-    expect(freshClaims()).toHaveLength(0)
+    expect(host.resolveAgent).toHaveBeenCalledWith('session-mine')
+    expect(host.sessionCreate).not.toHaveBeenCalled()
     expect(host.schedule.edit).not.toHaveBeenCalled()
+    expect(service(host).heartbeatSessionId()).toBe('session-mine')
+    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId: 'session-mine' })
     expect((await directory.listSummaries()).some(record => record.meta.task === 'resident')).toBe(false)
+    // Dressed: named and pinned; grouping needs a workspace at the session cwd.
+    expect(host.sessionTitles.get('session-mine')?.title).toBe(RESIDENT_SESSION_TITLE)
+    expect(host.pinnedSessionIds).toContain('session-mine')
   })
 
-  it('a failed retarget retry reuses the replacement instead of leaking another fresh session', async () => {
-    staleRows()
-    conflictCreate()
-    const edit = host.schedule.edit as ReturnType<typeof vi.fn>
+  it('release switch: a resident recorded under the old release cwd is reused by id, never forked', async () => {
+    storedResident('session-mine', '/root/.dsh/releases/plus/plus-183')
+    staleRows('session-mine')
+    config = { ...config, cwd: '' }
+    await mount()
+    expect(host.sessionCreate).not.toHaveBeenCalled()
+    expect(service(host).heartbeatSessionId()).toBe('session-mine')
+    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId: 'session-mine' })
+    // The legacy cwd cannot join the stable workspace: warned, not forked.
+    expect(host.warns.some(entry => entry.message.includes('did not join the workspace'))).toBe(true)
+    expect(host.sessionTitles.get('session-mine')?.title).toBe(RESIDENT_SESSION_TITLE)
+  })
+
+  it('a truly missing reservation is created under the stable cwd, named, grouped, and pinned', async () => {
+    config = { ...config, cwd: '' }
+    await mount()
+    const sessionId = service(host).heartbeatSessionId()!
+    expect(sessionId).toMatch(/^session-heartbeat-/)
+    expect(host.sessionCreate).toHaveBeenCalledWith(expect.objectContaining({ sessionId, cwd: '/stable/projects' }))
+    expect(host.sessionTitles.get(sessionId)?.title).toBe(RESIDENT_SESSION_TITLE)
+    expect(host.workspaceMembers.get('/stable/projects')).toContain(sessionId)
+    expect(host.pinnedSessionIds).toContain(sessionId)
+  })
+
+  it('the stable cwd chain falls back: registered launch dir, then first non-room workspace, then process cwd', async () => {
+    config = { ...config, cwd: '' }
+    host.registry.defaultWorkspace = undefined
+    host.registry.workspaces = [
+      { path: '/group-chat/rooms/room-1', title: '群聊·房间' },
+      { path: '/registered/launch', title: 'launch' },
+    ]
+    // process.cwd() is not registered; the first non-room workspace wins.
+    await mount()
+    expect(host.sessionCreate).toHaveBeenCalledWith(expect.objectContaining({ cwd: '/registered/launch' }))
+  })
+
+  it('without a workspace registry the launch directory anchors the resident', async () => {
+    host = makeHost({ enabled: true }, { noWorkspaceRegistry: true })
+    config = { ...config, cwd: '' }
+    await mount()
+    expect(host.sessionCreate).toHaveBeenCalledWith(expect.objectContaining({ cwd: process.cwd() }))
+    expect(service(host).heartbeatSessionId()).toMatch(/^session-heartbeat-/)
+  })
+
+  it('an archived resident is replaced once under the stable cwd, audited, and the retry reuses the replacement', async () => {
+    storedResident('session-archived', '/workspace')
+    host.registry.archivedSessionIds.push('session-archived')
+    staleRows('session-archived')
+    config = { ...config, cwd: '' }
+    const edit = host.schedule.edit
     const originalEdit = edit.getMockImplementation()!
     let refusedOnce = false
-    edit.mockImplementation(async (request: { id: string; patch: { target?: { sessionId: string } } }) => {
+    edit.mockImplementation(async (request: { id: string; patch: { active?: boolean; target?: { kind: string; sessionId: string } } }) => {
       if (!refusedOnce && request.id === 'sch-proactive:heartbeat' && request.patch.target !== undefined) {
         refusedOnce = true
         return { code: 'store_down' }
@@ -457,40 +534,94 @@ describe('cross-release resident replacement', () => {
       return originalEdit(request)
     })
     await mount()
-    // First pass claimed one fresh resident; the heartbeat retarget was refused.
-    expect(freshClaims()).toHaveLength(1)
+    // The archived id is never resolved or created under; one fresh mint.
+    expect(host.resolveAgent).not.toHaveBeenCalledWith('session-archived')
+    expect(mintedClaims()).toHaveLength(1)
+    expect(host.sessionCreate).toHaveBeenCalledWith(expect.objectContaining({ cwd: '/stable/projects' }))
+    const fresh = service(host).heartbeatSessionId()!
+    expect(fresh).not.toBe('session-archived')
     await settle(2400)
-    expect(host.tasks).toHaveLength(5)
-    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId: 'session-fresh-release' })
-    // The retry reused the remembered replacement — still exactly one fresh claim.
-    expect(freshClaims()).toHaveLength(1)
+    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId: fresh })
+    // The retry reused the remembered replacement — still exactly one mint.
+    expect(mintedClaims()).toHaveLength(1)
+    // The replacement is persisted: old id archived (留档不删), new id authoritative.
+    const replacements = (await directory.listSummaries()).filter(record => record.meta.task === 'resident')
+    expect(replacements).toHaveLength(1)
+    const body = await readFile(directory.path(replacements[0].relPath), 'utf8')
+    expect(body).toContain('session-archived')
+    expect(body).toContain(fresh)
+    expect(body).toContain('留档不删')
+    // The fresh resident is dressed under the stable workspace.
+    expect(host.sessionTitles.get(fresh)?.title).toBe(RESIDENT_SESSION_TITLE)
+    expect(host.workspaceMembers.get('/stable/projects')).toContain(fresh)
   })
 
-  it('the off→on path replaces the stale resident the same way', async () => {
+  it('the off→on path replaces an archived resident the same way', async () => {
     host.settingsValue.enabled = false
-    staleRows()
-    conflictCreate()
+    host.registry.archivedSessionIds.push('session-archived')
+    staleRows('session-archived')
     await mount()
     expect(host.tasks.every(task => task.status === 'paused')).toBe(true)
     host.settingsValue.enabled = true
     host.fire('settings/document-updated', 'proactive', 2)
     await settle()
-    expect(host.tasks).toHaveLength(5)
+    const fresh = service(host).heartbeatSessionId()!
+    expect(fresh).not.toBe('session-archived')
     for (const task of host.tasks) {
-      expect(task.target).toEqual({ kind: 'session', sessionId: 'session-fresh-release' })
+      expect(task.target).toEqual({ kind: 'session', sessionId: fresh })
       expect(task.status).toBe('active')
     }
-    expect(service(host).heartbeatSessionId()).toBe('session-fresh-release')
     expect((await directory.listSummaries()).some(record => record.meta.task === 'resident')).toBe(true)
   })
 
-  it('isSessionCwdConflict recognizes the code and message shapes, not generic failures', () => {
-    expect(isSessionCwdConflict(Object.assign(new Error('x'), { code: 'session/conflict' }))).toBe(true)
-    expect(isSessionCwdConflict(new Error('session "s" belongs to "/a", not "/b"'))).toBe(true)
-    expect(isSessionCwdConflict(new Error('session "s" records no cwd and cannot be adopted for "/b"'))).toBe(true)
-    expect(isSessionCwdConflict(new Error('session store refused'))).toBe(false)
-    expect(isSessionCwdConflict(Object.assign(new Error('busy'), { code: 'session/agent-busy' }))).toBe(false)
-    expect(isSessionCwdConflict(undefined)).toBe(false)
+  it('an exists-but-busy resident defers without minting a duplicate', async () => {
+    storedResident('session-mine', '/workspace')
+    staleRows('session-mine')
+    host.resolveAgent.mockResolvedValue({ error: Object.assign(new Error('writer held'), { code: 'session/writer-held' }) })
+    await mount()
+    expect(host.sessionCreate).not.toHaveBeenCalled()
+    expect(service(host).heartbeatSessionId()).toBeUndefined()
+    // The heartbeat keeps its stored target; nothing is retargeted at a missing session.
+    expect(host.tasks[0].target).toEqual({ kind: 'session', sessionId: 'session-mine' })
+    expect(host.warns.some(entry => entry.message.includes('not resolvable yet'))).toBe(true)
+  })
+
+  it('a user-source title is never overwritten; an automatic title is replaced once', async () => {
+    storedResident('session-mine', '/workspace')
+    host.sessionTitles.set('session-mine', { title: '我的自定义名字', source: { kind: 'user' } })
+    staleRows('session-mine')
+    await mount()
+    expect(host.sessionTitle.rename).not.toHaveBeenCalled()
+    expect(host.sessionTitles.get('session-mine')?.title).toBe('我的自定义名字')
+    // An automatic (provider/fallback) title yields to the resident name.
+    host.sessionTitles.set('session-mine', { title: '加载 proactive-agent 技能…', source: { kind: 'provider' } })
+    await service(host).applyEnabled(false)
+    await service(host).applyEnabled(true)
+    expect(host.sessionTitles.get('session-mine')?.title).toBe(RESIDENT_SESSION_TITLE)
+  })
+
+  it('a concurrent first delivery that started the reservation keeps the reserved id and audits the minted blank', async () => {
+    config = { ...config, cwd: '' }
+    const originalCreate = host.sessionCreate.getMockImplementation()!
+    host.sessionCreate.mockImplementation(async (request: { sessionId?: string; cwd?: string }) => {
+      // The host mints when the named session already started a turn.
+      if (request.sessionId !== undefined) {
+        host.storedSessions.add(request.sessionId)
+        host.sessionCwds.set(request.sessionId, request.cwd ?? process.cwd())
+        host.liveAgents.set(request.sessionId, { status: 'idle', session: { id: request.sessionId }, followup: host.followup })
+        return { sessionId: 'session-minted-blank' }
+      }
+      return originalCreate(request)
+    })
+    await mount()
+    const sessionId = service(host).heartbeatSessionId()!
+    expect(sessionId).toMatch(/^session-heartbeat-/)
+    for (const task of host.tasks) expect(task.target).toEqual({ kind: 'session', sessionId })
+    const audits = (await directory.listSummaries()).filter(record => record.meta.task === 'resident')
+    expect(audits).toHaveLength(1)
+    const body = await readFile(directory.path(audits[0].relPath), 'utf8')
+    expect(body).toContain('session-minted-blank')
+    expect(body).toContain('留档待清理裁量')
   })
 })
 
@@ -580,5 +711,98 @@ describe('return briefing', () => {
     host.fire('session/event', { id: 'user-session', header: {} }, { type: 'user/message', data: { source: { kind: 'schedule' } } })
     await settle()
     expect(host.followup).not.toHaveBeenCalled()
+  })
+})
+
+describe('code-enforced round summary', () => {
+  const residentEvent = (type: string, data: unknown, sessionId?: string): void => {
+    const id = sessionId ?? service(host).heartbeatSessionId()!
+    host.fire('session/event', { id, header: {} }, { type, data })
+  }
+  const scheduleRound = (turn: number, lastText: string, usage?: Record<string, number>): void => {
+    residentEvent('turn/start', { turn })
+    residentEvent('user/message', { source: { kind: 'schedule' } })
+    residentEvent('assistant/message', { turn, step: 1, message: { content: [{ type: 'text', text: lastText }] }, ...(usage === undefined ? {} : { usage }) })
+    residentEvent('turn/end', { turn, reason: { kind: 'completed' } })
+  }
+  const fallbacks = async (): Promise<Array<{ relPath: string; meta: { outcome: string }; body: string }>> => {
+    const records = (await directory.listSummaries()).filter(record => record.relPath.includes('fallback'))
+    return Promise.all(records.map(async record => ({ ...record, body: await readFile(directory.path(record.relPath), 'utf8') })))
+  }
+
+  it('a NO_ACTION early exit still leaves a fallback summary with tokens and the output excerpt', async () => {
+    await mount()
+    scheduleRound(1, 'NO_ACTION', { inputTokens: 10, outputTokens: 5 })
+    await settle()
+    const written = await fallbacks()
+    expect(written).toHaveLength(1)
+    expect(written[0].meta.outcome).toBe('no_action')
+    expect(written[0].body).toContain('NO_ACTION')
+    expect(written[0].body).toContain('## tokens\n15')
+    expect(written[0].body).toContain('代码兜底登记')
+  })
+
+  it('SLEEP maps to sleep, a failed turn maps to failed, and totalTokens wins over the parts', async () => {
+    await mount()
+    scheduleRound(1, 'SLEEP', { inputTokens: 1, outputTokens: 2, totalTokens: 9 })
+    await settle()
+    residentEvent('turn/start', { turn: 2 })
+    residentEvent('user/message', { source: { kind: 'schedule' } })
+    residentEvent('turn/end', { turn: 2, reason: { kind: 'error', error: { message: 'boom' } } })
+    await settle()
+    const written = await fallbacks()
+    expect(written.map(record => record.meta.outcome)).toEqual(['sleep', 'failed'])
+    expect(written.some(record => record.meta.outcome === 'sleep' && record.body.includes('## tokens\n9'))).toBe(true)
+  })
+
+  it('a summary written through the ledger during the turn suppresses the fallback', async () => {
+    await mount()
+    residentEvent('turn/start', { turn: 1 })
+    residentEvent('user/message', { source: { kind: 'schedule' } })
+    await host.tool('proactive_ledger').execute({ action: 'summary', task: 'heartbeat', received: 'r', did: 'd', delivery: 'n/a' })
+    residentEvent('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    await settle()
+    expect(await fallbacks()).toHaveLength(0)
+  })
+
+  it('compaction and user-visit turns are not heartbeat rounds: no fallback', async () => {
+    await mount()
+    residentEvent('turn/start', { turn: 1 })
+    residentEvent('user/message', { source: { kind: 'compaction' } })
+    residentEvent('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    residentEvent('turn/start', { turn: 2 })
+    residentEvent('user/message', { source: { kind: 'user' } })
+    residentEvent('turn/end', { turn: 2, reason: { kind: 'completed' } })
+    await settle()
+    expect(await fallbacks()).toHaveLength(0)
+  })
+
+  it('disabled proactive writes no fallback; other sessions never trigger one', async () => {
+    await mount()
+    await service(host).applyEnabled(false)
+    residentEvent('turn/start', { turn: 1 })
+    residentEvent('user/message', { source: { kind: 'schedule' } })
+    residentEvent('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    await settle()
+    expect(await fallbacks()).toHaveLength(0)
+    await service(host).applyEnabled(true)
+    scheduleRound(2, 'NO_ACTION', undefined)
+    // The same round on an ordinary session leaves no fallback.
+    residentEvent('turn/start', { turn: 3 }, 'user-session')
+    residentEvent('user/message', { source: { kind: 'schedule' } }, 'user-session')
+    residentEvent('turn/end', { turn: 3, reason: { kind: 'completed' } }, 'user-session')
+    await settle()
+    const written = await fallbacks()
+    expect(written).toHaveLength(1)
+    expect(written[0].body).toContain('第 2 轮')
+  })
+
+  it('the crash-orphan interrupted closer writes no fallback', async () => {
+    await mount()
+    residentEvent('turn/start', { turn: 1 })
+    residentEvent('user/message', { source: { kind: 'schedule' } })
+    residentEvent('turn/end', { turn: 1, reason: { kind: 'interrupted' } })
+    await settle()
+    expect(await fallbacks()).toHaveLength(0)
   })
 })
