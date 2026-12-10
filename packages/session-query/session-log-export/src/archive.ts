@@ -111,6 +111,10 @@ const BRIEF_ASSISTANT_BLOCKS: ReadonlySet<string> = new Set(['text', 'image', 'f
  * an assistant message left with no content block is dropped. Every other
  * event (tool calls and results, attempts, boundaries, runtime records) is
  * omitted.
+ * The assistant source is reduced to its route identity: the provider replay
+ * state is a second carrier of reasoning summaries and adapter-private
+ * envelopes, so spreading the original source would leak thinking content the
+ * brief mode promises to omit.
  * @param events - the validated committed events in seq order.
  * @returns the brief export events in their original order; the input is not mutated.
  */
@@ -124,9 +128,18 @@ export function briefSessionEvents(events: readonly SessionEvent[]): SessionEven
     if (event.type !== 'assistant/message') continue
     const content = event.data.message.content.filter(block => BRIEF_ASSISTANT_BLOCKS.has(block.type))
     if (content.length === 0) continue
+    const source = event.data.message.source
     kept.push({
       ...event,
-      data: { ...event.data, message: { ...event.data.message, content }, stream: [] },
+      data: {
+        ...event.data,
+        message: {
+          ...event.data.message,
+          content,
+          source: { kind: 'model' as const, provider: source.provider, model: source.model },
+        },
+        stream: [],
+      },
     })
   }
   return kept

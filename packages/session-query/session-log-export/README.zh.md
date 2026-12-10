@@ -43,7 +43,7 @@ kind: "package-reference"
 
 完整就是原有导出，保持不变：每份日志保留规范 header 行与全部已提交事件，包含子会话与附件。省略 `mode` 查询参数解析为完整，默认下载 URL 仍是 `api/session.export?sessionId=<id>&includeDescendants=true`。
 
-精简保持相同的 ZIP 布局，但对每份被包含的日志——根会话与子会话同样——过滤为原样的 `user/message` 事件，以及仅保留 `text`、`image`、`file` 内容块的 `assistant/message` 事件。推理块与工具调用块被移除，内嵌的 provider 流被置空，过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略。每份过滤后的日志保留不变的规范 header 行，其后跟一行 `{"exportMode":"brief"}` 标记，因此精简产物可审计、可与完整日志区分。附件引用只从保留的消息收集，因此保留消息引用的图片与文件仍落在 `media/` 与 `files/` 下，仅被省略事件引用的对象不会被读取。精简请求在同一路由上追加 `mode=brief`；其他任何 `mode` 值返回 400。
+精简保持相同的 ZIP 布局，但对每份被包含的日志——根会话与子会话同样——过滤为原样的 `user/message` 事件，以及仅保留 `text`、`image`、`file` 内容块的 `assistant/message` 事件。推理块与工具调用块被移除，内嵌的 provider 流被置空，assistant 源收敛为路由身份（provider replay state 是思考摘要的第二条载体），过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略。每份过滤后的日志保留不变的规范 header 行，其后跟一行 `{"exportMode":"brief"}` 标记，因此精简产物可审计、可与完整日志区分。附件引用只从保留的消息收集，因此保留消息引用的图片与文件仍落在 `media/` 与 `files/` 下，仅被省略事件引用的对象不会被读取。精简请求在同一路由上追加 `mode=brief`；其他任何 `mode` 值返回 400。
 
 精简产物是供阅读的导出，不是可恢复的会话日志。活动会话 flush、规范文件名、有界流式传输与 `attachments-missing.txt` 在两种模式下行为一致。
 
