@@ -19,6 +19,16 @@ Each adapter maps the constraint through its own wire:
 
 The artifact-app copilot passes `json_object` on its suggestion and SQL-modification calls (including their JSON-contract retries) and keeps prose for the explanation and follow-up calls. It does not query provider capability: the host degrade makes the field safe on every route, and the existing prose retry and salvage remain the fallback when a model still answers outside JSON.
 
+## Alternatives considered
+
+**A structured-schema variant.** A schema-carrying output format was deferred because the current consumer — the artifact-app copilot's suggestion and SQL-modification calls — needs only JSON mode.
+
+**Prompt prose with caller retry and salvage as the only mechanism.** Before the field, callers asked for JSON in prompt prose and retried or salvaged when the model answered differently. That path remains the fallback when a model still answers outside JSON, but on its own it never sends the provider's JSON-mode request parameter, so no endpoint enforces JSON.
+
+**A per-provider capability API.** The copilot could query each route's JSON-mode support before passing the field. The host degrade makes the field safe on every route — adapters whose wire protocol has no JSON-mode request field ignore it and report the degradation — so the copilot does not query provider capability.
+
+**Seam-level retry without the field.** An endpoint that rejects `response_format` could be retried by the seam without the field. The seam surfaces the provider error instead; callers that need that resilience own it.
+
 ## Consequences
 
 Callers get provider-enforced JSON on OpenAI-compatible endpoints without a per-provider capability API. An endpoint that rejects the `response_format` field still surfaces its provider error; the seam does not retry without the field, and callers that need that resilience own it.

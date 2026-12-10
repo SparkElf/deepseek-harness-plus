@@ -209,7 +209,7 @@ describe('createSessionLauncher', () => {
 describe('wiring source shape', () => {
   it('shares one launcher between the workflow plaza and the memory page', async () => {
     const index = await readFile(new URL('../src/client/index.ts', import.meta.url), 'utf8')
-    expect(index).toContain("import { createSessionLauncher } from './sessionLauncher.ts'")
+    expect(index).toContain("import { createSessionLauncher, type SessionLauncherContext } from './sessionLauncher.ts'")
     const plaza = index.slice(index.indexOf('function createWorkflowPlazaDeps'), index.indexOf('export const inject'))
     expect(plaza).toContain('const launcher = createSessionLauncher(ctx)')
     expect(plaza).toContain('createSession: launcher.createSession')

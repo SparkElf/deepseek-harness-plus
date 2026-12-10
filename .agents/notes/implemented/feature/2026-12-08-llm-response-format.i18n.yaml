@@ -11,6 +11,9 @@
 /agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade/decision:
   en: 73e6555096cb4852
   zh: 5b0e061eda86a4d4
+/agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade/alternatives-considered:
+  en: 330ded5a07f475d7
+  zh: f9eff1c255ddd1a1
 /agent-note-generateoptions-responseformat-carries-json-mode-with-protocol-level-degrade/consequences:
   en: dcd20ebded04d755
   zh: 97cb12d163b284c4

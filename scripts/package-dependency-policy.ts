@@ -140,8 +140,12 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-user-questions': ['UserQuestionError'],
   // The tool registry and every subclass rely on `instanceof` against one HarnessError class.
   '@deepseek-ai/dsh-error': ['HarnessError'],
+  // The skill center's bundled carrier ranks its providers against the installed skill registry's bundled rank;
+  // the constant follows that peer.
+  '@deepseek-ai/dsh-skill': ['BUNDLED_SKILL_RANK'],
   // The Remote plugin uses the injected credential service; its key helper follows that peer.
-  '@deepseek-ai/dsh-credentials': ['credentialKey'],
+  // The skill center resolves its configured skills.sh token through the injected credential service; its ref helper follows that peer.
+  '@deepseek-ai/dsh-credentials': ['credentialKey', 'credentialRef'],
   // `instanceof` checks need the translator's own class instance.
   '@deepseek-ai/dsh-experimental-translator': ['TranslationError'],
   // Stateless; a safe classification would turn the forge panel's forge and worktree peers into dependencies.

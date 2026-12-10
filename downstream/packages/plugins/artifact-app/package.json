@@ -41,6 +41,7 @@
   ],
   "scripts": {
     "build": "tsdown",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run tests"
   },

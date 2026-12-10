@@ -6,6 +6,7 @@ import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { ContentBlock, LlmCallConfig } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-subagent'
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import { defineTool, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import z from '@deepseek-ai/schemastery'
@@ -27,7 +28,7 @@ function parseAnalysisRef(value: string): AnalysisRef {
 }
 
 export const name = 'query-result-analysis'
-export const inject = ['tools', 'subagents']
+export const inject = ['tools', 'subagents', 'agentPresets']
 
 /** Configuration for immutable-result paging and bounded durable analysis children. */
 export interface Config {
@@ -124,7 +125,7 @@ function parseResultPage(value: JsonValue, readToolName: string): ResultPage {
     || totalCount < returnedCount
     || typeof hasMore !== 'boolean'
     || !(nextCursor === null || typeof nextCursor === 'string')
-    || (hasMore && (nextCursor === null || nextCursor.length === 0))
+    || (hasMore && (typeof nextCursor !== 'string' || nextCursor.length === 0))
     || (!hasMore && nextCursor !== null)
   ) {
     throw new Error(`${readToolName} returned an incompatible result page`)
@@ -135,27 +136,29 @@ function parseResultPage(value: JsonValue, readToolName: string): ResultPage {
     returnedCount,
     totalCount,
     hasMore,
-    nextCursor,
+    nextCursor: typeof nextCursor === 'string' ? nextCursor : null,
   }
 }
 
 function parseBatch(value: unknown): BatchCheckpoint | null {
   if (!isRecord(value)) return null
+  const { batchIndex, rowStart, rowEnd, summary, analysisSessionId } = value
+  const nextCursor = typeof value.nextCursor === 'string' ? value.nextCursor : null
   if (
-    typeof value.batchIndex !== 'number'
-    || typeof value.rowStart !== 'number'
-    || typeof value.rowEnd !== 'number'
+    typeof batchIndex !== 'number'
+    || typeof rowStart !== 'number'
+    || typeof rowEnd !== 'number'
     || !(value.nextCursor === null || typeof value.nextCursor === 'string')
-    || typeof value.summary !== 'string'
-    || typeof value.analysisSessionId !== 'string'
+    || typeof summary !== 'string'
+    || typeof analysisSessionId !== 'string'
   ) return null
   return {
-    batchIndex: value.batchIndex,
-    rowStart: value.rowStart,
-    rowEnd: value.rowEnd,
-    nextCursor: value.nextCursor,
-    summary: value.summary,
-    analysisSessionId: SessionId(value.analysisSessionId),
+    batchIndex,
+    rowStart,
+    rowEnd,
+    nextCursor,
+    summary,
+    analysisSessionId: SessionId(analysisSessionId),
   }
 }
 
@@ -271,6 +274,7 @@ function assistantText(output: readonly ContentBlock[]): string {
 
 /**
  * 每次分析模型调用都由持久子会话拥有，确保输入、请求配置、重试和输出可从 session log 重建。
+ * 子会话的 persona 与无工具组成由选定的 Agent Preset 拥有。
  */
 async function runAnalysisChild(
   ctx: Context,
@@ -278,18 +282,19 @@ async function runAnalysisChild(
   modelConfig: LlmCallConfig,
   signal: AbortSignal,
   label: string,
-  persona: string,
+  agentPreset: string,
   prompt: string,
   maxTokens: number,
 ): Promise<AnalysisModelResult> {
-  const run = await ctx.subagents.start(ANALYSIS_PROVIDER, {
+  const run = await ctx.subagents.startActivation({
+    provider: ANALYSIS_PROVIDER,
     label,
     prompt: [{ type: 'text', text: prompt }],
     parent,
     signal,
     agentOptions: childAgentOptions(modelConfig, maxTokens),
-    toolFilter: { allow: [] },
-    persona,
+    agentPreset,
+    delivery: 'caller',
   })
   try {
     const result = await run.result
@@ -297,7 +302,7 @@ async function runAnalysisChild(
       const detail = result.diagnostic === undefined ? '' : `: ${result.diagnostic}`
       throw new Error(`analysis child stopped with ${result.stopReason}${detail}`)
     }
-    return { summary: assistantText(result.output), sessionId: run.id }
+    return { summary: assistantText(result.output), sessionId: run.childId }
   } finally {
     await run.dispose()
   }
@@ -310,21 +315,25 @@ async function readPage(
   readToolName: string,
   cursor?: string | null,
 ): Promise<ResultPage> {
-  const result = await ctx.tools.execute({
-    callId: `${exec.callId}:query-analysis:${randomUUID()}` as ToolRunContext['callId'],
-    rootCallId: exec.rootCallId,
-    name: readToolName,
-    arguments: {
-      resultRef,
-      limit: READ_PAGE_LIMIT,
-      ...(cursor ? { cursor } : {}),
-    },
+  const batch = await ctx.tools.execute({
+    calls: [{
+      type: 'tool-call',
+      id: `${exec.callId}:query-analysis:${randomUUID()}` as ToolRunContext['callId'],
+      name: readToolName,
+      arguments: JSON.stringify({
+        resultRef,
+        limit: READ_PAGE_LIMIT,
+        ...(cursor ? { cursor } : {}),
+      }),
+    }],
     agent: exec.agent,
-    parent: exec.token,
     signal: exec.signal,
   })
-  for (const context of result.additionalContexts ?? []) exec.deferContext(context)
-  if (result.isError) throw new Error(`${readToolName} failed: ${result.error.message}`)
+  for (const context of batch.additionalContexts) exec.deferContext(context)
+  const outcome = batch.results[0]
+  if (outcome === undefined) throw new Error(`${readToolName} returned no result`)
+  const result = outcome.result
+  if (result.isError === true) throw new Error(`${readToolName} failed: ${result.error.message}`)
   return parseResultPage(resultPagePayload(result.value), readToolName)
 }
 
@@ -394,7 +403,7 @@ async function reduceSummaries(
         modelConfig,
         signal,
         `Analysis ${analysisRef} reduce ${layerIndex}.${groupIndex}`,
-        REDUCE_SYSTEM,
+        'query-analysis-reduce',
         JSON.stringify({ task: instruction, analyses: group }),
         config.reduceOutputMaxTokens,
       )
@@ -408,6 +417,21 @@ async function reduceSummaries(
 }
 
 export function apply(ctx: Context, config: Config): void {
+  // The analysis children run under presets that own their persona and tool-less
+  // composition; the activation request no longer carries persona or toolFilter.
+  ctx.plugin({
+    inject: ['agentPresets'],
+    async* apply(child: Context) {
+      yield await child.agentPresets.register({
+        id: 'query-analysis-batch',
+        plugins: [{ name: '@deepseek-ai/dsh-persona', config: { prefix: BATCH_SYSTEM } }],
+      })
+      yield await child.agentPresets.register({
+        id: 'query-analysis-reduce',
+        plugins: [{ name: '@deepseek-ai/dsh-persona', config: { prefix: REDUCE_SYSTEM } }],
+      })
+    },
+  })
   ctx.tools.register(defineTool({
     name: 'analyze_query_result',
     description: 'Analyze an entire immutable query result with bounded model batches. The tool repeatedly invokes the visible read_query_result capability under the same Agent, runs every analysis and reduction call in a durable child session, checkpoints completed pages under DSH_HOME, and hierarchically reduces batch findings. Use resumeAnalysisRef to continue an interrupted analysis without rereading completed pages.',
@@ -508,7 +532,7 @@ export function apply(ctx: Context, config: Config): void {
             modelConfig,
             exec.signal,
             `Analysis ${analysisRef} batch ${batchIndex + 1}`,
-            BATCH_SYSTEM,
+            'query-analysis-batch',
             batchPrompt({
               sourceResultRef: resultRef,
               instruction,

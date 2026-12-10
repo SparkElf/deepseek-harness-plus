@@ -28,6 +28,7 @@
   "scripts": {
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
     "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
     "test": "vitest run"
   },
   "engines": {

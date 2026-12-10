@@ -6652,7 +6652,7 @@ export interface Config {
 ## `@sparkelf/dsh-client-ui-skill-center`
 
 - `inject`: `webServer` · `skills` · `sessions` · `credentials`
-- `source`: [`packages/plus/ui-skill-center/src/index.ts:56`](../packages/plus/ui-skill-center/src/index.ts)
+- `source`: [`packages/plus/ui-skill-center/src/index.ts:59`](../packages/plus/ui-skill-center/src/index.ts)
 
 ```ts config-catalog
 /** Plugin configuration. */

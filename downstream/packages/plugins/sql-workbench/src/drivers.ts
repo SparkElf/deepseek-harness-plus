@@ -509,8 +509,9 @@ export async function testConnection(connection: ConnectionConfig): Promise<Quer
   return runQuery(connection, connection.kind === 'oracle' ? 'SELECT 1 AS connected FROM dual' : 'SELECT 1 AS connected')
 }
 
-function sqliteValue(value: JsonValue): string | number | bigint | Uint8Array | null {
-  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint' || value instanceof Uint8Array) return value
+function sqliteValue(value: JsonValue | Uint8Array): string | number | bigint | Uint8Array | null {
+  if (value === null) return null
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint' || value instanceof Uint8Array) return value
   if (typeof value === 'boolean') return value ? 1 : 0
   return JSON.stringify(value)
 }

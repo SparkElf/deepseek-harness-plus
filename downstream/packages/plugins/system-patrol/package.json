@@ -26,6 +26,7 @@
   },
   "scripts": {
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
     "test": "vitest run"
   },
   "peerDependencies": {

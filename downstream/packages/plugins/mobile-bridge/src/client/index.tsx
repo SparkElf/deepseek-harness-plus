@@ -43,7 +43,7 @@ async function rpc<T>(method: string, args: Record<string, unknown>): Promise<T>
   })
   if (!response.ok) throw new Error(`RPC ${method} failed with HTTP ${response.status}`)
   const body = await response.json() as RpcResponse<T>
-  if (!body.result.ok) throw new Error(body.result.error.message)
+  if (body.result.ok === false) throw new Error(body.result.error.message)
   return body.result.value
 }
 

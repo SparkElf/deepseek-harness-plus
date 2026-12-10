@@ -9,7 +9,7 @@
  * would drift.
  *
  * The menu is positioned from the pointer rather than from an anchor element, which is
- * what the primitive's `getAnchorRect` hook is for: a context menu opens where the reader
+ * what the primitive's `anchorPoint` prop is for: a context menu opens where the reader
  * clicked, not below the row's own control.
  *
  * Every action here is a call to a route that already exists. Sharing is `grant`, the
@@ -23,7 +23,7 @@
  * @module @sparkelf/dsh-knowledge-base/client
  */
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import { KnowledgeShareDialog, type ShareDialogCopy } from './KnowledgeShareDialog.tsx'
@@ -179,18 +179,6 @@ export function KnowledgeContextMenu(props: KnowledgeContextMenuProps) {
    * dialog outlive the menu.
    */
   const [shareTarget, setShareTarget] = useState<ContextTarget | null>(null)
-
-  /**
-   * Position the dropdown at the pointer.
-   *
-   * Recomputed on every frame the primitive asks for, because the pointer does not move
-   * once the menu is open: returning the same rect is correct and cheaper than letting
-   * the primitive measure a zero-size wrapper.
-   */
-  const getAnchorRect = useCallback((): DOMRect | null => {
-    if (at === null) return null
-    return new DOMRect(at.x, at.y, 0, 0)
-  }, [at])
 
   /** Save one file to disk. */
   const download = async (row: ContextTarget): Promise<void> => {
@@ -565,12 +553,6 @@ export function KnowledgeContextMenu(props: KnowledgeContextMenuProps) {
         }}
         onClose={onClose}
         portal
-        getAnchorRect={getAnchorRect}
-        // 0.2.2-rc.2 replaced `getAnchorRect` with `anchorPoint` (client viewport
-        // coordinates). Supplying both keeps the card at the pointer on either host:
-        // each version ignores the prop it does not know, and without `anchorPoint`
-        // the newer host falls back to the detached anchor span and places the card
-        // somewhere the reader did not click.
         {...(at === null ? {} : { anchorPoint: { x: at.x, y: at.y } })}
         side="bottom"
         align="start"

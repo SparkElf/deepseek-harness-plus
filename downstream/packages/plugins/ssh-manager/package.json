@@ -43,7 +43,8 @@
     "bundle": "tsdown",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run tests",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

@@ -934,7 +934,7 @@ function SubscribeDialog({ workflow, copy, deps, existing, onClose, onDone }: {
                 setIntervalCounts(current => ({ ...current, [frequencyId]: event.target.value }))
               }}
             />
-            {intervalCheck !== undefined && !intervalCheck.ok ? (
+            {intervalCheck !== undefined && intervalCheck.ok === false ? (
               <p className={styles.cronInvalid} data-kb-plaza-interval-error={intervalCheck.reason}>
                 {copy.intervalInvalid(intervalSpec.min, intervalSpec.max)}
               </p>
