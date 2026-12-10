@@ -7,8 +7,8 @@ package com.deepseek.dshplus.shell
 object BridgeContract {
     const val PROTOCOL_VERSION = 1
 
-    /** GeckoView WebExtension 原生消息通道名（setMessageDelegate ↔ connectNative）。 */
-    const val NATIVE_APP_ID = "dsh-native"
+    /** GeckoView WebExtension 原生消息通道名（setMessageDelegate ↔ connectNative）；须匹配 ^\w+(\.\w+)*$（连字符非法）。 */
+    const val NATIVE_APP_ID = "dsh_native"
 
     /** 原生→JS 推送点按事件名；payload 闭集 {kind}，多一个字段即拒。 */
     const val EVENT_PUSH = "push.event"
