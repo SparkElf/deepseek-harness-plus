@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
-  "tag": "dsh-v0.2.3-alpha.4",
-  "revision": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+  "repository": "https://github.com/SparkElf/deepseek-harness-plus.git",
+  "tag": "plus253-source-base",
+  "revision": "7112c9532ba8765db1985a0a85fbda1c2de7e0f7",
   "compatibility": {
     "dsh": ">=0.2.3-alpha.4"
   },
   "sourcePackage": "@deepseek-ai/dsh@0.2.3-alpha.4",
   "fetchedAt": null,
-  "note": "Official source is fetched by tools/downstream.mjs sync; this file is the pinned revision, not a vendored tree."
+  "note": "Consolidated monorepo re-fork source base, equal to dshPlus.sourceBase. The workspace image source tarball is cut at this revision; tools/downstream.mjs sync verifies the tag resolves to it. This file is the pinned revision, not a vendored tree."
 }

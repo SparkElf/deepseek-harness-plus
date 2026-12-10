@@ -25,11 +25,21 @@ if [ ! -d "$dataops" ]; then
   exit 2
 fi
 
-# Files this mirror owns rather than copies: placeholder notes, the context README, and the
-# context-level .dockerignore (the DataOps context has no equivalent).
+# Files this mirror owns rather than copies: the bilingual doc pairs (the DataOps context carries
+# only the older single-language form), the context-level .dockerignore, placeholder notes, and the
+# Plus build structure that legitimately diverges from the DataOps owner — the phased apply
+# (apply-plus.sh), the two-stage Dockerfile.plus-cli-src with its optional runtime prune
+# (runtime-prune.sh), and the gateway-protocol build input. The DataOps operational fixes are merged
+# into those structural files; byte-parity is enforced for every copied file below.
 is_owned_here() {
   case "$1" in
-    ".dockerignore" | "README.md" | "vendor/README.md" | "officecli-bin/README.md" | "dsh-src.tar.gz" | "sparkelf-dsh-plus-"*.tgz | "workspace-web-gateway-protocol/"*) return 0 ;;
+    ".dockerignore" | "README.md" | "README.zh.md" | "README.i18n.yaml" \
+    | "vendor/README.md" \
+    | "officecli/README.md" | "officecli/README.zh.md" | "officecli/README.i18n.yaml" \
+    | "officecli-bin/README.md" | "officecli-bin/README.zh.md" | "officecli-bin/README.i18n.yaml" \
+    | "dataops-skills/README.md" | "dataops-skills/README.zh.md" | "dataops-skills/README.i18n.yaml" \
+    | "Dockerfile.plus-cli-src" | "apply-plus.sh" | "runtime-prune.sh" \
+    | "dsh-src.tar.gz" | "sparkelf-dsh-plus-"*.tgz | "workspace-web-gateway-protocol/"*) return 0 ;;
     *) return 1 ;;
   esac
 }

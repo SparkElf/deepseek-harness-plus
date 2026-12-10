@@ -36,6 +36,13 @@ base_image="${BASE_IMAGE:-dataops-ai-workspace-candidate:base-py312}"
 plus_version="${DSH_PLUS_VERSION:-$version}"
 runtime_prune="${RUNTIME_PRUNE:-0}"
 
+repo_root="$(cd "$here/../.." && pwd)"
+# The image builds from the monorepo source base; default the revision to dshPlus.sourceBase, read
+# dynamically so a sourceBase advance moves the default with it. upstream.lock.json is the committed
+# record the downstream governance gate keeps equal to it; the literal is the last-resort fallback.
+source_revision_default="$(node -p "require(process.argv[1]).dshPlus?.sourceBase?.revision || ''" "$repo_root/packages/bundle/plus/package.json" 2>/dev/null || true)"
+[[ "$source_revision_default" =~ ^[0-9a-f]{40}$ ]] || source_revision_default="7112c9532ba8765db1985a0a85fbda1c2de7e0f7"
+
 gateway_context="${WORKSPACE_GATEWAY_PROTOCOL_CONTEXT:-$ctx/workspace-web-gateway-protocol}"
 gateway_context_args=()
 if [ -n "$gateway_context" ]; then
@@ -45,7 +52,7 @@ fi
 common_args=(
   --build-arg "BASE_IMAGE=$base_image"
   --build-arg "DSH_PLUS_VERSION=$plus_version"
-  --build-arg "DSH_SOURCE_REVISION=${DSH_SOURCE_REVISION:-4b399c39a6d1479cd84ca591b4d7c88e24d38a96}"
+  --build-arg "DSH_SOURCE_REVISION=${DSH_SOURCE_REVISION:-$source_revision_default}"
   --build-arg "DSH_SOURCE_REGISTRY=${DSH_SOURCE_REGISTRY:-https://registry.npmmirror.com}"
   --build-arg "DSH_PLUS_INSTALL_REGISTRY=${DSH_PLUS_INSTALL_REGISTRY:-https://mirrors.cloud.tencent.com/npm}"
   --build-arg "DATAOPS_PROFILE_DEFAULTS=${DATAOPS_PROFILE_DEFAULTS:-cordis.patch.yml}"

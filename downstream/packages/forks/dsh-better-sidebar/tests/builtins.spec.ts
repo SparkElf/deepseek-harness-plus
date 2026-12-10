@@ -183,7 +183,7 @@ describe('built-in tab registrations', () => {
     // getRandomValues is exempt from the secure-context restriction.
     const realCrypto = globalThis.crypto
     const insecure = {
-      getRandomValues: (array: Uint32Array) => realCrypto.getRandomValues(array),
+      getRandomValues: (array: Uint32Array<ArrayBuffer>) => realCrypto.getRandomValues(array),
     }
     vi.stubGlobal('crypto', insecure)
     try {

@@ -5,7 +5,7 @@
 本目录是 DSH Plus downstream 工作区的迁移目标。
 
 ```text
-upstream.lock.json    official DSH tag/revision
+upstream.lock.json    monorepo source-base tag/revision (= dshPlus.sourceBase)
 release-manifest.json exact Plus/profile image inputs
 packages/plugins/     first-party SparkElf plugins (to be migrated)
 packages/forks/       maintained third-party forks (to be migrated)

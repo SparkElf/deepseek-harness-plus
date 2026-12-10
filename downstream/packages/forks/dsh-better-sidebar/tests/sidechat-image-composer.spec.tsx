@@ -61,10 +61,21 @@ function paste(file: File): Event {
   return event
 }
 async function send(): Promise<void> {
+  const before = calls.length
   await act(async () => {
     mounted.container.querySelector<HTMLButtonElement>('button[aria-label="发送"]')!.click()
-    await new Promise(resolve => setTimeout(resolve, 15))
   })
+  // The composer reads each image through FileReader (an async load event) before the prompt
+  // request reaches the wire. Wait for that request to be recorded — the wire call is the
+  // handshake — yielding to the event loop instead of guessing a fixed delay; the deadline only
+  // bounds the wait. Then flush React work and the stub's resolved promises so an unheld send's
+  // response settles, while a held send stays in flight until the spec releases its gate.
+  const deadline = Date.now() + 2000
+  while (calls.length === before) {
+    if (Date.now() > deadline) throw new Error('send never reached the sidechat.prompt wire')
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+  }
+  await harness.flush()
 }
 function bind(childId: string): void {
   const ctx = { get: () => undefined, sessions: { list: { subscribe: () => () => {}, getSnapshot: () => snapshot } } } as unknown as Context

@@ -276,11 +276,11 @@ try {
       + '&& grep -F "os.chmod(LOG_DIR, 0o755)" /usr/local/bin/dataops-dsh-service '
       + '&& echo dsh-home-permissions-fixed',
     'dsh-home-permissions-fixed')
-  expectInContainer('the combined gateway and its entrypoint are installed',
-    'test -f /opt/dataops-runtime/src/workspace-gateway.mjs '
-      + '&& grep -q "workspace-gateway.mjs" /usr/local/bin/dataops-workspace-entrypoint '
-      + '&& echo combined-gateway-present',
-    'combined-gateway-present')
+  expectInContainer('the SDK gateway and its entrypoint are installed',
+    'test -f /opt/dataops-runtime/src/workspace-sdk-gateway.mjs '
+      + '&& grep -q "workspace-sdk-gateway.mjs" /usr/local/bin/dataops-workspace-entrypoint '
+      + '&& echo sdk-gateway-present',
+    'sdk-gateway-present')
   expectInContainer('the workspace SDK sidecar starts after token provisioning',
     'for i in $(seq 1 30); do response=$(curl -fsS --max-time 2 '
       + 'http://127.0.0.1:43118/health 2>/dev/null || true); '
