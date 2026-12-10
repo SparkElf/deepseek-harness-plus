@@ -18,13 +18,31 @@ import css from './SkillFileIcon.module.css'
 export type SkillFileKind = SemanticFileKind
 
 /**
- * Resolve one skill's semantic icon kind through the shared needle table.
+ * The skill center's own kind overrides, applied before the shared resolver.
+ *
+ * The shared needle table routes a git-workflow skill to a document or code badge
+ * when its routing description mentions code or prose before any git token, so a
+ * push/release/PR skill loses the gradient git logo. These name needles keep the
+ * git workflow on its gradient mark. The table is owned here, not in the shared
+ * primitives resolver, which the bot scope selector reads unchanged.
+ */
+const SKILL_KIND_OVERRIDES: readonly (readonly [SkillFileKind, readonly string[]])[] = [
+  ['git', ['dataops-push', 'release-pr', 'stacked-pr', 'pre-push', 'pull-request']],
+]
+
+/**
+ * Resolve one skill's semantic icon kind: the skill center's own override needles
+ * first, then the shared needle table over name, description, and category.
  * @param name - the skill name; matching is lowercase substring.
  * @param category - the skill's resolved market category.
  * @param description - optional routing description for the second pass.
  * @returns the icon kind for the row and detail head.
  */
 export function skillFileKind(name: string, category: SkillCategory, description?: string): SkillFileKind {
+  const lower = name.toLowerCase()
+  for (const [kind, needles] of SKILL_KIND_OVERRIDES) {
+    if (needles.some(needle => lower.includes(needle))) return kind
+  }
   return semanticFileKind(name, category, description)
 }
 

@@ -124,3 +124,29 @@ describe('SkillFileIcon package artwork', () => {
     expect(container.querySelector('[data-skill-artwork="package"]')).not.toBeNull()
   })
 })
+
+describe('skillFileKind git-workflow override', () => {
+  it('keeps git workflow skills on the git mark despite a code or prose description', () => {
+    // Without the override the shared resolver reads 「代码」 in the description as code,
+    // and a release/PR description with no git token falls through to the markdown badge.
+    expect(skillFileKind('dataops-push', 'coding', '推送 dataops 代码，提交所有代码，合并到主分支')).toBe('git')
+    expect(skillFileKind('dsh-repo-release-pr', 'general', '发布 npm、开 PR、合并到 master')).toBe('git')
+    expect(skillFileKind('dsh-merging-stacked-prs', 'git')).toBe('git')
+    expect(skillFileKind('dsh-pre-push-checks', 'coding')).toBe('git')
+  })
+
+  it('leaves non-git skills to the shared resolver', () => {
+    expect(skillFileKind('code-review', 'coding')).toBe('code')
+    expect(skillFileKind('excel', 'data')).toBe('excel')
+    expect(skillFileKind('knowledge-base', 'search')).toBe('book')
+    expect(skillFileKind('unknown-skill', 'general')).toBe('markdown')
+  })
+
+  it('draws the git gradient logo, not a file badge, for a git-workflow skill', () => {
+    const { container } = render(<SkillFileIcon name="dataops-push" category="coding" description="推送代码" size={40} />)
+    const ground = container.querySelector('[data-skill-file-icon="git"]') as HTMLElement
+    expect(ground).not.toBeNull()
+    expect(ground.querySelector('linearGradient')).not.toBeNull()
+    expect(ground.querySelector('[data-file-type-mark]')).toBeNull()
+  })
+})

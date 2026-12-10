@@ -107,7 +107,7 @@ export interface SkillEntry {
   isActiveWorkspace?: boolean
   /** Explicit market category from the skill's `category` frontmatter, when declared. */
   category?: string
-  /** The owning package's declared icon as a data URL, when the host serves one; the row prefers it over the semantic mark. */
+  /** The skill's own icon, else the owning package's icon, as a data URL when the host serves one; the row and detail head prefer it over the semantic mark. */
   icon?: string
   /** Chinese copy rendered in place of the English values; the registry keeps its own. */
   i18n?: SkillEntryTranslation

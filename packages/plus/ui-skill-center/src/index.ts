@@ -128,8 +128,10 @@ export interface SkillEntry {
   /** Explicit market category from the skill's `category` frontmatter, when declared. */
   category?: string
   /**
-   * The owning package's declared icon as a data URL, served for bundled skills
-   * whose package resolves one; the row renders it in place of the semantic mark.
+   * The skill's own `icon.svg` beside its instruction file when present, else the
+   * owning package's declared icon, as a data URL. The skill-level mark takes
+   * priority over the package-level one, so each skill wears its own icon; the
+   * row renders it in place of the semantic mark.
    */
   icon?: string
   /**
@@ -549,12 +551,17 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
     if (level === 'bundled') {
       const skillFile = skill.path ?? await deps.pathOf(skill.name, cwd).catch(() => undefined)
       if (skillFile !== undefined) {
-        const pkg = await owningPackageManifest(skillFile)
-        if (pkg !== undefined) {
-          if (!packageIcons.has(pkg.manifest)) {
-            packageIcons.set(pkg.manifest, metaOf(pkg.name, pathToFileURL(pkg.manifest).href)?.icon)
+        // The skill's own icon wins over the package icon: a plugin that ships
+        // several skills dresses each one separately rather than sharing one mark.
+        icon = await readSkillIcon(skillFile)
+        if (icon === undefined) {
+          const pkg = await owningPackageManifest(skillFile)
+          if (pkg !== undefined) {
+            if (!packageIcons.has(pkg.manifest)) {
+              packageIcons.set(pkg.manifest, metaOf(pkg.name, pathToFileURL(pkg.manifest).href)?.icon)
+            }
+            icon = packageIcons.get(pkg.manifest)
           }
-          icon = packageIcons.get(pkg.manifest)
         }
       }
     }
@@ -583,6 +590,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
       const i18n = await readSkillTranslation(skill.path) ?? (deps.translationRoot === undefined
         ? undefined
         : await readSkillTranslation(join(deps.translationRoot, skill.name, 'SKILL.md')))
+      const icon = await readSkillIcon(skill.path)
       byGroup.get(root.level)?.push({
         name: skill.name,
         description: skill.description,
@@ -594,6 +602,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
         userInvocable: skill.userInvocable,
         ...skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse },
         ...skill.category === undefined ? {} : { category: skill.category },
+        ...icon === undefined ? {} : { icon },
         ...skill.workspaceRoot === undefined ? {} : { workspaceRoot: skill.workspaceRoot },
         ...skill.workspaceName === undefined ? {} : { workspaceName: skill.workspaceName },
         ...skill.isActiveWorkspace === undefined ? {} : { isActiveWorkspace: skill.isActiveWorkspace },
@@ -674,6 +683,36 @@ export async function skillFileCandidates(
   }
   if (deps.translationRoot !== undefined) candidates.push(join(deps.translationRoot, name, SKILL_FILE))
   return candidates
+}
+
+/**
+ * Maximum raw bytes admitted for one skill's own icon, matching the package icon cap.
+ */
+const MAX_SKILL_ICON_BYTES = 256 * 1024
+
+/**
+ * Read one skill's own `icon.svg` beside its instruction file as a data URL.
+ *
+ * The skill directory owns this icon: a plugin skill keeps it at
+ * `skills/<name>/icon.svg`, a user or project skill beside its SKILL.md. It takes
+ * priority over the owning package's icon, so each skill wears its own mark.
+ * @param skillFile - the skill's absolute instruction file path.
+ * @returns the SVG data URL, or undefined when absent, unreadable, not a regular
+ * file, or larger than the icon cap.
+ */
+export async function readSkillIcon(skillFile: string): Promise<string | undefined> {
+  const target = join(dirname(skillFile), 'icon.svg')
+  try {
+    const info = await stat(target)
+    if (!info.isFile() || info.size > MAX_SKILL_ICON_BYTES) return undefined
+    const bytes = await readFile(target)
+    if (bytes.length > MAX_SKILL_ICON_BYTES) return undefined
+    return `data:image/svg+xml;base64,${bytes.toString('base64')}`
+  } catch {
+    // A skill without its own icon is the normal case; the package icon or the
+    // semantic mark answers instead, so a missing or unreadable file is not an error.
+    return undefined
+  }
 }
 
 /**

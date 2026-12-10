@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  handleInstallGithub, listPackageFiles, makeRoutes, packageOf, parseRepoUrl, readPackageFile, resolvePackage, ROUTES, scanSkillRoot,
+  handleInstallGithub, listPackageFiles, makeRoutes, packageOf, parseRepoUrl, readPackageFile, readSkillIcon, resolvePackage, ROUTES, scanSkillRoot,
   type SkillRoutesDeps,
 } from '../src/index.ts'
 
@@ -241,6 +241,69 @@ describe('list route package artwork', () => {
     const unowned = await listPayload(listDeps([{ name: 'loose-skill', path: loose }], metaOf))
     expect(unowned.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'loose-skill')).not.toHaveProperty('icon')
     expect(calls).toBe(0)
+  })
+
+  /** The data URL the host serves for one icon.svg body. */
+  const dataUrl = (svg: string): string => 'data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64')
+  const skillSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" fill="#1FA85C"/></svg>'
+
+  it('serves the skill own icon.svg over the owning package icon', async () => {
+    const { skillFile } = await packageSkill('demo-skill')
+    await writeFile(join(skillFile, '..', 'icon.svg'), skillSvg, 'utf8')
+    let calls = 0
+    const payload = await listPayload(listDeps([{ name: 'demo-skill', path: skillFile }], () => { calls += 1; return { icon } }))
+    const entry = payload.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'demo-skill')
+    expect(entry?.icon).toBe(dataUrl(skillSvg))
+    // The skill icon answers, so the package resolver is never consulted.
+    expect(calls).toBe(0)
+  })
+
+  it('falls back to the package icon when the skill declares no icon.svg', async () => {
+    const { skillFile } = await packageSkill('plain-skill')
+    const payload = await listPayload(listDeps([{ name: 'plain-skill', path: skillFile }], () => ({ icon })))
+    expect(payload.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'plain-skill')?.icon).toBe(icon)
+  })
+
+  it('serves a scanned user skill own icon.svg without consulting the package resolver', async () => {
+    const dir = join(home, 'skills', 'user-skill')
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'SKILL.md'), skillFileContent('user-skill'), 'utf8')
+    await writeFile(join(dir, 'icon.svg'), skillSvg, 'utf8')
+    let calls = 0
+    const payload = await listPayload(listDeps([], () => { calls += 1; return { icon } }))
+    expect(payload.groups.find(group => group.key === 'user-dsh')?.skills.find(skill => skill.name === 'user-skill')?.icon).toBe(dataUrl(skillSvg))
+    expect(calls).toBe(0)
+  })
+
+  it('ignores an oversized skill icon and falls back to the package icon', async () => {
+    const { skillFile } = await packageSkill('big-skill')
+    await writeFile(join(skillFile, '..', 'icon.svg'), '<svg>' + 'x'.repeat(256 * 1024) + '</svg>', 'utf8')
+    const payload = await listPayload(listDeps([{ name: 'big-skill', path: skillFile }], () => ({ icon })))
+    expect(payload.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'big-skill')?.icon).toBe(icon)
+  })
+})
+
+describe('readSkillIcon', () => {
+  it('returns undefined when the skill directory holds no icon.svg', async () => {
+    const dir = join(home, 'skills', 'no-icon')
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'SKILL.md'), '---\nname: no-icon\n---\nbody\n', 'utf8')
+    expect(await readSkillIcon(join(dir, 'SKILL.md'))).toBeUndefined()
+  })
+
+  it('returns undefined when icon.svg is a directory rather than a regular file', async () => {
+    const dir = join(home, 'skills', 'dir-icon')
+    await mkdir(join(dir, 'icon.svg'), { recursive: true })
+    await writeFile(join(dir, 'SKILL.md'), '---\nname: dir-icon\n---\nbody\n', 'utf8')
+    expect(await readSkillIcon(join(dir, 'SKILL.md'))).toBeUndefined()
+  })
+
+  it('serves a regular icon.svg as an svg data URL', async () => {
+    const dir = join(home, 'skills', 'has-icon')
+    await mkdir(dir, { recursive: true })
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    await writeFile(join(dir, 'icon.svg'), svg, 'utf8')
+    expect(await readSkillIcon(join(dir, 'SKILL.md'))).toBe('data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64'))
   })
 })
 
