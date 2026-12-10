@@ -1,4 +1,4 @@
-/** Build the Host ESM entry and the browser module-loader bundle. */
+/** Build the Host ESM entry, the browser module-loader bundle and the standalone copilot IIFE. */
 import { builtinModules } from 'node:module'
 import type { UserConfig } from 'tsdown'
 
@@ -65,4 +65,28 @@ const client: UserConfig = {
   },
 }
 
-export default [node, client] satisfies UserConfig[]
+const copilot: UserConfig = {
+  entry: { copilot: 'src/client/copilot/standalone.ts' },
+  outDir: 'lib',
+  format: ['iife'],
+  platform: 'browser',
+  target: 'es2020',
+  dts: false,
+  sourcemap: false,
+  clean: false,
+  outputOptions: {
+    entryFileNames: 'copilot.js',
+    codeSplitting: false,
+  },
+  plugins: [{
+    name: 'artifact-app-copilot-purity',
+    resolveId(source: string) {
+      if (NODE_BUILTINS.has(source)) throw new Error('copilot bundle cannot include Node builtin ' + source)
+      if (source.startsWith('@deepseek-ai/')) throw new Error('copilot bundle cannot import platform package ' + source)
+      if (source === 'react' || source.startsWith('react/')) throw new Error('copilot bundle cannot import React ' + source)
+      return null
+    },
+  }],
+}
+
+export default [node, client, copilot] satisfies UserConfig[]

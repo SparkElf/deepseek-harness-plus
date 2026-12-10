@@ -9,12 +9,15 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { CockpitCopilot } from './CockpitCopilot.tsx'
+import { tabUrl } from './tab-url.ts'
 
 /** Addresses resolved from the host config route. */
 interface ViewerConfig {
   renderBaseUrl: string
   gatewayBaseUrl: string
   dataopsWebBaseUrl: string
+  webMcpEnabled?: boolean
 }
 
 /** Message the runtime posts to its parent. */
@@ -27,12 +30,14 @@ interface RuntimeMessage {
 /**
  * Render routes are served by this DSH host, so the iframe must stay on the same origin.
  * A stale absolute base (`http://localhost:<port>/dsh-artifact-app/render` behind a proxy)
- * would point the frame at a port the browser cannot reach; keep only the pathname.
+ * would point the frame at a port the browser cannot reach; keep only the pathname and
+ * rebase it onto the document's mount prefix so the portal's per-tab route token
+ * (`/dsh/t/<token>/`) rides on the frame request and everything it loads relative to it.
  */
 const renderBase = (value: string): string => {
   try {
     const base = new URL(value, window.location.origin)
-    return base.pathname.replace(/\/+$/u, '')
+    return tabUrl(base.pathname).replace(/\/+$/u, '')
   } catch {
     return value.replace(/\/+$/u, '')
   }
@@ -60,6 +65,7 @@ const TOKEN_REFRESH_WAIT_MS = 5000
  */
 export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string; reloadToken?: number }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
   /** iframe 加载完成后重发一次引导配置：`hello` 可能在监听器挂上之前就发出去了。 */
   const resendRef = useRef<(() => void) | null>(null)
   /** `ready` 回执：收到前持续补发 config，覆盖「hello 早于监听器」的竞态。 */
@@ -74,8 +80,8 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
     void (async () => {
       try {
         const [configResponse, tokenResponse] = await Promise.all([
-          fetch('/dsh-artifact-app/config', { headers: { accept: 'application/json' } }),
-          fetch('/dsh-artifact-app/token', { headers: { accept: 'application/json' } }),
+          fetch(tabUrl('/dsh-artifact-app/config'), { headers: { accept: 'application/json' } }),
+          fetch(tabUrl('/dsh-artifact-app/token'), { headers: { accept: 'application/json' } }),
         ])
         const configPayload = await configResponse.json() as ViewerConfig & { error?: string }
         const tokenPayload = await tokenResponse.json() as { token?: string; error?: string }
@@ -122,7 +128,7 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
       refreshInFlightRef.current = true
       void (async () => {
         try {
-          const response = await fetch('/dsh-artifact-app/token', { headers: { accept: 'application/json' }, cache: 'no-store' })
+          const response = await fetch(tabUrl('/dsh-artifact-app/token'), { headers: { accept: 'application/json' }, cache: 'no-store' })
           const payload = await response.json() as { token?: string; error?: string }
           if (!response.ok || typeof payload.token !== 'string' || payload.token.trim() === '') {
             throw new Error(payload.error ?? '读取 DataOps 登录凭证失败')
@@ -206,15 +212,20 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
   }
   const src = renderBase(config.renderBaseUrl) + '/' + encodeURIComponent(artifactId) + (reloadToken === undefined ? '' : '?r=' + String(reloadToken))
   return (
-    <iframe
-      ref={frameRef}
-      title="驾驶舱"
-      src={src}
-      sandbox="allow-scripts allow-same-origin"
-      allow="fullscreen"
-      onLoad={() => resendRef.current?.()}
-      style={frameStyle}
-      data-artifact-viewer={artifactId}
-    />
+    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%', minHeight: '520px' }}>
+      <iframe
+        ref={frameRef}
+        title="驾驶舱"
+        src={src}
+        // allow-forms 与 entry shell/render CSP 同合同：托管外部 BI 的登录表单
+        // （同源代理 /bi-proxy/ 登录门）需要提交，sandbox 标志传播到嵌套 iframe。
+        sandbox="allow-scripts allow-same-origin allow-forms"
+        allow="fullscreen"
+        onLoad={() => resendRef.current?.()}
+        style={frameStyle}
+        data-artifact-viewer={artifactId}
+      />
+      <CockpitCopilot frameRef={frameRef} containerRef={containerRef} artifactId={artifactId} webMcp={config.webMcpEnabled === true} />
+    </div>
   )
 }

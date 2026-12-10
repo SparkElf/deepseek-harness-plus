@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="aa-win" x1="18" y1="8.5" x2="18" y2="27.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+    <linearGradient id="aa-block" x1="13.2" y1="14" x2="13.2" y2="22.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#69F7CE"/><stop offset="55%" stop-color="#22E0B8"/><stop offset="100%" stop-color="#00B8D4"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8.5" width="20" height="19" rx="2.5" fill="url(#aa-win)"/>
+  <circle cx="10.6" cy="11.2" r="0.95" fill="#C7D2FE"/>
+  <circle cx="13.4" cy="11.2" r="0.95" fill="#C7D2FE"/>
+  <circle cx="16.2" cy="11.2" r="0.95" fill="#C7D2FE"/>
+  <rect x="10.6" y="14" width="5.2" height="8.6" rx="1" fill="url(#aa-block)"/>
+  <rect x="17.4" y="14" width="6" height="3.6" rx="0.9" fill="#FFC24D"/>
+  <rect x="17.4" y="19" width="6" height="3.6" rx="0.9" fill="#C7D2FE"/>
+</svg>

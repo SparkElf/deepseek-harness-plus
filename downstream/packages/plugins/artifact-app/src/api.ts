@@ -35,6 +35,7 @@ export interface ArtifactAppRow {
   publishedVersion: number
   refreshIntervalSeconds?: number
   keepConnection?: boolean
+  templateId?: string | null
   updatedAt: string
   canManage?: boolean
 }
@@ -138,7 +139,7 @@ export class ArtifactApi {
   }
 
   /** Read the current DataOps principal and roles. */
-  me(): Promise<{ user?: { roles?: Array<{ code?: string; name?: string }> } }> {
+  me(): Promise<{ user?: { id?: string; username?: string; displayName?: string; roles?: Array<{ code?: string; name?: string }> } }> {
     return this.request('/api/auth/me')
   }
 
@@ -247,7 +248,7 @@ export class ArtifactApi {
   }
 
   /** Read one app's HTML (current for managers, published for viewers). */
-  getAppHtml(id: string, version?: number): Promise<{ id: string; version: number; html: string }> {
+  getAppHtml(id: string, version?: number): Promise<{ id: string; version: number; html: string; templateId?: string | null }> {
     const suffix = version === undefined ? '' : '?version=' + String(version)
     return this.request('/api/artifact-apps/' + encodeURIComponent(id) + '/html' + suffix)
   }
@@ -268,7 +269,7 @@ export class ArtifactApi {
   }
 
   /** Replace one app's grants. */
-  putGrants(id: string, grants: GrantInput[]): Promise<{ ownerId: string; grants: GrantInput[] }> {
+  putGrants(id: string, grants: GrantInput[]): Promise<{ success: boolean; count: number }> {
     return this.request('/api/artifact-apps/' + encodeURIComponent(id) + '/grants', { method: 'PUT', body: JSON.stringify({ grants }) })
   }
 
@@ -343,4 +344,30 @@ export class ArtifactApi {
       contentType: response.headers.get('content-type') ?? 'application/json; charset=utf-8',
     }
   }
+}
+
+/**
+ * Resolve `asset://<逻辑名>` references in one cockpit document to hosted URLs.
+ *
+ * Shared by the render route and the share render route: template assets first
+ * (when the app records a template), shared assets as fallback; unresolvable names
+ * stay untouched so the page degrades instead of blocking the render.
+ * @param api - DataOps client used for the resolve calls.
+ * @param html - cockpit document text.
+ * @param templateId - template the app was built from, when known.
+ * @returns the document with resolvable asset references replaced.
+ */
+export async function resolveCockpitAssetUrls(api: ArtifactApi, html: string, templateId?: string): Promise<string> {
+  const logicalNames = [...new Set([...html.matchAll(/asset:\/\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,62})/gu)].map((match) => match[1]))]
+  if (logicalNames.length === 0) return html
+  const templateUrls = templateId === undefined
+    ? {}
+    : await api.resolveAssets(logicalNames, 'template', templateId).catch(() => ({} as Record<string, string>))
+  const rest = logicalNames.filter((name) => templateUrls[name] === undefined)
+  const sharedUrls = rest.length === 0 ? {} : await api.resolveAssets(rest, 'shared').catch(() => ({} as Record<string, string>))
+  let resolved = html
+  for (const [name, url] of Object.entries({ ...sharedUrls, ...templateUrls })) {
+    resolved = resolved.split('asset://' + name).join(url)
+  }
+  return resolved
 }
