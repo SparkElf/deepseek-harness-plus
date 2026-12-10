@@ -336,6 +336,8 @@ export class ScheduleRuntime {
 
   /**
    * Reconstruct a still-queued last delivery after a Host restart without storing model completion state.
+   * A last delivery to a target the task no longer names is abandoned: recovery returns false and the
+   * next delivery resolves the current target.
    * @param task - Task whose last delivered message may still wait in its target inbox.
    * @returns Whether the task holds its slot for that delivery; a woken reminder of a `new` target holds none.
    */
@@ -344,6 +346,10 @@ export class ScheduleRuntime {
     const receipt = task.lastDelivery
     // The archived-Session gate blocks the turn that a requeued reminder would wake.
     if (receipt === undefined || this.archived(receipt.targetSessionId)) return false
+    // A retarget after the last delivery abandons its target: the current target
+    // owns the next delivery, so recovery never requeues or watches the old
+    // Session's pending copy.
+    if (task.target.kind !== 'new' && task.target.sessionId !== receipt.targetSessionId) return false
     let agent: Agent
     try {
       agent = await this.activate(receipt.targetSessionId)
