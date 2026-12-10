@@ -590,11 +590,34 @@ export function ensureProfile(
 ): boolean {
   const manifestPath = join(paths.profileDirectory, 'package.json')
   const distribution = readDistributionProfile(paths.distributionDirectory, editionId, extraExcludes)
+  // The distribution owns the launcher pin, the runtime range and the plugin pins. Both the
+  // fresh and the upgrade path compose this same table, so an upgraded profile receives the
+  // current values just as a newly created one does instead of keeping its own release's pins.
+  const ownedDependencies: Record<string, string> = {
+    '@sparkelf/dsh-plus': distribution.version,
+    '@deepseek-ai/dsh': distribution.dshRange,
+    ...distribution.dependencies,
+  }
   // The app-boot preflight reads this before importing any plugin, so an upgraded or
   // freshly created profile must carry the distribution's grants on every materialization.
   writeProfileCompatibility(paths.profileDirectory, distribution.compatibilityExemptions, distribution.runtimeVersion)
   seedMarketSidebarEntry(paths.profileDirectory, editionId === undefined ? undefined : distribution.editions[editionId])
   if (existsSync(manifestPath)) {
+    // Align the distribution-owned pins on the upgrade path too: merge the current values into
+    // the existing manifest, preserve any additional dependencies the workspace carries, and
+    // rewrite only when a value actually changed. This is the same table the fresh path writes.
+    const existing = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies?: Record<string, string> }
+    const dependencies = { ...existing.dependencies }
+    let pinsChanged = false
+    for (const [name, spec] of Object.entries(ownedDependencies)) {
+      if (dependencies[name] !== spec) {
+        dependencies[name] = spec
+        pinsChanged = true
+      }
+    }
+    if (pinsChanged) {
+      writeFileSync(manifestPath, JSON.stringify({ ...existing, dependencies }, null, 2) + '\n')
+    }
     // The workspace carries decisions the distribution owns — overrides and the build
     // script allowlist — and a distribution release changes them. Rewriting on every
     // start is what lets an upgraded installation receive the new values; a profile
@@ -621,14 +644,10 @@ export function ensureProfile(
     name: 'dsh-profile-' + paths.profileName,
     private: true,
     type: 'module',
-    dependencies: {
-      '@sparkelf/dsh-plus': distribution.version,
-      // The launcher's own tree supplies every service package the bundles mount. A
-      // profile that lists only the distribution's plugins installs a partial tree and
-      // fails at load with a module the launcher would have carried.
-      '@deepseek-ai/dsh': distribution.dshRange,
-      ...distribution.dependencies,
-    },
+    // The launcher's own tree supplies every service package the bundles mount. A profile
+    // that lists only the distribution's plugins installs a partial tree and fails at load
+    // with a module the launcher would have carried.
+    dependencies: ownedDependencies,
     dsh: {
       profile: {
         bundles: distribution.bundles,
