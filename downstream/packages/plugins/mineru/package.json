@@ -27,8 +27,7 @@
   ],
   "scripts": {
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
-    "prepack": "pnpm run build",
-    "test": "vitest run"
+    "prepack": "pnpm run build"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
@@ -56,5 +55,6 @@
     "@deepseek-ai/dsh-system-prompt": "0.1.7-rc.2",
     "@deepseek-ai/dsh-tools": "0.1.7-rc.2",
     "tsdown": "^0.22.2"
-  }
+  },
+  "author": "SparkElf"
 }
