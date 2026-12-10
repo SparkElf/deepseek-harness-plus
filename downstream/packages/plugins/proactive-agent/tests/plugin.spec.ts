@@ -97,7 +97,8 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   }
   // Preset binding fake: a session runs the deployment default ('standard')
   // until select records a choice; presetForSession reads the recorded choice.
-  const presetState = new Map<string, string>()
+  const presetState = new Map<string, string | null>()
+  const presetConfig = { defaultId: 'standard' as string | undefined }
   const selectPreset = vi.fn(async (agent: unknown, agentPreset: string) => {
      presetState.set((agent as { session: { id: string } }).session.id, agentPreset)
      return agentPreset
@@ -140,8 +141,14 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
         case 'sessions': return servicesReady ? { flush } : undefined
         case 'settings': return { describe: () => [{ ns: 'proactive', value: { ...settingsValue } }] }
         case 'agentPresets': return {
-          composedPreset: () => 'standard',
-          presetForSession: (session: unknown) => presetState.get((session as { id: string }).id) ?? 'standard',
+          // The plugin ctx is not mounted under a preset generation in production,
+          // so its composed preset is undefined even when sessions run 'standard'.
+          composedPreset: () => undefined,
+          get defaultId() { return presetConfig.defaultId },
+          presetForSession: (session: unknown) => {
+            const id = (session as { id: string }).id
+            return presetState.has(id) ? presetState.get(id) ?? null : presetConfig.defaultId ?? null
+          },
           select: selectPreset,
         }
         case 'workspaceRegistry': return options.noWorkspaceRegistry === true ? undefined : registry
@@ -174,7 +181,7 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   const activateController = (): void => { controllerReady = true }
   return {
     ctx, tasks, schedule, sessionCreate, resolveAgent, followup, flush, fire, dispose, tool, providers, provided, settingsValue, warns,
-    activateServices, activateController, storedSessions, sessionCwds, liveAgents, registry, workspaceMembers, pinnedSessionIds, sessionTitle, sessionTitles, presetState, selectPreset,
+    activateServices, activateController, storedSessions, sessionCwds, liveAgents, registry, workspaceMembers, pinnedSessionIds, sessionTitle, sessionTitles, presetState, selectPreset, presetConfig,
   }
 }
 
@@ -733,11 +740,36 @@ describe('resident preset binding (super avatar)', () => {
     expect(host.presetState.get(sessionId)).toBe(RESIDENT_PRESET)
   })
 
+  it('production composition: binds when the session runs the deployment default even though the plugin ctx composes no preset', async () => {
+    // Regression: composedPreset(pluginCtx) is undefined; the deployment default
+    // ('standard') is the registry defaultId, and the session runs it.
+    host.presetConfig.defaultId = 'standard'
+    host.presetState.set('session-heartbeat-1', 'standard')
+    await mount()
+    expect(host.selectPreset).toHaveBeenCalledWith(expect.objectContaining({ session: { id: 'session-heartbeat-1' } }), RESIDENT_PRESET)
+    expect(host.presetState.get('session-heartbeat-1')).toBe(RESIDENT_PRESET)
+  })
+
+  it('preset=null (no recorded selection) binds the resident preset', async () => {
+    host.presetState.set('session-heartbeat-1', null)
+    await mount()
+    expect(host.selectPreset).toHaveBeenCalledWith(expect.objectContaining({ session: { id: 'session-heartbeat-1' } }), RESIDENT_PRESET)
+    expect(host.presetState.get('session-heartbeat-1')).toBe(RESIDENT_PRESET)
+  })
+
+  it('no deployment default configured (defaultId undefined) still binds a null-preset session', async () => {
+    host.presetConfig.defaultId = undefined
+    host.presetState.set('session-heartbeat-1', null)
+    await mount()
+    expect(host.selectPreset).toHaveBeenCalledWith(expect.objectContaining({ session: { id: 'session-heartbeat-1' } }), RESIDENT_PRESET)
+  })
+
   it('does not overwrite a preset the user chose', async () => {
     host.presetState.set('session-heartbeat-1', 'bot-super')
     await mount()
     expect(host.selectPreset).not.toHaveBeenCalled()
     expect(host.presetState.get('session-heartbeat-1')).toBe('bot-super')
+    expect(host.warns.some(entry => entry.message.includes('keeps the user-chosen preset'))).toBe(true)
   })
 
   it('does not re-select an already-bound resident preset', async () => {
