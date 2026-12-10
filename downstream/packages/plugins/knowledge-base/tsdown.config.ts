@@ -1,6 +1,6 @@
 /** Build the Host ESM entry and the browser module-loader bundle. */
 
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { builtinModules } from 'node:module'
 import { basename, dirname, join, resolve as resolvePath } from 'node:path'
@@ -9,10 +9,18 @@ import type { UserConfig } from 'tsdown'
 import { transform } from 'lightningcss'
 
 const PLUGIN_ID = '@sparkelf/dsh-knowledge-base'
-// This package sits two levels under the workspace root. `process.cwd()` is the package
-// directory when the build runs, and unlike `import.meta.url` it needs no module-system
-// support from the config loader.
-const WORKSPACE_ROOT = resolvePath(process.cwd(), '..', '..')
+// The workspace root is the nearest ancestor holding pnpm-workspace.yaml. `process.cwd()`
+// is the package directory when the build runs; walking up survives the package's depth
+// under the root, which grew when the plugins were consolidated into the monorepo.
+const WORKSPACE_ROOT = (() => {
+  let dir = process.cwd()
+  for (;;) {
+    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir
+    const parent = dirname(dir)
+    if (parent === dir) throw new Error('knowledge-base build: no pnpm-workspace.yaml above ' + process.cwd())
+    dir = parent
+  }
+})()
 
 const CSS_VIRTUAL_PREFIX = '\0dsh-css:'
 const CSS_VIRTUAL_SUFFIX = '.mjs'
