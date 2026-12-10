@@ -2,7 +2,7 @@
 
 **人话说明**：邮件或聊天里出现明确时间约定时，它给我一张变更确认卡，我点确认才动日历；模糊提及或集成没接就安静。
 
-> 内部名：多源日程静默同步 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/02-fragment-sync/06-calendar-sync.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 三期 / §8 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：多源日程静默同步 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/02-fragment-sync/06-calendar-sync.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；三期=§6.5 P3；插件/连接器依赖=§一 垂直插件层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

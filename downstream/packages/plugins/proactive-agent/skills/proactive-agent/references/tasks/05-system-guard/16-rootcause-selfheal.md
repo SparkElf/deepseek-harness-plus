@@ -2,7 +2,7 @@
 
 **人话说明**：巡检发现异常时它查明原因、备好修复命令等我批准；我点了才执行，高危操作只给指引不代跑；已自愈就不出现。
 
-> 内部名：异常根因定位与自愈提案 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/05-system-guard/16-rootcause-selfheal.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 二期 / §8 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：异常根因定位与自愈提案 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/05-system-guard/16-rootcause-selfheal.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；二期=§6.5 P2；插件/连接器依赖=§一 垂直插件层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

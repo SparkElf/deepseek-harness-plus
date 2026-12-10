@@ -2,7 +2,7 @@
 
 **人话说明**：聊完天后它悄悄记下这些承诺，平时完全感觉不到它，只有快到期时才会由任务 2 出来说话。
 
-> 内部名：承诺抽取 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/01-commitment/01-promise-extract.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 输出合同 / §4 门控 / §6.1 / §12 投递）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：承诺抽取 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/01-commitment/01-promise-extract.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

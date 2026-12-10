@@ -2,7 +2,7 @@
 
 **人话说明**：我几个关注点在不同会话里总是一起出现时，它替我找出背后的联系规律，把一份带假设验证的提案备好，等我回归或晨间简报时一并给我；共现不足或没有新见解，就不打扰。
 
-> 内部名：共现规律发现（cooccurrence-pattern） · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/09-pattern-discovery/A2-cooccurrence-pattern.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §13 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。v8 元类新增件（A 模式发现）；编号 A2 不占 1–26 序列。
+> 内部名：共现规律发现（cooccurrence-pattern） · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/09-pattern-discovery/A2-cooccurrence-pattern.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；元类=§四 4.2 措施层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。v8 元类新增件（A 模式发现）；编号 A2 不占 1–26 序列。
 
 ## 启用开关（默认）
 

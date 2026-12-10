@@ -2,7 +2,7 @@
 
 **人话说明**：工具报错时它先试低风险绕路，不行就带着备选方案来问我；高危路径绝不替我试；尝试一次为限，不连环碰运气。
 
-> 内部名：执行受挫自适应绕路 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/08-in-session/25-setback-reroute.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 二期 / §8 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：执行受挫自适应绕路 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/08-in-session/25-setback-reroute.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；二期=§6.5 P2；插件/连接器依赖=§一 垂直插件层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 
