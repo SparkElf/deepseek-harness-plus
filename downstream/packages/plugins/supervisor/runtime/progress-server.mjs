@@ -54,6 +54,7 @@ export async function startProgressServer({ port, manifestPath, socketPath, logP
   let lastCommand
   let publishing = false
   let publishRequested = false
+  let publishSettled = Promise.resolve()
 
   await mkdir(dirname(resolvedLogPath), { recursive: true })
   await writeFile(resolvedLogPath, '', { flag: 'a' })
@@ -113,14 +114,17 @@ export async function startProgressServer({ port, manifestPath, socketPath, logP
       return
     }
     publishing = true
-    try {
-      do {
-        publishRequested = false
-        broadcast('status', await readSnapshot())
-      } while (publishRequested)
-    } finally {
-      publishing = false
-    }
+    publishSettled = (async () => {
+      try {
+        do {
+          publishRequested = false
+          broadcast('status', await readSnapshot())
+        } while (publishRequested)
+      } finally {
+        publishing = false
+      }
+    })()
+    await publishSettled
   }
 
   function reportAsyncFailure(label, error) {
@@ -228,6 +232,10 @@ export async function startProgressServer({ port, manifestPath, socketPath, logP
   return {
     async close() {
       for (const watcher of watchers) watcher.close()
+      // A publish triggered before the watchers closed may still be reading the
+      // manifest; let it settle so close does not race the caller's directory removal.
+      // The publish caller's own catch already reports any failure.
+      await publishSettled.catch(() => {})
       for (const client of clients) client.end()
       clients.clear()
       await new Promise((resolve, reject) => server.close(error => error === undefined ? resolve() : reject(error)))

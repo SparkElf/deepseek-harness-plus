@@ -1,8 +1,7 @@
 {
   "name": "@sparkelf/dsh-plugin-supervisor",
-  "version": "0.1.11",
-  "packageManager": "pnpm@11.7.0",
-  "description": "Out-of-process Plus runtime Supervisor with controlled Session recovery",
+  "version": "0.1.23",
+  "description": "Out-of-process Plus runtime Supervisor: start, stop, rebuild, and restart one Web runtime with profile-selected Session recovery",
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",

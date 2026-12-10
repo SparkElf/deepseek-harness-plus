@@ -70,11 +70,51 @@ async function taskkillTree(spec, environment, pid) {
   await run({ command: 'taskkill', args: ['/PID', String(pid), '/T'], cwd: spec.cwd }, environment)
 }
 
+/**
+ * Resolve the platform command and arguments that list the configured port's listeners.
+ *
+ * Linux filters `ss` to the port so the output stays within the shared `run()` helper's
+ * 16 KiB tail. An unfiltered `ss -ltnp` table on a busy host exceeds that tail, and the
+ * port's LISTEN line — emitted before the tail — is dropped, leaving the owner
+ * unidentifiable so `releaseExternalPort` mistakes a live listener for an orphan.
+ * @param platform - The `process.platform` value selecting the query tool.
+ * @param port - The configured listening port.
+ * @returns The command name and its arguments.
+ */
+export function portQuery(platform, port) {
+  if (platform === 'win32') return { command: 'netstat', args: ['-ano', '-p', 'tcp'] }
+  if (platform === 'darwin') return { command: 'lsof', args: ['-nP', '-iTCP:' + String(port), '-sTCP:LISTEN', '-t'] }
+  return { command: 'ss', args: ['-ltnp', 'sport', '=', ':' + String(port)] }
+}
+
+/**
+ * Resolve which owner continues the Sessions a restart interrupts.
+ *
+ * The manifest records the profile composition decision. `endpoint` means the Web
+ * profile mounts this package's Host recovery wrapper (the dataops-web composition,
+ * which carries no session-auto-resume bundle): the Supervisor captures running
+ * Sessions before shutdown and queues one recovery prompt in each after the
+ * replacement listens. `auto-resume` leaves continuation to the Web profile's
+ * session-auto-resume bundle, and the Supervisor only waits for the Web port.
+ * Manifests written before the field existed describe the endpoint composition,
+ * so an absent field resolves to `endpoint`.
+ * @param {object} manifest - parsed Supervisor manifest.
+ * @returns {'endpoint' | 'auto-resume'} continuation owner for this runtime.
+ */
+export function resolveRecoveryMode(manifest) {
+  const mode = manifest.sessionRecovery ?? 'endpoint'
+  if (mode !== 'endpoint' && mode !== 'auto-resume') {
+    throw new Error('Supervisor manifest sessionRecovery must be "endpoint" or "auto-resume", got ' + JSON.stringify(manifest.sessionRecovery))
+  }
+  return mode
+}
+
 /** 单个process持有完整runtime lifecycle；每条command结算后才接收下一条。 */
 class RuntimeSupervisor {
   constructor(manifestPath) {
     this.manifestPath = manifestPath
     this.manifest = undefined
+    this.recoveryMode = 'endpoint'
     this.socketPath = undefined
     this.web = undefined
     this.recordedWebPid = undefined
@@ -95,6 +135,7 @@ class RuntimeSupervisor {
 
   async load() {
     this.manifest = await readSupervisorManifest(this.manifestPath)
+    this.recoveryMode = resolveRecoveryMode(this.manifest)
     this.socketPath = pipePath(this.manifest.socketPath)
     this.recordedWebPid = Number.isInteger(this.manifest.webPid) ? this.manifest.webPid : undefined
     this.running = await this.portOpen()
@@ -147,12 +188,7 @@ class RuntimeSupervisor {
   }
 
   async portPids() {
-    const args = process.platform === 'win32'
-      ? ['-ano', '-p', 'tcp']
-      : process.platform === 'darwin'
-        ? ['-nP', '-iTCP:' + String(this.manifest.port), '-sTCP:LISTEN', '-t']
-        : ['-ltnp']
-    const command = process.platform === 'win32' ? 'netstat' : process.platform === 'darwin' ? 'lsof' : 'ss'
+    const { command, args } = portQuery(process.platform, this.manifest.port)
     const output = await run({ command, args, cwd: this.manifest.runtime.cwd }, this.environment())
     if (process.platform === 'darwin') return output.split(/\s+/u).map(Number).filter(Number.isInteger)
     if (process.platform === 'win32') {
@@ -244,7 +280,7 @@ class RuntimeSupervisor {
       this.scheduleRespawn()
     })
     await this.waitForPort(child)
-    await this.waitForRecoveryEntry(child)
+    if (this.recoveryMode === 'endpoint') await this.waitForRecoveryEntry(child)
     this.running = true
     this.respawnAttempts = 0
     this.announce('ready.listening', { port: this.manifest.port })
@@ -365,7 +401,6 @@ class RuntimeSupervisor {
     return result
   }
 
-  /** build完成后才捕获最终running集合，随后按stop、start、recover顺序完成同一次restart。 */
   /**
    * Adopt the manifest on disk, then restart Web onto whatever it names.
    *
@@ -373,7 +408,8 @@ class RuntimeSupervisor {
    * operation uses, so a mirror switch that edits the file is invisible to a running
    * Supervisor. This is the command that makes the file authoritative again: it
    * re-reads the runtime block, adopts the new mirror, and restarts Web against it in
-   * one operation, with the same Session capture and recovery a restart performs.
+   * one operation. Session continuation follows each side's own sessionRecovery mode:
+   * capture uses the outgoing manifest, recovery uses the adopted one.
    *
    * @returns the status after the new Web is listening.
    */
@@ -383,6 +419,7 @@ class RuntimeSupervisor {
     if (typeof runtime.runtime?.args?.[0] !== 'string') {
       throw new Error('Supervisor manifest has no runtime.args[0] to adopt')
     }
+    const nextRecoveryMode = resolveRecoveryMode(runtime)
     // This process owns its listening socket and progress port for its whole life, so a
     // manifest that moves either one describes a different Supervisor rather than a new
     // runtime for this one. Failing here beats adopting half of it and serving a socket
@@ -397,19 +434,24 @@ class RuntimeSupervisor {
     const nextArgs0 = runtime.runtime.args[0]
     this.announce('reload.adopting', { from: previousArgs0, to: nextArgs0 })
     const wasRunning = this.running || await this.portOpen()
-    const sessionIds = wasRunning ? await this.captureRunningSessions() : []
+    const sessionIds = wasRunning && this.recoveryMode === 'endpoint' ? await this.captureRunningSessions() : []
     await this.stop()
     // Adopt the whole manifest so dshHome, port, and the build spec follow the file too.
     this.manifest = runtime
+    this.recoveryMode = nextRecoveryMode
     this.socketPath = pipePath(this.manifest.socketPath)
     this.recordedWebPid = Number.isInteger(this.manifest.webPid) ? this.manifest.webPid : undefined
     await this.startWeb()
-    const recovery = await this.recoverSessions(sessionIds)
-    this.announce('reload.complete', {
-      runtime: nextArgs0,
-      recovered: recovery.recovered.length,
-      failed: recovery.failed.length,
-    })
+    if (this.recoveryMode === 'endpoint') {
+      const recovery = await this.recoverSessions(sessionIds)
+      this.announce('reload.complete', {
+        runtime: nextArgs0,
+        recovered: recovery.recovered.length,
+        failed: recovery.failed.length,
+      })
+    } else {
+      this.announce('reload.complete', { runtime: nextArgs0 })
+    }
     return this.status()
   }
 
@@ -417,14 +459,18 @@ class RuntimeSupervisor {
     const wasRunning = this.running || await this.portOpen()
     this.announce(rebuild ? 'restart.preparingBuild' : 'restart.preparing')
     if (rebuild) await this.build()
-    const sessionIds = wasRunning ? await this.captureRunningSessions() : []
+    const sessionIds = wasRunning && this.recoveryMode === 'endpoint' ? await this.captureRunningSessions() : []
     await this.stop()
     if (wasRunning || rebuild) await this.startWeb()
-    const recovery = await this.recoverSessions(sessionIds)
-    this.announce('restart.complete', {
-      recovered: recovery.recovered.length,
-      failed: recovery.failed.length,
-    })
+    if (this.recoveryMode === 'endpoint') {
+      const recovery = await this.recoverSessions(sessionIds)
+      this.announce('restart.complete', {
+        recovered: recovery.recovered.length,
+        failed: recovery.failed.length,
+      })
+    } else {
+      this.announce('restart.complete')
+    }
     return this.status()
   }
 
@@ -434,6 +480,7 @@ class RuntimeSupervisor {
       dshHome: this.manifest.dshHome,
       port: this.manifest.port,
       supervisorPort: this.manifest.supervisorPort,
+      sessionRecovery: this.recoveryMode,
       webPid: this.web?.pid ?? this.recordedWebPid,
       phase: this.phase,
       runtime: this.manifest.runtime,

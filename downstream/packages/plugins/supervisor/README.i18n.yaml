@@ -3,17 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/supervisor/README.md
 /sparkelf-dsh-plugin-supervisor:
-  en: eb13067f6c3ccc05
-  zh: 688e3e5cdc671333
+  en: fd0d354f8b7ed453
+  zh: e4a75f4a32802e29
 /sparkelf-dsh-plugin-supervisor/usage:
-  en: 4dcc895f96cccdef
-  zh: 36f892406af48245
+  en: c3bfeb4c29b8be12
+  zh: e27457f98d9061a8
 /sparkelf-dsh-plugin-supervisor/model-experience:
-  en: fde9ebfa6756ccbc
-  zh: c293993c7ef9a92d
+  en: b4e40add381ebc17
+  zh: 71e999c88a751f98
 /sparkelf-dsh-plugin-supervisor/known-limitations:
-  en: 5c43cea13d95a71d
-  zh: e9a9c5953b54632e
+  en: dd4ea4adcef205e3
+  zh: 4622e6bba89d79c0
 /sparkelf-dsh-plugin-supervisor/accepted-profile-guard:
   en: b111f7d1dd0a41de
   zh: 96fccbccec1d3377
