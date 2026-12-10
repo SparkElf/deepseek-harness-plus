@@ -38,7 +38,8 @@
   },
   "scripts": {
     "bundle": "tsdown",
-    "watch": "tsdown --watch"
+    "watch": "tsdown --watch",
+    "prepublishOnly": "node scripts/assert-publish-freshness.mjs"
   },
   "files": [
     "lib/index.js",
