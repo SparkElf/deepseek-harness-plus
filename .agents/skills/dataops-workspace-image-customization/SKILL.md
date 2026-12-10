@@ -2482,7 +2482,7 @@ docker exec <ws> sh -c "tail -n +$((before+1)) /workspace/.dataops/dsh/logs/web.
 ## 44. 「重新连接中」的真根因：DSH 的 **Host 信任栅栏**拒绝非 loopback 的 Host
 
 ### 症状
-内网 IP 打开 `http://192.168.1.115:8080/ai/dsh`：
+内网 IP 打开 `http://192.0.2.115:8080/ai/dsh`：
 
 - iframe 内 DSH **页面能渲染**（侧栏、输入框都在）
 - 但左下角一直「重新连接中」，会话列表空
@@ -2515,7 +2515,7 @@ secFetchMode=websocket  targetRef=ae9d09bb-...
 ### 为什么没自动生效
 DSH 由 `dataops-dsh-service` 以 **`--host 127.0.0.1`** 启动（隧道内回环），
 **不是** `0.0.0.0`，所以「从全接口绑定推导 LAN IP」这条自动路径不成立。
-浏览器发的 `Host: 192.168.1.115:32008` 既非 loopback、又不在 `trustedHosts` → 403 → 客户端无限重连。
+浏览器发的 `Host: 192.0.2.115:32008` 既非 loopback、又不在 `trustedHosts` → 403 → 客户端无限重连。
 
 ### 修法
 在 **user patch**（`/workspace/.dataops/dsh/cordis.patch.yml`）里声明：
@@ -2524,8 +2524,8 @@ DSH 由 `dataops-dsh-service` 以 **`--host 127.0.0.1`** 启动（隧道内回�
   name: "@deepseek-ai/dsh-client-connection"
   config:
     trustedHosts:
-      - "192.168.1.115:32008"
-      - "192.168.1.115"
+      - "192.0.2.115:32008"
+      - "192.0.2.115"
 ```
 
 **两个坑**：
@@ -2624,7 +2624,7 @@ const lanAddresses = bindHost === ALL_INTERFACES_HOST   // 只有 0.0.0.0 才采
 **和** `ai-workspace.service.ts:buildWorkspaceRuntimeEnv` 各加一处；只加一处等于没配。
 
 **匹配语义是「无端口则按 hostname，有端口则按 host:port」**，所以
-`trustedHosts: ["192.168.1.115"]` 一个无端口条目即可覆盖 32008 / 8080 等**任意端口**：
+`trustedHosts: ["192.0.2.115"]` 一个无端口条目即可覆盖 32008 / 8080 等**任意端口**：
 
 ```js
 return canonicalAuthority(entry, entryUrl) === entryUrl.hostname
@@ -2713,8 +2713,8 @@ label: option.value === "auto" ? t("auto.label") : displayPermissionPreset(...) 
 ip -4 addr show | grep <该IP>          # 在 WSL 里查
 ```
 
-本机实测：`192.168.1.115` **不再是本机地址**（`ip route get 192.168.1.115` 显示它要经网关转发出去），
-真实 LAN 地址已变成 `192.168.2.22`。**换网/换 DHCP 后 IP 会变，而配置里的旧 IP 不会自己更新。**
+本机实测：`192.0.2.115` **不再是本机地址**（`ip route get 192.0.2.115` 显示它要经网关转发出去），
+真实 LAN 地址已变成 `192.0.2.22`。**换网/换 DHCP 后 IP 会变，而配置里的旧 IP 不会自己更新。**
 
 **判据**：从 Windows 侧（浏览器所在侧）测，而不是从 WSL 内侧测：
 
@@ -2722,7 +2722,7 @@ ip -4 addr show | grep <该IP>          # 在 WSL 里查
 Invoke-WebRequest 'http://<IP>:8080/ai/dsh' -UseBasicParsing -TimeoutSec 8
 ```
 
-实测 `192.168.2.22:8080` → **200**，`192.168.1.115:8080` → 超时。
+实测 `192.0.2.22:8080` → **200**，`192.0.2.115:8080` → 超时。
 而 WSL 内部访问**自己**的网卡 IP 会因为 iptables DNAT 回包被重置而报 000 ——
 **这是 WSL mirrored 模式的假阴性，不代表部署坏了**（见 §DEPLOYMENT.md 第 4 条坑）。
 
@@ -2744,7 +2744,7 @@ Invoke-WebRequest 'http://<IP>:8080/ai/dsh' -UseBasicParsing -TimeoutSec 8
 
 ```
 docker exec dataops-backend-1 sh -c 'env | grep PUBLIC_APP_ORIGIN'
-DATAOPS_PUBLIC_APP_ORIGIN=http://192.168.1.115:8080   ← 还是旧的
+DATAOPS_PUBLIC_APP_ORIGIN=http://192.0.2.115:8080   ← 还是旧的
 ```
 
 要用仓库的启动脚本重建：
@@ -2766,8 +2766,8 @@ const targetOrigin = await this.webGateway.ensureTargetListener(target, ...);
 **listener 是懒创建的**——没有这次 ensure，后端根本不在 32008 上监听，
 网关转发就得到 **502**。
 
-会话是**按 origin 隔离的 cookie**。origin 从 `192.168.1.115:8080` 换成
-`192.168.2.22:8080` 后，浏览器上的旧 cookie 不再匹配，于是：
+会话是**按 origin 隔离的 cookie**。origin 从 `192.0.2.115:8080` 换成
+`192.0.2.22:8080` 后，浏览器上的旧 cookie 不再匹配，于是：
 
 ```
 GET  /api/auth/me                      -> 401
@@ -3127,33 +3127,33 @@ select namespace,key,ciphertext,iv,auth_tag,key_version
 
 ### 用浏览器走**真实链路**：`--host-resolver-rules`（2026-10-15，我在这里骗过自己两次）
 
-宿主访问自己的 LAN IP 会撞 hairpin NAT（`curl 192.168.1.115:8080` → **000**），
+宿主访问自己的 LAN IP 会撞 hairpin NAT（`curl 192.0.2.115:8080` → **000**），
 于是我用「转发器 + Host 重写」直连容器 3080 做验证 —— **这条路跳过了 32008 网关和后端的 WS 代理**，
 正是「重新连接中」发生的地方。结论因此完全无效。
 
-**正确做法**：域名保持真实（Host/Origin 都是 `192.168.1.115`），只把 DNS 解析指向可达的网关：
+**正确做法**：域名保持真实（Host/Origin 都是 `192.0.2.115`），只把 DNS 解析指向可达的网关：
 
 ```js
 const ctx = await chromium.launchPersistentContext(dir, {
   headless: true, executablePath: '/usr/bin/google-chrome',
   args: ['--no-sandbox', '--disable-dev-shm-usage',
     // 172.19.0.1 = 宿主在 dataops-net 上的地址，能到 8080 与 32008
-    '--host-resolver-rules=MAP 192.168.1.115 172.19.0.1'],
+    '--host-resolver-rules=MAP 192.0.2.115 172.19.0.1'],
 })
 // 注入会话（登录接口走 PKI，脚本填表不可靠）
 await ctx.addInitScript(t => {
   window.sessionStorage.setItem('dataops_auth_token', t)
   window.localStorage.setItem('dataops_auth_token', t)
 }, token)
-await page.goto('http://192.168.1.115:8080/ai/dsh')
+await page.goto('http://192.0.2.115:8080/ai/dsh')
 ```
 
 **判据必须包含这四条**，只看「无重新连接」会被空页面骗过：
 
 | 判据 | 期望 |
 |---|---|
-| `page.frames()` | 出现 `http://192.168.1.115:32008/`（iframe 真的挂上） |
-| `page.on('websocket')` | 出现 `ws://192.168.1.115:32008/api/remote.mux` |
+| `page.frames()` | 出现 `http://192.0.2.115:32008/`（iframe 真的挂上） |
+| `page.on('websocket')` | 出现 `ws://192.0.2.115:32008/api/remote.mux` |
 | `page.on('response')` 5xx | 空 |
 | 面板内文本 | 出现会话语、模型选择器等**真实内容** |
 
