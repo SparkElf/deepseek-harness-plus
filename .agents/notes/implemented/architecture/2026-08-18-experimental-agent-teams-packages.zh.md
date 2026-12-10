@@ -4,6 +4,8 @@ Status: implemented
 
 [English](2026-08-18-experimental-agent-teams-packages.md) | 中文
 
+实验性 Agent Teams 包已由[簇退役](2026-12-10-retire-experimental-agent-team-cluster.zh.md)移除；官方 team 包拥有该能力。
+
 ## 问题
 
 Agent Teams 的服务与工具约定仍在变化，但它需要使用真实 Session 日志、subagent 生命周期、工具、示例、快照和仓库检查。用户还需要直接从 npm 安装完整 Team 组合，而无需构建源码 checkout。

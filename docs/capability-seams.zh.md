@@ -392,7 +392,6 @@ flowchart LR
   pkg_subprocess_e2b["subprocess-e2b"]
   pkg_invariants["invariants"]
   svc_invariants["ctx.invariants<br/>Runtime invariant registry"]
-  pkg_experimental_agent_team["experimental-agent-team"]
   pkg_action_cards --> svc_actionCards
   pkg_agent --> svc_agents
   pkg_agent_default_model --> svc_agentDefaultModel
@@ -662,7 +661,6 @@ flowchart LR
   svc_imConnector --> pkg_client_ui_im_connector
   svc_imConnector --> pkg_im_connector_lark
   svc_imConnector --> pkg_im_connector_qq
-  svc_invariants --> pkg_experimental_agent_team
   svc_jobs --> pkg_api_job_controller
   svc_jobs --> pkg_tool_bash
   svc_jobs --> pkg_tool_jobs
@@ -943,6 +941,6 @@ flowchart LR
 | `ctx.liveshareShares` | `service` | [`experimental-liveshare`](../packages/experimental/liveshare) | - | - | - | 以单个 Typert Remote 命名空间发布 owner 分享管理操作，供 owner 客户端面调用；每个方法都委托给同源路由原先使用的同一组操作。 |
 | `ctx.codeRuntime` | `seam` | [`code-runtime`](../packages/code-runtime/code-runtime) | [`code-runtime-worker-thread`](../packages/code-runtime/code-runtime-worker-thread), [`experimental-code-runtime-python`](../packages/experimental/code-runtime-python) | [`api-gateway`](../packages/api/gateway) | - | 针对宿主提供的绑定运行结构化程序；worker-thread 后端是交付实现，实验性 Python 后端注册同一 seam。程序、预算、中止与基底失败在 CodeRunResult 中解析；只有 Service Definition 契约误用才拒绝。 |
 | `ctx.e2b` | `service` | [`e2b`](../packages/e2b/e2b) | - | [`fs-e2b`](../packages/e2b/fs-e2b), [`subprocess-e2b`](../packages/e2b/subprocess-e2b) | - | 经 getSandbox 拥有 E2B 沙箱生命周期；fs-e2b 与 subprocess-e2b 把文件系统与子进程 seam 适配到远程 E2B 沙箱。 |
-| `ctx.invariants` | `core` | [`invariants`](../packages/runtime-diagnostics/invariants) | - | [`experimental-agent-team`](../packages/experimental/agent-team) | - | 包注册自有的运行时不变量；注册表安装每个检查器并报告失败。注册是 effect 作用域的，随注册插件一起 dispose。 |
+| `ctx.invariants` | `core` | [`invariants`](../packages/runtime-diagnostics/invariants) | - | - | - | 包注册自有的运行时不变量；注册表安装每个检查器并报告失败。注册是 effect 作用域的，随注册插件一起 dispose。 |
 
 维护模式：混合模式。服务从 Cordis 声明中发现；接口、实现和消费方角色在 `scripts/gen-doc-graphs.ts` 中分类，并设有完整性守卫。

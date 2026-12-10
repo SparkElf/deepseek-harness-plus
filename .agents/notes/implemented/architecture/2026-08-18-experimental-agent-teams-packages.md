@@ -4,6 +4,8 @@ Status: implemented
 
 English | [中文](2026-08-18-experimental-agent-teams-packages.zh.md)
 
+The experimental Agent Teams packages are retired by [the cluster retirement](2026-12-10-retire-experimental-agent-team-cluster.md); the official team packages own the capability.
+
 ## Problem
 
 Agent Teams needs the real Session log, subagent lifecycle, tools, examples, snapshots, and repository checks while its service and tool contracts continue to change. Users also need to install the complete Team composition from npm without building a source checkout.

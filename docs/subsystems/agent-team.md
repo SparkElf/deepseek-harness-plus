@@ -2,42 +2,33 @@
 
 English | [中文](agent-team.zh.md)
 
-Types shared by the experimental implicit-root Team domain, model tools, and host adapters. The [Agent Teams Agent Note](../../.agents/notes/implemented/feature/2026-08-05-agent-teams.md) owns identity, mailbox, task, and shared-checkout decisions; this page records the literal durable forms from [`packages/experimental/agent-team/src/types.ts`](../../packages/experimental/agent-team/src/types.ts).
+Types shared by the Team domain, model tools, and host adapters. The [Agent Teams Agent Note](../../.agents/notes/implemented/architecture/2026-10-15-agent-teams-as-subagents.md) owns the subagent identity decision; this page records the literal durable forms from [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts).
 
 ## Identity and roster
 
-`TeamId` is the root `SessionId` under a distinct [brand](core.md#branded-ids). `TeamTaskId` is Team-local and monotonically allocated as `task-<n>`; `TeamMessageId` is globally random. A teammate's Session id remains its persistent identity, while `name` is an immutable model/UI label.
+`TeamId` is the root `SessionId` under a distinct [brand](core.md#branded-ids). `TeamTaskId` is Team-local and monotonically allocated as `task-<n>`; `TeamMessageId` identifies one durable peer message.
 
 ```ts type-equiv
-/** Whole durable value written on every teammate lifecycle change. */
+/** Historical roster value written by earlier Team builds on every teammate lifecycle change. */
 interface TeamMemberSnapshot {
   readonly id: SessionId
   readonly name: string
   readonly description: string
-  /** Continuable-subagent provider that created this member. */
   readonly provider: string
   readonly context: 'fresh' | 'fork'
   readonly phase: TeamMemberPhase
-  /** LLM provider route selected for this member; absent on records created before member model selection. */
-  readonly modelProvider?: string
-  /** Provider-owned model id selected for this member; absent on records created before member model selection. */
-  readonly model?: string
-  /** Adapter-owned reasoning effort for {@link model}; absence selects the model's default. */
-  readonly reasoningEffort?: string
-  /** Whether the Lead archived this member; archived members keep their Session, name, and roster slot. */
-  readonly archived?: boolean
   readonly error?: string
 }
 ```
 
-Every member starts in `provisioning` and reaches exactly one terminal roster phase, `active` or `failed`. Runtime `running`/`idle`/`inactive` status is derived separately and never rewrites this record. `archived` is orthogonal to the phase: an archived row leaves default roster reads but keeps its Session, name, and member slot, and archival is terminal. The optional `modelProvider`, `model`, and `reasoningEffort` fields record the durable LLM route; logs written without them remain readable and report only the live Session route.
+Teammates are continuable subagents of the Lead, and the roster snapshot is a historical record. `TeamMemberPhase` is `provisioning`, `active`, or `failed`: continuable children of the Lead are always `active`, while `provisioning` and `failed` appear only in historical roster records.
 
-## Durable mailbox
+## Historical mailbox
 
-The Lead Session first stores the complete queued message. A target receipt is acknowledged only after its pending inbox item or recorded user message is durable, leaving queued-minus-delivered as the recovery mailbox.
+Earlier Team builds stored the complete queued message in the Lead Session and acknowledged a target receipt only after its pending inbox item or recorded user message was durable, leaving queued-minus-delivered as the recovery mailbox. Current sends use the target Agent inbox; the durable mailbox records remain readable.
 
 ```ts type-equiv
-/** One peer message retained until its target Session records it. */
+/** One peer message recorded by the historical Team mailbox. */
 interface TeamMessageSnapshot {
   readonly id: TeamMessageId
   readonly senderId: SessionId
@@ -47,12 +38,10 @@ interface TeamMessageSnapshot {
 }
 ```
 
-Every message attempts Steer delivery. A running target receives it at the nearest step boundary, an idle target starts a turn, and an inactive teammate cold-resumes. Scheduling is not stored in the durable record because callers cannot select another mode.
-
-The target Session keeps message identity and sender attribution on both the pending inbox item and the eventual user message. Folding that source across inbox and history is the target-side de-duplication key; the model-visible framing repeats the id and sender.
+The target Session keeps message identity and sender attribution on both the pending inbox item and the eventual user message.
 
 ```ts type-equiv
-/** Source retained by the target Session for durable mailbox de-duplication. */
+/** Source recorded by a target Session for one historical Team mailbox delivery. */
 interface TeamMessageSource {
   readonly kind: 'team-message'
   readonly teamId: TeamId
@@ -75,16 +64,53 @@ interface TeamTaskSnapshot {
   readonly description: string
   readonly status: TeamTaskStatus
   readonly ownerId?: SessionId
+  /** Immutable agent path captured at assignment; absent on unnamed historical owners. */
+  readonly ownerName?: string
   readonly blockedBy: TeamTaskId[]
   readonly writeScopes: string[]
 }
 ```
 
-`pending` is unstarted or released, `in_progress` carries an owner, `completed` satisfies blockers, and `deleted` is a retained tombstone. Views add owner name, readiness, and write-scope overlap warnings without changing the durable snapshot.
+`pending` is unstarted or released, `in_progress` carries an owner, `completed` satisfies blockers, and `deleted` is a retained tombstone.
 
-## Replay
+```ts type-equiv
+/** Runtime-enriched task view returned to tools and hosts. */
+interface TeamTaskView {
+  readonly id: TeamTaskId
+  readonly revision: number
+  readonly subject: string
+  readonly description: string
+  readonly status: TeamTaskStatus
+  readonly blockedBy: TeamTaskId[]
+  readonly writeScopes: string[]
+  readonly ownerId?: SessionId
+  /** Immutable agent path captured at assignment; absent on unnamed historical owners. */
+  readonly ownerName?: string
+  readonly ready: boolean
+  readonly writeScopeWarnings: string[]
+}
+```
 
-`foldTeam()` replays one root Session into the roster, task board, and queued-minus-delivered mailbox that every Team operation reads. It selects records by `TeamId`, so events inherited by an ordinary fork retain the ancestor id and never enter the new root's state. Session event `seq` and `time` remain the ordering and timing record; Team snapshots do not duplicate them. Roster and task reads reach callers as views; pending mail stays internal to delivery and recovery. The package [README](../../packages/experimental/agent-team/README.md) owns operation, authorization, recovery, and limit behavior.
+Views add readiness and write-scope overlap warnings without changing the durable snapshot.
+
+## Projection
+
+The `agentTeam` projection (state version 7) replays committed Session events incrementally into the saved Team selection and the non-deleted task board. It selects `team/task` records by `TeamId`, so events inherited by an ordinary fork retain the ancestor id and never enter the new root's state; `team/mode` events inside the inherited prefix are excluded from the new root's selection. Session event `seq` and `time` remain the ordering and timing record; Team snapshots do not duplicate them.
+
+```ts type-equiv
+/**
+ * Durable Team state published to browser clients through the Lead Session's
+ * `agentTeam` projection. `failure` names the first rejected persisted Team
+ * record; tasks then stay at the last valid state.
+ */
+interface TeamProjection {
+  readonly enabled: boolean
+  readonly tasks: TeamTaskView[]
+  readonly failure?: string
+}
+```
+
+The package [README](../../packages/team/agent-team/README.md) owns operation, authorization, recovery, and limit behavior.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

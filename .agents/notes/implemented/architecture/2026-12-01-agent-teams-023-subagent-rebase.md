@@ -4,6 +4,8 @@ Status: implemented
 
 English | [中文](2026-12-01-agent-teams-023-subagent-rebase.zh.md)
 
+The fork retention decision is superseded by [the experimental Agent Teams cluster retirement](2026-12-10-retire-experimental-agent-team-cluster.md); the adapter rebase shipped as described.
+
 ## Problem
 
 The experimental Agent Teams packages (`agent-team`, `tool-agent-team`, `agent-team-profile`, `agent-team-web-profile`, `client-ui-agent-team`) were written against the 0.1.6 subagent runtime. The 0.2.3 base removed or reshaped every seam they used: `startContinuable` and `drainContinuableChildren` became `startActivation` and managed activations; `@deepseek-ai/dsh-subagent/internal` disappeared; `ModelSelectionRef` and the two-argument `installModelSelection` became a durable `model/selection` projection plus `ctx.subagents.selectModel`; `agent/session-start` became `agent/created`; `ctx.root` became `ctx[Context.root]`; projection registration became an async `ProjectionHandle` with an immutable `apply`; and the base now mounts the mirror `packages/team/agent-team` service and UI by default.

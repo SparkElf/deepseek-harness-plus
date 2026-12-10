@@ -390,7 +390,6 @@ flowchart LR
   pkg_subprocess_e2b["subprocess-e2b"]
   pkg_invariants["invariants"]
   svc_invariants["ctx.invariants<br/>Runtime invariant registry"]
-  pkg_experimental_agent_team["experimental-agent-team"]
   pkg_action_cards --> svc_actionCards
   pkg_agent --> svc_agents
   pkg_agent_default_model --> svc_agentDefaultModel
@@ -660,7 +659,6 @@ flowchart LR
   svc_imConnector --> pkg_client_ui_im_connector
   svc_imConnector --> pkg_im_connector_lark
   svc_imConnector --> pkg_im_connector_qq
-  svc_invariants --> pkg_experimental_agent_team
   svc_jobs --> pkg_api_job_controller
   svc_jobs --> pkg_tool_bash
   svc_jobs --> pkg_tool_jobs
@@ -941,6 +939,6 @@ flowchart LR
 | `ctx.liveshareShares` | `service` | [`experimental-liveshare`](../packages/experimental/liveshare) | - | - | - | Publishes the owner share-management operations as one Typert Remote namespace that the owner client face calls; every method delegates to the same operations the same-origin routes used. |
 | `ctx.codeRuntime` | `seam` | [`code-runtime`](../packages/code-runtime/code-runtime) | [`code-runtime-worker-thread`](../packages/code-runtime/code-runtime-worker-thread), [`experimental-code-runtime-python`](../packages/experimental/code-runtime-python) | [`api-gateway`](../packages/api/gateway) | - | Runs structured programs against host-provided bindings; the worker-thread backend is the shipped implementation and the experimental Python backend registers the same seam. Program, budget, abort, and substrate failures resolve in CodeRunResult; only Service Definition contract misuse rejects. |
 | `ctx.e2b` | `service` | [`e2b`](../packages/e2b/e2b) | - | [`fs-e2b`](../packages/e2b/fs-e2b), [`subprocess-e2b`](../packages/e2b/subprocess-e2b) | - | Owns the E2B sandbox lifecycle through getSandbox; fs-e2b and subprocess-e2b adapt the filesystem and subprocess seams onto a remote E2B sandbox. |
-| `ctx.invariants` | `core` | [`invariants`](../packages/runtime-diagnostics/invariants) | - | [`experimental-agent-team`](../packages/experimental/agent-team) | - | Packages register owned runtime invariants; the registry installs each checker and reports failures. Registration is effect-scoped and disposed with the registering plugin. |
+| `ctx.invariants` | `core` | [`invariants`](../packages/runtime-diagnostics/invariants) | - | - | - | Packages register owned runtime invariants; the registry installs each checker and reports failures. Registration is effect-scoped and disposed with the registering plugin. |
 
 Maintenance mode: hybrid: services are discovered from Cordis declarations; interface/implementation/consumer roles are classified in `scripts/gen-doc-graphs.ts` with a completeness guard.

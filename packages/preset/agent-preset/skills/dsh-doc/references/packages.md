@@ -146,6 +146,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-client-ui-workflow-run` | no | Durable workflow-run Conversation Node and nested member disclosure for dsh web |
 | `@deepseek-ai/dsh-client-ui-workspace` | no | Workspace picker plugin: one WorkspacePicker registered into the sidebar and empty-state workspace slots |
 
+## code-runtime
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-code-runtime-worker-thread` | yes | Worker-thread implementation of the DeepSeek Harness code-execution seam |
+
 ## compaction
 
 | Package | Config | Description |
@@ -222,6 +228,14 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
 | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
 
+## e2b
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-e2b` | yes | Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters |
+| `@deepseek-ai/dsh-fs-e2b` | no | E2B filesystem implementation for DeepSeek Harness |
+| `@deepseek-ai/dsh-subprocess-e2b` | yes | E2B subprocess implementation for DeepSeek Harness |
+
 ## experimental
 
 | Package | Config | Description |
@@ -252,6 +266,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-experimental-client-ui-forge` | yes | Session panel entries for a Session's change requests, with a worktree option for new Sessions and its Host Remote |
 | `@deepseek-ai/dsh-experimental-client-ui-stats` | no | Per-turn and per-step context, timing, cache, and tool-cost table contributed as an experimental conversation View |
 | `@deepseek-ai/dsh-experimental-client-ui-voice-input` | no | Record speech and insert editable text into the conversation draft |
+| `@deepseek-ai/dsh-experimental-code-runtime-python` | yes | CPython subprocess implementation of the DeepSeek Harness code-execution seam |
 | `@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp` | yes | Experimental computer use through an installed Cua Driver MCP executable |
 | `@deepseek-ai/dsh-experimental-computer-use-cua-driver-native` | no | Experimental computer-use provider embedding the Cua Driver native npm SDK |
 | `@deepseek-ai/dsh-experimental-forge` | yes | Provider-neutral change request registry with shared status polling |
@@ -408,6 +423,18 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 |---|---|---|
 | `@deepseek-ai/dsh-plan-mode` | yes | Logged per-agent plan mode with deployment guidance, a direct slash command, and a user-reviewed exit |
 
+## plus
+
+| Package | Config | Description |
+|---|---|---|
+| `@sparkelf/dsh-bot-agent` | yes | Agent (bot) management for the dsh web client: a sidebar destination with grid cards and a detail form, durable bot entities over storage-domain, a built-in super assistant, and per-bot agent presets that bind a session's composition and avatar |
+| `@sparkelf/dsh-client-ui-skill-center` | yes | Skill center for the dsh web client: browses loaded skills grouped by source, enables or disables model invocation, creates skills, and deletes them into a recoverable trash |
+| `@sparkelf/dsh-plugin-backup` | yes | Full-stack Plus user-data Backup plugin with streamed Host archive routes and Settings UI |
+| `@sparkelf/dsh-plugin-mcp-credentials` | yes | Official MCP client replacement with credential-backed Streamable HTTP Bearer authentication |
+| `@sparkelf/dsh-proactive-toggle` | yes | General settings master switch for the proactive agent: the live proactive.enabled field, its General settings row, and the schedule linkage fallback when the proactive package is absent |
+| `@sparkelf/dsh-web-runtime-compat` | no | Provide the pre-0.2.3 webRuntime service from webStartup for third-party bundles that still inject it |
+| `@sparkelf/dsh-web-search-mixed` | yes | Fallback web search provider for the Plus profile: tries the primary registered provider and falls back to the fallback provider on absence, unavailability, or failure |
+
 ## preset
 
 | Package | Config | Description |
@@ -421,6 +448,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@deepseek-ai/dsh-ptc-runtime-node` | yes | Node PTC execution with async function, REPL, scoped REPL and VM Script evaluators and optional retained state |
+
+## runtime-diagnostics
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-invariants` | yes | Registry service for package-owned DeepSeek Harness runtime invariants |
 
 ## sandbox
 
@@ -598,6 +631,8 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-web-deepseek-api` | yes | DeepSeek Search and Fetch API providers for the DeepSeek Harness web capability seam (ctx.web) |
 | `@deepseek-ai/dsh-web-fetch-http` | yes | Anonymous HTTP(S) fetch provider for the DeepSeek Harness web capability seam (ctx.web) |
 | `@deepseek-ai/dsh-web-search-deepseek` | yes | DeepSeek-backed search provider (native web_search via the Anthropic-compatible API) for the DeepSeek Harness web capability seam (ctx.web) |
+| `@deepseek-ai/dsh-web-search-exa` | yes | Exa-backed search provider for the DeepSeek Harness web capability seam (ctx.web) |
+| `@deepseek-ai/dsh-web-search-perplexity` | yes | Perplexity-backed search provider for the DeepSeek Harness web capability seam (ctx.web) |
 
 ## workflow
 

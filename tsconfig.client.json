@@ -43,10 +43,6 @@
   // in turn. `exclude` wins over `include`, so the test glob above stays broad.
   "exclude": [
     "packages/client/*/tests/**/*.host.*",
-    // Experimental Agent Teams UI overlay tests type-check in tsconfig.experimental-team.client.json:
-    // the overlay and the base mirror both declare Context.remote.agentTeams with different remote
-    // types, so one program cannot see both. The root aggregate keeps the base mirror UI.
-    "packages/experimental/client-ui-agent-team/tests/**"
   ],
   "references": [
     { "path": "./packages/client/ui-action-cards" },
@@ -175,7 +171,6 @@
     { "path": "./packages/client/web" },
     { "path": "./packages/context/file-reference" },
     { "path": "./packages/code-runtime/code-runtime-worker-thread" },
-    { "path": "./packages/experimental/client-ui-agent-team" },
     { "path": "./packages/plus/backup/tsconfig.client.json" },
     { "path": "./packages/plus/bot-agent/tsconfig.client.json" },
     { "path": "./packages/plus/proactive-toggle/tsconfig.client.json" },
