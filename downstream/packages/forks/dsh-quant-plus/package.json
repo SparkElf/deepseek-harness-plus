@@ -66,16 +66,16 @@
     "test:cov": "node --experimental-test-coverage --import tsx --test tests/*.spec.ts"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.2.0-alpha.1",
-    "@deepseek-ai/dsh-tools": "^0.2.3-alpha.2",
-    "@deepseek-ai/dsh-system-prompt": "^0.2.3-alpha.2"
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.2.0-alpha.1",
-    "@deepseek-ai/dsh-tools": "^0.2.3-alpha.2",
-    "@deepseek-ai/dsh-system-prompt": "^0.2.3-alpha.2",
-    "@deepseek-ai/cordis-plugin-loader": "^1.2.0-alpha.1",
-    "@deepseek-ai/cordis-plugin-include": "^1.2.0-alpha.1",
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*",
+    "@deepseek-ai/cordis-plugin-loader": "workspace:~",
+    "@deepseek-ai/cordis-plugin-include": "workspace:~",
     "@types/node": "^24.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"

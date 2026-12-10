@@ -18,7 +18,7 @@
  */
 import { createElement, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Toast, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Toast, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Context } from '../../context-types.ts'
 import type { BetterSidebarService } from '../service.ts'
 import { downloadUrl } from '../api.ts'

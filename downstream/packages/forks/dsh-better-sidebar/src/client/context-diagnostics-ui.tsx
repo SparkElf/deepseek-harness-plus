@@ -18,7 +18,7 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Button, IconCloseOutlineRegular, IconContextInjectionOutlineRegular, IconWarningTriangleOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Context, SidebarSubagentAddress } from '../context-types.ts'
 import {
   createContextDiagnostics,

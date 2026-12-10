@@ -34,7 +34,7 @@ import {
   type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Button, IconCloseFillRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconCloseFillRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createFrameBatcher } from './frame-batcher.ts'
 import { t } from './locales.ts'
 import { useViewportInsetTop } from './viewport-inset.ts'

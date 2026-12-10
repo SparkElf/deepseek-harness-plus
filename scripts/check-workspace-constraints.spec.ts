@@ -6,10 +6,16 @@ import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   isPublicExperimentalPackageDirectory,
+  isExperimentalPackageName,
   PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES,
   EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS,
   LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES,
 } from './experimental-package-policy.ts'
+import {
+  CAPABILITIES,
+  capabilityPatchLayer,
+  OPTIONAL_CAPABILITY_PACKAGES,
+} from '../packages/bundle/plus/src/capabilities.ts'
 import {
   checkDshFamilyVersion,
   checkWorkspaceManifest,
@@ -246,6 +252,42 @@ describe('experimental workspace constraints', () => {
     }], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([
       '@deepseek-ai/dsh: peerDependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
     ])
+  })
+
+  it('allows the Plus bundle to install the capability packages it mounts only when selected', () => {
+    const listed = { '@deepseek-ai/dsh-experimental-prototype': 'workspace:*' }
+    const bundle = {
+      dir: 'packages/bundle/plus',
+      manifest: { name: '@sparkelf/dsh-plus', dependencies: listed, optionalDependencies: listed },
+    } satisfies WorkspaceManifest
+    expect(checkExperimentalDependencyIsolation([experimental, bundle], [], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([])
+    expect(checkExperimentalDependencyIsolation([experimental, bundle], [], [])).toEqual([
+      '@sparkelf/dsh-plus: dependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+      '@sparkelf/dsh-plus: optionalDependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+    ])
+    // A peer would make the capability a requirement of every consumer; an unlisted package stays refused.
+    expect(checkExperimentalDependencyIsolation([experimental, {
+      dir: 'packages/bundle/plus',
+      manifest: { name: '@sparkelf/dsh-plus', peerDependencies: listed },
+    }], [], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([
+      '@sparkelf/dsh-plus: peerDependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+    ])
+    expect(checkExperimentalDependencyIsolation([experimental, {
+      dir: 'packages/bundle/plus',
+      manifest: { name: '@sparkelf/dsh-plus', dependencies: { '@deepseek-ai/dsh-experimental-other': 'workspace:*' } },
+    }], [], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([
+      '@sparkelf/dsh-plus: dependencies.@deepseek-ai/dsh-experimental-other must not reference an experimental package',
+    ])
+  })
+
+  it('declares every experimental package the Plus capability interview mounts', () => {
+    const mounted = new Set<string>()
+    for (const { id } of CAPABILITIES) {
+      for (const match of capabilityPatchLayer({ enabled: [id] }).matchAll(/name: '([^']+)'/g)) {
+        if (isExperimentalPackageName(match[1]!)) mounted.add(match[1]!)
+      }
+    }
+    expect([...mounted].sort()).toEqual([...OPTIONAL_CAPABILITY_PACKAGES].sort())
   })
 
   it('allows development and experimental consumers but rejects the Python release runtime', () => {

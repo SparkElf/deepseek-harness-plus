@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import * as primitives from '@deepseek-ai/dsh-client-ui-primitives'
+import * as primitives from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** The specifier whose named exports the plugin depends on. */
 const PACKAGE = '@deepseek-ai/dsh-client-ui-primitives'

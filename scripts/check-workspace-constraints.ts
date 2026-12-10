@@ -23,6 +23,7 @@ import type { DshBundleManifest } from '../packages/util/package-manifest/src/ty
 import { detailPath } from '../packages/util/plugin-detail/src/document.ts'
 import { bundlePatchFiles } from '../packages/boot/app-boot/src/profile.ts'
 import { OPTIONAL_BUNDLES } from '../packages/util/official-bundles/src/bundles.ts'
+import { OPTIONAL_CAPABILITY_PACKAGES } from '../packages/bundle/plus/src/capabilities.ts'
 import {
   PACKAGE_ASSET_EXPORT,
   PACKAGE_ASSET_EXPORT_TARGET,
@@ -284,6 +285,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // through a hashed chunk. The committed bin.js is the link target pnpm can
   // resolve at install time, before the build produces lib/bin.js.
   '@deepseek-ai/dsh-experimental-webworker-packer': ['bin.js', 'lib/repository-*.js'],
+  // The CPython provider ships the Python sources its subprocess entry runs.
+  '@deepseek-ai/dsh-experimental-code-runtime-python': ['py/**/*.py'],
   // Startup and runtime share the advertised URL parser.
   '@deepseek-ai/dsh-web-app': ['lib/public-url-*.js'],
   // The headless entry and its startup row share the JSON projection code
@@ -698,12 +701,17 @@ const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peer
  * Prevent an official runtime from requiring an experimental package. The dsh installation's `dependencies`
  * may hold the bundles the launcher's `OPTIONAL_BUNDLES` names: shipped switched off, they are not a requirement
  * ([rationale](../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md)).
+ * The Plus bundle's `dependencies` and `optionalDependencies` may likewise hold the experimental packages its
+ * capability interview mounts only when selected (`OPTIONAL_CAPABILITY_PACKAGES`); installed but unmounted,
+ * they are offered options rather than requirements.
  * @param manifests - release, private experimental, and deployment-root manifests.
  * @param optionalBundles - the bundles the installation ships switched off; the launcher's list by default.
+ * @param optionalCapabilityPackages - the experimental packages the Plus bundle ships unmounted; its declared list by default.
  * @returns One error for each forbidden runtime dependency.
  */
 export function checkExperimentalDependencyIsolation(
   manifests: readonly WorkspaceManifest[], optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
+  optionalCapabilityPackages: readonly string[] = OPTIONAL_CAPABILITY_PACKAGES,
 ): string[] {
   const experimentalNames = new Set(manifests
     .filter(entry => experimentalPackageDirectory.test(entry.dir))
@@ -712,13 +720,15 @@ export function checkExperimentalDependencyIsolation(
   const errors: string[] = []
   for (const { dir, manifest } of manifests) {
     if (!standardReleaseMemberDirectory.test(dir) && dir !== 'python/sdk-runtime') continue
-    const offered = manifest.name === '@deepseek-ai/dsh' ? new Set(optionalBundles) : new Set<string>()
+    const offered = manifest.name === '@deepseek-ai/dsh' ? new Set(optionalBundles)
+      : manifest.name === '@sparkelf/dsh-plus' ? new Set(optionalCapabilityPackages)
+      : new Set<string>()
     for (const section of runtimeDependencySections) {
       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
         const experimental = experimentalNames.has(name) || isExperimentalPackageName(name)
           || /^(?:npm:|workspace:)/.test(range) && hasExperimentalPackageReference(range)
         if (!experimental) continue
-        if (section === 'dependencies' && offered.has(name)) continue
+        if ((section === 'dependencies' || section === 'optionalDependencies') && offered.has(name)) continue
         errors.push(`${manifest.name ?? dir}: ${section}.${name} must not reference an experimental package`)
       }
     }

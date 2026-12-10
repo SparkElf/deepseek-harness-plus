@@ -30,9 +30,9 @@
   "license": "MIT",
   "private": false,
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.2"
+    "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@deepseek-ai/cordis": "workspace:~"
   }
 }

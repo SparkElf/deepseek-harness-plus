@@ -65,6 +65,16 @@ export const CAPABILITIES: readonly Capability[] = [
   },
 ]
 
+/**
+ * Experimental packages the capability interview mounts only when selected.
+ * The bundle installs them so enabling a capability needs no fresh resolution,
+ * but no profile row references them until the user opts in, so they are
+ * offered options rather than runtime requirements.
+ */
+export const OPTIONAL_CAPABILITY_PACKAGES: readonly string[] = [
+  '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp',
+]
+
 /** The answers one interview produced. */
 export interface CapabilityAnswers {
   /** Capability ids the user kept selected. */
