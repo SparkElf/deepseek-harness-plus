@@ -540,6 +540,18 @@ describe('SW decrypted-asset CacheStorage (vm)', () => {
     expect(env.sentCount() - sentBaseline).toBe(2)
   })
 
+  it('caches plugin combo bundles (?? URLs) cache-first for offline boot', async () => {
+    const env = makeSwEnv()
+    await swPair(env, env.pair)
+    const url = 'http://localhost/plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=abc123'
+    const first = await swFetch(env, swRequest(url), () => textFrame('module-bundle-v1', 'text/javascript'))
+    expect(first.req.path).toBe('/plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=abc123')
+    const bucket = await bucketName(env.pair)
+    expect(env.cacheLog.put).toContainEqual({ name: bucket, key: url })
+    const second = await swFetch(env, swRequest(url), () => { throw new Error('combo hit must not reach the relay') })
+    expect(await second.response.text()).toContain('module-bundle-v1')
+  })
+
   it('does not cache non-200 or range responses', async () => {
     const env = makeSwEnv()
     await swPair(env, env.pair)
@@ -617,10 +629,12 @@ describe('SW decrypted-asset CacheStorage (vm)', () => {
     expect(env.sentCount()).toBe(sentBefore)
   })
 
-  it('leaves /bridge, /sw.js and /ws on the network (respondWith not called)', () => {
+  it('leaves /bridge pages, /sw.js and /ws on the network (respondWith not called)', () => {
     const env = makeSwEnv()
     let called = 0
-    for (const path of ['/bridge/client.js', '/sw.js', '/ws/client']) {
+    // /bridge/ landing page and API stay on the network; the static bridge
+    // scripts (client.js/socket-client.js/...) are intentionally cached instead.
+    for (const path of ['/bridge/', '/bridge/api/me', '/sw.js', '/ws/client']) {
       env.fire('fetch', { request: swRequest('https://relay.example' + path), respondWith: () => { called += 1 }, waitUntil: () => {} })
     }
     expect(called).toBe(0)

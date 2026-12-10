@@ -21,7 +21,7 @@ const capture = '/tmp/mobile-p1-deliveries.json'
 const store = '/tmp/mobile-p1-relay-users.json'
 for (const file of [capture, store]) rmSync(file, { force: true })
 
-const relay = spawn(resolve(repo, 'node_modules/.bin/tsx'), [resolve(repo, 'tests/fixtures/mobile-p1-relay.mjs'), '8799', capture, store], { cwd: repo, stdio: 'inherit' })
+const relay = spawn(resolve(repo, 'node_modules/.bin/tsx'), [resolve(repo, 'tests/fixtures/mobile-p1-relay.mjs'), '8799', capture, store], { cwd: repo, stdio: 'inherit', env: { ...process.env, MOBILE_BRIDGE_RELAY_DIAGNOSTICS: '1' } })
 const mock = spawn(process.execPath, [resolve(repo, 'tests/fixtures/mobile-p1-mock-llm.mjs'), '3999'], { cwd: repo, stdio: 'inherit' })
 
 async function relayReady() {

@@ -8,20 +8,22 @@ import { createServer } from 'node:http'
 
 const port = Number(process.argv[2] ?? 3999)
 
-// The agent-loop appends injected system-reminder user messages after the real
-// prompt; the script keys off the FIRST user message (the typed prompt).
+// The adapter merges injected system-reminders into the first user message's
+// content array AFTER the typed prompt; the script keys off the FIRST text
+// part only (the typed prompt), never the reminder text.
 function firstUserText(messages) {
   const message = messages.find(m => m.role === 'user')
   if (!message) return ''
   if (typeof message.content === 'string') return message.content
   if (Array.isArray(message.content)) {
-    return message.content.filter(part => part.type === 'text').map(part => part.text ?? '').join(' ')
+    const part = message.content.find(p => p.type === 'text')
+    return part?.text ?? ''
   }
   return ''
 }
 
-function hasToolResult(messages) {
-  return messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === 'tool_result'))
+function toolResultCount(messages) {
+  return messages.filter(message => Array.isArray(message.content) && message.content.some(part => part.type === 'tool_result')).length
 }
 
 function sse(res, events) {
@@ -48,7 +50,20 @@ function toolEvents() {
   return [
     messageStart,
     { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_mock_1', name: 'bash', input: {} } },
-    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"command":"echo mobile-p1-acceptance"}' } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"command":"touch /root/mobile-p1-approval-probe","description":"Mobile P1 acceptance approval probe"}' } },
+    blockStop(0),
+    messageDelta('tool_use'),
+    messageStop,
+  ]
+}
+
+// The retry carries sandbox_permissions + justification: the bash tool resolves
+// the escalation through ctx.approval.request BEFORE executing → approval card.
+function escalationToolEvents() {
+  return [
+    messageStart,
+    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_mock_2', name: 'bash', input: {} } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"command":"touch /root/mobile-p1-approval-probe","description":"Mobile P1 acceptance approval probe","sandbox_permissions":"danger-full-access","justification":"Mobile P1 acceptance approval probe"}' } },
     blockStop(0),
     messageDelta('tool_use'),
     messageStop,
@@ -72,9 +87,12 @@ createServer((req, res) => {
       res.end(JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'mock upstream failure' } }))
       return
     }
-    if (/APPROVE/iu.test(text) && !hasToolResult(messages)) {
-      sse(res, toolEvents())
-      return
+    // workspace-write 自动批准 workspace/临时目录内操作；workspace 外写首次被沙箱拒，
+    // 带 sandbox_permissions 的重试经审批通道触发审批卡片。
+    if (/APPROVE/iu.test(text)) {
+      const results = toolResultCount(messages)
+      if (results === 0) { sse(res, toolEvents()); return }
+      if (results === 1) { sse(res, escalationToolEvents()); return }
     }
     sse(res, textEvents('移动 P1 验收完成。'))
   })

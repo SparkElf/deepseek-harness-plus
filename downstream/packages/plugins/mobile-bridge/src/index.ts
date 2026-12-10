@@ -971,6 +971,8 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       if (reason === 'completed') pushNotify('turn-done', { sessionId: String(session.id), turn: event.data.turn, reason })
       else if (reason === 'error') pushNotify('turn-failed', { sessionId: String(session.id), turn: event.data.turn, reason })
     })
+    // 瀑布观察员必须前置且全局：SDK 应答者会 claim 请求（不调 next()）短路后续监听，
+    // 普通注册排在其后则收不到；prepend+global 保证通知先于裁决发出。
     const offApproval = ctx.on('approval/request', (request, next) => {
       if (request.agent.session.header.origin !== 'subagent') {
         pushNotify('approval-needed', {
@@ -980,7 +982,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
         })
       }
       return next()
-    })
+    }, { prepend: true, global: true })
     return () => {
       offSession()
       offApproval()
