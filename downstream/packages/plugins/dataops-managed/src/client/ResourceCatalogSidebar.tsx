@@ -10,7 +10,8 @@
  * @module client/ResourceCatalogSidebar
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type JSX } from 'react'
+import { tabUrl } from './tab-url.ts'
 
 export interface ResourceFilter {
   scope: 'all' | 'favorites' | 'pinned' | 'catalogNode'
@@ -119,10 +120,10 @@ export function ResourceCatalogSidebar({ onFilter }: { onFilter: (filter: Resour
     const load = async (): Promise<boolean> => {
       try {
         const [treeResponse, listResponse, favoriteResponse, pinnedResponse] = await Promise.all([
-          fetch('/integrations/dataops/resources/folder-tree', { headers: { accept: 'application/json' } }),
-          fetch('/integrations/dataops/resources?page=1&pageSize=100', { headers: { accept: 'application/json' } }),
-          fetch('/integrations/dataops/resources/favorites?page=1&pageSize=100', { headers: { accept: 'application/json' } }),
-          fetch('/integrations/dataops/resources/pinned?page=1&pageSize=100', { headers: { accept: 'application/json' } }),
+          fetch(tabUrl('/integrations/dataops/resources/folder-tree'), { headers: { accept: 'application/json' } }),
+          fetch(tabUrl('/integrations/dataops/resources?page=1&pageSize=100'), { headers: { accept: 'application/json' } }),
+          fetch(tabUrl('/integrations/dataops/resources/favorites?page=1&pageSize=100'), { headers: { accept: 'application/json' } }),
+          fetch(tabUrl('/integrations/dataops/resources/pinned?page=1&pageSize=100'), { headers: { accept: 'application/json' } }),
         ])
         if (!live) return false
         if (!treeResponse.ok) throw new Error('HTTP ' + String(treeResponse.status))
@@ -190,7 +191,7 @@ export function ResourceCatalogSidebar({ onFilter }: { onFilter: (filter: Resour
     // changing the active filter.
     setOpenKeys((previous) => new Set(previous).add(node.id))
     try {
-      const response = await fetch('/integrations/dataops/resources?catalogNodeId=' + String(node.id) + '&page=1&pageSize=100', { headers: { accept: 'application/json' } })
+      const response = await fetch(tabUrl('/integrations/dataops/resources?catalogNodeId=' + String(node.id) + '&page=1&pageSize=100'), { headers: { accept: 'application/json' } })
       if (!response.ok) return
       const page = await response.json() as ListResponse
       onFilter({ scope: 'catalogNode', nodeId: node.id, ids: (page.items ?? []).map((row) => row.id) })

@@ -349,6 +349,7 @@ const QUERY_SKILL = {
   name: QUERY_SKILL_NAME,
   description:
     '用户问数、取数、查数据、要报表时使用。包含选表策略（优先总表；有地域区分时先大后小）、取数前与用户确认资源清单、以及超时时主动分批次。',
+  summary: '自然语言问数取数与报表查询',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: QUERY_SKILL_NAME,
   source: 'bundled',
@@ -383,6 +384,7 @@ const COLLECT_SKILL = {
   name: COLLECT_SKILL_NAME,
   description:
     '把表格 / Excel / CSV 建成可问数的数据资源，或把新表格追加到已有资源时使用。包含新建与追加的分岔、计划确认、建表写入、权限入口和结果汇报；确认计划前绝不建表。',
+  summary: '把表格/Excel/CSV 建成可问数的数据资源',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: COLLECT_SKILL_NAME,
   source: 'bundled',
@@ -404,6 +406,7 @@ const CONNECTOR_SKILL = {
   metadata: { permissions: [CONNECTOR_SKILL_PERMISSION] },
   description:
     '从接口文档（OpenAPI / Swagger / 接口说明）创建 API Connector 并导入为接口资源时使用。包含文档解析、导入粒度判断、资源命名与目录治理、GenUI 预览和用户确认后才导入的流程。',
+  summary: '从接口文档创建 API Connector 并导入接口资源',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: CONNECTOR_SKILL_NAME,
   source: 'bundled',
@@ -427,6 +430,7 @@ const GOVERNANCE_SKILL_ROOT = fileURLToPath(new URL('../skills/dataops-governanc
 const GOVERNANCE_SKILL = {
   name: GOVERNANCE_SKILL_NAME,
   description: '管理员/超管导入资源、维护资源/列/指标/血缘与可见性、查询全量平台元数据时使用。',
+  summary: '管理员导入资源、维护元数据与可见性',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: GOVERNANCE_SKILL_NAME,
   source: 'bundled',
@@ -448,6 +452,7 @@ const SYNONYM_SKILL_ROOT = fileURLToPath(new URL('../skills/dataops-synonym-gove
 const SYNONYM_SKILL = {
   name: SYNONYM_SKILL_NAME,
   description: '超管维护资源检索的同义词组：从数据目录自底向上抽词、判定等价、确认后写入。',
+  summary: '维护资源检索的同义词组',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: SYNONYM_SKILL_NAME,
   source: 'bundled',
@@ -469,6 +474,7 @@ const METADATA_OPTIMIZER_SKILL_ROOT = fileURLToPath(new URL('../skills/dataops-m
 const METADATA_OPTIMIZER_SKILL = {
   name: METADATA_OPTIMIZER_SKILL_NAME,
   description: '盘点资源/列/指标/血缘，识别命名、口径、冗余与缺失问题，生成治理提案并预览影响。',
+  summary: '盘点元数据并生成治理提案',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: METADATA_OPTIMIZER_SKILL_NAME,
   source: 'bundled',
@@ -503,6 +509,7 @@ const PREFECT_SCRIPT_SKILL = {
   metadata: { permissions: ['automation:workflow:create'] },
   description:
     '用纯 Prefect Python（@flow/@task）编写 DataOps 工作流定义、发布部署并运行；通过 workflow_query / workflow_definition / workflow_deployment / workflow_run_control 操作时使用。',
+  summary: '编写并发布 Prefect 工作流',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: PREFECT_SCRIPT_SKILL_NAME,
   source: 'bundled',
@@ -537,6 +544,7 @@ const BROWSER_SKILL = {
   name: BROWSER_SKILL_NAME,
   description:
     '浏览器自动化总入口。抓取网页/大屏/表格、登录后取数、或用用户本地 Chrome/Edge 操作内网系统时使用。默认工作区 Playwright headless；只有用户明确要求本地浏览器、已登录 Chrome 或 Companion 才走 Browser Bridge。包含 headless、Companion 桥接与旧 Chrome 安装排查三套按需参考。',
+  summary: '浏览器自动化：headless 抓取与本地 Companion 桥接',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: BROWSER_SKILL_NAME,
   source: 'bundled',
@@ -563,6 +571,7 @@ const PROVISIONING_SKILL = {
   metadata: { permissions: ['skill:manage'] },
   description:
     '给指定用户或部门批量分配技能时使用。先预览部门+子部门、受影响用户数与覆盖/冲突，用户明确确认后才绑定或应用；部门绑定只改配置，现有用户需 apply 才生效。',
+  summary: '按用户/部门批量分配技能',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: PROVISIONING_SKILL_NAME,
   source: 'bundled',
@@ -657,6 +666,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.skills.registerProvider(() => governanceSkillProvider)
   ctx.skills.registerProvider(() => synonymSkillProvider)
   ctx.skills.registerProvider(() => metadataOptimizerSkillProvider)
+  // The analysis skill that uses this query skill as its execution layer is owned by
+  // @sparkelf/dsh-data-insight, mounted separately so personal editions keep the
+  // methodology without this managed integration.
   ctx.skills.registerProvider(() => connectorSkillProvider)
   ctx.skills.registerProvider(() => prefectScriptSkillProvider)
   ctx.skills.registerProvider(() => provisioningSkillProvider)

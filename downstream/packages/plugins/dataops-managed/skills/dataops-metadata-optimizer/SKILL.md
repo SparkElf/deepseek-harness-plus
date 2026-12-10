@@ -1,5 +1,6 @@
 ---
 name: dataops-metadata-optimizer
+summary: 盘点元数据并生成治理提案
 description: 用户要求优化元数据、补标注、让 AI 自己发现数据规律、提升问数准确率或速度时使用；扫描资源/列/指标/血缘，提出有证据的标注改进，preview 后 apply，并对比前后效果。
 ---
 

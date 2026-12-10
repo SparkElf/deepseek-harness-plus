@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { tabUrl } from './tab-url.ts'
 
 /** One resource row as `/api/resources` returns it. */
 interface ResourceRow {
@@ -147,9 +148,9 @@ export function ResourceListPanel({
       const params = new URLSearchParams({ page: '1', pageSize: '60' })
       if (query.trim() !== '') params.set('keyword', query.trim())
       const [listResponse, favoriteResponse, pinnedResponse] = await Promise.all([
-        fetch('/integrations/dataops/resources?' + params.toString(), { headers: { accept: 'application/json' } }),
-        fetch('/integrations/dataops/resources/favorites?page=1&pageSize=100', { headers: { accept: 'application/json' } }),
-        fetch('/integrations/dataops/resources/pinned?page=1&pageSize=100', { headers: { accept: 'application/json' } }),
+        fetch(tabUrl('/integrations/dataops/resources?' + params.toString()), { headers: { accept: 'application/json' } }),
+        fetch(tabUrl('/integrations/dataops/resources/favorites?page=1&pageSize=100'), { headers: { accept: 'application/json' } }),
+        fetch(tabUrl('/integrations/dataops/resources/pinned?page=1&pageSize=100'), { headers: { accept: 'application/json' } }),
       ])
       const listPayload = await listResponse.json() as ResourceListResponse
       if (!listResponse.ok) throw new Error(listPayload.error ?? 'HTTP ' + String(listResponse.status))
@@ -194,7 +195,7 @@ export function ResourceListPanel({
   const togglePreference = useCallback(async (id: number, kind: 'favorite' | 'pin'): Promise<void> => {
     const current = kind === 'favorite' ? favorites.has(id) : pinned.has(id)
     try {
-      const response = await fetch('/integrations/dataops/resources/' + String(id) + '/' + kind, {
+      const response = await fetch(tabUrl('/integrations/dataops/resources/' + String(id) + '/' + kind), {
         method: current ? 'DELETE' : 'PUT',
         headers: { accept: 'application/json' },
       })
@@ -220,7 +221,7 @@ export function ResourceListPanel({
     setDetailLoading(true)
     setDetailError(null)
     try {
-      const response = await fetch('/integrations/dataops/resources/' + String(row.id), { headers: { accept: 'application/json' } })
+      const response = await fetch(tabUrl('/integrations/dataops/resources/' + String(row.id)), { headers: { accept: 'application/json' } })
       const payload = await response.json() as { resource?: ResourceRow; error?: string }
       if (!response.ok || payload.resource === undefined) throw new Error(payload.error ?? 'HTTP ' + String(response.status))
       setSelected(payload.resource)

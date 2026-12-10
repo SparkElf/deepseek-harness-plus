@@ -9,7 +9,9 @@
  * service and MCP client that fail, and assert the routes still came up.
  */
 
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { apply } from '../src/index.ts'
 import type { Config } from '../src/index.ts'
@@ -153,6 +155,25 @@ describe('apply', () => {
     expect((await provider.list())[0]?.name).toBe('dataops-query')
     const skill = await provider.get()
     expect(skill.content).toContain('取数')
+  })
+
+  it('leaves the analysis skill to its own carrier and keeps the cooperation cross-reference', async () => {
+    // The analysis methodology is owned by @sparkelf/dsh-data-insight so personal editions
+    // mount it without this integration; registering it here again would duplicate the
+    // provider name in profiles that mount both.
+    const registered: Array<{ name: string }> = []
+    const { context } = contextWith(true)
+    ;(context as { skills: { registerProvider: (fn: () => unknown) => () => void } }).skills.registerProvider =
+      (provider: () => unknown) => { registered.push(provider() as { name: string }); return () => undefined }
+
+    await apply(context as never, CONFIG)
+
+    expect(registered.map((item) => item.name)).not.toContain('data-insight-analysis')
+    expect(existsSync(fileURLToPath(new URL('../skills/data-insight-analysis', import.meta.url)))).toBe(false)
+    // The query skill keeps its side of the cooperation contract the analysis skill cites.
+    const querySkill = await readFile(new URL('../skills/dataops-query/SKILL.md', import.meta.url), 'utf8')
+    expect(querySkill).toContain('## 与 data-insight-analysis 技能的协同')
+    expect(querySkill).toContain('取数执行层')
   })
 
   it('answers the limits route rather than failing when the credential was rejected', async () => {

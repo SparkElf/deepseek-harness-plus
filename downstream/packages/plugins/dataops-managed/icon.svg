@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <rect width="36" height="36" rx="8" fill="#11151C"/>
+  <g transform="translate(6 5) scale(0.444)" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round" fill="none">
+    <g transform="translate(15 0)">
+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
+    </g>
+    <g transform="translate(0 16)">
+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
+    </g>
+    <g transform="translate(30 16)">
+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
+    </g>
+    <g transform="translate(15 27)">
+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
+    </g>
+  </g>
+</svg>

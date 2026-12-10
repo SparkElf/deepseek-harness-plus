@@ -1,5 +1,6 @@
 ---
 name: dataops-governance
+summary: 管理员导入资源、维护元数据与可见性
 description: 管理员/超管使用的正常数据治理技能：导入资源、写资源/列/指标/血缘、查全量平台元数据。普通用户问“我的资源/可申请资源”走 dataops-query 的 metadata-query，不用本技能。
 ---
 

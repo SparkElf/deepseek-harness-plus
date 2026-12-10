@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { AuthState } from '../auth-state.ts'
+import { tabUrl } from './tab-url.ts'
 
 /** How often to re-read the observed auth state. */
 const POLL_MS = 15_000
@@ -38,7 +39,7 @@ interface AuthStateReply {
  */
 const readAuthState = async (): Promise<AuthState | undefined> => {
   try {
-    const response = await fetch(new URL('/integrations/dataops/auth-state', window.location.origin), {
+    const response = await fetch(new URL(tabUrl('/integrations/dataops/auth-state'), window.location.origin), {
       credentials: 'same-origin',
     })
     if (!response.ok) return undefined

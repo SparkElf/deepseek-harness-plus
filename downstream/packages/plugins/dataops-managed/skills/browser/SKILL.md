@@ -1,5 +1,6 @@
 ---
 name: browser
+summary: 浏览器自动化：headless 抓取与本地 Companion 桥接
 description: 浏览器自动化总入口。抓取网页/大屏/表格、登录后取数、或用用户本地 Chrome/Edge 操作内网系统时使用。默认工作区 Playwright headless；只有用户明确要求本地浏览器、已登录 Chrome 或 Companion 才走 Browser Bridge。包含 headless、Companion 桥接与旧 Chrome 安装排查三套按需参考。
 ---
 

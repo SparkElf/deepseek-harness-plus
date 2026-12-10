@@ -1,5 +1,6 @@
 ---
 name: dataops-collect
+summary: 把表格/Excel/CSV 建成可问数的数据资源
 description: 把表格 / Excel / CSV 建成可问数的数据资源，或把新表格追加到已有资源时使用。计划由当前会话模型生成，DataOps 只做确定性校验与执行；校验并确认计划前绝不建表。
 ---
 
