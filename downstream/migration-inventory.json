@@ -3,15 +3,15 @@
   "sourceRepository": "SparkElf/dsh-plugins-plus",
   "targetRepository": "SparkElf/deepseek-harness-plus",
   "targetRoot": "downstream/packages/plugins",
-  "generatedAt": "2026-11-26T03:59:14.387Z",
+  "generatedAt": "2026-12-10T05:29:08.000Z",
   "packages": [
     {
       "name": "@sparkelf/dsh-api-client",
-      "version": "0.5.3",
+      "version": "0.5.5",
       "sourcePath": "dsh-plugins-plus/packages/api-client",
       "targetPath": "downstream/packages/plugins/api-client",
       "hasBuild": true,
-      "hasTests": true,
+      "hasTests": false,
       "status": "migrated"
     },
     {
@@ -29,7 +29,7 @@
       "sourcePath": "dsh-plugins-plus/packages/chart",
       "targetPath": "downstream/packages/plugins/chart",
       "hasBuild": true,
-      "hasTests": true,
+      "hasTests": false,
       "status": "migrated",
       "blockedReason": "client slot/locale typings plus test harness imports an older cordis-plugin-loader/cosmokit API; requires real client and test-harness migration"
     },
@@ -62,7 +62,7 @@
     },
     {
       "name": "@sparkelf/dsh-dataops-im",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "sourcePath": "dsh-plugins-plus/packages/dataops-im",
       "targetPath": "downstream/packages/plugins/dataops-im",
       "hasBuild": true,
@@ -71,7 +71,7 @@
     },
     {
       "name": "@sparkelf/dsh-dataops-integration",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "sourcePath": "dsh-plugins-plus/packages/dataops-integration",
       "targetPath": "downstream/packages/plugins/dataops-integration",
       "hasBuild": true,
@@ -99,7 +99,7 @@
     },
     {
       "name": "@sparkelf/dsh-group-chat",
-      "version": "0.5.12",
+      "version": "0.5.13",
       "sourcePath": "dsh-plugins-plus/packages/group-chat",
       "targetPath": "downstream/packages/plugins/group-chat",
       "hasBuild": true,
@@ -115,24 +115,24 @@
       "hasTests": true,
       "status": "excluded",
       "blockedReason": "source reconstructed from lib/*.js, but projection tests fail against the current DSH session fold; requires real projection API migration",
-      "excludedReason": "not in any shipped Plus profile; kept only for legacy image/hoist replay compatibility; source tree has no src, so it is archived with dsh-plugins-plus instead of migrated"
+      "excludedReason": "not in any shipped Plus profile; kept only for legacy image/hoist replay compatibility; source tree has no src. Content synced from dsh-plugins-plus@fa2d435 on 2026-12-10 but remains excluded from build/publish."
     },
     {
       "name": "@sparkelf/dsh-kb-citation",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "sourcePath": "dsh-plugins-plus/packages/kb-citation",
       "targetPath": "downstream/packages/plugins/kb-citation",
       "hasBuild": true,
-      "hasTests": true,
+      "hasTests": false,
       "status": "migrated"
     },
     {
       "name": "@sparkelf/dsh-knowledge-base",
-      "version": "0.6.3",
+      "version": "0.6.78",
       "sourcePath": "dsh-plugins-plus/packages/knowledge-base",
       "targetPath": "downstream/packages/plugins/knowledge-base",
       "hasBuild": true,
-      "hasTests": true,
+      "hasTests": false,
       "status": "migrated"
     },
     {
@@ -141,30 +141,30 @@
       "sourcePath": "dsh-plugins-plus/packages/mineru",
       "targetPath": "downstream/packages/plugins/mineru",
       "hasBuild": true,
-      "hasTests": true,
+      "hasTests": false,
       "status": "migrated"
     },
     {
       "name": "@sparkelf/dsh-mobile-bridge",
-      "version": "0.2.18",
+      "version": "0.2.22",
       "sourcePath": "dsh-plugins-plus/packages/mobile-bridge",
       "targetPath": "downstream/packages/plugins/mobile-bridge",
+      "hasBuild": true,
+      "hasTests": false,
+      "status": "migrated"
+    },
+    {
+      "name": "@sparkelf/dsh-mobile-bridge-server",
+      "version": "0.2.13",
+      "sourcePath": "dsh-plugins-plus/packages/mobile-bridge-server",
+      "targetPath": "downstream/packages/plugins/mobile-bridge-server",
       "hasBuild": true,
       "hasTests": true,
       "status": "migrated"
     },
     {
-      "name": "@sparkelf/dsh-mobile-bridge-server",
-      "version": "0.2.8",
-      "sourcePath": "dsh-plugins-plus/packages/mobile-bridge-server",
-      "targetPath": "downstream/packages/plugins/mobile-bridge-server",
-      "hasBuild": false,
-      "hasTests": true,
-      "status": "migrated"
-    },
-    {
       "name": "@sparkelf/dsh-ocr",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "sourcePath": "dsh-plugins-plus/packages/ocr",
       "targetPath": "downstream/packages/plugins/ocr",
       "hasBuild": true,
@@ -173,7 +173,7 @@
     },
     {
       "name": "@sparkelf/dsh-office-viewer-fonts",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "sourcePath": "dsh-plugins-plus/packages/office-viewer-fonts",
       "targetPath": "downstream/packages/plugins/office-viewer-fonts",
       "hasBuild": true,
@@ -183,11 +183,11 @@
     },
     {
       "name": "@sparkelf/dsh-officecli",
-      "version": "0.2.3",
+      "version": "0.3.3",
       "sourcePath": "dsh-plugins-plus/packages/officecli",
       "targetPath": "downstream/packages/plugins/officecli",
       "hasBuild": true,
-      "hasTests": true,
+      "hasTests": false,
       "status": "migrated"
     },
     {
@@ -195,7 +195,7 @@
       "version": "0.1.1",
       "sourcePath": "dsh-plugins-plus/packages/ping",
       "targetPath": "downstream/packages/plugins/ping",
-      "hasBuild": false,
+      "hasBuild": true,
       "hasTests": true,
       "status": "migrated"
     },
@@ -230,7 +230,7 @@
     },
     {
       "name": "@sparkelf/dsh-ssh-manager",
-      "version": "0.7.5",
+      "version": "0.7.6",
       "sourcePath": "dsh-plugins-plus/packages/ssh-manager",
       "targetPath": "downstream/packages/plugins/ssh-manager",
       "hasBuild": true,
@@ -239,7 +239,7 @@
     },
     {
       "name": "@sparkelf/dsh-task-bus",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "sourcePath": "dsh-plugins-plus/packages/task-bus",
       "targetPath": "downstream/packages/plugins/task-bus",
       "hasBuild": true,
@@ -251,6 +251,51 @@
       "version": "0.1.2",
       "sourcePath": "dsh-plugins-plus/packages/workbench-vault",
       "targetPath": "downstream/packages/plugins/workbench-vault",
+      "hasBuild": true,
+      "hasTests": false,
+      "status": "migrated"
+    },
+    {
+      "name": "@sparkelf/dsh-data-insight",
+      "version": "0.1.4",
+      "sourcePath": "dsh-plugins-plus/packages/data-insight",
+      "targetPath": "downstream/packages/plugins/data-insight",
+      "hasBuild": true,
+      "hasTests": true,
+      "status": "migrated"
+    },
+    {
+      "name": "@sparkelf/dsh-dolphinscheduler",
+      "version": "0.1.1",
+      "sourcePath": "dsh-plugins-plus/packages/dolphinscheduler",
+      "targetPath": "downstream/packages/plugins/dolphinscheduler",
+      "hasBuild": true,
+      "hasTests": true,
+      "status": "migrated"
+    },
+    {
+      "name": "@sparkelf/dsh-frontend-dev",
+      "version": "0.1.2",
+      "sourcePath": "dsh-plugins-plus/packages/frontend-dev-skills",
+      "targetPath": "downstream/packages/plugins/frontend-dev-skills",
+      "hasBuild": true,
+      "hasTests": true,
+      "status": "migrated"
+    },
+    {
+      "name": "@sparkelf/dsh-proactive-agent",
+      "version": "0.1.8",
+      "sourcePath": "dsh-plugins-plus/packages/proactive-agent",
+      "targetPath": "downstream/packages/plugins/proactive-agent",
+      "hasBuild": true,
+      "hasTests": true,
+      "status": "migrated"
+    },
+    {
+      "name": "@sparkelf/dsh-system-patrol",
+      "version": "0.1.0",
+      "sourcePath": "dsh-plugins-plus/packages/system-patrol",
+      "targetPath": "downstream/packages/plugins/system-patrol",
       "hasBuild": true,
       "hasTests": true,
       "status": "migrated"
