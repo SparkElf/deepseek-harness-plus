@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.256",
+  "version": "0.2.9-alpha.257",
   "publishConfig": {
     "access": "public"
   },
@@ -459,21 +459,6 @@
           },
           "file": "./patches/session-controller-image-downgrade-and-tool-visibility.patch",
           "retireWhen": "上游 dsh-api-session-controller 支持非视觉模型图片降级与按模型能力裁剪工具面后退役"
-        },
-        {
-          "id": "session-export-chinese",
-          "dsh": ">=0.2.2-alpha.2",
-          "target": {
-            "kind": "dsh-source",
-            "packages": [
-              "@deepseek-ai/dsh-session-log-export"
-            ],
-            "paths": [
-              "packages/session-query/session-log-export/"
-            ]
-          },
-          "file": "./patches/session-export-chinese.patch",
-          "retireWhen": "官方简体中文导出文案统一后退役"
         },
         {
           "id": "session-format-legacy-restart",

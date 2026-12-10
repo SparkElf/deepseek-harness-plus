@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "plus": {
     "name": "@sparkelf/dsh-plus",
-    "version": "0.2.9-alpha.256"
+    "version": "0.2.9-alpha.257"
   },
   "upstreamLock": "upstream.lock.json",
   "profile": {
