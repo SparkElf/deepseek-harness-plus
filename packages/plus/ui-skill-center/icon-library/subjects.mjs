@@ -194,6 +194,15 @@ const SUBJECTS = {
       `<rect x="24" y="10" width="5" height="20" rx="1.6" fill="url(#${p}-bar)"/>` +
       `<path d="M7 16l9-6 8 3 7-7" stroke="url(#${p}-arrow)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   }),
+  // Four rounded bars with progressive height and hue (data analysis).
+  bars: (p) => ({
+    defs: grad(`${p}-a`, [7.25, 20, 7.25, 31], HUES.teal) + grad(`${p}-b`, [15.25, 15, 15.25, 31], HUES.sky) + grad(`${p}-c`, [23.25, 10, 23.25, 31], [stop('0%', '#A5B4FC'), stop('100%', '#4F46E5')]) + grad(`${p}-d`, [31.25, 5, 31.25, 31], [stop('0%', '#D8B4FE'), stop('100%', '#9333EA')]),
+    body:
+      `<rect x="4" y="20" width="6.5" height="11" rx="3" fill="url(#${p}-a)"/>` +
+      `<rect x="12" y="15" width="6.5" height="16" rx="3" fill="url(#${p}-b)"/>` +
+      `<rect x="20" y="10" width="6.5" height="21" rx="3" fill="url(#${p}-c)"/>` +
+      `<rect x="28" y="5" width="6.5" height="26" rx="3" fill="url(#${p}-d)"/>`,
+  }),
   // A play button in a rounded screen (course / video).
   play: (p, hue) => ({
     defs: grad(`${p}-screen`, [18, 6, 18, 30], hue),
@@ -423,6 +432,7 @@ const GRADIENT_PLAN = {
   'wsl-disk-reclaim': { subject: 'disk', hue: 'sky' },
   // Bundled skills needing a per-skill mark distinct from the package icon.
   'data-dashboard': { subject: 'dashboard', hue: 'indigo', accent: 'amber' },
+  'data-insight-analysis': { subject: 'bars' },
   'design-md-spec': { subject: 'pen', hue: 'purple', accent: 'sky' },
   'extract-design-md': { subject: 'search', hue: 'magenta' },
   'modern-web-guidance': { subject: 'frontend', hue: 'cyan', accent: 'blue' },
@@ -435,7 +445,6 @@ const REUSE = {
   word: 'downstream/packages/plugins/officecli/skills/word/icon.svg',
   pptx: 'downstream/packages/plugins/officecli/skills/pptx/icon.svg',
   memory: 'downstream/packages/plugins/knowledge-base/skills/memory/icon.svg',
-  'data-insight-analysis': 'downstream/packages/plugins/data-insight/skills/data-insight-analysis/icon.svg',
   book: 'downstream/packages/plugins/knowledge-base/icon.svg',
   'skill-authoring': 'packages/plus/ui-skill-center/skills/skill-authoring/icon.svg',
 }

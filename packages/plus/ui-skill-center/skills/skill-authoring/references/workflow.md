@@ -74,6 +74,8 @@ pnpm run test:docs                                  # doc-quick 综合（pairing
 
 1. **bump**：包 package.json 版本 +1（alpha 序列）；同包多工协调顺序，后工 rebase 先工合入后的 master 再 bump。
 2. **构建 + 发布**：`node scripts/release/plugins/publish-package.mjs --dir packages/plus/<pkg> --tag alpha [--dry-run]`——npm pack 产物即审查单元，校验 tarball 完整才 publish；registry 必须官方源（脚本处理），发布后 `npm view <pkg> version --registry https://registry.npmjs.org` 确认。
+
+   **构建新鲜度（防陈旧包）**：无 prepack 的包（如 ui-skill-center）tsdown 的 host entry 是 `lib/types/index.js`（tsc 产物）——rebase/合并他人改动后必须先重跑 `tsc-compat -b <pkg>/tsconfig.json` 刷新 lib/types，再 tsdown，否则 bundle 打进旧源码。发布前对产物 grep 本次与依赖改动的关键符号（如 `readSkillIcon`）并核对 tarball 文件清单；版本号顺序正确不代表产物内容正确。publish-package.mjs 的 tarball 校验只证结构完整不证符号新鲜，ui-skill-center 的 prepublishOnly freshness gate（`packages/plus/ui-skill-center/scripts/assert-publish-freshness.mjs`）把该断言固化进发布门。
 3. **pin**：`packages/bundle/plus/package.json` 的 `dshPlus.profile.dependencies` 里把该包版本指到新版（editions 的 packages 清单只列包名不带版本，核对三 edition 都含该包即可）。
 4. **PR**：中文 commit、显式路径（禁 `git add -A`/`-am`）、不 force；master 服务端保护（PR + 加权批准 2 分 + 状态检查），作者不能自批；非平凡改动同 PR 带 Agent Note。
 5. 合入后部署推进是**独立步骤**（镜像构建 → pin 守卫 → switch → 单次重启），不在本技能范围，走 `dsh-promote-deployment`；本技能到「npm 可装 + pin PR」为止，不碰运行态。

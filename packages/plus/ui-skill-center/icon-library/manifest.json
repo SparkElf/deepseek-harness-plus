@@ -1054,6 +1054,19 @@
       "bytes": 996
     },
     {
+      "id": "gradients:data-insight-analysis",
+      "kind": "gradient",
+      "file": "gradients/data-insight-analysis.svg",
+      "skills": [
+        "data-insight-analysis"
+      ],
+      "source": "original-gradient",
+      "license": "MIT",
+      "subject": "bars",
+      "sha256": "d856b880b143d36aa188bf1520d78af7340d33aea41e1fbe29f02570ae222aa2",
+      "bytes": 1309
+    },
+    {
       "id": "gradients:design-md-spec",
       "kind": "gradient",
       "file": "gradients/design-md-spec.svg",
@@ -1152,20 +1165,6 @@
       "reuse": "memory",
       "sha256": "c28c983f2e4db9f1b7a1134ab2e387de4950220e231100a82031ceeedbec1a80",
       "bytes": 1406
-    },
-    {
-      "id": "gradients:data-insight-analysis",
-      "kind": "gradient",
-      "file": "gradients/data-insight-analysis.svg",
-      "skills": [
-        "data-insight-analysis"
-      ],
-      "source": "reuse-master",
-      "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/data-insight/skills/data-insight-analysis/icon.svg",
-      "license": "MIT",
-      "reuse": "data-insight-analysis",
-      "sha256": "e166311c44fa0c292db6f85f5445918dc91877d7b6f25bb9c1ac080828379754",
-      "bytes": 1691
     },
     {
       "id": "gradients:skill-authoring",
