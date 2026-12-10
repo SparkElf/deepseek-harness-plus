@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>DSH shell smoke</title>
+<body>
+<pre id="out">waiting for window.dshNative…</pre>
+<script>
+// 冒烟夹具：走 window.dshNative 全端口往返，结果 POST 回 serve.mjs 断言。不进 APK。
+function waitForBridge(timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var started = Date.now();
+    (function poll() {
+      if (window.dshNative && typeof window.dshNative.request === "function") return resolve();
+      if (Date.now() - started > timeoutMs) return reject(new Error("window.dshNative not installed within " + timeoutMs + "ms"));
+      setTimeout(poll, 100);
+    })();
+  });
+}
+function settle(promise) {
+  return promise.then(function (result) { return { result: result }; }, function (error) { return { error: error }; });
+}
+async function main() {
+  await waitForBridge(20000);
+  var n = window.dshNative;
+  var results = {
+    protocolVersion: n.protocolVersion,
+    onType: typeof n.on,
+    getInfo: await settle(n.request("app.getInfo")),
+    pushRegister: await settle(n.request("push.register")),
+    certAvailable: await settle(n.request("cert.available")),
+    certSignNoParams: await settle(n.request("cert.signChallenge", {})),
+    biometricStatus: await settle(n.request("biometric.status")),
+    unknownMethod: await settle(n.request("no.suchMethod")),
+  };
+  document.getElementById("out").textContent = JSON.stringify(results, null, 2);
+  await fetch("/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(results) });
+}
+main().catch(function (error) {
+  document.getElementById("out").textContent = "FATAL " + String(error);
+  fetch("/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fatal: String(error) }) });
+});
+</script>
+</body>
+</html>
