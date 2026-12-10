@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-publish-downstream-plugins-from-monorepo.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-10-publish-downstream-plugins-from-monorepo.md
+/agent-note-publish-the-downstream-plugins-from-the-monorepo:
+  en: c4c248db5b1bc129
+  zh: 348a2f24ab7ad3a4
+/agent-note-publish-the-downstream-plugins-from-the-monorepo/problem:
+  en: 098e9a91c5c6e309
+  zh: 35d963c911573e3c
+/agent-note-publish-the-downstream-plugins-from-the-monorepo/decision:
+  en: 9e7327e2461cff85
+  zh: 237ef85f598b6fa7
+/agent-note-publish-the-downstream-plugins-from-the-monorepo/alternatives-considered:
+  en: b976cbc69f902048
+  zh: 477125c18c82bb81
+/agent-note-publish-the-downstream-plugins-from-the-monorepo/consequences:
+  en: d9001de8b4cd6715
+  zh: 2db25b06d8b9a425
+/agent-note-publish-the-downstream-plugins-from-the-monorepo/verification:
+  en: b6ab41de899f5217
+  zh: 28dc132a03f4423f
