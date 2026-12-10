@@ -1,5 +1,7 @@
 # @sparkelf/dsh-dataops-account
 
+English | [中文](README.zh.md)
+
 DataOps identity for the DSH account launcher.
 
 DSH in a DataOps workspace has no DeepSeek account: the portal authenticated the

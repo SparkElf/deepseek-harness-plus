@@ -1,0 +1,10 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/frontend-dev-skills/skills/design-md-spec/references/examples/atmospheric-glass/README.md
+/atmospheric-glass:
+  en: 502da947281afd6f
+  zh: cbc8d43f35c417a0
+/atmospheric-glass/files:
+  en: 15b62c004b4fe6cc
+  zh: 45701c66c18f6ec4

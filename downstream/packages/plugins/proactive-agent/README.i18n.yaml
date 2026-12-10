@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/proactive-agent/README.md
+/sparkelf-dsh-proactive-agent:
+  en: 984383e7d2462cf7
+  zh: 902d3d6c08f5319d
+/sparkelf-dsh-proactive-agent/what-it-does:
+  en: 76fee0a15c39726a
+  zh: 7e966d7834ff6dd7
+/sparkelf-dsh-proactive-agent/iron-rules:
+  en: f3d2aaf9beff2950
+  zh: ec715325962e0f33
+/sparkelf-dsh-proactive-agent/configuration:
+  en: e38ba0be716d2d08
+  zh: 11f581941f59bc5a
+/sparkelf-dsh-proactive-agent/development:
+  en: d8a6ec889f6f175c
+  zh: 8530e35f0637727d

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write mobile/ios/README.md
+/dsh-plus-ios-thin-shell-m3:
+  en: f4b99b193fb96af4
+  zh: 2e6334fc4a67bac7
+/dsh-plus-ios-thin-shell-m3/build-requires-macos:
+  en: 72472beecc0249aa
+  zh: 5e71b5f79f050788
+/dsh-plus-ios-thin-shell-m3/configuration-slots:
+  en: c63ae59ca4a37901
+  zh: 4c43a89e46b6b44d
+/dsh-plus-ios-thin-shell-m3/bridge:
+  en: bcbc62018e80125b
+  zh: 7077b8acf5298231
+/dsh-plus-ios-thin-shell-m3/pairing-and-permissions:
+  en: 4554568dff023ca0
+  zh: fea9f8b2c597d21c
+/dsh-plus-ios-thin-shell-m3/not-included-later-modules:
+  en: cc056725ab0a07f1
+  zh: eb1ce6920a5da207

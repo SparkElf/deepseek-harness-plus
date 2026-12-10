@@ -1,3 +1,5 @@
 *
 !.gitignore
 !README.md
+!README.zh.md
+!README.i18n.yaml

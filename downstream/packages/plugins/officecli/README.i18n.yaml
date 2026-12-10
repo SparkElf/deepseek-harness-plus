@@ -3,14 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/officecli/README.md
 /sparkelf-dsh-officecli:
-  en: 4dfc90bbb5969bf6
+  en: 29017c86d1892286
   zh: 2625dd54133d5373
 /sparkelf-dsh-officecli/skills-all-registered-by-default-source-bundled:
-  en: cd6f82264802c510
-  zh: bd343f667aab34e8
+  en: 799c0ff2476260a7
+  zh: ac7ba48a57101a1c
 /sparkelf-dsh-officecli/tools:
-  en: 8d6d7e2adad42b7f
+  en: 68347e654d9dd64d
   zh: 0869ee8afeedac9d
+/sparkelf-dsh-officecli/html-data-report-preference-settings-office-reports:
+  en: 8cb4df5b94be3dda
+  zh: 9fcff82590a6cc10
 /sparkelf-dsh-officecli/pdf-export-officecli-pdf:
-  en: 02a0d899e198f51e
+  en: 17845cadc2048c74
   zh: 0769aebce2ab3896

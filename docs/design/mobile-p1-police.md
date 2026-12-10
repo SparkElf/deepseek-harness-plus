@@ -1,47 +1,49 @@
-# DSH Plus 移动端 P1 设计稿（警官定向 + 体验线）——送审
+# DSH Plus mobile P1 design (police-targeted + experience track) — for review
 
-- 日期：2026-12-10（Asia/Shanghai）
-- 任务：tree=tree-0a27e34035874f95 / task=mobile-p1-mcp-design（设计送审，**不实施**，不碰运行态/盒）
-- 状态：**送审稿**。口径权威=本文件（/root/projects/reports/mobile-p1-police-design.md）；仓内送审副本 docs/design/mobile-p1-police.md（同文本，随 docs PR 提交）。
-- 方法：monorepo 实读（/root/projects/deepseek-harness-plus，master，含 P0 已落地 PR）+ P0 设计稿（/root/projects/reports/mobile-p0-design.md）+ 调研报告（/root/projects/reports/dsh-desktop-mobile-research.md）。外部平台 API 未实测处一律标注「待实测」，不做断言。
-- 前置裁定（用户已批）：警官证书登录逻辑不公开；私有仓 deepseek-harness-plus-police 装实现 + overlay 构建时 file:// 注入，**不发私有 npm**；公开仓只留 cert 端口类型 + externalAuth seam + police edition 投影；P1 范围=生物锁/离线缓存/鸿蒙 Push Kit/44px 触控/自适应心跳 + 警官 cert 实现本体。
+English | [中文](mobile-p1-police.zh.md)
 
----
-
-## 0. 一句话结论
-
-**P1 在 P0 已落地骨架上补完两条线**：体验线=生物锁三端实现 + 离线只读缓存 + 推送服务端全链（FCM/APNs/鸿蒙 Push Kit，契约已就绪、实现缺口已定位）+ 44px 触控命中区 + 蜂窝自适应心跳；警官线=新建私有仓（native cert 模块 mTLS/KeyStore/HUKS/SecIdentity + cert-login Host 插件 + relay-cert-verifier + overlay 注入脚本）+ 公开仓 police edition 投影 + 隔离门禁复验。商店合规材料（Apple 4.2 原生能力支撑、Play Data Safety 表单、微信资质边界）随 P1 备齐，**上架动作仍留 P2**。全部设计基于 master 实读现状，不重复设计已落地部分。
+- Date: 2026-12-10 (Asia/Shanghai)
+- Task: tree=tree-0a27e34035874f95 / task=mobile-p1-mcp-design (design for review, **not implemented**, no runtime/box changes)
+- Status: **review draft**. The wording authority is this file (/root/projects/reports/mobile-p1-police-design.md); the in-repository review copy is docs/design/mobile-p1-police.md (same text, submitted with the docs PR).
+- Method: monorepo source reading (/root/projects/deepseek-harness-plus, master, including the landed P0 PRs) + the P0 design draft (/root/projects/reports/mobile-p0-design.md) + the research report (/root/projects/reports/dsh-desktop-mobile-research.md). Wherever an external platform API is not measured, it is marked "pending measurement" without assertion.
+- Prior ruling (user-approved): the police certificate-login logic is not public; the private repository deepseek-harness-plus-police holds the implementation + overlay build-time file:// injection, **no private npm publication**; the public repository keeps only the cert port types + the externalAuth seam + the police edition projection; P1 scope = biometric lock/offline cache/HarmonyOS Push Kit/44px touch targets/adaptive heartbeat + the police cert implementation itself.
 
 ---
 
-## 1. 现状基线：P0 已落地 vs 缺口（全部实读 ✓）
+## 0. One-sentence conclusion
 
-### 1.1 已落地 master（P1 的起点，不重做）
+**P1 completes two tracks on the landed P0 skeleton**: the experience track = biometric lock on all three platforms + offline read-only cache + the full server-side push chain (FCM/APNs/HarmonyOS Push Kit, contract ready, implementation gaps located) + 44px touch hit areas + cellular adaptive heartbeat; the police track = a new private repository (native cert modules mTLS/KeyStore/HUKS/SecIdentity + the cert-login Host plugin + relay-cert-verifier + the overlay injection script) + the public-repository police edition projection + isolation-gate re-verification. Store compliance materials (Apple 4.2 native-capability support, the Play Data Safety form, WeChat qualification boundaries) are prepared with P1, **the listing action stays P2**. All design rests on the source-verified master state and does not redesign landed parts.
 
-| 已落地项 | PR | 证据路径 |
+---
+
+## 1. Current baseline: P0 landed vs gaps (all source-verified ✓)
+
+### 1.1 Landed on master (P1's starting point, not redone)
+
+| Landed item | PR | Evidence path |
 |---|---|---|
-| P0 设计稿仓内副本 | #770 | docs/design/mobile-p0-webview.md |
-| M1 桥契约包（cert.*/biometric.* 端口**类型**已声明；PUSH_EVENT_KINDS；bridgeProtocolVersion） | #779 | mobile/bridge-contract/src/native-bridge.ts:16-20（cert.available/signChallenge/login、biometric.status/unlock）、:92-113（应答类型+「公开构建不注册 cert 端口」注释） |
-| M5 chrome60 降级构建 + 资产根探测 | #779 | mobile/bridge-contract/src/asset-root.ts；apps/web vite.config.legacy.ts |
-| M6 推送**契约侧**（平台闭集/注册路由常量/注册体校验/投递请求类型） | #779 | mobile/bridge-contract/src/push-delivery.ts:11-60（PUSH_PLATFORMS=['fcm','apns','push-kit']、PUSH_REGISTER_PATH='/bridge/api/push/register'、parsePushRegistration 闭集校验、PushDeliveryRequest 只含 platform/token/kind） |
-| M2/M3/M4 三端薄壳骨架（同契约 + 模拟器冒烟绿） | #778 | mobile/android/.../NativePorts.kt（PortRegistry：certPort/biometricPort/pushProvider 可空槽，null=unsupported，无空实现）、mobile/ios/DshShell/NativePorts.swift、mobile/harmony/entry/src/main/ets/bridge/NativePorts.ets |
-| B' disclosure + R1/R2（MCP 另稿依赖，此处仅登记） | #738 | packages/core/tools/src/disclosure.ts |
+| P0 design draft in-repository copy | #770 | docs/design/mobile-p0-webview.md |
+| M1 bridge contract package (cert.*/biometric.* port **types** declared; PUSH_EVENT_KINDS; bridgeProtocolVersion) | #779 | mobile/bridge-contract/src/native-bridge.ts:16-20 (cert.available/signChallenge/login, biometric.status/unlock), :92-113 (response types + the "public builds register no cert port" comment) |
+| M5 chrome60 fallback build + asset-root detection | #779 | mobile/bridge-contract/src/asset-root.ts; apps/web vite.config.legacy.ts |
+| M6 push **contract side** (platform closed set/registration route constant/registration body validation/delivery request type) | #779 | mobile/bridge-contract/src/push-delivery.ts:11-60 (PUSH_PLATFORMS=['fcm','apns','push-kit'], PUSH_REGISTER_PATH='/bridge/api/push/register', parsePushRegistration closed-set validation, PushDeliveryRequest carries only platform/token/kind) |
+| M2/M3/M4 three-platform thin-shell skeletons (same contract + emulator smoke green) | #778 | mobile/android/.../NativePorts.kt (PortRegistry: certPort/biometricPort/pushProvider nullable slots, null=unsupported, no empty implementation), mobile/ios/DshShell/NativePorts.swift, mobile/harmony/entry/src/main/ets/bridge/NativePorts.ets |
+| B' disclosure + R1/R2 (the MCP separate draft depends on it; registered here only) | #738 | packages/core/tools/src/disclosure.ts |
 
-### 1.2 缺口（P1 要补的，已逐一核实不存在）
+### 1.2 Gaps (what P1 fills, each verified absent)
 
-| 缺口 | 核实证据 |
+| Gap | Verification evidence |
 |---|---|
-| 中继服务端推送：无 push/register 路由、无 DeviceRecord.pushToken、无 FCM/APNs/Push Kit 发送 | mobile-bridge-server/src/server.ts 全文 grep「push」仅命中数组 push（:120）；store.ts DeviceRecord 无 pushToken 字段 |
-| 桌面事件订阅：mobile-bridge 无审批/turn 结束事件订阅、无 notify 帧发送 | mobile-bridge/src/index.ts grep「push/notify」仅命中数组 push（:930、:1028） |
-| 壳推送 provider：三端 PushProvider 槽为空（注释明示「FCM 实现随 M6 推送服务端接线」） | NativePorts.kt PushProvider 注释；公开骨架 push.register 返回 unsupported |
-| police edition：dshPlus.editions 只有 personal/team/intranet-team | packages/bundle/plus/package.json:1348 附近（dshPlus.editions 键） |
-| 私有仓 deepseek-harness-plus-police：不存在 | /root/projects 目录清单无此仓 |
-| 生物锁/离线缓存/44px/自适应心跳：未实现 | P0 设计稿 §8.3 列为 P1；壳骨架 biometric 槽空 |
-| M8 自建中继生产部署：未落地（部署仓/运维面，不在 monorepo） | P0 设计稿 §8.1 M8 |
+| Relay server-side push: no push/register route, no DeviceRecord.pushToken, no FCM/APNs/Push Kit sending | mobile-bridge-server/src/server.ts full-text grep "push" hits only array push (:120); store.ts DeviceRecord has no pushToken field |
+| Desktop event subscription: mobile-bridge has no approval/turn-end event subscription, no notify frame sending | mobile-bridge/src/index.ts grep "push/notify" hits only array push (:930, :1028) |
+| Shell push provider: the PushProvider slots on all three platforms are empty (the comment states "FCM implementation comes with the M6 push server wiring") | NativePorts.kt PushProvider comment; the public skeleton push.register returns unsupported |
+| police edition: dshPlus.editions holds only personal/team/intranet-team | packages/bundle/plus/package.json around :1348 (the dshPlus.editions key) |
+| Private repository deepseek-harness-plus-police: does not exist | the /root/projects directory listing has no such repository |
+| Biometric lock/offline cache/44px/adaptive heartbeat: not implemented | the P0 design draft §8.3 lists them as P1; the shell skeletons' biometric slots are empty |
+| M8 self-hosted relay production deployment: not landed (deployment repository/operations surface, not in the monorepo) | P0 design draft §8.1 M8 |
 
 ---
 
-## 2. ① 私有仓 deepseek-harness-plus-police 结构（警官实现本体）
+## 2. ① Private repository deepseek-harness-plus-police structure (the police implementation itself)
 
 ```text
 deepseek-harness-plus-police/
@@ -63,19 +65,19 @@ deepseek-harness-plus-police/
   ca/                       # 警官 CA 根证书与签发规程（仅构建机/警官中继持有，不进任何公开产物）
 ```
 
-### 2.1 证书登录双层设计（mTLS 传输层 + 应用层身份）
+### 2.1 Certificate login dual-layer design (mTLS transport layer + application-layer identity)
 
-**传输层 mTLS（谁能连）**：警官中继是独立部署实例，Node https 服务开启 `requestCert:true + rejectUnauthorized:true + ca:[警官CA]`——无警官客户端证书的 TLS 连接直接握手失败，公网扫描/未授权设备在传输层即被拒。公开版中继不开 requestCert，行为不变。三端壳的 TLS 客户端证书应答：
+**Transport-layer mTLS (who may connect)**: the police relay is a standalone deployment instance; the Node https service enables `requestCert:true + rejectUnauthorized:true + ca:[police CA]` — a TLS connection without a police client certificate fails the handshake outright, so public scans/unauthorized devices are rejected at the transport layer. The public relay does not enable requestCert; behavior unchanged. The three shells' TLS client-certificate responses:
 
-| 端 | 平台 API | 状态 |
+| Platform | Platform API | Status |
 |---|---|---|
-| Android GeckoView | GeckoSession.PromptDelegate.onClientCertRequest（选择 KeyStore 别名应答） | 官方 API 存在，**实机待实测** |
-| iOS WKWebView | WKNavigationDelegate.didReceiveAuthenticationChallenge（NSURLAuthenticationMethodClientCertificate → SecIdentity credential） | **实机待实测**（WKWebView 客户端证书历史上有版本差异） |
-| 鸿蒙 ArkWeb | Web 组件 onClientCertRequest 回调 | **官方文档核对 + 实机待实测** |
+| Android GeckoView | GeckoSession.PromptDelegate.onClientCertRequest (answer by selecting a KeyStore alias) | Official API exists, **pending on-device measurement** |
+| iOS WKWebView | WKNavigationDelegate.didReceiveAuthenticationChallenge (NSURLAuthenticationMethodClientCertificate → SecIdentity credential) | **Pending on-device measurement** (WKWebView client certificates have historical version differences) |
+| HarmonyOS ArkWeb | the Web component's onClientCertRequest callback | **Official documentation check + pending on-device measurement** |
 
-**降级路径（决策点 A）**：若某端平台客户端证书 API 实测不可用，该端退回「应用层证书登录 + 警官内网专线/VPN 网络层隔离」，mTLS 只在可用端强制；降级不改变应用层身份协议。
+**Fallback path (decision point A)**: if a platform's client-certificate API proves unavailable in measurement, that platform falls back to "application-layer certificate login + police intranet dedicated line/VPN network-layer isolation"; mTLS is enforced only on platforms where it works; the fallback does not change the application-layer identity protocol.
 
-**应用层证书登录（我是谁）**：复用现成 external 登录路由，不新造登录协议：
+**Application-layer certificate login (who I am)**: reuses the existing external login route, no new login protocol:
 
 ```text
 壳 cert.available → true（overlay 注入后注册）
@@ -89,179 +91,179 @@ bridge 页 → POST /bridge/api/login/external {provider:'cert', payload}
   → store.loginExternal('cert', externalId)（server.ts:473 现成调用）→ 登录态
 ```
 
-- **生物锁协同**：Android KeyStore `setUserAuthenticationRequired(true)` / HUKS 用户认证绑定 / iOS Keychain `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` + LAContext——警官版私钥使用本身要求生物识别，证书登录天然带生物因子（§5.1）。
-- **cert-login Host 插件职责**：警官桌面 Host Web 准入的证书 AuthenticationProvider（`ctx.inject(['connection','connection.authentication'])` 注册，先例 relayAuthenticator index.ts:865-870）；警官桌面浏览器走系统证书库/USB Key 的 TLS 客户端证书或同挑战协议。桌面 cert 登录为警官版可选面（决策点 C），P1 首验移动链路。
-- **relay-cert-verifier 注入**：警官中继启动配置 `externalAuth:{cert: verifier}`（server.ts:31 类型现成）；公开中继配置不含 cert provider，`unknown provider` 拒绝（server.ts:471 现成 fail-closed）。
+- **Biometric-lock coordination**: Android KeyStore `setUserAuthenticationRequired(true)` / HUKS user-authentication binding / iOS Keychain `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` + LAContext — police-edition private-key use itself requires biometrics, so certificate login naturally carries a biometric factor (§5.1).
+- **cert-login Host plugin responsibility**: the certificate AuthenticationProvider for police desktop Host Web admission (registered via `ctx.inject(['connection','connection.authentication'])`, precedent relayAuthenticator index.ts:865-870); the police desktop browser uses a system certificate store/USB Key TLS client certificate or the same challenge protocol. Desktop cert login is an optional police-edition surface (decision point C); P1 first verifies the mobile chain.
+- **relay-cert-verifier injection**: the police relay startup configuration `externalAuth:{cert: verifier}` (the server.ts:31 type exists); the public relay configuration contains no cert provider, rejected with `unknown provider` (the existing fail-closed at server.ts:471).
 
-### 2.2 构建注入与隔离（沿用 P0 ADR-7，细化验收）
+### 2.2 Build injection and isolation (following P0 ADR-7, refined acceptance)
 
-1. 警官构建机 clone 公开仓（pin commit）+ 私有仓；`overlay/inject.mjs` 拷 native 模块入 `mobile/*/police/`（公开仓 gitignore 位，只有 README）；Gradle includeBuild / Xcode 本地 Package / DevEco 本地模块引用。
-2. cert-login / relay-cert-verifier 以 **pnpm file:// 依赖**写入警官 profile（先例：build-personal-release.sh DIST_SOURCE 本地 swap，189-199 行实读✓）；**不发布任何私有 npm 包**。
-3. 隔离门禁（§7 验收 6）：公开仓 git grep 零警官实现字符串；公开产物字符串扫描；personal/team/intranet-team 三 edition 投影构建均不含 cert-login；police 投影仅在警官构建机可解析。
+1. The police build machine clones the public repository (pinned commit) + the private repository; `overlay/inject.mjs` copies the native modules into `mobile/*/police/` (public-repository gitignore slots, README only); Gradle includeBuild / Xcode local Package / DevEco local module references.
+2. cert-login / relay-cert-verifier enter the police profile as **pnpm file:// dependencies** (precedent: build-personal-release.sh DIST_SOURCE local swap, lines 189-199 source-verified ✓); **no private npm package is published**.
+3. Isolation gate (§7 acceptance 6): public-repository git grep finds zero police implementation strings; public-artifact string scanning; the personal/team/intranet-team edition projection builds all exclude cert-login; the police projection resolves only on the police build machine.
 
 ---
 
-## 3. ② 公开仓现成接缝核证表（P1 只消费，不新造）
+## 3. ② Public-repository existing-seam verification table (P1 consumes only, builds nothing new)
 
-| 接缝 | 实读证据 | P1 消费方式 |
+| Seam | Source-reading evidence | P1 consumption |
 |---|---|---|
-| cert 端口类型（available/signChallenge/login）+「公开构建不注册」语义 | mobile/bridge-contract/src/native-bridge.ts:16-18、:92-102 | 私有 native 模块按类型实现；公开骨架 PortRegistry certPort=null → unsupported ✓ 已落地 |
-| biometric 端口类型（status/unlock，denied 错误语义） | native-bridge.ts:19-20、:107-113 | §5.1 三端实现按类型落地 |
-| 中继 externalAuth provider→verifier seam | server.ts:31（类型）、:284（默认空）、:467-476（路由+unknown provider 拒绝） | relay-cert-verifier 注入，零路由改动 |
-| Host AuthenticationProvider 注册面 | mobile-bridge/src/index.ts:14（类型 import）、:169-180（relayAuthenticator 先例）、:865-870（connection.authentication 注册） | cert-login 同法注册 |
-| 推送契约（平台闭集/注册路由/注册体校验/投递请求） | push-delivery.ts:11-60 | §5.3 服务端与壳 provider 按契约实现，**契约不改** |
-| DeviceRecord（待扩展 pushToken/platform） | store.ts:26-33 | 加字段，撤销 owner 不变 |
-| edition 投影机制 | build-personal-release.sh:189-232（dsh manifest --edition + DIST_SOURCE swap）；dshPlus.editions（bundle/plus/package.json） | §4 police 投影 |
-| edition 门禁 | verify-plus-governance.ts:265 附近 assertEditionBundlesResolve | §4 门禁策略 |
-| 设备撤销唯一 owner | index.ts:1071（DELETE devices）→ server.ts:518；phone.ts:298-302（revoked 持久化+暂停隧道） | pushToken 失效与离线缓存清理挂同一 owner，不新增第二撤销路径 |
+| cert port types (available/signChallenge/login) + the "public builds register nothing" semantics | mobile/bridge-contract/src/native-bridge.ts:16-18, :92-102 | private native modules implement per the types; the public skeleton PortRegistry certPort=null → unsupported ✓ landed |
+| biometric port types (status/unlock, denied error semantics) | native-bridge.ts:19-20, :107-113 | §5.1 three-platform implementation lands per the types |
+| relay externalAuth provider→verifier seam | server.ts:31 (type), :284 (default empty), :467-476 (route + unknown provider rejection) | relay-cert-verifier injection, zero route changes |
+| Host AuthenticationProvider registration surface | mobile-bridge/src/index.ts:14 (type import), :169-180 (relayAuthenticator precedent), :865-870 (connection.authentication registration) | cert-login registers the same way |
+| push contract (platform closed set/registration route/registration body validation/delivery request) | push-delivery.ts:11-60 | §5.3 server and shell providers implement per the contract, **the contract does not change** |
+| DeviceRecord (to extend pushToken/platform) | store.ts:26-33 | add fields, the revocation owner unchanged |
+| edition projection mechanism | build-personal-release.sh:189-232 (dsh manifest --edition + DIST_SOURCE swap); dshPlus.editions (bundle/plus/package.json) | §4 police projection |
+| edition gate | verify-plus-governance.ts around :265 assertEditionBundlesResolve | §4 gate policy |
+| device revocation single owner | index.ts:1071 (DELETE devices) → server.ts:518; phone.ts:298-302 (revoked persistence + tunnel suspension) | pushToken invalidation and offline-cache cleanup hang on the same owner, no second revocation path added |
 
 ---
 
-## 4. ③ police edition 投影（公开仓唯一警官可见面）
+## 4. ③ police edition projection (the public repository's only police-visible surface)
 
-- **落点**：packages/bundle/plus/package.json `dshPlus.editions` 新增 `police` 键：label「警官版」、profile 沿用 plus、bundles=个人版基线裁剪（去掉公开分发特有行，按警官需求定）+ `cert-login`（file:// 源 specifier）+ `relay-cert-verifier` 随中继部署配置（不进 Host bundles）。
-- **投影命令**：`dsh manifest --distribution @sparkelf/dsh-plus --edition police`（build-personal-release.sh 现成链路，--edition 参数已支持任意 edition id）。
-- **门禁策略（关键设计）**：assertEditionBundlesResolve 要求「每个 edition 的 bundle 行在其投影依赖内可解析」——police 行是 file:// 源，**只有警官构建机可解析**。因此：公开 CI 断言 personal/team/intranet-team 投影**不含** cert-login 行（可解析性门禁照常）；police 投影的可解析性验证只在警官构建机执行（环境标记区分），公开 CI 对 police 行只验「存在且为 file:// specifier」不验解析。这保持门禁语义不破（每个 edition 在**其构建环境**内可解析）。
-- **公开仓零实现**：police edition 投影只是「挂载声明」；cert-login 包本体、native 模块、CA 全在私有仓。公开仓可见面=edition 键 + cert 端口类型 + 注入位 README（P0 已落地部分不再新增）。
-
----
-
-## 5. ④ 体验线分期设计
-
-### 5.1 生物锁（biometric 端口三端实现）
-
-- **平台实现**：Android BiometricPrompt（BIOMETRIC_STRONG，Class 3）；iOS LocalAuthentication（LAContext，deviceOwnerAuthenticationWithBiometrics）；鸿蒙 userAuth（FACE/FINGERPRINT，按设备能力）。
-- **锁时机**：壳冷启动 + 后台返回超过阈值（Config 字段 `biometricIdleLockSeconds`，默认 300；不硬编码，仓规）。锁的是**壳本地访问**，不替代 E2EE 配对——配对凭据仍在 SW/配对体系，生物锁失败不销毁配对。
-- **失败恢复**：生物识别失败/取消 → `denied` 错误（契约现成语义）→ 壳显示重试；设备无生物能力/未录入 → status() 报告 unavailable → 公开版降级为「无本地锁」（现状），警官版降级为设备口令（KeyStore/HUKS 认证绑定跟随设备凭据）。
-- **警官强绑定**：警官版私钥 setUserAuthenticationRequired → cert.signChallenge 本身触发生物识别（§2.1），生物锁与证书登录共用一次认证窗口（平台允许的时间窗内）。
-- **推送不受锁影响**：通知内容本就是种类级（P0 ADR-4），锁屏通知照常显示；点按进壳先解锁再取详情。
-
-### 5.2 离线缓存（只读，决策点 B）
-
-- **静态资产**：SW precache 现成 per-pair 资产桶（phone.ts:161-302）扩展为「配对成功后预取核心资产清单」，冷启动/弱网秒开；资产桶已按配对隔离，撤销即清（现成 owner）。
-- **会话只读缓存**：新增加密 CacheStorage 桶——最近 N 个会话的最近 M 条消息快照（N/M 为 Config，默认 5/50），密钥由配对密钥 HKDF 派生（与隧道同源密钥体系，不新造凭据）；页面离线时渲染只读视图 + 明确「离线」标识。
-- **离线写不做**：写操作离线时明确拒绝并提示（不排队、不乐观写——避免离线冲突合并复杂度，P2 再评估）。
-- **清理策略**：设备撤销（revoked 持久化现成）→ 清全部缓存桶；登出/配对过期 → 同清；缓存 TTL Config（默认 7 天，与 sessionDays 对齐）。敏感数据边界：缓存只存会话文本快照，不存凭据/密钥材料；警官版离线缓存默认关闭（Config，警官数据不落手机缓存，决策点 C）。
-
-### 5.3 推送全链补完（含鸿蒙 Push Kit，契约已就绪只补实现）
-
-数据流沿用 P0 §4.3（外层最小元数据 + 原生通道），P1 补四段实现：
-
-1. **桌面事件源**（mobile-bridge/src/index.ts）：订阅 interaction 审批请求 + session turn 结束成败（现成 Host 服务，capability seam 接线，不改 agent-loop）→ 发 notify 帧：外层 `{id, push:{kind}}` + E2EE blob（完整事件）。kind 闭集=PUSH_EVENT_KINDS（契约现成）。
-2. **中继注册与存储**（mobile-bridge-server）：`POST /bridge/api/push/register`（PUSH_REGISTER_PATH 契约常量），parsePushRegistration 闭集校验（现成函数直接用）；DeviceRecord 加 pushToken/platform（store.ts:26-33）；**撤销设备同步失效 pushToken**（挂现有撤销 owner）。
-3. **中继投递**（新模块 push.ts）：按 PushDeliveryRequest（契约现成类型）调平台 provider——FCM HTTP v1（service account JSON）/ APNs p8（ES256 JWT）/ **Push Kit REST**（华为 AGC：agconnect-services.json 配置 + OAuth client_credentials token + push-api.cloud.huawei.com messages:send）。投递 payload 只含种类级文案，**无会话 ID/标题/内容**（契约注释已钉死，抓包验收）。外层 push 字段转发前剥离（P0 协议）。
-4. **壳 PushProvider 三端**（NativePorts 槽现成）：Android firebase-messaging getToken（**国内无 GMS 设备走 Push Kit/厂商通道，见决策点 D**）；iOS UIKit registerForRemoteNotifications + APNs token；鸿蒙 pushService.getToken（AGC 配置）。token 交 bridge 页调 push/register；onEvent 收点按 → 开壳 → 隧道取详情。
-
-- **国内可达性（警官主场景）**：警官设备以华为/荣耀为主 → **Push Kit 优先**；FCM 服务海外/带 GMS 设备；不引入第三方厂商通道聚合 SDK（隐私面与警官审查成本）。无推送通道设备降级=壳前台时 WS 实时通知（现状能力），如实标注。
-- **iOS 壳内无 Web Push**（P0 已核证）→ APNs 是唯一可靠路径，本设计不依赖内核 Web Push。
-
-### 5.4 44px 触控命中区
-
-- **标准**：调研 #11627 草案 + dsh-ui-lab 真比例测量法（335 个触控目标最小 44px 实测先例）。
-- **落点**：apps/web 移动视口交互目标审计（审批卡按钮/会话列表项/输入区/设置项优先）；尺寸修正在 ui-theme token 层 + 组件级，不散落魔法数；与 P0 降级 bundle 的 CSS 回退层协同（postcss-preset-env 已在降级链）。
-- **验收**：verify-kit 测量脚本（枚举可交互元素 bounding box ≥44px）+ 实机审批卡操作全路径（仓规：UI 验收实机截图）。
-
-### 5.5 蜂窝自适应心跳
-
-- **现状**：桌面→中继 30s 固定心跳（server.ts:624-672）；手机 SW↔中继 /ws/client 独立 WS。调研 #10402：2s 心跳~12s 断连与蜂窝相冲是社区五大阻塞之一。
-- **设计**：
-  - 手机侧：壳原生网络检测（Android ConnectivityManager / iOS NWPathMonitor / 鸿蒙 connection API）→ 桥契约**新增事件** `network.state {type:'wifi'|'cellular'|'offline'}`（加法扩展，bridgeProtocolVersion 握手校验现成）→ SW 按状态调 WS 心跳：Wi-Fi 30s / 蜂窝 45-60s+抖动 / 离线暂停；`visibilitychange` 回前台急切重连（不等心跳周期）。
-  - 桌面侧：心跳间隔参数化 Config（heartbeatMs+jitter，现 30s 为默认），不硬编码（仓规）。
-  - 中继侧：idle 超时 ≥ 2×最大心跳+余量（协调验证列入验收）；后台/锁屏不依赖 WS 保活——可达性靠原生推送（P0 ADR-4 分工不变）。
-- **不做**：UA 嗅探、第二套协议；navigator.connection 为 Chromium 专属 API，GeckoView 不可用，故网络状态以壳原生检测为唯一 owner。
+- **Placement**: packages/bundle/plus/package.json `dshPlus.editions` adds a `police` key: label "警官版", profile reuses plus, bundles = the personal-edition baseline trimmed (removing public-distribution-specific rows, set per police needs) + `cert-login` (file:// source specifier) + `relay-cert-verifier` with the relay deployment configuration (not in Host bundles).
+- **Projection command**: `dsh manifest --distribution @sparkelf/dsh-plus --edition police` (the existing build-personal-release.sh chain; the --edition parameter already supports any edition id).
+- **Gate policy (the key design)**: assertEditionBundlesResolve requires "each edition's bundle rows resolve within its projected dependencies" — the police rows are file:// sources, **resolvable only on the police build machine**. Therefore: public CI asserts the personal/team/intranet-team projections **exclude** the cert-login row (the resolvability gate applies as usual); the police projection's resolvability verification runs only on the police build machine (distinguished by an environment marker), and public CI verifies only "present and a file:// specifier" for police rows, not resolution. This keeps the gate semantics intact (each edition resolves within **its build environment**).
+- **Zero implementation in the public repository**: the police edition projection is only a "mount declaration"; the cert-login package itself, the native modules, and the CA all live in the private repository. The public-repository visible surface = the edition key + the cert port types + the injection-slot READMEs (no additions to the landed P0 parts).
 
 ---
 
-## 6. ⑤ 商店合规（材料随 P1 备齐，上架动作 P2）
+## 5. ④ Experience-track phased design
 
-| 项 | 要求 | P1 产出 |
+### 5.1 Biometric lock (biometric port implementation on three platforms)
+
+- **Platform implementations**: Android BiometricPrompt (BIOMETRIC_STRONG, Class 3); iOS LocalAuthentication (LAContext, deviceOwnerAuthenticationWithBiometrics); HarmonyOS userAuth (FACE/FINGERPRINT, per device capability).
+- **Lock timing**: shell cold start + return from background beyond a threshold (Config field `biometricIdleLockSeconds`, default 300; not hardcoded, repository rule). What locks is **shell local access**, not a replacement for E2EE pairing — pairing credentials stay in the SW/pairing system, and a biometric-lock failure does not destroy pairing.
+- **Failure recovery**: biometric failure/cancel → the `denied` error (existing contract semantics) → the shell shows retry; a device without biometric capability/enrollment → status() reports unavailable → the public edition degrades to "no local lock" (today's state), the police edition degrades to the device passcode (KeyStore/HUKS authentication binding follows the device credential).
+- **Police strong binding**: police-edition private keys setUserAuthenticationRequired → cert.signChallenge itself triggers biometrics (§2.1); the biometric lock and certificate login share one authentication window (within the platform-allowed time window).
+- **Push unaffected by the lock**: notification content is kind-level by design (P0 ADR-4), lock-screen notifications display as usual; tapping enters the shell, unlocks first, then fetches details.
+
+### 5.2 Offline cache (read-only, decision point B)
+
+- **Static assets**: the SW precache's existing per-pair asset bucket (phone.ts:161-302) extends to "prefetch the core asset manifest after successful pairing", instant open on cold start/weak network; the asset bucket is already isolated per pairing, cleared on revocation (the existing owner).
+- **Session read-only cache**: a new encrypted CacheStorage bucket — snapshots of the latest M messages of the latest N sessions (N/M are Config, default 5/50), the key HKDF-derived from the pairing key (the same key system as the tunnel, no new credential); offline pages render a read-only view + an explicit "offline" marker.
+- **No offline writes**: write operations offline are explicitly rejected with a prompt (no queuing, no optimistic writes — avoiding offline conflict-merge complexity, re-evaluated at P2).
+- **Cleanup policy**: device revocation (revoked persistence exists) → clear all cache buckets; logout/pairing expiry → same cleanup; cache TTL Config (default 7 days, aligned with sessionDays). Sensitive-data boundary: the cache stores only session text snapshots, no credentials/key material; the police edition's offline cache is off by default (Config, police data does not land in phone cache, decision point C).
+
+### 5.3 Full push chain completion (including HarmonyOS Push Kit; contract ready, only implementation filled)
+
+The data flow follows P0 §4.3 (minimal outer metadata + native channels); P1 fills four implementation segments:
+
+1. **Desktop event source** (mobile-bridge/src/index.ts): subscribe to interaction approval requests + session turn end success/failure (existing Host services, capability seam wiring, no agent-loop change) → send notify frames: outer `{id, push:{kind}}` + the E2EE blob (the full event). The kind closed set = PUSH_EVENT_KINDS (existing contract).
+2. **Relay registration and storage** (mobile-bridge-server): `POST /bridge/api/push/register` (the PUSH_REGISTER_PATH contract constant), parsePushRegistration closed-set validation (use the existing function directly); DeviceRecord adds pushToken/platform (store.ts:26-33); **revoking a device synchronously invalidates pushToken** (hanging on the existing revocation owner).
+3. **Relay delivery** (new module push.ts): per PushDeliveryRequest (the existing contract type) call the platform providers — FCM HTTP v1 (service account JSON) / APNs p8 (ES256 JWT) / **Push Kit REST** (Huawei AGC: agconnect-services.json configuration + OAuth client_credentials token + push-api.cloud.huawei.com messages:send). The delivery payload carries only kind-level wording, **no session ID/title/content** (pinned by the contract comment, packet-capture acceptance). The outer push field is stripped before forwarding (the P0 protocol).
+4. **Shell PushProvider on three platforms** (the NativePorts slots exist): Android firebase-messaging getToken (**domestic devices without GMS use Push Kit/vendor channels, see decision point D**); iOS UIKit registerForRemoteNotifications + APNs token; HarmonyOS pushService.getToken (AGC configuration). The token goes to the bridge page calling push/register; onEvent receives taps → opens the shell → fetches details through the tunnel.
+
+- **Domestic reachability (the primary police scenario)**: police devices are predominantly Huawei/Honor → **Push Kit first**; FCM serves overseas/GMS-bearing devices; no third-party vendor-channel aggregation SDK is introduced (privacy surface and police review cost). Devices without a push channel degrade to real-time WS notifications while the shell is foreground (today's capability), marked honestly.
+- **No Web Push inside the iOS shell** (P0 verified) → APNs is the only reliable path; this design does not depend on engine Web Push.
+
+### 5.4 44px touch hit areas
+
+- **Standard**: research #11627 draft + the dsh-ui-lab true-ratio measurement method (the 335-touch-target minimum-44px measured precedent).
+- **Placement**: apps/web mobile-viewport interactive-target audit (approval-card buttons/session list items/input area/settings items first); size corrections at the ui-theme token layer + component level, no scattered magic numbers; coordinated with the P0 fallback bundle's CSS fallback layer (postcss-preset-env already in the fallback chain).
+- **Acceptance**: a verify-kit measurement script (enumerate interactive elements' bounding boxes ≥44px) + the full on-device approval-card operation path (repository rule: UI acceptance uses on-device screenshots).
+
+### 5.5 Cellular adaptive heartbeat
+
+- **Today**: desktop→relay fixed 30s heartbeat (server.ts:624-672); the phone SW↔relay /ws/client independent WS. Research #10402: the 2s-heartbeat~12s-disconnect conflict with cellular is one of the community's five big blockers.
+- **Design**:
+  - Phone side: shell native network detection (Android ConnectivityManager / iOS NWPathMonitor / HarmonyOS connection API) → a **new bridge-contract event** `network.state {type:'wifi'|'cellular'|'offline'}` (additive extension, the bridgeProtocolVersion handshake validation exists) → the SW adjusts the WS heartbeat by state: Wi-Fi 30s / cellular 45-60s+jitter / offline paused; `visibilitychange` returning to foreground reconnects eagerly (not waiting for the heartbeat cycle).
+  - Desktop side: the heartbeat interval parameterized via Config (heartbeatMs+jitter, today's 30s as default), not hardcoded (repository rule).
+  - Relay side: idle timeout ≥ 2×the maximum heartbeat+margin (coordination verification listed in acceptance); background/lock-screen does not rely on WS keepalive — reachability relies on native push (the P0 ADR-4 division unchanged).
+- **Not done**: UA sniffing, a second protocol; navigator.connection is a Chromium-only API unavailable in GeckoView, so network state takes shell native detection as its sole owner.
+
+---
+
+## 6. ⑤ Store compliance (materials prepared with P1, listing action P2)
+
+| Item | Requirement | P1 output |
 |---|---|---|
-| Apple 4.2 最低功能 | 纯壳包网站会被拒；需实质原生能力 | 原生推送（APNs）+ 生物识别锁 + 警官证书登录 = 三项实质原生能力清单与演示材料；「远程控制自己电脑上的 agent」形态有 Claude/ChatGPT/Cursor 远程 IDE 上架先例（调研 §3/§6）；先 TestFlight 验证 |
-| Play Data Safety | 如实披露数据类型/加密/删除 | 表单草案：收集=设备路由 ID+事件种类元数据+推送 token；E2EE 内容不出隧道（盲转发设计，server.ts 头注）；传输加密（TLS+E2EE 双层）；删除请求=设备撤销（现成 owner，缓存/pushToken 同步清）；隐私政策正文（mobile/README.md 隐私披露节，P0 ADR-4 已钉） |
-| 微信资质 | 开放平台 APP_ID/SECRET + URL Scheme | 无资质前只开邮箱验证码登录（server.ts wechat seam 现成但配置关闭）；资质申请列为警官/公开分发前置项，不阻塞 P1 技术面 |
-| 品牌 | bridge 手机页现用官方 DeepSeek 品牌（README 明示） | 按 BRAND_GUIDELINES.md 参数化替换（P0 已列公开分发前置项，P1 完成资产与参数化） |
-| 鸿蒙 | AppGallery 公开 / 华为企业证书内部 | 警官定向走企业内部分发；公开版 AppGallery 材料随 P2 |
-| 自购证书 | Android upload key（自管）/ Apple Developer $99/年 / 鸿蒙企业证书 | 采购清单与保管规程（keystore 离线保管，P0 §7.1 沿用） |
+| Apple 4.2 minimum functionality | pure shell wrapping a website is rejected; substantive native capability required | native push (APNs) + biometric lock + police certificate login = the three-item substantive native capability list and demo materials; the "remotely control the agent on your own computer" form has Claude/ChatGPT/Cursor remote-IDE listing precedents (research §3/§6); TestFlight verification first |
+| Play Data Safety | honestly disclose data types/encryption/deletion | form draft: collection = device routing ID + event kind metadata + push token; E2EE content never leaves the tunnel (blind-forwarding design, server.ts header note); transport encryption (TLS+E2EE dual layer); deletion request = device revocation (the existing owner, cache/pushToken cleared synchronously); privacy policy text (the mobile/README.md privacy disclosure section, pinned by P0 ADR-4) |
+| WeChat qualification | Open Platform APP_ID/SECRET + URL Scheme | before qualification, only email-code login is enabled (the server.ts wechat seam exists but configuration is off); the qualification application is listed as a police/public distribution prerequisite, not blocking P1's technical surface |
+| Brand | the bridge phone page currently uses the official DeepSeek brand (stated in the README) | parameterized replacement per BRAND_GUIDELINES.md (P0 already listed it as a public-distribution prerequisite; P1 completes assets and parameterization) |
+| HarmonyOS | AppGallery public / Huawei enterprise certificate internal | police-targeted uses enterprise internal distribution; public-edition AppGallery materials come with P2 |
+| Self-purchased certificates | Android upload key (self-managed) / Apple Developer $99/year / HarmonyOS enterprise certificate | procurement list and custody procedure (keystore offline custody, following P0 §7.1) |
 
 ---
 
-## 7. ⑥ 分期任务清单 + 并行图 + 验收判据
+## 7. ⑥ Phased task list + parallelism graph + acceptance criteria
 
-### 7.1 任务清单
+### 7.1 Task list
 
-| 模块 | 目标 | 文件范围 | 前置 |
+| Module | Goal | File scope | Prerequisite |
 |---|---|---|---|
-| P1-A1 生物锁 | 三端 biometric 端口实现 + 锁时机/恢复 | mobile/{android,ios,harmony} 壳内 biometric 模块 + 壳 Config | P0 契约✓ |
-| P1-A2 离线缓存 | SW precache + 加密只读会话缓存 + 清理 | mobile-bridge-server/src/phone.ts、bridge 页离线视图 | P0 资产桶✓ |
-| P1-A3 44px 触控 | 移动视口命中区审计+修正+测量脚本 | apps/web（token 层+组件）、verify-kit 测量脚本 | 无 |
-| P1-A4 自适应心跳 | network.state 契约事件 + SW 分级心跳 + 急切重连 + Config 参数化 | bridge-contract（加法）、phone.ts、mobile-bridge Config、server.ts 超时协调 | 契约版本握手✓ |
-| P1-B1 推送桌面侧 | 审批/turn 事件订阅 + notify 帧 | mobile-bridge/src/index.ts | P0 协议✓ |
-| P1-B2 推送服务端 | push/register 路由 + DeviceRecord 扩展 + FCM/APNs/Push Kit 投递 | mobile-bridge-server/src/{server,store,push}.ts | 契约✓；与 B1 同 PR 或紧邻 PR（协议两端同步，仓规） |
-| P1-B3 壳推送 provider | 三端 PushProvider 实现 + AGC/FCM/APNs 配置 | mobile/{android,ios,harmony} | B2 路由 |
-| P1-C1 私有仓 | native cert 三模块 + cert-login + relay-cert-verifier + inject.mjs | 私有仓（新建） | 公开仓接缝✓（§3） |
-| P1-C2 police 投影 | dshPlus.editions.police + 门禁策略 + 隔离扫描 | packages/bundle/plus/package.json、verify-plus-governance.ts | C1 包名定稿 |
-| P1-C3 警官中继部署 | mTLS 中继实例 + 专线/VPN + CA 签发规程 | 部署仓/运维（不在 monorepo 运行态） | C1、M8 自建中继 |
-| P1-D 合规材料 | Data Safety 草案 + 4.2 能力清单 + 隐私政策 + 品牌参数化 | mobile/README.md、品牌资产、docs | A1/B3 能力定稿 |
+| P1-A1 biometric lock | three-platform biometric port implementation + lock timing/recovery | biometric modules inside the mobile/{android,ios,harmony} shells + shell Config | P0 contract ✓ |
+| P1-A2 offline cache | SW precache + encrypted read-only session cache + cleanup | mobile-bridge-server/src/phone.ts, the bridge page offline view | P0 asset bucket ✓ |
+| P1-A3 44px touch | mobile-viewport hit-area audit + correction + measurement script | apps/web (token layer + components), the verify-kit measurement script | none |
+| P1-A4 adaptive heartbeat | network.state contract event + SW tiered heartbeat + eager reconnect + Config parameterization | bridge-contract (additive), phone.ts, mobile-bridge Config, server.ts timeout coordination | contract version handshake ✓ |
+| P1-B1 push desktop side | approval/turn event subscription + notify frames | mobile-bridge/src/index.ts | P0 protocol ✓ |
+| P1-B2 push server side | push/register route + DeviceRecord extension + FCM/APNs/Push Kit delivery | mobile-bridge-server/src/{server,store,push}.ts | contract ✓; same PR as B1 or an adjacent PR (protocol both ends synchronized, repository rule) |
+| P1-B3 shell push provider | three-platform PushProvider implementation + AGC/FCM/APNs configuration | mobile/{android,ios,harmony} | B2 route |
+| P1-C1 private repository | native cert three modules + cert-login + relay-cert-verifier + inject.mjs | private repository (new) | public-repository seams ✓ (§3) |
+| P1-C2 police projection | dshPlus.editions.police + gate policy + isolation scanning | packages/bundle/plus/package.json, verify-plus-governance.ts | C1 package name finalized |
+| P1-C3 police relay deployment | mTLS relay instance + dedicated line/VPN + CA issuance procedure | deployment repository/operations (not in monorepo runtime) | C1, M8 self-hosted relay |
+| P1-D compliance materials | Data Safety draft + 4.2 capability list + privacy policy + brand parameterization | mobile/README.md, brand assets, docs | A1/B3 capabilities finalized |
 
-并行图：A1/A2/A3/A4 并行（文件范围不相交；A2 与 B2 同改 mobile-bridge-server 的区段由 lead 集成按 PR 顺序合并）→ B1→B2→B3 串行链（协议两端同 PR 同步）→ C1→C2→C3 串行链（私有仓独立，与 A/B 全并行）→ D 汇总 → **集中验收**。
+Parallelism graph: A1/A2/A3/A4 in parallel (file scopes disjoint; the segments where A2 and B2 both touch mobile-bridge-server are merged by lead integration in PR order) → the B1→B2→B3 serial chain (protocol both ends synchronized in the same PR) → the C1→C2→C3 serial chain (private repository independent, fully parallel with A/B) → D summary → **centralized acceptance**.
 
-### 7.2 验收判据（集中验收，实机 UI 全路径；smoke 只作环境就绪不作证据）
+### 7.2 Acceptance criteria (centralized acceptance, full on-device UI paths; smoke serves only as environment readiness, not evidence)
 
-1. **生物锁**：三端实机冷启动/后台超阈值返回 → 生物解锁成功；失败/取消 → denied 恢复路径；无生物能力设备降级路径；警官版 cert.signChallenge 触发生物认证实锤。
-2. **离线缓存**：飞行模式开壳 → 缓存会话只读可看 + 离线标识；写操作明确拒绝；桌面撤销 → 缓存全清（实机验证）；警官版默认关闭生效。
-3. **推送三事件**：三端实机锁屏/杀进程态收到需审批/完成/失败通知，点按 → 隧道详情；**鸿蒙 NEXT 实机 Push Kit 全路径**；抓包实证推送 payload 与中继外层均无会话内容；撤销后 pushToken 失效（不再收到推送）。
-4. **44px**：测量脚本全交互目标 ≥44px（审批卡/会话列表/输入区优先）+ 实机审批操作截图。
-5. **心跳**：蜂窝实机前后台切换 30 分钟无断连风暴；回前台重连 <3s；中继 idle 超时与最大心跳协调验证。
-6. **警官证书登录 + 隔离复验**：警官构建机注入 → mTLS 握手成功（抓包 CertificateRequest/CertificateVerify，或降级路径的网络层隔离实证）→ 证书登录全路径 → 桌面撤销 → 重新登录；公开仓 git grep 零警官实现字符串；公开产物字符串扫描；personal/team/intranet-team 投影构建不含 cert-login；police 投影警官构建机门禁 PASS。
-7. **合规材料**：Data Safety 表单草案 + 4.2 原生能力清单 + 隐私政策文本评审通过（上架动作 P2，不在本验收）。
+1. **Biometric lock**: on-device cold start/background-return beyond threshold on all three platforms → biometric unlock succeeds; failure/cancel → the denied recovery path; the degradation path on devices without biometric capability; police-edition cert.signChallenge triggering biometric authentication evidenced.
+2. **Offline cache**: open the shell in airplane mode → cached sessions viewable read-only + the offline marker; write operations explicitly rejected; desktop revocation → all cache cleared (on-device verified); the police-edition default-off takes effect.
+3. **Push three events**: on-device lock-screen/killed-process states on all three platforms receive approval-needed/done/failed notifications, tap → tunnel details; **the full HarmonyOS NEXT on-device Push Kit path**; packet capture evidences no session content in either the push payload or the relay outer layer; pushToken invalid after revocation (no more pushes received).
+4. **44px**: the measurement script finds all interactive targets ≥44px (approval cards/session list/input area first) + on-device approval-operation screenshots.
+5. **Heartbeat**: on-device cellular foreground/background switching for 30 minutes without a disconnect storm; foreground-return reconnect <3s; relay idle timeout coordinated with the maximum heartbeat verified.
+6. **Police certificate login + isolation re-verification**: police build-machine injection → mTLS handshake succeeds (packet capture of CertificateRequest/CertificateVerify, or the fallback path's network-layer isolation evidenced) → the full certificate-login path → desktop revocation → re-login; public-repository git grep finds zero police implementation strings; public-artifact string scanning; personal/team/intranet-team projection builds exclude cert-login; the police projection's police build-machine gate PASSes.
+7. **Compliance materials**: the Data Safety form draft + the 4.2 native capability list + the privacy policy text pass review (the listing action is P2, not in this acceptance).
 
 ---
 
-## 8. ⑦ 风险清单
+## 8. ⑦ Risk list
 
-| # | 风险 | 事实/证据 | 对策 |
+| # | Risk | Fact/evidence | Countermeasure |
 |---|---|---|---|
-| 1 | 平台 TLS 客户端证书 API 差异 | GeckoView onClientCertRequest 官方存在；WKWebView 客户端证书历史版本差异；ArkWeb 待核对 | 三端实机列验收 6；不可用端降级应用层+专线（决策点 A），不赌单端 API |
-| 2 | HUKS/KeyStore 证书导入格式 | 警官 CA 签发 PKCS12/DER 与平台 keystore 导入兼容性未实测 | P1-C1 首周做导入 spike；格式约束写进 CA 签发规程 |
-| 3 | 国内推送可达性 | FCM 依赖 GMS，警官国产设备普遍无 | Push Kit 优先（华为/荣耀）；无通道设备降级前台 WS 通知并如实标注；不引入聚合 SDK |
-| 4 | 离线缓存敏感数据 | 会话文本落手机缓存 | 加密桶（配对密钥派生）+ 撤销即清 + TTL + 警官版默认关 |
-| 5 | 警官注入漂移 | file:// overlay 与公开仓契约版本错配 | inject.mjs pin 公开仓 commit + bridgeProtocolVersion 握手 + edition 门禁 + 隔离扫描（P0 风险 10 沿用） |
-| 6 | 心跳与中继超时错配 | 蜂窝心跳拉长后中继 idle 超时可能先断 | 超时 ≥2×最大心跳+余量，协调验证列验收 5；参数全 Config |
-| 7 | 生物识别强度 | Class 2 弱生物可被 spoof | Android 仅 BIOMETRIC_STRONG；iOS/鸿蒙平台生物 API 本身强认证；警官私钥认证绑定平台强认证 |
-| 8 | 推送元数据隐私 | 中继/推送通道见事件种类+路由 ID | P0 ADR-4 闭集校验现成（parsePushRegistration/PushDeliveryRequest）；抓包验收 + Data Safety 如实披露 |
-| 9 | 44px 修正回归桌面 | token 层改动影响桌面视口 | 移动断点内生效 + 桌面截图对照（verify-kit） |
+| 1 | Platform TLS client-certificate API differences | GeckoView onClientCertRequest officially exists; WKWebView client certificates have historical version differences; ArkWeb pending check | three-platform on-device testing listed in acceptance 6; unavailable platforms fall back to application layer + dedicated line (decision point A), not betting on a single platform's API |
+| 2 | HUKS/KeyStore certificate import formats | police CA issuance PKCS12/DER compatibility with platform keystore import not measured | an import spike in P1-C1's first week; format constraints written into the CA issuance procedure |
+| 3 | Domestic push reachability | FCM depends on GMS, generally absent on police domestic devices | Push Kit first (Huawei/Honor); channel-less devices degrade to foreground WS notifications, marked honestly; no aggregation SDK introduced |
+| 4 | Offline-cache sensitive data | session text lands in phone cache | encrypted bucket (pairing-key derived) + cleared on revocation + TTL + police edition default off |
+| 5 | Police injection drift | file:// overlay mismatched with the public-repository contract version | inject.mjs pins the public-repository commit + bridgeProtocolVersion handshake + edition gate + isolation scanning (following P0 risk 10) |
+| 6 | Heartbeat vs relay timeout mismatch | after lengthening the cellular heartbeat the relay idle timeout may disconnect first | timeout ≥2×the maximum heartbeat+margin, coordination verification listed in acceptance 5; all parameters Config |
+| 7 | Biometric strength | Class 2 weak biometrics can be spoofed | Android BIOMETRIC_STRONG only; iOS/HarmonyOS platform biometric APIs are themselves strong authentication; police private-key authentication binds platform strong authentication |
+| 8 | Push metadata privacy | the relay/push channel sees event kinds + routing IDs | the P0 ADR-4 closed-set validation exists (parsePushRegistration/PushDeliveryRequest); packet-capture acceptance + honest Data Safety disclosure |
+| 9 | 44px corrections regressing desktop | token-layer changes affect the desktop viewport | effective within mobile breakpoints + desktop screenshot comparison (verify-kit) |
 
 ---
 
-## 9. ADR 汇总 + 送审决策点
+## 9. ADR summary + review decision points
 
-- **ADR-P1-1 证书登录=双层（mTLS 传输准入 + externalAuth 应用身份）**，复用现成 seam 零新协议；平台 API 不可用端降级应用层+网络层隔离。
-- **ADR-P1-2 离线=只读缓存**，不做离线写队列；加密桶+撤销即清+警官默认关。
-- **ADR-P1-3 推送=契约已就绪只补实现**；国内 Push Kit 优先，不引入厂商聚合 SDK；payload 零会话内容（契约钉死+抓包验收）。
-- **ADR-P1-4 生物锁=壳本地锁**，不替代 E2EE 配对；警官版与私钥认证绑定共用认证窗口。
-- **ADR-P1-5 心跳=壳原生网络检测唯一 owner + 分级参数 Config**；不做 UA 嗅探；后台可达性靠原生推送不靠 WS。
-- **ADR-P1-6 police edition=投影声明在公开仓、实现全在私有仓**；门禁按构建环境区分可解析性验证，公开 CI 验「公开 edition 不含警官行」。
+- **ADR-P1-1 Certificate login = dual layer (mTLS transport admission + externalAuth application identity)**, reusing existing seams with zero new protocol; platforms with unavailable APIs fall back to application layer + network-layer isolation.
+- **ADR-P1-2 Offline = read-only cache**, no offline write queue; encrypted bucket + cleared on revocation + police default off.
+- **ADR-P1-3 Push = contract ready, only implementation filled**; domestic Push Kit first, no vendor aggregation SDK introduced; payload carries zero session content (pinned by contract + packet-capture acceptance).
+- **ADR-P1-4 Biometric lock = shell local lock**, not a replacement for E2EE pairing; the police edition shares the authentication window with private-key authentication binding.
+- **ADR-P1-5 Heartbeat = shell native network detection as sole owner + tiered parameters Config**; no UA sniffing; background reachability relies on native push, not WS.
+- **ADR-P1-6 police edition = projection declaration in the public repository, implementation entirely in the private repository**; the gate distinguishes resolvability verification by build environment, public CI verifies "public editions contain no police rows".
 
-**送审决策点**（需 lead/用户拍板）：
-- **A. mTLS 双层 vs 仅应用层**：推荐双层（警官内网零信任：传输层拒未授权设备+应用层定身份）；若三端实测有平台 API 不可用，该端降级应用层+专线，不阻塞整体。
-- **B. 离线只读 vs 离线写队列**：推荐只读（冲突合并复杂度留 P2）；备选写队列需新冲突协议，工作量翻倍。
-- **C. 警官版策略**：生物锁强制（推荐）+ 离线缓存默认关（推荐）+ 桌面 cert 登录是否 P1 纳入（推荐 P1 只验移动链路，桌面 cert 登录 P2）。
-- **D. 国内推送通道**：推荐 Push Kit 优先+FCM 海外，无聚合 SDK；若警官设备含小米/OV 需评估厂商通道（各自资质与审查成本），本稿不默认纳入。
-- **E. police edition profile 命名与 bundles 裁剪清单**：推荐 profile 沿用 plus、bundles 以个人版基线裁剪，具体清单随 C1 包名定稿送审。
+**Review decision points** (need lead/user ruling):
+- **A. mTLS dual layer vs application layer only**: recommended dual layer (police intranet zero trust: transport layer rejects unauthorized devices + application layer fixes identity); if any platform's API proves unavailable in three-platform measurement, that platform falls back to application layer + dedicated line, not blocking the whole.
+- **B. Offline read-only vs offline write queue**: recommended read-only (conflict-merge complexity reserved for P2); the alternative write queue needs a new conflict protocol, doubling the workload.
+- **C. Police-edition policy**: biometric lock mandatory (recommended) + offline cache default off (recommended) + whether desktop cert login enters P1 (recommended P1 verifies the mobile chain only, desktop cert login P2).
+- **D. Domestic push channels**: recommended Push Kit first + FCM overseas, no aggregation SDK; if police devices include Xiaomi/OV, vendor channels need evaluation (each one's qualification and review cost); this draft does not include them by default.
+- **E. police edition profile naming and bundles trim list**: recommended profile reuses plus, bundles trimmed from the personal-edition baseline; the concrete list goes to review with the C1 package name finalization.
 
 ---
 
-## 10. 证据与实读路径
+## 10. Evidence and source-reading paths
 
-仓内实读（/root/projects/deepseek-harness-plus，master，2026-12-10）：
-- mobile/bridge-contract/src/native-bridge.ts:16-20、:31-32、:92-113（cert/biometric 端口类型与 unsupported/denied 语义）；push-delivery.ts:11-60（PUSH_PLATFORMS/PUSH_REGISTER_PATH/parsePushRegistration/PushDeliveryRequest）；asset-root.ts。
-- mobile/android/.../NativePorts.kt（PortRegistry 可空槽、PushProvider 注入注释、DefaultAppPort edition 字段）；mobile/ios/DshShell/NativePorts.swift、mobile/harmony/.../NativePorts.ets（同构槽）。
-- mobile-bridge-server/src/server.ts:31/284/467-476（externalAuth seam+unknown provider 拒绝）、:444-465（email 登录先例）、:624-672（30s 心跳/4001）；store.ts:26-33（DeviceRecord）；phone.ts:161-302（per-pair 资产桶/撤销持久化）。
-- mobile-bridge/src/index.ts:14/169-180/865-870（AuthenticationProvider 类型/relayAuthenticator/connection.authentication 注册）、:1071（撤销 owner）。
-- packages/bundle/plus/package.json dshPlus.editions（personal/team/intranet-team，:1348 附近）；scripts/deploy/build-personal-release.sh:189-232（DIST_SOURCE swap+edition 投影）；scripts/verify-plus-governance.ts:265 附近（assertEditionBundlesResolve）。
-- git log：#770（P0 设计稿）、#779（M1/M5/M6 契约侧）、#778（M2/M3/M4 骨架）、#738（B' disclosure）。
-- P0 设计稿 /root/projects/reports/mobile-p0-design.md（ADR-1..7、推送协议、警官边界）；调研报告 /root/projects/reports/dsh-desktop-mobile-research.md（#10402 心跳/44px/#11627、4.2/Data Safety/微信资质、自托管中继）。
+In-repository source reading (/root/projects/deepseek-harness-plus, master, 2026-12-10):
+- mobile/bridge-contract/src/native-bridge.ts:16-20, :31-32, :92-113 (cert/biometric port types and unsupported/denied semantics); push-delivery.ts:11-60 (PUSH_PLATFORMS/PUSH_REGISTER_PATH/parsePushRegistration/PushDeliveryRequest); asset-root.ts.
+- mobile/android/.../NativePorts.kt (PortRegistry nullable slots, PushProvider injection comment, DefaultAppPort edition field); mobile/ios/DshShell/NativePorts.swift, mobile/harmony/.../NativePorts.ets (isomorphic slots).
+- mobile-bridge-server/src/server.ts:31/284/467-476 (externalAuth seam + unknown provider rejection), :444-465 (email login precedent), :624-672 (30s heartbeat/4001); store.ts:26-33 (DeviceRecord); phone.ts:161-302 (per-pair asset bucket/revocation persistence).
+- mobile-bridge/src/index.ts:14/169-180/865-870 (AuthenticationProvider type/relayAuthenticator/connection.authentication registration), :1071 (revocation owner).
+- packages/bundle/plus/package.json dshPlus.editions (personal/team/intranet-team, around :1348); scripts/deploy/build-personal-release.sh:189-232 (DIST_SOURCE swap + edition projection); scripts/verify-plus-governance.ts around :265 (assertEditionBundlesResolve).
+- git log: #770 (P0 design draft), #779 (M1/M5/M6 contract side), #778 (M2/M3/M4 skeletons), #738 (B' disclosure).
+- P0 design draft /root/projects/reports/mobile-p0-design.md (ADR-1..7, push protocol, police boundary); research report /root/projects/reports/dsh-desktop-mobile-research.md (#10402 heartbeat/44px/#11627, 4.2/Data Safety/WeChat qualification, self-hosted relay).
 
-证据局限：GeckoView/WKWebView/ArkWeb 客户端证书 API 实机行为、HUKS/KeyStore 证书导入格式、Push Kit 真机可达性、44px 测量基线均标注 P1 实测，本稿不做断言；「警官设备以华为/荣耀为主」为场景假设，实际设备清单随警官需求定稿。
+Evidence limits: GeckoView/WKWebView/ArkWeb client-certificate API on-device behavior, HUKS/KeyStore certificate import formats, Push Kit real-device reachability, and the 44px measurement baseline are all marked for P1 measurement; this draft makes no assertion. "Police devices are predominantly Huawei/Honor" is a scenario assumption; the actual device list is finalized with police requirements.
 
-（用时披露：任务 10min 帽，核证+成稿超帽，已在里程碑消息向 lead 披露。）
+(Time disclosure: the task's 10min cap was exceeded by verification + drafting, already disclosed to the lead in the milestone message.)

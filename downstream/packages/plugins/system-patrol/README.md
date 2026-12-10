@@ -1,5 +1,7 @@
 # @sparkelf/dsh-system-patrol
 
+English | [中文](README.zh.md)
+
 System patrol: keep the **memory guardian session** on a usable model. When the
 guardian's model becomes unavailable or keeps failing requests, the patrol fails
 over to an available model so personal-memory processing resumes without a human

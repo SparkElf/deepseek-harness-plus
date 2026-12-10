@@ -1,5 +1,7 @@
 # Skill icon library
 
+English | [中文](README.zh.md)
+
 The skill center's own icon library: the canonical source for every brand logo and
 original gradient skill icon, with per-asset provenance and license records. It ships
 with `@sparkelf/dsh-client-ui-skill-center` (the `icon-library/**` `files` entry) so a

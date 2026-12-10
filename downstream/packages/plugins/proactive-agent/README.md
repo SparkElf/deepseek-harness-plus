@@ -1,47 +1,49 @@
 # @sparkelf/dsh-proactive-agent
 
-个人主动助手（Personal proactive agent）for DeepSeek Harness。一条常驻后台心跳会话 + 文件系统即状态的 `proactive-agent/` 账本 + 统一语义载荷投递，0 新表、不写记忆。
+English | [中文](README.zh.md)
 
-设计权威：`docs/design/proactive-agent.md` 与 `reports/proactive-agent-final-plan.md`（§二 触发和调度 / §四 决策 / §六 交付）。
+Personal proactive agent for DeepSeek Harness. One resident background heartbeat session + a filesystem-as-state `proactive-agent/` ledger + unified semantic payload delivery; zero new tables, no memory writes.
 
-## 它做什么
+Design authority: `docs/design/proactive-agent.md` and `reports/proactive-agent-final-plan.md` (§2 Triggers and scheduling / §4 Decisions / §6 Delivery).
 
-- **技能**：bundled `proactive-agent` 技能（25 件任务 reference，8 类文件夹），心跳会话按 schedule 唤醒加载执行；模型可调用性跟随 `proactive.enabled` 总开关。
-- **调度**：`proactive:` 标题前缀的 schedule 集（heartbeat 30m 巡检 / digest 08:30 / friction 21:30 / idle-planner 03:00 / A2 周日 20:30，Asia/Shanghai），全部投同一常驻心跳会话——首条以 `new_once` 预留 session id，宿主按 id 复活复用（`sessionController.resolveAgent`），仅真缺失才 `create`，随后全部 schedule 指向该 session（guardian-schedule 同型先例）。
-- **常驻会话身份**：标题「超级助手后台」（`sessionTitle` 命名，用户改名后不再覆盖）；工作目录取稳定工作区锚（defaultWorkspace→已登记启动目录→首个非群聊工作区→进程 cwd，`cwd` 配置可显式覆盖），跨 release 切换不变；经 `workspaceRegistry.resolveByPath(cwd).attachSession` 登记工作区成员并 `pinSession` 置顶（守护会话同口径）。会话被归档（清理裁量）时视为缺失，在稳定目录下新建唯一 resident 并写 `summary/` 审计（旧会话留档不删）；重启/换 release 不再泄漏新会话。
-- **超级助手同款头像**：`dressSession` 把 resident 的 agentPreset 绑到 bot-agent 的内置隐藏 resident bot（`RESIDENT_PRESET='bot-proactive-resident'`，avatar=`super`），侧栏头像由 bot-agent 按 preset→bot.avatar 渲染，与超级助手会话同款。仅当会话仍跑**部署默认 preset**（`agentPresets.defaultId`，即 `selectedDefault ?? default`，而非插件 ctx 的 `composedPreset`——插件 ctx 不挂在 preset generation 下、其 composed preset 恒 undefined）或无记录 preset（null）时绑定；用户手动选过的 preset 不覆盖（与标题同原则），跳过记 warn 日志可观测。该 resident bot 的 persona 是后台执行体、强化「不写记忆」铁律，不含超级助手的写记忆职责。
-- **收尾兜底 summary**：常驻会话每个 schedule/webhook 轮次收尾时，若模型未经 `proactive_ledger` 写 summary（如 NO_ACTION/SLEEP 早退），代码按 turn 事件兜底落一份 `summary/`（outcome 按末条输出 NO_ACTION/SLEEP/error 推导 + tokens + 输出摘录）；总开关 off 时不写。
-- **目录账本**（`<usersRoot>/<userId>/proactive-agent/`，默认 `$DSH_HOME/.memory/users/local/proactive-agent/`，不在记忆扫描根）：
-  - `proposals/{design,diff,skill,fix,misc,archive}` + `index.md` 清单；frontmatter 6 字段 `id/task/type/thread_ref/feedback/created_at`；零 status：feedback 空=待拍板，有值→archive，>90d→archive。
-  - `reports/` 信息类产物；`summary/` 每次运行一份 md + `index.md`（含增量游标 cursor）；`inbox/` 不可信外部输入快照。
-- **工具**：`proactive_deliver`（auto-resume 同型投递：withoutInitiator→resolveAgent→superseded→followup(agent-message)→flush）与 `proactive_ledger`（目录读写；总开关 off 时写被拒、读与用户 feedback 保留；summary/proposal/report 写入必须带 `task`，缺失时报指引性错误「task is required for ledger action …; pass task=<task-id>」而非裸 segment 拒绝，读操作免 task）。
-- **门控**：无真实输入源 NO_ACTION；1:1 无第三方证据不抽承诺；会议无连接器且无显式信息不猜；洞察 ≥2 独立信源+工程后果才交付。
-- **Idle Planner**：一句 prompt 自判 + 4 只读 Worker（search/fetch/read/inspect 白名单，禁写；失败重试 ≤2/日按当日 summary 计数；联网降级标「未联网核验」）。
-- **回归简报**：静默 ≥6h 后首个用户消息触发，聚合活跃 proposals+到期承诺（可选 `proactiveCommitments` seam）→一页 L2 载荷；每日 ≤1 页，同日合并。
-- **启用开关联动**：settings key `proactive.enabled`（由通用设置 switch 包声明）；本包暴露 cordis 服务 `proactiveAgent.applyEnabled/isEnabled/listScheduleIds/heartbeatSessionId` 作唯一联动执行者：pause/resume 全部 `proactive:` schedule + 技能旗标 + 写入门控 + toggle summary 单写者。普通记忆/守护 dream 不受影响。
+## What it does
 
-## 铁律
+- **Skill**: the bundled `proactive-agent` skill (25 task references, 8 folder categories); the heartbeat session wakes on schedule to load and execute; model callability follows the `proactive.enabled` master switch.
+- **Scheduling**: the `proactive:` title-prefixed schedule set (heartbeat 30m patrol / digest 08:30 / friction 21:30 / idle-planner 03:00 / A2 Sunday 20:30, Asia/Shanghai), all delivered to the same resident heartbeat session — the first reserves a session id via `new_once`, the host revives and reuses it by id (`sessionController.resolveAgent`), only a genuinely missing session is `create`d, and every later schedule points at that session (the guardian-schedule precedent of the same shape).
+- **Resident session identity**: titled 「超级助手后台」 (named by `sessionTitle`, never overwritten after a user rename); the working directory takes the stable workspace anchor (defaultWorkspace → registered launch directory → first non-group-chat workspace → process cwd, explicitly overridable by the `cwd` config), unchanged across release switches; workspace membership is registered via `workspaceRegistry.resolveByPath(cwd).attachSession` and pinned with `pinSession` (same caliber as the guardian session). An archived session (cleanup discretion) counts as missing: a unique resident is created under the stable directory with a `summary/` audit entry (the old session stays archived, never deleted); restarts/release switches no longer leak new sessions.
+- **Super-assistant avatar**: `dressSession` binds the resident's agentPreset to bot-agent's built-in hidden resident bot (`RESIDENT_PRESET='bot-proactive-resident'`, avatar=`super`); the sidebar avatar is rendered by bot-agent from preset→bot.avatar, identical to the super assistant's session. Binding happens only while the session still runs the **deployment default preset** (`agentPresets.defaultId`, i.e. `selectedDefault ?? default`, not the plugin ctx's `composedPreset` — the plugin ctx is not mounted under preset generation and its composed preset is always undefined) or has no recorded preset (null); a preset the user picked manually is never overwritten (same principle as the title), and a skip logs an observable warn. This resident bot's persona is a background executor reinforcing the 「no memory writes」 iron rule, without the super assistant's memory-writing duties.
+- **Closeout fallback summary**: at the close of every schedule/webhook turn of the resident session, if the model did not write a summary through `proactive_ledger` (e.g. an early NO_ACTION/SLEEP exit), code falls back to one `summary/` entry per turn event (outcome derived from the last output NO_ACTION/SLEEP/error + tokens + output excerpt); nothing is written while the master switch is off.
+- **Directory ledger** (`<usersRoot>/<userId>/proactive-agent/`, default `$DSH_HOME/.memory/users/local/proactive-agent/`, outside the memory scan roots):
+  - `proposals/{design,diff,skill,fix,misc,archive}` + an `index.md` list; frontmatter carries the 6 fields `id/task/type/thread_ref/feedback/created_at`; zero status: empty feedback = awaiting decision, a value → archive, >90d → archive.
+  - `reports/` informational artifacts; `summary/` one md per run + `index.md` (with the incremental cursor); `inbox/` snapshots of untrusted external input.
+- **Tools**: `proactive_deliver` (auto-resume-shaped delivery: withoutInitiator→resolveAgent→superseded→followup(agent-message)→flush) and `proactive_ledger` (directory reads/writes; writes are refused while the master switch is off, reads and user feedback stay available; summary/proposal/report writes must carry `task`, and a missing task reports the guiding error 「task is required for ledger action …; pass task=<task-id>」 instead of a bare segment refusal; read operations need no task).
+- **Gating**: NO_ACTION without a real input source; no commitment extraction in 1:1 chats without third-party evidence; no guessing for meetings without a connector or explicit information; insights deliver only with ≥2 independent sources plus engineering consequences.
+- **Idle Planner**: one prompt self-judges + 4 read-only Workers (search/fetch/read/inspect whitelist, no writes; failed retries ≤2/day counted by the day's summary; network-degraded output is marked 「未联网核验」).
+- **Regression briefing**: triggered by the first user message after ≥6h of silence, aggregating active proposals + due commitments (optional `proactiveCommitments` seam) into a one-page L2 payload; ≤1 page per day, same-day merges.
+- **Enable-switch linkage**: the settings key `proactive.enabled` (declared by the generic settings switch package); this package exposes the cordis service `proactiveAgent.applyEnabled/isEnabled/listScheduleIds/heartbeatSessionId` as the sole linkage executor: pause/resume of every `proactive:` schedule + the skill flag + the write gate + the toggle summary single writer. Ordinary memory/guardian dream is unaffected.
 
-- **不写记忆**：记忆处理请求经 `memory_guardian_send` 投递记忆守护会话。
-- **0 新表**：文件系统即状态；动作记录=summary/+现成审计链。
-- **零副作用默认态**：只读预工作+提案；写操作/外发/不可逆一律人工审批。
+## Iron rules
 
-## 配置
+- **No memory writes**: memory-processing requests are delivered to the memory guardian session through `memory_guardian_send`.
+- **Zero new tables**: the filesystem is the state; action records = summary/ + the existing audit chain.
+- **Zero-side-effect default**: read-only pre-work + proposals; writes/outbound sends/irreversible actions always require human approval.
 
-| key | 默认 | 说明 |
+## Configuration
+
+| key | Default | Meaning |
 | --- | --- | --- |
-| `enabled` | `true` | 部署级兜底（settings namespace 缺席时） |
-| `usersRoot` | `''`→`$DSH_HOME/.memory/users` | 记忆用户根（与 kb 同根） |
-| `userId` | `local` | 个人 scope owner |
-| `cwd` | `''`→稳定工作区锚 | 心跳会话工作目录显式覆盖；空=默认工作区优先的稳定链（跨 release 不变） |
-| `enabledTasks` | `['A1','A2','B1','14']` | 个人版默认启用集（per-edition+用户覆盖） |
-| `archiveDays` | `90` | 待拍板提案归档窗 |
+| `enabled` | `true` | Deployment-level fallback (when the settings namespace is absent) |
+| `usersRoot` | `''`→`$DSH_HOME/.memory/users` | Memory users root (same root as kb) |
+| `userId` | `local` | Personal scope owner |
+| `cwd` | `''`→stable workspace anchor | Explicit override of the heartbeat session's working directory; empty = the default-workspace-first stable chain (unchanged across releases) |
+| `enabledTasks` | `['A1','A2','B1','14']` | Personal-edition default enabled set (per-edition + user override) |
+| `archiveDays` | `90` | Archive window for awaiting-decision proposals |
 
-## 开发
+## Development
 
 ```bash
 pnpm --filter @sparkelf/dsh-proactive-agent build   # tsc 声明 + tsdown ESM
 pnpm --filter @sparkelf/dsh-proactive-agent test    # 包级 vitest（含 bundled 技能校验 skill.spec.ts）
 ```
 
-发布走仓库 tarball 闸门：`pnpm run publish:plugin -- --dir downstream/packages/plugins/proactive-agent`。
+Publishing goes through the repository tarball gate: `pnpm run publish:plugin -- --dir downstream/packages/plugins/proactive-agent`.

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/system-patrol/README.md
+/sparkelf-dsh-system-patrol:
+  en: e781c4330f6aacc6
+  zh: 160e6dd032840640
+/sparkelf-dsh-system-patrol/use-this-package:
+  en: e42810008db9eca1
+  zh: f0182b7285377a06
+/sparkelf-dsh-system-patrol/understand-the-implementation:
+  en: 9cc1a1fa82db6ede
+  zh: 728d2c75bc3e43d8
+/sparkelf-dsh-system-patrol/model-experience:
+  en: 28379c6be8cf36bc
+  zh: fe2c111689a20509
+/sparkelf-dsh-system-patrol/known-limitations-and-deferred-work:
+  en: 87f44988832a30bd
+  zh: bbbf5c1d85614b9f
