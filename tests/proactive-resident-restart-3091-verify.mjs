@@ -14,6 +14,9 @@ test('resident stays named, grouped, and unique after restart', async ({ page, s
     if (ready) break
     await page.waitForTimeout(700)
   }
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await acknowledgeOverlays(page, { rounds: 2 })
+  await cleanupBackdrop(page)
   let rows = []
   for (let i = 0; i < 30; i++) {
     rows = await page.evaluate(title => {
