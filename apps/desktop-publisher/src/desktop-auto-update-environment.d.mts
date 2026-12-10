@@ -2,7 +2,7 @@
 export const DESKTOP_AUTO_UPDATE_ENV: 'DSH_DESKTOP_AUTO_UPDATE_ENV'
 
 /** Supported Desktop update deployment. */
-export type DesktopAutoUpdateEnvironment = 'test' | 'production'
+export type DesktopAutoUpdateEnvironment = 'test' | 'production' | 'plus'
 
 /** Directory name of one supported Desktop release target. */
 export type DesktopAutoUpdateTarget = 'mac-arm64' | 'mac-x64' | 'win-x64'
@@ -84,7 +84,8 @@ export function desktopUpdateMetadataFilename(
  * @param platform - Target Node.js platform.
  * @param arch - Target Node.js architecture.
  * @returns Resolved updater configuration.
- * @throws When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID.
+ * @throws When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID,
+ * or when the plus deployment lacks a non-official HTTPS origin or selects a channel other than stable.
  */
 export function resolveDesktopAutoUpdateConfig(
   env: NodeJS.ProcessEnv,
@@ -97,14 +98,16 @@ export function resolveDesktopAutoUpdateConfig(
  * @param env - Upload environment.
  * @param platform - Target Node.js platform.
  * @param arch - Target Node.js architecture.
- * @returns Resolved upload configuration.
- * @throws When the selected deployment lacks a bucket or valid updater configuration.
+ * @returns Resolved upload configuration; the plus deployment throws instead of returning, so the
+ * environment is always an official COS deployment.
+ * @throws When the selected deployment lacks a bucket or valid updater configuration, or selects the plus deployment,
+ * which publishes through `apps/desktop/scripts/stage-plus-feed.ts` instead of a COS upload.
  */
 export function resolveDesktopUploadConfig(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
   arch: string,
-): DesktopUploadConfig
+): DesktopUploadConfig & { environment: 'test' | 'production' }
 
 /**
  * Resolve the packaged update channel, defaulting omitted local settings to stable.

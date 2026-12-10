@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-desktop-plus-distribution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-desktop-plus-distribution.md
+/agent-note-desktop-plus-branding-and-self-hosted-update-deployment:
+  en: 95f81eb98ce2d9c5
+  zh: 436ab3ed2a300ae7
+/agent-note-desktop-plus-branding-and-self-hosted-update-deployment/problem:
+  en: 3c2063efebf9c7c5
+  zh: 63fb52beec740fbc
+/agent-note-desktop-plus-branding-and-self-hosted-update-deployment/decision:
+  en: 7bf3437608650a61
+  zh: 250614a5924a2eb7
+/agent-note-desktop-plus-branding-and-self-hosted-update-deployment/alternatives-considered:
+  en: 547cf5f25b8eb86d
+  zh: 4bb7474de2fbb85a
+/agent-note-desktop-plus-branding-and-self-hosted-update-deployment/consequences:
+  en: 53be976e6ab187ec
+  zh: e59c13adaa4666e9
+/agent-note-desktop-plus-branding-and-self-hosted-update-deployment/testing:
+  en: e722746af0fd7cfd
+  zh: e6540557d285c078

@@ -13,7 +13,7 @@ it.each(['test', 'production'] as const)('selects the %s policy and authenticati
   expect(policy).toEqual({ origin, allowedPageOrigins: [origin],
     ...(deployment === 'test' ? { allowedAuthOrigins: ['https://login.example.com'] } : {}),
     authentication: deployment === 'test' ? 'feishu-test' : 'anonymous' })
-  expect(resolveDesktopPolicyConfig(policy)).toMatchObject(policy)
+  expect(resolveDesktopPolicyConfig(policy!)).toMatchObject(policy!)
 })
 
 it('requires only the selected origin, defaults to test, and accepts explicit page restrictions', () => {
@@ -57,4 +57,30 @@ it.each([{ unsigned: true }, { prepareOnly: true }, {}])('requires policy outsid
     expect(() => { validateDesktopPackageEnvironment({ DSH_DESKTOP_APP_ID: 'com.example.test' }, { platform, arch: 'x64' }, options) })
       .toThrow('DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN')
   }
+})
+
+it('disables the plus policy when its origin is absent and selects anonymous self-hosted policy when configured', () => {
+  expect(resolveDesktopPolicyEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus' })).toBeUndefined()
+  expect(resolveDesktopPolicyEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus', DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: '' })).toBeUndefined()
+  const policy = resolveDesktopPolicyEnvironment({
+    DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
+    DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: 'https://policy.sparkelf.example.com',
+    DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ intervalMs: 5000 }),
+  })
+  expect(policy).toEqual({ origin: 'https://policy.sparkelf.example.com',
+    allowedPageOrigins: ['https://policy.sparkelf.example.com'], intervalMs: 5000, authentication: 'anonymous' })
+  expect(resolveDesktopPolicyConfig(policy)).toMatchObject({ authentication: 'anonymous' })
+})
+
+it.each(['https://download.deepseek.com', 'https://download-test.deepseek.com', 'http://policy.example.com',
+  'https://policy.example.com/path'])('rejects the invalid plus policy origin %s', (origin) => {
+  expect(() => resolveDesktopPolicyEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus', DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: origin })).toThrow()
+})
+
+it('rejects login origins in the plus policy', () => {
+  expect(() => resolveDesktopPolicyEnvironment({
+    DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
+    DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: 'https://policy.sparkelf.example.com',
+    DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
+  })).toThrow('must not configure allowedAuthOrigins')
 })
