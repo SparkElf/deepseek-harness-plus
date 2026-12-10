@@ -65,7 +65,8 @@ export function assertNoWorkspaceProtocol(manifest, label) {
  */
 export function workspaceVersions(repoRoot) {
   // The monorepo nests packages by group (packages/<group>/<pkg>) and keeps the
-  // SparkElf plugins/forks under downstream/packages/*/*, plus vendor/apps/patches.
+  // SparkElf plugins/forks under downstream/packages/*/*, plus vendor/apps/patches
+  // and the mobile/bridge-contract shell package.
   // Scan every workspace glob pnpm-workspace.yaml declares so a workspace: spec
   // resolves to the linked package's source version wherever it lives.
   const globs = [
@@ -74,6 +75,7 @@ export function workspaceVersions(repoRoot) {
     'vendor/*/package.json',
     'vendor/im/*/package.json',
     'apps/*/package.json',
+    'mobile/bridge-contract/package.json',
     'patches/npm/*/package.json',
     'native/system/package.json',
     'native/system/packages/*/package.json',
