@@ -9,10 +9,14 @@
  * tarball, and always restores `package.json` afterwards.
  *
  * Usage:
- *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build]
+ *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build] [--with-plugins]
+ *
+ * --with-plugins first publishes every publishable downstream/packages/plugins/* package
+ * through the ported tarball gate (scripts/release/plugins/publish-package.mjs), then the
+ * distribution. Plugin versions must already be bumped; npm refuses a duplicate version.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -38,10 +42,12 @@ function parseArgs(argv) {
   let tag = 'alpha'
   let dryRun = false
   let skipBuild = false
+  let withPlugins = false
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--dry-run') { dryRun = true; continue }
     if (arg === '--skip-build') { skipBuild = true; continue }
+    if (arg === '--with-plugins') { withPlugins = true; continue }
     if (arg === '--tag') {
       const value = argv[i + 1]
       if (value === undefined || value === '' || value.startsWith('--')) {
@@ -53,7 +59,7 @@ function parseArgs(argv) {
     }
     throw new Error('publish-plus: unknown option ' + arg)
   }
-  return { tag, dryRun, skipBuild }
+  return { tag, dryRun, skipBuild, withPlugins }
 }
 
 /** Expand one dependency map in place. */
@@ -129,8 +135,40 @@ function verifyPackedTarball(tarballPath, stagingDir) {
   )
 }
 
+
+/** Publishable downstream plugin directories: @sparkelf scope, not private, with a build script. */
+function pluginDirectories() {
+  const pluginsRoot = resolve(rootDir, 'downstream/packages/plugins')
+  if (!existsSync(pluginsRoot)) return []
+  const dirs = []
+  for (const entry of readdirSync(pluginsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const dir = join(pluginsRoot, entry.name)
+    const manifestPath = join(dir, 'package.json')
+    if (!existsSync(manifestPath)) continue
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    if (manifest.private === true) continue
+    if (typeof manifest.name !== 'string' || !manifest.name.startsWith('@sparkelf/')) continue
+    if (manifest.scripts?.build === undefined) continue
+    dirs.push(dir)
+  }
+  return dirs.sort()
+}
+
+/** Publish each downstream plugin through the ported tarball gate before the distribution. */
+function publishPlugins({ tag, dryRun }) {
+  const gate = resolve(rootDir, 'scripts/release/plugins/publish-package.mjs')
+  for (const dir of pluginDirectories()) {
+    const args = [gate, '--dir', dir, '--access', 'public']
+    if (tag !== undefined) args.push('--tag', tag)
+    if (dryRun) args.push('--dry-run')
+    console.log('publish-plus: plugin ' + dir.replace(rootDir + '/', ''))
+    execFileSync(process.execPath, args, { cwd: rootDir, stdio: 'inherit' })
+  }
+}
+
 function main() {
-  const { tag, dryRun, skipBuild } = parseArgs(process.argv.slice(2))
+  const { tag, dryRun, skipBuild, withPlugins } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
   // Pre-publish governance: includes the edition projection gate that every bundle row
@@ -140,6 +178,8 @@ function main() {
     cwd: rootDir,
     stdio: 'inherit',
   })
+
+  if (withPlugins) publishPlugins({ tag, dryRun })
 
   const original = readFileSync(manifestPath, 'utf8')
   const manifest = JSON.parse(original)
