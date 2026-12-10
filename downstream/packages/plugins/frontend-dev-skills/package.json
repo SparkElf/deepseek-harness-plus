@@ -1,0 +1,71 @@
+{
+  "name": "@sparkelf/dsh-frontend-dev",
+  "version": "0.1.2",
+  "icon": "./icon.svg",
+  "description": "Frontend development skill pack for DeepSeek Harness: modern web guidance search/retrieve with 214 bundled offline guides, design-system extraction from source code or a live URL into DESIGN.md, and the DESIGN.md format specification with its CLI workflow.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "skills/modern-web-guidance/SKILL.md",
+    "skills/modern-web-guidance/i18n/*.json",
+    "skills/modern-web-guidance/guides/**/*.md",
+    "skills/extract-design-md/SKILL.md",
+    "skills/extract-design-md/i18n/*.json",
+    "skills/extract-design-md/scripts/*.mjs",
+    "skills/extract-design-md/examples/*.md",
+    "skills/extract-design-md/references/*.md",
+    "skills/design-md-spec/SKILL.md",
+    "skills/design-md-spec/i18n/*.json",
+    "skills/design-md-spec/references/**/*.md",
+    "skills/design-md-spec/references/examples/atmospheric-glass/*",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "bundle": "tsdown",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../scripts/prepublish-guard.mjs",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/frontend-dev-skills"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4",
+    "@deepseek-ai/dsh-skill": ">=0.2.0-rc.2"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.4",
+    "@deepseek-ai/dsh-skill": "0.2.0-rc.2",
+    "tsdown": "^0.22.2"
+  },
+  "author": "SparkElf"
+}
