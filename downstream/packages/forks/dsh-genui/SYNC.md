@@ -35,6 +35,10 @@
 - `scripts/check-client-externals.mjs` (fork-private build gate, wired into
   `build` and `check`): the client bundle's factory requires must stay within
   the host module table; any foreign external reds the build.
+- `tsdown.config.ts` EXTERNALS and `scripts/check-client-externals.mjs` ALLOWED
+  also list `@deepseek-ai/dsh-client-ui-primitives/client`: the loader resolves
+  `<row>/client` to the same module-table entry, and the monorepo sources import
+  primitives through `/client`.
 
 ## Fixed in 0.18.0-sparkelf.2 (sync drift)
 

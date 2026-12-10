@@ -71,6 +71,7 @@ const CLIENT_REQUIRE_ALLOWED = new Set([
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives',
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ])
 
 /** The registered `__ModuleLoader__.load({ id })` value of a built client bundle. */

@@ -85,6 +85,10 @@ const CLIENT_EXTERNALS = [
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives',
+  // The `/client` face names the same module-table row: the loader resolves
+  // `<row>/client` to the row entry, and repository code imports these
+  // packages through `/client`.
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ]
 
 /**

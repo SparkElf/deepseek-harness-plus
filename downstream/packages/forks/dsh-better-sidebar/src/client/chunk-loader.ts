@@ -79,6 +79,10 @@ export const CHUNK_EXTERNALS: readonly string[] = [
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives',
+  // The `/client` face names the same module-table row: the loader resolves
+  // `<row>/client` to the row entry, and repository code imports these
+  // packages through `/client`.
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ]
 
 /** Chunk script endpoint served by the plugin host half (src/bundle-route.ts). */
