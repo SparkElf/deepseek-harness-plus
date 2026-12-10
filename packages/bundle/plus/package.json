@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.258",
+  "version": "0.2.9-alpha.259",
   "publishConfig": {
     "access": "public"
   },
@@ -427,23 +427,6 @@
           },
           "file": "./patches/ptc-mcp-schema-types.patch",
           "retireWhen": "官方 PTC SDK 保留 MCP 参数类型后退役"
-        },
-        {
-          "id": "responses-reasoning-status",
-          "dsh": ">=0.2.2-alpha.2",
-          "target": {
-            "kind": "dsh-source",
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-settings-models",
-              "@deepseek-ai/dsh-llm-pi-ai"
-            ],
-            "paths": [
-              "packages/client/ui-settings-models/",
-              "packages/llm/llm-pi-ai/"
-            ]
-          },
-          "file": "./patches/responses-reasoning-status.patch",
-          "retireWhen": "官方 llm-pi-ai 提供等价的 Responses 输入兼容开关后退役"
         },
         {
           "id": "session-controller-image-downgrade-and-tool-visibility",

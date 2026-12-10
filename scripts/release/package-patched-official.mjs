@@ -68,7 +68,6 @@ export const PATCHED_WORKSPACES = [
   'packages/client/ui-primitives',
   'packages/client/ui-settings-account',
   'packages/client/ui-settings-general',
-  'packages/client/ui-settings-models',
   'packages/client/ui-sidebar-documentpreview',
   'packages/client/ui-sidebar-files',
   'packages/client/ui-sidebar-right',
