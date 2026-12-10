@@ -388,6 +388,10 @@ function assetCachePlan(request, url) {
   const accept = request.headers.get('accept') ?? ''
   if (accept.includes('text/event-stream')) return null
   if (request.headers.get('range') !== null) return null
+  // Plugin bundles (including ?? combo URLs whose path does not end in .js)
+  // carry a rev fingerprint and are immutable; the modules bootstrap bundle
+  // rides this route, so offline cold start needs it cached.
+  if (url.pathname.startsWith('/plugins/')) return { key: url.href, mode: 'first' }
   if (request.mode === 'navigate' || accept.includes('text/html') || /\\.html?$/i.test(url.pathname)) {
     return { key: url.href, mode: htmlHasRev(url) ? 'first' : 'swr' }
   }
@@ -703,8 +707,26 @@ async function relayFetch(request, url, pair, plan, cache) {
   })
 }
 
+// The relay serves these static scripts under /bridge/ (excluded from the tunnel
+// below), but the offline shell needs them: the guard owns the offline banner and
+// socket-client owns the application-WS facade. Cache them first per pair so an
+// offline reload still boots the guard and reports the offline state.
+const BRIDGE_STATIC_SCRIPT = /^\\/bridge\\/(socket-client|shell-guard|pwa-install|client)\\.js$/
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url)
+  if (event.request.method === 'GET' && BRIDGE_STATIC_SCRIPT.test(url.pathname)) {
+    event.respondWith((async () => {
+      const pair = await waitForPair()
+      if (!pair || revoked) return fetch(event.request)
+      const cache = await assetCache()
+      const hit = await cache.match(url.href)
+      if (hit) return hit
+      const response = await fetch(event.request)
+      if (response.ok) event.waitUntil(cache.put(url.href, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] bridge script cache failed', error) }))
+      return response
+    })())
+    return
+  }
   if (url.pathname.startsWith('/bridge') || url.pathname === '/sw.js' || url.pathname.startsWith('/ws')) return
   event.respondWith((async () => {
     let pair

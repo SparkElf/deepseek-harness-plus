@@ -10,7 +10,7 @@ P0 落地了桥契约与三端壳骨架，推送/生物槽为空。推送契约�
 
 ## 决策
 
-**事件源。** 桌面插件观察 `approval/request` 瀑布并原样调用 `next()`。审批服务在瀑布分发前裁决 `allow`/`never` 策略，自动批准的请求不产生通知；只有真正进入应答链的请求才通知。turn 结束映射 `completed → turn-done`、`error → turn-failed`，其余结束原因静默。header origin 为 `subagent` 的会话不通知，一次用户任务不会扇出成委派轮次刷屏。
+**事件源。** 桌面插件以 `{ prepend: true, global: true }` 观察 `approval/request` 瀑布并原样调用 `next()`。SDK 应答者会 claim 请求（返回裁决而不调 `next()`），普通注册的观察员排在其后会被短路收不到；prepend+global 保证通知先于 claim 发出。审批服务在瀑布分发前裁决 `allow`/`never` 策略，自动批准的请求不产生通知；只有真正进入应答链的请求才通知。turn 结束映射 `completed → turn-done`、`error → turn-failed`，其余结束原因静默。header origin 为 `subagent` 的会话不通知，一次用户任务不会扇出成委派轮次刷屏。
 
 **notify 帧。** 每个已配对设备一帧：外层 `{id: deviceId:nN, push: {kind}, blob}`，blob 是 E2EE 完整事件。中继校验闭集 hint、触发平台投递、用 `omitPushHint` 剥离 `push`、其余盲转发。手机 SW 把 id 无 pending 入口的帧当 notify 候选：解密后把携带 `notify` 标记的 payload 投给窗口客户端；无标记的过期响应照旧丢弃。除契约的 `push` 外不引入新的外层字段。
 
@@ -18,7 +18,7 @@ P0 落地了桥契约与三端壳骨架，推送/生物槽为空。推送契约�
 
 **心跳。** 手机 SW 按档发送应用层 `{heartbeat: true}` 帧（默认 Wi-Fi 30s、蜂窝 50s+抖动；值由桌面 Config 随配对 QR 下发）。中继确认但不路由，超过 `idleTimeoutMs`（默认 150s ≥ 2×最大档+余量）无活跃即以 4002 关闭；协议 ping 计为活跃。连续两个周期无 ack 即蜂窝静默死亡：SW 主动关闭重连。guard 的 `page-visible` 触发急切重连，不等档位。桌面 ping 间隔是 Config（`heartbeatMs`+抖动），每拍现读。
 
-**离线缓存。** 第二个 per-pair CacheStorage 桶存 `session/list`、`session/page`、`session/events` 响应的加密快照，键为路径+会话 id，密钥由配对材料经 HKDF 不同 label 派生。快照按配置裁剪消息数、按配置会话数剪枝；TTL 默认 7 天。中继不可达时，缓存读回放并改写为当前请求的 `rpcId`（RPC 客户端校验关联 id），其余 API 一律 503 只读错误，guard 显示离线横幅。撤销（4003）删除全部 `dshmb-*` 桶。桌面 Config `offlineCache` 默认开并随 QR 下发；警官 profile 置关，会话文本不落手机。配对成功后同时经现有中继路径预取 HTML 壳与其声明资产。
+**离线缓存。** 第二个 per-pair CacheStorage 桶存 `session/list`、`session/page`、`session/events` 响应的加密快照，键为路径+会话 id，密钥由配对材料经 HKDF 不同 label 派生。快照按配置裁剪消息数、按配置会话数剪枝；TTL 默认 7 天。中继不可达时，缓存读回放并改写为当前请求的 `rpcId`（RPC 客户端校验关联 id），其余 API 一律 503 只读错误，应用 WS 建连失败同样置离线态。撤销（4003）删除全部 `dshmb-*` 桶。桌面 Config `offlineCache` 默认开并随 QR 下发；警官 profile 置关，会话文本不落手机。配对预取 HTML 壳与其声明资产；资产计划另对 `/plugins/` 路由 cache-first（modules 启动束走 `??` combo URL，路径不以 `.js` 结尾，单靠扩展名探测会漏），SW 并按 pair 缓存中继直服的静态桥脚本（guard/socket-client/pwa-install/client），离线重载仍能启动 guard。离线横幅为尽力而为：应用连接可能跑在绕过页面 SW 的 worker 里，SW 侧离线标志未必置位，但缓存壳仍会启动。
 
 **生物锁。** 锁在页侧（SW 注入每个中继页的 guard 脚本，landing 页同样 served），驱动原生 `biometric.*` 端口：Android 仅 BiometricPrompt BIOMETRIC_STRONG，iOS 仅 LAContext 生物识别，鸿蒙 userAuth ATL3。冷启动（sessionStorage 判定）在有生物能力且已录入时必锁；后台返回超过 `biometricIdleLockSeconds`（壳 Config，经 `app.getInfo` 额外字段暴露）重新上锁。拒绝映射契约 `denied` 码并提供重试。锁只门本地访问——绝不替代或销毁 E2EE 配对。无生物能力设备降级为现状无锁。
 

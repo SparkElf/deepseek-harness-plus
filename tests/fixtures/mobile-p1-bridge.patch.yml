@@ -11,3 +11,8 @@
     autoReconnect: true
     domDiagnostics: false
     offlineCache: true
+    # Acceptance uses a fast heartbeat tier so the SW's silent-death detection
+    # (2× tier) drops a stale socket quickly across the relay pause/resume cycle.
+    phoneHeartbeatWifiMs: 5000
+    phoneHeartbeatCellularMs: 5000
+    phoneHeartbeatJitterMs: 0
