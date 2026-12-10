@@ -36,3 +36,4 @@ Host specs boot the plugin behind the real Loader (`liveConfig`) and assert: def
 
 - Proactive agent final plan §2.6 (design authority, `/root/projects/reports/proactive-agent-final-plan.md`).
 - Sibling tasks: `p1-proactive-package` (executor, schedules, skill, summary single writer) and `p1-kb-perception` (perception write/recall gate reading the same key).
+- [Proactive resident session identity](../bug-fix/2026-12-10-proactive-resident-session-identity.md) — the resume-by-id resident wiring the toggle's reconcile passes claim under.

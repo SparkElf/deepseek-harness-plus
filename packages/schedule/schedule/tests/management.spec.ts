@@ -426,6 +426,17 @@ it('retargets any timing kind without converting its authoritative rule', async 
     .toMatchObject({ kind: 'rrule', rrule: daily, target: { kind: 'new', create: {} } })
 })
 
+it('a retarget syncs involvedSessionIds to the new target and keeps the earlier ones', async () => {
+  const sessionId = brandString<SessionId>('owner')
+  const rule = createEveryScheduleRecord(brandString<ScheduleId>('involved-sync'), 'Check', 3600, Date.now(), 'Check')
+  const test = await harness({ beforeService: (_ctx, facility) => seedTasks(facility, [boundTask(sessionId, rule)]) })
+  active.push(test)
+  const next = brandString<SessionId>('next-target')
+  const edited = await test.service.edit({ id: rule.id, action: 'update', patch: { target: { kind: 'session', sessionId: next } } })
+  expect(edited).toMatchObject({ target: { kind: 'session', sessionId: next }, involvedSessionIds: [sessionId, next] })
+  expect(await test.service.view({ id: rule.id })).toMatchObject({ involvedSessionIds: [sessionId, next] })
+})
+
 it('returns not found for unknown task updates and deletions', async () => {
   const { service } = await setup()
   const missing = brandString<ScheduleId>('missing')

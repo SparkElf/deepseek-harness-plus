@@ -6,7 +6,8 @@
  * - the bundled `proactive-agent` skill (25 task references), whose model
  *   invocability follows the `proactive.enabled` settings key;
  * - the `proactive:` schedule set, reconciled onto one resident session
- *   (new_once reservation claimed through sessionController.create);
+ *   (new_once reservation resumed by id, created only when truly missing),
+ *   named 「超级助手后台」 and grouped under the stable default workspace;
  * - two model-facing tools: `proactive_deliver` (auto-resume-shaped delivery)
  *   and `proactive_ledger` (the gated directory operations);
  * - the `proactiveAgent` service the settings toggle calls: applyEnabled is
@@ -61,6 +62,9 @@ export const name = 'proactive-agent'
  */
 export const inject = ['skills', 'tools']
 
+/** Display title of the resident heartbeat session; a user rename pins the title and is never overwritten. */
+export const RESIDENT_SESSION_TITLE = '超级助手后台'
+
 /** Deployment-tunable proactive behavior. */
 export interface Config {
   /** Deployment fallback before the `proactive` settings namespace exists. */
@@ -69,7 +73,11 @@ export interface Config {
   usersRoot: string
   /** Personal-scope owner id. */
   userId: string
-  /** Working directory of the resident heartbeat session. */
+  /**
+   * Explicit working directory of the resident heartbeat session; empty
+   * resolves the stable workspace anchor (default workspace first) so the
+   * resident survives release switches.
+   */
   cwd: string
   /** Enabled task ids (per-edition default + user override). */
   enabledTasks: string[]
@@ -102,14 +110,11 @@ interface SettingsFace {
 
 /**
  * The session-controller face used to claim the reserved heartbeat session.
- * Mirrors the host's real `sessionController.create` surface: the reserved id
- * is a request field, and the answer names the effective session (which may
- * differ when the reserved one already started a turn). The inner
- * `agents.createSession` shape (with a `reusable` callback) is NOT this
- * service's surface; calling it here threw and silently skipped the claim.
- * An explicit-id create under a foreign cwd is refused with RemoteError
- * `session/conflict` ("session ... belongs to ..."); a create without
- * sessionId mints a fresh session under the request cwd.
+ * `resolveAgent` resumes a persisted session by id regardless of its recorded
+ * cwd or started turns — the resident is reused, never re-created, across
+ * restarts and release switches. `create` is only for a truly missing id: it
+ * creates under the requested sessionId when no session is stored, and mints
+ * a fresh id when the named one already started a turn.
  */
 interface SessionControllerFace {
   create(request: {
@@ -120,25 +125,35 @@ interface SessionControllerFace {
   resolveAgent(sessionId: string): Promise<{ agent?: DeliveryAgentRef; error?: unknown }>
 }
 
-/**
- * Whether a claim failure is the host's cwd-ownership refusal: RemoteError
- * `session/conflict` (the named session belongs to another cwd/release, or
- * records no cwd). The isolation is correct — the caller must abandon the
- * stale id and claim a fresh resident, not retry the refusal. Every other
- * failure stays a transient deferral. The message shape is the fallback for
- * wrappers that drop the code.
- * @param error - the caught create failure.
- * @returns true only for the ownership-refusal surface.
- */
-export function isSessionCwdConflict(error: unknown): boolean {
-  if ((error as { code?: unknown } | null | undefined)?.code === 'session/conflict') return true
-  const message = error instanceof Error ? error.message : String(error)
-  return /^session "[^"]+" (?:belongs to "[^"]*", not "[^"]*"|records no cwd and cannot be adopted)/.test(message)
-}
-
 /** The preset composition face (same selection a spawned subagent inherits). */
 interface AgentPresetsFace {
   composedPreset(ctx: Context): string | undefined
+}
+
+/** The workspace registry face that anchors, groups, and pins the resident (guardian precedent). */
+interface WorkspaceRegistryFace {
+  list(): Array<{ readonly path: string; readonly title: string }>
+  readonly defaultWorkspace?: { readonly path: string } | undefined
+  readonly archivedSessionIds: readonly string[]
+  resolveByPath(path: string): Promise<{ attachSession(sessionId: string): Promise<void> } | undefined>
+  pinSession(sessionId: string): Promise<void>
+}
+
+/** The session-title face that names the resident; a user-source title pins the name. */
+interface SessionTitleFace {
+  get(session: unknown): { title: string; source: { kind: string } } | undefined
+  rename(session: unknown, title: string): unknown
+}
+
+/** One open resident turn tracked for the code-enforced round summary. */
+interface ResidentTurn {
+  turn: number
+  /** A schedule/webhook delivery entered this turn — a heartbeat round, not compaction or a user visit. */
+  heartbeatInput: boolean
+  /** The model already wrote a summary through proactive_ledger this turn. */
+  summaryWritten: boolean
+  tokens: number
+  lastText: string
 }
 
 /** Optional guardian-owned commitment seam; absent yields an empty briefing section. */
@@ -177,6 +192,14 @@ interface HostContext {
 const SKILL_DIR = fileURLToPath(new URL('../skills/proactive-agent/', import.meta.url))
 const SKILL_FILE = join(SKILL_DIR, 'SKILL.md')
 
+/** Outcome of a fallback round summary: the turn failure, else the model's own exit marker. */
+function fallbackOutcome(reason: unknown, lastText: string): string {
+  if (reason === 'error') return 'failed'
+  if (/\bNO_ACTION\b/.test(lastText)) return 'no_action'
+  if (/\bSLEEP\b/.test(lastText)) return 'sleep'
+  return 'ok'
+}
+
 /**
  * Mount the proactive agent.
  * @param ctx - this plugin's context.
@@ -186,7 +209,6 @@ export function apply(ctx: Context, config: Config): void {
   const host = ctx as unknown as Context & HostContext
   const usersRoot = config.usersRoot.trim() === '' ? join(resolveDshHome(), '.memory', 'users') : config.usersRoot
   const directory = new ProactiveDirectory(join(usersRoot, config.userId, 'proactive-agent'))
-  const cwd = config.cwd.trim() === '' ? process.cwd() : config.cwd
 
   // Optional host services start lazily and may be absent at apply time (the
   // schedule service is one). Resolve them at call time, never capture once:
@@ -196,12 +218,39 @@ export function apply(ctx: Context, config: Config): void {
   const getSchedule = (): ScheduleFace | undefined => host.get('schedule') as ScheduleFace | undefined
   const getController = (): SessionControllerFace | undefined => host.get('sessionController') as SessionControllerFace | undefined
   const getAgents = (): {
-    get(id: string): { status?: string } | undefined
+    get(id: string): { status?: string; session?: unknown } | undefined
     withoutInitiator<T>(operation: () => T): T
   } | undefined => host.get('agents') as ReturnType<typeof getAgents>
   const getSessions = (): { flush(session: unknown): Promise<boolean> } | undefined =>
     host.get('sessions') as ReturnType<typeof getSessions>
   const getPresets = (): AgentPresetsFace | undefined => host.get('agentPresets') as AgentPresetsFace | undefined
+  const getWorkspaceRegistry = (): WorkspaceRegistryFace | undefined => host.get('workspaceRegistry') as WorkspaceRegistryFace | undefined
+  const getSessionTitle = (): SessionTitleFace | undefined => host.get('sessionTitle') as SessionTitleFace | undefined
+
+  // Group-chat room workspaces are auxiliary sidebar-hidden groups; the resident
+  // is never anchored in one (guardian precedent).
+  const isRoomWorkspace = (path: string, title: string): boolean =>
+    path.includes('/group-chat/rooms/') || title.startsWith('群聊·')
+
+  /**
+   * The resident's stable working directory: the durable default workspace,
+   * else the workspace registered at the launch directory, else the first
+   * non-room workspace, else the launch directory. A release mirror path is
+   * never the anchor — it changes on every switch and forks the resident.
+   * An explicit config.cwd overrides the chain. Resolved lazily: at apply the
+   * workspace registry may not be committed yet.
+   */
+  const resolveStableCwd = async (): Promise<string> => {
+    if (config.cwd.trim() !== '') return config.cwd
+    const launchDirectory = process.cwd()
+    const registry = getWorkspaceRegistry()
+    if (registry === undefined) return launchDirectory
+    const registeredLaunch = await registry.resolveByPath(launchDirectory).catch(() => undefined)
+    const stable = registry.defaultWorkspace?.path ?? registeredLaunch?.path
+    if (stable !== undefined) return stable
+    return registry.list().find(workspace => !isRoomWorkspace(workspace.path, workspace.title))?.path
+      ?? launchDirectory
+  }
 
   const state = {
     enabled: config.enabled,
@@ -209,8 +258,10 @@ export function apply(ctx: Context, config: Config): void {
     heartbeatSessionId: undefined as string | undefined,
     lastUserActivityAt: undefined as string | undefined,
     reconciling: false,
-    /** Stale reservation → fresh resident mapping kept for the retry passes. */
+    /** Archived reservation → fresh resident mapping kept for the retry passes. */
     residentReplacement: undefined as { from: string; to: string } | undefined,
+    /** Open turn of the resident session, for the code-enforced round summary. */
+    residentTurn: undefined as ResidentTurn | undefined,
   }
 
   /** Read the authoritative `proactive.enabled` settings key; absent namespace falls back to config. */
@@ -244,70 +295,125 @@ export function apply(ctx: Context, config: Config): void {
   }
 
   /**
-   * Claim the reserved heartbeat session id through the host's real create
-   * surface; idempotent. Returns the effective session id, or undefined when
-   * the claim failed (the caller defers session-targeted work to a later pass).
-   * A cwd-ownership refusal (cross-release switch: the persisted reservation
-   * names a session owned by another release) abandons the stale id and claims
-   * a fresh resident under this release's cwd; the old session stays archived
-   * in its own release, never deleted. The replacement is recorded in summary/
-   * and remembered so retry passes reuse it instead of leaking new sessions.
+   * Resolve the resident session by id; create only when it is truly missing.
+   * A live agent is reused in place; a persisted one is resumed by id regardless
+   * of its recorded cwd (the guardian precedent: cwd is grouping-only), so
+   * restarts and release switches never fork the resident. An archived target
+   * (the cleanup lever) is replaced by a fresh resident under the stable cwd;
+   * the replacement is remembered so retry passes do not leak another session.
+   * Returns the effective session id, or undefined when the claim must wait.
    */
-  const ensureSession = async (sessionId: string): Promise<string | undefined> => {
-    if (getAgents()?.get(sessionId) !== undefined) return sessionId
+  const ensureSession = async (sessionId: string, cwd: string): Promise<string | undefined> => {
+    const replacement = state.residentReplacement
+    const requestedId = replacement !== undefined && replacement.from === sessionId ? replacement.to : sessionId
+    const archived = getWorkspaceRegistry()?.archivedSessionIds.includes(requestedId) === true
     const controller = getController()
+    if (!archived) {
+      if (getAgents()?.get(requestedId) !== undefined) {
+        await dressSession(requestedId, cwd)
+        return requestedId
+      }
+      if (controller === undefined) {
+        log.warn(`sessionController unavailable; heartbeat session ${requestedId} left for its first schedule delivery`)
+        return undefined
+      }
+      const resolved = await controller.resolveAgent(requestedId)
+      if (resolved.agent !== undefined) {
+        await dressSession(requestedId, cwd)
+        return requestedId
+      }
+      const code = (resolved.error as { code?: unknown } | null | undefined)?.code
+      if (code !== 'session/not-found') {
+        // The session exists but is busy, writer-held, or its resume failed;
+        // deferring keeps the reservation instead of minting a duplicate.
+        log.warn(`heartbeat session ${requestedId} not resolvable yet (${String(code ?? resolved.error)}); deferring to a later pass`)
+        return undefined
+      }
+    }
     if (controller === undefined) {
-      log.warn(`sessionController unavailable; heartbeat session ${sessionId} left for its first schedule delivery`)
+      log.warn(`sessionController unavailable; heartbeat session ${requestedId} left for its first schedule delivery`)
       return undefined
     }
     const agentPreset = getPresets()?.composedPreset(ctx)
     const preset = agentPreset === undefined ? {} : { agentPreset }
-    const claim = async (request: { sessionId?: string }): Promise<string | undefined> => {
-      const created = await controller.create({ ...request, cwd, ...preset })
-      return typeof created.sessionId === 'string' && created.sessionId !== '' ? created.sessionId : request.sessionId
-    }
-    // A previous pass already replaced this stale reservation; reuse that
-    // fresh resident instead of claiming another new session on every retry.
-    const replacement = state.residentReplacement
-    const requestedId = replacement !== undefined && replacement.from === sessionId ? replacement.to : sessionId
     try {
-      return await claim({ sessionId: requestedId })
+      const created = await controller.create({ ...(archived ? {} : { sessionId: requestedId }), cwd, ...preset })
+      const effective = typeof created.sessionId === 'string' && created.sessionId !== '' ? created.sessionId : requestedId
+      if (archived) {
+        state.residentReplacement = { from: sessionId, to: effective }
+        await recordResidentReplacement(sessionId, effective, cwd)
+        await dressSession(effective, cwd)
+        return effective
+      }
+      if (effective !== requestedId) {
+        // A concurrent first delivery started the reserved turn between resolve
+        // and create, so the host minted a blank session. The reservation stays
+        // authoritative; the minted blank is audited for cleanup, never used.
+        log.warn(`heartbeat claim minted ${effective} while ${requestedId} already started; keeping the reservation`)
+        await auditResident('orphan', `认领 ${requestedId} 时宿主另铸空白会话 ${effective}（预留会话已开轮）`, `保留预留 id ${requestedId} 为 resident；空白会话 ${effective} 留档待清理裁量，不投递不删除`)
+      }
+      await dressSession(requestedId, cwd)
+      return requestedId
     } catch (error) {
-      if (!isSessionCwdConflict(error)) {
-        log.warn(`claiming heartbeat session ${requestedId} failed`, error)
-        return undefined
-      }
-      log.warn(`heartbeat session ${requestedId} belongs to another release cwd; claiming a fresh resident session (old session left archived)`, error)
-      try {
-        const fresh = await claim({})
-        if (fresh === undefined || fresh === requestedId) {
-          log.warn('fresh heartbeat claim answered no new session id; resident replacement deferred')
-          return undefined
-        }
-        state.residentReplacement = { from: sessionId, to: fresh }
-        await recordResidentReplacement(sessionId, fresh, error)
-        return fresh
-      } catch (freshError) {
-        log.warn('claiming fresh heartbeat session failed', freshError)
-        return undefined
-      }
+      log.warn(`claiming heartbeat session ${requestedId} failed`, error)
+      return undefined
     }
   }
 
-  /** Persist the resident replacement audit: old id archived, new id authoritative. */
-  const recordResidentReplacement = async (from: string, to: string, cause: unknown): Promise<void> => {
+  /**
+   * Name, group, and pin the resident session (guardian precedent). Every step
+   * is display-only and best-effort: a failure warns and never blocks reuse or
+   * delivery. A user-source title pins the name and is never overwritten.
+   */
+  const dressSession = async (sessionId: string, cwd: string): Promise<void> => {
+    const session = getAgents()?.get(sessionId)?.session
+    const titles = getSessionTitle()
+    if (titles !== undefined && session !== undefined) {
+      try {
+        const snapshot = titles.get(session)
+        if (snapshot === undefined || snapshot.source.kind !== 'user') titles.rename(session, RESIDENT_SESSION_TITLE)
+      } catch (error) {
+        log.warn(`naming resident session ${sessionId} failed`, error)
+      }
+    }
+    const registry = getWorkspaceRegistry()
+    if (registry === undefined) return
+    try {
+      const workspace = await registry.resolveByPath(cwd)
+      await workspace?.attachSession(sessionId)
+    } catch (error) {
+      // A legacy resident recorded under a release mirror cwd cannot join the
+      // stable workspace; archiving it is the cleanup lever, not a fork.
+      log.warn(`resident ${sessionId} did not join the workspace at ${cwd}: ${String(error)}`)
+    }
+    void pinResident(sessionId, 0)
+  }
+
+  /** Pin the resident ahead of unpinned sessions; bounded retry like the guardian pin. */
+  const pinResident = async (sessionId: string, tries: number): Promise<void> => {
+    if (state.stopping) return
+    const registry = getWorkspaceRegistry()
+    if (registry === undefined) return
+    try {
+      await registry.pinSession(sessionId)
+    } catch {
+      // Display-only: the registry may not know the session yet; retry bounded.
+      if (tries < 8) setTimeout(() => { void pinResident(sessionId, tries + 1) }, 2000)
+    }
+  }
+
+  /** Persist the archived-resident replacement audit: old id archived, new id authoritative. */
+  const recordResidentReplacement = async (from: string, to: string, cwd: string): Promise<void> => {
+    await auditResident('replace', `心跳会话 ${from} 已进入归档集（清理裁量），不再作为 resident 复用`, `旧会话留档不删；在稳定工作目录 ${cwd} 新建认领会话 ${to}，proactive schedule 全集重指向新会话`)
+  }
+
+  /** Write one resident-identity audit summary; a write failure only warns. */
+  const auditResident = async (slug: string, received: string, did: string): Promise<void> => {
     try {
       const stamp = new Date().toISOString().slice(11, 19).replace(/:/g, '')
-      await directory.writeSummary({
-        task: 'resident',
-        slug: `replace-${stamp}`,
-        received: `认领心跳会话 ${from} 被宿主拒绝（跨 release 归属）：${cause instanceof Error ? cause.message : String(cause)}`,
-        did: `弃用旧 id ${from}（旧会话留档不删），在当前 release cwd 新建认领会话 ${to}；proactive schedule 全集重指向新会话`,
-        delivery: 'n/a',
-        outcome: 'ok',
-      })
+      await directory.writeSummary({ task: 'resident', slug: `${slug}-${stamp}`, received, did, delivery: 'n/a', outcome: 'ok' })
     } catch (error) {
-      log.warn('writing resident replacement summary failed', error)
+      log.warn('writing resident audit summary failed', error)
     }
   }
 
@@ -321,9 +427,10 @@ export function apply(ctx: Context, config: Config): void {
     }
     state.reconciling = true
     try {
+      const cwd = await resolveStableCwd()
       const result = await reconcileProactiveSchedules({
         schedule,
-        ensureSession,
+        ensureSession: sessionId => ensureSession(sessionId, cwd),
         cwd,
         enabledTasks: config.enabledTasks,
         enabled: state.enabled,
@@ -538,6 +645,9 @@ export function apply(ctx: Context, config: Config): void {
             delivery: text('delivery'),
             outcome: text('outcome') === '' ? undefined : text('outcome'),
           })
+          // A summary written during the resident's open turn (also by its
+          // subagents) satisfies the round obligation; no fallback is due.
+          if (state.residentTurn !== undefined) state.residentTurn.summaryWritten = true
           return { ok: true, result: relPath }
         }
         case 'proposal': {
@@ -607,16 +717,92 @@ export function apply(ctx: Context, config: Config): void {
     },
   })
 
+  // ---- code-enforced round summary: every heartbeat round leaves a record ----
+  /**
+   * Track the resident's open turn so every heartbeat round leaves a summary
+   * even when the model exits early (NO_ACTION/SLEEP) without writing one.
+   * Only schedule/webhook-driven rounds qualify; compaction and user visits
+   * are not heartbeat rounds.
+   */
+  const trackResidentTurn = (event: SessionEventLike): void => {
+    const data = event.data as Record<string, unknown> | undefined
+    switch (event.type) {
+      case 'turn/start': {
+        if (typeof data?.turn === 'number') {
+          state.residentTurn = { turn: data.turn, heartbeatInput: false, summaryWritten: false, tokens: 0, lastText: '' }
+        }
+        return
+      }
+      case 'user/message': {
+        const tracker = state.residentTurn
+        if (tracker === undefined) return
+        const kind = (data?.source as { kind?: unknown } | undefined)?.kind
+        if (kind === 'schedule' || kind === 'webhook') tracker.heartbeatInput = true
+        return
+      }
+      case 'assistant/message': {
+        const tracker = state.residentTurn
+        if (tracker === undefined || data?.turn !== tracker.turn) return
+        const usage = data?.usage as {
+          inputTokens?: number; outputTokens?: number; totalTokens?: number
+          cacheReadTokens?: number; cacheWriteTokens?: number
+        } | undefined
+        if (usage !== undefined) {
+          tracker.tokens += usage.totalTokens
+            ?? (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
+        }
+        const message = data?.message as { content?: Array<{ type?: unknown; text?: unknown }> } | undefined
+        const text = (message?.content ?? [])
+          .filter(block => block.type === 'text' && typeof block.text === 'string')
+          .map(block => block.text as string).join('\n')
+        if (text !== '') tracker.lastText = text
+        return
+      }
+      case 'turn/end': {
+        const tracker = state.residentTurn
+        if (tracker === undefined || data?.turn !== tracker.turn) return
+        state.residentTurn = undefined
+        const reason = (data?.reason as { kind?: unknown } | undefined)?.kind
+        // `interrupted` is the crash-orphan closer, not a live round end.
+        if (!tracker.heartbeatInput || tracker.summaryWritten || !state.enabled || state.stopping || reason === 'interrupted') return
+        void writeFallbackSummary(tracker, reason)
+        return
+      }
+    }
+  }
+
+  /** Write the round summary the model skipped; outcome follows its last output. */
+  const writeFallbackSummary = async (tracker: ResidentTurn, reason: unknown): Promise<void> => {
+    try {
+      const stamp = new Date().toISOString().slice(11, 19).replace(/:/g, '')
+      await directory.writeSummary({
+        task: 'heartbeat',
+        // The turn number keeps same-second rounds (batch wakeups) distinct.
+        slug: `fallback-t${String(tracker.turn)}-${stamp}`,
+        received: `常驻会话第 ${String(tracker.turn)} 轮收尾（${String(reason ?? 'unknown')}）：模型本轮未写 summary，代码兜底登记`,
+        did: tracker.lastText === '' ? '（本轮无模型文本输出）' : `模型末条输出摘录：${tracker.lastText.slice(0, 500)}`,
+        tokens: tracker.tokens,
+        delivery: 'n/a',
+        outcome: fallbackOutcome(reason, tracker.lastText),
+      })
+    } catch (error) {
+      log.warn('writing fallback heartbeat summary failed', error)
+    }
+  }
+
   // ---- return-briefing trigger: first user message after a ≥6h silence ----
   const onSessionEvent = (session: SessionLike, event: SessionEventLike): void => {
+    const sessionId = typeof session.id === 'string' ? session.id : undefined
+    if (sessionId === undefined) return
+    if (sessionId === state.heartbeatSessionId) {
+      trackResidentTurn(event)
+      return
+    }
     if (event.type !== 'user/message') return
     const data = event.data as { source?: { kind?: unknown } } | undefined
     if (data?.source?.kind !== 'user') return
-    const sessionId = typeof session.id === 'string' ? session.id : undefined
-    if (sessionId === undefined) return
     const origin = session.header?.origin
     if (origin === 'subagent' || origin === 'side') return
-    if (sessionId === state.heartbeatSessionId) return
     const now = new Date()
     const previous = state.lastUserActivityAt
     state.lastUserActivityAt = now.toISOString()

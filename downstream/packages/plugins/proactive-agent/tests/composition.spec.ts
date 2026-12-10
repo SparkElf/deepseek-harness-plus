@@ -41,7 +41,7 @@ describe('proactive-agent composition', () => {
           }
         },
       } as never)
-      const fiber = ctx.plugin(proactive, { enabled: false, usersRoot: root, cwd: root })
+      const fiber = ctx.plugin(proactive, { enabled: false, usersRoot: root, userId: 'local', cwd: root, enabledTasks: [], archiveDays: 90 })
       await fiber.await()
       expect(tools.map(tool => tool.name).sort()).toEqual(['proactive_deliver', 'proactive_ledger'])
       expect(providers).toEqual(['proactive-agent'])
