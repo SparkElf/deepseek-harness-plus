@@ -470,6 +470,8 @@ self.addEventListener('message', event => {
     }
     event.waitUntil(openApplicationSocket(event.data, port).catch(error => {
       console.error('[dsh-mobile-bridge] application websocket setup failed', error)
+      // 应用 WS 建连失败与 HTTP 中继失败同属离线证据：置离线态供 guard 横幅。
+      if (!revoked) setOffline(true)
       port.postMessage({ kind: 'websocket-error', message: error.message })
     }))
   }
