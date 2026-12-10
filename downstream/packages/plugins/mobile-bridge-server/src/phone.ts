@@ -170,6 +170,20 @@ const PAIR_CACHE_KEY = '/bridge/.pair-state'
 const ASSET_CACHE_PREFIX = 'dshmb-assets-'
 const ASSET_EXT = /\\.(m?js|css|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|eot|wasm)$/i
 let assetCachePromise = null
+// Encrypted read-only session snapshots live in a second per-pair bucket.
+// The key is HKDF-derived from the same pairing material as the tunnel key
+// (different label); revocation deletes every bucket through the same owner.
+const SESSION_CACHE_PREFIX = 'dshmb-session-'
+const SESSION_READ_PATHS = new Set(['/api/session/list', '/api/session/page', '/api/session/events'])
+let sessionCachePromise = null
+let sessionCacheKeyPromise = null
+let cacheConfig = { enabled: true, sessions: 5, messages: 50, ttlDays: 7 }
+let heartbeatConfig = { wifi: 30000, cellular: 50000, jitter: 10000 }
+let networkType = 'wifi'
+let heartbeatTimer = null
+let lastAckAt = 0
+let pairingRequired = false
+let offline = false
 async function pairKeyId(pair) {
   const material = new TextEncoder().encode('dsh-mobile-bridge/assets/v1:' + (pair.k ?? '') + ':' + pair.s)
   const digest = await crypto.subtle.digest('SHA-256', material)
@@ -185,6 +199,182 @@ function assetCache() {
     })().catch(error => { assetCachePromise = null; throw error })
   }
   return assetCachePromise
+}
+function sessionCache() {
+  if (!sessionCachePromise) {
+    sessionCachePromise = (async () => {
+      const name = SESSION_CACHE_PREFIX + await pairKeyId(pairValue)
+      const stale = (await caches.keys()).filter(key => key.startsWith(SESSION_CACHE_PREFIX) && key !== name)
+      await Promise.all(stale.map(key => caches.delete(key)))
+      return caches.open(name)
+    })().catch(error => { sessionCachePromise = null; throw error })
+  }
+  return sessionCachePromise
+}
+function sessionCacheKey() {
+  if (!sessionCacheKeyPromise) {
+    sessionCacheKeyPromise = (async () => {
+      const material = await crypto.subtle.importKey('raw', new TextEncoder().encode('dsh-mobile-bridge/session-cache/v1:' + (pairValue.k ?? '') + ':' + pairValue.s), 'HKDF', false, ['deriveKey'])
+      return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('dsh-mobile-bridge'), info: new Uint8Array(0) }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+    })().catch(error => { sessionCacheKeyPromise = null; throw error })
+  }
+  return sessionCacheKeyPromise
+}
+// 配对下发配置的唯一解析点：缺字段按设计默认值落定（旧 QR 兼容）。
+function resolvePhoneConfig(pair) {
+  cacheConfig = {
+    enabled: pair.oc !== false,
+    sessions: typeof pair.ocn === 'number' ? pair.ocn : 5,
+    messages: typeof pair.ocm === 'number' ? pair.ocm : 50,
+    ttlDays: typeof pair.oct === 'number' ? pair.oct : 7,
+  }
+  heartbeatConfig = {
+    wifi: typeof pair.hw === 'number' ? pair.hw : 30000,
+    cellular: typeof pair.hc === 'number' ? pair.hc : 50000,
+    jitter: typeof pair.hj === 'number' ? pair.hj : 10000,
+  }
+}
+function sessionCacheKeyFor(pathname, bodyText) {
+  if (pathname === '/api/session/list') return pathname
+  let sessionId = ''
+  try {
+    const request = JSON.parse(bodyText)
+    const address = request && request.payload && request.payload.address
+    sessionId = address ? String(address.sessionId ?? address.childSessionId ?? '') : ''
+  } catch (error) {
+    console.error('[dsh-mobile-bridge] session cache request parse failed', error)
+  }
+  return pathname + '#' + sessionId
+}
+function setOffline(value) {
+  if (offline === value) return
+  offline = value
+  void self.clients.matchAll({ type: 'window' }).then(clients => {
+    for (const client of clients) client.postMessage({ type: 'dsh-mobile-bridge:offline', offline: value })
+  }).catch(error => { console.error('[dsh-mobile-bridge] offline state notification failed', error) })
+}
+function heartbeatBase() {
+  return networkType === 'cellular' ? heartbeatConfig.cellular : heartbeatConfig.wifi
+}
+function stopHeartbeat() {
+  if (heartbeatTimer != null) { clearTimeout(heartbeatTimer); heartbeatTimer = null }
+}
+// 分级心跳：Wi-Fi 30s / 蜂窝 45-60s+抖动 / 离线暂停；回前台由 page-visible 急切重连。
+function scheduleHeartbeat() {
+  stopHeartbeat()
+  if (revoked || pairingRequired || !pairValue || networkType === 'offline') return
+  const interval = heartbeatBase() + Math.floor(Math.random() * (heartbeatConfig.jitter + 1))
+  heartbeatTimer = setTimeout(heartbeatTick, interval)
+}
+function heartbeatTick() {
+  heartbeatTimer = null
+  if (revoked || pairingRequired || !pairValue || networkType === 'offline') return
+  const ws = wsValue
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    // 蜂窝静默死亡检测：两个心跳周期无 ack 即视为断连，主动关闭触发重连。
+    const staleAfter = 2 * (heartbeatBase() + heartbeatConfig.jitter)
+    if (lastAckAt > 0 && Date.now() - lastAckAt > staleAfter) {
+      ws.close()
+      return
+    }
+    ws.send(JSON.stringify({ heartbeat: true }))
+  } else if (!ws || ws.readyState === WebSocket.CLOSED) {
+    void wsReady().catch(error => { console.error('[dsh-mobile-bridge] heartbeat reconnect failed', error) })
+  }
+  scheduleHeartbeat()
+}
+async function precacheCoreAssets() {
+  const pair = pairValue
+  if (!pair || revoked) return
+  const cache = await assetCache()
+  const shellUrl = new URL('/', location.origin)
+  // Request 构造器禁止 navigate mode；accept: text/html 让资产缓存计划按 HTML 壳处理。
+  const shellRequest = new Request(shellUrl.href, { headers: { accept: 'text/html' } })
+  const plan = assetCachePlan(shellRequest, shellUrl)
+  const response = await relayFetch(shellRequest, shellUrl, pair, plan, cache)
+  if (!response.ok) return
+  const html = await response.text()
+  const refs = [...html.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+)"/gu)].map(match => match[1])
+  for (const ref of refs) {
+    const url = new URL(ref, shellUrl)
+    if (url.origin !== location.origin) continue
+    const request = new Request(url.href)
+    const assetPlan = assetCachePlan(request, url)
+    if (!assetPlan) continue
+    const hit = await cache.match(assetPlan.key)
+    if (hit) continue
+    await relayFetch(request, url, pair, assetPlan, cache).catch(error => { console.error('[dsh-mobile-bridge] core asset precache failed', error) })
+  }
+}
+async function snapshotSessionResponse(read, status, headers, bodyBytes) {
+  const contentType = (headers && headers['content-type']) || ''
+  if (!contentType.includes('application/json')) return
+  const response = JSON.parse(new TextDecoder().decode(bodyBytes))
+  if (!response || response.type !== 'server-response' || !response.result || response.result.ok !== true) return
+  const value = response.result.value
+  if (read.pathname !== '/api/session/list' && value && Array.isArray(value.records)) {
+    value.records = value.records.slice(-cacheConfig.messages)
+  }
+  const cache = await sessionCache()
+  const envelope = await encryptJSON(await sessionCacheKey(), {
+    status,
+    headers,
+    body: bytesToBase64(new TextEncoder().encode(JSON.stringify(response))),
+  })
+  await cache.put(read.cacheKey, new Response(JSON.stringify({ storedAt: Date.now(), envelope }), { headers: { 'content-type': 'application/json' } }))
+  // 只保留最近 N 个会话快照；list 是单键侧栏快照，不参与会话计数。
+  const entries = []
+  for (const request of await cache.keys()) {
+    if (request.url.endsWith('/api/session/list')) continue
+    const stored = await (await cache.match(request)).json()
+    entries.push({ request, storedAt: stored.storedAt })
+  }
+  entries.sort((left, right) => right.storedAt - left.storedAt)
+  for (const entry of entries.slice(cacheConfig.sessions)) await cache.delete(entry.request)
+}
+async function serveCachedSession(url, bodyText) {
+  if (!cacheConfig.enabled || !pairValue) return null
+  const cache = await sessionCache()
+  const cacheKey = sessionCacheKeyFor(url.pathname, bodyText)
+  const hit = await cache.match(cacheKey)
+  if (!hit) return null
+  const stored = await hit.json()
+  if (Date.now() - stored.storedAt > cacheConfig.ttlDays * 86400000) {
+    await cache.delete(cacheKey)
+    return null
+  }
+  const plain = await decryptJSON(await sessionCacheKey(), stored.envelope)
+  const response = JSON.parse(new TextDecoder().decode(base64ToBytes(plain.body)))
+  // 缓存响应携带产生它的请求 rpcId；离线回放时改写为当前请求的关联 id。
+  response.rpcId = JSON.parse(bodyText).rpcId
+  return new Response(JSON.stringify(response), { status: plain.status, headers: plain.headers })
+}
+async function offlineResponse(url, sessionRead) {
+  setOffline(true)
+  if (sessionRead) {
+    try {
+      const cached = await serveCachedSession(url, sessionRead.bodyText)
+      if (cached) return cached
+    } catch (error) {
+      console.error('[dsh-mobile-bridge] offline cache serve failed', error)
+    }
+  }
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    return new Response(JSON.stringify({ error: '离线模式：仅可查看缓存内容，写操作暂不可用' }), { status: 503, headers: { 'content-type': 'application/json' } })
+  }
+  return new Response('Mobile Bridge connection failed', { status: 502 })
+}
+async function consumeNotify(frame) {
+  if (typeof frame.blob !== 'string' || !pairValue) return
+  try {
+    if (!keyPromise) keyPromise = deriveKey(pairValue.k ?? '', pairValue.s)
+    const payload = await decryptJSON(await keyPromise, frame.blob)
+    if (!payload || !payload.notify || typeof payload.notify.kind !== 'string') return
+    const clients = await self.clients.matchAll({ type: 'window' })
+    for (const client of clients) client.postMessage({ type: 'dsh-mobile-bridge:push', payload: payload.notify })
+  } catch (error) {
+    console.error('[dsh-mobile-bridge] notify frame failed', error)
+  }
 }
 function htmlHasRev(url) {
   return /[?&](rev|v|hash|version)=/i.test(url.search) || /[.-][0-9a-f]{8,}\\.html?$/i.test(url.pathname)
@@ -236,13 +426,39 @@ self.addEventListener('message', event => {
     pairValue = event.data.pair
     keyPromise = null
     assetCachePromise = null
+    sessionCachePromise = null
+    sessionCacheKeyPromise = null
     revoked = false
+    pairingRequired = false
+    resolvePhoneConfig(pairValue)
     for (const resolve of pairWaiters) resolve(pairValue)
     pairWaiters = []
     const persist = caches.open(PAIR_CACHE).then(cache => cache.put(PAIR_CACHE_KEY, new Response(JSON.stringify({ pair: pairValue }), { headers: { 'content-type': 'application/json' } })))
     event.waitUntil(persist.then(() => { event.ports[0].postMessage({ ready: true }) }))
     // Rotation: open the new per-pair bucket and delete every older one.
     event.waitUntil(assetCache().catch(error => { console.error('[dsh-mobile-bridge] asset cache rotation failed', error) }))
+    if (cacheConfig.enabled) {
+      event.waitUntil(sessionCache().catch(error => { console.error('[dsh-mobile-bridge] session cache rotation failed', error) }))
+    }
+    // 配对成功后预取核心资产清单（HTML 壳与其声明的脚本/样式），冷启动/弱网秒开。
+    event.waitUntil(precacheCoreAssets().catch(error => { console.error('[dsh-mobile-bridge] core asset precache failed', error) }))
+    scheduleHeartbeat()
+    return
+  }
+  if (event.data.type === 'network-state') {
+    const state = event.data.state
+    if (state === 'wifi' || state === 'cellular' || state === 'offline') {
+      networkType = state
+      scheduleHeartbeat()
+    }
+    return
+  }
+  if (event.data.type === 'page-visible') {
+    // 回前台急切重连：不等心跳周期。
+    if (!revoked && !pairingRequired && pairValue && (!wsValue || wsValue.readyState === WebSocket.CLOSED)) {
+      void wsReady().catch(error => { console.error('[dsh-mobile-bridge] foreground reconnect failed', error) })
+    }
+    scheduleHeartbeat()
     return
   }
   if (event.data.type === 'application-websocket') {
@@ -269,7 +485,12 @@ function wsReady() {
   wsPromise = new Promise((resolve, reject) => {
     const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/client')
     wsValue = ws
-    ws.onopen = () => resolve(ws)
+    ws.onopen = () => {
+      lastAckAt = Date.now()
+      setOffline(false)
+      scheduleHeartbeat()
+      resolve(ws)
+    }
     ws.onerror = () => {
       const error = new Error('bridge socket failed')
       console.error('[dsh-mobile-bridge] bridge socket failed', error)
@@ -280,6 +501,7 @@ function wsReady() {
       if (!isCurrent) return
       wsValue = null
       wsPromise = null
+      stopHeartbeat()
       const error = new Error('bridge socket closed')
       // 普通传输断开结算请求并触发重连；4003 定向下线保留现有请求为静默终态，直到用户离开 modal。
       const settlePending = () => {
@@ -298,8 +520,12 @@ function wsReady() {
         pairValue = null
         keyPromise = null
         assetCachePromise = null
+        sessionCachePromise = null
+        sessionCacheKeyPromise = null
         revoked = true
         void caches.open(PAIR_CACHE).then(cache => cache.put(PAIR_CACHE_KEY, new Response(JSON.stringify({ revoked: true }), { headers: { 'content-type': 'application/json' } }))).catch(error => { console.error('[dsh-mobile-bridge] revoked pair persistence failed', error) })
+        // 撤销即清：全部 per-pair 资产桶与加密会话快照桶一并删除。
+        void caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(ASSET_CACHE_PREFIX) || key.startsWith(SESSION_CACHE_PREFIX)).map(key => caches.delete(key)))).catch(error => { console.error('[dsh-mobile-bridge] revoked cache clear failed', error) })
         void self.clients.matchAll({ type: 'window' })
           .then(clients => {
             for (const client of clients) client.postMessage({ type: 'dsh-mobile-bridge:revoked' })
@@ -307,12 +533,20 @@ function wsReady() {
           .catch(error => { console.error('[dsh-mobile-bridge] revoked client notification failed', error) })
         return
       }
+      if (event.code === 4004) {
+        // 需要重新配对：心跳重试无意义，等新扫码。
+        pairingRequired = true
+        settlePending()
+        return
+      }
       settlePending()
+      scheduleHeartbeat()
     }
     ws.onmessage = event => {
       const frame = JSON.parse(event.data)
+      if (frame.heartbeat === true) { lastAckAt = Date.now(); return }
       const entry = pending.get(frame.id)
-      if (!entry) return
+      if (!entry) { void consumeNotify(frame); return }
       if (entry.websocketPort) {
         void decryptJSON(entry.key, frame.blob).then(payload => {
           if (payload.kind === 'websocket-open' && entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
@@ -335,9 +569,13 @@ function wsReady() {
           const decompressed = new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))
           body = new Uint8Array(await new Response(decompressed).arrayBuffer())
         }
+        setOffline(false)
+        if (entry.sessionRead && full.status === 200) {
+          void snapshotSessionResponse(entry.sessionRead, full.status, full.headers, body).catch(error => { console.error('[dsh-mobile-bridge] session cache snapshot failed', error) })
+        }
         if ((full.headers?.['content-type'] ?? '').includes('text/html')) {
           let html = new TextDecoder().decode(body)
-          if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js"></script></head>')
+          if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js"></script><script src="/bridge/shell-guard.js"></script></head>')
           else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
           body = new TextEncoder().encode(html)
         }
@@ -418,6 +656,11 @@ async function relayFetch(request, url, pair, plan, cache) {
   const key = await keyPromise
   const bodyBytes = new Uint8Array(await request.arrayBuffer())
   const id = 'r' + (++counter)
+  let sessionRead = null
+  if (cacheConfig.enabled && request.method === 'POST' && SESSION_READ_PATHS.has(url.pathname)) {
+    const bodyText = new TextDecoder().decode(bodyBytes)
+    sessionRead = { pathname: url.pathname, bodyText, cacheKey: sessionCacheKeyFor(url.pathname, bodyText) }
+  }
   const headers = { accept: request.headers.get('accept') ?? '' }
   const contentType = request.headers.get('content-type')
   if (contentType !== null) headers['content-type'] = contentType
@@ -435,7 +678,7 @@ async function relayFetch(request, url, pair, plan, cache) {
   } catch (error) {
     if (revoked) return revokedResponse()
     console.error('[dsh-mobile-bridge] bridge connection failed', error)
-    return new Response('Mobile Bridge connection failed', { status: 502 })
+    return offlineResponse(url, sessionRead)
   }
   if ((request.headers.get('accept') ?? '').includes('text/event-stream')) {
     return new Promise((resolve, reject) => {
@@ -449,8 +692,12 @@ async function relayFetch(request, url, pair, plan, cache) {
     })
   }
   return new Promise((resolve, reject) => {
-    pending.set(id, { key, resolve, reject, cache: plan && cache ? cache : null, cacheKey: plan ? plan.key : null })
+    pending.set(id, { key, resolve, reject, cache: plan && cache ? cache : null, cacheKey: plan ? plan.key : null, sessionRead })
     ws.send(JSON.stringify({ id, blob }))
+  }).catch(error => {
+    if (revoked) return revokedResponse()
+    console.error('[dsh-mobile-bridge] relay request failed', error)
+    return offlineResponse(url, sessionRead)
   })
 }
 
@@ -592,6 +839,194 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
 })()
 `
 
+/**
+ * Shell guard injected into every relayed page and the landing page: the
+ * biometric local-access lock, push token registration on relayed pages,
+ * kind-level notify/offline banners, and native network-state forwarding to
+ * the SW. Without window.dshNative (plain browser) every native surface
+ * degrades to the current behavior: no lock, no native push, WS notify only.
+ */
+export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric lock, push registration, banners, network forwarding. */
+(function () {
+  var COPY = {
+    zh: {
+      approvalNeeded: '需要你的审批', turnDone: '任务完成', turnFailed: '任务失败', open: '查看',
+      offline: '离线模式：只读缓存，写操作暂不可用',
+      locked: '已锁定', unlock: '生物识别解锁', unlockReason: '解锁 DeepSeek Harness',
+      denied: '识别被拒绝，请重试', unlockFailed: '解锁失败，请重试'
+    },
+    en: {
+      approvalNeeded: 'Approval needed', turnDone: 'Task completed', turnFailed: 'Task failed', open: 'Open',
+      offline: 'Offline: read-only cache, writes unavailable',
+      locked: 'Locked', unlock: 'Unlock with biometrics', unlockReason: 'Unlock DeepSeek Harness',
+      denied: 'Denied. Try again.', unlockFailed: 'Unlock failed. Try again.'
+    }
+  }
+  var language = (navigator.language || 'zh').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'
+  function tr(key) { return COPY[language][key] }
+  var KIND_KEY = { 'approval-needed': 'approvalNeeded', 'turn-done': 'turnDone', 'turn-failed': 'turnFailed' }
+  var LOCK_KEY = 'dshmb-unlocked-at'
+  var ACTIVE_KEY = 'dshmb-last-active'
+  var idleSeconds = 300
+  var locked = false
+  var lockOverlay = null
+
+  function postToSw(message) {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage(message)
+  }
+
+  function onBody(fn) {
+    if (document.body) fn()
+    else document.addEventListener('DOMContentLoaded', fn, { once: true })
+  }
+
+  function makeBanner(id) {
+    var existing = document.getElementById(id)
+    if (existing) existing.remove()
+    var bar = document.createElement('div')
+    bar.id = id
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483645;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#1b2330;color:#f4f7fb;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.35)'
+    onBody(function () { document.body.appendChild(bar) })
+    return bar
+  }
+
+  function showPushBanner(payload) {
+    var key = KIND_KEY[payload && payload.kind]
+    if (!key) return
+    var bar = makeBanner('dshmb-push-banner')
+    var text = document.createElement('span')
+    text.textContent = tr(key)
+    text.style.cssText = 'flex:1;min-width:0'
+    var action = document.createElement('button')
+    action.textContent = tr('open')
+    action.style.cssText = 'min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#405de6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer'
+    action.onclick = function () { location.assign('/') }
+    bar.appendChild(text)
+    bar.appendChild(action)
+    setTimeout(function () { if (bar.parentNode) bar.remove() }, 8000)
+  }
+
+  function showOfflineBanner(offline) {
+    var existing = document.getElementById('dshmb-offline-banner')
+    if (existing) existing.remove()
+    if (!offline) return
+    var bar = makeBanner('dshmb-offline-banner')
+    var text = document.createElement('span')
+    text.textContent = tr('offline')
+    bar.appendChild(text)
+  }
+
+  function idleExceeded() {
+    var lastActive = Number(localStorage.getItem(ACTIVE_KEY) || 0)
+    return lastActive > 0 && Date.now() - lastActive > idleSeconds * 1000
+  }
+
+  function engageLock(bridge) {
+    if (locked) return
+    locked = true
+    lockOverlay = document.createElement('div')
+    lockOverlay.id = 'dshmb-lock'
+    lockOverlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#0d1015;color:#f4f7fb;font:14px/1.6 system-ui,sans-serif;text-align:center;padding:24px'
+    var card = document.createElement('div')
+    var title = document.createElement('p')
+    title.textContent = tr('locked')
+    title.style.cssText = 'font-size:18px;font-weight:650;margin:0 0 16px'
+    var status = document.createElement('p')
+    status.textContent = ''
+    status.style.cssText = 'min-height:22px;margin:0 0 16px;color:#aeb8c8'
+    var button = document.createElement('button')
+    button.textContent = tr('unlock')
+    button.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:8px;background:#405de6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer'
+    var attempt = function () {
+      button.disabled = true
+      status.textContent = ''
+      bridge.request('biometric.unlock', { reason: tr('unlockReason') }).then(function () {
+        locked = false
+        localStorage.setItem(LOCK_KEY, String(Date.now()))
+        localStorage.setItem(ACTIVE_KEY, String(Date.now()))
+        if (lockOverlay) { lockOverlay.remove(); lockOverlay = null }
+      }).catch(function (error) {
+        button.disabled = false
+        status.textContent = error && error.code === 'denied' ? tr('denied') : tr('unlockFailed')
+        console.error('[dsh-mobile-bridge] biometric unlock failed', error)
+      })
+    }
+    button.onclick = attempt
+    card.appendChild(title)
+    card.appendChild(status)
+    card.appendChild(button)
+    lockOverlay.appendChild(card)
+    onBody(function () { document.body.appendChild(lockOverlay) })
+    attempt()
+  }
+
+  function whenNative(timeoutMs) {
+    return new Promise(function (resolve) {
+      if (window.dshNative) { resolve(window.dshNative); return }
+      var started = Date.now()
+      var timer = setInterval(function () {
+        if (window.dshNative) { clearInterval(timer); resolve(window.dshNative) }
+        else if (Date.now() - started > timeoutMs) { clearInterval(timer); resolve(null) }
+      }, 50)
+    })
+  }
+
+  function registerPush(bridge) {
+    // landing 的注册由登录链负责；这里只覆盖已配对的中继页面（token 刷新）。
+    if (location.pathname === '/bridge/' || location.pathname === '/bridge') return
+    bridge.request('push.register').then(function (registration) {
+      return fetch('/bridge/api/push/register', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ platform: registration.platform, token: registration.token })
+      })
+    }).catch(function (error) {
+      console.info('[dsh-mobile-bridge] push registration skipped', error)
+    })
+  }
+
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      var data = event.data
+      if (!data) return
+      if (data.type === 'dsh-mobile-bridge:push') showPushBanner(data.payload)
+      if (data.type === 'dsh-mobile-bridge:offline') showOfflineBanner(data.offline)
+    })
+  }
+
+  // 冷启动判定用 sessionStorage：壳进程重启即清空，页面刷新不清。
+  var coldStart = sessionStorage.getItem('dshmb-alive') !== '1'
+  sessionStorage.setItem('dshmb-alive', '1')
+
+  whenNative(3000).then(function (bridge) {
+    if (!bridge) return
+    bridge.on('network.state', function (payload) { postToSw({ type: 'network-state', state: payload.type }) })
+    bridge.on('push.event', function (payload) { showPushBanner(payload) })
+    registerPush(bridge)
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        localStorage.setItem(ACTIVE_KEY, String(Date.now()))
+      } else {
+        postToSw({ type: 'page-visible' })
+        if (idleExceeded()) engageLock(bridge)
+      }
+    })
+    window.addEventListener('pagehide', function () { localStorage.setItem(ACTIVE_KEY, String(Date.now())) })
+    return bridge.request('app.getInfo').then(function (info) {
+      if (typeof info.biometricIdleLockSeconds === 'number' && info.biometricIdleLockSeconds > 0) idleSeconds = info.biometricIdleLockSeconds
+      return bridge.request('biometric.status')
+    }).then(function (status) {
+      // 无生物能力/未录入：公开版降级为无本地锁（现状）；警官设备口令路径在私有 overlay。
+      if (!status.available || !status.enrolled) return
+      if (coldStart || idleExceeded()) engageLock(bridge)
+    }).catch(function (error) {
+      console.info('[dsh-mobile-bridge] biometric lock unavailable', error)
+    })
+  })
+})()
+`
+
 export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pairing, preferences, and SW registration. */
 (function () {
   var $ = function (id) { return document.getElementById(id) }
@@ -729,6 +1164,16 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
       // 先提交 landing 的 DOM 生命周期，再在下一帧切换 Harness，避免两次顶层 navigation 相互取消。
       document.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(navigate) }, { once: true })
     } else navigate()
+  }
+
+  // 登录成功后注册原生推送 token；无壳/无 provider 时如实跳过（前台 WS 通知兜底）。
+  function registerPush() {
+    if (!window.dshNative) return Promise.resolve()
+    return window.dshNative.request('push.register').then(function (registration) {
+      return api('/api/push/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ platform: registration.platform, token: registration.token }) })
+    }).catch(function (error) {
+      console.info('[dsh-mobile-bridge] push registration skipped', error)
+    })
   }
 
   var scannerInstance = null
@@ -1271,6 +1716,7 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
             }
             return result
           })
+          .then(registerPush)
           .then(navigateToHarness)
           .catch(function (error) { history.replaceState(null, '', '/bridge/'); showError(error) })
       }
@@ -1316,6 +1762,7 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
       .then(function () {
         return api('/api/login/email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: $('e').value, code: $('c').value, bridge: pair.b }) })
       })
+      .then(registerPush)
       .then(navigateToHarness)
       .catch(showError)
       .finally(function () { button.disabled = false; button.textContent = tr('connect') })

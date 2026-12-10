@@ -17,15 +17,19 @@ interface CertPort {
     fun login(): JSONObject
 }
 
-/** biometric 端口（P1 槽）：公开构建不注册，分发器返回 unsupported。 */
+/** biometric 端口：status 同步；unlock 异步（平台生物提示），拒绝/取消以 [BiometricDeniedException] 表达。 */
 interface BiometricPort {
     fun status(): JSONObject
-    fun unlock(reason: String): JSONObject
+    fun unlock(reason: String, onResult: (Result<JSONObject>) -> Unit)
 }
 
+/** 用户拒绝/取消生物提示；分发器据此回 denied，其余失败回 internal。 */
+class BiometricDeniedException(message: String) : Exception(message)
+
 /**
- * 推送 provider 注入槽：FCM 实现随 M6 推送服务端接线；警官定向可经 overlay 注入。
- * 公开骨架不携带 provider 实现，push.register 返回 unsupported。
+ * 推送 provider 注入槽：公开构建携带 FCM 实现（海外/带 GMS 设备）；
+ * 国内 Push Kit 优先——鸿蒙壳内置 pushService，安卓 HMS 经警官 overlay 注入。
+ * 未注入 provider 时 push.register 返回 unsupported。
  */
 interface PushProvider {
     /** 契约 push.register 返回的 platform 值：fcm。 */
@@ -47,10 +51,15 @@ class PortRegistry(
 )
 
 /** 公开构建的 app 端口实现；edition 由构建注入位决定（public/police）。 */
-class DefaultAppPort(private val shellVersion: String, private val edition: String) : AppPort {
+class DefaultAppPort(
+    private val shellVersion: String,
+    private val edition: String,
+    private val biometricIdleLockSeconds: Int,
+) : AppPort {
     override fun getInfo(): JSONObject = JSONObject()
         .put("platform", "android")
         .put("shellVersion", shellVersion)
         .put("bridgeProtocolVersion", BridgeContract.PROTOCOL_VERSION)
         .put("edition", edition)
+        .put("biometricIdleLockSeconds", biometricIdleLockSeconds)
 }

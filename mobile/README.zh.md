@@ -11,7 +11,7 @@
 
 ## 能力复用
 
-会话列表、续聊、实时轮次状态与审批就是桌面 web UI 本体，经现成隧道中继；没有任何壳原生重实现它们。配对、设备撤销与 E2EE 信任边界仍归 `@sparkelf/dsh-mobile-bridge` 与 `@sparkelf/dsh-mobile-bridge-server` 所有，保持不变。原生端口只有推送、警官证书槽与生物锁（P1）。
+会话列表、续聊、实时轮次状态与审批就是桌面 web UI 本体，经现成隧道中继；没有任何壳原生重实现它们。配对、设备撤销与 E2EE 信任边界仍归 `@sparkelf/dsh-mobile-bridge` 与 `@sparkelf/dsh-mobile-bridge-server` 所有，保持不变。原生端口只有推送（FCM/APNs/Push Kit，P1）、警官证书槽（私有 overlay）与生物锁（P1）。P1 体验线——生物锁、离线只读加密缓存、分级心跳与推送全链——见仓内设计稿 `docs/design/mobile-p1-police.md`。
 
 ## 隐私披露（推送元数据）
 

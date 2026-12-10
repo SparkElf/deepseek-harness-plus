@@ -13,14 +13,13 @@ protocol CertPort {
     func login() -> [String: Any]
 }
 
-/// biometric 端口（P1 槽）：公开构建不注册，分发器返回 unsupported。
+/// biometric 端口：status 同步；unlock 异步（LAContext），拒绝/取消以 BiometricDeniedError 表达。
 protocol BiometricPort {
     func status() -> [String: Any]
-    func unlock(reason: String) -> [String: Any]
+    func unlock(reason: String, completion: @escaping (Result<[String: Any], Error>) -> Void)
 }
 
-/// 推送 provider 注入槽：APNs 实现随 M6 推送服务端接线；公开骨架不携带 provider 实现，
-/// push.register 返回 unsupported。
+/// 推送 provider 注入槽：公开构建携带 APNs 实现；未注入时 push.register 返回 unsupported。
 protocol PushProvider {
     /// 契约 push.register 返回的 platform 值：apns。
     var platform: String { get }
@@ -51,10 +50,12 @@ final class PortRegistry {
 final class DefaultAppPort: AppPort {
     private let shellVersion: String
     private let edition: String
+    private let biometricIdleLockSeconds: Int
 
-    init(shellVersion: String, edition: String) {
+    init(shellVersion: String, edition: String, biometricIdleLockSeconds: Int) {
         self.shellVersion = shellVersion
         self.edition = edition
+        self.biometricIdleLockSeconds = biometricIdleLockSeconds
     }
 
     func getInfo() -> [String: Any] {
@@ -63,6 +64,7 @@ final class DefaultAppPort: AppPort {
             "shellVersion": shellVersion,
             "bridgeProtocolVersion": BridgeContract.protocolVersion,
             "edition": edition,
+            "biometricIdleLockSeconds": biometricIdleLockSeconds,
         ]
     }
 }

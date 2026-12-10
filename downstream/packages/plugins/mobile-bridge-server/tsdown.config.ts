@@ -9,6 +9,9 @@ const config: UserConfig = {
   fixedExtension: false,
   dts: true,
   clean: true,
+  // The shell contract is private and never published; bundle it so the
+  // published entry stays self-contained.
+  noExternal: ['@sparkelf/dsh-mobile-shell-contract'],
 }
 
 export default config

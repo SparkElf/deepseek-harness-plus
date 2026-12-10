@@ -7,6 +7,8 @@ import { url } from '@kit.ArkTS';
  */
 export class ShellConfig {
   static readonly DEFAULT_RELAY_URL: string = 'https://www.tokensfree.eu.cc/bridge/';
+  /** 生物锁后台空闲阈值默认秒数；want.parameters 可覆盖（设计 §5.1）。 */
+  static readonly DEFAULT_BIOMETRIC_IDLE_LOCK_SECONDS: number = 300;
   readonly relayBaseUrl: string;
   readonly directBaseUrl: string;
   private readonly allowedOrigins: string[];

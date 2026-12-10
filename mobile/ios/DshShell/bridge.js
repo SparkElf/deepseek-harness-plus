@@ -8,6 +8,8 @@
   var pending = new Map();
   var listeners = new Map();
   var installed = false;
+  // network.state 是状态事件：缓冲最近值，订阅即回放（握手晚于首帧不丢）。
+  var lastNetworkState = null;
 
   window.__dshNativeDispatch = function (msg) {
     if (!msg || typeof msg !== "object") return;
@@ -26,6 +28,7 @@
       return;
     }
     if (typeof msg.event === "string") {
+      if (msg.event === "network.state") lastNetworkState = msg.payload;
       var set = listeners.get(msg.event);
       if (set) set.forEach(function (cb) { cb(msg.payload); });
     }
@@ -48,6 +51,7 @@
           listeners.set(event, set);
         }
         set.add(cb);
+        if (event === "network.state" && lastNetworkState) cb(lastNetworkState);
         return function () { set.delete(cb); };
       },
     };

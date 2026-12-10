@@ -7,6 +7,7 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { PushPlatform, PushRegistration } from '@sparkelf/dsh-mobile-shell-contract'
 
 /** One registered login identity. */
 export interface UserRecord {
@@ -30,6 +31,10 @@ export interface DeviceRecord {
   ip: string
   pairedAt: number
   lastSeenAt: number
+  /** Native push platform the device registered through; absent until push.register. */
+  pushPlatform?: PushPlatform
+  /** Native push token; device revocation deletes the record and the token with it. */
+  pushToken?: string
 }
 
 interface TokenRecord {
@@ -178,6 +183,38 @@ export class UserStore {
   deviceFor(token: string): DeviceRecord | undefined {
     const deviceId = this.doc.tokens[token]?.deviceId
     return deviceId === null || deviceId === undefined ? undefined : this.doc.devices[deviceId]
+  }
+
+  /** Resolve one device record by its stable id. */
+  device(deviceId: string): DeviceRecord | undefined {
+    return this.doc.devices[deviceId]
+  }
+
+  /**
+   * Record the device's native push registration. The authenticated device
+   * session is the only writer; re-pairing the same device keeps the token.
+   * @param deviceId - the paired device registering its token.
+   * @param registration - validated platform and token.
+   */
+  registerPushToken(deviceId: string, registration: PushRegistration): void {
+    const device = this.doc.devices[deviceId]
+    if (device === undefined) throw new Error('unknown device')
+    this.doc.devices[deviceId] = { ...device, pushPlatform: registration.platform, pushToken: registration.token }
+    this.save()
+  }
+
+  /**
+   * Drop a gateway-rejected push token; the device stays paired. A delivery
+   * outcome can arrive after revocation already deleted the record — then the
+   * token is gone with it and there is nothing to clear.
+   * @param deviceId - the device whose token the gateway rejected.
+   */
+  clearPushToken(deviceId: string): void {
+    const device = this.doc.devices[deviceId]
+    if (device === undefined) return
+    const { pushPlatform: _platform, pushToken: _token, ...rest } = device
+    this.doc.devices[deviceId] = rest
+    this.save()
   }
 
   /** Resolve a phone session to the stable desktop bridge id. */

@@ -18,6 +18,8 @@ const METHODS = ['app.getInfo', 'push.register', 'cert.available', 'cert.signCha
 const ERROR_CODES = ['unsupported', 'invalid-params', 'denied', 'internal']
 const PUSH_KINDS = ['approval-needed', 'turn-done', 'turn-failed']
 const EVENT_PUSH = 'push.event'
+const EVENT_NETWORK = 'network.state'
+const NETWORK_TYPES = ['wifi', 'cellular', 'offline']
 const PROTOCOL_VERSION = 1
 
 const contractFiles = {
@@ -45,11 +47,11 @@ for (const [platform, file] of Object.entries(contractFiles)) {
   test(`${platform} wire constants match the finalized contract`, () => {
     const source = readFileSync(file, 'utf8')
     const strings = quotedStrings(source)
-    for (const expected of [...METHODS, ...ERROR_CODES, ...PUSH_KINDS, EVENT_PUSH]) {
+    for (const expected of [...METHODS, ...ERROR_CODES, ...PUSH_KINDS, EVENT_PUSH, EVENT_NETWORK, ...NETWORK_TYPES]) {
       assert.ok(strings.has(expected), `${platform} missing wire constant ${expected}`)
     }
     const wireStrings = new Set([...strings].filter((s) => !channelNames.has(s)))
-    const expectedSet = new Set([...METHODS, ...ERROR_CODES, ...PUSH_KINDS, EVENT_PUSH])
+    const expectedSet = new Set([...METHODS, ...ERROR_CODES, ...PUSH_KINDS, EVENT_PUSH, EVENT_NETWORK, ...NETWORK_TYPES])
     assert.deepEqual(wireStrings, expectedSet, `${platform} has unexpected/missing wire strings`)
     assert.equal(protocolVersionOf(source), PROTOCOL_VERSION, `${platform} protocol version mismatch`)
   })
@@ -133,5 +135,7 @@ test('contract package cross-check (activates when mobile/bridge-contract lands)
     for (const method of METHODS) assert.ok(source.includes(`'${method}'`) || source.includes(`"${method}"`), `contract package missing method ${method}`)
     for (const kind of PUSH_KINDS) assert.ok(source.includes(`'${kind}'`) || source.includes(`"${kind}"`), `contract package missing push kind ${kind}`)
     for (const code of ERROR_CODES) assert.ok(source.includes(`'${code}'`) || source.includes(`"${code}"`), `contract package missing error code ${code}`)
+    assert.ok(source.includes(`'${EVENT_NETWORK}'`) || source.includes(`"${EVENT_NETWORK}"`), 'contract package missing network.state event')
+    for (const type of NETWORK_TYPES) assert.ok(source.includes(`'${type}'`) || source.includes(`"${type}"`), `contract package missing network type ${type}`)
   }
 })

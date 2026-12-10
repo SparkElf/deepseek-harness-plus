@@ -11,6 +11,9 @@ enum BridgeContract {
     /// 原生→JS 推送点按事件名；payload 闭集 {kind}，多一个字段即拒。
     static let eventPush = "push.event"
 
+    /// 原生→JS 网络状态事件名（P1 加法事件）；payload 闭集 {type}。
+    static let eventNetwork = "network.state"
+
     enum Methods {
         static let appGetInfo = "app.getInfo"
         static let pushRegister = "push.register"
@@ -35,5 +38,12 @@ enum BridgeContract {
         static let turnDone = "turn-done"
         static let turnFailed = "turn-failed"
         static let all: Set<String> = [approvalNeeded, turnDone, turnFailed]
+    }
+
+    /// network.state payload 闭集（P1 加法事件）。
+    enum NetworkTypes {
+        static let wifi = "wifi"
+        static let cellular = "cellular"
+        static let offline = "offline"
     }
 }

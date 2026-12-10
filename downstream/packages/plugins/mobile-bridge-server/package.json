@@ -1,18 +1,19 @@
 {
   "name": "@sparkelf/dsh-mobile-bridge-server",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "type": "module",
   "description": "Multi-user bridge server connecting mobile browsers to local DeepSeek Harness instances through outbound tunnels.",
   "license": "MIT",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
   "bin": {
-    "dsh-mobile-bridge-server": "src/index.ts"
+    "dsh-mobile-bridge-server": "lib/index.js"
   },
   "files": [
     "src/deepseek-logo.svg",
     "src/index.ts",
     "src/phone.ts",
+    "src/push.ts",
     "src/server.ts",
     "src/store.ts",
     "src/wechat-scheme.ts",
@@ -26,6 +27,8 @@
     "src/assets/icon-512.png",
     "src/assets/icon-maskable-512.png",
     "src/pwa.spec.ts",
+    "src/push.spec.ts",
+    "src/sw-push-cache.spec.ts",
     "lib/index.js",
     "lib/index.d.ts"
   ],
@@ -34,6 +37,9 @@
     "qr-scanner": "1.4.2",
     "ws": "^8.18.0",
     "zxing-wasm": "3.1.3"
+  },
+  "devDependencies": {
+    "@sparkelf/dsh-mobile-shell-contract": "workspace:*"
   },
   "author": "SparkElf",
   "repository": {

@@ -12,6 +12,8 @@ import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-client-ui-connector-account'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type { AuthenticationProvider, ConnectionTrustRequest, PeerScope } from '@deepseek-ai/dsh-client-connection'
+import type {} from '@deepseek-ai/dsh-user-approval/types'
+import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
@@ -19,6 +21,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import WebSocket from 'ws'
+import type { PushEventKind } from '@sparkelf/dsh-mobile-shell-contract'
 import { base64ToBytes, bytesToBase64, decryptJSON, deriveKey, encryptJSON } from './crypto.ts'
 import { COPY, MobileBridgeAccount, NOTICES, present } from './account.ts'
 
@@ -57,6 +60,24 @@ export interface MobileBridgeConfig {
   emailTwoFactor: boolean
   /** Days a paired phone remains signed in after its browser closes. */
   sessionDays: number
+  /** Desktop→relay ping interval; the relay idle deadline must stay above twice the largest tier. */
+  heartbeatMs: number
+  /** Random extra delay added to each desktop ping interval. */
+  heartbeatJitterMs: number
+  /** Phone read-only offline cache; the police profile disables it so session text never rests on the phone. */
+  offlineCache: boolean
+  /** Sessions kept in the phone offline cache. */
+  offlineCacheSessions: number
+  /** Messages kept per cached session. */
+  offlineCacheMessages: number
+  /** Offline cache lifetime in days, aligned with sessionDays by default. */
+  offlineCacheTtlDays: number
+  /** Phone SW heartbeat tier on Wi-Fi. */
+  phoneHeartbeatWifiMs: number
+  /** Phone SW heartbeat tier on cellular. */
+  phoneHeartbeatCellularMs: number
+  /** Random extra delay added to each phone heartbeat interval. */
+  phoneHeartbeatJitterMs: number
   /** Stable desktop identity persisted inside this plugin's Settings namespace. */
   bridgeId: string
   /** Desktop credential used only for authenticated bridge and device operations. */
@@ -88,6 +109,15 @@ export const Config: z<MobileBridgeConfig> = z.object({
   ownerEmail: z.string().default(''),
   emailTwoFactor: z.boolean().default(false),
   sessionDays: z.number().step(1).min(1).max(365).default(7),
+  heartbeatMs: z.number().step(1).min(1000).max(300000).default(30000),
+  heartbeatJitterMs: z.number().step(1).min(0).max(60000).default(5000),
+  offlineCache: z.boolean().default(true),
+  offlineCacheSessions: z.number().step(1).min(1).max(50).default(5),
+  offlineCacheMessages: z.number().step(1).min(1).max(500).default(50),
+  offlineCacheTtlDays: z.number().step(1).min(1).max(365).default(7),
+  phoneHeartbeatWifiMs: z.number().step(1).min(5000).max(300000).default(30000),
+  phoneHeartbeatCellularMs: z.number().step(1).min(5000).max(300000).default(50000),
+  phoneHeartbeatJitterMs: z.number().step(1).min(0).max(60000).default(10000),
   bridgeId: z.string().role('secret').default(''),
   bridgeToken: z.string().role('secret').default(''),
   bridgeSecret: z.string().role('secret').default(''),
@@ -352,7 +382,34 @@ function parseMobileDomDiagnosticSnapshot(raw: string, deviceId: string): Mobile
 
 const PAIRING_ROTATE_LEAD_MS = 60_000
 const PAIRING_ROTATE_RETRY_MS = 5_000
-const BRIDGE_HEARTBEAT_MS = 30_000
+
+/**
+ * Phone-side cache and heartbeat configuration riding the pairing QR payload.
+ * The desktop Config is the single owner; the phone SW resolves these fields
+ * once at pairing and applies them until the next pairing.
+ */
+interface PhonePairConfig {
+  oc: boolean
+  ocn: number
+  ocm: number
+  oct: number
+  hw: number
+  hc: number
+  hj: number
+}
+
+/** Project the phone-side fields from the composed desktop configuration. */
+function phonePairConfig(config: MobileBridgeConfig): PhonePairConfig {
+  return {
+    oc: config.offlineCache,
+    ocn: config.offlineCacheSessions,
+    ocm: config.offlineCacheMessages,
+    oct: config.offlineCacheTtlDays,
+    hw: config.phoneHeartbeatWifiMs,
+    hc: config.phoneHeartbeatCellularMs,
+    hj: config.phoneHeartbeatJitterMs,
+  }
+}
 
 interface MobileRequest {
   url?: string
@@ -514,6 +571,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     pairingRefreshing: false,
     devices: [] as MobileBridgeDevice[],
     domDiagnostics: new Map<string, MobileDomDiagnosticSnapshot>(),
+    key: undefined as CryptoKey | undefined,
   }
   const statusStreams = new Set<MobileResponse>()
   const accountListeners = new Set<() => void>()
@@ -549,6 +607,10 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     const connectionChanged = !sameConnectionConfig(lastConnectionConfig, next)
     lastConnectionConfig = next
     if (!next.domDiagnostics) state.domDiagnostics.clear()
+    // 手机侧缓存/心跳配置随配对 QR 下发；刷新 QR 但不重建隧道。
+    if (state.pairing !== undefined) {
+      state.lastQrUrl = pairingUrl(next.serverUrl, state.pairing.code, next.bridgeSecret, next.userKey, phonePairConfig(next))
+    }
     emitStatus()
     if (connectionChanged) restartConnection()
   }
@@ -579,6 +641,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
   const clearConnectionState = (): void => {
     state.socket = undefined
     state.connected = false
+    state.key = undefined
     state.pairing = undefined
     state.lastQrUrl = ''
     state.pairingRefreshing = false
@@ -599,8 +662,8 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     }, delayMs)
   }
 
-  const pairingUrl = (serverUrl: string, code: string, secret: string, userKey: string): string => {
-    const payload = encodeURIComponent(JSON.stringify({ u: serverUrl, c: code, s: secret, ...(userKey ? {} : { k: '' }), b: code }))
+  const pairingUrl = (serverUrl: string, code: string, secret: string, userKey: string, phone: PhonePairConfig): string => {
+    const payload = encodeURIComponent(JSON.stringify({ u: serverUrl, c: code, s: secret, ...(userKey ? {} : { k: '' }), b: code, ...phone }))
     return serverUrl + '/bridge/#' + payload
   }
 
@@ -648,7 +711,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       const next = await response.json() as PairingTicket
       if (state.pairing !== pairing) return
       state.pairing = next
-      state.lastQrUrl = pairingUrl(live.serverUrl, next.code, live.bridgeSecret, live.userKey)
+      state.lastQrUrl = pairingUrl(live.serverUrl, next.code, live.bridgeSecret, live.userKey, phonePairConfig(live))
       state.pairingRefreshing = false
       schedulePairingRotation(Math.max(0, next.expiresAt - Date.now() - PAIRING_ROTATE_LEAD_MS))
     } catch (error) {
@@ -740,16 +803,22 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       state.lastQrUrl = ''
       const key = await deriveKey(live.userKey, live.bridgeSecret)
       if (generation !== connectionGeneration || !connectionRequested) return
+      state.key = key
       const wsUrl = live.serverUrl.replace(/^http/u, 'ws') + '/ws/bridge?bridgeId=' + encodeURIComponent(live.bridgeId)
       const socket = new WebSocket(wsUrl, { headers: { authorization: 'Bearer ' + started.refreshToken } })
-      let heartbeat: ReturnType<typeof setInterval> | undefined
+      let heartbeat: ReturnType<typeof setTimeout> | undefined
       state.socket = socket
       socket.on('open', () => {
-        heartbeat = setInterval(() => {
-          if (socket.readyState === WebSocket.OPEN) socket.ping()
-        }, BRIDGE_HEARTBEAT_MS)
+        // 心跳间隔每次现读 Config：设置提交后无需重建隧道即可生效。
+        const ping = (): void => {
+          if (socket.readyState !== WebSocket.OPEN) return
+          socket.ping()
+          const live = current()
+          heartbeat = setTimeout(ping, live.heartbeatMs + Math.floor(Math.random() * (live.heartbeatJitterMs + 1)))
+        }
+        heartbeat = setTimeout(ping, current().heartbeatMs)
         state.connected = true
-        state.lastQrUrl = pairingUrl(live.serverUrl, started.code, live.bridgeSecret, live.userKey)
+        state.lastQrUrl = pairingUrl(live.serverUrl, started.code, live.bridgeSecret, live.userKey, phonePairConfig(live))
         state.pairingRefreshing = false
         schedulePairingRotation(Math.max(0, started.expiresAt - Date.now() - PAIRING_ROTATE_LEAD_MS))
         void loadDevices().catch(error => { console.error('[dsh-mobile-bridge] device list refresh failed', error) })
@@ -794,7 +863,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
         })().catch(error => { console.error('[dsh-mobile-bridge] relay request failed', error) })
       })
       socket.on('close', (code, reason) => {
-        if (heartbeat !== undefined) clearInterval(heartbeat)
+        if (heartbeat !== undefined) clearTimeout(heartbeat)
         const reasonText = reason.toString('utf8')
         console.info('[dsh-mobile-bridge] bridge websocket closed', { code, reason: reasonText })
         if (state.socket !== socket) return
@@ -869,6 +938,54 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       return () => { void withdraw() }
     }, 'dsh-mobile-bridge: relay authentication')
   })
+
+  /**
+   * Send one kind-only push notify frame per paired device: the outer closed
+   * `{kind}` hint triggers the relay's native delivery, the E2EE blob carries
+   * the full event for the foreground in-app view. Offline devices still get
+   * the native push; the frame reaches their SW when they next connect.
+   */
+  let notifyCounter = 0
+  const pushNotify = (kind: PushEventKind, event: Record<string, unknown>): void => {
+    const socket = state.socket
+    const key = state.key
+    if (socket?.readyState !== WebSocket.OPEN || key === undefined) return
+    for (const device of state.devices) {
+      const id = device.id + ':n' + String(++notifyCounter)
+      void encryptJSON(key, { notify: { kind, ...event } }).then(blob => {
+        if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ id, push: { kind }, blob }))
+      }).catch(error => {
+        console.error('[dsh-mobile-bridge] push notify frame failed', error)
+      })
+    }
+  }
+
+  // 三事件源：审批请求挂 approval/request 瀑布观察员（allow/never 策略在瀑布前裁决，
+  // 自动批准不产生通知）；turn 结束按 completed/error 映射完成/失败，其余原因不推。
+  // subagent 子会话不推，避免一次用户任务内的委派轮次刷屏。
+  ctx.effect(() => {
+    const offSession = ctx.on('session/event', (session: Session, event: SessionEvent) => {
+      if (session.header.origin === 'subagent') return
+      if (event.type !== 'turn/end') return
+      const reason = event.data.reason.kind
+      if (reason === 'completed') pushNotify('turn-done', { sessionId: String(session.id), turn: event.data.turn, reason })
+      else if (reason === 'error') pushNotify('turn-failed', { sessionId: String(session.id), turn: event.data.turn, reason })
+    })
+    const offApproval = ctx.on('approval/request', (request, next) => {
+      if (request.agent.session.header.origin !== 'subagent') {
+        pushNotify('approval-needed', {
+          sessionId: String(request.agent.session.id),
+          toolName: request.toolName,
+          ...request.reason === undefined ? {} : { reason: request.reason },
+        })
+      }
+      return next()
+    })
+    return () => {
+      offSession()
+      offApproval()
+    }
+  }, 'dsh-mobile-bridge: push event sources')
 
   // The official connector account registry shows the tunnel on the Plugins / Connectors pages and drives the
   // same connect/disconnect actions the settings section uses; the relay stays the only transport.
@@ -1053,6 +1170,15 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
             autoConnect: resolved.autoConnect,
             autoReconnect: resolved.autoReconnect,
             domDiagnostics: resolved.domDiagnostics,
+            heartbeatMs: resolved.heartbeatMs,
+            heartbeatJitterMs: resolved.heartbeatJitterMs,
+            offlineCache: resolved.offlineCache,
+            offlineCacheSessions: resolved.offlineCacheSessions,
+            offlineCacheMessages: resolved.offlineCacheMessages,
+            offlineCacheTtlDays: resolved.offlineCacheTtlDays,
+            phoneHeartbeatWifiMs: resolved.phoneHeartbeatWifiMs,
+            phoneHeartbeatCellularMs: resolved.phoneHeartbeatCellularMs,
+            phoneHeartbeatJitterMs: resolved.phoneHeartbeatJitterMs,
             userKeySet: resolved.userKey !== '',
             settingsAvailable: settingsServiceAvailable,
           }))

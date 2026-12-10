@@ -9,13 +9,16 @@
   en: 03967d9921b0b40f
   zh: 3c5397cee777c645
 /sparkelf-dsh-mobile-shell-contract/window-dshnative-messages:
-  en: 8a1f39f81c0820a8
-  zh: 2b5acd531d199421
+  en: 87d1bb66ff1a3757
+  zh: 96daa8c44137de1a
 /sparkelf-dsh-mobile-shell-contract/handshake:
   en: bf110487cccb71d9
   zh: 7b4025ac957429e2
+/sparkelf-dsh-mobile-shell-contract/network-state:
+  en: b5225f06f96c6fc7
+  zh: 669ba049964a67c9
 /sparkelf-dsh-mobile-shell-contract/outer-push-metadata:
-  en: 95b40240871b4f14
+  en: 7922959fee5ae9ec
   zh: 885913df70d0542e
 /sparkelf-dsh-mobile-shell-contract/legacy-asset-root-selection:
   en: 015d9c1561024f8e

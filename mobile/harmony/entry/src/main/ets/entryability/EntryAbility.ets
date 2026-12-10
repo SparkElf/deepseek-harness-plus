@@ -30,6 +30,15 @@ export default class EntryAbility extends UIAbility {
     const params = want.parameters;
     const relayParam: Object | undefined = params !== undefined ? params['relayUrl'] as Object : undefined;
     const directParam: Object | undefined = params !== undefined ? params['directUrl'] as Object : undefined;
+    const idleParam: Object | undefined = params !== undefined ? params['biometricIdleLockSeconds'] as Object : undefined;
+    const idleLock: number = typeof idleParam === 'number' && (idleParam as number) > 0
+      ? idleParam as number : ShellConfig.DEFAULT_BIOMETRIC_IDLE_LOCK_SECONDS;
+    AppStorage.setOrCreate('dshBiometricIdleLockSeconds', idleLock);
+    // Push Kit 点按把闭集 kind 经 want.parameters 带回；Index 页握手后发 push.event。
+    const kindParam: Object | undefined = params !== undefined ? params['kind'] as Object : undefined;
+    if (typeof kindParam === 'string' && (kindParam as string).length > 0) {
+      AppStorage.setOrCreate('dshPushKind', kindParam as string);
+    }
     const relay: string = (typeof relayParam === 'string' && (relayParam as string).length > 0)
       ? relayParam as string : ShellConfig.DEFAULT_RELAY_URL;
     const direct: string = typeof directParam === 'string' ? directParam as string : '';
