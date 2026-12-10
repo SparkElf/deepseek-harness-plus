@@ -65,7 +65,7 @@ export interface MobileBridgeSectionInjected {
 
 /** Full settings component props derived from the public Slot shares. */
 export type MobileBridgeSectionProps =
-  PropsRuntime<'settings.section'>
+  PropsRuntime<'settings.remoteConnection.extensions'>
   & PropsLocale<'settingsMobileBridge'>
   & InjectFace<MobileBridgeSectionInjected>
 

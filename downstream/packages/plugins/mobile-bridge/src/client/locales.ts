@@ -1,7 +1,6 @@
 /** Copy dictionaries for the Mobile Bridge settings and revoked-device overlay. */
 
 export const zh = {
-  nav: '移动连接',
   title: '移动连接',
   description: '配置桌面端到移动桥接服务器的加密连接。',
   status: '连接状态',
@@ -68,7 +67,6 @@ export const zh = {
 export type SettingsMobileBridgeKey = keyof typeof zh
 
 export const en: Record<SettingsMobileBridgeKey, string> = {
-  nav: 'Mobile Bridge',
   title: 'Mobile Bridge',
   description: 'Configure the encrypted desktop connection to the mobile bridge server.',
   status: 'Connection',

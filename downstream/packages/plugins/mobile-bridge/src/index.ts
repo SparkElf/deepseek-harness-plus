@@ -9,20 +9,27 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import type {} from '@deepseek-ai/dsh-client-ui-connector-account'
+import type {} from '@deepseek-ai/dsh-client-connection'
+import type { AuthenticationProvider, ConnectionTrustRequest, PeerScope } from '@deepseek-ai/dsh-client-connection'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import WebSocket from 'ws'
 import { base64ToBytes, bytesToBase64, decryptJSON, deriveKey, encryptJSON } from './crypto.ts'
+import { COPY, MobileBridgeAccount, NOTICES, present } from './account.ts'
 
 const DEFAULT_SERVER_URL = 'https://www.tokensfree.eu.cc'
+const PACKAGE_NAME = '@sparkelf/dsh-mobile-bridge'
 const DOM_DIAGNOSTICS_MARKER_HEADER = 'x-dsh-mobile-bridge-diagnostics'
 const DOM_DIAGNOSTICS_DEVICE_HEADER = 'x-dsh-mobile-bridge-device'
 const DOM_DIAGNOSTICS_MAX_BYTES = 128 * 1024
 const DOM_DIAGNOSTICS_MAX_ELEMENTS = 96
+/** Host-only header proving the request was vouched for by the paired-phone tunnel. */
+const RELAY_AUTH_HEADER = 'x-dsh-mobile-bridge-relay'
 
 /** 服务器配置只保存中继基址；手机入口路径由插件统一追加。 */
 function normalizeServerUrl(value: string): string {
@@ -149,6 +156,28 @@ export interface RelayFrame {
 }
 
 const TEXTUAL = /^(text\/|application\/(javascript|json|.*\+json))/
+
+/**
+ * Credential verifier for requests the paired-phone tunnel vouched for.
+ * Decrypting the E2EE frame is the single trust boundary; the Host web
+ * admission relies on this marker instead of a browser cookie the phone
+ * can never hold for the loopback authority.
+ * @param marker - per-activation secret attached only to tunnel-originated local requests.
+ * @param peer - owner Peer the relayed phone speaks for.
+ * @returns provider accepting exactly the marker-bearing requests.
+ */
+export function relayAuthenticator(marker: string, peer: PeerScope): AuthenticationProvider {
+  const expected = Buffer.from(marker)
+  return {
+    authenticate(request: ConnectionTrustRequest): PeerScope | undefined {
+      const raw = request.headers instanceof Headers ? request.headers.get(RELAY_AUTH_HEADER) : request.headers[RELAY_AUTH_HEADER]
+      const value = Array.isArray(raw) ? raw[0] : raw
+      if (typeof value !== 'string') return undefined
+      const actual = Buffer.from(value)
+      return actual.length === expected.length && timingSafeEqual(actual, expected) ? peer : undefined
+    },
+  }
+}
 
 /**
  * Handle one decrypted relayed request against the local loopback web,
@@ -360,7 +389,7 @@ interface MobileBridgeStatusView {
 
 /** Register local routes and maintain the stable outbound encrypted bridge. */
 export function apply(ctx: Context, config: MobileBridgeConfig): void {
-  const diagnosticsMarker = randomBytes(32).toString('hex')
+  const tunnelMarker = randomBytes(32).toString('hex')
   let current: () => MobileBridgeConfig = () => normalizeConfig(config)
   let lastConnectionConfig = current()
   let connectionRequested = current().autoConnect
@@ -487,6 +516,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     domDiagnostics: new Map<string, MobileDomDiagnosticSnapshot>(),
   }
   const statusStreams = new Set<MobileResponse>()
+  const accountListeners = new Set<() => void>()
   const localSockets = new Map<string, WebSocket>()
   let disposed = false
   let retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -511,6 +541,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
   const emitStatus = (): void => {
     const event = 'data: ' + JSON.stringify(statusView()) + '\n\n'
     for (const stream of statusStreams) stream.write(event)
+    for (const listener of accountListeners) listener()
   }
 
   handleSettingsChange = (): void => {
@@ -638,10 +669,10 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
   }
 
   // 应用 WebSocket 与 HTTP 共用同一 E2EE 桌面连接，外层 id 只承担设备路由。
-  const relayApplicationSocket = (request: RelaySocketOpenRequest | RelaySocketMessageRequest | RelaySocketCloseRequest, id: string, localPort: number, desktop: WebSocket, key: CryptoKey): void => {
+  const relayApplicationSocket = (request: RelaySocketOpenRequest | RelaySocketMessageRequest | RelaySocketCloseRequest, id: string, localPort: number, desktop: WebSocket, key: CryptoKey, extraHeaders: Record<string, string> = {}): void => {
     if (request.kind === 'websocket-open') {
       if (!request.path.startsWith('/') || localSockets.has(id)) throw new Error('application websocket open frame is invalid')
-      const local = new WebSocket('ws://127.0.0.1:' + localPort + request.path, request.protocols)
+      const local = new WebSocket('ws://127.0.0.1:' + localPort + request.path, request.protocols, { headers: extraHeaders })
       localSockets.set(id, local)
       local.on('open', () => {
         console.info('[dsh-mobile-bridge] application websocket opened', { id, path: request.path })
@@ -742,14 +773,14 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
           if (typeof wire.id !== 'string' || typeof wire.blob !== 'string') throw new Error('relay request frame is invalid')
           const request = await decryptJSON<IncomingRelayRequest>(key, wire.blob)
           if (request.kind === 'websocket-open' || request.kind === 'websocket-message' || request.kind === 'websocket-close') {
-            relayApplicationSocket(request, wire.id, live.localPort, socket, key)
+            relayApplicationSocket(request, wire.id, live.localPort, socket, key, { [RELAY_AUTH_HEADER]: tunnelMarker })
             return
           }
           const separator = wire.id.indexOf(':')
           const deviceId = separator === -1 ? '' : wire.id.slice(0, separator)
           const diagnosticsHeaders: Record<string, string> = {}
           if (deviceId !== '') {
-            diagnosticsHeaders[DOM_DIAGNOSTICS_MARKER_HEADER] = diagnosticsMarker
+            diagnosticsHeaders[DOM_DIAGNOSTICS_MARKER_HEADER] = tunnelMarker
             diagnosticsHeaders[DOM_DIAGNOSTICS_DEVICE_HEADER] = deviceId
           }
           await relayToLocalWeb({ ...request, id: wire.id }, live.localPort, frame => {
@@ -759,7 +790,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
               if (frame.chunk !== undefined) { socket.send(JSON.stringify({ id: frame.id, chunk: await encryptJSON(key, { d: frame.chunk }) })); return }
               socket.send(JSON.stringify({ id: frame.id, blob: await encryptJSON(key, { status: frame.status, headers: frame.headers, body: frame.body, bodyEncoding: 'base64', compression: frame.compression }) }))
             })().catch(error => { console.error('[dsh-mobile-bridge] relay frame failed', error) })
-          }, fetch, diagnosticsHeaders)
+          }, fetch, { ...diagnosticsHeaders, [RELAY_AUTH_HEADER]: tunnelMarker })
         })().catch(error => { console.error('[dsh-mobile-bridge] relay request failed', error) })
       })
       socket.on('close', (code, reason) => {
@@ -827,13 +858,60 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     return statusView()
   }
 
+  // The phone can never hold a browser cookie for the loopback authority, so the
+  // stock Host admission would answer every relayed page with the login shell.
+  // The tunnel's E2EE decryption already authenticated the device; vouch for its
+  // requests with the per-activation marker and let the Host admit them as owner.
+  ctx.inject(['connection', 'connection.authentication'], (authCtx) => {
+    const peer = authCtx.connection.createPeer({ principal: { kind: 'owner' } })
+    authCtx.effect(() => {
+      const withdraw = authCtx['connection.authentication'].register(relayAuthenticator(tunnelMarker, peer))
+      return () => { void withdraw() }
+    }, 'dsh-mobile-bridge: relay authentication')
+  })
+
+  // The official connector account registry shows the tunnel on the Plugins / Connectors pages and drives the
+  // same connect/disconnect actions the settings section uses; the relay stays the only transport.
+  ctx.inject(['connectorAccounts'], (scope) => {
+    const account = new MobileBridgeAccount({
+      read: () => ({
+        connected: state.connected,
+        connecting: connectionRequested && !state.connected
+          && (state.pairingRefreshing || state.socket !== undefined || retryTimer !== undefined),
+        serverUrl: current().serverUrl,
+        deviceCount: state.devices.length,
+        onlineCount: state.devices.filter(device => device.online).length,
+      }),
+      subscribe: (listener) => {
+        accountListeners.add(listener)
+        return () => { accountListeners.delete(listener) }
+      },
+      connect: () => { connectNow() },
+      disconnect: () => { disconnectNow() },
+    })
+    scope.effect(() => {
+      const withdraw = scope.connectorAccounts.register({
+        key: PACKAGE_NAME,
+        packageName: PACKAGE_NAME,
+        source: account,
+        operations: [
+          { kind: 'connect', notice: NOTICES.connected },
+          { kind: 'disconnect', notice: NOTICES.disconnected },
+        ],
+        copy: COPY,
+        present,
+      })
+      return () => { withdraw(); account.dispose() }
+    }, 'dsh-mobile-bridge: connector account')
+  })
+
   const headerValue = (req: MobileRequest, name: string): string => {
     const value = req.headers?.[name]
     return Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
   }
 
   const isDiagnosticRelay = (req: MobileRequest): boolean =>
-    headerValue(req, DOM_DIAGNOSTICS_MARKER_HEADER) === diagnosticsMarker
+    headerValue(req, DOM_DIAGNOSTICS_MARKER_HEADER) === tunnelMarker
 
   const diagnosticDeviceId = (req: MobileRequest): string | null => {
     if (!isDiagnosticRelay(req)) return null

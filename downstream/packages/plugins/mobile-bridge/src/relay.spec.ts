@@ -1,6 +1,29 @@
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { relayToLocalWeb, type RelayFrame, type RelayRequest } from './index.ts'
+import { relayAuthenticator, relayToLocalWeb, type RelayFrame, type RelayRequest } from './index.ts'
+
+describe('relayAuthenticator', () => {
+  const marker = 'a'.repeat(64)
+  const peer = { id: 'peer-1' } as never
+  const provider = relayAuthenticator(marker, peer)
+  const header = 'x-dsh-mobile-bridge-relay'
+
+  it('admits a record-header request carrying the exact marker', () => {
+    expect(provider.authenticate({ headers: { [header]: marker } } as never)).toBe(peer)
+  })
+
+  it('admits a Headers-instance request and the first array value', () => {
+    expect(provider.authenticate({ headers: new Headers({ [header]: marker }) } as never)).toBe(peer)
+    expect(provider.authenticate({ headers: { [header]: [marker, 'other'] } } as never)).toBe(peer)
+  })
+
+  it('refuses missing, wrong-length, and same-length different markers', () => {
+    expect(provider.authenticate({ headers: {} } as never)).toBeUndefined()
+    expect(provider.authenticate({ headers: { [header]: marker.slice(0, 63) } } as never)).toBeUndefined()
+    expect(provider.authenticate({ headers: { [header]: 'b'.repeat(64) } } as never)).toBeUndefined()
+    expect(provider.authenticate({ headers: new Headers() } as never)).toBeUndefined()
+  })
+})
 
 describe('relayToLocalWeb', () => {
   const request: RelayRequest = { id: 'r1', method: 'GET', path: '/api/x', headers: {}, body: '' }
@@ -44,5 +67,17 @@ describe('relayToLocalWeb', () => {
     const response = await relayToLocalWeb(request, 3080, noop, failing)
     expect(response.status).toBe(502)
     expect(Buffer.from(response.body ?? '', 'base64').toString('utf8')).toContain('econnrefused')
+  })
+
+  it('forwards Host-only relay headers to the local web', async () => {
+    let seen: Record<string, string> = {}
+    const fake = (async (_url: string, init?: RequestInit) => {
+      seen = init?.headers as Record<string, string>
+      return new Response('ok', { status: 200, headers: { 'content-type': 'text/plain' } })
+    }) as typeof fetch
+    await relayToLocalWeb(request, 3080, noop, fake, { 'x-dsh-mobile-bridge-relay': 'm', 'x-dsh-mobile-bridge-diagnostics': 'm' })
+    expect(seen['x-dsh-mobile-bridge-relay']).toBe('m')
+    expect(seen['x-dsh-mobile-bridge-diagnostics']).toBe('m')
+    expect(seen.host).toBe('127.0.0.1:3080')
   })
 })
