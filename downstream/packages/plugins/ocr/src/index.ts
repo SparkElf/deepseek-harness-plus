@@ -67,6 +67,9 @@ export const SKILL_NAME = 'ocr'
 export const SKILL_DESCRIPTION =
   '识别 PDF、图片、扫描件等文档中的文字并输出 Markdown，使用管理员统一配置的 MinerU 服务。'
 
+/** One-line Chinese introduction the skill center shows in place of the routing description. */
+export const SKILL_SUMMARY = '识别 PDF/图片/扫描件文字并输出 Markdown'
+
 /**
  * Display name the skill center shows for this skill.
  *
@@ -128,6 +131,8 @@ export const OCR_BACKEND_ROUTES: Readonly<Record<OcrBackendMethod, { path: strin
 export interface SkillCandidateLike {
   readonly name: string
   readonly description: string
+  /** Optional one-line human-facing introduction shown by discovery UIs. */
+  readonly summary?: string
   readonly invocation: { readonly modelInvocable: boolean; readonly userInvocable: boolean }
   readonly source: 'bundled'
   readonly provider: string
@@ -159,6 +164,7 @@ export function ocrSkillProvider(): {
   const candidate: SkillCandidateLike = {
     name: SKILL_NAME,
     description: SKILL_DESCRIPTION,
+    summary: SKILL_SUMMARY,
     invocation: SKILL_INVOCATION,
     source: 'bundled',
     provider: SKILL_PROVIDER,

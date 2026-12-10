@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "strict": false,
+    "strict": true,
     "noImplicitAny": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
@@ -14,19 +14,10 @@
     "declarationDir": "./lib/types",
     "outDir": "./lib",
     "rootDir": "./src",
-    "noEmit": true,
-    "composite": false,
-    "incremental": false,
-    "paths": {},
-    "noUncheckedIndexedAccess": false,
-    "exactOptionalPropertyTypes": false,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noImplicitOverride": false
+    "noEmit": true
   },
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx"
-  ],
-  "extends": "../../../../tsconfig.base.json"
+  ]
 }
