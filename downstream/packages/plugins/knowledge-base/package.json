@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-knowledge-base",
-  "version": "0.6.78",
+  "version": "0.6.79",
   "icon": "./icon.svg",
   "description": "DataOps-backed knowledge base for DeepSeek Harness: a left-sidebar destination, Settings configuration, and index tooling over a mounted NAS view.",
   "type": "module",
@@ -55,6 +55,7 @@
     "万相AI使用教程.html",
     "i18n/*.json",
     "skills/**/SKILL.md",
+    "skills/**/icon.svg",
     "skills/**/i18n/*.json",
     "skills/**/references/**/*",
     "references/**/*"

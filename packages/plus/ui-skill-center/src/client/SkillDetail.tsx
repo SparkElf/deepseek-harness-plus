@@ -240,7 +240,7 @@ export function SkillDetail({
       <BackLink label={t('detail.back')} onClick={onBack} />
 
       <div className={css.detailPageHead}>
-        <SkillFileIcon name={skill.name} category={category} description={skill.description} size={56} />
+        <SkillFileIcon name={skill.name} category={category} description={skill.description} size={56} artwork={skill.icon} />
         <div className={css.detailPageHeading}>
           <div className={css.detailPageName}>
             {skill.i18n?.title ?? skill.name}

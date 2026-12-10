@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-10-per-skill-icon-gradient-priority.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-per-skill-icon-gradient-priority.md
+/agent-note-per-skill-icon-and-gradient-priority:
+  en: 6bd056f09d0c9eac
+  zh: a95acd77574cef75
+/agent-note-per-skill-icon-and-gradient-priority/problem:
+  en: bf04c9131c318186
+  zh: 027671fe03c76165
+/agent-note-per-skill-icon-and-gradient-priority/decision:
+  en: 9c64de13756b574c
+  zh: 1c649aeb6894f4c5
+/agent-note-per-skill-icon-and-gradient-priority/consequences:
+  en: 437866fc00fed92f
+  zh: 5c7fbf030a41a416
+/agent-note-per-skill-icon-and-gradient-priority/alternatives-considered:
+  en: 3ed96b456ab9916b
+  zh: 7e99e2bb9a21b364
