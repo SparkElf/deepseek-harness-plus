@@ -44,7 +44,7 @@
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
     "bundle": "tsdown",
     "prepack": "pnpm run build",
-    "test": "vitest run"
+    "test": "vitest run tests"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.2"

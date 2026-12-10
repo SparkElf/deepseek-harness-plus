@@ -20,7 +20,8 @@
   "scripts": {
     "build": "tsdown",
     "bundle": "tsdown",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build",
+    "test": "vitest run"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

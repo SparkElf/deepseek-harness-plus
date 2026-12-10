@@ -59,7 +59,8 @@
   ],
   "scripts": {
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown && chmod -R a+rX lib",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build",
+    "test": "vitest run tests"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

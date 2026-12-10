@@ -42,7 +42,7 @@
     "build": "tsdown",
     "bundle": "tsdown",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --root ../.. packages/ssh-manager/tests",
+    "test": "vitest run tests",
     "prepack": "pnpm run build"
   },
   "engines": {

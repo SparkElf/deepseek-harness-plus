@@ -43,7 +43,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --root ../.. packages/group-chat/tests"
+    "test": "vitest run tests"
   },
   "repository": {
     "type": "git",
