@@ -432,6 +432,7 @@ describe('externals contract', () => {
       '@deepseek-ai/cordis',
       '@deepseek-ai/dsh-client-ui-slots',
       '@deepseek-ai/dsh-client-ui-primitives',
+      '@deepseek-ai/dsh-client-ui-primitives/client',
     ])
   })
 })

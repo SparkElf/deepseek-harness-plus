@@ -12,10 +12,12 @@
  */
 import { readFileSync } from 'node:fs'
 
-/** Mirrors EXTERNALS in tsdown.config.ts — the host platform seed rows. */
+/** Mirrors EXTERNALS in tsdown.config.ts — the host platform seed rows,
+ * including the `/client` face the loader resolves to the same row. */
 const ALLOWED = new Set([
   'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client',
   '@deepseek-ai/cordis', '@deepseek-ai/dsh-client-ui-primitives',
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ])
 
 const code = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')

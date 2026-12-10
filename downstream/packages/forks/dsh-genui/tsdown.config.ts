@@ -29,6 +29,10 @@ const PROJECT_ROOT = dirname(fileURLToPath(import.meta.url))
  * `ReactCurrentBatchConfig` whenever their majors differ. */
 const EXTERNALS = [
   'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis', '@deepseek-ai/dsh-client-ui-primitives',
+  // The `/client` face names the same module-table row: the loader resolves
+  // `<row>/client` to the row entry, and repository code imports ui-primitives
+  // through `/client`.
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ]
 
 const CSS_VIRTUAL_PREFIX = '\0dsh-css:'

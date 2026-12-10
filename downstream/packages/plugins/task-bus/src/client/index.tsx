@@ -5,7 +5,7 @@
  * session. The panel only renders cards returned by the Host bridge; it never
  * talks to DataOps directly and never derives a second approval status.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type JSX } from 'react'
 import {
   Button,
   IconCloseOutlineRegular,
@@ -1308,7 +1308,7 @@ const TaskCenterButton = ({ openSession }: {
             <Button size="sm" variant="ghost" aria-label="关闭" title="关闭" onClick={() => setOpen(false)} icon={<IconCloseOutlineRegular size={14} />} style={{ width: 28, padding: 0 }} />
           </header>
           <div style={{ padding: '0 24px 14px', borderBottom: '1px solid ' + colors.line }}>
-            <SegmentedTabs items={tabItems} value={tab} onChange={setTab} label="任务中心分类" />
+            <SegmentedTabs<TaskTab> items={tabItems} value={tab} onChange={setTab} label="任务中心分类" />
           </div>
           {error ? <div style={{ padding: '8px 10px', borderRadius: 8, background: '#fef2f2', color: colors.danger, fontSize: 11, margin: '0 24px 12px' }}>{error}</div> : null}
           <div id={'task-bus-panel-' + tab} role="tabpanel" aria-labelledby={'task-bus-tab-' + tab} style={{ padding: '16px 24px 24px', display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1 }}>
