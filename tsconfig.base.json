@@ -544,6 +544,8 @@
       "@deepseek-ai/dsh-tool-subagent-control/list-agents": ["./packages/subagent/tool-subagent-control/src/list-agents.ts"],
       "@deepseek-ai/dsh-client-ui-renderer/invariant": ["./packages/client/ui-renderer/src/invariant.ts"],
       "@deepseek-ai/dsh-experimental-code-runtime-python": ["./packages/experimental/code-runtime-python/src"],
+      "@sparkelf/dsh-bot-agent": ["./packages/plus/bot-agent/src/index.ts"],
+      "@sparkelf/dsh-bot-agent/client": ["./packages/plus/bot-agent/src/client/index.ts"],
       "@sparkelf/dsh-client-ui-skill-center": ["./packages/plus/ui-skill-center/src/index.ts"],
       "@sparkelf/dsh-client-ui-skill-center/client": ["./packages/plus/ui-skill-center/src/client/index.ts"],
       "@sparkelf/dsh-mobile-shell-contract": ["./mobile/bridge-contract/src/index.ts"],

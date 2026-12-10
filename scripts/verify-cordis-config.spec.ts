@@ -128,6 +128,24 @@ describe('workspace Bundle discovery and product dependency closures', () => {
       `${file}: @deepseek-ai/dsh-missing-plugin must be declared in ${manifestPath} dependencies or optionalDependencies`,
     ])
   })
+
+  it('accepts the Plus profile dependency table as a second declaration surface but still rejects an undeclared row', () => {
+    const manifestPath = 'packages/bundle/plus/package.json'
+    const file = 'packages/bundle/plus/cordis.patch.yml'
+    const manifest = {
+      name: '@sparkelf/dsh-plus',
+      dependencies: {},
+      dshPlus: { profile: { dependencies: { '@sparkelf/dsh-bot-agent': '0.2.9-alpha.151' } } },
+    }
+    expect(bundlePluginDependencyErrors(manifestPath, manifest, [
+      { file, name: '@sparkelf/dsh-bot-agent' },
+    ])).toEqual([])
+    expect(bundlePluginDependencyErrors(manifestPath, manifest, [
+      { file, name: '@sparkelf/dsh-undeclared-row' },
+    ])).toEqual([
+      `${file}: @sparkelf/dsh-undeclared-row must be declared in ${manifestPath} dependencies, optionalDependencies, or dshPlus.profile.dependencies`,
+    ])
+  })
 })
 
 describe('package-owned Loader test dependency closures', () => {
