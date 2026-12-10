@@ -1,0 +1,73 @@
+# Bilingual-pair consistency record for mobile-p1-police.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/mobile-p1-police.md
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review:
+  en: 508f62c21ed3240a
+  zh: 70e2cdb070b7582d
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/0-one-sentence-conclusion:
+  en: 9bf576451cd01800
+  zh: 173dac6fffcb1235
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/1-current-baseline-p0-landed-vs-gaps-all-source-verified:
+  en: 8ab2d765a9fa010f
+  zh: 6b76c30c308e83e8
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/1-current-baseline-p0-landed-vs-gaps-all-source-verified/1-1-landed-on-master-p1-s-starting-point-not-redone:
+  en: a10d8d327d828957
+  zh: 748c1a9d76280932
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/1-current-baseline-p0-landed-vs-gaps-all-source-verified/1-2-gaps-what-p1-fills-each-verified-absent:
+  en: 561f68018771cc71
+  zh: 9d3817030ef667a2
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/2-private-repository-deepseek-harness-plus-police-structure-the-police-implementation-itself:
+  en: c4be6d10fd3c0a91
+  zh: cebea000247ee5b2
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/2-private-repository-deepseek-harness-plus-police-structure-the-police-implementation-itself/2-1-certificate-login-dual-layer-design-mtls-transport-layer-application-layer-identity:
+  en: 9b018c6a30c46a93
+  zh: a1145c43a5598298
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/2-private-repository-deepseek-harness-plus-police-structure-the-police-implementation-itself/2-2-build-injection-and-isolation-following-p0-adr-7-refined-acceptance:
+  en: ab4284bc77303537
+  zh: abb3f2e074abc844
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/3-public-repository-existing-seam-verification-table-p1-consumes-only-builds-nothing-new:
+  en: ddf5525c9b941700
+  zh: 1b4bff0f0c621822
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/4-police-edition-projection-the-public-repository-s-only-police-visible-surface:
+  en: 2dd6e18c1f40b978
+  zh: a64fb74d6d9cd550
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/5-experience-track-phased-design:
+  en: 56c1d24fafaa5aa9
+  zh: b662d35daf57ffaa
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/5-experience-track-phased-design/5-1-biometric-lock-biometric-port-implementation-on-three-platforms:
+  en: 3dbe5252673bb7a6
+  zh: b3a4a27d89a740fc
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/5-experience-track-phased-design/5-2-offline-cache-read-only-decision-point-b:
+  en: a29beb4f0ef27329
+  zh: f7e8922c46e26263
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/5-experience-track-phased-design/5-3-full-push-chain-completion-including-harmonyos-push-kit-contract-ready-only-implementation-filled:
+  en: 8410447e5058654e
+  zh: 7dffd87f303fb797
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/5-experience-track-phased-design/5-4-44px-touch-hit-areas:
+  en: a83969433dc61bac
+  zh: 407182014db579cc
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/5-experience-track-phased-design/5-5-cellular-adaptive-heartbeat:
+  en: 75858a256d18c28d
+  zh: 3ecdc772f57929be
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/6-store-compliance-materials-prepared-with-p1-listing-action-p2:
+  en: a84f790c2c27e9ce
+  zh: 40b2421a0c9ce70c
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/7-phased-task-list-parallelism-graph-acceptance-criteria:
+  en: ebaf48c450f8d957
+  zh: 0001392d6db1e388
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/7-phased-task-list-parallelism-graph-acceptance-criteria/7-1-task-list:
+  en: 5fed6b8ee4ec3859
+  zh: d338b67f4036dc25
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/7-phased-task-list-parallelism-graph-acceptance-criteria/7-2-acceptance-criteria-centralized-acceptance-full-on-device-ui-paths-smoke-serves-only-as-environment-readiness-not-evidence:
+  en: 1351a493972977f2
+  zh: f3304cf584f0bb64
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/8-risk-list:
+  en: 6d0c86f878e49e59
+  zh: 66ead5ce138b5c2e
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/9-adr-summary-review-decision-points:
+  en: 8f8876d3dd9b57ce
+  zh: 96bf0ed7b0dedf7e
+/dsh-plus-mobile-p1-design-police-targeted-experience-track-for-review/10-evidence-and-source-reading-paths:
+  en: 9990c10b1b666622
+  zh: 93a2181ef4fc9039
