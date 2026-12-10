@@ -112,6 +112,11 @@ export const AUTH_STATE_PATH = '/integrations/dataops/auth-state'
 /** Same-origin route the DSH page uses to detect and start a workspace image upgrade. */
 export const WORKSPACE_UPGRADE_PATH = '/integrations/dataops/workspace-upgrade'
 
+/** Same-origin route the External Access panel reads the unified MCP entry URLs from. */
+export const MCP_ACCESS_PATH = '/integrations/dataops/mcp-access'
+/** Same-origin route the External Access panel manages the caller's own MCP API keys through. */
+export const MCP_KEYS_PATH = '/integrations/dataops/mcp-keys'
+
 /** The ends a tool-call timeout may take, in whole seconds. */
 export const TOOL_TIMEOUT_MIN_SECONDS = 1
 export const TOOL_TIMEOUT_MAX_SECONDS = 3600
@@ -876,6 +881,67 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       })
     },
   }), 'dataops-managed: portal branding route')
+  /**
+   * The unified MCP entry URLs an external AI client configures. The origin is the portal's
+   * public origin; the per-workspace address never appears here.
+   */
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: MCP_ACCESS_PATH,
+    handler: async (request, response) => {
+      if ((request.method ?? 'GET').toUpperCase() !== 'GET') {
+        response.writeHead(405, { allow: 'GET', 'content-length': '0' })
+        response.end()
+        return
+      }
+      const origin = portalOrigin()
+      writeJson(response, 200, {
+        endpoints: {
+          knowledge: `${origin}/api/ai/knowledge-mcp`,
+          dataQuery: `${origin}/api/ai/data-query/mcp`,
+          agentTools: `${origin}/api/ai/agent-tools-mcp`,
+        },
+      })
+    },
+  }), 'dataops-managed: mcp access route')
+  /**
+   * The caller's own MCP API keys: issue, list, revoke. The portal enforces the owner boundary
+   * and the MCP permission points; this route only carries the workspace JWT to it.
+   */
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'prefix',
+    path: MCP_KEYS_PATH,
+    handler: async (request, response) => {
+      const api = reviewApiRef
+      if (api === undefined) { writeJson(response, 503, { error: 'review api is not active' }); return }
+      try {
+        const method = (request.method ?? 'GET').toUpperCase()
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const rest = url.pathname.slice(MCP_KEYS_PATH.length).replace(/^\/+/u, '').replace(/\/+$/u, '')
+        if (method === 'GET' && rest === '') {
+          const result = await api.request('/api/ai/mcp-keys')
+          writeJson(response, result.status, result.body)
+          return
+        }
+        if (method === 'POST' && rest === '') {
+          const body = await readJson(request)
+          const result = await api.request('/api/ai/mcp-keys', { method: 'POST', body: JSON.stringify(body ?? {}) })
+          writeJson(response, result.status, result.body)
+          return
+        }
+        if (method === 'DELETE' && rest !== '' && !rest.includes('/')) {
+          const result = await api.request(`/api/ai/mcp-keys/${encodeURIComponent(rest)}`, { method: 'DELETE' })
+          writeJson(response, result.status, result.body)
+          return
+        }
+        response.writeHead(405, { allow: 'GET, POST, DELETE', 'content-length': '0' })
+        response.end()
+      } catch (error) {
+        ctx.logger.warn('dataops-managed: mcp keys proxy failed', error)
+        writeJson(response, 502, { error: error instanceof Error ? error.message : String(error) })
+      }
+    },
+  }), 'dataops-managed: mcp keys route')
   // One workspace-local fan-out for "open the DataOps resource tab". The model tool publishes
   // here; the client half is the only code that calls betterSidebar.openTab.
   const resourceTabHub = new OpenResourceHub(ctx.logger)

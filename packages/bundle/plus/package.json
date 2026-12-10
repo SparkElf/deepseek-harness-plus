@@ -1286,7 +1286,8 @@
           "dshmarket",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment"
+          "@deepseek-ai/dsh-client-ui-environment",
+          "@deepseek-ai/dsh-mcp-server"
         ],
         "packages": [
           "@sparkelf/dsh-api-client",
@@ -1365,7 +1366,8 @@
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
           "@sparkelf/dsh-system-patrol",
-          "@deepseek-ai/dsh-client-ui-environment"
+          "@deepseek-ai/dsh-client-ui-environment",
+          "@deepseek-ai/dsh-mcp-server"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -1458,7 +1460,8 @@
           "@deepseek-ai/dsh-experimental-auto-review",
           "@deepseek-ai/dsh-client-ui-environment",
           "@sparkelf/dsh-dolphinscheduler",
-          "@sparkelf/dsh-cert-login"
+          "@sparkelf/dsh-cert-login",
+          "@deepseek-ai/dsh-mcp-server"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",

@@ -558,6 +558,7 @@
     { "path": "./packages/mcp/mcp-manager" },
     { "path": "./packages/mcp/mcp-account" },
     { "path": "./packages/mcp/mcp-resources" },
+    { "path": "./packages/mcp/mcp-server" },
     { "path": "./packages/connector/linear" },
     { "path": "./packages/connector/notion" },
     { "path": "./packages/connector/tencent-docs" },

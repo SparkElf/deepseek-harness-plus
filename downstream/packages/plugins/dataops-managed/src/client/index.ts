@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the skill center's slot declaration so this plugin can contribute to it.
 import type {} from '@sparkelf/dsh-client-ui-skill-center/client'
 import { ManagedDataOpsSection } from './ManagedDataOpsSection.tsx'
+import { ExternalAccessSection } from './ExternalAccessSection.tsx'
 import { SkillPlazaSection } from './SkillPlazaSection.tsx'
 import { installWanxiangBranding } from './install-branding.tsx'
 import { wanxiangBrandPreference } from './brand-store.ts'
@@ -195,6 +196,19 @@ export function apply(ctx: ClientContext): void {
       disposeSection = undefined
     }
   }, 'dataops-managed: settings section role gate')
+
+  /**
+   * The External Access page every user sees: unified MCP URLs, the credential guide,
+   * client snippets, and the caller's own API keys. The portal binds keys to the caller,
+   * so no role gate applies here.
+   */
+  ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'external-access',
+    order: 26,
+    label: () => t('extNav'),
+    inject: () => ({ t }),
+  }, ExternalAccessSection)), 'dataops-managed: external access section')
 
   /**
    * The re-authentication prompt, mounted where it is always alive.
