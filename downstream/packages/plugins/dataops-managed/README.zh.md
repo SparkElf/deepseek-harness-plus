@@ -22,6 +22,19 @@ DataOps设置中的“应用万相品牌”默认开启，并在本机浏览器�
 
 工作区的DataOps角色决定模型能看到哪些技能/审核工具：插件在JWT变更、首次连接和审核上下文刷新时读取`/api/ai/review/context`，按`skill:*`能力与审核角色注册或注销工具；没有能力的工具不会出现在模型工具列表中。工具执行时不再重复读取角色，DataOps后端仍对每次API调用做最终授权、参数校验、审批与审计。`dataops_api_docs`只向「超级管理员与管理员」披露，用于只读检索`/api/openapi.json`。后端 MCP 工作流工具`workflow_query`／`workflow_definition`／`workflow_deployment`／`workflow_run_control`同样只向「超级管理员」披露：它们在模型侧的名称是`mcp__<serverName>__<name>`，插件把该名称映射回声明表后参与会话级披露，群聊房间会按发言人身份隐藏非超管不可见的工具。同一份 scope 还会通过`ctx.skills.useViewer`约束技能目录；技能中心的连接器 Tab 读取`/api/dsh-skill-center/connectors`，未授权能力不会出现在目录中。
 
+### 浏览器版本提示
+
+shell overlay 横幅在浏览器低于其引擎阈值时提示升级。`src/client/browser-version.ts` 中的阈值表（由 `BrowserVersionPrompt.tsx` 渲染）是 DataOps 前端权威表（SparkElf/dataops 仓 `frontend/src/modules/account/browserVersion.ts`）的复制件；两仓无共享包，改阈值必须同批落两仓。阈值对标 Chrome 150 stable（2026-06-30）的同期引擎：Chromium ≥150（Chrome/Chromium/Edge/ego lite；ego lite 实读 UA 为纯 Chrome token）、Gecko ≥152（Firefox 152.0 于 2026-06-16 发布；GeckoView 独立周版本 162 ≥ 152，安卓薄壳不弹）、Safari ≥26（Apple 自 2025-09 起按年命名）。识别不出引擎时不渲染。
+
+| 引擎状态 | 横幅 | 动作 |
+| --- | --- | --- |
+| Chromium 低于 150 | 当前版本 + 阈值 | 离线桥接安装包下载 |
+| Firefox/GeckoView 低于 152 | 当前版本 + 阈值 | 自身更新通道升级指引，不给 Chromium 安装包 |
+| Safari 低于 26 | 当前版本 + 阈值 | 系统更新指引，不给 Chromium 安装包 |
+| 达到阈值或未知引擎 | 无 | — |
+
+横幅只是建议，可「稍后」关闭，不硬拦工作区；其动作仍走工作区桥接安装包路由。DataOps 登录页与浏览器桥接页呈现同一张表，并提供三选一下载弹窗：ego lite（官方在线安装器，Chromium 系默认）、Firefox（官方下载页，Gecko/WebKit 系默认，也是装不了 ego lite 机器的兼容兜底）、内网离线 Chrome 包（Chrome 159，同源直下，始终可见）。跑不动现行引擎的老机走 `docs/design/mobile-p0-webview.md` §3.3 的 chrome60 降级 bundle（特性探测而非 UA 嗅探）。
+
 ### 已知限制
 
 - JWT尚未同步或DataOps拒绝当前权限时，MCP client直接呈现对应连接或工具错误。
