@@ -183,7 +183,7 @@ team 清单里有几个插件没有发布到 npm，CLI 的安装会在解析阶�
 
 - Debian / pip：华为云镜像
 - npm（源码 + plus 安装）：npmmirror 优先，缺包时 CLI 自动回退 npmjs
-- GitHub clone / officecli 引擎：Clash Verge（192.168.64.1:7897，局域网已开）
+- GitHub clone / officecli 引擎：Clash Verge（192.0.2.1:7897，局域网已开）
 
 ### 已知问题（构建期）
 
@@ -194,7 +194,7 @@ team 清单里有几个插件没有发布到 npm，CLI 的安装会在解析阶�
 
 - **npm 主源**：`https://registry.npmmirror.com`（`DSH_PLUS_INSTALL_REGISTRY` + `npm_config_registry`）
 - **npm 回退**：npmmirror 缺包（主要是 `@sparkelf/*` 新版本、`@deepseek-ai/libreoffice-kit-*`、`sherpa-onnx-*` 等跨平台可选包）时走 npmjs
-- **npmjs 走 Clash**：plus-install 阶段显式 `HTTP_PROXY/HTTPS_PROXY=http://192.168.64.1:7897`，并在 profile `.npmrc` 写入 `proxy/https-proxy`，避免 pnpm 直连超时重试
+- **npmjs 走 Clash**：plus-install 阶段显式 `HTTP_PROXY/HTTPS_PROXY=http://192.0.2.1:7897`，并在 profile `.npmrc` 写入 `proxy/https-proxy`，避免 pnpm 直连超时重试
 - **重试**：`fetch-retries` 降为 2、`fetch-timeout` 30s，减少 1 分钟级等待
 - **GitHub**（source clone / officecli 引擎）：Clash 代理；officecli 在 plus-install 用 `OFFICECLI_SKIP_BINARY_DOWNLOAD=1` 跳过下载
 - **Debian / pip**：华为云镜像

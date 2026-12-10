@@ -39,7 +39,7 @@ export NO_PROXY=internal.example.com,.corp.example.com,registry.local
 
 An entry names a host and matches it together with every subdomain under it: `NO_PROXY=example.com` also sends `api.example.com` direct. A leading `.` or `*.` is accepted and means the same thing. An entry may carry a `:port`, and `*` bypasses everything.
 
-**CIDR ranges do not work.** An operating system bypass list often contains entries like `10.0.0.0/8` or `192.168.0.0/16`; copying those into `NO_PROXY` has no effect. Use host names or domain suffixes instead.
+**CIDR ranges do not work.** An operating system bypass list often contains entries like `10.0.0.0/8` or `192.0.2.0/16`; copying those into `NO_PROXY` has no effect. Use host names or domain suffixes instead.
 
 You do not need to list `localhost` or `127.0.0.1`. DSH always bypasses loopback, because its own Web UI and local servers would otherwise route through the proxy and loop.
 
