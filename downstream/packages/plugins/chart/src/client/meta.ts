@@ -22,7 +22,7 @@ export function chartMetaFromUnknown(value: unknown): ChartPresentationMeta | un
     version: 1,
     sourceResultRef,
     option,
-    ...(title === undefined ? {} : { title: title as string }),
+    ...(title === undefined ? {} : { title }),
   }
 }
 

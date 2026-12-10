@@ -51,7 +51,7 @@ describe('render_chart', () => {
     await ctx.fiber.dispose()
   })
 
-  it('rejects a blank source reference instead of recording an ambiguous chart', async () => {
+  it('rejects a blank provenance reference instead of recording an ambiguous chart', async () => {
     const ctx = await setup()
     const result = await ctx.tools.execute({
       signal: new AbortController().signal,
