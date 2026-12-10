@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-`@sparkelf/dsh-dataops-integration`是SparkElf维护的DeepSeek Harness直接连接DataOps插件，面向用户直接打开并自行维护`DSH_HOME`的standalone形态。一个owner package同时包含Host授权routes、Web Settings、credential生命周期和generic MCP client组合；DSH core不包含DataOps身份、endpoint或授权逻辑。
+`@sparkelf/dsh-dataops-integration` 是 SparkElf 维护的 DeepSeek Harness 直接连接 DataOps 插件，面向用户直接打开并自行维护 `DSH_HOME` 的 standalone 形态。一个 owner package 同时包含 Host 授权 routes、Web Settings、credential 生命周期和 generic MCP client 组合；DSH core 不包含 DataOps 身份、endpoint 或授权逻辑。
 
 当前branch是发布候选源码，本文不声明已发布npm版本或生产pin。正式发布状态以仓库CI、打包产物和实际npm publication为准。
 

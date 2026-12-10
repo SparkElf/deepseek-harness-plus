@@ -6,9 +6,13 @@ DeepSeek-Harness 知识库：左栏目的地、Settings 配置，以及对挂载
 
 ## 记忆图谱（0.2.0）
 
-图谱的权威拓扑从可见文件夹移到 `<scope>/.graphs/<graphId>/graph.json`：节点正文留在普通
+图谱的权威拓扑从可见文件夹移到 `<scope>/.graphs/<graphId>/graph.rl`（嵌入式 Relate 图库，
+Cypher 25，单文件 WAL+checkpoint）：节点正文留在普通
 分类目录，frontmatter 携带 `id/type/title/authority/internalizable/origin/reviewStatus`；
-关系正文放在 `.graphs/<graphId>/links/`。旧 `<scope>/知识图谱/` 文件树仍会被扫描，但响应里
+关系正文放在 `.graphs/<graphId>/links/`。退役的 `graph.json` 只作未迁移图的读回退与导出格式；
+迁移/回滚/导出用 `scripts/migrate-graph-store.mjs`（幂等、保留 `.pre-relate.bak` 备份，
+迁移与回滚须在宿主进程停止时执行——Relate 单写者租约跨进程互斥）。
+旧 `<scope>/知识图谱/` 文件树仍会被扫描，但响应里
 标记 `format=legacy`、`readOnly=true`；迁移工具见 `scripts/migrate-graphs.mjs` 和
 `docs/migration-knowledge-graphs.md`（在 dataops 仓库）。
 
@@ -27,16 +31,18 @@ DeepSeek-Harness 知识库：左栏目的地、Settings 配置，以及对挂载
   `memory_guardian_run` 手动跑一次守护会话（需 `kb:config:manage`）。插件同时注册一条常驻
   系统提示指令，要求模型在依赖部门口径/流程/红线时先调用 `memory_context`。
 - 图谱写入：`kg_get/kg_add/kg_set/kg_del` 对 `format: 'graph-json'` 的图谱读写
-  `.graphs/<id>/graph.json` 与节点 frontmatter，validator 失败回滚，删除只移入 `_trash`。
+  `.graphs/<id>/graph.rl` manifest 与节点 frontmatter，写入在单个事务内校验、validator 失败整体回滚，删除只移入 `_trash`。
 - 文档级徽标：legacy 图谱的文档行与 topic 卡也显示 `[AI 生成]` / `[已审核]` / `[红线]`。
 
 ## 个人记忆（0.3.0）
 
-- 五类记忆：`preference` 偏好、`pitfall` 踩坑、`episodic` 情景、`fact` 事实、`sop` 技能草稿；隐私维度 `normal/private/sensitive/secret`，`secret` 只存 `credentialRef`，不存明文。
-- 存储：`个人记忆图谱/记忆日志/YYYY-MM-DD.md`、`偏好.md`、`踩坑.md`、`事实.md`、`SOP/<slug>.md`；写入同时更新 `.graphs/personal-memory/graph.json`，图谱页可见。
+- 五类记忆：`preference` 偏好、`lesson` 教训（原 `pitfall` 踩坑，读取/迁移兼容旧值）、`episodic` 情景、`fact` 事实、`sop` 技能草稿；隐私维度 `normal/private/sensitive/secret`，`secret` 只存 `credentialRef`，不存明文。
+- 语义类型 × 强度正交：没有 `rule` 记忆类别；authority backing（redline/canonical）映射为通用必须候选（strength=must，channel=agents-md，由守护 curate 进 AGENTS.md 围栏区），其余 advisory（strength=reference，channel=retrieval）。enforced/promoted 不再注入 system prompt。
+- 存储：纯 per-entry `个人记忆图谱/preference|lesson|fact/<id>.md`（正文 + ## Sources，零 frontmatter）、`记忆日志/YYYY-MM-DD.md`、`SOP/<slug>.md`、`scenes/<id>.md`（场景派生视图）；元信息权威在 SQLite `kb_memory_meta`（含 status/superseded_by：supersede 保留旧条置 superseded，召回只读 active）；写入同时更新 `.graphs/personal-memory/graph.rl`，图谱页可见。旧聚合（偏好.md/踩坑.md/事实.md）与旧 pitfall/ 目录由 `memory_migrate` 备份后迁移删除。
 - 触发：普通会话空闲 30 分钟后调 `memory_guardian_send`；压缩时监听 `compaction/start` 发消息；每日 dream。没有插件队列/空闲 cron，消息投递本身就是队列。
 - 守护会话用标准模式（不新增 preset），由 `users/<uid>/guardian.json` 记录 sessionId，懒创建；它读 `memory` 技能并加载 `references/guardian.md`，子代理分别加载 `references/extract.md` / `references/sop-evaluate.md`。
-- 写入工具：`memory_record`（仅守护会话）写五类记忆；`memory_promote_sop` 把有效 SOP 晋升为 `$DSH_HOME/skills/<slug>/SKILL.md` 并删除 SOP。
+- 写入工具：`memory_record`（仅守护会话）写五类记忆（lesson 必须带中英 aliases）；`memory_promote_sop` 把有效 SOP 晋升为 `$DSH_HOME/skills/<slug>/SKILL.md` 并删除 SOP；`memory_scenes` 同步/精修场景派生视图；`memory_agents_md` curate AGENTS.md 守护区（围栏 + 150 行硬上限 + git 留痕）。
+- system prompt 只注入一段增量搜索行为提示；类型/召回/写法细节在 `memory` 技能。
 - 运行时读取（0.6.2）：记忆开启时 `memory_context` 直接读调用者自己的 `MemoryStore` 当前条目（偏好/踩坑/事实/SOP/情景），与 bindings 按 id/内容去重；`sensitive`/`secret` 不进入模型上下文，只留在记忆页。
 - 暂停语义（0.6.3）：暂停时不注入个人条目、个人图谱和 personal internalized 副本；部门/全局订阅、共享记忆和红线（`nonOverridable`）仍生效。
 
@@ -88,7 +94,7 @@ DeepSeek-Harness 知识库：左栏目的地、Settings 配置，以及对挂载
 - 隐私：仅 `privacy: normal` 可晋升；`private`/`sensitive`/`secret` 直接拒绝
   （`PRIVACY_NOT_PROMOTABLE`），不会被降级后共享。
 - 落盘：通过后写 `<scope>/记忆共享/<promotion-id>.md` 并登记
-  `<scope>/.graphs/shared-memory/graph.json`；部门/全局列表按现有 KB 读写权限过滤，
+  `<scope>/.graphs/shared-memory/graph.rl`；部门/全局列表按现有 KB 读写权限过滤，
   响应中不含 `sourceUserId`、session id 或个人来源标签。
 - 队列：`<actualRoot>/.memory/promotions.json`（v1），记录 actor、source memory、target
   graph、审核人、时间与逐步 audit。
@@ -98,7 +104,7 @@ DeepSeek-Harness 知识库：左栏目的地、Settings 配置，以及对挂载
 ## 共享记忆运行时注入（0.6.3）
 
 - `memory_context` 读取本部门链（`department/<chain>`）和 `global` 的
-  `.graphs/shared-memory/graph.json`，把 `记忆共享/<id>.md` 作为 `mode: shared` 条目注入，
+  `.graphs/shared-memory/graph.rl`，把 `记忆共享/<id>.md` 作为 `mode: shared` 条目注入，
   不需要 binding。其他部门 scope 不会加载，`canViewGraph` 再按部门可见性拒绝。
 - 只注入 `privacy: normal/private` 且 `reviewStatus` 不是 `draft` 的共享文档；`sensitive`/`secret` 不进入模型上下文。
 - 共享条目保持文档的 `authority`（晋升写 `advisory`），排序低于 redline/canonical；
@@ -276,7 +282,7 @@ kb://doc/<docId>/chunk/<key>
 
 ### 分块与 bbox 契约
 
-- `kb_chunk_boxes` 按提取块（段落/表格行/OCR block）逐条保存来源块，供排查与
+- `kb_chunk_boxes` 按提取块（段落/表格行/OCR block）逐条保存 provenance，供排查与
   重新聚合使用，**不是**前端绘制粒度。
 - `POST /knowledge-base/api/chunk`、`/api/resolve` 与 `kb_search` 的 `boxes` 字段均为
   **每页 1 个 union**；`kb_chunk_unions` 缓存该结果，旧索引没有缓存时由 API 现算。

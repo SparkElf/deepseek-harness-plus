@@ -15,7 +15,7 @@
 | `morph-ppt` | 跨页 Morph 平滑动画演示（pptx 场景层） |
 | `pitch-deck` | 融资/路演 Pitch Deck（pptx 场景层） |
 | `academic-paper` | 学术论文/期刊/学位章节（docx 场景层） |
-| `data-dashboard` | 多元素 Excel 经营看板（xlsx 场景层） |
+| `data-dashboard` | 数据报告的可选 HTML 单页导出（genui 汇报的导出形态；默认询问，偏好开启自动附加） |
 | `financial-model` | 三表/DCF/LBO/敏感性分析财务模型（xlsx 场景层） |
 
 所有技能都带万相交付约束：
@@ -31,6 +31,15 @@
 `officecli` 执行官方二进制；`officecli-create` 从样式包模板创建 DOCX，默认 `gbt9704-2012`（A4，上 37mm/下 35mm/左 28mm/右 26mm，三号仿宋正文、二号小标宋标题、黑色 Heading 1–6/Title、22 行 × 28 字、奇偶页码）。`--style-pack <name>` 切换（如 `red-header`），`--minimal` 保留官方原始基线。样式包默认目录 `/opt/officecli/style-packs`，可用 `OFFICECLI_STYLE_PACKS_DIR` 覆盖。
 
 本包不渲染预览、不生成中间格式；文档完成后，回复中的原件路径由 Better Sidebar 打开（预览依赖 `@deepseek-ai/dsh-office-kit`，与本包的技能/工具注册无关）。
+
+### HTML 数据报告偏好（设置 → Office 报告）
+
+`data-dashboard` 技能把数据类任务的对话内汇报导出为单文件 HTML 图文报告（bento 排版 + 交互 ECharts + 归因证据 + 明细 sparkline + 风险与方法局限）。是否默认附加由一个用户偏好决定：
+
+- **设置 UI**：client half 在 Settings 注册 `officecli` section（`settingsOfficecli` locale），一个 Switch：「默认启用 HTML 数据看板汇报」，默认关。
+- **Host 存储**：`$DSH_HOME/officecli-settings.json`（`report-settings.ts`，原子写、坏文件回退默认）；唯一写入口是 `/officecli/api/report-settings.set`（`report-routes.ts`，布尔校验、64KB body 上限）。
+- **提示词注入**：`systemPrompt.section('officecli:data-report')` 按偏好注入两种行为文本——关=数据类回答末尾询问一次、同意后才生成；开=自动附加 HTML 报告。写路由成功后即时重注册 section，新组装的会话提示词立即生效。
+- **资产三态**：技能自带 `skills/data-dashboard/scripts/resolve-assets.mjs` 生成器，pinned 清单（echarts 5.5.0 / marked 12.0.2 / katex 0.16.10 / gsap 3.12.5 / three 0.165.0）；个人=jsdelivr pinned URL，团队=万相代理 `/static/vendor/` + manifest SRI（`GET <origin>/api/static/vendor/manifest`），离线=fetch inline 自包含。技能与插件不 bundling 任何大库。
 
 ### PDF 导出（officecli-pdf）
 

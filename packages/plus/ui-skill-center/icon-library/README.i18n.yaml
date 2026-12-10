@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/ui-skill-center/icon-library/README.md
+/skill-icon-library:
+  en: 61bcd34b69b28381
+  zh: 0e61ab683370cd44
+/skill-icon-library/three-tiers:
+  en: 623bc1e462d7bc93
+  zh: 8e8178b13d0e40d5
+/skill-icon-library/resolution-order:
+  en: e1d35d4919d322c4
+  zh: 1017f633394c7b4e
+/skill-icon-library/files:
+  en: a0df58254c1e9d0b
+  zh: 430b582214532cb3
+/skill-icon-library/trademark-policy:
+  en: 81b7656481b4658a
+  zh: 8bcbed22fb187a8e
+/skill-icon-library/placement:
+  en: caf24b96797016da
+  zh: b66e299a2d5545fc

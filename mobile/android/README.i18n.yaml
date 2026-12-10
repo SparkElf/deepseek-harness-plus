@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write mobile/android/README.md
+/dsh-plus-android-thin-shell-m2:
+  en: 8c64f362706dfc48
+  zh: 331693e55a03c667
+/dsh-plus-android-thin-shell-m2/build:
+  en: c91125086a73137d
+  zh: 7dc4ed161ebd196e
+/dsh-plus-android-thin-shell-m2/configuration-slots:
+  en: 5b6f1781d445b973
+  zh: c1bd2b98777f0d9f
+/dsh-plus-android-thin-shell-m2/bridge:
+  en: e884a0609ca8c61b
+  zh: ca72e37b149d9f8d
+/dsh-plus-android-thin-shell-m2/pairing-and-permissions:
+  en: 34b3518334455832
+  zh: 746cad267dfd9ea7
+/dsh-plus-android-thin-shell-m2/smoke:
+  en: acf8b7ada51dc3a4
+  zh: 1c73bf094408c3da
+/dsh-plus-android-thin-shell-m2/not-included-later-modules:
+  en: 938b7a3b3bdf00a2
+  zh: 26dfd3d53746fc67
