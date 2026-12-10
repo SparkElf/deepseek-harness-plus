@@ -26,6 +26,26 @@ P0 landed the bridge contract and the three shell skeletons with empty push/biom
 
 **Packaging.** The shell contract package stays private; the relay bundles it (`noExternal`) so the published entry is self-contained, and the relay bin moves from `src/index.ts` to the built `lib/index.js` (the repo's built-lib bin convention). Source-checkout deployments are unaffected.
 
+## Alternatives considered
+
+**Normally registered approval observer.** An observer registered after the SDK answerer in the `approval/request` waterfall is short-circuited when the answerer claims the request without calling `next()`, so `approval-needed` never fires; only `{ prepend: true, global: true }` fires the notification before the claim.
+
+**Web Push as the delivery channel.** GeckoView and in-shell WKWebView do not support Web Push (recorded in the P0 design's risk table), so the three events ride the native FCM/APNs/Push Kit channels; the legacy feature matrix states Web Push is not used.
+
+**Session content in the gateway push payload.** Titles or message text sent through FCM/APNs/Push Kit would be visible to the relay and the platform gateways. The closed `{kind}` hint plus the E2EE blob keeps content out; the contract validators reject any extra outer field, so no session content can ride the push channel.
+
+**WebAuthn platform authenticator for the local lock.** The platform authenticator is unavailable inside the shells (recorded in the P0 design's risk table), so the lock drives the native `biometric.*` ports instead.
+
+**A fixed heartbeat interval.** One interval for all networks fights cellular NAT timeouts; the tiered Wi-Fi/cellular schedule with jitter and the two-missed-ack reconnect handle silent cellular death instead.
+
+**Writes accepted while offline.** The approved design decision point is read-only offline: cached reads replay with the current `rpcId`, and every other API call answers 503 with a read-only error.
+
+## Consequences
+
+Push reaches a locked or killed shell through the native channels, and the gateway payload carries only the platform, the device token, and the event kind. Offline cold start boots the app from the encrypted cache (the combined acceptance records `offlineBooted: true`), and revocation deletes every per-pair bucket. Approval notifications fire before the SDK answerer claims the request.
+
+The platform biometric and push APIs and the Push Kit gateway remain pending real-device verification; the acceptance evidence covers the relay/SW/desktop chain with a mocked biometric latch. The offline banner is best-effort because the app connection may run in a worker that bypasses the page SW. Offline access is read-only, the police profile keeps the cache off so session text never rests on the phone, and devices without biometrics degrade to no lock. Delivery providers require deployment environment groups; an absent group stays disabled and is announced.
+
 ## Verification
 
 Relay wire specs (registration closed set + auth, hint delivery/strip/reject, invalid-token and revocation token clearing, heartbeat ack, idle 4002 + keepalive), SW vm specs (snapshot/replay/rpcId rewrite/write refusal/revocation clear/police off, notify consumption, tier heartbeat + offline pause), contract specs and the three-shell consistency test, and a real-composition desktop chain spec (cordis + real relay + paired phone). Platform biometric/push APIs and the Push Kit gateway remain 待实测 on real devices per the design's evidence limits.

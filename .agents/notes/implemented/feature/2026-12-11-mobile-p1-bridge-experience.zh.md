@@ -26,6 +26,26 @@ P0 落地了桥契约与三端壳骨架，推送/生物槽为空。推送契约�
 
 **打包。** 壳契约包保持 private；中继将其 bundle（`noExternal`），发布产物自包含；中继 bin 由 `src/index.ts` 改为构建产物 `lib/index.js`（仓库 built-lib bin 约定）。源码仓部署不受影响。
 
+## 曾考虑的替代方案
+
+**普通注册的审批观察员。** 在 `approval/request` 瀑布中排在 SDK 应答者之后的观察员会被短路——应答者 claim 请求（返回裁决而不调 `next()`），`approval-needed` 永不发出；只有 `{ prepend: true, global: true }` 保证通知先于 claim 发出。
+
+**Web Push 作为投递通道。** GeckoView 与壳内 WKWebView 不支持 Web Push（P0 设计稿风险清单已记录），三事件改走 FCM/APNs/Push Kit 原生通道；降级功能矩阵声明不使用 Web Push。
+
+**网关推送 payload 携带会话内容。** 标题或消息文本经 FCM/APNs/Push Kit 发送会暴露给中继与平台网关。闭集 `{kind}` hint 加 E2EE blob 把内容挡在外面；契约校验函数拒绝任何额外外层字段，因此没有任何会话内容能搭乘推送通道。
+
+**WebAuthn 平台认证器做本地锁。** 平台认证器在壳内不可用（P0 设计稿风险清单已记录），锁改驱动原生 `biometric.*` 端口。
+
+**固定心跳间隔。** 单一间隔面对所有网络与蜂窝 NAT 超时相冲；分级 Wi-Fi/蜂窝档位+抖动与两周期无 ack 重连改为据此判定蜂窝静默死亡。
+
+**离线接受写入。** 已批设计决策点是离线只读：缓存读以当前 `rpcId` 回放，其余 API 一律 503 只读错误。
+
+## 后果
+
+推送经原生通道到达锁屏或已杀进程的壳，网关 payload 只含平台、设备 token 与事件种类。离线冷启动从加密缓存启动应用（组合态验收记录 `offlineBooted: true`），撤销删除全部 per-pair 桶。审批通知先于 SDK 应答者 claim 发出。
+
+平台生物/推送 API 与 Push Kit 网关仍待真机实测；验收证据覆盖中继/SW/桌面全链，生物锁为 mock 门闩。离线横幅尽力而为：应用连接可能跑在绕过页面 SW 的 worker 里。离线只读，警官 profile 保持缓存关闭使会话文本不落手机，无生物能力设备降级无锁。投递 provider 需部署环境组；缺省组保持禁用并公告。
+
 ## 验证
 
 中继 wire spec（注册闭集+鉴权、hint 投递/剥离/拒绝、invalid-token 与撤销清 token、心跳 ack、idle 4002+保活）、SW vm spec（快照/回放/rpcId 改写/写拒绝/撤销即清/警官关、notify 消费、分级心跳+离线暂停）、契约 spec 与三端一致性测试、真实组合桌面全链 spec（cordis+真实中继+已配对手机）。平台生物/推送 API 与 Push Kit 网关按设计证据局限仍待真机实测。

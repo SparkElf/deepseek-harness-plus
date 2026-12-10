@@ -24,6 +24,20 @@ The composer input area already satisfies the floor (multi-line card, 16px font 
 
 Measurement is a verify-kit acceptance task (`tests/mobile-touch-targets-3091-verify.mjs`): 390×844 with touch emulation, enumerating every visible interactive target's bounding box on home and settings, asserting the floor and archiving screenshots locally. New surfaces adopt the token rather than scattering 44px literals.
 
+## Alternatives considered
+
+**Scattering 44px literals per surface.** Per-component literals duplicate the floor and drift independently; one shared token (`--dsw-touch-target-min`) owns it, and new surfaces adopt the token.
+
+**Raising control sizes for every pointer.** An ungated floor regresses the compact desktop layout. Every rule is gated on `@media (pointer: coarse)`, so fine pointers keep every compact size and desktop replay snapshots are untouched.
+
+**Accepting the change through desktop replay snapshots.** Desktop recordings do not exercise coarse-pointer rules and cannot show the floor; a verify-kit measurement task enumerates every visible interactive target at 390×844 with touch emulation instead.
+
+## Consequences
+
+The priority surfaces reach the floor at the acceptance viewport: the ego measurement task passes 2/2 — the composer input area is ≥44px and all 47 sidebar session/workspace rows are ≥44px with zero violations. Menus scale coherently because the row-height variable drives both the item min-height and the visible-rows max-height.
+
+Dense attachment controls stay outside the P1 scope: the measurement reports them without asserting the floor. Desktop keeps every compact size and its replay snapshots are unchanged. New surfaces adopt the shared token instead of 44px literals, and the measurement screenshots archive locally per the repository evidence policy.
+
 ## Verification
 
 Focused client suites for the five touched packages; the measurement task runs on the isolated :3091 carrier (source mode). Desktop replay snapshots are unaffected because every rule is gated on `pointer: coarse`.
