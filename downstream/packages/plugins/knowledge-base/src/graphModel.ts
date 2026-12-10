@@ -5,7 +5,8 @@
  * A graph is metadata plus topology; it is not a second document store:
  *
  * ```text
- * <scope>/.graphs/<graphId>/graph.json          # manifest: nodes + edges
+ * <scope>/.graphs/<graphId>/graph.rl            # Relate store: metadata + nodes + edges (authoritative)
+ * <scope>/.graphs/<graphId>/graph.json          # retired: pre-migration fallback read / export format
  * <scope>/.graphs/<graphId>/links/<edgeId>.md  # optional relation body
  * <scope>/<node path>.md                       # the node body, an ordinary document
  * ```
@@ -15,8 +16,9 @@
  * `authority`, `origin`, `reviewStatus`, ...) lives in the node document's front
  * matter, so moving or editing a document never duplicates its body here.
  *
- * Failure policy: only a missing or non-JSON `graph.json` throws
- * ({@link GraphLoadError}). Everything a reader can still describe — a missing
+ * Failure policy: only an unreadable manifest throws ({@link GraphLoadError}):
+ * a corrupt Relate store, or — when no store exists — a missing or non-JSON
+ * `graph.json`. Everything a reader can still describe — a missing
  * body, a missing relation document, a duplicate id, an edge endpoint the
  * manifest never declared, a path that escapes the scope — becomes a
  * {@link GraphValidationIssue} on the returned graph. That keeps one bad document
@@ -27,9 +29,10 @@
 
 import { readFile, readdir } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { GRAPH_STORE_FILE, readManifest, type GraphManifestRecord } from './graphStore.ts'
 
 /** The memory meaning a node carries; independent of the document's folder. */
-export type MemoryNodeType = 'policy' | 'fact' | 'procedure' | 'case' | 'skill' | 'decision' | 'topic'
+export type MemoryNodeType = 'policy' | 'fact' | 'procedure' | 'case' | 'skill' | 'decision' | 'topic' | 'long_term_thread' | 'commitment'
 
 /** How strongly a node overrides other memory. `redline` may only be subscribed. */
 export type MemoryAuthority = 'canonical' | 'advisory' | 'redline'
@@ -40,15 +43,23 @@ export type MemoryOrigin = 'human' | 'ai' | 'mixed'
 /** Review state shown in the UI. */
 export type MemoryReviewStatus = 'draft' | 'reviewed' | 'approved'
 
-/** One node reference in `graph.json`; the body lives at `path`. */
-export interface GraphManifestNode { id: string; path: string }
+/**
+ * One node reference in the graph manifest; the body lives at `path`.
+ *
+ * `title`/`summary` are an optional DISPLAY CACHE for zero-frontmatter documents
+ * (the per-entry memory files whose metadata authority is SQLite `kb_memory_meta`).
+ * The memory graph writer refreshes them from that authority at sync time; a
+ * document's own front matter still wins over the cache when it carries a title.
+ * They are derived presentation, never a second body store.
+ */
+export interface GraphManifestNode { id: string; path: string; title?: string; summary?: string }
 
-/** One edge in `graph.json`. `doc` is an optional scope-relative relation document. */
+/** One edge in the graph manifest. `doc` is an optional scope-relative relation document. */
 export interface GraphManifestEdge {
   id: string; from: string; to: string; type: string; doc?: string
 }
 
-/** The `graph.json` document as written on disk. */
+/** The graph manifest as the Relate store persists it (and `graph.json` exports it). */
 export interface GraphManifest {
   schemaVersion: 1; id: string; name: string; description?: string
   scope: string; version: number; status: 'draft' | 'published' | 'archived'
@@ -65,10 +76,20 @@ export interface GraphNodeAttributes {
   authority: MemoryAuthority; internalizable: boolean
   origin: MemoryOrigin; reviewStatus: MemoryReviewStatus
   tags: string[]; sourceRefs: string[]
+  /**
+   * Lifecycle state declared in front matter (e.g. `archived` for a scene with
+   * no resolvable members). Absent when the document declares none; it is not
+   * the review lifecycle and carries no enum contract here.
+   */
+  status?: string
 }
 
 /** A node as loaded: attributes plus where its body lives and whether it was found. */
-export interface LoadedGraphNode extends GraphNodeAttributes { path: string; missing: boolean }
+export interface LoadedGraphNode extends GraphNodeAttributes {
+  path: string; missing: boolean
+  /** One-line display summary from the manifest display cache; empty when absent. */
+  summary?: string
+}
 
 /**
  * An edge as loaded.
@@ -76,12 +97,12 @@ export interface LoadedGraphNode extends GraphNodeAttributes { path: string; mis
  * The manifest's edge `type` is a RELATION type (for example `depends_on`), not a
  * {@link MemoryNodeType}. The contract describes this interface as extending
  * `GraphNodeAttributes`; carrying a relation type in `type` is the only reading
- * that keeps `graph.json` authoritative for topology, so the relation type is
+ * that keeps the graph manifest authoritative for topology, so the relation type is
  * exposed here and the node-only `type` field is omitted rather than narrowed to
  * an enum that cannot express it.
  */
 export interface LoadedGraphEdge extends Omit<GraphNodeAttributes, 'type'> {
-  /** Relation type from `graph.json` (e.g. `depends_on`). */
+  /** Relation type from the graph manifest (e.g. `depends_on`). */
   type: string
   from: string; to: string; docPath?: string; missing: boolean
 }
@@ -102,7 +123,7 @@ export interface LoadedGraph {
 }
 
 /** Why {@link loadGraph} could not even read a manifest. */
-export type GraphLoadErrorCode = 'manifest-missing' | 'manifest-invalid-json' | 'invalid-graph-id'
+export type GraphLoadErrorCode = 'manifest-missing' | 'manifest-invalid-json' | 'manifest-unreadable' | 'invalid-graph-id'
 
 /**
  * Thrown only when the graph manifest cannot be read at all.
@@ -114,8 +135,8 @@ export class GraphLoadError extends Error {
   readonly code: GraphLoadErrorCode
   readonly graphPath: string
 
-  constructor(code: GraphLoadErrorCode, graphPath: string, message: string) {
-    super(message)
+  constructor(code: GraphLoadErrorCode, graphPath: string, message: string, options?: ErrorOptions) {
+    super(message, options)
     this.name = 'GraphLoadError'
     this.code = code
     this.graphPath = graphPath
@@ -131,7 +152,9 @@ const LINKS_FOLDER = 'links'
 /** Manifest file name inside `.graphs/<graphId>/`. */
 const MANIFEST_FILE = 'graph.json'
 
-const NODE_TYPES: readonly MemoryNodeType[] = ['policy', 'fact', 'procedure', 'case', 'skill', 'decision', 'topic']
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+const NODE_TYPES: readonly MemoryNodeType[] = ['policy', 'fact', 'procedure', 'case', 'skill', 'decision', 'topic', 'long_term_thread', 'commitment']
 const AUTHORITIES: readonly MemoryAuthority[] = ['canonical', 'advisory', 'redline']
 const ORIGINS: readonly MemoryOrigin[] = ['human', 'ai', 'mixed']
 const REVIEW_STATUSES: readonly MemoryReviewStatus[] = ['draft', 'reviewed', 'approved']
@@ -532,6 +555,7 @@ const parseFrontMatter = (source: string, options: FrontMatterOptions): ParsedNo
   const reviewStatus = enumValue(entries.get('reviewStatus'), REVIEW_STATUSES, DEFAULT_REVIEW_STATUS, 'reviewStatus', errors)
   const tags = stringArrayValue(entries.get('tags'), [], 'tags', errors)
   const sourceRefs = stringArrayValue(entries.get('sourceRefs'), [], 'sourceRefs', errors)
+  const status = scalarString(entries.get('status'), 'status', errors)
 
   if (errors.length > 0 || id === undefined || title === undefined) {
     return {
@@ -541,7 +565,7 @@ const parseFrontMatter = (source: string, options: FrontMatterOptions): ParsedNo
     }
   }
   return {
-    attributes: { id, type, title, authority, internalizable, origin, reviewStatus, tags, sourceRefs },
+    attributes: { id, type, title, authority, internalizable, origin, reviewStatus, tags, sourceRefs, ...(status === undefined ? {} : { status }) },
     body: block.body,
     issues: [],
   }
@@ -639,7 +663,7 @@ const parseStringArray = (
   return value as string[]
 }
 
-/** Validate and normalize a parsed `graph.json` value. Invalid input becomes issues. */
+/** Validate and normalize a parsed manifest value. Invalid input becomes issues. */
 const parseManifest = (
   raw: unknown,
   graphId: string,
@@ -650,7 +674,7 @@ const parseManifest = (
     issues.push(errorIssue('invalid-manifest', message, manifestPath))
   }
   if (!isRecord(raw)) {
-    report('graph.json must contain a JSON object')
+    report('the graph manifest must contain a JSON object')
     return { manifest: emptyManifest(graphId), issues }
   }
 
@@ -723,7 +747,14 @@ const parseManifest = (
         report(`"nodes[${index}]" must have a non-empty "id" and "path"`)
         return
       }
-      nodes.push({ id: item.id, path: item.path })
+      const nodeTitle = optionalString(item.title, `nodes[${index}].title`, report)
+      const nodeSummary = optionalString(item.summary, `nodes[${index}].summary`, report)
+      nodes.push({
+        id: item.id,
+        path: item.path,
+        ...(nodeTitle === undefined ? {} : { title: nodeTitle }),
+        ...(nodeSummary === undefined ? {} : { summary: nodeSummary }),
+      })
     })
   }
 
@@ -773,6 +804,18 @@ const parseManifest = (
   }
 }
 
+/**
+ * 解析一份 manifest JSON 记录为规范化类型 + 问题列表。
+ * 迁移（graph.json→Relate）与导入的唯一解析 owner；错误级问题表示该记录不可迁移。
+ */
+export function parseGraphManifestRecord(
+  raw: unknown,
+  graphId: string,
+  manifestPath: string,
+): { manifest: GraphManifest; issues: GraphValidationIssue[] } {
+  return parseManifest(raw, graphId, manifestPath)
+}
+
 // ---------------------------------------------------------------------------
 // Document loading.
 // ---------------------------------------------------------------------------
@@ -797,14 +840,20 @@ interface LoadedNodeResult {
 /** Load one node body and its front matter. Missing/unreadable bodies become issues. */
 const loadNode = async (root: string, manifestNode: GraphManifestNode): Promise<LoadedNodeResult> => {
   const issues: GraphValidationIssue[] = []
-  const fallback = fallbackNodeAttributes(manifestNode.id, titleFromPath(manifestNode.path))
+  // The manifest display cache (memory meta authority) outranks the file-name
+  // stem, so a zero-frontmatter `mem-<uuid>.md` entry still reads as its title.
+  const cachedTitle = typeof manifestNode.title === 'string' && manifestNode.title.trim() !== ''
+    ? manifestNode.title
+    : undefined
+  const summary = typeof manifestNode.summary === 'string' ? manifestNode.summary : ''
+  const fallback = fallbackNodeAttributes(manifestNode.id, cachedTitle ?? titleFromPath(manifestNode.path))
   if (!isSafeRelativePath(manifestNode.path)) {
     issues.push(errorIssue(
       'path-escape',
       `node "${manifestNode.id}" path "${manifestNode.path}" is not a safe scope-relative path`,
       manifestNode.path,
     ))
-    return { node: { ...fallback, path: manifestNode.path, missing: true }, issues }
+    return { node: { ...fallback, path: manifestNode.path, missing: true, summary }, issues }
   }
   const absolute = pathInsideRoot(root, manifestNode.path)
   if (absolute === undefined) {
@@ -813,7 +862,7 @@ const loadNode = async (root: string, manifestNode: GraphManifestNode): Promise<
       `node "${manifestNode.id}" path "${manifestNode.path}" escapes the scope root`,
       manifestNode.path,
     ))
-    return { node: { ...fallback, path: manifestNode.path, missing: true }, issues }
+    return { node: { ...fallback, path: manifestNode.path, missing: true, summary }, issues }
   }
 
   let source: string
@@ -828,29 +877,29 @@ const loadNode = async (root: string, manifestNode: GraphManifestNode): Promise<
       `node "${manifestNode.id}" document "${manifestNode.path}" ${reason}`,
       manifestNode.path,
     ))
-    return { node: { ...fallback, path: manifestNode.path, missing: true }, issues }
+    return { node: { ...fallback, path: manifestNode.path, missing: true, summary }, issues }
   }
 
   const parsed = parseFrontMatter(source, {
     idFallback: manifestNode.id,
-    titleFallback: titleFromPath(manifestNode.path),
+    titleFallback: cachedTitle ?? titleFromPath(manifestNode.path),
     missingBlockSeverity: 'warning',
   })
   issues.push(...parsed.issues.map(issue => (
     issue.ref === undefined ? { ...issue, ref: manifestNode.path } : issue
   )))
   if (parsed.attributes === null) {
-    return { node: { ...fallback, path: manifestNode.path, missing: false }, issues }
+    return { node: { ...fallback, path: manifestNode.path, missing: false, summary }, issues }
   }
   if (parsed.attributes.id !== manifestNode.id) {
     issues.push(warningIssue(
       'invalid-frontmatter',
-      `node front matter id "${parsed.attributes.id}" does not match graph.json id "${manifestNode.id}"; graph.json wins`,
+      `node front matter id "${parsed.attributes.id}" does not match graph manifest id "${manifestNode.id}"; the graph manifest wins`,
       manifestNode.path,
     ))
   }
   return {
-    node: { ...parsed.attributes, id: manifestNode.id, path: manifestNode.path, missing: false },
+    node: { ...parsed.attributes, id: manifestNode.id, path: manifestNode.path, missing: false, summary },
     issues,
   }
 }
@@ -1010,14 +1059,14 @@ const loadEdge = async (
       if (relationType !== undefined && relationType !== manifestEdge.type) {
         issues.push(warningIssue(
           'invalid-frontmatter',
-          `edge front matter type "${relationType}" does not match graph.json type "${manifestEdge.type}"; graph.json wins`,
+          `edge front matter type "${relationType}" does not match graph manifest type "${manifestEdge.type}"; the graph manifest wins`,
           docPath,
         ))
       }
       if (id !== manifestEdge.id) {
         issues.push(warningIssue(
           'invalid-frontmatter',
-          `edge front matter id "${id}" does not match graph.json id "${manifestEdge.id}"; graph.json wins`,
+          `edge front matter id "${id}" does not match graph manifest id "${manifestEdge.id}"; the graph manifest wins`,
           docPath,
         ))
       }
@@ -1063,7 +1112,11 @@ const mergeIssues = (...groups: GraphValidationIssue[][]): GraphValidationIssue[
 }
 
 /**
- * Load one graph from `<scopeRoot>/.graphs/<graphId>/graph.json`.
+ * Load one graph from `<scopeRoot>/.graphs/<graphId>/`.
+ *
+ * The Relate store (`graph.rl`) is authoritative; `graph.json` answers only for
+ * a graph that has not been migrated yet. The manifest source is transparent to
+ * everything downstream: documents, issues and validation are identical.
  *
  * Node bodies resolve against `scopeRoot` (not against the graph directory), so a
  * node path is exactly the path an ordinary browser shows. Missing documents,
@@ -1084,6 +1137,30 @@ export async function loadGraph(scopeRoot: string, graphId: string): Promise<Loa
       graphDir,
       `graph id "${graphId}" must be one safe path segment under .graphs/`,
     )
+  }
+
+  const storePath = join(graphDir, GRAPH_STORE_FILE)
+  let storeRecord: GraphManifestRecord | undefined
+  try {
+    storeRecord = await readManifest(graphDir)
+  } catch (error) {
+    throw new GraphLoadError(
+      'manifest-unreadable',
+      storePath,
+      `graph "${graphId}" store could not be read: ${messageOf(error)}`,
+      { cause: error },
+    )
+  }
+  if (storeRecord !== undefined) {
+    const issues: GraphValidationIssue[] = []
+    if (storeRecord.manifest.id !== graphId) {
+      issues.push(warningIssue(
+        'invalid-manifest',
+        `graph store id "${storeRecord.manifest.id}" does not match its directory name "${graphId}"`,
+        storePath,
+      ))
+    }
+    return resolveLoadedGraph(root, graphId, storeRecord.manifest, issues)
   }
 
   const manifestPath = join(graphDir, MANIFEST_FILE)
@@ -1123,6 +1200,28 @@ export async function loadGraph(scopeRoot: string, graphId: string): Promise<Loa
     ))
   }
 
+  return resolveLoadedGraph(root, graphId, manifest, issues)
+}
+
+/**
+ * Resolve every node/edge document of an already-read manifest and validate the
+ * loaded graph. Split out of {@link loadGraph} so a writer can validate inside
+ * its store transaction (session read + this function) without re-entering the
+ * store's operation queue.
+ *
+ * @param root - absolute scope root the node paths resolve against.
+ * @param graphId - the `.graphs/<graphId>` directory name.
+ * @param manifest - the manifest read from the store or the JSON fallback.
+ * @param manifestIssues - issues already found while reading the manifest.
+ */
+export async function resolveLoadedGraph(
+  root: string,
+  graphId: string,
+  manifest: GraphManifest,
+  manifestIssues: GraphValidationIssue[],
+): Promise<LoadedGraph> {
+  const graphDir = join(root, GRAPHS_FOLDER, graphId)
+  const issues: GraphValidationIssue[] = [...manifestIssues]
   const nodes: LoadedGraphNode[] = []
   const nodeIds = new Set<string>()
   const nodePaths = new Map<string, string>()
@@ -1188,7 +1287,7 @@ export async function loadGraph(scopeRoot: string, graphId: string): Promise<Loa
       if (referencedDocs.has(relPath)) continue
       issues.push(warningIssue(
         'orphan-edge',
-        `relation document "${relPath}" is not referenced by any graph.json edge`,
+        `relation document "${relPath}" is not referenced by any graph manifest edge`,
         relPath,
       ))
     }
@@ -1269,9 +1368,9 @@ export function validateGraph(graph: LoadedGraph): GraphValidationIssue[] {
  *
  * `id` is the `.graphs/<id>` directory name, which is what {@link loadGraph}
  * takes; `manifest.id` is normally identical. Directories that contain no
- * readable `graph.json` are skipped rather than invented: a caller that knows a
- * graph should exist can call {@link loadGraph} and receive the precise
- * {@link GraphLoadError}.
+ * readable manifest (Relate store or JSON fallback) are skipped rather than
+ * invented: a caller that knows a graph should exist can call {@link loadGraph}
+ * and receive the precise {@link GraphLoadError}.
  */
 export async function listGraphs(scopeRoot: string): Promise<Array<{ id: string; manifest: GraphManifest; issueCount: number }>> {
   const root = resolve(scopeRoot)

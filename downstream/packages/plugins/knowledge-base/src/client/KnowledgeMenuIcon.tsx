@@ -13,7 +13,7 @@
  * @module @sparkelf/dsh-knowledge-base/client
  */
 
-import { IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { BookshelfIcon } from './MenuGlyphs.tsx'
 
 /** Props the sidebar list passes to one entry. */
 export interface KnowledgeMenuIconProps {
@@ -31,5 +31,5 @@ export interface KnowledgeMenuIconProps {
 export function KnowledgeMenuIcon(props: KnowledgeMenuIconProps) {
   // `active` is accepted for the slot's contract; the product glyph takes its
   // colour from the row, so the selected state needs no second artwork.
-  return <IconPlusOutlineRegular size={props.size ?? 18} />
+  return <BookshelfIcon size={props.size ?? 18} />
 }

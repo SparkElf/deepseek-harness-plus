@@ -76,43 +76,6 @@ export interface SshManagerRunnerOptions {
   timeoutMs?: number
 }
 
-/**
- * The listener facts {@link originFrom} reads.
- *
- * `protocol` is optional because the seam added it after the peer range this
- * package declares against; a deployment without it speaks plain HTTP, which is
- * also the default here.
- */
-export interface WebServerFacts {
-  /** Configured bind address. */
-  host: string
-  /** Live listening port. */
-  port: number
-  /** `http:` or `https:`, when the seam reports it. */
-  protocol?: 'http:' | 'https:'
-}
-
-/**
- * Build the origin this process's own HTTP server answers on.
- *
- * A Host-side plugin cannot call its sibling's route with a relative path: Node's
- * `fetch` throws `Failed to parse URL` before any request is made, which is why
- * the runner needs this. `ctx.webServer` exposes the listener's real host, port,
- * and protocol, so the value follows configuration rather than a guessed port.
- *
- * @param webServer - the live listener facts.
- * @returns an origin suitable for {@link SshManagerRunnerOptions.origin}.
- */
-export function originFrom(webServer: WebServerFacts): string {
-  // A wildcard bind (or an IPv6 literal) is not a usable URL host as written, and
-  // this process is the client: loopback always reaches its own listener.
-  const host = /^[0-9.]+$/u.test(webServer.host) && webServer.host !== '0.0.0.0'
-    ? webServer.host
-    : '127.0.0.1'
-  const scheme = webServer.protocol === 'https:' ? 'https' : 'http'
-  return `${scheme}://${host}:${String(webServer.port)}`
-}
-
 /** One JSON reply from the ssh-manager API. */
 interface ManagerReply<T> {
   ok?: boolean

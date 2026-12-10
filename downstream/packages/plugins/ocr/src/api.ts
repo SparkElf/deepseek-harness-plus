@@ -48,7 +48,11 @@ export type OcrApiMethod = typeof OCR_API[keyof typeof OCR_API]
  * @returns the same-origin path the Host dispatches on.
  */
 export function ocrApiPath(method: OcrApiMethod): string {
-  return `${OCR_API_PREFIX}/${method}`
+  // 与 knowledge-base 同口径：按 document base 解析，门户 per-tab 路径前缀
+  //（/dsh/t/<token>/）随每个请求携带；根挂载时结果不变。仅 client 调用。
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  return `${prefix}${OCR_API_PREFIX.replace(/^\/+/u, '')}/${method}`
 }
 
 /**

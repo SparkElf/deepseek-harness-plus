@@ -1,7 +1,5 @@
 # @sparkelf/dsh-dataops-model-default
 
-English | [中文](README.zh.md)
-
 Keep a top-level Session's model choice as the composition default, so the next new
 Session opens on the model the user last picked.
 

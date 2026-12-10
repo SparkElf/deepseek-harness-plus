@@ -33,9 +33,14 @@ import {
   MEMORY_CONSOLIDATION_INTERVAL_DEFAULT,
   MEMORY_CONSOLIDATION_INTERVAL_MAX,
   MEMORY_CONSOLIDATION_INTERVAL_MIN,
+  MEMORY_GUARDIAN_SUBAGENTS_DEFAULT,
+  MEMORY_GUARDIAN_SUBAGENTS_MAX,
+  MEMORY_GUARDIAN_SUBAGENTS_MIN,
   MemorySettingsError,
   MemorySettingsStore,
   normalizeConsolidationInterval,
+  normalizeGuardianSubagents,
+  normalizeGitRemoteEnabled,
   type MemorySettings,
   type MemorySettingsPatch,
   type MemorySettingsReadOptions,
@@ -52,6 +57,8 @@ import {
   memoryEntrySourceTime,
   memoryEntryTitle,
   memoryEntryUpdatedAt,
+  memorySourcesLocale,
+  type MemorySourcesLocale,
 } from './memoryDisplay.ts'
 import { isSafeUserId } from './views.ts'
 
@@ -77,6 +84,12 @@ export interface MemoryRouteInput {
   defaultEnabled?: boolean
   /** Manifest reconciliation after a write/delete; failure never undoes the memory write. */
   graphWriter: Pick<MemoryGraphWriter, 'syncAll'>
+  /**
+   * Display language for neutral fallbacks (the DSH settings language). An open
+   * locale tag (`zh-CN`/`en-US`) is normalized; omitted means zh. Only fallback
+   * copy follows it -- a recorded sourceLabel/scenario/app snapshot stays verbatim.
+   */
+  locale?: string
 }
 
 /** One response the route switch can pass straight to `writeJson`. */
@@ -97,7 +110,7 @@ export interface MemoryListRow {
   sourceTime: string
   privacy: Privacy
   updatedAt: string
-  /** Document path relative to the memory root (`偏好.md`, `SOP/<slug>.md`, ...). */
+  /** Document path relative to the memory root (`preference/<id>.md`, `SOP/<slug>.md`, ...). */
   path: string
 }
 
@@ -113,6 +126,8 @@ export interface MemoryEntryPayload {
     /** Internal locator for 「查看原文」; never rendered as text. */
     sessionId?: string
   }
+  /** Readable title of the superseded entry, when the authority still resolves it. */
+  supersedesTitle?: string
 }
 
 const PATCH_FIELDS = new Set(['title', 'content', 'value', 'statement', 'solution', 'steps', 'privacy'])
@@ -120,7 +135,7 @@ const PATCH_FIELDS = new Set(['title', 'content', 'value', 'statement', 'solutio
 /** Which single field `content` corrects, per memory type. SOP uses `steps`. */
 const CONTENT_FIELD: Partial<Record<MemoryType, keyof MemoryEntryPatch>> = {
   preference: 'value',
-  pitfall: 'solution',
+  lesson: 'solution',
   episodic: 'summary',
   fact: 'statement',
 }
@@ -145,6 +160,11 @@ function settingsPayload(settings: MemorySettings): Record<string, unknown> {
     intervalMin: MEMORY_CONSOLIDATION_INTERVAL_MIN,
     intervalMax: MEMORY_CONSOLIDATION_INTERVAL_MAX,
     intervalDefault: MEMORY_CONSOLIDATION_INTERVAL_DEFAULT,
+    guardianMaxSubagents: settings.guardianMaxSubagents,
+    subagentsMin: MEMORY_GUARDIAN_SUBAGENTS_MIN,
+    subagentsMax: MEMORY_GUARDIAN_SUBAGENTS_MAX,
+    subagentsDefault: MEMORY_GUARDIAN_SUBAGENTS_DEFAULT,
+    gitRemoteEnabled: settings.gitRemoteEnabled,
   }
 }
 
@@ -154,12 +174,12 @@ function readOptions(defaultEnabled: boolean | undefined): MemorySettingsReadOpt
 }
 
 /** Whitelist the list row so an internal field can never leak by spread. */
-function listRow(entry: ListedMemoryEntry): MemoryListRow {
+function listRow(entry: ListedMemoryEntry, locale: MemorySourcesLocale): MemoryListRow {
   return {
     id: entry.id,
     type: entry.type,
     title: memoryEntryTitle(entry),
-    sourceLabel: memoryEntrySourceLabel(entry),
+    sourceLabel: memoryEntrySourceLabel(entry, locale),
     sourceTime: memoryEntrySourceTime(entry),
     privacy: entry.privacy,
     updatedAt: memoryEntryUpdatedAt(entry),
@@ -167,18 +187,34 @@ function listRow(entry: ListedMemoryEntry): MemoryListRow {
   }
 }
 
-function entryPayload(entry: ListedMemoryEntry): MemoryEntryPayload {
+function entryPayload(entry: ListedMemoryEntry, locale: MemorySourcesLocale): MemoryEntryPayload {
   return {
     entry,
     title: memoryEntryTitle(entry),
     content: memoryEntryContent(entry),
     source: {
-      label: memoryEntrySourceLabel(entry),
+      label: memoryEntrySourceLabel(entry, locale),
       at: memoryEntrySourceTime(entry),
       ...(entry.sourceSeqs === undefined ? {} : { eventSeqs: entry.sourceSeqs }),
       ...(entry.sourceSession === undefined ? {} : { sessionId: entry.sourceSession }),
     },
   }
+}
+
+/**
+ * Attach the superseded entry's readable title so the page can show a name
+ * instead of a long uuid. Display-only: a lookup failure never fails the read.
+ */
+async function withSupersedesTitle(store: MemoryStore, payload: MemoryEntryPayload): Promise<MemoryEntryPayload> {
+  const id = payload.entry.supersedes
+  if (typeof id !== 'string' || id.trim() === '') return payload
+  try {
+    const title = await store.entryTitleById(id)
+    if (title !== undefined && title.trim() !== '') return { ...payload, supersedesTitle: title }
+  } catch {
+    // The short-id fallback on the page is enough; never fail a detail read for a label.
+  }
+  return payload
 }
 
 /** Ids are opaque but must never become a path or a directory traversal. */
@@ -284,7 +320,10 @@ function readSettingsPatch(
   if (Object.prototype.hasOwnProperty.call(body, 'userId')) {
     return { error: fail(400, 'userId must not be supplied; the caller is resolved from the request', 'invalid') }
   }
-  const unknown = Object.keys(body).filter(key => key !== 'enabled' && key !== 'consolidationIntervalMinutes')
+  const unknown = Object.keys(body).filter(key => (
+    key !== 'enabled' && key !== 'consolidationIntervalMinutes'
+    && key !== 'guardianMaxSubagents' && key !== 'gitRemoteEnabled'
+  ))
   if (unknown.length > 0) {
     return { error: fail(400, `unsupported settings field(s): ${unknown.join(', ')}`, 'invalid') }
   }
@@ -313,7 +352,33 @@ function readSettingsPatch(
       throw error
     }
   }
-  if (patch.memoryEnabled === undefined && patch.consolidationIntervalMinutes === undefined) {
+  if (body.guardianMaxSubagents !== undefined) {
+    try {
+      patch.guardianMaxSubagents = normalizeGuardianSubagents(body.guardianMaxSubagents)
+    } catch (error) {
+      if (error instanceof MemorySettingsError) {
+        return {
+          error: fail(400, error.message, error.code, {
+            min: MEMORY_GUARDIAN_SUBAGENTS_MIN,
+            max: MEMORY_GUARDIAN_SUBAGENTS_MAX,
+          }),
+        }
+      }
+      throw error
+    }
+  }
+  if (body.gitRemoteEnabled !== undefined) {
+    try {
+      patch.gitRemoteEnabled = normalizeGitRemoteEnabled(body.gitRemoteEnabled)
+    } catch (error) {
+      if (error instanceof MemorySettingsError) {
+        return { error: fail(400, error.message, error.code) }
+      }
+      throw error
+    }
+  }
+  if (patch.memoryEnabled === undefined && patch.consolidationIntervalMinutes === undefined
+    && patch.guardianMaxSubagents === undefined && patch.gitRemoteEnabled === undefined) {
     return { error: fail(400, 'at least one memory setting must be supplied', 'invalid') }
   }
   return { patch }
@@ -363,6 +428,7 @@ export async function handleMemoryRoute(input: MemoryRouteInput): Promise<Memory
     return fail(403, 'unsafe caller id; memory is scoped to the authenticated user', 'forbidden')
   }
   const body = isRecord(input.body) ? input.body : {}
+  const locale = memorySourcesLocale(input.locale)
 
   try {
     switch (method) {
@@ -371,7 +437,7 @@ export async function handleMemoryRoute(input: MemoryRouteInput): Promise<Memory
           settings.read(caller.userId, readOptions(input.defaultEnabled)),
           store.listEntries(),
         ])
-        return ok({ enabled: settingsState.memoryEnabled, entries: entries.map(listRow) })
+        return ok({ enabled: settingsState.memoryEnabled, entries: entries.map(entry => listRow(entry, locale)) })
       }
 
       case 'memory.get': {
@@ -379,7 +445,8 @@ export async function handleMemoryRoute(input: MemoryRouteInput): Promise<Memory
         if (id === undefined) return fail(400, 'a safe entry id is required', 'invalid')
         const entry = await store.getEntry(id)
         if (entry === undefined) return fail(404, 'memory entry not found', 'not-found')
-        return ok(entryPayload(entry) as unknown as Record<string, unknown>)
+        const payload = await withSupersedesTitle(store, entryPayload(entry, locale))
+        return ok(payload as unknown as Record<string, unknown>)
       }
 
       case 'memory.update': {
@@ -391,8 +458,9 @@ export async function handleMemoryRoute(input: MemoryRouteInput): Promise<Memory
         if ('error' in built) return built.error
         const updated = await store.updateEntry(id, built.patch)
         const graphSyncWarning = await syncGraph(graphWriter)
+        const payload = await withSupersedesTitle(store, entryPayload(updated, locale))
         return ok({
-          ...entryPayload(updated) as unknown as Record<string, unknown>,
+          ...payload as unknown as Record<string, unknown>,
           ...(graphSyncWarning === undefined ? {} : { graphSyncWarning }),
         })
       }

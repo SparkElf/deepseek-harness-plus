@@ -42,5 +42,6 @@
     "type": "git",
     "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
     "directory": "downstream/packages/plugins/dataops-model-default"
-  }
+  },
+  "author": "SparkElf"
 }

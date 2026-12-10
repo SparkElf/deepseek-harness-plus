@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useMemo, useState } from 'react'
 import { driverCapabilities } from '../dialects.ts'
 import type { ConnectionConfig, ConnectionKind } from '../types.ts'

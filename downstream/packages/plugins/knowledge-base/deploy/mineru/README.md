@@ -1,27 +1,31 @@
-# MinerU parsing service (intranet offline deployment)
+# MinerU 解析服务（内网离线部署）
 
-English | [中文](README.zh.md)
+一个自包含的 Docker 镜像 + 一个 compose 文件，客户内网只需 `docker compose up -d`。
+镜像里已经包含 Python 依赖和全部模型权重，**运行期不访问外网**。
 
-One self-contained Docker image + one compose file; the customer intranet only needs `docker compose up -d`. The image already contains the Python dependencies and all model weights; **it does not access the external network at runtime**.
+## 为什么是 CPU / ONNX，而不是 paddle
 
-## Why CPU / ONNX, not paddle
+MinerU **4.x 不使用 paddle**。3.x 时代用 PaddleOCR，4.x 改为 ONNX 模型 + `onnxruntime`
+（`pip show mineru` 的依赖里是 `onnxruntime`；`mineru-kit models download --small-backend`
+只接受 `auto|onnx|torch`）。所以这里没有 `paddlepaddle` / `paddleocr`：装进去会是几百 MB
+永远不被调用的死重量。CPU 保证由三件事落实：
 
-MinerU **4.x does not use paddle**. The 3.x era used PaddleOCR; 4.x switched to ONNX models + `onnxruntime` (`pip show mineru` lists `onnxruntime` as a dependency; `mineru-kit models download --small-backend` only accepts `auto|onnx|torch`). So there is no `paddlepaddle` / `paddleocr` here: installing them would be hundreds of MB of dead weight never called. The CPU guarantee is enforced by three things:
+- 用 `onnxruntime`（本镜像里是 CPU 版，不含 CUDA provider）；
+- `CUDA_VISIBLE_DEVICES=""`、`USE_GPU=false`；
+- 选 `basic` tier，其模型就是 ONNX 那套。
 
-- Use `onnxruntime` (the CPU build in this image, without the CUDA provider);
-- `CUDA_VISIBLE_DEVICES=""`, `USE_GPU=false`;
-- Choose the `basic` tier, whose models are exactly the ONNX set.
-
-## 1. Networked machine: build
+## 一、有网机器：构建
 
 ```bash
 cd packages/knowledge-base/deploy/mineru
 docker build -t mineru:4.0.12-cpu .
 ```
 
-The build does two time-consuming things: install dependencies (~200 MB of wheels) and download the `basic` model ONNX weights (~820 MB). The whole thing is clearly affected by network speed.
+构建会做两件耗时的事：装依赖（约 200 MB wheel）和下载 `basic` 模型的 ONNX 权重
+（约 820 MB）。整体明显受网速影响。
 
-If this machine cannot reach `files.pythonhosted.org` (common: pypi.org opens but the download CDN times out), switch to a domestic mirror:
+如果这台机器连不上 `files.pythonhosted.org`（常见：能开 pypi.org 但下载 CDN 超时），
+改用国内镜像：
 
 ```bash
 docker build -t mineru:4.0.12-cpu \
@@ -29,9 +33,10 @@ docker build -t mineru:4.0.12-cpu \
   --build-arg PIP_TRUSTED_HOST=mirrors.aliyun.com .
 ```
 
-The model source can also change: default `--source modelscope`; on a machine with direct HuggingFace access, changing it to `huggingface` is much faster (edit the `mineru-kit models download` line in the Dockerfile).
+模型源也可换：默认 `--source modelscope`；在能直连 HuggingFace 的机器上把它改成
+`huggingface` 会快很多（改 Dockerfile 里 `mineru-kit models download` 那一行）。
 
-## 2. Export and transport
+## 二、导出与搬运
 
 ```bash
 docker save mineru:4.0.12-cpu -o mineru-4.0.12-cpu.tar
@@ -39,9 +44,10 @@ docker save mineru:4.0.12-cpu -o mineru-4.0.12-cpu.tar
 sha256sum mineru-4.0.12-cpu.tar
 ```
 
-Copy `mineru-4.0.12-cpu.tar` together with `docker-compose.yml` into the intranet (portable drive / bastion host / intranet FTP all work).
+把 `mineru-4.0.12-cpu.tar` 与 `docker-compose.yml` 一起拷进内网（移动硬盘 / 堡垒机 / 内网
+FTP 都行）。
 
-## 3. Intranet machine: import and start
+## 三、内网机器：导入并启动
 
 ```bash
 docker load -i mineru-4.0.12-cpu.tar
@@ -49,18 +55,18 @@ docker compose up -d
 docker compose ps           # 等 STATUS 出现 (healthy)
 ```
 
-Published on host port `8000` by default. To change the port, edit only the left side of `ports:` in compose:
+默认发布在宿主 `8000` 端口。要换端口只改 compose 里 `ports:` 的左边：
 
 ```yaml
 ports:
   - "9000:8000"   # 宿主 9000 → 容器 8000
 ```
 
-The container always listens on 8000 internally; do not change the right side.
+容器内部始终监听 8000，不要改右边。
 
-## 4. Verify
+## 四、验证
 
-Minimal verification (exactly the request the knowledge-base plugin sends):
+最小验证（就是知识库插件实际发送的请求）：
 
 ```bash
 curl -X POST \
@@ -68,47 +74,54 @@ curl -X POST \
   -F "files=@sample.pdf"
 ```
 
-Note three easy-to-get-wrong points; they are exactly the differences between the old docs and the real contract:
+注意三个容易写错的地方，它们正是旧文档与真实契约的差异：
 
-1. **Options are in the query string**, not in form fields. MinerU 4.x parses multipart with `max_fields=0`; one extra form field directly errors `Too many fields. Maximum number of fields is 0.`;
-2. **The field name is `files`**, not `file`;
-3. **`output_formats` has no default**; you must explicitly pass `markdown`.
+1. **选项在 query 串里**，不在表单字段里。MinerU 4.x 以 `max_fields=0` 解析 multipart，
+   表单里多一个字段会直接报 `Too many fields. Maximum number of fields is 0.`；
+2. **字段名是 `files`**，不是 `file`；
+3. **`output_formats` 没有默认值**，必须显式传 `markdown`。
 
-Small files return `200` synchronously, body in `files[].content.markdown`. Large files return `202` + `task_id`, requiring polling `GET /v1/tasks/<task_id>`; in the task body `content` is `null`, and the body must be fetched via `files[].output_files.markdown.file_id` then `GET /v1/files/<file_id>/content`. (A 475-page scan takes ~20 minutes on CPU, which is normal.)
+小文件同步返回 `200`，正文在 `files[].content.markdown`。大文件返回 `202` + `task_id`，
+需要轮询 `GET /v1/tasks/<task_id>`；任务体里 `content` 为 `null`，正文要按
+`files[].output_files.markdown.file_id` 再取 `GET /v1/files/<file_id>/content`。
+（475 页扫描件在 CPU 上约 20 分钟，属于正常。）
 
-Verifying with the repository script is easier; it handles these three cases itself and prints the first lines of the body:
+用仓库里的脚本验证更省事，它会自己处理这三种情况并打印正文前几行：
 
 ```bash
 node ../../scripts/deploy-mineru.mjs verify --url http://127.0.0.1:8000
 node ../../scripts/deploy-mineru.mjs verify --url http://127.0.0.1:8000 --file ./sample.pdf
 ```
 
-## 5. Fill into knowledge-base settings
+## 五、填进知识库设置
 
-After deployment, fill the service address into knowledge-base settings → MinerU service address:
+部署完成后，把服务地址填到知识库设置 → MinerU 服务地址：
 
 ```
 http://<内网机器 IP>:8000
 ```
 
-## Image size
+## 镜像体积
 
-About **6.5 GB**:
+约 **6.5 GB**：
 
-| Component | About |
+| 组成 | 约 |
 |---|---|
-| Base image (Debian + Python 3.11 + libGL etc.) | 1.2 GB |
-| Python dependencies (onnxruntime, pydantic, gradio etc., 110+ packages) | 2.5 GB |
-| `basic` tier ONNX models (Layout/MFR/OCR/Table) | 820 MB |
-| Remaining system layers and unpack overhead | 2.0 GB |
+| 基础镜像（Debian + Python 3.11 + libGL 等） | 1.2 GB |
+| Python 依赖（onnxruntime、pydantic、gradio 等 110+ 包） | 2.5 GB |
+| `basic` tier ONNX 模型（Layout/MFR/OCR/Table） | 820 MB |
+| 其余系统层与解压开销 | 2.0 GB |
 
-If it feels too big, options:
+如果嫌大，可选：
 
-- Split volumes are impractical (the image is a single-layer collection); more practical is **making the models a separate volume**: delete the `COPY models/...` line in the Dockerfile and use the compose mount `- ./models:/root/.mineru/models:ro`, copying models separately. The image drops to ~5.6 GB, but transport gains a step.
-- If you do not need the WebUI, `mineru`'s `gradio` dependency takes ~300 MB; you can trim it with `pip install --no-deps` plus a manual dependency list, at the cost of the image no longer being the "official dependency set" and upgrades becoming fragile.
+- 分卷不现实（镜像是单层集合），更实际的是**把模型做成独立卷**：删掉 Dockerfile 里
+  `COPY models/...` 那行，改用 compose 里的 `- ./models:/root/.mineru/models:ro`
+  挂载，模型单独拷贝。镜像降到约 5.6 GB，但搬运多一步。
+- 不需要 WebUI 的话，`mineru` 的 `gradio` 依赖占 ~300 MB，可用
+  `pip install --no-deps` 加手工依赖清单裁掉，代价是镜像不再是"官方依赖集"，升级易碎。
 
-## Known limitations
+## 已知限制
 
-- **CPU only**: a 475-page scan takes ~20 minutes; production should limit per-file page count or add a concurrency queue.
-- The `basic` tier has no VLM enhancement (formula/complex-layout accuracy lower than `standard`).
-- There is no `paddle` in the image; this is by design, not an omission (see the top).
+- **CPU only**：475 页扫描件约 20 分钟；生产建议限制单文件页数或加并发队列。
+- `basic` tier 不含 VLM 增强（公式/复杂版面精度低于 `standard`）。
+- 镜像里没有 `paddle`，这是设计而非缺失（见文首）。

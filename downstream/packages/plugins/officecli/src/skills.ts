@@ -9,24 +9,37 @@ import {
 } from '@deepseek-ai/dsh-skill'
 
 /**
- * The nine OfficeCLI workflow skills, using the names the official CLI accepts for
- * `officecli load_skill <name>`. They all ship in this package because the OfficeCLI
- * binary is already the plugin's dependency: a separate skill package would pin the
- * same binary twice and still need this tool to do any work.
+ * The four exposed OfficeCLI carrier skills, using the names the official CLI
+ * accepts for `officecli load_skill <name>`. They all ship in this package
+ * because the OfficeCLI binary is already the plugin's dependency: a separate
+ * skill package would pin the same binary twice and still need this tool to do
+ * any work. Genre guides (academic-paper, word-form, financial-model,
+ * pitch-deck, morph-ppt) are references inside the carriers rather than
+ * independent catalog entries; `load_skill` still answers with their text.
  */
 export const BUNDLED_SKILLS = [
   'word',
   'excel',
   'pptx',
-  'word-form',
-  'morph-ppt',
-  'pitch-deck',
-  'academic-paper',
   'data-dashboard',
-  'financial-model',
 ] as const
 
 export type BundledSkillName = (typeof BUNDLED_SKILLS)[number]
+
+/**
+ * Genre guides retired from independent exposure, mapped to the carrier
+ * reference that preserves their full rules. `officecli load_skill <genre>`
+ * resolves through this map so existing CLI entry points keep working.
+ */
+export const GENRE_REFERENCES = {
+  'academic-paper': 'word/references/academic-paper.md',
+  'word-form': 'word/references/word-form.md',
+  'financial-model': 'excel/references/financial-model.md',
+  'pitch-deck': 'pptx/references/pitch-deck.md',
+  'morph-ppt': 'pptx/references/morph-ppt.md',
+} as const
+
+export type GenreReferenceName = keyof typeof GENRE_REFERENCES
 
 const INVOCATION = { modelInvocable: true, userInvocable: true } as const
 
@@ -35,7 +48,12 @@ export function skillFile(name: BundledSkillName): string {
   return fileURLToPath(new URL(`../skills/${name}/SKILL.md`, import.meta.url))
 }
 
-/** Absolute directory of one bundled skill, used as the base for `reference/...` paths. */
+/** Absolute path of one retired genre's carrier reference. */
+export function genreReferenceFile(name: GenreReferenceName): string {
+  return fileURLToPath(new URL(`../skills/${GENRE_REFERENCES[name]}`, import.meta.url))
+}
+
+/** Absolute directory of one bundled skill, used as the base for `references/...` paths. */
 function skillDirectory(name: BundledSkillName): string {
   return fileURLToPath(new URL(`../skills/${name}/`, import.meta.url))
 }
@@ -60,11 +78,28 @@ function descriptionOf(name: BundledSkillName): string {
   return description
 }
 
-function candidateOf(name: BundledSkillName): SkillCandidate {
+/** Read the optional one-line `summary` the skill center shows in place of the routing description. */
+function summaryOf(name: BundledSkillName): string | undefined {
+  const raw = readFileSync(skillFile(name), 'utf8')
+  return frontmatterField(splitFrontmatter(raw).front, 'summary')
+}
+
+/**
+ * A catalog entry with the optional display summary.
+ *
+ * The registry carries `summary` newer than this package's peer floor, so the
+ * field is declared structurally here: the plugin compiles against both the
+ * floor and the current registry, and an older registry ignores the field.
+ */
+type BundledCandidate = SkillCandidate & { readonly summary?: string }
+
+function candidateOf(name: BundledSkillName): BundledCandidate {
+  const summary = summaryOf(name)
   return {
     name,
     path: skillFile(name),
     description: descriptionOf(name),
+    ...summary === undefined ? {} : { summary },
     invocation: INVOCATION,
     provider: `officecli-${name}`,
     source: 'bundled',
@@ -74,7 +109,7 @@ function candidateOf(name: BundledSkillName): SkillCandidate {
   }
 }
 
-/** Build one provider per skill so a bad file fails only that skill's catalog entry. */
+/** Build one provider per exposed skill so a bad file fails only that skill's catalog entry. */
 export function createSkillProviders(): SkillProvider[] {
   return BUNDLED_SKILLS.map((name) => {
     const candidate = candidateOf(name)
@@ -87,6 +122,7 @@ export function createSkillProviders(): SkillProvider[] {
           name: candidate.name,
           path: candidate.path,
           description: candidate.description,
+          ...candidate.summary !== undefined ? { summary: candidate.summary } : {},
           invocation: candidate.invocation,
           provider: candidate.provider,
           source: candidate.source,
@@ -101,17 +137,24 @@ export function createSkillProviders(): SkillProvider[] {
 /**
  * Resolve `officecli load_skill <name>` to this package's customized text.
  *
- * The binary ships the upstream SKILL.md unchanged, so letting that subcommand through
- * would bypass the GB/T 9704 and Wanxiang-brand rules the DSH skill body adds. Returning
- * the bundled file keeps both entry points on the same text.
+ * The binary ships the upstream SKILL.md unchanged, so letting that subcommand
+ * through would bypass the GB/T 9704 and Wanxiang-brand rules the DSH skill body
+ * adds. Returning the bundled file keeps both entry points on the same text.
+ * Retired genre names resolve to their carrier reference, so the CLI entry
+ * point survives the exposure consolidation.
  *
  * @param command - argv passed to the officecli tool.
- * @returns the bundled SKILL.md when the command names one of the nine skills, otherwise undefined.
+ * @returns the bundled SKILL.md or genre reference when the command names one, otherwise undefined.
  */
 export function bundledSkillText(command: readonly string[]): string | undefined {
   if (command[0] !== 'load_skill') return undefined
   const requested = command[1]
   if (requested === undefined) return undefined
-  if (!(BUNDLED_SKILLS as readonly string[]).includes(requested)) return undefined
-  return readFileSync(skillFile(requested as BundledSkillName), 'utf8').trim()
+  if ((BUNDLED_SKILLS as readonly string[]).includes(requested)) {
+    return readFileSync(skillFile(requested as BundledSkillName), 'utf8').trim()
+  }
+  if (Object.hasOwn(GENRE_REFERENCES, requested)) {
+    return readFileSync(genreReferenceFile(requested as GenreReferenceName), 'utf8').trim()
+  }
+  return undefined
 }

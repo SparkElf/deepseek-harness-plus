@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Persist incremental summary refreshes into the existing knowledge index.
  *

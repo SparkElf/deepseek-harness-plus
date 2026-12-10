@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-group-chat",
-  "version": "0.5.12",
+  "version": "0.5.13",
   "description": "Human-agent group chat for DataOps-managed DSH workspaces: rooms broadcast to every member, and only a member's own @mention wakes that member's agent.",
   "type": "module",
   "main": "./lib/index.js",
@@ -96,5 +96,6 @@
     "@deepseek-ai/schemastery": "^3.18.2",
     "ws": "^8.18.0",
     "socket.io-client": "^4.8.1"
-  }
+  },
+  "author": "SparkElf"
 }

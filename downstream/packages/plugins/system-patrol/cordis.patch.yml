@@ -1,0 +1,3 @@
+- insert:
+    - id: system-patrol
+      name: '@sparkelf/dsh-system-patrol'

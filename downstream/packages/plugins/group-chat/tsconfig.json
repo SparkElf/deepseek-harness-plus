@@ -14,13 +14,13 @@
     ],
     "composite": false,
     "incremental": false,
-    "paths": {},
     "strict": false,
     "noUncheckedIndexedAccess": false,
     "exactOptionalPropertyTypes": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "noImplicitOverride": false
+    "noImplicitOverride": false,
+    "paths": {}
   },
   "include": [
     "src/**/*",

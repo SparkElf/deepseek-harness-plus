@@ -17,6 +17,12 @@
  *    policy of both endpoints, so one redline endpoint is enough to reject the
  *    relation.
  *
+ * Besides the binding pass, this module hosts {@link sampleRuleGovernance}:
+ * the dream-side governance sampling step. The guardian agent scans sessions
+ * incrementally and feeds the observations it saw here; the step attributes
+ * negative feedback to rules, records miss/violation signals and applies the
+ * promotion/enforcement decisions at the end of the pass.
+ *
  * Input types are structural (`GuardianGraph`, below) rather than imports from
  * `graphModel.ts`, so this module can be implemented and tested before the
  * loader lands. The expected shape is the `LoadedGraph` contract:
@@ -53,6 +59,14 @@ import {
   type PersonalBinding,
   type YamlRecord,
 } from './memoryBindings.ts'
+import {
+  RuleGovernanceStore,
+  attributeRuleFeedback,
+  resolveGovernanceThresholds,
+  type GovernanceRuleRef,
+  type RuleGovernanceThresholds,
+  type RuleSignal,
+} from './ruleGovernance.ts'
 
 /** Node/edge authority, mirroring `graphModel.ts`. */
 export type MemoryAuthority = 'canonical' | 'advisory' | 'redline'
@@ -712,4 +726,135 @@ function eligibleForDepartment(scope: string | undefined, departmentCode: string
   if (scope === undefined || scope === '' || scope === 'global') return true
   if (!scope.startsWith('department:')) return true
   return scope.slice('department:'.length) === departmentCode
+}
+
+// ---------------------------------------------------------------------------
+// Dream governance sampling
+// ---------------------------------------------------------------------------
+
+/**
+ * One observation the dream session scan produces for rule governance.
+ *
+ * The guardian agent is the scanner: it reads the incremental session events
+ * and reports what it saw. `negative-feedback` is a user correction, complaint,
+ * redo or explicit rule citation; `rule-miss` is an observed rule that was not
+ * delivered to a session that needed it; `preference-correction` is a soft
+ * habit correction — it updates memory through the normal record path and is
+ * never counted against a rule.
+ */
+export interface GovernanceObservation {
+  sessionId: string
+  kind: 'negative-feedback' | 'rule-miss' | 'preference-correction'
+  /** The user message text or observation note; the attribution evidence. */
+  text: string
+  /** Explicit attribution (scanner id/keyword match or LLM classification). */
+  ruleId?: string
+  graphId?: string
+  /** Evidence event position inside the source session, when known. */
+  seq?: number
+}
+
+/** Input for one dream governance sampling pass. */
+export interface RuleGovernanceSampleInput {
+  usersRoot: string
+  userId: string
+  /** The kind=rule catalog the scan may attribute to (visible graph sources). */
+  rules: GovernanceRuleRef[]
+  observations: GovernanceObservation[]
+  thresholds?: Partial<RuleGovernanceThresholds>
+  /** Injectable clock for deterministic tests. */
+  now?: string
+  /** 治理权威索引库路径；注入后计数/决策落 SQLite kb_rule_governance，JSON 仅兼容回退。 */
+  indexPath?: string
+}
+
+/** What one sampling pass recorded and decided. */
+export interface RuleGovernanceSampleResult {
+  /** Violation signals recorded (attributed negative feedback). */
+  violations: number
+  /** Miss signals recorded (observed non-delivery). */
+  misses: number
+  /** Preference corrections returned for the memory-update path; not counted. */
+  preferenceCorrections: number
+  /** Observations that matched no rule in the catalog. */
+  unattributed: number
+  enforced: Array<{ ruleId: string; graphId: string }>
+  promoted: Array<{ ruleId: string; graphId: string }>
+}
+
+/** Resolve an explicit attribution against the catalog; the id must be known. */
+function findCatalogRule(
+  rules: readonly GovernanceRuleRef[],
+  ruleId: string,
+  graphId: string | undefined,
+): GovernanceRuleRef | undefined {
+  const matches = rules.filter(rule => rule.id === ruleId && (graphId === undefined || rule.graphId === graphId))
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+/**
+ * Sample governance signals from one dream session scan and apply the
+ * end-of-pass decisions.
+ *
+ * Attribution prefers an explicit rule id (the scanner's own match or LLM
+ * classification); otherwise the deterministic id/keyword matcher runs, and an
+ * ambiguous match stays unattributed for explicit re-attribution. Decisions are
+ * pure counting: every recorded signal counts, above-threshold counts
+ * enforce/promote, and below-threshold counts do not decide. After recording,
+ * the pass applies the decisions and resets the decided counts so the next
+ * window re-verifies them.
+ */
+export async function sampleRuleGovernance(input: RuleGovernanceSampleInput): Promise<RuleGovernanceSampleResult> {
+  const thresholds = resolveGovernanceThresholds(input.thresholds)
+  const now = input.now ?? new Date().toISOString()
+  const store = new RuleGovernanceStore(input.usersRoot, {
+    ...(input.indexPath === undefined ? {} : { indexPath: input.indexPath }),
+  })
+  const signals: RuleSignal[] = []
+  let preferenceCorrections = 0
+  let unattributed = 0
+
+  for (const observation of input.observations) {
+    if (observation.kind === 'preference-correction') {
+      preferenceCorrections += 1
+      continue
+    }
+    let ruleId: string
+    let graphId: string
+    if (observation.ruleId !== undefined && observation.ruleId !== '') {
+      const rule = findCatalogRule(input.rules, observation.ruleId, observation.graphId)
+      if (rule === undefined) {
+        unattributed += 1
+        continue
+      }
+      ruleId = rule.id
+      graphId = rule.graphId
+    } else {
+      const attribution = attributeRuleFeedback(observation.text, input.rules)
+      if (attribution === undefined) {
+        unattributed += 1
+        continue
+      }
+      ruleId = attribution.ruleId
+      graphId = attribution.graphId
+    }
+    signals.push({
+      ruleId,
+      graphId,
+      kind: observation.kind === 'rule-miss' ? 'miss' : 'violation',
+      at: now,
+      sessionId: observation.sessionId,
+      note: observation.text,
+    })
+  }
+
+  if (signals.length > 0) await store.recordSignals(input.userId, signals, thresholds, now)
+  const decisions = await store.applyDecisions(input.userId, thresholds, now)
+  return {
+    violations: signals.filter(signal => signal.kind === 'violation').length,
+    misses: signals.filter(signal => signal.kind === 'miss').length,
+    preferenceCorrections,
+    unattributed,
+    ...decisions,
+  }
 }

@@ -22,8 +22,9 @@ import {
   Input,
   Modal,
   Pill,
+  SegmentedControl,
+  type SegmentedControlOption,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import { SegmentedControl, type SegmentedControlOption } from './ui/SegmentedControl'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import styles from './KnowledgeShareDialog.module.css'
 

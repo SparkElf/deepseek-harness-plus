@@ -19,9 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import { SegmentedControl } from './ui/SegmentedControl'
-import { SegmentedTabs } from './ui/SegmentedTabs'
+import { Button, SegmentedControl, SegmentedTabs, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import { KB_API, kbApiPath } from '../api.ts'
 import type {
   KnowledgeAuditEntryView,
@@ -243,7 +241,7 @@ export function KnowledgeAudit(props: KnowledgeAuditProps) {
           than to the tab it was made in. */}
       {notice !== undefined && <p className={panelStyles.notice} role="status">{notice}</p>}
 
-      <SegmentedTabs
+      <SegmentedTabs<AuditTab>
         items={[
           {
             value: 'review',

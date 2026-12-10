@@ -111,11 +111,11 @@
 }
 
 .cover[data-template-kind='表格'] {
-  background: linear-gradient(135deg, rgba(16, 185, 129, .14), rgba(16, 185, 129, .04));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-state-success-primary) 4%, var(--dsw-alias-bg-layer-1)));
 }
 
 .cover[data-template-kind='PPT'] {
-  background: linear-gradient(135deg, rgba(245, 158, 11, .16), rgba(245, 158, 11, .04));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-state-warn-primary) 4%, var(--dsw-alias-bg-layer-1)));
 }
 
 .cardMain {
@@ -507,11 +507,11 @@
 }
 
 .cover[data-template-kind='表格'] {
-  background: linear-gradient(145deg, rgba(16, 185, 129, .18), rgba(16, 185, 129, .05));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--dsw-alias-state-success-primary) 18%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-state-success-primary) 5%, var(--dsw-alias-bg-layer-1)));
 }
 
 .cover[data-template-kind='PPT'] {
-  background: linear-gradient(145deg, rgba(245, 158, 11, .20), rgba(245, 158, 11, .05));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--dsw-alias-state-warn-primary) 20%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1)));
 }
 
 .coverPage {
@@ -519,8 +519,8 @@
   inset: 20% 14% 24% 14%;
   padding: 10px;
   border-radius: 3px 3px 0 0;
-  background: rgba(255, 255, 255, .96);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
   overflow: hidden;
 }
 
@@ -536,14 +536,14 @@
   display: block;
   height: 5px;
   border-radius: 2px;
-  background: #d8dee9;
+  background: var(--dsw-alias-border-l1);
 }
 
 .documentPage b {
   width: 54%;
   height: 8px;
   margin-bottom: 3px;
-  background: #9aa8bd;
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, var(--dsw-alias-bg-layer-1));
 }
 
 .documentPage .lineWide { width: 100%; }
@@ -561,8 +561,8 @@
 .sheetGrid i {
   display: block;
   min-height: 12px;
-  border: 1px solid #d8e9df;
-  background: #f2faf6;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 25%, var(--dsw-alias-bg-layer-1));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));
 }
 
 .slidePage {
@@ -572,7 +572,7 @@
   gap: 8px;
   height: 100%;
   padding: 8px;
-  background: linear-gradient(135deg, #fffaf0, #fff);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-layer-1)), var(--dsw-alias-bg-layer-1));
 }
 
 .slidePage b {
@@ -580,7 +580,7 @@
   width: 68%;
   height: 9px;
   border-radius: 2px;
-  background: #d9a441;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 70%, var(--dsw-alias-bg-layer-1));
 }
 
 .slidePage i {
@@ -588,7 +588,7 @@
   width: 90%;
   height: 5px;
   border-radius: 2px;
-  background: #e7d6b8;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, var(--dsw-alias-bg-layer-1));
 }
 
 .cardFoot {
@@ -618,7 +618,7 @@
   justify-content: flex-end;
   background: var(--dsw-alias-bg-layer-1);
   border: 1px solid var(--dsw-alias-border-l2);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 25%, transparent);
 }
 
 .card:hover .coverPage,

@@ -29,13 +29,16 @@ import {
 } from '../src/knowledgeTools.ts'
 import { syncView } from '../src/views.ts'
 import { documentIndexStatus, indexPathFor } from '../src/ftsIndex.ts'
+import { fakeContextServices } from './helpers/fakeContextServices.ts'
 
 const fakeExec = {} as never
 
 const temporaryDirectories: string[] = []
 afterEach(async () => {
   vi.unstubAllGlobals()
-  await Promise.all(temporaryDirectories.splice(0).map(path => rm(path, { recursive: true, force: true }).catch(() => undefined)))
+  // maxRetries: `apply` probes the overview store root in the background; a plain
+  // recursive rm can race that legitimate startup write with ENOTEMPTY.
+  await Promise.all(temporaryDirectories.splice(0).map(path => rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }).catch(() => undefined)))
 })
 
 const makeRoot = async (): Promise<string> => {
@@ -300,10 +303,17 @@ describe('an applied tool writes a searchable document end to end', () => {
 
     const tools = new Map<string, { execute: (args: Record<string, unknown>, exec: unknown) => Promise<unknown> }>()
     const ctx = {
+      // Cordis service seam for the optional services `apply` resolves/provides.
+      ...fakeContextServices(),
       inject() {},
       effect: (factory: () => () => unknown) => factory(),
       credentials: { resolve: async () => ({ value: 't', source: 'test' }) },
-      webServer: { register: () => () => undefined },
+      webServer: {
+        // `inject` waits for the listener, so the real service always answers an
+        // origin here; the stand-in mirrors that contract.
+        getOrigin: () => 'http://127.0.0.1:3080',
+        register: () => () => undefined,
+      },
       tools: { register: (definition: { name: string }) => { tools.set(definition.name, definition as never); return () => undefined } },
       logger: { info() {}, warn() {} },
     }

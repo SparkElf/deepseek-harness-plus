@@ -132,6 +132,25 @@ export const KB_API = {
   /** Remove one template: its document and its metadata record. */
   templateRemove: 'template.remove',
   /**
+   * The memory page's routes over the caller's own personal memory tree.
+   *
+   * They share the dispatcher and the base-URI resolution with every other
+   * route: a portal serves DSH under a path prefix, and a client that fetches
+   * the origin-absolute path instead of {@link kbApiPath} loses that prefix
+   * and reads a gateway 404 as "memory read failed".
+   */
+  memoryList: 'memory.list',
+  memoryGet: 'memory.get',
+  memoryUpdate: 'memory.update',
+  memoryForget: 'memory.forget',
+  memorySettings: 'memory.settings',
+  memorySetEnabled: 'memory.set-enabled',
+  memorySaveSettings: 'memory.save-settings',
+  memoryPromote: 'memory.promote',
+  memoryPromotions: 'memory.promotions',
+  memoryReviewPromotion: 'memory.review-promotion',
+  memoryShared: 'memory.shared',
+  /**
    * Read what this process knows about extraction.
    *
    * The queue lives in memory, so this reports the tasks of the running process only;
@@ -238,9 +257,18 @@ export const KB_API = {
 /** One method name. */
 export type KbApiMethod = (typeof KB_API)[keyof typeof KB_API]
 
-/** Absolute URL for one API method. */
+/**
+ * Same-origin path for one API method, resolved against the document base.
+ *
+ * The portal serves DSH under a per-tab path prefix (`/dsh/t/<token>/`); resolving
+ * against `document.baseURI` keeps the prefix (and its route token) on every call.
+ * At a root mount this is the unchanged `/knowledge-base/api/<method>`.
+ * Client-only: the Host registers routes from `KB_API_PREFIX`, never from this helper.
+ */
 export function kbApiPath(method: KbApiMethod): string {
-  return `${KB_API_PREFIX}/${method}`
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  return `${prefix}${KB_API_PREFIX.replace(/^\/+/u, '')}/${method}`
 }
 
 /**

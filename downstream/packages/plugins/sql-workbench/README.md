@@ -1,7 +1,5 @@
 # dsh-sql-workbench
 
-English | [中文](README.zh.md)
-
 A Navicat-style SQL workbench for DeepSeek Harness. It runs as an independent npm plugin and contributes one Database page type to the official DSH right Sidebar.
 
 ## Features

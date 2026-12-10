@@ -29,9 +29,9 @@ import {
   FileTypeIcon,
   Input,
   Modal,
+  SegmentedTabs,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import { SegmentedTabs } from './ui/SegmentedTabs'
 import {
   KB_API,
   kbApiPath,
@@ -692,7 +692,7 @@ export function KnowledgeTemplates(props: KnowledgeTemplatesProps) {
                         预览
                       </Button>
                       <Button variant="primary" size="sm" disabled={busy} onClick={() => { useTemplate(template) }}>
-                        {usingId === template.id ? c('templateUsing') : '使用'}
+                        {usingId === template.id ? c('templateUsing') : c('templatePick')}
                       </Button>
                     </div>
                   </li>

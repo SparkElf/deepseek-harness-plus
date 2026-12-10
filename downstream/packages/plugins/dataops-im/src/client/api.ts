@@ -101,9 +101,16 @@ export interface ImBotDraft {
   enabled?: boolean
 }
 
-/** 代理根路径，与宿主侧 `IM_BASE_PATH` 保持一致。 */
-const IM_BASE = '/integrations/dataops/im'
-const BASE = IM_BASE + '/bots'
+/**
+ * 代理根路径，与宿主侧 `IM_BASE_PATH` 保持一致。
+ * 按 document base 解析：门户把 DSH 挂在 per-tab 路径前缀 /dsh/t/<token>/ 下，
+ * 路由令牌随每个请求上送；根挂载时结果不变。调用时求值，续期换前缀后立即生效。
+ */
+export const imBase = (): string => {
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  return prefix + 'integrations/dataops/im'
+}
 
 /**
  * 调一次代理接口并解析 JSON。
@@ -112,7 +119,7 @@ const BASE = IM_BASE + '/bots'
  * @returns 状态码与响应体；响应不是 JSON 时 body 为 null。
  */
 async function call<T>(path: string, init: RequestInit = {}): Promise<{ status: number; body: T | null }> {
-  const response = await fetch(BASE + path, {
+  const response = await fetch(imBase() + '/bots' + path, {
     ...init,
     headers: {
       ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
@@ -209,7 +216,7 @@ export async function testBot(id: string): Promise<{ result: ImBotTestResult; bo
 /** 读取用户与企微绑定状态；`query` 为空时返回第一页。 */
 export async function fetchIdentityUsers(query = ''): Promise<{ items: ImIdentityUser[]; boundCount: number }> {
   const suffix = query.trim() === '' ? '' : `?query=${encodeURIComponent(query.trim())}`
-  const { status, body } = await callAt<{ items: ImIdentityUser[]; boundCount: number }>(IM_BASE + `/identity/users${suffix}`)
+  const { status, body } = await callAt<{ items: ImIdentityUser[]; boundCount: number }>(imBase() + `/identity/users${suffix}`)
   if (status !== 200 || body === null) throw new Error(errorMessage(status, body))
   return body
 }
@@ -225,7 +232,7 @@ export async function fetchIdentityUsers(query = ''): Promise<{ items: ImIdentit
  */
 export async function fetchImCapability(): Promise<ImCapability> {
   try {
-    const { status, body } = await callAt<ImCapability>(IM_BASE + '/capability')
+    const { status, body } = await callAt<ImCapability>(imBase() + '/capability')
     if (status === 401 || status === 403) {
       return { available: true, allowed: false, reason: status === 401 ? 'unauthenticated' : 'forbidden' }
     }
@@ -249,7 +256,7 @@ export async function fetchImCapability(): Promise<ImCapability> {
 /** 读取本工作区的 IM 功能开关；失败时按全部关闭处理。 */
 export async function fetchImFeatures(): Promise<ImFeatures> {
   try {
-    const { status, body } = await callAt<{ showPendingSenders?: unknown }>(IM_BASE + '/features')
+    const { status, body } = await callAt<{ showPendingSenders?: unknown }>(imBase() + '/features')
     if (status !== 200 || body === null) return { showPendingSenders: false }
     return { showPendingSenders: body.showPendingSenders === true }
   } catch {
@@ -265,16 +272,19 @@ export async function fetchImFeatures(): Promise<ImFeatures> {
  * 先问本地 auth 路由拿 mode：admin 模式没有这条路由，解析失败时按管理端处理。
  */
 async function pendingSenderPath(): Promise<string> {
+  // 连接器路由也按 document base 解析，携带门户 per-tab 路径前缀。
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
   try {
-    const response = await fetch('/api/dsh-dataops-im/auth', { cache: 'no-store' })
+    const response = await fetch(prefix + 'api/dsh-dataops-im/auth', { cache: 'no-store' })
     if (response.ok) {
       const body = await response.json() as { mode?: unknown }
-      if (body.mode === 'connector') return '/api/dsh-dataops-im/identity/pending'
+      if (body.mode === 'connector') return prefix + 'api/dsh-dataops-im/identity/pending'
     }
   } catch {
     // admin 模式没有本地 auth 路由；继续走同源代理。
   }
-  return IM_BASE + '/identity/pending'
+  return imBase() + '/identity/pending'
 }
 
 /** 读取待绑定发送者；只返回脱敏展示所需字段和绑定输入的完整 senderId，不含 token。 */
@@ -296,7 +306,7 @@ export async function fetchPendingSenders(): Promise<ImPendingSenderResult> {
 
 /** 绑定/解绑一个用户的企微 userid；`wecomUserId=null` 表示解绑。 */
 export async function bindIdentityUser(userId: string, wecomUserId: string | null): Promise<ImIdentityUser> {
-  const { status, body } = await callAt<{ user: ImIdentityUser }>(IM_BASE + `/identity/users/${userId}`, {
+  const { status, body } = await callAt<{ user: ImIdentityUser }>(imBase() + `/identity/users/${userId}`, {
     method: 'PATCH',
     body: JSON.stringify({ wecomUserId }),
   })

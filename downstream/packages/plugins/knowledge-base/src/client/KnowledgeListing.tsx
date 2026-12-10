@@ -26,9 +26,9 @@ import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import { isFileDrag, planDrop, readDroppedFiles, summarizeDrop } from './useFileDrop.ts'
 import {
   FileTypeIcon,
-  IconFolderOpen16,
-  IconArchiveOutline20,
-  IconPlusOutlineRegular,
+  IconFolderOpenRegular,
+  IconPinFillRegular,
+  IconPinOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import styles from './KnowledgeListing.module.css'
 import { filterLevel, normaliseNeedle } from './listingFilter.ts'
@@ -494,7 +494,7 @@ export function KnowledgeListing(props: KnowledgeListingProps) {
       <span className={styles.entryGlyph} aria-hidden="true">
         {entry.isDir
           // The explorer draws a directory with the one folder glyph the host ships.
-          ? <IconFolderOpen16 size={14} />
+          ? <IconFolderOpenRegular size={14} />
           : <FileTypeIcon path={entry.name} size={14} />}
       </span>
       {/* Multi-select. Drawn only while a selection is live, so the ordinary tree
@@ -567,8 +567,8 @@ export function KnowledgeListing(props: KnowledgeListingProps) {
           }}
         >
           {props.unpinOnly === true || props.isPinned?.(entry.relPath) === true
-            ? <IconArchiveOutline20 size={14} />
-            : <IconPlusOutlineRegular size={14} />}
+            ? <IconPinFillRegular size={14} />
+            : <IconPinOutlineRegular size={14} />}
         </button>
       )}
     </div>
@@ -639,7 +639,7 @@ export function KnowledgeListing(props: KnowledgeListingProps) {
       >
         <span className={styles.cardGlyph} aria-hidden="true">
           {entry.isDir
-            ? <IconFolderOpen16 size={20} />
+            ? <IconFolderOpenRegular size={20} />
             : <FileTypeIcon path={entry.name} size={20} />}
         </span>
         <span className={styles.cardName}>{entry.name}</span>

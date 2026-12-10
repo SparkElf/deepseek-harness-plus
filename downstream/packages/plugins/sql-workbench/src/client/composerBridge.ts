@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * The session id of the conversation composer currently rendered.
  *

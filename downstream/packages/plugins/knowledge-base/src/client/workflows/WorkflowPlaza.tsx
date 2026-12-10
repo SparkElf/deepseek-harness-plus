@@ -935,7 +935,7 @@ function SubscribeDialog({ workflow, copy, deps, existing, onClose, onDone }: {
               }}
             />
             {intervalCheck !== undefined && !intervalCheck.ok ? (
-              <p className={styles.cronInvalid} data-kb-plaza-interval-error={(intervalCheck as { reason?: string }).reason}>
+              <p className={styles.cronInvalid} data-kb-plaza-interval-error={intervalCheck.reason}>
                 {copy.intervalInvalid(intervalSpec.min, intervalSpec.max)}
               </p>
             ) : null}

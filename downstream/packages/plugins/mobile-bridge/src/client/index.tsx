@@ -43,10 +43,7 @@ async function rpc<T>(method: string, args: Record<string, unknown>): Promise<T>
   })
   if (!response.ok) throw new Error(`RPC ${method} failed with HTTP ${response.status}`)
   const body = await response.json() as RpcResponse<T>
-  if (!body.result.ok) {
-    const failed = body.result as { error?: { message?: string } }
-    throw new Error(failed.error?.message ?? `RPC ${method} failed`)
-  }
+  if (!body.result.ok) throw new Error(body.result.error.message)
   return body.result.value
 }
 
@@ -186,11 +183,14 @@ export function apply(ctx: MobileBridgeClientContext): void {
     locale: LOCALE_NS,
   }, RevokedDeviceModal))
 
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
-    id: 'mobile-bridge',
-    order: 40,
-    label: () => ctx.locale.bind(LOCALE_NS)('nav'),
+  // The tunnel and paired-device card joins the official Remote connection panel
+  // through its additive extensions slot; Mobile Bridge no longer owns a
+  // standalone settings menu. The slot is declared by the base remote-connection
+  // plugin, and slots.inject waits for that declaration before registering.
+  ctx.slots.inject('settings.remoteConnection.extensions', () => ctx.slots.register({
+    name: 'settings.remoteConnection.extensions',
+    id: 'mobile-bridge.tunnel',
+    order: 100,
     locale: LOCALE_NS,
     inject: () => operations,
   }, MobileBridgeSection))

@@ -11,6 +11,7 @@
  */
 
 import type { GrantView } from '../api.ts'
+import { resolveActions } from './permissionRows.ts'
 
 /** One role as the overview shows it. */
 export interface RoleSummary {
@@ -32,9 +33,6 @@ const BUILT_IN_LABELS: Readonly<Record<string, { zh: string; en: string }>> = {
   'knowledge-dept-admin': { zh: '部门管理员', en: 'Department administrator' },
 }
 
-/** Actions in product order, so two renderings of the same grants agree. */
-const ACTION_ORDER = ['read', 'create', 'update', 'delete', 'all'] as const
-
 /**
  * Collapse raw action strings into the shortest describing list.
  *
@@ -42,14 +40,15 @@ const ACTION_ORDER = ['read', 'create', 'update', 'delete', 'all'] as const
  * the server already wrote, so it summarizes what is there rather than what a
  * request asked for.
  *
+ * The vocabulary is the one DataOps stores (`read`/`write`/`manage`), and the
+ * rule is the SAME `resolveActions` the permission rows use -- a badge that
+ * disagreed with the table below it would be worse than one consistently wrong.
+ *
  * @param actions - raw action strings.
- * @returns `['all']` when all four concrete actions are held, else the subset.
+ * @returns the concrete held words in display order; `all` expands to the full house.
  */
 export function summarizeRoleActions(actions: readonly string[]): string[] {
-  if (actions.includes('all')) return ['all']
-  const held = new Set(actions)
-  if (ACTION_ORDER.slice(0, 4).every(action => held.has(action))) return ['all']
-  return ACTION_ORDER.filter(action => held.has(action))
+  return resolveActions(actions).actions
 }
 
 /**

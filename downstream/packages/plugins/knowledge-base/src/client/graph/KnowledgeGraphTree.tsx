@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular,
-  IconChevronRightOutline14,
+  IconChevronRightOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   knowledgeGraphMatches,
@@ -28,6 +28,7 @@ import {
 import { OriginBadges } from './OriginBadges.tsx'
 import type { KnowledgeGraphLoadState } from './useKnowledgeGraph.ts'
 import { builtinFileIcon, builtinFolderIcon } from 'dsh-better-sidebar/src/client/file-icons.tsx'
+import { groupGraphTopics, hasSceneStructure, withoutArchivedScenes } from './graphGrouping.ts'
 import styles from './KnowledgeGraphTree.module.css'
 
 /** Props for the rail tree. */
@@ -95,7 +96,7 @@ function GraphFileGlyph() {
 function ExpandGlyph(props: { open: boolean }) {
   return props.open
     ? <IconChevronDownOutlineRegular size={12} />
-    : <IconChevronRightOutline14 size={12} />
+    : <IconChevronRightOutlineRegular size={12} />
 }
 
 /**
@@ -145,7 +146,7 @@ function TreeRow(props: {
   open?: boolean
   active?: boolean
   trailing?: string
-  /** Origin chips shown after the name, before the trailing count. */
+  /** Provenance chips shown after the name, before the trailing count. */
   badges?: ReactNode
   glyph: ReactNode
   onClick: () => void
@@ -191,13 +192,17 @@ function TreeRow(props: {
 export function KnowledgeGraphTree(props: KnowledgeGraphTreeProps) {
   const needle = props.filter.trim().toLowerCase()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  // Scene/type containers default OPEN; only a deliberate collapse closes one.
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
 
   const scopeViews = useMemo(() => props.state.tree.scopes.map(scope => ({
     ...scope,
     groups: scope.groups
       .map(group => ({
         ...group,
-        graphs: group.graphs.filter(graph => knowledgeGraphMatches(graph, needle)),
+        // Archived scenes are retired containers: hide them before grouping so
+        // neither a kg-scene row nor a flat topic row renders them.
+        graphs: group.graphs.map(withoutArchivedScenes).filter(graph => knowledgeGraphMatches(graph, needle)),
       }))
       .filter(group => group.graphs.length > 0),
   })), [props.state.tree, needle])
@@ -253,6 +258,14 @@ export function KnowledgeGraphTree(props: KnowledgeGraphTreeProps) {
       return next
     })
   }
+  const toggleGroup = (key: string): void => {
+    setCollapsedGroups((previous) => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
 
   const graphRow = (graph: KnowledgeGraphNode, depth: number, keyPrefix = ''): ReactNode => {
     const open = isOpen('graph:' + graph.id)
@@ -262,6 +275,23 @@ export function KnowledgeGraphTree(props: KnowledgeGraphTreeProps) {
     // of expanding a second tree of nodes that belong to real graphs.
     const computed = graph.computed === true
     const expandable = !computed && graph.topics.length > 0
+    // A graph with scene membership nests members under their scene container
+    // and groups the rest by type directory; other graphs keep the flat list.
+    const grouped = !computed && hasSceneStructure(graph.links)
+    const groups = grouped ? groupGraphTopics(graph.topics, graph.links) : []
+    const topicRow = (topic: KnowledgeGraphNode['topics'][number], rowDepth: number): ReactNode => (
+      <TreeRow
+        key={topic.id}
+        depth={rowDepth}
+        label={topic.title}
+        testId="kg-topic"
+        attrs={{ 'data-topic-id': topic.id }}
+        active={topic.id === props.activeTopicId}
+        badges={<OriginBadges compact origin={topic.origin} reviewStatus={topic.reviewStatus} authority={topic.authority} />}
+        glyph={builtinFileIcon('index.md', 14)}
+        onClick={() => { props.onSelectTopic(graph.id, topic.id) }}
+      />
+    )
     return (
       <div key={keyPrefix + graph.id}>
         <TreeRow
@@ -296,19 +326,45 @@ export function KnowledgeGraphTree(props: KnowledgeGraphTreeProps) {
         />
         {open && expandable && (
           <div>
-            {graph.topics.map(topic => (
-              <TreeRow
-                key={topic.id}
-                depth={depth + 1}
-                label={topic.title}
-                testId="kg-topic"
-                attrs={{ 'data-topic-id': topic.id }}
-                active={topic.id === props.activeTopicId}
-                badges={<OriginBadges compact origin={topic.origin} reviewStatus={topic.reviewStatus} authority={topic.authority} />}
-                glyph={builtinFileIcon('index.md', 14)}
-                onClick={() => { props.onSelectTopic(graph.id, topic.id) }}
-              />
-            ))}
+            {grouped
+              ? groups.map(group => {
+                // A selected MEMBER keeps its group open so the selection stays
+                // visible; the scene's own row collapses like the graph row does.
+                const memberSelected = group.members.some(member => member.id === props.activeTopicId)
+                const groupOpen = needle !== '' || memberSelected || !collapsedGroups.has(group.key)
+                return (
+                  <div key={group.key}>
+                    <TreeRow
+                      depth={depth + 1}
+                      label={group.label}
+                      testId={group.kind === 'scene' ? 'kg-scene' : 'kg-type-group'}
+                      attrs={group.kind === 'scene' && group.scene !== undefined
+                        ? { 'data-scene-id': group.scene.id }
+                        : { 'data-type-folder': group.key.slice('type:'.length) }}
+                      dir
+                      expandable
+                      open={groupOpen}
+                      trailing={String(group.members.length)}
+                      badges={group.scene === undefined ? undefined : (
+                        <OriginBadges compact origin={group.scene.origin} reviewStatus={group.scene.reviewStatus} authority={group.scene.authority} />
+                      )}
+                      glyph={builtinFolderIcon(14)}
+                      onClick={() => {
+                        if (group.kind === 'scene' && group.scene !== undefined) {
+                          const sceneActive = props.activeTopicId === group.scene.id
+                          if (sceneActive && groupOpen) { toggleGroup(group.key); return }
+                          props.onSelectTopic(graph.id, group.scene.id)
+                          if (!groupOpen) toggleGroup(group.key)
+                          return
+                        }
+                        toggleGroup(group.key)
+                      }}
+                    />
+                    {groupOpen && group.members.map(member => topicRow(member, depth + 2))}
+                  </div>
+                )
+              })
+              : graph.topics.map(topic => topicRow(topic, depth + 1))}
           </div>
         )}
       </div>
@@ -328,7 +384,7 @@ export function KnowledgeGraphTree(props: KnowledgeGraphTreeProps) {
           dir
           expandable
           open={open}
-          glyph={builtinFolderIcon(false, 14)}
+          glyph={builtinFolderIcon(14)}
           onClick={() => { toggle(key) }}
         />
         {open && (
@@ -385,7 +441,7 @@ export function KnowledgeGraphTree(props: KnowledgeGraphTreeProps) {
               dir
               expandable
               open={open}
-              glyph={builtinFolderIcon(false, 14)}
+              glyph={builtinFolderIcon(14)}
               onClick={() => { toggle(key) }}
             />
             {open && (

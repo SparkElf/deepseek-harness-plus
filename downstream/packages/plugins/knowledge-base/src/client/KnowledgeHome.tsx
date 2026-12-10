@@ -21,15 +21,15 @@ import { departmentPathLabels, folderLabelOf } from './departmentFolders.ts'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
-  IconFolderOpen16,
-  IconListPenOutline16,
+  IconFolderOpenOutlineRegular,
+  IconListPenOutlineRegular,
   IconPlusOutlineRegular,
-  IconRightUpOutline14,
+  IconRightUpOutlineRegular,
   Modal,
+  SegmentedTabs,
   Tag,
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import { SegmentedTabs } from './ui/SegmentedTabs'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import styles from './KnowledgeHome.module.css'
 import panelStyles from './KnowledgePanel.module.css'
@@ -123,6 +123,11 @@ export interface KnowledgeHomeProps {
    * surprise a colleague, so it is preferred over `global`.
    */
   callerId?: string
+  /**
+   * Personal edition: the destination tree prints only the caller's own content,
+   * flush at the top, and a create cannot escape the personal scope.
+   */
+  personalEdition?: boolean
   /** The caller's own department code, so the owner cell can name it instead of a slug. */
   departmentCode?: string
   /** The caller's own department name; the code stands in when this is absent. */
@@ -208,7 +213,7 @@ export interface KnowledgeHomeProps {
    * implementation below, so production behaviour is unchanged; do not use it as a hook
    * for new features.
    */
-  readHomeRows?: (mountPoint: string) => Promise<HomeRow[]>
+  readHomeRows?: (mountPoint: string, ownerPrefix?: string) => Promise<HomeRow[]>
   /**
    * Re-read trigger.
    *
@@ -236,10 +241,18 @@ export interface KnowledgeHomeProps {
  * alone yields an empty table no matter how many documents exist. Each bucket is one
  * directory deep, which is where a document sits, so the walk stops there instead of
  * turning a landing page into a full filesystem scan.
+ *
+ * The personal edition passes its owner segment (`personal/<callerId>`): the table
+ * then lists only that directory's documents, the same root rule the tree paints —
+ * everything outside the owner (global/department, other owners, root-level files)
+ * stays out, and the owner's own files sit one level below the bucket, which the
+ * generic bucket walk would never reach.
  * @param mountPoint - the knowledge root, absolute.
+ * @param ownerPrefix - the personal edition's owner segment, tree-relative; absent
+ *   on a team deployment, which keeps the three-bucket walk.
  * @returns Every document row the table shows, in bucket order.
  */
-async function loadHomeRows(mountPoint: string): Promise<HomeRow[]> {
+async function loadHomeRows(mountPoint: string, ownerPrefix?: string): Promise<HomeRow[]> {
   const listLevel = async (path: string): Promise<Array<{ relPath: string; name: string; isDir: boolean; mtimeMs?: number; hasMarkdown?: boolean }>> => {
     const response = await fetch(kbApiPath(KB_API.list), {
       method: 'POST',
@@ -253,6 +266,23 @@ async function loadHomeRows(mountPoint: string): Promise<HomeRow[]> {
     }>(response)
     return body.entries ?? []
   }
+  const toRows = (entries: Array<{ relPath: string; name: string; isDir: boolean; mtimeMs?: number; hasMarkdown?: boolean }>): HomeRow[] =>
+    entries.filter(entry => !entry.isDir).map(entry => ({
+      relPath: entry.relPath,
+      name: entry.name,
+      location: locationOf(entry.relPath),
+      ...(entry.mtimeMs === undefined ? {} : { mtimeMs: entry.mtimeMs }),
+      ...(entry.hasMarkdown === true ? { hasMarkdown: true } : {}),
+    }))
+  if (ownerPrefix !== undefined && ownerPrefix !== '') {
+    // An owner directory that does not exist yet is an empty table, not an error:
+    // a fresh personal deployment has no documents until the first one is created.
+    try {
+      return toRows(await listLevel(ownerPrefix))
+    } catch {
+      return []
+    }
+  }
   const root = await listLevel('')
   // A bucket that cannot be read must not hide the others; the tree reports per-row
   // readability, so this surface stays a convenience listing.
@@ -264,13 +294,7 @@ async function loadHomeRows(mountPoint: string): Promise<HomeRow[]> {
       return []
     }
   }))
-  return nested.flat().map(entry => ({
-    relPath: entry.relPath,
-    name: entry.name,
-    location: locationOf(entry.relPath),
-    ...(entry.mtimeMs === undefined ? {} : { mtimeMs: entry.mtimeMs }),
-    ...(entry.hasMarkdown === true ? { hasMarkdown: true } : {}),
-  }))
+  return toRows(nested.flat())
 }
 
 /** Whether a file is text (indexed) rather than a document (extracted). */
@@ -358,6 +382,25 @@ function formatStamp(mtimeMs: number | undefined, locale: string): string {
 function locationOf(relPath: string): string {
   const cut = relPath.lastIndexOf('/')
   return cut === -1 ? '—' : relPath.slice(0, cut)
+}
+
+/**
+ * The Location cell on the personal edition.
+ *
+ * The owner segment (`personal/<callerId>`) is hidden structure, exactly as the
+ * tree paints it: a document directly under the owner reads as the personal bucket
+ * itself, and a deeper one keeps its subfolder path under that label. The owner
+ * slug and the shared buckets never reach the cell.
+ * @param relPath - the document's tree-relative path, under the owner segment.
+ * @param ownerPrefix - the owner segment, tree-relative.
+ * @param personalLabel - the bucket's audience name, already localized.
+ * @returns The text the Location cell shows.
+ */
+function personalLocationOf(relPath: string, ownerPrefix: string, personalLabel: string): string {
+  const inner = relPath.startsWith(ownerPrefix + '/') ? relPath.slice(ownerPrefix.length + 1) : relPath
+  const cut = inner.lastIndexOf('/')
+  const dir = cut === -1 ? '' : inner.slice(0, cut)
+  return dir === '' ? personalLabel : personalLabel + '/' + dir
 }
 
 /** Props for the Share tab's single table. */
@@ -465,6 +508,16 @@ function ShareTable(props: ShareTableProps): ReactNode {
 export function KnowledgeHome(props: KnowledgeHomeProps) {
   const c = props.t
   const locale = props.locale ?? 'zh-CN'
+  /**
+   * The personal edition's owner segment, when the caller is known.
+   *
+   * One value drives the three personal-edition rules so they cannot drift: the
+   * loader reads only this directory, the visible set drops anything outside it,
+   * and the Location cell prints the bucket label instead of the owner slug.
+   */
+  const personalOwnerPrefix = props.personalEdition === true && props.callerId !== undefined && props.callerId !== ''
+    ? `personal/${props.callerId}`
+    : undefined
   const [rows, setRows] = useState<HomeRow[]>([])
   /** True while a file drag is over the table, so the surface shows it will accept it. */
   const [dropActive, setDropActive] = useState(false)
@@ -657,13 +710,13 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
       try {
         // The loader is injectable so a test can count re-reads; in production it is the
         // module-level implementation, so this call is the same work it always was.
-        const loaded = await (props.readHomeRows ?? loadHomeRows)(props.mountPoint)
+        const loaded = await (props.readHomeRows ?? loadHomeRows)(props.mountPoint, personalOwnerPrefix)
         setRows(loaded)
         setState('ready')
       } catch {
         setState('error')
       }
-    }, [props.mountPoint])
+    }, [props.mountPoint, personalOwnerPrefix])
 
   useEffect(() => { void read() }, [read, props.refreshTick, localTick])
 
@@ -834,11 +887,17 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
   const [docPage, setDocPage] = useState(1)
 
   const visible = useMemo(() => {
-    if (tab === 'recent') return [...rows].sort((a, b) => (b.mtimeMs ?? 0) - (a.mtimeMs ?? 0))
+    // The personal edition shows only the owner's own documents, whatever the
+    // loader returned: the same root rule the tree paints, applied here so an
+    // injected or stale row outside the owner can never surface a shared bucket.
+    const scoped = props.personalEdition === true
+      ? rows.filter(row => isInOwnPersonalFolder(row.relPath, props.callerId))
+      : rows
+    if (tab === 'recent') return [...scoped].sort((a, b) => (b.mtimeMs ?? 0) - (a.mtimeMs ?? 0))
     if (tab === 'starred') {
       // Order by modification time like `recent`, so the same set reads the same way
       // whichever tab the reader is on.
-      return rows
+      return scoped
         .filter(row => props.isFavorite?.(row.relPath) === true)
         .sort((a, b) => (b.mtimeMs ?? 0) - (a.mtimeMs ?? 0))
     }
@@ -853,13 +912,13 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
       // caller keeps seeing only their personal folder rather than a claim the
       // deployment cannot back.
       const mayManageShared = props.canManageGrants === true
-      return rows
+      return scoped
         .filter(row => isInOwnPersonalFolder(row.relPath, props.callerId)
           || (mayManageShared && bucketOfPath(row.relPath) !== 'personal'))
         .sort((a, b) => (b.mtimeMs ?? 0) - (a.mtimeMs ?? 0))
     }
     return []
-  }, [tab, rows, props.isFavorite, props.callerId, props.canManageGrants])
+  }, [tab, rows, props.isFavorite, props.callerId, props.canManageGrants, props.personalEdition])
 
   /**
    * The rows the table actually draws, one page at a time.
@@ -925,7 +984,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
       title: c('homeUploadTitle'),
       body: c('homeUploadBody'),
       tone: 'amber',
-      glyph: <IconRightUpOutline14 size={16} />,
+      glyph: <IconRightUpOutlineRegular size={16} />,
       items: [
         { label: c('cardItemUploadFile'), kind: 'upload-file' as const },
         { label: c('cardItemUploadFolder'), kind: 'upload-folder' as const },
@@ -939,7 +998,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
       // has no equivalent artwork, so it takes the product's own brand tone. That is
       // a substitution, not a copy of the reference.
       tone: 'deepseek',
-      glyph: <IconListPenOutline16 size={16} />,
+      glyph: <IconListPenOutlineRegular size={16} />,
       items: [{ label: c('cardItemOpenTemplates'), kind: 'open-templates' as const }],
     },
   ]
@@ -955,7 +1014,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
             Geometry follows the reference image, measured at
             `/root/projects/kb-notes/CARD-SPEC-VERIFIED-BY-KBUI.md`: a horizontal
             row, a 20.5 CSS px rounded colour plate, and the three parts vertically
-            centred. The stylesheet carries the per-value origin. */}
+            centred. The stylesheet carries the per-value provenance. */}
         {cards.map(card => (
           <div key={card.id} className={styles.cardSlot}>
             <button
@@ -1009,6 +1068,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
         defaultPath={defaultDestination(undefined, props.callerId)}
         root={props.mountPoint}
         callerId={props.callerId}
+        personalEdition={props.personalEdition}
         sessionId={props.sessionId}
         locale={props.locale}
         bucketLabels={props.bucketLabels}
@@ -1045,7 +1105,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
         />
       )}
 
-      <SegmentedTabs
+      <SegmentedTabs<HomeTab>
         items={[
           { value: 'recent', label: c('homeTabRecent'), id: 'kb-home-recent', panelId: 'kb-home-panel' },
           { value: 'mine', label: c('homeTabMine'), id: 'kb-home-mine', panelId: 'kb-home-panel' },
@@ -1098,7 +1158,9 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                   the surface (which is what the reported screenshot showed). */}
               <th className={styles.colTitle}>{c('homeColTitle')}</th>
               <th className={styles.colLocation}>{c('homeColLocation')}</th>
-              <th className={styles.colOwner}>{c('homeColOwner')}</th>
+              {/* Ownership is a team question: the personal edition has one operator,
+                  so the column carries no information and is not drawn. */}
+              {props.personalEdition !== true && <th className={styles.colOwner}>{c('homeColOwner')}</th>}
               <th className={styles.colTime}>{c('homeColCreated')}</th>
               <th className={styles.colTime}>{c('homeColOpened')}</th>
               <th className={styles.colStatus}>{c('homeColStatus')}</th>
@@ -1108,12 +1170,12 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
           <tbody>
             {state === 'loading' && (
               <tr className={styles.emptyRow}>
-                <td colSpan={7}>{c('loading')}</td>
+                <td colSpan={props.personalEdition === true ? 6 : 7}>{c('loading')}</td>
               </tr>
             )}
             {state === 'error' && (
               <tr className={styles.emptyRow}>
-                <td colSpan={7}>{c('unavailable')}</td>
+                <td colSpan={props.personalEdition === true ? 6 : 7}>{c('unavailable')}</td>
               </tr>
             )}
             {state === 'ready' && visible.length === 0 && (
@@ -1121,7 +1183,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                 {/* A starred tab with nothing in it is not an empty knowledge base; it
                     is "you have not starred anything yet". Saying the former would send
                     the reader looking for lost documents. */}
-                <td colSpan={7}>{tab === 'starred' ? c('homeStarredEmpty') : c('homeEmpty')}</td>
+                <td colSpan={props.personalEdition === true ? 6 : 7}>{tab === 'starred' ? c('homeStarredEmpty') : c('homeEmpty')}</td>
               </tr>
             )}
             {docPageRows.rows.map(row => (
@@ -1165,7 +1227,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                         is unreadable in the one place a reader needs to tell two
                         documents apart, so hovering has to reveal it. `portal` keeps the
                         bubble out of the table's own clipping. */}
-                    <Tooltip label={row.name} side="top">
+                    <Tooltip label={row.name} portal side="top" align="end">
                       <button
                         type="button"
                         className={styles.rowLink}
@@ -1185,27 +1247,34 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                     )}
                   </span>
                 </td>
-                <td className={styles.muted}>{locationOfPath(row.location)}</td>
+                <td className={styles.muted}>
+                  {personalOwnerPrefix !== undefined
+                    ? personalLocationOf(row.relPath, personalOwnerPrefix, props.bucketLabels?.['personal'] ?? c('bucketPersonal'))
+                    : locationOfPath(row.location)}
+                </td>
                 {/* Ownership follows the bucket the document sits in, not a guess
                     from its name: shared documents belong to everyone, a department
-                    folder to that department, and a personal folder to its owner. */}
-                <td>
-                  <Tag tone="quiet">
-                    {ownerLabelOf(
-                      row.relPath,
-                      {
-                        callerId: props.callerId,
-                        departmentCode: props.departmentCode,
-                        departmentName: props.departmentName,
-                      },
-                      {
-                        global: c('ownerGlobal'),
-                        self: c('ownerSelf'),
-                        unknown: row.relPath.startsWith('department/') ? c('bucketDepartment') : c('bucketPersonal'),
-                      },
-                    ).label}
-                  </Tag>
-                </td>
+                    folder to that department, and a personal folder to its owner.
+                    The personal edition draws no owner column at all. */}
+                {props.personalEdition !== true && (
+                  <td>
+                    <Tag tone="quiet">
+                      {ownerLabelOf(
+                        row.relPath,
+                        {
+                          callerId: props.callerId,
+                          departmentCode: props.departmentCode,
+                          departmentName: props.departmentName,
+                        },
+                        {
+                          global: c('ownerGlobal'),
+                          self: c('ownerSelf'),
+                          unknown: row.relPath.startsWith('department/') ? c('bucketDepartment') : c('bucketPersonal'),
+                        },
+                      ).label}
+                    </Tag>
+                  </td>
+                )}
                 <td className={styles.muted}>{formatStamp(row.mtimeMs, locale)}</td>
                 <td className={styles.muted}>{formatStamp(row.mtimeMs, locale)}</td>
                 <td>
@@ -1232,7 +1301,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                     invisible to a screen reader. */}
                 <td className={styles.actionsCell}>
                   <span className={styles.rowActions}>
-                    <Tooltip label={props.isFavorite?.(row.relPath) === true ? c('actionUnfavorite') : c('actionFavorite')} side="top">
+                    <Tooltip label={props.isFavorite?.(row.relPath) === true ? c('actionUnfavorite') : c('actionFavorite')} portal side="top">
                       <button
                         type="button"
                         className={props.isFavorite?.(row.relPath) === true ? styles.iconButtonOn : styles.iconButton}
@@ -1243,7 +1312,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                         {props.isFavorite?.(row.relPath) === true ? '★' : '☆'}
                       </button>
                     </Tooltip>
-                    <Tooltip label={c('actionShare')} side="top">
+                    <Tooltip label={c('actionShare')} portal side="top">
                       <button
                         type="button"
                         className={styles.iconButton}
@@ -1260,7 +1329,7 @@ export function KnowledgeHome(props: KnowledgeHomeProps) {
                         </svg>
                       </button>
                     </Tooltip>
-                    <Tooltip label={c('actionDelete')} side="top">
+                    <Tooltip label={c('actionDelete')} portal side="top">
                       <button
                         type="button"
                         className={styles.iconButtonDanger}

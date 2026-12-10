@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useEffect, useState } from 'react'
 import { VscAdd, VscArrowDown, VscArrowUp, VscChevronDown, VscChevronLeft, VscChevronRight, VscClearAll, VscClose, VscFilter, VscListOrdered } from 'react-icons/vsc'
 import type { CatalogColumn, ObjectPreviewRequest, PagedQueryResult, PreviewFilter, PreviewFilterLogic, PreviewFilterOperator, PreviewSort, QueryResult } from '../types.ts'

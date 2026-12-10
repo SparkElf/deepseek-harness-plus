@@ -5,10 +5,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_MEMORY_SETTINGS,
   MEMORY_CONSOLIDATION_INTERVAL_DEFAULT,
+  MEMORY_GIT_REMOTE_DEFAULT,
+  MEMORY_GUARDIAN_SUBAGENTS_DEFAULT,
   MEMORY_SETTINGS_FILE,
   MemorySettingsError,
   MemorySettingsStore,
   normalizeConsolidationInterval,
+  normalizeGitRemoteEnabled,
+  normalizeGuardianSubagents,
 } from '../src/memorySettings.ts'
 
 const roots: string[] = []
@@ -33,6 +37,8 @@ describe('MemorySettingsStore', () => {
       version: 2,
       memoryEnabled: false,
       consolidationIntervalMinutes: MEMORY_CONSOLIDATION_INTERVAL_DEFAULT,
+      guardianMaxSubagents: MEMORY_GUARDIAN_SUBAGENTS_DEFAULT,
+      gitRemoteEnabled: false,
     })
     expect(await store.read('u2')).toEqual({ ...DEFAULT_MEMORY_SETTINGS })
     expect(await store.isEnabled('u1')).toBe(false)
@@ -69,6 +75,8 @@ describe('MemorySettingsStore', () => {
       version: 2,
       memoryEnabled: false,
       consolidationIntervalMinutes: 60,
+      guardianMaxSubagents: 4,
+      gitRemoteEnabled: false,
     })
 
     // A second instance with the same administrator policy must read the
@@ -103,12 +111,16 @@ describe('MemorySettingsStore', () => {
       version: 2,
       memoryEnabled: true,
       consolidationIntervalMinutes: 60,
+      guardianMaxSubagents: 4,
+      gitRemoteEnabled: false,
     })
     expect(await store.read('u1')).toMatchObject({ memoryEnabled: true })
     expect(JSON.parse(await readFile(store.filePath('u1'), 'utf8'))).toEqual({
       version: 2,
       memoryEnabled: true,
       consolidationIntervalMinutes: 60,
+      guardianMaxSubagents: 4,
+      gitRemoteEnabled: false,
     })
 
     expect(await store.setConsolidationInterval('u1', 30)).toMatchObject({
@@ -166,6 +178,8 @@ describe('MemorySettingsStore', () => {
       version: 2,
       memoryEnabled: true,
       consolidationIntervalMinutes: 60,
+      guardianMaxSubagents: 4,
+      gitRemoteEnabled: false,
     })
 
     await writeFile(store.filePath('u1'), '{"memoryEnabled":false}', 'utf8')
@@ -219,5 +233,121 @@ describe('MemorySettingsStore', () => {
     const store = new MemorySettingsStore(usersRoot)
     await expect(store.setEnabled('u1', 'true' as never)).rejects.toThrow()
     await expect(store.save('u1', {})).rejects.toBeInstanceOf(MemorySettingsError)
+  })
+
+  it('accepts guardian subagent boundaries and rejects values outside the guard', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot)
+
+    expect(await store.save('u1', { guardianMaxSubagents: 1 })).toMatchObject({ guardianMaxSubagents: 1 })
+    expect(await store.save('u1', { guardianMaxSubagents: 8 })).toMatchObject({ guardianMaxSubagents: 8 })
+    for (const value of [0, 9, 4.5, Number.NaN, -1]) {
+      await expect(store.save('u1', { guardianMaxSubagents: value })).rejects.toBeInstanceOf(MemorySettingsError)
+    }
+    await expect(store.save('u1', { guardianMaxSubagents: '4' as never })).rejects.toBeInstanceOf(MemorySettingsError)
+    expect(normalizeGuardianSubagents(1)).toBe(1)
+    expect(normalizeGuardianSubagents(8)).toBe(8)
+    expect(() => normalizeGuardianSubagents(0)).toThrow(MemorySettingsError)
+    expect(() => normalizeGuardianSubagents(9)).toThrow(MemorySettingsError)
+  })
+
+  it('saves the guardian subagent limit without disturbing the switch or interval', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot)
+
+    await store.setEnabled('u1', true)
+    await store.setConsolidationInterval('u1', 30)
+    expect(await store.save('u1', { guardianMaxSubagents: 6 })).toEqual({
+      version: 2,
+      memoryEnabled: true,
+      consolidationIntervalMinutes: 30,
+      guardianMaxSubagents: 6,
+      gitRemoteEnabled: false,
+    })
+    // The switch and interval paths preserve a previously saved subagent limit.
+    expect(await store.setEnabled('u1', false)).toMatchObject({ guardianMaxSubagents: 6, memoryEnabled: false })
+    expect(await store.setConsolidationInterval('u1', 90)).toMatchObject({ guardianMaxSubagents: 6, consolidationIntervalMinutes: 90 })
+    expect(JSON.parse(await readFile(store.filePath('u1'), 'utf8'))).toMatchObject({ guardianMaxSubagents: 6 })
+  })
+
+  it('reads a legacy or malformed subagent limit leniently as the default', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot)
+    await mkdir(join(usersRoot, 'u1'), { recursive: true })
+
+    // A file written before the field existed falls back to the default.
+    await writeFile(store.filePath('u1'), '{"version":2,"memoryEnabled":true,"consolidationIntervalMinutes":30}', 'utf8')
+    expect(await store.read('u1')).toMatchObject({ memoryEnabled: true, guardianMaxSubagents: MEMORY_GUARDIAN_SUBAGENTS_DEFAULT })
+
+    // A malformed value never changes the remembered switch and falls back to the default.
+    await writeFile(store.filePath('u1'), '{"version":2,"memoryEnabled":true,"guardianMaxSubagents":"many"}', 'utf8')
+    expect(await store.read('u1')).toMatchObject({ memoryEnabled: true, guardianMaxSubagents: MEMORY_GUARDIAN_SUBAGENTS_DEFAULT })
+    await writeFile(store.filePath('u1'), '{"version":2,"memoryEnabled":false,"guardianMaxSubagents":99}', 'utf8')
+    expect(await store.read('u1')).toMatchObject({ memoryEnabled: false, guardianMaxSubagents: MEMORY_GUARDIAN_SUBAGENTS_DEFAULT })
+  })
+
+  it('defaults Git remote backup to off, even for an administrator first read', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot, { memoryEnabled: () => true })
+
+    expect(MEMORY_GIT_REMOTE_DEFAULT).toBe(false)
+    expect(await store.read('admin')).toMatchObject({ memoryEnabled: true, gitRemoteEnabled: false })
+    expect(await store.read('member')).toMatchObject({ gitRemoteEnabled: false })
+  })
+
+  it('round-trips the Git remote switch and preserves it across other saves', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot)
+
+    expect(await store.save('u1', { gitRemoteEnabled: true })).toEqual({
+      version: 2,
+      memoryEnabled: false,
+      consolidationIntervalMinutes: 60,
+      guardianMaxSubagents: 4,
+      gitRemoteEnabled: true,
+    })
+    // The switch, interval and subagent paths all preserve an explicit opt-in.
+    expect(await store.setEnabled('u1', true)).toMatchObject({ gitRemoteEnabled: true })
+    expect(await store.setConsolidationInterval('u1', 30)).toMatchObject({ gitRemoteEnabled: true })
+    expect(await store.save('u1', { guardianMaxSubagents: 2 })).toMatchObject({ gitRemoteEnabled: true })
+    expect(JSON.parse(await readFile(store.filePath('u1'), 'utf8'))).toMatchObject({ gitRemoteEnabled: true })
+
+    // An explicit false turns it back off and survives the other paths too.
+    expect(await store.save('u1', { gitRemoteEnabled: false })).toMatchObject({ gitRemoteEnabled: false })
+    expect(await store.setEnabled('u1', false)).toMatchObject({ gitRemoteEnabled: false })
+  })
+
+  it('rejects a non-boolean Git remote value without touching the file', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot)
+    await store.save('u1', { gitRemoteEnabled: true })
+
+    for (const value of ['true', 1, 0, null, Number.NaN]) {
+      await expect(store.save('u1', { gitRemoteEnabled: value as never })).rejects.toBeInstanceOf(MemorySettingsError)
+    }
+    expect(await store.read('u1')).toMatchObject({ gitRemoteEnabled: true })
+    expect(normalizeGitRemoteEnabled(true)).toBe(true)
+    expect(normalizeGitRemoteEnabled(false)).toBe(false)
+    expect(() => normalizeGitRemoteEnabled('yes')).toThrow(MemorySettingsError)
+  })
+
+  it('reads a legacy or malformed Git remote value as off, never as on', async () => {
+    const usersRoot = await tempUsersRoot()
+    const store = new MemorySettingsStore(usersRoot)
+    await mkdir(join(usersRoot, 'u1'), { recursive: true })
+
+    // A file written before the field existed stays off.
+    await writeFile(store.filePath('u1'), '{"version":2,"memoryEnabled":true,"consolidationIntervalMinutes":30}', 'utf8')
+    expect(await store.read('u1')).toMatchObject({ memoryEnabled: true, gitRemoteEnabled: false })
+
+    // A malformed value never enables pushing and never changes the switch.
+    for (const raw of ['"yes"', '1', 'null']) {
+      await writeFile(store.filePath('u1'), `{"version":2,"memoryEnabled":true,"gitRemoteEnabled":${raw}}`, 'utf8')
+      expect(await store.read('u1')).toMatchObject({ memoryEnabled: true, gitRemoteEnabled: false })
+    }
+
+    // An explicit true in a hand-written file is honored.
+    await writeFile(store.filePath('u1'), '{"version":2,"memoryEnabled":false,"gitRemoteEnabled":true}', 'utf8')
+    expect(await store.read('u1')).toMatchObject({ memoryEnabled: false, gitRemoteEnabled: true })
   })
 })

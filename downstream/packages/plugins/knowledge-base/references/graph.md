@@ -20,18 +20,20 @@
 当前图谱模型同时支持 graph-json（新建图谱默认用它）：
 
 ```text
-<scope>/.graphs/<graph-id>/graph.json          # 拓扑与元数据：nodes/edges + name/scope/visibility
+<scope>/.graphs/<graph-id>/graph.rl            # Relate 单文件图库：拓扑与元数据（nodes/edges + name/scope/visibility）
 <scope>/.graphs/<graph-id>/links/<edge-id>.md  # 可选的关系正文
 <scope>/<分类>/<文档>.md                       # 节点正文，仍是普通知识库文档
 ```
 
-- 节点属性（type/authority/origin/reviewStatus/tags）写在节点文档的 front matter，`graph.json` 只存 `{id,path}` 与边。
+- 节点属性（type/authority/origin/reviewStatus/tags）写在节点文档的 front matter，manifest 只存 `{id,path}` 与边。
+- 退役的 `graph.json` 只是未迁移图的读回退与导出格式；迁移/回滚/导出由操作员用
+  `scripts/migrate-graph-store.mjs` 执行（幂等、保留备份，宿主停止时运行），不要手写或手改它。
 - 图谱页把每个节点投影成一张卡片；空图谱也会出现在图谱树里，加上第一个节点后画布就有内容。
 - `.graphs/` 是隐藏目录，不要用文件树或 shell 直接编辑；新建用 `kg_add kind=graph`，改拓扑用 `kg_add` / `kg_set` / `kg_del`。
 
 ### 总图（三级 computed / read-only）
 
-`总图` 是**物化读模型**，不是磁盘上的 `graph.json`。它分三级，每个调用者按自己的范围看到：
+`总图` 是**物化读模型**，不是磁盘上的 manifest store。它分三级，每个调用者按自己的范围看到：
 
 ```text
 global/.graphs/__overview__/links.json              # 全局总图；共享
@@ -39,7 +41,7 @@ department/<chain>/.graphs/__overview__/links.json  # 部门总图；同部门�
 personal/<uid>/.graphs/__overview__/links.json      # 个人总图；按用户
 ```
 
-- 三级的源数据仍是各自的 `graph.json`；`__overview__` 目录下**没有** `graph.json`，只有跨图关系。
+- 三级的源数据仍是各自的 manifest store；`__overview__` 目录下**没有** manifest store，只有跨图关系（`links.json`）。
 - `kg_get {"graph":"总图"}` 默认解析到**个人总图**；要读其它级，用 `global/__overview__`、`department/__overview__`、`personal/__overview__`（也接受 `<级>/总图`）。
 - 每次返回该级的 `graphs[]` 图谱摘要、`nodes[]`（id 形如 `<graphId>:<nodeId>`，带 graphId/type/title/authority/reviewStatus/docPath）、
   `edges[]`（端点已重映射；跨图边 `crossGraph:true`）。
@@ -154,11 +156,11 @@ updated: 2026-10-31
 
 ### 新建图谱（graph-json）
 
-`.graphs/<id>/graph.json` 是当前图谱模型。新建图谱**不需要先有可见文件夹**，也不要手工拼路径或写 shell：
+`.graphs/<id>/graph.rl`（Relate）是当前图谱模型。新建图谱**不需要先有可见文件夹**，也不要手工拼路径或写 shell：
 
 1. `kg_add {"kind":"graph","scope":"personal","id":"nenghui-governance","name":"能汇制度图谱"}`
    返回完整 manifest 草稿（`schemaVersion/id/name/scope/visibility/nodes/edges`），此时不写盘。
-2. 把草稿给用户看；确认后同参数再加 `"confirm":true`，写入 `<scope>/.graphs/<id>/graph.json`。
+2. 把草稿给用户看；确认后同参数再加 `"confirm":true`，写入 `<scope>/.graphs/<id>/graph.rl`。
    写成功后图谱页/`kg_get` 概览立刻能看到它（`format: "graph-json"`）。
 3. 继续加内容：`kg_add {"graph":"personal/.graphs/nenghui-governance","kind":"node","id":"policy-1","path":"制度/采购制度.md","title":"采购制度","type":"policy"}`，
    同样是先草稿、再 `confirm:true`。节点正文是普通 `.md` 文档，图谱只记录 `{id,path}` 拓扑。
@@ -170,13 +172,13 @@ updated: 2026-10-31
 
 ### 六个剧本
 
-1. **新建图谱**：`kg_get` 总览里没有目标图谱（或 `kg_add` 报 `no readable graph matches`）→ `kg_add {kind:"graph"}` 草稿 → 用户确认 → `confirm:true` 建出 `.graphs/<id>/graph.json`。
+1. **新建图谱**：`kg_get` 总览里没有目标图谱（或 `kg_add` 报 `no readable graph matches`）→ `kg_add {kind:"graph"}` 草稿 → 用户确认 → `confirm:true` 建出 `.graphs/<id>/graph.rl`。
 2. **新建一条线**：`kg_get` 看当前图谱 → `kg_add {kind:"topic"}` 草稿 → 用户确认 → `confirm:true`。
 3. **接续**：`kg_get {graph,id}` 读卡与关系 → 更新正文/摘要 → `kg_set` 草稿 → 确认。
 4. **寻址**：`kg_get` 不带 id 看总览 → 按名称找 graph → `kg_get {graph,id}` 读一条线；不要用 `find`/`map` 另造工具。
 5. **沉淀**：把一次会话的结论写成文档（`kb_file_write` 到主题文件夹），再用 `kg_set` 更新卡摘要；图谱不复制文档内容。
 6. **复盘**：`kg_get` 总览 → 对每条线读 `kg_get {graph,id}` → 把 `status`/`depth` 调整回真实状态；`kg_del` 只移 `_trash`，不删。
-7. **跨图关联**：`kg_get {graph:"总图"}`（或 `global/__overview__` / `department/__overview__`）确认两个图谱都在该级贡献集合内且可读 → `kg_add {graph:"总图",kind:"edge",id,fromGraph,toGraph,from,to,type}` 草稿 → 用户确认 → `confirm:true`；不要为了跨图关系改任一图谱的 `graph.json`。
+7. **跨图关联**：`kg_get {graph:"总图"}`（或 `global/__overview__` / `department/__overview__`）确认两个图谱都在该级贡献集合内且可读 → `kg_add {graph:"总图",kind:"edge",id,fromGraph,toGraph,from,to,type}` 草稿 → 用户确认 → `confirm:true`；不要为了跨图关系改任一图谱的 manifest。
 
 ## 4. 扫历史会话（shell，不配工具）
 

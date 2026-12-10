@@ -19,6 +19,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import './guide-uniform.module.css'
 import { KnowledgeSettingsSection } from './KnowledgeSettingsSection.tsx'
 import type { KnowledgeSettingsInjected } from './KnowledgeSettingsSection.tsx'
 import { KnowledgePanel } from './KnowledgePanel.tsx'
@@ -33,6 +34,7 @@ import { workflowPlazaDeps, type ScheduleCatalogRow } from './workflows/deps.ts'
 import { subscriptionPrompt } from './workflows/subscribe.ts'
 import type { RawModelCatalog, WorkflowModelSelection } from './workflows/modelChoice.ts'
 import { findWorkflow } from './workflows/registry.ts'
+import { createSessionLauncher } from './sessionLauncher.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -122,19 +124,18 @@ const PANEL_ID = 'knowledge-base'
  *    to one Session, so it cannot answer "is this workflow already subscribed"; the
  *    catalog can, and it is also what the automation page itself renders from.
  *
+ * The create/send/open plumbing itself lives in {@link createSessionLauncher}, shared
+ * with the memory quick-config button so the two flows cannot drift apart.
+ *
  * @param ctx - client root context carrying `sessions` and `remote`.
  * @returns dependencies for {@link WorkflowPlaza}.
  */
 function createWorkflowPlazaDeps(ctx: ClientContext) {
-  const sessions = ctx.get('sessions') as unknown as
+  const launcher = createSessionLauncher(ctx)
+  // The plaza additionally reads a Session's own turn failure, which needs the
+  // snapshot face of the same `using` reference the launcher prompts through.
+  const sessions = ctx.get('sessions') as
     | {
-      create: (options?: { cwd?: string }) => Promise<string>
-      /**
-       * Retain one Session and run a callback against its reference. This is the only
-       * documented way to reach a Session's prompt face from another plugin: `scope()`
-       * returns the Agent context of an ALREADY OPENED session, and a just-created one
-       * is not in that map yet.
-       */
       using: <T>(
         id: string,
         options: { source: string },
@@ -142,7 +143,6 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
           readonly ready: Promise<unknown>
           readonly binding: {
             readonly session: {
-              prompt: (content: unknown[], mode: 'queue' | 'steer') => Promise<{ ok: boolean }>
               /** Turn state and the last agent error, so a failed attempt can name its cause. */
               getSnapshot: () => {
                 readonly lastAgentError: string | null
@@ -153,11 +153,7 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
           release: () => void
         }) => Promise<T>,
       ) => Promise<T>
-      open?: (id: string) => void
     }
-    | undefined
-  const uiWorkspace = ctx.get('uiWorkspace') as
-    | { openSession?: (sessionId: string) => void }
     | undefined
   const remote = ctx.get('remote') as
     | {
@@ -177,9 +173,9 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
   /** Same-origin call to the Host's workflow-plaza routes. */
   const callWorkflowRoute = async (method: string, body: Record<string, unknown> = {}): Promise<unknown> => {
     // Resolve against the document base so a deployment under a path prefix
-    // (the serves the DSH at /dsh/) keeps the plugin's Host routes.
+    // (the portal serves the DSH at /dsh/) keeps the plugin's Host routes.
     // A base without a trailing slash would resolve the relative URL against the
-    // parent path and drop the's `/dsh` prefix, so pin the trailing slash.
+    // parent path and drop the portal's `/dsh` prefix, so pin the trailing slash.
     const base = document.baseURI.endsWith('/') ? document.baseURI : `${document.baseURI}/`
     const response = await fetch(new URL(`knowledge-base/api/${method}`, base), {
       method: 'POST',
@@ -191,26 +187,8 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
   }
 
   return workflowPlazaDeps({
-    createSession: async (): Promise<string> => {
-      if (sessions === undefined) throw new Error('sessions service unavailable')
-      return sessions.create({})
-    },
-    sendPrompt: async (sessionId: string, text: string): Promise<boolean> => {
-      if (sessions === undefined) return false
-      // A newly created Session has no scope entry yet -- `scope(id)` reads a map that
-      // is only populated once the Session is opened -- so the prompt must go through
-      // `retain`, which starts (and awaits) that opening. `using` releases the
-      // reference even when the send throws.
-      try {
-        return await sessions.using(sessionId, { source: 'controllerOperation' }, async reference => {
-          await reference.ready
-          const result = await reference.binding.session.prompt([{ type: 'text', text }], 'queue')
-          return result.ok === true
-        })
-      } catch {
-        return false
-      }
-    },
+    createSession: launcher.createSession,
+    sendPrompt: launcher.sendPrompt,
     readCatalog: async () => {
       if (remote?.schedule === undefined) return { ok: false }
       return remote.schedule.catalog()
@@ -238,13 +216,7 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
         return undefined
       }
     },
-    // `sessions.open` is not a navigation API (it does not exist on the service);
-    // `uiWorkspace.openSession` is the UI action that switches the main area from a
-    // panel page to the Session's Conversation. Fall back only when uiWorkspace is
-    // absent, so a profile without it still closes the dialog after a subscription.
-    ...(uiWorkspace?.openSession === undefined
-      ? (sessions?.open === undefined ? {} : { openSession: (id: string) => { sessions.open?.(id) } })
-      : { openSession: (id: string) => { uiWorkspace.openSession?.(id) } }),
+    ...(launcher.openSession === undefined ? {} : { openSession: launcher.openSession }),
     ...(remote?.session === undefined
       ? {}
       : {

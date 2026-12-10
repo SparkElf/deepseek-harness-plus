@@ -98,7 +98,7 @@
     "plugins": [
       {
         "name": "@sparkelf/dsh-api-client",
-        "version": "0.5.3",
+        "version": "0.5.5",
         "path": "downstream/packages/plugins/api-client",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-api-client run build",
@@ -146,7 +146,7 @@
       },
       {
         "name": "@sparkelf/dsh-dataops-im",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "path": "downstream/packages/plugins/dataops-im",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-dataops-im run build",
@@ -154,7 +154,7 @@
       },
       {
         "name": "@sparkelf/dsh-dataops-integration",
-        "version": "0.1.4",
+        "version": "0.1.5",
         "path": "downstream/packages/plugins/dataops-integration",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-dataops-integration run build",
@@ -179,7 +179,7 @@
       },
       {
         "name": "@sparkelf/dsh-group-chat",
-        "version": "0.5.12",
+        "version": "0.5.13",
         "path": "downstream/packages/plugins/group-chat",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-group-chat run build",
@@ -187,7 +187,7 @@
       },
       {
         "name": "@sparkelf/dsh-kb-citation",
-        "version": "0.1.6",
+        "version": "0.1.7",
         "path": "downstream/packages/plugins/kb-citation",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-kb-citation run build",
@@ -195,7 +195,7 @@
       },
       {
         "name": "@sparkelf/dsh-knowledge-base",
-        "version": "0.6.3",
+        "version": "0.6.78",
         "path": "downstream/packages/plugins/knowledge-base",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-knowledge-base run build",
@@ -211,7 +211,7 @@
       },
       {
         "name": "@sparkelf/dsh-mobile-bridge",
-        "version": "0.2.18",
+        "version": "0.2.22",
         "path": "downstream/packages/plugins/mobile-bridge",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-mobile-bridge run build",
@@ -219,7 +219,7 @@
       },
       {
         "name": "@sparkelf/dsh-mobile-bridge-server",
-        "version": "0.2.8",
+        "version": "0.2.13",
         "path": "downstream/packages/plugins/mobile-bridge-server",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-mobile-bridge-server run build",
@@ -227,7 +227,7 @@
       },
       {
         "name": "@sparkelf/dsh-ocr",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "path": "downstream/packages/plugins/ocr",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-ocr run build",
@@ -235,7 +235,7 @@
       },
       {
         "name": "@sparkelf/dsh-office-viewer-fonts",
-        "version": "0.1.9",
+        "version": "0.1.10",
         "path": "downstream/packages/plugins/office-viewer-fonts",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-office-viewer-fonts run build",
@@ -243,7 +243,7 @@
       },
       {
         "name": "@sparkelf/dsh-officecli",
-        "version": "0.2.3",
+        "version": "0.3.3",
         "path": "downstream/packages/plugins/officecli",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-officecli run build",
@@ -284,7 +284,7 @@
       },
       {
         "name": "@sparkelf/dsh-ssh-manager",
-        "version": "0.7.5",
+        "version": "0.7.6",
         "path": "downstream/packages/plugins/ssh-manager",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-ssh-manager run build",
@@ -292,7 +292,7 @@
       },
       {
         "name": "@sparkelf/dsh-task-bus",
-        "version": "0.2.1",
+        "version": "0.2.2",
         "path": "downstream/packages/plugins/task-bus",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-task-bus run build",
@@ -313,6 +313,46 @@
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-right-bg-anim run build",
         "note": "promoted from the standalone dsh-right-bg-anim npm package; no package test script"
+      },
+      {
+        "name": "@sparkelf/dsh-data-insight",
+        "version": "0.1.4",
+        "path": "downstream/packages/plugins/data-insight",
+        "status": "migrated",
+        "build": "pnpm --filter @sparkelf/dsh-data-insight run build",
+        "test": "pnpm --filter @sparkelf/dsh-data-insight run test"
+      },
+      {
+        "name": "@sparkelf/dsh-dolphinscheduler",
+        "version": "0.1.1",
+        "path": "downstream/packages/plugins/dolphinscheduler",
+        "status": "migrated",
+        "build": "pnpm --filter @sparkelf/dsh-dolphinscheduler run build",
+        "test": "pnpm --filter @sparkelf/dsh-dolphinscheduler run test"
+      },
+      {
+        "name": "@sparkelf/dsh-frontend-dev",
+        "version": "0.1.2",
+        "path": "downstream/packages/plugins/frontend-dev-skills",
+        "status": "migrated",
+        "build": "pnpm --filter @sparkelf/dsh-frontend-dev run build",
+        "test": "pnpm --filter @sparkelf/dsh-frontend-dev run test"
+      },
+      {
+        "name": "@sparkelf/dsh-proactive-agent",
+        "version": "0.1.8",
+        "path": "downstream/packages/plugins/proactive-agent",
+        "status": "migrated",
+        "build": "pnpm --filter @sparkelf/dsh-proactive-agent run build",
+        "test": "pnpm --filter @sparkelf/dsh-proactive-agent run test"
+      },
+      {
+        "name": "@sparkelf/dsh-system-patrol",
+        "version": "0.1.0",
+        "path": "downstream/packages/plugins/system-patrol",
+        "status": "migrated",
+        "build": "pnpm --filter @sparkelf/dsh-system-patrol run build",
+        "test": "pnpm --filter @sparkelf/dsh-system-patrol run test"
       }
     ],
     "forks": [
@@ -353,9 +393,9 @@
   "localPackages": {
     "@sparkelf/dsh-api-client": {
       "path": "downstream/packages/plugins/api-client",
-      "version": "0.5.3",
+      "version": "0.5.5",
       "profileSpec": "0.5.3",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-artifact-app": {
@@ -395,14 +435,14 @@
     },
     "@sparkelf/dsh-dataops-im": {
       "path": "downstream/packages/plugins/dataops-im",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "profileSpec": "0.1.2",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-dataops-integration": {
       "path": "downstream/packages/plugins/dataops-integration",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "profileSpec": null,
       "profilePinStatus": "not-in-profile",
       "override": "enabled"
@@ -423,23 +463,23 @@
     },
     "@sparkelf/dsh-group-chat": {
       "path": "downstream/packages/plugins/group-chat",
-      "version": "0.5.12",
+      "version": "0.5.13",
       "profileSpec": "0.5.12",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-kb-citation": {
       "path": "downstream/packages/plugins/kb-citation",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "profileSpec": "0.1.6",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-knowledge-base": {
       "path": "downstream/packages/plugins/knowledge-base",
-      "version": "0.6.3",
+      "version": "0.6.78",
       "profileSpec": "0.6.3",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-mineru": {
@@ -451,37 +491,37 @@
     },
     "@sparkelf/dsh-mobile-bridge": {
       "path": "downstream/packages/plugins/mobile-bridge",
-      "version": "0.2.18",
+      "version": "0.2.22",
       "profileSpec": "0.2.18",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-mobile-bridge-server": {
       "path": "downstream/packages/plugins/mobile-bridge-server",
-      "version": "0.2.8",
+      "version": "0.2.13",
       "profileSpec": null,
       "profilePinStatus": "not-in-profile",
       "override": "enabled"
     },
     "@sparkelf/dsh-ocr": {
       "path": "downstream/packages/plugins/ocr",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "profileSpec": "0.1.0",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-office-viewer-fonts": {
       "path": "downstream/packages/plugins/office-viewer-fonts",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "profileSpec": "0.1.9",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-officecli": {
       "path": "downstream/packages/plugins/officecli",
-      "version": "0.2.3",
+      "version": "0.3.3",
       "profileSpec": "0.2.3",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-plugin-ping": {
@@ -514,16 +554,16 @@
     },
     "@sparkelf/dsh-ssh-manager": {
       "path": "downstream/packages/plugins/ssh-manager",
-      "version": "0.7.5",
+      "version": "0.7.6",
       "profileSpec": "0.7.5",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-task-bus": {
       "path": "downstream/packages/plugins/task-bus",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "profileSpec": "0.2.1",
-      "profilePinStatus": "exact",
+      "profilePinStatus": "mismatch",
       "override": "enabled"
     },
     "@sparkelf/dsh-workbench-vault": {
@@ -561,6 +601,41 @@
       "version": "1.1.0",
       "profileSpec": "1.1.0",
       "profilePinStatus": "exact",
+      "override": "enabled"
+    },
+    "@sparkelf/dsh-data-insight": {
+      "path": "downstream/packages/plugins/data-insight",
+      "version": "0.1.4",
+      "profileSpec": null,
+      "profilePinStatus": "not-in-profile",
+      "override": "enabled"
+    },
+    "@sparkelf/dsh-dolphinscheduler": {
+      "path": "downstream/packages/plugins/dolphinscheduler",
+      "version": "0.1.1",
+      "profileSpec": null,
+      "profilePinStatus": "not-in-profile",
+      "override": "enabled"
+    },
+    "@sparkelf/dsh-frontend-dev": {
+      "path": "downstream/packages/plugins/frontend-dev-skills",
+      "version": "0.1.2",
+      "profileSpec": null,
+      "profilePinStatus": "not-in-profile",
+      "override": "enabled"
+    },
+    "@sparkelf/dsh-proactive-agent": {
+      "path": "downstream/packages/plugins/proactive-agent",
+      "version": "0.1.8",
+      "profileSpec": null,
+      "profilePinStatus": "not-in-profile",
+      "override": "enabled"
+    },
+    "@sparkelf/dsh-system-patrol": {
+      "path": "downstream/packages/plugins/system-patrol",
+      "version": "0.1.0",
+      "profileSpec": null,
+      "profilePinStatus": "not-in-profile",
       "override": "enabled"
     }
   },

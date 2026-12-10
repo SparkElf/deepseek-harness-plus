@@ -1,5 +1,5 @@
 /**
- * The redline / origin decision matrix.
+ * The redline / provenance decision matrix.
  *
  * These assertions are the backend contract, not a UI behaviour test: the browser
  * never gets to be the only guard, so the deny cases are named explicitly and each
@@ -400,7 +400,7 @@ describe('runtimeInjectionTags', () => {
     })
   })
 
-  it('falls back to human origin for legacy nodes without an origin field', () => {
+  it('falls back to human origin for legacy nodes without provenance', () => {
     expect(runtimeInjectionTags({ authority: 'advisory' })).toEqual({
       authorityTag: '建议',
       originTag: '人工',

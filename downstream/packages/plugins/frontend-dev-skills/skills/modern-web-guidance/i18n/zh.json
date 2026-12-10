@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "sourceHash": "13bff1798cbaf2e9448f589acfd86e2739bac080",
+    "model": "authored",
+    "translatedAt": "2026-12-07T05:30:00.000Z"
+  },
+  "title": "现代 Web 最佳实践",
+  "description": "所有 HTML/CSS/客户端 JS 任务开始前必须先检索现代 Web 最佳实践，不要跳过——Web API 演进快，训练权重里有过时模式。立即触发：弹窗/对话框/气泡、表格、暗色模式、锚点定位、容器查询、视图过渡、滚动驱动动画、表单与校验、自动填充、无障碍、自定义选择器、滚动条、CWV（LCP/INP/CLS）、content-visibility、图片优化、安全、passkey、HTML 净化、Web Components、日期/时区、内置 AI、WebAssembly 等。后端（SQL/ORM/API 路由）、基建脚本（CI/CD/Docker/Python/Go/Git）与工具类琐碎改动（Vite/tsconfig/ESLint/测试/改名）不触发。npx search/retrieve 工作流；离线时回退到随包 214 篇 guides。",
+  "summary": "检索现代 Web 平台最佳实践指南（214 条，离线可用）"
+}

@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-ocr",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Document text recognition (OCR) over a shared MinerU service. Ships a skill, a host half that registers it and relays the shared address, and a settings panel where a super administrator distributes that address to every member.",
   "type": "module",
   "main": "./lib/index.js",
@@ -80,6 +80,7 @@
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
   },
+  "author": "SparkElf",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",

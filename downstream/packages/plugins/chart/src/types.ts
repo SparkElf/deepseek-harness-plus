@@ -4,7 +4,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 /** Model-facing arguments accepted by `render_chart`. */
 export interface RenderChartArgs {
-  /** Opaque source reference for the one chart-ready query result used to build the option. */
+  /** Opaque provenance for the one chart-ready query result used to build the option. */
   sourceResultRef: string
   /** Complete JSON-serializable ECharts option, including the data required for replay. */
   option: JsonValue

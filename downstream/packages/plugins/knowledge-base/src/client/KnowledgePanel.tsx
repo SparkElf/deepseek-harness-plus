@@ -18,15 +18,15 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Brain } from 'lucide-react'
 import {
-  IconCheckOutline16,
+  IconCheckOutlineRegular,
   IconChevronDownOutlineRegular,
-  IconChevronUpOutline14,
-  IconLightOutline16,
-  IconPanelLeftOutline16,
+  IconChevronUpOutlineRegular,
+  IconPanelLeftOutlineRegular,
   IconPlusOutlineRegular,
   IconSearchOutlineRegular,
-  IconSettingsOutline16,
+  IconSlidersTwoOutlineRegular,
   Input,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { KB_API, kbApiPath, readKnowledgeJson, type KnowledgeConfigView, type KnowledgeStatusView } from '../api.ts'
@@ -70,6 +70,7 @@ import { KnowledgeMenuBrand, sectionGlyph } from './MenuGlyphs.tsx'
 import { KnowledgeAudit } from './KnowledgeAudit.tsx'
 import { KnowledgeSettings } from './KnowledgeSettings.tsx'
 import { KnowledgeMemory, type MemoryEntryView } from './KnowledgeMemory.tsx'
+import { createSessionLauncher, type SessionLauncherContext } from './sessionLauncher.ts'
 import { KnowledgeSearch, useKnowledgeSearch } from './KnowledgeSearch.tsx'
 import { KB_DRAG_MIME, KnowledgeListing } from './KnowledgeListing.tsx'
 import { KnowledgeProgressPopover } from './KnowledgeProgressPopover.tsx'
@@ -103,10 +104,8 @@ import { KnowledgeFileTree } from './KnowledgeFileTree.tsx'
 import { KnowledgeFilePreview } from './KnowledgeFilePreview.tsx'
 import { KnowledgeReferencePicker } from './KnowledgeReferencePicker.tsx'
 import { KnowledgeSelectionBar } from './KnowledgeSelectionBar.tsx'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
 import styles from './KnowledgePanel.module.css'
-import { Menu } from './ui/Menu'
-import { MenuItemButton } from './ui/MenuItemButton'
 import listingStyles from './KnowledgeListing.module.css'
 
 /**
@@ -697,6 +696,15 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
   const search = useKnowledgeSearch(state.kind === 'ready' ? state.config.mountPoint : '')
 
   /**
+   * Personal edition: no DataOps backend is configured, so the tree belongs to one
+   * operator and prints only their personal content, flush at the top.
+   *
+   * `backendConfigured` is the Host's own answer (`isTeamDeployment`), not a client
+   * guess from the storage mode: a team deployment may also store locally.
+   */
+  const personalEdition = state.kind === 'ready' && state.config.backendConfigured === false
+
+  /**
    * Whether the Host verified that this caller may manage grants.
    *
    * Read from the status the Host sent, never computed here: the permission is the
@@ -716,7 +724,11 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
   // the tree may see and manage their own memory page.
   const canSeeMemory = permissionKeys === undefined || hasPermission('kb:file:read')
   const canSeeTrash = permissionKeys === undefined || hasPermission('kb:file:delete')
-  const canSeeAudit = permissionKeys === undefined || hasPermission('kb:audit:read')
+  // Audit is a team-management surface: the personal edition has no review loop
+  // and no trail to administer, so the rail omits it and the refusal effect below
+  // resets a selection that predates the edition answer. The Host routes keep
+  // their own authorization; hiding the row is presentation, not the boundary.
+  const canSeeAudit = !personalEdition && (permissionKeys === undefined || hasPermission('kb:audit:read'))
   const canSeeSettings = permissionKeys === undefined || hasPermission('kb:config:manage')
     && (permissionKeys === undefined || hasPermission('kb:grant:manage'))
 
@@ -1283,7 +1295,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
               })
             }}
           >
-            <IconPanelLeftOutline16 size={16} />
+            <IconPanelLeftOutlineRegular size={16} />
           </KnowledgeIconButton>
         </div>
         {/* The search field, above the menu rows rather than among them: it takes
@@ -1344,7 +1356,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
               >
                 <span className={styles.menuGlyph}>
                   {section.kind === 'memory'
-                    ? <IconLightOutline16 size={16} />
+                    ? <Brain size={16} strokeWidth={1.5} />
                     : sectionGlyph(section.kind)}
                 </span>
                 {!folded && <span className={styles.menuLabel}>{t(section.key)}</span>}
@@ -1423,7 +1435,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
                     onClick={() => { setPinnedOpen(current => !current) }}
                   >
                     {pinnedOpen
-                      ? <IconChevronUpOutline14 size={16} />
+                      ? <IconChevronUpOutlineRegular size={16} />
                       : <IconChevronDownOutlineRegular size={16} />}
                   </KnowledgeIconButton>
                 )}
@@ -1484,8 +1496,8 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
                       carries the same number of 28px buttons.
 
                       The old view-mode switcher also lived here; the reader does not switch
-                      views, so it is gone. `useViewMode` is still read (see below) so a
-                      preference already stored keeps applying. */}
+                      views, so it is gone. This build fixes the view to the explorer
+                      (the `viewMode` constant below); no stored preference is read. */}
                   <Menu
                     open={sortMenuOpen}
                     anchor={(
@@ -1494,18 +1506,18 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
                         pressed={sortMenuOpen}
                         onClick={() => { setSortMenuOpen(current => !current) }}
                       >
-                        <IconSettingsOutline16 size={16} />
+                        <IconSlidersTwoOutlineRegular size={16} />
                       </KnowledgeIconButton>
                     )}
                     onClose={() => { setSortMenuOpen(false) }}
-
+                    align="end"
                   >
                     <span className={styles.menuGroupLabel}>{t('sortHeading')}</span>
                     {TREE_SORT_KEYS.map(key => (
                       <MenuItemButton
                         key={key}
                         icon={sort.key === key
-                          ? <IconCheckOutline16 size={16} />
+                          ? <IconCheckOutlineRegular size={16} />
                           : <span />}
                         onSelect={() => {
                           sort.setKey(key)
@@ -1525,7 +1537,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
                     <span className={styles.menuGroupLabel}>{t('filterHeading')}</span>
                     <MenuItemButton
                       icon={filterOpen || activeFilter !== ''
-                        ? <IconCheckOutline16 size={16} />
+                        ? <IconCheckOutlineRegular size={16} />
                         : <span />}
                       onSelect={() => {
                         // The behaviour the first slider had on click, now a row in the
@@ -1684,6 +1696,8 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
                     // (`personal/<uid>/<file>`). Without it every extraction of a personal
                     // document answered 404 "no such file" for a file that was right there.
                     callerId={callerId}
+                    // Personal edition: only the caller's own content, top-level.
+                    personalEdition={personalEdition}
                     // A manual extraction is the one case the progress panel cannot see
                     // coming: it polls only while it already knows about pending work.
                     onExtractionQueued={noteExtractionRequested}
@@ -1970,6 +1984,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
                 // Where a create lands when the reader has not opened a directory:
                 // their own personal bucket rather than the shared one.
                 callerId={state.kind === 'ready' ? state.status.caller?.userId : undefined}
+                personalEdition={personalEdition}
                 departmentCode={state.kind === 'ready' ? state.status.caller?.departmentCode : undefined}
                 departmentName={state.kind === 'ready' ? state.status.caller?.departmentName : undefined}
                 // The one per-caller permission answer this client has: it decides
@@ -1981,6 +1996,10 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
               <KnowledgeMemory
                 t={t}
                 {...(props.locale === undefined ? {} : { locale: props.locale })}
+                // The quick-config button opens a guiding conversation through the
+                // same session plumbing the workflow plaza uses; a context without
+                // the services reports the refusal on click instead of hiding the button.
+                quickConfig={createSessionLauncher(props.ctx as SessionLauncherContext | undefined)}
                 onOpenSource={(entry: MemoryEntryView) => {
                   const sessionId = entry.source?.sessionId ?? entry.sourceRefs?.[0]?.sessionId
                   if (sessionId === undefined || sessionId === '') return

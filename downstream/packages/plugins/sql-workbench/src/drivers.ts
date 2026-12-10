@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { basename } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import mysql from 'mysql2/promise'

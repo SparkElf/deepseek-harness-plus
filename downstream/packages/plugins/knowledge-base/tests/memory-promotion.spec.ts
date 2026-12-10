@@ -25,6 +25,7 @@ import {
   handleMemoryPromotionRoute,
   type MemoryPromotionMethod,
 } from '../src/memoryPromotionRoutes.ts'
+import { exportGraphJson } from '../src/graphStore.ts'
 
 const roots: string[] = []
 
@@ -250,10 +251,9 @@ describe('memory.promote', () => {
     expect(doc).toContain('reviewStatus: approved')
     expect(doc).toContain('触发条件：指标与源表不一致')
 
-    const graph = JSON.parse(await readFile(
-      join(f.actualRoot, 'global', '.graphs', 'shared-memory', 'graph.json'),
-      'utf8',
-    )) as { scope: string; visibility: string; nodes: Array<{ id: string; path: string }> }
+    const graph = JSON.parse((await exportGraphJson(
+      join(f.actualRoot, 'global', '.graphs', 'shared-memory'),
+    ))!) as { scope: string; visibility: string; nodes: Array<{ id: string; path: string }> }
     expect(graph).toMatchObject({ scope: 'global', visibility: 'global' })
     expect(graph.nodes).toContainEqual({ id: `mem-${records[0]!.id}`, path: `记忆共享/${records[0]!.id}.md` })
   })
@@ -359,10 +359,9 @@ describe('memory.review-promotion', () => {
       globalAdmin(),
     )))
     expect(approved.map(item => item.status)).toEqual([200, 200])
-    const graph = JSON.parse(await readFile(
-      join(f.actualRoot, 'department', 'dept-a', '.graphs', 'shared-memory', 'graph.json'),
-      'utf8',
-    )) as { nodes: Array<{ id: string; path: string }> }
+    const graph = JSON.parse((await exportGraphJson(
+      join(f.actualRoot, 'department', 'dept-a', '.graphs', 'shared-memory'),
+    ))!) as { nodes: Array<{ id: string; path: string }> }
     expect(graph.nodes).toHaveLength(2)
     expect(graph.nodes.map(node => node.path).sort()).toEqual(
       ids.map(id => `记忆共享/${id}.md`).sort(),

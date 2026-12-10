@@ -32,6 +32,8 @@ class FakeGuardianHost implements GuardianSessionHost {
   resumeFails = false
   nextSessionId = 'session-guardian-1'
   findByTitleResult: string | undefined
+  composedPresetResult: string | undefined
+  readonly resumedPresets: Array<string | undefined> = []
 
   constructor(usersRoot: string) {
     this.usersRoot = usersRoot
@@ -39,6 +41,10 @@ class FakeGuardianHost implements GuardianSessionHost {
 
   getAgent(sessionId: string): GuardianAgentRef | undefined {
     return this.agents.get(sessionId)
+  }
+
+  composedPreset(): string | undefined {
+    return this.composedPresetResult
   }
 
   async createAgent(input: CreateGuardianAgentInput): Promise<GuardianAgentRef> {
@@ -49,8 +55,9 @@ class FakeGuardianHost implements GuardianSessionHost {
     return agent
   }
 
-  async resumeAgent(input: { sessionId: string }): Promise<GuardianAgentRef> {
+  async resumeAgent(input: { sessionId: string; cwd?: string; agentPreset?: string }): Promise<GuardianAgentRef> {
     this.resumed.push(input.sessionId)
+    this.resumedPresets.push(input.agentPreset)
     if (this.resumeFails) throw new Error('session persistence was deleted')
     const agent: GuardianAgentRef = { id: input.sessionId, status: 'idle' }
     this.agents.set(input.sessionId, agent)
@@ -152,7 +159,8 @@ describe('resolveOrCreateGuardian / sendToGuardian', () => {
       created: true,
     })
 
-    // Exactly one session was created, with no agent preset in the seam input.
+    // Exactly one session was created; the fake host publishes no composition, so
+    // the seam input carries no agentPreset (the real host joins its preset).
     expect(host.created).toEqual([{
       sessionId: 'session-guardian-1',
       cwd: '/workspace',
@@ -213,6 +221,34 @@ describe('resolveOrCreateGuardian / sendToGuardian', () => {
     expect(host.resumed).toEqual(['session-titled'])
     expect(host.created).toEqual([])
     expect((await new GuardianSessionStore(root).read('u1'))?.sessionId).toBe('session-titled')
+  })
+
+  it('joins the host preset composition when creating the guardian', async () => {
+    host.composedPresetResult = 'standard'
+    const result = await sendToGuardian(host, 'u1', { reason: 'idle', sessionId: 'session-a' })
+    expect(result.created).toBe(true)
+    expect(host.created[0]?.agentPreset).toBe('standard')
+  })
+
+  it('joins the host preset composition when resuming a persisted guardian', async () => {
+    await new GuardianSessionStore(root).write(state('u1', 'session-existing'))
+    host.composedPresetResult = 'standard'
+    await sendToGuardian(host, 'u1', { reason: 'manual' })
+    expect(host.resumed).toEqual(['session-existing'])
+    expect(host.resumedPresets).toEqual(['standard'])
+  })
+
+  it('joins the host preset composition when adopting a title match', async () => {
+    host.findByTitleResult = 'session-titled'
+    host.composedPresetResult = 'standard'
+    await sendToGuardian(host, 'u1', { reason: 'compaction', sessionId: 'session-a' })
+    expect(host.resumedPresets).toEqual(['standard'])
+  })
+
+  it('omits agentPreset when the host publishes no composition', async () => {
+    const result = await sendToGuardian(host, 'u1', { reason: 'idle', sessionId: 'session-a' })
+    expect(result.created).toBe(true)
+    expect(host.created[0]).not.toHaveProperty('agentPreset')
   })
 
   it('single-flights concurrent first messages so only one guardian is created', async () => {

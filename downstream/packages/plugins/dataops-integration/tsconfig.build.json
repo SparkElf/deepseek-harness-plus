@@ -9,13 +9,10 @@
     "outDir": "lib/types",
     "jsx": "react-jsx",
     "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
+      "ES2022"
     ],
     "types": [
-      "node",
-      "react"
+      "node"
     ],
     "composite": false,
     "incremental": false,
@@ -32,11 +29,9 @@
     "noImplicitOverride": false
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx"
+    "src/**/*.ts"
   ],
   "exclude": [
-    "src/**/*.spec.ts",
-    "src/**/*.spec.tsx"
+    "src/**/*.spec.ts"
   ]
 }

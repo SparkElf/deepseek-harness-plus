@@ -1,5 +1,5 @@
 /**
- * The origin badges must be readable without a browser.
+ * The provenance badges must be readable without a browser.
  *
  * The assertions below use `react-dom/server` on purpose: the badge is a pure
  * presentational mapping, so its visible text, tooltip and accessible name can be
@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { OriginBadges, originBadgeItems } from '../src/client/graph/OriginBadges.tsx'
 
 describe('originBadgeItems', () => {
-  it('returns nothing when no origin field is present', () => {
+  it('returns nothing when no provenance field is present', () => {
     expect(originBadgeItems({})).toEqual([])
     expect(originBadgeItems({ origin: 'human', reviewStatus: 'draft', authority: 'advisory' })).toEqual([])
   })
@@ -37,7 +37,7 @@ describe('originBadgeItems', () => {
 })
 
 describe('OriginBadges server render', () => {
-  it('renders nothing for a legacy row with no origin fields', () => {
+  it('renders nothing for a legacy row with no provenance fields', () => {
     expect(renderToStaticMarkup(<OriginBadges />)).toBe('')
     expect(renderToStaticMarkup(<OriginBadges origin="human" reviewStatus="draft" authority="advisory" />)).toBe('')
   })

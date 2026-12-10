@@ -9,8 +9,16 @@
  * @module @sparkelf/dsh-group-chat/client/api
  */
 
-/** The Host route registered by this plugin's own Host half. */
-export const GC_API = '/dsh-group-chat/api'
+/**
+ * The Host route registered by this plugin's own Host half, resolved against the
+ * document base so the portal's per-tab mount prefix (`/dsh/t/<token>/`) rides on
+ * every call. Evaluated per call: a route-token renewal swaps the prefix in place.
+ */
+export const gcApi = (): string => {
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  return prefix + 'dsh-group-chat/api'
+}
 
 /**
  * One event as the server stores it: the DSH envelope verbatim, with no
@@ -142,7 +150,7 @@ export class RoomError extends Error {
 const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
   let response: Response
   try {
-    response = await fetch(`${GC_API}${path}`, {
+    response = await fetch(`${gcApi()}${path}`, {
       ...init,
       headers: {
         ...(init?.body === undefined ? {} : { 'content-type': 'application/json' }),

@@ -1,5 +1,6 @@
 ---
 name: ocr
+summary: 识别 PDF/图片/扫描件文字并输出 Markdown
 description: 把 PDF、图片、扫描件等文档识别成可读文本（Markdown）。使用管理员统一配置的 MinerU 服务，成员无需自己填写地址。适用于「识别这个 PDF 的文字」「提取这份扫描件的文字」「把图片转成文本」这类请求。
 ---
 

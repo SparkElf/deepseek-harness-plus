@@ -1,7 +1,6 @@
 /** Model-facing `render_chart` capability for `@sparkelf/dsh-chart`. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-tools'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ChartContentBlock, ChartPresentationMeta, RenderChartArgs, RenderChartResult } from './types.ts'
@@ -47,7 +46,7 @@ export function apply(ctx: Context): void {
       sourceResultRef: {
         type: 'string',
         required: true,
-        description: 'The single opaque resultRef whose chart-ready data was used to prepare this chart. It is a source reference, not the replay data source.',
+        description: 'The single opaque resultRef whose chart-ready data was used to prepare this chart. It is provenance, not the replay data source.',
       },
       option: {
         type: 'object',

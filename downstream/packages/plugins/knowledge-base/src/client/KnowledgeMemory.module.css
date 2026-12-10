@@ -1,10 +1,12 @@
 /**
  * The memory page.
  *
- * The table follows the same rhythm as the Home and permissions tables: an 11px
- * tertiary header over hairline-separated rows, with the action buttons right
- * aligned in the last column. Only the page-level header, the switch group and the
- * detail dialogs introduce new spacing.
+ * The list is one column grid shared by the toolbar, the header row and every
+ * entry row: an 11px tertiary header over hairline-separated single-line rows,
+ * with the privacy chip and the action buttons right aligned in the last track.
+ * The settings dialog is one panel of flat divider-separated rows. Only the
+ * page-level header, the switch group and the detail dialogs introduce new
+ * spacing.
  */
 
 .page {
@@ -12,6 +14,25 @@
   flex-direction: column;
   gap: 14px;
   min-height: 0;
+}
+
+/* One grid for the toolbar, the list header and every row, so the search field
+   and the type filter sit on the same columns as the list below them. The
+   privacy and actions tracks form the right-aligned group; the actions track
+   reserves the promote button only when a row offers it. The containment
+   context lets the narrow degradation query the column's own width. */
+.listArea {
+  --memory-cols: minmax(0, 2.2fr) minmax(0, 1.4fr) 92px 64px 200px;
+  container-type: inline-size;
+  container-name: memory-list;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.listArea[data-promotable='true'] {
+  --memory-cols: minmax(0, 2.2fr) minmax(0, 1.4fr) 92px 64px 244px;
 }
 
 .header {
@@ -49,40 +70,6 @@
   font: var(--dsw-font-xxs-strong-12);
 }
 
-.intervalRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 16px;
-  align-items: center;
-  padding: 10px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-}
-
-.intervalCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.intervalLabel {
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xxs-strong-12);
-}
-
-.intervalHint {
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxxs-11);
-}
-
-.intervalControls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .intervalInput {
   width: 88px;
 }
@@ -95,13 +82,6 @@
 .intervalSaved {
   color: var(--dsw-alias-state-success-primary, #1a7f37);
   font: var(--dsw-font-xxxs-11);
-}
-
-.intervalError {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--dsw-alias-state-error-primary);
-  font: var(--dsw-font-xxs-12);
 }
 
 .pausedNotice {
@@ -128,17 +108,20 @@
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: var(--memory-cols);
   gap: 8px;
+  align-items: center;
 }
 
 .search {
-  flex: 1 1 auto;
-  max-width: 360px;
+  grid-column: 1;
+  min-width: 0;
 }
 
 .select {
+  grid-column: 2;
+  justify-self: start;
   height: 30px;
   padding: 0 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
@@ -159,7 +142,7 @@
 
 .table th {
   padding: 6px 10px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-tertiary);
   font: var(--dsw-font-xxxs-strong-11);
   text-align: left;
@@ -168,9 +151,10 @@
 
 .table td {
   padding: 9px 10px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
   font: var(--dsw-font-xxs-12);
   vertical-align: middle;
+  line-height: 1.5;
 }
 
 .table tbody tr:last-child td {
@@ -181,12 +165,9 @@
   background: var(--dsw-alias-bg-layer-1);
 }
 
-.memoryCell {
-  max-width: 280px;
-}
-
 .memoryTitle {
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -224,7 +205,12 @@
 
 .sourceLabel {
   display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--dsw-alias-label-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sourceTime {
@@ -245,11 +231,20 @@
 }
 
 .actionsHead {
+  grid-column: span 2;
   text-align: right !important;
 }
 
 .actionsCell {
   text-align: right;
+}
+
+/* The privacy chip is its own grid cell: beside the actions on wide screens,
+   promoted to the title line on narrow ones so the second line keeps room for
+   the source label. */
+.privacyCell {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .rowActions {
@@ -390,13 +385,76 @@
   line-height: 1.6;
   resize: vertical;
 }
-/* Promotion status sits beside the memory title so the six-column table shape stays
-   unchanged; the review and shared sections are separate, read-only tables. */
+/* The list: one grid template per row (the same tracks as the toolbar), a
+   single line per cell, hairline dividers and one hover fill for the row. */
+.listGrid {
+  display: flex;
+  flex-direction: column;
+}
+
+.listHead,
+.listRow {
+  display: grid;
+  grid-template-columns: var(--memory-cols);
+  align-items: center;
+}
+
+.headCell {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxxs-strong-11);
+  white-space: nowrap;
+}
+
+.listRow > span {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  font: var(--dsw-font-xxs-12);
+  line-height: 1.5;
+}
+
+.listRow:last-child > span {
+  border-bottom: none;
+}
+
+.listRow:hover > span {
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+/* Title, type chip and promotion status share the first track on one line;
+   the title gives up width before the chips do. The review and shared tables
+   keep their own wrapping `.memoryCell` below. */
+.listMemoryCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.listActionsCell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.sourceCell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Promotion status sits beside the memory title in the review table; the
+   review and shared sections are separate, read-only tables. */
 .memoryCell {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  max-width: 280px;
 }
 
 .promotionChip {
@@ -489,4 +547,115 @@
   font: var(--dsw-font-xxxs-11);
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* The settings dialog: one panel, flat rows separated by dividers. Each row is
+   a label plus a single-line description on the left and the control on the
+   right in a fixed-width column, so every control shares one right edge. */
+.settingsDialog {
+  width: min(520px, 100%);
+}
+
+.settingsPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.settingsItem + .settingsItem {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.settingsCopy {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settingsLabel {
+  flex: none;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xxs-strong-12);
+}
+
+.settingsHint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxxs-11);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settingsControl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 168px;
+}
+
+.settingsRowError {
+  margin: 0 0 10px;
+  color: var(--dsw-alias-state-error-primary);
+  font: var(--dsw-font-xxs-12);
+}
+
+/* Narrow content column: the row degrades to two lines — title, type chip and
+   privacy chip first, then source, update instant and the action buttons —
+   without misalignment. The toolbar keeps search and filter on one line. */
+@container memory-list (width < 760px) {
+  .listArea {
+    --memory-cols: minmax(0, 1fr) auto;
+  }
+
+  .listHead {
+    display: none;
+  }
+
+  .listRow {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'memory memory memory privacy'
+      'source updated actions actions';
+    row-gap: 2px;
+  }
+
+  /* Compact side padding keeps the source track alive at 390px: the auto
+     tracks (instant + actions) take what they need and the label ellipsises
+     in the remainder instead of overlapping them. */
+  .listRow > span {
+    padding: 8px 6px;
+  }
+
+  .listMemoryCell {
+    grid-area: memory;
+  }
+
+  .sourceCell {
+    grid-area: source;
+  }
+
+  .timeCell {
+    grid-area: updated;
+  }
+
+  .privacyCell {
+    grid-area: privacy;
+    justify-self: end;
+  }
+
+  .listActionsCell {
+    grid-area: actions;
+  }
 }

@@ -94,7 +94,8 @@ export function apply(ctx: Context): void {
   ctx.effect(() => {
     const previous = window.__DSH_OFFICE_VIEWER_FONTS__
     const fonts = FONT_FILES.flatMap(font => {
-      const source = new URL('/office-viewer-fonts/' + font.file, window.location.origin)
+      // 按 document base 解析：门户 per-tab 路径前缀（/dsh/t/<token>/）随字体请求上送。
+      const source = new URL('office-viewer-fonts/' + font.file, document.baseURI)
       source.searchParams.set('v', FONT_ASSET_VERSION)
       return font.families.map(family => ({ family, source: source.href }))
     })

@@ -1,6 +1,14 @@
 ---
 name: knowledge-base
+summary: 知识库检索、文档管理与知识图谱的统一入口
 description: "知识库统一入口：检索、浏览、新建、上传、改名、移动、删除全局 / 部门 / 个人文档；需要整理归档、生成文档摘要、定向向量化或读写知识图谱时，按需加载 references 中的对应流程。Use whenever the user asks about a document in the knowledge base, wants to add or organize files, or asks to summarize, vectorize, or graph the team's documentation."
+sections:
+  - ref: references/organize.md
+    tools: [kb-files]
+  - ref: references/summarize.md
+    tools: [kb-files]
+  - ref: references/graph.md
+    tools: [kg]
 ---
 
 # 知识库 — 增删改查
@@ -24,7 +32,13 @@ description: "知识库统一入口：检索、浏览、新建、上传、改名
 
 ## 按需加载
 
-主文件负责日常检索、增删改查与权限。专项流程只在需要时读取对应参考，不要一次全读：
+主文件负责日常检索、增删改查与权限。专项流程只在需要时加载对应参考，不要一次全读。加载参考用 `skill` 工具的 `ref` 参数，它会同时解锁该参考绑定的工具组：
+
+```
+skill({ name: "knowledge-base", ref: "references/graph.md" })
+```
+
+若运行版本的 skill 工具尚无 ref 参数，直接 read 对应文件。
 
 - **整理 / 归档 / 层索引**：[references/organize.md](references/organize.md)
 - **显式生成文档摘要**：[references/summarize.md](references/summarize.md)

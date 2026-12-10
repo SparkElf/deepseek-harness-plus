@@ -124,7 +124,7 @@ function parseResultPage(value: JsonValue, readToolName: string): ResultPage {
     || totalCount < returnedCount
     || typeof hasMore !== 'boolean'
     || !(nextCursor === null || typeof nextCursor === 'string')
-    || (hasMore && (nextCursor === null || (nextCursor as string).length === 0))
+    || (hasMore && (nextCursor === null || nextCursor.length === 0))
     || (!hasMore && nextCursor !== null)
   ) {
     throw new Error(`${readToolName} returned an incompatible result page`)
@@ -135,7 +135,7 @@ function parseResultPage(value: JsonValue, readToolName: string): ResultPage {
     returnedCount,
     totalCount,
     hasMore,
-    nextCursor: nextCursor as string | null,
+    nextCursor,
   }
 }
 
@@ -153,7 +153,7 @@ function parseBatch(value: unknown): BatchCheckpoint | null {
     batchIndex: value.batchIndex,
     rowStart: value.rowStart,
     rowEnd: value.rowEnd,
-    nextCursor: value.nextCursor as string | null,
+    nextCursor: value.nextCursor,
     summary: value.summary,
     analysisSessionId: SessionId(value.analysisSessionId),
   }

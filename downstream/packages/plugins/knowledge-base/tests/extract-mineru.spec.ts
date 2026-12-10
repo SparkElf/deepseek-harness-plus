@@ -134,7 +134,7 @@ describe('the MinerU extractor request contract', () => {
 })
 
 
-describe('MinerU middle_json source boxes', () => {
+describe('MinerU middle_json provenance', () => {
   it('normalizes page_idx/bbox/block index for both digital and scanned output', () => {
     const blocks = parseMineruBlocks({
       extensions: { docvortex_layout: { pages: [{ page_idx: 0, width_pt: 600, height_pt: 800 }] } },

@@ -60,6 +60,8 @@ export interface MemoryTriggerHost {
   /** Override the 30-minute window in tests. */
   idleMs?: number
   log?: (message: string) => void
+  /** Host-side scene-graph sync after a guardian turn ends (dream builds scenes without relying on the model calling the tool). */
+  onGuardianTurnEnd?: (sessionId: string) => void | Promise<void>
 }
 
 const IDLE_ACTIVITY_EVENTS = new Set(['turn/start', 'turn/end', 'user/message'])
@@ -166,6 +168,10 @@ export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
       if (disposed) return
       if (guardian) {
         clearIdle(session.id)
+        if (type === 'turn/end' && host.onGuardianTurnEnd !== undefined) {
+          void Promise.resolve(host.onGuardianTurnEnd(session.id)).catch((error: unknown) =>
+            log(`guardian scene sync failed: ${messageOf(error)}`))
+        }
         return
       }
 

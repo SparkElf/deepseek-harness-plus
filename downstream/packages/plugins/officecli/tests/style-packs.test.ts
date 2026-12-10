@@ -133,17 +133,12 @@ describe('officecli-create style packs', () => {
   })
 })
 describe('bundled OfficeCLI skills', () => {
-  it('registers the nine bundled skill providers', () => {
+  it('registers the four exposed carrier skill providers', () => {
     expect([...providers.keys()].sort()).toEqual([
-      'officecli-academic-paper',
       'officecli-data-dashboard',
       'officecli-excel',
-      'officecli-financial-model',
-      'officecli-morph-ppt',
-      'officecli-pitch-deck',
       'officecli-pptx',
       'officecli-word',
-      'officecli-word-form',
     ])
   })
 
@@ -158,8 +153,7 @@ describe('bundled OfficeCLI skills', () => {
       names.push(candidate.name)
     }
     expect(names.sort()).toEqual([
-      'academic-paper', 'data-dashboard', 'excel', 'financial-model', 'morph-ppt',
-      'pitch-deck', 'pptx', 'word', 'word-form',
+      'data-dashboard', 'excel', 'pptx', 'word',
     ])
   })
 

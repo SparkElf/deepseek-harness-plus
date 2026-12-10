@@ -112,5 +112,6 @@
     "type": "git",
     "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
     "directory": "downstream/packages/plugins/sql-workbench"
-  }
+  },
+  "author": "SparkElf"
 }

@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-ssh-manager",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "description": "SSH host, cluster, terminal, transfer, and tunnel workbench for the official DSH right Sidebar.",
   "type": "module",
   "main": "./lib/index.js",
@@ -104,5 +104,6 @@
     "ws": "^8.18.0",
     "@xterm/xterm": "6.0.0",
     "@xterm/addon-fit": "0.11.0"
-  }
+  },
+  "author": "SparkElf"
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -11,6 +11,8 @@ import {
   MEMORY_PITFALL_FILE,
   MEMORY_PREFERENCE_FILE,
   MEMORY_SOP_DIR,
+  memoryEntryRelPath,
+  renderAggregateView,
   type ListedMemoryEntry,
 } from '../src/memoryStore.ts'
 import {
@@ -19,7 +21,7 @@ import {
   serializeMemoryEntry,
   type Episodic,
   type Fact,
-  type Pitfall,
+  type Lesson,
   type Preference,
   type Sop,
 } from '../src/memoryTypes.ts'
@@ -75,9 +77,9 @@ describe('daily log', () => {
       topic: '输出风格',
       value: '先给结论，再给证据',
     })
-    const pitfall = await store.appendLog({
+    const lesson = await store.appendLog({
       ...shared,
-      type: 'pitfall',
+      type: 'lesson',
       errorSignature: 'ECONNRESET',
       context: '查询大表时连接被重置',
       solution: '降低单次扫描行数并重试',
@@ -108,13 +110,13 @@ describe('daily log', () => {
       successCriteria: ['找到差异来源'],
     })
 
-    expect(new Set([preference.id, pitfall.id, episodic.id, fact.id, sop.id]).size).toBe(5)
+    expect(new Set([preference.id, lesson.id, episodic.id, fact.id, sop.id]).size).toBe(5)
     expect(preference.date).toBe('2026-11-12')
     expect(preference.path).toBe(`${MEMORY_LOG_DIR}/2026-11-12.md`)
 
     const parsed = await readEntries(root, preference.path)
     expect(parsed.issues).toEqual([])
-    expect(parsed.entries.map(entry => entry.type)).toEqual(['preference', 'pitfall', 'episodic', 'fact', 'sop'])
+    expect(parsed.entries.map(entry => entry.type)).toEqual(['preference', 'lesson', 'episodic', 'fact', 'sop'])
     for (const entry of parsed.entries) {
       expect(entry.privacy).toBe('private')
       expect(entry.sourceSession).toBe('session-1')
@@ -126,7 +128,7 @@ describe('daily log', () => {
       errorSignature: 'ECONNRESET',
       solution: '降低单次扫描行数并重试',
       appliesTo: ['data-query'],
-    } satisfies Partial<Pitfall>)
+    } satisfies Partial<Lesson>)
     expect(parsed.entries[2]).toMatchObject({
       summary: '用户要求下钻到门店维度',
       request: '按门店拆分销售额',
@@ -174,7 +176,7 @@ describe('preferences', () => {
 
     const first = await store.upsertPreference({ type: 'preference', topic: '输出风格', value: '先给结论' })
     expect(first.created).toBe(true)
-    expect(first.path).toBe(MEMORY_PREFERENCE_FILE)
+    expect(first.path).toBe(memoryEntryRelPath('preference', first.id))
 
     const idempotent = await store.upsertPreference({ type: 'preference', topic: '输出风格', value: '先给结论' })
     expect(idempotent.created).toBe(false)
@@ -186,20 +188,22 @@ describe('preferences', () => {
     expect(changed.id).not.toBe(first.id)
     expect(changed.superseded).toBe(first.id)
 
-    const parsed = await readEntries(root, MEMORY_PREFERENCE_FILE)
-    expect(parsed.issues).toEqual([])
-    expect(parsed.entries).toHaveLength(1)
-    expect(parsed.entries[0]).toMatchObject({
+    const index = await store.readMemoryIndex()
+    expect(index.issues).toEqual([])
+    expect(index.preferences).toHaveLength(1)
+    expect(index.preferences[0]).toMatchObject({
       id: changed.id,
       topic: '输出风格',
       value: '先给结论，再给证据',
       supersedes: first.id,
       privacy: 'private',
     } satisfies Partial<Preference>)
+    // 纯 per-entry：汇总文件不再被写。
+    await expect(readFile(join(root, MEMORY_PREFERENCE_FILE), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
 
     await store.upsertPreference({ type: 'preference', topic: '日期格式', value: 'YYYY-MM-DD' })
-    const two = await readEntries(root, MEMORY_PREFERENCE_FILE)
-    expect(two.entries.map(entry => (entry as Preference).topic)).toEqual(['日期格式', '输出风格'])
+    const two = await store.readMemoryIndex()
+    expect(two.preferences.map(entry => entry.topic)).toEqual(['日期格式', '输出风格'])
   })
 
   it('keeps one entry per app+topic pair', async () => {
@@ -208,20 +212,20 @@ describe('preferences', () => {
     await store.upsertPreference({ type: 'preference', app: 'data-query', topic: '结果条数', value: '10' })
     await store.upsertPreference({ type: 'preference', app: 'report', topic: '结果条数', value: '20' })
 
-    const parsed = await readEntries(root, MEMORY_PREFERENCE_FILE)
-    expect(parsed.entries).toHaveLength(2)
-    expect(parsed.entries.map(entry => `${(entry as Preference).app}:${(entry as Preference).value}`).sort())
+    const index = await store.readMemoryIndex()
+    expect(index.preferences).toHaveLength(2)
+    expect(index.preferences.map(entry => `${entry.app}:${entry.value}`).sort())
       .toEqual(['data-query:10', 'report:20'])
   })
 })
 
-describe('pitfalls', () => {
+describe('lessons', () => {
   it('merges by error signature and unions applicability and evidence', async () => {
     const root = await tempRoot()
     const store = storeAt(root)
 
-    const first = await store.upsertPitfall({
-      type: 'pitfall',
+    const first = await store.upsertLesson({
+      type: 'lesson',
       errorSignature: 'ECONNRESET',
       context: '大表查询连接被重置',
       solution: '降低单次扫描行数',
@@ -231,8 +235,8 @@ describe('pitfalls', () => {
     })
     expect(first.created).toBe(true)
 
-    const merged = await store.upsertPitfall({
-      type: 'pitfall',
+    const merged = await store.upsertLesson({
+      type: 'lesson',
       errorSignature: ' econnreset ',
       context: '大表查询连接被重置（补充）',
       solution: '降低单次扫描行数并重试',
@@ -245,10 +249,10 @@ describe('pitfalls', () => {
     expect(merged.merged).toBe(true)
     expect(merged.id).toBe(first.id)
 
-    const parsed = await readEntries(root, MEMORY_PITFALL_FILE)
-    expect(parsed.issues).toEqual([])
-    expect(parsed.entries).toHaveLength(1)
-    expect(parsed.entries[0]).toMatchObject({
+    const index = await store.readMemoryIndex()
+    expect(index.issues).toEqual([])
+    expect(index.lessons).toHaveLength(1)
+    expect(index.lessons[0]).toMatchObject({
       id: first.id,
       errorSignature: ' econnreset ',
       solution: '降低单次扫描行数并重试',
@@ -256,7 +260,8 @@ describe('pitfalls', () => {
       evidence: ['session-1', 'session-2'],
       // The stricter privacy label survives a merge.
       privacy: 'sensitive',
-    } satisfies Partial<Pitfall>)
+    } satisfies Partial<Lesson>)
+    await expect(readFile(join(root, MEMORY_PITFALL_FILE), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })
 
@@ -299,17 +304,18 @@ describe('facts', () => {
     expect(conflicting.conflict).toBe(true)
     expect(conflicting.superseded).toBe(first.id)
 
-    const parsed = await readEntries(root, MEMORY_FACT_FILE)
-    expect(parsed.issues).toEqual([])
-    expect(parsed.entries).toHaveLength(1)
-    expect(parsed.entries[0]).toMatchObject({
+    const index = await store.readMemoryIndex()
+    expect(index.issues).toEqual([])
+    expect(index.facts).toHaveLength(1)
+    expect(index.facts[0]).toMatchObject({
       id: conflicting.id,
       statement: '默认导出 XLSX',
       supersedes: first.id,
     } satisfies Partial<Fact>)
+    await expect(readFile(join(root, MEMORY_FACT_FILE), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
-  it('honours an explicit supersede and groups the file by app and scope', async () => {
+  it('honours an explicit supersede and keeps one current fact per key', async () => {
     const root = await tempRoot()
     const store = storeAt(root)
 
@@ -341,15 +347,17 @@ describe('facts', () => {
       app: 'report',
     })
 
-    const text = await readFile(join(root, MEMORY_FACT_FILE), 'utf8')
-    expect(text).toContain('## data-query · 导出')
-    expect(text).toContain('## report · 全局')
-
-    const parsed = await readEntries(root, MEMORY_FACT_FILE)
-    expect(parsed.entries).toHaveLength(2)
-    const current = parsed.entries.find(entry => (entry as Fact).key === '保留天数') as Fact
+    const index = await store.readMemoryIndex()
+    expect(index.facts).toHaveLength(2)
+    const current = index.facts.find(entry => entry.key === '保留天数') as Fact
     expect(current.statement).toBe('90 天')
     expect(current.supersedes).toBe(decided.id)
+
+    // app · scope 分组只存在于可选导出的合并视图（纯函数，不落盘）。
+    const view = renderAggregateView('fact', index.facts)
+    expect(view).toContain('## data-query · 导出')
+    expect(view).toContain('## report · 全局')
+    await expect(readFile(join(root, MEMORY_FACT_FILE), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })
 
@@ -466,7 +474,7 @@ describe('privacy and secrets', () => {
     expect((plaintext as MemoryValidationError).issues.some(issue => issue.code === 'secret-value')).toBe(true)
 
     const connectionString = await store.appendLog({
-      type: 'pitfall',
+      type: 'lesson',
       errorSignature: 'DB',
       context: '连接串 password=hunter2hunter2 被写进日志',
       solution: '改用凭据引用',
@@ -511,7 +519,7 @@ describe('validation and read index', () => {
     const store = storeAt(root)
 
     await store.upsertPreference({ type: 'preference', topic: '输出风格', value: '先给结论' })
-    await store.upsertPitfall({ type: 'pitfall', errorSignature: 'E1', context: 'c', solution: 's' })
+    await store.upsertLesson({ type: 'lesson', errorSignature: 'E1', context: 'c', solution: 's' })
     await store.upsertFact({ type: 'fact', factKind: 'decision', key: 'K', statement: 'S' })
     await store.appendLog({ type: 'episodic', summary: '今天做了什么', sourceTime: '2026-11-12T09:00:00+08:00' })
     await store.writeSop({ type: 'sop', title: 'SOP A', trigger: 't', steps: ['s'] })
@@ -520,7 +528,7 @@ describe('validation and read index', () => {
     const index = await store.readMemoryIndex()
     expect(index.root).toBe(root)
     expect(index.preferences).toHaveLength(1)
-    expect(index.pitfalls).toHaveLength(1)
+    expect(index.lessons).toHaveLength(1)
     expect(index.facts).toHaveLength(1)
     expect(index.sops.map(sop => sop.slug)).toEqual(['SOP-A', 'SOP-B'])
     expect(index.logs).toHaveLength(1)
@@ -531,10 +539,10 @@ describe('validation and read index', () => {
     const root = await tempRoot()
     const store = storeAt(root)
     const first = await store.upsertPreference({ type: 'preference', topic: 'T', value: 'V' })
-    const before = await readFile(join(root, MEMORY_PREFERENCE_FILE), 'utf8')
+    const before = await readFile(join(root, memoryEntryRelPath('preference', first.id)), 'utf8')
     const second = await store.upsertPreference({ type: 'preference', topic: 'T', value: 'V' })
     expect(second.id).toBe(first.id)
-    expect(await readFile(join(root, MEMORY_PREFERENCE_FILE), 'utf8')).toBe(before)
+    expect(await readFile(join(root, memoryEntryRelPath('preference', first.id)), 'utf8')).toBe(before)
   })
 })
 
@@ -546,7 +554,7 @@ describe('memory CRUD and forget', () => {
 
   async function seed(): Promise<{
     preference: string
-    pitfall: string
+    lesson: string
     fact: string
     episodic: string
     sop: string
@@ -561,8 +569,8 @@ describe('memory CRUD and forget', () => {
       sourceSession: 'session-1',
       sourceTime: '2026-11-12T09:00:00+08:00',
     })
-    const pitfall = await store.upsertPitfall({
-      type: 'pitfall',
+    const lesson = await store.upsertLesson({
+      type: 'lesson',
       errorSignature: 'ECONNRESET',
       context: '大表查询中断',
       solution: '降低扫描行数并重试',
@@ -587,7 +595,7 @@ describe('memory CRUD and forget', () => {
     })
     return {
       preference: preference.id,
-      pitfall: pitfall.id,
+      lesson: lesson.id,
       fact: fact.id,
       episodic: episodic.id,
       sop: sop.sop.id,
@@ -605,20 +613,20 @@ describe('memory CRUD and forget', () => {
     const entries = await store.listEntries()
     expect(entries).toHaveLength(5)
     expect(new Set(entries.map(entry => entry.type))).toEqual(
-      new Set(['preference', 'pitfall', 'fact', 'episodic', 'sop']),
+      new Set(['preference', 'lesson', 'fact', 'episodic', 'sop']),
     )
 
     const preference = entries.find(entry => entry.type === 'preference') as ListedMemoryEntry
     expect(preference).toMatchObject({
       id: ids.preference,
-      path: MEMORY_PREFERENCE_FILE,
+      path: memoryEntryRelPath('preference', ids.preference),
       sourceLabel: '驾驶舱下钻',
       sourceSeqs: [12, 18],
       origin: 'explicit',
       sourceSession: 'session-1',
     })
-    expect(entries.find(entry => entry.type === 'pitfall')?.path).toBe(MEMORY_PITFALL_FILE)
-    expect(entries.find(entry => entry.type === 'fact')?.path).toBe(MEMORY_FACT_FILE)
+    expect(entries.find(entry => entry.type === 'lesson')?.path).toBe(memoryEntryRelPath('lesson', ids.lesson))
+    expect(entries.find(entry => entry.type === 'fact')?.path).toBe(memoryEntryRelPath('fact', ids.fact))
     expect(entries.find(entry => entry.type === 'episodic')?.path).toBe(`${MEMORY_LOG_DIR}/2026-11-12.md`)
     expect(entries.find(entry => entry.type === 'sop')?.path).toBe(`${MEMORY_SOP_DIR}/sop-crud.md`)
 
@@ -646,16 +654,16 @@ describe('memory CRUD and forget', () => {
       privacy: 'normal',
       sourceLabel: '驾驶舱下钻（第二版）',
       sourceSeqs: [12, 18, 24],
-      path: MEMORY_PREFERENCE_FILE,
+      path: memoryEntryRelPath('preference', ids.preference),
     })
     expect(preference.updatedAt).toBe('2026-11-12T03:00:00.000Z')
     expect((await store.getEntry(ids.preference))?.updatedAt).toBe('2026-11-12T03:00:00.000Z')
 
-    const pitfall = await store.updateEntry(ids.pitfall, { solution: '分页重试', appliesTo: ['大表'] })
-    expect(pitfall).toMatchObject({ id: ids.pitfall, solution: '分页重试', appliesTo: ['大表'], path: MEMORY_PITFALL_FILE })
+    const lesson = await store.updateEntry(ids.lesson, { solution: '分页重试', appliesTo: ['大表'] })
+    expect(lesson).toMatchObject({ id: ids.lesson, solution: '分页重试', appliesTo: ['大表'], path: memoryEntryRelPath('lesson', ids.lesson) })
 
     const fact = await store.updateEntry(ids.fact, { statement: '先查上游，再核对口径' })
-    expect(fact).toMatchObject({ id: ids.fact, statement: '先查上游，再核对口径', path: MEMORY_FACT_FILE })
+    expect(fact).toMatchObject({ id: ids.fact, statement: '先查上游，再核对口径', path: memoryEntryRelPath('fact', ids.fact) })
 
     const episodic = await store.updateEntry(ids.episodic, { summary: '驾驶舱下钻完成并复核' })
     expect(episodic).toMatchObject({ id: ids.episodic, summary: '驾驶舱下钻完成并复核', path: `${MEMORY_LOG_DIR}/2026-11-12.md` })
@@ -668,7 +676,9 @@ describe('memory CRUD and forget', () => {
 
   it('refuses unknown patch fields, duplicate merge keys and secret without a credentialRef', async () => {
     const ids = await seed()
-    await expect(store.updateEntry(ids.preference, { status: 'promoted' } as never)).rejects.toMatchObject({ code: 'invalid-patch' })
+    await expect(store.updateEntry(ids.preference, { bogusField: 'x' } as never)).rejects.toMatchObject({ code: 'invalid-patch' })
+    // status is a known row-lifecycle field now; an invalid value is a validation error.
+    await expect(store.updateEntry(ids.preference, { status: 'promoted' } as never)).rejects.toThrow(MemoryValidationError)
     await expect(store.updateEntry(ids.preference, { privacy: 'secret' })).rejects.toThrow(MemoryValidationError)
     await expect(store.updateEntry(ids.preference, { value: 'sk-aaaaaaaaaaaaaaaa' })).rejects.toThrow(MemoryValidationError)
 
@@ -695,8 +705,8 @@ describe('memory CRUD and forget', () => {
       removed: true,
       tombstoned: true,
     })
-    const preferenceDoc = await readEntries(root, MEMORY_PREFERENCE_FILE)
-    expect(preferenceDoc.entries.find(entry => entry.id === ids.preference)).toBeUndefined()
+    await expect(readFile(join(root, memoryEntryRelPath('preference', ids.preference)), 'utf8'))
+      .rejects.toMatchObject({ code: 'ENOENT' })
 
     const tombstone = await readFile(join(root, ...MEMORY_FORGET_FILE.split('/')), 'utf8')
     expect(tombstone).toContain(ids.preference)
@@ -727,9 +737,10 @@ describe('memory CRUD and forget', () => {
       topic: 'T',
       value: 'V',
     })
+    await mkdir(join(root, 'preference'), { recursive: true })
     await writeFile(
-      join(root, MEMORY_PREFERENCE_FILE),
-      `# 偏好\n\n${valid}\n<!-- memory:entry -->\n---\nnot: [closed\n`,
+      join(root, memoryEntryRelPath('preference', 'mem-valid')),
+      `${valid}\n<!-- memory:entry -->\n---\nnot: [closed\n`,
       'utf8',
     )
     await expect(store.updateEntry('mem-valid', { value: 'V2' })).rejects.toMatchObject({ code: 'invalid-memory-file' })
@@ -743,5 +754,44 @@ describe('error surface', () => {
     expect(() => new MemoryStore('')).toThrowError(MemoryStoreError)
     const store = storeAt(root)
     await expect(store.updateSop('missing', {})).rejects.toMatchObject({ code: 'sop-not-found' })
+  })
+})
+
+describe('per-entry layout migration (P0-6)', () => {
+  it('splits legacy aggregates into per-entry files, deletes the aggregates, idempotent and rollback-safe', async () => {
+    const root = await tempRoot()
+    const store = storeAt(root)
+    const a = serializeMemoryEntry({ type: 'preference', id: 'mem-old-a', createdAt: '2026-11-12T02:00:00.000Z', privacy: 'private', topic: '输出风格', value: '先给结论' } as never)
+    const b = serializeMemoryEntry({ type: 'preference', id: 'mem-old-b', createdAt: '2026-11-12T02:00:00.000Z', privacy: 'private', topic: '日期格式', value: 'YYYY-MM-DD' } as never)
+    await writeFile(join(root, MEMORY_PREFERENCE_FILE), `# 偏好\n\n${a}\n${b}`, 'utf8')
+
+    // 纯 per-entry：旧聚合不再是读取面，迁移前读不到其中的 entry。
+    const before = await store.listEntries()
+    expect(before.filter(entry => entry.type === 'preference')).toHaveLength(0)
+
+    const result = await store.migrateToPerEntry()
+    expect(result.perType.preference).toBe(2)
+    expect(result.backupDir).toBeTruthy()
+    expect(await readFile(join(root, memoryEntryRelPath('preference', 'mem-old-a')), 'utf8')).toContain('先给结论')
+    // 汇总文件已备份后删除。
+    await expect(readFile(join(root, MEMORY_PREFERENCE_FILE), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+
+    // 迁移后 per-entry 权威，无重复，path 指向 per-entry 文件。
+    const after = await store.listEntries()
+    expect(after.filter(entry => entry.type === 'preference').map(entry => entry.id).sort()).toEqual(['mem-old-a', 'mem-old-b'])
+    expect(after.find(entry => entry.id === 'mem-old-a')?.path).toBe(memoryEntryRelPath('preference', 'mem-old-a'))
+
+    // 幂等：再次迁移不搬动任何 entry。
+    const again = await store.migrateToPerEntry()
+    expect(again.migrated).toBe(0)
+    expect(again.backupDir).toBeUndefined()
+
+    // 可回滚：还原旧聚合字节，删除迁移新建的 per-entry 文件。
+    const rollback = await store.rollbackMigration(result.backupDir!)
+    expect(rollback.removed).toBe(2)
+    expect(rollback.restored).toBe(1)
+    const restored = parseMemoryEntries(await readFile(join(root, MEMORY_PREFERENCE_FILE), 'utf8'))
+    expect(restored.entries.map(entry => entry.id).sort()).toEqual(['mem-old-a', 'mem-old-b'])
+    await expect(readFile(join(root, memoryEntryRelPath('preference', 'mem-old-a')), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })

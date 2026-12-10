@@ -38,5 +38,6 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsdown": "^0.22.2"
-  }
+  },
+  "author": "SparkElf"
 }

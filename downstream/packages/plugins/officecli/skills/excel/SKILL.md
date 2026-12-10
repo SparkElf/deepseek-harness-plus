@@ -1,9 +1,25 @@
 ---
 name: excel
-description: "Use this skill any time a .xlsx file is involved -- as input, output, or both. This includes: creating spreadsheets, financial models, dashboards, or trackers; reading, parsing, or extracting data from any .xlsx file; editing, modifying, or updating existing workbooks; working with formulas, charts, pivot tables, or templates; importing CSV/TSV data into Excel format. Trigger whenever the user mentions 'spreadsheet', 'workbook', 'Excel', 'financial model', 'tracker', 'dashboard', or references a .xlsx/.csv filename. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。"
+summary: 创建/编辑/校验 .xlsx 表格与公式
+description: "Use this skill any time a .xlsx file is involved -- as input, output, or both. This includes: creating spreadsheets, financial models, dashboards, or trackers; reading, parsing, or extracting data from any .xlsx file; editing, modifying, or updating existing workbooks; working with formulas, charts, pivot tables, or templates; importing CSV/TSV data into Excel format. Trigger whenever the user mentions 'spreadsheet', 'workbook', 'Excel', 'financial model', 'tracker', 'dashboard', or references a .xlsx/.csv filename. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。财务模型深规则已并入本技能 references（触发词保留）：'financial model', '3-statement model', 'P&L + BS + CF', 'DCF', 'WACC', 'NPV', 'terminal value', 'LBO', 'debt schedule', 'cash sweep', 'MOIC', 'IRR / XIRR', 'sensitivity table', 'scenario analysis', 'ARR model', 'unit economics', 'CAC / LTV', 'cap table forecast', 三表联动, 估值, 债务计划, 融资预测, 敏感性分析 --> references/financial-model.md。"
 ---
 
 # OfficeCLI XLSX Skill
+
+## 体裁路由与共享层（先读再动手）
+
+本技能是 .xlsx 的唯一外露入口；体裁深规则在 `references/` 按需加载（用 `read` 读相对本技能目录的文件），三格式共享规则在 `../_shared/`。
+
+| 触发 | 加载 |
+|---|---|
+| 财务模型：三表联动、DCF/LBO、SaaS 单位经济、敏感性/情景、债务计划、融资预测 | [references/financial-model.md](references/financial-model.md) |
+| 公式重算/格式转换（document_recalculate、document_convert 常驻，触发词：重算、recalculate、转换、convert、旧版 xls、公式无值） | [references/recalculate-convert.md](references/recalculate-convert.md) |
+| CLI 契约/三层转义/open-save 纪律 | [../_shared/officecli-cli.md](../_shared/officecli-cli.md) |
+| 中文字体/万相品牌色板铁律 | [../_shared/chinese-typography.md](../_shared/chinese-typography.md) |
+| 结构校验共同循环/问题归因 | [../_shared/validation-gate.md](../_shared/validation-gate.md) |
+| 交付 gate（token 泄漏/视觉/刷盘/原件路径） | [../_shared/delivery-gate.md](../_shared/delivery-gate.md) |
+
+**决策树**：.xlsx 任务 → 财务模型/估值/融资类？是 → 先 `read` [references/financial-model.md](references/financial-model.md)（继承本文件全部硬规则）→ 否（预算追踪/CSV 导入/运营 KPI 表）→ 按本文件主干执行。数据看板的 HTML 汇报形态归 `data-dashboard` 技能，不在本技能。
 
 ## 万相企业模板与品牌约束（优先于本技能其余内容）
 
@@ -15,34 +31,15 @@ description: "Use this skill any time a .xlsx file is involved -- as input, outp
 6. **技能边界**：创建与修改 `.xlsx` 统一走 `officecli`；禁止改用 `office-xlsx`、openpyxl、xlsxwriter 等通用技能另起工作簿。交付前确认无 Calibri、无彩虹色、无空白默认工作表。
 7. **公式重算**：公式结果重算仍用 `office_recalculate`（`dsh-tool-office`），不要用 OfficeCLI 或另写 Python 重算。
 
+跨格式中文字体/万相品牌铁律的完整权威表见 [../_shared/chinese-typography.md](../_shared/chinese-typography.md)。
 
-## Setup（万相工作区）
+## CLI 与执行纪律
 
-本工作区已由 `@sparkelf/dsh-officecli` 提供 `officecli` 工具：直接执行官方二进制。**不要运行 curl/PowerShell 安装脚本，也不要另装 OfficeCLI。** 需要确认能力时用 `officecli --help` / `officecli help xlsx`。
+完整 CLI 契约（Setup、Help-First、三层转义、batch heredoc、增量执行、open/save 生命周期、`$FILE` 约定）见 [../_shared/officecli-cli.md](../_shared/officecli-cli.md)——**写第一条命令前先读它**；属性/枚举不确定时 `officecli help xlsx <element>` 是权威。xlsx 差异点：
 
-## ⚠️ Help-First Rule
-
-**This skill teaches what good xlsx looks like, not every command flag. When a property name, enum value, or alias is uncertain, consult help BEFORE guessing.**
-
-```bash
-officecli help xlsx                         # List all xlsx elements
-officecli help xlsx <element>               # Full element schema (e.g. pivottable, chart, cf)
-officecli help xlsx <verb> <element>        # Verb-scoped (e.g. add chart, set cell)
-officecli help xlsx <element> --json        # Machine-readable schema
-```
-
-Help reflects the installed CLI version. When this skill and help disagree, **help is authoritative**.
-
-## Shell & Execution Discipline
-
-**Shell quoting (zsh / bash).** Excel paths contain `[]`, and number formats contain `$`. Both are shell metacharacters. Rules:
-
-- ALWAYS quote element paths: `"/Sheet1/row[1]"`, not `/Sheet1/row[1]`.
-- Use **single quotes** for any prop value containing `$`: `numFmt='$#,##0'`.
-- For formulas with cross-sheet `!` references, use `batch` with a `<<'EOF'` heredoc (see Known Issues).
-- `\n` and `\t` in a prop value ARE interpreted by the CLI — `\n` is a real in-cell line break (pair with `--prop wrapText=true`), `\t` a tab — consistent across xlsx / docx / pptx. Double them (`\\n`) for a literal backslash-n (rarely wanted). (`$` is the shell layer above — single-quote it.)
-
-**Incremental execution.** Run commands one at a time and read each exit code. `officecli` mutates the file on every call; a 50-command script that fails at command 3 will cascade silently. One command → check output → continue.
+- `\n` 是单元格内真实换行，配 `--prop wrapText=true` 才显示折行；`\t` 是 tab。
+- 跨 sheet `!` 引用（公式/命名范围/验证列表）一律走 `<<'EOF'` 单引号 heredoc 的 batch；写后 `get` 确认 `formula=` 是裸 `!` 无反斜杠（详见 Known Issues）。
+- batch JSON 与单元格 prop 永远写全点号名 `font.color` / `fill`，裸 `color` 在 cell 上下文歧义报错。
 
 ## Requirements for Outputs
 
@@ -159,7 +156,7 @@ Verified: `validate` returns `no errors found`, `B5` resolves to `135000`. This 
 
 ## CSV / bulk import
 
-**Native `import` command (preferred for CSV/TSV).** Fastest path; loads a CSV into a sheet in one call. `--header` sets AutoFilter + freeze pane on row 1. Widths and `numFmt` still need a follow-up pass (per D-12 in Dashboard skill).
+**Native `import` command (preferred for CSV/TSV).** Fastest path; loads a CSV into a sheet in one call. `--header` sets AutoFilter + freeze pane on row 1. Widths and `numFmt` still need a follow-up pass.
 
 ```bash
 officecli import "$FILE" /Sheet1 --file data.csv --header
@@ -387,6 +384,8 @@ Safe props: `title`, `min`, `max`, `majorGridlines`, `visible`, `labelRotation`.
 **Assume there are problems. Your job is to find them.**
 
 Your first workbook is almost never correct. Treat QA as a bug hunt, not a confirmation step. If you found zero issues on first inspection, you were not looking hard enough. The formulas look fine **until** you check two of them against source cells.
+
+共享校验循环与问题归因见 [../_shared/validation-gate.md](../_shared/validation-gate.md)；交付 gate（token 泄漏/视觉/刷盘/原件路径）见 [../_shared/delivery-gate.md](../_shared/delivery-gate.md)。本节保留 xlsx 专属检查。
 
 ### Minimum cycle before "done"
 

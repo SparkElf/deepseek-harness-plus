@@ -72,7 +72,10 @@ export const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(fu
     instance.open(element)
 
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const socket = new WebSocket(protocol + '//' + location.host + '/dsh-ssh-manager/terminal?sessionId=' + encodeURIComponent(sessionId) + '&terminalId=' + encodeURIComponent(terminal.id))
+    // 按 document base 解析，携带门户 per-tab 路径前缀（/dsh/t/<token>/）。
+    const base = new URL(document.baseURI)
+    const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+    const socket = new WebSocket(protocol + '//' + location.host + prefix + 'dsh-ssh-manager/terminal?sessionId=' + encodeURIComponent(sessionId) + '&terminalId=' + encodeURIComponent(terminal.id))
     socketRef.current = socket
     const sendResize = (): void => {
       if (element.clientWidth === 0 || element.clientHeight === 0) return

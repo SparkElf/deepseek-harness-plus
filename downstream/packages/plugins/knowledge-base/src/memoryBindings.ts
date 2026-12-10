@@ -39,7 +39,7 @@ export type BindingStatus = 'active' | 'stale' | 'revoked'
 /** A concrete mode a pending binding asks the guardian to apply. */
 export type RequestedBindingMode = Exclude<BindingMode, 'pending'>
 
-/** Origin of a personal branch. */
+/** Provenance of a personal branch. */
 export interface BindingLineage {
   subscribedAt?: string
   forkedFromVersion?: number

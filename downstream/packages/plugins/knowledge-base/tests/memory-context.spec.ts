@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GraphManifest, LoadedGraph, LoadedGraphEdge, LoadedGraphNode } from '../src/graphModel.ts'
+import { loadGraph } from '../src/graphModel.ts'
 import type { GraphViewer } from '../src/graphPolicy.ts'
 import type { PersonalBinding } from '../src/memoryBindings.ts'
 import {
@@ -11,8 +12,11 @@ import {
   resolveMemoryContext,
   type MemoryContextResult,
 } from '../src/memoryContext.ts'
-import { MemoryStore } from '../src/memoryStore.ts'
+import { MemoryStore, memoryEntryRelPath } from '../src/memoryStore.ts'
 import { memoryEntryTitle } from '../src/memoryDisplay.ts'
+import { MemoryGraphWriter } from '../src/memoryGraphWriter.ts'
+import { clusterMemoryScenes, sceneSpecFromCluster } from '../src/memoryScenes.ts'
+import { RuleGovernanceStore } from '../src/ruleGovernance.ts'
 
 const NOW = '2026-11-12T10:00:00.000Z'
 
@@ -298,7 +302,7 @@ describe('memory context resolver', () => {
     expect(revoked.entries[0]?.status).toBe('revoked')
   })
 
-  it('marks redlines nonOverridable and never drops them for the budget', async () => {
+  it('marks redlines nonOverridable and orders them first without size truncation', async () => {
     const bindings = [
       binding({ sourceType: 'node', sourceId: 'node-a', mode: 'subscribe' }),
       binding({ sourceType: 'node', sourceId: 'node-b', mode: 'internalize', localPath: 'memory/g1/node-b.md' }),
@@ -321,7 +325,8 @@ describe('memory context resolver', () => {
     expect(wide.systemPolicy).toBe(SYSTEM_POLICY_MARKER)
     expect(redline?.body).toContain('禁止外发客户数据')
 
-    // Zero budget: only the redline survives.
+    // No custom truncation: even a zero maxChars returns every entry in priority
+    // order (redline first); oversized output is left to the Host's tool spill.
     const tight = await resolveMemoryContext({
       viewer: viewer(),
       usersRoot: fixture.usersRoot,
@@ -330,15 +335,14 @@ describe('memory context resolver', () => {
       bindings,
       maxChars: 0,
     })
-    expect(ids(tight)).toEqual(['node-c'])
+    expect(ids(tight)).toEqual(['node-c', 'node-a', 'node-b'])
     expect(tight.entries[0]?.nonOverridable).toBe(true)
-    expect(tight.dropped.map(drop => drop.sourceId).sort()).toEqual(['node-a', 'node-b'])
+    expect(tight.dropped).toEqual([])
     expect(tight.systemPolicy).toBe(SYSTEM_POLICY_MARKER)
-    // Redline may exceed the budget; it is still returned.
     expect(tight.charCount).toBeGreaterThan(0)
   })
 
-  it('drops the advisory internalized branch before the canonical proxy', async () => {
+  it('orders the advisory internalized branch after the canonical proxy without dropping', async () => {
     const bindings = [
       binding({ sourceType: 'node', sourceId: 'node-a', mode: 'subscribe' }),
       binding({ sourceType: 'node', sourceId: 'node-b', mode: 'internalize', localPath: 'memory/g1/node-b.md' }),
@@ -362,10 +366,8 @@ describe('memory context resolver', () => {
       bindings,
       maxChars: budget,
     })
-    expect(tight.entries.map(entry => entry.sourceId)).toEqual(['node-c', 'node-a'])
-    expect(tight.dropped).toEqual([
-      expect.objectContaining({ sourceId: 'node-b', mode: 'internalize', reason: 'budget' }),
-    ])
+    expect(tight.entries.map(entry => entry.sourceId)).toEqual(['node-c', 'node-a', 'node-b'])
+    expect(tight.dropped).toEqual([])
   })
 
   it('omits graphs, and relations with missing endpoints, that the viewer cannot see', async () => {
@@ -476,8 +478,8 @@ describe('personal memory store context', () => {
       origin: 'explicit',
       sourceLabel: '会话「反诈分析先结论后证据」中的显式要求',
     })
-    const pitfall = await store.upsertPitfall({
-      type: 'pitfall',
+    const lesson = await store.upsertLesson({
+      type: 'lesson',
       errorSignature: '文件写入路径错误',
       context: '写入临时目录失败',
       solution: '先校验目录再写入',
@@ -510,7 +512,7 @@ describe('personal memory store context', () => {
     })
     return {
       preference: preference.id,
-      pitfall: pitfall.id,
+      lesson: lesson.id,
       fact: fact.id,
       sop: sop.sop.id,
       episodic: episodic.id,
@@ -532,7 +534,7 @@ describe('personal memory store context', () => {
     expect(result.personalCount).toBe(5)
     expect(result.entries.map(entry => entry.type)).toEqual([
       'preference',
-      'pitfall',
+      'lesson',
       'fact',
       'sop',
       'episodic',
@@ -553,11 +555,11 @@ describe('personal memory store context', () => {
     expect(preference.title).toBe('反诈分析先结论后证据')
     expect(preference.body).toContain('topic: 反诈分析')
     expect(preference.body).toContain('先给结论，再列关键证据')
-    expect(preference.path).toBe('偏好.md')
+    expect(preference.path).toBe(memoryEntryRelPath('preference', ids.preference))
 
-    const pitfall = result.entries.find(entry => entry.sourceId === ids.pitfall)!
-    expect(pitfall.title).toBe('文件写入路径错误')
-    expect(pitfall.body).toContain('solution: 先校验目录再写入')
+    const lesson = result.entries.find(entry => entry.sourceId === ids.lesson)!
+    expect(lesson.title).toBe('文件写入路径错误')
+    expect(lesson.body).toContain('solution: 先校验目录再写入')
 
     const sop = result.entries.find(entry => entry.sourceId === ids.sop)!
     expect(sop.sourceVersion).toBe(1)
@@ -640,7 +642,7 @@ describe('personal memory store context', () => {
     expect(result.entries.some(entry => entry.body.includes('先讲结论'))).toBe(true)
   })
 
-  it('honours the character budget and never returns a personal entry as a redline', async () => {
+  it('returns all personal entries without size truncation and never as a redline', async () => {
     const fixture = await personalFixture()
     await seedFour(fixture.store)
 
@@ -653,6 +655,8 @@ describe('personal memory store context', () => {
     })
     const preference = wide.entries.find(entry => entry.type === 'preference')!
 
+    // maxChars no longer truncates: every entry is returned in priority order and
+    // oversized output is left to the Host's generic tool spill.
     const tight = await resolveMemoryContext({
       viewer: viewer(),
       usersRoot: fixture.usersRoot,
@@ -661,10 +665,9 @@ describe('personal memory store context', () => {
       personalMemoryRoot: fixture.memoryRoot,
       maxChars: preference.chars,
     })
-    expect(tight.entries.map(entry => entry.type)).toEqual(['preference'])
-    expect(tight.charCount).toBe(preference.chars)
-    expect(tight.dropped.length).toBe(wide.entries.length - 1)
-    expect(tight.dropped.every(drop => drop.reason === 'budget')).toBe(true)
+    expect(tight.entries.map(entry => entry.type)).toEqual(wide.entries.map(entry => entry.type))
+    expect(tight.charCount).toBe(wide.charCount)
+    expect(tight.dropped).toEqual([])
     expect(tight.redlineCount).toBe(0)
     expect(tight.systemPolicy).toBe('')
 
@@ -676,8 +679,8 @@ describe('personal memory store context', () => {
       personalMemoryRoot: fixture.memoryRoot,
       maxChars: 0,
     })
-    expect(zero.entries).toEqual([])
-    expect(zero.dropped).toHaveLength(wide.entries.length)
+    expect(zero.entries.map(entry => entry.type)).toEqual(wide.entries.map(entry => entry.type))
+    expect(zero.dropped).toEqual([])
   })
 
   it('keeps a department redline above personal memory and never drops the redline', async () => {
@@ -696,16 +699,17 @@ describe('personal memory store context', () => {
       personalMemoryRoot: memoryRoot,
       maxChars: 0,
     })
-    expect(zero.entries).toHaveLength(1)
     expect(zero.entries[0]).toMatchObject({
       sourceId: 'node-c',
       mode: 'subscribe',
       authority: 'redline',
       nonOverridable: true,
     })
-    expect(zero.personalCount).toBe(0)
+    // No truncation: the redline leads and personal memory follows in full.
+    expect(zero.entries).toHaveLength(zero.personalCount + 1)
+    expect(zero.personalCount).toBeGreaterThan(0)
     expect(zero.systemPolicy).toBe(SYSTEM_POLICY_MARKER)
-    expect(zero.dropped.every(drop => drop.mode === 'personal')).toBe(true)
+    expect(zero.dropped).toEqual([])
   })
 
   it('never exposes sensitive or secret entries, or another user\'s tree', async () => {
@@ -979,13 +983,13 @@ describe('shared memory context', () => {
     expect(redline.nonOverridable).toBe(true)
     expect(result.systemPolicy).toBe(SYSTEM_POLICY_MARKER)
     const rendered = renderMemoryContextMarkdown(result)
-    expect(rendered).toContain('[REDLINE] 安全红线')
+    expect(rendered).toContain('[MUST enforced] 安全红线')
     expect(rendered).toContain('[SHARED] 部门周报结论先行')
     expect(rendered).not.toContain('本地内化正文')
     expect(rendered).not.toContain('[PERSONAL]')
   })
 
-  it('drops shared advisory memory before a canonical proxy or a redline', async () => {
+  it('orders shared advisory memory after a canonical proxy and a redline without dropping', async () => {
     const fixture = await makeFixture()
     const shared = await sharedFixture()
     roots.push(fixture.root)
@@ -1001,14 +1005,13 @@ describe('shared memory context', () => {
       maxChars: 0,
     })
 
-    expect(result.entries.map(entry => entry.sourceId)).toEqual(['node-c'])
+    expect(result.entries.map(entry => entry.sourceId)).toEqual(['node-c', 'node-a', 'mem-mp-1'])
     expect(result.redlineCount).toBe(1)
-    expect(result.sharedCount).toBe(0)
-    expect(result.dropped.map(drop => drop.sourceId)).toContain('mem-mp-1')
-    expect(result.dropped.map(drop => drop.sourceId)).toContain('node-a')
+    expect(result.sharedCount).toBe(1)
+    expect(result.dropped).toEqual([])
   })
 
-  it('marks a shared redline nonOverridable and never drops it for the budget', async () => {
+  it('marks a shared redline nonOverridable and orders it first without truncation', async () => {
     const fixture = await sharedFixture()
     await writeDocument(fixture.scopeRoot, '记忆共享/mp-redline.md',
       'id: mem-mp-redline\ntitle: 部门安全红线\nauthority: redline\norigin: human\nreviewStatus: approved',
@@ -1024,8 +1027,9 @@ describe('shared memory context', () => {
       graphs: [fixture.graph],
       maxChars: 0,
     })
-    expect(result.entries.map(entry => entry.sourceId)).toEqual(['mem-mp-redline'])
+    expect(result.entries[0]!.sourceId).toBe('mem-mp-redline')
     expect(result.entries[0]!.nonOverridable).toBe(true)
+    expect(result.dropped).toEqual([])
     expect(result.systemPolicy).toBe(SYSTEM_POLICY_MARKER)
   })
 
@@ -1060,5 +1064,362 @@ describe('shared memory context', () => {
       preference.id,
       'mem-mp-1',
     ])
+  })
+})
+
+describe('public rule dimensions and governance overlay', () => {
+  let fixture: Fixture
+
+  beforeEach(async () => {
+    fixture = await makeFixture()
+  })
+
+  afterEach(async () => {
+    await rm(fixture.root, { recursive: true, force: true })
+  })
+
+  const resolve = () => resolveMemoryContext({
+    viewer: viewer(),
+    usersRoot: fixture.usersRoot,
+    userId: 'u1',
+    graphs: [fixture.graph],
+    bindings: fixture.bindings,
+  })
+
+  it('maps stored authority to strength/enforced/channel on every entry', async () => {
+    const result = await resolveMemoryContext({
+      viewer: viewer(),
+      usersRoot: fixture.usersRoot,
+      userId: 'u1',
+      graphs: [fixture.graph],
+      bindings: [
+        ...fixture.bindings,
+        binding({ sourceType: 'node', sourceId: 'node-c', mode: 'subscribe' }),
+      ],
+    })
+    const byId = new Map(result.entries.map(entry => [entry.sourceId, entry]))
+
+    // canonical → must candidate, not hard-enforced, AGENTS.md curation channel.
+    expect(byId.get('node-a')).toMatchObject({
+      authority: 'canonical', kind: 'rule', strength: 'must', enforced: false, channel: 'agents-md',
+    })
+    // redline → enforced must candidate in the AGENTS.md channel; nonOverridable kept.
+    expect(byId.get('node-c')).toMatchObject({
+      authority: 'redline', kind: 'rule', strength: 'must', enforced: true, channel: 'agents-md', nonOverridable: true,
+    })
+    // advisory → reference memory in retrieval.
+    expect(byId.get('node-b')).toMatchObject({ kind: 'memory', strength: 'reference', enforced: false, channel: 'retrieval' })
+    // edge-1 inherits the canonical endpoint policy, so it is a must candidate too.
+    expect(byId.get('edge-1')).toMatchObject({ authority: 'canonical', kind: 'rule', strength: 'must', enforced: false, channel: 'agents-md' })
+  })
+
+  it('renders strength vocabulary instead of authority labels', async () => {
+    const result = await resolve()
+    const rendered = renderMemoryContextMarkdown(result)
+    expect(rendered).toContain('[MUST] 采购制度')
+    expect(rendered).toContain('strength: must; enforced: false; channel: agents-md')
+    expect(rendered).toContain('must: 2 (enforced: 0)')
+    expect(rendered).not.toContain('[REDLINE]')
+    expect(rendered).not.toContain('authority: canonical')
+  })
+
+  it('overlays a governance promotion and enforcement onto the mapped dimensions', async () => {
+    const governance = new RuleGovernanceStore(fixture.usersRoot)
+    await governance.write({
+      version: 1,
+      userId: 'u1',
+      updatedAt: NOW,
+      rules: [{
+        ruleId: 'node-a',
+        graphId: 'g1',
+        missCount: 4,
+        violationCount: 0,
+        missEvents: [],
+        violationEvents: [],
+        enforced: false,
+        promoted: true,
+        updatedAt: NOW,
+      }],
+    })
+
+    const result = await resolve()
+    const promoted = result.entries.find(entry => entry.sourceId === 'node-a')!
+    expect(promoted).toMatchObject({
+      authority: 'canonical', kind: 'rule', strength: 'must', enforced: false, channel: 'agents-md', missCount: 4, violationCount: 0,
+    })
+    // The stored authority is untouched backing; promotion is AGENTS.md curation
+    // evidence now — the channel stays agents-md (no system-prompt injection).
+    expect(renderMemoryContextMarkdown(result)).toContain('channel: agents-md')
+  })
+
+  it('treats a governance-enforced canonical rule as enforced and orders it first', async () => {
+    const governance = new RuleGovernanceStore(fixture.usersRoot)
+    await governance.write({
+      version: 1,
+      userId: 'u1',
+      updatedAt: NOW,
+      rules: [{
+        ruleId: 'node-a',
+        graphId: 'g1',
+        missCount: 0,
+        violationCount: 0,
+        missEvents: [],
+        violationEvents: [],
+        enforced: true,
+        promoted: false,
+        updatedAt: NOW,
+      }],
+    })
+    // Subscribe the redline too: both enforced rules lead, deterministic order.
+    const result = await resolveMemoryContext({
+      viewer: viewer(),
+      usersRoot: fixture.usersRoot,
+      userId: 'u1',
+      graphs: [fixture.graph],
+      bindings: [
+        ...fixture.bindings,
+        binding({ sourceType: 'node', sourceId: 'node-c', mode: 'subscribe' }),
+      ],
+    })
+    const enforced = result.entries.filter(entry => entry.enforced)
+    expect(enforced.map(entry => entry.sourceId)).toEqual(['node-a', 'node-c'])
+    expect(result.entries[0]).toMatchObject({ sourceId: 'node-a', authority: 'canonical', enforced: true, channel: 'agents-md' })
+    // A governance-enforced canonical rule is not a redline: nonOverridable stays false.
+    expect(result.entries[0]!.nonOverridable).toBe(false)
+  })
+
+  it('keeps mapped dimensions when the governance file is absent or unreadable', async () => {
+    const result = await resolve()
+    expect(result.entries.every(entry => entry.missCount === undefined)).toBe(true)
+    expect(result.entries.find(entry => entry.sourceId === 'node-a')!.channel).toBe('agents-md')
+  })
+})
+
+describe('two-stage query recall: scene summaries + snippets', () => {
+  const roots: string[] = []
+
+  afterEach(async () => {
+    await Promise.all(roots.map(root => rm(root, { recursive: true, force: true })))
+    roots.length = 0
+  })
+
+  async function sceneFixture() {
+    const root = await mkdtemp(join(tmpdir(), 'kb-memory-scene-recall-'))
+    roots.push(root)
+    const scopeRoot = join(root, 'personal', 'u1')
+    const memoryRoot = join(scopeRoot, '个人记忆图谱')
+    const usersRoot = join(root, 'users')
+    const store = new MemoryStore(memoryRoot, { now: () => new Date(NOW) })
+    const fact = await store.upsertFact({
+      type: 'fact', factKind: 'decision', key: '指标口径', statement: '先查上游再下结论，口径以财务为准',
+      sourceSession: 'session-1', privacy: 'normal',
+    })
+    const lesson = await store.upsertLesson({
+      type: 'lesson', errorSignature: '口径取错', context: '指标排查', solution: '先对齐口径再跑数',
+      aliases: ['口径', 'caliber'], sourceSession: 'session-1', privacy: 'normal',
+    })
+    const unrelated = await store.upsertPreference({ type: 'preference', topic: '无关主题', value: '完全无关的内容', privacy: 'normal' })
+    const writer = new MemoryGraphWriter({ scopeRoot, now: () => new Date(NOW) })
+    const listed = await store.listEntries()
+    const specs = clusterMemoryScenes(listed.map(entry => ({
+      id: entry.id, type: entry.type, path: entry.path, title: entry.id,
+      ...(entry.sourceSession === undefined ? {} : { sourceSession: entry.sourceSession }),
+    }))).map(sceneSpecFromCluster)
+    await writer.syncScenes(specs)
+    const sceneId = specs[0]!.id
+    await writer.updateScene(sceneId, { title: '指标口径任务', cues: '指标口径 / metric definition；别名: 口径, caliber' })
+    const graph = await loadGraph(scopeRoot, 'personal-memory')
+    const resolve = (query?: string) => resolveMemoryContext({
+      viewer: viewer(),
+      usersRoot,
+      userId: 'u1',
+      graphs: [graph],
+      personalMemoryRoot: memoryRoot,
+      ...(query === undefined ? {} : { query }),
+    })
+    return { root, scopeRoot, memoryRoot, usersRoot, store, graph, sceneId, fact, lesson, unrelated, resolve }
+  }
+
+  it('returns the hit scene summary plus snippets, never member full text', async () => {
+    const f = await sceneFixture()
+    const result = await f.resolve('口径')
+
+    const scene = result.entries.find(entry => entry.mode === 'scene')!
+    expect(scene).toMatchObject({
+      sourceId: f.sceneId,
+      title: '指标口径任务',
+      memberCount: 2,
+      strength: 'reference',
+      channel: 'retrieval',
+      nonOverridable: false,
+    })
+    expect(scene.body).toContain('caliber')
+    // The scene boost puts the relevant scene ahead of the snippet fragments.
+    expect(result.entries[0]!.mode).toBe('scene')
+
+    const personal = result.entries.filter(entry => entry.mode === 'personal')
+    expect(personal.map(entry => entry.sourceId).sort()).toEqual([f.fact.id, f.lesson.id].sort())
+    for (const entry of personal) expect(entry.snippet).toBe(true)
+    expect(result.entries.some(entry => entry.sourceId === f.unrelated.id)).toBe(false)
+
+    const rendered = renderMemoryContextMarkdown(result)
+    expect(rendered).toContain('[SCENE] 指标口径任务')
+    expect(rendered).toContain('members: 2')
+    expect(rendered).toContain('memory_scenes(action=get')
+    expect(rendered).toContain('[PERSONAL snippet]')
+  })
+
+  it('query recall ranks exact personal hits above fuzzy scenes and non-matching subscriptions', async () => {
+    const f = await sceneFixture()
+    const dept = await makeFixture()
+    roots.push(dept.root)
+    // No scene cue contains the whole probe token, but its trigrams hit the
+    // 'caliber' cue: every scene match is a fuzzy fallback, the entry is exact.
+    const probe = 'ZZcaliberZZ'
+    const written = await f.store.upsertFact({
+      type: 'fact', factKind: 'decision', key: 'probe', statement: `${probe} exact entry`, privacy: 'normal',
+    })
+    // Two advisory subscriptions that never match the probe; the department
+    // fixture's canonical node/edges are rule-tier and would lead regardless.
+    await writeDocument(dept.root, '附则/补充说明.md',
+      'id: node-x\ntitle: 补充说明\nauthority: advisory\norigin: ai\nreviewStatus: reviewed',
+      '补充正文：与查询无关。')
+    await writeDocument(dept.root, '附则/另一说明.md',
+      'id: node-y\ntitle: 另一说明\nauthority: advisory\norigin: ai\nreviewStatus: reviewed',
+      '另一正文：同样无关。')
+    const extraGraph: LoadedGraph = {
+      manifest: manifest({ id: 'g2', name: '附则图谱' }),
+      root: dept.root,
+      nodes: [
+        node('node-x', '附则/补充说明.md', { title: '补充说明' }),
+        node('node-y', '附则/另一说明.md', { title: '另一说明' }),
+      ],
+      edges: [],
+      issues: [],
+    }
+    const input = {
+      viewer: viewer(),
+      usersRoot: dept.usersRoot,
+      userId: 'u1',
+      graphs: [dept.graph, f.graph, extraGraph],
+      bindings: [
+        binding({ graphId: 'g2', sourceId: 'node-x', mode: 'subscribe' }),
+        binding({ graphId: 'g2', sourceId: 'node-y', mode: 'subscribe' }),
+        binding({ sourceType: 'node', sourceId: 'node-c', mode: 'subscribe' }),
+      ],
+      personalMemoryRoot: f.memoryRoot,
+    }
+    const result = await resolveMemoryContext({
+      ...input,
+      query: probe,
+      searchPersonalMemory: async () => [written.id],
+    })
+    const order = result.entries.map(entry => entry.sourceId)
+    // The redline still leads; the exact personal answer comes next.
+    expect(order[0]).toBe('node-c')
+    expect(order[1]).toBe(written.id)
+    expect(result.entries[1]).toMatchObject({ mode: 'personal', snippet: true })
+    // The fuzzy scene hit follows the answer, marked partial.
+    const sceneIndex = order.indexOf(f.sceneId)
+    expect(sceneIndex).toBeGreaterThan(1)
+    expect(result.entries[sceneIndex]).toMatchObject({ mode: 'scene', queryPartialHit: true })
+    // Subscriptions the query never hit sink below every hit.
+    expect(order.indexOf('node-x')).toBeGreaterThan(sceneIndex)
+    expect(order.indexOf('node-y')).toBeGreaterThan(sceneIndex)
+
+    // Browse mode keeps the plain tier order: subscriptions above personal entries.
+    const browse = await resolveMemoryContext(input)
+    const browseOrder = browse.entries.map(entry => entry.sourceId)
+    expect(browseOrder.indexOf('node-x')).toBeLessThan(browseOrder.indexOf(written.id))
+    expect(browse.entries.some(entry => entry.mode === 'scene')).toBe(false)
+  })
+
+  it('browse mode (no query) keeps full bodies and adds no scene summaries', async () => {
+    const f = await sceneFixture()
+    const result = await f.resolve()
+    expect(result.entries.some(entry => entry.mode === 'scene')).toBe(false)
+    const personal = result.entries.filter(entry => entry.mode === 'personal')
+    expect(personal).toHaveLength(3)
+    for (const entry of personal) expect(entry.snippet).toBeUndefined()
+  })
+
+  it('archived scenes never surface in query recall; a guardian update revives them', async () => {
+    const f = await sceneFixture()
+    const writer = new MemoryGraphWriter({ scopeRoot: f.scopeRoot, now: () => new Date(NOW) })
+    // The curated scene's member documents disappear → sync archives it.
+    await rm(join(f.memoryRoot, 'fact', `${f.fact.id}.md`), { force: true })
+    await rm(join(f.memoryRoot, 'lesson', `${f.lesson.id}.md`), { force: true })
+    const sync = await writer.syncScenes([])
+    expect(sync.archived).toEqual([f.sceneId])
+    const resolveWith = async (graph: Awaited<ReturnType<typeof loadGraph>>) => resolveMemoryContext({
+      viewer: viewer(),
+      usersRoot: f.usersRoot,
+      userId: 'u1',
+      graphs: [graph],
+      personalMemoryRoot: f.memoryRoot,
+      query: '口径',
+    })
+    const archivedGraph = await loadGraph(f.scopeRoot, 'personal-memory')
+    const archived = await resolveWith(archivedGraph)
+    expect(archived.entries.some(entry => entry.mode === 'scene')).toBe(false)
+
+    await writer.updateScene(f.sceneId, { cues: '指标口径 / metric definition；别名: 口径, caliber' })
+    const revivedGraph = await loadGraph(f.scopeRoot, 'personal-memory')
+    const revived = await resolveWith(revivedGraph)
+    expect(revived.entries.some(entry => entry.mode === 'scene' && entry.sourceId === f.sceneId)).toBe(true)
+  })
+
+  it('windows a long hit body around the matched term', async () => {
+    const f = await sceneFixture()
+    const long = '前置铺垫。'.repeat(60) + '口径以财务为准。' + '后续说明。'.repeat(60)
+    const written = await f.store.upsertFact({ type: 'fact', factKind: 'decision', key: '长正文', statement: long, privacy: 'normal' })
+    const result = await f.resolve('口径')
+    const entry = result.entries.find(candidate => candidate.sourceId === written.id)!
+    expect(entry.snippet).toBe(true)
+    expect(entry.body.length).toBeLessThanOrEqual(242)
+    expect(entry.body).toContain('口径')
+    expect(entry.body.startsWith('…')).toBe(true)
+    expect(entry.body.endsWith('…')).toBe(true)
+    expect(entry.chars).toBe(entry.title.length + entry.body.length + 32)
+  })
+
+  it('never lets the scene boost outrank an enforced rule', async () => {
+    const f = await sceneFixture()
+    const dept = await makeFixture()
+    roots.push(dept.root)
+    const result = await resolveMemoryContext({
+      viewer: viewer(),
+      usersRoot: dept.usersRoot,
+      userId: 'u1',
+      graphs: [dept.graph, f.graph],
+      bindings: [binding({ sourceType: 'node', sourceId: 'node-c', mode: 'subscribe' })],
+      personalMemoryRoot: f.memoryRoot,
+      query: '口径',
+    })
+    expect(result.entries[0]).toMatchObject({ sourceId: 'node-c', nonOverridable: true })
+    expect(result.entries[1]!.mode).toBe('scene')
+  })
+
+  it('hits the scene and the alias-carrying lesson through an English alias', async () => {
+    const f = await sceneFixture()
+    const result = await f.resolve('caliber')
+    const scene = result.entries.find(entry => entry.mode === 'scene')!
+    expect(scene.sourceId).toBe(f.sceneId)
+    const personal = result.entries.filter(entry => entry.mode === 'personal')
+    expect(personal.map(entry => entry.sourceId)).toEqual([f.lesson.id])
+  })
+
+  it('falls back to scene sourceRefs for the member count without a loaded graph', async () => {
+    const f = await sceneFixture()
+    const result = await resolveMemoryContext({
+      viewer: viewer(),
+      usersRoot: f.usersRoot,
+      userId: 'u1',
+      graphs: [],
+      personalMemoryRoot: f.memoryRoot,
+      query: '口径',
+    })
+    const scene = result.entries.find(entry => entry.mode === 'scene')!
+    expect(scene.memberCount).toBe(2)
   })
 })

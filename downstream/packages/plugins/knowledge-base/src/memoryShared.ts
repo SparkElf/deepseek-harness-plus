@@ -3,7 +3,7 @@
  *
  * A promotion (design §17.4, §22) writes one approved document under
  * `<scope>/记忆共享/<promotion-id>.md` and registers it in
- * `<scope>/.graphs/shared-memory/graph.json`. Those documents have no personal
+ * `<scope>/.graphs/shared-memory/graph.rl`. Those documents have no personal
  * binding: the user never subscribed, the department published. The runtime
  * therefore reads the shared graph directly and treats each node as advisory
  * department/global context.
@@ -130,7 +130,7 @@ const CONTEXT_PRIVACY: ReadonlySet<Privacy> = new Set<Privacy>(['normal', 'priva
 /**
  * The body without the promotion audit footer.
  *
- * Every promotion ends with `---` and `由 … 于 … 审核晋升。`, which is origin evidence,
+ * Every promotion ends with `---` and `由 … 于 … 审核晋升。`, which is provenance,
  * not memory content. The audit trail stays in the document; the model sees the
  * statement only. Dropping it here also lets two re-promotions of the same
  * statement dedupe by title + body instead of appearing once per timestamp.

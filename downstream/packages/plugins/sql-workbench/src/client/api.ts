@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { WorkbenchState } from '../types.ts'
 
 /** 调用插件自有 Host API，返回领域值或抛出 Host 给出的完整错误。 */

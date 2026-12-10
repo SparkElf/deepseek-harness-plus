@@ -1,9 +1,28 @@
 ---
 name: word
-description: "Use this skill any time a .docx file is involved -- as input, output, or both. This includes: creating Word documents, reports, letters, memos, or proposals; reading, parsing, or extracting text from any .docx file; editing, modifying, or updating existing documents; working with templates, tracked changes, comments, headers/footers, or tables of contents. Trigger whenever the user mentions 'Word doc', 'document', 'report', 'letter', 'memo', or references a .docx filename. 中文公文与正式 Word 文档先按本技能内的 15 文种与 4 版式包选择表确定版式。"
+summary: 创建/编辑/校验中文公文与正式 Word 文档（.docx）
+description: "Use this skill any time a .docx file is involved -- as input, output, or both. This includes: creating Word documents, reports, letters, memos, or proposals; reading, parsing, or extracting text from any .docx file; editing, modifying, or updating existing documents; working with templates, tracked changes, comments, headers/footers, or tables of contents. Trigger whenever the user mentions 'Word doc', 'document', 'report', 'letter', 'memo', or references a .docx filename. 中文公文与正式 Word 文档先按本技能内的 15 文种与 4 版式包选择表确定版式。体裁深规则已并入本技能 references（触发词保留）：学术论文/期刊/会议/学位论文 -- 'research paper', 'journal paper', 'conference paper', 'manuscript', 'thesis', 'APA', 'MLA', 'Chicago', 'IEEE two-column', 'GB 7714', 'bibliography', 'hanging indent', 'citation style', 'abstract + keywords', 'equation numbering', 'cross-reference', 脚注/尾注, 论文 --> references/academic-paper.md；可填写表单 -- 'fillable form', 'form fields', 'content controls', 'SDT', 'word form', 'fill in', 'only editable fields', 'protect document', 'onboarding form', 'HR intake', 'survey template', 'contract / SOW template', 'mail-merge template', 'compliance checklist', 'medical intake questionnaire', 表单, 邮件合并, 内容控件 --> references/word-form.md；月度进度报告/月报（零散素材转写公文风月报）--> references/monthly-progress-report.md。"
 ---
 
 # OfficeCLI DOCX Skill
+
+## 体裁路由与共享层（先读再动手）
+
+本技能是 .docx 的唯一外露入口；体裁深规则在 `references/` 按需加载（用 `read` 读相对本技能目录的文件），三格式共享规则在 `../_shared/`。
+
+| 触发 | 加载 |
+|---|---|
+| 学术论文/期刊/会议/学位论文：引用样式（APA/Chicago/IEEE/MLA/GB 7714）、编号公式、图表交叉引用、脚注/尾注、参考文献、双栏 | [references/academic-paper.md](references/academic-paper.md) |
+| 可填写表单：内容控件 SDT、复选框、MERGEFIELD 邮件合并、文档保护 | [references/word-form.md](references/word-form.md) |
+| 月度进度报告：零散素材（git 提交/周报/工单/口述）转写公文风月报 | [references/monthly-progress-report.md](references/monthly-progress-report.md) |
+| 15 法定文种正文骨架与内容 profile | [references/document-types.md](references/document-types.md) |
+| 渲染预览/版式自检/PDF 出图（document_render 常驻，触发词：渲染、预览、render、preview、PDF 出图、字体回退、溢出） | [references/render-preview.md](references/render-preview.md) |
+| CLI 契约/三层转义/open-save 纪律 | [../_shared/officecli-cli.md](../_shared/officecli-cli.md) |
+| 中文字体/公文铁律（GB/T 9704 全表） | [../_shared/chinese-typography.md](../_shared/chinese-typography.md) |
+| 结构校验共同循环/问题归因 | [../_shared/validation-gate.md](../_shared/validation-gate.md) |
+| 交付 gate（token 泄漏/视觉/刷盘/原件路径） | [../_shared/delivery-gate.md](../_shared/delivery-gate.md) |
+
+**决策树**：.docx 任务 → 中文公文/正式报告？是 → 按下方「文种与版式包选择」定版式（`officecli-create` 入口）→ 命中上表体裁？是 → 先 `read` 对应 reference 再动手 → 否 → 按本文件主干执行。非中文文档走英文默认规则，体裁 reference 同样适用。
 
 ## 万相交付约束（优先于本技能其余内容）
 
@@ -20,10 +39,12 @@ description: "Use this skill any time a .docx file is involved -- as input, outp
 5. **数据/经营分析报告**：即使内容以指标、图表、表格为主，Word 产物仍使用上述 GB/T 9704 标题与正文样式；图表只嵌入正文，不改变标题/正文的字体、字号和黑色。
 6. **交付前验证**：`officecli view "$FILE" html` 后确认 `Title` = 22pt 方正小标宋简体、`Heading1` = 16pt SimHei、`Normal` = 16pt FangSong_GB2312，且三者颜色均为 `000000`；不要用 Calibri 或彩色标题。
 
+跨格式中文字体/公文铁律的完整权威表见 [../_shared/chinese-typography.md](../_shared/chinese-typography.md)。
+
 
 ## 文种与版式包选择（创建前必读）
 
-**先定文种，再定版式包，最后才创建。** 完整 15 个文种的正文骨架与内容 profile 见 `reference/document-types.md`（用 `read` 读相对本技能目录的文件）。
+**先定文种，再定版式包，最后才创建。** 完整 15 个文种的正文骨架与内容 profile 见 `references/document-types.md`（用 `read` 读相对本技能目录的文件）。
 
 ### 版式包（4 套）
 
@@ -65,7 +86,7 @@ description: "Use this skill any time a .docx file is involved -- as input, outp
 - 每个文种一个**内容模板**（标题式、主送、正文骨架、结语、落款/日期），不新建技能；技能中心只有本 `word` 技能。
 - `函` 用 `gbt9704-letter`；`纪要` 用 `gbt9704-minutes`；其余默认 `gbt9704-2012`。
 - 红头是版式包，不是第 16 个文种。
-- 完整正文骨架优先读 `reference/document-types.md`；如果 `read` 解析不了相对路径，直接用上表 + 内容 profile 表写，不要因为读不到 reference 而中断。
+- 完整正文骨架优先读 `references/document-types.md`；如果 `read` 解析不了相对路径，直接用上表 + 内容 profile 表写，不要因为读不到 reference 而中断。
 
 ### 内容 profile（挂在宿主文种下，不单列）
 
@@ -119,42 +140,17 @@ Profile 只改正文结构与内容侧重，不改变文种、版式包和 GB/T 
 - 字体回退：标题小标宋在 LibreOffice 预览里可能回退成仿宋；以 `styles.xml` / `document.xml` 和 Word 打开结果为准，但预览若明显错位仍需检查字体别名（容器需 `/etc/fonts/conf.d/99-dsh-office-cjk-aliases.conf` 并 `fc-cache -f`）。
 - 交付：仅列最终 Office 原件，路径可点击并由 Better Sidebar 打开。
 
-## Setup（万相工作区）
+## CLI 与执行纪律
 
-本工作区已由 `@sparkelf/dsh-officecli` 提供 `officecli` 与 `officecli-create` 工具：`officecli` 直接执行官方二进制，`officecli-create` 从万相样式包模板创建 DOCX。**不要运行 curl/PowerShell 安装脚本，也不要另装 OfficeCLI。** 需要确认能力时用 `officecli --help` / `officecli help docx`。
+完整 CLI 契约（Setup、Help-First、三层转义、batch heredoc、增量执行、open/save 生命周期、`$FILE` 约定）见 [../_shared/officecli-cli.md](../_shared/officecli-cli.md)——**写第一条命令前先读它**；属性/枚举不确定时 `officecli help docx <element>` 是权威。docx 差异点：
 
-## ⚠️ Help-First Rule
-
-**This skill teaches what good docx looks like, not every command flag. When a property name, enum value, or alias is uncertain, consult help BEFORE guessing.**
-
-```bash
-officecli help docx                         # List all docx elements
-officecli help docx <element>               # Full element schema (e.g. paragraph, field, numbering, watermark, toc)
-officecli help docx <verb> <element>        # Verb-scoped (e.g. add field, set section)
-officecli help docx <element> --json        # Machine-readable schema
-```
-
-Help is pinned to the installed CLI version. When this skill and help disagree, **help is authoritative**.
+- `text=` 的 `\n` 起**新段落**（新 `<w:p>` 继承源段落样式），`\v` 是段内软换行（`<w:br/>`），`\t` 是 tab；表格行级 `c1…cN` 里 `\n` 是单元格内 `<w:br/>` 换行。
+- batch JSON **不解释**两字符转义：真实换行用 JSON `"\n"`，软换行 `"\u000b"`。
+- 创建 DOCX 走 `officecli-create` 工具（见顶部万相交付约束），不是裸 `officecli create`。
 
 ## Mental Model
 
 A `.docx` is a ZIP of XML parts (`document.xml`, `styles.xml`, `numbering.xml`, `header*.xml`, `footer*.xml`, `comments.xml`, …). Everything the user sees — headings, tables, page numbers, TOC, tracked changes — is XML inside that ZIP. `officecli` gives you a semantic-path API (`/body/p[1]/r[2]`) over it, so you almost never touch raw XML; when you must, use `raw-set` (see the XML appendix).
-
-## Shell & Execution Discipline
-
-docx paths contain `[]`; some prop values contain `$`. Both are shell metacharacters. Escaping happens at three layers — keep them separate.
-
-1. **Shell.** ALWAYS quote element paths: `"/body/p[1]"`, not `/body/p[1]` (zsh/bash glob `[N]`). Single-quote any value containing `$`: `--prop text='$50M'` — at any length, the whole value inside one pair of single quotes. Unquoted `$50M` is stripped to `M`; mixing `'…$var…'` and `"…$50…"` on one long string is where the `$50` silently vanishes.
-2. **CLI (`text=`).** The two-char escapes `\n`, `\v` and `\t` ARE interpreted in `--prop text=` (same rule as pptx): `\n` starts a **new paragraph** (each new `<w:p>` inherits the source paragraph's style), `\v` is a **soft line break** within one paragraph (`<w:br/>`), `\t` a `<w:tab/>`. Double the backslash (`\\n`) for a literal backslash-n (rarely wanted). Row-level table shortcuts `c1…cN` are the exception: there `\n` is a `<w:br/>` line break inside the cell (see recipe (e)).
-3. **JSON (batch).** Batch does NOT interpret the two-char escapes — a JSON `"\\n"` or `"\\v"` lands as literal text. Use JSON escapes for the real characters: `"\n"` (a newline) starts a new paragraph, `"\u000b"` is a soft line break.
-
-If in doubt, `view text` after writing and compare character-for-character.
-
-**Incremental execution.** `officecli` mutates the file on every call. Run commands one at a time and check each exit code — a 50-command script that fails at command 3 cascades silently. After any structural op (new style, table, TOC, section break) run `get` on it before stacking more.
-
-**Open/save lifecycle:** `officecli open <file>` at the start, `officecli save <file>` at the end to flush to disk — `save` only writes and leaves the resident warm for follow-up edits; reach for `officecli close <file>` only to release the resident on a one-shot handoff. Both are always safe (never error or lose work). For many paragraphs of one style, use `batch` (one pass for the whole array). **Flush only at the non-officecli boundary:** officecli's own reads always see your edits; run `save`/`close` only before a non-officecli program reads the file (Word, a renderer, delivery).
-
-**`$FILE` convention.** All commands use `"$FILE"` — set it once (`FILE="your-doc.docx"`). Never copy a literal `doc.docx` / `review.docx` into output — always substitute your actual target.
 
 ## Requirements for Outputs
 
@@ -348,7 +344,7 @@ officecli add "$FILE" "/body/p[3]" --type field --prop fieldType=mergefield --pr
 - **SEQ numbering** (`Figure 1/2/3`): `officecli set "$FILE" / --prop recalcFields=seq` counts SEQ fields in body document order and writes the cached values (`evaluated` flips true; switches/formats in `help docx document`). Heading-relative `\s` and SEQ in headers/footers defer to Word.
 - **PAGE / PAGEREF / NUMPAGES / TOC page numbers** need pagination, which officecli has no engine for — `officecli set "$FILE" /settings --prop updateFields=true` defers them to Word on open.
 
-Use both on a multi-figure document. Academic papers: see the `academic-paper` skill.
+Use both on a multi-figure document. Academic papers: load [references/academic-paper.md](references/academic-paper.md).
 
 ### Headers & Footers (page numbering)
 
@@ -529,7 +525,7 @@ officecli add "$FILE" "/body/p[3]" --type footnote --prop text="See Appendix A f
 
 **Watermark.** `add / --type watermark --prop text="DRAFT" --prop color=BFBFBF --prop opacity=0.8` in one command (default opacity 0.5); `set /watermark --prop opacity=…` adjusts it later.
 
-**When to switch skills.** Stay in docx for chapter drafts, ≤ 3 footnotes, ≤ 2 equations, no bibliography/cross-refs. Switch to **`academic-paper`** for citation styles (APA / Chicago / IEEE / GB 7714), in-text↔reference auto-linking, numbered equations with `\ref`, "List of Figures", or auto-updating cross-refs. Switch to **`word-form`** when the document's purpose is **data capture** — fillable forms, contracts with user-fill slots, questionnaires, mail-merge templates (`<w:sdt>` content controls, `<w:ffData>`, `documentProtection=forms`).
+**When to load genre references.** Stay in this main file for chapter drafts, ≤ 3 footnotes, ≤ 2 equations, no bibliography/cross-refs. Load [references/academic-paper.md](references/academic-paper.md) for citation styles (APA / Chicago / IEEE / GB 7714), in-text↔reference auto-linking, numbered equations with `\ref`, "List of Figures", or auto-updating cross-refs. Load [references/word-form.md](references/word-form.md) when the document's purpose is **data capture** — fillable forms, contracts with user-fill slots, questionnaires, mail-merge templates (`<w:sdt>` content controls, `<w:ffData>`, `documentProtection=forms`).
 
 ### Raw-set escape hatch (L1 / L2 / L3)
 
@@ -544,6 +540,8 @@ Borders use the format `style;size;color;space`: `single;4;FF0000;1`. Hex colors
 ## QA (Required)
 
 **Assume there are problems — QA is a bug hunt, not a confirmation step.** Your first document is almost never correct; zero issues on first inspection means you weren't looking hard enough. Headings look fine until `view outline` shows an H3 directly under an H1; the footer shows "Page 1" until `get --depth 3` reveals a static run, not a field.
+
+共享校验循环与问题归因见 [../_shared/validation-gate.md](../_shared/validation-gate.md)；交付 gate（token 泄漏/视觉/刷盘/原件路径）见 [../_shared/delivery-gate.md](../_shared/delivery-gate.md)。本节保留 docx 专属检查。
 
 ### Minimum cycle before "done"
 

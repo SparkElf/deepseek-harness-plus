@@ -1,12 +1,13 @@
 /**
  * Ensure the personal memory graph exists.
  *
- * The graph tab is a catalogue of `.graphs/<id>/graph.json` manifests. A user
+ * The graph tab is a catalogue of `.graphs/<id>/` Relate stores. A user
  * with no subscriptions yet has no personal graph at all, which reads as "the
  * memory feature is missing" rather than "there is nothing in it". This creates
- * an empty, private, published manifest for the caller once; it is the stable
+ * an empty, private, published store for the caller once; it is the stable
  * home the guardian will later fill with subscription proxies and internalized
- * branches.
+ * branches. A pre-migration `graph.json` is migrated here once (idempotent,
+ * keeps a backup), which is the personal-memory graph's migration trigger.
  *
  * Writing is deliberately best-effort at the call site: a read-only mount must
  * keep the graph tab usable, so a failed bootstrap is not an error for the route.
@@ -14,8 +15,17 @@
  * @module @sparkelf/dsh-knowledge-base/memory-graph-bootstrap
  */
 
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { GraphManifest } from './graphModel.ts'
+import {
+  GRAPH_JSON_FILE,
+  GRAPH_STORE_FILE,
+  createManifest,
+  graphStoreExists,
+  migrateGraphJson,
+  readManifest,
+} from './graphStore.ts'
 
 /** Stable graph id for the caller's personal memory graph. */
 export const PERSONAL_MEMORY_GRAPH_ID = 'personal-memory'
@@ -23,7 +33,7 @@ export const PERSONAL_MEMORY_GRAPH_ID = 'personal-memory'
 /** Display name shown in the graph tree. */
 export const PERSONAL_MEMORY_GRAPH_NAME = '个人记忆图谱'
 
-/** One empty manifest as it is written to disk. */
+/** One empty manifest as the store persists it. */
 export interface PersonalMemoryGraphManifest {
   schemaVersion: 1
   id: string
@@ -74,22 +84,17 @@ export function emptyPersonalMemoryManifest(userId: string, now: string): Person
   }
 }
 
-/** Whether one path is a regular file. */
-async function isFile(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isFile()
-  } catch {
-    return false
-  }
-}
-
 /**
- * Create `<scopeRoot>/.graphs/personal-memory/graph.json` when it is absent.
+ * Create `<scopeRoot>/.graphs/personal-memory/graph.rl` when it is absent.
+ *
+ * An existing `graph.json` without a store is migrated first (the migration is
+ * idempotent and keeps a backup); a blocked migration leaves the JSON graph in
+ * place for the read fallback, exactly as an unreadable manifest was left before.
  *
  * @param options.scopeRoot - absolute personal scope root (`<actualRoot>/personal/<uid>`).
  * @param options.userId - stable caller id; also the manifest owner.
  * @param options.now - injectable clock for tests.
- * @returns whether the manifest was created and its absolute path.
+ * @returns whether the store was created and its absolute path.
  */
 export async function ensurePersonalMemoryGraph(options: {
   scopeRoot: string
@@ -101,22 +106,29 @@ export async function ensurePersonalMemoryGraph(options: {
   const graphId = safeSegment(PERSONAL_MEMORY_GRAPH_ID)
   if (graphId === undefined) throw new Error('memory-graph: unsafe graph id')
   const directory = join(options.scopeRoot, '.graphs', graphId)
-  const path = join(directory, 'graph.json')
-  if (await isFile(path)) return { created: false, path }
+  const path = join(directory, GRAPH_STORE_FILE)
+  if (await graphStoreExists(directory)) return { created: false, path }
+
+  const migration = await migrateGraphJson(directory)
+  if (migration.outcome === 'migrated' || migration.outcome === 'already' || migration.outcome === 'blocked') {
+    return { created: false, path }
+  }
 
   const manifest = emptyPersonalMemoryManifest(userId, options.now ?? new Date().toISOString())
-  await mkdir(directory, { recursive: true })
-  const temporary = join(directory, '.graph.json.' + String(process.pid) + '.tmp')
-  await writeFile(temporary, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
-  await rename(temporary, path)
+  await createManifest(directory, {
+    manifest: manifest as unknown as GraphManifest,
+    raw: manifest as unknown as Record<string, unknown>,
+  })
   return { created: true, path }
 }
 
 /** Read the personal memory manifest when it exists, for tests and diagnostics. */
 export async function readPersonalMemoryGraph(scopeRoot: string): Promise<PersonalMemoryGraphManifest | undefined> {
-  const path = join(scopeRoot, '.graphs', PERSONAL_MEMORY_GRAPH_ID, 'graph.json')
+  const directory = join(scopeRoot, '.graphs', PERSONAL_MEMORY_GRAPH_ID)
+  const record = await readManifest(directory)
+  if (record !== undefined) return record.manifest as unknown as PersonalMemoryGraphManifest
   try {
-    return JSON.parse(await readFile(path, 'utf8')) as PersonalMemoryGraphManifest
+    return JSON.parse(await readFile(join(directory, GRAPH_JSON_FILE), 'utf8')) as PersonalMemoryGraphManifest
   } catch {
     return undefined
   }

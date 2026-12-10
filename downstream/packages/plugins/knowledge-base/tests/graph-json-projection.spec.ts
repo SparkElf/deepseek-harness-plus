@@ -21,6 +21,8 @@ function node(overrides: Partial<LoadedGraphNode> & Pick<LoadedGraphNode, 'id' |
     tags: overrides.tags ?? [],
     sourceRefs: overrides.sourceRefs ?? [],
     missing: overrides.missing ?? false,
+    ...(overrides.summary === undefined ? {} : { summary: overrides.summary }),
+    ...(overrides.status === undefined ? {} : { status: overrides.status }),
   }
 }
 
@@ -30,6 +32,7 @@ function edge(overrides: Partial<LoadedGraphEdge> & Pick<LoadedGraphEdge, 'id' |
     from: overrides.from,
     to: overrides.to,
     type: overrides.type ?? 'depends_on',
+    title: overrides.title ?? overrides.id,
     authority: overrides.authority ?? 'advisory',
     internalizable: overrides.internalizable ?? true,
     origin: overrides.origin ?? 'human',
@@ -111,6 +114,42 @@ describe('graph.json projection', () => {
     expect(graph?.topics[0]?.status).toBe('approved')
     expect(graph?.topics[0]?.domain).toBe('policy')
     expect(graph?.links[0]).toMatchObject({ a: 'node-procurement', b: 'node-approval', label: 'depends_on' })
+  })
+
+  it('carries the node display summary into the topic card and defaults it to empty', () => {
+    const graph = loaded({
+      nodes: [
+        node({ id: 'node-procurement', path: '制度/采购制度.md', title: '采购制度', summary: '一句话摘要。' }),
+        node({ id: 'node-approval', path: '流程/审批流程.md', title: '审批流程' }),
+      ],
+    })
+    const [projected] = projectGraphJsonScope({
+      key: 'department',
+      viewBase: 'department/D1',
+      actualBase: 'department/D1',
+      graphs: [graph],
+    })
+    expect(projected?.topics[0]?.summary).toBe('一句话摘要。')
+    expect(projected?.topics[1]?.summary).toBe('')
+  })
+
+  it('projects an archived lifecycle status so the UI can hide the retired scene', () => {
+    const graph = loaded({
+      nodes: [
+        node({ id: 'scene-dead', path: 'scenes/scene-dead.md', title: '归档伞场景', type: 'topic', tags: ['scene'], status: 'archived', reviewStatus: 'draft' }),
+        node({ id: 'scene-live', path: 'scenes/scene-live.md', title: '主题场景', type: 'topic', tags: ['scene'], reviewStatus: 'draft' }),
+      ],
+      edges: [],
+    })
+    const [projected] = projectGraphJsonScope({
+      key: 'personal',
+      viewBase: 'personal/u1',
+      actualBase: 'personal/u1',
+      graphs: [graph],
+    })
+    expect(projected?.topics[0]?.status).toBe('archived')
+    // A node without a lifecycle status keeps the review-status colour signal.
+    expect(projected?.topics[1]?.status).toBe('draft')
   })
 
   it('drops an edge whose endpoint is absent instead of drawing a broken arrow', () => {

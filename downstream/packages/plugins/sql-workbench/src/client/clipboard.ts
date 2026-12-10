@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Copy text from the browser, including plain-HTTP deployments.
  *

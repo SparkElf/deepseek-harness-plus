@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { CatalogColumn, JsonValue, PreviewFilter, PreviewFilterOperator } from '../types.ts'
 
 export interface PreviewFilterState {

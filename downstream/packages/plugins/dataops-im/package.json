@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-dataops-im",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "DataOps IM wrapper: mode=admin ships the administrator-only IM management page and same-origin proxy without loading dsh-im; mode=connector pins @xmanrui/dsh-im@5.10.0 and exposes its three dsh_im_* tools only to administrators or IM-authorized Sessions.",
   "type": "module",
   "main": "./lib/index.js",
@@ -93,8 +93,7 @@
     "@deepseek-ai/dsh-credentials": "0.2.2-rc.2",
     "@deepseek-ai/dsh-tools": "0.2.2-rc.2",
     "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.2",
-    "vitest": "^4.1.8",
-    "pngjs": "^7.0.0",
-    "@types/pngjs": "^6.0.5"
-  }
+    "vitest": "^4.1.8"
+  },
+  "author": "SparkElf"
 }

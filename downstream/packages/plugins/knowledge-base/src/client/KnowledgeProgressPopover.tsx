@@ -178,38 +178,6 @@ export function KnowledgeProgressPopover(props: KnowledgeProgressPopoverProps) {
     [extractions, props.optimistic],
   )
 
-  // Poll only while something is pending: an idle reader must not cost a request every
-  // second and a half forever. The panel being open does not change the rule -- the
-  // closed state has to stay current too, because the badge has to be right before the
-  // reader clicks it.
-  useEffect(() => {
-    if (!props.watchExtraction) return
-    let live = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-
-    const tick = async (): Promise<void> => {
-      try {
-        const tasks = await readExtractions()
-        if (!live) return
-        setExtractions(tasks)
-        // Keep polling while a task is queued or running, and also while the reader has
-        // the panel open (they are watching it, so a stale list is worse than a request).
-        if (tasks.some(task => ACTIVE_STATES.has(task.state)) || pendingRef.current > 0) {
-          timer = setTimeout(() => { void tick() }, POLL_MS)
-        }
-      } catch {
-        // A failed read leaves the last known state on screen; the badge is not the place
-        // to shout about a transient Host hiccup.
-        if (live) timer = setTimeout(() => { void tick() }, POLL_MS)
-      }
-    }
-    void tick()
-    return () => {
-      live = false
-      if (timer !== undefined) clearTimeout(timer)
-    }
-  }, [props.watchExtraction, readExtractions, props.refreshSignal, props.uploads])
-
   // The poll loop reads the current pending count through a ref: putting it in the effect
   // dependencies would restart the timer on every task change and starve the interval.
   const pendingRef = useRef(0)
@@ -482,6 +450,43 @@ export function KnowledgeProgressPopover(props: KnowledgeProgressPopoverProps) {
   }).length
   pendingRef.current = pollPending
 
+  // Poll only while something is pending: an idle reader must not cost a request every
+  // second and a half forever. The panel being open does not change the rule -- the
+  // closed state has to stay current too, because the badge has to be right before the
+  // reader clicks it.
+  //
+  // The restart trigger is the pending-work BOOLEAN, not the uploads array identity:
+  // a parent re-render that passes a fresh inline array (or a progress tick that maps
+  // over the batch) must not re-read the status -- that was a fetch storm. Work appearing
+  // (0 -> N) or the page's refresh signal is what legitimately starts a read.
+  const hasPendingWork = pollPending > 0
+  useEffect(() => {
+    if (!props.watchExtraction) return
+    let live = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const tick = async (): Promise<void> => {
+      try {
+        const tasks = await readExtractions()
+        if (!live) return
+        setExtractions(tasks)
+        // Keep polling while a task is queued or running, and also while the reader has
+        // the panel open (they are watching it, so a stale list is worse than a request).
+        if (tasks.some(task => ACTIVE_STATES.has(task.state)) || pendingRef.current > 0) {
+          timer = setTimeout(() => { void tick() }, POLL_MS)
+        }
+      } catch {
+        // A failed read leaves the last known state on screen; the badge is not the place
+        // to shout about a transient Host hiccup.
+        if (live) timer = setTimeout(() => { void tick() }, POLL_MS)
+      }
+    }
+    void tick()
+    return () => {
+      live = false
+      if (timer !== undefined) clearTimeout(timer)
+    }
+  }, [props.watchExtraction, readExtractions, props.refreshSignal, hasPendingWork])
 
   // A queued guess is work in flight, so the panel and its badge have to count it.
   const queuedCount = merged.queued.length
@@ -562,7 +567,7 @@ export function KnowledgeProgressPopover(props: KnowledgeProgressPopoverProps) {
                   <li key={row.key} className={styles.card}>
                     <span className={styles.cardRow}>
                       <FileTypeIcon path={row.name} size={16} />
-                      <Tooltip label={row.name} side="top">
+                      <Tooltip label={row.name} portal side="top" align="end">
                         <span className={styles.cardName}>{row.name}</span>
                       </Tooltip>
                       {time !== '' && <span className={styles.cardTime}>{time}</span>}

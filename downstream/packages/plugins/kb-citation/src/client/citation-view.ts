@@ -10,6 +10,16 @@ import { highlightDocxChunk, highlightPdfChunk, highlightPdfCitation } from './p
 import { markCitationTiming, recordCitationDebug } from './timing.ts'
 import { originalOfficePath, parseBoxes } from '../shared/citation.ts'
 
+/**
+ * 知识库路由按 document base 解析：门户把 DSH 挂在 per-tab 路径前缀
+ * /dsh/t/<token>/ 下，令牌随每个请求上送；根挂载时结果不变。
+ */
+const kbPath = (method: string): string => {
+  const base = new URL(document.baseURI)
+  const prefix = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  return `${prefix}knowledge-base/api/${method}`
+}
+
 /** Only text-like documents consume a line hint; PDF/scanned chunks never do. */
 export function isOfficeDocumentPath(path: string | undefined): boolean {
   return path !== undefined && /\.(docx|doc|xlsx|xls|pptx|ppt)$/i.test(path)
@@ -61,7 +71,7 @@ export function scrollSheetCell(sheet: string | undefined, cell: string | undefi
 }
 
 /** What the KB chunk endpoint returns for one chunk. */
-export interface ChunkSource {
+export interface ChunkProvenance {
   readonly path?: string
   readonly docId?: string
   readonly chunkId?: string
@@ -120,14 +130,14 @@ export function groupsFromChunkPayload(body: {
  * The citation token stays compact; the boxes live in SQLite behind the KB API. A failed or
  * malformed response returns undefined so the caller can fall back to the token's page/boxes/quote.
  */
-/** Successful chunk source is immutable for a reader session; keep it across repeat clicks. */
+/** Successful chunk provenance is immutable for a reader session; keep it across repeat clicks. */
 const CHUNK_CACHE_TTL_MS = 5 * 60_000
-const chunkCache = new Map<string, { at: number; value: ChunkSource }>()
-const chunkPending = new Map<string, Promise<ChunkSource | undefined>>()
+const chunkCache = new Map<string, { at: number; value: ChunkProvenance }>()
+const chunkPending = new Map<string, Promise<ChunkProvenance | undefined>>()
 const sourceTextCache = new Map<string, { at: number; text: string }>()
 const sourceTextPending = new Map<string, Promise<string | undefined>>()
-const resolveCache = new Map<string, { at: number; value: ChunkSource }>()
-const resolvePending = new Map<string, Promise<ChunkSource | undefined>>()
+const resolveCache = new Map<string, { at: number; value: ChunkProvenance }>()
+const resolvePending = new Map<string, Promise<ChunkProvenance | undefined>>()
 
 /**
  * Chunks already resolved for a document, with the derived-markdown line range each one owns.
@@ -141,7 +151,7 @@ interface ResolvedLineRange {
   readonly lineStart: number
   readonly lineEnd: number
   readonly key: string
-  readonly value: ChunkSource
+  readonly value: ChunkProvenance
 }
 const resolvedLineRanges = new Map<string, ResolvedLineRange[]>()
 /** Resolved chunks retained per document; beyond this the oldest range is dropped. */
@@ -169,7 +179,7 @@ function bumpResolveDiagnostic(key: keyof typeof resolveDiagnostics): void {
   recordCitationDebug('resolve-cache', { ...resolveDiagnostics })
 }
 
-/** Drop cached chunk source records, source text, line resolutions and line ranges, for tests or after an index rebuild. */
+/** Drop cached chunk provenance, source text, line resolutions and line ranges, for tests or after an index rebuild. */
 export function clearChunkCache(): void {
   chunkCache.clear()
   chunkPending.clear()
@@ -189,7 +199,7 @@ export function clearChunkCache(): void {
  * page, so a five-minute hit is safe; a failed request is never cached, which keeps the first
  * click after a JWT sync working.
  */
-export async function fetchChunkGroups(docId: string | undefined, chunkId: string | undefined): Promise<ChunkSource | undefined> {
+export async function fetchChunkGroups(docId: string | undefined, chunkId: string | undefined): Promise<ChunkProvenance | undefined> {
   if (docId === undefined || chunkId === undefined || !/^\d+$/.test(docId)) return undefined
   const key = docId + ':' + chunkId.trim()
   const cached = chunkCache.get(key)
@@ -206,7 +216,7 @@ export async function fetchChunkGroups(docId: string | undefined, chunkId: strin
   return task
 }
 
-async function fetchChunkGroupsUncached(docId: string | undefined, chunkId: string | undefined): Promise<ChunkSource | undefined> {
+async function fetchChunkGroupsUncached(docId: string | undefined, chunkId: string | undefined): Promise<ChunkProvenance | undefined> {
   if (docId === undefined || chunkId === undefined || !/^\d+$/.test(docId)) return undefined
   const chunkKey = chunkId.trim()
   if (chunkKey === '') return undefined
@@ -215,7 +225,7 @@ async function fetchChunkGroupsUncached(docId: string | undefined, chunkId: stri
   // key must stay a JSON string so `findChunkId` can look it up in `kb_chunks.chunk_key`.
   const numericChunk = /^\d+$/.test(chunkKey)
   try {
-    const response = await fetch('/knowledge-base/api/chunk', {
+    const response = await fetch(kbPath('chunk'), {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ docId: Number(docId), chunkId: numericChunk ? Number(chunkKey) : chunkKey }),
@@ -284,10 +294,10 @@ async function fetchChunkGroupsUncached(docId: string | undefined, chunkId: stri
 }
 
 /** One raw resolve response, before its chunk is checked against the cited line. */
-async function fetchResolveAt(path: string, line?: number): Promise<ChunkSource | undefined> {
+async function fetchResolveAt(path: string, line?: number): Promise<ChunkProvenance | undefined> {
   try {
     bumpResolveDiagnostic('resolveRequests')
-    const response = await fetch('/knowledge-base/api/resolve', {
+    const response = await fetch(kbPath('resolve'), {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ path: path.replace(/^\/workspace\/kb\//, '').replace(/^\/workspace\//, ''), ...(line === undefined ? {} : { line }) }),
@@ -401,7 +411,7 @@ async function fetchSourceText(path: string): Promise<string | undefined> {
 
 async function fetchSourceTextUncached(relative: string): Promise<string | undefined> {
   try {
-    const response = await fetch('/knowledge-base/api/read', {
+    const response = await fetch(kbPath('read'), {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ path: relative }),
@@ -445,13 +455,13 @@ export function chunkContainsSourceLine(chunkText: string, lineText: string): bo
   return normalizedCitationText(chunkText).includes(needle.slice(0, 48))
 }
 
-/** The text a chunk-source record carries, whichever field the endpoint populated. */
-function chunkSourceText(chunk: ChunkSource): string {
+/** The text a provenance record carries, whichever field the endpoint populated. */
+function provenanceText(chunk: ChunkProvenance): string {
   return chunk.chunkText ?? chunk.paragraphText ?? chunk.quote ?? ''
 }
 
 /** Stable citation token for a resolved chunk; label and click both reuse this id. */
-export function citationTokenForChunk(chunk: Pick<ChunkSource, 'docId' | 'chunkId' | 'chunkKey'>): string | undefined {
+export function citationTokenForChunk(chunk: Pick<ChunkProvenance, 'docId' | 'chunkId' | 'chunkKey'>): string | undefined {
   const key = chunk.chunkKey === undefined || chunk.chunkKey === '' ? chunk.chunkId : chunk.chunkKey
   if (chunk.docId === undefined || key === undefined || key === '') return undefined
   return 'kb://doc/' + chunk.docId + '/chunk/' + key
@@ -463,7 +473,7 @@ function relativeResolvePath(path: string): string {
 }
 
 /** Cache the derived-markdown line range a verified chunk owns. */
-function rememberResolvedRange(path: string, chunk: ChunkSource): void {
+function rememberResolvedRange(path: string, chunk: ChunkProvenance): void {
   const lineStart = chunk.lineStart
   const lineEnd = chunk.lineEnd ?? lineStart
   if (lineStart === undefined || lineEnd === undefined) return
@@ -485,10 +495,10 @@ function rememberResolvedRange(path: string, chunk: ChunkSource): void {
  * or a paragraph ordinal, so the cited text must also appear in the chunk. A miss falls through
  * to the resolve endpoint, which has the full index.
  */
-function cachedResolveForLine(path: string, line: number, lineText: string): ChunkSource | undefined {
+function cachedResolveForLine(path: string, line: number, lineText: string): ChunkProvenance | undefined {
   for (const entry of resolvedLineRanges.get(relativeResolvePath(path)) ?? []) {
     if (line < entry.lineStart || line > entry.lineEnd) continue
-    if (!chunkContainsSourceLine(chunkSourceText(entry.value), lineText)) continue
+    if (!chunkContainsSourceLine(provenanceText(entry.value), lineText)) continue
     bumpResolveDiagnostic('rangeHits')
     return entry.value
   }
@@ -529,7 +539,7 @@ function nowMs(): number {
  * citation lands on the nearest chunk otherwise, e.g. line 137 (第十五条) opened 第9块
  * (第二十一条/第二十二条).
  */
-export async function fetchResolve(path: string, line?: number): Promise<ChunkSource | undefined> {
+export async function fetchResolve(path: string, line?: number): Promise<ChunkProvenance | undefined> {
   const key = path + '|' + String(line ?? '')
   const cached = resolveCache.get(key)
   if (cached !== undefined && Date.now() - cached.at < CHUNK_CACHE_TTL_MS) return cached.value
@@ -561,7 +571,7 @@ function cachedSourceText(path: string): string | undefined {
 }
 
 /** The uncached half of {@link fetchResolve}: resolve, check the line, retry once. */
-async function fetchVerifiedResolve(path: string, line?: number): Promise<ChunkSource | undefined> {
+async function fetchVerifiedResolve(path: string, line?: number): Promise<ChunkProvenance | undefined> {
   if (line === undefined) {
     const resolved = await fetchResolveAt(path)
     if (resolved !== undefined) rememberResolvedRange(path, resolved)
@@ -594,13 +604,13 @@ async function fetchVerifiedResolve(path: string, line?: number): Promise<ChunkS
     rememberResolvedRange(path, first)
     return first
   }
-  if (chunkContainsSourceLine(chunkSourceText(first), at.text)) {
+  if (chunkContainsSourceLine(provenanceText(first), at.text)) {
     rememberResolvedRange(path, first)
     return first
   }
   if (at.paragraphOrdinal !== line) {
     const retry = await fetchResolveAt(path, at.paragraphOrdinal)
-    if (retry !== undefined && chunkContainsSourceLine(chunkSourceText(retry), at.text)) {
+    if (retry !== undefined && chunkContainsSourceLine(provenanceText(retry), at.text)) {
       rememberResolvedRange(path, retry)
       recordCitationDebug('resolve-line-retry', {
         path, line, paragraphOrdinal: at.paragraphOrdinal,

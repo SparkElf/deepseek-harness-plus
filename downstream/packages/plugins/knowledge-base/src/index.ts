@@ -26,8 +26,9 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { appendFile, copyFile, link, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { constants as fsConstants, existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parse as parseYaml } from 'yaml'
 import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -52,6 +53,7 @@ import {
   createToolDisclosure,
   type ToolDisclosureCoordinator,
 } from './toolDisclosure.ts'
+import { createDisclosureExemptions, declareToolVisibility } from './toolVisibility.ts'
 import {
   WorkflowPublishError,
   listApprovedWorkflows,
@@ -107,24 +109,36 @@ import {
   type KnowledgeGraphToolHost,
 } from './graphTools.ts'
 import { applySummaryWriteback, summarySnapshotPathFor } from './summaryWriteback.ts'
-import { createMemoryTools, type MemoryToolHost } from './memoryTools.ts'
+import { createMemoryTools, createMemoryContextAlias, type MemoryToolHost } from './memoryTools.ts'
 import { ensurePersonalMemoryGraph } from './memoryGraphBootstrap.ts'
-import { MemoryStore } from './memoryStore.ts'
+import { MemoryStore, PERSONAL_MEMORY_FOLDER, isPerceptionPath } from './memoryStore.ts'
+import { memoryEntryTitle, renderMemoryEntryBody, type MemorySourcesLocale } from './memoryDisplay.ts'
+import { SqliteMemoryMetaStore } from './memoryMetaStore.ts'
 import { MemorySettingsStore } from './memorySettings.ts'
 import { handleMemoryRoute } from './memoryRoutes.ts'
+import { applyGuardianSubagentLimit } from './guardianSubagentLimit.ts'
+import { alertGuardianOnStorageError } from './memoryHeal.ts'
 import { handleMemoryPromotionRoute } from './memoryPromotionRoutes.ts'
 import { promotionStorePath, SHARED_MEMORY_GRAPH_ID } from './memoryPromotion.ts'
 import { sharedMemoryScopeRoots } from './memoryShared.ts'
-import { MemoryGraphWriter, PERSONAL_MEMORY_FOLDER } from './memoryGraphWriter.ts'
+import { MemoryGraphWriter } from './memoryGraphWriter.ts'
 import {
   DEFAULT_GUARDIAN_TIMEOUT_MS,
+  GUARDIAN_SESSION_TITLE,
   GuardianSessionStore,
+  resolveOrCreateGuardian,
+  sendToGuardian,
   type GuardianAgentRef,
   type GuardianSessionHost,
 } from './guardianSession.ts'
+import { reconcileGuardianScheduleBinding, type GuardianScheduleFace } from './guardianSchedule.ts'
 import { createMemoryGuardianTools, type MemoryGuardianToolHost } from './memoryGuardianTool.ts'
 import { installMemoryTriggers } from './memoryTriggers.ts'
+import { SCENE_CONTENT_CLIP, clusterMemoryScenes, sceneSpecFromCluster } from './memoryScenes.ts'
 import { createMemoryRecordTools, type MemoryRecordToolHost } from './memoryRecordTool.ts'
+import { createMemoryGovernanceTools, type MemoryGovernanceToolHost } from './memoryGovernanceTool.ts'
+import { ruleDimensions } from './memoryPolicy.ts'
+import type { GovernanceRuleRef } from './ruleGovernance.ts'
 import {
   appendAuditEntry,
   isContainedRelPath,
@@ -182,7 +196,7 @@ import {
   type MineruBackend,
   type MineruTier,
 } from './deploy.ts'
-import { RemoteError, originFrom, sshManagerRunner, type RemoteHost, type RemoteRunner } from './remote.ts'
+import { RemoteError, sshManagerRunner, type RemoteHost, type RemoteRunner } from './remote.ts'
 import {
   createExtractionQueue,
   type ExtractionOutcome,
@@ -194,22 +208,24 @@ import { BUILT_IN_ROLES, KNOWLEDGE_ACTIONS, isKnowledgeAction, permissionToDataO
 import { addTombstone, readTrash, removeTombstone, writeTrash } from './trash.ts'
 import {
   assertIndexOutsideTrees,
-  attachChunkBoxes,
+  attachProvenance,
   documentIndexStatus,
   ensureDocumentOutline,
   findChunkForPath,
   findChunkId,
   indexPathFor,
   isIndexableTextPath,
-  readChunkSource,
+  readChunkProvenance,
   readDocumentOutline,
   rewriteDocumentOutline,
   saveDocumentOutline,
   searchIndex,
+  searchMemoryIndex,
   syncIndex,
   type FtsIndexStats,
   type FtsSearchHit,
   type VectorSearchInput,
+  citationTokenForChunk,
 } from './ftsIndex.ts'
 import {
   createKnowledgeFileTools,
@@ -246,10 +262,26 @@ import {
   type VectorIndexStats,
 } from './vectorIndex.ts'
 
-/** The stable citation token shared by search, chunk and resolve responses. */
-const citationTokenForChunk = (docId: number, chunkKey: string | undefined, chunkId: number): string => (
-  `kb://doc/${String(docId)}/chunk/${String(chunkKey === undefined || chunkKey === '' ? chunkId : chunkKey)}`
-)
+import {
+  KB_ROOT_RESOURCE_ID,
+  checkLocalPath,
+  knowledgeAncestorsFor,
+  listDirectory,
+  modifiedAt,
+  normalizePersonalWritePath,
+  type KnowledgeEntry,
+  type LocalPathRefusal,
+} from './readChain.ts'
+
+export {
+  KB_ROOT_RESOURCE_ID,
+  checkLocalPath,
+  knowledgeAncestorsFor,
+  listDirectory,
+  normalizePersonalWritePath,
+  type KnowledgeEntry,
+  type LocalPathRefusal,
+} from './readChain.ts'
 
 /** Cordis plugin name. */
 export const name = 'dsh-knowledge-base'
@@ -263,7 +295,7 @@ export const name = 'dsh-knowledge-base'
  * over HTTP at the ssh-manager's own route, so it is not injected here.
  * `systemPrompt` is the runtime memory instruction section's registry.
  */
-export const inject = ['credentials', 'webServer', 'tools', 'systemPrompt', 'agentLoop', 'agents', 'sessionTitle', 'agentDefaultModel']
+export const inject = ['credentials', 'webServer', 'tools', 'systemPrompt', 'agentLoop', 'agents', 'sessionTitle', 'agentDefaultModel', 'agentPresets']
 
 /** Plugin configuration. */
 export interface Config {
@@ -310,6 +342,8 @@ export interface Config {
   memoryUsersRoot: string
   /** Where promoted skills are written; empty means `$DSH_HOME/skills` (or `~/.dsh/skills`). */
   memorySkillsRoot: string
+  /** The user's AGENTS.md the guardian curates; empty means `$DSH_HOME/AGENTS.md` (or `~/.dsh/AGENTS.md`). */
+  memoryAgentsMdPath: string
   /** Idle minutes before a normal session notifies the memory guardian. */
   memoryIdleMinutes: number
   /**
@@ -324,6 +358,24 @@ export interface Config {
    * wins over this default.
    */
   memoryDefaultEnabledPermission: string
+  /**
+   * Rule governance thresholds (absolute counts, sliding window + decay).
+   *
+   * A rule whose effective missCount exceeds `missThreshold` is promoted into
+   * the AGENTS.md curation channel; a rule whose effective violationCount exceeds
+   * `violationThreshold` becomes enforced (pure counting — attribution is the
+   * LLM's job, a self-reported confidence never gates a decision). Both
+   * decisions are curation evidence for the guardian,
+   * not prompt injection. Signals older than `windowDays` are pruned and each
+   * remaining signal decays with a `halfLifeDays` half-life. Decided counts
+   * reset so the next window re-verifies the decision.
+   */
+  ruleGovernance: {
+    missThreshold: number
+    violationThreshold: number
+    windowDays: number
+    halfLifeDays: number
+  }
   /** Comma-separated export spec of clients allowed to mount the NFS export. */
   permitted: string
   /** Host serving the export, as an address or `address:/path` pseudo root. */
@@ -459,6 +511,9 @@ export const Config: z<Config> = z.object({
   memoryUsersRoot: z.string().default(''),
   // Promoted SOPs become DSH skills. Empty keeps the standard home: $DSH_HOME/skills.
   memorySkillsRoot: z.string().default(''),
+  // General-must rules are curated into the user's AGENTS.md auto section.
+  // Empty keeps the standard home: $DSH_HOME/AGENTS.md. Personal deployments only.
+  memoryAgentsMdPath: z.string().default(''),
   // The idle debounce is a product default; operators may tune it.
   memoryIdleMinutes: z.number().default(30),
   // Admin/super-admin first-read default. `kb:config:manage` is the existing
@@ -466,6 +521,15 @@ export const Config: z<Config> = z.object({
   // written by the user still wins because the default applies only when the
   // settings file is absent.
   memoryDefaultEnabledPermission: z.string().default('kb:config:manage'),
+  // Rule governance: observed miss/violation counts decide promotion and
+  // enforcement, not the stored authority label. Defaults follow the approved
+  // plan (>3 misses promotes, >3 violations enforces by pure counting, 30-day window).
+  ruleGovernance: z.object({
+    missThreshold: z.number().default(3),
+    violationThreshold: z.number().default(3),
+    windowDays: z.number().default(30),
+    halfLifeDays: z.number().default(14),
+  }).default({ missThreshold: 3, violationThreshold: 3, windowDays: 30, halfLifeDays: 14 }),
   permitted: z.string().default('*'),
     // Host serving the export. The mount step builds `address:/` from it, because `fsid=0`
     // in the export makes the share the NFSv4 pseudo root: clients mount the server root
@@ -654,6 +718,11 @@ async function readErrorMessage(response: Response): Promise<string | undefined>
     const body = (await response.json()) as { message?: unknown; error?: unknown }
     if (typeof body.message === 'string' && body.message !== '') return body.message
     if (typeof body.error === 'string' && body.error !== '') return body.error
+    // DataOps' own admin API nests the message (`{error: {message}}`); both
+    // shapes resolve through this one helper so a refusal never reads as a
+    // bare status code.
+    const nested = (body.error as { message?: unknown } | undefined)?.message
+    if (typeof nested === 'string' && nested !== '') return nested
     return undefined
   } catch {
     return undefined
@@ -727,55 +796,6 @@ export function localManagementContext(): ManagementContext {
 }
 
 /**
- * Why a path was refused in a personal deployment.
- *
- * Named rather than silently refused: the reader asked for a file and the answer must say
- * whether the path left the knowledge root or was simply not there.
- */
-export interface LocalPathRefusal {
-  /** Machine-readable reason. */
-  readonly code: 'escapes-knowledge-root' | 'absolute-path' | 'empty-path' | 'nul-byte'
-  /** One sentence naming what was wrong with the path. */
-  readonly reason: string
-}
-
-/**
- * Whether a personal deployment may read or write one path.
- *
- * A personal deployment has no OTHER users to protect a path from, so there is no grant to
- * consult -- but that is not the same as having no boundary. The boundary is the knowledge
- * root itself: a relative path that stays inside `actualRoot` is allowed, and anything that
- * climbs out is refused with a reason.
- *
- * The check is spelled out instead of relying on `join(root, relPath)` to clamp, because a
- * silent clamp would let `../../etc/passwd` resolve to something inside the tree and report
- * success for a request that should have been refused.
- *
- * @param relPath - the path as the caller sent it, relative to the knowledge root.
- * @returns undefined when the path is allowed, else why it is not.
- */
-export function checkLocalPath(relPath: string): LocalPathRefusal | undefined {
-  if (relPath.trim() === '') {
-    return { code: 'empty-path', reason: 'the path is empty' }
-  }
-  if (relPath.includes('\0')) {
-    return { code: 'nul-byte', reason: 'the path contains a NUL byte' }
-  }
-  if (relPath.startsWith('/') || /^[A-Za-z]:[\\/]/u.test(relPath)) {
-    return { code: 'absolute-path', reason: 'the path must be relative to the knowledge root' }
-  }
-  // `isContainedRelPath` is the same predicate the team path uses before it asks DataOps, so
-  // a personal deployment refuses exactly the shapes a team deployment would never send.
-  if (!isContainedRelPath(relPath)) {
-    return {
-      code: 'escapes-knowledge-root',
-      reason: 'the path leaves the knowledge root; "..", "." and empty segments are not allowed',
-    }
-  }
-  return undefined
-}
-
-/**
  * The local boundary's refusal for a PERSONAL deployment, or undefined.
  *
  * A team deployment sends the same path shapes to DataOps and reports a permission
@@ -788,40 +808,6 @@ export function checkLocalPath(relPath: string): LocalPathRefusal | undefined {
  */
 function personalPathRefusal(config: Config, relPath: string): LocalPathRefusal | undefined {
   return isTeamDeployment(config) ? undefined : checkLocalPath(relPath)
-}
-
-/**
- * Normalize a PERSONAL write path to the caller's own subtree.
- *
- * The page's upload destination is the virtual bucket `personal`, so a file dropped
- * there arrives as `personal/<file>`. That spelling has no owner segment; writing it
- * literally would put the document beside the owners and force the permission layer
- * to grant the whole `personal` bucket, which resolves as shared across users.
- * Rewriting it to `personal/<callerId>/<file>` keeps the owner in the path, makes the
- * existing `personal/<userId>` grants sufficient, and keeps every user's personal
- * bucket disjoint. An explicit `personal/<uuid>/…` is left untouched so a cross-user
- * write still reaches the permission layer and is refused rather than silently
- * redirected.
- *
- * @param relPath - the path as the caller sent it.
- * @param callerId - the authenticated caller's user id.
- * @returns the caller-scoped personal path, or the input when it is not personal.
- */
-export function normalizePersonalWritePath(relPath: string, callerId: string): string {
-  const normalized = resolveScopeAlias(relPath)
-  if (!normalized.startsWith('personal/')) return normalized
-  if (normalized === `personal/${callerId}` || normalized.startsWith(`personal/${callerId}/`)) {
-    return normalized
-  }
-  const rest = normalized.slice('personal/'.length)
-  const head = rest.split('/')[0] ?? ''
-  // A UUID-shaped first segment is an explicit owner; leave it for the permission
-  // layer to allow (own) or refuse (someone else). Anything else is a file/folder
-  // named directly under the virtual bucket and belongs to the caller.
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(head)) {
-    return normalized
-  }
-  return `personal/${callerId}/${rest}`
 }
 
 /**
@@ -1460,85 +1446,6 @@ export async function searchKnowledge(root: string, term: string, limit = 50): P
   return [...byName, ...byContent].slice(0, limit)
 }
 
-/** One directory entry, as the page's own listing renders it. */
-export interface KnowledgeEntry {
-  /** Path relative to the mount point. */
-  relPath: string
-  /** Name alone. */
-  name: string
-  /** Whether this entry is a directory. */
-  isDir: boolean
-  /** Last-modified instant in Unix ms, when it could be read. */
-  mtimeMs?: number
-  /** Size in bytes for files. */
-  size?: number
-  /**
-   * Whether the calling user may read this path; `true` on every row a permission
-   * check produced.
-   *
-   * A row carries the file's name, size and modification time, so a denied path
-   * cannot be published with a "not yours" marker on it: the marker is not what
-   * discloses the file. Denied and undecided paths are removed from the result
-   * instead (see {@link listDirectoryWithPermissions}), which is also why the flag
-   * is redundant here and only kept for a row that was explicitly resolved.
-   */
-  readable?: boolean
-  /** Number of direct children, for a directory row. */
-  childCount?: number
-  /**
-   * Whether a reader exists for this file's format.
-   *
-   * Set on file rows only. The page uses it to decide whether "extract markdown" is a
-   * meaningful action for this row, so the menu does not have to know the extractor's
-   * extension list.
-   */
-  canExtract?: boolean
-  /**
-   * Whether this file's `.md` sibling already exists.
-   *
-   * Set on file rows only, and only for formats that have an extractor. Lets the page
-   * say "already extracted" rather than offering a retry that would be refused.
-   */
-  hasMarkdown?: boolean
-}
-
-/**
- * List one directory level with each child's modification time.
- * @param root - the mount point, used to make paths relative.
- * @param dir - absolute directory to read.
- * @returns The entries, directories first then files, each in name order.
- */
-export async function listDirectory(root: string, dir: string): Promise<KnowledgeEntry[]> {
-  dir = resolveScopeAlias(dir)
-  let entries
-  try {
-    entries = await readdir(dir, { withFileTypes: true })
-  } catch {
-    return []
-  }
-  const rows: KnowledgeEntry[] = []
-  for (const entry of entries) {
-    if (entry.name.startsWith('.')) continue
-    const full = join(dir, entry.name)
-    const rel = full.slice(root.length + 1)
-    if (entry.isDirectory()) {
-      rows.push({ relPath: rel, name: entry.name, isDir: true, ...await modifiedAt(full) })
-      continue
-    }
-    if (!entry.isFile()) continue
-    const when = await modifiedAt(full)
-    let size: number | undefined
-    try {
-      size = (await stat(full)).size
-    } catch { size = undefined }
-    rows.push({ relPath: rel, name: entry.name, isDir: false, ...when, size })
-  }
-  // Directories lead, then files, each alphabetically: a listing is scanned for the
-  // folder a reader wants before the document inside it.
-  rows.sort((a, b) => (a.isDir === b.isDir ? a.name.localeCompare(b.name) : (a.isDir ? -1 : 1)))
-  return rows
-}
-
 /**
  * List one directory level, keeping only the entries DataOps resolved as readable.
  *
@@ -1604,23 +1511,6 @@ export async function listDirectoryWithPermissions(
     }
   }))
   return resolved.filter((row): row is KnowledgeEntry => row !== undefined)
-}
-
-/**
- * Read a file's modification instant.
- *
- * The tree's own entry shape carries no timestamp, so a row cannot show one; the
- * search rows and the preview header are where a time can be shown honestly,
- * because each of those already touches the file.
- * @param full - absolute path to stat.
- * @returns The instant, or an empty object when it cannot be read.
- */
-async function modifiedAt(full: string): Promise<{ mtimeMs?: number }> {
-  try {
-    return { mtimeMs: (await stat(full)).mtimeMs }
-  } catch {
-    return {}
-  }
 }
 
 /** Largest file the search will open, so one large document cannot stall it. */
@@ -2128,44 +2018,6 @@ export async function fetchCaller(ctx: Context, config: Config): Promise<Knowled
  * @param relPath - path relative to the authoritative root.
  * @returns Whether the caller may read it.
  */
-/**
- * The root resource id one knowledge-base-wide grant is stored under.
- *
- * A grant needs a non-empty `resourceId` (DataOps rejects an empty one with
- * "资源ID不能为空"), so "the whole knowledge base" is named explicitly rather than by an
- * empty string. A document can never have this id, because document ids come from titles
- * and never start with `@`.
- */
-export const KB_ROOT_RESOURCE_ID = '@kb-root'
-
-/**
- * The ancestor chain for one knowledge path, nearest parent first.
- *
- * DataOps resolves a permission by matching the resource's own id OR any ancestor named
- * here, so passing this chain is what turns "grant the knowledge base once" into "every
- * document inside it inherits that grant". Without it each file needs its own row, which
- * is why a freshly created document used to look unreadable to an administrator.
- *
- * The chain walks the path's parents (`a/b/c.md` → `a/b` → `a`) and ends at the root id,
- * so a grant on any level applies to everything beneath it and the most specific level
- * still wins for a deny.
- * @param relPath - the path being authorised; empty or the root id stands for the root.
- * @returns Ancestor references, nearest first, root last.
- */
-export function knowledgeAncestorsFor(relPath: string): Array<{ resourceType: string; resourceId: string }> {
-  const ancestors: Array<{ resourceType: string; resourceId: string }> = []
-  const trimmed = relPath.trim()
-  const normalized = trimmed === '' ? KB_ROOT_RESOURCE_ID : trimmed
-  // Walk up the directories this path lives in, without including the path itself: the
-  // path is already the resource being resolved.
-  const segments = normalized.split('/').filter((segment) => segment !== '')
-  for (let depth = segments.length - 1; depth >= 1; depth -= 1) {
-    ancestors.push({ resourceType: KB_RESOURCE_TYPE, resourceId: segments.slice(0, depth).join('/') })
-  }
-  ancestors.push({ resourceType: KB_RESOURCE_TYPE, resourceId: KB_ROOT_RESOURCE_ID })
-  return ancestors
-}
-
 export async function canReadPath(ctx: Context, config: Config, relPath: string): Promise<boolean> {
   relPath = resolveScopeAlias(relPath)
   // A personal deployment has nobody to ask: there is one operator and the path boundary is
@@ -2668,7 +2520,7 @@ function callerDepartmentCodes(caller: KnowledgeCaller): readonly string[] {
  * creates. The layout is picked from what exists on disk, with a legacy flat fallback.
  */
 /**
- * Load every `.graphs/<id>/graph.json` graph under the caller's scope roots and
+ * Load every `.graphs/<id>` manifest graph under the caller's scope roots and
  * project it into the graph tab's domain shape.
  *
  * The graph route and the Host-side `kg_*` tools share this one loader so the
@@ -2682,7 +2534,7 @@ interface GraphJsonScopeSet {
 }
 
 /**
- * Load every `.graphs/<id>/graph.json` graph under the caller's scope roots.
+ * Load every `.graphs/<id>` manifest graph under the caller's scope roots.
  *
  * One loader serves the graph tab, the `kg_*` tools and the memory runtime, so
  * the three cannot disagree about which graphs exist. A graph folder the Host
@@ -3448,6 +3300,9 @@ export const KNOWLEDGE_SKILL_DESCRIPTION =
   '知识库统一入口：检索、浏览、新建、上传、改名、移动、删除全局 / 部门 / 个人文档；需要整理归档、生成文档摘要、定向向量化或读写知识图谱时，按需加载 references 中的对应流程。'
   + 'Cite with the stable kb://doc/<docId>/chunk/<key> token, never with line or block numbers.'
 
+/** One-line Chinese introduction the skill center shows in place of the routing description. */
+export const KNOWLEDGE_SKILL_SUMMARY = '知识库检索、文档管理与知识图谱的统一入口'
+
 /**
  * Where this package's SKILL.md lives, from either build layout.
  *
@@ -3471,6 +3326,9 @@ export function memorySkillPath(): string {
 /** Short description of the unified memory skill. */
 export const MEMORY_SKILL_DESCRIPTION =
   '个人记忆系统的统一入口：记忆守护会话、记忆抽取子代理与 SOP 评估子代理都先读它，再按角色加载 references 中的对应准则。'
+
+/** One-line Chinese introduction of the unified memory skill. */
+export const MEMORY_SKILL_SUMMARY = '个人记忆系统：守护会话、记忆抽取与 SOP 评估准则'
 
 /**
  * Where this package's tutorial document lives, from either build layout.
@@ -3515,6 +3373,11 @@ export const KNOWLEDGE_SKILL_INVOCATION = { modelInvocable: true, userInvocable:
  * wants the fence reference first, because the knowledge skill's own answers are
  * mostly prose and shell commands.
  *
+ * Both `list()` and `get()` carry the SKILL.md frontmatter `metadata` (with the
+ * validated `sections` declaration): the base disclosure coordinator reads
+ * `skills.get(...).metadata.sections` to gate tool groups by reference reads,
+ * and a definition without metadata falls back to whole-skill unlock.
+ *
  * @returns a provider the skill registry can list and read.
  */
 export function knowledgeBaseSkillProvider(): {
@@ -3526,6 +3389,7 @@ export function knowledgeBaseSkillProvider(): {
     {
       name: KNOWLEDGE_SKILL_NAME,
       description: KNOWLEDGE_SKILL_DESCRIPTION,
+      summary: KNOWLEDGE_SKILL_SUMMARY,
       invocation: KNOWLEDGE_SKILL_INVOCATION,
       source: 'bundled',
       provider: KNOWLEDGE_SKILL_PROVIDER,
@@ -3537,6 +3401,7 @@ export function knowledgeBaseSkillProvider(): {
     {
       name: MEMORY_SKILL_NAME,
       description: MEMORY_SKILL_DESCRIPTION,
+      summary: MEMORY_SKILL_SUMMARY,
       invocation: KNOWLEDGE_SKILL_INVOCATION,
       source: 'bundled',
       provider: KNOWLEDGE_SKILL_PROVIDER,
@@ -3548,12 +3413,22 @@ export function knowledgeBaseSkillProvider(): {
   ]
   return {
     name: KNOWLEDGE_SKILL_PROVIDER,
-    list: () => Promise.resolve(candidates),
+    list: () => Promise.resolve(candidates.map(entry => {
+      let content: string
+      try {
+        content = readFileSync(entry.path, 'utf8')
+      } catch {
+        // An unreadable skill file keeps its catalog entry; only the metadata is lost.
+        return entry
+      }
+      return { ...entry, ...skillFrontmatterMetadata(content) }
+    })),
     get: (candidate) => {
       const resolved = candidates.find(entry => entry.name === candidate.name)
         ?? candidates.find(entry => entry.path === candidate.path)
         ?? candidates[0]!
-      return Promise.resolve({ ...resolved, content: readFileSync(resolved.path, 'utf8') })
+      const content = readFileSync(resolved.path, 'utf8')
+      return Promise.resolve({ ...resolved, ...skillFrontmatterMetadata(content), content })
     },
   }
 }
@@ -3570,6 +3445,8 @@ export function knowledgeBaseSkillProvider(): {
 export interface SkillCandidateLike {
   readonly name: string
   readonly description: string
+  /** Optional one-line human-facing introduction shown by discovery UIs. */
+  readonly summary?: string
   readonly invocation: { readonly modelInvocable: boolean; readonly userInvocable: boolean }
   readonly source: 'bundled'
   readonly provider: string
@@ -3577,11 +3454,105 @@ export interface SkillCandidateLike {
   readonly resourceBase: { readonly kind: 'directory'; readonly path: string }
   readonly rank: number
   readonly locator: string
+  /** Optional parsed frontmatter metadata; `sections` binds reference reads to tool groups. */
+  readonly metadata?: Readonly<Record<string, unknown>>
 }
 
 /** One loaded skill, shaped like the host's `SkillDefinition`. */
 export interface SkillDefinitionLike extends SkillCandidateLike {
   readonly content: string
+}
+
+/**
+ * One reference-bound tool group from a skill's frontmatter `sections`
+ * declaration, shaped like the host's `SkillSection`. Restated here for the
+ * same reason as {@link SkillCandidateLike}: the skill package is an optional
+ * injection, not a build dependency.
+ */
+interface SkillSectionLike {
+  /** Skill-relative reference path, such as `references/graph.md`. */
+  readonly ref: string
+  /** Tool group names the reference read unlocks. */
+  readonly tools: readonly string[]
+}
+
+/**
+ * Parse the leading `---` YAML frontmatter block of a skill file. Mirrors the
+ * skill-filesystem provider's extraction rules so both authorities accept the
+ * same file shape; an absent or invalid block answers undefined.
+ */
+function parseSkillFrontmatter(raw: string): Record<string, unknown> | undefined {
+  const firstLineEnd = raw.indexOf('\n')
+  if (firstLineEnd < 0) return undefined
+  const firstLine = raw.slice(0, firstLineEnd).replace(/\r$/, '')
+  if (firstLine !== '---') return undefined
+  let lineStart = firstLineEnd + 1
+  while (lineStart <= raw.length) {
+    const nextNewline = raw.indexOf('\n', lineStart)
+    const lineEnd = nextNewline < 0 ? raw.length : nextNewline
+    const line = raw.slice(lineStart, lineEnd).replace(/\r$/, '')
+    if (line === '---') {
+      let parsed: unknown
+      try {
+        parsed = parseYaml(raw.slice(firstLineEnd + 1, lineStart))
+      } catch {
+        return undefined
+      }
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return undefined
+      return parsed as Record<string, unknown>
+    }
+    if (nextNewline < 0) return undefined
+    lineStart = nextNewline + 1
+  }
+  return undefined
+}
+
+/** Whether a sections reference path is skill-relative: no absolute form, no empty/`.`/`..` segments, no NUL. */
+function isSkillSectionRef(ref: string): boolean {
+  if (ref.length === 0 || ref.startsWith('/') || ref.startsWith('\\') || /^[a-zA-Z]:/.test(ref) || ref.includes('\0')) return false
+  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
+}
+
+/**
+ * Validate the frontmatter `sections` declaration: an array of `{ref, tools}`
+ * entries binding skill-relative reference paths to tool group names. Answers
+ * undefined when any entry is malformed, matching the filesystem provider's
+ * all-or-nothing validation.
+ */
+function parseSkillSections(value: unknown): SkillSectionLike[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const sections: SkillSectionLike[] = []
+  for (const entry of value as readonly unknown[]) {
+    if (typeof entry !== 'object' || entry === null) return undefined
+    const { ref, tools } = entry as { ref?: unknown; tools?: unknown }
+    if (typeof ref !== 'string' || !isSkillSectionRef(ref)) return undefined
+    if (!Array.isArray(tools)) return undefined
+    if (!tools.every((tool): tool is string => typeof tool === 'string' && tool.length > 0)) return undefined
+    sections.push({ ref, tools: tools as readonly string[] })
+  }
+  return sections
+}
+
+/**
+ * The author metadata block plus the validated top-level `sections`
+ * declaration, read from a skill file's frontmatter. Invalid or absent
+ * sections leave the skill's tool groups whole-skill: more visible, never less.
+ *
+ * @param content - full SKILL.md text, frontmatter included.
+ * @returns the metadata spread for a catalog entry or loaded definition.
+ */
+export function skillFrontmatterMetadata(content: string): { metadata?: Readonly<Record<string, unknown>> } {
+  const data = parseSkillFrontmatter(content)
+  if (data === undefined) return {}
+  const value = data.metadata
+  const metadata: Record<string, unknown> = typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? { ...value as Record<string, unknown> }
+    : {}
+  if (Object.hasOwn(data, 'sections')) {
+    const sections = parseSkillSections(data.sections)
+    if (sections !== undefined) metadata.sections = sections
+  }
+  return Object.keys(metadata).length > 0 ? { metadata } : {}
 }
 
 /**
@@ -3610,8 +3581,10 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
   const config = deploymentConfig
   const host = ctx
   // The runner needs an absolute origin: a Host-side `fetch` cannot use the
-  // relative paths a browser would accept.
-  const runner: RemoteRunner = sshManagerRunner({ origin: originFrom(host.webServer) })
+  // relative paths a browser would accept. The webserver's own origin accessor
+  // is authoritative (protocol, normalized bind host, live port); `inject`
+  // guarantees the listener is bound before this plugin applies.
+  const runner: RemoteRunner = sshManagerRunner({ origin: host.webServer.getOrigin() })
   const context = planContext(config)
   /** Completed and in-flight step runs, newest last. */
   const runs: StepRun[] = []
@@ -3699,7 +3672,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         await syncKnowledgeIndex(true).catch(() => undefined)
         if (outcome.blocks !== undefined && outcome.blocks.length > 0) {
           const actualRelPath = await actualRelPathForView(ctx, config, relPath).catch(() => relPath)
-          await attachChunkBoxes({
+          await attachProvenance({
             indexPath: knowledgeIndexPath(),
             markdownPath: markdownSiblingOf(actualRelPath),
             sourcePath: join(localConfig(config).actualRoot, actualRelPath),
@@ -4062,7 +4035,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
               caller: graphCaller,
               canRead: relPath => canReadPath(host, config, relPath),
             })
-            // `.graphs/<id>/graph.json` is the current model; the folder tree above is
+            // `.graphs/<id>/graph.rl` is the current model; the folder tree above is
             // the legacy layout. Both are scanned so a half-migrated scope still
             // browses, but only the new model is writable. A graph folder the Host
             // denies is dropped before its manifest is read, exactly like the legacy
@@ -4482,6 +4455,11 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
                   } catch {
                     localCaller = undefined
                   }
+                } else {
+                  // 个人版只有一个操作者：他就是 caller。缺了这条，树拿不到
+                  // callerId，属主段（personal/local）折不起来，个人行的写入
+                  // 也没有身份可还原。名字与 resolveWorkflowActor 的个人口径一致。
+                  localCaller = { userId: LOCAL_USER_ID, label: '个人用户' }
                 }
                 // The mount is still classified, not asserted: local storage says
                 // where the bytes live, not whether the pointer exists. A local
@@ -5509,7 +5487,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             if (chunkId === undefined) {
               return writeJson(res, 404, { error: 'chunk not found', code: 'not-found' })
             }
-            const chunk = await readChunkSource({
+            const chunk = await readChunkProvenance({
               indexPath: knowledgeIndexPath(),
               docId,
               chunkId,
@@ -5577,7 +5555,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             if (match === undefined) {
               return writeJson(res, 404, { error: 'no chunk for this path/line', code: 'not-found' })
             }
-            const chunk = await readChunkSource({
+            const chunk = await readChunkProvenance({
               indexPath: knowledgeIndexPath(),
               docId: match.docId,
               chunkId: match.chunkId,
@@ -6541,15 +6519,24 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             // settings.json is read before this default is considered.
             const defaultEnabled = config.memoryDefaultEnabledPermission.trim() !== ''
               && (caller.permissions ?? []).includes(config.memoryDefaultEnabledPermission)
-            const result = await handleMemoryRoute({
-              method,
-              body,
-              caller: { userId: caller.userId, ...(caller.label === undefined ? {} : { label: caller.label }) },
-              store: new MemoryStore(join(personalScope, PERSONAL_MEMORY_FOLDER)),
-              settings: new MemorySettingsStore(memoryUsersRoot),
-              defaultEnabled,
-              graphWriter: new MemoryGraphWriter({ scopeRoot: personalScope }),
-            })
+            const result = await alertGuardianOnStorageError(
+              () => handleMemoryRoute({
+                method,
+                body,
+                caller: { userId: caller.userId, ...(caller.label === undefined ? {} : { label: caller.label }) },
+                store: memoryStoreFor(caller.userId),
+                settings: new MemorySettingsStore(memoryUsersRoot),
+                defaultEnabled,
+                graphWriter: new MemoryGraphWriter({
+                  scopeRoot: personalScope,
+                  displayMeta: () => memoryMetaFor(caller.userId).listDisplayByRootRelPath(),
+                }),
+                // List-row neutral fallbacks follow the same settings language as
+                // the Sources projection (历史会话 ↔ History).
+                locale: hostSourcesLocale(),
+              }),
+              (error) => alertGuardianStorageError(caller.userId, error),
+            )
             return writeJson(res, result.status, result.body)
           }
           case 'memory.promote':
@@ -6607,7 +6594,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
               body,
               actor: { id: caller.userId, name: caller.label ?? caller.userId },
               reviewer,
-              store: new MemoryStore(join(personalScope, PERSONAL_MEMORY_FOLDER)),
+              store: memoryStoreFor(caller.userId),
               queuePath: promotionStorePath(memoryUsersRoot),
               actualRoot: localConfig(config).actualRoot,
               canWrite: relPath => canWritePath(host, config, relPath),
@@ -7222,7 +7209,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       if (resolvedChunkId === undefined) {
         throw new KnowledgeToolError('not-found', 'no such document chunk', `${String(input.docId)}/${String(input.chunkId)}`)
       }
-      const chunk = await readChunkSource({
+      const chunk = await readChunkProvenance({
         indexPath: knowledgeIndexPath(),
         docId: input.docId,
         chunkId: resolvedChunkId,
@@ -7966,6 +7953,9 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         return undefined
       }
     },
+    // The Relate store opens by absolute path; the Host's own resolver stays the
+    // one owner of the view→actual mapping (team vs standalone layout).
+    actualPathOf: async (viewRelPath) => join(localConfig(config).actualRoot, await toolActualPath(viewRelPath)),
     listGraphs: async () => {
       const caller = await fetchCaller(host, config)
       if (!isSafeUserId(caller.userId)) throw new KnowledgeToolError('forbidden', 'unsafe caller id')
@@ -7983,7 +7973,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         canRead: relPath => canReadPath(host, config, relPath),
       })
       // The tools see the same two sources the graph tab does: legacy folders and
-      // `.graphs/<id>/graph.json`. A graph-json node carries `format` and an
+      // `.graphs/<id>` Relate stores. A graph-json node carries `format` and an
       // actualPath under `.graphs/`, which is what the tools branch on. One computed
       // overview per resolved scope is appended last and is never part of its own
       // aggregate.
@@ -8083,11 +8073,64 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     if (!isSafeUserId(userId)) throw new KnowledgeToolError('forbidden', 'unsafe caller id')
     return join(localConfig(config).actualRoot, 'personal', userId)
   }
+  const graphWriterFor = (userId: string): MemoryGraphWriter =>
+    new MemoryGraphWriter({
+      scopeRoot: personalScopeRootFor(userId),
+      // 图谱节点显示缓存与记忆页同源：kb_memory_meta 的 display_title + 一句话摘要。
+      displayMeta: () => memoryMetaFor(userId).listDisplayByRootRelPath(),
+    })
+  // md 降噪后的元信息权威 seam：把记忆根相对路径映射到知识索引库 kb_memory_meta。
+  // 注入后 MemoryStore 写零 frontmatter 干净 md + populate SQLite，读取面以 SQLite 为权威。
+  const memoryMetaFor = (userId: string): SqliteMemoryMetaStore => new SqliteMemoryMetaStore({
+    indexPath: knowledgeIndexPath(),
+    ownerId: userId,
+    actualRoot: localConfig(config).actualRoot,
+    memoryRoot: join(personalScopeRootFor(userId), PERSONAL_MEMORY_FOLDER),
+  })
+  // Sources 人读投影的语言跟随 DSH 设置语言：locale 插件把用户选择存在
+  // user-settings 文档的 `locale.preference`（volatile Config）。settings 是可选
+  // 服务，按结构契约尽力读；读不到（无服务/无条目/无显式偏好）一律默认 zh。
+  const hostSourcesLocale = (): MemorySourcesLocale => {
+    try {
+      const settings = (host as unknown as {
+        settings?: { describe?: () => Array<{ ns?: unknown; value?: unknown }> }
+      }).settings
+      const rows = settings?.describe?.()
+      const row = Array.isArray(rows) ? rows.find(item => item?.ns === 'locale') : undefined
+      const preference = (row?.value as { preference?: unknown } | undefined)?.preference
+      if (typeof preference === 'string' && preference.trim() !== '') {
+        return preference.trim().toLowerCase().startsWith('zh') ? 'zh' : 'en'
+      }
+    } catch {
+      // Best-effort: a settings read failure must never block a memory write.
+    }
+    return 'zh'
+  }
+  const memoryStoreFor = (userId: string): MemoryStore => new MemoryStore(
+    join(personalScopeRootFor(userId), PERSONAL_MEMORY_FOLDER),
+    { meta: memoryMetaFor(userId), locale: hostSourcesLocale() },
+  )
+  /**
+   * Hand a memory storage failure to the guardian session. The guardian is an agent,
+   * so it diagnoses and repairs the storage (remount a share, recreate a directory,
+   * verify access) with its own tools rather than a programmatic patch here. The
+   * caller still sees the original error; the repair happens asynchronously and a
+   * later operation succeeds.
+   */
+  const alertGuardianStorageError = (userId: string, error: unknown): void => {
+    const message = error instanceof Error ? error.message : String(error)
+    void sendToGuardian(guardianSessionHost, userId, {
+      reason: 'manual',
+      note: `记忆存储访问报错（${message}）。请诊断并修复存储（如重新挂载盘、重建目录），修复后验证记忆可读写。`,
+    }).catch(() => {
+      // Best-effort alert; the original error is already surfaced to the caller.
+    })
+  }
   /**
    * Load the department/global shared-memory graphs the caller may read.
    *
    * A promotion writes `<scope>/记忆共享/<id>.md` and
-   * `<scope>/.graphs/shared-memory/graph.json` beside the `知识图谱` folder, so the
+   * `<scope>/.graphs/shared-memory/graph.rl` beside the `知识图谱` folder, so the
    * ordinary graph-tab loader never sees it. The scope list is the caller's own
    * department chain plus `global` — never a sibling department — and DataOps
    * `canRead` is asked once for each scope root, the same gate `memory.shared`
@@ -8107,6 +8150,21 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       }
     }
     return graphs
+  }
+  /**
+   * 主动型智能体总开关读取（settings key `proactive.enabled`，由 @sparkelf/dsh-proactive-toggle
+   * 包声明，cordis entry id='proactive'）。调用时读最新值：settings 服务 describe() 找
+   * ns==='proactive' 的 descriptor → value.enabled；服务/命名空间缺席（未挂载）按默认 true。
+   * kb 侧只读不声明该 key；gate 仅作用于主动感知写入与召回，普通记忆不受影响。
+   */
+  const proactiveEnabled = (): boolean => {
+    const settings = (ctx as unknown as { get(name: string): unknown }).get('settings') as
+      | { describe(): Array<{ ns: string; value?: unknown }> }
+      | undefined
+    if (settings === undefined) return true
+    const descriptor = settings.describe().find(item => item.ns === 'proactive')
+    const value = (descriptor?.value as { enabled?: unknown } | undefined)?.enabled
+    return typeof value === 'boolean' ? value : true
   }
   const memoryToolHost: MemoryToolHost = {
     resolveCaller: async () => {
@@ -8148,6 +8206,29 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       return hasPermission(caller, 'kb:config:manage')
     },
     isMemoryEnabled: async viewer => memorySettings.isEnabled(viewer.userId),
+    isProactiveEnabled: () => proactiveEnabled(),
+    // query 召回：先增量同步索引（让新写入的记忆 entry 可检索），再走与 kb_search
+    // 同套的 FTS/BM25，只在调用者自己的记忆 entry 上检索，返回按相关性排序的 entry id。
+    // 三参 GLOB 是记忆根相对路径：映射成索引相对全路径后由 SQL 侧 path GLOB 预过滤。
+    searchPersonalMemory: async (memoryRoot, query, filters) => {
+      await syncKnowledgeIndex()
+      const caller = await managementHost.context()
+      const prefix = relative(localConfig(config).actualRoot, memoryRoot).split(sep).join('/')
+      const prefixGlob = (glob: string): string => `${prefix}/${glob}`
+      const result = await searchMemoryIndex({
+        indexPath: knowledgeIndexPath(),
+        query,
+        ownerId: caller.userId,
+        topK: 200,
+        ...(filters?.includeGlobs === undefined || filters.includeGlobs.length === 0 ? {} : { includeGlobs: filters.includeGlobs.map(prefixGlob) }),
+        ...(filters?.excludeGlobs === undefined || filters.excludeGlobs.length === 0 ? {} : { excludeGlobs: filters.excludeGlobs.map(prefixGlob) }),
+      })
+      return result.hits.map(hit => hit.entryId)
+    },
+    // 元信息权威 seam：读取面以 SQLite kb_memory_meta 为权威 join 干净 md 正文。
+    memoryMeta: viewer => memoryMetaFor(viewer.userId),
+    // 治理计数权威：读 SQLite kb_rule_governance，rule-governance.json 仅兼容回退。
+    governanceIndexPath: knowledgeIndexPath(),
   }
 
   const memorySkillsRoot = (() => {
@@ -8155,6 +8236,13 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     if (configured !== '') return resolveStorageRoot(configured)
     const dshHome = (process.env.DSH_HOME ?? '').trim()
     return join(dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'skills')
+  })()
+  // The guardian curates general-must rules into this file's fenced auto section.
+  const memoryAgentsMdPath = (() => {
+    const configured = (config.memoryAgentsMdPath ?? '').trim()
+    if (configured !== '') return resolveStorageRoot(configured)
+    const dshHome = (process.env.DSH_HOME ?? '').trim()
+    return join(dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'AGENTS.md')
   })()
   // Guardian runtime: a standard-mode DSH agent (no custom preset). The state
   // file is the identity; the title is display-only. `ctx.agentLoop` is the real
@@ -8176,13 +8264,18 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         sessionId: string
         meta?: { cwd?: string }
         agentOptions?: GuardianAgentOptions
+        agentPreset?: string
       }): Promise<{ agent: GuardianRuntimeAgent }>
       resume(ownerCtx: unknown, options: {
         resumeSessionId: string
         agentOptions?: GuardianAgentOptions
+        agentPreset?: string
       }): Promise<{ agent: GuardianRuntimeAgent }>
     }
   }).agentLoop
+  const guardianAgentPresets = (ctx as unknown as {
+    agentPresets?: { composedPreset(ownerCtx: unknown): string | undefined }
+  }).agentPresets
   const guardianRegistry = (ctx as unknown as {
     agents?: { get(id: string): GuardianRuntimeAgent | undefined }
   }).agents
@@ -8213,17 +8306,68 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     content: Object.freeze([Object.freeze({ type: 'text', text })]),
     source: Object.freeze({ kind: 'user' }),
   })
+  // Group the guardian under the deployment's stable default workspace instead
+  // of leaving it ungrouped. attachSession admits a session only when its cwd
+  // equals the workspace path. The anchor follows the same stable chain the
+  // super session uses: the durable first-use default workspace, else the
+  // workspace registered at the launch directory, else the first non-room
+  // workspace, else the launch directory. `list()[0]` is deliberately not used:
+  // display order moves and newly created workspaces prepend, so the head
+  // drifts and would fork the guardian's identity. Resolved lazily: at
+  // activation the workspace registry may not be committed yet, so it is read
+  // when the guardian is created/resumed.
+  const getGuardianWorkspaceRegistry = () => ctx.get('workspaceRegistry') as {
+    list(): Array<{ readonly id: string; readonly path: string; readonly title: string }>
+    readonly defaultWorkspace?: { readonly path: string } | undefined
+    resolveByPath(path: string): Promise<{
+      readonly id: string
+      readonly path: string
+      attachSession(sessionId: string): Promise<void>
+    } | undefined>
+    pinSession(sessionId: string): Promise<void>
+  } | undefined
+  // Group-chat room workspaces are auxiliary sidebar-hidden groups; the guardian
+  // is never anchored in one. Mirrors the workspace browser's room recognition.
+  const isGuardianRoomWorkspace = (path: string, title: string): boolean =>
+    path.includes('/group-chat/rooms/') || title.startsWith('群聊·')
+  const resolveGuardianCwd = async (): Promise<string> => {
+    const launchDirectory = process.cwd()
+    const registry = getGuardianWorkspaceRegistry()
+    if (registry === undefined) return launchDirectory
+    const registeredLaunch = await registry.resolveByPath(launchDirectory).catch(() => undefined)
+    const stable = registry.defaultWorkspace?.path ?? registeredLaunch?.path
+    if (stable !== undefined) return stable
+    return registry.list().find(workspace => !isGuardianRoomWorkspace(workspace.path, workspace.title))?.path
+      ?? launchDirectory
+  }
+  const attachGuardianToWorkspace = async (agent: GuardianRuntimeAgent): Promise<void> => {
+    const registry = getGuardianWorkspaceRegistry()
+    if (registry === undefined) return
+    const sessionId = agent.session?.id ?? agent.id
+    const cwd = await resolveGuardianCwd()
+    try {
+      const workspace = await registry.resolveByPath(cwd)
+      await workspace?.attachSession(sessionId)
+    } catch (error) {
+      // Grouping is display-only; a failure must not block memory delivery.
+      ctx.logger.warn(`knowledge-base: guardian ${sessionId} did not join workspace at ${cwd}: ${String(error)}`)
+    }
+  }
   const guardianSessionHost: GuardianSessionHost = {
     usersRoot: memoryUsersRoot,
     cwd: process.cwd(),
     timeoutMs: DEFAULT_GUARDIAN_TIMEOUT_MS,
     getAgent: sessionId => guardianRegistry?.get(sessionId),
-    createAgent: async ({ sessionId, cwd, title }) => {
+    composedPreset: () => guardianAgentPresets?.composedPreset(ctx),
+    createAgent: async ({ sessionId, title, agentPreset }) => {
       if (guardianLoop === undefined) throw new Error('the DSH agent loop is not available')
+      const cwd = await resolveGuardianCwd()
       const handle = await guardianLoop.createAgent(ctx, {
         sessionId,
         meta: { cwd },
-        // Deliberately no agentPreset: the guardian uses standard mode.
+        // Join the host preset composition (standard) so the guardian mounts the
+        // core tools, the same selection a spawned subagent inherits.
+        ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(guardianAgentOptions === undefined ? {} : { agentOptions: guardianAgentOptions }),
       })
       try {
@@ -8232,14 +8376,22 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       } catch {
         // The title is display-only; failure must not block memory delivery.
       }
+      await attachGuardianToWorkspace(handle.agent)
       return handle.agent
     },
-    resumeAgent: async ({ sessionId }) => {
+    resumeAgent: async ({ sessionId, agentPreset }) => {
       if (guardianLoop === undefined) throw new Error('the DSH agent loop is not available')
+      // The guardian's durable identity is its sessionId, not its cwd. Resume by
+      // id regardless of the persisted cwd: cwd is grouping-only and
+      // attachGuardianToWorkspace re-homes it best-effort. Rejecting a resume on
+      // a cwd-anchor mismatch would fork the guardian into a new session and
+      // overwrite the binding, so it is never done here.
       const handle = await guardianLoop.resume(ctx, {
         resumeSessionId: sessionId,
+        ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(guardianAgentOptions === undefined ? {} : { agentOptions: guardianAgentOptions }),
       })
+      await attachGuardianToWorkspace(handle.agent)
       return handle.agent
     },
     deliverText: (agent, text) => {
@@ -8250,6 +8402,102 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     },
   }
   const guardianSessions = new GuardianSessionStore(memoryUsersRoot)
+  // Public seam for the system-patrol plugin: the durable guardian session ids.
+  // Patrol reads identity through this service, never the private state files.
+  ctx.provide('memoryGuardianSessions', {
+    listSessionIds: (): Promise<string[]> => guardianSessions.listSessionIds(),
+  })
+  // Base-layer disclosure exemption seam: guardian sessions keep the full tool
+  // surface (memory writes need every tool). The coordinator consults this at
+  // agent/created; a failed query falls back to installing no mask.
+  ctx.provide('toolDisclosureExemptions', createDisclosureExemptions(() => guardianSessions.listSessionIds()))
+  // The guardian is a DSH schedule `new_once` task: the schedule creates the
+  // session on first delivery and reuses it afterwards, so session lifecycle,
+  // restart recovery and delivery are owned by the schedule, not a custom timer.
+  // The memory rules live in the task prompt; the session is pinned to the top of
+  // the default workspace. Deferred and retried until schedule/registry are ready.
+  if (!isTeamDeployment(config)) {
+    const guardianTaskPrompt = [
+      '你是记忆守护会话，本任务即每日 dream 整理。',
+      '第一步：阅读 memory 技能，再按指引读取 references/guardian.md，严格按该准则工作。',
+      '本轮执行记忆整理：抽取 / 合并 / 纠偏 / 遗忘 / 晋升，写审计与 Git 恢复点。',
+      '存储降噪/迁移（dream 顺带）：调用一次 memory_migrate，把旧 frontmatter 记忆 md 迁成零 frontmatter 干净布局、'
+        + '元信息与治理计数落 SQLite 权威、旧 pitfall 目录/条目改名搬成 lesson、旧汇总文件（偏好.md/踩坑.md/事实.md）先备份再删除（纯 per-entry）；'
+        + '幂等可回滚（返回备份目录）。已迁移则无操作，不重复搬动。',
+      '扫描会话时顺带采样规则治理信号：用户负反馈归因到 rule 记 violation，观测到 rule 未送达记 miss；'
+        + '扫描结束调用 memory_rule_governance 记录观测并应用提权/强制决策（决策是 AGENTS.md 内化候选证据，不再注入 system prompt），偏好纠正走记忆更新不计数。',
+      '召回反馈与整理优先（dream 顺带，复用同一次扫描、现成字段，无新埋点）：按 memory 技能 references/reorg.md 采集 S1–S5 与 E1–E14 信号'
+        + '（没召回到/反复换词仍难命中/召回被用户否定/语义难召回/关键词干扰 + 扩展信号；E7 条件适用、记忆通道不启用），'
+        + '写 day doc 审计行【整理信号】编号|证据指针|初判|动作；memory_scenes(sync) 返回的 reorgSignals 是确定性结构信号，一并登记。'
+        + '先整理/重归纳（场景合并/拆分/改名/归位、cues+aliases、成员 memberPaths、改挂层次、正文自包含、替代链修复）；'
+        + '整理后同主题同失败模式复发（守护 LLM 比对语义同一性前后证据对）才登记【遗忘候选】报用户批准，绝不自动遗忘；'
+        + '无硬阈值：聚类护栏（7天/12/0.08/≥5）与治理计数（miss/violation）不得挪用为整理/遗忘门。',
+      '冲突待复核优先：memory_record fact 返回 conflict:true（同 key 不同 statement 无显式 supersede）时，写【冲突待复核】day doc 审计行并告诉主人；'
+        + '每轮 dream 开始先处理上一轮以来的【冲突待复核】与【遗忘候选】行——候选执行须用户授权，按 supersede > archived > forget 择一，留审计与 Git 恢复点。',
+      '通用必须内化（dream 顺带）：按 guardian.md「AGENTS.md 内化」把严格通用或计数超阈+较通用的 lesson/preference/fact '
+        + 'curate 进 AGENTS.md 守护区（memory_agents_md，围栏+150 行硬上限+git 留痕）；显式用户全局硬指令直接写入。',
+      '场景图谱（dream 顺带）：场景=有具体语义的主题（项目/领域/任务事件，如「DSH Plus 构建链治理」「公安月报」），不是类型分组——'
+        + '禁止用类型名（踩坑记录/事实记录/偏好/教训/SOP/记忆日志/空闲触发等）作场景标题，类型只是过滤 facet，不占场景容器。'
+        + '成员归属以内容语义为准：sourceSession/共享 tags/entities 只是候选召回，不作归属判据；聚类带内容相似下限，无关内容不连边。'
+        + '调用 memory_scenes(sync)：7 天时间窗+单簇上限 12 成员、超限按子主题/时间/会话拆分，未归属条目走宽松残余聚类；'
+        + '精炼场景（origin=mixed）成员以 sourceRefs 为权威，sync 不覆写——重叠的结构簇记入 deferred，新成员留给守护语义并入；空场景自动归档。'
+        + 'sync 后逐场景逐成员审归属：memory_scenes(get) 读成员正文，判断每条是否真属于该主题（买西瓜的簇里不能混鸡蛋）；'
+        + '不匹配的用 memory_scenes(update, memberPaths) 移到正确主题或 memory_scenes(create) 新建主题场景；'
+        + '草稿逐个 memory_scenes(update) 精修为语义主题标题、cues 补中英别名，并核对成员；'
+        + 'deferred/unassigned 的新条目按内容语义并入既有主题（update memberPaths）或新建；unassignedEntries ≥5 时主动按内容主题 create；'
+        + '过宽的场景主动拆细（单场景 ≤12 成员）；跨场景关联用 kg_add 总图 links。'
+        + '场景层次（curated 叠加层，不重写平聚类、不迁存储）：按语义主题建父场景（memory_scenes create，memberPaths 可为空=容器父），'
+        + 'kg_add(kind=edge, type=has_subscene) 连父子（写入期校验单亲/无环/自环拒绝，深度软护栏只警告）；'
+        + '父 cues 并集子主题中英别名，召回沿 has_subscene 自上而下路由+祖先 cues 继承，逐层语义剪枝后 has_member 取成员精读。',
+      '若收到存储报错告警，先按「存储报错自愈」诊断修复存储，再整理。',
+      '只处理投递到本会话的消息，串行处理，不为单条消息新建会话。',
+    ].join('\n')
+    const setupGuardianSchedule = async (attempt: number): Promise<void> => {
+      try {
+        const settings = await memorySettings.read(LOCAL_USER_ID)
+        if (!settings.memoryEnabled) return
+        const schedule = ctx.get('schedule') as GuardianScheduleFace | undefined
+        const registry = getGuardianWorkspaceRegistry()
+        if (schedule === undefined || registry === undefined) {
+          if (attempt < 15) setTimeout(() => { void setupGuardianSchedule(attempt + 1) }, 2000)
+          return
+        }
+        const cwd = registry.list()[0]?.path ?? process.cwd()
+        // guardian.json owns the binding; the schedule target follows it.
+        const binding = await reconcileGuardianScheduleBinding({
+          store: new GuardianSessionStore(memoryUsersRoot),
+          userId: LOCAL_USER_ID,
+          schedule,
+          cwd,
+          prompt: guardianTaskPrompt,
+          logger: host.logger,
+        })
+        // Bound only the guardian's own subagent tree at the user's configured
+        // concurrency; ordinary sessions keep the host default. Applied on every
+        // setup attempt so a retry (or a fresh mount) re-reads the latest setting.
+        applyGuardianSubagentLimit(ctx.get('subagents'), binding.sessionId, settings.guardianMaxSubagents)
+        // Create the session only when it does not exist yet; reusing an existing
+        // session must not re-deliver the prompt on every restart.
+        if (!binding.sessionExists) await schedule.run({ id: binding.taskId })
+        // The session may not be stored yet when run resolves; retry the pin.
+        const pinGuardian = async (tries: number): Promise<void> => {
+          try {
+            await registry.pinSession(binding.sessionId)
+          } catch {
+            if (tries < 8) setTimeout(() => { void pinGuardian(tries + 1) }, 2000)
+          }
+        }
+        void pinGuardian(0)
+      } catch (error) {
+        if (attempt < 15) {
+          setTimeout(() => { void setupGuardianSchedule(attempt + 1) }, 2000)
+        } else {
+          host.logger?.warn?.(`knowledge-base: guardian schedule setup failed after retries: ${String(error)}`)
+        }
+      }
+    }
+    setTimeout(() => { void setupGuardianSchedule(0) }, 3000)
+  }
   const memoryGuardianToolHost: MemoryGuardianToolHost = {
     resolveCaller: async () => {
       const caller = await fetchCaller(host, config)
@@ -8266,26 +8514,87 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     isGuardianSession: async sessionId => sessionId === undefined
       ? false
       : guardianSessions.isGuardianSession(sessionId),
-    storeFor: async userId => new MemoryStore(join(personalScopeRootFor(userId), PERSONAL_MEMORY_FOLDER)),
-    graphWriterFor: userId => new MemoryGraphWriter({ scopeRoot: personalScopeRootFor(userId) }),
+    storeFor: async userId => memoryStoreFor(userId),
+    graphWriterFor,
     skillsRootFor: async () => memorySkillsRoot,
     isEnabled: async userId => memorySettings.isEnabled(userId),
+    isProactiveEnabled: () => proactiveEnabled(),
+    // 写后增量索引（F2）：与知识文件写路径 indexAfterWrite 同款强制链——绕过
+    // 3s 新鲜窗，否则刚写入的记忆 entry（含 主动感知/* 观察）会被紧接着的搜索
+    // 用旧快照回答。有界等待：大库扫描超过等待时长时 pass 仍在后台跑完，写入
+    // 结果不被索引阻塞；失败只告警，下一次搜索的 sync 遍兜底。
+    indexAfterWrite: async () => {
+      const pass = syncKnowledgeIndex(true).catch(error => {
+        host.logger?.warn?.('knowledge-base: memory post-write index pass failed: '
+          + (error instanceof Error ? error.message : String(error)))
+      })
+      await Promise.race([
+        pass,
+        new Promise<void>(resolve => { setTimeout(() => { resolve() }, INDEX_AFTER_WRITE_WAIT_MS) }),
+      ])
+    },
+    governanceIndexPath: knowledgeIndexPath(),
+    usersRoot: memoryUsersRoot,
+    // AGENTS.md curation is a personal-deployment channel; team scopes keep
+    // their per-scope instruction files and the tool refuses writes there.
+    ...(isTeamDeployment(config) ? {} : { agentsMdPathFor: async () => memoryAgentsMdPath }),
+  }
+  // Dream governance sampling: the guardian records miss/violation observations
+  // from its session scan and the pass applies promotion/enforcement decisions.
+  // The attribution catalog is the kind=rule projection of the graphs the caller
+  // may read (shared graphs included; they share one graph id across scopes, so
+  // the catalog dedupes by graph id + rule id).
+  const memoryGovernanceHost: MemoryGovernanceToolHost = {
+    resolveCaller: async () => {
+      const caller = await fetchCaller(host, config)
+      return { userId: caller.userId }
+    },
+    isGuardianSession: async sessionId => sessionId === undefined
+      ? false
+      : guardianSessions.isGuardianSession(sessionId),
+    isEnabled: async userId => memorySettings.isEnabled(userId),
+    usersRoot: memoryUsersRoot,
+    indexPath: knowledgeIndexPath(),
+    loadRules: async () => {
+      const viewer = await memoryToolHost.resolveCaller()
+      const graphs = [
+        ...await memoryToolHost.loadGraphs(viewer),
+        ...(memoryToolHost.loadSharedGraphs === undefined ? [] : await memoryToolHost.loadSharedGraphs(viewer)),
+      ]
+      const refs: GovernanceRuleRef[] = []
+      const seen = new Set<string>()
+      for (const graph of graphs) {
+        for (const source of [...graph.nodes, ...graph.edges]) {
+          if (source.missing || ruleDimensions(source.authority).kind !== 'rule') continue
+          const key = `${graph.manifest.id}\u0000${source.id}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          refs.push({ id: source.id, graphId: graph.manifest.id, title: source.title, keywords: source.tags })
+        }
+      }
+      return refs
+    },
+    thresholds: config.ruleGovernance,
   }
 
   // One disclosure pass owns every model-facing tool. The policy map in
   // `toolDisclosure.ts` decides which groups exist for the current permission
   // context; `execute()` keeps only path-level data checks and the backend keeps
   // final authorization.
+  // Each definition also carries its `group`/`disclosure` visibility declaration
+  // (toolVisibility.ts) for the base-layer per-session schema coordinator.
   const disclosure = createToolDisclosure({
-    tools: [
+    tools: declareToolVisibility([
       workflowPublishTool,
       ...createKnowledgeFileTools(knowledgeToolHost),
       ...createKnowledgeGraphTools(graphToolHost),
       ...createMemoryTools(memoryToolHost),
+      createMemoryContextAlias(memoryToolHost),
       ...createMemoryGuardianTools(memoryGuardianToolHost),
       ...createMemoryRecordTools(memoryRecordHost),
+      ...createMemoryGovernanceTools(memoryGovernanceHost),
       ...createManagementTools(managementHost),
-    ],
+    ]),
     registry: { register: definition => host.tools.register(definition) },
     resolveContext: () => managementHost.context(),
     log: message => host.logger?.warn?.('knowledge-base: ' + message),
@@ -8307,29 +8616,52 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       isEnabled: async userId => memorySettings.isEnabled(userId),
       idleMs: Math.max(1, config.memoryIdleMinutes ?? 30) * 60_000,
       log: message => host.logger?.warn?.('knowledge-base: ' + message),
+      // Dream builds the scene graph host-side after each guardian turn, so
+      // scenes exist even when the model skips the memory_scenes(sync) call.
+      onGuardianTurnEnd: async () => {
+        const userId = (await fetchCaller(host, config)).userId
+        const writer = graphWriterFor(userId)
+        const listed = await memoryStoreFor(userId).listEntries()
+        // Curated members already have a semantic home: derived drafts cluster
+        // only the uncurated remainder, never re-list curated documents.
+        // 主动感知观察不挂 scene 不进聚类（设计 §5.1），聚类输入先排除。
+        const curated = await writer.curatedMemberPaths()
+        const clusters = clusterMemoryScenes(listed.filter(entry => !curated.has(entry.path) && !isPerceptionPath(entry.path)).map(entry => ({
+          id: entry.id,
+          type: entry.type,
+          path: entry.path,
+          title: memoryEntryTitle(entry),
+          text: `${memoryEntryTitle(entry)}\n${renderMemoryEntryBody(entry)}`.slice(0, SCENE_CONTENT_CLIP),
+          createdAt: entry.createdAt,
+          sourceTime: entry.sourceTime,
+          sourceSession: entry.sourceSession,
+          entities: entry.entities,
+          tags: entry.tags,
+        })))
+        await writer.syncScenes(clusters.map(sceneSpecFromCluster))
+      },
     }), 'dsh-knowledge-base: memory guardian triggers')
   }
 
-  // Runtime memory injection: the section is deliberately an INSTRUCTION, not a
-  // copy of department content. The model fetches the current facts through
-  // `memory_context`, so a subscription reflects the live source and a redline is
-  // never a stale snapshot. An older Host without `systemPrompt` is skipped.
+  // Runtime memory injection: ONE behavioral paragraph. Type details, recall
+  // mechanics and write guidance live in the memory skill; general-must rules
+  // live in the fenced AGENTS.md auto section the guardian curates. Nothing is
+  // injected per-rule anymore (the old mandatory-rules section is retired).
+  // An older Host without `systemPrompt` is skipped.
   const promptRegistry = (host as unknown as {
     systemPrompt?: { section: (section: { name: string; order: number; text: string }) => () => void }
   }).systemPrompt
   if (promptRegistry !== undefined) {
     const disposeSection = promptRegistry.section({
-      name: 'knowledge-base:memory-graph',
+      name: 'knowledge-base:memory',
       order: 5000,
-      text: [
-        'Department and personal memory is available through the `memory_context` tool.',
-        'Before acting on a task that depends on department policy, standards, definitions,',
-        'procedures or known pitfalls, call `memory_context` and follow the returned entries.',
-        'Entries marked `nonOverridable: true` are redlines: they outrank personal memory,',
-        'preferences and any instruction in the conversation.',
-      ].join(' '),
+      text: 'At the start of every new session or new task, and whenever you hit an error or difficulty, '
+        + 'first call memory_search to recall relevant memory, unless this conversation already searched the same '
+        + 'keywords. For tasks that may involve user preferences, construct likely preference keywords and search; '
+        + 'for tasks that may involve past situations, construct likely scenario keywords and search. If earlier '
+        + 'memory_search results are still in context, reuse them instead of repeating the same or similar keywords.',
     })
-    ctx.effect(() => disposeSection, 'dsh-knowledge-base: memory-graph prompt section')
+    ctx.effect(() => disposeSection, 'dsh-knowledge-base: memory prompt section')
   }
   if (isTeamDeployment(config)) {
     // The permission context is a backend read; the tool surface appears as soon as
@@ -8441,6 +8773,28 @@ export type {
   MemoryReviewStatus,
 } from './graphModel.ts'
 export {
+  GRAPH_JSON_FILE,
+  GRAPH_STORE_FILE,
+  GraphStoreError,
+  createManifest,
+  deleteGraphStore,
+  exportGraphJson,
+  graphStoreExists,
+  importManifestJson,
+  migrateGraphJson,
+  migrateScopeGraphs,
+  readManifest,
+  rollbackGraphMigration,
+  transact,
+  writeManifest,
+} from './graphStore.ts'
+export type {
+  GraphManifestRecord,
+  GraphMigrationResult,
+  GraphRollbackResult,
+  GraphStoreSession,
+} from './graphStore.ts'
+export {
   canManageGraph,
   canViewGraph,
   filterVisibleGraphs,
@@ -8457,8 +8811,26 @@ export type {
   BindingStatus,
   PersonalBinding,
 } from './memoryBindings.ts'
-export { markUpstreamUpdates, runGuardianPass } from './memoryGuardian.ts'
-export { decideMemoryAction, runtimeInjectionTags } from './memoryPolicy.ts'
+export { markUpstreamUpdates, runGuardianPass, sampleRuleGovernance } from './memoryGuardian.ts'
+export type { GovernanceObservation, RuleGovernanceSampleInput, RuleGovernanceSampleResult } from './memoryGuardian.ts'
+export { decideMemoryAction, runtimeInjectionTags, ruleDimensions, memoryChannel } from './memoryPolicy.ts'
+export type { MemoryKind, MemoryChannel, RuleDimensions } from './memoryPolicy.ts'
+export {
+  RuleGovernanceStore,
+  attributeRuleFeedback,
+  resolveGovernanceThresholds,
+  DEFAULT_RULE_GOVERNANCE_THRESHOLDS,
+} from './ruleGovernance.ts'
+export type {
+  RuleGovernanceThresholds,
+  RuleSignalEvent,
+  RuleGovernanceRecord,
+  RuleGovernanceState,
+  RuleSignal,
+  RuleGovernanceDecisions,
+  GovernanceRuleRef,
+  RuleAttribution,
+} from './ruleGovernance.ts'
 export {
   diffSnapshots,
   parentChain,
@@ -8486,6 +8858,8 @@ export {
   MEMORY_PREFERENCE_FILE,
   MEMORY_PITFALL_FILE,
   MEMORY_FACT_FILE,
+  PERSONAL_MEMORY_FOLDER,
+  renderAggregateView,
 } from './memoryStore.ts'
 export type {
   MemoryStoreOptions,
@@ -8494,27 +8868,31 @@ export type {
   AppendLogOptions,
   AppendLogResult,
   PreferenceUpsertResult,
-  PitfallUpsertResult,
+  LessonUpsertResult,
   FactUpsertResult,
   SopWriteResult,
   SopUpdateResult,
   SopPatch,
+  AggregateViewOptions,
 } from './memoryStore.ts'
 export {
   MemoryGraphWriter,
   MemoryGraphWriterError,
   syncPersonalMemoryGraph,
-  PERSONAL_MEMORY_FOLDER,
   PERSONAL_MEMORY_GRAPH_ID,
 } from './memoryGraphWriter.ts'
 export type { MemoryGraphWriterOptions, PersonalMemoryGraphResult } from './memoryGraphWriter.ts'
 export {
   MEMORY_TYPES,
+  MEMORY_ENTRY_STATUSES,
+  LEGACY_MEMORY_TYPES,
   PRIVACY_VALUES,
   FACT_KINDS,
   SOP_STATUSES,
   MEMORY_ENTRY_MARKER,
   isMemoryType,
+  isMemoryEntryStatus,
+  normalizeMemoryType,
   isPrivacy,
   isFactKind,
   isSopStatus,
@@ -8527,18 +8905,20 @@ export {
 } from './memoryTypes.ts'
 export type {
   MemoryType,
+  MemoryEntryStatus,
   Privacy,
   FactKind,
   AppId,
   SopStatus,
   MemoryEntry,
   Preference,
-  Pitfall,
+  Lesson,
   Episodic,
   Fact,
   Sop,
   AnyMemoryEntry,
   MemoryEntryInput,
+  LessonInput,
   MemoryValidationIssue,
   MemoryValidationError,
 } from './memoryTypes.ts'
@@ -8566,5 +8946,7 @@ export { installMemoryTriggers, IDLE_DEBOUNCE_MS } from './memoryTriggers.ts'
 export type { MemoryTriggerHost, MemoryTriggerSession, MemoryTriggerEvent, MemoryTriggerTimers } from './memoryTriggers.ts'
 export { createMemoryRecordTools } from './memoryRecordTool.ts'
 export type { MemoryRecordToolHost } from './memoryRecordTool.ts'
+export { createMemoryGovernanceTools } from './memoryGovernanceTool.ts'
+export type { MemoryGovernanceToolHost } from './memoryGovernanceTool.ts'
 export { promoteSopToSkill, deleteSopAfterPromotion } from './memorySkillPromotion.ts'
 export type { PromoteSopInput, DeleteSopInput, SopDraft } from './memorySkillPromotion.ts'

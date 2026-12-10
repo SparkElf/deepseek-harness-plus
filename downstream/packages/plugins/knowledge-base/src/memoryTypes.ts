@@ -5,9 +5,18 @@
  * looks like another type is a field or an operation instead:
  *
  * - a decision is an `episodic` entry or a `fact`;
- * - a procedure is a `sop` (or a `pitfall` when it is a failure story);
+ * - a procedure is a `sop` (or a `lesson` when it is a failure story);
  * - an entity is metadata (`entities`), a correction is a `supersedes` write;
  * - a redline is an `authority` level, not a memory type.
+ *
+ * `lesson` is the renamed `pitfall` type: a lesson comes from an error or a
+ * correction (with evidence), a preference from a habit expression. The legacy
+ * `pitfall` value stays readable through {@link normalizeMemoryType} and the
+ * storage migration moves old `pitfall/` entries to `lesson/`.
+ *
+ * Strength is orthogonal to the semantic type: there is no `rule` type. A
+ * stored `authority` (redline/canonical) marks a general-must candidate for
+ * AGENTS.md curation; everything else is advisory reference memory.
  *
  * Privacy is a separate axis shared by all five types:
  * `normal | private | sensitive | secret`. `secret` is not "more private"; it
@@ -24,10 +33,26 @@
 
 import { randomUUID } from 'node:crypto'
 import { formatYamlScalar, parseSimpleYaml, stringifySimpleYaml, type YamlRecord } from './memoryBindings.ts'
+import {
+  MEMORY_TYPES,
+  MEMORY_ENTRY_STATUSES,
+  isMemoryEntryStatus,
+  isMemoryType,
+  normalizeMemoryType,
+} from './memoryTypeNames.ts'
 
-/** The five memory types. No other type is added; see the design §15.1. */
-export const MEMORY_TYPES = ['preference', 'pitfall', 'episodic', 'fact', 'sop'] as const
-export type MemoryType = typeof MEMORY_TYPES[number]
+// The pure type-name model lives in a Node-free module (the client bundle
+// reaches it through memoryDisplay); re-export keeps the public surface.
+export {
+  MEMORY_TYPES,
+  LEGACY_MEMORY_TYPES,
+  MEMORY_ENTRY_STATUSES,
+  normalizeMemoryType,
+  isMemoryType,
+  isMemoryEntryStatus,
+} from './memoryTypeNames.ts'
+export type { MemoryType, MemoryEntryStatus } from './memoryTypeNames.ts'
+import type { MemoryType, MemoryEntryStatus } from './memoryTypeNames.ts'
 
 /** The privacy axis shared by every memory type (design §15.2). */
 export const PRIVACY_VALUES = ['normal', 'private', 'sensitive', 'secret'] as const
@@ -53,6 +78,9 @@ export const MEMORY_SOURCE_LABEL_FALLBACK = '历史会话'
 
 /** Marker that starts one entry inside a multi-entry memory document. */
 export const MEMORY_ENTRY_MARKER = '<!-- memory:entry -->'
+
+/** Marker that starts the human-readable ## Sources section of a per-entry file. */
+export const MEMORY_SOURCES_MARKER = '<!-- memory:sources -->'
 
 /** Fields every memory entry carries. */
 export interface MemoryEntry {
@@ -84,6 +112,10 @@ export interface MemoryEntry {
   credentialRef?: string
   /** Id of the entry this one replaces. */
   supersedes?: string
+  /** Row lifecycle; absent means `active`. Superseded/archived rows stay auditable but leave recall. */
+  status?: MemoryEntryStatus
+  /** When `status: superseded`, the id of the entry that replaced this one. */
+  supersededBy?: string
   /** Optional free body after the front matter. */
   body?: string
 }
@@ -94,16 +126,20 @@ export interface Preference extends MemoryEntry {
   /** Merge key inside one app: one current value per topic. */
   topic: string
   value: string
+  /** Bilingual aliases / synonym trigger words; index-only, never rendered into the body. */
+  aliases?: string[]
 }
 
-/** A real failure with its context, fix and applicability. */
-export interface Pitfall extends MemoryEntry {
-  type: 'pitfall'
+/** A real failure or correction with its context, fix and applicability (formerly `pitfall`). */
+export interface Lesson extends MemoryEntry {
+  type: 'lesson'
   /** Dedupe key; repeated writes with the same signature merge. */
   errorSignature: string
   context: string
   solution: string
   appliesTo?: string[]
+  /** Bilingual aliases / synonym trigger words that raise the BM25 recall floor. */
+  aliases?: string[]
 }
 
 /** What happened in a session: request, outcome and what it graduated into. */
@@ -125,10 +161,13 @@ export interface Fact extends MemoryEntry {
   statement: string
   /** Free grouping label such as `驾驶舱` or `权限`. */
   scope?: string
+  /** Bilingual aliases / synonym trigger words; index-only, never rendered into the body. */
+  aliases?: string[]
 }
 
-/** A reusable how-to draft; promoted into a skill and then deleted. */
-export interface Sop extends MemoryEntry {
+/** A reusable how-to draft; promoted into a skill and then deleted.
+ * `status` here is the SOP lifecycle, not the row lifecycle (active/superseded/archived). */
+export interface Sop extends Omit<MemoryEntry, 'status'> {
   type: 'sop'
   slug: string
   title: string
@@ -145,7 +184,7 @@ export interface Sop extends MemoryEntry {
 }
 
 /** Any of the five concrete memory entries. */
-export type AnyMemoryEntry = Preference | Pitfall | Episodic | Fact | Sop
+export type AnyMemoryEntry = Preference | Lesson | Episodic | Fact | Sop
 
 /** Metadata accepted by a store write for every type. */
 export interface MemoryMetadataInput {
@@ -168,20 +207,22 @@ export interface MemoryMetadataInput {
   evidence?: string[]
   credentialRef?: string
   supersedes?: string
+  status?: MemoryEntryStatus
+  supersededBy?: string
   body?: string
 }
 
-export interface PreferenceInput extends MemoryMetadataInput { type: 'preference'; topic: string; value: string }
-export interface PitfallInput extends MemoryMetadataInput {
-  type: 'pitfall'; errorSignature: string; context: string; solution: string; appliesTo?: string[]
+export interface PreferenceInput extends MemoryMetadataInput { type: 'preference'; topic: string; value: string; aliases?: string[] }
+export interface LessonInput extends MemoryMetadataInput {
+  type: 'lesson'; errorSignature: string; context: string; solution: string; appliesTo?: string[]; aliases?: string[]
 }
 export interface EpisodicInput extends MemoryMetadataInput {
   type: 'episodic'; summary: string; request?: string; outcome?: string; sopUsed?: string[]; promotedTo?: string[]
 }
 export interface FactInput extends MemoryMetadataInput {
-  type: 'fact'; factKind: FactKind; key: string; statement: string; scope?: string
+  type: 'fact'; factKind: FactKind; key: string; statement: string; scope?: string; aliases?: string[]
 }
-export interface SopInput extends MemoryMetadataInput {
+export interface SopInput extends Omit<MemoryMetadataInput, 'status'> {
   type: 'sop'
   slug?: string
   title: string
@@ -195,7 +236,7 @@ export interface SopInput extends MemoryMetadataInput {
 }
 
 /** Any input accepted by `MemoryStore` write methods. */
-export type MemoryEntryInput = PreferenceInput | PitfallInput | EpisodicInput | FactInput | SopInput
+export type MemoryEntryInput = PreferenceInput | LessonInput | EpisodicInput | FactInput | SopInput
 
 /** One validation problem; `field` names the offending front-matter key. */
 export interface MemoryValidationIssue {
@@ -223,9 +264,6 @@ export class MemoryValidationError extends Error {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-
-export const isMemoryType = (value: unknown): value is MemoryType =>
-  typeof value === 'string' && (MEMORY_TYPES as readonly string[]).includes(value)
 
 export const isPrivacy = (value: unknown): value is Privacy =>
   typeof value === 'string' && (PRIVACY_VALUES as readonly string[]).includes(value)
@@ -325,9 +363,13 @@ export function validateMemoryEntry(value: unknown): MemoryValidationIssue[] {
   if (value.privacy !== undefined && !isPrivacy(value.privacy)) {
     issues.push(issue('invalid-value', `privacy must be one of ${PRIVACY_VALUES.join(', ')}`, 'privacy'))
   }
+  // A SOP's `status` is its own lifecycle (validated in the sop case below).
+  if (type !== 'sop' && value.status !== undefined && !isMemoryEntryStatus(value.status)) {
+    issues.push(issue('invalid-value', `status must be one of ${MEMORY_ENTRY_STATUSES.join(', ')}`, 'status'))
+  }
   for (const field of [
     'app', 'scenario', 'taskType', 'sourceSession', 'sourceTime', 'displayTitle', 'sourceLabel',
-    'credentialRef', 'supersedes', 'body',
+    'credentialRef', 'supersedes', 'supersededBy', 'body',
   ]) {
     if (value[field] !== undefined && typeof value[field] !== 'string') {
       issues.push(issue('invalid-value', `"${field}" must be a string`, field))
@@ -348,12 +390,14 @@ export function validateMemoryEntry(value: unknown): MemoryValidationIssue[] {
     case 'preference':
       requireString('topic')
       requireString('value')
+      optionalStringArray('aliases')
       break
-    case 'pitfall':
+    case 'lesson':
       requireString('errorSignature')
       requireString('context')
       requireString('solution')
       optionalStringArray('appliesTo')
+      optionalStringArray('aliases')
       break
     case 'episodic':
       requireString('summary')
@@ -373,6 +417,7 @@ export function validateMemoryEntry(value: unknown): MemoryValidationIssue[] {
       if (value.scope !== undefined && typeof value.scope !== 'string') {
         issues.push(issue('invalid-value', '"scope" must be a string', 'scope'))
       }
+      optionalStringArray('aliases')
       break
     case 'sop':
       if (!isSafeMemorySlug(value.slug)) {
@@ -467,7 +512,11 @@ const readVersion = (record: Record<string, unknown>): number | undefined => {
 }
 
 /** Front matter for one entry, in a stable key order. */
-function entryToRecord(entry: AnyMemoryEntry): YamlRecord {
+function entryToRecord(input: AnyMemoryEntry): YamlRecord {
+  // A legacy `pitfall` entry serializes as `lesson` (write-side normalization).
+  const entry = (normalizeMemoryType(input.type) === input.type
+    ? input
+    : { ...input, type: normalizeMemoryType(input.type) }) as AnyMemoryEntry
   const record: YamlRecord = {
     id: entry.id,
     type: entry.type,
@@ -488,17 +537,21 @@ function entryToRecord(entry: AnyMemoryEntry): YamlRecord {
     evidence: entry.evidence,
     credentialRef: entry.credentialRef,
     supersedes: entry.supersedes,
+    status: entry.status,
+    supersededBy: entry.supersededBy,
   }
   switch (entry.type) {
     case 'preference':
       record.topic = entry.topic
       record.value = entry.value
+      record.aliases = entry.aliases
       break
-    case 'pitfall':
+    case 'lesson':
       record.errorSignature = entry.errorSignature
       record.context = entry.context
       record.solution = entry.solution
       record.appliesTo = entry.appliesTo
+      record.aliases = entry.aliases
       break
     case 'episodic':
       record.summary = entry.summary
@@ -512,6 +565,7 @@ function entryToRecord(entry: AnyMemoryEntry): YamlRecord {
       record.key = entry.key
       record.statement = entry.statement
       record.scope = entry.scope
+      record.aliases = entry.aliases
       break
     case 'sop':
       record.slug = entry.slug
@@ -539,8 +593,9 @@ export function serializeMemoryEntry(entry: AnyMemoryEntry): string {
 
 /** Build a typed entry from parsed front matter; returns issues instead of throwing. */
 function entryFromRecord(record: Record<string, unknown>, body: string): { entry?: AnyMemoryEntry; issues: MemoryValidationIssue[] } {
-  const type = record.type
-  if (!isMemoryType(type)) {
+  // Legacy `pitfall` documents parse as `lesson`; migration rewrites the files.
+  const type = normalizeMemoryType(record.type)
+  if (type === undefined) {
     return { issues: [issue('invalid-value', `type must be one of ${MEMORY_TYPES.join(', ')}`, 'type')] }
   }
   const common = {
@@ -562,15 +617,23 @@ function entryFromRecord(record: Record<string, unknown>, body: string): { entry
     ...(readStringArray(record, 'evidence') === undefined ? {} : { evidence: readStringArray(record, 'evidence') }),
     ...(readString(record, 'credentialRef') === undefined ? {} : { credentialRef: readString(record, 'credentialRef') }),
     ...(readString(record, 'supersedes') === undefined ? {} : { supersedes: readString(record, 'supersedes') }),
+    ...(isMemoryEntryStatus(record.status) ? { status: record.status } : {}),
+    ...(readString(record, 'supersededBy') === undefined ? {} : { supersededBy: readString(record, 'supersededBy') }),
     ...(body === '' ? {} : { body }),
   }
 
   let candidate: Record<string, unknown>
   switch (type) {
     case 'preference':
-      candidate = { ...common, type, topic: readString(record, 'topic'), value: readString(record, 'value') }
+      candidate = {
+        ...common,
+        type,
+        topic: readString(record, 'topic'),
+        value: readString(record, 'value'),
+        ...(readStringArray(record, 'aliases') === undefined ? {} : { aliases: readStringArray(record, 'aliases') }),
+      }
       break
-    case 'pitfall':
+    case 'lesson':
       candidate = {
         ...common,
         type,
@@ -578,6 +641,7 @@ function entryFromRecord(record: Record<string, unknown>, body: string): { entry
         context: readString(record, 'context'),
         solution: readString(record, 'solution'),
         ...(readStringArray(record, 'appliesTo') === undefined ? {} : { appliesTo: readStringArray(record, 'appliesTo') }),
+        ...(readStringArray(record, 'aliases') === undefined ? {} : { aliases: readStringArray(record, 'aliases') }),
       }
       break
     case 'episodic':
@@ -599,6 +663,7 @@ function entryFromRecord(record: Record<string, unknown>, body: string): { entry
         key: readString(record, 'key'),
         statement: readString(record, 'statement'),
         ...(readString(record, 'scope') === undefined ? {} : { scope: readString(record, 'scope') }),
+        ...(readStringArray(record, 'aliases') === undefined ? {} : { aliases: readStringArray(record, 'aliases') }),
       }
       break
     case 'sop':

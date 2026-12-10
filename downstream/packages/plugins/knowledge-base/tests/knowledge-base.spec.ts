@@ -11,6 +11,8 @@ import {
   ENDPOINTS,
   joinUrl,
 } from '../src/protocol.ts'
+import { fakeContextServices } from './helpers/fakeContextServices.ts'
+import { withReviewContextFallback } from './helpers/reviewContext.ts'
 import {
   Config,
   KB_ROOT_RESOURCE_ID,
@@ -64,7 +66,7 @@ import {
   shquote,
   type DeployPlanContext,
 } from '../src/deploy.ts'
-import { RemoteError, originFrom, sshManagerRunner } from '../src/remote.ts'
+import { RemoteError, sshManagerRunner } from '../src/remote.ts'
 // The wizard's visibility gate is a pure function, so it is tested by calling it.
 import { hasDeployTarget } from '../src/client/deployTarget.ts'
 import { sortAuditRows } from '../src/client/auditPaging.ts'
@@ -106,6 +108,13 @@ import {
   writeTreeState,
   writeViewMode,
 } from '../src/views.ts'
+
+/**
+ * Temporary-tree cleanups carry `maxRetries`: `apply` probes the overview store
+ * root in the background (a legitimate startup write into `<actualRoot>/.overview`),
+ * and a plain recursive rm can race that write with ENOTEMPTY. Retrying the remove
+ * is the fixture's half of the contract; the probe itself stays fire-and-forget.
+ */
 
 /** Config used across the request tests, with every field filled. */
 const CONFIG = {
@@ -149,6 +158,8 @@ const PLAN: DeployPlanContext = {
 function fakeHost(options: { token?: string; fetchImpl?: typeof fetch } = {}) {
   const tools: Array<{ name: string; description: string }> = []
   const disposers: Array<() => unknown> = []
+  /** Prompt sections registered through `systemPrompt.section`, captured for assertions. */
+  const promptSections: Array<{ name: string; order: number; text: string }> = []
   /** Route handlers registered through `webServer.register`, captured so a test
    * can drive the Host surface the browser actually reads. */
   const routes: Array<{ path: string; handler: (req: unknown, res: unknown) => Promise<void> | void }> = []
@@ -158,9 +169,16 @@ function fakeHost(options: { token?: string; fetchImpl?: typeof fetch } = {}) {
    * tests below use the real fetch against a local stub server, and a leaked
    * stub would silently replace it.
    */
-  vi.stubGlobal('fetch', fetchImpl)
+  // The route permission gate asks `/api/ai/review/context` before a
+  // permission-declaring route runs. A stub whose generic fallback is `{}`/404
+  // gets a full-permission operator context there; explicit contexts, error
+  // statuses and stalled answers (the fail-closed tests) pass through untouched.
+  vi.stubGlobal('fetch', withReviewContextFallback(fetchImpl))
   disposers.push(() => { vi.unstubAllGlobals() })
   const ctx = {
+    // Cordis service seam: `apply` resolves optional services (workspaceRegistry,
+    // sessionPersistence, schedule, subagents) and provides memoryGuardianSessions.
+    ...fakeContextServices(),
     // A host without a skill registry: `inject` still exists (every Cordis context
     // has one), but the callback never runs because there is no `skills` service.
     // The plugin must work in exactly this shape.
@@ -175,9 +193,21 @@ function fakeHost(options: { token?: string; fetchImpl?: typeof fetch } = {}) {
       },
     },
     webServer: {
+      // `inject` waits for the listener, so the real service always answers an
+      // origin here; the stand-in mirrors that contract.
+      getOrigin: () => 'http://127.0.0.1:3080',
       register: (route: { path: string; handler: (req: unknown, res: unknown) => Promise<void> | void }) => {
         routes.push(route)
         return () => undefined
+      },
+    },
+    systemPrompt: {
+      section: (section: { name: string; order: number; text: string }) => {
+        promptSections.push(section)
+        return () => {
+          const index = promptSections.indexOf(section)
+          if (index >= 0) promptSections.splice(index, 1)
+        }
       },
     },
     tools: {
@@ -190,7 +220,7 @@ function fakeHost(options: { token?: string; fetchImpl?: typeof fetch } = {}) {
       },
     },
   }
-  return { ctx, tools, routes, disposers }
+  return { ctx, tools, routes, disposers, promptSections }
 }
 
 /** Every permission key the shipped tool policies can require. */
@@ -337,6 +367,14 @@ describe('configuration schema', () => {
     expect(resolved.mineruTier).toBe('basic')
     expect(resolved.mineruBackend).toBe('onnx')
     expect(resolved.mineruPort).toBe(8000)
+    // Rule governance defaults follow the approved plan: >3 misses promotes,
+    // >3 violations enforces (pure counting), 30-day window with a 14-day half-life.
+    expect(resolved.ruleGovernance).toEqual({
+      missThreshold: 3,
+      violationThreshold: 3,
+      windowDays: 30,
+      halfLifeDays: 14,
+    })
   })
 
   it('rejects a tier outside the supported set', () => {
@@ -390,8 +428,13 @@ describe('host plugin', () => {
       'memory_context',
       'memory_guardian_run',
       'memory_guardian_send',
+      'memory_migrate',
       'memory_promote_sop',
       'memory_record',
+      'memory_rule_governance',
+      'memory_search',
+      'memory_scenes',
+      'memory_agents_md',
       'workflow_list',
       'workflow_review_decide',
       'workflow_review_list',
@@ -399,6 +442,23 @@ describe('host plugin', () => {
       'workflow_unpublish',
       'workflow_update',
     ].sort())
+  })
+
+  it('injects one behavioral memory paragraph; no mandatory-rules or verbose memory-graph section', () => {
+    const { ctx, promptSections } = fakeHost({
+      token: 't',
+      fetchImpl: disclosureFetch(() => reviewContext(ALL_DISCLOSURE_PERMISSIONS)),
+    })
+    apply(ctx as never, CONFIG)
+    const memory = promptSections.find(section => section.name === 'knowledge-base:memory')
+    expect(memory).toBeDefined()
+    expect(memory!.text).toContain('At the start of every new session or new task, and whenever you hit an error or difficulty, first call memory_search to recall relevant memory')
+    expect(memory!.text).toContain('reuse them')
+    // Type details live in the memory skill, not in the injected paragraph.
+    expect(memory!.text).not.toContain('Personal memory types')
+    // The retired sections never come back.
+    expect(promptSections.some(section => section.name === 'knowledge-base:mandatory-rules')).toBe(false)
+    expect(promptSections.some(section => section.name === 'knowledge-base:memory-graph')).toBe(false)
   })
 
   it('discloses only the reader surface and refreshes it when the context changes', async () => {
@@ -437,7 +497,7 @@ describe('host plugin', () => {
     apply(ctx as never, { ...CONFIG, baseUrl: '' })
     // No backend to ask: the local owner holds every key, so the surface is already
     // complete when `apply` returns rather than waiting on a microtask.
-    expect(tools).toHaveLength(36)
+    expect(tools).toHaveLength(41)
     expect(tools.map(tool => tool.name)).toEqual(expect.arrayContaining([
       'kb_search', 'kb_file_write', 'kb_config_get', 'workflow_publish', 'workflow_review_decide',
     ]))
@@ -540,17 +600,20 @@ describe('host plugin', () => {
    * than as the wrong identifier space -- so the surface names the expected value
    * per kind and refuses a non-UUID before the round trip.
    */
-  it('names the identifier each principal kind is matched by', async () => {
-    const source = await readFile(new URL('../src/client/KnowledgePermissions.tsx', import.meta.url), 'utf8')
-    expect(source).toMatch(/UUID_PATTERN/u)
-    // A username in the user slot is refused locally, not sent: the copy key is
-    // what the surface uses, and the wording lives in the locale.
-    expect(source).toMatch(/grantNeedsUser/u)
-    // The picker is preferred over a typed id whenever the directory answers.
-    expect(source).toMatch(/chooseOption/u)
+  it('keeps the principal identifier guidance while the grant surface is withdrawn', async () => {
+    // The permission admin page is not part of this build (the panel withholds the
+    // entry), so the form-side guards live in the locale copy until it returns.
+    // The identifier mapping itself is pinned by the fetchPrincipals test below.
+    await expect(readFile(new URL('../src/client/KnowledgePermissions.tsx', import.meta.url), 'utf8'))
+      .rejects.toMatchObject({ code: 'ENOENT' })
     const locales = await readFile(new URL('../src/client/locales.ts', import.meta.url), 'utf8')
+    // A username in the user slot is refused locally, not sent: the wording names
+    // the UUID space in both languages.
     expect(locales).toMatch(/用户主体要填用户 UUID/u)
+    expect(locales).toMatch(/A user principal takes a user UUID/u)
+    // The picker is preferred over a typed id whenever the directory answers.
     expect(locales).toMatch(/请选择/u)
+    expect(locales).toMatch(/Choose…/u)
   })
 
   /**
@@ -709,7 +772,7 @@ describe('host plugin', () => {
     })
     apply(ctx as never, CONFIG)
     await knowledgeBaseToolDisclosure(ctx as never)?.syncToolDisclosure()
-    expect(tools).toHaveLength(36)
+    expect(tools).toHaveLength(41)
     // 18 are this plugin's kb_* tools; DataOps `kb_read` is external.
     expect(tools.filter(tool => tool.name.startsWith('kb_'))).toHaveLength(20)
     for (const removed of ['kb_file_read', 'kb_file_search', 'kb_index', 'kb_bucket_list', 'kb_file_list', 'kb_status']) {
@@ -825,7 +888,7 @@ describe('per-user views', () => {
     await mkdir(views, { recursive: true })
     await writeFile(join(actual, '2024', 'reports', 'a.md'), 'a')
     await writeFile(join(actual, '2024', 'reports', 'secret.md'), 's')
-    return { actual, views, cleanup: () => rm(base, { recursive: true, force: true }) }
+    return { actual, views, cleanup: () => rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }) }
   }
 
   it('links only the resolved paths into a user view', async () => {
@@ -1125,8 +1188,11 @@ describe('row permission state', () => {
     // An unreachable service must fail closed for visibility, and the question is asked
     // per path with that path's own ancestors chain: the chain is what lets one grant
     // cover a whole knowledge base without turning the check into a local policy.
-    expect(source).toMatch(/resourceType: KB_RESOURCE_TYPE,[\s\S]{0,120}resourceId: relPath/u)
-    expect(source).toMatch(/ancestors: knowledgeAncestorsFor\(relPath\)/u)
+    // The asked path is the owner-scoped spelling (`permissionPath`): a personal
+    // view path is normalized to `personal/<userId>/…` before the question, so a
+    // directory grant covers the caller's own documents.
+    expect(source).toMatch(/resourceType: KB_RESOURCE_TYPE,[\s\S]{0,120}resourceId: permissionPath/u)
+    expect(source).toMatch(/ancestors: knowledgeAncestorsFor\(permissionPath\)/u)
   })
 })
 
@@ -1143,7 +1209,7 @@ describe('listing visibility', () => {
     const root = await mkdtemp(join(tmpdir(), 'kb-perm-'))
     await writeFile(join(root, 'granted.md'), 'granted')
     await writeFile(join(root, 'secret.md'), 'secret')
-    return { root, cleanup: () => rm(root, { recursive: true, force: true }) }
+    return { root, cleanup: () => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }) }
   }
 
   /**
@@ -1157,6 +1223,16 @@ describe('listing visibility', () => {
       const target = String(url)
       if (target.endsWith(ENDPOINTS.me)) {
         return new Response(JSON.stringify({ user: { id: 'alice', displayName: 'Alice' } }), { status: 200 })
+      }
+      // The route permission gate resolves the operator context before the
+      // listing runs; this stub's generic branch answers per-path resolve only.
+      if (target.includes('/api/ai/review/context')) {
+        return new Response(JSON.stringify({
+          userId: 'alice',
+          permissions: ['kb:file:read', 'kb:file:write', 'kb:file:delete', 'kb:file:extract', 'kb:audit:read', 'kb:grant:manage', 'kb:review:decide', 'kb:config:manage'],
+          dataScope: { all: true, self: true, departmentCodes: [] },
+          review: { canReview: true, canReviewGlobal: true, canManagePermissions: true, departments: [] },
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
       }
       const body = JSON.parse(String(init?.body ?? '{}')) as { resourceId?: string }
       const resourceId = String(body.resourceId ?? '')
@@ -1280,7 +1356,18 @@ describe('listing visibility', () => {
   it('returns an empty listing from the route when the backend cannot answer', async () => {
     const f = await listingFixture()
     // An unreachable permission service must not fall back to the raw directory.
-    const fetchImpl = (async () => new Response('nope', { status: 503 })) as unknown as typeof fetch
+    // The operator context resolves (the gate passes); the per-path resolve
+    // service is what is unreachable, so the listing's own filter fails closed.
+    const fetchImpl = (async (input: RequestInfo | URL) => (
+      String(input).includes('/api/ai/review/context')
+        ? new Response(JSON.stringify({
+          userId: 'u-1',
+          permissions: ['kb:file:read'],
+          dataScope: { all: false, self: true, departmentCodes: [] },
+          review: { canReview: false, canReviewGlobal: false, canManagePermissions: false, departments: [] },
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
+        : new Response('nope', { status: 503 })
+    )) as unknown as typeof fetch
     const { ctx, routes, disposers } = fakeHost({ token: 't', fetchImpl })
     try {
       apply(ctx as never, { ...CONFIG, mountPoint: f.root })
@@ -1322,7 +1409,7 @@ describe('listing visibility', () => {
       await expect(syncView(view, wanted))
         .resolves.toEqual({ linked: [], unlinked: [], unchanged: 1, pruned: [] })
     } finally {
-      await rm(base, { recursive: true, force: true })
+      await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -1432,12 +1519,16 @@ describe('grant-management capability', () => {
    */
   it('judges by the enforced permission point, not by role names', async () => {
     const source = await readFile(new URL('../src/index.ts', import.meta.url), 'utf8')
-    // No role constant is compared anywhere in the authorization path.
-    expect(source).not.toMatch(/'SUPER_ADMIN'/u)
-    expect(source).not.toMatch(/'ADMIN'/u)
+    // No role constant is compared in the grant-management judge itself. (The
+    // memory-promotion reviewer projection elsewhere reads roleCodes by design;
+    // this guard is about the authorization path that decides grant management.)
+    const fromJudge = source.slice(source.indexOf('export async function canManageGrants'))
+    const judge = fromJudge.slice(0, fromJudge.indexOf('\n}') + 2)
+    expect(judge).not.toMatch(/'SUPER_ADMIN'/u)
+    expect(judge).not.toMatch(/'ADMIN'/u)
     // The judge is the guarded route, and only its success is treated as yes.
-    expect(source).toMatch(/ENDPOINTS\.grants/u)
-    expect(source).toMatch(/return true\n  \} catch \{\n    return false/u)
+    expect(judge).toMatch(/ENDPOINTS\.grants/u)
+    expect(judge).toMatch(/return true\n  \} catch \{\n    return false/u)
   })
 
   it('treats a malformed body as no permission rather than trusting the status', async () => {
@@ -1526,17 +1617,19 @@ describe('grant-management capability', () => {
    * The menu row is the visible half. These pin the other two, because hiding a row
    * while leaving the surface reachable is not a refusal.
    */
-  it('refuses the permission surface and drops the primed path in the panel', async () => {
+  it('refuses the permission surface while the build ships no admin page', async () => {
     const source = await readFile(new URL('../src/client/KnowledgePanel.tsx', import.meta.url), 'utf8')
-    // The decision is read from the Host's status, never recomputed in the browser.
-    expect(source).toMatch(/status\.canManageGrants === true/u)
-    // The row is conditional on it.
-    expect(source).toMatch(/canManageGrants \? \[\{ kind: 'permissions'/u)
-    // A selection already on permissions falls back instead of rendering the surface.
-    expect(source).toMatch(/selection\.kind === 'permissions' && !canManageGrants/u)
-    // The right-click entry is withdrawn, and the transition itself is guarded.
-    expect(source).toMatch(/onGrant=\{canManageGrants \?/u)
-    expect(source).toMatch(/if \(!canManageGrants\) return/u)
+    // The permission admin surface is not part of this build: the panel withholds
+    // the entry instead of offering a dead dialog, on both the Home table and the
+    // row menu. The Host still answers canManageGrants; the client does not
+    // recompute it, it simply ships no surface to open.
+    expect(source).toMatch(/canManageGrants=\{false\}/u)
+    // The right-click entry is withdrawn with it.
+    expect(source).toMatch(/onGrant=\{undefined\}/u)
+    // The menu row stays conditional on BOTH the Host answer and a handler, so a
+    // future surface cannot appear without wiring.
+    const menu = await readFile(new URL('../src/client/KnowledgeContextMenu.tsx', import.meta.url), 'utf8')
+    expect(menu).toMatch(/props\.canManageGrants === true && props\.onGrant !== undefined/u)
   })
 })
 
@@ -1556,7 +1649,7 @@ describe('index shape endpoint', () => {
     await writeFile(join(root, 'reports', 'deep', 'b.md'), 'b')
     // A hidden file must not be counted, matching every other walk in the plugin.
     await writeFile(join(root, 'reports', '.scratch'), 'x')
-    return { root, cleanup: () => rm(root, { recursive: true, force: true }) }
+    return { root, cleanup: () => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }) }
   }
 
   it('counts the files below each directory and leads with the root', async () => {
@@ -1587,7 +1680,7 @@ describe('index shape endpoint', () => {
     // page shows them differently.
     const f = await shapeFixture()
     try {
-      await rm(join(f.root, 'reports'), { recursive: true, force: true })
+      await rm(join(f.root, 'reports'), { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
       await mkdir(join(f.root, 'reports'), { recursive: true })
       await chmod(join(f.root, 'reports'), 0o000)
       const rows = await listDirectoryShapes(f.root)
@@ -1629,12 +1722,19 @@ describe('view sync is no longer a user task', () => {
    * mechanism. These pin that the control is gone from the primary flow without
    * pinning the markup that replaced it.
    */
-  it('offers no rebuild control on the permissions surface', async () => {
-    const source = await readFile(new URL('../src/client/KnowledgePermissions.tsx', import.meta.url), 'utf8')
-    // The button, its progress copy and its result line are all gone.
-    expect(source).not.toMatch(/KB_API\.viewsSync/u)
-    expect(source).not.toMatch(/viewSyncBusy|syncBusy/u)
-    expect(source).not.toMatch(/viewSection|viewExplainer/u)
+  it('offers no rebuild control on any client surface', async () => {
+    // The permissions surface is gone from this build; the rule it carried --
+    // keeping the view in step is the plugin's job, not a user task -- now holds
+    // across every client file.
+    const dir = new URL('../src/client/', import.meta.url)
+    const names = (await readdir(dir)).filter(name => name.endsWith('.tsx') || name.endsWith('.ts'))
+    for (const name of names) {
+      const source = await readFile(new URL(name, dir), 'utf8')
+      // The button, its progress copy and its result line are all gone.
+      expect(source, name).not.toMatch(/KB_API\.viewsSync/u)
+      expect(source, name).not.toMatch(/viewSyncBusy|syncBusy/u)
+      expect(source, name).not.toMatch(/viewSection|viewExplainer/u)
+    }
   })
 
   it('keeps the views.sync route the Host still serves for diagnostics', async () => {
@@ -1954,14 +2054,31 @@ describe('ssh-manager transport', () => {
     }
   }
 
-  it('builds an absolute origin, substituting loopback for an unusable bind host', () => {
-    // A Host-side fetch rejects a relative URL, so the runner needs a real origin;
-    // a wildcard or IPv6 bind is not usable as written and this process is loopback-reachable.
-    expect(originFrom({ host: '127.0.0.1', port: 3080 })).toBe('http://127.0.0.1:3080')
-    expect(originFrom({ host: '0.0.0.0', port: 3080 })).toBe('http://127.0.0.1:3080')
-    expect(originFrom({ host: '::', port: 9000 })).toBe('http://127.0.0.1:9000')
-    expect(originFrom({ host: '10.1.2.3', port: 8080 })).toBe('http://10.1.2.3:8080')
-    expect(originFrom({ host: '127.0.0.1', port: 443, protocol: 'https:' })).toBe('https://127.0.0.1:443')
+  it('takes the runner origin from the webserver origin accessor', async () => {
+    // A Host-side fetch rejects a relative URL, so apply reads the webserver's
+    // authoritative origin once; the deploy.hosts route must then reach the
+    // ssh-manager API on exactly that origin, not a guessed port.
+    const seen: string[] = []
+    const { ctx, routes, disposers } = fakeHost({
+      token: 't',
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        const url = String(input)
+        seen.push(url)
+        // The review-context gate reads the wrapper's admin fallback only when
+        // the stub answers an empty object there; the SSH call gets the inventory.
+        const body = url.includes('/api/ai/review/context') ? {} : { hosts: [] }
+        return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+      }) as unknown as typeof fetch,
+    })
+    ctx.webServer.getOrigin = () => 'http://127.0.0.1:3999'
+    try {
+      apply(ctx as never, CONFIG)
+      const reply = await callRoute(routes, 'deploy.hosts', {})
+      expect(reply.hosts).toEqual([])
+      expect(seen).toContain('http://127.0.0.1:3999/dsh-ssh-manager/api/state')
+    } finally {
+      for (const dispose of disposers) dispose()
+    }
   })
 
   it('rejects an empty origin instead of issuing a relative request', () => {
@@ -2567,6 +2684,17 @@ describe('the two empty states are told apart', () => {
     }
   })
 
+  it('names the local operator as caller so the personal tree folds its owner segment', async () => {
+    const { ctx, routes, disposers } = fakeHost({})
+    try {
+      apply(ctx as never, { ...CONFIG, baseUrl: '' } as never)
+      const status = await callRoute(routes, 'status', {})
+      expect(status.caller).toEqual({ userId: 'local', label: '个人用户' })
+    } finally {
+      for (const dispose of disposers) dispose()
+    }
+  })
+
   it('ships a distinct sentence for each state', async () => {
     const locales = await readFile(new URL('../src/client/locales.ts', import.meta.url), 'utf8')
     // Two keys, and the pointer one is not the mount one.
@@ -2735,7 +2863,7 @@ describe('move route authorization', () => {
       expect(reply.error).toMatch(/may not write/u)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2754,7 +2882,7 @@ describe('move route authorization', () => {
       expect(reply.error).toMatch(/may not write/u)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2764,6 +2892,16 @@ describe('move route authorization', () => {
       const url = String(input)
       if (url.includes('/auth/me')) {
         return new Response(JSON.stringify({ user: { id: 'u-1' } }), { status: 200 })
+      }
+      // The gate's context resolves; the move's own per-path write check is what
+      // cannot be asked, so the refusal under test stays the route's own.
+      if (url.includes('/api/ai/review/context')) {
+        return new Response(JSON.stringify({
+          userId: 'u-1',
+          permissions: ['kb:file:read', 'kb:file:write'],
+          dataScope: { all: false, self: true, departmentCodes: [] },
+          review: { canReview: false, canReviewGlobal: false, canManagePermissions: false, departments: [] },
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
       }
       return new Response('nope', { status: 503 })
     }) as unknown as typeof fetch
@@ -2775,7 +2913,7 @@ describe('move route authorization', () => {
       expect(reply.error).toMatch(/may not write/u)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2793,7 +2931,7 @@ describe('move route authorization', () => {
       expect(absolute.error).toMatch(/contained relative paths/u)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2814,7 +2952,7 @@ describe('move route authorization', () => {
       await expect(readFile(join(plan.actualRoot, 'archive', 'a.md'), 'utf8')).resolves.toBe('content')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2828,7 +2966,7 @@ describe('move route authorization', () => {
       expect(reply.error).toBeDefined()
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -2866,7 +3004,7 @@ describe('view mode preference routes', () => {
       expect(reply.mode).toBe('list')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2890,7 +3028,7 @@ describe('view mode preference routes', () => {
       await expect(readViewMode(join(root, 'mnt'))).resolves.toBe('grid')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2906,7 +3044,7 @@ describe('view mode preference routes', () => {
       expect(reply.mode).toBe('list')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2925,7 +3063,7 @@ describe('view mode preference routes', () => {
       await expect(stat(join(root, 'mnt'))).rejects.toThrow()
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -2959,7 +3097,7 @@ describe('expanded-folder state', () => {
     try {
       await expect(readTreeState(root)).resolves.toEqual([])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2988,7 +3126,7 @@ describe('expanded-folder state', () => {
       ])
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -2998,7 +3136,7 @@ describe('expanded-folder state', () => {
       await mkdir(root, { recursive: true })
       await expect(readTreeState(root)).resolves.toEqual([])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3011,7 +3149,7 @@ describe('expanded-folder state', () => {
       await writeFile(treeStatePathFor(root), '{"expanded":["/workspace/kb/de', 'utf8')
       await expect(readTreeState(root)).resolves.toEqual([])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3026,7 +3164,7 @@ describe('expanded-folder state', () => {
         await expect(readTreeState(root)).resolves.toEqual([])
       }
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3052,7 +3190,7 @@ describe('expanded-folder state', () => {
         '/workspace/kb/personal',
       ])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3064,7 +3202,7 @@ describe('expanded-folder state', () => {
       expect(entries).toContain('.kb-tree-state.json')
       expect(entries.filter(name => name.endsWith('.tmp'))).toEqual([])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3087,7 +3225,7 @@ describe('expanded-folder state', () => {
       )
       await expect(readTreeState(viewDir)).resolves.toEqual(['/workspace/kb/department'])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3101,7 +3239,7 @@ describe('expanded-folder state', () => {
       expect(reply.error).toMatch(/array of strings/u)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3126,7 +3264,7 @@ describe('expanded-folder state', () => {
       await expect(stat(join(root, 'mnt'))).rejects.toThrow()
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3144,7 +3282,7 @@ describe('expanded-folder state', () => {
       expect(reply.expanded).toEqual([])
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -3172,7 +3310,7 @@ describe('copy duplicates a subtree and keeps the source', () => {
       await writeFile(join(root, 'docs/a.md'), 'changed', 'utf8')
       await expect(readFile(join(root, 'a.md'), 'utf8')).resolves.toBe('hello')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3192,7 +3330,7 @@ describe('copy duplicates a subtree and keeps the source', () => {
       const names = (await readdir(join(root, 'docs'))).sort()
       expect(names).toEqual(['a.md'])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3214,7 +3352,7 @@ describe('copy duplicates a subtree and keeps the source', () => {
       // The source tree is untouched.
       await expect(readFile(join(root, 'src/nested/deep/three.md'), 'utf8')).resolves.toBe('333')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3230,7 +3368,7 @@ describe('copy duplicates a subtree and keeps the source', () => {
       await expect(copyEntry(options(root), 'a.md', '/tmp/absolute.md'))
         .rejects.toThrow(/not contained/u)
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3243,7 +3381,7 @@ describe('copy duplicates a subtree and keeps the source', () => {
       await expect(copyEntry(options(root), 'src', 'src/inner/src'))
         .rejects.toThrow(/into itself/u)
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3264,10 +3402,10 @@ describe('copy duplicates a subtree and keeps the source', () => {
         const linkTarget = await readlink(join(root, 'copied-link.md'))
         expect(linkTarget).toBe(join(outside, 'secret.md'))
       } finally {
-        await rm(outside, { recursive: true, force: true })
+        await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
       }
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3284,7 +3422,7 @@ describe('copy duplicates a subtree and keeps the source', () => {
       // Nothing was written, so there is no half-tree to clean up.
       await expect(stat(join(root, 'dst'))).rejects.toThrow()
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -3306,7 +3444,7 @@ describe('move is a rename, not a copy', () => {
       expect(after.ino).toBe(before.ino)
       await expect(stat(source)).rejects.toThrow()
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3324,7 +3462,7 @@ describe('move is a rename, not a copy', () => {
       await expect(readFile(join(root, 'a.md'), 'utf8')).resolves.toBe('source')
       await expect(readFile(join(root, 'docs/a.md'), 'utf8')).resolves.toBe('occupied')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3338,7 +3476,7 @@ describe('move is a rename, not a copy', () => {
         moveEntry({ actualRoot: root, viewRoot: join(root, 'views'), userId: 'u-1' }, 'x', '../../escape'),
       ).rejects.toThrow(/not contained/u)
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3361,7 +3499,7 @@ describe('move is a rename, not a copy', () => {
       await expect(readViewMode(viewDir)).resolves.toBe('grid')
       await expect(readPins(viewDir)).resolves.toEqual(['a.md'])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -3807,8 +3945,9 @@ describe('the view switcher fits the section band', () => {
     expect(panel).not.toMatch(/viewGrid/u)
     expect(panel).not.toMatch(/viewExplorer/u)
     expect(panel).not.toContain('viewMode.setMode')
-    // …but the preference is still read, so a reader who once chose the explorer keeps it.
-    expect(panel).toContain('useViewMode(')
+    // This build fixes the view to the explorer: the panel reads a constant mode
+    // rather than the stored preference, and no switcher control remains.
+    expect(panel).toMatch(/const viewMode: \{ mode: 'list' \| 'grid' \| 'explorer' \} = \{ mode: 'explorer' \}/u)
   })
 
   it('carries four 28px controls in the band, which is what fits 280px', async () => {
@@ -3962,7 +4101,7 @@ describe('review settings and the audit trail', () => {
       expect((reply.settings as { reviewRequired?: boolean }).reviewRequired).toBe(false)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -3980,7 +4119,7 @@ describe('review settings and the audit trail', () => {
       expect(stored.reviewRequired).toBe(true)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4000,7 +4139,7 @@ describe('review settings and the audit trail', () => {
       expect((reply.settings as { reviewRequired?: boolean }).reviewRequired).toBe(false)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4015,7 +4154,7 @@ describe('review settings and the audit trail', () => {
       expect(String(refused.error)).toContain('boolean')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4034,7 +4173,7 @@ describe('review settings and the audit trail', () => {
       expect(JSON.parse(settingsFile).reviewRequired).toBe(true)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4054,7 +4193,7 @@ describe('review settings and the audit trail', () => {
       const after = await readFile(join(viewDir, '.kb-audit.jsonl'), 'utf8')
       expect(after.startsWith(before)).toBe(true)
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4080,7 +4219,7 @@ describe('review settings and the audit trail', () => {
       expect(entries[0].actor).toBe('260afb31-f8d9-44ba-b161-2a9bfe283a79')
       expect(entries[0].actorLabel).toBe('张三')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4102,7 +4241,7 @@ describe('review settings and the audit trail', () => {
       expect(entries[0].actorLabel).toBeUndefined()
       expect(entries[0].relPath).toBe('old.md')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4122,7 +4261,7 @@ describe('review settings and the audit trail', () => {
       expect(entries[0].actorLabel).toBeUndefined()
       expect(entries[0].actor).toBe('u-1')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4139,7 +4278,7 @@ describe('review settings and the audit trail', () => {
       expect(entries).toHaveLength(1)
       expect(entries[0].relPath).toBe('a.md')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -4186,7 +4325,7 @@ describe('the review switch actually changes behaviour', () => {
       expect(await readFile(join(pendingDir, contentFile as string), 'utf8')).toBe('# draft\n')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4203,7 +4342,7 @@ describe('the review switch actually changes behaviour', () => {
       expect(existsSync(join(root, 'actual', '.kb-pending'))).toBe(false)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4220,7 +4359,7 @@ describe('the review switch actually changes behaviour', () => {
       expect(entry?.outcome).toBe('pending')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -4289,19 +4428,36 @@ describe('the review queue can be worked', () => {
       expect(entries[0].bytes).toBe(Buffer.byteLength('# 月报\n', 'utf8'))
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
   it('approving writes the submitted bytes into the shared tree', async () => {
     const root = await mkdtemp(join(tmpdir(), 'kb-queue-approve-'))
-    const { ctx, routes, disposers } = fakeHost({ token: 't', fetchImpl: callerFetch('u-1') })
+    // Review is a two-person control: u-1 submits, u-2 decides. The stub answers
+    // /auth/me from a mutable caller so one fixture can play both identities.
+    let currentCaller = 'u-1'
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify({ user: { id: currentCaller } }), { status: 200 })
+      }
+      if (url.includes('/resource-permissions/resolve')) {
+        return new Response(JSON.stringify({ canRead: true, canWrite: true }), { status: 200 })
+      }
+      if (url.includes('/resource-permissions/grants')) {
+        return new Response(JSON.stringify({ grants: [] }), { status: 200 })
+      }
+      return new Response('{}', { status: 200 })
+    }) as unknown as typeof fetch
+    const { ctx, routes, disposers } = fakeHost({ token: 't', fetchImpl })
     try {
       await apply(ctx as never, isolatedConfig(root) as never)
       await callRoute(routes, 'settings.set', { reviewRequired: true })
       const name = await submit(routes, 'approved.md', '# approved\n')
       // Still absent before the decision, which is what review means.
       expect(existsSync(join(root, 'actual', 'approved.md'))).toBe(false)
+      currentCaller = 'u-2'
       const result = await callRoute(routes, 'pending.approve', { name })
       expect(result.approved).toBeDefined()
       expect(await readFile(join(root, 'actual', 'approved.md'), 'utf8')).toBe('# approved\n')
@@ -4310,7 +4466,28 @@ describe('the review queue can be worked', () => {
       expect((after.pending as unknown[]).length).toBe(0)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
+    }
+  })
+
+  it('refuses a submitter approving their own parked write', async () => {
+    // The two-person control is enforced by the route, not hidden by the UI:
+    // the same identity that submitted cannot decide, and the queue stays intact.
+    const root = await mkdtemp(join(tmpdir(), 'kb-queue-self-approve-'))
+    const { ctx, routes, disposers } = fakeHost({ token: 't', fetchImpl: callerFetch('u-1') })
+    try {
+      await apply(ctx as never, isolatedConfig(root) as never)
+      await callRoute(routes, 'settings.set', { reviewRequired: true })
+      const name = await submit(routes, 'self.md', '# self\n')
+      const reply = await callRouteWithStatus(routes, 'pending.approve', { name })
+      expect(reply.status).toBe(403)
+      expect(reply.body).toMatchObject({ code: 'SELF_APPROVAL_FORBIDDEN' })
+      expect(existsSync(join(root, 'actual', 'self.md'))).toBe(false)
+      const after = await callRoute(routes, 'pending.list', {})
+      expect((after.pending as unknown[]).length).toBe(1)
+    } finally {
+      for (const dispose of disposers) dispose()
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4334,7 +4511,7 @@ describe('the review queue can be worked', () => {
       expect(rejection?.action).toBe('reject')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4364,7 +4541,7 @@ describe('the review queue can be worked', () => {
         for (const dispose of reader.disposers) dispose()
       }
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4380,7 +4557,7 @@ describe('the review queue can be worked', () => {
       }
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -4435,10 +4612,13 @@ describe('approving re-checks authority at the submitted path', () => {
   it('refuses to publish when write access at the submitted path was revoked', async () => {
     const root = await mkdtemp(join(tmpdir(), 'kb-approve-revoked-'))
     let writeAtPath = true
+    // u-1 submits; u-2 decides (the two-person control). The per-path write bit
+    // is revoked for the approver between submitting and deciding.
+    let currentCaller = 'u-1'
     const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.includes('/auth/me')) {
-        return new Response(JSON.stringify({ user: { id: 'u-1' } }), { status: 200 })
+        return new Response(JSON.stringify({ user: { id: currentCaller } }), { status: 200 })
       }
       if (url.includes('/resource-permissions/resolve')) {
         // The two checks ask about DIFFERENT resources: the broad one sends an empty
@@ -4465,12 +4645,13 @@ describe('approving re-checks authority at the submitted path', () => {
       const name = (queue.pending as Array<{ name: string }>)[0].name
       // Revoke, then decide. Nothing may be published.
       writeAtPath = false
+      currentCaller = 'u-2'
       const reply = await callRoute(routes, 'pending.approve', { name })
       expect(String(reply.error)).toContain('write access is required at the submitted path')
       expect(existsSync(join(root, 'actual', 'later.md'))).toBe(false)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -4525,7 +4706,7 @@ describe('the audit page is the one entry point for review and trail', () => {
     // The id stays on the cell even though the name is what a reader sees: the trail
     // is checked against the id, so it must not be lost.
     expect(source).toMatch(/title=\{entry\.actor\}/u)
-    expect(source).toMatch(/entry\.actorLabel \?\? entry\.actor/u)
+    expect(source).toMatch(/entry\.actorLabel \?\? actorLabel\(entry\.actor, c\)/u)
   })
 
   it('survives an action the locale table does not know', async () => {
@@ -4550,7 +4731,7 @@ describe('the audit page is the one entry point for review and trail', () => {
     expect(panel).toContain("if (selection.kind === 'audit') return t('menu.audit')")
     const glyphs = await readClient('MenuGlyphs.tsx')
     expect(glyphs).toContain("'home' | 'permissions' | 'indexing' | 'trash' | 'audit' | 'settings'")
-    expect(glyphs).toMatch(/if \(kind === 'audit'\) return <IconChecklistOutlineRegular/u)
+    expect(glyphs).toMatch(/if \(kind === 'audit'\) return <ListChecks/u)
   })
 })
 
@@ -4581,10 +4762,12 @@ describe('approving never silently replaces an existing document', () => {
    */
   it('keeps the submission queued when the target already exists', async () => {
     const root = await mkdtemp(join(tmpdir(), 'kb-approve-conflict-'))
+    // u-1 submits; u-2 decides (the two-person control).
+    let currentCaller = 'u-1'
     const fetchImpl = (async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url.includes('/auth/me')) {
-        return new Response(JSON.stringify({ user: { id: 'u-1' } }), { status: 200 })
+        return new Response(JSON.stringify({ user: { id: currentCaller } }), { status: 200 })
       }
       if (url.includes('/resource-permissions/resolve')) {
         return new Response(JSON.stringify({ canRead: true, canWrite: true }), { status: 200 })
@@ -4607,6 +4790,7 @@ describe('approving never silently replaces an existing document', () => {
       await mkdir(join(root, 'actual'), { recursive: true })
       await writeFile(join(root, 'actual', 'taken.md'), '# existing\n', 'utf8')
 
+      currentCaller = 'u-2'
       const reply = await callRoute(routes, 'pending.approve', { name })
       expect(String(reply.error)).toContain('already exists')
       // The existing document was not replaced.
@@ -4616,7 +4800,7 @@ describe('approving never silently replaces an existing document', () => {
       expect((after.pending as unknown[]).length).toBe(1)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -4654,7 +4838,7 @@ describe('the review loop closes on its own', () => {
       // The document holds the submitted bytes, written once.
       expect(await readFile(join(actual, 'contested.md'), 'utf8')).toBe('# contested\n')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4678,7 +4862,7 @@ describe('the review loop closes on its own', () => {
       expect((await readSettings(viewDir)).reviewRequired).toBe(false)
       expect(await listPendingWrites(actual)).toHaveLength(1)
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -4721,7 +4905,7 @@ describe('a rejected request is not reported as a crash', () => {
       expect(String(reply.body.code)).toBe('unauthorized')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -4785,7 +4969,7 @@ describe('one grant covers a whole knowledge base', () => {
     const source = await readFile(new URL('../src/index.ts', import.meta.url), 'utf8')
     const calls = [...source.matchAll(/canReadPath|canWritePath/gu)].length
     expect(calls).toBeGreaterThan(0)
-    const sends = [...source.matchAll(/ancestors: knowledgeAncestorsFor\(relPath\)/gu)].length
+    const sends = [...source.matchAll(/ancestors: knowledgeAncestorsFor\(permissionPath\)/gu)].length
     // One in canReadPath and one in canWritePath; a third would mean a path was missed.
     expect(sends).toBe(2)
   })
@@ -5062,7 +5246,7 @@ describe('repointing the workspace entry never removes what it points at', () =>
     await mkdir(join(views, 'u-1'), { recursive: true })
     await writeFile(join(actual, 'keep.md'), 'keep', 'utf8')
     await writeFile(join(views, 'u-1', 'linked.md'), 'x', 'utf8')
-    return { root, actual, views, cleanup: () => rm(root, { recursive: true, force: true }) }
+    return { root, actual, views, cleanup: () => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }) }
   }
 
   it('retargets an existing symlink without touching its old target', async () => {
@@ -5255,7 +5439,7 @@ describe('storage protocol', () => {
       const raw = JSON.parse(await readFile(storageSettingsPathFor(root), 'utf8'))
       expect(raw.sshRemotePath).toBe('/srv/kb')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -5272,7 +5456,7 @@ describe('storage protocol', () => {
       expect(Object.keys(stored)).not.toContain('sshPrivateKey')
       expect(Object.keys(stored)).not.toContain('sshKey')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -5289,7 +5473,7 @@ describe('storage protocol', () => {
       expect(read.sshPort).toBeUndefined()
       expect(read.sshHost).toBe('ok.example')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -5373,8 +5557,8 @@ describe('bucketed view sync', () => {
       expect(await readdir(join(views, 'u-1', 'personal'))).toEqual(['笔记.md'])
       expect(await readdir(join(views, 'u-1', 'global'))).toEqual(['制度.md'])
     } finally {
-      await rm(actual, { recursive: true, force: true })
-      await rm(views, { recursive: true, force: true })
+      await rm(actual, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
+      await rm(views, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -5394,8 +5578,8 @@ describe('bucketed view sync', () => {
       ])
       expect(await readdir(join(views, 'u-1', 'department'))).toEqual(['值班表.md'])
     } finally {
-      await rm(actual, { recursive: true, force: true })
-      await rm(views, { recursive: true, force: true })
+      await rm(actual, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
+      await rm(views, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -5411,8 +5595,8 @@ describe('bucketed view sync', () => {
         // caller without a department has nothing that could ever fill it.
         expect((await readdir(join(views, 'u-1'))).sort()).toEqual(['global', 'personal'])
     } finally {
-      await rm(actual, { recursive: true, force: true })
-      await rm(views, { recursive: true, force: true })
+      await rm(actual, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
+      await rm(views, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -5645,9 +5829,12 @@ describe('the @-mention target picker', () => {
 
   it('wires every one of those actions at the page', async () => {
     const panel = await read('KnowledgePanel.tsx')
-    for (const handler of ['onShare', 'onFavorite', 'onReference', 'onPermissions', 'onCut', 'onPaste']) {
+    for (const handler of ['onShare', 'onFavorite', 'onReference', 'onCut', 'onPaste']) {
       expect(panel).toContain(handler + '=')
     }
+    // The permissions action is deliberately NOT wired: this build ships no
+    // permission admin surface, so the bar's entry stays withdrawn.
+    expect(panel).not.toContain('onPermissions=')
   })
 
   /**
@@ -5988,7 +6175,7 @@ describe('the template library is a card dialog with maintenance', () => {
     // Each card carries the facts the task names.
     expect(source).toMatch(/template\.title/u)
     expect(source).toMatch(/template\.description/u)
-    expect(source).toMatch(/template\.updatedAt/u)
+    expect(source).toMatch(/formatUsage\(template\.usage\)/u)
     expect(source).toMatch(/sizeText\(template\.bytes\)/u)
     // And its primary action.
     expect(source).toMatch(/templatePick/u)
@@ -6240,12 +6427,9 @@ describe('every UI string resolves to a locale key', () => {
   it('declares a label for every grant subject kind', async () => {
     // `c('subject.' + kind)` over the grant subject union: a new principal kind
     // without a label would render as `subject.role` to a reader.
-    const client = await readClient()
-    const permissions = client.find(entry => entry.file === 'KnowledgePermissions.tsx')
-    expect(permissions).toBeDefined()
-    expect(permissions?.source).toMatch(/c\('subject\.' \+ kind\)/u)
-
-    // The kinds come from the API contract, which is where the union is declared.
+    // The grant form is withdrawn in this build, but the locale contract stays
+    // complete so the surface can return without a wording gap. The kinds come
+    // from the API contract, which is where the union is declared.
     const api = await readFile(new URL('../src/api.ts', import.meta.url), 'utf8')
     const union = api.match(/KnowledgeGrantSubjectType = ([^\n]+)/u)
     expect(union).not.toBeNull()
@@ -6389,7 +6573,7 @@ describe('a write must leave the view showing it', () => {
       expect(linked.ino).toBe(authoritative.ino)
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6428,7 +6612,7 @@ describe('a write must leave the view showing it', () => {
       await expect(readFile(join(viewDir, 'global', 'notes', 'a.md'), 'utf8')).rejects.toThrow()
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6448,7 +6632,7 @@ describe('a write must leave the view showing it', () => {
       await expect(readFile(join(viewDir, 'global', 'notes', 'a.md'), 'utf8')).resolves.toBe('x')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6468,7 +6652,7 @@ describe('a write must leave the view showing it', () => {
       expect(status.lastSyncFailure as string).toContain('notes/a.md')
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6487,11 +6671,31 @@ describe('the tree never offers a state file as a document', () => {
     expect(names).toContain('.kb-favorites.json')
     expect(names).toContain('.pinned.json')
     expect(names).toContain('.kb-trash.json')
-    // The client filters with `**/<name>` patterns built from this same list.
+    // The client filters with one pattern list built from this same shared source,
+    // internal store directories included: a personal deployment browses the
+    // authoritative root, where those directories are real rows.
+    const metadata = await import('../src/viewMetadata.ts')
+    for (const name of names) {
+      expect(metadata.KNOWLEDGE_TREE_EXCLUDES).toContain(`**/${name}`)
+    }
+    for (const name of metadata.VIEW_INTERNAL_DIRS) {
+      expect(metadata.KNOWLEDGE_TREE_EXCLUDES).toContain(`**/${name}`)
+    }
     const tree = await readFile(new URL('../src/client/KnowledgeFileTree.tsx', import.meta.url), 'utf8')
-    expect(tree).toMatch(/VIEW_METADATA_FILENAMES/u)
+    expect(tree).toMatch(/KNOWLEDGE_TREE_EXCLUDES/u)
     // The old hand-maintained copy must not come back.
     expect(tree).not.toMatch(/const METADATA_NAMES = \[/u)
+  })
+
+  it('repaints the personal top level with the explorer\'s own indent formula', async () => {
+    // The display layer flattens the personal tree by repainting inline paddingLeft.
+    // The explorer owns the rhythm (`depth * 22 + 6`); if it ever changes, this
+    // assertion fails instead of the promoted rows silently misaligning.
+    const explorer = await readFile(new URL('../node_modules/dsh-better-sidebar/src/client/FileTree.tsx', import.meta.url), 'utf8')
+    expect(explorer).toMatch(/paddingLeft: depth \* 22 \+ 6/u)
+    const display = await readFile(new URL('../src/client/treeRowDisplay.ts', import.meta.url), 'utf8')
+    expect(display).toMatch(/const INDENT_STEP_PX = 22/u)
+    expect(display).toMatch(/const INDENT_BASE_PX = 6/u)
   })
 
   it('does not exclude a file nothing writes into a view', async () => {
@@ -6516,22 +6720,19 @@ describe('the tree never offers a state file as a document', () => {
 
 describe('a refused grant explains itself', () => {
   /**
-   * `callGrantApi` read `payload.error.message`, but the Host answers
-   * `{ error: string }`. Every refusal therefore showed "HTTP 403" instead of the
-   * reason, which is the one sentence an operator needs when a grant is rejected.
-   * Both shapes are accepted because DataOps' own admin API nests the message.
+   * A refusal must show the backend's reason, not "HTTP 403". The grant form that
+   * carried this rule is withdrawn from this build, but the Host's one error-reading
+   * helper keeps the contract: `{ error: string }` and DataOps' nested
+   * `{ error: { message } }` both resolve to the sentence an operator can act on.
    */
   it('reads a string reason and a nested one', async () => {
-    const source = await readFile(
-      new URL('../src/client/KnowledgePermissions.tsx', import.meta.url),
-      'utf8',
-    )
-    // The bug: only the nested shape was understood.
-    expect(source).not.toMatch(/payload\.error\?\.message/u)
-    // Both shapes now resolve through one helper.
-    expect(source).toMatch(/function grantFailureMessage/u)
-    expect(source).toMatch(/typeof reason === 'string'/u)
-    expect(source).toMatch(/\.message/u)
+    // The grant form is gone from this build; the one error-reading helper the
+    // Host still uses must understand both refusal shapes: its own `{error: string}`
+    // and DataOps' nested `{error: {message}}`.
+    const source = await readFile(new URL('../src/index.ts', import.meta.url), 'utf8')
+    expect(source).toMatch(/function readErrorMessage/u)
+    expect(source).toMatch(/typeof body\.error === 'string'/u)
+    expect(source).toMatch(/typeof nested === 'string'/u)
   })
 })
 
@@ -6572,7 +6773,7 @@ describe('a full scan that resolved nothing leaves the view alone', () => {
       await expect(readFile(viewFile, 'utf8')).resolves.toBe('kept')
       expect(second.unlinked).toEqual([])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6598,7 +6799,7 @@ describe('a full scan that resolved nothing leaves the view alone', () => {
       await expect(readFile(join(views, 'u-1', 'personal', 'gone.md'), 'utf8')).rejects.toThrow()
       await expect(readFile(join(views, 'u-1', 'personal', 'stays.md'), 'utf8')).resolves.toBe('y')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6618,7 +6819,7 @@ describe('a full scan that resolved nothing leaves the view alone', () => {
       expect(targeted.pruneSkipped).toBeUndefined()
       await expect(readFile(join(views, 'u-1', 'personal', 'a.md'), 'utf8')).resolves.toBe('a')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6680,7 +6881,7 @@ describe('a sync whose resolves all fail reports itself', () => {
       expect(out.unlinked).toEqual([])
     } finally {
       for (const dispose of disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })
@@ -6721,7 +6922,7 @@ describe('a targeted sync must not touch the rest of the view', () => {
       await expect(readFile(join(views, 'u-1', 'global', 'a.md'), 'utf8')).resolves.toBe('a')
       await expect(readFile(join(views, 'u-1', 'global', 'b.md'), 'utf8')).resolves.toBe('b')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6751,7 +6952,7 @@ describe('a targeted sync must not touch the rest of the view', () => {
       const full = await syncView({ ...options, fullScan: true, hidden: ['global/a.md'] }, [])
       expect(full.unlinked).toEqual(['global/a.md'])
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6810,7 +7011,7 @@ describe('the MinerU service address is a setting a reader can change', () => {
       await writeSettings(viewDir, { reviewRequired: true, mineruBaseUrl: '' })
       await expect(readSettings(viewDir)).resolves.toEqual({ reviewRequired: true, mineruBaseUrl: '' })
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -6828,7 +7029,7 @@ describe('the MinerU service address is a setting a reader can change', () => {
       )
       await expect(readSettings(viewDir)).resolves.toEqual({ reviewRequired: true, mineruBaseUrl: '' })
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -7227,7 +7428,7 @@ describe('no DataOps backend (personal deployment)', () => {
       expect(reply.mountPoint).toBe(join(root, 'kb'))
     } finally {
       for (const dispose of host.disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -7266,7 +7467,7 @@ describe('no DataOps backend (personal deployment)', () => {
       expect(JSON.stringify(hits)).toContain('hello.md')
     } finally {
       for (const dispose of host.disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -7286,7 +7487,7 @@ describe('no DataOps backend (personal deployment)', () => {
       expect(checkLocalPath('notes/ok.md')).toBeUndefined()
     } finally {
       for (const dispose of host.disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -7321,7 +7522,7 @@ describe('no DataOps backend (personal deployment)', () => {
       expect(upload.body.code).toBe('escapes-knowledge-root')
     } finally {
       for (const dispose of host.disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -7344,7 +7545,7 @@ describe('no DataOps backend (personal deployment)', () => {
       expect(caller.roleCodes).toEqual([])
     } finally {
       for (const dispose of host.disposers) dispose()
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 
@@ -7415,7 +7616,7 @@ describe('view path to authoritative path resolution', () => {
       await expect(actualRelPathForView({} as never, config, 'department/root/dept/b.md', caller))
         .resolves.toBe('department/root/dept/b.md')
     } finally {
-      await rm(root, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 })
     }
   })
 })

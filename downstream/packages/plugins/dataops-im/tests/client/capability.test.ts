@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchImCapability } from '../../src/client/api.ts'
 import {
   canSeeImBotSettings,
@@ -16,6 +16,11 @@ function json(body: unknown, status = 200): Response {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+// imBase() 按 document base 解析；node 环境没有 document，公共前置只进 runner hook。
+beforeEach(() => {
+  vi.stubGlobal('document', { baseURI: 'http://portal.test/' })
 })
 
 describe('fetchImCapability', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoomStore, failureOf } from '../src/client/store.ts'
 
 const json = (body: unknown, status = 200): Response =>
@@ -11,6 +11,12 @@ const room = (id: string, name: string) => ({
 })
 
 describe('room store', () => {
+  // store 经 gcApi() 按 document base 解析路由；node 环境没有 document，
+  // 公共前置只进 runner hook，每个 case 自带根挂载基址。
+  beforeEach(() => {
+    vi.stubGlobal('document', { baseURI: 'http://portal.test/' })
+  })
+
   it('starts unloaded, so the surfaces can tell loading from empty', () => {
     // `undefined` is what makes the sidebar render「正在加载」instead of「还没有群聊」on a
     // slow first read.

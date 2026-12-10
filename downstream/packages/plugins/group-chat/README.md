@@ -4,8 +4,6 @@ kind: package-readme
 
 # @sparkelf/dsh-group-chat
 
-English | [中文](README.zh.md)
-
 Human-agent group chat for DataOps-managed DSH workspaces.
 
 A room is a message bus shared by its members. Every member's workspace keeps its own
