@@ -35,6 +35,9 @@ export const SKILL_NAME = 'dataops-admin'
 export const SKILL_DESCRIPTION =
   '管理万相数据中台的账号与权限：创建账号、调整角色、重置密码、查询用户与角色。需要超级管理员账号凭据。'
 
+/** One-line Chinese introduction the skill center shows in place of the routing description. */
+export const SKILL_SUMMARY = '管理万相数据中台账号与权限'
+
 /**
  * Display name the skill center shows for this skill.
  *
@@ -94,6 +97,8 @@ export const SKILL_RANK = 641
 export interface SkillCandidateLike {
   readonly name: string
   readonly description: string
+  /** Optional one-line human-facing introduction shown by discovery UIs. */
+  readonly summary?: string
   readonly invocation: { readonly modelInvocable: boolean; readonly userInvocable: boolean }
   readonly source: 'bundled'
   readonly provider: string
@@ -128,6 +133,7 @@ export function dataopsAdminSkillProvider(): {
   const candidate: SkillCandidateLike = {
     name: SKILL_NAME,
     description: SKILL_DESCRIPTION,
+    summary: SKILL_SUMMARY,
     invocation: SKILL_INVOCATION,
     source: 'bundled',
     provider: SKILL_PROVIDER,
