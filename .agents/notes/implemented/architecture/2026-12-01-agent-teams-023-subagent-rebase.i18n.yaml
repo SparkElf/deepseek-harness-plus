@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-01-agent-teams-023-subagent-rebase.md
 /agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api:
-  en: ae869c825aff0b93
-  zh: f49b902e1e7c75b6
+  en: e237e0d51263edc0
+  zh: 2406c5018e3a4fc4
 /agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/problem:
   en: 50c16e42226c935c
   zh: 2c09409f022932be

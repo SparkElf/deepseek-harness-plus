@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-retire-experimental-agent-team-cluster.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-10-retire-experimental-agent-team-cluster.md
+/agent-note-retire-the-experimental-agent-teams-cluster:
+  en: 939169c8bee4ba38
+  zh: 7d3a56581a8ee7ce
+/agent-note-retire-the-experimental-agent-teams-cluster/problem:
+  en: 09323b88a4aa4838
+  zh: e62aba9a1d2f28b0
+/agent-note-retire-the-experimental-agent-teams-cluster/decision:
+  en: 542c8a1071ffde6e
+  zh: ce89cc955b5195d0
+/agent-note-retire-the-experimental-agent-teams-cluster/alternatives-considered:
+  en: 9bb35183833ac881
+  zh: 94d130ffdf96f484
+/agent-note-retire-the-experimental-agent-teams-cluster/consequences:
+  en: 3ae954f54e7b017c
+  zh: ab9f7616ccdcf31e
+/agent-note-retire-the-experimental-agent-teams-cluster/verification:
+  en: 880d0f9f45e495c4
+  zh: caefedac7c11aebf
+/agent-note-retire-the-experimental-agent-teams-cluster/related:
+  en: c4933588f710ee4e
+  zh: 86fa6a97fd20886c

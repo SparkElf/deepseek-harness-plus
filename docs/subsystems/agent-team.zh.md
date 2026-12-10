@@ -2,42 +2,33 @@
 
 [English](agent-team.md) | 中文
 
-实验性隐式 Root Team 领域、模型工具与宿主适配器共享的类型。[Agent Teams Agent Note](../../.agents/notes/implemented/feature/2026-08-05-agent-teams.zh.md)负责身份、mailbox、task 与共享 checkout 决策；本页记录 [`packages/experimental/agent-team/src/types.ts`](../../packages/experimental/agent-team/src/types.ts) 中的字面持久形式。
+Team 领域、模型工具与宿主适配器共享的类型。[Agent Teams Agent Note](../../.agents/notes/implemented/architecture/2026-10-15-agent-teams-as-subagents.zh.md)负责 subagent 身份决策；本页记录 [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts) 中的字面持久形式。
 
 ## 身份与 roster
 
-`TeamId` 是具有独立[品牌](core.zh.md#branded-ids)的 Root `SessionId`。`TeamTaskId` 在 Team 内按 `task-<n>` 单调分配；`TeamMessageId` 是全局随机值。teammate 的 Session id 始终是持久身份，而 `name` 是不可变的模型／UI 标签。
+`TeamId` 是具有独立[品牌](core.zh.md#branded-ids)的 Root `SessionId`。`TeamTaskId` 在 Team 内按 `task-<n>` 单调分配；`TeamMessageId` 标识一条持久 peer message。
 
 ```ts type-equiv
-/** Whole durable value written on every teammate lifecycle change. */
+/** Historical roster value written by earlier Team builds on every teammate lifecycle change. */
 interface TeamMemberSnapshot {
   readonly id: SessionId
   readonly name: string
   readonly description: string
-  /** Continuable-subagent provider that created this member. */
   readonly provider: string
   readonly context: 'fresh' | 'fork'
   readonly phase: TeamMemberPhase
-  /** LLM provider route selected for this member; absent on records created before member model selection. */
-  readonly modelProvider?: string
-  /** Provider-owned model id selected for this member; absent on records created before member model selection. */
-  readonly model?: string
-  /** Adapter-owned reasoning effort for {@link model}; absence selects the model's default. */
-  readonly reasoningEffort?: string
-  /** Whether the Lead archived this member; archived members keep their Session, name, and roster slot. */
-  readonly archived?: boolean
   readonly error?: string
 }
 ```
 
-每个 member 都从 `provisioning` 开始，并且只到达一个终态 roster phase：`active` 或 `failed`。运行时 `running`／`idle`／`inactive` 状态单独派生，绝不会重写该记录。`archived` 与 phase 正交：归档行离开默认 roster 读取，但保留其 Session、名字与成员名额，且归档是终态。可选的 `modelProvider`、`model` 与 `reasoningEffort` 记录持久 LLM 路由；没有这些字段的旧日志仍可读，只报告 live Session 路由。
+teammate 是 Lead 的 continuable subagent，roster snapshot 是历史记录。`TeamMemberPhase` 取 `provisioning`、`active` 或 `failed`：Lead 的 continuable child 始终为 `active`，`provisioning` 与 `failed` 只出现在历史 roster 记录中。
 
-## 持久 mailbox
+## 历史 mailbox
 
-Lead Session 首先存储完整 queued message。只有 target 的 pending inbox 条目或已记录用户消息完成持久化，才会写入独立 acknowledgement event，queued-minus-delivered 因而构成恢复 mailbox。
+早期 Team 构建在 Lead Session 中存储完整 queued message，只有 target 的 pending inbox 条目或已记录用户消息完成持久化才确认回执，queued-minus-delivered 因而构成恢复 mailbox。当前发送使用 target Agent inbox；持久 mailbox 记录仍可读。
 
 ```ts type-equiv
-/** One peer message retained until its target Session records it. */
+/** One peer message recorded by the historical Team mailbox. */
 interface TeamMessageSnapshot {
   readonly id: TeamMessageId
   readonly senderId: SessionId
@@ -47,12 +38,10 @@ interface TeamMessageSnapshot {
 }
 ```
 
-每条消息都会尝试 Steer 投递。running target 在最近的步骤边界收到消息，idle target 启动一个轮次，inactive teammate 则冷恢复。调用方不能选择其他模式，因此持久记录不存储调度方式。
-
-target Session 会在 pending inbox 条目和最终用户消息上保留消息身份与发送者归因。跨 inbox 与历史折叠该 source 构成 target 侧去重键；模型可见的 framing 会重复 id 和发送者。
+target Session 在 pending inbox 条目和最终用户消息上保留消息身份与发送者归因。
 
 ```ts type-equiv
-/** Source retained by the target Session for durable mailbox de-duplication. */
+/** Source recorded by a target Session for one historical Team mailbox delivery. */
 interface TeamMessageSource {
   readonly kind: 'team-message'
   readonly teamId: TeamId
@@ -75,16 +64,53 @@ interface TeamTaskSnapshot {
   readonly description: string
   readonly status: TeamTaskStatus
   readonly ownerId?: SessionId
+  /** Immutable agent path captured at assignment; absent on unnamed historical owners. */
+  readonly ownerName?: string
   readonly blockedBy: TeamTaskId[]
   readonly writeScopes: string[]
 }
 ```
 
-`pending` 表示尚未开始或已经释放，`in_progress` 携带 owner，`completed` 满足 blocker，`deleted` 是保留的 tombstone。view 会添加 owner name、readiness 和 write-scope 重叠警告，但不会改变持久快照。
+`pending` 表示尚未开始或已经释放，`in_progress` 携带 owner，`completed` 满足 blocker，`deleted` 是保留的 tombstone。
 
-## 回放
+```ts type-equiv
+/** Runtime-enriched task view returned to tools and hosts. */
+interface TeamTaskView {
+  readonly id: TeamTaskId
+  readonly revision: number
+  readonly subject: string
+  readonly description: string
+  readonly status: TeamTaskStatus
+  readonly blockedBy: TeamTaskId[]
+  readonly writeScopes: string[]
+  readonly ownerId?: SessionId
+  /** Immutable agent path captured at assignment; absent on unnamed historical owners. */
+  readonly ownerName?: string
+  readonly ready: boolean
+  readonly writeScopeWarnings: string[]
+}
+```
 
-`foldTeam()` 把一个 Root Session 回放成每个 Team 操作所读取的 roster、任务板与 queued-minus-delivered mailbox。它按 `TeamId` 选取记录，因此普通 fork 继承的 event 保留 ancestor id，绝不会进入新 Root 的状态。Session event 的 `seq` 与 `time` 继续负责顺序和时间记录，Team snapshot 不再重复保存它们。roster 与 task 读取以 view 形式到达调用方，而 pending 邮件仅供投递与恢复内部使用。包 [README](../../packages/experimental/agent-team/README.zh.md)负责 operation、authorization、recovery 和限制行为。
+view 添加 readiness 与 write-scope 重叠警告，但不改变持久快照。
+
+## 投影
+
+`agentTeam` 投影（state version 7）把已提交 Session event 增量回放为保存的 Team 选择与未删除任务板。它按 `TeamId` 选取 `team/task` 记录，因此普通 fork 继承的 event 保留 ancestor id，绝不会进入新 Root 的状态；继承前缀内的 `team/mode` event 不计入新 Root 的选择。Session event 的 `seq` 与 `time` 继续负责顺序和时间记录，Team snapshot 不重复保存它们。
+
+```ts type-equiv
+/**
+ * Durable Team state published to browser clients through the Lead Session's
+ * `agentTeam` projection. `failure` names the first rejected persisted Team
+ * record; tasks then stay at the last valid state.
+ */
+interface TeamProjection {
+  readonly enabled: boolean
+  readonly tasks: TeamTaskView[]
+  readonly failure?: string
+}
+```
+
+包 [README](../../packages/team/agent-team/README.zh.md)负责 operation、authorization、recovery 和限制行为。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

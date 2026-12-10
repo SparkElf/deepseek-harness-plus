@@ -203,13 +203,6 @@
     // Built-plane consumer fixtures: verify-client-package-consumer-types compiles these against the built
     // lib/types through node_modules and package exports, never through the repository's source-plane paths.
     "scripts/fixtures/client-package-consumer/**",
-    // Experimental Agent Teams overlay tests type-check in tsconfig.experimental-team.json: the overlay and
-    // the base mirror both declare Context.agentTeams with different TeamService types, so one program cannot
-    // see both. The root aggregate keeps the base mirror; the dedicated face keeps the overlay.
-    "packages/experimental/agent-team/tests/**",
-    "packages/experimental/tool-agent-team/tests/**",
-    "packages/experimental/agent-team-profile/tests/**",
-    "packages/experimental/agent-team-web-profile/tests/**",
     "scripts/client-bundle-purity.spec.ts"
   ],
   "references": [
@@ -605,10 +598,6 @@
     { "path": "./packages/web/web-search-perplexity" },
     { "path": "./packages/runtime-diagnostics/invariants" },
     { "path": "./packages/bundle/plus" },
-    { "path": "./packages/experimental/agent-team" },
-    { "path": "./packages/experimental/agent-team-profile" },
-    { "path": "./packages/experimental/tool-agent-team" },
-    { "path": "./packages/experimental/agent-team-web-profile" },
     { "path": "./native/system/packages/entry" },
     { "path": "./apps/cli" },
     { "path": "./apps/desktop-host" },

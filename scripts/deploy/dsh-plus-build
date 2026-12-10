@@ -21,9 +21,9 @@
 # The install runs twice on purpose. The first installs the checkout's own
 # dependency graph; a patch that adds a dependency to a workspace manifest changes
 # that graph, and only a second install creates the new workspace-local links.
-# Measured: skipping it left packages/experimental/agent-team/node_modules absent,
-# and the Agent Teams plugins then failed to import with ERR_MODULE_NOT_FOUND for
-# @deepseek-ai/schemastery.
+# Measured: skipping it left packages/experimental/agent-team/node_modules absent
+# (that cluster is since retired), and the Agent Teams plugins then failed to import
+# with ERR_MODULE_NOT_FOUND for @deepseek-ai/schemastery.
 set -euo pipefail
 
 NODE_BIN=/root/.nvm/versions/node/v24.22.3/bin

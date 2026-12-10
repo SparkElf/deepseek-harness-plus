@@ -1222,7 +1222,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'invariants',
     title: 'Runtime invariant registry',
     mode: 'core',
-    consumers: ['experimental-agent-team'],
+    consumers: [],
     note: 'Packages register owned runtime invariants; the registry installs each checker and reports failures. Registration is effect-scoped and disposed with the registering plugin.',
   },
 ]

@@ -4,6 +4,8 @@ Status: implemented
 
 [English](2026-12-01-agent-teams-023-subagent-rebase.md) | 中文
 
+保留 fork 的决策已被[实验 Agent Teams 簇退役](2026-12-10-retire-experimental-agent-team-cluster.zh.md)取代；适配器重架按本文所述交付。
+
 ## 问题
 
 实验性 Agent Teams 各包（`agent-team`、`tool-agent-team`、`agent-team-profile`、`agent-team-web-profile`、`client-ui-agent-team`）是针对 0.1.6 subagent 运行时写的。0.2.3 base 删除或重塑了它们用到的每一个接缝：`startContinuable` 与 `drainContinuableChildren` 变成 `startActivation` 与 managed activation；`@deepseek-ai/dsh-subagent/internal` 消失；`ModelSelectionRef` 与双参 `installModelSelection` 变成持久 `model/selection` 投影加 `ctx.subagents.selectModel`；`agent/session-start` 变成 `agent/created`；`ctx.root` 变成 `ctx[Context.root]`；投影注册变成异步 `ProjectionHandle` 且 `apply` 不可变；base 现在默认挂载 mirror `packages/team/agent-team` 服务与 UI。

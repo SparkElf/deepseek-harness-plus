@@ -17,51 +17,6 @@ index 0000000000..3791809a7e
 +- id: settings-controller
 +  config:
 +    nativeOpen: false
-diff --git a/apps/web/tests/agent-team-panel.overlay.yml b/apps/web/tests/agent-team-panel.overlay.yml
-new file mode 100644
-index 0000000000..4db0a50c29
---- /dev/null
-+++ b/apps/web/tests/agent-team-panel.overlay.yml
-@@ -0,0 +1,39 @@
-+# Equivalent to the two explicit Agent Teams profile layers over the scaffold's
-+# stable base and Web bundles.
-+- id: tool-subagent-control
-+  disabled: true
-+
-+- id: tool-subagent-list-agents
-+  disabled: true
-+
-+- id: tool-subagent
-+  config:
-+    provider: spawn
-+    toolName: subagent
-+    backgroundMode: one-shot
-+
-+- id: tool-subagent-fork
-+  config:
-+    provider: fork
-+    toolName: subagent_fork
-+    backgroundMode: one-shot
-+
-+- insert:
-+    - id: agent-team
-+      name: '@deepseek-ai/dsh-experimental-agent-team'
-+      config:
-+        maxMembers: 8
-+        maxTasks: 256
-+        maxPendingMessagesPerMember: 64
-+        maxMessageBytes: 65536
-+        disposalTimeoutMs: 5000
-+
-+    - id: tool-agent-team
-+      name: '@deepseek-ai/dsh-experimental-tool-agent-team'
-+      config:
-+        freshProvider: spawn
-+        forkProvider: fork
-+
-+- insert:
-+    - id: ui-agent-team
-+      name: '@deepseek-ai/dsh-experimental-client-ui-agent-team'
 diff --git a/apps/web/tests/connectors-tab.e2e.ts b/apps/web/tests/connectors-tab.e2e.ts
 index bf88b7a9f5..c070b25427 100644
 --- a/apps/web/tests/connectors-tab.e2e.ts

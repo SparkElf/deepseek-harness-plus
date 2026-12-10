@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-18-experimental-agent-teams-packages.md
 /agent-note-publish-agent-teams-under-experimental-package-names:
-  en: 4c772309d60d4ccc
-  zh: 91bf0acc208e5167
+  en: 2a2dde8b4bdfc50e
+  zh: 38747b5065b35714
 /agent-note-publish-agent-teams-under-experimental-package-names/problem:
   en: 60547162ebdcdd96
   zh: 08e96f8c39467f38
