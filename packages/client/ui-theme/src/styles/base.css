@@ -21,6 +21,9 @@
   --dsw-radius-lg: 16px;
   --dsw-radius-xl: 20px;
   --dsw-radius-panel: 28px;
+  /* Touch hit-target floor (mobile P1, design §5.4): interactive controls reach
+   * this minimum under (pointer: coarse); fine pointers keep compact sizes. */
+  --dsw-touch-target-min: 44px;
 }
 
 /* User font lists (--dsh-font-family-text/-code, written on body by the theme

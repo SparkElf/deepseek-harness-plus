@@ -33,6 +33,14 @@
   border-radius: var(--dsw-radius-sm);
 }
 
+/* Touch devices reach the shared hit-target floor; the compact font stays. */
+@media (pointer: coarse) {
+  .md,
+  .sm {
+    min-height: var(--dsw-touch-target-min);
+  }
+}
+
 .primary {
   background: var(--dsw-alias-button-primary-fill);
   color: var(--dsw-alias-label-primary-foreground);
