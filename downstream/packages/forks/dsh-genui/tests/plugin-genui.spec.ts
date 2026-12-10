@@ -6,6 +6,8 @@ import { Context } from '@deepseek-ai/cordis'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import * as GenUI from '../src/plugin/index.ts'
 
 import { COMPONENT_SCHEMAS } from '../src/client/genui-runtime/schema.ts'
@@ -510,7 +512,8 @@ describe('genui:fence section', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
-    const session = { id: 'default-feedback', header: { id: 'default-feedback' }, snapshotEvents: () => [] }
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createUnpublishedSession(ctx, { id: 'default-feedback' as SessionId })
     let steerCalls = 0
     const steer = () => { steerCalls += 1 }
     emitAssistantReply(ctx, session)
@@ -532,7 +535,8 @@ describe('genui:fence section', () => {
       },
     })
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
-    const session = { id: 'render-ui-disabled-feedback', header: { id: 'render-ui-disabled-feedback' }, snapshotEvents: () => [] }
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createUnpublishedSession(ctx, { id: 'render-ui-disabled-feedback' as SessionId })
     let steerCalls = 0
     const steer = () => { steerCalls += 1 }
     emitAssistantReply(ctx, session)
@@ -549,7 +553,8 @@ describe('genui:fence section', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
-    const session = { id: 'render-ui-disabled-delivery', header: { id: 'render-ui-disabled-delivery', version: 4 }, snapshotEvents: () => [] }
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createUnpublishedSession(ctx, { id: 'render-ui-disabled-delivery' as SessionId })
     const steered: Array<{ content: Array<{ text: string }> }> = []
     const steer = (message: { content: Array<{ text: string }> }) => { steered.push(message) }
     emitValidationToolCall(ctx, session)
@@ -567,7 +572,8 @@ describe('genui:fence section', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { fenceFeedback: false })
-    const session = { id: 'disabled-feedback', header: { id: 'disabled-feedback' }, snapshotEvents: () => [] }
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createUnpublishedSession(ctx, { id: 'disabled-feedback' as SessionId })
     let steerCalls = 0
     const steer = () => { steerCalls += 1 }
     emitAssistantReply(ctx, session)

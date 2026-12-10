@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -18,13 +18,15 @@
  * through the real renderer.
  */
 // @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { assignHeadingIds, githubHeadingSlug } from '../src/client/markdown-navigation.ts'
 import { referenceHeadingIds, referenceSlug, scanDocumentAnchors } from './helpers/github-slug-reference.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const REPO_ROOT = process.cwd()
+const REPO_ROOT = PKG_ROOT
 
 /** The repo's own READMEs: real documents whose headings feed the parity case. */
 const README_FILES = ['README.md', 'README.zh.md']

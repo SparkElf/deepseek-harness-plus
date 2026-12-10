@@ -20,8 +20,9 @@
  * 一个未登记的周期任务就会红——这是为「新写的轮询忘了门控」留的绊线。
  */
 // @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { join, relative, sep, dirname } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -33,6 +34,8 @@ setupReactAct()
 import { Sidebar } from '../src/client/Sidebar.tsx'
 import { createSidebarStore, type SidebarStore } from '../src/client/state.ts'
 import { createBetterSidebarService } from '../src/client/service.ts'
+import { resolve } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 // ── 账本：定时器 ────────────────────────────────────────────────────────────
 /** 活着的表：id → 延迟与回调。id 是假的，因此用例不用等 500ms，也不会漏表。 */
@@ -285,7 +288,7 @@ function clientSources(dir: string, out: string[] = []): string[] {
 
 describe('steady state: the recurring-timer inventory is explicit', () => {
   // vitest 的 jsdom 环境里 `import.meta.url` 不是 file: URL，用 cwd（仓库根）拼。
-  const root = join(process.cwd(), 'src/client')
+  const root = join(PKG_ROOT, 'src/client')
 
   it('every setInterval site is declared with the condition that stops it', () => {
     const sites = clientSources(root)

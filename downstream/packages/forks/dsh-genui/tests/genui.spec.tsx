@@ -2,6 +2,7 @@
 // GenUI fence rendering: a ```dsh-ui fence in assistant markdown renders as
 // interactive components (GenuiBlock) once settled; a malformed body falls
 // back to the code block, and streaming renders plain (settled-only contract).
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

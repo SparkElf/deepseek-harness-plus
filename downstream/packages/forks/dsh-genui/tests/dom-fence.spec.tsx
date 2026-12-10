@@ -2,6 +2,7 @@
 // DOM render channel: plugin-owned fence rendering in DSH conversation DOM.
 // Builds the stock CodeBlock surface (`.md-code-block` + banner label div +
 // `<pre>`) inside a conversation row and drives the observer pipeline.
+import './setup.ts'
 import { cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'

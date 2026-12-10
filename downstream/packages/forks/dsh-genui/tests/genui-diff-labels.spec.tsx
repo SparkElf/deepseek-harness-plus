@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CodeNode, DiffNode, JsonNode } from '../src/client/blocks/advanced.tsx'

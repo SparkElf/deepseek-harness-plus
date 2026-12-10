@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { createServer } from 'node:http'
 import { createStandaloneHtmlDocument, resolveMediaUrls } from '../src/client/artifact/html.ts'

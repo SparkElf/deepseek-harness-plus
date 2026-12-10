@@ -1,17 +1,21 @@
+// @vitest-environment jsdom
 /** Pure/script checks only. Passing this suite is NOT browser/WebGL acceptance. */
+import './setup.ts'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import assert from 'node:assert/strict'
 import { within } from '@testing-library/dom'
 import { spawnSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import { parse } from 'yaml'
 import { assertMapChecksPassed, assertOfflineMapArtifact, createMapSpec, mapBrowserLaunchOptions, measureRoutePixels, recordMapCheckFailure, safeMapError, validateMapMode } from '../scripts/map-acceptance/contract.mjs'
 import { assertMapSubmission, mapConversationTitle, prepareMapConversation, replayChunks } from '../scripts/e2e-map-host.mjs'
 import { validateGenuiSpec } from '../src/client/guard.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const directories: string[] = []
 afterEach(async () => { await Promise.all(directories.splice(0).map(dir => rm(dir, { recursive: true, force: true }))) })
@@ -53,7 +57,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(() => assertMapChecksPassed(failures)).toThrow('embed-worker-cleanup')
   })
   it('exits nonzero after executing later independent checks when cleanup failed', () => {
-    const module = pathToFileURL(resolve('scripts/map-acceptance/contract.mjs')).href
+    const module = pathToFileURL(resolve(PKG_ROOT, 'scripts/map-acceptance/contract.mjs')).href
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
       import { recordMapCheckFailure, assertMapChecksPassed } from ${JSON.stringify(module)};
       const failures = [];
@@ -77,7 +81,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(failures).toEqual([])
   })
   it('snapshots last-unmount evidence before context teardown and gates the final pass', async () => {
-    const runner = await readFile('scripts/map-acceptance/run.mjs', 'utf8')
+    const runner = await readFile(resolve(PKG_ROOT, 'scripts/map-acceptance/run.mjs'), 'utf8')
     const cleanup = runner.indexOf("independentCheck('embed-worker-cleanup'")
     const snapshot = runner.indexOf('workerClosesBeforeContextCleanup:')
     const verdict = runner.indexOf('embedEvidence.workerCleanup.passed = workerCleanupPassed')
@@ -99,7 +103,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(JSON.stringify(options.args)).not.toMatch(/no-sandbox|disable-gpu|unsafe|bypassCSP/)
   })
   it('keeps the actual running-browser audit rejecting every forbidden flag and valued variant', async () => {
-    const runner = await readFile('scripts/map-acceptance/run.mjs', 'utf8')
+    const runner = await readFile(resolve(PKG_ROOT, 'scripts/map-acceptance/run.mjs'), 'utf8')
     // Execute the unchanged production assertion, not a duplicated predicate.
     // Fail closed if its source shape changes; no browser or command is run.
     const audit = runner.match(/      const forbidden = \[[^\n]+\]\n      assert\.ok\([^\n]+\)/u)?.[0]
@@ -160,9 +164,9 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(() => assertOfflineMapArtifact(JSON.parse(Buffer.from(encodedLeak, 'base64').toString()))).toThrow('sentinel')
   })
   it('distinguishes unaudited rc.1 controls and observes CSP in every real context', async () => {
-    const checks = await readFile('scripts/map-acceptance/browser-checks.mjs', 'utf8')
+    const checks = await readFile(resolve(PKG_ROOT, 'scripts/map-acceptance/browser-checks.mjs'), 'utf8')
     expect(checks).toContain("noImplicitActionAudit: assertNoActions ? 'passed' : 'not-covered'")
-    const runner = await readFile('scripts/map-acceptance/run.mjs', 'utf8')
+    const runner = await readFile(resolve(PKG_ROOT, 'scripts/map-acceptance/run.mjs'), 'utf8')
     for (const page of ['page', 'embed', 'offline', 'touch', 'failure']) expect(runner).toContain(`await installCspObserver(${page})`)
     for (const prefix of ['host', 'embed', 'offline', 'touch']) expect(runner).toContain(`assert.deepEqual(${prefix}Evidence.csp, []`)
   })
@@ -171,8 +175,8 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(safeMapError('x'.repeat(3000))).toHaveLength(2500)
   })
   it('sanitizes Map and compatibility errors without changing other modes', async () => {
-    const runner = await readFile('scripts/map-acceptance/run.mjs', 'utf8')
-    const e2e = await readFile('scripts/e2e.mjs', 'utf8')
+    const runner = await readFile(resolve(PKG_ROOT, 'scripts/map-acceptance/run.mjs'), 'utf8')
+    const e2e = await readFile(resolve(PKG_ROOT, 'scripts/e2e.mjs'), 'utf8')
     expect(runner).toContain('throw new Error(safeMapError(error))')
     expect(e2e).toContain("console.error('✗ e2e 异常:', MAP || COMPAT ? safeMapError(e) : e)")
     expect(e2e).toContain("console.error(MAP || COMPAT ? safeMapError(lines.join('\\n') || '(空)')")
@@ -202,7 +206,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(await readFile(patch[1].insert[0].name, 'utf8')).toContain('Refusing unexpected or extra model calls')
   })
   it('retains established host checks and verifies packed GenUI on the current RC and alpha', async () => {
-    const workflow = parse(await readFile('.github/workflows/ci.yml', 'utf8'))
+    const workflow = parse(await readFile(resolve(PKG_ROOT, '.github/workflows/ci.yml'), 'utf8'))
     expect(Object.keys(workflow.jobs)).toEqual(['check', 'browser-text-newlines', 'windows-pack', 'published-host', 'alpha-prompt'])
     expect(workflow.permissions).toBeUndefined()
     expect(workflow.jobs.check.strategy.matrix.include.map((lane: { 'host-ref': string }) => lane['host-ref']))
@@ -252,7 +256,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(preview['continue-on-error']).not.toBe(true)
   })
   it('pins the alpha host Cordis family before npm installation', async () => {
-    const source = await readFile('scripts/prepare-published-host.mjs', 'utf8')
+    const source = await readFile(resolve(PKG_ROOT, 'scripts/prepare-published-host.mjs'), 'utf8')
     const versions = [
       ['@deepseek-ai/cordis', '4.0.6-alpha.1'],
       ['@deepseek-ai/cosmokit', '1.8.7-alpha.1'],
@@ -274,10 +278,10 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     for (const [name, version] of versions) expect(source).toContain(`'${name}': '${version}'`)
   })
   it('requires older RC APIs, current RC browser replay and the new alpha prompt before publication', async () => {
-    const workflow = parse(await readFile('.github/workflows/release.yml', 'utf8'))
+    const workflow = parse(await readFile(resolve(PKG_ROOT, '.github/workflows/release.yml'), 'utf8'))
     expect(workflow.jobs.compatibility.uses).toBe('./.github/workflows/compatibility.yml')
     expect(workflow.jobs.publish.needs).toBe('compatibility')
-    const matrix = parse(await readFile('.github/workflows/compatibility.yml', 'utf8'))
+    const matrix = parse(await readFile(resolve(PKG_ROOT, '.github/workflows/compatibility.yml'), 'utf8'))
     expect(matrix.jobs['exact-host'].strategy.matrix.version).toBe('${{ fromJSON(needs.package.outputs.versions) }}')
     expect(matrix.jobs['exact-host'].steps.at(-1).run).toContain('--smoke --compat --install tarball')
     const steps = workflow.jobs.publish.steps
@@ -304,7 +308,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     }
   })
   it('keeps Map mode separate from existing Gallery/Sidechat and validates before port probing', async () => {
-    const source = await readFile('scripts/e2e.mjs', 'utf8')
+    const source = await readFile(resolve(PKG_ROOT, 'scripts/e2e.mjs'), 'utf8')
     expect(source.indexOf('validateMapMode({')).toBeLessThan(source.indexOf('const probe = createServer()'))
     expect(source).toContain('MAP ? mapBrowserLaunchOptions(process.env.E2E_CHROMIUM)')
     expect(source).toContain('if (!COMPAT) galleryAssets = await startGalleryImageServer()')
@@ -312,7 +316,7 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
     expect(source).toContain('await runSidechatCI({')
   })
   it('resets the fixed camera before tapping the opposite endpoint in a narrow touch viewport', async () => {
-    const source = await readFile('scripts/map-acceptance/run.mjs', 'utf8')
+    const source = await readFile(resolve(PKG_ROOT, 'scripts/map-acceptance/run.mjs'), 'utf8')
     const start = source.indexOf('await assertSelection(touchMap)')
     const reset = source.indexOf("await touchMap.getByRole('button', { name: controls.reset }).tap()", start)
     const west = source.indexOf("await marker(touchMap, 'Synthetic West').tap()", start)
@@ -323,11 +327,11 @@ describe('Map real-browser acceptance contract (no browser launched)', () => {
   it('type-checks the actual browser fixture public API calls without launching a browser', () => {
     const options: ts.CompilerOptions = { strict: true, noEmit: true, skipLibCheck: true,
       target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-      jsx: ts.JsxEmit.ReactJSX, allowImportingTsExtensions: true, baseUrl: process.cwd(), paths: {
+      jsx: ts.JsxEmit.ReactJSX, allowImportingTsExtensions: true, baseUrl: PKG_ROOT, paths: {
         '@sparkelf/dsh-genui/embed': ['src/client/embed.ts'], '@map-test/i18n': ['src/client/i18n/runtime.ts'],
         '@map-test/theme': ['src/client/artifact/standalone-theme.ts'],
       } }
-    const program = ts.createProgram([resolve('tests/browser/map.tsx')], options)
+    const program = ts.createProgram([resolve(PKG_ROOT, 'tests/browser/map.tsx')], options)
     expect(ts.getPreEmitDiagnostics(program).map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n'))).toEqual([])
   }, 60000)
 })

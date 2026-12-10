@@ -1,6 +1,11 @@
+// @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { assertGalleryDialogControls, readGalleryDialogControls } from '../scripts/gallery-browser-checks.mjs'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 function controls() {
   return [
@@ -68,7 +73,7 @@ describe('modal controls oracle (synthetic geometry, not Chromium acceptance)', 
     }
   })
   it('retains ordinary modal clicks, keyboard/inert/focus checks, and fixed-context execution', () => {
-    const source = readFileSync('scripts/gallery-browser-checks.mjs', 'utf8')
+    const source = readFileSync(resolve(PKG_ROOT, 'scripts/gallery-browser-checks.mjs'), 'utf8')
     for (const target of ['imageNext', 'imagePrevious', 'close']) expect(source).toContain(`await ${target}.click({ timeout: remaining() })`)
     expect(source).toContain('assertGalleryDialogControls(modalControls, `${inputProfile}/${state.name}`)')
     expect(source).toContain('Native modal blocks physical background click')

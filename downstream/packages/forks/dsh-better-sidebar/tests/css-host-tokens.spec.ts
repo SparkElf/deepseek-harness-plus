@@ -22,9 +22,11 @@
  * tree (CI has none), so ADDING a host token is a deliberate edit here — the
  * same policy `tests/sidechat-pill-typography.spec.tsx` documents.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync, readdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** Every token the host theme sheets define (snapshot, see the header). */
 const HOST_TOKENS: readonly string[] = [
@@ -537,7 +539,7 @@ interface Unresolved {
 }
 
 describe('host theme tokens (stylesheets)', () => {
-  const sheets = stylesheets(resolve(process.cwd(), STYLE_ROOT))
+  const sheets = stylesheets(resolve(PKG_ROOT, STYLE_ROOT))
   const host = new Set(HOST_TOKENS)
   const own = ownTokens(sheets)
 
@@ -545,7 +547,7 @@ describe('host theme tokens (stylesheets)', () => {
   const references: Array<{ file: string; line: number; reference: VarReference }> = []
   for (const sheet of sheets) {
     // Repo-relative in failure output: the absolute tmp path is noise.
-    const file = sheet.startsWith(process.cwd()) ? sheet.slice(process.cwd().length + 1) : sheet
+    const file = sheet.startsWith(PKG_ROOT) ? sheet.slice(PKG_ROOT.length + 1) : sheet
     const lines = withoutComments(readFileSync(sheet, 'utf8')).split('\n')
     lines.forEach((line, index) => {
       for (const reference of varCalls(line)) {

@@ -1,4 +1,7 @@
+// @vitest-environment jsdom
 // Synthetic issue #329 workflow: normalize and guard authored JSON before rendering.
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +9,8 @@ import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
 import { processGenuiSpec, repairGenuiSpec } from '../src/client/guard.ts'
 import { setLocale } from '../src/client/i18n/index.ts'
 import { createValidateDshUiTool } from '../src/plugin/tool.ts'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const body = '1. Use synthetic fixtures.\n2. Preserve the original text.\n3. Review before sending.'
 const copy = (fields: Record<string, unknown> = {}) => ({ type: 'copy', label: 'Copy constraints', text: body, ...fields })
@@ -210,7 +215,7 @@ describe('copy preview renderer', () => {
 
   it('keeps the preview CSS bounded, scrollable, whitespace-preserving and monospace', () => {
     // A static contract, not a claim about browser-painted geometry.
-    const css = readFileSync('src/client/GenuiBlock.module.css', 'utf8')
+    const css = readFileSync(resolve(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     const rule = /\.copyPreview \{([^}]+)\}/.exec(css)?.[1] ?? ''
     expect(rule).toContain('max-height: 240px')
     expect(rule).toContain('overflow: auto')

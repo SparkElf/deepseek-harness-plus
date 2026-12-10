@@ -3,6 +3,7 @@
 // one per drag move / wheel — no permanent requestAnimationFrame loop.
 // three is mocked (jsdom has no WebGL); the canvas pointer listeners and
 // the disposer are what we pin here.
+import './setup.ts'
 import { fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GenuiScene3D } from '../src/client/spec.ts'

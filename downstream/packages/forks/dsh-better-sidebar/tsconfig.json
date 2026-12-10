@@ -1,5 +1,4 @@
 {
-  "//paths": "The monorepo root carries @types/react 19 for the React 19 base, while this fork and its npm-pinned rc.2 host packages are React 18. pnpm's hidden hoist does not deterministically shadow the root's 19 types for the host packages' declarations, so pin react resolution to this package's own 18 types program-wide.",
   "compilerOptions": {
     "target": "ES2023",
     "module": "esnext",
@@ -15,13 +14,7 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["node"],
-    "paths": {
-      "react": ["./node_modules/@types/react"],
-      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
-      "react-dom": ["./node_modules/@types/react-dom"],
-      "react-dom/client": ["./node_modules/@types/react-dom/client"]
-    }
+    "types": ["node"]
   },
   "include": ["src", "tests", "tsdown.config.ts", "vitest.config.ts"]
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // TemplateDrawer: the GenUI template center (0.9.4) — category filter,
 // card grid, in-place demo preview, and the "try it" hook.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen, act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TemplateDrawer } from '../src/client/TemplateDrawer.tsx'

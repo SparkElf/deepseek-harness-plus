@@ -16,11 +16,14 @@
 //      cell keeps `nowrap`;
 //   3. the stylesheet still declares both, so a future edit cannot silently
 //      re-collapse the indentation.
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 afterEach(cleanup)
 
@@ -107,7 +110,7 @@ describe('multi-line table cells keep their line structure and indentation', () 
   it('pins the stylesheet contract for both markers and the prose surfaces', () => {
     // jsdom does not compute CSS-module styles, so the contract is asserted on
     // the stylesheet source.
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     expect(css).toMatch(/\.table th\.tdCode,\s*\.table td\.tdCode\s*\{[^}]*white-space:\s*pre-wrap/)
     expect(css).toMatch(/\.table th\.tdMultiline,\s*\.table td\.tdMultiline\s*\{[^}]*white-space:\s*pre-line/)
     expect(css).toMatch(/\.table td\s*\{[^}]*white-space:\s*nowrap/)

@@ -3,7 +3,9 @@
  * 运行：cd deepseek-harness && pnpm exec tsx --test ../quant-indicators/tests/market.spec.ts
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { INTERVALS, MARKET_PROVIDERS, assertAShareSymbol, assertYahooSymbol, parseBybitKlines, parseKlines, parseOkxKlines, parseSinaKlines, parseTencentKlines } from '../src/dsh-data/market.ts'
 
 // 2026-08-16 从 api.binance.com/api/v3/klines 抓取的真实两行样本

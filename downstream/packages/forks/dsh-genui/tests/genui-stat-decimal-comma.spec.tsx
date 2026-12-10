@@ -5,6 +5,7 @@
 // (×10ⁿ) and dropping the fraction. Only the unambiguous grouped shape
 // (`1,234`, `1,632.80`) may be normalized; every other comma-bearing value is
 // rendered exactly as written.
+import './setup.ts'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

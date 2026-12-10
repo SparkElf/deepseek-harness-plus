@@ -6,6 +6,7 @@
 // 3) different content fingerprint → fresh state;
 // 4) Enter / Ctrl+Enter submit the field value immediately;
 // 5) fields with id are collected into the submit fallback payload.
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

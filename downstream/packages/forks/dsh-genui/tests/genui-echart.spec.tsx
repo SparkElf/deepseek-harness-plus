@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // EChartNode rendering: preset five forms, error fallback, option priority,
 // title/height, role=img/aria-label, scatter with CJK labels.
+import './setup.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import type { GenuiEChart } from '../src/client/spec'

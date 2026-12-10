@@ -2,7 +2,9 @@
  * 端到端研究管线测试：fixture K 线（离线）+ 前置条件。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { researchMultiAsset, researchPipeline } from '../src/dsh-execution/pipeline.ts'
 
 /** 60 根线性上涨的日线（简单、可预测）。 */

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { init, setPlatformAPI, type ECharts, type EChartsOption } from 'echarts'

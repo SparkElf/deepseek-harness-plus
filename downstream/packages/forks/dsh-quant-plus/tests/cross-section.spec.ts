@@ -5,7 +5,9 @@
  * forwardReturns[i+1] 错位配对。本测试用一个人造截面证明：
  * 正确口径（逐时点横截面相关）与摊平口径给出不同结果，且前者等于手算值。
  */
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import assert from 'node:assert/strict'
 import { factorEvaluateCrossSection } from '../src/dsh-alpha/cross-section.js'
 import { factorEvaluate } from '../src/dsh-alpha/factor.js'

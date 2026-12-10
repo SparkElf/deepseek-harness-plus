@@ -7,6 +7,7 @@
  * renderMermaid 被 mock，既避开 jsdom 没有 getBBox 的问题，也用来守护
  * 「弹层不得触发第二次 Mermaid 渲染」这条性能红线（上游 #443）。
  */
+import './setup.ts'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -149,9 +150,9 @@ describe('Mermaid click-to-zoom', () => {
     const stage = pane.querySelector<HTMLElement>('[data-genui-mermaid-stage]')!
     const layer = surface(view)
 
-    fireEvent.pointerDown(stage, { clientX: 100, clientY: 100, pointerId: 1 })
-    fireEvent.pointerMove(stage, { clientX: 140, clientY: 130, pointerId: 1 })
-    fireEvent.pointerUp(stage, { clientX: 140, clientY: 130, pointerId: 1 })
+    fireEvent.pointerDown(stage, { clientX: 100, clientY: 100, pointerId: 1, isPrimary: true })
+    fireEvent.pointerMove(stage, { clientX: 140, clientY: 130, pointerId: 1, isPrimary: true })
+    fireEvent.pointerUp(stage, { clientX: 140, clientY: 130, pointerId: 1, isPrimary: true })
 
     expect(layer.style.transform).toContain('translate(40px, 30px)')
   })

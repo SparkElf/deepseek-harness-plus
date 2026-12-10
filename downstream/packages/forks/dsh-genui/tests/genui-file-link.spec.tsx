@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { Fragment, createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'

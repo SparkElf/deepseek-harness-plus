@@ -1,5 +1,7 @@
 import { Context as CordisContext } from '@deepseek-ai/cordis'
-import { SessionStore } from '@deepseek-ai/dsh-session'
+import { SessionStore } from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { describe, expect, it } from 'vitest'
 import { createChangesOpsApi } from '../src/changes-ops.ts'
@@ -9,7 +11,8 @@ describe('changes.ops waiting form', () => {
   it('parks an empty window and answers a real seq-0 event promptly', async () => {
     const runtime = new CordisContext()
     const fiber = await runtime.plugin(SessionStore)
-    const session = runtime.sessions.create()
+    await runtime.plugin(MemorySessionDataService)
+    const session = await createLiveSession(runtime, { id: 'changes-ops-waiting' as SessionId })
     const changesOps = createChangesOpsApi(runtime as Context)
     try {
       const baseline = await changesOps({ sessionId: session.id })
@@ -54,7 +57,8 @@ describe('changes.ops waiting form', () => {
   it('ends the empty-window wait when the client disconnects', async () => {
     const runtime = new CordisContext()
     const fiber = await runtime.plugin(SessionStore)
-    const session = runtime.sessions.create()
+    await runtime.plugin(MemorySessionDataService)
+    const session = await createLiveSession(runtime, { id: 'changes-ops-waiting' as SessionId })
     const changesOps = createChangesOpsApi(runtime as Context)
     const controller = new AbortController()
     try {

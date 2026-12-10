@@ -86,13 +86,16 @@
  * skin contract.
  */
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { resolve, dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { fileURLToPath } from 'node:url'
+
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const SHEET = 'src/client/SideChatView.module.css'
 
 /** Comments removed once: every scan below is about declarations. */
-const source = readFileSync(resolve(process.cwd(), SHEET), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const source = readFileSync(resolve(PKG_ROOT, SHEET), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 /** The host's content-font axis (see /root/dsh-web/app packages/client/ui-theme). */
 const CONTENT_SIZE = '--dsh-content-font-size'

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * mermaid sanitization gate: the rendered SVG is the only GenUI output that
  * reaches the DOM via dangerouslySetInnerHTML, so the last line of defense is
@@ -5,6 +6,7 @@
  * legitimate strict-mode mermaid output must pass; anything with script tags,
  * event-handler attributes, or javascript: URIs must throw.
  */
+import './setup.ts'
 import { describe, expect, it } from 'vitest'
 import { assertSafeSvg, ensureFlowchartKind, prepareSankeySource, repairMermaidSource } from '../src/client/mermaid-lazy.ts'
 

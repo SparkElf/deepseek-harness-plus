@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 // Panel incremental append: mergePanelSpecs rules (tab-label merge / tail
 // append) and the settled-fence append behavior (complete bodies merge once,
 // incomplete/partial bodies never merge, non-append replaces).
+import './setup.ts'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderGenuiFence } from '../src/client/fence-render.tsx'

@@ -15,10 +15,11 @@
  * surface stays inert.
  */
 // @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { act } from 'react-dom/test-utils'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { renderRoot, setupReactAct } from './test-utils.ts'
@@ -30,6 +31,7 @@ import { createBetterSidebarService, type FileViewerProps } from '../src/client/
 import { hideEmptyAnchors, jumpToFragment } from '../src/client/markdown-navigation.ts'
 import { MARKDOWN_SURFACE_ATTR } from '../src/client/use-markdown-surface.ts'
 import type { Context } from '../src/context-types.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 setupReactAct()
 
@@ -586,7 +588,7 @@ describe('the markdown preview surface', () => {
     // document is the TOC fixture: the READMEs carried this GitHub-style
     // table of contents until they dropped it, and the fixture keeps the
     // 0/16-anchors regression guard alive.
-    const source = readFileSync(join(process.cwd(), 'tests/fixtures/github-toc-anchors.md'), 'utf8')
+    const source = readFileSync(join(PKG_ROOT, 'tests/fixtures/github-toc-anchors.md'), 'utf8')
     const crlf = source
       .replace(/\r\n/g, '\n')
       .replace(/\n/g, '\r\n')
@@ -616,7 +618,7 @@ describe('the markdown preview surface', () => {
     // TOC bullet's link, finds the heading with that very id, and requires the
     // click to move the surface's own scroller.
     const name = 'tests/fixtures/github-toc-anchors.md'
-    const source = readFileSync(join(process.cwd(), name), 'utf8')
+    const source = readFileSync(join(PKG_ROOT, name), 'utf8')
     const mounted = mountEditor(source, `/p/${name}`)
     const surface = surfaceOf(mounted.container)
     const headings = [...surface.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')]

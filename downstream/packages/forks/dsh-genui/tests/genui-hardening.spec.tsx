@@ -3,6 +3,7 @@
 // fence path repairs specs first (see genui-guard.spec.ts); these tests pin
 // the renderer's own belt-and-suspenders behavior and the accessibility
 // contract of interactive components.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

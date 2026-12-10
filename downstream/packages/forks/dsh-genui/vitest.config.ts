@@ -13,11 +13,12 @@ export default defineConfig({
       { find: /^react\/jsx-dev-runtime$/, replacement: resolve(__dirname, 'node_modules/react/jsx-dev-runtime.js') },
       { find: /^react-dom$/, replacement: resolve(__dirname, 'node_modules/react-dom/index.js') },
       { find: /^react-dom\/client$/, replacement: resolve(__dirname, 'node_modules/react-dom/client.js') },
-      // DSH 0.2.3-alpha.3 turned the primitives package root into a Host-only stub
-      // (`apply`); the components live on the /client browser bundle, which has no
-      // ESM exports. Point the test resolver at the shipped client source so jsdom
-      // renders the real primitives. The browser build still requires the package id.
-      { find: /^@deepseek-ai\/dsh-client-ui-primitives$/, replacement: resolve(__dirname, 'node_modules/@deepseek-ai/dsh-client-ui-primitives/src/client/index.ts') },
+      // The primitives package root is a Host-only stub (`apply`) and the built
+      // `/client` face is a host-loader chunk (`window.__ModuleLoader__.load`),
+      // neither importable by a test process. Point both specifiers at the shipped
+      // client source so jsdom renders the real primitives. The browser build still
+      // requires the package id.
+      { find: /^@deepseek-ai\/dsh-client-ui-primitives(\/client)?$/, replacement: resolve(__dirname, 'node_modules/@deepseek-ai/dsh-client-ui-primitives/src/client/index.ts') },
     ],
   },
   test: {

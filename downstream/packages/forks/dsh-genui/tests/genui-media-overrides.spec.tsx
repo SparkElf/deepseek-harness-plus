@@ -2,6 +2,7 @@
 // The exported page keeps the URL in the spec and renders the embedded copy,
 // so the fence media policy (http(s) / same-origin relative only) still governs
 // what a model may write. These tests pin the render-time swap.
+import './setup.ts'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { VideoNode } from '../src/client/blocks/basic.tsx'

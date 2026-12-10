@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createStandaloneHtmlDocument } from '../src/client/artifact/html.ts'
 import { createGenuiArtifact } from '../src/client/artifact/create.ts'

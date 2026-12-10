@@ -5,10 +5,13 @@
  * keyboard inset must extend the PUSH (never the panel's own height), and
  * the cap must be measured against the visual viewport.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const source = readFileSync('src/client/Sidebar.tsx', 'utf8')
+const source = readFileSync(resolve(PKG_ROOT, 'src/client/Sidebar.tsx'), 'utf8')
 
 describe('Sidebar layout-push integration', () => {
   it('routes every push through the shared bottom-height cap', () => {

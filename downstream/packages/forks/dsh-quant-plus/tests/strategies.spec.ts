@@ -3,7 +3,9 @@
  * 运行：cd deepseek-harness && pnpm exec tsx --test ../quant-indicators/tests/strategies.spec.ts
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { backtestBollingerBreakout, backtestMaCross, backtestPortfolio, backtestRsiReversion } from '../src/dsh-ml/backtest.ts'
 
 test('bollinger breakout: 平稳后跳涨 → 突破上轨买入持有', () => {

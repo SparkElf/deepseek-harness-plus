@@ -2,7 +2,9 @@
  * 债券分析手算测试（dsh-risk · FICC 联动）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { bondAnalytics, priceFromYield, yieldFromPrice } from '../src/dsh-risk/bond.ts'
 
 const approx = (a: number, b: number, tol = 1e-6): void => {

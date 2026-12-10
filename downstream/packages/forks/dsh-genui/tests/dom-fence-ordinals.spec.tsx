@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './setup.ts'
 import { cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'

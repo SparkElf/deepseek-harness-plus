@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolvePwshPath } from './packages/shell/pwsh-local/src/resolve.ts'
 import { defineConfig } from 'vitest/config'
@@ -265,7 +266,27 @@ const generatedRemoteAliases = {
   },
 }
 const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases }
-const testResolve = { alias: testingAliases, tsconfigPaths: true }
+// Downstream fork importers resolve workspace packages through node_modules: their
+// tsconfigs sit outside the root reference graph, so the source `paths` facade that
+// serves packages/* importers does not reach them. A client package's built `/client`
+// face is a host-loader chunk (`window.__ModuleLoader__.load(...)`), not an importable
+// module, so a fork suite that renders primitives through node_modules dies at load.
+// Point every client `/client` subpath at the shipped source — the same target the
+// reference-graph paths already give packages/* importers — so fork suites render the
+// real components. The source lives outside node_modules and Vite transforms it.
+const clientSourceAliases = Object.fromEntries(
+  readdirSync(fileURLToPath(new URL('./packages/client', import.meta.url)), { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .flatMap(entry => {
+      const dir = fileURLToPath(new URL(`./packages/client/${entry.name}`, import.meta.url))
+      const clientEntry = ['ts', 'tsx'].map(ext => join(dir, 'src', 'client', `index.${ext}`)).find(candidate => existsSync(candidate))
+      if (clientEntry === undefined) return []
+      const name = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name as string
+      return [[`${name}/client`, clientEntry]]
+    }),
+)
+const testingAliasesWithClientSource = { ...testingAliases, ...clientSourceAliases }
+const testResolve = { alias: testingAliasesWithClientSource, tsconfigPaths: true }
 const testPlugins = () => [
   standardDecoratorPlugin(),
   sourceRemotePlugin(import.meta.dirname, '@deepseek-ai/dsh-client-remote-connection'),
@@ -276,6 +297,10 @@ export default defineConfig({
   resolve: testResolve,
   test: {
     ...localWorkerBudget,
+    // Downstream forks import generated build artifacts (better-sidebar's mermaid
+    // frame asset) that a --ignore-scripts install does not produce; generate them
+    // through the forks' own scripts before any suite loads.
+    globalSetup: ['./scripts/vitest-prepare-downstream.ts'],
     setupFiles: [
       './scripts/test-proxy-environment.ts', './scripts/test-dom-environment.ts', './scripts/test-official-listing-guard.ts',
     ],

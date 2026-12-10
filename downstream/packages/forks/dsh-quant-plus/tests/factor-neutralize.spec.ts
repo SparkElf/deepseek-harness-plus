@@ -2,7 +2,9 @@
  * factorNeutralize 手算测试（group z-score / OLS residual / zscore 对照组）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { factorNeutralize } from '../src/dsh-alpha/factor.ts'
 
 test('factorNeutralize: zscore 对照组 —— 标准化后 mean=0, std=1', () => {

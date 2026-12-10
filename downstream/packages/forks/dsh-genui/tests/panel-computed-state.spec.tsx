@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import './setup.ts'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { GenuiPanel } from '../src/client/panel.tsx'

@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 // Inline markup: emphasis INSIDE a sentence. Every token must become a React
 // element — never HTML — and an unsafe link must degrade to its label.
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderInline } from '../src/client/inline.ts'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
 import styles from '../src/client/GenuiBlock.module.css'
 import type { GenuiNode } from '../src/client/spec.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 afterEach(cleanup)
 
@@ -28,7 +31,7 @@ function selectionTextOf(node: Element): string {
 
 /** Match the exact owning selector, rather than a later unrelated CSS rule. */
 function whiteSpaceFor(selector: string): string | undefined {
-  const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+  const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
   let value: string | undefined
   for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -202,7 +205,7 @@ describe('inline markup', () => {
     expect(container.querySelectorAll('br')).toHaveLength(0)
     expect(container.textContent).toContain('第一行\n第二行')
     expect(container.textContent).toContain('甲\n乙')
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     expect(css).toMatch(/\.calloutBody,[\s\S]*?white-space:\s*pre-line/)
   })
 

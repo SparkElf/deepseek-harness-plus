@@ -2,7 +2,9 @@
  * 交易执行模拟手算测试（dsh-execution，无实盘）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { executeSimulate } from '../src/dsh-execution/execute.ts'
 
 const close = [100, 101, 102, 103, 104]

@@ -2,7 +2,9 @@
  * Walk-forward 手算测试（dsh-ml）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { walkForward } from '../src/dsh-ml/walkforward.ts'
 
 test('walkForward: 完美线性特征 → OOS 预测精确、IC=1', () => {

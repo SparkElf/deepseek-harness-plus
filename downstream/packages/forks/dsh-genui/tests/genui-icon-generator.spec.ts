@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ICONS } from '../src/client/icons/icon-data.ts'
 
-const repoRoot = process.cwd()
+const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
 describe('icon generation from upstream-style TSX', () => {
   it('reads literal geometry and inherited paint, rejects whole complex glyphs, and is repeatable', () => {

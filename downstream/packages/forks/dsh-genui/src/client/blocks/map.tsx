@@ -18,7 +18,7 @@ export function MapNode({ node: raw, answers }: { node: GenuiMap; answers?: Answ
   const selected = node.locations.some(location => location.id === candidate) ? candidate : ''
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const canvas = useRef<HTMLDivElement>(null)
-  const controller = useRef<MapController>()
+  const controller = useRef<MapController | undefined>(undefined)
   const uid = useId()
   const latest = useRef({ node, selected, answers, t })
   latest.current = { node, selected, answers, t }

@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 // #418: renderable JSON must not authorize hiding the rest of the reply.
+import './setup.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, waitFor } from '@testing-library/react'
 import type { Context } from '@deepseek-ai/cordis'

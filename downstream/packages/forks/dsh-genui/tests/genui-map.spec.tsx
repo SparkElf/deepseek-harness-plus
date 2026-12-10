@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 // Contract tests with a mocked engine, not a WebGL/browser acceptance claim.
+import './setup.ts'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

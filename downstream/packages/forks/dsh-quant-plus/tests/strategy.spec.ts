@@ -4,7 +4,9 @@
  * 重点是**回归测试**：把实验阶段踩到的两个真 bug 固化成断言，
  * 防止后续改动重新引入。
  */
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import assert from 'node:assert/strict'
 import {
   backtestTargetWeights, backtestSingle, buyCostRate, sellCostRate, DEFAULT_COST,

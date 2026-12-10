@@ -22,13 +22,21 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { rolldown } from 'rolldown'
+import { createRequire } from 'node:module'
 
 // Rebuild from ESM so pnpm's patched KaTeX is used in the shipped frame too.
 // Reading Mermaid's UMD would silently retain its embedded vulnerable version.
+// Mermaid declares its own vulnerable KaTeX range; the frame must ship the
+// secured KaTeX this fork depends on instead. Alias the bare specifier (and its
+// subpaths) to the fork's resolved copy so rebuilding from ESM cannot fall back
+// to Mermaid's bundled version.
+const require = createRequire(import.meta.url)
+const katexDir = fileURLToPath(new URL('../node_modules/katex', import.meta.url))
 const bundle = await rolldown({
   input: fileURLToPath(new URL('./mermaid-frame-entry.mjs', import.meta.url)),
   platform: 'browser',
   moduleTypes: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' },
+  resolve: { alias: { katex: katexDir } },
 })
 let mermaidSource
 try {

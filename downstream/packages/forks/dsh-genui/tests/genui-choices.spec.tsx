@@ -2,6 +2,7 @@
 // `choices`: a decision list. The contract worth pinning is that the trade-off
 // travels WITH the option (that is the reason the node exists — `radio` options
 // are bare strings), and that submitting never claims the work is done.
+import './setup.ts'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

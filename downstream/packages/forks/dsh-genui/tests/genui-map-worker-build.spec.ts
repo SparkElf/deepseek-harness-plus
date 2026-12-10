@@ -1,14 +1,16 @@
 // Real pinned vendor factory with platform spies, not browser/WebGL acceptance.
+import { fileURLToPath } from 'node:url'
 import { readFile, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { resolve, join } from 'node:path'
+import { resolve, join, dirname } from 'node:path'
 import { runInNewContext, Script } from 'node:vm'
 import { afterEach, expect, it } from 'vitest'
 import { adaptMaplibreWorkerFactory, buildMaplibreClassicWorker } from '../tsdown.config.ts'
 import { isOwnedMapWorkerUrl, setOwnedMapWorkerUrl } from '../src/client/map-worker-ownership.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const vendor = await readFile(resolve('node_modules/maplibre-gl/dist/maplibre-gl.mjs'), 'utf8')
-const workerFile = resolve('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs')
+const vendor = await readFile(resolve(PKG_ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl.mjs'), 'utf8')
+const workerFile = resolve(PKG_ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs')
 const fileLocation = { href: 'file:///synthetic/map.html', protocol: 'file:', origin: 'file://' }
 const httpLocation = { href: 'https://synthetic.example/map.html', protocol: 'https:', origin: 'https://synthetic.example' }
 afterEach(() => setOwnedMapWorkerUrl(undefined))

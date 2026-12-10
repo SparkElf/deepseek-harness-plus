@@ -17,11 +17,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { resolve, dirname } from 'node:path'
 import { CHUNK_NAMES } from '../src/bundle-route.ts'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
 
 /** The build output is present (tsdown emits the whole lib/ in one run). */
 const libBuilt = existsSync(resolve(ROOT, 'lib/client.js'))
@@ -68,7 +68,7 @@ const CLIENT_REQUIRE_ALLOWED = new Set([
   'react/jsx-runtime',
   'react-dom',
   'react-dom/client',
-  'cordis',
+  '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives',
 ])

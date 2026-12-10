@@ -3,10 +3,13 @@
  * size. Without min-height:0 a long unbreakable URL grows the grid item
  * past the viewport and clips the composer.
  */
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const css = readFileSync('src/client/layout.css', 'utf8')
+const css = readFileSync(resolve(PKG_ROOT, 'src/client/layout.css'), 'utf8')
 
 describe('layout.css conversation column', () => {
   it('targets the AppFrame center column through the shell-written tag', () => {

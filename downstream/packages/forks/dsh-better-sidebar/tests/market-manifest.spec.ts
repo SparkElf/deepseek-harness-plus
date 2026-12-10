@@ -24,12 +24,12 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { removeTree } from './temp-tree.ts'
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
 
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
   name: string
@@ -140,33 +140,18 @@ describe('DSH community-market manifest compatibility', () => {
     expect(pkg.version).toMatch(EXACT_SEMVER)
   })
 
-  it('keeps every DSH peer a floating range the host runtime can satisfy', () => {
-    // DSH 0.1.7-rc.1 added a startup compatibility preflight
-    // (packages/boot/app-boot/src/plugin-compatibility.ts): for every peer
-    // named `@deepseek-ai/dsh` or `@deepseek-ai/dsh-*`, the host evaluates
-    // `semver.satisfies(runtimeVersion, range, { includePrerelease: true })`
-    // and DISABLES the whole profile row when it fails — one stderr line in a
-    // log nobody reads, no dialog, and `peerDependenciesMeta.optional` grants
-    // no exemption. An exact pin (the style devDependencies use) or a
-    // comparator carrying no prerelease (`^0.2.0`) would therefore make the
-    // plugin silently stop loading, so the published ranges must stay carets
-    // on the baseline tuple. `pnpm peers check` cannot see this: it validates
-    // the resolved dev tree, not the range shape a host will read.
-    //
-    // A caret NEVER spans a minor bump, even with `includePrerelease` on:
-    // `^0.1.7-rc.1` expands to `>=0.1.7-rc.1 <0.2.0-0`, so it rejects
-    // `0.2.0-rc.2` (measured: false) and a 0.2.0 host would disable the row
-    // instead of loading the plugin. The support line therefore moves WITH the
-    // baseline and is never widened to "cover both lines". (An explicit
-    // comparator behaves differently — `>=0.1.1-rc.2 <0.2.0` does admit
-    // `0.2.0-rc.2`, because only carets get the `-0` upper bound — which is why
-    // the assertion below pins the baseline tuple instead of accepting any
-    // caret that looks plausible.)
+  it('pins every DSH peer to the workspace generation the release expands', () => {
+    // The monorepo publishes each peer expanded to the exact paired base version
+    // (release/families validatePackedManifest owns that expansion); workspace:* is
+    // the source form that keeps every peer on the one runtime generation it ships
+    // with. The host startup preflight reads the PACKED range, not this source form,
+    // so the floating-range concern lives in the release expansion and engines.dsh
+    // window rather than a hand-maintained npm caret here.
     const peers = pkg.peerDependencies ?? {}
     const dshPeers = Object.keys(peers).filter(name => name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-'))
     expect(dshPeers.length).toBeGreaterThan(10)
     for (const name of dshPeers) {
-      expect(peers[name], name).toMatch(/^\^0\.2\.2-rc\.2$/)
+      expect(peers[name], name).toBe('workspace:*')
     }
   })
 })

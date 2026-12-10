@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The streaming placeholder must look like the component that is arriving:
 // same family shape, and the real title as soon as it has arrived.
+import './setup.ts'
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'

@@ -1,6 +1,8 @@
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /**
  * iOS Safari / WKWebView 在 container-type 尺寸容器内会把 overflow 滚动层
@@ -8,7 +10,7 @@ import { describe, expect, it } from 'vitest'
  * 却不绘制（issue #442 的 table 空白）。这里在源码层钉住移动端兜底：
  * 不再让消息块成为尺寸容器，也不让 table 依赖横向滚动层。
  */
-const css = (): string => readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+const css = (): string => readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
 
 describe('iOS mobile container fallback (issue #442)', () => {
   it('drops the size container and entrance transform on iOS', () => {

@@ -1,10 +1,15 @@
+// @vitest-environment jsdom
+import './setup.ts'
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
 import css from '../src/client/blocks/gallery.module.css'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const source = readFileSync('src/client/blocks/gallery.module.css', 'utf8')
+const source = readFileSync(resolve(PKG_ROOT, 'src/client/blocks/gallery.module.css'), 'utf8')
 // jsdom does not evaluate media queries/layout. Parse the real source rules,
 // apply only the tested media branch, and match them against real component markup.
 const style = document.createElement('style')
@@ -80,7 +85,7 @@ describe('gallery control CSS scope (source/DOM contract, not browser layout)', 
     expect(controls.classList.contains(css.carouselControls!)).toBe(true)
     expect(next.classList.contains(css.control!)).toBe(true)
     expect(next.classList.contains(css.carouselControl!)).toBe(true)
-    expect(declarations(controls)).toMatchObject({ position: 'absolute', inset: '0', 'pointer-events': 'none' })
+    expect(declarations(controls)).toMatchObject({ position: 'absolute', inset: '0px', 'pointer-events': 'none' })
     expect(declarations(next)).toMatchObject({ position: 'absolute', top: '50%', transform: 'translateY(-50%)', 'pointer-events': 'auto', right: '8px' })
     expect(declarations(controls, true).display).toBe('none')
     expect(declarations(track)['scroll-snap-type']).toBe('x mandatory')

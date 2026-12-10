@@ -14,7 +14,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
-import { resolve, sep } from 'node:path'
+import { resolve, sep, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { colorAlpha, effectiveTokenValue, tokenValue } from '../src/client/theme.ts'
 
 afterEach(() => {
@@ -96,7 +97,7 @@ describe('effectiveTokenValue', () => {
  * back in as a chunk.
  */
 // jsdom has no file:// import.meta.url; vitest runs from the repo root.
-const ROOT = process.cwd()
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** `color` as a property — never `background-color` / `scrollbar-color` / `-webkit-text-fill-color`. */
 const COLOR_PROPERTY = /(?:^|[;{\s])color\s*:\s*([^;}]+)/g

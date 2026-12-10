@@ -4,6 +4,7 @@
 // (#178). The CONTINUOUS gesture (slider drag) still collapses per control
 // into a single action with the last payload; sliders sharing an action name
 // but not an id stay independent; unmount cancels pending timers.
+import './setup.ts'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

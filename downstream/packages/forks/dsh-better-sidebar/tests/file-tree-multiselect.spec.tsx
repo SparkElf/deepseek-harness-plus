@@ -11,6 +11,7 @@
  * still opens a file / toggles a directory and drops the selection.
  */
 // @vitest-environment jsdom
+import { fileURLToPath } from 'node:url'
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
@@ -19,6 +20,8 @@ import { act } from 'react-dom/test-utils'
 import { FileTree } from '../src/client/FileTree.tsx'
 
 import { setupReactAct } from './test-utils.ts'
+import { resolve, dirname } from 'node:path'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 setupReactAct()
 
 // vitest 4.1.11+ follows the OS locale; pin en-US so the bar's copy is English.
@@ -244,7 +247,7 @@ describe('FileTree multi-selection', () => {
       child.tagName !== 'INPUT' && !(child as HTMLElement).className.includes('_root_'))
     expect(content[content.length - 1]).toBe(bar)
     // jsdom has no layout: the sheet is the evidence for the docking mechanic.
-    const sheet = readFileSync('src/client/sidebar.module.css', 'utf8')
+    const sheet = readFileSync(resolve(PKG_ROOT, 'src/client/sidebar.module.css'), 'utf8')
     const rule = sheet.match(/\.explorerSelectionBar \{([\s\S]*?)\n\}/)?.[1]
     expect(rule, 'the .explorerSelectionBar rule must exist').toBeDefined()
     expect(rule).toContain('position: sticky')

@@ -6,6 +6,7 @@
 // 3) grouped radios record selections locally and a `submit` node collects
 //    ALL groups into ONE [genui-action] (the 交卷 pattern) instead of
 //    per-click round trips.
+import './setup.ts'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

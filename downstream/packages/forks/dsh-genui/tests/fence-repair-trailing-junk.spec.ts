@@ -10,6 +10,7 @@
 // Tier-1 escapes the quotes but its contract is "the WHOLE body must parse",
 // and tier-2 had the same contract, so both refused. Measured on that session's
 // 539 fences: 37 unrenderable before, 22 after this fix (15 rescued).
+import './setup.ts'
 import { describe, expect, it } from 'vitest'
 import { completeFenceJson, repairFenceJson } from '../src/shared/fence-repair.ts'
 import { resolveFence } from '../src/shared/fence-resolve.ts'

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Plot param slider must re-sample the curve live (the v2 headline feature).
+import './setup.ts'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'

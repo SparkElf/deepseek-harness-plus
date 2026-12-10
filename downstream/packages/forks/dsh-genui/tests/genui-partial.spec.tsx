@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Partial genui parsing: while the fence body grows, finished components
 // must extract and render; unfinished tails must drop.
+import './setup.ts'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MarkdownText } from './markdown-labels.tsx'

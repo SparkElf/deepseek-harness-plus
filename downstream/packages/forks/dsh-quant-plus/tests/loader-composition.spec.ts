@@ -5,19 +5,23 @@
  * 模式来自官方 packages/todo/tool-todo/tests/loader-composition.spec.ts
  * （ctx.loader.internal 模块映射 + cordis:include boot）。
  *
- * 运行：cd deepseek-harness && pnpm exec tsx --test ../quant-indicators/tests/loader-composition.spec.ts
+ * 运行：pnpm exec vitest run tests/loader-composition.spec.ts
  */
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { afterEach, test } from 'node:test'
+import { afterEach, test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import * as QuantIndicators from '../src/index.ts'
 
 let root: string | undefined
@@ -35,8 +39,10 @@ async function boot(extraLines: readonly string[] = []): Promise<Context> {
   root = await mkdtemp(join(tmpdir(), 'dsh-quant-loader-'))
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
+    "- name: '@deepseek-ai/dsh-session-projection'",
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
+    "- name: '@deepseek-ai/dsh-tool-registry-native'",
     "- name: 'dsh-quant'",
     ...extraLines,
     '',
@@ -48,8 +54,10 @@ async function boot(extraLines: readonly string[] = []): Promise<Context> {
   await ctx.plugin(Loader)
   ctx.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
+    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
+    ['@deepseek-ai/dsh-tool-registry-native', NativeToolRegistry],
     ['dsh-quant', QuantIndicators],
   ])
   ctx.loader.internal = {
@@ -66,7 +74,7 @@ async function boot(extraLines: readonly string[] = []): Promise<Context> {
 
 test('real Loader composition: 63 tools register and are model-visible', async () => {
   const ctx = await boot()
-  const names = ctx.tools.schemas().map(s => s.name).sort()
+  const names = ctx.tools.getAll().map(s => s.name).sort()
   assert.deepEqual(names, [
     'quant_adx', 'quant_atr', 'quant_attribution', 'quant_backtest', 'quant_backtest_bollinger',
     'quant_backtest_grid', 'quant_backtest_portfolio', 'quant_backtest_rsi', 'quant_bollinger', 'quant_bond', 'quant_cci', 'quant_channel_guide', 'quant_chart', 'quant_data_advice', 'quant_data_annotate', 'quant_data_compare', 'quant_data_guide', 'quant_data_pit', 'quant_data_quality', 'quant_deflated_sharpe', 'quant_drawdown', 'quant_ema', 'quant_execute_sim', 'quant_factor_combine', 'quant_factor_correlation', 'quant_factor_evaluate', 'quant_factor_evaluate_cs', 'quant_factor_neutralize', 'quant_fund', 'quant_ic_decay', 'quant_index_constituents',
@@ -74,32 +82,30 @@ test('real Loader composition: 63 tools register and are model-visible', async (
     'quant_sma', 'quant_strategy_backtest', 'quant_stress_test', 'quant_trade_quality', 'quant_trading_cost', 'quant_var_backtest', 'quant_volatility', 'quant_walk_forward', 'quant_williams_r',
   ])
   // description 带对齐契约（模型视角）
-  const sma = ctx.tools.schemas().find(s => s.name === 'quant_sma')!
+  const sma = ctx.tools.getAll().find(s => s.name === 'quant_sma')!
   assert.match(sma.description, /first window-1 positions are null/)
-  const market = ctx.tools.schemas().find(s => s.name === 'quant_market_fetch')!
+  const market = ctx.tools.getAll().find(s => s.name === 'quant_market_fetch')!
   assert.match(market.description, /free public APIs/)
 })
 
 test('real Loader composition: quant_sma executes through the full pipeline', async () => {
   const ctx = await boot()
-  const result = await ctx.tools.execute({
+  const batch = await ctx.tools.execute({
+    calls: [{ type: 'tool-call', id: 'loader-sma' as ToolCallId, name: 'quant_sma', arguments: JSON.stringify({ values: [1, 2, 3, 4, 5], window: 3 }) }],
     signal: new AbortController().signal,
-    callId: 'loader-sma',
-    name: 'quant_sma',
-    arguments: { values: [1, 2, 3, 4, 5], window: 3 },
   })
+  const result = batch.results[0]!.result
   assert.equal(result.isError, false)
   assert.deepEqual(result.value, { values: [null, null, 2, 3, 4], window: 3 })
 })
 
 test('real Loader composition: invalid args fail through the isError path', async () => {
   const ctx = await boot()
-  const result = await ctx.tools.execute({
+  const batch = await ctx.tools.execute({
+    calls: [{ type: 'tool-call', id: 'loader-bad' as ToolCallId, name: 'quant_sma', arguments: JSON.stringify({ values: [1, 2, 3], window: 0 }) }],
     signal: new AbortController().signal,
-    callId: 'loader-bad',
-    name: 'quant_sma',
-    arguments: { values: [1, 2, 3], window: 0 },
   })
+  const result = batch.results[0]!.result
   assert.equal(result.isError, true)
   assert.match(String(result.error?.message), /positive integer/)
 })
@@ -107,9 +113,9 @@ test('real Loader composition: invalid args fail through the isError path', asyn
 test('real Loader composition: disposal removes the registered tools (HMR-safety)', async () => {
   const ctx = await boot()
   // 63 = 上游 59 + fork 新增 4 个（factor_evaluate_cs / list_strategies / strategy_backtest / index_constituents）
-  assert.equal(ctx.tools.schemas().length, 63)
+  assert.equal(ctx.tools.getAll().length, 63)
   // 模拟 fiber 释放：plugin 的 disposer 由 Loader 持有；这里直接验证 register 的可逆性在
-  // 组合上下文中成立——卸载 loader fiber 后 schemas() 应回到空（tools 层以上被移除）
+  // 组合上下文中成立——卸载 loader fiber 后 getAll() 应回到空（tools 层以上被移除）
   // 注：fiber.dispose 由 afterEach 统一执行；此用例验证注册是可逆 effect
   const disposer = ctx.tools.register((await import('@deepseek-ai/dsh-tools')).defineTool({
     name: 'quant_tmp',
@@ -121,7 +127,7 @@ test('real Loader composition: disposal removes the registered tools (HMR-safety
     },
     async execute() { return 'x' },
   }))
-  assert.equal(ctx.tools.schemas().length, 64)
+  assert.equal(ctx.tools.getAll().length, 64)
   disposer()
-  assert.equal(ctx.tools.schemas().length, 63)
+  assert.equal(ctx.tools.getAll().length, 63)
 })

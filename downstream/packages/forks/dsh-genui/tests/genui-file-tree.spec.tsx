@@ -9,14 +9,17 @@
 //   2. CSS source: `.ftName` must never wrap; `.ftNameBtn` must shrink but
 //      never exceed the row; `.fileTree` must provide a horizontal scroll
 //      path (the same `.tableWrap` pattern) instead of hard-clipping.
+import { fileURLToPath } from 'node:url'
+import './setup.ts'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownText } from './genui-markdown.tsx'
 import { GenuiActionContext } from '../src/client/action-context.ts'
 import { GenuiBlock } from '../src/client/GenuiBlock.tsx'
 import { repairGenuiSpec } from '../src/client/guard.ts'
+const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 afterEach(cleanup)
 
@@ -90,7 +93,7 @@ describe('host isolation contract', () => {
   // block would reach the host's own UI.
   for (const file of ['GenuiBlock.module.css', 'PlotBlock.module.css']) {
     it(`${file} stays scoped to its own classes`, () => {
-      const raw = readFileSync(join(process.cwd(), 'src/client', file), 'utf8')
+      const raw = readFileSync(join(PKG_ROOT, 'src/client', file), 'utf8')
       expect(raw).not.toContain(':global')
       // Keyframe stops (`0%`, `from`, `to`) are not selectors.
       const src = raw.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\}\s*)*\}/g, '')
@@ -116,7 +119,7 @@ describe('host isolation contract', () => {
 })
 
 describe('component design contract (measured defects)', () => {
-  const css = () => readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+  const css = () => readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
 
   it('keeps every control and marker visible in light mode', () => {
     const c = css()
@@ -150,7 +153,7 @@ describe('component design contract (measured defects)', () => {
   })
 
   it('themes mermaid from host tokens, not a stock palette', () => {
-    const core = readFileSync(join(process.cwd(), 'src/client/mermaid-core.ts'), 'utf8')
+    const core = readFileSync(join(PKG_ROOT, 'src/client/mermaid-core.ts'), 'utf8')
     // Stock themes drew grey boxes with sharp corners next to rounded host UI.
     expect(core).toMatch(/theme: 'base'/)
     expect(core).toMatch(/themeVariables: \{/)
@@ -161,7 +164,7 @@ describe('component design contract (measured defects)', () => {
 
 describe('surface elevation contract', () => {
   it('paints tone washes over the surface instead of replacing it (issue #398)', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     // A tone rule that assigns the `background` shorthand resets
     // background-color to transparent, so on a canvas that is not opaque
     // (wallpaper / glass skin) the callout and tone card let the page pattern
@@ -179,7 +182,7 @@ describe('surface elevation contract', () => {
     // The declaration lives on .block/.panel, so without this indirection a
     // skin's :root value is shadowed by our own declaration and silently
     // ignored — the escape hatch must appear in BOTH theme branches.
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     expect(css).toMatch(/--dsl-g-surface: var\(--dsh-genui-surface, var\(--dsw-alias-bg-layer-2,/)
     expect(css).toMatch(/--dsl-g-surface: var\(--dsh-genui-surface, color-mix\(in srgb, var\(--dsw-alias-label-primary\) 4%,/)
   })
@@ -190,7 +193,7 @@ describe('surface elevation contract', () => {
     // raise them, but the DEFAULT must stay exactly what it is today — a
     // variable whose fallback resolved to the host layer would silently turn
     // every table into a panel.
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     const table = /\.tableWrap\s*\{([^}]*)\}/.exec(css)
     expect(table, '.tableWrap rule must exist').not.toBeNull()
     expect(table![1]).toMatch(/background: var\(--dsh-genui-surface-table, transparent\)/)
@@ -201,7 +204,7 @@ describe('surface elevation contract', () => {
   })
 
   it('puts cards on the elevated host layer, not the page layer', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     // Dark theme: page 21,21,23 → layer-1 35,35,36 (only 14 units: "a black
     // box") → layer-2 44,44,46. Cards, stats and callouts must sit on layer-2.
     const card = /^\s*\.card \{([^}]*)\}/m.exec(css)
@@ -216,7 +219,7 @@ describe('surface elevation contract', () => {
   })
 
   it('gives surfaces a visible outline and a lift (light theme has no layers)', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     // Light theme maps every bg layer to white and its border-l1 is 4% black —
     // a card there would be invisible without border-l2 + a shadow, and it
     // must NOT be darkened to compensate (issue #159).
@@ -236,7 +239,7 @@ describe('surface elevation contract', () => {
 })
 
 describe('design-standard contract (research-driven)', () => {
-  const css = () => readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+  const css = () => readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
 
   it('separates adjacent surfaces by the documented minimum', () => {
     // design-reference.md: light surfaces need a >=4% lightness step OR a
@@ -286,7 +289,7 @@ describe('design-standard contract (research-driven)', () => {
 
 describe('bento card layout contract', () => {
   it('lets a card absorb the row height and centre its graphic', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
     // A short card next to a tall one used to pin its content to the top and
     // leave a dead block underneath; the last child must absorb the slack and
     // the graphic shapes must centre inside it.
@@ -309,7 +312,7 @@ describe('GenUI file-tree layout (issue #28)', () => {
   })
 
   it('pins the CSS contract that prevents per-character wrapping', () => {
-    const css = readFileSync(join(process.cwd(), 'src/client/GenuiBlock.module.css'), 'utf8')
+    const css = readFileSync(join(PKG_ROOT, 'src/client/GenuiBlock.module.css'), 'utf8')
 
     const ftName = /\.ftName\s*\{([^}]*)\}/.exec(css)
     expect(ftName, 'ftName rule must exist').not.toBeNull()

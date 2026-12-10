@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Editorial diagram rendering: the `diagram` node renders inline SVG with the
 // editorial constraints (orthogonal paths, semantic tokens, a11y shell).
+import './setup.ts'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { t } from '../src/client/i18n/index.ts'
 import { afterEach, describe, expect, it } from 'vitest'

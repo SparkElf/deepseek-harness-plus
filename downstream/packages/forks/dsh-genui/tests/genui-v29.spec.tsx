@@ -6,6 +6,7 @@
 // 3) table local sorting (asc / desc / reset, numeric-aware);
 // 4) plot series kinds (line default, area polygon, scatter dots);
 // 5) asset prefetch links injected at boot.
+import './setup.ts'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GenuiActionContext } from '../src/client/action-context.ts'

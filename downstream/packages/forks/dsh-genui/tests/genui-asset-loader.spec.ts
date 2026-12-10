@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Asset-bundle loader: URL resolution (rev from the boot graph), memoized
 // script injection, engine handoff, and the failure path.
+import './setup.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { assetUrl, loadGenuiAsset } from '../src/client/asset-loader.ts'
 import { FENCE_MOUNTED_EVENT, prefetchGenuiAssets, prefetchOnFirstFence } from '../src/client/index.tsx'

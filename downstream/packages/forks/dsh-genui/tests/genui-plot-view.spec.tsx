@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Plot view affordances: an accidental zoom used to be a one-way door (the
 // wheel was swallowed unconditionally and nothing showed the new domain).
+import './setup.ts'
 import { cleanup, fireEvent, render, act } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PlotBlock } from '../src/client/PlotBlock.tsx'

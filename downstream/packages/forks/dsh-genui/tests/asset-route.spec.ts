@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Asset route cache contract: content-hash ETag, 304 on a match, immutable when the URL carries ?rev=.
+import './setup.ts'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

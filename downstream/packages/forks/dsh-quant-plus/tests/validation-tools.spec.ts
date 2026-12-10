@@ -2,7 +2,9 @@
  * factor-corr / deflated-sharpe / stress / sensitivity 手算测试。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { factorCorrelation } from '../src/dsh-ml/factor-corr.ts'
 import { deflatedSharpe } from '../src/dsh-ml/deflated-sharpe.ts'
 import { stressTest } from '../src/dsh-risk/stress.ts'

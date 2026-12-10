@@ -2,7 +2,9 @@
  * quality.ts 手算测试（PIT / 幸存者偏差 / 渠道可靠性 / 总报告）。
  */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, vi } from 'vitest'
+// The plugin-entry transform is heavy under the root gate; node:test ran without a timeout.
+vi.setConfig({ testTimeout: 30_000 })
 import { channelReliability, dataQualityReport, pitCheck, survivorshipCheck } from '../src/dsh-data/quality.ts'
 
 test('pitCheck: 平滑序列通过，台阶序列检测到断点', () => {
