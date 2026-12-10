@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none">
+  <defs><linearGradient id="ego" x1="36" y1="126" x2="475" y2="387" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#67E8F9"/><stop offset="50%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#4338CA"/></linearGradient></defs>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M167 125.5a131 131 0 1 0 0 262 131 131 0 0 0 0-262Zm136 0a66 131 0 1 0 0 262 66 131 0 0 0 0-262Z" fill="url(#ego)"/>
+  <ellipse cx="441.5" cy="256.5" rx="34" ry="131" fill="url(#ego)"/>
+</svg>

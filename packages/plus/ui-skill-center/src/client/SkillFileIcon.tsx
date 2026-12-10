@@ -1,10 +1,11 @@
 /**
  * One skill's icon: the served package artwork when the host provides one,
- * otherwise the semantic mark. The kind resolver and the gradient logo artwork
- * are shared with the bot scope selector through ui-primitives' SemanticFileIcon
- * source, so the same name wears the same mark on every surface; this wrapper
- * keeps the skill center's own row data attribute and icon ground. A package
- * image that fails to load returns the position to the semantic mark.
+ * then a brand logo when the skill name carries a brand token, otherwise the
+ * semantic mark. The kind resolver and the gradient logo artwork are shared
+ * with the bot scope selector through ui-primitives' SemanticFileIcon source,
+ * so the same name wears the same mark on every surface; this wrapper keeps the
+ * skill center's own row data attribute and icon ground. A package image that
+ * fails to load returns the position to the brand or semantic mark.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillFileIcon
  */
@@ -12,6 +13,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { FileTypeIcon, semanticFileKind, type SemanticFileKind } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SkillCategory } from './categories.ts'
 import { SKILL_LOGO_ARTWORK } from './skill-icon-artwork.ts'
+import { BRAND_ASSETS, skillBrand } from './skill-brand.ts'
 import css from './SkillFileIcon.module.css'
 
 /** The semantic icon kinds a skill row can show; shared with the primitives resolver. */
@@ -64,17 +66,28 @@ export interface SkillFileIconProps {
 
 /**
  * Render the skill's icon in the colored square-icon family.
+ *
+ * Resolution order: the served skill/package artwork, then a brand logo whose
+ * name token matches before any description needle (so a connector skill is never
+ * mistaken for a document badge), then the semantic kind. The brand and semantic
+ * marks both draw on a transparent ground with no outer tile.
  * @param props - name, category, description, edge size, optional accessible name, and optional package artwork.
- * @returns the package artwork or the colored file/logo body on a transparent ground, with no outer tile.
+ * @returns the package artwork, brand logo, or colored file/logo body on a transparent ground.
  */
 export function SkillFileIcon({ name, category, description, size, label, artwork }: SkillFileIconProps): ReactNode {
   const kind = skillFileKind(name, category, description)
+  const brand = skillBrand(name)
   const instanceId = `ski${useId().replace(/[^\w-]/g, '')}`
   const [failedArtwork, setFailedArtwork] = useState<string>()
   const showArtwork = artwork !== undefined && artwork !== '' && artwork !== failedArtwork
+  const brandAsset = brand === undefined ? undefined : BRAND_ASSETS[brand]
   let body: ReactNode
+  let mark: string = kind
   if (showArtwork) {
     body = <img className={css.artwork} src={artwork} width={size} height={size} alt="" onError={() => { setFailedArtwork(artwork) }} />
+  } else if (brandAsset !== undefined) {
+    mark = brand
+    body = <img className={css.artwork} src={brandAsset} width={size} height={size} alt="" />
   } else {
     switch (kind) {
       case 'excel':
@@ -107,8 +120,8 @@ export function SkillFileIcon({ name, category, description, size, label, artwor
   return (
     <span
       className={css.icon}
-      data-skill-file-icon={kind}
-      {...showArtwork ? { 'data-skill-artwork': 'package' } : {}}
+      data-skill-file-icon={mark}
+      {...showArtwork ? { 'data-skill-artwork': 'package' } : brandAsset !== undefined ? { 'data-skill-brand': brand } : {}}
       style={{ width: size, height: size }}
       role={label === undefined ? undefined : 'img'}
       aria-label={label}

@@ -50,6 +50,7 @@
     "skills/pptx/SKILL.md",
     "skills/pptx/icon.svg",
     "skills/data-dashboard/SKILL.md",
+    "skills/data-dashboard/icon.svg",
     "skills/data-dashboard/references/**/*",
     "skills/data-dashboard/scripts/**/*",
     "plugins/**/*",
