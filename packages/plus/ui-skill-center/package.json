@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-client-ui-skill-center",
-  "version": "0.2.9-alpha.148",
+  "version": "0.2.9-alpha.149",
   "description": "Skill center for the dsh web client: browses loaded skills grouped by source, enables or disables model invocation, creates skills, and deletes them into a recoverable trash",
   "publishConfig": {
     "access": "public"
@@ -42,7 +42,8 @@
   "files": [
     "lib/index.js",
     "lib/client.js",
-    "lib/types/**/*.d.ts"
+    "lib/types/**/*.d.ts",
+    "skills/**"
   ],
   "license": "MIT",
   "dependencies": {
@@ -51,7 +52,8 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1",
     "@deepseek-ai/dsh-app-boot": "^0.2.3-alpha.4",
-    "@deepseek-ai/dsh-credentials": "^0.1.6-alpha.1 || ^0.2.2-rc.2"
+    "@deepseek-ai/dsh-credentials": "^0.1.6-alpha.1 || ^0.2.2-rc.2",
+    "@deepseek-ai/dsh-skill": ">=0.2.0-rc.2"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:^",
