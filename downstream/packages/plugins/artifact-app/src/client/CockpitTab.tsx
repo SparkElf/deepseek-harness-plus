@@ -22,7 +22,7 @@ interface TabRecord {
 
 /** What a card can hand back to the composer when "添加到对话" is pressed. */
 export interface CockpitReferenceInput {
-  kind: 'app' | 'template'
+  kind: 'app' | 'template' | 'style'
   id: string
   name: string
   catalog?: string | null
@@ -60,9 +60,22 @@ interface TemplateRow {
   updatedAt?: string
 }
 
+/** One bundled visual style as the host styles route returns it. */
+interface StyleRow {
+  id: string
+  name: string
+  description: string
+  theme: 'dark' | 'light'
+  scenarios: string[]
+  palette: Record<string, string>
+  slots: string[]
+  license: string
+  version: number
+}
+
 interface SelectedCockpit {
-  kind: 'app' | 'template' | 'component'
-  /** Address the render route understands: `<appId>` or `template/<templateId>`. */
+  kind: 'app' | 'template' | 'component' | 'style'
+  /** Address the render route understands: `<appId>`, `template/<templateId>` or `style/<styleId>`. */
   viewerId: string
   name: string
 }
@@ -88,6 +101,14 @@ const readItems = <T,>(payload: unknown): T[] => {
 const versionLabel = (row: { currentVersion?: number; publishedVersion?: number }): string => {
   const version = row.publishedVersion || row.currentVersion || 1
   return 'v' + String(version)
+}
+
+/** Badge class and label per opened asset kind. */
+const KIND_BADGE: Record<SelectedCockpit['kind'], { className: string; label: string }> = {
+  app: { className: 'is-app', label: '应用' },
+  template: { className: 'is-template', label: '模板' },
+  component: { className: 'is-component', label: '组件' },
+  style: { className: 'is-style', label: '风格' },
 }
 
 /**
@@ -263,6 +284,20 @@ const CSS = `
   /* 模板用「蓝 × 红」两个既有 token 混出紫色，不引入新的硬编码色值。 */
   color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #7aaaff) 55%, var(--dsw-alias-state-error-secondary, #f25a5a));
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #7aaaff) 12%, var(--dsw-alias-state-error-secondary, #f25a5a) 10%, transparent);
+}
+.dsh-ac__badge.is-style {
+  /* 风格用「蓝 × 绿」两个既有 token 混出青色，与模板紫区分。 */
+  color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #7aaaff) 55%, var(--dsw-alias-state-success-primary, #22c55e));
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #7aaaff) 12%, var(--dsw-alias-state-success-primary, #22c55e) 10%, transparent);
+}
+.dsh-ac__swatches { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
+.dsh-ac__status + .dsh-ac__swatches { margin-left: 0; }
+.dsh-ac__swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.12));
+  flex: none;
 }
 .dsh-ac__status {
   display: inline-flex;
@@ -466,10 +501,13 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
   const [apps, setApps] = useState<AppRow[]>([])
   const [templates, setTemplates] = useState<TemplateRow[]>([])
   const [components, setComponents] = useState<TemplateRow[]>([])
+  const [styles, setStyles] = useState<StyleRow[]>([])
+  const [defaultStyle, setDefaultStyle] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [templateError, setTemplateError] = useState<string | null>(null)
   const [componentError, setComponentError] = useState<string | null>(null)
+  const [styleError, setStyleError] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [selected, setSelected] = useState<SelectedCockpit | null>(
     meta.cockpitId === undefined
@@ -486,13 +524,14 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
     setError(null)
     setTemplateError(null)
     setComponentError(null)
+    setStyleError(null)
     const fetchList = (url: string) => fetch(tabUrl(url), { headers: { accept: 'application/json' } })
       .then(async (response) => {
         const payload = await response.json() as { items?: TemplateRow[]; error?: string }
         if (!response.ok) throw new Error(payload.error ?? 'HTTP ' + String(response.status))
         return readItems<TemplateRow>(payload)
       })
-    const [appsResult, templatesResult, componentsResult] = await Promise.allSettled([
+    const [appsResult, templatesResult, componentsResult, stylesResult] = await Promise.allSettled([
       fetch(tabUrl('/dsh-artifact-app/apps?pageSize=50'), { headers: { accept: 'application/json' } })
         .then(async (response) => {
           const payload = await response.json() as { items?: AppRow[]; error?: string }
@@ -501,6 +540,12 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
         }),
       fetchList('/dsh-artifact-app/templates'),
       fetchList('/dsh-artifact-app/templates?appType=COMPONENT'),
+      fetch(tabUrl('/dsh-artifact-app/styles'), { headers: { accept: 'application/json' } })
+        .then(async (response) => {
+          const payload = await response.json() as { items?: StyleRow[]; defaultStyle?: string; error?: string }
+          if (!response.ok) throw new Error(payload.error ?? 'HTTP ' + String(response.status))
+          return { items: payload.items ?? [], defaultStyle: payload.defaultStyle ?? '' }
+        }),
     ])
     if (appsResult.status === 'fulfilled') setApps(appsResult.value)
     else setError(appsResult.reason instanceof Error ? appsResult.reason.message : String(appsResult.reason))
@@ -508,6 +553,10 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
     else setTemplateError(templatesResult.reason instanceof Error ? templatesResult.reason.message : String(templatesResult.reason))
     if (componentsResult.status === 'fulfilled') setComponents(componentsResult.value)
     else setComponentError(componentsResult.reason instanceof Error ? componentsResult.reason.message : String(componentsResult.reason))
+    if (stylesResult.status === 'fulfilled') {
+      setStyles(stylesResult.value.items)
+      setDefaultStyle(stylesResult.value.defaultStyle)
+    } else setStyleError(stylesResult.reason instanceof Error ? stylesResult.reason.message : String(stylesResult.reason))
     setLoading(false)
   }, [])
 
@@ -534,6 +583,9 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
     [apps, templates, components],
   )
 
+  /** 目录后缀单独求值，避免在 view 三元分支里再嵌三元。 */
+  const catalogSuffix = catalogs.length > 0 ? ' · ' + catalogs.join(' / ') : ''
+
   const openApp = (app: AppRow): void => setSelected({ kind: 'app', viewerId: app.id, name: app.name })
   const openTemplate = (template: TemplateRow): void => setSelected({
     kind: 'template',
@@ -544,6 +596,11 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
     kind: 'component',
     viewerId: 'template/' + component.id,
     name: component.name,
+  })
+  const openStyle = (style: StyleRow): void => setSelected({
+    kind: 'style',
+    viewerId: 'style/' + style.id,
+    name: style.name,
   })
 
   const addToConversation = (item: CockpitReferenceInput): void => {
@@ -628,9 +685,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
         <div className="dsh-ac-viewer">
           <div className="dsh-ac-viewer__head">
             <button type="button" className="dsh-ac-viewer__back" onClick={() => setSelected(null)}>← 列表</button>
-            <span className={`dsh-ac__badge ${selected.kind === 'component' ? 'is-component' : selected.kind === 'template' ? 'is-template' : 'is-app'}`}>
-              {selected.kind === 'component' ? '组件' : selected.kind === 'template' ? '模板' : '应用'}
-            </span>
+            <span className={'dsh-ac__badge ' + KIND_BADGE[selected.kind].className}>{KIND_BADGE[selected.kind].label}</span>
             <div className="dsh-ac-viewer__title">{selected.name}</div>
             <button
               type="button"
@@ -696,7 +751,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
             <CockpitViewer artifactId={selected.viewerId} reloadToken={reloadToken} />
           </div>
         </div>
-        {exportOpen ? (
+        {exportOpen && (
           <div className="dsh-ac__dialog-mask" data-export-dialog role="dialog" aria-modal="true" aria-label="导出驾驶舱">
             <div className="dsh-ac__dialog">
               <div className="dsh-ac__dialog-head">
@@ -735,7 +790,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
               </div>
             </div>
           </div>
-        ) : null}
+        )}
         {notice !== '' ? <div className="dsh-ac__toast" role="status">{notice}</div> : null}
         {shareTarget !== null ? <CockpitShareDialog cockpit={shareTarget} onClose={() => setShareTarget(null)} /> : null}
       </div>
@@ -758,8 +813,8 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
           <div className="dsh-ac__sub">
             {view === 'internal'
               ? <>
-                  {apps.length} 个应用 · {templates.length} 个模板 · {components.length} 个组件
-                  {catalogs.length > 0 ? ' · ' + catalogs.join(' / ') : ''}
+                  {apps.length} 个应用 · {styles.length} 个风格 · {templates.length} 个模板 · {components.length} 个组件
+                  {catalogSuffix}
                 </>
               : '外部注册表 · 新窗口打开 · M1'}
           </div>
@@ -798,18 +853,20 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
         >外部驾驶舱</button>
       </div>
 
-      {view === 'external' ? <ExternalCockpitPanel reloadToken={externalReload} /> : (
+      {view === 'external' && <ExternalCockpitPanel reloadToken={externalReload} />}
+      {view === 'internal' && (
       <div className="dsh-ac__body">
         {loading ? <div className="dsh-ac__state">正在加载驾驶舱资产…</div> : null}
         {error !== null ? <div className="dsh-ac__error" role="alert">{error}</div> : null}
 
-        {!loading && error === null ? (
+        {!loading && error === null && (
           <section className="dsh-ac__section">
             <div className="dsh-ac__section-head">
               <span>应用</span>
               <span className="dsh-ac__count">{apps.length}</span>
             </div>
-            {apps.length === 0 ? <div className="dsh-ac__state">暂无驾驶舱应用</div> : (
+            {apps.length === 0 && <div className="dsh-ac__state">暂无驾驶舱应用</div>}
+            {apps.length > 0 && (
               <div className="dsh-ac__list">
                 {apps.map((app) => (
                   <article
@@ -857,9 +914,64 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
               </div>
             )}
           </section>
-        ) : null}
+        )}
 
-        {!loading ? (
+        {!loading && (
+          <section className="dsh-ac__section">
+            <div className="dsh-ac__section-head">
+              <span>风格模板</span>
+              <span className="dsh-ac__count">{styles.length}</span>
+            </div>
+            {styleError !== null ? <div className="dsh-ac__error" role="alert">风格模板加载失败：{styleError}</div> : null}
+            {styleError === null && styles.length === 0 ? <div className="dsh-ac__state">暂无风格模板</div> : null}
+            {styles.length > 0 && (
+              <div className="dsh-ac__list">
+                {styles.map((style) => (
+                  <article
+                    key={style.id}
+                    className="dsh-ac__card"
+                    data-style-id={style.id}
+                    tabIndex={0}
+                    onClick={() => openStyle(style)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStyle(style) }
+                    }}
+                  >
+                    <div className="dsh-ac__card-top">
+                      <span className="dsh-ac__badge is-style">风格</span>
+                      {style.id === defaultStyle ? <span className="dsh-ac__status is-published">默认</span> : null}
+                      <span className="dsh-ac__swatches" aria-hidden="true">
+                        {['bg', 'accent', 'accent2'].map((key) => (
+                          <span key={key} className="dsh-ac__swatch" style={{ background: style.palette[key] ?? 'transparent' }} />
+                        ))}
+                      </span>
+                    </div>
+                    <h3 className="dsh-ac__card-title" title={style.name}>{style.name}</h3>
+                    <p className="dsh-ac__card-desc">{style.description}</p>
+                    <div className="dsh-ac__meta">
+                      <span>{style.theme === 'light' ? '浅色' : '深色'}</span>
+                      <span className="dot" />
+                      <span>{style.scenarios.join(' / ')}</span>
+                      <span className="dot" />
+                      <span>{style.license}</span>
+                    </div>
+                    <div className="dsh-ac__actions" onClick={(event) => event.stopPropagation()}>
+                      <button type="button" className="dsh-ac__btn is-primary" data-action="view" onClick={() => openStyle(style)}>查看</button>
+                      <button
+                        type="button"
+                        className="dsh-ac__btn"
+                        data-action="insert"
+                        onClick={() => addToConversation({ kind: 'style', id: style.id, name: style.name })}
+                      >添加到对话</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {!loading && (
           <section className="dsh-ac__section">
             <div className="dsh-ac__section-head">
               <span>模板</span>
@@ -867,7 +979,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
             </div>
             {templateError !== null ? <div className="dsh-ac__error" role="alert">模板加载失败：{templateError}</div> : null}
             {templateError === null && templates.length === 0 ? <div className="dsh-ac__state">暂无驾驶舱模板</div> : null}
-            {templates.length > 0 ? (
+            {templates.length > 0 && (
               <div className="dsh-ac__list">
                 {templates.map((template) => {
                   const slots = template.contract?.slots ?? []
@@ -908,11 +1020,11 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
                   )
                 })}
               </div>
-            ) : null}
+            )}
           </section>
-        ) : null}
+        )}
 
-        {!loading ? (
+        {!loading && (
           <section className="dsh-ac__section">
             <div className="dsh-ac__section-head">
               <span>组件</span>
@@ -920,7 +1032,7 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
             </div>
             {componentError !== null ? <div className="dsh-ac__error" role="alert">组件加载失败：{componentError}</div> : null}
             {componentError === null && components.length === 0 ? <div className="dsh-ac__state">暂无组件参考</div> : null}
-            {components.length > 0 ? (
+            {components.length > 0 && (
               <div className="dsh-ac__list">
                 {components.map((component) => {
                   const tags = Array.isArray((component.contract as { tags?: unknown } | null)?.tags)
@@ -955,9 +1067,9 @@ export function CockpitTab({ tab, scope, insertArtifactReference }: CockpitTabPr
                   )
                 })}
               </div>
-            ) : null}
+            )}
           </section>
-        ) : null}
+        )}
       </div>
       )}
       {notice !== '' ? <div className="dsh-ac__toast" role="status">{notice}</div> : null}

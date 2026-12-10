@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-cockpit-style-template-library.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-cockpit-style-template-library.md
+/agent-note-cockpit-style-template-library-and-document-declared-theme:
+  en: 7f362c9861e418ac
+  zh: e2d0609e18c8ce76
+/agent-note-cockpit-style-template-library-and-document-declared-theme/problem:
+  en: ea2f46337b8d2b37
+  zh: 75d6e08985c4171e
+/agent-note-cockpit-style-template-library-and-document-declared-theme/decision:
+  en: 8c4bf98f57ca4050
+  zh: 1944792b31500f54
+/agent-note-cockpit-style-template-library-and-document-declared-theme/alternatives-considered:
+  en: 51f63c0412e66038
+  zh: e96d84264f23cd94
+/agent-note-cockpit-style-template-library-and-document-declared-theme/consequences:
+  en: 4a7137bae7161f07
+  zh: 59d5cf545d779d83
+/agent-note-cockpit-style-template-library-and-document-declared-theme/related:
+  en: 39b3283c6174c812
+  zh: 9f78f80bfe211b4e

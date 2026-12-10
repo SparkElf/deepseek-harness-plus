@@ -3,17 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/artifact-app/README.md
 /sparkelf-dsh-artifact-app:
-  en: 50724fa15656f2bb
-  zh: 12510750359e3255
+  en: 89189899d03c2d15
+  zh: fa820ab6549c0e62
 /sparkelf-dsh-artifact-app/composition:
-  en: 342319274ba01262
-  zh: 6c047fcec9901315
+  en: fa2e78a18482b457
+  zh: 2c62f0772102632f
 /sparkelf-dsh-artifact-app/tools:
-  en: 2fb7cdd0fcc86afc
-  zh: 78f5337e2ab6dd36
+  en: c989902767f22d89
+  zh: 33a5c4c35672a056
+/sparkelf-dsh-artifact-app/style-template-library:
+  en: d1f2a53d1687544d
+  zh: 67494ac11cfa057f
 /sparkelf-dsh-artifact-app/client:
-  en: 54a35e277ff27f24
-  zh: 366c52d9dac4c91b
+  en: f88a131de5446d89
+  zh: 5cac292b6ecec7db
 /sparkelf-dsh-artifact-app/external-cockpits-m1:
   en: d098ac0647fdec60
   zh: b3a87b6a19dac1a0
