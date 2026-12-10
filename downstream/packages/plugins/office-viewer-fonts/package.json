@@ -39,7 +39,7 @@
   "scripts": {
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown && chmod -R a+rX lib",
     "prepack": "pnpm run build",
-    "prepublishOnly": "node ../../scripts/prepublish-guard.mjs"
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

@@ -14,8 +14,8 @@
  * would reintroduce the side effect that emptied `lib` in the first place.
  *
  * Usage:
- *   node scripts/verify-package-main.mjs --tarball <file.tgz>
- *   node scripts/verify-package-main.mjs --dir <package directory>   (packs with --ignore-scripts)
+ *   node scripts/release/plugins/verify-package-main.mjs --tarball <file.tgz>
+ *   node scripts/release/plugins/verify-package-main.mjs --dir <package directory>   (packs with --ignore-scripts)
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'

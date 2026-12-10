@@ -17,7 +17,7 @@
  * effect (`rm -rf lib`) that produced the incident this guards against.
  *
  * Usage:
- *   node scripts/publish-package.mjs --dir packages/dataops-managed [--tag latest]
+ *   node scripts/release/plugins/publish-package.mjs --dir downstream/packages/plugins/dataops-managed [--tag latest]
  *                                   [--access public] [--dry-run]
  */
 import { execFileSync } from 'node:child_process'

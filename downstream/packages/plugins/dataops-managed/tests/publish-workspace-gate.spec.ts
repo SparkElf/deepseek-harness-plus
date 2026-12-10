@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { rewriteTarballWorkspace } from '../../../../../scripts/publish-package.mjs'
+import { rewriteTarballWorkspace } from '../../../../../scripts/release/plugins/publish-package.mjs'
 import {
   assertNoWorkspaceProtocol,
   assertTarballNoWorkspace,
@@ -12,9 +12,9 @@ import {
   resolveWorkspaceManifest,
   resolveWorkspaceSpec,
   workspaceSpecs,
-} from '../../../../../scripts/workspace-protocol.mjs'
+} from '../../../../../scripts/release/plugins/workspace-protocol.mjs'
 
-const scriptsRoot = fileURLToPath(new URL('../../../../../scripts', import.meta.url))
+const scriptsRoot = fileURLToPath(new URL('../../../../../scripts/release/plugins', import.meta.url))
 const roots: string[] = []
 
 afterEach(() => {
@@ -44,14 +44,16 @@ function putJson(path: string, value: unknown): void {
  */
 function monorepo(appDependencies?: Record<string, string>): { root: string; app: string; lib: string } {
   const root = scratch()
-  put(join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n")
-  const lib = join(root, 'packages', 'demo-lib')
+  // The monorepo gate scans the nested workspace globs (packages/<group>/<pkg>),
+  // so the synthetic repo nests its demo packages one group level deep.
+  put(join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*/*'\n")
+  const lib = join(root, 'packages', 'demo', 'demo-lib')
   putJson(join(lib, 'package.json'), { name: '@sparkelf/demo-lib', version: '1.2.3', main: './lib/index.js', files: ['lib/index.js'] })
   put(join(lib, 'lib', 'index.js'), 'export {}\n')
-  const peer = join(root, 'packages', 'demo-peer')
+  const peer = join(root, 'packages', 'demo', 'demo-peer')
   putJson(join(peer, 'package.json'), { name: '@sparkelf/demo-peer', version: '2.0.0', main: './lib/index.js', files: ['lib/index.js'] })
   put(join(peer, 'lib', 'index.js'), 'export {}\n')
-  const app = join(root, 'packages', 'demo-app')
+  const app = join(root, 'packages', 'demo', 'demo-app')
   putJson(join(app, 'package.json'), {
     name: '@sparkelf/demo-app',
     version: '0.5.4',

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { requiredEntryFiles, verifyTarball } from '../../../../../scripts/verify-package-main.mjs'
+import { requiredEntryFiles, verifyTarball } from '../../../../../scripts/release/plugins/verify-package-main.mjs'
 
 const roots: string[] = []
 

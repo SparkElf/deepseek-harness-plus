@@ -3,7 +3,7 @@
  *
  * `prepublishOnly` runs before `prepack`, so it cannot inspect the tarball: the artifact does
  * not exist yet. What it can do is make the unsupported path loud. Publishing these packages
- * goes through `scripts/publish-package.mjs`, which packs, verifies the tarball carries every
+ * goes through `scripts/release/plugins/publish-package.mjs`, which packs, verifies the tarball carries every
  * declared entry file, resolves any `workspace:` dependency to a concrete version, then
  * publishes the verified tarball.
  *
@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import { workspaceSpecs } from './workspace-protocol.mjs'
 
 if (process.env.DSH_PUBLISH_GATE !== '1') {
-  console.error('prepublish-guard: publish through `pnpm run publish:package -- --dir <package>`;')
+  console.error('prepublish-guard: publish through `pnpm run publish:plugin -- --dir <package>`;')
   console.error('prepublish-guard: it verifies the packed tarball carries every package.json entry file before publishing.')
   process.exit(1)
 }
@@ -31,7 +31,7 @@ if (!userAgent.startsWith('pnpm/')) {
   if (specs.length > 0) {
     console.error('prepublish-guard: package.json declares workspace: specs (' + specs.map(entry => entry.name + ' ' + entry.spec).join(', ') + ');')
     console.error('prepublish-guard: npm publish ships them unconverted and consumers fail with ERR_PNPM_WORKSPACE_PKG_NOT_FOUND.')
-    console.error('prepublish-guard: publish through `pnpm run publish:package -- --dir <package>` instead.')
+    console.error('prepublish-guard: publish through `pnpm run publish:plugin -- --dir <package>` instead.')
     process.exit(1)
   }
 }

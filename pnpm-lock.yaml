@@ -2296,7 +2296,7 @@ importers:
         specifier: '>=0.2.1-rc.2'
         version: 0.2.1-rc.5(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-scope@0.2.1-rc.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-session-projection@0.2.1-rc.5(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-system-prompt@0.2.1-rc.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-scope@0.2.1-rc.2(@deepseek-ai/cordis@4.0.5)))(@deepseek-ai/dsh-typert-protocol@0.2.1-rc.5(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-util-values@0.2.1-rc.5(@deepseek-ai/cordis@4.0.5))
       '@sparkelf/dsh-workbench-vault':
-        specifier: ^0.1.2
+        specifier: workspace:*
         version: link:../workbench-vault
       react-icons:
         specifier: ^5.5.0
@@ -3227,7 +3227,7 @@ importers:
         specifier: link:../../../../vendor/schemastery
         version: link:../../../../vendor/schemastery
       '@sparkelf/dsh-workbench-vault':
-        specifier: ^0.1.2
+        specifier: workspace:*
         version: link:../workbench-vault
       '@xterm/addon-fit':
         specifier: 0.11.0

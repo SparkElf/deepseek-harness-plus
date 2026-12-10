@@ -13,7 +13,7 @@
  * manifest that still carries the protocol after resolution.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** Every manifest field whose specs npm ships to consumers or resolves at install time. */
@@ -64,14 +64,29 @@ export function assertNoWorkspaceProtocol(manifest, label) {
  * @returns package name to version.
  */
 export function workspaceVersions(repoRoot) {
-  const packagesRoot = resolve(repoRoot, 'packages')
+  // The monorepo nests packages by group (packages/<group>/<pkg>) and keeps the
+  // SparkElf plugins/forks under downstream/packages/*/*, plus vendor/apps/patches.
+  // Scan every workspace glob pnpm-workspace.yaml declares so a workspace: spec
+  // resolves to the linked package's source version wherever it lives.
+  const globs = [
+    'packages/*/*/package.json',
+    'downstream/packages/*/*/package.json',
+    'vendor/*/package.json',
+    'vendor/im/*/package.json',
+    'apps/*/package.json',
+    'patches/npm/*/package.json',
+    'native/system/package.json',
+    'native/system/packages/*/package.json',
+  ]
   const versions = new Map()
-  for (const entry of readdirSync(packagesRoot)) {
-    const manifestPath = join(packagesRoot, entry, 'package.json')
-    if (!existsSync(manifestPath)) continue
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-    if (typeof manifest.name === 'string' && typeof manifest.version === 'string') {
-      versions.set(manifest.name, manifest.version)
+  for (const pattern of globs) {
+    for (const rel of globSync(pattern, { cwd: repoRoot })) {
+      const manifestPath = resolve(repoRoot, rel)
+      if (!existsSync(manifestPath)) continue
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+      if (typeof manifest.name === 'string' && typeof manifest.version === 'string') {
+        versions.set(manifest.name, manifest.version)
+      }
     }
   }
   return versions
