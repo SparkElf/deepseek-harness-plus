@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for mcp-external-integration.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/user/guide/mcp-external-integration.md
+/connect-an-external-ai-client-to-wanxiang-mcp:
+  en: 8f4244751699d13d
+  zh: e5942ab0ddd19c96
+/connect-an-external-ai-client-to-wanxiang-mcp/what-you-need:
+  en: 36f6c72ca3c8f864
+  zh: de6e18e5b0c566b3
+/connect-an-external-ai-client-to-wanxiang-mcp/get-a-token-the-auth-center-chain:
+  en: b649a287aa937d1b
+  zh: 77b5bf6a2cc49015
+/connect-an-external-ai-client-to-wanxiang-mcp/configure-your-client:
+  en: 1d0e393c12a7ae93
+  zh: 0f0f2e43479127ea
+/connect-an-external-ai-client-to-wanxiang-mcp/call-the-servers-directly-curl:
+  en: 0cf70fe9721c8344
+  zh: 7a336d0ea1e65533
+/connect-an-external-ai-client-to-wanxiang-mcp/knowledge-mcp-tools:
+  en: 4567a1da7508e363
+  zh: 495a5b032250230a
+/connect-an-external-ai-client-to-wanxiang-mcp/knowledge-mcp-tools/scope-rules:
+  en: fd03133503b58194
+  zh: 907f9befca9198ef
+/connect-an-external-ai-client-to-wanxiang-mcp/data-query-mcp-tools:
+  en: ef9be70af8ae57e7
+  zh: 8fe07fe9c13b0e5b
+/connect-an-external-ai-client-to-wanxiang-mcp/errors-and-refusal-codes:
+  en: 2f51db9ef1db5801
+  zh: b0c5fd353a36c342
+/connect-an-external-ai-client-to-wanxiang-mcp/token-expiry-and-revocation:
+  en: 8b5e0bf5620c1a96
+  zh: 47ecec1da99813e9
+/connect-an-external-ai-client-to-wanxiang-mcp/verification-note:
+  en: 333e83e3dec54717
+  zh: c8f5aded062d45bb

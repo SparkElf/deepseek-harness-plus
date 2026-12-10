@@ -170,6 +170,14 @@ const homeAndGuide = pairedPages([
     section: { root: '集成', en: 'Integrations' },
     order: 1,
   },
+  {
+    source: 'docs/user/guide/mcp-external-integration.md',
+    route: 'guide/mcp-external-integration.md',
+    label: { root: '外部 AI 接入万相 MCP', en: 'Connect external AI to Wanxiang MCP' },
+    sidebar: { root: 'zh-guide', en: 'en-guide' },
+    section: { root: '集成', en: 'Integrations' },
+    order: 2,
+  },
 ])
 
 const develop = pairedPages([

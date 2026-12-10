@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-mcp-unified-entry-auth-center.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-11-mcp-unified-entry-auth-center.md
+/agent-note-mcp-external-exposure-uses-the-backend-unified-entry-and-the-auth-center-token:
+  en: 6f121600e2d61d58
+  zh: de1ff848508594c4
+/agent-note-mcp-external-exposure-uses-the-backend-unified-entry-and-the-auth-center-token/problem:
+  en: bc5630a92e8e63bf
+  zh: 595108be58331699
+/agent-note-mcp-external-exposure-uses-the-backend-unified-entry-and-the-auth-center-token/proposal:
+  en: 46ab130b6f57103f
+  zh: 4368b23dda24aab4
+/agent-note-mcp-external-exposure-uses-the-backend-unified-entry-and-the-auth-center-token/alternatives-considered:
+  en: b3f7fef6b9dd9ed1
+  zh: 055aa3355a01254c
+/agent-note-mcp-external-exposure-uses-the-backend-unified-entry-and-the-auth-center-token/acceptance-criteria:
+  en: 346d6ac11745e9c5
+  zh: 5d3cecea6f492b52
+/agent-note-mcp-external-exposure-uses-the-backend-unified-entry-and-the-auth-center-token/risks:
+  en: 947781da2dbc3cfb
+  zh: 7b17f774489c8dd5
