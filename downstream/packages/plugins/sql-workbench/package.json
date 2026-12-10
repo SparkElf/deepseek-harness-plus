@@ -24,9 +24,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && tsdown",
+    "build": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc-compat -p tsconfig.build.json && tsdown",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc-compat --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "playwright test"
   },

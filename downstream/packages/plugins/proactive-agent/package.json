@@ -29,7 +29,7 @@
     }
   },
   "scripts": {
-    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
     "test": "vitest run",
     "prepack": "pnpm run build",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs"

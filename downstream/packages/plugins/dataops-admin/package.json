@@ -29,7 +29,7 @@
     "scripts/lib/*.mjs"
   ],
   "scripts": {
-    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
     "bundle": "tsdown",
     "prepack": "pnpm run build",
     "test": "vitest run"

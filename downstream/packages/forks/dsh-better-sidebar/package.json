@@ -80,10 +80,10 @@
     "locale/*.json"
   ],
   "scripts": {
-    "build": "node scripts/build-mermaid-frame-asset.mjs && node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && tsdown",
+    "build": "node scripts/build-mermaid-frame-asset.mjs && node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc-compat -p tsconfig.build.json && tsdown",
     "build:asset": "node scripts/build-mermaid-frame-asset.mjs",
     "prepublishOnly": "pnpm build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc-compat --noEmit",
     "bundle": "node scripts/build-mermaid-frame-asset.mjs && tsdown",
     "watch": "node scripts/build-mermaid-frame-asset.mjs && tsdown --watch",
     "test": "vitest run",

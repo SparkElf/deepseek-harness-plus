@@ -83,7 +83,7 @@ const resolved = dirs.map(d => path.resolve(root, d))
 // 先刷新 lib/types（tsdown 的构建入口），确保 bake 反映当前源码而非陈旧 tsc 产物。
 const tsc = spawnSync('pnpm', ['exec', 'tsc-compat', '-b', ...resolved], { cwd: root, env, stdio: 'inherit' })
 if (tsc.status !== 0) {
-  console.error('[rebuild-client] FAIL tsc -b（lib/types 刷新失败）')
+  console.error('[rebuild-client] FAIL tsc-compat -b（lib/types 刷新失败）')
   process.exit(1)
 }
 
