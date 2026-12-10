@@ -2,7 +2,7 @@
 
 **人话说明**：我在不同会话里反复提同一件事、同一要求或类似疑问时，它替我看出来这是个模式，把一份能拍板的提案备好，等我回归或晨间简报时一并给我；模式不成立或我已自己处理过，就不打扰。
 
-> 内部名：重复提及发现（repeat-mention） · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/09-pattern-discovery/A1-repeat-mention.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §13 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。v8 元类新增件（A 模式发现）；编号 A1 不占 1–26 序列。
+> 内部名：重复提及发现（repeat-mention） · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/09-pattern-discovery/A1-repeat-mention.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；元类=§四 4.2 措施层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。v8 元类新增件（A 模式发现）；编号 A1 不占 1–26 序列。
 
 ## 启用开关（默认）
 

@@ -2,7 +2,7 @@
 
 **人话说明**：看到我反复卡在同一报错时，轻轻递一条能直接套用的修复建议；用不用我自己定，它绝不动我的工作区；我已解决或集成没接就不出现。
 
-> 内部名：当前工作区卡点帮扶 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/08-in-session/26-workspace-block-help.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 三期 / §8 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：当前工作区卡点帮扶 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/08-in-session/26-workspace-block-help.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；三期=§6.5 P3；插件/连接器依赖=§一 垂直插件层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

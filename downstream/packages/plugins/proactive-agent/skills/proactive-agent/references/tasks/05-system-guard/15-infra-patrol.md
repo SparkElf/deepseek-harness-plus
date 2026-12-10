@@ -2,7 +2,7 @@
 
 **人话说明**：每 10 分钟看一眼服务和磁盘：一切正常就完全安静；越界就交给任务 16 找原因、备好修复方案等我批。
 
-> 内部名：基础设施健康巡检 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/05-system-guard/15-infra-patrol.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §5 现有复用 / §7 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：基础设施健康巡检 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/05-system-guard/15-infra-patrol.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；现有复用=§6.7 融合映射）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

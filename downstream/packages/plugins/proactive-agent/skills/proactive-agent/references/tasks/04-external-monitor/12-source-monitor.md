@@ -2,7 +2,7 @@
 
 **人话说明**：定时抓取我关注的信源，滤掉绝大部分噪音，把相关的几条折进晨间简报；重大异动才单独推；没有新东西就一句话也不说。
 
-> 内部名：关注信源降噪速报 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/04-external-monitor/12-source-monitor.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 二期 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：关注信源降噪速报 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/04-external-monitor/12-source-monitor.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；二期=§6.5 P2）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

@@ -2,7 +2,7 @@
 
 **人话说明**：我长时间没出现，但近期活动和记忆显示我有一条长期主线时，它趁空闲窗替我把低危预工作做好——设计方案、优化方案或联网调研报告——等我回来一次性聚合给我逐件拍板；没有主线证据或空闲窗不成立就不打扰，预工作期间绝不动运行态、绝不发消息、绝不改配置。
 
-> 内部名：主线空闲预工作（mainline-idle-prework） · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/07-longterm-goal/B1-mainline-idle-prework.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §13 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。v8 元类新增件（B 主线守护）；编号 B1 不占 1–26 序列。
+> 内部名：主线空闲预工作（mainline-idle-prework） · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/07-longterm-goal/B1-mainline-idle-prework.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；元类=§四 4.2 措施层）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。v8 元类新增件（B 主线守护）；编号 B1 不占 1–26 序列。
 
 ## 启用开关（默认）
 

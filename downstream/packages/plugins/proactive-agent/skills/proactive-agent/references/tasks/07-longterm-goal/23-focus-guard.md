@@ -2,7 +2,7 @@
 
 **人话说明**：察觉我深夜高强度赶工时自动把非紧急通知静音；冲刺结束后一次性给我摘要；普通时段不出现。
 
-> 内部名：认知负荷与专注护航 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/07-longterm-goal/23-focus-guard.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 免打扰 / §7 二期 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：认知负荷与专注护航 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/07-longterm-goal/23-focus-guard.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；二期=§6.5 P2）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

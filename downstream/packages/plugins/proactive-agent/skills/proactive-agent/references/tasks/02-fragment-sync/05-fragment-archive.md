@@ -2,7 +2,7 @@
 
 **人话说明**：我扔进链接或截图的那一刻它自动归类存好，静悄悄完成只记日志；重复或空内容就跳过。
 
-> 内部名：碎片输入自动归档 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/02-fragment-sync/05-fragment-archive.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 二期 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：碎片输入自动归档 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/02-fragment-sync/05-fragment-archive.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；二期=§6.5 P2）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

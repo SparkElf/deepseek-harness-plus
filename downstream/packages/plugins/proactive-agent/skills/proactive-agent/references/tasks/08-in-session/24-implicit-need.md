@@ -2,7 +2,7 @@
 
 **人话说明**：我布置任务时它先扫一遍我没明说但强相关的前提和历史教训，动手前最多问两条关键的；我说「直接做」或没有遗漏就直接开工。
 
-> 内部名：隐性需求补全与盲区预警 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/08-in-session/24-implicit-need.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md（§2 / §4 / §7 二期 / §12）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
+> 内部名：隐性需求补全与盲区预警 · 执行产物（中文权威）。proactive-agent 技能 `references/tasks/08-in-session/24-implicit-need.md` （真实技能目录成员，随 @sparkelf/dsh-proactive-agent 发布）。设计合同：仓库 docs/design/proactive-agent.md 与 reports/proactive-agent-final-plan.md（六部分终稿：§二 触发和调度 / §四 决策 / §六 其他·6.1 交付+6.2 护栏；二期=§6.5 P2）。汇总索引：仓库 docs/design/proactive-agent-task-prompts.md。
 
 ## 启用开关（默认）
 

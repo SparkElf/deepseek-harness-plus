@@ -6,6 +6,10 @@
     ".github/review-ownership/README.md",
     "docs/AGENTS.md",
     "docs/cordis-api/inherited.md",
+    "docs/design/proactive-agent-history.md",
+    "docs/design/proactive-agent-task-prompts.md",
+    "docs/design/proactive-agent.md",
+    "docs/design/proactive-agent/references/tasks/",
     "docs/i18n/style-samples.md",
     "docs/i18n/terminology.md",
     "docs/i18n/translation-prompt.md"
