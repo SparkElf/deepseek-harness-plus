@@ -55,7 +55,19 @@ final class BridgeDispatcher {
                 respond(Self.error(id: id, code: BridgeContract.ErrorCodes.invalidParams, message: "reason required"))
                 return
             }
-            withOptionalPort(id, registry.biometricPort, respond) { $0.unlock(reason: reason) }
+            guard let port = registry.biometricPort else {
+                respond(Self.error(id: id, code: BridgeContract.ErrorCodes.unsupported, message: "port not registered"))
+                return
+            }
+            port.unlock(reason: reason) { outcome in
+                switch outcome {
+                case .success(let value):
+                    respond(Self.result(id: id, value: value))
+                case .failure(let failure):
+                    let code = failure is BiometricDeniedError ? BridgeContract.ErrorCodes.denied : BridgeContract.ErrorCodes.internalError
+                    respond(Self.error(id: id, code: code, message: failure.localizedDescription))
+                }
+            }
 
         default:
             respond(Self.error(id: id, code: BridgeContract.ErrorCodes.unsupported, message: "unknown method: \(method)"))

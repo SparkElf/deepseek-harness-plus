@@ -54,9 +54,27 @@
     "NativeBridgeEvent": {
       "type": "object",
       "required": ["event", "payload"],
+      "oneOf": [
+        {
+          "properties": {
+            "event": { "const": "push.event" },
+            "payload": { "$ref": "#/$defs/PushHint" }
+          }
+        },
+        {
+          "properties": {
+            "event": { "const": "network.state" },
+            "payload": { "$ref": "#/$defs/NetworkState" }
+          }
+        }
+      ]
+    },
+    "NetworkState": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
       "properties": {
-        "event": { "enum": ["push.event"] },
-        "payload": { "$ref": "#/$defs/PushHint" }
+        "type": { "enum": ["wifi", "cellular", "offline"] }
       }
     },
     "PushRegistration": {

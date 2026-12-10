@@ -101,9 +101,18 @@ export class BridgeDispatcher {
       const port = this.registry.biometricPort;
       if (port === null) {
         respond(BridgeDispatcher.error(id, BridgeErrorCodes.UNSUPPORTED, 'port not registered'));
-      } else {
-        respond(BridgeDispatcher.result(id, port.unlock(reason)));
+        return;
       }
+      port.unlock(reason, (unlocked: boolean, denied: boolean, errorText: string | null): void => {
+        if (unlocked) {
+          const value: Record<string, Object> = { 'unlocked': true };
+          respond(BridgeDispatcher.result(id, value));
+        } else if (denied) {
+          respond(BridgeDispatcher.error(id, BridgeErrorCodes.DENIED, errorText !== null ? errorText : 'biometric denied'));
+        } else {
+          respond(BridgeDispatcher.error(id, BridgeErrorCodes.INTERNAL, errorText !== null ? errorText : 'biometric unlock failed'));
+        }
+      });
       return;
     }
     respond(BridgeDispatcher.error(id, BridgeErrorCodes.UNSUPPORTED, 'unknown method: ' + method));

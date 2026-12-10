@@ -5,6 +5,9 @@
  * encrypted `blob` payloads stay opaque between the phone Service Worker and
  * desktop plugin.
  * Bridges dial OUT from the local network, so no inbound port is needed.
+ * The push extension reads the outer closed `{kind}` hint to trigger a native
+ * delivery, then strips it before forwarding; the hint never carries session
+ * content and the blob stays opaque.
  * @module @sparkelf/dsh-mobile-bridge-server/server
  */
 
@@ -14,7 +17,9 @@ import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { WebSocket, WebSocketServer, type RawData } from 'ws'
-import { SW_SOURCE, CLIENT_SOURCE, SOCKET_CLIENT_SOURCE, PWA_MANIFEST, PWA_INSTALL_SOURCE } from './phone.ts'
+import { PUSH_REGISTER_PATH, omitPushHint, parsePushRegistration, readPushHint } from '@sparkelf/dsh-mobile-shell-contract'
+import type { PushDeliveryProvider, PushEventKind, PushPlatform } from '@sparkelf/dsh-mobile-shell-contract'
+import { SW_SOURCE, CLIENT_SOURCE, SOCKET_CLIENT_SOURCE, SHELL_GUARD_SOURCE, PWA_MANIFEST, PWA_INSTALL_SOURCE } from './phone.ts'
 import { UserStore, type DeviceRecord } from './store.ts'
 import type { WechatConfig } from './wechat.ts'
 import { generateScheme } from './wechat-scheme.ts'
@@ -33,6 +38,8 @@ export interface BridgeServerOptions {
   mailer?: CodeMailer
   /** WeChat credentials enabling URL Scheme generation for mini-program QRs. */
   wechatScheme?: WechatConfig
+  /** Enabled native push senders keyed by platform; a device on an absent platform stays undelivered. */
+  pushProviders?: Partial<Record<PushPlatform, PushDeliveryProvider>>
 }
 
 const COOKIE = 'mbs'
@@ -108,7 +115,7 @@ p.err{min-height:20px;margin:12px 0 0;color:var(--danger);font-size:13px;line-he
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body>
 <main aria-labelledby="title"><header class="brand"><img src="${DEEPSEEK_LOGO_DATA_URL}" alt="DeepSeek"><span class="product">Harness Mobile</span></header><nav class="preferences" aria-label="显示偏好"><div class="segmented"><button id="langZh" type="button" aria-pressed="true">中文</button><button id="langEn" type="button" aria-pressed="false">EN</button></div><div class="segmented"><button id="themeLight" type="button" aria-pressed="false" data-i18n="light">浅色</button><button id="themeDark" type="button" aria-pressed="true" data-i18n="dark">深色</button></div></nav><div class="intro"><h1 id="title" data-i18n="title">移动连接</h1></div><section class="scanFirst" id="scanFirst"><p data-i18n="scanFirst">请扫描桌面端二维码</p><button id="openScanner" class="scanButton" type="button" data-i18n="openScanner">打开相机扫码</button></section><section id="loginForm" hidden><div class="field"><label for="e" data-i18n="email">邮箱</label><input id="e" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" data-i18n-placeholder="emailPlaceholder"></div><div class="codeRow"><div class="field"><label for="c" data-i18n="code">验证码</label><input id="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" data-i18n-placeholder="codePlaceholder"></div><button id="s" class="ghost" type="button" data-i18n="send">发送</button></div><div class="field"><label for="b" data-i18n="pairingCode">配对码</label><input id="b" autocomplete="off" placeholder="6 位字符" data-i18n-placeholder="pairingPlaceholder"></div><button id="l" type="button" data-i18n="connect">登录并连接</button><p class="err" id="x" role="alert"></p></section></main><section id="scanner" class="scanner" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" hidden><header class="scannerHeader"><h2 id="scannerTitle" data-i18n="scannerTitle">扫描配对二维码</h2><button id="closeScanner" class="scannerClose" type="button" aria-label="关闭相机" data-i18n-aria-label="closeScanner">×</button></header><div class="scannerStage"><video id="scannerVideo" autoplay muted playsinline></video><div id="scannerFrame" class="scannerFrame" aria-hidden="true"><svg id="wasmOutline" class="wasmOutline" aria-hidden="true"><polygon id="wasmOutlinePolygon"></polygon></svg></div></div><p id="scannerStatus" class="scannerStatus" role="status" data-i18n="cameraStarting">正在打开相机</p></section>
-<script src="/bridge/client.js"></script></body></html>`
+<script src="/bridge/shell-guard.js"></script><script src="/bridge/client.js"></script></body></html>`
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json' })
@@ -137,6 +144,12 @@ function cookieToken(req: IncomingMessage): string {
 export interface BridgeServerRuntimeOptions extends BridgeServerOptions {
   /** Pairing login ticket lifetime; defaults to five minutes. */
   ticketTtlMs?: number
+  /**
+   * Idle deadline for relay sockets, closed with 4002 when no frame or pong
+   * arrives in time. Must stay at least twice the largest heartbeat tier plus
+   * margin; the default covers the 60s cellular tier with jitter.
+   */
+  idleTimeoutMs?: number
 }
 
 /** Device fields projected to the authenticated desktop, including live relay state. */
@@ -146,6 +159,9 @@ export interface BridgeDeviceView extends DeviceRecord {
 
 const DEFAULT_SESSION_DAYS = 7
 const MAX_SESSION_DAYS = 365
+
+/** Default idle deadline: 2× the 60s cellular heartbeat ceiling + 30s margin. */
+const DEFAULT_IDLE_TIMEOUT_MS = 150_000
 
 // 桌面桥接请求是保活期限的唯一输入边界；配对票据只保存已验证的整天数。
 function sessionDays(value: unknown): number {
@@ -284,6 +300,8 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
   const externalAuth = options.externalAuth ?? {}
   const mailer = options.mailer
   const ticketTtlMs = options.ticketTtlMs ?? 5 * 60_000
+  const pushProviders = options.pushProviders ?? {}
+  const idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS
   const bridges = new Map<string, WebSocket>()
   const tickets = new Map<string, PairingTicketRecord>()
   const bridgeTickets = new Map<string, string>()
@@ -303,6 +321,37 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
   const notifyDevices = (bridgeId: string): void => {
     const socket = bridges.get(bridgeId)
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ control: 'devices', devices: deviceViews(bridgeId) }))
+  }
+
+  /**
+   * Trigger one native push beside the blind forward. The gateway answer only
+   * affects the stored token (invalid-token drops it through the store owner);
+   * it never blocks or alters the frame path. A device without a registered
+   * token or without an enabled platform provider is silently undelivered —
+   * the foreground WS notify frame still reaches it.
+   */
+  const deliverPush = (deviceId: string, kind: PushEventKind): void => {
+    const device = store.device(deviceId)
+    if (device?.pushToken === undefined || device.pushPlatform === undefined) return
+    const provider = pushProviders[device.pushPlatform]
+    if (provider === undefined) return
+    void provider.deliver({ platform: device.pushPlatform, token: device.pushToken, kind }).then(outcome => {
+      if (outcome === 'invalid-token') store.clearPushToken(deviceId)
+    }).catch(error => {
+      console.error('[mobile-bridge push] delivery failed', error)
+    })
+  }
+
+  /** Arm the idle deadline for one relay socket; every frame or pong rearms it. */
+  const armIdle = (socket: WebSocket): { reset: () => void; dispose: () => void } => {
+    let timer = setTimeout(() => socket.close(4002, 'idle timeout'), idleTimeoutMs)
+    return {
+      reset: () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => socket.close(4002, 'idle timeout'), idleTimeoutMs)
+      },
+      dispose: () => clearTimeout(timer),
+    }
   }
 
   const issueTicket = (bridgeId: string, cookieDays: number, email2fa?: string): PairingTicketRecord => {
@@ -405,6 +454,11 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         res.end(SOCKET_CLIENT_SOURCE)
         return
       }
+      if (url.pathname === '/bridge/shell-guard.js') {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(SHELL_GUARD_SOURCE)
+        return
+      }
       if (url.pathname === '/sw.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'service-worker-allowed': '/' })
         res.end(SW_SOURCE)
@@ -501,6 +555,16 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         return
       }
       const token = cookieToken(req) || bearerToken(req)
+      if (req.method === 'POST' && url.pathname === PUSH_REGISTER_PATH) {
+        try {
+          const device = store.deviceFor(token)
+          if (device === undefined) { json(res, 401, { error: 'pairing required' }); return }
+          const registration = parsePushRegistration(JSON.parse(await readBody(req)))
+          store.registerPushToken(device.id, registration)
+          json(res, 200, { registered: true })
+        } catch (error) { fail(res, 400, 'push registration failed', error) }
+        return
+      }
       if (req.method === 'GET' && url.pathname === '/bridge/api/me') {
         const name = store.userFor(token)
         if (name === undefined) { json(res, 401, { error: 'unknown token' }); return }
@@ -633,7 +697,12 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         const previous = bridges.get(bridgeId)
         bridges.set(bridgeId, ws)
         if (previous !== undefined && previous !== ws) previous.close(4001, 'desktop reconnected')
+        const idle = armIdle(ws)
+        ws.on('pong', idle.reset)
+        // 桌面心跳是 WS 协议 ping：ws 库自动回 pong，ping 本身即活跃信号。
+        ws.on('ping', idle.reset)
         ws.on('message', raw => {
+          idle.reset()
           try {
             const frame = JSON.parse(String(raw)) as Record<string, unknown>
             if (typeof frame.id !== 'string') throw new Error('relay response is missing id')
@@ -642,7 +711,9 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
             if (separator <= 0) throw new Error('relay response has an invalid route id')
             const deviceId = frame.id.slice(0, separator)
             const requestId = frame.id.slice(separator + 1)
-            const outgoing = JSON.stringify({ ...frame, id: requestId })
+            // 外层 push 提示触发原生投递后剥离；其余字段（含密文 blob）原样盲转发。
+            if (frame.push !== undefined) deliverPush(deviceId, readPushHint(frame.push).kind)
+            const outgoing = JSON.stringify({ ...omitPushHint(frame), id: requestId })
             const clients = [...(clientsByDevice.get(deviceId) ?? [])].filter(client => client.readyState === WebSocket.OPEN)
             relayDiagnostic('desktop-frame', { connectionId, requestId, bytes: Buffer.byteLength(outgoing), clients: clients.length, desktopBuffered: ws.bufferedAmount })
             for (const client of clients) {
@@ -660,6 +731,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
           }
         })
         ws.on('close', (code, reason) => {
+          idle.dispose()
           relayDiagnostic('desktop-closed', { connectionId, code, reason: String(reason).slice(0, 123) })
           if (bridges.get(bridgeId) === ws) bridges.delete(bridgeId)
         })
@@ -694,9 +766,15 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         connections.add(client)
         store.touchDevice(device.id, requestIp(req))
         notifyDevices(bridgeId)
+        const idle = armIdle(client)
+        client.on('pong', idle.reset)
+        client.on('ping', idle.reset)
         client.on('message', raw => {
+          idle.reset()
           try {
             const frame = JSON.parse(String(raw)) as Record<string, unknown>
+            // 手机 SW 的应用层心跳：确认存活即可，不进路由也不触桌面。
+            if (frame.heartbeat === true) { client.send(JSON.stringify({ heartbeat: true })); return }
             if (typeof frame.id !== 'string') throw new Error('relay request is missing id')
             const desktop = bridges.get(bridgeId)
             if (desktop?.readyState !== WebSocket.OPEN) { client.close(1012, 'desktop offline'); return }
@@ -716,6 +794,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
           }
         })
         client.on('close', (code, reason) => {
+          idle.dispose()
           relayDiagnostic('phone-closed', { connectionId, code, reason: String(reason).slice(0, 123) })
           connections.delete(client)
           if (connections.size === 0) clientsByDevice.delete(device.id)

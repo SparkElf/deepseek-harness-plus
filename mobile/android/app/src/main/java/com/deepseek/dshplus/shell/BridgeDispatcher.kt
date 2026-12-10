@@ -62,7 +62,20 @@ class BridgeDispatcher(private val registry: PortRegistry) {
                 if (reason.isEmpty()) {
                     respond(error(id, BridgeContract.ErrorCodes.INVALID_PARAMS, "reason required"))
                 } else {
-                    withOptionalPort(id, registry.biometricPort, respond) { it.unlock(reason) }
+                    val port = registry.biometricPort
+                    if (port == null) {
+                        respond(error(id, BridgeContract.ErrorCodes.UNSUPPORTED, "port not registered"))
+                    } else {
+                        port.unlock(reason) { outcome ->
+                            outcome.fold(
+                                { value -> respond(result(id, value)) },
+                                { failure ->
+                                    val code = if (failure is BiometricDeniedException) BridgeContract.ErrorCodes.DENIED else BridgeContract.ErrorCodes.INTERNAL
+                                    respond(error(id, code, failure.message ?: "biometric unlock failed"))
+                                },
+                            )
+                        }
+                    }
                 }
             }
 

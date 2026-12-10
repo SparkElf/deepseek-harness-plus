@@ -62,8 +62,12 @@ export interface NativeBridgeFailure {
 /** One native→page answer: exactly one of result or error. */
 export type NativeBridgeResponse = NativeBridgeSuccess | NativeBridgeFailure
 
-/** Native→page event names, closed for this protocol version. */
-export const NATIVE_BRIDGE_EVENT_NAMES = ['push.event'] as const
+/**
+ * Native→page event names. `network.state` is an additive version-1 event:
+ * shells without a native network detector simply never emit it, and pages
+ * treat its absence as the default Wi-Fi heartbeat tier.
+ */
+export const NATIVE_BRIDGE_EVENT_NAMES = ['push.event', 'network.state'] as const
 
 /** One native→page event name. */
 export type NativeBridgeEventName = (typeof NATIVE_BRIDGE_EVENT_NAMES)[number]
@@ -73,9 +77,30 @@ export type NativeBridgeEventName = (typeof NATIVE_BRIDGE_EVENT_NAMES)[number]
  * the notification announces the event class, and details are fetched through
  * the E2EE tunnel after the tap.
  */
-export interface NativeBridgeEvent {
-  event: NativeBridgeEventName
-  payload: BridgePushHint
+export type NativeBridgeEvent = {
+  [E in NativeBridgeEventName]: { event: E; payload: NativeBridgeEventPayloads[E] }
+}[NativeBridgeEventName]
+
+/** Network reachability classes the shell's native detector reports. */
+export const NETWORK_STATE_TYPES = ['wifi', 'cellular', 'offline'] as const
+
+/** One native network reachability class. */
+export type NetworkStateType = (typeof NETWORK_STATE_TYPES)[number]
+
+/**
+ * Answer of the `network.state` event: exactly one `type` field. The shell's
+ * native detector (ConnectivityManager / NWPathMonitor / connection API) is
+ * the sole owner of this classification; pages never sniff the UA or read
+ * Chromium-only navigator.connection.
+ */
+export interface NetworkState {
+  type: NetworkStateType
+}
+
+/** Payload per native→page event name. */
+export interface NativeBridgeEventPayloads {
+  'push.event': BridgePushHint
+  'network.state': NetworkState
 }
 
 /** The three shell platforms. */
@@ -147,7 +172,7 @@ export interface DshNativeBridge {
    * @param listener - receives the event payload.
    * @returns a function that removes the subscription.
    */
-  on(event: NativeBridgeEventName, listener: (payload: BridgePushHint) => void): () => void
+  on<E extends NativeBridgeEventName>(event: E, listener: (payload: NativeBridgeEventPayloads[E]) => void): () => void
 }
 
 /** Longest accepted request/response correlation id. */
@@ -204,16 +229,35 @@ export function parseNativeBridgeResponse(value: unknown): NativeBridgeResponse 
 }
 
 /**
- * Validate one native→page event; the payload is the closed kind-only hint.
+ * Validate one native→page event: the push tap payload is the closed
+ * kind-only hint, the network state payload is the closed `type` field.
  * @param value - parsed JSON message.
  * @returns the event with its validated payload.
- * @throws when the event name is unknown or the payload carries more than `kind`.
+ * @throws when the event name is unknown or the payload carries extra fields.
  */
 export function parseNativeBridgeEvent(value: unknown): NativeBridgeEvent {
   if (!isRecord(value)) throw new Error('native bridge event must be an object')
   const event = value.event
   if (typeof event !== 'string' || !(NATIVE_BRIDGE_EVENT_NAMES as readonly string[]).includes(event)) throw new Error('native bridge event is not a known event')
-  return { event: event as NativeBridgeEventName, payload: readPushHint(value.payload) }
+  if (event === 'push.event') return { event, payload: readPushHint(value.payload) }
+  return { event: 'network.state', payload: readNetworkState(value.payload) }
+}
+
+/**
+ * Validate one `network.state` payload at the wire boundary: exactly the
+ * closed `type` field, nothing else.
+ * @param value - parsed JSON carried as the event's `payload`.
+ * @returns the network state with exactly its `type` field.
+ * @throws when the value is not an object, carries any field besides `type`,
+ * or names an unknown reachability class.
+ */
+export function readNetworkState(value: unknown): NetworkState {
+  if (!isRecord(value)) throw new Error('network state must be an object')
+  const keys = Object.keys(value)
+  if (keys.length !== 1 || keys[0] !== 'type') throw new Error('network state must carry exactly the type field')
+  const type = value.type
+  if (typeof type !== 'string' || !(NETWORK_STATE_TYPES as readonly string[]).includes(type)) throw new Error('network state type is not a known reachability class')
+  return { type: type as NetworkStateType }
 }
 
 /**

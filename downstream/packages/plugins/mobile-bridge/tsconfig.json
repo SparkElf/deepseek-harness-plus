@@ -3,7 +3,11 @@
   "compilerOptions": {
     "composite": false,
     "incremental": false,
-    "paths": {},
+    "paths": {
+      "@sparkelf/dsh-mobile-shell-contract": ["../../../../mobile/bridge-contract/src/index.ts"],
+      "@deepseek-ai/dsh-session": ["../../../../packages/core/session/src/index.ts"],
+      "@deepseek-ai/dsh-user-approval/types": ["../../../../packages/interaction/user-approval/src/types.ts"]
+    },
     "strict": false
   },
   "include": [

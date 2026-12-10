@@ -454,6 +454,20 @@ async function swPair(env: SwEnv, pair: { k?: string; s: string; streamOpenTimeo
   const waits: Array<Promise<unknown>> = []
   const ready: unknown[] = []
   env.fire('message', { data: { type: 'pair', pair }, ports: [{ postMessage: (m: unknown) => ready.push(m) }], waitUntil: (p: Promise<unknown>) => waits.push(p) })
+  // 配对即预取核心资产：扮演中继应答预取往返，直到全部 waitUntil 落定。
+  const key = await peerKey(pair)
+  let fi = env.frames.length
+  const settled = waits.map(() => ({ done: false }))
+  waits.forEach((promise, index) => promise.then(() => { settled[index].done = true }, () => { settled[index].done = true }))
+  for (let i = 0; i < 400 && !settled.every(entry => entry.done); i += 1) {
+    await tick()
+    while (fi < env.frames.length) {
+      const { socket, data } = env.frames[fi]; fi += 1
+      const frame = JSON.parse(data)
+      const blob = await peerEncrypt(key, textFrame('<html><head></head><body></body></html>', 'text/html; charset=utf-8'))
+      socket.onmessage?.({ data: JSON.stringify({ id: frame.id, blob }) })
+    }
+  }
   await Promise.all(waits)
   return ready
 }
@@ -517,19 +531,22 @@ describe('SW decrypted-asset CacheStorage (vm)', () => {
   it('never caches API GET or any POST', async () => {
     const env = makeSwEnv()
     await swPair(env, env.pair)
+    const sentBaseline = env.sentCount()
+    const putBaseline = env.cacheLog.put.length
     const api = await swFetch(env, swRequest('https://relay.example/api/me', { accept: 'application/json' }), () => textFrame('{"ok":true}', 'application/json'))
     expect(api.req.path).toBe('/api/me')
     await swFetch(env, swRequest('https://relay.example/api/login/bridge', { method: 'POST', accept: 'application/json' }), () => textFrame('{"ok":true}', 'application/json'))
-    expect(env.cacheLog.put.filter(entry => entry.name.startsWith('dshmb-assets-'))).toEqual([])
-    expect(env.sentCount()).toBe(2)
+    expect(env.cacheLog.put.slice(putBaseline).filter(entry => entry.name.startsWith('dshmb-assets-'))).toEqual([])
+    expect(env.sentCount() - sentBaseline).toBe(2)
   })
 
   it('does not cache non-200 or range responses', async () => {
     const env = makeSwEnv()
     await swPair(env, env.pair)
+    const putBaseline = env.cacheLog.put.length
     await swFetch(env, swRequest('https://relay.example/assets/missing.js'), () => ({ status: 404, headers: { 'content-type': 'text/plain' }, body: toB64(te.encode('nope')) }))
     await swFetch(env, swRequest('https://relay.example/assets/big.js', { range: 'bytes=0-99' }), () => ({ status: 206, headers: { 'content-type': 'text/javascript' }, body: toB64(te.encode('partial')) }))
-    expect(env.cacheLog.put.filter(entry => entry.name.startsWith('dshmb-assets-'))).toEqual([])
+    expect(env.cacheLog.put.slice(putBaseline).filter(entry => entry.name.startsWith('dshmb-assets-'))).toEqual([])
   })
 
   it('pair-key rotation prunes the old bucket and re-fetches into a new one', async () => {
@@ -558,18 +575,19 @@ describe('SW decrypted-asset CacheStorage (vm)', () => {
   it('un-versioned HTML shell is stale-while-revalidate: cached render + background refresh', async () => {
     const env = makeSwEnv()
     await swPair(env, env.pair)
-    const shell = () => swRequest('https://relay.example/', { mode: 'navigate', accept: 'text/html' })
+    // 预取已缓存 '/' 壳；SWR 行为用另一个未版本化 HTML 路径验证。
+    const shell = () => swRequest('https://relay.example/shell.html', { mode: 'navigate', accept: 'text/html' })
     const first = await swFetch(env, shell(), () => textFrame('<html><head></head><body>shell-v1</body></html>', 'text/html; charset=utf-8'))
     expect(await first.response.text()).toContain('shell-v1')
     const bucket = await bucketName(env.pair)
-    expect(env.cacheLog.put).toContainEqual({ name: bucket, key: 'https://relay.example/' })
+    expect(env.cacheLog.put).toContainEqual({ name: bucket, key: 'https://relay.example/shell.html' })
     const sentBefore = env.sentCount()
     const second = await swFetch(env, shell(), () => textFrame('<html><head></head><body>shell-v2</body></html>', 'text/html; charset=utf-8'))
     const rendered = await second.response.text()
     expect(rendered).toContain('shell-v1')
     expect(rendered).toContain('rel="manifest"')
     expect(env.sentCount()).toBeGreaterThan(sentBefore)
-    const stored = env.stores.get(bucket)!.get('https://relay.example/')!
+    const stored = env.stores.get(bucket)!.get('https://relay.example/shell.html')!
     expect(await stored.text()).toContain('shell-v2')
   })
 
@@ -652,6 +670,8 @@ describe('SW application-WS open timeout (vm)', () => {
     env.lastSocket().onmessage?.({ data: JSON.stringify({ id: frame.id, blob }) })
     await tick(); await tick()
     expect(port.received).toContainEqual({ kind: 'websocket-open', protocol: '' })
+    // 离线暂停心跳后，计时器只剩 open 握手一项且已清除。
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
     expect(env.timers.size).toBe(0)
     expect(env.errors).toEqual([])
   })
@@ -690,6 +710,7 @@ describe('SW application-WS open timeout (vm)', () => {
     timer!.fn()
     expect(port.received).toContainEqual({ kind: 'websocket-error', message: 'stream open timed out' })
     expect(port.closed).toBe(true)
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
     expect(env.timers.size).toBe(0)
   })
 })

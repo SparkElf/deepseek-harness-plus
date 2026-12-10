@@ -15,15 +15,15 @@ export interface CertPort {
   login(): Record<string, Object>;
 }
 
-/** biometric 端口（P1 槽）：公开构建不注册，分发器返回 unsupported。 */
+/** biometric 端口：status 同步；unlock 异步（userAuth），denied 单独标记供分发器映射错误码。 */
 export interface BiometricPort {
   status(): Record<string, Object>;
-  unlock(reason: string): Record<string, Object>;
+  unlock(reason: string, onResult: (unlocked: boolean, denied: boolean, error: string | null) => void): void;
 }
 
 /**
- * 推送 provider 注入槽：Push Kit 实现随 M6 推送服务端接线；公开骨架不携带 provider 实现，
- * push.register 返回 unsupported。
+ * 推送 provider 注入槽：公开构建携带 Push Kit 实现（国内优先，设计决策 D）；
+ * 未注入时 push.register 返回 unsupported。
  */
 export interface PushProvider {
   /** 契约 push.register 返回的 platform 值：push-kit。 */
@@ -56,10 +56,12 @@ export class PortRegistry {
 export class DefaultAppPort implements AppPort {
   private readonly shellVersion: string;
   private readonly edition: string;
+  private readonly biometricIdleLockSeconds: number;
 
-  constructor(shellVersion: string, edition: string) {
+  constructor(shellVersion: string, edition: string, biometricIdleLockSeconds: number = 300) {
     this.shellVersion = shellVersion;
     this.edition = edition;
+    this.biometricIdleLockSeconds = biometricIdleLockSeconds;
   }
 
   getInfo(): Record<string, Object> {
@@ -67,7 +69,8 @@ export class DefaultAppPort implements AppPort {
       'platform': 'harmony',
       'shellVersion': this.shellVersion,
       'bridgeProtocolVersion': BridgeContract.PROTOCOL_VERSION,
-      'edition': this.edition
+      'edition': this.edition,
+      'biometricIdleLockSeconds': this.biometricIdleLockSeconds
     };
     return info;
   }

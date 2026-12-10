@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write mobile/ios/Police/README.md
 /police-build-injection-slot-ios:
-  en: 0b06eaf5f109299f
-  zh: c8e9e640a368a7cb
+  en: f0eda3add967f675
+  zh: 490c06cbdbd905d5

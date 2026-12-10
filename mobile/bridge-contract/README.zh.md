@@ -17,6 +17,7 @@ DSH Plus 移动工程 JSON 桥契约的唯一事实源。三端原生壳工程�
 - 请求：`{id, method, params?}` —— 页面→原生。
 - 响应：`{id, result}` 或 `{id, error: {code, message}}` —— 原生→页面，二者恰居其一。
 - 事件：`{event: 'push.event', payload: {kind}}` —— 原生→页面的推送点按。
+- 事件：`{event: 'network.state', payload: {type}}` —— 原生→页面的可达性变化（`wifi | cellular | offline`）。
 
 | 方法 | 参数 | 结果字段 | 可用性 |
 |---|---|---|---|
@@ -25,8 +26,8 @@ DSH Plus 移动工程 JSON 桥契约的唯一事实源。三端原生壳工程�
 | `cert.available` | — | `{available}` | 警官槽；公开构建答 `unsupported` |
 | `cert.signChallenge` | `{challenge}` | `{signature}`（base64） | 警官槽 |
 | `cert.login` | — | `{payload}`，交中继 `cert` external 登录验证器 | 警官槽 |
-| `biometric.status` | — | `{available, enrolled}` | P1 槽 |
-| `biometric.unlock` | `{reason}` | `{unlocked}` | P1 槽 |
+| `biometric.status` | — | `{available, enrolled}` | P1 |
+| `biometric.unlock` | `{reason}` | `{unlocked}` | P1 |
 
 错误码为闭集：`unsupported`（可选端口未注册）、`invalid-params`、`denied`（用户拒绝生物识别或证书提示）、`internal`。版本不匹配是壳本地判定，绝不是 wire 错误码。
 
@@ -35,6 +36,10 @@ DSH Plus 移动工程 JSON 桥契约的唯一事实源。三端原生壳工程�
 ## 握手
 
 `bridgeProtocolVersion` 为 `1`。壳将其与 `app.getInfo().bridgeProtocolVersion` 精确相等比较；`readNativeBridge` 仅在版本精确相等时返回类型化桥。不匹配意味着配对前必须升级壳或桌面插件。
+
+## 网络状态
+
+`network.state` 是版本 1 的加法事件：没有原生检测器的壳不发它，页面把缺失按 Wi-Fi 档处理。payload 是闭集 `{type}` 对象，取值 `wifi | cellular | offline`；分类的唯一 owner 是壳原生检测（ConnectivityManager / NWPathMonitor / connection API）——不做 UA 嗅探，不读 Chromium 专属 `navigator.connection`。各适配层缓冲最近一次 payload 并在订阅时回放，壳在每次 `app.getInfo` 握手后重发当前状态，订阅晚的页面也能拿到当前档。手机 SW 把档位映射为心跳间隔；档位值由桌面 Config 拥有并随配对 QR payload 下发。
 
 ## 外层推送元数据
 

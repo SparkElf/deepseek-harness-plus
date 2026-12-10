@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for 2026-12-11-mobile-p1-bridge-experience.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-mobile-p1-bridge-experience.md
+/agent-note-mobile-p1-push-chain-biometric-lock-offline-cache-adaptive-heartbeat:
+  en: 34c6018be5e38f13
+  zh: fc17b313fc626473
+/agent-note-mobile-p1-push-chain-biometric-lock-offline-cache-adaptive-heartbeat/problem:
+  en: bfde04dcc7435bbc
+  zh: dbfc6bd026b0bbe8
+/agent-note-mobile-p1-push-chain-biometric-lock-offline-cache-adaptive-heartbeat/decision:
+  en: dc31163146dddaa9
+  zh: ab15b84f44b6bed6
+/agent-note-mobile-p1-push-chain-biometric-lock-offline-cache-adaptive-heartbeat/verification:
+  en: 9c7a99ce818492c4
+  zh: 07e7b4442c92f419

@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write mobile/harmony/police/README.md
 /police-build-injection-slot-harmonyos:
-  en: b8277414470d1327
-  zh: b6703c360ed9127e
+  en: 0772dc9128001096
+  zh: 9e4b3db5a8f831dd

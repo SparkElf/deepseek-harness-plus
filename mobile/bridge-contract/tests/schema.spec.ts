@@ -8,6 +8,7 @@ import {
   parseNativeBridgeRequest,
   parseNativeBridgeResponse,
   parsePushRegistration,
+  readNetworkState,
   readPushHint,
 } from '../src/index.ts'
 
@@ -21,6 +22,7 @@ const validators = {
   NativeBridgeRequest: { schema: ajv.getSchema('#/$defs/NativeBridgeRequest'), parse: parseNativeBridgeRequest },
   NativeBridgeResponse: { schema: ajv.getSchema('#/$defs/NativeBridgeResponse'), parse: parseNativeBridgeResponse },
   NativeBridgeEvent: { schema: ajv.getSchema('#/$defs/NativeBridgeEvent'), parse: parseNativeBridgeEvent },
+  NetworkState: { schema: ajv.getSchema('#/$defs/NetworkState'), parse: readNetworkState },
   PushRegistration: { schema: ajv.getSchema('#/$defs/PushRegistration'), parse: parsePushRegistration },
   AppInfo: { schema: ajv.getSchema('#/$defs/AppInfo'), parse: parseAppInfo },
 } as const
@@ -55,6 +57,13 @@ const fixtures: Fixture[] = [
   { def: 'NativeBridgeEvent', value: { event: 'push.event', payload: { kind: 'turn-failed' } }, valid: true },
   { def: 'NativeBridgeEvent', value: { event: 'push.event', payload: { kind: 'turn-failed', title: 't' } }, valid: false },
   { def: 'NativeBridgeEvent', value: { event: 'push.tap', payload: { kind: 'turn-failed' } }, valid: false },
+  { def: 'NativeBridgeEvent', value: { event: 'network.state', payload: { type: 'cellular' } }, valid: true },
+  { def: 'NativeBridgeEvent', value: { event: 'network.state', payload: { type: 'cellular', rtt: 10 } }, valid: false },
+  { def: 'NetworkState', value: { type: 'wifi' }, valid: true },
+  { def: 'NetworkState', value: { type: 'offline' }, valid: true },
+  { def: 'NetworkState', value: { type: 'ethernet' }, valid: false },
+  { def: 'NetworkState', value: { type: 'wifi', rtt: 10 }, valid: false },
+  { def: 'NetworkState', value: {}, valid: false },
   { def: 'PushRegistration', value: { platform: 'apns', token: 'device-token' }, valid: true },
   { def: 'PushRegistration', value: { platform: 'push-kit', token: 'device-token' }, valid: true },
   { def: 'PushRegistration', value: { platform: 'fcm', token: 't', sessionId: 's' }, valid: false },

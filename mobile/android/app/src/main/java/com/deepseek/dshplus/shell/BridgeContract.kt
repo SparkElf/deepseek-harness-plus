@@ -13,6 +13,9 @@ object BridgeContract {
     /** 原生→JS 推送点按事件名；payload 闭集 {kind}，多一个字段即拒。 */
     const val EVENT_PUSH = "push.event"
 
+    /** 原生→JS 网络状态事件名（P1 加法事件）；payload 闭集 {type}。 */
+    const val EVENT_NETWORK = "network.state"
+
     object Methods {
         const val APP_GET_INFO = "app.getInfo"
         const val PUSH_REGISTER = "push.register"
@@ -37,5 +40,12 @@ object BridgeContract {
         const val TURN_DONE = "turn-done"
         const val TURN_FAILED = "turn-failed"
         val ALL = setOf(APPROVAL_NEEDED, TURN_DONE, TURN_FAILED)
+    }
+
+    /** network.state payload 闭集（P1 加法事件）。 */
+    object NetworkTypes {
+        const val WIFI = "wifi"
+        const val CELLULAR = "cellular"
+        const val OFFLINE = "offline"
     }
 }

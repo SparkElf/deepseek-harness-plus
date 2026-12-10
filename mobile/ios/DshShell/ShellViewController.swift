@@ -7,13 +7,27 @@ import WebKit
 final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
     private let config = ShellConfig.load()
     private let dispatcher: BridgeDispatcher
+    let apnsProvider = ApnsPushProvider()
+    private let networkMonitor = NetworkMonitor()
+    private var pendingPushKind: String?
+    private var pageReady = false
     private var webView: WKWebView!
 
     init() {
         let shellVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
         let edition = Bundle.main.object(forInfoDictionaryKey: "DSHEdition") as? String ?? "public"
-        dispatcher = BridgeDispatcher(registry: PortRegistry(appPort: DefaultAppPort(shellVersion: shellVersion, edition: edition)))
+        dispatcher = BridgeDispatcher(registry: PortRegistry(
+            appPort: DefaultAppPort(shellVersion: shellVersion, edition: edition, biometricIdleLockSeconds: config.biometricIdleLockSeconds),
+            pushProvider: apnsProvider,
+            biometricPort: BiometricPortImpl(),
+        ))
         super.init(nibName: nil, bundle: nil)
+        apnsProvider.setListener { [weak self] kind in
+            self?.emitPushEvent(kind: kind)
+        }
+        networkMonitor.onChange = { [weak self] type in
+            DispatchQueue.main.async { self?.emitNetworkState(type: type) }
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -36,6 +50,7 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         view.addSubview(webView)
+        networkMonitor.start()
         loadStartOrDeepLink(nil)
     }
 
@@ -67,6 +82,15 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         dispatcher.handle(request) { [weak self] response in
             self?.dispatchToPage(response)
         }
+        // 握手应答后回放当前网络状态与暂存的点按 kind：页面订阅晚于首帧也不丢。
+        if request["method"] as? String == BridgeContract.Methods.appGetInfo {
+            pageReady = true
+            emitNetworkState(type: networkMonitor.current)
+            if let kind = pendingPushKind {
+                pendingPushKind = nil
+                emitPushEvent(kind: kind)
+            }
+        }
     }
 
     /// 原生→JS：响应/事件经页面适配层 __dshNativeDispatch 分发。
@@ -80,6 +104,21 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
     func emitPushEvent(kind: String) {
         guard let message = dispatcher.pushEventMessage(kind: kind) else { return }
         dispatchToPage(message)
+    }
+
+    /// 冷启动点按：页面尚未握手时暂存 kind，握手应答后再发。
+    func queuePushEvent(kind: String) {
+        if !pageReady {
+            pendingPushKind = kind
+            return
+        }
+        emitPushEvent(kind: kind)
+    }
+
+    /// 网络状态变化 → 向页面发 network.state（payload 闭集 {type}）。
+    func emitNetworkState(type: String) {
+        guard type == BridgeContract.NetworkTypes.wifi || type == BridgeContract.NetworkTypes.cellular || type == BridgeContract.NetworkTypes.offline else { return }
+        dispatchToPage(["event": BridgeContract.eventNetwork, "payload": ["type": type]])
     }
 
     // MARK: WKNavigationDelegate

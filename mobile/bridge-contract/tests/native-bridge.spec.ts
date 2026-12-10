@@ -16,7 +16,7 @@ describe('closed protocol vocabularies', () => {
       'app.getInfo', 'push.register', 'cert.available', 'cert.signChallenge', 'cert.login', 'biometric.status', 'biometric.unlock',
     ])
     expect([...NATIVE_BRIDGE_ERROR_CODES]).toEqual(['unsupported', 'invalid-params', 'denied', 'internal'])
-    expect([...NATIVE_BRIDGE_EVENT_NAMES]).toEqual(['push.event'])
+    expect([...NATIVE_BRIDGE_EVENT_NAMES]).toEqual(['push.event', 'network.state'])
   })
 })
 
@@ -65,6 +65,17 @@ describe('event validation', () => {
   it('rejects payload fields beyond kind and unknown events', () => {
     expect(() => parseNativeBridgeEvent({ event: 'push.event', payload: { kind: 'turn-done', sessionId: 's' } })).toThrow()
     expect(() => parseNativeBridgeEvent({ event: 'push.tap', payload: { kind: 'turn-done' } })).toThrow()
+  })
+
+  it('accepts the network state event with the closed type-only payload', () => {
+    expect(parseNativeBridgeEvent({ event: 'network.state', payload: { type: 'cellular' } }))
+      .toEqual({ event: 'network.state', payload: { type: 'cellular' } })
+  })
+
+  it('rejects network state payloads beyond type and unknown reachability classes', () => {
+    expect(() => parseNativeBridgeEvent({ event: 'network.state', payload: { type: 'wifi', rtt: 10 } })).toThrow()
+    expect(() => parseNativeBridgeEvent({ event: 'network.state', payload: { type: 'ethernet' } })).toThrow()
+    expect(() => parseNativeBridgeEvent({ event: 'network.state', payload: {} })).toThrow()
   })
 })
 

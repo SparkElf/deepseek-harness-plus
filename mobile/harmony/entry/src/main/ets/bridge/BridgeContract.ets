@@ -8,6 +8,8 @@ export class BridgeContract {
   static readonly NATIVE_OBJECT_NAME: string = 'dshNativePort';
   /** 原生→JS 推送点按事件名；payload 闭集 {kind}，多一个字段即拒。 */
   static readonly EVENT_PUSH: string = 'push.event';
+  /** 原生→JS 网络状态事件名（P1 加法事件）；payload 闭集 {type}。 */
+  static readonly EVENT_NETWORK: string = 'network.state';
 }
 
 export class BridgeMethods {
@@ -34,4 +36,11 @@ export class BridgePushKinds {
   static readonly TURN_DONE: string = 'turn-done';
   static readonly TURN_FAILED: string = 'turn-failed';
   static readonly ALL: string[] = [BridgePushKinds.APPROVAL_NEEDED, BridgePushKinds.TURN_DONE, BridgePushKinds.TURN_FAILED];
+}
+
+/** network.state payload 闭集（P1 加法事件）。 */
+export class BridgeNetworkTypes {
+  static readonly WIFI: string = 'wifi';
+  static readonly CELLULAR: string = 'cellular';
+  static readonly OFFLINE: string = 'offline';
 }

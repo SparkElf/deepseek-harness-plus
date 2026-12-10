@@ -17,8 +17,10 @@ class GeckoBridge(
     private val config: ShellConfig,
     private val dispatcher: BridgeDispatcher,
     private val currentUrl: () -> String?,
+    private val currentNetworkState: () -> String,
 ) {
     private val ports = CopyOnWriteArrayList<WebExtension.Port>()
+    private var pendingPushKind: String? = null
 
     fun install() {
         runtime.webExtensionController.installBuiltIn(EXTENSION_LOCATION).accept({ extension ->
@@ -52,6 +54,14 @@ class GeckoBridge(
                                 return
                             }
                             dispatcher.handle(request) { response -> port.postMessage(response) }
+                            // 握手应答后回放当前网络状态：页面订阅晚于首帧也不丢（适配层缓冲最近值）。
+                            if (request.optString("method") == BridgeContract.Methods.APP_GET_INFO) {
+                                networkStateMessage(currentNetworkState())?.let { port.postMessage(it) }
+                                pendingPushKind?.let { kind ->
+                                    pendingPushKind = null
+                                    emitPushEvent(kind)
+                                }
+                            }
                         }
 
                         override fun onDisconnect(port: WebExtension.Port) {
@@ -72,8 +82,32 @@ class GeckoBridge(
         for (port in ports) port.postMessage(message)
     }
 
+    /** 冷启动点按：页面尚未握手时暂存 kind，握手应答后再发，避免首帧丢失。 */
+    fun queuePushEvent(kind: String) {
+        if (ports.isEmpty()) {
+            pendingPushKind = kind
+            return
+        }
+        emitPushEvent(kind)
+    }
+
+    /** 网络状态变化 → 向全部已连接页面发 network.state（payload 闭集 {type}）。 */
+    fun emitNetworkState(type: String) {
+        if (!config.isAllowedOrigin(currentUrl())) return
+        val message = networkStateMessage(type) ?: return
+        for (port in ports) port.postMessage(message)
+    }
+
     companion object {
         private const val TAG = "DshShell"
         private const val EXTENSION_LOCATION = "resource://android/assets/bridge-ext/"
+
+        /** network.state 事件消息；type 不在闭集内拒发。 */
+        fun networkStateMessage(type: String): JSONObject? {
+            if (type != BridgeContract.NetworkTypes.WIFI && type != BridgeContract.NetworkTypes.CELLULAR && type != BridgeContract.NetworkTypes.OFFLINE) return null
+            return JSONObject()
+                .put("event", BridgeContract.EVENT_NETWORK)
+                .put("payload", JSONObject().put("type", type))
+        }
     }
 }

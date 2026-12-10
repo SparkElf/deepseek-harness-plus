@@ -10,7 +10,12 @@ import java.net.URISyntaxException
  * 构建期 BuildConfig 默认值 + 运行期 intent extra 覆盖；壳不打包 UI、不参与降级资产根探测
  * （特性探测唯一 owner 是 bridge 手机页，M1 契约）。
  */
-class ShellConfig private constructor(val relayBaseUrl: String, val directBaseUrl: String) {
+class ShellConfig private constructor(
+    val relayBaseUrl: String,
+    val directBaseUrl: String,
+    /** 后台返回超过该秒数即重新上锁；冷启动始终上锁（设计 §5.1）。 */
+    val biometricIdleLockSeconds: Int,
+) {
 
     val startUrl: String
         get() = if (directBaseUrl.isNotEmpty()) directBaseUrl else relayBaseUrl
@@ -27,13 +32,16 @@ class ShellConfig private constructor(val relayBaseUrl: String, val directBaseUr
     companion object {
         const val EXTRA_RELAY_URL = "relayUrl"
         const val EXTRA_DIRECT_URL = "directUrl"
+        const val EXTRA_BIOMETRIC_IDLE_LOCK_SECONDS = "biometricIdleLockSeconds"
 
         fun from(intent: Intent?, context: Context): ShellConfig {
             val relay = intent?.getStringExtra(EXTRA_RELAY_URL)?.takeIf { it.isNotEmpty() }
                 ?: BuildConfig.RELAY_BASE_URL
             val direct = intent?.getStringExtra(EXTRA_DIRECT_URL)?.takeIf { it.isNotEmpty() }
                 ?: BuildConfig.DIRECT_BASE_URL
-            return ShellConfig(relay, direct)
+            val idleLock = intent?.getIntExtra(EXTRA_BIOMETRIC_IDLE_LOCK_SECONDS, -1)?.takeIf { it > 0 }
+                ?: BuildConfig.BIOMETRIC_IDLE_LOCK_SECONDS
+            return ShellConfig(relay, direct, idleLock)
         }
 
         /**

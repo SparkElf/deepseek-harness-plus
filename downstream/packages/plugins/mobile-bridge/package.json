@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-mobile-bridge",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "icon": "./icon.svg",
   "description": "DeepSeek Harness plugin: an outbound E2EE tunnel, mobile presentation, first-class Mobile Bridge settings section, and an official connector account on the Plugins / Connectors pages.",
   "type": "module",
@@ -69,7 +69,9 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@deepseek-ai/dsh-package-manifest": "workspace:*",
     "@deepseek-ai/dsh-settings": "workspace:*",
-    "react": ">=18.2.0 <20"
+    "react": ">=18.2.0 <20",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-user-approval": "workspace:*"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
@@ -89,7 +91,10 @@
     "lightningcss": "^1.32.0",
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
-    "tsdown": "^0.22.2"
+    "tsdown": "^0.22.2",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-user-approval": "workspace:*",
+    "@sparkelf/dsh-mobile-shell-contract": "workspace:*"
   },
   "author": "SparkElf"
 }

@@ -3,10 +3,11 @@ package com.deepseek.dshplus.shell
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.fragment.app.FragmentActivity
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
@@ -14,13 +15,15 @@ import org.mozilla.geckoview.GeckoView
 
 /**
  * 薄壳主 Activity：GeckoView 容器加载远程 DSH web UI（中继 /bridge/ 手机页），
- * 相机权限委托（页内扫码）、文件选择、深链配对、后退导航。UI 单源在宿主，壳不打包 UI 资产。
+ * 相机权限委托（页内扫码）、文件选择、深链配对、后退导航、生物锁/推送/网络检测端口接线。
+ * UI 单源在宿主，壳不打包 UI 资产。FragmentActivity 基类供 BiometricPrompt 使用。
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private lateinit var config: ShellConfig
     private lateinit var geckoView: GeckoView
     private lateinit var bridge: GeckoBridge
+    private lateinit var networkMonitor: NetworkMonitor
     private var session: GeckoSession? = null
     private var canGoBack = false
     private var currentUrl: String? = null
@@ -51,6 +54,8 @@ class MainActivity : ComponentActivity() {
         if (granted) callback.grant() else callback.reject()
     }
 
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         config = ShellConfig.from(intent, this)
@@ -58,9 +63,19 @@ class MainActivity : ComponentActivity() {
         setContentView(geckoView)
 
         val runtime = GeckoRuntime.create(this)
-        val registry = PortRegistry(appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION))
-        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry)) { currentUrl }
+        val registry = PortRegistry(
+            appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION, config.biometricIdleLockSeconds),
+            pushProvider = FcmPushProvider(this),
+            biometricPort = BiometricPortImpl(this),
+        )
+        networkMonitor = NetworkMonitor(this) { type -> bridge.emitNetworkState(type) }
+        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry), { currentUrl }, { networkMonitor.current })
         bridge.install()
+        networkMonitor.register()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        intent?.getStringExtra(DshFirebaseMessagingService.EXTRA_PUSH_KIND)?.let { bridge.queuePushEvent(it) }
 
         val geckoSession = GeckoSession()
         geckoSession.open(runtime)
@@ -148,9 +163,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         loadStartOrDeepLink(intent)
+        intent.getStringExtra(DshFirebaseMessagingService.EXTRA_PUSH_KIND)?.let { bridge.queuePushEvent(it) }
     }
 
     override fun onDestroy() {
+        networkMonitor.unregister()
         session?.close()
         session = null
         super.onDestroy()

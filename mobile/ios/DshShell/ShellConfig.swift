@@ -7,14 +7,17 @@ import Foundation
 struct ShellConfig {
     let relayBaseUrl: String
     let directBaseUrl: String
+    /// 后台返回超过该秒数即重新上锁；冷启动始终上锁（设计 §5.1）。
+    let biometricIdleLockSeconds: Int
 
     var startUrl: String { directBaseUrl.isEmpty ? relayBaseUrl : directBaseUrl }
 
     private let allowedOrigins: Set<String>
 
-    init(relayBaseUrl: String, directBaseUrl: String) {
+    init(relayBaseUrl: String, directBaseUrl: String, biometricIdleLockSeconds: Int = 300) {
         self.relayBaseUrl = relayBaseUrl
         self.directBaseUrl = directBaseUrl
+        self.biometricIdleLockSeconds = biometricIdleLockSeconds
         self.allowedOrigins = Set([relayBaseUrl, directBaseUrl].compactMap { Self.origin(of: $0) })
     }
 
@@ -24,7 +27,9 @@ struct ShellConfig {
         let plistDirect = Bundle.main.object(forInfoDictionaryKey: "DSHDirectBaseURL") as? String
         let relay = defaults.string(forKey: "relayUrl") ?? plistRelay ?? "https://www.tokensfree.eu.cc/bridge/"
         let direct = defaults.string(forKey: "directUrl") ?? plistDirect ?? ""
-        return ShellConfig(relayBaseUrl: relay, directBaseUrl: direct)
+        let plistIdle = Bundle.main.object(forInfoDictionaryKey: "DSHBiometricIdleLockSeconds") as? Int
+        let idleLock = defaults.object(forKey: "biometricIdleLockSeconds") as? Int ?? plistIdle ?? 300
+        return ShellConfig(relayBaseUrl: relay, directBaseUrl: direct, biometricIdleLockSeconds: idleLock)
     }
 
     /// 桥端口只对配置内 origin 的顶层页面开放（E2EE 信任边界不变，设计 §1）。

@@ -11,7 +11,7 @@ The mobile program keeps one UI source: `apps/web` reaches the phone through the
 
 ## Capability reuse
 
-Session list, conversation resume, realtime turn state, and approvals are the desktop web UI itself, relayed through the existing tunnel; no shell reimplements them natively. Pairing, device revocation, and the E2EE trust boundary stay owned by `@sparkelf/dsh-mobile-bridge` and `@sparkelf/dsh-mobile-bridge-server` unchanged. The native ports are push, the police certificate slot, and the biometric lock (P1).
+Session list, conversation resume, realtime turn state, and approvals are the desktop web UI itself, relayed through the existing tunnel; no shell reimplements them natively. Pairing, device revocation, and the E2EE trust boundary stay owned by `@sparkelf/dsh-mobile-bridge` and `@sparkelf/dsh-mobile-bridge-server` unchanged. The native ports are push (FCM/APNs/Push Kit, P1), the police certificate slot (private overlay), and the biometric lock (P1). The P1 experience line — biometric lock, offline read-only encrypted cache, tiered heartbeat, and the push chain — is specified in the repository design doc `docs/design/mobile-p1-police.md`.
 
 ## Privacy disclosure (push metadata)
 

@@ -33,9 +33,12 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += geckoAbi }
-        buildConfigField("String", "RELAY_BASE_URL", "\"$relayUrl\"")
-        buildConfigField("String", "DIRECT_BASE_URL", "\"$directUrl\"")
-        buildConfigField("String", "EDITION", "\"$edition\"")
+    buildConfigField("String", "RELAY_BASE_URL", "\"$relayUrl\"")
+    buildConfigField("String", "DIRECT_BASE_URL", "\"$directUrl\"")
+    buildConfigField("String", "EDITION", "\"$edition\"")
+    // 生物锁后台空闲阈值（秒）：构建期 -Pdsh.biometricIdleLockSeconds，运行期 intent extra 覆盖。
+    val biometricIdleLockSeconds = (project.findProperty("dsh.biometricIdleLockSeconds") as String?) ?: "300"
+    buildConfigField("int", "BIOMETRIC_IDLE_LOCK_SECONDS", biometricIdleLockSeconds)
     }
 
     buildFeatures { buildConfig = true }
@@ -81,4 +84,8 @@ dependencies {
     // 官方 GeckoView 分 ABI 构件，版本 pin（设计 ADR-2）；升级走 PR。
     implementation("org.mozilla.geckoview:geckoview-omni-$geckoAbi:162.0.20261204170453")
     implementation("androidx.activity:activity:1.9.0")
+    // P1 生物锁（Class 3 强生物）与 FCM 推送；HMS Push Kit 经警官 overlay 注入，公开骨架不携带。
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment:1.8.5")
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
 }
