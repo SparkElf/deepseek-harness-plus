@@ -4,6 +4,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apply, type Config } from '../src/index.ts'
+import { fakeContextServices } from './helpers/fakeContextServices.ts'
+import { adminReviewContext, reviewContextResponse } from './helpers/reviewContext.ts'
 
 const BASE: Config = {
   baseUrl: '',
@@ -34,18 +36,17 @@ const fakeHost = (fetchImpl: typeof fetch) => {
   const tools: Array<{ name: string; execute: (args: unknown, exec: unknown) => Promise<unknown> }> = []
   const routes: Array<{ path?: string; handler: (req: unknown, res: unknown) => Promise<void> | void }> = []
   const disposers: Array<() => unknown> = []
-  const wrappedFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input)
-    if (url.includes('/auth/me')) return new Response(JSON.stringify({ user: { id: 'u-1', displayName: 'Tester' } }), { status: 200 })
-    if (url.includes('/api/ai/review/context')) return new Response(JSON.stringify({ userId: 'u-1', displayName: 'Tester', permissions: ['kb:file:read', 'kb:file:write', 'kb:file:delete', 'kb:file:extract', 'kb:review:decide', 'kb:grant:manage', 'kb:config:manage', 'kb:audit:read', 'workflow:read', 'workflow:publish', 'workflow:manage'], roles: [{ systemKey: 'APP_USER' }] }), { status: 200 })
-    return fetchImpl(input, init)
-  }) as typeof fetch
-  vi.stubGlobal('fetch', wrappedFetch)
+  vi.stubGlobal('fetch', fetchImpl)
   const ctx = {
+    // Cordis service seam for the optional services `apply` resolves/provides.
+    ...fakeContextServices(),
     effect(factory: () => () => unknown) { disposers.push(factory()) },
     inject() {},
     credentials: { async resolve() { return { value: 'token' } } },
     webServer: {
+      // `inject` waits for the listener, so the real service always answers an
+      // origin here; the stand-in mirrors that contract.
+      getOrigin: () => 'http://127.0.0.1:3080',
       register(route: { handler: (req: unknown, res: unknown) => Promise<void> | void }) {
         routes.push(route)
         return () => undefined
@@ -167,6 +168,9 @@ describe('workflow publish host surface', () => {
         url: typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url,
         auth: new Headers(init?.headers).get('authorization'),
       })
+      // The route permission gate resolves the caller's context first; the team
+      // backend stub answers it with a full-permission operator.
+      if (String(input).includes('/api/ai/review/context')) return reviewContextResponse()
       return new Response(JSON.stringify({
         items: [{
           id: 'wf-team-1', title: '团队工作流', reviewStatus: 'pending', visibility: 'department',
@@ -192,6 +196,7 @@ describe('workflow publish host surface', () => {
         method: init?.method ?? 'GET',
         url: typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url,
       })
+      if (String(input).includes('/api/ai/review/context')) return reviewContextResponse()
       return new Response(JSON.stringify({
         id: 'wf-same', title: '同 id 重提', reviewStatus: 'pending', visibility: 'department',
         departmentCode: 'data-platform', updatedAt: '2026-10-23T10:00:00.000Z',
@@ -208,7 +213,14 @@ describe('workflow publish host surface', () => {
   })
 
   it('refuses the review routes to a caller without grant-management access', async () => {
-    const { ctx, routes } = fakeHost(async () => new Response('{"error":"denied"}', { status: 403 }))
+    // A real context holding only the public read key: the gate must refuse the
+    // review routes with 403 (not 503 -- the context IS reachable, it just lacks
+    // the permission), while the backend itself still denies everything.
+    const { ctx, routes } = fakeHost(async (input) => (
+      String(input).includes('/api/ai/review/context')
+        ? reviewContextResponse(adminReviewContext(['workflow:read']))
+        : new Response('{"error":"denied"}', { status: 403 })
+    ))
     apply(ctx as never, { ...BASE, baseUrl: 'https://dataops.example' })
     const pending = await call(routes, 'workflow.pending', {})
     expect(pending.status).toBe(403)
@@ -218,7 +230,13 @@ describe('workflow publish host surface', () => {
   })
 
   it('keeps the public route readable without review authority', async () => {
-    const { ctx, routes } = fakeHost(async () => new Response('{"error":"denied"}', { status: 403 }))
+    // The same read-only caller: workflow.public declares workflow:read, which
+    // this context holds, so the public list stays readable.
+    const { ctx, routes } = fakeHost(async (input) => (
+      String(input).includes('/api/ai/review/context')
+        ? reviewContextResponse(adminReviewContext(['workflow:read']))
+        : new Response('{"error":"denied"}', { status: 403 })
+    ))
     apply(ctx as never, { ...BASE, baseUrl: 'https://dataops.example', publishDir: '/tmp/kb-public-empty' })
     const publicRoute = await call(routes, 'workflow.public', {})
     expect(publicRoute.status).toBe(200)

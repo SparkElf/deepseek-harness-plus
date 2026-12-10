@@ -564,7 +564,7 @@ export function KnowledgeContextMenu(props: KnowledgeContextMenuProps) {
           }
         }}
         onClose={onClose}
-
+        portal
         getAnchorRect={getAnchorRect}
         // 0.2.2-rc.2 replaced `getAnchorRect` with `anchorPoint` (client viewport
         // coordinates). Supplying both keeps the card at the pointer on either host:
@@ -573,7 +573,7 @@ export function KnowledgeContextMenu(props: KnowledgeContextMenuProps) {
         // somewhere the reader did not click.
         {...(at === null ? {} : { anchorPoint: { x: at.x, y: at.y } })}
         side="bottom"
-
+        align="start"
         autoFocus
       />
       {notice !== undefined && <p role="alert">{notice}</p>}

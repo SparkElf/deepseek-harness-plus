@@ -143,6 +143,7 @@ async function makeHarness(options: {
   isGuardianSession?: (sessionId: string) => Promise<boolean>
   resolveUserId?: () => Promise<string>
   isEnabled?: (userId: string) => Promise<boolean> | boolean
+  onGuardianTurnEnd?: (sessionId: string) => void | Promise<void>
 } = {}): Promise<Harness> {
   const root = await mkdtemp(join(tmpdir(), 'kb-memory-triggers-'))
   const timers = new ManualTimers()
@@ -157,6 +158,7 @@ async function makeHarness(options: {
     guardian,
     timers,
     ...(options.idleMs === undefined ? {} : { idleMs: options.idleMs }),
+    ...(options.onGuardianTurnEnd === undefined ? {} : { onGuardianTurnEnd: options.onGuardianTurnEnd }),
   })
   return { root, timers, events, guardian, dispose }
 }
@@ -343,5 +345,34 @@ describe('memory triggers', () => {
 
     // Disposing twice is harmless.
     harness.dispose()
+  })
+
+  it('runs the host-side scene sync on guardian turn/end only', async () => {
+    const seen: string[] = []
+    const { events, guardian } = await setup({
+      guardianSessions: ['session-guardian-1'],
+      onGuardianTurnEnd: sessionId => { seen.push(sessionId) },
+    })
+    events.emit('session-a', { type: 'turn/end' })
+    await settle()
+    expect(seen).toHaveLength(0)
+    events.emit('session-guardian-1', { type: 'turn/end' })
+    await waitFor(() => seen.length === 1, 'guardian turn-end scene sync')
+    expect(seen).toEqual(['session-guardian-1'])
+    // The guardian never wakes itself with an idle message.
+    expect(guardian.messages).toHaveLength(0)
+  })
+
+  it('a failing scene sync never breaks the trigger loop', async () => {
+    const { events } = await setup({
+      guardianSessions: ['session-guardian-1'],
+      onGuardianTurnEnd: () => { throw new Error('graph unreadable') },
+    })
+    events.emit('session-guardian-1', { type: 'turn/end' })
+    await settle()
+    events.emit('session-a', { type: 'turn/end' })
+    await settle()
+    // The ordinary session's idle path still works after the hook threw.
+    expect(events.size).toBe(1)
   })
 })

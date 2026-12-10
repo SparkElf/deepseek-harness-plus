@@ -9,8 +9,8 @@ import {
   indexPathFor,
   scopeForPath,
   findChunkForPath,
-  readChunkSource,
-  attachChunkBoxes,
+  readChunkProvenance,
+  attachProvenance,
   findChunkId,
   searchIndex,
   syncIndex,
@@ -230,7 +230,7 @@ describe('kb FTS5 index', () => {
     expect(row).toEqual({ source_path: 'global/legacy.docx', markdown_path: 'global/legacy.docx.md' })
   })
 
-  it('preserves source boxes when reindexing for source_path migration', async () => {
+  it('preserves provenance boxes when reindexing for source_path migration', async () => {
     const { actual, indexPath } = await fixture()
     await writeFile(join(actual, 'global/scan.pdf'), 'pdf')
     await writeFile(join(actual, 'global/scan.pdf.md'), '# 扫描\n\n住宿标准。')
@@ -274,8 +274,8 @@ describe('kb FTS5 index', () => {
     const articleLine = text.split('\n').findIndex(line => line.startsWith('第18条')) + 1
     const found = await findChunkForPath({ indexPath, path: 'global/report.docx.md', line: articleLine })
     expect(found).toBeDefined()
-    const chunkSource = await readChunkSource({ indexPath, docId: found!.docId, chunkId: found!.chunkId })
-    expect(chunkSource?.chunkText).toContain('第18条')
+    const provenance = await readChunkProvenance({ indexPath, docId: found!.docId, chunkId: found!.chunkId })
+    expect(provenance?.chunkText).toContain('第18条')
   })
 
   it('uses the requested source line when stored chunk anchors are stale', async () => {
@@ -294,8 +294,8 @@ describe('kb FTS5 index', () => {
       lineText: '第二段 关键词',
     })
     expect(found).toBeDefined()
-    const chunkSource = await readChunkSource({ indexPath, docId: found!.docId, chunkId: found!.chunkId })
-    expect(chunkSource?.quote).toContain('第二段')
+    const provenance = await readChunkProvenance({ indexPath, docId: found!.docId, chunkId: found!.chunkId })
+    expect(provenance?.quote).toContain('第二段')
   })
 
   it('resolves a derived markdown path + line to the original chunk', async () => {
@@ -305,9 +305,9 @@ describe('kb FTS5 index', () => {
     await syncIndex({ actualRoot: actual, indexPath })
     const byDerived = await findChunkForPath({ indexPath, path: 'global/report.docx.md', line: 3 })
     expect(byDerived).toBeDefined()
-    const chunkSource = await readChunkSource({ indexPath, docId: byDerived!.docId, chunkId: byDerived!.chunkId })
-    expect(chunkSource).toMatchObject({ path: 'global/report.docx', markdownPath: 'global/report.docx.md' })
-    expect(chunkSource?.quote).toContain('第二段')
+    const provenance = await readChunkProvenance({ indexPath, docId: byDerived!.docId, chunkId: byDerived!.chunkId })
+    expect(provenance).toMatchObject({ path: 'global/report.docx', markdownPath: 'global/report.docx.md' })
+    expect(provenance?.quote).toContain('第二段')
     const byOriginal = await findChunkForPath({ indexPath, path: 'global/report.docx', line: 3 })
     expect(byOriginal).toEqual(byDerived)
     const byViewDerived = await findChunkForPath({ indexPath, path: 'global/report.docx.md', line: 3 })
@@ -413,7 +413,7 @@ describe('kb FTS5 index', () => {
 })
 
 
-describe('PDF source-box join', () => {
+describe('PDF provenance join', () => {
   it('returns page and bbox from kb_chunk_boxes without putting bbox in the markdown text', async () => {
     const { actual, indexPath } = await fixture()
     await writeFile(join(actual, 'global/scan.pdf.md'), '# OCR text\n\n住宿标准五百元。')
@@ -436,13 +436,13 @@ describe('PDF source-box join', () => {
     })
     expect(hits[0]?.line).toBeUndefined()
     expect(hits[0]?.lineStart).toBeUndefined()
-    // One union per page, even though storage kept one block row per page.
+    // One union per page, even though provenance stored one block row per page.
     expect(hits[0]?.boxes).toHaveLength(2)
     expect(hits[0]?.boxes?.map(box => box.page)).toEqual([2, 3])
     expect(hits[0]?.boxes?.[0]).toMatchObject({ bbox: '[0.1,0.2,0.8,0.3]' })
     expect(hits[0]?.boxes?.[1]).toMatchObject({ bbox: '[0.2,0.3,0.7,0.4]', approximate: true })
     expect(hits[0]?.snippet).toContain('住宿标准')
-    const chunk = await readChunkSource({ indexPath, docId: 1, chunkId })
+    const chunk = await readChunkProvenance({ indexPath, docId: 1, chunkId })
     expect(chunk).toMatchObject({ docId: 1, chunkId, path: 'global/scan.pdf', markdownPath: 'global/scan.pdf.md' })
     expect(chunk?.line).toBeUndefined()
     expect(chunk?.boxes.map(box => box.page)).toEqual([2, 3])
@@ -455,7 +455,7 @@ describe('PDF source-box join', () => {
 
 
 describe('persisted union boxes', () => {
-  it('stores one union rectangle per page from block source rows', async () => {
+  it('stores one union rectangle per page from block provenance', async () => {
     const { actual, indexPath } = await fixture()
     await writeFile(join(actual, 'global/union.pdf'), 'pdf')
     await writeFile(join(actual, 'global/union.pdf.md'), '# 扫描\n\n住宿标准五百元。')
@@ -463,7 +463,7 @@ describe('persisted union boxes', () => {
     const db = new DatabaseSync(indexPath)
     const chunkId = (db.prepare('SELECT id FROM kb_chunks LIMIT 1').get() as { id: number }).id
     db.close()
-    await attachChunkBoxes({
+    await attachProvenance({
       indexPath,
       markdownPath: 'global/union.pdf.md',
       blocks: [
@@ -471,14 +471,14 @@ describe('persisted union boxes', () => {
         { page: 3, bbox: [0.2, 0.3, 0.6, 0.4], text: '住宿标准五百元' },
       ],
     })
-    const chunk = await readChunkSource({ indexPath, docId: 1, chunkId })
+    const chunk = await readChunkProvenance({ indexPath, docId: 1, chunkId })
     expect(chunk?.unionBoxes.map(union => union.page)).toEqual([2, 3])
     expect(chunk?.unionBoxes[0]?.bbox).toBe('[0.1,0.2,0.4,0.3]')
   })
 })
 
 describe('citation box contract', () => {
-  it('keeps per-block source boxes in storage but serves one union per page', async () => {
+  it('keeps per-block provenance in storage but serves one union per page', async () => {
     const { actual, indexPath } = await fixture()
     await writeFile(join(actual, 'global/scan.pdf'), 'pdf')
     await writeFile(join(actual, 'global/scan.pdf.md'), '# 扫描\n\n住宿标准五百元。')
@@ -492,7 +492,7 @@ describe('citation box contract', () => {
     expect((db.prepare('SELECT COUNT(*) AS n FROM kb_chunk_boxes').get() as { n: number }).n).toBe(3)
     db.close()
 
-    const chunk = await readChunkSource({ indexPath, docId: 1, chunkId })
+    const chunk = await readChunkProvenance({ indexPath, docId: 1, chunkId })
     expect(chunk?.boxes.map(box => box.page)).toEqual([2, 3])
     expect(chunk?.boxes[0]?.bbox).toBe('[0.1,0.1,0.6,0.5]')
     expect(chunk?.boxes[1]?.bbox).toBe('[0.3,0.4,0.5,0.6]')
@@ -528,7 +528,7 @@ describe('citation box contract', () => {
     await syncIndex({ actualRoot: actual, indexPath })
     const remapped = await findChunkId({ indexPath, docId: 1, chunkId: oldKey })
     expect(remapped).toBeDefined()
-    const chunk = await readChunkSource({ indexPath, docId: 1, chunkId: remapped! })
+    const chunk = await readChunkProvenance({ indexPath, docId: 1, chunkId: remapped! })
     expect(chunk?.chunkText).toContain(sentence)
 
     // Replace the whole document: the old token must expire rather than open a wrong chunk.

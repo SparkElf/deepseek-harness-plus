@@ -3,9 +3,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GraphManifest, LoadedGraph, LoadedGraphNode } from '../src/graphModel.ts'
+import { loadGraph } from '../src/graphModel.ts'
 import type { GraphViewer } from '../src/graphPolicy.ts'
 import { BindingStore, type PersonalBinding } from '../src/memoryBindings.ts'
 import { MemoryStore } from '../src/memoryStore.ts'
+import { MemoryGraphWriter } from '../src/memoryGraphWriter.ts'
+import { clusterMemoryScenes, sceneSpecFromCluster } from '../src/memoryScenes.ts'
+import { indexPathFor, searchMemoryIndex, syncIndex } from '../src/ftsIndex.ts'
 import {
   createMemoryTools,
   type MemoryContextToolResult,
@@ -173,7 +177,9 @@ describe('memory_context tool', () => {
     await store.upsertPreference({ type: 'preference', topic: '汇报', value: '先讲结论', displayTitle: '汇报先讲结论', privacy: 'normal' })
 
     const [contextTool] = createMemoryTools(makeHost(fixture, reader(), false, false, memoryRoot))
-    const result = await contextTool!.execute({ format: 'markdown' }, {} as never) as unknown as MemoryContextToolResult
+    // includeUniversal keeps the department policy/redline surface under test;
+    // default recall excludes must entries (they are resident in AGENTS.md).
+    const result = await contextTool!.execute({ format: 'markdown', includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
 
     expect(result.paused).toBe(true)
     expect(result.rendered).toContain('Personal memory is paused')
@@ -183,9 +189,38 @@ describe('memory_context tool', () => {
     expect(ids).not.toContain('node-b')
     expect(result.context.entries.find(entry => entry.sourceId === 'node-c')?.nonOverridable).toBe(true)
     expect(result.context.personalCount).toBe(0)
-    expect(result.rendered).toContain('[REDLINE] 安全红线')
+    expect(result.rendered).toContain('[MUST enforced] 安全红线')
     expect(result.rendered).not.toContain('本地内化正文')
     expect(result.rendered).not.toContain('[PERSONAL]')
+  })
+
+  it('memory_search query recalls personal entries via the FTS seam, ranked and paginated', async () => {
+    const memoryRoot = join(fixture.root, 'personal', 'u1', '个人记忆图谱')
+    const store = new MemoryStore(memoryRoot, { now: () => new Date(NOW) })
+    const hit = await store.upsertPreference({ type: 'preference', topic: '住宿标准', value: '出差住宿每晚五百元', privacy: 'normal' })
+    await store.upsertPreference({ type: 'preference', topic: '无关主题', value: '完全无关的内容', privacy: 'normal' })
+    const indexPath = indexPathFor(join(fixture.root, 'index'))
+    const host: MemoryToolHost = {
+      ...makeHost(fixture, reader(), false, true, memoryRoot),
+      searchPersonalMemory: async (_root, query) => {
+        await syncIndex({ actualRoot: fixture.root, indexPath })
+        const result = await searchMemoryIndex({ indexPath, query, ownerId: 'u1', topK: 200 })
+        return result.hits.map(entry => entry.entryId)
+      },
+    }
+    const [searchTool] = createMemoryTools(host)
+    const result = await searchTool!.execute({ query: '住宿标准', format: 'json' }, {} as never) as unknown as MemoryContextToolResult
+    const personal = result.context.entries.filter(entry => entry.mode === 'personal')
+    // 只召回命中的 entry，无关 entry 不返回；分页字段保留。
+    expect(personal.map(entry => entry.sourceId)).toEqual([hit.id])
+    expect(personal[0]?.ftsRank).toBe(1)
+    // 两阶段第一轮：命中片段以 snippet 形式返回。
+    expect(personal[0]?.snippet).toBe(true)
+    expect(result.context.total).toBe(result.context.entries.length)
+    expect(result.context.hasMore).toBe(false)
+    // 无 query 时仍是全量浏览（两条个人 entry 都在）。
+    const browse = await searchTool!.execute({ format: 'json' }, {} as never) as unknown as MemoryContextToolResult
+    expect(browse.context.entries.filter(entry => entry.mode === 'personal')).toHaveLength(2)
   })
 
   it('returns shared department memory when enabled and keeps it when paused', async () => {
@@ -232,7 +267,7 @@ describe('memory_context tool', () => {
 
   it('returns a markdown context with live proxy content', async () => {
     const [contextTool] = createMemoryTools(makeHost(fixture, reader(), false))
-    const result = await contextTool!.execute({ format: 'markdown' }, {} as never) as unknown as MemoryContextToolResult
+    const result = await contextTool!.execute({ format: 'markdown', includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
 
     expect(result.ok).toBe(true)
     expect(result.format).toBe('markdown')
@@ -246,9 +281,86 @@ describe('memory_context tool', () => {
     await writeDocument(fixture.root, '制度/采购制度.md',
       'id: node-a\ntitle: 采购制度\nauthority: canonical\norigin: human\nreviewStatus: approved',
       '采购正文：差旅标准 900 元。')
-    const again = await contextTool!.execute({ format: 'markdown' }, {} as never) as unknown as MemoryContextToolResult
+    const again = await contextTool!.execute({ format: 'markdown', includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
     expect(again.rendered).toContain('差旅标准 900 元')
     expect(again.rendered).not.toContain('差旅标准 500 元')
+  })
+
+  it('excludes universal must entries by default; includeUniversal pulls them back', async () => {
+    const memoryRoot = join(fixture.root, 'personal', 'u1', '个人记忆图谱')
+    const store = new MemoryStore(memoryRoot, { now: () => new Date(NOW) })
+    await store.upsertPreference({ type: 'preference', topic: '汇报', value: '先讲结论', displayTitle: '汇报先讲结论', privacy: 'normal' })
+    // A redline subscription: excluded by default, leading when included.
+    await writeDocument(fixture.root, '策略/安全红线.md',
+      'id: node-c\ntitle: 安全红线\nauthority: redline\norigin: human\nreviewStatus: approved',
+      '红线正文：禁止外发客户数据。')
+    fixture.graph.nodes.push(node('node-c', '策略/安全红线.md', { title: '安全红线', type: 'policy', authority: 'redline' }))
+    await fixture.store.set(binding({ sourceType: 'node', sourceId: 'node-c', mode: 'subscribe' }))
+    const [searchTool] = createMemoryTools(makeHost(fixture, reader(), false, true, memoryRoot))
+
+    // Default: reference/scene memory only; the canonical proxy is must → out.
+    const dflt = await searchTool!.execute({ format: 'markdown' }, {} as never) as unknown as MemoryContextToolResult
+    expect(dflt.context.includeUniversal).toBe(false)
+    expect(dflt.context.entries.some(entry => entry.strength === 'must')).toBe(false)
+    expect(dflt.context.entries.some(entry => entry.sourceId === 'node-a')).toBe(false)
+    expect(dflt.context.personalCount).toBe(1)
+    expect(dflt.context.total).toBe(1)
+    // The hidden redline does not print the system-policy marker.
+    expect(dflt.context.systemPolicy).toBe('')
+    expect(dflt.context.redlineCount).toBe(0)
+    expect(dflt.rendered).toContain('resident in AGENTS.md')
+    expect(dflt.rendered).not.toContain('[MUST]')
+
+    // includeUniversal=true: must entries return and keep their leading order.
+    const withUniversal = await searchTool!.execute({ format: 'markdown', includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
+    expect(withUniversal.context.includeUniversal).toBe(true)
+    expect(withUniversal.context.entries[0]?.sourceId).toBe('node-c')
+    expect(withUniversal.context.total).toBe(3)
+    expect(withUniversal.context.systemPolicy).not.toBe('')
+    expect(withUniversal.rendered).toContain('[MUST enforced] 安全红线')
+    expect(withUniversal.rendered).toContain('[MUST] 采购制度')
+    expect(withUniversal.rendered).not.toContain('resident in AGENTS.md')
+  })
+
+  it('query recall is two-stage: scene summary + snippets, members not expanded; must rules still lead when included', async () => {
+    const scopeRoot = join(fixture.root, 'personal', 'u1')
+    const memoryRoot = join(scopeRoot, '个人记忆图谱')
+    const store = new MemoryStore(memoryRoot, { now: () => new Date(NOW) })
+    await store.upsertFact({ type: 'fact', factKind: 'decision', key: '指标口径', statement: '先查上游再下结论', sourceSession: 'session-1', privacy: 'normal' })
+    await store.upsertLesson({ type: 'lesson', errorSignature: '口径取错', context: '指标排查', solution: '先对齐口径再跑数', aliases: ['口径', 'caliber'], sourceSession: 'session-1', privacy: 'normal' })
+    const writer = new MemoryGraphWriter({ scopeRoot, now: () => new Date(NOW) })
+    const listed = await store.listEntries()
+    const specs = clusterMemoryScenes(listed.map(entry => ({
+      id: entry.id, type: entry.type, path: entry.path, title: entry.id,
+      ...(entry.sourceSession === undefined ? {} : { sourceSession: entry.sourceSession }),
+    }))).map(sceneSpecFromCluster)
+    await writer.syncScenes(specs)
+    const sceneId = specs[0]!.id
+    await writer.updateScene(sceneId, { title: '指标口径任务', cues: '指标口径 / metric definition；别名: 口径, caliber' })
+    const personalGraph = await loadGraph(scopeRoot, 'personal-memory')
+
+    const host: MemoryToolHost = {
+      ...makeHost(fixture, reader(), false, true, memoryRoot),
+      loadGraphs: async () => [fixture.graph, personalGraph],
+    }
+    const [searchTool] = createMemoryTools(host)
+    const result = await searchTool!.execute({ query: '口径', format: 'markdown', includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
+    const entries = result.context.entries
+    // The must rule leads; the hit scene summary follows; snippets come after.
+    expect(entries[0]?.sourceId).toBe('node-a')
+    expect(entries[1]?.mode).toBe('scene')
+    const scene = entries.find(entry => entry.mode === 'scene')!
+    expect(scene).toMatchObject({ sourceId: sceneId, title: '指标口径任务', memberCount: 2 })
+    const personal = entries.filter(entry => entry.mode === 'personal')
+    expect(personal).toHaveLength(2)
+    for (const entry of personal) expect(entry.snippet).toBe(true)
+    expect(result.rendered).toContain('[SCENE] 指标口径任务')
+    expect(result.rendered).toContain('memory_scenes(action=get')
+
+    // Default recall drops the must rule but keeps the scene summary + snippets.
+    const dflt = await searchTool!.execute({ query: '口径', format: 'json' }, {} as never) as unknown as MemoryContextToolResult
+    expect(dflt.context.entries.some(entry => entry.strength === 'must')).toBe(false)
+    expect(dflt.context.entries[0]?.mode).toBe('scene')
   })
 
   it('reads the caller\'s MemoryStore entries when enabled and hides them when paused', async () => {
@@ -275,15 +387,44 @@ describe('memory_context tool', () => {
     expect(pausedResult.rendered).not.toContain('汇报先讲结论')
   })
 
-  it('returns parseable JSON and honours maxChars', async () => {
+  it('returns parseable JSON without size truncation', async () => {
     const [contextTool] = createMemoryTools(makeHost(fixture, reader(), false))
-    const result = await contextTool!.execute({ format: 'json', maxChars: 0 }, {} as never) as unknown as MemoryContextToolResult
+    const result = await contextTool!.execute({ format: 'json', maxChars: 0, includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
 
-    const parsed = JSON.parse(result.rendered) as { userId: string; maxChars: number; entries: unknown[]; dropped: unknown[] }
+    const parsed = JSON.parse(result.rendered) as {
+      userId: string
+      maxChars: number
+      entries: Array<{ sourceId: string; authority: string; kind: string; enforced: boolean; channel: string }>
+      dropped: unknown[]
+    }
     expect(parsed.userId).toBe('u1')
     expect(parsed.maxChars).toBe(0)
-    expect(parsed.entries).toEqual([])
-    expect(parsed.dropped).toHaveLength(1)
+    expect(parsed.entries).toHaveLength(1)
+    expect(parsed.dropped).toEqual([])
+    // The public dimensions are mapped from the stored authority backing.
+    expect(parsed.entries[0]).toMatchObject({
+      sourceId: 'node-a', authority: 'canonical', kind: 'rule', enforced: false, channel: 'agents-md',
+    })
+  })
+
+  it('paginates with limit/offset and explicit total/has_more', async () => {
+    const [searchTool] = createMemoryTools(makeHost(fixture, reader(), false))
+    const first = await searchTool!.execute({ format: 'json', limit: 1, offset: 0, includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
+    const a = JSON.parse(first.rendered) as { entries: unknown[]; total: number; hasMore: boolean; nextOffset?: number; offset: number; limit: number }
+    expect(a.limit).toBe(1)
+    expect(a.offset).toBe(0)
+    expect(a.entries).toHaveLength(1)
+    expect(a.total).toBeGreaterThanOrEqual(1)
+    if (a.total > 1) {
+      expect(a.hasMore).toBe(true)
+      expect(a.nextOffset).toBe(1)
+      const second = await searchTool!.execute({ format: 'json', limit: 1, offset: 1, includeUniversal: true }, {} as never) as unknown as MemoryContextToolResult
+      const b = JSON.parse(second.rendered) as { entries: unknown[]; offset: number }
+      expect(b.offset).toBe(1)
+      expect(b.entries).toHaveLength(1)
+    } else {
+      expect(a.hasMore).toBe(false)
+    }
   })
 })
 

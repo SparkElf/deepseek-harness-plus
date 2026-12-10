@@ -21,6 +21,16 @@
  * every user's copy carries them, and they are neither knowledge documents nor anything
  * a reader should rename. They are filtered with the `exclude` prop, which the host
  * applies to the listing -- so they never arrive rather than being hidden after the fact.
+ * The same prop carries the plugin-owned internal DIRECTORIES (`.kb-templates`,
+ * `.memory`, `.overview`, `.graphs`, …): a personal deployment browses the authoritative
+ * root itself, so those stores reach the tree unless excluded. Both lists live in
+ * `viewMetadata.ts` (`KNOWLEDGE_TREE_EXCLUDES`), never copied here.
+ *
+ * The installed explorer also has no row-label hook and no root-row switch: it prints
+ * disk names (including folded chains like `personal/local`) and always draws the root.
+ * `treeRowDisplay.ts` owns that display layer -- audience labels for the buckets, the
+ * reader's language for the root, and the personal owner segment hidden -- painted onto
+ * the rows the explorer rendered, the same way the favourite star already is.
  *
  * ## This bundle INLINES the explorer's source, which is why sort needs a sync step
  *
@@ -56,29 +66,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileTree } from 'dsh-better-sidebar/src/client/FileTree.tsx'
 import type { FileTreeSort } from 'dsh-better-sidebar/src/client/file-tree-sort.ts'
 import type { UploadItem } from 'dsh-better-sidebar/src/client/upload.ts'
-import { departmentPathLabels, folderLabelOf, type DepartmentPath } from './departmentFolders.ts'
+import { departmentPathLabels, type DepartmentPath } from './departmentFolders.ts'
 import { resolveUploadDir } from './dropTargetPath.ts'
-import { VIEW_METADATA_FILENAMES } from '../viewMetadata.ts'
+import { KNOWLEDGE_TREE_EXCLUDES } from '../viewMetadata.ts'
+import { paintTreeRows, type TreeRowCopy } from './treeRowDisplay.ts'
 import styles from './KnowledgeFileTree.module.css'
 import { batchRowsFor } from './referenceTargets.ts'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import { extractionFailureReason } from './progressRules.ts'
 import { en, zh } from './locales.ts'
-
-/**
- * Files the explorer must not list.
- *
- * The leading dot alone is not enough: the explorer shows hidden files by its own setting,
- * and these are the plugin's state, not the reader's documents. Naming them exactly
- * keeps a genuine `.env` or `.gitignore` a reader put in the knowledge base visible.
- *
- * Taken from the Host rather than listed again here. A second copy is what let
- * `.kb-favorites.json` reach the tree as an openable document: favourites were added
- * to the view directory and this list was not updated with them. `VIEW_METADATA_FILENAMES`
- * is derived from the very `*PathFor` helpers that write those files, so a new state
- * file cannot be forgotten.
- */
-const METADATA_NAMES: readonly string[] = VIEW_METADATA_FILENAMES
 
 /** Props for the knowledge tree. */
 /**
@@ -127,6 +123,17 @@ export interface KnowledgeFileTreeProps {
    * Without it the Host answers `404 no such file` for a document the reader can see.
    */
   callerId?: string
+  /**
+   * Personal edition: the tree belongs to one operator, so it prints only the
+   * children of `personal/<callerId>`, flush at the top.
+   *
+   * The display layer hides the root row, the shared buckets and the owner segment,
+   * and repaints the owner's children at top-level indent. Paths, writes and previews
+   * keep the authoritative spelling; only the display changes. The owner chain is
+   * force-expanded because its rows are hidden and the reader cannot toggle them.
+   * Team deployments leave this false and keep the 全局/部门/个人 structure.
+   */
+  personalEdition?: boolean
   /** Called after the explorer's own inline rename lands. */
   onPathRenamed?: (oldPath: string, newPath: string) => void
   /** Called after the explorer's own delete lands. */
@@ -136,6 +143,9 @@ export interface KnowledgeFileTreeProps {
   /**
    * Hide the explorer's root row. A destination picker draws its own root row so
    * selecting the mount root is a click, not an expansion.
+   * The installed explorer ignores its own `hideRoot` prop, so the display layer
+   * (`paintTreeRows`) hides the row instead; the main tree leaves it visible and
+   * prints the reader's name for the knowledge root.
    */
   hideRoot?: boolean
   /**
@@ -436,6 +446,29 @@ function useRowDecoration(options: {
 }
 
 /**
+ * 复涂行标签与隐藏：explorer 每次展开/重渲染都重建行，Observer 保证译文跟上。
+ *
+ * 与 useRowDecoration 分开：星标/时间是行内附加物，标签/隐藏改的是行本身的名字
+ * 与可见性，两者输入与失效条件不同，合在一个 hook 里会让依赖面互相牵连。
+ */
+function useRowDisplayPaint(options: {
+  container: React.RefObject<HTMLDivElement | null>
+  root: string
+  copy: TreeRowCopy
+}): void {
+  const { container, root, copy } = options
+  useEffect(() => {
+    const host = container.current
+    if (host === null) return undefined
+    const paint = (): void => paintTreeRows(host, { root, copy })
+    paint()
+    const observer = new MutationObserver(paint)
+    observer.observe(host, { childList: true, subtree: true })
+    return () => { observer.disconnect() }
+  }, [container, root, copy])
+}
+
+/**
  * Read `mtimeMs` for the rows the explorer is showing from the KB list route.
  *
  * `fs.trees` returns names and kinds but not every row's modification time; the
@@ -556,7 +589,7 @@ function useContextMenuExtras(options: {
           target.current = null
           if (chosen !== null) action.run(chosen)
           // Leave the menu open: an Escape at document level would also close the
-          // upload Modal, and removing the DOM leaves the explorer's open-menu
+          // upload Modal, and removing the portal DOM leaves the explorer's open-menu
           // state stuck. The next right-click (or an outside click) replaces it.
         })
         const danger = viewport.querySelector('[class*="danger"]')?.closest('[class*="itemWrap"]')
@@ -683,10 +716,32 @@ export function KnowledgeFileTree(props: KnowledgeFileTreeProps) {
     })
   }, [])
 
+  /** The owner segment (`personal/<callerId>`) when the caller is known. */
+  const ownerRelPath = props.callerId === undefined || props.callerId === ''
+    ? undefined
+    : `personal/${props.callerId}`
+  /** Personal flattening needs both the edition flag and a resolved owner. */
+  const personalFlatten = props.personalEdition === true && ownerRelPath !== undefined
+
   // The explorer wants mutable arrays; the props are readonly so a caller cannot mutate
   // the reader's expansion state through the child. A stable identity per value keeps the
   // explorer from wiping its level cache on every render.
-  const expandedList = useMemo(() => [...expanded], [expanded])
+  //
+  // The personal edition force-expands the owner chain: its rows are hidden by the
+  // display layer, so a collapsed chain would leave the reader an empty tree with no
+  // row to click. Both links are added because the chain folds (`personal/local`) or
+  // splits depending on what else sits under `personal`.
+  const expandedList = useMemo(() => {
+    const list = [...expanded]
+    if (personalFlatten && ownerRelPath !== undefined) {
+      const base = root.endsWith('/') ? root : `${root}/`
+      for (const rel of ['personal', ownerRelPath]) {
+        const absolute = base + rel
+        if (!list.includes(absolute)) list.push(absolute)
+      }
+    }
+    return list
+  }, [expanded, personalFlatten, ownerRelPath, root])
   const revealedList = useMemo(() => [...revealed], [revealed])
 
   /**
@@ -697,7 +752,9 @@ export function KnowledgeFileTree(props: KnowledgeFileTreeProps) {
    * `useRowContextMenu` for the knowledge menu.
    */
   const container = useRef<HTMLDivElement | null>(null)
-  const mtimes = useRowTimes({ root, expanded, refreshTick })
+  // The forced owner expansion counts as visible levels: the promoted top-level rows
+  // are the owner's children, and their mtimes come from that level's listing.
+  const mtimes = useRowTimes({ root, expanded: expandedList, refreshTick })
   useRowDecoration({
     container,
     root,
@@ -765,14 +822,7 @@ export function KnowledgeFileTree(props: KnowledgeFileTreeProps) {
   })
 
   /** Every exclusion pattern at once, in the one array identity the explorer keys on. */
-  const exclude = useMemo(() => [
-    ...METADATA_NAMES.map(name => `**/${name}`),
-    // The graph tab's folders are a domain structure, not a document folder the
-    // Knowledge tree should mirror. The graph tab owns them; the KB tree keeps only
-    // ordinary knowledge folders. Graph documents remain reachable through Home and
-    // search, which are document surfaces rather than the folder tree.
-    '**/知识图谱',
-  ], [])
+  const exclude = useMemo(() => [...KNOWLEDGE_TREE_EXCLUDES], [])
 
   /**
    * Pass the explorer's own rename through to the caller.
@@ -787,28 +837,29 @@ export function KnowledgeFileTree(props: KnowledgeFileTreeProps) {
   }, [props.onPathRenamed])
 
   /**
-   * One lookup over both label sources, or undefined when there is nothing to label.
+   * 行显示输入：桶受众名、部门链译名、根行文案、个人版属主段。
    *
-   * Built once per render rather than per row: the explorer asks for a label for every
-   * visible folder, and rebuilding a map inside that callback would repeat the work on
-   * each expansion. `departmentPath` is destructured to its two arrays so the memo
-   * depends on their identity and not on the object the parent allocates each render.
+   * 每渲染建一次而非每行建一次；departmentPath 拆成两个数组参与依赖，避免父组件
+   * 每渲染新对象导致 Observer 反复重建。文案全部来自 locale 字典（copy.title 与
+   * 调用方传入的 t() 结果），本组件不拥有任何译文。
    */
   const departmentCodes = props.departmentPath?.codes
   const departmentNames = props.departmentPath?.names
-  const dirLabelOf = useMemo(() => {
-    const chainLabels = departmentPathLabels(departmentCodes, departmentNames)
-    if (props.bucketLabels === undefined && chainLabels === undefined) return undefined
-    return (relPath: string): string | undefined =>
-      folderLabelOf(relPath, props.bucketLabels, chainLabels)
-  }, [props.bucketLabels, departmentCodes, departmentNames])
+  const rowCopy = useMemo<TreeRowCopy>(() => ({
+    rootLabel: copy.title,
+    hideRoot: props.hideRoot === true,
+    bucketLabels: props.bucketLabels,
+    chainLabels: departmentPathLabels(departmentCodes, departmentNames),
+    ownerRelPath,
+    personalEdition: personalFlatten,
+  }), [copy, props.hideRoot, props.bucketLabels, departmentCodes, departmentNames, ownerRelPath, personalFlatten])
+  useRowDisplayPaint({ container, root, copy: rowCopy })
 
   return (
     <div ref={container} className={styles.treeFrame} onContextMenuCapture={props.onRowContextMenu === undefined ? onTreeContextMenu : onRowContextMenu}>
     <FileTree
       sessionId={sessionId}
       cwd={root}
-      hideRoot={props.hideRoot}
       expanded={expandedList}
       revealed={revealedList}
       onToggle={onToggle}
@@ -941,25 +992,12 @@ export function KnowledgeFileTree(props: KnowledgeFileTreeProps) {
         ],
         // Props the installed explorer runtime accepts but its current typings may not
         // declare yet; kept in one cast so a typings refresh cannot silently drop them.
-        hideRoot: true,
         nameFilter: props.nameFilter,
       } as Record<string, unknown>)}
       visible={props.visible ?? true}
       // Readers open one document at a time; the batch bar answers Ctrl/Shift-click
       // gestures this surface does not use, and costs a row of height when it shows.
       selectionBar={false}
-      // Every row whose printed name is not the reader's word for it: the three
-      // buckets say an audience, and the caller's own department folders say the
-      // department's name rather than its slug. Everything else is a document or a
-      // folder the reader named themselves.
-      //
-      // Bucket labels are consulted first. The two maps address different rows today
-      // (`department` for the bucket, `department/<code>` and deeper for the chain), so
-      // the order does not change any current label; it states that the bucket's
-      // audience name is the one thing this build will not let a data value override.
-      dirLabel={dirLabelOf === undefined
-        ? undefined
-        : (path, entry) => dirLabelOf(relativeToRoot(root, path)) ?? entry.name}
       onPathRenamed={props.onPathRenamed === undefined ? undefined : onRenamed}
       onPathDeleted={props.onPathDeleted}
     />

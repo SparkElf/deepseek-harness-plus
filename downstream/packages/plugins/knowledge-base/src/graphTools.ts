@@ -8,11 +8,13 @@
  *
  * - **Legacy folder graphs** (`<scope>/知识图谱/<graph>/<topic>/index.md`, relations
  *   under `.kg/links/`) keep their original behaviour untouched.
- * - **`.graphs/<id>/graph.json` graphs** (`format: 'graph-json'`) carry topology in
- *   the manifest and attributes in each node document's front matter. The tools
- *   read both, refuse duplicate ids / unknown endpoints / unsafe paths, and write
- *   the manifest through a temp-file rename; after every write the loaded graph is
- *   re-validated and the change is rolled back when the validator reports an error.
+ * - **`.graphs/<id>` manifest graphs** (`format: 'graph-json'`) carry topology in
+ *   the Relate store (`graph.rl`) and attributes in each node document's front
+ *   matter. The tools read both, refuse duplicate ids / unknown endpoints / unsafe
+ *   paths, and write the manifest in one store transaction: the write is
+ *   re-validated before the commit and rolled back when the validator reports an
+ *   error. A pre-migration `graph.json` is the read fallback and is migrated on
+ *   the first topology write.
  *
  * Writes are two-step by design. A call without `confirm: true` returns the exact
  * draft it would write and changes nothing; the model shows that draft to the user
@@ -20,7 +22,7 @@
  * (user sovereignty) expressed in the tool protocol rather than in a hook.
  *
  * `kg_add` also creates a graph: `kind: 'graph'` writes a new
- * `.graphs/<id>/graph.json` under the caller's writable scope, so a model can seed
+ * `.graphs/<id>/graph.rl` under the caller's writable scope, so a model can seed
  * a knowledge graph instead of being stuck at "no readable graph". Creating a graph
  * follows the same draft → confirm protocol, id validation, `canWrite` check and
  * audit record as every other write.
@@ -45,6 +47,7 @@ import {
 } from './graph.ts'
 import {
   parseNodeFrontMatter,
+  parseGraphManifestRecord,
   validateGraph,
   type GraphManifest,
   type GraphManifestEdge,
@@ -60,12 +63,26 @@ import {
   type MemoryReviewStatus,
 } from './graphModel.ts'
 import {
+  GRAPH_JSON_FILE,
+  GRAPH_STORE_FILE,
+  GraphStoreError,
+  createManifest,
+  deleteGraphStore,
+  graphStoreExists,
+  migrateGraphJson,
+  readManifest,
+  transact,
+  type GraphManifestRecord,
+  type GraphStoreSession,
+} from './graphStore.ts'
+import {
   KNOWLEDGE_GRAPH_FOLDER,
   type KnowledgeGraphLink,
   type KnowledgeGraphNode,
   type KnowledgeGraphTopic,
 } from './graphTypes.ts'
 import { scopeFromAlias } from './scopeAliases.ts'
+import { isContainmentEdgeType, validateContainmentEdge } from './graphContainment.ts'
 
 /** The Host operations graph tools compose. Actual paths are authoritative. */
 export interface KnowledgeGraphToolHost extends Pick<
@@ -90,13 +107,19 @@ export interface KnowledgeGraphToolHost extends Pick<
   readText(viewPath: string): Promise<string>
   /**
    * Read one knowledge-root-relative path that may be hidden from the view tree
-   * (`.graphs/<id>/graph.json`, relation docs). The Host applies the same path
+   * (`.graphs/<id>` manifests, relation docs). The Host applies the same path
    * permission check as {@link readText}; absent means the Host cannot read
    * hidden paths and the tool falls back to the view spelling.
    */
   readActual?(relPath: string): Promise<string>
   /** Stat one knowledge-root-relative path, for the hidden `.graphs` store. */
   statActual?(relPath: string): Promise<{ kind: 'file' | 'directory'; size?: number } | undefined>
+  /**
+   * Absolute authoritative path of one view-relative path, resolved by the Host's
+   * own resolver. The Relate store opens by absolute path; the Host stays the one
+   * owner of the view→actual mapping (team vs standalone layout).
+   */
+  actualPathOf(viewRelPath: string): Promise<string>
   /**
    * Lifecycle owner for the computed overview stores.
    *
@@ -179,7 +202,7 @@ function requireGraph(graphs: readonly KnowledgeGraphNode[], value: string): Kno
       'not-found',
       'no readable graph matches ' + JSON.stringify(needle)
         + '. Create it first: ' + graphCreateHint(idHint, nameHint)
-        + ' returns a draft, and calling it again with confirm:true writes .graphs/<id>/graph.json; '
+        + ' returns a draft, and calling it again with confirm:true writes .graphs/<id>/graph.rl; '
         + 'then retry with graph="personal/.graphs/<id>"',
     )
   }
@@ -319,7 +342,7 @@ function topicSummary(graph: KnowledgeGraphNode, topic: KnowledgeGraphTopic): Re
 }
 
 // ---------------------------------------------------------------------------
-// `.graphs/<id>/graph.json` graphs (`format: 'graph-json'`)
+// `.graphs/<id>` manifest graphs (`format: 'graph-json'`, Relate store)
 // ---------------------------------------------------------------------------
 
 /**
@@ -332,7 +355,7 @@ const GRAPH_JSON_TEXT_LIMIT = 256 * 1024
 /** A node/edge id is one safe path segment and one relation-file stem. */
 const GRAPH_ITEM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/u
 
-const NODE_TYPES: readonly MemoryNodeType[] = ['policy', 'fact', 'procedure', 'case', 'skill', 'decision', 'topic']
+const NODE_TYPES: readonly MemoryNodeType[] = ['policy', 'fact', 'procedure', 'case', 'skill', 'decision', 'topic', 'long_term_thread', 'commitment']
 const AUTHORITIES: readonly MemoryAuthority[] = ['canonical', 'advisory', 'redline']
 const ORIGINS: readonly MemoryOrigin[] = ['human', 'ai', 'mixed']
 const REVIEW_STATUSES: readonly MemoryReviewStatus[] = ['draft', 'reviewed', 'approved']
@@ -381,13 +404,8 @@ interface GraphJsonState {
   nodes: LoadedGraphNode[]
   edges: LoadedGraphEdge[]
   issues: GraphValidationIssue[]
-  manifestText: string
-}
-
-/** A manifest replacement that can be undone. */
-interface ManifestCommit {
-  previousText: string
-  backupPath: string
+  /** Absolute `.graphs/<id>` directory the Host resolver anchored. */
+  graphDir: string
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -870,7 +888,7 @@ async function loadGraphJsonNode(
   if (parsed.attributes.id !== manifestNode.id) {
     issues.push(warningIssue(
       'invalid-frontmatter',
-      `node front matter id "${parsed.attributes.id}" does not match graph.json id "${manifestNode.id}"; graph.json wins`,
+      `node front matter id "${parsed.attributes.id}" does not match graph manifest id "${manifestNode.id}"; the graph manifest wins`,
       manifestNode.path,
     ))
   }
@@ -986,7 +1004,7 @@ function parseEdgeDocument(
   if (documentId !== undefined && documentId !== edge.id) {
     issues.push(warningIssue(
       'invalid-frontmatter',
-      `edge front matter id "${documentId}" does not match graph.json id "${edge.id}"; graph.json wins`,
+      `edge front matter id "${documentId}" does not match graph manifest id "${edge.id}"; the graph manifest wins`,
       docPath,
     ))
   }
@@ -994,7 +1012,7 @@ function parseEdgeDocument(
   if (relationType !== undefined && relationType !== edge.type) {
     issues.push(warningIssue(
       'invalid-frontmatter',
-      `edge front matter type "${relationType}" does not match graph.json type "${edge.type}"; graph.json wins`,
+      `edge front matter type "${relationType}" does not match graph manifest type "${edge.type}"; the graph manifest wins`,
       docPath,
     ))
   }
@@ -1145,24 +1163,57 @@ function parseManifestRecord(text: string, graphId: string): { record: Record<st
   return { record: parsed, manifest: parsed as unknown as GraphManifest }
 }
 
-/** Load one `.graphs/<id>` graph: manifest, every referenced document, and issues. */
+/** Absolute `.graphs/<id>` directory of one store, through the Host's own resolver. */
+async function graphDirOf(host: KnowledgeGraphToolHost, store: GraphJsonStore): Promise<string> {
+  return host.actualPathOf(store.viewStorePath)
+}
+
+/**
+ * Load one `.graphs/<id>` graph: manifest, every referenced document, and issues.
+ *
+ * The Relate store is authoritative; `graph.json` through the Host seam answers
+ * only for an unmigrated graph. Inside a write transaction the caller passes its
+ * session so the read sees the uncommitted topology without re-entering the
+ * store's operation queue.
+ */
 async function loadGraphJsonState(
   host: KnowledgeGraphToolHost,
   store: GraphJsonStore,
+  session?: GraphStoreSession,
 ): Promise<GraphJsonState> {
-  const manifestInfo = await statFile(host, joinRel(store.actualStorePath, 'graph.json'))
-  if (manifestInfo === undefined || manifestInfo.kind !== 'file') {
-    throw new KnowledgeToolError('not-found', 'the graph has no graph.json', store.graph.path)
+  const graphDir = await graphDirOf(host, store)
+  let record: GraphManifestRecord | undefined
+  if (session !== undefined) {
+    record = await session.readManifest()
+    if (record === undefined) {
+      throw new KnowledgeToolError('invalid', 'the graph store did not read back the written manifest', store.graph.path)
+    }
+  } else {
+    record = await readManifest(graphDir)
   }
-  if ((manifestInfo.size ?? 0) > GRAPH_JSON_TEXT_LIMIT) {
-    throw new KnowledgeToolError(
-      'too-large',
-      `graph.json is larger than the ${String(GRAPH_JSON_TEXT_LIMIT)}-byte readable window`,
-      store.graph.path,
-    )
+  let raw: Record<string, unknown>
+  let manifest: GraphManifest
+  if (record !== undefined) {
+    raw = record.raw
+    manifest = record.manifest
+  } else {
+    // Unmigrated graph: the retired JSON manifest is the read fallback.
+    const manifestInfo = await statFile(host, joinRel(store.actualStorePath, GRAPH_JSON_FILE))
+    if (manifestInfo === undefined || manifestInfo.kind !== 'file') {
+      throw new KnowledgeToolError('not-found', 'the graph has no manifest store', store.graph.path)
+    }
+    if ((manifestInfo.size ?? 0) > GRAPH_JSON_TEXT_LIMIT) {
+      throw new KnowledgeToolError(
+        'too-large',
+        `graph.json is larger than the ${String(GRAPH_JSON_TEXT_LIMIT)}-byte readable window`,
+        store.graph.path,
+      )
+    }
+    const manifestText = await readStoreText(host, store, GRAPH_JSON_FILE)
+    const parsed = parseManifestRecord(manifestText, store.graphId)
+    raw = parsed.record
+    manifest = parsed.manifest
   }
-  const manifestText = await readStoreText(host, store, 'graph.json')
-  const { record, manifest } = parseManifestRecord(manifestText, store.graphId)
 
   const nodes: LoadedGraphNode[] = []
   const edges: LoadedGraphEdge[] = []
@@ -1177,7 +1228,7 @@ async function loadGraphJsonState(
     edges.push(loaded.edge)
     issues.push(...loaded.issues)
   }
-  return { store, raw: record, manifest, nodes, edges, issues, manifestText }
+  return { store, raw, manifest, nodes, edges, issues, graphDir }
 }
 
 /** The `LoadedGraph` shape `validateGraph` recomputes from (it ignores `root`). */
@@ -1214,60 +1265,39 @@ function requireValidGraph(issues: readonly GraphValidationIssue[], store: Graph
 }
 
 /**
- * Replace `graph.json` through a temp file and a rename.
+ * Commit one manifest replacement in a single store transaction.
  *
- * The old manifest is kept under `_trash/manifests/`: a rename cannot overwrite
- * on every platform without a backup, and keeping it makes the rollback path
- * (restore on a validator error) exact instead of a re-serialisation.
+ * The topology is written, read back through the session and re-validated with
+ * every referenced document before the commit; a validator error rolls the whole
+ * transaction back, so the previous state is restored by the engine. A
+ * pre-migration `graph.json` is migrated first (idempotent, keeps a backup).
  */
 async function commitManifest(
   host: KnowledgeGraphToolHost,
   store: GraphJsonStore,
-  caller: { userId: string; label?: string },
-  record: Record<string, unknown>,
-  previousText: string,
-): Promise<ManifestCommit> {
-  const content = JSON.stringify(record, null, 2) + '\n'
-  const current = joinRel(store.actualStorePath, 'graph.json')
-  const tag = stamp()
-  const temporary = joinRel(store.actualStorePath, '.tmp/graph.json.' + tag)
-  const backup = joinRel(store.actualStorePath, '_trash/manifests/graph.json.' + tag)
-  await host.createEntry(temporary, { directory: false, content })
-  await host.moveEntry(current, backup, caller)
-  try {
-    await host.moveEntry(temporary, current, caller)
-  } catch (error) {
-    await host.moveEntry(backup, current, caller).catch(() => undefined)
-    throw error
-  }
-  return { previousText, backupPath: backup }
-}
-
-/** Undo {@link commitManifest}, leaving the replaced bytes under `_trash/manifests/`. */
-async function rollbackManifest(
-  host: KnowledgeGraphToolHost,
-  store: GraphJsonStore,
-  caller: { userId: string; label?: string },
-  commit: ManifestCommit,
+  nextRaw: Record<string, unknown>,
 ): Promise<void> {
-  const current = joinRel(store.actualStorePath, 'graph.json')
-  const aside = joinRel(store.actualStorePath, '_trash/manifests/graph.json.rollback-' + stamp())
-  try {
-    await host.moveEntry(current, aside, caller)
-  } catch {
-    // The failed commit may have left no graph.json; the backup is still the truth.
+  const graphDir = await graphDirOf(host, store)
+  if (!await graphStoreExists(graphDir)) {
+    const migration = await migrateGraphJson(graphDir)
+    if (migration.outcome === 'blocked') {
+      throw new KnowledgeToolError(
+        'invalid',
+        'the pre-migration graph.json could not be migrated: ' + (migration.issue ?? 'unknown'),
+        store.graph.path,
+      )
+    }
   }
-  try {
-    await host.moveEntry(commit.backupPath, current, caller)
-    return
-  } catch {
-    // Fall through to a byte-for-byte restore of the text the tool read.
+  const parsed = parseGraphManifestRecord(nextRaw, store.graphId, join(graphDir, GRAPH_STORE_FILE))
+  const fatal = parsed.issues.find(issue => issue.severity === 'error')
+  if (fatal !== undefined) {
+    throw new KnowledgeToolError('invalid', 'the next manifest is invalid: ' + fatal.message, store.graph.path)
   }
-  try {
-    await host.overwriteFile(current, commit.previousText)
-  } catch {
-    await host.createEntry(current, { directory: false, content: commit.previousText })
-  }
+  await transact(graphDir, async session => {
+    await session.writeManifest({ manifest: parsed.manifest, raw: nextRaw })
+    const reloaded = await loadGraphJsonState(host, store, session)
+    requireValidGraph(validateGraph(loadedGraphOf(reloaded)), store)
+  })
 }
 
 /** Move one authoritative document into the graph store's `_trash/<bucket>/`. */
@@ -3072,7 +3102,7 @@ function isGraphCreateScope(value: string): boolean {
     || normalized.startsWith('department/')
 }
 
-/** `kg_add kind="graph"` for a new `.graphs/<id>/graph.json` graph. */
+/** `kg_add kind="graph"` for a new `.graphs/<id>/graph.rl` graph. */
 async function createGraphJson(
   host: KnowledgeGraphToolHost,
   args: {
@@ -3106,7 +3136,7 @@ async function createGraphJson(
   const target = resolveGraphCreateTarget(graphs, scopeValue, caller)
   const viewStorePath = joinRel(target.viewBase, '.graphs/' + id)
   const actualStorePath = joinRel(target.actualBase, '.graphs/' + id)
-  const manifestRel = '.graphs/' + id + '/graph.json'
+  const manifestRel = '.graphs/' + id + '/' + GRAPH_STORE_FILE
 
   if (graphs.some(graph => graph.scope === target.key && graph.path === viewStorePath)) {
     throw new KnowledgeToolError('exists', 'a graph with this id already exists in this scope', viewStorePath)
@@ -3140,10 +3170,16 @@ async function createGraphJson(
   }
 
   try {
-    await host.createEntry(joinRel(viewStorePath, 'graph.json'), { directory: false, content })
+    // The Host resolver anchors the store directory (team vs standalone layout);
+    // the tool never guesses where the bytes land.
+    const graphDir = await host.actualPathOf(viewStorePath)
+    await createManifest(graphDir, {
+      manifest: manifest as unknown as GraphManifest,
+      raw: manifest,
+    })
   } catch (error) {
     if (error instanceof KnowledgeToolError) throw error
-    if ((error as { code?: string }).code === 'exists') {
+    if (error instanceof GraphStoreError && error.code === 'exists') {
       throw new KnowledgeToolError('exists', 'a graph already exists at this path', viewStorePath)
     }
     throw asKnowledgeToolError(error)
@@ -3151,19 +3187,9 @@ async function createGraphJson(
   await host.refreshView().catch(() => undefined)
 
   // Validate through the same loader every reader uses, so a manifest that the
-  // projection would refuse cannot be reported as created. The authoritative
-  // personal base differs by deployment: a team tree is `personal/<uid>/…`, while
-  // a standalone install keeps the flat `personal/…` spelling. Rather than guess,
-  // validate the team spelling first and fall back to the view spelling; the
-  // manifest is generated here, so a failure of the first spelling on a standalone
-  // install can only mean the write landed at the flat path.
-  const candidateBases = target.key === 'personal' && target.actualBase !== target.viewBase
-    ? [target.actualBase, target.viewBase]
-    : [target.actualBase]
-  let validated = false
-  let validationError: unknown
-  for (const actualBase of candidateBases) {
-    const graph: KnowledgeGraphNode & { format: string } = {
+  // projection would refuse cannot be reported as created.
+  const store: GraphJsonStore = {
+    graph: {
       id: viewStorePath,
       name,
       scope: target.key,
@@ -3172,41 +3198,20 @@ async function createGraphJson(
       topics: [],
       links: [],
       counts: { topics: 0, links: 0, documents: 0 },
-      actualPath: joinRel(actualBase, '.graphs/' + id),
+      actualPath: actualStorePath,
       format: 'graph-json',
-    }
-    const store: GraphJsonStore = {
-      graph,
-      graphId: id,
-      viewBase: target.viewBase,
-      actualBase,
-      viewStorePath,
-      actualStorePath: joinRel(actualBase, '.graphs/' + id),
-    }
-    try {
-      requireValidGraph(await validateGraphStore(host, store), store)
-      validated = true
-      break
-    } catch (error) {
-      validationError = error
-    }
+    } as KnowledgeGraphNode & { format: string },
+    graphId: id,
+    viewBase: target.viewBase,
+    actualBase: target.actualBase,
+    viewStorePath,
+    actualStorePath,
   }
-  if (!validated) {
-    const cleanupStore: GraphJsonStore = {
-      graph: {
-        id: viewStorePath, name, scope: target.key, path: viewStorePath, group: '',
-        topics: [], links: [], counts: { topics: 0, links: 0, documents: 0 },
-        actualPath: viewStorePath, format: 'graph-json',
-      } as KnowledgeGraphNode & { format: string },
-      graphId: id,
-      viewBase: target.viewBase,
-      actualBase: target.viewBase,
-      viewStorePath,
-      actualStorePath: viewStorePath,
-    }
-    await moveToTrash(host, cleanupStore, caller, joinRel(viewStorePath, 'graph.json'), 'rejected/graphs', stamp() + '-graph.json')
-      .catch(() => undefined)
-    throw validationError
+  try {
+    requireValidGraph(await validateGraphStore(host, store), store)
+  } catch (error) {
+    await deleteGraphStore(await graphDirOf(host, store)).catch(() => undefined)
+    throw error
   }
   await host.refreshView().catch(() => undefined)
   const audit = await recordAudit(host, caller, {
@@ -3222,7 +3227,7 @@ async function createGraphJson(
   }
 }
 
-/** `kg_add` for a `.graphs/<id>/graph.json` graph. */
+/** `kg_add` for a `.graphs/<id>` manifest graph. */
 async function addToGraphJson(
   host: KnowledgeGraphToolHost,
   graph: KnowledgeGraphNode,
@@ -3287,11 +3292,9 @@ async function addToGraphJson(
     // view; a fresh file only appears there after the view sync this write forces.
     await host.refreshView(actualPath).catch(() => undefined)
     const nodes = [...state.manifest.nodes, { id, path: nodePath }]
-    const commit = await commitManifest(host, store, caller, nextManifestRecord(state, nodes, state.manifest.edges), state.manifestText)
     try {
-      requireValidGraph(await validateGraphStore(host, store), store)
+      await commitManifest(host, store, nextManifestRecord(state, nodes, state.manifest.edges))
     } catch (error) {
-      await rollbackManifest(host, store, caller, commit)
       await moveToTrash(host, store, caller, actualPath, 'rejected/nodes', `${stamp()}-${id}-${titleFromPath(nodePath)}`).catch(() => undefined)
       throw error
     }
@@ -3315,6 +3318,10 @@ async function addToGraphJson(
     }
     const type = (args.type ?? '').trim()
     if (type === '') throw new KnowledgeToolError('invalid', 'type (the relation label) is required for an edge', id)
+    // Containment family (has_subscene): write-time tree invariants — single
+    // parent, acyclic, no self-loop; the depth guard only warns (soft guardrail).
+    const containment = validateContainmentEdge(state.manifest.edges, { id, from, to, type })
+    if (!containment.ok) throw new KnowledgeToolError('invalid', containment.message, id)
     const authority = enumArg(args.authority, AUTHORITIES, 'authority') ?? 'advisory'
     const internalizable = booleanArg(args.internalizable, 'internalizable') ?? true
     const origin = enumArg(args.origin, ORIGINS, 'origin') ?? 'human'
@@ -3340,6 +3347,7 @@ async function addToGraphJson(
         ok: true, draft: true, action: 'add', kind: 'edge', format: 'graph-json',
         graph: graph.path, id, from, to, type,
         ...(content === undefined ? {} : { doc: docPath, content }),
+        ...(containment.warnings.length === 0 ? {} : { warnings: containment.warnings }),
         next: 'show this draft to the user; call again with confirm:true to write it',
       }
     }
@@ -3357,11 +3365,9 @@ async function addToGraphJson(
       id, from, to, type,
       ...(content === undefined ? {} : { doc: docPath }),
     }]
-    const commit = await commitManifest(host, store, caller, nextManifestRecord(state, state.manifest.nodes, edges), state.manifestText)
     try {
-      requireValidGraph(await validateGraphStore(host, store), store)
+      await commitManifest(host, store, nextManifestRecord(state, state.manifest.nodes, edges))
     } catch (error) {
-      await rollbackManifest(host, store, caller, commit)
       if (content !== undefined) {
         await moveToTrash(host, store, caller, actualPath, 'rejected/links', `${stamp()}-${id}.md`).catch(() => undefined)
       }
@@ -3376,13 +3382,14 @@ async function addToGraphJson(
     return {
       ok: true, action: 'add', kind: 'edge', format: 'graph-json', graph: graph.path, id, from, to, type,
       ...(content === undefined ? {} : { path: viewPath, doc: docPath }), audit,
+      ...(containment.warnings.length === 0 ? {} : { warnings: containment.warnings }),
     }
   }
 
   throw new KnowledgeToolError('invalid', 'kind must be node or edge for a graph-json graph')
 }
 
-/** `kg_get` for a `.graphs/<id>/graph.json` graph. */
+/** `kg_get` for a `.graphs/<id>` manifest graph. */
 async function getFromGraphJson(
   host: KnowledgeGraphToolHost,
   graph: KnowledgeGraphNode,
@@ -3439,7 +3446,7 @@ async function getFromGraphJson(
   return { ok: true, graph: header, edge: edgeSummary(store, edge), issues: state.issues }
 }
 
-/** `kg_set` for a `.graphs/<id>/graph.json` graph: front matter and relation documents only. */
+/** `kg_set` for a `.graphs/<id>` manifest graph: front matter and relation documents only. */
 async function setOnGraphJson(
   host: KnowledgeGraphToolHost,
   graph: KnowledgeGraphNode,
@@ -3549,6 +3556,12 @@ async function setOnGraphJson(
   }
   const type = (args.type ?? edge.type).trim()
   if (type === '') throw new KnowledgeToolError('invalid', 'type must not be empty', edge.id)
+  // A type change re-validates the containment family (the edge itself is
+  // excluded by id); unchanged types keep legacy data loadable/editable.
+  const containment = type === edge.type
+    ? { ok: true as const, warnings: [] as string[] }
+    : validateContainmentEdge(state.manifest.edges, { id: edge.id, from: edge.from, to: edge.to, type })
+  if (!containment.ok) throw new KnowledgeToolError('invalid', containment.message, edge.id)
   const authority = enumArg(args.authority, AUTHORITIES, 'authority') ?? edge.authority
   const internalizable = booleanArg(args.internalizable, 'internalizable') ?? edge.internalizable
   const body = args.body
@@ -3603,6 +3616,7 @@ async function setOnGraphJson(
       graph: graph.path, id: edge.id, doc: manifestDoc, before: {
         type: edge.type, authority: edge.authority, internalizable: edge.internalizable, missing: edge.missing,
       }, after: { type, authority, internalizable }, content,
+      ...(containment.warnings.length === 0 ? {} : { warnings: containment.warnings }),
       next: 'show this draft to the user; call again with confirm:true to write it',
     }
   }
@@ -3617,18 +3631,17 @@ async function setOnGraphJson(
     await host.overwriteFile(actualDoc, content)
   }
   const manifestChanged = type !== edge.type || edge.docPath === undefined
-  let commit: ManifestCommit | undefined
-  if (manifestChanged) {
-    const edges = state.manifest.edges.map(item => {
-      if (item.id !== edge.id) return item
-      return { id: item.id, from: item.from, to: item.to, type, doc: item.doc ?? manifestDoc }
-    })
-    commit = await commitManifest(host, store, caller, nextManifestRecord(state, state.manifest.nodes, edges), state.manifestText)
-  }
   try {
-    requireValidGraph(await validateGraphStore(host, store), store)
+    if (manifestChanged) {
+      const edges = state.manifest.edges.map(item => {
+        if (item.id !== edge.id) return item
+        return { id: item.id, from: item.from, to: item.to, type, doc: item.doc ?? manifestDoc }
+      })
+      await commitManifest(host, store, nextManifestRecord(state, state.manifest.nodes, edges))
+    } else {
+      requireValidGraph(await validateGraphStore(host, store), store)
+    }
   } catch (error) {
-    if (commit !== undefined) await rollbackManifest(host, store, caller, commit)
     if (previousDoc !== undefined) await host.overwriteFile(actualDoc, previousDoc)
     else await moveToTrash(host, store, caller, actualDoc, 'rejected/links', `${stamp()}-${edge.id}.md`).catch(() => undefined)
     throw error
@@ -3638,10 +3651,14 @@ async function setOnGraphJson(
     action: 'edit', relPath: viewDoc, tool: 'kg_set', graphId: graph.path, topicId: edge.id,
     intent: 'update edge', diffSummary: 'updated ' + changed.join(', '), outcome: 'applied',
   })
-  return { ok: true, action: 'set', kind: 'edge', format: 'graph-json', graph: graph.path, id: edge.id, doc: manifestDoc, after: { type, authority, internalizable }, audit }
+  return {
+    ok: true, action: 'set', kind: 'edge', format: 'graph-json', graph: graph.path, id: edge.id, doc: manifestDoc,
+    after: { type, authority, internalizable }, audit,
+    ...(containment.warnings.length === 0 ? {} : { warnings: containment.warnings }),
+  }
 }
 
-/** `kg_del` for a `.graphs/<id>/graph.json` graph: move to `_trash`, never delete. */
+/** `kg_del` for a `.graphs/<id>` manifest graph: move to `_trash`, never delete. */
 async function deleteFromGraphJson(
   host: KnowledgeGraphToolHost,
   graph: KnowledgeGraphNode,
@@ -3685,7 +3702,6 @@ async function deleteFromGraphJson(
     const caller = await requireGraphJsonWrite(host, store, nodeActual)
     const nodes = state.manifest.nodes.filter(item => item.id !== node.id)
     const edges = state.manifest.edges.filter(item => item.from !== node.id && item.to !== node.id)
-    const commit = await commitManifest(host, store, caller, nextManifestRecord(state, nodes, edges), state.manifestText)
     const moves: Array<{ from: string; to: string }> = []
     try {
       if (!node.missing) {
@@ -3697,10 +3713,9 @@ async function deleteFromGraphJson(
           host, store, caller, joinRel(store.actualBase, edge.docPath), 'links', `${tag}-${edge.id}.md`,
         ))
       }
-      requireValidGraph(await validateGraphStore(host, store), store)
+      await commitManifest(host, store, nextManifestRecord(state, nodes, edges))
     } catch (error) {
       await restoreTrashMoves(host, caller, moves)
-      await rollbackManifest(host, store, caller, commit)
       throw error
     }
     await host.refreshView().catch(() => undefined)
@@ -3736,23 +3751,21 @@ async function deleteFromGraphJson(
     edge.docPath === undefined ? undefined : joinRel(store.actualBase, edge.docPath),
   )
   const edges = state.manifest.edges.filter(item => item.id !== edge.id)
-  const commit = await commitManifest(host, store, caller, nextManifestRecord(state, state.manifest.nodes, edges), state.manifestText)
   const moves: Array<{ from: string; to: string }> = []
   try {
     if (edge.docPath !== undefined && !edge.missing) {
       moves.push(await moveToTrash(host, store, caller, joinRel(store.actualBase, edge.docPath), 'links', trashName))
     }
-    requireValidGraph(await validateGraphStore(host, store), store)
+    await commitManifest(host, store, nextManifestRecord(state, state.manifest.nodes, edges))
   } catch (error) {
     await restoreTrashMoves(host, caller, moves)
-    await rollbackManifest(host, store, caller, commit)
     throw error
   }
   await host.refreshView().catch(() => undefined)
   const audit = await recordAudit(host, caller, {
     action: 'delete', relPath: docView, toRelPath: joinRel(store.viewStorePath, '_trash/links'),
     tool: 'kg_del', graphId: graph.path, topicId: edge.id, intent: 'move-to-trash',
-    diffSummary: 'removed edge ' + edge.id + ' from graph.json', outcome: 'applied',
+    diffSummary: 'removed edge ' + edge.id + ' from the graph manifest', outcome: 'applied',
   })
   return { ok: true, ...summary, movedToTrash: true, audit }
 }
@@ -3768,14 +3781,16 @@ export const createKnowledgeGraphTools = (host: KnowledgeGraphToolHost) => [
     name: 'kg_add',
     description: 'Add one graph item and WRITE the knowledge tree. Call without confirm:true first to receive the exact draft; '
       + 'show that draft to the user; call again with confirm:true only after they approve. '
-      + 'kind=graph creates a new graph-json graph: it writes .graphs/<id>/graph.json under the caller\'s writable scope '
+      + 'kind=graph creates a new graph-json graph: it writes the .graphs/<id>/graph.rl Relate store under the caller\'s writable scope '
       + '(scope=personal by default, or department/global when the caller may write there). Use it when kg_add/kg_get say '
       + 'no readable graph matches; the draft is the exact manifest, and confirm:true creates the graph so later kg_add calls resolve it. '
       + 'Legacy folder graphs: kind=topic creates a visible folder + index.md card; kind=link creates a hidden .kg/links document. '
-      + 'Graph-json graphs (format=graph-json, stored under .graphs/<id>/graph.json): kind=node creates the node document at "path" '
+      + 'Graph-json graphs (format=graph-json, stored under .graphs/<id>/graph.rl): kind=node creates the node document at "path" '
       + 'with an id/type/title/authority/internalizable/origin/reviewStatus/tags/sourceRefs front matter block and appends {id,path} '
-      + 'to graph.json; kind=edge appends {id,from,to,type} and, when a body or edge attributes are given, writes .graphs/<id>/links/<id>.md. '
-      + 'Duplicate ids and unknown edge endpoints are refused. "graph" is the graph path or name; "kind" is topic/link for a legacy graph, '
+      + 'to the graph manifest; kind=edge appends {id,from,to,type} and, when a body or edge attributes are given, writes .graphs/<id>/links/<id>.md. '
+      + 'Duplicate ids and unknown edge endpoints are refused. type=has_subscene is the reserved containment edge (scene→sub-scene, from=parent, to=child): '
+      + 'write-time tree invariants refuse self-loops, cycles and multiple parents; a chain deeper than the soft depth guard returns a warning, not a refusal. '
+      + '"graph" is the graph path or name; "kind" is topic/link for a legacy graph, '
       + 'node/edge for a graph-json graph, or graph to create one. '
       + 'The computed overview graph 总图 is read-only: kind=edge on graph="总图" (or "__overview__") writes a cross-graph link to '
       + 'personal/.graphs/__overview__/links.json using fromGraph/toGraph (graph ids) plus from/to (node ids); kind=node there is refused.',
@@ -3788,7 +3803,7 @@ export const createKnowledgeGraphTools = (host: KnowledgeGraphToolHost) => [
       description: { type: 'string', description: 'Optional graph description (kind=graph).' },
       title: { type: 'string', description: 'Node title, edge document title, legacy topic card title, or graph name fallback (kind=graph).' },
       path: { type: 'string', description: 'Node document path relative to the graph scope, e.g. 制度/采购制度.md (graph-json node kind).' },
-      type: { type: 'string', description: 'Node type (policy|fact|procedure|case|skill|decision|topic; default fact) or edge relation type (graph-json and overview cross-graph edges).' },
+      type: { type: 'string', description: 'Node type (policy|fact|procedure|case|skill|decision|topic|long_term_thread|commitment; default fact) or edge relation type (graph-json and overview cross-graph edges). long_term_thread/commitment mark mainline/commitment scene nodes (memory_scenes thread fields).' },
       authority: { type: 'string', description: 'canonical | advisory | redline; default advisory (graph-json and overview edges).' },
       internalizable: { type: 'boolean', description: 'Whether personal internalization is allowed; default true (graph-json and overview edges).' },
       origin: { type: 'string', description: 'human | ai | mixed; default human (graph-json and overview edges).' },
@@ -3912,7 +3927,7 @@ export const createKnowledgeGraphTools = (host: KnowledgeGraphToolHost) => [
       + 'when none exists the answer names the kg_add kind=graph call that creates one. '
       + 'With graph and no id it lists that graph\'s topics, nodes and relations. With graph+id it returns one item: a legacy topic card, '
       + 'or a graph-json node/edge with its id/title/type/authority/origin/reviewStatus/tags/sourceRefs, path and missing flag. '
-      + 'Graph-json graphs are read from .graphs/<id>/graph.json plus the referenced node documents\' front matter. '
+      + 'Graph-json graphs are read from the .graphs/<id>/graph.rl Relate store plus the referenced node documents\' front matter. '
       + 'graph="总图" (or "__overview__") returns the computed aggregate: readable graph summaries, nodes namespaced '
       + '"<graphId>:<nodeId>" and edges with remapped endpoints, including cross-graph links. Read-only; never writes.',
     parameters: {
@@ -4086,7 +4101,7 @@ export const createKnowledgeGraphTools = (host: KnowledgeGraphToolHost) => [
     name: 'kg_del',
     description: 'Move one graph item to _trash (never delete). Call without confirm:true first to receive the affected paths; show them to the user; call again with confirm:true only after approval. '
       + 'Legacy graphs: moves the topic folder; relation documents touching it block the move unless force:true. '
-      + 'Graph-json graphs: removes the node/edge from graph.json and moves the node body (or relation document) under .graphs/<id>/_trash/; a node with edges needs cascade:true. '
+      + 'Graph-json graphs: removes the node/edge from the graph manifest and moves the node body (or relation document) under .graphs/<id>/_trash/; a node with edges needs cascade:true. '
       + 'The audit trail records the actor, time, graph, item and both paths.',
     parameters: {
       graph: { type: 'string', required: true, description: 'Graph path or name.' },

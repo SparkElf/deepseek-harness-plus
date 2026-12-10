@@ -1,23 +1,14 @@
 /**
- * Glyphs for the management page's own menu rows.
- *
- * These are the product's own icon components, not hand-drawn paths: the icon set
- * already draws each glyph on the product grid with the product stroke weights
- * (`ICON_REGULAR_STROKE` 1, `ICON_MEDIUM_STROKE` 1.3), and a local SVG with its own
- * stroke reads noticeably heavier beside them. Colour rides `currentColor`, so a
- * row's own text colour drives the glyph and no row needs an icon-specific rule.
+ * Glyphs for the management page's own menu rows, from the offline lucide-react
+ * dependency (the same stroke family LobeHub uses). The official rail glyphs are
+ * 16-viewBox with a non-scaling 1px stroke; lucide is 24-viewBox scaled, so each
+ * mark sets strokeWidth = 24/edge to render the same screen weight. Colour rides
+ * `currentColor`.
  *
  * @module @sparkelf/dsh-knowledge-base/client
  */
 
-import {
-  IconArchiveOutline20,
-  IconChecklistOutline14,
-  IconListPenOutline16,
-  IconSettingsOutline16,
-  IconPlusOutlineRegular,
-  IconFolderOpen16,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+import { Home, List, ListChecks, LibraryBig, Settings, Shield, Trash2 } from 'lucide-react'
 
 /** One rail section id, matching a selection kind. */
 export type SectionKind = 'home' | 'permissions' | 'indexing' | 'trash' | 'audit' | 'settings'
@@ -34,19 +25,14 @@ export type SectionKind = 'home' | 'permissions' | 'indexing' | 'trash' | 'audit
  * @returns The glyph element.
  */
 export function sectionGlyph(kind: SectionKind, size?: number) {
-  const props = { size: size ?? 16 }
-  if (kind === 'permissions') return <IconArchiveOutline20 {...props} />
-  if (kind === 'indexing') return <IconListPenOutline16 {...props} />
-  if (kind === 'trash') return <IconArchiveOutline20 {...props} />
-  // A checklist rather than a document with a clock: this row is a worklist to get
-  // through, and the trail beside it on the same page is the record of having done so.
-  if (kind === 'audit') return <IconChecklistOutline14 {...props} />
-  if (kind === 'settings') return <IconSettingsOutline16 {...props} />
-  // `IconWorkspaceTreeOutline` rather than the filled-artwork `IconDeliverDoc`: that one
-  // is the only glyph in the shipped set without an `Outline` sibling, and beside three
-  // outline rows it reads as the odd one out. This marks a browsable tree, which is what
-  // Home shows here, and it keeps the rail in one visual family.
-  return <IconFolderOpen16 {...props} />
+  const edge = size ?? 16
+  const props = { size: edge, strokeWidth: 24 / edge }
+  if (kind === 'permissions') return <Shield {...props} />
+  if (kind === 'indexing') return <List {...props} />
+  if (kind === 'trash') return <Trash2 {...props} />
+  if (kind === 'audit') return <ListChecks {...props} />
+  if (kind === 'settings') return <Settings {...props} />
+  return <Home {...props} />
 }
 
 /**
@@ -59,5 +45,21 @@ export function sectionGlyph(kind: SectionKind, size?: number) {
  * @returns The brand glyph.
  */
 export function KnowledgeMenuBrand(props: { folded: boolean }) {
-  return <IconFolderOpen16 size={props.folded ? 18 : 20} />
+  return <BookshelfIcon size={props.folded ? 18 : 20} />
+}
+
+/**
+ * The bookshelf mark the product uses for the knowledge base in both rails.
+ *
+ * Three standing volumes plus a leaning one, filled rather than stroked so the
+ * mark reads at rail size beside the outline neighbours; colour comes from
+ * `currentColor` so the selected row tint applies without second artwork.
+ * @param props - glyph edge length in pixels.
+ * @returns The bookshelf glyph.
+ */
+export function BookshelfIcon(props: { size?: number }) {
+  // Match the rail's official 1px non-scaling stroke: lucide's 24-viewBox scales,
+  // so strokeWidth = 24/edge renders the same screen weight.
+  const edge = props.size ?? 18
+  return <LibraryBig size={edge} strokeWidth={24 / edge} />
 }

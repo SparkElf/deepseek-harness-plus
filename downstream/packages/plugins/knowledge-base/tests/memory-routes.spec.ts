@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySettingsStore } from '../src/memorySettings.ts'
-import { MemoryStore } from '../src/memoryStore.ts'
+import { MemoryStore, memoryEntryRelPath } from '../src/memoryStore.ts'
 import { handleMemoryRoute, type MemoryRouteResponse } from '../src/memoryRoutes.ts'
 import { permissionForKbRoute } from '../src/index.ts'
 
@@ -47,7 +47,7 @@ const call = (
   method: string,
   body: Record<string, unknown> = {},
   userId = 'u1',
-  options: { defaultEnabled?: boolean } = {},
+  options: { defaultEnabled?: boolean; locale?: string } = {},
 ): Promise<MemoryRouteResponse> => handleMemoryRoute({
   method,
   body,
@@ -55,12 +55,13 @@ const call = (
   store: f.store,
   settings: f.settings,
   ...(options.defaultEnabled === undefined ? {} : { defaultEnabled: options.defaultEnabled }),
+  ...(options.locale === undefined ? {} : { locale: options.locale }),
   graphWriter: { syncAll: f.graphSync as never },
 })
 
 interface Seeded {
   preferenceId: string
-  pitfallId: string
+  lessonId: string
   factId: string
   episodicId: string
   sopId: string
@@ -78,8 +79,8 @@ async function seed(f: Fixture): Promise<Seeded> {
     sourceSeqs: [3, 7],
     origin: 'explicit',
   })
-  const pitfall = await f.store.upsertPitfall({
-    type: 'pitfall',
+  const lesson = await f.store.upsertLesson({
+    type: 'lesson',
     errorSignature: '文件写入路径错误',
     context: '个人记忆被写到 global',
     solution: '按调用者解析 personal 作用域',
@@ -105,7 +106,7 @@ async function seed(f: Fixture): Promise<Seeded> {
   })
   return {
     preferenceId: preference.id,
-    pitfallId: pitfall.id,
+    lessonId: lesson.id,
     factId: fact.id,
     episodicId: episodic.id,
     sopId: sop.sop.id,
@@ -141,7 +142,7 @@ describe('memory.list', () => {
       sourceLabel: '驾驶舱下钻',
       sourceTime: '2026-11-13T09:00:00+08:00',
       privacy: 'private',
-      path: '偏好.md',
+      path: memoryEntryRelPath('preference', ids.preferenceId),
     })
     expect(entries.find(row => row.id === ids.sopId)).toMatchObject({
       type: 'sop',
@@ -150,10 +151,41 @@ describe('memory.list', () => {
       // No source snapshot was written, so the neutral label is used.
       sourceLabel: '历史会话',
     })
-    expect(entries.find(row => row.id === ids.pitfallId)).toMatchObject({
+    expect(entries.find(row => row.id === ids.lessonId)).toMatchObject({
       title: '文件写入路径错误',
-      path: '踩坑.md',
+      path: memoryEntryRelPath('lesson', ids.lessonId),
     })
+  })
+})
+
+describe('source label locale fallback (list rows agree with Sources)', () => {
+  it('en locale: the neutral fallback reads History, recorded snapshots stay verbatim', async () => {
+    const f = await fixture()
+    const ids = await seed(f)
+
+    const result = await call(f, 'memory.list', {}, 'u1', { locale: 'en-US' })
+    expect(result.status).toBe(200)
+    const entries = result.body.entries as Array<Record<string, unknown>>
+    // No source snapshot was written for the SOP: the neutral label follows the
+    // display locale through the same dictionary as the Sources projection.
+    expect(entries.find(row => row.id === ids.sopId)).toMatchObject({ sourceLabel: 'History' })
+    // A recorded snapshot is data, not copy: it is never translated.
+    expect(entries.find(row => row.id === ids.preferenceId)).toMatchObject({ sourceLabel: '驾驶舱下钻' })
+    expect(JSON.stringify(result.body)).not.toContain('历史会话')
+
+    // The detail payload's source label follows the same locale.
+    const detail = await call(f, 'memory.get', { id: ids.sopId }, 'u1', { locale: 'en' })
+    expect((detail.body.source as { label: string }).label).toBe('History')
+  })
+
+  it('zh and omitted locale keep 历史会话; an open locale tag normalizes', async () => {
+    const f = await fixture()
+    const ids = await seed(f)
+    for (const options of [{}, { locale: 'zh-CN' }, { locale: 'fr' }]) {
+      const result = await call(f, 'memory.list', {}, 'u1', options)
+      const entries = result.body.entries as Array<Record<string, unknown>>
+      expect(entries.find(row => row.id === ids.sopId)).toMatchObject({ sourceLabel: '历史会话' })
+    }
   })
 })
 
@@ -179,7 +211,7 @@ describe('memory.get', () => {
       topic: '输出风格',
       value: '先给结论',
       origin: 'explicit',
-      path: '偏好.md',
+      path: memoryEntryRelPath('preference', ids.preferenceId),
     })
   })
 
@@ -210,8 +242,8 @@ describe('memory.update', () => {
     const fact = await call(f, 'memory.update', { id: ids.factId, patch: { content: '默认导出 XLSX' } })
     expect(fact.body.entry).toMatchObject({ statement: '默认导出 XLSX' })
 
-    const pitfall = await call(f, 'memory.update', { id: ids.pitfallId, solution: '按调用者解析 personal 作用域并测试' })
-    expect(pitfall.body.entry).toMatchObject({ solution: '按调用者解析 personal 作用域并测试' })
+    const lesson = await call(f, 'memory.update', { id: ids.lessonId, solution: '按调用者解析 personal 作用域并测试' })
+    expect(lesson.body.entry).toMatchObject({ solution: '按调用者解析 personal 作用域并测试' })
 
     const episodic = await call(f, 'memory.update', { id: ids.episodicId, content: '排查指标口径并记录结论' })
     expect(episodic.body.entry).toMatchObject({ summary: '排查指标口径并记录结论' })
@@ -259,16 +291,16 @@ describe('memory.forget', () => {
     const ids = await seed(f)
     f.graphSync.mockClear()
 
-    const forgotten = await call(f, 'memory.forget', { id: ids.pitfallId })
+    const forgotten = await call(f, 'memory.forget', { id: ids.lessonId })
     expect(forgotten.status).toBe(200)
-    expect(forgotten.body).toMatchObject({ id: ids.pitfallId, removed: true, tombstoned: true })
+    expect(forgotten.body).toMatchObject({ id: ids.lessonId, removed: true, tombstoned: true })
     expect(f.graphSync).toHaveBeenCalledTimes(1)
 
     const list = await call(f, 'memory.list')
-    expect((list.body.entries as Array<Record<string, unknown>>).some(row => row.id === ids.pitfallId)).toBe(false)
+    expect((list.body.entries as Array<Record<string, unknown>>).some(row => row.id === ids.lessonId)).toBe(false)
 
-    const again = await call(f, 'memory.forget', { id: ids.pitfallId })
-    expect(again.body).toMatchObject({ id: ids.pitfallId, removed: false, tombstoned: false })
+    const again = await call(f, 'memory.forget', { id: ids.lessonId })
+    expect(again.body).toMatchObject({ id: ids.lessonId, removed: false, tombstoned: false })
     expect(f.graphSync).toHaveBeenCalledTimes(1)
   })
 })
@@ -280,6 +312,11 @@ describe('memory.settings / memory.set-enabled / memory.save-settings', () => {
     intervalMin: 15,
     intervalMax: 1440,
     intervalDefault: 60,
+    guardianMaxSubagents: 4,
+    subagentsMin: 1,
+    subagentsMax: 8,
+    subagentsDefault: 4,
+    gitRemoteEnabled: false,
   }
 
   it('defaults to paused with a 60-minute interval and persists the per-user switch', async () => {
@@ -317,6 +354,8 @@ describe('memory.settings / memory.set-enabled / memory.save-settings', () => {
       version: 2,
       memoryEnabled: true,
       consolidationIntervalMinutes: 30,
+      guardianMaxSubagents: 4,
+      gitRemoteEnabled: false,
     })
 
     // Saving only the interval preserves the switch.
@@ -343,6 +382,80 @@ describe('memory.settings / memory.set-enabled / memory.save-settings', () => {
     // A rejected write leaves the previous value intact.
     await expect(call(f, 'memory.settings')).resolves.toMatchObject({
       body: { consolidationIntervalMinutes: 1440 },
+    })
+  })
+
+  it('accepts both subagent boundaries and rejects out-of-range or non-integer values', async () => {
+    const f = await fixture()
+
+    await expect(call(f, 'memory.save-settings', { guardianMaxSubagents: 1 })).resolves.toMatchObject({
+      status: 200,
+      body: { guardianMaxSubagents: 1 },
+    })
+    await expect(call(f, 'memory.save-settings', { guardianMaxSubagents: 8 })).resolves.toMatchObject({
+      status: 200,
+      body: { guardianMaxSubagents: 8 },
+    })
+    for (const value of [0, 9, 4.5, '4', Number.NaN]) {
+      const result = await call(f, 'memory.save-settings', { guardianMaxSubagents: value })
+      expect(result.status).toBe(400)
+      expect(result.body).toMatchObject({ code: 'invalid-settings', min: 1, max: 8 })
+    }
+    // A rejected write leaves the previous value intact.
+    await expect(call(f, 'memory.settings')).resolves.toMatchObject({
+      body: { guardianMaxSubagents: 8 },
+    })
+  })
+
+  it('saves the subagent limit with the switch and interval in one call', async () => {
+    const f = await fixture()
+
+    const saved = await call(f, 'memory.save-settings', {
+      enabled: true,
+      consolidationIntervalMinutes: 30,
+      guardianMaxSubagents: 6,
+    })
+    expect(saved).toEqual({
+      status: 200,
+      body: { ...defaults, enabled: true, consolidationIntervalMinutes: 30, guardianMaxSubagents: 6 },
+    })
+    // Saving only the subagent limit preserves the switch and interval.
+    const subagentsOnly = await call(f, 'memory.save-settings', { guardianMaxSubagents: 2 })
+    expect(subagentsOnly).toMatchObject({
+      body: { enabled: true, consolidationIntervalMinutes: 30, guardianMaxSubagents: 2 },
+    })
+  })
+
+  it('defaults Git remote backup to off and saves an explicit opt-in', async () => {
+    const f = await fixture()
+
+    await expect(call(f, 'memory.settings')).resolves.toMatchObject({
+      status: 200,
+      body: { gitRemoteEnabled: false },
+    })
+
+    const enabled = await call(f, 'memory.save-settings', { gitRemoteEnabled: true })
+    expect(enabled).toEqual({ status: 200, body: { ...defaults, gitRemoteEnabled: true } })
+    expect(JSON.parse(await readFile(f.settings.filePath('u1'), 'utf8'))).toMatchObject({ gitRemoteEnabled: true })
+
+    // Saving another field preserves the opt-in; an explicit false revokes it.
+    const intervalOnly = await call(f, 'memory.save-settings', { consolidationIntervalMinutes: 90 })
+    expect(intervalOnly).toMatchObject({ body: { gitRemoteEnabled: true, consolidationIntervalMinutes: 90 } })
+    const disabled = await call(f, 'memory.save-settings', { gitRemoteEnabled: false })
+    expect(disabled).toMatchObject({ status: 200, body: { gitRemoteEnabled: false } })
+  })
+
+  it('rejects a non-boolean Git remote value and keeps the previous state', async () => {
+    const f = await fixture()
+    await call(f, 'memory.save-settings', { gitRemoteEnabled: true })
+
+    for (const value of ['true', 1, 0, null]) {
+      const result = await call(f, 'memory.save-settings', { gitRemoteEnabled: value })
+      expect(result.status).toBe(400)
+      expect(result.body).toMatchObject({ code: 'invalid-settings' })
+    }
+    await expect(call(f, 'memory.settings')).resolves.toMatchObject({
+      body: { gitRemoteEnabled: true },
     })
   })
 

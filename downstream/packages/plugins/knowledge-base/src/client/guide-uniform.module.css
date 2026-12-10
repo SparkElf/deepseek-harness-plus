@@ -1,0 +1,170 @@
+/*
+ * Uniform start-guide tiles for the host right-sidebar guide.
+ *
+ * This sheet owns the guide's tile geometry only while the host guide renders
+ * bare. better-sidebar's start-page takeover marks the same root with
+ * data-dsh-guide-grid and owns that layout itself, so every guide selector
+ * here carries :not([data-dsh-guide-grid]) and yields to the takeover grid.
+ * The 0.2.3 host GuideBody
+ * renders guide > div.entryCell > slot outlet > button entry, with the hero
+ * compass and the More card as span siblings. The outlet ships
+ * display: contents inline and must stay a non-box, so the square cell is the
+ * entryCell and the entry button fills it. Older lineages place entry buttons
+ * as direct children of the guide or of a plain wrapper div; the
+ * :not([data-slot]) branch grids those wrappers without turning the host
+ * outlet into a layout box.
+ *
+ * Attribute selectors are global on purpose: the guide belongs to
+ * ui-sidebar-right, outside this module's hashed class namespace. The square
+ * cell clips the description line, leaving icon plus name like panel tiles.
+ */
+
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 120px)) !important;
+  place-content: center !important;
+  place-items: stretch !important;
+  gap: 12px !important;
+  padding: 16px !important;
+  overflow: auto !important;
+}
+
+/* Legacy wrapper cells one level down, without a host slot outlet inside. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) div:has(> [data-sidebar-right-guide-entry]):not([data-slot]) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 120px)) !important;
+  place-content: center !important;
+  place-items: stretch !important;
+  gap: 12px !important;
+}
+
+/* The square cell: the host entryCell, or a legacy direct-entry wrapper. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) > div:has(> [data-sidebar-right-guide-entry]),
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) > div:has(> [data-slot="sidebar.right.tab.guide.entry"]) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: none !important;
+  min-height: 0 !important;
+}
+
+/* The host slot outlet stays a non-box inside its cell. */
+[data-slot="sidebar.right.tab.guide.entry"] {
+  display: contents !important;
+}
+
+/* The entry fills its cell as a centred icon-over-name stack. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry] {
+  box-sizing: border-box !important;
+  aspect-ratio: 1 / 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+/* Panel tiles show icon plus name; the description line is hidden. Entry
+   descriptions across plugins carry a desc/description class suffix. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry] [class*="desc" i],
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry] [class*="description" i] {
+  display: none !important;
+}
+
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry] span {
+  white-space: normal !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+/* The text block centres under the icon instead of stretching the cell. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry] > span:last-child {
+  align-items: center !important;
+  width: 100% !important;
+  flex: 0 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+/* Keyboard shortcuts do not fit a tile. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) kbd,
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) span:has(> kbd) {
+  display: none !important;
+}
+
+/* The terminal card carries a shell-menu chevron. Keep it inline with the
+   label, but cap the row and trigger at the title's line height so the 28px
+   button cannot inflate the text block or push the icon upward. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry="terminal"] {
+  position: relative !important;
+}
+
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry="terminal"] [class*="titleRow"] {
+  position: static !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  height: 20px !important;
+  min-height: 0 !important;
+  gap: 2px !important;
+}
+
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry="terminal"] [class*="menu"],
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry="terminal"] [class*="trigger"],
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry="terminal"] button:not([class*="main"]) {
+  position: static !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-height: 0 !important;
+  flex: 0 0 20px !important;
+  padding: 0 !important;
+  z-index: 1 !important;
+}
+
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) [data-sidebar-right-guide-entry="terminal"] [class*="title"] {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* The hero compass and the More card span the row instead of becoming
+   narrow grid cells. */
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) > span {
+  grid-column: 1 / -1 !important;
+  justify-self: center !important;
+}
+
+[data-sidebar-right-guide]:not([data-dsh-guide-grid]) > span:first-child {
+  margin: 4px 0 8px !important;
+}
+
+@media (max-width: 640px) {
+  [data-sidebar-right-guide]:not([data-dsh-guide-grid]) {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 108px)) !important;
+    padding: 12px !important;
+  }
+}
+
+/* The guide order dialog lists every entry; without a cap the modal grows past
+   the viewport. Scope the cap to dialogs that carry the order list. */
+[role="dialog"]:has([class*="_orderList"]) {
+  max-height: 86vh !important;
+  overflow-y: auto !important;
+}

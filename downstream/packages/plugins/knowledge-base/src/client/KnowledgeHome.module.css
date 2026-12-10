@@ -405,8 +405,17 @@
   width: 10%;
 }
 
+/* The actions column: exactly three 24px controls plus their 2px gaps, no slack.
+   The header right-aligns with the same zero side padding as the cell, so the
+   「操作」 label and the icon group share one right edge on the column grid.
+   The compound selectors outrank the base `.table th` / `.table td` rhythm. */
 .colActions {
-  width: 96px;
+  width: 76px;
+}
+
+.table th.colActions {
+  text-align: right;
+  padding: 6px 0;
 }
 
 .statusButton {
@@ -435,8 +444,8 @@
   word-break: break-all;
 }
 
-.actionsCell {
-  padding: 0 6px;
+.table td.actionsCell {
+  padding: 7px 0;
 }
 
 /* Three buttons in a row, right-aligned so they line up regardless of the name above. */

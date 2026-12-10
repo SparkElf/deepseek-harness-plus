@@ -14,148 +14,18 @@
  */
 
 import { useMemo } from 'react'
-import type { GrantView, KnowledgeGrantSubjectType } from '../api.ts'
+import type { GrantView } from '../api.ts'
 import { buildRoleSummaries, type RoleSummary } from './roleSummary.ts'
+import {
+  groupHoldingsByPrincipal,
+  groupHoldingsByResource,
+} from './permissionRows.ts'
 
-/** One person's holdings, as the person view renders them. */
-export interface PersonHoldings {
-  /** Principal id the grants name. */
-  principalId: string
-  /** Display name when a directory entry resolved one, else the id. */
-  label: string
-  /** Distinct paths this person may touch. */
-  paths: string[]
-  /** Which actions the person holds, collapsed so a full house reads `all`. */
-  actions: string[]
-  /**
-   * Roles the person reaches through a `role` grant they belong to.
-   *
-   * Empty when the directory does not know the membership: a role grant names the
-   * ROLE, not the people in it, so this is only populated when a directory entry
-   * declared the membership.
-   */
-  roles: string[]
-}
-
-/** One resource and everyone who may reach it. */
-export interface ResourceHoldings {
-  /** Path, relative to the mount point. */
-  relPath: string
-  /** Whether it is a file or a directory. */
-  kind: 'file' | 'directory'
-  /** Everyone holding any action on it, grouped by principal kind. */
-  principals: Array<{ principalType: KnowledgeGrantSubjectType; principalId: string; label: string; actions: string[] }>
-}
-
-/** Actions in the order the product shows them. */
-const ACTION_ORDER = ['read', 'create', 'update', 'delete', 'all'] as const
-
-/**
- * Collapse a set of action strings into the shortest describing list.
- *
- * Mirrors the server's collapse rule without importing it: this file is bundled
- * for the browser and must not pull the server module in. Keeping the rule in
- * two places is a real cost, so it is stated once here and covered by the same
- * expectations as the server's own test.
- *
- * @param actions - raw action strings from grants.
- * @returns `['all']` when everything is held, else the concrete subset in order.
- */
-export function summarizeActions(actions: readonly string[]): string[] {
-  const concrete = new Set(actions.filter(action => action !== 'all'))
-  if (actions.includes('all')) {
-    return ['all']
-  }
-  if (['read', 'create', 'update', 'delete'].every(action => concrete.has(action))) {
-    return ['all']
-  }
-  return ACTION_ORDER.filter(action => concrete.has(action))
-}
-
-/**
- * Group grants by the principal they name.
- *
- * A principal appearing in several grants is one row: "what does 张三 have" is a
- * question about a person, and splitting them across rows because they hold two
- * paths would answer it wrong.
- *
- * @param grants - the grant table.
- * @param labels - display names by `principalType:principalId`, optional.
- * @returns one entry per principal, ordered by label then id.
- */
-export function groupHoldingsByPrincipal(
-  grants: readonly GrantView[],
-  labels: Readonly<Record<string, string>> = {},
-): PersonHoldings[] {
-  const byPrincipal = new Map<string, { type: KnowledgeGrantSubjectType; id: string; paths: Set<string>; actions: Set<string>; roles: Set<string> }>()
-  for (const grant of grants) {
-    const key = grant.principalType + ':' + grant.principalId
-    let entry = byPrincipal.get(key)
-    if (entry === undefined) {
-      entry = { type: grant.principalType, id: grant.principalId, paths: new Set(), actions: new Set(), roles: new Set() }
-      byPrincipal.set(key, entry)
-    }
-    entry.paths.add(grant.relPath)
-    entry.actions.add(grant.action)
-    // A role grant names the role; the people in it are a directory fact this view
-    // can only report when the caller supplied one.
-    if (grant.principalType === 'role') entry.roles.add(grant.principalId)
-  }
-  return [...byPrincipal.values()]
-    .map((entry) => {
-      const key = entry.type + ':' + entry.id
-      return {
-        principalId: entry.id,
-        label: labels[key] ?? entry.id,
-        paths: [...entry.paths].sort(),
-        actions: summarizeActions([...entry.actions]),
-        roles: [...entry.roles].sort(),
-      }
-    })
-    .sort((a, b) => a.label.localeCompare(b.label))
-}
-
-/**
- * Group grants by the resource they cover.
- *
- * @param grants - the grant table.
- * @param labels - display names by `principalType:principalId`, optional.
- * @returns one entry per path, ordered by path.
- */
-export function groupHoldingsByResource(
-  grants: readonly GrantView[],
-  labels: Readonly<Record<string, string>> = {},
-): ResourceHoldings[] {
-  const byPath = new Map<string, { kind: 'file' | 'directory'; holders: Map<string, { type: KnowledgeGrantSubjectType; id: string; actions: Set<string> }> }>()
-  for (const grant of grants) {
-    let entry = byPath.get(grant.relPath)
-    if (entry === undefined) {
-      entry = { kind: grant.kind, holders: new Map() }
-      byPath.set(grant.relPath, entry)
-    }
-    const key = grant.principalType + ':' + grant.principalId
-    let holder = entry.holders.get(key)
-    if (holder === undefined) {
-      holder = { type: grant.principalType, id: grant.principalId, actions: new Set() }
-      entry.holders.set(key, holder)
-    }
-    holder.actions.add(grant.action)
-  }
-  return [...byPath.entries()]
-    .map(([relPath, entry]) => ({
-      relPath,
-      kind: entry.kind,
-      principals: [...entry.holders.values()]
-        .map(holder => ({
-          principalType: holder.type,
-          principalId: holder.id,
-          label: labels[holder.type + ':' + holder.id] ?? holder.id,
-          actions: summarizeActions([...holder.actions]),
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    }))
-    .sort((a, b) => a.relPath.localeCompare(b.relPath))
-}
+// The grouping rules live in permissionRows.ts, the same module the account and
+// role readings use: one vocabulary, one union rule, no second copy that can
+// drift. Re-exported so existing imports of this module keep working.
+export { groupHoldingsByPrincipal, groupHoldingsByResource, summarizeActions } from './permissionRows.ts'
+export type { PersonHoldings, ResourceHoldings } from './permissionRows.ts'
 
 /** Copy for the overview, supplied by the caller's locale record. */
 export interface OverviewCopy {
@@ -238,7 +108,7 @@ export function KnowledgePermissionOverview(props: KnowledgePermissionOverviewPr
               <div className="dsh-kb-overview-row">
                 <span className="dsh-kb-overview-name">{person.label}</span>
                 <span className="dsh-kb-overview-actions" title={copy.actionsHeld}>
-                  {person.actions.length === 0 ? copy.noActions : person.actions.join(' / ')}
+                  {person.resolved.actions.length === 0 ? copy.noActions : person.resolved.actions.join(' / ')}
                 </span>
                 <span className="dsh-kb-overview-count">{copy.pathsHeld(person.paths.length)}</span>
               </div>
@@ -275,7 +145,7 @@ export function KnowledgePermissionOverview(props: KnowledgePermissionOverviewPr
                   <li key={holder.principalType + ':' + holder.principalId}>
                     <span className="dsh-kb-overview-holder-name">{holder.label}</span>
                     <span className="dsh-kb-overview-holder-actions">
-                      {holder.actions.length === 0 ? copy.noActions : holder.actions.join(' / ')}
+                      {holder.resolved.actions.length === 0 ? copy.noActions : holder.resolved.actions.join(' / ')}
                     </span>
                   </li>
                 ))}

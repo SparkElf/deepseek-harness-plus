@@ -59,7 +59,7 @@
 }
 
 /* A computed graph is a live view, not a stored folder. The two chips are part of
-   the row's identity; `OriginBadges` covers origin and stays independent. */
+   the row's identity; `OriginBadges` covers provenance and stays independent. */
 .computedBadges {
   display: inline-flex;
   flex: 0 0 auto;
@@ -249,7 +249,7 @@
   white-space: nowrap;
 }
 
-/* Origin chips sit between the name and the trailing count. The name keeps its
+/* Provenance chips sit between the name and the trailing count. The name keeps its
    ellipsis; the chips keep their natural width so a redline badge is never the
    thing that gets clipped. */
 .rowBadges {

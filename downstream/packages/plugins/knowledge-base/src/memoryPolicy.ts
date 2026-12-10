@@ -1,5 +1,5 @@
 /**
- * Memory policy: the redline and AI-origin decisions the Host must enforce.
+ * Memory policy: the redline and AI-provenance decisions the Host must enforce.
  *
  * This module is deliberately a pure function set. It never reads configuration,
  * the filesystem or the caller's session; the authenticated viewer and the loaded
@@ -39,7 +39,7 @@ export type { GraphViewer, MemoryAuthority, MemoryOrigin, MemoryReviewStatus }
 /** The actions a caller can ask the policy about. */
 export type MemoryAction = 'view' | 'subscribe' | 'internalize' | 'edit' | 'publish' | 'setAuthority'
 
-/** The node fields the policy reads. Origin stays optional so a legacy node
+/** The node fields the policy reads. Provenance stays optional so a legacy node
  * that predates the field reaches the publish guard instead of being typed away. */
 export type PolicyNode = Pick<LoadedGraphNode, 'id' | 'authority' | 'internalizable'>
   & Partial<Pick<LoadedGraphNode, 'origin' | 'reviewStatus'>>
@@ -94,7 +94,7 @@ export interface RuntimeInjectionTags {
  * The node shape {@link runtimeInjectionTags} reads.
  *
  * A full `LoadedGraphNode` is assignable. The optional members let a legacy node
- * that predates the origin field still be injected with the human fallback.
+ * that predates the provenance field still be injected with the human fallback.
  */
 export type RuntimeInjectionNode = Pick<LoadedGraphNode, 'authority'>
   & Partial<Pick<LoadedGraphNode, 'origin' | 'internalizable'>>
@@ -147,7 +147,7 @@ function allow(): PolicyDecision {
 }
 
 /**
- * Decide one memory action against the subject's redline/origin policy.
+ * Decide one memory action against the subject's redline/provenance policy.
  *
  * The function is intentionally strict about missing context: an action that needs
  * a subject denies instead of guessing, and publish/setAuthority need an explicit
@@ -198,7 +198,7 @@ export function decideMemoryAction(input: DecideMemoryActionInput): PolicyDecisi
     case 'publish':
       if (input.node === undefined) return deny('missing-subject')
       // AI-generated content is publishable, but an unstamped node has no
-      // origin and must not silently become published knowledge.
+      // provenance and must not silently become published knowledge.
       if (input.node.origin === undefined) return deny('missing-origin')
       if (!hasPublishRights(input.viewer, input.isOwner)) return deny('admin-or-owner-required')
       return allow()
@@ -230,4 +230,68 @@ export function runtimeInjectionTags(node: RuntimeInjectionNode): RuntimeInjecti
     originTag: ORIGIN_TAGS[origin] ?? ORIGIN_TAGS.human,
     nonOverridable: authority === 'redline',
   }
+}
+
+// ---------------------------------------------------------------------------
+// Public orthogonal dimensions (kind / enforced / channel)
+// ---------------------------------------------------------------------------
+
+/**
+ * The internal kind dimension kept as authority backing compatibility: a
+ * `rule`-backed source (canonical/redline) is a general-must candidate, a
+ * `memory` source is reference material. The PUBLIC model-facing vocabulary is
+ * {@link MemoryStrength} — `rule` is no longer a sibling memory category.
+ */
+export type MemoryKind = 'rule' | 'memory'
+
+/**
+ * The public delivery channel:
+ * - `agents-md` — general-must candidates (canonical/redline backing, or a
+ *   governance promotion/enforcement decision); the guardian curates them into
+ *   the fenced auto section of AGENTS.md. Nothing is injected into the system
+ *   prompt anymore;
+ * - `retrieval` — reference memory, fetched through `memory_search`.
+ */
+export type MemoryChannel = 'agents-md' | 'retrieval'
+
+/**
+ * The public strength dimension: `must` = general/scene-independent obligation
+ * (an AGENTS.md curation candidate), `reference` = advisory material. Mapped
+ * from the stored authority backing; orthogonal to the five semantic types.
+ */
+export type MemoryStrength = 'must' | 'reference'
+
+/** Map the stored authority backing to the public strength dimension. */
+export function memoryStrength(authority: MemoryAuthority): MemoryStrength {
+  return authority === 'advisory' ? 'reference' : 'must'
+}
+
+/** The public dimensions mapped from the stored authority backing. */
+export interface RuleDimensions {
+  kind: MemoryKind
+  enforced: boolean
+}
+
+/**
+ * Map the stored authority to the public orthogonal dimensions.
+ *
+ * The storage keeps `authority` as backing; the model-facing vocabulary is:
+ * advisory → memory; canonical → rule (not hard-enforced); redline → rule
+ * (enforced). Governance decisions may later enforce/promote a canonical rule;
+ * that overlay lives in the governance state, not in the stored authority.
+ */
+export function ruleDimensions(authority: MemoryAuthority): RuleDimensions {
+  if (authority === 'advisory') return { kind: 'memory', enforced: false }
+  return { kind: 'rule', enforced: authority === 'redline' }
+}
+
+/**
+ * The delivery channel of one entry: reference memory stays in retrieval; a
+ * general-must candidate rides the AGENTS.md channel. Governance enforcement /
+ * promotion no longer injects anything into the system prompt — the flags are
+ * curation evidence for the guardian, kept in the signature for compatibility.
+ */
+export function memoryChannel(kind: MemoryKind, _enforced: boolean, _promoted: boolean): MemoryChannel {
+  if (kind === 'memory') return 'retrieval'
+  return 'agents-md'
 }

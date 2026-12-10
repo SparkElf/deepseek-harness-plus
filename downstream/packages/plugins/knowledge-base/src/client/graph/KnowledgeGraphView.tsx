@@ -20,6 +20,7 @@ import { KB_API, kbApiPath } from '../../api.ts'
 import { knowledgeGraphsOf, type KnowledgeGraphNode } from '../../graphTypes.ts'
 import type { KnowledgeGraphLoadState } from './useKnowledgeGraph.ts'
 import { OriginBadges, originBadgeItems } from './OriginBadges.tsx'
+import { withoutArchivedScenes } from './graphGrouping.ts'
 import styles from './KnowledgeGraphView.module.css'
 
 /** Props for the canvas surface. */
@@ -111,7 +112,9 @@ export function KnowledgeGraphView(props: KnowledgeGraphViewProps) {
   const sentDataRef = useRef(false)
   const loadedGraphRef = useRef<string | undefined>(undefined)
   const loadedTopicRef = useRef<string | undefined>(undefined)
-  const graphs = useMemo(() => knowledgeGraphsOf(props.state.tree), [props.state.tree])
+  // The canvas payload drops archived scenes (and their links) the same way the
+  // rail tree does, so a retired umbrella scene renders in neither surface.
+  const graphs = useMemo(() => knowledgeGraphsOf(props.state.tree).map(withoutArchivedScenes), [props.state.tree])
   const [filters, setFilters] = useState<OverviewFilters>(ALL_FILTERS)
   const hasOverview = useMemo(() => graphs.some(graph => graph.computed === true), [graphs])
   /**
@@ -155,7 +158,7 @@ export function KnowledgeGraphView(props: KnowledgeGraphViewProps) {
   const graphBadges = activeGraph === undefined ? [] : originBadgeItems(activeGraph)
   const topicBadges = activeTopic === undefined ? [] : originBadgeItems(activeTopic)
   // The bar speaks for the subject currently on screen: the selected topic when it
-  // carries origin, otherwise the graph itself. The tree already keeps the
+  // carries provenance, otherwise the graph itself. The tree already keeps the
   // other level's chips visible, so the canvas does not need a second stack.
   const topicHasBadges = activeTopic !== undefined && topicBadges.length > 0
   const badgeSubject = topicHasBadges ? activeTopic : activeGraph

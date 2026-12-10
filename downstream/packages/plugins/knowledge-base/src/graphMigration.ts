@@ -13,7 +13,7 @@
  *
  * ```text
  * <scope>/<classified>/<doc>.md               # one body, normal document tree
- * <scope>/.graphs/<graph>/graph.json          # manifest: topics + node/edge refs
+ * <scope>/.graphs/<graph>/graph.rl            # Relate store: topics + node/edge refs
  * <scope>/.graphs/<graph>/links/<edge>.md     # optional relation bodies
  * ```
  *
@@ -35,6 +35,7 @@ import { createHash } from 'node:crypto'
 import type { Dirent } from 'node:fs'
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
+import { importManifestJson, migrateGraphJson } from './graphStore.ts'
 
 /** Folder whose children are legacy graphs. */
 export const KNOWLEDGE_GRAPH_FOLDER = '知识图谱'
@@ -73,7 +74,7 @@ export interface MigrationOptions {
   /** Fixed timestamp for generated manifests; defaults to now. */
   now?: string
   /**
-   * Overwrite an existing `.graphs/<graph>/graph.json`.
+   * Overwrite an existing `.graphs/<graph>` manifest (Relate store or legacy JSON).
    *
    * Only the manifest is replaced. Existing node bodies and link documents are
    * never overwritten; a differing target is an error-level issue instead.
@@ -191,6 +192,7 @@ interface GraphPlan {
   topics: Array<{ id: string; title: string; description?: string }>
   nodes: PlannedNode[]
   edges: PlannedEdge[]
+  /** `path` is the `.rl` store; `content` is the manifest JSON imported into it (also the draft preview). */
   manifest?: { path: string; content: string }
   linkWrites: Array<{ path: string; content: string }>
   /** Independent-document moves only; the archive move is kept separately. */
@@ -1025,15 +1027,19 @@ async function buildGraphPlan(context: GraphBuildContext): Promise<GraphPlan> {
     edges.push(edge)
     deletes.push({ path: link.relPath, reason: 'relation moved to .graphs links/' })
   }
-  const manifestRel = `${GRAPH_STORE_FOLDER}/${graph.graphId}/graph.json`
+  const manifestRel = `${GRAPH_STORE_FOLDER}/${graph.graphId}/graph.rl`
+  const jsonRel = `${GRAPH_STORE_FOLDER}/${graph.graphId}/graph.json`
   const manifestAbs = absoluteUnder(scopeRoot, manifestRel)
-  const manifestExists = manifestAbs !== undefined && (await isFile(manifestAbs))
+  const jsonAbs = absoluteUnder(scopeRoot, jsonRel)
+  const storeExists = manifestAbs !== undefined && (await isFile(manifestAbs))
+  const jsonExists = jsonAbs !== undefined && (await isFile(jsonAbs))
+  const manifestExists = storeExists || jsonExists
   const operationsEnabled = !manifestExists || options.force === true
   if (manifestExists && options.force !== true) {
     state.issues.push(issue(
       'manifest-exists',
-      `${manifestRel} already exists; use --force to overwrite the manifest`,
-      manifestRel,
+      `${storeExists ? manifestRel : jsonRel} already exists; use --force to overwrite the manifest`,
+      storeExists ? manifestRel : jsonRel,
       'warning',
     ))
   }
@@ -1062,7 +1068,7 @@ async function buildGraphPlan(context: GraphBuildContext): Promise<GraphPlan> {
     }
     for (const topic of graph.topics) {
       if (topic.indexPath !== undefined && !consumedIndexPaths.has(topic.indexPath)) {
-        deletes.push({ path: topic.indexPath, reason: 'topic card converted to graph.json topics[]' })
+        deletes.push({ path: topic.indexPath, reason: 'topic card converted to graph manifest topics[]' })
       }
     }
   } else if (manifestExists && options.force !== true) {
@@ -1291,7 +1297,15 @@ async function executePlan(scopeRoot: string, plan: GraphPlan): Promise<void> {
     }
   }
   if (plan.manifest !== undefined) {
-    await atomicWrite(scopeRoot, plan.manifest.path, plan.manifest.content)
+    // The manifest content is the import draft; the authoritative bytes land in
+    // the Relate store, never in a retired graph.json.
+    const manifestDir = absoluteUnder(scopeRoot, dirname(plan.manifest.path))
+    if (manifestDir === undefined) throw new Error(`refusing to write unsafe manifest path ${plan.manifest.path}`)
+    await importManifestJson(manifestDir, plan.manifest.content)
+    // A legacy graph.json beside the new store is retired the same way the
+    // store migration retires it: renamed to a backup, never left as a second
+    // source. Idempotent no-op when there is no JSON file.
+    await migrateGraphJson(manifestDir)
   }
   for (const deletion of plan.deletes) {
     const absolute = absoluteUnder(scopeRoot, deletion.path)
@@ -1314,7 +1328,7 @@ async function atomicWrite(scopeRoot: string, relPath: string, content: string):
     await rename(temporary, absolute)
   } catch (error) {
     // Windows refuses to rename over an existing file; the destination has
-    // already been fully written, so replacing it is still safe for a manifest.
+    // already been fully written, so replacing it is still safe for a relation body.
     const code = (error as NodeJS.ErrnoException).code
     if (code !== 'EEXIST' && code !== 'EPERM') {
       await rm(temporary, { force: true })

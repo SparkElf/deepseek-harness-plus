@@ -1,5 +1,5 @@
 /**
- * The origin and authority badges a graph row, topic row or document row
+ * The provenance and authority badges a graph row, topic row or document row
  * shows: `[AI 生成]`, `[已审核]` and `[红线]`.
  *
  * The component is purely presentational. It never filters a row out and never
@@ -51,7 +51,7 @@ export interface OriginBadgeItem {
  * Exported so a host surface can test "does this row have anything to show?"
  * without rendering, and so the rules stay testable without a DOM.
  *
- * @param props - the optional origin fields.
+ * @param props - the optional provenance fields.
  * @returns Badges in reading order: origin, review, authority.
  */
 export function originBadgeItems(props: Pick<OriginBadgesProps, 'origin' | 'reviewStatus' | 'authority'>): OriginBadgeItem[] {
@@ -73,7 +73,7 @@ export function originBadgeItems(props: Pick<OriginBadgesProps, 'origin' | 'revi
 }
 
 /**
- * Render the badges for one row, or nothing when the row has no origin.
+ * Render the badges for one row, or nothing when the row has no provenance.
  *
  * @param props - optional origin/review/authority fields.
  * @returns A small inline group of badges, or `null`.

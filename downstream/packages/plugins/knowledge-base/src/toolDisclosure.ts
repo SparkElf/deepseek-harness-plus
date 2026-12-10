@@ -98,6 +98,7 @@ export const KB_TOOL_ACCESS: Readonly<Record<string, ToolAccessRule>> = Object.f
   // Runtime memory context: a read surface over the caller's own bindings. The
   // resolver applies graph visibility itself and never writes.
   memory_context: { group: 'read', permissions: ['kb:file:read'] },
+  memory_search: { group: 'read', permissions: ['kb:file:read'] },
   // Any authenticated caller may notify their OWN guardian; the tool accepts no
   // user/target argument, so it is a read-surface action rather than management.
   memory_guardian_send: { group: 'read', permissions: ['kb:file:read'] },
@@ -105,6 +106,16 @@ export const KB_TOOL_ACCESS: Readonly<Record<string, ToolAccessRule>> = Object.f
   // guardian state; the permission gate keeps them off a reader's tool list.
   memory_record: { group: 'write', permissions: ['kb:file:write'] },
   memory_promote_sop: { group: 'write', permissions: ['kb:file:write'] },
+  // Dream governance sampling writes the caller's own rule-governance state;
+  // execute() reserves it for the live guardian session like memory_record.
+  memory_rule_governance: { group: 'write', permissions: ['kb:file:write'] },
+  // dream 顺带的存储降噪/迁移；execute() 同样仅限活的守护会话。
+  memory_migrate: { group: 'write', permissions: ['kb:file:write'] },
+  // dream 顺带的场景派生视图同步/精修（sync/update 仅限活的守护会话）；
+  // get/list 是主人自己的只读召回（两阶段精读），execute() 不要求守护会话。
+  memory_scenes: { group: 'write', permissions: ['kb:file:write'] },
+  // 守护 curate AGENTS.md 围栏区（通用必须通道）；execute() 仅限活的守护会话。
+  memory_agents_md: { group: 'write', permissions: ['kb:file:write'] },
   kg_add: { group: 'write', permissions: ['kb:file:write'] },
   kg_set: { group: 'write', permissions: ['kb:file:write'] },
   kg_del: { group: 'write', permissions: ['kb:file:delete'] },

@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   IconSearchOutlineRegular,
-  IconWarningOutline16,
+  IconWarningOutlineRegular,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
@@ -192,7 +192,7 @@ export function KnowledgeSearch(props: KnowledgeSearchProps) {
       )}
       {status === 'error' && (
         <div className={styles.empty}>
-          <IconWarningOutline16 size={24} className={styles.emptyGlyph} />
+          <IconWarningOutlineRegular size={24} className={styles.emptyGlyph} />
           <p className={styles.emptyTitle} role="alert">{props.t('searchFailed')}</p>
         </div>
       )}

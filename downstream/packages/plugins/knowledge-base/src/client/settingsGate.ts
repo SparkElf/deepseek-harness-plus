@@ -7,7 +7,7 @@
  * without mounting React or a slot registry.
  *
  * The identity is presentation-only (`window.__DATAOPS_USER__`), posted by the
- *. Authorization for actual writes still lives in DataOps; hiding the
+ * portal. Authorization for actual writes still lives in DataOps; hiding the
  * section is representation, and the Host routes refuse unauthorized callers
  * independently.
  *
@@ -50,7 +50,7 @@ export interface SettingsGateOptions {
   readonly subscribe?: (listener: () => void) => () => void
   /**
    * Extra same-tab signal, mirroring the account bridge's dataset write. The event is
-   * the contract; the observer exists because a/account bundle can publish the
+   * the contract; the observer exists because a portal/account bundle can publish the
    * first identity without dispatching it, and the section must appear on first paint.
    */
   readonly observe?: (sync: () => void) => () => void

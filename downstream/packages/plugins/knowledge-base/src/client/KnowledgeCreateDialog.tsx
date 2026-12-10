@@ -91,6 +91,13 @@ export interface KnowledgeDestinationPickerProps {
   t: (key: string) => string
   /** Disables the control while the dialog is submitting. */
   disabled?: boolean
+  /**
+   * Personal edition: the caller's own scope (`personal/<callerId>`), the top of
+   * this picker's world. "Root" resets to it, "up" stops at it, and the breadcrumb
+   * prints paths relative to it -- a create can neither escape the scope nor expose
+   * the owner segment, matching the flattened tree.
+   */
+  personalScope?: string
 }
 
 /**
@@ -100,7 +107,7 @@ export interface KnowledgeDestinationPickerProps {
  * @returns The picker.
  */
 export function KnowledgeDestinationPicker(props: KnowledgeDestinationPickerProps) {
-  const { value, onChange, t, disabled } = props
+  const { value, onChange, t, disabled, personalScope } = props
   const [entries, setEntries] = useState<readonly ListingEntry[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -124,25 +131,38 @@ export function KnowledgeDestinationPicker(props: KnowledgeDestinationPickerProp
     return () => { cancelled = true }
   }, [value])
 
-  /** The path one level up, or undefined at the top. */
+  /** The path as the reader reads it: inside the personal scope the owner segment is silent. */
+  const displayValue = useMemo((): string => {
+    if (personalScope === undefined || personalScope === '') return value
+    if (value === personalScope) return ''
+    return value.startsWith(personalScope + '/') ? value.slice(personalScope.length + 1) : value
+  }, [value, personalScope])
+
+  /** The path one level up, or undefined at the top (the personal scope, when set). */
   const parent = useMemo(() => {
+    if (personalScope !== undefined && personalScope !== '' && value === personalScope) return undefined
     const cut = value.lastIndexOf('/')
     if (cut === -1) return undefined
     return value.slice(0, cut)
-  }, [value])
+  }, [value, personalScope])
 
   /** Segments for the breadcrumb, each carrying the path it stands for. */
   const crumbs = useMemo(() => {
-    if (value === '') return []
-    const parts = value.split('/')
-    return parts.map((part, index) => ({ name: part, path: parts.slice(0, index + 1).join('/') }))
-  }, [value])
+    if (displayValue === '') return []
+    const parts = displayValue.split('/')
+    const prefix = personalScope === undefined || personalScope === '' || !value.startsWith(personalScope + '/')
+      ? ''
+      : personalScope + '/'
+    return parts.map((part, index) => ({ name: part, path: prefix + parts.slice(0, index + 1).join('/') }))
+  }, [displayValue, personalScope, value])
 
   const goUp = useCallback((): void => {
     if (parent !== undefined) onChange(parent)
   }, [onChange, parent])
 
-  const resetToRoot = useCallback((): void => { onChange('') }, [onChange])
+  const resetToRoot = useCallback((): void => {
+    onChange(personalScope !== undefined && personalScope !== '' ? personalScope : '')
+  }, [onChange, personalScope])
 
   return (
     <div className={styles.picker}>
@@ -174,7 +194,7 @@ export function KnowledgeDestinationPicker(props: KnowledgeDestinationPickerProp
           file will land without inferring it from the breadcrumb. */}
       <p className={styles.pickerPath}>
         <span className={styles.pickerPathLabel}>{t('createDestination')}</span>
-        <code className={styles.pickerPathValue}>{'/' + (value === '' ? '' : value)}</code>
+        <code className={styles.pickerPathValue}>{'/' + displayValue}</code>
       </p>
 
       <div className={styles.pickerList} role="group" aria-label={t('createDestination')}>
@@ -349,6 +369,8 @@ function UploadDestinationTree(props: {
   value: string
   onChange: (path: string) => void
   callerId?: string
+  /** Personal edition: the tree prints only the caller's own content, top-level. */
+  personalEdition?: boolean
   sessionId?: string
   locale?: string
   bucketLabels?: Readonly<Record<string, string>>
@@ -364,7 +386,7 @@ function UploadDestinationTree(props: {
   t: (key: string) => string
 }): ReactNode {
   const {
-    root, value, onChange, callerId, sessionId, locale, bucketLabels, departmentPath, sort,
+    root, value, onChange, callerId, personalEdition, sessionId, locale, bucketLabels, departmentPath, sort,
     isFavorite, onToggleFavorite, onShare, onClipboard, hasClipboard, onPasteInto, disabled, t,
   } = props
   const [expanded, setExpanded] = useState<string[]>([])
@@ -431,6 +453,7 @@ function UploadDestinationTree(props: {
         hideRoot
         selectedPath={value}
         callerId={callerId}
+        personalEdition={personalEdition}
         isFavorite={relPath => (isFavorite ?? (path => favorites.has(path)))(relPath)}
         onToggleFavorite={(relPath, next) => {
           if (onToggleFavorite !== undefined) { onToggleFavorite(relPath, next); return }
@@ -487,6 +510,11 @@ export interface KnowledgeCreateDialogProps {
   root?: string
   /** Caller identity, so personal extraction rows can be addressed authoritatively. */
   callerId?: string
+  /**
+   * Personal edition: no backend, one operator. The destination tree flattens to
+   * the caller's own content and the picker cannot leave the personal scope.
+   */
+  personalEdition?: boolean
   /** Real session key for the borrowed explorer; absent uses the KB placeholder. */
   sessionId?: string
   /** Locale tag for tree dates and labels. */
@@ -535,6 +563,10 @@ export function KnowledgeCreateDialog(props: KnowledgeCreateDialogProps) {
     departmentPath, sort, isFavorite, onToggleFavorite, onShare, onClipboard, hasClipboard,
     onPasteInto, t, onDone,
   } = props
+  /** The personal scope the picker is bounded by, when this is a personal edition. */
+  const personalScope = props.personalEdition === true && callerId !== undefined && callerId !== ''
+    ? `personal/${callerId}`
+    : undefined
 
   const [name, setName] = useState('')
   const [destination, setDestination] = useState(defaultPath)
@@ -831,6 +863,7 @@ export function KnowledgeCreateDialog(props: KnowledgeCreateDialogProps) {
                   value={destination}
                   onChange={setDestination}
                   callerId={callerId}
+                  personalEdition={props.personalEdition}
                   sessionId={sessionId}
                   locale={locale}
                   bucketLabels={bucketLabels}
@@ -851,6 +884,7 @@ export function KnowledgeCreateDialog(props: KnowledgeCreateDialogProps) {
                   onChange={setDestination}
                   t={t}
                   disabled={busy}
+                  {...(personalScope === undefined ? {} : { personalScope })}
                 />
               )}
           </div>

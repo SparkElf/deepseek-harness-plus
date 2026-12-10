@@ -61,7 +61,7 @@ type LoadState =
  */
 async function callRoute<T>(route: string, body?: unknown): Promise<T> {
   // Resolve against the document base so a deployment under a path prefix
-  // (the serves the DSH at /dsh/) keeps the plugin's Host routes.
+  // (the portal serves the DSH at /dsh/) keeps the plugin's Host routes.
   const response = await fetch(new URL(`knowledge-base/api/${route}`, document.baseURI), {
     method: body === undefined ? 'GET' : 'POST',
     credentials: 'same-origin',

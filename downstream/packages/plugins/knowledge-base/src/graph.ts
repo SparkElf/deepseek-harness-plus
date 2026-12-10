@@ -148,7 +148,7 @@ export function parseGraphList(value: string | undefined): string[] {
     .filter(item => item !== '')
 }
 
-/** The origin values the graph badges understand, in contract order. */
+/** The provenance values the graph badges understand, in contract order. */
 const GRAPH_ORIGINS = ['human', 'ai', 'mixed'] as const
 const GRAPH_REVIEW_STATUSES = ['draft', 'reviewed', 'approved'] as const
 const GRAPH_AUTHORITIES = ['canonical', 'advisory', 'redline'] as const
@@ -167,13 +167,13 @@ function graphChoice<T extends string>(value: string | undefined, allowed: reado
 }
 
 /**
- * The optional origin fields a topic card or one of its documents may carry.
+ * The optional provenance fields a topic card or one of its documents may carry.
  *
  * Missing or malformed values simply omit the field, which keeps every legacy
  * graph rendering exactly as before. The scanner must never fail a whole graph
  * because one document's front matter was hand-edited badly.
  */
-function graphOrigin(
+function graphProvenance(
   meta: Record<string, string>,
 ): Pick<KnowledgeGraphTopic, 'origin' | 'reviewStatus' | 'authority'> {
   const origin = graphChoice(meta.origin, GRAPH_ORIGINS)
@@ -370,7 +370,7 @@ export async function readGraphTopic(
       path: viewJoin(viewTopicPath, file.relative),
       ...(date === undefined ? {} : { date }),
       ...(documentBody === undefined ? {} : { summary: firstSummary(documentBody.body) }),
-      ...graphOrigin(documentBody?.meta ?? {}),
+      ...graphProvenance(documentBody?.meta ?? {}),
     }
     documents.push(document)
   }
@@ -387,7 +387,7 @@ export async function readGraphTopic(
     folder,
     path: viewTopicPath,
     documents,
-    ...graphOrigin(meta),
+    ...graphProvenance(meta),
   }
 }
 

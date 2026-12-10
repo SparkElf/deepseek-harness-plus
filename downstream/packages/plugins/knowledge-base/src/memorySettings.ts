@@ -21,6 +21,9 @@
  * Version 1 files (only `memoryEnabled`, or even a hand-written bare boolean) are
  * still read: a missing interval falls back to 60 minutes, and a malformed
  * interval never turns a remembered enable/disable decision into a different one.
+ * Later fields (`guardianMaxSubagents`, `gitRemoteEnabled`) join the same version:
+ * a file written before they existed reads them as their defaults, and a malformed
+ * value never changes the remembered enable/disable decision.
  *
  * The route/UI layer reads `read()` or `isEnabled()` and writes through
  * `save()`; every write is atomic (tmp + rename) and persists both fields in one
@@ -47,6 +50,23 @@ export const MEMORY_CONSOLIDATION_INTERVAL_MAX = 1440
 /** Default consolidation interval, in minutes. */
 export const MEMORY_CONSOLIDATION_INTERVAL_DEFAULT = 60
 
+/** Fewest concurrent guardian subagents allowed. */
+export const MEMORY_GUARDIAN_SUBAGENTS_MIN = 1
+
+/** Most concurrent guardian subagents allowed. */
+export const MEMORY_GUARDIAN_SUBAGENTS_MAX = 8
+
+/** Default concurrent guardian subagents. */
+export const MEMORY_GUARDIAN_SUBAGENTS_DEFAULT = 4
+
+/**
+ * Default Git remote backup state: OFF.
+ *
+ * Pushing personal memory off the machine is an explicit opt-in; a missing or
+ * malformed stored value reads as off, never as on.
+ */
+export const MEMORY_GIT_REMOTE_DEFAULT = false
+
 /** Persisted settings shape. */
 export interface MemorySettings {
   version: typeof MEMORY_SETTINGS_VERSION
@@ -54,6 +74,10 @@ export interface MemorySettings {
   memoryEnabled: boolean
   /** How often the guardian consolidates memory, in minutes (15–1440). */
   consolidationIntervalMinutes: number
+  /** Maximum concurrent subagents the guardian may run (1–8). */
+  guardianMaxSubagents: number
+  /** Whether the guardian may push the personal scope to its Git remote (default off). */
+  gitRemoteEnabled: boolean
 }
 
 /** The paused default for a user who has never confirmed the enable dialog. */
@@ -61,6 +85,8 @@ export const DEFAULT_MEMORY_SETTINGS: Readonly<MemorySettings> = Object.freeze({
   version: MEMORY_SETTINGS_VERSION,
   memoryEnabled: false,
   consolidationIntervalMinutes: MEMORY_CONSOLIDATION_INTERVAL_DEFAULT,
+  guardianMaxSubagents: MEMORY_GUARDIAN_SUBAGENTS_DEFAULT,
+  gitRemoteEnabled: MEMORY_GIT_REMOTE_DEFAULT,
 })
 
 /** A malformed interval or write patch; the route maps this to HTTP 400. */
@@ -103,6 +129,8 @@ export interface MemorySettingsReadOptions {
 export interface MemorySettingsPatch {
   memoryEnabled?: boolean
   consolidationIntervalMinutes?: number
+  guardianMaxSubagents?: number
+  gitRemoteEnabled?: boolean
 }
 
 /**
@@ -136,6 +164,61 @@ function readStoredInterval(value: unknown): number {
   } catch {
     return MEMORY_CONSOLIDATION_INTERVAL_DEFAULT
   }
+}
+
+/**
+ * Validate one guardian subagent limit.
+ * @param value - raw value from an API body or a hand-edited file.
+ * @returns the accepted integer.
+ * @throws {MemorySettingsError} when the value is not an integer in range.
+ */
+export function normalizeGuardianSubagents(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    throw new MemorySettingsError('invalid-settings', 'guardianMaxSubagents must be an integer')
+  }
+  if (value < MEMORY_GUARDIAN_SUBAGENTS_MIN || value > MEMORY_GUARDIAN_SUBAGENTS_MAX) {
+    throw new MemorySettingsError(
+      'invalid-settings',
+      `guardianMaxSubagents must be between ${String(MEMORY_GUARDIAN_SUBAGENTS_MIN)} and ${String(MEMORY_GUARDIAN_SUBAGENTS_MAX)}`,
+    )
+  }
+  return value
+}
+
+/** Read a stored guardian subagent limit leniently: an invalid/legacy value falls back to the default. */
+function readStoredGuardianSubagents(value: unknown): number {
+  try {
+    return normalizeGuardianSubagents(value)
+  } catch {
+    return MEMORY_GUARDIAN_SUBAGENTS_DEFAULT
+  }
+}
+
+/**
+ * Validate the Git remote backup switch.
+ *
+ * A boolean carries no range, so the only guard is the type itself; the route
+ * turns a refusal into a 400.
+ *
+ * @param value - raw value from an API body or a hand-edited file.
+ * @returns the accepted boolean.
+ * @throws {MemorySettingsError} when the value is not a boolean.
+ */
+export function normalizeGitRemoteEnabled(value: unknown): boolean {
+  if (typeof value !== 'boolean') {
+    throw new MemorySettingsError('invalid-settings', 'gitRemoteEnabled must be a boolean')
+  }
+  return value
+}
+
+/**
+ * Read a stored Git remote switch leniently: only an explicit `true` enables it.
+ *
+ * A missing field (a file written before backups existed) or a malformed value
+ * reads as OFF, so a corrupt file can never start pushing personal memory.
+ */
+function readStoredGitRemoteEnabled(value: unknown): boolean {
+  return value === true
 }
 
 /**
@@ -217,6 +300,12 @@ export class MemorySettingsStore {
       consolidationIntervalMinutes: readStoredInterval(
         (parsed as Record<string, unknown>).consolidationIntervalMinutes,
       ),
+      guardianMaxSubagents: readStoredGuardianSubagents(
+        (parsed as Record<string, unknown>).guardianMaxSubagents,
+      ),
+      gitRemoteEnabled: readStoredGitRemoteEnabled(
+        (parsed as Record<string, unknown>).gitRemoteEnabled,
+      ),
     }
   }
 
@@ -239,7 +328,8 @@ export class MemorySettingsStore {
     patch: MemorySettingsPatch,
     options: MemorySettingsReadOptions = {},
   ): Promise<MemorySettings> {
-    if (patch.memoryEnabled === undefined && patch.consolidationIntervalMinutes === undefined) {
+    if (patch.memoryEnabled === undefined && patch.consolidationIntervalMinutes === undefined
+      && patch.guardianMaxSubagents === undefined && patch.gitRemoteEnabled === undefined) {
       throw new MemorySettingsError('invalid-settings', 'at least one memory setting must be supplied')
     }
     if (patch.memoryEnabled !== undefined && typeof patch.memoryEnabled !== 'boolean') {
@@ -248,11 +338,19 @@ export class MemorySettingsStore {
     const interval = patch.consolidationIntervalMinutes === undefined
       ? undefined
       : normalizeConsolidationInterval(patch.consolidationIntervalMinutes)
+    const subagents = patch.guardianMaxSubagents === undefined
+      ? undefined
+      : normalizeGuardianSubagents(patch.guardianMaxSubagents)
+    const gitRemote = patch.gitRemoteEnabled === undefined
+      ? undefined
+      : normalizeGitRemoteEnabled(patch.gitRemoteEnabled)
     const current = await this.read(userId, options)
     const settings: MemorySettings = {
       version: MEMORY_SETTINGS_VERSION,
       memoryEnabled: patch.memoryEnabled ?? current.memoryEnabled,
       consolidationIntervalMinutes: interval ?? current.consolidationIntervalMinutes,
+      guardianMaxSubagents: subagents ?? current.guardianMaxSubagents,
+      gitRemoteEnabled: gitRemote ?? current.gitRemoteEnabled,
     }
     await writeFileAtomic(
       this.filePath(userId),

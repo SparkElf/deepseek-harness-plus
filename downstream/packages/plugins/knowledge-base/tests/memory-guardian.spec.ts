@@ -1,15 +1,18 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BindingStore, type PersonalBinding } from '../src/memoryBindings.ts'
 import {
   markUpstreamUpdates,
   runGuardianPass,
+  sampleRuleGovernance,
+  type GovernanceObservation,
   type GuardianGraph,
   type GuardianSourceEdge,
   type GuardianSourceNode,
 } from '../src/memoryGuardian.ts'
+import { RuleGovernanceStore, type GovernanceRuleRef } from '../src/ruleGovernance.ts'
 
 const NOW = '2026-11-12T05:20:04.000Z'
 const LATER = '2026-11-12T07:00:00.000Z'
@@ -446,5 +449,111 @@ describe('guardian pass: upstream versions and redline upgrades', () => {
     const again = await runGuardianPass({ graph: v4, usersRoot: fixture.usersRoot, userIds: ['u1'], now: LATER })
     expect(again.revoked).toBe(0)
     expect(again).toEqual(ZERO_RESULT)
+  })
+})
+
+describe('dream governance sampling', () => {
+  let usersRoot: string
+  const rules: GovernanceRuleRef[] = [
+    { id: 'node-a', graphId: 'g1', title: '采购制度', keywords: ['差旅标准'] },
+    { id: 'node-c', graphId: 'g1', title: '安全红线', keywords: ['客户数据'] },
+  ]
+
+  beforeEach(async () => {
+    usersRoot = await mkdtemp(join(tmpdir(), 'kb-dream-governance-'))
+  })
+
+  afterEach(async () => {
+    await rm(usersRoot, { recursive: true, force: true })
+  })
+
+  const observation = (overrides: Partial<GovernanceObservation> = {}): GovernanceObservation => ({
+    sessionId: 's1',
+    kind: 'negative-feedback',
+    text: '又违反了采购制度',
+    ...overrides,
+  })
+
+  it('attributes explicit and keyword feedback, counts misses, and skips preference corrections', async () => {
+    const result = await sampleRuleGovernance({
+      usersRoot,
+      userId: 'u1',
+      rules,
+      now: NOW,
+      observations: [
+        observation({ ruleId: 'node-a', text: '差旅标准又超了，说过多少次' }),
+        observation({ text: '客户数据不能外发，这是安全红线' }), // keyword → node-c
+        observation({ kind: 'rule-miss', ruleId: 'node-a', text: '采购制度没有注入也没有被检索' }),
+        observation({ kind: 'preference-correction', text: '以后汇报先讲结论' }),
+        observation({ text: '今天天气不错' }), // unattributable
+      ],
+    })
+
+    expect(result).toMatchObject({ violations: 2, misses: 1, preferenceCorrections: 1, unattributed: 1 })
+    expect(result.enforced).toEqual([])
+    expect(result.promoted).toEqual([])
+    const state = await new RuleGovernanceStore(usersRoot).read('u1')
+    const recordA = state!.rules.find(record => record.ruleId === 'node-a')!
+    expect(recordA.violationCount).toBe(1)
+    expect(recordA.missCount).toBe(1)
+    const recordC = state!.rules.find(record => record.ruleId === 'node-c')!
+    expect(recordC.violationCount).toBe(1)
+  })
+
+  it('applies enforcement and promotion decisions at the end of the pass and resets counts', async () => {
+    const feedback = Array.from({ length: 4 }, () => observation({ ruleId: 'node-a' }))
+    const misses = Array.from({ length: 4 }, () => observation({ kind: 'rule-miss', ruleId: 'node-c', text: '安全红线未送达' }))
+    const result = await sampleRuleGovernance({
+      usersRoot, userId: 'u1', rules, now: NOW, observations: [...feedback, ...misses],
+    })
+
+    expect(result.enforced).toEqual([{ ruleId: 'node-a', graphId: 'g1' }])
+    expect(result.promoted).toEqual([{ ruleId: 'node-c', graphId: 'g1' }])
+    const state = await new RuleGovernanceStore(usersRoot).read('u1')
+    const recordA = state!.rules.find(record => record.ruleId === 'node-a')!
+    expect(recordA.enforced).toBe(true)
+    expect(recordA.violationCount).toBe(0) // reset to re-verify
+    const recordC = state!.rules.find(record => record.ruleId === 'node-c')!
+    expect(recordC.promoted).toBe(true)
+    expect(recordC.missCount).toBe(0)
+  })
+
+  it('counts explicit attributions without confidence gating (pure counting)', async () => {
+    const observations = Array.from({ length: 5 }, () => observation({ ruleId: 'node-a' }))
+    const result = await sampleRuleGovernance({ usersRoot, userId: 'u1', rules, now: NOW, observations })
+
+    expect(result.violations).toBe(5)
+    expect(result.enforced).toEqual([{ ruleId: 'node-a', graphId: 'g1' }])
+    const state = await new RuleGovernanceStore(usersRoot).read('u1')
+    expect(state!.rules[0]!.enforced).toBe(true)
+  })
+
+  it('returns an ambiguous keyword match as unattributed instead of guessing', async () => {
+    const result = await sampleRuleGovernance({
+      usersRoot, userId: 'u1', rules, now: NOW,
+      observations: [observation({ text: '采购制度和安全红线都没做到' })],
+    })
+    expect(result).toMatchObject({ violations: 0, unattributed: 1 })
+    expect(await new RuleGovernanceStore(usersRoot).read('u1')).toBeUndefined()
+  })
+
+  it('ignores an explicit rule id that is not in the visible catalog', async () => {
+    const result = await sampleRuleGovernance({
+      usersRoot, userId: 'u1', rules, now: NOW,
+      observations: [observation({ ruleId: 'unknown-rule' })],
+    })
+    expect(result).toMatchObject({ violations: 0, unattributed: 1 })
+    expect(await new RuleGovernanceStore(usersRoot).read('u1')).toBeUndefined()
+  })
+
+  it('applies decisions even without new observations (threshold re-check)', async () => {
+    const store = new RuleGovernanceStore(usersRoot)
+    await store.recordSignals('u1', Array.from({ length: 4 }, () => ({
+      ruleId: 'node-a', graphId: 'g1', kind: 'miss' as const,
+    })), { missThreshold: 3, violationThreshold: 3, windowDays: 30, halfLifeDays: 14 }, NOW)
+    const result = await sampleRuleGovernance({
+      usersRoot, userId: 'u1', rules, now: NOW, observations: [], thresholds: { missThreshold: 1 },
+    })
+    expect(result.promoted).toEqual([{ ruleId: 'node-a', graphId: 'g1' }])
   })
 })

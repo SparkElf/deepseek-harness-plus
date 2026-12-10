@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { spawnSync } from 'node:child_process'
 import { cp, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -12,6 +11,7 @@ import {
   renderMigrationReport,
   type MigrationReport,
 } from '../src/graphMigration.ts'
+import { exportGraphJson } from '../src/graphStore.ts'
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/graph-migration', import.meta.url))
 const CLI = fileURLToPath(new URL('../scripts/migrate-graphs.mjs', import.meta.url))
@@ -42,6 +42,13 @@ async function exists(path: string): Promise<boolean> {
 
 async function readJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(path, 'utf8')) as T
+}
+
+/** Read one migrated manifest from its Relate store (the export projection). */
+async function manifestAt(root: string, graphId: string): Promise<Manifest> {
+  const text = await exportGraphJson(join(root, '.graphs', graphId))
+  if (text === undefined) throw new Error(`no Relate store for graph ${graphId}`)
+  return JSON.parse(text) as Manifest
 }
 
 /** Every file under the fixture, relative path to content, for no-write checks. */
@@ -97,7 +104,7 @@ describe('graph migration planning', () => {
     expect(report.conflicts).toBe(1)
     expect(report.brokenEdges).toBe(0)
     expect(report.plannedWrites).toEqual([
-      '.graphs/采购图谱/graph.json',
+      '.graphs/采购图谱/graph.rl',
       '.graphs/采购图谱/links/topic-policy--topic-flow.md',
     ])
     expect(report.plannedMoves).toHaveLength(5)
@@ -133,7 +140,7 @@ describe('graph migration planning', () => {
     expect(await exists(join(root, '知识图谱/采购图谱/制度/采购制度.md'))).toBe(false)
     expect(await exists(join(root, '制度/采购制度.md'))).toBe(true)
 
-    const manifest = await readJson<Manifest>(join(root, '.graphs/采购图谱/graph.json'))
+    const manifest = await manifestAt(root, '采购图谱')
     expect(manifest.schemaVersion).toBe(1)
     expect(manifest.nodes).toHaveLength(7)
     const policy = manifest.nodes.find(node => node.path === '制度/采购制度.md')
@@ -143,7 +150,7 @@ describe('graph migration planning', () => {
 
   it('matches a legacy document by frontmatter id even when the files differ', async () => {
     const { root } = await applyFixture('basic')
-    const manifest = await readJson<Manifest>(join(root, '.graphs/采购图谱/graph.json'))
+    const manifest = await manifestAt(root, '采购图谱')
     const approval = manifest.nodes.find(node => node.id === 'node-approval')
     expect(approval).toEqual({ id: 'node-approval', path: '流程/审批流程.md' })
     expect(await exists(join(root, '知识图谱/采购图谱/流程/审批流程.md'))).toBe(false)
@@ -158,7 +165,7 @@ describe('graph migration planning', () => {
     expect(await exists(moved)).toBe(true)
     expect(await readFile(moved, 'utf8')).toContain('只存在于旧图谱')
 
-    const manifest = await readJson<Manifest>(join(root, '.graphs/采购图谱/graph.json'))
+    const manifest = await manifestAt(root, '采购图谱')
     expect(manifest.nodes.map(node => node.path)).toContain('图谱文档/采购图谱/模板/独立文档.md')
   })
 
@@ -176,7 +183,7 @@ describe('graph migration planning', () => {
       { from: '知识图谱/主题图谱/主题乙/index.md', to: '图谱文档/主题图谱/主题乙/index.md' },
     ]))
 
-    const manifest = await readJson<Manifest>(join(root, '.graphs/主题图谱/graph.json'))
+    const manifest = await manifestAt(root, '主题图谱')
     expect(manifest.nodes).toEqual(expect.arrayContaining([
       { id: 'topic-a', path: '图谱文档/主题图谱/主题甲/index.md' },
       { id: 'topic-b', path: '图谱文档/主题图谱/主题乙/index.md' },
@@ -197,7 +204,7 @@ describe('graph migration planning', () => {
     const report = await applyMigration({ scopeRoot: root, dryRun: false, now: NOW, report: plan })
     expect(report.applied).toBe(true)
 
-    const manifest = await readJson<Manifest>(join(root, '.graphs/采购图谱/graph.json'))
+    const manifest = await manifestAt(root, '采购图谱')
     expect(manifest.scope).toBe('personal:unknown')
     expect(manifest.visibility).toBe('private')
   })
@@ -218,7 +225,7 @@ describe('graph migration planning', () => {
     expect(await exists(join(root, '知识图谱/采购图谱'))).toBe(true)
     expect(await exists(join(root, '.archive/graphs/采购图谱'))).toBe(false)
 
-    const manifest = await readJson<Manifest>(join(root, '.graphs/采购图谱/graph.json'))
+    const manifest = await manifestAt(root, '采购图谱')
     expect(manifest.nodes.map(node => node.path)).not.toContain('知识图谱/采购图谱/供应商/供应商管理.md')
   })
 })
@@ -240,14 +247,14 @@ describe('graph migration safety', () => {
     expect(await exists(join(root, '知识图谱/断链图谱/制度/采购制度.md'))).toBe(true)
     expect(await exists(join(root, '知识图谱/断链图谱/制度/index.md'))).toBe(true)
     expect(await exists(join(root, '知识图谱/断链图谱/.kg/links/topic-policy--missing-topic.md'))).toBe(true)
-    expect(await exists(join(root, '.graphs/断链图谱/graph.json'))).toBe(false)
+    expect(await exists(join(root, '.graphs/断链图谱/graph.rl'))).toBe(false)
   })
 
   it('is idempotent: a second apply changes no file', async () => {
     const { root, report } = await applyFixture('clean')
     expect(report.applied).toBe(true)
-    const manifestPath = join(root, '.graphs/采购图谱/graph.json')
-    const manifestBefore = await readFile(manifestPath, 'utf8')
+    const storeDir = join(root, '.graphs/采购图谱')
+    const manifestBefore = await exportGraphJson(storeDir)
     const before = await snapshot(root)
 
     const secondPlan = await planMigration({ scopeRoot: root, dryRun: true, now: NOW })
@@ -258,7 +265,7 @@ describe('graph migration safety', () => {
 
     const secondApply = await applyMigration({ scopeRoot: root, dryRun: false, now: NOW, report: secondPlan })
     expect(secondApply.applied).toBe(true)
-    expect(await readFile(manifestPath, 'utf8')).toBe(manifestBefore)
+    expect(await exportGraphJson(storeDir)).toBe(manifestBefore)
     expect(await snapshot(root)).toEqual(before)
     expect(await exists(join(root, '.archive/graphs/采购图谱'))).toBe(true)
     expect(await exists(join(root, '知识图谱/采购图谱'))).toBe(false)
@@ -266,7 +273,7 @@ describe('graph migration safety', () => {
 
   it('generates a manifest whose nodes, edges and link documents all resolve', async () => {
     const { root, report } = await applyFixture('clean')
-    const manifest = await readJson<Manifest>(join(root, '.graphs/采购图谱/graph.json'))
+    const manifest = await manifestAt(root, '采购图谱')
     expect(manifest.schemaVersion).toBe(1)
     expect(manifest.id).toBe('采购图谱')
     expect(manifest.topics).toHaveLength(3)
@@ -300,7 +307,7 @@ describe('graph migration safety', () => {
     expect(withoutForce.plannedDeletes).toEqual([])
 
     const withForce = await planMigration({ scopeRoot: root, dryRun: true, now: NOW, force: true })
-    expect(withForce.plannedWrites).toEqual(['.graphs/采购图谱/graph.json'])
+    expect(withForce.plannedWrites).toEqual(['.graphs/采购图谱/graph.rl'])
     expect(withForce.issues.some(entry => entry.code === 'manifest-exists')).toBe(false)
   })
 })

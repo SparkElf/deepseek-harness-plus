@@ -31,6 +31,8 @@ import { randomUUID } from 'node:crypto'
 import { readFile, rename } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { writeFileAtomic } from './memoryBindings.ts'
+import type { GraphManifest } from './graphModel.ts'
+import { GRAPH_STORE_FILE, graphStoreExists, migrateGraphJson, transact } from './graphStore.ts'
 import type { AnyMemoryEntry, MemoryType, Privacy } from './memoryTypes.ts'
 import type { ListedMemoryEntry } from './memoryStore.ts'
 
@@ -247,7 +249,7 @@ export function promotionStorePath(memoryUsersRoot: string): string {
 export function sharedNodeTypeOf(type: MemoryType): 'policy' | 'fact' | 'procedure' | 'case' | 'skill' | 'topic' {
   switch (type) {
     case 'preference': return 'topic'
-    case 'pitfall': return 'case'
+    case 'lesson': return 'case'
     case 'episodic': return 'case'
     case 'fact': return 'fact'
     case 'sop': return 'procedure'
@@ -259,7 +261,7 @@ export function promotionContentOf(entry: AnyMemoryEntry): string {
   switch (entry.type) {
     case 'preference':
       return entry.value
-    case 'pitfall':
+    case 'lesson':
       return ['现象：' + entry.errorSignature, '原因：' + entry.context, '解决：' + entry.solution].join('\n\n')
     case 'episodic':
       return entry.summary
@@ -283,7 +285,7 @@ export function promotionTitleOf(entry: ListedMemoryEntry): string {
   switch (entry.type) {
     case 'preference':
       return looksTechnical(entry.value) ? '偏好记录' : clipTitle(entry.value)
-    case 'pitfall':
+    case 'lesson':
       return looksTechnical(entry.errorSignature) ? '踩坑记录' : clipTitle(entry.errorSignature)
     case 'episodic': {
       if (entry.tags?.includes('SOP评估')) return '方法评估'
@@ -569,7 +571,7 @@ export function renderSharedMemoryDocument(record: MemoryPromotionRecord, now: s
 /** One manifest node in the shared graph. */
 interface SharedGraphNode { id: string; path: string }
 
-/** The subset of `graph.json` this module reads and preserves. */
+/** The subset of the graph manifest this module reads and preserves. */
 interface SharedGraphManifest {
   schemaVersion: 1
   id: string
@@ -588,30 +590,6 @@ interface SharedGraphManifest {
   topics?: Array<{ id: string; title: string; description?: string }>
   nodes: SharedGraphNode[]
   edges: Array<{ id: string; from: string; to: string; type: string; doc?: string }>
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> => (
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-)
-
-/** Read one shared graph, returning undefined when it has not been created yet. */
-async function readSharedGraph(graphPath: string): Promise<SharedGraphManifest | undefined> {
-  let raw: string
-  try {
-    raw = await readFile(graphPath, 'utf8')
-  } catch (error) {
-    if ((error as { code?: unknown }).code === 'ENOENT') return undefined
-    throw new MemoryPromotionError('io', `could not read ${graphPath}: ${String(error)}`)
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!isRecord(parsed) || parsed.schemaVersion !== 1 || !Array.isArray(parsed.nodes)) {
-      throw new Error('wrong shape')
-    }
-    return parsed as unknown as SharedGraphManifest
-  } catch {
-    throw new MemoryPromotionError('invalid-graph', `shared memory graph is not readable: ${graphPath}`)
-  }
 }
 
 /** Compose a fresh manifest for one target scope. */
@@ -672,16 +650,26 @@ export async function applyPromotionToSharedMemory(input: {
     throw new MemoryPromotionError('invalid', 'the stored promotion path does not match its id')
   }
   const docPath = join(scopeRoot, SHARED_MEMORY_FOLDER, `${record.id}.md`)
-  const graphPath = join(scopeRoot, '.graphs', SHARED_MEMORY_GRAPH_ID, 'graph.json')
+  const graphDir = join(scopeRoot, '.graphs', SHARED_MEMORY_GRAPH_ID)
+  const graphPath = join(graphDir, GRAPH_STORE_FILE)
 
   await writeFileAtomic(docPath, renderSharedMemoryDocument(record, now))
 
-  // The manifest is read-modify-write. Two approvals can land at the same time (a
-  // department reviewer and a platform administrator, for instance), so the graph
-  // update is serialized per graph path; otherwise the later writer would drop the
-  // other promotion's node even though both documents are on disk.
-  await serialize(graphPath, async () => {
-    const existing = await readSharedGraph(graphPath)
+  // A JSON-only shared graph is migrated once before the first store write.
+  if (!await graphStoreExists(graphDir)) {
+    const migration = await migrateGraphJson(graphDir)
+    if (migration.outcome === 'blocked') {
+      throw new MemoryPromotionError('invalid-graph', `shared memory graph is not readable: ${migration.issue ?? 'unknown'}`)
+    }
+  }
+
+  // The manifest update is a read-modify-write inside one store transaction. Two
+  // approvals can land at the same time (a department reviewer and a platform
+  // administrator, for instance); the store's operation queue serializes them, so
+  // the later writer cannot drop the other promotion's node.
+  await transact(graphDir, async session => {
+    const stored = await session.readManifest()
+    const existing = stored === undefined ? undefined : stored.manifest as unknown as SharedGraphManifest
     const manifest = existing === undefined ? newSharedGraph(record, now) : {
       ...existing,
       version: (Number.isFinite(existing.version) ? existing.version : 0) + 1,
@@ -698,7 +686,10 @@ export async function applyPromotionToSharedMemory(input: {
     if (!manifest.nodes.some(node => node.id === nodeId || node.path === docRelPath)) {
       manifest.nodes = [...manifest.nodes, { id: nodeId, path: docRelPath }]
     }
-    await writeFileAtomic(graphPath, JSON.stringify(manifest, null, 2) + '\n')
+    await session.writeManifest({
+      manifest: manifest as unknown as GraphManifest,
+      raw: { ...(stored?.raw ?? {}), ...manifest },
+    })
   })
   return { docPath, graphPath, graphId: SHARED_MEMORY_GRAPH_ID }
 }

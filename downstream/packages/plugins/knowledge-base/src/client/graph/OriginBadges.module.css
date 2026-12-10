@@ -1,5 +1,5 @@
 /**
- * Origin badges for graph rows, topic rows and document rows.
+ * Provenance badges for graph rows, topic rows and document rows.
  *
  * Each badge is a chip with a quiet tinted field. The tint carries the category
  * (AI / reviewed / redline) while the word carries the meaning, so the badges stay
@@ -32,7 +32,7 @@
   cursor: default;
 }
 
-/* AI origin: the business accent, not an error. */
+/* AI provenance: the business accent, not an error. */
 .origin {
   border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 35%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);

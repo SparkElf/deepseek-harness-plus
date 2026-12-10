@@ -6,7 +6,7 @@
  *
  * The default is a dry run: the planner only reads. `--apply` performs the
  * planned writes/moves/deletes after the plan validates; `--force` only allows
- * an existing `.graphs/<graph>/graph.json` to be overwritten. Exit code 1 means
+ * an existing `.graphs/<graph>` manifest to be overwritten. Exit code 1 means
  * at least one error-level issue (or a failed apply); warnings such as title
  * conflicts do not fail the run, but they do leave the legacy file untouched.
  *
@@ -48,7 +48,7 @@ function usage() {
     '  --root <dir>  知识图谱/ 所在的 scope 根目录（必填）',
     '  --apply       执行迁移（默认 dry-run，只读）',
     '  --json        以 JSON 输出报告',
-    '  --force       允许覆盖已存在的 .graphs/<graph>/graph.json',
+    '  --force       允许覆盖已存在的 .graphs/<graph> manifest（graph.rl 或旧 graph.json）',
   ].join('\n')
 }
 

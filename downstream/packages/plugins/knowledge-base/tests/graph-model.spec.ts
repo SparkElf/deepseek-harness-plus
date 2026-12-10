@@ -10,6 +10,7 @@ import {
   validateGraph,
   type GraphManifest,
 } from '../src/graphModel.ts'
+import { createManifest } from '../src/graphStore.ts'
 
 const roots: string[] = []
 
@@ -112,6 +113,15 @@ describe('parseNodeFrontMatter', () => {
       tags: [],
       sourceRefs: [],
     })
+  })
+
+  it('carries a declared lifecycle status and omits it when absent', () => {
+    const archived = parseNodeFrontMatter(nodeDocument({ id: 'scene-1', title: '归档场景', status: 'archived' }))
+    expect(archived.issues).toEqual([])
+    expect(archived.attributes?.status).toBe('archived')
+
+    const plain = parseNodeFrontMatter(nodeDocument({ id: 'n1', title: '标题' }))
+    expect(plain.attributes).not.toHaveProperty('status')
   })
 
   it('handles quoted strings, inline comments and quoted array items', () => {
@@ -542,5 +552,58 @@ describe('listGraphs', () => {
   it('returns an empty list when the scope has no .graphs directory', async () => {
     const root = await tempRoot()
     await expect(listGraphs(root)).resolves.toEqual([])
+  })
+})
+
+describe('Relate store loader', () => {
+  it('loads a graph from graph.rl and resolves node documents like the JSON path', async () => {
+    const root = await tempRoot()
+    const manifest = graphManifest({ nodes: [{ id: 'n1', path: 'a.md' }] })
+    await write(join(root, 'a.md'), nodeDocument({ id: 'n1', title: 'A' }))
+    await createManifest(join(root, '.graphs', 'procurement'), {
+      manifest,
+      raw: manifest as unknown as Record<string, unknown>,
+    })
+
+    const graph = await loadGraph(root, 'procurement')
+    expect(graph.manifest).toEqual(manifest)
+    expect(graph.nodes[0]).toMatchObject({ id: 'n1', title: 'A', missing: false })
+    expect(validateGraph(graph)).toEqual([])
+  })
+
+  it('prefers the store over a stale graph.json', async () => {
+    const root = await tempRoot()
+    await writeGraph(root, graphManifest({ nodes: [{ id: 'old', path: 'old.md' }] }))
+    await write(join(root, 'a.md'), nodeDocument({ id: 'new', title: 'New' }))
+    const stored = graphManifest({ nodes: [{ id: 'new', path: 'a.md' }] })
+    await createManifest(join(root, '.graphs', 'procurement'), {
+      manifest: stored,
+      raw: stored as unknown as Record<string, unknown>,
+    })
+
+    const graph = await loadGraph(root, 'procurement')
+    expect(graph.manifest.nodes.map(node => node.id)).toEqual(['new'])
+    expect(validateGraph(graph)).toEqual([])
+  })
+
+  it('lists store-only graphs beside unmigrated JSON graphs', async () => {
+    const root = await tempRoot()
+    const stored = graphManifest({ id: 'stored' })
+    await createManifest(join(root, '.graphs', 'stored'), {
+      manifest: stored,
+      raw: stored as unknown as Record<string, unknown>,
+    })
+    await writeGraph(root, graphManifest({ id: 'json-only' }))
+
+    const graphs = await listGraphs(root)
+    expect(graphs.map(graph => graph.id)).toEqual(['json-only', 'stored'])
+  })
+
+  it('throws manifest-unreadable for a corrupt store', async () => {
+    const root = await tempRoot()
+    await write(join(root, '.graphs', 'procurement', 'graph.rl'), 'this is not a Relate store')
+    const error = await loadGraph(root, 'procurement').catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(GraphLoadError)
+    expect(error).toMatchObject({ name: 'GraphLoadError', code: 'manifest-unreadable' })
   })
 })

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HTTP seam for memory promotion and shared (department/global) memory.
  *

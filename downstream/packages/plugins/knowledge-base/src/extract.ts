@@ -67,7 +67,7 @@ export function isAlreadyMarkdown(relPath: string): boolean {
   return (MARKDOWN_EXTENSIONS as readonly string[]).includes(extname(relPath).toLowerCase())
 }
 
-/** One MinerU layout block, normalized for the SQLite source-box tables. */
+/** One MinerU layout block, normalized for the SQLite provenance tables. */
 export interface MineruBlock {
   page: number
   bbox: [number, number, number, number]
@@ -96,7 +96,7 @@ export interface ExtractResult {
   via?: 'mineru' | 'mineru-ocr' | 'libreoffice' | 'python' | 'native'
   /** Why no markdown was produced. Present whenever {@link markdown} is absent. */
   reason?: string
-  /** Layout blocks from MinerU (`middle_json`), used only for source-box metadata. */
+  /** Layout blocks from MinerU (`middle_json`), used only for provenance metadata. */
   blocks?: MineruBlock[]
 }
 
@@ -241,7 +241,7 @@ const MINERU_TIER = 'basic'
  */
 const MINERU_PARSE_PATH = '/v1/file_parse'
 
-/** Parse MinerU's middle_json pages/blocks into source-box rows. */
+/** Parse MinerU's middle_json pages/blocks into provenance rows. */
 export function parseMineruBlocks(value: unknown): MineruBlock[] {
   if (typeof value !== 'object' || value === null) return []
   const root = value as Record<string, unknown>

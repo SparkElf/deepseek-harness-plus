@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createKnowledgeGraphTools, type KnowledgeGraphToolHost } from '../src/graphTools.ts'
 import { loadGraph, type GraphManifest } from '../src/graphModel.ts'
+import { exportGraphJson } from '../src/graphStore.ts'
 import { projectGraphJsonScope } from '../src/graphJsonProjection.ts'
 import type { KnowledgeAuditEntry } from '../src/views.ts'
 import type { KnowledgeGraphNode, KnowledgeGraphScopeKey } from '../src/graphTypes.ts'
@@ -119,6 +120,7 @@ function makeHost(root: string, graphs: KnowledgeGraphNode[], options: FakeHostO
         return undefined
       }
     },
+    actualPathOf: async (viewRelPath) => toActual(viewRelPath),
     createEntry: async (relPath, createOptions) => {
       const full = toActual(relPath)
       if (createOptions.directory) {
@@ -165,7 +167,7 @@ function makeHost(root: string, graphs: KnowledgeGraphNode[], options: FakeHostO
  *
  * `makeHost` returns a fixed list, so it cannot prove that a graph a tool just
  * created becomes readable on the next call. This host closes that gap: creating
- * `graph.json` is enough for `kg_get`/`kg_add` to see the graph, exactly as the
+ * the store is enough for `kg_get`/`kg_add` to see the graph, exactly as the
  * scanner behaves in production.
  */
 function makeScanningHost(root: string, legacy: KnowledgeGraphNode[] = [], options: FakeHostOptions = {}) {
@@ -261,7 +263,11 @@ interface GraphFixture {
   links?: Record<string, string>
 }
 
-/** Write `<tmp>/personal/u1/.graphs/proc/graph.json` plus its node and relation documents. */
+/**
+ * Write the unmigrated JSON manifest plus its node and relation documents.
+ * The first confirmed topology write migrates it to `graph.rl` (with a backup),
+ * so these fixtures exercise the fallback read and the migration-on-write path.
+ */
 async function writeGraph(root: string, value: GraphManifest, fixture: GraphFixture = {}): Promise<string> {
   const scope = join(root, 'personal', 'u1')
   await write(join(scope, '.graphs', value.id, 'graph.json'), JSON.stringify(value, null, 2) + '\n')
@@ -270,6 +276,14 @@ async function writeGraph(root: string, value: GraphManifest, fixture: GraphFixt
     await write(join(scope, '.graphs', value.id, 'links', name), content)
   }
   return scope
+}
+
+/** Read one graph's manifest: the Relate store export, or the unmigrated JSON file. */
+async function manifestOf(scope: string, id: string): Promise<Record<string, any>> {
+  const directory = join(scope, '.graphs', id)
+  const exported = await exportGraphJson(directory)
+  if (exported !== undefined) return JSON.parse(exported)
+  return JSON.parse(await readFile(join(directory, 'graph.json'), 'utf8'))
 }
 
 function standardFixture(): GraphFixture {
@@ -345,11 +359,11 @@ describe('graph-json kg_add', () => {
     expect(draft.content).toContain('authority: canonical')
     expect(draft.content).toContain('tags: [采购]')
     expect(await exists(join(root, 'personal', 'u1', '制度', '补充制度.md'))).toBe(false)
-    const current = JSON.parse(await readFile(join(root, 'personal', 'u1', '.graphs', 'proc', 'graph.json'), 'utf8'))
+    const current = await manifestOf(join(root, 'personal', 'u1'), 'proc')
     expect(current.nodes).toHaveLength(2)
   })
 
-  it('writes the node document and appends it to graph.json', async () => {
+  it('writes the node document and appends it to the graph manifest', async () => {
     const root = await tempRoot()
     const scope = await writeGraph(root, manifest(), standardFixture())
     const { host, audits } = makeHost(root, [graphJsonNode()])
@@ -371,7 +385,7 @@ describe('graph-json kg_add', () => {
     expect(document).toContain('title: 补充制度')
     expect(document).toContain('origin: ai')
     expect(document).toContain('正文丙')
-    const written = JSON.parse(await readFile(join(scope, '.graphs', 'proc', 'graph.json'), 'utf8'))
+    const written = await manifestOf(scope, 'proc')
     expect(written.nodes).toContainEqual({ id: 'node-extra', path: '制度/补充制度.md' })
     expect(written.version).toBe(3)
     expect(written.updatedAt).not.toBe('2026-11-01T00:00:00.000Z')
@@ -406,7 +420,7 @@ describe('graph-json kg_add', () => {
     expect(relation).toContain('type: depends_on')
     expect(relation).toContain('tags: [依赖]')
     expect(relation).toContain('流程依赖制度')
-    const written = JSON.parse(await readFile(join(scope, '.graphs', 'proc', 'graph.json'), 'utf8'))
+    const written = await manifestOf(scope, 'proc')
     expect(written.edges).toContainEqual({
       id: 'edge-2', from: 'node-flow', to: 'node-policy', type: 'depends_on', doc: '.graphs/proc/links/edge-2.md',
     })
@@ -569,7 +583,7 @@ describe('graph-json kg_set', () => {
       confirm: true,
     })
     expect(result).toMatchObject({ ok: true, kind: 'edge', after: { type: 'supports', internalizable: false } })
-    const written = JSON.parse(await readFile(join(scope, '.graphs', 'proc', 'graph.json'), 'utf8'))
+    const written = await manifestOf(scope, 'proc')
     expect(written.edges[0]).toMatchObject({ id: 'edge-1', type: 'supports' })
     const relation = await readFile(join(scope, '.graphs', 'proc', 'links', 'edge-1.md'), 'utf8')
     expect(relation).toContain('type: supports')
@@ -605,7 +619,7 @@ describe('graph-json kg_del', () => {
     expect(await exists(join(scope, '.graphs', 'proc', 'links', 'edge-1.md'))).toBe(false)
     const trashedNodes = await stat(join(scope, '.graphs', 'proc', '_trash', 'nodes'))
     expect(trashedNodes.isDirectory()).toBe(true)
-    const written = JSON.parse(await readFile(join(scope, '.graphs', 'proc', 'graph.json'), 'utf8'))
+    const written = await manifestOf(scope, 'proc')
     expect(written.nodes.map((node: any) => node.id)).toEqual(['node-flow'])
     expect(written.edges).toEqual([])
     const loaded = await loadGraph(scope, 'proc')
@@ -623,14 +637,14 @@ describe('graph-json kg_del', () => {
     })
     expect(result).toMatchObject({ ok: true, kind: 'edge', movedToTrash: true })
     expect(await exists(join(scope, '.graphs', 'proc', 'links', 'edge-1.md'))).toBe(false)
-    const written = JSON.parse(await readFile(join(scope, '.graphs', 'proc', 'graph.json'), 'utf8'))
+    const written = await manifestOf(scope, 'proc')
     expect(written.edges).toEqual([])
     expect(written.nodes).toHaveLength(2)
   })
 })
 
 describe('graph-json validator rollback', () => {
-  it('rolls the node document and graph.json back when the post-write validator reports an error', async () => {
+  it('rolls the node document and the manifest back when the post-write validator reports an error', async () => {
     const root = await tempRoot()
     const scope = await writeGraph(root, manifest(), standardFixture())
     let tampered = false
@@ -645,20 +659,19 @@ describe('graph-json validator rollback', () => {
     })
     const docPath = join(scope, '制度', '采购制度.md')
     const before = await readFile(docPath, 'utf8')
-    const manifestPath = join(scope, '.graphs', 'proc', 'graph.json')
-    const manifestBefore = await readFile(manifestPath, 'utf8')
+    const manifestBefore = await manifestOf(scope, 'proc')
 
     await expect(execute(host, 'kg_set', {
       graph: 'personal/.graphs/proc', id: 'node-policy', kind: 'node', authority: 'redline', confirm: true,
     })).rejects.toMatchObject({ code: 'invalid' })
     expect(tampered).toBe(true)
     expect(await readFile(docPath, 'utf8')).toBe(before)
-    expect(await readFile(manifestPath, 'utf8')).toBe(manifestBefore)
+    expect(await manifestOf(scope, 'proc')).toEqual(manifestBefore)
     const loaded = await loadGraph(scope, 'proc')
     expect(loaded.issues.filter(issue => issue.severity === 'error')).toEqual([])
   })
 
-  it('rolls graph.json and the created document back when an added node fails validation', async () => {
+  it('rolls the manifest and the created document back when an added node fails validation', async () => {
     const root = await tempRoot()
     const scope = await writeGraph(root, manifest(), standardFixture())
     let tampered = false
@@ -671,14 +684,13 @@ describe('graph-json validator rollback', () => {
         return content
       },
     })
-    const manifestPath = join(scope, '.graphs', 'proc', 'graph.json')
-    const manifestBefore = await readFile(manifestPath, 'utf8')
+    const manifestBefore = await manifestOf(scope, 'proc')
 
     await expect(execute(host, 'kg_add', {
       graph: 'personal/.graphs/proc', kind: 'node', id: 'node-extra', path: '制度/补充制度.md', title: '补充制度', confirm: true,
     })).rejects.toMatchObject({ code: 'invalid' })
     expect(tampered).toBe(true)
-    expect(await readFile(manifestPath, 'utf8')).toBe(manifestBefore)
+    expect(await manifestOf(scope, 'proc')).toEqual(manifestBefore)
     expect(await exists(join(scope, '制度', '补充制度.md'))).toBe(false)
     expect(await exists(join(scope, '.graphs', 'proc', '_trash', 'rejected', 'nodes'))).toBe(true)
   })
@@ -754,7 +766,7 @@ describe('graph-json graph creation (`kg_add kind=graph`)', () => {
       kind: 'graph',
       format: 'graph-json',
       graph: 'personal/.graphs/nenghui-governance',
-      manifestPath: '.graphs/nenghui-governance/graph.json',
+      manifestPath: '.graphs/nenghui-governance/graph.rl',
       visibility: 'private',
     })
     expect(draft.content).toContain('"schemaVersion": 1')
@@ -762,7 +774,7 @@ describe('graph-json graph creation (`kg_add kind=graph`)', () => {
     expect(draft.content).toContain('"name": "能汇制度图谱"')
     expect(draft.content).toContain('"scope": "personal:u1"')
     expect(draft.next).toContain('confirm:true')
-    expect(await exists(join(root, 'personal', 'u1', '.graphs', 'nenghui-governance', 'graph.json'))).toBe(false)
+    expect(await exists(join(root, 'personal', 'u1', '.graphs', 'nenghui-governance', 'graph.rl'))).toBe(false)
   })
 
   it('accepts the scope or the new graph id in the graph argument', async () => {
@@ -780,7 +792,7 @@ describe('graph-json graph creation (`kg_add kind=graph`)', () => {
     expect(byScope).toMatchObject({ draft: true, graph: 'global/.graphs/shared-policy', visibility: 'global' })
   })
 
-  it('confirm creates graph.json, kg_get lists it, and kg_add kind=node works afterwards', async () => {
+  it('confirm creates the graph.rl store, kg_get lists it, and kg_add kind=node works afterwards', async () => {
     const root = await tempRoot()
     const { host, audits } = makeScanningHost(root)
 
@@ -791,8 +803,7 @@ describe('graph-json graph creation (`kg_add kind=graph`)', () => {
       confirm: true,
     })
     expect(created).toMatchObject({ ok: true, action: 'create', kind: 'graph', audit: { written: true } })
-    const manifestPath = join(root, 'personal', 'u1', '.graphs', 'nenghui-governance', 'graph.json')
-    const written = JSON.parse(await readFile(manifestPath, 'utf8'))
+    const written = await manifestOf(join(root, 'personal', 'u1'), 'nenghui-governance')
     expect(written).toMatchObject({
       schemaVersion: 1,
       id: 'nenghui-governance',
@@ -842,7 +853,7 @@ describe('graph-json graph creation (`kg_add kind=graph`)', () => {
     const { host } = makeLocalScanningHost(root)
 
     await execute(host, 'kg_add', { kind: 'graph', id: 'local-graph', name: '本地图谱', confirm: true })
-    expect(await exists(join(root, 'personal', '.graphs', 'local-graph', 'graph.json'))).toBe(true)
+    expect(await exists(join(root, 'personal', '.graphs', 'local-graph', 'graph.rl'))).toBe(true)
     const listed = await execute(host, 'kg_get', { graph: 'personal/.graphs/local-graph' })
     expect(listed.graph).toMatchObject({ format: 'graph-json', name: '本地图谱' })
     // A node add must work on the same flat coordinates.
@@ -916,8 +927,7 @@ describe('graph-json graph creation (`kg_add kind=graph`)', () => {
     await execute(host, 'kg_add', {
       kind: 'graph', scope: 'department', id: 'dept-policy', name: '部门制度图谱', confirm: true,
     })
-    const manifestPath = join(root, 'department', 'D1', 'D2', '.graphs', 'dept-policy', 'graph.json')
-    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+    const manifest = await manifestOf(join(root, 'department', 'D1', 'D2'), 'dept-policy')
     expect(manifest).toMatchObject({ scope: 'department:D1/D2', visibility: 'department' })
   })
 
