@@ -6,7 +6,10 @@
   browser.runtime.sendMessage({ __dshRegister: true });
 
   browser.runtime.onMessage.addListener(function (data) {
-    if (data && data.__dshWire === true) window.postMessage(data, "*");
+    // 重wrap 为页面世界合同信封（__dshNativeWire），不透传 background 的 __dshWire 内部信封。
+    if (data && data.__dshWire === true) {
+      window.postMessage({ __dshNativeWire: true, message: data.message, disconnected: data.disconnected === true }, "*");
+    }
   });
 
   window.addEventListener("message", function (event) {
