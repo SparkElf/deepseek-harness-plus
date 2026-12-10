@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-mcp-agent-scoped-exposure.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-11-mcp-agent-scoped-exposure.md
+/agent-note-agent-scoped-mcp-exposure-behind-the-unified-entry:
+  en: a67ff45e9cc80f0d
+  zh: 714d019aafef7725
+/agent-note-agent-scoped-mcp-exposure-behind-the-unified-entry/problem:
+  en: 0f49861a3b99aef8
+  zh: 0bcaf4407dce3f02
+/agent-note-agent-scoped-mcp-exposure-behind-the-unified-entry/decision:
+  en: bc2a19f32bc6c86a
+  zh: b0aa5d096426e003
+/agent-note-agent-scoped-mcp-exposure-behind-the-unified-entry/alternatives-considered:
+  en: 3c82f131b834c033
+  zh: 4fda4611d63c3376
+/agent-note-agent-scoped-mcp-exposure-behind-the-unified-entry/consequences:
+  en: 4db306032b197acb
+  zh: b25f4f528a26ac7c
+/agent-note-agent-scoped-mcp-exposure-behind-the-unified-entry/verification:
+  en: cb2d7f0087fea504
+  zh: b9737c1be5e69026

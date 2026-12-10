@@ -3,29 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/guide/mcp-external-integration.md
 /connect-an-external-ai-client-to-wanxiang-mcp:
-  en: 51638f1c336d9f31
-  zh: 2e0bf22bc7667195
+  en: 8e30508967391232
+  zh: 6a99f176ae8b5ee9
 /connect-an-external-ai-client-to-wanxiang-mcp/what-you-need:
-  en: 36f6c72ca3c8f864
-  zh: de6e18e5b0c566b3
+  en: a0bd26a7fbadf7f6
+  zh: 0f3ecf6935090234
 /connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options:
   en: 6205547a704209d7
   zh: abd987d21c1bdb55
-/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-1-the-auth-center-token-directly-recommended-design-m1-pending:
-  en: c84d2f78774319bc
-  zh: 0d5f3b9939764fff
-/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-2-api-key-long-term-option:
-  en: 3146906dbc2f1b16
-  zh: 3d0b477c5290e009
-/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-3-exchanged-dataops-jwt-implemented-today-debug-only:
-  en: e5e919d915d47e5e
-  zh: 88d52776f880524b
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-1-the-auth-center-token-directly-recommended:
+  en: 266a44d030302cc0
+  zh: 114ee99cba58222b
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-2-mcp-api-key-long-lived:
+  en: 48125305f580c9b3
+  zh: 5855b140bd79423a
+/connect-an-external-ai-client-to-wanxiang-mcp/choose-a-credential-three-options/option-3-exchanged-dataops-jwt-debug-only:
+  en: 4d5e5ac18c35c963
+  zh: 1579e17f1b23e521
+/connect-an-external-ai-client-to-wanxiang-mcp/the-external-access-panel:
+  en: d7c66717f849fdab
+  zh: 3f8be64854e2a939
 /connect-an-external-ai-client-to-wanxiang-mcp/configure-your-client:
-  en: 4379b22c7465a683
-  zh: fd1c5a7051714518
+  en: 688cdb613e824fa8
+  zh: 082cfa56fe8b6ac1
 /connect-an-external-ai-client-to-wanxiang-mcp/call-the-servers-directly-curl:
-  en: a63d08f59a9665ad
-  zh: 0a13dfe745d3122e
+  en: 49c6820669f6e5db
+  zh: 4db09a35ba844676
 /connect-an-external-ai-client-to-wanxiang-mcp/knowledge-mcp-tools:
   en: 4567a1da7508e363
   zh: 495a5b032250230a
@@ -35,12 +38,18 @@
 /connect-an-external-ai-client-to-wanxiang-mcp/data-query-mcp-tools:
   en: ef9be70af8ae57e7
   zh: 8fe07fe9c13b0e5b
+/connect-an-external-ai-client-to-wanxiang-mcp/workspace-agent-tools:
+  en: f80e2ffef5b8d6ec
+  zh: a076080803d8ec8d
 /connect-an-external-ai-client-to-wanxiang-mcp/errors-and-refusal-codes:
-  en: aab92a70190cd001
-  zh: 6abec62be4cfadd8
+  en: d34ab4d5d9dcdfd1
+  zh: 3bfd788d900917f3
 /connect-an-external-ai-client-to-wanxiang-mcp/token-expiry-refresh-and-revocation:
-  en: 35ed9fb2b1c22472
-  zh: 4a5f707e79977af8
+  en: 6ec684ac101a4ff5
+  zh: 6f9523e1f6edfb73
+/connect-an-external-ai-client-to-wanxiang-mcp/security-boundaries:
+  en: f95239d8b69a94e4
+  zh: 9ad8fd05f2644bc9
 /connect-an-external-ai-client-to-wanxiang-mcp/verification-note:
-  en: 905913cc63068f12
-  zh: 024eb6eacb6fa5d2
+  en: 9c3fb5cbb85333ad
+  zh: f736a6b0f17e983a

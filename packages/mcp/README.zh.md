@@ -9,7 +9,7 @@ kind: "package-group"
 
 ## 概述
 
-`mcp/` 组让模型调用外部 Model Context Protocol（MCP）工具并读取服务器资源。可以直接配置 `mcp-client` 条目，也可以让 `mcp-manager` 运行一支由管理界面在运行时编辑的、设置驱动的编队；随附 profile 已统一挂载 `mcp-resources` 一次。只有作用域中存在已配置服务器的调用方才会看到 MCP 工具与提示词文本。连接还会提供服务器指令。配置与限制由各包的 README 说明。
+`mcp/` 组让模型调用外部 Model Context Protocol（MCP）工具并读取服务器资源，并经 `mcp-server` 把工作区自身的工具暴露给外部 MCP 客户端。可以直接配置 `mcp-client` 条目，也可以让 `mcp-manager` 运行一支由管理界面在运行时编辑的、设置驱动的编队；随附 profile 已统一挂载 `mcp-resources` 一次。只有作用域中存在已配置服务器的调用方才会看到 MCP 工具与提示词文本。连接还会提供服务器指令。配置与限制由各包的 README 说明。
 
 ## 目录
 
@@ -30,6 +30,7 @@ kind: "package-group"
 | [`mcp-client/`](mcp-client/README.zh.md) | 连接一台 MCP 服务器，暴露其工具与指令，并提供其资源操作 |
 | [`mcp-manager/`](mcp-manager/README.zh.md) | 管理设置驱动的 mcp-client 实例编队：运行时增改启停删、状态、重启、探测；组合也可以把服务器声明为独立的一行 |
 | [`mcp-resources/`](mcp-resources/README.zh.md) | 通过显式选择服务器的共享工具发现和读取资源 |
+| [`mcp-server/`](mcp-server/README.zh.md) | 在平台统一入口之后，以 Streamable HTTP 把一条连接 Agent 的已披露工具暴露给外部 MCP 客户端 |
 
 -----
 
@@ -44,6 +45,7 @@ kind: "package-group"
 - [资源与指令 参考](mcp-resources/README.zh.md)——按需资源访问与作用域服务器指引。
 - [第三方记忆 MCP 指南](../../docs/user/guide/mcp-memory.zh.md)——可运行的 overlay 配置行与设置说明。
 - [工具子系统参考](../../docs/subsystems/tools.zh.md)——接收已注册工具的 `ToolRuntime`。
+- [外部对接指南](../../docs/user/guide/mcp-external-integration.zh.md) —— 外部 AI 客户端的统一 URL、凭据与客户端配置。
 
 <a id="dev-note"></a>
 ## 开发备注

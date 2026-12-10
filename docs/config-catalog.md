@@ -3606,6 +3606,31 @@ export interface McpManagedServerEntry {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-mcp-manager -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-mcp-server -->
+<a id="deepseek-aidsh-mcp-server"></a>
+
+## `@deepseek-ai/dsh-mcp-server`
+
+- `inject`: `webServer` · `agents` · `agentPresets` · `tools`
+- `source`: [`packages/mcp/mcp-server/src/index.ts:26`](../packages/mcp/mcp-server/src/index.ts)
+
+```ts config-catalog
+/** Connection policy configurable from the profile patch. */
+export interface Config {
+  /** Absolute working directory of each connection's Agent; defaults to the process working directory. */
+  cwd?: string
+  /** Idle deadline after the last request of a session, in milliseconds. */
+  idleTimeoutMs: number
+  /** Debounce merging tools/change bursts into one list_changed notification, in milliseconds. */
+  listChangedDebounceMs: number
+  /** Concurrent connection ceiling; initialize beyond it is refused. */
+  maxConnections: number
+  /** Inherited-tool allow mask intersected with the disclosure projection (narrowing only); empty applies no mask. */
+  allowlist: string[]
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-mcp-server -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-message-feedback -->
 <a id="deepseek-aidsh-message-feedback"></a>
 
@@ -4333,7 +4358,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-session-log-export`
 
 - `inject`: `commands` · `connection`
-- `source`: [`packages/session-query/session-log-export/src/index.ts:48`](../packages/session-query/session-log-export/src/index.ts)
+- `source`: [`packages/session-query/session-log-export/src/index.ts:56`](../packages/session-query/session-log-export/src/index.ts)
 
 ```ts config-catalog
 /** Session-log archive policy. */
