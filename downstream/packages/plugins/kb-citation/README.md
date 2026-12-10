@@ -1,7 +1,5 @@
 # @sparkelf/dsh-kb-citation
 
-English | [中文](README.zh.md)
-
 Client-only DSH plugin for knowledge-base citations. The single citation contract is the
 stable token `kb://doc/<docId>/chunk/<key>` emitted by `kb_search` / `kb_chunk_get`.
 

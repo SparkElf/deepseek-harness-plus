@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-kb-citation",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Knowledge-base citation chips and PDF page/bbox navigation for DeepSeek Harness.",
   "type": "module",
   "main": "./lib/index.js",
@@ -44,8 +44,7 @@
   ],
   "scripts": {
     "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
-    "prepack": "pnpm run build",
-    "test": "vitest run"
+    "prepack": "pnpm run build"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
@@ -76,6 +75,7 @@
     "react-dom": "~18.3.1",
     "tsdown": "^0.22.2"
   },
+  "author": "SparkElf",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
