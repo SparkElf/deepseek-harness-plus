@@ -205,10 +205,14 @@ async function pairSw(harness: SwHarness, pair: Record<string, unknown> = PAIR):
 const open: Array<() => void> = []
 afterEach(() => { for (const close of open.splice(0)) close() })
 
+// 缓存/notify 用例把心跳档拉到测试窗口之外：心跳定时器的重连/静默关闭
+// 会与离线步骤交织成竞态；心跳行为由下方专测覆盖。
+const CALM_PAIR = { ...PAIR, hw: 60000, hc: 60000, hj: 0 }
+
 describe('offline read-only session cache', () => {
   it('snapshots session reads online, serves them offline with the current rpcId, and rejects writes', async () => {
     const harness = bootSw()
-    await pairSw(harness)
+    await pairSw(harness, CALM_PAIR)
     const key = await tunnelKey(PAIR)
     const socket = harness.sockets.at(-1)!
 
@@ -264,7 +268,7 @@ describe('offline read-only session cache', () => {
 
   it('revocation clears every per-pair bucket and persists the revoked state', async () => {
     const harness = bootSw()
-    await pairSw(harness)
+    await pairSw(harness, CALM_PAIR)
     expect(harness.caches.buckets.size).toBeGreaterThan(0)
     harness.closeSocket(4003)
     let cleared = false
@@ -281,7 +285,7 @@ describe('offline read-only session cache', () => {
 
   it('police configuration disables the session cache entirely', async () => {
     const harness = bootSw()
-    await pairSw(harness, { ...PAIR, oc: false })
+    await pairSw(harness, { ...CALM_PAIR, oc: false })
     const key = await tunnelKey(PAIR)
     const socket = harness.sockets.at(-1)!
     const request = new Request('http://localhost/api/session/list', {
@@ -302,7 +306,7 @@ describe('offline read-only session cache', () => {
 describe('notify frames and adaptive heartbeat', () => {
   it('decrypts unsolicited notify frames and posts the kind-level payload to windows', async () => {
     const harness = bootSw()
-    await pairSw(harness)
+    await pairSw(harness, CALM_PAIR)
     const key = await tunnelKey(PAIR)
     harness.sendFrame({ id: 'n1', blob: await encryptJSON(key, { notify: { kind: 'approval-needed', sessionId: 's1' } }) })
     let push: Record<string, unknown> | undefined
