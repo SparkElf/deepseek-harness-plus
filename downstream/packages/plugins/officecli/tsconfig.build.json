@@ -7,13 +7,13 @@
     "declarationMap": false,
     "rootDir": "src",
     "outDir": "lib/types",
+    "composite": false,
+    "incremental": false,
     "paths": {
       "@deepseek-ai/cordis": [
         "./node_modules/@deepseek-ai/cordis"
       ]
     },
-    "composite": false,
-    "incremental": false,
     "strict": false,
     "noUncheckedIndexedAccess": false,
     "exactOptionalPropertyTypes": false,

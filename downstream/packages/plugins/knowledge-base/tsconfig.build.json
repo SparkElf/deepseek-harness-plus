@@ -17,6 +17,15 @@
       "node",
       "react"
     ],
+    "composite": false,
+    "incremental": false,
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitOverride": false,
+    "ignoreDeprecations": "6.0",
     "paths": {
       "dsh-better-sidebar/src/client/FileTree.tsx": [
         "./node_modules/dsh-better-sidebar/lib/types/client/FileTree.d.ts"
@@ -36,16 +45,7 @@
       "dsh-better-sidebar/src/client/upload.ts": [
         "./node_modules/dsh-better-sidebar/lib/types/client/upload.d.ts"
       ]
-    },
-    "ignoreDeprecations": "6.0",
-    "composite": false,
-    "incremental": false,
-    "strict": false,
-    "noUncheckedIndexedAccess": false,
-    "exactOptionalPropertyTypes": false,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noImplicitOverride": false
+    }
   },
   "include": [
     "src/**/*.ts",
