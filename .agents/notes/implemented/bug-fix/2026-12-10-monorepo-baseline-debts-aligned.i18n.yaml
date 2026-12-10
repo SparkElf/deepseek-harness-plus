@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-monorepo-baseline-debts-aligned.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-10-monorepo-baseline-debts-aligned.md
+/agent-note-monorepo-baseline-debts-align-consumers-and-gates-to-the-paired-official-base:
+  en: d52d318f52faa817
+  zh: 6ff506275805b232
+/agent-note-monorepo-baseline-debts-align-consumers-and-gates-to-the-paired-official-base/problem:
+  en: ad9e82dd4a48cfd7
+  zh: 477bda047e409fa1
+/agent-note-monorepo-baseline-debts-align-consumers-and-gates-to-the-paired-official-base/decision:
+  en: 02504368330ac211
+  zh: a17a0a0eb85b5deb
+/agent-note-monorepo-baseline-debts-align-consumers-and-gates-to-the-paired-official-base/alternatives-considered:
+  en: ecf610c4cdae36e6
+  zh: 8bbdc78431fe804a
+/agent-note-monorepo-baseline-debts-align-consumers-and-gates-to-the-paired-official-base/consequences:
+  en: ebaab0814c422b39
+  zh: 19b67d52a4059996
+/agent-note-monorepo-baseline-debts-align-consumers-and-gates-to-the-paired-official-base/verification:
+  en: c608da1d79b0f4f4
+  zh: 5ec3b11d93931924

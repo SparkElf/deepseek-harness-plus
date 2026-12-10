@@ -191,7 +191,7 @@ const writeSnapshotAtomically = async (snapshotPath: string, snapshot: ChangeSna
   }
 }
 
-interface DocumentRow {
+type DocumentRow = {
   id: number
   path: string
   title: string

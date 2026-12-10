@@ -23,6 +23,7 @@
   },
   "scripts": {
     "build": "tsdown",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
     "test": "vitest run"
   },
   "files": [

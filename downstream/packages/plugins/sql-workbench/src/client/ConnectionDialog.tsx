@@ -114,7 +114,7 @@ export function ConnectionDialog({ connection, onClose, onSave, onTest }: Connec
     setTest({ kind: 'testing', text: t('status.testing') })
     try {
       const result = await onTest(connectionOf(form))
-      const elapsed = result?.durationMs
+      const elapsed = typeof result === 'object' ? result.durationMs : undefined
       setTest({
         kind: 'ok',
         text: typeof elapsed === 'number' ? t('connection.testOk', { ms: elapsed }) : t('status.connected'),

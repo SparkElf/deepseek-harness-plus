@@ -3321,7 +3321,7 @@ async function addToGraphJson(
     // Containment family (has_subscene): write-time tree invariants — single
     // parent, acyclic, no self-loop; the depth guard only warns (soft guardrail).
     const containment = validateContainmentEdge(state.manifest.edges, { id, from, to, type })
-    if (!containment.ok) throw new KnowledgeToolError('invalid', containment.message, id)
+    if (containment.ok === false) throw new KnowledgeToolError('invalid', containment.message, id)
     const authority = enumArg(args.authority, AUTHORITIES, 'authority') ?? 'advisory'
     const internalizable = booleanArg(args.internalizable, 'internalizable') ?? true
     const origin = enumArg(args.origin, ORIGINS, 'origin') ?? 'human'
@@ -3561,7 +3561,7 @@ async function setOnGraphJson(
   const containment = type === edge.type
     ? { ok: true as const, warnings: [] as string[] }
     : validateContainmentEdge(state.manifest.edges, { id: edge.id, from: edge.from, to: edge.to, type })
-  if (!containment.ok) throw new KnowledgeToolError('invalid', containment.message, edge.id)
+  if (containment.ok === false) throw new KnowledgeToolError('invalid', containment.message, edge.id)
   const authority = enumArg(args.authority, AUTHORITIES, 'authority') ?? edge.authority
   const internalizable = booleanArg(args.internalizable, 'internalizable') ?? edge.internalizable
   const body = args.body

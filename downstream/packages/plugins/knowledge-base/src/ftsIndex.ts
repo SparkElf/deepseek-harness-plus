@@ -2923,7 +2923,7 @@ export interface DocumentOutlineRecord {
   indexPath: string
 }
 
-interface OutlineDocumentRow {
+type OutlineDocumentRow = {
   id: number
   path: string
   source_path?: string | null
@@ -3427,7 +3427,7 @@ export async function saveDocumentOutline(options: {
           sections: options.sections,
         },
       })
-      const allRejected = planResult.ok ? rejected : [...rejected, ...planResult.rejected]
+      const allRejected = planResult.ok === true ? rejected : [...rejected, ...planResult.rejected]
       if (!planResult.ok || allRejected.length > 0) {
         return {
           ok: false,

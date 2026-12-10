@@ -9,7 +9,7 @@ import { setComposerSessionId } from './composerBridge.ts'
 import { I18nProvider, translate } from './i18n.tsx'
 import { SqlWorkbench } from './SqlWorkbench.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * The session-scoped composer dock. A list seat: this contribution is invisible and

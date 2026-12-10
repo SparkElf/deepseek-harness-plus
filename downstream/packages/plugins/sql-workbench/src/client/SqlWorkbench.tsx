@@ -268,7 +268,7 @@ function SqlWorkbenchBody({ ctx, sessionId, visible }: SqlWorkbenchProps) {
       // at, so prefer it when it exists.
       // The dock bridge is authoritative: it is the only contribution that receives the
       // composer's own Session id. `uiSession.current` and the pane prop are fallbacks.
-      const activeId = (ctx.get('uiSession') as UiSessionBinding | undefined)?.current?.getSnapshot().key
+      const activeId = (ctx.get('uiSession') as unknown as UiSessionBinding | undefined)?.current?.getSnapshot().key
       const targetId = getComposerSessionId() ?? activeId ?? sessionId
       const scope = client.sessions.scope(targetId)
       if (scope === undefined) return null

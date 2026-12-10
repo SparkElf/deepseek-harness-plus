@@ -2,7 +2,7 @@
 
 import type { SettingsMobileBridgeKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * Additive options rendered after the official Remote connection panel.

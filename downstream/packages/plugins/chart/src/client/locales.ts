@@ -13,7 +13,7 @@ export const zh = {
 
 export type ChartKey = keyof typeof zh
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     chart: ChartKey
   }

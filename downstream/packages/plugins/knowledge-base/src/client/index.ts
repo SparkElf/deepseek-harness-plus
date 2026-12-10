@@ -34,9 +34,9 @@ import { workflowPlazaDeps, type ScheduleCatalogRow } from './workflows/deps.ts'
 import { subscriptionPrompt } from './workflows/subscribe.ts'
 import type { RawModelCatalog, WorkflowModelSelection } from './workflows/modelChoice.ts'
 import { findWorkflow } from './workflows/registry.ts'
-import { createSessionLauncher } from './sessionLauncher.ts'
+import { createSessionLauncher, type SessionLauncherContext } from './sessionLauncher.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'settings.knowledgeBase': KnowledgeKey
 
@@ -134,7 +134,10 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
   const launcher = createSessionLauncher(ctx)
   // The plaza additionally reads a Session's own turn failure, which needs the
   // snapshot face of the same `using` reference the launcher prompts through.
-  const sessions = ctx.get('sessions') as
+  // Both services are read structurally through the launcher's one-method context
+  // face, the same unknown-returning `get` the launcher itself reads through.
+  const services: SessionLauncherContext = ctx
+  const sessions = services.get?.('sessions') as
     | {
       using: <T>(
         id: string,
@@ -155,7 +158,7 @@ function createWorkflowPlazaDeps(ctx: ClientContext) {
       ) => Promise<T>
     }
     | undefined
-  const remote = ctx.get('remote') as
+  const remote = services.get?.('remote') as
     | {
       schedule?: { catalog: () => Promise<{ ok: boolean; value?: readonly ScheduleCatalogRow[] }>; delete: (request: { id: string; sessionId: string }) => Promise<{ ok: boolean }> }
       session?: {

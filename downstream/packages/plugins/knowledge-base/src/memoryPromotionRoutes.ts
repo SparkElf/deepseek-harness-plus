@@ -301,7 +301,7 @@ export async function handleMemoryPromotionRoute(
       case 'memory.promote': {
         const parsed = readPromoteBody(body)
         const decision = decidePromotionScope(reviewer, parsed.scope, parsed.departmentCode)
-        if (!decision.ok) {
+        if (decision.ok === false) {
           return fail(403, decision.message, decision.code === 'invalid' ? 'invalid' : 'PROMOTION_FORBIDDEN')
         }
         const entry = await input.store.getEntry(parsed.id)

@@ -50,7 +50,7 @@ function hostDouble() {
 /** The candidates one provider lists, narrowing the observation shorthand. */
 async function candidatesOf(provider: SkillProvider): Promise<readonly SkillCandidate[]> {
   const listed = await provider.list({})
-  return Array.isArray(listed) ? listed : listed.candidates
+  return 'candidates' in listed ? listed.candidates : listed
 }
 
 describe('skill-authoring carrier', () => {

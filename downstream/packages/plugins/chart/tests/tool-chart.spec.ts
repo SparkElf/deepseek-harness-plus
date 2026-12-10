@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as Chart from '../src/index.ts'
 
@@ -10,8 +13,11 @@ function text(result: { content: readonly { type: string; text?: string }[] }): 
 
 async function setup() {
   const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService).await()
+  await ctx.plugin(SessionProjectionRegistry).await()
   await ctx.plugin(SystemPrompt).await()
   await ctx.plugin(ToolRuntime).await()
+  await ctx.plugin(NativeToolRegistry).await()
   await ctx.plugin(Chart).await()
   return ctx
 }
@@ -26,16 +32,20 @@ describe('render_chart', () => {
       yAxis: { type: 'value' },
       series: [{ type: 'line', data: [12, 18] }],
     }
-    const result = await ctx.tools.execute({
+    const batch = await ctx.tools.execute({
       signal: new AbortController().signal,
-      callId: 'chart-1' as never,
-      name: 'render_chart',
-      arguments: {
-        sourceResultRef: '  qr1_example  ',
-        title: '  Monthly cases  ',
-        option,
-      },
+      calls: [{
+        type: 'tool-call',
+        id: 'chart-1' as never,
+        name: 'render_chart',
+        arguments: JSON.stringify({
+          sourceResultRef: '  qr1_example  ',
+          title: '  Monthly cases  ',
+          option,
+        }),
+      }],
     })
+    const result = batch.results[0]!.result
 
     expect(result.isError).toBe(false)
     expect(result.value).toEqual({ rendered: true, sourceResultRef: 'qr1_example', title: 'Monthly cases' })
@@ -53,12 +63,16 @@ describe('render_chart', () => {
 
   it('rejects a blank provenance reference instead of recording an ambiguous chart', async () => {
     const ctx = await setup()
-    const result = await ctx.tools.execute({
+    const batch = await ctx.tools.execute({
       signal: new AbortController().signal,
-      callId: 'chart-blank-ref' as never,
-      name: 'render_chart',
-      arguments: { sourceResultRef: '   ', option: { series: [] } },
+      calls: [{
+        type: 'tool-call',
+        id: 'chart-blank-ref' as never,
+        name: 'render_chart',
+        arguments: JSON.stringify({ sourceResultRef: '   ', option: { series: [] } }),
+      }],
     })
+    const result = batch.results[0]!.result
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('sourceResultRef must be a non-empty string')
     await ctx.fiber.dispose()
