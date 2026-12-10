@@ -91,7 +91,7 @@
     "vitest": "^4.1.8"
   },
   "dependencies": {
-    "@sparkelf/dsh-workbench-vault": "^0.1.2",
+    "@sparkelf/dsh-workbench-vault": "workspace:*",
     "react-icons": "^5.5.0"
   },
   "repository": {
