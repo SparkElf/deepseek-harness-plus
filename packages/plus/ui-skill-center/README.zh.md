@@ -53,6 +53,8 @@ dsh Web 侧边栏的技能中心：把已加载技能作为按来源分组、带
 
 每一个颜色、边框与标签字重都来自共享别名 token（`--dsw-alias-*`），侧边栏图标是 `@deepseek-ai/dsh-client-ui-primitives` 的 `IconSkillOutline16`，因此面板与其行与旁边的官方面板一致。
 
+技能图标解析序为：served 技能/包 artwork → 品牌针 logo → git 工作流 override → 共享语义标记。`icon-library/` 是包自有的品牌 logo 与自绘渐变图标来源，经 `icon-library/**` `files` 条目随包发行，`manifest.json` 在商标 nominative-use 政策下记录每资产的来源、许可、品牌、技能映射与 SHA-256。`src/client/skill-brand.ts` 自有品牌针表，在共享解析器描述针之前从技能名解析品牌，因此描述提到文档或表格的连接器技能保留其品牌 logo 而非文件标；品牌 logo 经包资产路由从 `src/client/assets/brands/` 渲染。共享 base 针表与 bot 范围选择器不动。见 `icon-library/README.md`。
+
 市场布局、分类色表、分组预览、页码器与添加状态机在设计上参考了 LobeHub 技能市场，但全部自写；未抄任何 LobeHub 应用层代码。页码器沿用 LobeHub 实测图案——上一页/下一页加数字页码、右对齐列表底部、当前页高亮——行列表按 24 行一页，复用共享 Pill 原子与面板图标按钮。排序下拉沿用 LobeHub 实测的排序控件形态——描边触发器带排序箭头、当前标签与下箭头，展开带勾选的选项菜单——经共享 Menu 原子渲染；头区在桌面宽度保持标题、计数、来源 chips 与触发器单行，≤860px 时至多两行。页容器采用官方插件页的几何：响应式左右内边距 `clamp(24px, 4vw, 48px)`（≤767px 时 20px）、居中 960px 列、头部 28px 顶部内边距、头部与内容间 32px、底部 48px。行保留参考的 flat 8px padding、名称 15px/600 配 13px 单行简介、列距 16px、分类组以 hairline 分隔。详情内页分为阅读栏 —— 选中包文件的预览（默认 SKILL.md） —— 与 320px 操作侧栏：单行动作（启用/停用切换，非内置技能并排分享操作）、紧凑事实卡、以及点击即切换预览的包文件树；窄屏时侧栏堆叠到阅读栏下方。详情在各宽度锁定整页滚动：阅读区正文与侧栏文件树是仅有的滚动口，各自以面板高度为界；窄屏把两区堆叠为两个有界行，各自在内部滚动。移动框架（`TabBar`、`SafeArea`、`Burger`）目前为包内组件：把它提升到 `ui-primitives` 并应用到智能体市场是需协调的后续项，因为 feature 插件不得 import 另一 feature 插件的组件。
 
 <a id="install"></a>

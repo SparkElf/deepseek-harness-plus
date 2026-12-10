@@ -85,7 +85,7 @@ export function SkillFileIcon({ name, category, description, size, label, artwor
   let mark: string = kind
   if (showArtwork) {
     body = <img className={css.artwork} src={artwork} width={size} height={size} alt="" onError={() => { setFailedArtwork(artwork) }} />
-  } else if (brandAsset !== undefined) {
+  } else if (brand !== undefined && brandAsset !== undefined) {
     mark = brand
     body = <img className={css.artwork} src={brandAsset} width={size} height={size} alt="" />
   } else {
