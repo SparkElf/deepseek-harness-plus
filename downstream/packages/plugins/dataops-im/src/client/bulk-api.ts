@@ -5,10 +5,7 @@
  * 由后端解析。错误响应可能带 `rows`（apply 被整批拒绝时的预览），UI 需要原样展示。
  */
 
-import { errorMessage } from './api.ts'
-
-/** 代理根路径，与 `api.ts` 的 `IM_BASE` 保持一致。 */
-const IM_BASE = '/integrations/dataops/im'
+import { errorMessage, imBase } from './api.ts'
 
 /** 后端返回的匹配用户摘要。 */
 export interface BulkBindUser {
@@ -91,7 +88,7 @@ export class BulkBindError extends Error {
  * @param payload - `{ rows }` 或 `{ csv }` 加 `dryRun`。
  */
 async function postBulkBind(payload: unknown): Promise<BulkBindResult> {
-  const response = await fetch(IM_BASE + '/identity/bulk-bind', {
+  const response = await fetch(imBase() + '/identity/bulk-bind', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
