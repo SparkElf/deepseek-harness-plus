@@ -4,7 +4,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { callRoute, harness } from './harness.ts'
-import { BUILTIN_BOT_ID } from '../src/builtin.ts'
+import { BUILTIN_BOT_ID, RESIDENT_BOT_ID } from '../src/builtin.ts'
 import type { BotWire } from '../src/api.ts'
 
 let ctx: Context
@@ -47,6 +47,45 @@ describe('built-in super assistant', () => {
     const { status, json } = await callRoute(routes, 'update', { id: BUILTIN_BOT_ID, ...draft('Renamed') })
     expect(status).toBe(200)
     expect(json.bot).toMatchObject({ id: BUILTIN_BOT_ID, builtin: true, name: 'Renamed' })
+  })
+})
+
+describe('built-in proactive resident', () => {
+  it('is seeded on boot, hidden, builtin, and wears the super avatar', async () => {
+    const { json } = await callRoute(routes, 'get', { id: RESIDENT_BOT_ID })
+    const bot = json.bot as BotWire
+    expect(bot).toMatchObject({ id: RESIDENT_BOT_ID, builtin: true, hidden: true, name: '超级助手后台', avatar: 'super' })
+  })
+
+  it('seeds a background persona that reinforces the no-memory-write iron rule', async () => {
+    const { json } = await callRoute(routes, 'get', { id: RESIDENT_BOT_ID })
+    const bot = json.bot as BotWire
+    expect(bot.preset.identity).toContain('超级助手后台')
+    expect(bot.preset.duties).toContain('不写记忆')
+    expect(bot.preset.duties).toContain('memory_guardian_send')
+    // The resident must not carry the super assistant's memory-writing duty.
+    expect(bot.preset.duties).not.toContain('用 memory_record 记录')
+  })
+
+  it('is listed with the hidden flag so the management page can filter it', async () => {
+    const { json } = await callRoute(routes, 'list')
+    const bots = json.bots as BotWire[]
+    const resident = bots.find(bot => bot.id === RESIDENT_BOT_ID)
+    expect(resident).toMatchObject({ hidden: true, builtin: true })
+  })
+
+  it('cannot be deleted', async () => {
+    const { status, json } = await callRoute(routes, 'delete', { id: RESIDENT_BOT_ID })
+    expect(status).toBe(403)
+    expect(json.error).toContain('built-in')
+  })
+
+  it('registers its agent preset so a session can bind it', async () => {
+    // Boot preset registration runs in the background sync loop; wait for it.
+    await vi.waitFor(async () => {
+      const preset = await ctx.agentPresets.resolve(RESIDENT_BOT_ID)
+      expect(preset.id).toBe(RESIDENT_BOT_ID)
+    })
   })
 })
 

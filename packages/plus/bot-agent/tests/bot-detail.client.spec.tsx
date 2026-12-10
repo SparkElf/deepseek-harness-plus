@@ -20,7 +20,7 @@ const bot = (selfProfile: BotSelfProfileWire): BotWire => ({
   preset: { identity: 'I', duties: '', workStyle: '', replyStyle: '' },
   selfProfile, summary: '', kbScope: { mode: 'all', paths: [] },
   skillPolicy: { mode: 'all', list: [] }, toolPolicy: { mode: 'all', list: [] },
-  createdAt: 0, builtin: true,
+  createdAt: 0, builtin: true, hidden: false,
 })
 
 function props(over: Partial<BotDetailProps> = {}): BotDetailProps {

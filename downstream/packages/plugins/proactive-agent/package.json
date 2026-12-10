@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-proactive-agent",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "icon": "./icon.svg",
   "description": "Personal proactive agent for DeepSeek Harness: one resident heartbeat session driven by proactive: schedules, a filesystem-as-state proactive-agent/ directory (proposals/reports/summary/inbox, zero new tables), input-face gating, idle-planner read-only workers, return-briefing aggregation, and auto-resume-shaped delivery to the super-assistant session.",
   "type": "module",

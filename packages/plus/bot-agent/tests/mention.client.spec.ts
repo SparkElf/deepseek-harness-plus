@@ -15,7 +15,7 @@ import type { BotWire } from '../src/api.ts'
 const bot = (id: string, name: string, over: Partial<BotWire> = {}): BotWire => ({
   id, name, avatar: 'super', preset: { identity: '', duties: `Duty ${name}`, workStyle: '', replyStyle: '' },
   summary: '', kbScope: { mode: 'all', paths: [] }, skillPolicy: { mode: 'all', list: [] },
-  toolPolicy: { mode: 'all', list: [] }, selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false, ...over,
+  toolPolicy: { mode: 'all', list: [] }, selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false, hidden: false, ...over,
 })
 
 const t = (key: BotLocaleKey, params?: Record<string, unknown>): string => {

@@ -61,7 +61,10 @@ function botKeys(bot: BotWire): SearchKeys {
 export function BotPanel({
   t, useStore, actions, refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate,
 }: BotPanelProps): ReactNode {
-  const bots = useStore(state => state.bots)
+  const allBots = useStore(state => state.bots)
+  // Hidden bots (the proactive resident) bind sessions and avatars but stay out
+  // of the management list; the shared store keeps them for the avatar seat.
+  const bots = useMemo(() => allBots.filter(bot => !bot.hidden), [allBots])
   const status = useStore(state => state.status)
   const error = useStore(state => state.error)
   const selectedId = useStore(state => state.selectedId)

@@ -14,7 +14,7 @@ const t = (key: keyof typeof zh): string => zh[key]
 const bot = (id: string, name: string, over: Partial<BotWire> = {}): BotWire => ({
   id, name, avatar: 'super', preset: { identity: '', duties: 'Duty ' + name, workStyle: '', replyStyle: '' },
   summary: '', kbScope: { mode: 'all', paths: [] }, skillPolicy: { mode: 'all', list: [] },
-  toolPolicy: { mode: 'all', list: [] }, selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false, ...over,
+  toolPolicy: { mode: 'all', list: [] }, selfProfile: { address: '', replyStyle: '', verbosity: '', taboos: '', habits: '', notes: '' }, createdAt: 0, builtin: false, hidden: false, ...over,
 })
 
 function props(state: BotState, over: Partial<BotPanelProps> = {}): BotPanelProps {
@@ -51,6 +51,15 @@ describe('bot management page', () => {
     render(<BotPanel {...base} actions={{ ...base.actions, select }} />)
     fireEvent.click(screen.getByText('Helper'))
     expect(select).toHaveBeenCalledWith('bot-x')
+  })
+
+  it('hides hidden bots (the proactive resident) from the management list', () => {
+    render(<BotPanel {...props(ready([
+      bot('bot-x', 'Helper'),
+      bot('bot-proactive-resident', '超级助手后台', { builtin: true, hidden: true }),
+    ]))} />)
+    expect(screen.getByText('Helper')).toBeTruthy()
+    expect(screen.queryByText('超级助手后台')).toBeNull()
   })
 
   it('opens the new-bot form from the create button', () => {

@@ -7,7 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apply, RESIDENT_SESSION_TITLE, type Config, type ToggleResult } from '../src/index.ts'
+import { apply, RESIDENT_PRESET, RESIDENT_SESSION_TITLE, type Config, type ToggleResult } from '../src/index.ts'
 import { ProactiveDirectory } from '../src/directory.ts'
 
 interface FakeTask {
@@ -95,6 +95,13 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
       return snapshot
     }),
   }
+  // Preset binding fake: a session runs the deployment default ('standard')
+  // until select records a choice; presetForSession reads the recorded choice.
+  const presetState = new Map<string, string>()
+  const selectPreset = vi.fn(async (agent: unknown, agentPreset: string) => {
+     presetState.set((agent as { session: { id: string } }).session.id, agentPreset)
+     return agentPreset
+  })
   const warns: Array<{ message: string; error?: unknown }> = []
   const listeners = new Map<string, Array<(...args: unknown[]) => void>>()
   const disposers: Array<() => void> = []
@@ -132,7 +139,11 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
           return { get: (id: string) => liveAgents.get(id), withoutInitiator: <T,>(operation: () => T): T => operation() }
         case 'sessions': return servicesReady ? { flush } : undefined
         case 'settings': return { describe: () => [{ ns: 'proactive', value: { ...settingsValue } }] }
-        case 'agentPresets': return { composedPreset: () => 'standard' }
+        case 'agentPresets': return {
+          composedPreset: () => 'standard',
+          presetForSession: (session: unknown) => presetState.get((session as { id: string }).id) ?? 'standard',
+          select: selectPreset,
+        }
         case 'workspaceRegistry': return options.noWorkspaceRegistry === true ? undefined : registry
         case 'sessionTitle': return sessionTitle
         default: return undefined
@@ -163,7 +174,7 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   const activateController = (): void => { controllerReady = true }
   return {
     ctx, tasks, schedule, sessionCreate, resolveAgent, followup, flush, fire, dispose, tool, providers, provided, settingsValue, warns,
-    activateServices, activateController, storedSessions, sessionCwds, liveAgents, registry, workspaceMembers, pinnedSessionIds, sessionTitle, sessionTitles,
+    activateServices, activateController, storedSessions, sessionCwds, liveAgents, registry, workspaceMembers, pinnedSessionIds, sessionTitle, sessionTitles, presetState, selectPreset,
   }
 }
 
@@ -711,6 +722,39 @@ describe('return briefing', () => {
     host.fire('session/event', { id: 'user-session', header: {} }, { type: 'user/message', data: { source: { kind: 'schedule' } } })
     await settle()
     expect(host.followup).not.toHaveBeenCalled()
+  })
+})
+
+describe('resident preset binding (super avatar)', () => {
+  it('binds the resident preset so the row wears the super assistant avatar', async () => {
+    await mount()
+    const sessionId = service(host).heartbeatSessionId()!
+    expect(host.selectPreset).toHaveBeenCalledWith(expect.objectContaining({ session: { id: sessionId } }), RESIDENT_PRESET)
+    expect(host.presetState.get(sessionId)).toBe(RESIDENT_PRESET)
+  })
+
+  it('does not overwrite a preset the user chose', async () => {
+    host.presetState.set('session-heartbeat-1', 'bot-super')
+    await mount()
+    expect(host.selectPreset).not.toHaveBeenCalled()
+    expect(host.presetState.get('session-heartbeat-1')).toBe('bot-super')
+  })
+
+  it('does not re-select an already-bound resident preset', async () => {
+    host.presetState.set('session-heartbeat-1', RESIDENT_PRESET)
+    await mount()
+    expect(host.selectPreset).not.toHaveBeenCalled()
+    expect(host.presetState.get('session-heartbeat-1')).toBe(RESIDENT_PRESET)
+  })
+
+  it('a preset select failure warns without blocking naming/grouping', async () => {
+    host.selectPreset.mockRejectedValue(new Error('preset not registered'))
+    await mount()
+    const sessionId = service(host).heartbeatSessionId()!
+    expect(host.warns.some(entry => entry.message.includes('binding resident preset'))).toBe(true)
+    // Naming and pinning still happened.
+    expect(host.sessionTitles.get(sessionId)?.title).toBe(RESIDENT_SESSION_TITLE)
+    expect(host.pinnedSessionIds).toContain(sessionId)
   })
 })
 

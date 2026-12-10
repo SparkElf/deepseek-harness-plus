@@ -26,7 +26,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { BOT_API, BOT_API_PREFIX, SUPER_SESSION_ARCHIVE_PROTECTED, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
 import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
-import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, builtinBot, upgradeLegacyBuiltin } from './builtin.ts'
+import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, RESIDENT_BOT_ID, builtinBot, residentBot, upgradeLegacyBuiltin } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
@@ -123,7 +123,7 @@ function newBotId(): BotId {
  * @param builtin - whether the record is the built-in.
  * @returns the validated bot.
  */
-function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: boolean): Bot {
+function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: boolean, hidden: boolean): Bot {
   return botSchema.parse({
     id,
     name: draft.name,
@@ -136,6 +136,7 @@ function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: 
     toolPolicy: draft.toolPolicy,
     createdAt,
     builtin,
+    hidden,
     templateId: draft.templateId,
   })
 }
@@ -203,6 +204,24 @@ async function ensureBuiltin(domain: Domain<typeof agentsDomain>): Promise<Bot> 
   return seeded
 }
 
+/**
+ * Seed the built-in proactive resident bot once.
+ *
+ * A configured record is returned as stored; only a missing record is seeded.
+ * The resident bot is hidden from the management list and binds the proactive
+ * resident session's preset and avatar.
+ * @param domain - the open agents domain.
+ * @returns the resident record, existing or freshly seeded.
+ */
+async function ensureResidentBuiltin(domain: Domain<typeof agentsDomain>): Promise<Bot> {
+  const table = domain.table('bots')
+  const existing = table.get(brandString<BotId>(RESIDENT_BOT_ID))
+  if (existing !== undefined) return existing
+  const seeded = residentBot(Date.now())
+  await table.put(seeded.id, seeded)
+  return seeded
+}
+
 /** The CRUD and dispatch routes over one open domain. */
 function makeRoutes(
   ctx: Context,
@@ -229,7 +248,7 @@ function makeRoutes(
         }
         case BOT_API.create: {
           const body = await readJson(req, 1 << 20) as unknown as BotDraftWire
-          const bot = draftToBot(body, newBotId(), Date.now(), false)
+          const bot = draftToBot(body, newBotId(), Date.now(), false, false)
           await table.put(bot.id, bot)
           await syncPreset(ctx, bot, state, basePreset)
           writeJson(res, 200, { bot })
@@ -242,7 +261,7 @@ function makeRoutes(
           if (existing === undefined) { writeJson(res, 404, { error: 'unknown bot' }); return }
           const next = draftToBot(
             { ...body, summary: body.summary ?? existing.summary, selfProfile: body.selfProfile ?? existing.selfProfile },
-            id, existing.createdAt, existing.builtin,
+            id, existing.createdAt, existing.builtin, existing.hidden,
           )
           await table.put(id, next)
           await syncPreset(ctx, next, state, basePreset)
@@ -347,6 +366,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   ctx.effect(async () => {
     const domain = await ctx.storageDomain.open(agentsDomain)
     await ensureBuiltin(domain)
+    await ensureResidentBuiltin(domain)
     // Narrow each bot's tools and knowledge scope on the agents that run its preset.
     installPolicyEnforcement(ctx, presetId => domain.table('bots').get(brandString<BotId>(presetId)))
     // The self-profile tools read and write the calling bot's accumulated serving
