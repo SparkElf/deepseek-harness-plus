@@ -4,6 +4,8 @@
  * @module @deepseek-ai/dsh-compaction-basic/config
  */
 
+import { createVolatile, isVolatile } from '@deepseek-ai/cosmokit'
+import type { Volatile } from '@deepseek-ai/cordis'
 import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type {
@@ -14,6 +16,7 @@ import type {
   ResolvedConfig,
   ResolvedRetention,
   ResolvedTargetPolicy,
+  ResolvedTrimPolicy,
 } from './types.ts'
 
 /** Default request-pressure fraction for every routed model. */
@@ -40,6 +43,10 @@ const BASIC_COMPACT_CONFIG_KEYS: ReadonlySet<string> = new Set([
   ...POLICY_CONFIG_KEYS,
   'modelPolicies',
   'auto',
+  'autoTrimOnOverflow',
+  'maxDropTurns',
+  'minRetainTurns',
+  'trimNotice',
 ])
 
 /** Complete exact-target override key set. */
@@ -107,6 +114,38 @@ export function resolveConfig(config: BasicCompactionConfig = {}): ResolvedConfi
     modelPolicies,
     auto: config.auto ?? true,
   })
+}
+
+/**
+ * Resolve the trim-ladder policy into stable live references. Direct
+ * construction supplies plain values; Loader resolution supplies Volatile
+ * references whose values settings edits update in place. Validation reads the
+ * current value of each reference at load; later edits revalidate through the
+ * Config schema.
+ * @param config - plain or Loader-resolved plugin configuration.
+ * @returns detached immutable readers with the documented defaults.
+ */
+export function resolveTrimPolicy(
+  config: BasicCompactionConfig = {},
+): ResolvedTrimPolicy {
+  const autoTrimOnOverflow = liveRef(config.autoTrimOnOverflow, true)
+  const maxDropTurns = liveRef(config.maxDropTurns, 40)
+  const minRetainTurns = liveRef(config.minRetainTurns, 2)
+  const trimNotice = liveRef(config.trimNotice, true)
+  if (typeof autoTrimOnOverflow.get() !== 'boolean') {
+    throw new Error('BasicCompactionConfig: autoTrimOnOverflow must be a boolean')
+  }
+  if (typeof trimNotice.get() !== 'boolean') {
+    throw new Error('BasicCompactionConfig: trimNotice must be a boolean')
+  }
+  assertNonNegativeInteger('BasicCompactionConfig.maxDropTurns', maxDropTurns.get())
+  assertPositiveInteger('BasicCompactionConfig.minRetainTurns', minRetainTurns.get())
+  return deepFreeze({ autoTrimOnOverflow, maxDropTurns, minRetainTurns, trimNotice })
+}
+
+/** Keep a resolved live reference, or capture a plain value with its default. */
+function liveRef<T>(value: T | Volatile<T> | undefined, fallback: T): Volatile<T> {
+  return isVolatile(value) ? value : createVolatile(value ?? fallback)
 }
 
 /**

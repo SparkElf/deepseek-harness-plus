@@ -621,6 +621,9 @@ export function apply(ctx: Context, config: Config): void {
   }))
 
   const writeActions = new Set(['summary', 'proposal', 'report', 'inbox', 'archive', 'cursor_write'])
+  // Writes whose filesystem names embed the task segment; a missing task must
+  // fail with guidance instead of the directory's raw segment rejection.
+  const taskRequiredActions = new Set(['summary', 'proposal', 'report'])
   ctx.tools.register(defineTool({
     name: 'proactive_ledger',
     description: 'Read and write the proactive-agent/ filesystem ledger (zero new tables). Write actions (summary/proposal/report/inbox/archive/cursor_write) are refused while proactive.enabled is off; reads and user feedback stay available so existing proposals remain queryable. Dedupe before creating: action=active checks pending proposals by task/thread_ref.',
@@ -631,7 +634,7 @@ export function apply(ctx: Context, config: Config): void {
         enum: ['summary', 'proposal', 'feedback', 'report', 'inbox', 'archive', 'cursor_read', 'cursor_write', 'active', 'summaries'],
         description: 'Ledger operation.',
       },
-      task: { type: 'string', description: 'Task id (summary/proposal/report/active filter).' },
+      task: { type: 'string', description: 'Task id slug segment, e.g. task=patrol. Required for summary/proposal/report writes; optional filter for active; omit for the other read actions (summaries/cursor_read/feedback).' },
       type: { type: 'string', enum: [...PROPOSAL_TYPES], description: 'Proposal type (proposal action).' },
       thread_ref: { type: 'string', description: 'Thread/scene reference (proposal/active filter).' },
       slug: { type: 'string', description: 'Filename slug (summary/proposal/report/inbox).' },
@@ -665,6 +668,9 @@ export function apply(ctx: Context, config: Config): void {
       const text = (key: string): string => typeof args[key] === 'string' ? args[key] as string : ''
       if (writeActions.has(action) && !state.enabled) {
         throw new Error('proactive-agent is disabled (proactive.enabled=false); ledger writes refused (reads stay available)')
+      }
+      if (taskRequiredActions.has(action) && text('task') === '') {
+        throw new Error(`task is required for ledger action "${action}"; pass task=<task-id>, e.g. task=patrol`)
       }
       switch (action) {
         case 'summary': {

@@ -45,8 +45,9 @@ kind: "package-reference"
 | `toolMs` | 匹配的 `tool/call` → `tool/result` 墙钟时间之和 |
 | `ttftMs` / `ttftSteps` | 首 token 延迟之和及其承载步数 |
 | `decodeMs` / `decodeTokens` | 上报用量的步的解码墙钟时间与提供方输出 token 之和 |
+| `trimmedTurns` | 上下文移出替换丢弃的对话轮数；对日志中每条 `context-trim` 标记的每轮 `droppedTurns` 增量求和 |
 
-每个字段在首个贡献事件之前均为 0；已装配的注册表恒提供该键，因此客户端读取值本身，而非键的存在性。客户端通过投影 seam 的快照与变更流渲染全日志数字；参考消费者是 Web 聊天统计条，其窗口折叠以相同字段名充当无单元时的回退。
+每个字段在首个贡献事件之前均为 0；已装配的注册表恒提供该键，因此客户端读取值本身，而非键的存在性。客户端通过投影 seam 的快照与变更流渲染全日志数字；参考消费者是 Web 聊天统计条，其窗口折叠以相同的时间与计数字段名充当无单元时的回退。`trimmedTurns` 仅由投影提供：分页窗口无法重建标记已离开窗口的丢弃。
 
 ### 失败与恢复
 
@@ -84,6 +85,7 @@ kind: "package-reference"
 - 首 token 延迟记录首个非空 delta chunk，并在步内 `llm/retry` 后保留。
 - 解码时间与 token 只在同时携带首 token 与有效提供方用量报告的步上累加；与窗口折叠守卫节点用量一样忽略畸形用量。
 - 工具时间按 callId 配对 `tool/call` → `tool/result`；未解决的调用在 `turn/end` 时丢弃，因为结果总在其轮内落地，而撞上 `Object` 原型名的 callId 读作未匹配。
+- source kind 为 `context-trim` 的 `user/message` 事件累加其 `droppedTurns` 增量；标记在 surface 上相互替换，但每轮都留在日志中，因此总和即全日志丢弃轮数。
 
 </details>
 

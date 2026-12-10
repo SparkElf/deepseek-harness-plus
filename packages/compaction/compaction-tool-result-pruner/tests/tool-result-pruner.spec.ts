@@ -18,6 +18,7 @@ import ToolResultPruner, {
   codePointLength,
   DEFAULTS,
   PRUNE_MARKER,
+  SHADOW_MARKER,
   resolveConfig,
 } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
 import type { ToolResultPruneConfig } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
@@ -287,6 +288,63 @@ describe('ToolResultPruner session transaction', () => {
       turn: 2,
     })
     service().pruneSession(session)
+    const replay = await createUnpublishedSession(ctx, { id: session.id, seed: session.snapshotEvents() })
+    expect(replay.deriveMessages()).toEqual(session.deriveMessages())
+    expect(replay.surface.replaceGeneration).toBe(session.surface.replaceGeneration)
+  })
+})
+
+describe('deep shadow of old tool results', () => {
+  it('replaces the complete content inside the positional window and keeps protected positions', async () => {
+    const ctx = serviceContext()
+    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('shadow-window') })
+    appendToolStep(session, 1, 'a', [{ type: 'text', text: 'A'.repeat(200) }])
+    appendToolStep(session, 2, 'b', [{ type: 'text', text: 'B'.repeat(200) }])
+    appendToolStep(session, 3, 'c', [{ type: 'text', text: 'C'.repeat(200) }])
+    const prune = service()
+
+    // Positions: [asst1, result1, asst2, result2, asst3, result3]; protect the last pair.
+    const result = prune.shadowOldResults(session, 0, 4)
+
+    expect(result.pruned.map(entry => entry.callId)).toEqual([brandString<ToolCallId>('a'), brandString<ToolCallId>('b')])
+    expect(result.charsRemoved).toBe(2 * (200 - codePointLength(SHADOW_MARKER)))
+    const messages = session.deriveMessages()
+    const toolTexts = messages.filter(message => message.role === 'tool')
+      .map(message => message.content.map(block => block.type === 'text' ? block.text : '').join(''))
+    expect(toolTexts).toEqual([SHADOW_MARKER, SHADOW_MARKER, 'C'.repeat(200)])
+    // Each replacement follows its adjacent shadow-price record and cites the original.
+    const events = session.snapshotEvents()
+    for (const entry of result.pruned) {
+      const index = events.findIndex(event => event.seq === entry.replacementSeq)
+      const metering = events[index - 1]!
+      expect(metering.type).toBe('compaction/prune')
+      if (metering.type !== 'compaction/prune') throw new Error('expected the adjacent compaction/prune record')
+      expect(metering.data.shadowedSeqs).toEqual([entry.originalSeq])
+      const replacement = events[index]!
+      if (replacement.type !== 'tool/result') throw new Error('expected the tool/result replacement')
+      expect(replacement.sourceEventSeqs).toEqual([entry.originalSeq])
+      expect(replacement.data.message.source.callId).toBe(entry.callId)
+    }
+  })
+
+  it('skips results at or below the marker size and is idempotent', async () => {
+    const ctx = serviceContext()
+    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('shadow-idempotent') })
+    appendToolStep(session, 1, 'a', [{ type: 'text', text: 'A'.repeat(200) }])
+    appendToolStep(session, 2, 'b', [{ type: 'text', text: 'ok' }])
+    const prune = service()
+    const first = prune.shadowOldResults(session, 0, session.surface.nodes.length)
+    expect(first.pruned.map(entry => entry.callId)).toEqual([brandString<ToolCallId>('a')])
+    const second = prune.shadowOldResults(session, 0, session.surface.nodes.length)
+    expect(second).toEqual({ pruned: [], charsRemoved: 0 })
+  })
+
+  it('replays to the identical shadowed model messages', async () => {
+    const ctx = serviceContext()
+    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('shadow-replay') })
+    appendToolStep(session, 1, 'a', [{ type: 'text', text: 'A'.repeat(200) }])
+    session.append('turn/start', { turn: 2 })
+    service().shadowOldResults(session, 0, session.surface.nodes.length)
     const replay = await createUnpublishedSession(ctx, { id: session.id, seed: session.snapshotEvents() })
     expect(replay.deriveMessages()).toEqual(session.deriveMessages())
     expect(replay.surface.replaceGeneration).toBe(session.surface.replaceGeneration)

@@ -26,6 +26,8 @@
 import { z } from 'zod'
 import { assistantStreamFirstTokenTime } from '@deepseek-ai/dsh-llm'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+// Type-only: the `context-trim` MessageSourceMap merge naming the trim marker.
+import type {} from '@deepseek-ai/dsh-compaction/types'
 
 
 /** Accumulated whole-log figures (the view is exactly these totals). */
@@ -46,6 +48,8 @@ interface SessionStatsTotals {
   decodeMs: number
   /** Summed provider output tokens over the same steps. */
   decodeTokens: number
+  /** Turns dropped by context-trim replacements so far. */
+  trimmedTurns: number
 }
 
 /**
@@ -72,6 +76,7 @@ const sessionStatsSchema = z.object({
   ttftSteps: z.number().int().nonnegative(),
   decodeMs: z.number().nonnegative(),
   decodeTokens: z.number().nonnegative(),
+  trimmedTurns: z.number().int().nonnegative(),
 }).strict()
 
 /**
@@ -106,7 +111,7 @@ function usageOutputTokens(usage: unknown): number | null {
 /** The `sessionStats` unit registered on `ctx.sessionProjections` (exported for the unit spec). */
 export const sessionStatsProjectionDefinition = {
   key: 'sessionStats',
-  stateVersion: 1,
+  stateVersion: 2,
   stateSchema: sessionStatsStateSchema,
   init: () => ({
     turns: 0,
@@ -117,6 +122,7 @@ export const sessionStatsProjectionDefinition = {
     ttftSteps: 0,
     decodeMs: 0,
     decodeTokens: 0,
+    trimmedTurns: 0,
     lastTurn: null,
     openStep: null,
     pendingCalls: {},
@@ -124,6 +130,13 @@ export const sessionStatsProjectionDefinition = {
   apply: (state, event) => {
     // Every uninteresting event returns the same reference (Object.is gates the change feed).
     switch (event.type) {
+      case 'user/message': {
+        // Each trim marker records its own round's turn delta; markers replace
+        // one another on the surface but every round stays in the log.
+        const source = event.data.source
+        if (source.kind !== 'context-trim') return state
+        return { ...state, trimmedTurns: state.trimmedTurns + source.droppedTurns }
+      }
       case 'step/start':
         return {
           ...state,
@@ -201,6 +214,7 @@ export const sessionStatsProjectionDefinition = {
       ttftSteps: state.ttftSteps,
       decodeMs: state.decodeMs,
       decodeTokens: state.decodeTokens,
+      trimmedTurns: state.trimmedTurns,
     }),
     summary: false,
   },

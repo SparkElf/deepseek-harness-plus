@@ -13,7 +13,7 @@ import type { Session, SessionEvent, SessionSeq, ToolResultMessage } from '@deep
 import type {} from '@deepseek-ai/dsh-compaction'
 // Type-only: the `ctx.tokenMeter` Context merge for the declared injection.
 import type {} from '@deepseek-ai/dsh-token-meter'
-import { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig } from './config.ts'
+import { codePointLength, DEFAULTS, PRUNE_MARKER, SHADOW_MARKER, resolveConfig } from './config.ts'
 import type {
   PrunedEntry,
   PruneResult,
@@ -21,7 +21,7 @@ import type {
   ToolResultPruneConfig,
 } from './types.ts'
 
-export { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig } from './config.ts'
+export { codePointLength, DEFAULTS, PRUNE_MARKER, SHADOW_MARKER, resolveConfig } from './config.ts'
 export type {
   PrunedEntry,
   PruneResult,
@@ -177,6 +177,64 @@ export class ToolResultPruner extends Service {
         charsAfter,
       })
       charsRemoved += charsBefore - charsAfter
+    }
+    return { pruned, charsRemoved }
+  }
+
+  /**
+   * Deep-shadow old tool results inside one positional surface window: replace
+   * the complete content with {@link SHADOW_MARKER} instead of truncating the
+   * middle. Only results whose text is larger than the marker are rewritten, so
+   * a second pass over the same window is a no-op. Each replacement follows the
+   * same shadow-price protocol as {@link pruneSession}: a `compaction/prune`
+   * metering event immediately before the single-node `tool/result` replace.
+   * The caller owns the window: positions below `fromIdx` (system head,
+   * inherited seed) and at or above `protectedFromIdx` (retained recent turns,
+   * open tool-call pairs) are never rewritten. Single-node replaces keep every
+   * surface position stable for the whole pass.
+   * @param session - session whose current surface is rewritten.
+   * @param fromIdx - first surface position eligible for shadowing, inclusive.
+   * @param protectedFromIdx - first protected surface position, exclusive.
+   * @returns landed replacements and aggregate Unicode-code-point savings.
+   * @throws when the session rejects a replacement; replacements committed
+   * earlier in the pass remain durable.
+   */
+  shadowOldResults(session: Session, fromIdx: number, protectedFromIdx: number): PruneResult {
+    const markerChars = codePointLength(SHADOW_MARKER)
+    const pruned: PrunedEntry[] = []
+    let charsRemoved = 0
+    for (const seq of session.surface.nodes.slice(fromIdx, protectedFromIdx)) {
+      // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
+      const event = session.eventAt(seq)
+      /* v8 ignore next -- surface seqs are validated contiguous log references. */
+      if (event?.type !== 'tool/result') continue
+      const original = session.deriveEventMessage(event) as ToolResultMessage
+      const charsBefore = this.measureContent(original.content)
+      if (charsBefore <= markerChars) continue
+      const message = freezeMessage<ToolResultMessage>({
+        ...original,
+        content: [{ type: 'text', text: SHADOW_MARKER }],
+      })
+      session.append('compaction/prune', {
+        shadowedRange: { start: seq, end: seq },
+        shadowedSeqs: [seq],
+        shadowedTokenCount: this.ctx.tokenMeter.estimateMessage(original),
+      })
+      const replacement = session.append('tool/result', {
+        ...event.data,
+        message,
+      }, {
+        surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq },
+        sourceEventSeqs: [seq],
+      })
+      pruned.push({
+        originalSeq: seq,
+        replacementSeq: replacement.seq,
+        callId: event.data.message.source.callId,
+        charsBefore,
+        charsAfter: markerChars,
+      })
+      charsRemoved += charsBefore - markerChars
     }
     return { pruned, charsRemoved }
   }

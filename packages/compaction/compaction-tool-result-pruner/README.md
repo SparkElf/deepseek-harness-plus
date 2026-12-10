@@ -59,6 +59,10 @@ Character counts are Unicode code points, so slicing never splits an emoji pair,
 
 Trimming only runs when a compaction trigger qualifies: `dsh-compaction-basic` invokes it after pressure or overflow is confirmed, before it selects what to condense. Below pressure nothing is trimmed, and trimming itself makes no model call.
 
+### Deep shadow of old results
+
+`shadowOldResults(session, fromIdx, protectedFromIdx)` is the trim ladder's deeper rung: inside the positional surface window `[fromIdx, protectedFromIdx)` it replaces the complete content of each tool result whose text is larger than `SHADOW_MARKER` with that marker alone. Results at or below the marker size stay untouched, so a second pass over the same window is a no-op. The caller owns the window — the compaction backend passes the hard-floor region that excludes the system head, inherited seed, and retained recent turns. Each replacement follows the same shadow-price protocol as `pruneSession`, and the original events stay in the log.
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -85,8 +89,8 @@ Pruning measures `text` blocks by Unicode code point (non-text blocks cost zero)
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry: `ToolResultPruner` service, `pruneSession` / `pruneContent` / `measureContent` |
-| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`, defaults, code-point counting, budget validation |
+| [`src/index.ts`](src/index.ts) | Plugin entry: `ToolResultPruner` service, `pruneSession` / `shadowOldResults` / `pruneContent` / `measureContent` |
+| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`, `SHADOW_MARKER`, defaults, code-point counting, budget validation |
 | [`src/types.ts`](src/types.ts) | `ToolResultPruneConfig`, `ResolvedConfig`, `PrunedEntry`, `PruneResult` |
 
 </details>
@@ -114,6 +118,12 @@ Read these pages when the package-level contract is not enough; they move from t
 #### What the model sees
 
 Once a compaction trigger qualifies, future requests see the retained head, `\n\n[... tool result middle pruned ...]\n\n`, and retained tail in place of the removed text. Rich blocks keep their order. The model does not see a second copy of the original.
+
+##### Deep-shadowed tool result
+
+```markdown
+[... tool result dropped to fit the context window ...]
+```
 
 #### Token effect
 

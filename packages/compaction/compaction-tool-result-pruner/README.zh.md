@@ -59,6 +59,10 @@ kind: "package-reference"
 
 修剪只在压缩触发条件满足后运行：`dsh-compaction-basic` 在压力或溢出确认后、选择要压缩的内容之前调用它。低于压力时不会修剪任何内容，修剪本身也不发起模型调用。
 
+### 旧结果的深度 shadow
+
+`shadowOldResults(session, fromIdx, protectedFromIdx)` 是移出梯的更深一档：在位置窗口 `[fromIdx, protectedFromIdx)` 内，把文本大于 `SHADOW_MARKER` 的每条工具结果的全部内容替换为该标记本身。不大于标记的结果保持不动，因此对同一窗口的第二遍是无操作。窗口由调用方拥有——压缩后端传入排除系统头、继承 seed 与保留近期轮的硬地板区域。每次替换遵循与 `pruneSession` 相同的 shadow-price 协议，原始事件留在日志中。
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -85,8 +89,8 @@ kind: "package-reference"
 
 | 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | 插件入口：`ToolResultPruner` 服务、`pruneSession` / `pruneContent` / `measureContent` |
-| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`、默认值、码点计数、预算验证 |
+| [`src/index.ts`](src/index.ts) | 插件入口：`ToolResultPruner` 服务、`pruneSession` / `shadowOldResults` / `pruneContent` / `measureContent` |
+| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`、`SHADOW_MARKER`、默认值、码点计数、预算验证 |
 | [`src/types.ts`](src/types.ts) | `ToolResultPruneConfig`、`ResolvedConfig`、`PrunedEntry`、`PruneResult` |
 
 </details>
@@ -114,6 +118,12 @@ kind: "package-reference"
 #### 模型看到的内容
 
 一旦满足压缩触发条件，后续请求看到的将是保留的头部、`\n\n[... tool result middle pruned ...]\n\n` 和保留的尾部，而非被移除的文本。富内容块保持原有顺序。模型不会看到原文的第二份副本。
+
+##### 深度 shadow 的工具结果
+
+```markdown
+[... tool result dropped to fit the context window ...]
+```
 
 #### Token 影响
 

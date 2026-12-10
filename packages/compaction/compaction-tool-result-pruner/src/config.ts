@@ -6,6 +6,9 @@ import type { ResolvedConfig, ToolResultPruneConfig } from './types.ts'
 /** Fixed marker substituted for every removed middle span. */
 export const PRUNE_MARKER = '\n\n[... tool result middle pruned ...]\n\n'
 
+/** Fixed marker substituted for the entire content of a deeply shadowed old tool result. */
+export const SHADOW_MARKER = '[... tool result dropped to fit the context window ...]'
+
 /** Low-friction defaults for coding-agent tool output. */
 export const DEFAULTS: ResolvedConfig = deepFreeze({
   thresholdChars: 8192,

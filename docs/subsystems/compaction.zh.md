@@ -231,6 +231,26 @@ pruneContent(blocks: readonly ContentBlock[]): ContentBlock[] | null
  * earlier in the pass remain durable.
  */
 pruneSession(session: Session): PruneResult
+
+/**
+ * Deep-shadow old tool results inside one positional surface window: replace
+ * the complete content with {@link SHADOW_MARKER} instead of truncating the
+ * middle. Only results whose text is larger than the marker are rewritten, so
+ * a second pass over the same window is a no-op. Each replacement follows the
+ * same shadow-price protocol as {@link pruneSession}: a `compaction/prune`
+ * metering event immediately before the single-node `tool/result` replace.
+ * The caller owns the window: positions below `fromIdx` (system head,
+ * inherited seed) and at or above `protectedFromIdx` (retained recent turns,
+ * open tool-call pairs) are never rewritten. Single-node replaces keep every
+ * surface position stable for the whole pass.
+ * @param session - session whose current surface is rewritten.
+ * @param fromIdx - first surface position eligible for shadowing, inclusive.
+ * @param protectedFromIdx - first protected surface position, exclusive.
+ * @returns landed replacements and aggregate Unicode-code-point savings.
+ * @throws when the session rejects a replacement; replacements committed
+ * earlier in the pass remain durable.
+ */
+shadowOldResults(session: Session, fromIdx: number, protectedFromIdx: number): PruneResult
 ```
 
 Types: [ContentBlock](llm-streaming.zh.md) · [Session](session.zh.md)

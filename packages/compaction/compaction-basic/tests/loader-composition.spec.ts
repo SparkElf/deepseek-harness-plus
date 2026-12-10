@@ -70,17 +70,21 @@ describe('real Loader composition', () => {
       '    thresholdChars: 100',
       '    headChars: 20',
       '    tailChars: 10',
-      "- name: '@deepseek-ai/dsh-compaction-basic'",
-      '  config:',
-      '    thresholdRatio: 0.5',
-      '    headroomTokens: 4000',
-      '    modelPolicies:',
-      '      - provider: mock',
-      '        model: small',
-      '        headroomTokens: 0',
-      '        maxTokens: 32',
-      '    retainRatio: 0.125',
-      '    auto: false',
+    "- name: '@deepseek-ai/dsh-compaction-basic'",
+    '  config:',
+    '    thresholdRatio: 0.5',
+    '    headroomTokens: 4000',
+    '    modelPolicies:',
+    '      - provider: mock',
+    '        model: small',
+    '        headroomTokens: 0',
+    '        maxTokens: 32',
+    '    retainRatio: 0.125',
+    '    auto: false',
+    '    autoTrimOnOverflow: false',
+    '    maxDropTurns: 7',
+    '    minRetainTurns: 3',
+    '    trimNotice: false',
     ])
 
     const unloaded = [...loaded.loader.entries()]
@@ -96,6 +100,27 @@ describe('real Loader composition', () => {
       retainRatio: 0.125,
       auto: false,
     })
+    const trim = (loaded.compaction as BasicCompactionEngine).trim
+    expect(trim.autoTrimOnOverflow.get()).toBe(false)
+    expect(trim.maxDropTurns.get()).toBe(7)
+    expect(trim.minRetainTurns.get()).toBe(3)
+    expect(trim.trimNotice.get()).toBe(false)
+  })
+
+  it('resolves the trim-ladder defaults when the YAML omits the keys', async () => {
+    const loaded = await loadYaml([
+      "- name: '@deepseek-ai/dsh-llm'",
+      "- name: '@deepseek-ai/dsh-session-store'",
+      "- name: '@deepseek-ai/dsh-session-data-persisted'",
+      "- name: '@deepseek-ai/dsh-session-projection'",
+      "- name: '@deepseek-ai/dsh-token-meter'",
+      "- name: '@deepseek-ai/dsh-compaction-basic'",
+    ])
+    const trim = (loaded.compaction as BasicCompactionEngine).trim
+    expect(trim.autoTrimOnOverflow.get()).toBe(true)
+    expect(trim.maxDropTurns.get()).toBe(40)
+    expect(trim.minRetainTurns.get()).toBe(2)
+    expect(trim.trimNotice.get()).toBe(true)
   })
 
   it('rejects stale token-meter config after Schemastery normalization', async () => {

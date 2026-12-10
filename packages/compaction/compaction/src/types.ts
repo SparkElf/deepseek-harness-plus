@@ -7,12 +7,24 @@
  * @module @deepseek-ai/dsh-compaction/types
  */
 
-import type { ContentBlock, TokenUsage } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, ContextFormed, TokenUsage } from '@deepseek-ai/dsh-llm'
 import type { CommandId } from '@deepseek-ai/dsh-commands/types'
 import type { SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { CompactionId } from './brand.ts'
 
 export type { CompactionId }
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    /**
+     * Replacement marker for one context-trim drop round: the backend shadowed
+     * the oldest droppable conversation span to fit a smaller model window and
+     * left this notice in its surface position. `droppedTurns` counts the turns
+     * this round removed (a per-round delta; whole-log consumers sum it).
+     */
+    'context-trim': { kind: 'context-trim'; droppedTurns: number } & ContextFormed
+  }
+}
 
 declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {

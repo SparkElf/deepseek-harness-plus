@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/context-trim-ladder/guide.md
+/:
+  en: 74a0311251f05474
+  zh: 72ca2e4cf198b7d2
+/context-trim-ladder-on-model-switch-and-overflow:
+  en: 7bbaaae115b43e10
+  zh: 0d6711ab9e997704
+/context-trim-ladder-on-model-switch-and-overflow/change:
+  en: dd869aeadf451199
+  zh: 18985a288156c615
+/context-trim-ladder-on-model-switch-and-overflow/migration:
+  en: f79a71757978fc0b
+  zh: 8e9c108f5929b899

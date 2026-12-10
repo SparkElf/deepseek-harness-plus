@@ -45,8 +45,9 @@ Mount the plugin beside the session store and the projection registry when clien
 | `toolMs` | Summed matched `tool/call` → `tool/result` wall time |
 | `ttftMs` / `ttftSteps` | Summed first-token latency and the steps carrying it |
 | `decodeMs` / `decodeTokens` | Summed decode wall time and provider output tokens over usage-reporting steps |
+| `trimmedTurns` | Conversation turns dropped by context-trim replacements; sums the per-round `droppedTurns` deltas of every `context-trim` marker in the log |
 
-Every field is 0 until its first contributing event; the composed registry always serves the key, so clients read the value rather than key presence. Clients render whole-log figures through the projection seam's snapshot and change feed; the reference consumer is the web chat stats strip, whose window fold mirrors these field names as its no-unit fallback.
+Every field is 0 until its first contributing event; the composed registry always serves the key, so clients read the value rather than key presence. Clients render whole-log figures through the projection seam's snapshot and change feed; the reference consumer is the web chat stats strip, whose window fold mirrors the timing and count field names as its no-unit fallback. `trimmedTurns` is projection-only: a paged window cannot reconstruct drops whose markers left the window.
 
 ### Failures and recovery
 
@@ -84,6 +85,7 @@ The fold state holds the eight totals plus in-flight boundaries: `lastTurn` (tur
 - First-token latency records the first non-empty delta chunk and survives an in-step `llm/retry`.
 - Decode time and tokens accrue only over steps carrying both a first token and a valid provider usage report; malformed usage is ignored like the window fold guards node usage.
 - Tool time pairs `tool/call` → `tool/result` by callId; unresolved calls are dropped at `turn/end` because results land within their turn, and a callId colliding with an `Object` prototype name reads as unmatched.
+- `user/message` events whose source kind is `context-trim` add their `droppedTurns` delta; markers replace one another on the surface but every round stays in the log, so the sum is the whole-log dropped-turn count.
 
 </details>
 
