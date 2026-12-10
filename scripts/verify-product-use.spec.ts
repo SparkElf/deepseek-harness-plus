@@ -15,6 +15,9 @@ const candidate = '@deepseek-ai/dsh-candidate'
 const candidateDir = 'packages/core/candidate'
 const profile = 'packages/util/official-bundles/src/bundles.ts'
 const patch = 'packages/bundle/base/cordis.patch.yml'
+const plusBundle = '@sparkelf/dsh-plus'
+const plusDir = 'packages/bundle/plus'
+const plusPatch = 'packages/bundle/plus/cordis.patch.yml'
 
 function pkg(root: string, directory: string, name: string, fields: Record<string, unknown> = {}): void {
   write(root, `${directory}/package.json`, { name, ...fields })
@@ -34,6 +37,13 @@ function profiles(root: string, optional: string[] = [], onDemand: string[] = []
     + `export const ON_DEMAND_BUNDLES = ${JSON.stringify(onDemand)}\n`)
 }
 
+function plusProfile(root: string, bundles: unknown[]): void {
+  const path = `${plusDir}/package.json`
+  const manifest = JSON.parse(readFileSync(join(root, path), 'utf8')) as { dshPlus: { profile: { bundles: unknown[] } } }
+  manifest.dshPlus.profile.bundles = bundles
+  write(root, path, manifest)
+}
+
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'dsh-product-use-'))
   roots.push(root)
@@ -46,8 +56,13 @@ function fixture(): string {
   write(root, 'apps/web/src/main.ts', 'export {}\n')
   write(root, 'apps/web/index.html', '<script type="module" src="/src/main.ts"></script>')
   pkg(root, 'packages/bundle/base', base, { dsh: { bundle: { patch: './cordis.patch.yml' } } })
+  pkg(root, plusDir, plusBundle, {
+    dsh: { bundle: { patch: './cordis.patch.yml' } },
+    dshPlus: { profile: { bundles: [base, plusBundle] } },
+  })
   pkg(root, 'packages/core/core', core)
   write(root, patch, [{ insert: [{ id: 'core', name: core }] }])
+  write(root, plusPatch, [])
   profiles(root)
   return root
 }
@@ -66,7 +81,7 @@ afterEach(() => {
 
 describe('product package use', () => {
   it('accepts a complete effective composition without build outputs', () => {
-    expect(verifyProductUse(fixture(), {})).toMatchObject({ failures: [], optionalPackages: [], configCount: 1 })
+    expect(verifyProductUse(fixture(), {})).toMatchObject({ failures: [], optionalPackages: [], configCount: 2 })
   })
 
   it('rejects an orphan even when an app manifest installs it', () => {
@@ -297,5 +312,65 @@ describe('product package use', () => {
     const source = readFileSync(join(root, profile), 'utf8')
     write(root, profile, source.replace(/"acp":\{"bundles":\[[^\]]+\]\},/, ''))
     expect(failures(root)).toContain('missing shipped acp profile')
+  })
+
+  it('reaches packages mounted only by the Plus distribution patch', () => {
+    const root = fixture()
+    pkg(root, candidateDir, candidate)
+    write(root, plusPatch, [{ insert: [{ id: 'candidate', name: candidate }] }])
+    const result = verifyProductUse(root, {})
+    expect(result.failures).toEqual([])
+    expect(result.defaultPackages).toContain(candidateDir)
+    expect(result.defaultPackages).toContain(plusDir)
+    expect(failures(root, declarations())).toContain('stale optional policy')
+  })
+
+  it('applies Plus patch overrides over earlier profile layers', () => {
+    const root = fixture()
+    pkg(root, candidateDir, candidate)
+    write(root, patch, [{ insert: [{ id: 'core', name: core }, { id: 'candidate', name: candidate, disabled: true }] }])
+    expect(failures(root)).toContain('no product runtime use')
+    write(root, plusPatch, [{ id: 'candidate', disabled: false }])
+    expect(failures(root)).toBe('')
+  })
+
+  it('follows the declared Plus profile bundle list and skips external names', () => {
+    const root = fixture()
+    const feature = '@deepseek-ai/dsh-experimental-feature'
+    pkg(root, 'packages/experimental/feature', feature, { dsh: { bundle: { patch: './cordis.patch.yml' } } })
+    pkg(root, candidateDir, candidate)
+    write(root, 'packages/experimental/feature/cordis.patch.yml', [{ insert: [{ name: candidate }] }])
+    plusProfile(root, [base, 'dsh-external-bundle', feature, plusBundle])
+    expect(failures(root)).toBe('')
+  })
+
+  it('does not count a disabled Plus patch insertion', () => {
+    const root = fixture()
+    pkg(root, candidateDir, candidate)
+    write(root, plusPatch, [{ insert: [{ id: 'candidate', name: candidate, disabled: true }] }])
+    expect(failures(root)).toContain('no product runtime use')
+  })
+
+  it('rejects a missing Plus distribution bundle', () => {
+    const root = fixture()
+    rmSync(join(root, plusDir), { recursive: true, force: true })
+    expect(failures(root)).toContain(`${plusBundle}: missing Plus distribution bundle`)
+  })
+
+  it('rejects a malformed or absent Plus profile declaration', () => {
+    const root = fixture()
+    plusProfile(root, [base, 42])
+    expect(failures(root)).toContain('dshPlus.profile.bundles must be a literal package list')
+    const manifest = JSON.parse(readFileSync(join(root, plusDir, 'package.json'), 'utf8')) as { dshPlus?: unknown }
+    delete manifest.dshPlus
+    write(root, `${plusDir}/package.json`, manifest)
+    expect(failures(root)).toContain('dshPlus.profile.bundles must be a literal package list')
+  })
+
+  it('rejects a Plus profile workspace bundle without a patch declaration', () => {
+    const root = fixture()
+    pkg(root, candidateDir, candidate)
+    plusProfile(root, [base, candidate, plusBundle])
+    expect(failures(root)).toContain(`${candidate} must declare dsh.bundle.patch`)
   })
 })
