@@ -59,7 +59,9 @@ describe('plugin/backend contract', () => {
     if (main === undefined) return
     // Read from the bootstrap rather than trusted: every request path below is
     // built from this, so a silent change would break the plugin at runtime.
-    expect(main).toContain(`setGlobalPrefix('${GLOBAL_PREFIX}')`)
+    expect(main).toContain(`setGlobalPrefix('${GLOBAL_PREFIX}'`)
+    // 同源 /dsh/ 反代的内部路由必须排除在公共 /api 前缀之外（浏览器直访 404）。
+    expect(main).toContain("exclude: ['_internal/dsh/route']")
   })
 
   it('calls every room route the backend exposes, and no others', () => {

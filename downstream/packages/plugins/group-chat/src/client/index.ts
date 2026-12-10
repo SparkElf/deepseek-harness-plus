@@ -46,7 +46,7 @@ import { registerMessageSource, type InputTriggersLike } from './messageReferenc
 import { registerMemberSource } from './memberReference.ts'
 import { PRESET_LOCALE_NS } from './rows.ts'
 import { roomSessionId } from '../session-id.ts'
-import { openRoom, readRoomState } from './api.ts'
+import { gcApi, openRoom, readRoomState } from './api.ts'
 import { en, zh, type GroupChatKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -232,7 +232,7 @@ export function apply(ctx: ClientContext): void {
       + '&name=' + encodeURIComponent(attachment.name)
       + '&bytes=' + encodeURIComponent(String(attachment.bytes))
     void (async () => {
-      const materialized = await fetch('/dsh-group-chat/api/attachment-materialize?' + query)
+      const materialized = await fetch(gcApi() + '/attachment-materialize?' + query)
       if (!materialized.ok) throw new Error('附件预览准备失败')
       const target = await materialized.json() as { path?: string }
       if (typeof target.path !== 'string') throw new Error('附件预览路径缺失')
@@ -243,7 +243,7 @@ export function apply(ctx: ClientContext): void {
         sidebarRight.openResource(address)
         return
       }
-      const fallback = new URL('/dsh-group-chat/api/attachment-preview?' + query, window.location.origin).toString()
+      const fallback = new URL(gcApi() + '/attachment-preview?' + query, window.location.origin).toString()
       window.open(fallback, '_blank', 'noopener,noreferrer')
     })().catch((error) => {
       console.error('[group-chat] file preview failed', error)
@@ -506,7 +506,7 @@ export function apply(ctx: ClientContext): void {
           let found: { attachmentId: string; name: string; bytes: number } | undefined
           for (let page = 0; page < 20 && found === undefined; page += 1) {
             const suffix = cursor === null ? '' : '?cursor=' + encodeURIComponent(cursor)
-            const response = await fetch('/dsh-group-chat/api/rooms/' + encodeURIComponent(roomId) + '/events' + suffix)
+            const response = await fetch(gcApi() + '/rooms/' + encodeURIComponent(roomId) + '/events' + suffix)
             if (!response.ok) return
             const payload = await response.json() as { events?: Array<{ event?: Record<string, unknown> }>; nextCursor?: string | null; hasMore?: boolean }
             for (const record of payload.events ?? []) {

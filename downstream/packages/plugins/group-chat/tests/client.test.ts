@@ -1,19 +1,37 @@
-import { describe, expect, it, vi } from 'vitest'
-import { eventAuthor, eventText, GC_API, RoomError, listRooms, sendMessage, updateRoom } from '../src/client/api.ts'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { eventAuthor, eventText, gcApi, RoomError, listRooms, sendMessage, updateRoom } from '../src/client/api.ts'
 
 describe('client transport', () => {
+  // gcApi() 按 document base 解析；node 环境没有 document，每个 case 自备根挂载前置。
+  beforeEach(() => {
+    vi.stubGlobal('document', { baseURI: 'http://portal.test/' })
+  })
+
   it('calls the Host plugin route, never the server directly', async () => {
     // The browser must not know the server's address or hold a credential: the Host
     // forwards under the workspace identity, so both halves agree on who the caller is.
-    expect(GC_API).toBe('/dsh-group-chat/api')
+    expect(gcApi()).toBe('/dsh-group-chat/api')
     const fetchImpl = vi.fn(async () => new Response('[]', { status: 200 }))
     vi.stubGlobal('fetch', fetchImpl)
     await listRooms()
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url.startsWith(GC_API)).toBe(true)
+    expect(url.startsWith(gcApi())).toBe(true)
     // Same-origin credentials, so the request carries the browser session the Host
     // route is fenced to.
     expect(init.credentials).toBe('same-origin')
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the portal per-tab mount prefix on the Host route', async () => {
+    // 门户把 DSH 挂在 /dsh/t/<token>/ 下；路由令牌必须随每个工作区请求上送，
+    // 否则同源反代会把请求路由到别的账号容器。
+    vi.stubGlobal('document', { baseURI: 'http://portal.test/dsh/t/tab-token/' })
+    expect(gcApi()).toBe('/dsh/t/tab-token/dsh-group-chat/api')
+    const fetchImpl = vi.fn(async () => new Response('[]', { status: 200 }))
+    vi.stubGlobal('fetch', fetchImpl)
+    await listRooms()
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url.startsWith('/dsh/t/tab-token/dsh-group-chat/api')).toBe(true)
     vi.unstubAllGlobals()
   })
 
