@@ -237,6 +237,15 @@
   --dsh-menu-row-height: 30px;
 }
 
+/* Touch menus reach the shared hit-target floor, dense variant included. */
+@media (pointer: coarse) {
+  .list,
+  .submenu,
+  .denseList {
+    --dsh-menu-row-height: var(--dsw-touch-target-min);
+  }
+}
+
 .denseList .item {
   padding-block: 4px;
 }
