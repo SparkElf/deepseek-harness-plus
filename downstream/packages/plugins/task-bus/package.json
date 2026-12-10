@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-task-bus",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "DataOps Task Center and Task Bus for the official DSH Web shell.",
   "type": "module",
   "main": "./lib/index.js",
@@ -85,5 +85,6 @@
     "@deepseek-ai/dsh-credentials": "0.1.7-rc.2",
     "@deepseek-ai/dsh-client-ui-conversation": "0.1.7-rc.2",
     "@deepseek-ai/dsh-client-ui-primitives": "0.2.0-rc.2"
-  }
+  },
+  "author": "SparkElf"
 }
