@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A skill center for the dsh Web sidebar: browses loaded skills as a market of semantic-icon rows grouped by source, enables or disables model invocation, creates skills, deletes them into a recoverable trash, and adds the skills a GitHub repository holds. The plaza tab browses the public ClawHub market (plus a token-configured skills.sh index) and installs one entry after a source-and-risk confirmation. Connectors are managed on the official Plugins / Connectors pages, not here. Narrow screens collapse to one column with a bottom tab bar and a burger filter drawer.
+A skill center for the dsh Web sidebar: browses loaded skills as a market of semantic-icon rows grouped by source, enables or disables model invocation, creates skills, deletes them into a recoverable trash, and adds the skills a GitHub repository holds. The plaza tab browses the public ClawHub market (plus a token-configured skills.sh index) and installs one entry after a source-and-risk confirmation. Connectors are managed on the official Plugins / Connectors pages, not here. Narrow screens collapse to one column with a bottom tab bar and a burger filter drawer. The package also ships the `skill-authoring` meta-skill as a bundled provider, so the skill-writing standard travels with the skill center itself.
 
 ## What it does
 
@@ -23,6 +23,7 @@ A skill center for the dsh Web sidebar: browses loaded skills as a market of sem
 - **Public market**: the plaza tab aggregates the anonymous ClawHub catalog and, when `skillsShTokenRef` names a credential holding a Vercel OIDC token, the skills.sh index. Each source carries its own cache, ETag revalidation, 429 backoff, and failure status, so one unreachable source never empties the page. The merged listing pages continuously at 24 rows across sources, keeping each row's source badge. The head is one row — title with the global count, the source status chips, and an ordering dropdown at the right edge — offering most-installed (default), name A-Z, and recently-updated over the merged cross-source list; rows whose source omits the active field sort last with a disclosed count, and a new ordering resets the pager to the first page while every count and badge stays global. The listing reloads on tab entry and search, so the head carries no manual refresh action. Cards show a source badge with the market's publish capability; installing opens a confirmation dialog with the source, origin, and a third-party risk notice, and only a confirmed request installs. Native ClawHub entries install from their ZIP archive, skills.sh index entries through their origin GitHub repository (the install-github clone path), and skills.sh API entries from their file snapshot — all through the same scan-and-copy writer into the user skill root.
 - **Enable / disable**: rewrites `disable-model-invocation` in the skill's YAML frontmatter. The field is edited in place rather than re-serialized, so comments, key order, and the body survive.
 - **Create**: writes a standard `SKILL.md` under the user or project root.
+- **Bundled skill**: registers `skill-authoring` (the skill-writing meta-skill) as a bundled provider from `skills/skill-authoring/`; catalog metadata reads the skill's own frontmatter, and the publish whitelist carries the whole skill directory including its `icon.svg`.
 - **Delete**: a confirmation dialog naming the skill gates the request; confirming moves the skill into a `.trash` sibling directory, where it can be restored, and reloads the list. A failed delete keeps the row and reports the failure through one app-wide `shell.overlay` toast that outlives the panel.
 - **Narrow screens (≤860px)**: one column of rows, the tab strip becomes a fixed bottom bar with safe-area clearance, the category filter folds into a burger drawer over a scrim, touch targets grow to 44px, and hover-only fills gain focus and active equivalents.
 
@@ -56,11 +57,11 @@ The host half mounts the `/api/dsh-skill-center` route family; the client half r
 
 ## Model Experience
 
-None, as this package is a Web GUI surface: it registers a sidebar entry and a panel, and contributes no tool, no system-prompt section, and no session event.
+The panel is a Web GUI surface: it registers a sidebar entry and a panel, and contributes no tool, no system-prompt section, and no session event of its own. The bundled `skill-authoring` skill is model-invocable: its catalog description enters the skill directory the model routes on, and its body loads only when the skill tool invokes it.
 
 #### KV Cache effect
 
-None; no string this package owns reaches a model request, so a request's cacheable prefix is unaffected by anything the panel does.
+The bundled skill's catalog description joins the skill directory inside the cacheable prefix; its body and references load only on invocation, so an unused skill costs one directory line and the panel's own behavior still reaches no model request.
 
 ## Known Limitations and Deferred Work
 

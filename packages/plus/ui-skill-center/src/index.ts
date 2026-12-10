@@ -31,6 +31,7 @@ import type {} from '@deepseek-ai/dsh-session'
 import { readSkillTranslation, readTranslationProgress } from './translations.ts'
 import type { SkillTranslation } from './translations.ts'
 import { SkillMarket } from './market.ts'
+import { createSkillProviders } from './skills.ts'
 
 /** Stable cordis plugin name. */
 export const name = 'ui-skill-center'
@@ -1282,4 +1283,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     ...config.marketCacheTtlMs === undefined ? {} : { ttlMs: config.marketCacheTtlMs },
   })
   for (const route of makeRoutes(deps, market)) ctx.effect(() => ctx.webServer.register(route), 'ui-skill-center: route ' + route.path)
+  // The bundled skill-authoring meta-skill travels with this package; the registry
+  // owns disposal through the calling context's layer effect.
+  for (const provider of createSkillProviders()) ctx.skills.registerProvider(() => provider)
 }
