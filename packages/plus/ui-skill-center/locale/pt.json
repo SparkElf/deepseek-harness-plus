@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Central de skills",
+    "description": "Central de skills na barra lateral que navega pelos skills carregados como um mercado de ícones semânticos, alterna a invocação pelo modelo, cria e exclui skills, importa skills de repositórios do GitHub e instala skills do mercado público na aba plaza."
+  }
+}

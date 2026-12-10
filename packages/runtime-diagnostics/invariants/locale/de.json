@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Laufzeit-Invariantenprüfungen",
+    "description": "Führt paketeigene Invariantenprüfungen in einer laufenden Komposition aus und meldet jeden Fehler mit Zuordnung zu dem Paket, dem die verletzte Beziehung gehört."
+  }
+}

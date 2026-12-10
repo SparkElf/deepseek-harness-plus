@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-artifact-app",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "DataOps cockpit artifacts in the DSH right sidebar: templates, render host, SSE open bridge and model tools.",
   "type": "module",
   "main": "./lib/index.js",
@@ -36,13 +36,14 @@
     "lib/copilot.js",
     "cordis.patch.yml",
     "skills/artifact-app-authoring/SKILL.md",
+    "templates",
     "icon.svg",
     "README.md"
   ],
   "scripts": {
     "build": "tsdown",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc-compat --noEmit -p tsconfig.json",
     "test": "vitest run tests"
   },
   "engines": {

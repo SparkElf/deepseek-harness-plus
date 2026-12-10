@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Legacy webRuntime compatibility",
+    "description": "Republishes the pre-0.2.3 webRuntime service beside webStartup so third-party bundles that still inject the old service keep working."
+  }
+}

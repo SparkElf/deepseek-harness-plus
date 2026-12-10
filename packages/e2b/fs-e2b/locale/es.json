@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sistema de archivos del sandbox E2B",
+    "description": "Traslada las operaciones de archivos del agente al sandbox remoto E2B compartido para que lecturas, escrituras, ediciones y metadatos permanezcan en el mismo mundo remoto que los comandos, sin tocar nunca los archivos del host."
+  }
+}

@@ -104,6 +104,7 @@ describe('icon-library publication', () => {
       ['packages/connector/wecom/skills/wecom', 'brands/wecom.svg'],
       ['packages/connector/tencent-meeting/skills/tencent-meeting', 'brands/tencent-meeting.svg'],
       ['downstream/packages/plugins/officecli/skills/data-dashboard', 'gradients/data-dashboard.svg'],
+      ['downstream/packages/plugins/data-insight/skills/data-insight-analysis', 'gradients/data-insight-analysis.svg'],
       ['downstream/packages/plugins/frontend-dev-skills/skills/design-md-spec', 'gradients/design-md-spec.svg'],
       ['downstream/packages/plugins/frontend-dev-skills/skills/extract-design-md', 'gradients/extract-design-md.svg'],
       ['downstream/packages/plugins/frontend-dev-skills/skills/modern-web-guidance', 'gradients/modern-web-guidance.svg'],

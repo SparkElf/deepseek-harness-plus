@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Copia de seguridad y restauración",
+    "description": "Exporta de forma autenticada y restaura con validación los datos de usuario en archivos, en tres alcances: todo, solo configuración o solo sesiones, con progreso en el navegador."
+  }
+}

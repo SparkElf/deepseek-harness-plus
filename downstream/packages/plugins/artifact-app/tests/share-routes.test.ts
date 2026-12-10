@@ -11,12 +11,17 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apply, SHARE_VIEW_PATH, SHARES_API_PATH, type Config } from '../src/index.ts'
+import { apply, RENDER_PATH, SHARE_VIEW_PATH, SHARES_API_PATH, STYLES_PATH, type Config } from '../src/index.ts'
 
 const BASE = 'http://dataops.test:3101'
 const PORTAL = 'http://portal.test:9999'
 
 const VALID_HTML = '<!doctype html><html><head><meta name="artifact-app" content="cockpit"></head><body>'
+  + '<div data-slot="charts"></div><script>window.artifactApp={ready:function(){}};artifactApp.ready();</script></body></html>'
+
+/** 浅色正文：声明 artifact-app-theme=light，壳与主题重置必须跟随。 */
+const LIGHT_HTML = '<!doctype html><html data-artifact-theme="light"><head><meta name="artifact-app" content="cockpit">'
+  + '<meta name="artifact-app-theme" content="light"></head><body>'
   + '<div data-slot="charts"></div><script>window.artifactApp={ready:function(){}};artifactApp.ready();</script></body></html>'
 
 /** 托管外部 BI 纯嵌入正文：无 SDK 标记，只有全幅 iframe 与 hosted meta。 */
@@ -37,10 +42,18 @@ interface UpstreamState {
   appStatus: string
   appDeleted: boolean
   hosted: boolean
+  light: boolean
 }
 
 let upstream: UpstreamState
 let calls: UpstreamCall[]
+
+/** The HTML the fake upstream serves for app-1, per the behaviour switches. */
+const servedHtml = (): string => {
+  if (upstream.hosted) return HOSTED_HTML
+  if (upstream.light) return LIGHT_HTML
+  return VALID_HTML
+}
 
 const reply = (status: number, value: unknown, contentType = 'application/json; charset=utf-8') => ({
   ok: status >= 200 && status < 300,
@@ -98,10 +111,10 @@ const installUpstream = (): void => {
       return reply(200, appRow())
     }
     if (path === '/api/artifact-apps/app-1/html?version=3') {
-      return reply(200, { id: 'app-1', version: 3, html: upstream.hosted ? HOSTED_HTML : VALID_HTML, templateId: null })
+      return reply(200, { id: 'app-1', version: 3, html: servedHtml(), templateId: null })
     }
     if (path === '/api/artifact-apps/app-1/html') {
-      return reply(200, { id: 'app-1', version: 3, html: upstream.hosted ? HOSTED_HTML : VALID_HTML, templateId: null })
+      return reply(200, { id: 'app-1', version: 3, html: servedHtml(), templateId: null })
     }
     if (/^\/api\/artifact-apps\/app-1\/(query|call-api)$/u.test(path)) return reply(200, { ok: true })
     if (path === '/api/artifact-assets/resolve') return reply(200, { urls: {} })
@@ -143,6 +156,7 @@ const CONFIG = {
   injectRuntime: false,
   workspaceRoot: '/workspace',
   requestTimeoutMs: 5000,
+  defaultStyle: 'tech-blue',
 } as unknown as Config
 
 const fakeRequest = (options: { method?: string; url: string; headers?: Record<string, string>; body?: unknown }) => {
@@ -202,7 +216,7 @@ beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'artifact-share-routes-'))
   previousDshHome = process.env.DSH_HOME
   process.env.DSH_HOME = directory
-  upstream = { callerGrant: 'none', workspaceCanManage: true, workspaceExpired: false, appStatus: 'PUBLISHED', appDeleted: false, hosted: false }
+  upstream = { callerGrant: 'none', workspaceCanManage: true, workspaceExpired: false, appStatus: 'PUBLISHED', appDeleted: false, hosted: false, light: false }
   installUpstream()
   const fake = fakeContext()
   apply(fake.ctx as never, CONFIG)
@@ -424,6 +438,70 @@ describe('share render and read-only gateway', () => {
   })
 })
 
+describe('style library routes', () => {
+  it('lists the bundled styles with the configured default', async () => {
+    const record = await invoke(STYLES_PATH, { url: STYLES_PATH })
+    expect(record.status).toBe(200)
+    const payload = JSON.parse(record.body) as { items: Array<{ id: string; license: string }>; defaultStyle: string }
+    expect(payload.defaultStyle).toBe('tech-blue')
+    expect(payload.items.map((item) => item.id)).toEqual(['elegant-white', 'fusion', 'red-gold', 'tech-blue'])
+    for (const item of payload.items) expect(item.license).not.toBe('')
+  })
+
+  it('refuses non-GET style list requests', async () => {
+    const record = await invoke(STYLES_PATH, { method: 'POST', url: STYLES_PATH })
+    expect(record.status).toBe(405)
+  })
+
+  it('renders a bundled style with its declared theme reset and the runtime, without DataOps HTML reads', async () => {
+    const record = await invoke(RENDER_PATH, { url: RENDER_PATH + '/style/elegant-white' })
+    expect(record.status).toBe(200)
+    expect(record.body).toContain('城市运行数据驾驶舱')
+    expect(record.body).toContain(':root{color-scheme:light}')
+    expect(record.body).toContain('/* runtime */')
+    expect(record.headers['content-security-policy']).toContain("connect-src 'self'")
+    expect(calls.some((call) => call.url.includes('/api/artifact-apps/app-1/html'))).toBe(false)
+  })
+
+  it('renders the dark style with the historical dark reset', async () => {
+    const record = await invoke(RENDER_PATH, { url: RENDER_PATH + '/style/tech-blue' })
+    expect(record.status).toBe(200)
+    expect(record.body).toContain(':root{color-scheme:dark}')
+    expect(record.body).toContain('background:#060a14')
+  })
+
+  it('fails an unknown style id without reading outside the library', async () => {
+    const record = await invoke(RENDER_PATH, { url: RENDER_PATH + '/style/no-such-style' })
+    expect(record.status).toBe(502)
+    const traversal = await invoke(RENDER_PATH, { url: RENDER_PATH + '/style/..%2F..%2Fetc' })
+    expect(traversal.status).toBe(400)
+  })
+})
+
+describe('share shell follows the document theme', () => {
+  it('keeps the dark shell for undeclared documents', async () => {
+    const created = await createShare()
+    const record = await entry(created.token, 'Bearer caller-jwt')
+    expect(record.status).toBe(200)
+    expect(record.body).toContain('"theme":"dark"')
+    expect(record.body).toContain('background:#060a14')
+  })
+
+  it('serves a light shell and light config for a light document', async () => {
+    upstream.light = true
+    const created = await createShare()
+    const record = await entry(created.token, 'Bearer caller-jwt')
+    expect(record.status).toBe(200)
+    expect(record.body).toContain('"theme":"light"')
+    expect(record.body).toContain('background:#f5f7fb')
+    expect(record.body).not.toContain('background:#060a14')
+    const rendered = await invoke(SHARE_VIEW_PATH, { url: SHARE_VIEW_PATH + '/' + created.token + '/render' })
+    expect(rendered.status).toBe(200)
+    expect(rendered.body).toContain(':root{color-scheme:light}')
+    expect(rendered.body).not.toContain('color-scheme:dark')
+  })
+})
+
 describe('existing surfaces stay intact', () => {
   it('keeps the original routes registered alongside the share routes', () => {
     for (const path of [
@@ -431,6 +509,7 @@ describe('existing surfaces stay intact', () => {
       '/dsh-artifact-app/token',
       '/dsh-artifact-app/apps',
       '/dsh-artifact-app/templates',
+      '/dsh-artifact-app/styles',
       '/dsh-artifact-app/preview',
       '/dsh-artifact-app/render',
       '/dsh-artifact-app/gateway',

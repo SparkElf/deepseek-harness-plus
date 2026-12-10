@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "E2B-Sandbox-Dateisystem",
+    "description": "Verlagert die Dateioperationen des Agenten in die gemeinsame entfernte E2B-Sandbox, damit Lese-, Schreib- und Bearbeitungsvorgänge sowie Metadaten in derselben entfernten Welt wie die Befehle bleiben und Host-Dateien nie berührt werden."
+  }
+}

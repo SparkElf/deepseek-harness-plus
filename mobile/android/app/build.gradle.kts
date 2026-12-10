@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id("com.android.application")
 }
@@ -8,8 +10,13 @@ val geckoAbi = (project.findProperty("dsh.abi") as String?) ?: "arm64-v8a"
 val relayUrl = (project.findProperty("dsh.relayUrl") as String?) ?: "https://www.tokensfree.eu.cc/bridge/"
 val directUrl = (project.findProperty("dsh.directUrl") as String?) ?: ""
 val edition = (project.findProperty("dsh.edition") as String?) ?: "public"
-// 决策 B 体积实测对照位：true=JNI 压缩打包（APK 小、安装时解压），false=AGP 默认未压缩 mmap 打包。
-val legacyPackaging = (project.findProperty("dsh.legacyPackaging") as String?) == "true"
+// 决策 B（用户 2026-12-10 批准）：默认 JNI 压缩打包（useLegacyPackaging=true），arm64 单 ABI APK
+// 实测 101.4MiB，安装时解压 ~190MB（GeckoView libxul 主导）；-Pdsh.legacyPackaging=false 回 AGP
+// 默认未压缩 mmap 打包（体积对照位）。
+val legacyPackaging = (project.findProperty("dsh.legacyPackaging") as String?) != "false"
+// 体积门值单一来源 = gradle.properties dsh.apkSizeGateMiB（已批 110MiB）；缺失即配置错误，fail loud。
+val apkSizeGateMiB = (project.findProperty("dsh.apkSizeGateMiB") as String?)
+    ?: throw GradleException("缺少 dsh.apkSizeGateMiB（gradle.properties），体积门不可静默跳过")
 
 android {
     namespace = "com.deepseek.dshplus.shell"
@@ -50,6 +57,26 @@ android {
             isMinifyEnabled = false
             // 发布签名由分发管线注入（设计 §7.1 自建 feed + upload key 离线保管），公开仓不含 keystore。
         }
+    }
+}
+
+// 体积门（决策 B）：每个 variant 的 assemble 完成后断言单 ABI APK ≤ 门值，超限构建立即失败。
+// 门逻辑单一 owner = 零依赖 node 脚本 apk-size-gate.mjs（focused：node --test mobile/android/apk-size-gate.test.mjs）。
+androidComponents {
+    onVariants { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val apkDirectory = variant.artifacts.get(SingleArtifact.APK)
+        val gateTask = tasks.register<Exec>("check${variantName}ApkSizeGate") {
+            dependsOn(apkDirectory)
+            executable = "node"
+            // APK 路径执行期才确定：CommandLineArgumentProvider 惰性供参（Gradle 9 已移除 Project.exec）。
+            argumentProviders.add(CommandLineArgumentProvider {
+                val apks = apkDirectory.get().asFile.listFiles()?.filter { it.extension == "apk" } ?: emptyList()
+                if (apks.size != 1) throw GradleException("APK 体积门：${apkDirectory.get().asFile} 下应恰有 1 个 APK 产物，实际 ${apks.size}")
+                listOf(rootProject.file("apk-size-gate.mjs").absolutePath, apks.single().absolutePath, apkSizeGateMiB)
+            })
+        }
+        tasks.matching { it.name == "assemble$variantName" }.configureEach { finalizedBy(gateTask) }
     }
 }
 

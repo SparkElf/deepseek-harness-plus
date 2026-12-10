@@ -10,6 +10,7 @@
     "src/client/Dialog.tsx",
     "src/client/controller.ts",
     "src/client/copy-controller.ts",
+    "src/client/css-modules.d.ts",
     "src/client/index.ts",
     "src/client/locales.ts",
     "src/routes.ts"

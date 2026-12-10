@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-DataOps 驾驶舱（Artifact App）在 DSH 右侧栏的入口：驾驶舱列表、沙箱查看器、HTML 文件预览、模板 / 组件 / 驾驶舱模型工具、外部驾驶舱注册表发现与 Host 登录（M1/M2）、外链分享、问一问（Cockpit Copilot）和 `artifact-app-authoring` 技能。
+DataOps 驾驶舱（Artifact App）在 DSH 右侧栏的入口：驾驶舱列表、沙箱查看器、HTML 文件预览、模板 / 组件 / 驾驶舱模型工具、内置视觉风格模板库、外部驾驶舱注册表发现与 Host 登录（M1/M2）、外链分享、问一问（Cockpit Copilot）和 `artifact-app-authoring` 技能。
 
 ## 组成
 
@@ -12,7 +12,8 @@ DataOps 驾驶舱（Artifact App）在 DSH 右侧栏的入口：驾驶舱列表�
 | `GET /dsh-artifact-app/token` | 同源页面读取当前工作区 DataOps token（只用于 postMessage 注入 iframe） |
 | `GET /dsh-artifact-app/apps` | 驾驶舱列表代理（浏览器不持有读接口 token） |
 | `POST /dsh-artifact-app/preview` | HTML 文件预览：按文件路径建/复用草稿 |
-| `GET /dsh-artifact-app/render/:id` | 取 HTML、校验合同、注入主题 / ECharts / runtime，返回 `text/html` + CSP |
+| `GET /dsh-artifact-app/styles` | 内置视觉风格列表（本地包内文件；不调 DataOps、不需凭证） |
+| `GET /dsh-artifact-app/render/:id` | 取 HTML（`<appId>`、`template/<id>` 或 `style/<id>`）、校验合同、按文档主题注入重置 / ECharts / runtime，返回 `text/html` + CSP |
 | `GET /dsh-artifact-app/gateway/api/artifact-apps/:id/{query,call-api,html,export}` | 沙箱 HTML 唯一出口；只代理取数/详情/导出接口，带 CORS |
 | `GET /dsh-artifact-app/open/events` | SSE：`open_cockpit` / `cockpit_updated`，客户端据此开 tab、刷新查看器 |
 | `GET /dsh-artifact-app/external-cockpits` | 外部驾驶舱注册表列表代理（search / tag / page / pageSize） |
@@ -34,14 +35,24 @@ DataOps 驾驶舱（Artifact App）在 DSH 右侧栏的入口：驾驶舱列表�
 
 内部资产：`artifact_template_list`、`artifact_template_get`、`artifact_template_publish`、`component_search`、`component_read`、`cockpit_list`、`cockpit_get`、`cockpit_publish`、`cockpit_open`、`cockpit_update`、`cockpit_delete`（插件审批）、`cockpit_grant`、`cockpit_share`（create/list/update/revoke）。
 
+风格库：`artifact_style_list`、`artifact_style_get(style_id)` 读取内置视觉风格骨架；不需要 DataOps 连接。
+
 外部注册表（M1）：`external_cockpit_search(query?, tag?, limit?)`、`external_cockpit_get(id)`、`external_cockpit_link(id)`。三个工具只接受搜索词或注册表 id，不接受任意 URL；返回内容只有展示元数据和稳定链接，不含 secret / Cookie / login recipe / launch ticket。
 
 没有 `cockpit_create` / `cockpit_save_html` / `cockpit_preview`：草稿就是工作区里的 HTML 文件。
 
+## 风格模板库
+
+`templates/<style>/` 内置四套自包含单文件 HTML 骨架（`index.html` + `manifest.json`）：`tech-blue`（科技蓝黑，深色，默认）、`elegant-white`（淡雅白底，浅色）、`red-gold`（红金主题，深色）、`fusion`（国风科技融合，浅色）。四套共享逐字节一致的布局栅格（页头 + 4 KPI 卡 + 中列跨两行的三列两行栅格 + 页脚）与演示脚本；只有 CSS token 层（配色 / 字体 / 圆角）与装饰不同。
+
+- 主题：每套骨架声明 `<meta name="artifact-app-theme" content="dark|light">` 与静态 `<html data-artifact-theme>` 属性。渲染路由、侧栏查看器配置与分享壳都跟随该声明；未声明的文档保持历史深色重置，存量驾驶舱渲染不变。
+- 许可门禁：`manifest.license` 必填且非空；未声明许可的风格禁止入库。内置素材全部自绘（CSS / 内联 SVG，MIT），不复制任何第三方代码，不内置地图。需要地图时必须用合规源（天地图 / 民政部 geojson）并标注审图号。
+- 生成：制作技能按视觉场景选风格（默认 `defaultStyle`，即 `tech-blue`），把 `data-slot` 区域填成真实 `artifactApp.query` 取数并按制作硬规则 10 挂块血缘属性，保留栅格、token 与运行时标记不变。风格 id 不是 DataOps `template_id`。
+
 ## 客户端
 
 - 右侧栏 tab `dataops-artifact-apps`（标题「驾驶舱」）：内部分段「内部资产」+「外部驾驶舱」。
-- 「内部资产」保留原有应用 / 模板 / 组件列表和沙箱 iframe 查看器；外部来源永远不会进入该 iframe。
+- 「内部资产」保留原有应用 / 模板 / 组件列表，新增内置风格库分区（预览 + 以 `style` 引用添加到对话）和沙箱 iframe 查看器；外部来源永远不会进入该 iframe。
 - 「外部驾驶舱」：注册表列表、关键词搜索、打开稳定链接（新窗口）、复制链接；空态、加载态、错误重试，以及新窗口未出现时的手动降级链接。
 - 应用卡「分享」按钮（仅 `canManage` 时显示）打开分享对话框：生成外链（有效期 / 次数 / 备注）、复制链接、改期/次数、吊销、审计列表。
 - HTML 文件查看器：只匹配 `/artifact-apps/**/*.html` 且文件头含 `<meta name="artifact-app" content="cockpit">`；打开即建/复用预览草稿并渲染。
@@ -211,6 +222,7 @@ dataops-managed 相同：`$DSH_HOME/artifact-app/`（缺省 `/workspace/.dataops
         askRatePerMinute: 12          # 登录态 /ask 每调用方 IP 每分钟上限
         askShareRatePerMinute: 6      # 外链 /ask 每 token 每分钟上限
         webMcpEnabled: false          # WebMCP registerTool 标准轨，默认关
+        defaultStyle: tech-blue       # 生成驾驶舱未指定风格时的默认风格模板
 ```
 
 ## 安全

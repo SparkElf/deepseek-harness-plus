@@ -1,5 +1,7 @@
 # Atmospheric Glass
 
+English | [中文](README.zh.md)
+
 A glassmorphism-driven weather application design system. Frosted crystalline panels float over vibrant gradient backgrounds, transforming complex meteorological data into a serene, premium visual experience. Uses a monochromatic white palette with varying alpha channels for luminosity and depth.
 
 ## Files

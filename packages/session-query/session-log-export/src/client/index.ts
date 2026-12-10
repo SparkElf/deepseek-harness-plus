@@ -62,13 +62,19 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.contextMenus.register({
     id: 'session-log-download.export', target: 'sessionHeader', order: 100,
     observe: () => [controller.store, copyController.store, ctx.locale],
-    resolve: ({ sessionId }) => [
-      { id: 'copy', label: t('menu.copyMarkdown'), icon: { key: 'session-log-download.copy' },
-        disabled: copyController.store.getSnapshot().copying, run: () => copyController.copy(sessionId) },
-      { id: 'download', label: t('menu.download'), icon: { key: 'session-log-download.download' },
-        disabled: controller.store.getSnapshot().bySession[sessionId]?.status === 'downloading',
-        run: () => controller.download(sessionId) },
-    ],
+    resolve: ({ sessionId }) => {
+      const download = controller.store.getSnapshot().bySession[sessionId]
+      // Occupied while a download is in flight (even if its dialog was dismissed)
+      // or its picker is open; a cancelled picker (selecting, closed) re-enables.
+      const downloadBusy = download?.status === 'downloading'
+        || (download?.status === 'selecting' && download.open)
+      return [
+        { id: 'copy', label: t('menu.copyMarkdown'), icon: { key: 'session-log-download.copy' },
+          disabled: copyController.store.getSnapshot().copying, run: () => copyController.copy(sessionId) },
+        { id: 'download', label: t('menu.download'), icon: { key: 'session-log-download.download' },
+          disabled: downloadBusy, run: () => controller.requestDownload(sessionId) },
+      ]
+    },
   }), 'session-log-download: Header exports')
   ctx.effect(() => ctx.contextMenus.register({
     id: 'session-log-download.feedback', target: 'sessionHeader', order: 600,
@@ -80,7 +86,7 @@ export function apply(ctx: ClientContext): void {
     }] : [],
   }), 'session-log-download: Header feedback')
   ctx.on('command/executed', (sessionId, commandName, result) => {
-    if (commandName === 'export' && result.kind === 'success') void controller.download(sessionId)
+    if (commandName === 'export' && result.kind === 'success') controller.requestDownload(sessionId)
   })
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',
@@ -98,6 +104,7 @@ export function apply(ctx: ClientContext): void {
     inject: (): SessionLogDownloadDialogInjected => ({
       hooks: { sessionLogDownload: controller.store },
       dismiss: (sessionId: SessionId) => { controller.dismiss(sessionId) },
+      confirm: (sessionId: SessionId, mode) => { void controller.download(sessionId, mode) },
     }),
   }, SessionLogDownloadDialog))
 }

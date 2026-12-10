@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write apps/desktop/plus-distribution/README.md
+/:
+  en: 8181f676675b1031
+  zh: 6402b1c1823b2433
+/dsh-plus-desktop-distribution:
+  en: 526252e1a512d1e4
+  zh: daa343222729ef63
+/dsh-plus-desktop-distribution/summary:
+  en: a425999f1d75cc30
+  zh: 83b09ab43f9317af
+/dsh-plus-desktop-distribution/table-of-contents:
+  en: ae8b1e89de4bbbdd
+  zh: 2c63880abac43e0e
+/dsh-plus-desktop-distribution/branding:
+  en: 685aafb0c6fc135f
+  zh: 3f92afc033f49f5c
+/dsh-plus-desktop-distribution/build-the-dev-installer:
+  en: 084f46e51f7d5ecc
+  zh: 3d0ba8dbd47ac6d1
+/dsh-plus-desktop-distribution/signing-and-notarization:
+  en: 2e127b5e214f29de
+  zh: 6e54e7777c0529e5
+/dsh-plus-desktop-distribution/self-hosted-stable-update-feed:
+  en: ce878d84d9f325d6
+  zh: ef94594ed1a318c8
+/dsh-plus-desktop-distribution/mandatory-update-policy:
+  en: 80a5e457c4f36df2
+  zh: 74153540f08a278c
+/dsh-plus-desktop-distribution/known-limitations:
+  en: d7a4b4570108338d
+  zh: a75f1bba0cffd1d9

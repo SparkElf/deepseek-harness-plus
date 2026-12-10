@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for 2026-12-11-police-edition-file-source-projection.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-police-edition-file-source-projection.md
+/agent-note-police-edition-projects-as-a-file-source-declaration-resolved-only-on-the-police-build-machine:
+  en: 580c1c4f5043642c
+  zh: e286e755ba9bcdf1
+/agent-note-police-edition-projects-as-a-file-source-declaration-resolved-only-on-the-police-build-machine/problem:
+  en: fc35d754eb05c8de
+  zh: 12a5adc6e3ab30b8
+/agent-note-police-edition-projects-as-a-file-source-declaration-resolved-only-on-the-police-build-machine/decision:
+  en: 4880aa0c24012056
+  zh: 24a84d761c357e37
+/agent-note-police-edition-projects-as-a-file-source-declaration-resolved-only-on-the-police-build-machine/verification:
+  en: 6e39af7a34f42915
+  zh: d5bc17421e001a19

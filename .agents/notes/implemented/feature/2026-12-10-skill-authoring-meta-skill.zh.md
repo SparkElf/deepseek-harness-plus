@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决策
 
-技能中心包把 `skills/skill-authoring/` 作为内置元技能发行：简洁的 `SKILL.md` 入口加五份正交参考（structure、authoring、collaboration、workflow、templates）、自己的 `icon.svg`、以及 `i18n/zh.json` 卡片翻译。`src/skills.ts` 按 officecli 与 frontend-dev-skills 载体模式经 `ctx.skills.registerProvider` 每技能注册一个 provider；catalog 的 description 与 summary 在注册时读取技能自己的 frontmatter，元数据因此只有一个来源。`get()` 服务移除 frontmatter 后的正文，与注册表 filesystem provider 契约一致。发布白名单增加 `skills/**`，`@deepseek-ai/dsh-skill` 成为 peer 依赖（`>=0.2.0-rc.2`）以承载运行时 `BUNDLED_SKILL_RANK` 导入。技能与 memory、word 载体一样以 zh-only 为权威；技能语料保持在文档双语配对范围之外。
+技能中心包把 `skills/skill-authoring/` 作为内置元技能发行：简洁的 `SKILL.md` 入口加五份正交参考（structure、authoring、collaboration、workflow、templates）、自己的 `icon.svg`、以及 `i18n/zh.json` 卡片翻译。`src/skills.ts` 按 officecli 与 frontend-dev-skills 载体模式经 `ctx.skills.registerProvider` 每技能注册一个 provider；catalog 的 description 与 summary 在注册时读取技能自己的 frontmatter，元数据因此只有一个来源。`get()` 服务移除 frontmatter 后的正文，与注册表 filesystem provider 契约一致。发布白名单增加 `skills/**`，`@deepseek-ai/dsh-skill` 成为 peer 依赖（`>=0.2.0-rc.2`）以承载运行时 `BUNDLED_SKILL_RANK` 导入。技能与 memory、word 载体一样以 zh-only 为权威；技能语料保持在文档双语配对范围之外。workflow 参考的发布节教授构建新鲜度规则（无 prepack 包先 `tsc-compat -b` 刷新 lib/types 再 tsdown，发布前 grep 产物关键符号并核对 tarball 清单）；templates 参考的反例 8 记录陈旧构建发布实例（alpha.149）。
 
 ## 考虑过的替代方案
 

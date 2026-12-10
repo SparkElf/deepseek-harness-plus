@@ -1,0 +1,31 @@
+{
+  "id": "tech-blue",
+  "name": "科技蓝黑",
+  "description": "深蓝底 + 青色数据高亮的大屏科技风，适合城运 / 应急 / 公安态势场景。",
+  "theme": "dark",
+  "scenarios": [
+    "城市运行",
+    "应急指挥",
+    "公安态势"
+  ],
+  "palette": {
+    "bg": "#0a1a3a",
+    "accent": "#00d8ff",
+    "accent2": "#3b82f6",
+    "accent3": "#8b5cf6"
+  },
+  "grid": "页头 + 4 KPI 卡 + 三列两行栅格（中列跨两行：左趋势/分类，中区域总览，右排行/仪表）+ 页脚；<900px 单列堆叠",
+  "slots": [
+    "title",
+    "kpis",
+    "charts",
+    "table",
+    "footer"
+  ],
+  "resolution": "1920×1080 大屏与侧栏窄宽度自适应（CSS Grid + clamp）",
+  "license": "MIT",
+  "licenseNote": "全部视觉素材自绘（CSS/内联 SVG）；仅参考公开风格谱系的配色与布局范式，未复制任何第三方仓库代码。",
+  "mapPolicy": "不内置地图。如需地图必须使用合规源（天地图/民政部 geojson）并标注审图号；涉国界线须符合规范。",
+  "demo": "静态示例数据；接入真实数据时替换 data-slot 内容并按制作技能硬规则 10 挂块血缘属性。",
+  "version": 1
+}

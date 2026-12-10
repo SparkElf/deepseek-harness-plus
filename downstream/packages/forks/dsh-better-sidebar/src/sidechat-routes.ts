@@ -24,8 +24,7 @@
 import type { ImageAttachmentRef, StoredImageAttachment } from '@deepseek-ai/dsh-attachment'
 import { parseSidechatPrompt, sidechatAdmissionError, sidechatAttachments, sidechatImageLimits } from './sidechat-image-admission.ts'
 import { randomUUID } from 'node:crypto'
-import { createUserMessage, ReasoningEffortId, type ContentBlock, type UserMessage } from '@deepseek-ai/dsh-llm'
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import { createUserMessage, ReasoningEffortId, type ContentBlock, type MessageId, type UserMessage } from '@deepseek-ai/dsh-llm'
 import {
   installModelSelection,
   type Agent,

@@ -122,11 +122,18 @@ describe('session-log-download browser plugin', () => {
     await feedback.await()
     const menu = b.menu()
     b.menu().select('session-log-download.export/download')
+    // The picker occupies the download row without starting a request.
     expect(menu.source.getSnapshot().map(row => [row.label, row.disabled === true])).toEqual([
       ['Copy Session as Markdown', false], ['Download session log', true], ['Feedback', false],
     ])
     b.menu().select('session-log-download.export/download')
-    expect(fetcher).toHaveBeenCalledOnce()
+    expect(fetcher).not.toHaveBeenCalled()
+    const face = injectedOf(
+      b.slots.entries('shell.overlay').find(row => row.options.id === 'session-log-download'),
+    ) as SessionLogDownloadDialogInjected
+    face.confirm(SID, 'brief')
+    await vi.waitFor(() => { expect(fetcher).toHaveBeenCalledOnce() })
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain('mode=brief')
     b.menu().select('session-log-download.export/copy')
     expect(menu.source.getSnapshot().map(row => row.disabled === true)).toEqual([true, true, false])
     b.menu().select('session-log-download.export/copy')
@@ -135,14 +142,34 @@ describe('session-log-download browser plugin', () => {
     copy.resolve(new Response('', { status: 500 }))
     await vi.waitFor(() => { expect(menu.source.getSnapshot().every(row => !row.disabled)).toBe(true) })
     expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: true, status: 'error' })
-    const face = injectedOf(b.slots.entries('shell.overlay')[0]) as SessionMarkdownCopyToastInjected
-    expect(face.hooks.sessionMarkdownCopy.getSnapshot().notice?.kind).toBe('preparationFailed')
+    const toastFace = injectedOf(b.slots.entries('shell.overlay')[0]) as SessionMarkdownCopyToastInjected
+    expect(toastFace.hooks.sessionMarkdownCopy.getSnapshot().notice?.kind).toBe('preparationFailed')
     expect(b.failed).not.toHaveBeenCalled()
     b.ctx.locale.setLocale('zh')
     expect(menu.source.getSnapshot()[0]?.label).not.toBe('Copy Session as Markdown')
   })
 
-  it('downloads only for an export execution acknowledged by this browser client', async () => {
+  it('re-enables the download row after the picker is cancelled and reopens it', async () => {
+    const fetcher = vi.fn(async () => new Response('zip'))
+    vi.stubGlobal('fetch', fetcher)
+    const b = await bench()
+    const downloadRow = () => b.menu().source.getSnapshot().find(row => row.id === 'session-log-download.export/download')
+    b.menu().select('session-log-download.export/download')
+    expect(downloadRow()?.disabled).toBe(true)
+    expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: true, status: 'selecting' })
+    const face = injectedOf(
+      b.slots.entries('shell.overlay').find(row => row.options.id === 'session-log-download'),
+    ) as SessionLogDownloadDialogInjected
+    face.dismiss(SID)
+    expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: false, status: 'selecting' })
+    expect(downloadRow()?.disabled).toBe(false)
+    expect(fetcher).not.toHaveBeenCalled()
+    b.menu().select('session-log-download.export/download')
+    expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: true, status: 'selecting' })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('opens the picker only in the submitting browser for an acknowledged export execution', async () => {
     const fetcher = vi.fn(async () => new Response('', { status: 500 }))
     vi.stubGlobal('fetch', fetcher)
     const first = await bench()
@@ -154,10 +181,19 @@ describe('session-log-download browser plugin', () => {
     expect(fetcher).not.toHaveBeenCalled()
     first.ctx.emit('command/executed', SID, 'export', { kind: 'success' })
     await vi.waitFor(() => {
+      expect(first.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]?.status).toBe('selecting')
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(second.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toBeUndefined()
+
+    const face = injectedOf(
+      first.slots.entries('shell.overlay').find(row => row.options.id === 'session-log-download'),
+    ) as SessionLogDownloadDialogInjected
+    face.confirm(SID, 'full')
+    await vi.waitFor(() => {
       expect(fetcher).toHaveBeenCalledOnce()
       expect(first.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]?.status).toBe('error')
     })
-    expect(second.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toBeUndefined()
 
     await first.fiber.dispose()
     await second.fiber.dispose()

@@ -383,4 +383,32 @@ describe('ensureProfile', () => {
       expect(existsSync(join(profileDirectory, '.pnpmfile.cjs'))).toBe(false)
     })
   })
+
+  it('aligns the distribution-owned pins on both the fresh and upgrade paths', () => {
+    const { root, distributionDirectory, profileDirectory } = distributionFixture()
+    const paths = {
+      home: join(root, 'home'),
+      profileName: 'plus',
+      omittedPackages: {},
+      profileDirectory,
+      distributionDirectory,
+    }
+    // The fresh path writes the launcher pin and the runtime range the distribution declares.
+    expect(ensureProfile(paths, undefined, [], true)).toBe(true)
+    const fresh = JSON.parse(readFileSync(join(profileDirectory, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    expect(fresh.dependencies['@sparkelf/dsh-plus']).toBe('0.2.9-alpha.174')
+    expect(fresh.dependencies['@deepseek-ai/dsh']).toBe('>=0.2.3-alpha.4')
+    // An older profile carries a stale launcher pin, no runtime range, and a workspace extra.
+    writeFileSync(join(profileDirectory, 'package.json'), JSON.stringify({
+      ...fresh,
+      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.100', 'user-extra': '1.0.0' },
+    }, null, 2) + '\n')
+    expect(ensureProfile(paths, undefined, [], true)).toBe(false)
+    const upgraded = JSON.parse(readFileSync(join(profileDirectory, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    expect(upgraded.dependencies).toEqual({ ...fresh.dependencies, 'user-extra': '1.0.0' })
+  })
 })

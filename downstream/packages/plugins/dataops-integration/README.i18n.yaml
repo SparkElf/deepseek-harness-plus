@@ -4,7 +4,7 @@
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/dataops-integration/README.md
 /sparkelf-dsh-dataops-integration:
   en: e5603300fb21da4b
-  zh: 4f85ce7872e58671
+  zh: dc02eca1359ed95e
 /sparkelf-dsh-dataops-integration/user-journey:
   en: 070956b1e5a61676
   zh: e1936fabe2f89748

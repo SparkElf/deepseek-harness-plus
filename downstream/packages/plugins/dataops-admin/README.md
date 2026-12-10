@@ -1,35 +1,33 @@
 # @sparkelf/dsh-dataops-admin
 
-用万相数据中台后台 HTTP 接口做**账号与权限管理**。**形态是技能（`SKILL.md` + 一次性脚本），不是 DSH 工具。**
+English | [中文](README.zh.md)
 
-## 两个名字，别当成两个东西
+**Account and permission management** through the Wanxiang data platform's backend HTTP interfaces. **The form is a skill (`SKILL.md` + one-shot scripts), not a DSH tool.**
 
-| 场合 | 名字 |
+## Two names, not two things
+
+| Context | Name |
 | --- | --- |
-| 包名 / 目录 / 注册表标识 / 文件名 | `dataops-admin`、`@sparkelf/dsh-dataops-admin` |
-| **技能中心里用户看到的名字** | **万相数据AI中台管理** |
+| Package name / directory / registry id / file name | `dataops-admin`, `@sparkelf/dsh-dataops-admin` |
+| **The name users see in the skill center** | **万相数据AI中台管理** |
 
-- `dataops-admin` 是**内部标识**：目录名、`package.json` 的 `name`、`SKILL.md` frontmatter 的
-  `name:`、注册表里的 provider 名、脚本文件名。**这些都不能改成中文**——目录名要匹配
-  `^[a-z0-9]+(?:-[a-z0-9]+)*$`，不匹配的目录技能中心会**静默跳过**。
-- `万相数据AI中台管理` 是**展示名**，写在 `i18n/zh.json` 的 `title` 里。技能中心读的是
-  这个文件（`readSkillTranslation()` 读 `SKILL.md` 同级的 `i18n/zh.json`），**不是** frontmatter。
+- `dataops-admin` is the **internal identifier**: directory name, `package.json` `name`, `SKILL.md` frontmatter `name:`, the provider name in the registry, script file names. **None of these can be changed to Chinese** — the directory name must match `^[a-z0-9]+(?:-[a-z0-9]+)*$`; the skill center **silently skips** non-matching directories.
+- `万相数据AI中台管理` is the **display name**, written in `i18n/zh.json`'s `title`. The skill center reads this file (`readSkillTranslation()` reads `i18n/zh.json` beside `SKILL.md`), **not** the frontmatter.
 
-**所以改名只改 `i18n/zh.json`，不要动目录名和 `name:`。** 改了目录名会让技能从列表里消失，
-而且不报错。
+**So renaming only changes `i18n/zh.json`; do not touch the directory name or `name:`.** Changing the directory name makes the skill disappear from the list, without an error.
 
-## 为什么是技能而不是工具
+## Why a skill, not a tool
 
-一次管理操作是「登录 → 调一个接口 → 退出」的固定序列。做成 DSH 工具意味着：
+One management operation is the fixed sequence "log in → call one interface → log out". Making it a DSH tool would mean:
 
-- token 必须在多次调用之间存活，工具得自己管会话状态；
-- token 会进入模型上下文，等于把凭据暴露给对话记录。
+- the token must survive across multiple calls, so the tool manages session state itself;
+- the token enters model context, equivalent to exposing credentials to the conversation record.
 
-而一次性脚本可以在一个进程里完成登录、动作、退出，**凭据只在那个进程的内存里存在**，结束即消失。技能文档负责告诉 AI 何时调用、怎么调用、边界在哪。
+A one-shot script completes login, action, and logout in one process; **credentials exist only in that process's memory** and vanish on exit. The skill document tells the AI when to call, how to call, and where the boundaries are.
 
-另一个理由：用户需求是"把账号密码交给 AI"。工具的参数会被完整记录进会话日志，脚本则可以从**环境变量**读取——密码不必出现在任何被记录的字段里。
+Another reason: the user need is "hand the account password to AI". A tool's arguments are fully recorded in the session log, while a script can read from **environment variables** — the password need not appear in any recorded field.
 
-## 内容
+## Contents
 
 ```
 SKILL.md                     给 AI 的操作说明（触发时机、动作、权限边界、失败处理）
@@ -40,7 +38,7 @@ scripts/lib/redact.mjs       密码/令牌脱敏（纯函数）
 tests/                       56 条单测，全部不打网络
 ```
 
-## 使用
+## Usage
 
 ```bash
 DATAOPS_ADMIN_USER='admin' \
@@ -48,25 +46,24 @@ DATAOPS_ADMIN_PASSWORD="$DATAOPS_ADMIN_PASSWORD" \
   node scripts/dataops-admin.mjs list-users --base-url http://127.0.0.1:3101
 ```
 
-先跑 `--dry-run` 看请求；写操作加 `--yes` 才执行。详见 `SKILL.md`。
+Run `--dry-run` first to see the request; write operations execute only with `--yes`. Details in `SKILL.md`.
 
-## 后端接口出处（都抄自 controller，未猜）
+## Backend interface sources (all copied from controllers, not guessed)
 
-| 动作 | 请求 | 权限 |
+| Action | Request | Permission |
 | --- | --- | --- |
-| 登录 | `POST /api/auth/login` `{account,password}` → `{accessToken,user}` | 匿名 |
-| 列用户 | `GET /api/system/users` | `system:user:read` |
-| 列角色 | `GET /api/system/roles` | `system:role:read` |
-| 建账号 | `POST /api/system/users` | `system:user:create` **+** `system:role:update` |
-| 改角色 | `PATCH /api/system/users/:id` `{roleCodes}` | `system:user:update` **+** `system:role:update` |
-| 重置密码 | `POST /api/system/users/:id/password/reset` `{updatedAt,password}` | `system:user:update` |
+| Login | `POST /api/auth/login` `{account,password}` → `{accessToken,user}` | anonymous |
+| List users | `GET /api/system/users` | `system:user:read` |
+| List roles | `GET /api/system/roles` | `system:role:read` |
+| Create account | `POST /api/system/users` | `system:user:create` **+** `system:role:update` |
+| Change roles | `PATCH /api/system/users/:id` `{roleCodes}` | `system:user:update` **+** `system:role:update` |
+| Reset password | `POST /api/system/users/:id/password/reset` `{updatedAt,password}` | `system:user:update` |
 
-来源：`src/main.ts:51`（`setGlobalPrefix('api')`）、`src/auth/auth.controller.ts:116`、
-`src/system/users/users.controller.ts:24-97`、`src/system/roles/roles.controller.ts:19-40`。
+Sources: `src/main.ts:51` (`setGlobalPrefix('api')`), `src/auth/auth.controller.ts:116`, `src/system/users/users.controller.ts:24-97`, `src/system/roles/roles.controller.ts:19-40`.
 
-## 安装 / 部署
+## Install / deploy
 
-与 `@sparkelf/dsh-knowledge-base` 走同一条 tarball → profile 的路：
+The same tarball → profile path as `@sparkelf/dsh-knowledge-base`:
 
 ```bash
 # 1) 打包
@@ -82,16 +79,13 @@ install-local-plugins.sh /workspace/.dataops/dsh/profiles/dataops-web \
 dataops-dsh-service stop; sleep 3; dataops-dsh-service start
 ```
 
-### ⚠️ 裸装不够：本包没有 Host 半边，技能不会被自动发现
+### ⚠️ Bare install is not enough: this package has no Host half, so the skill is not auto-discovered
 
-**这是本包与 knowledge-base / genui 的关键差别，部署前必须读。**
+**This is the key difference from knowledge-base / genui; read before deploying.**
 
-DSH 的技能发现走 `skill-filesystem` 的**扫描根**（`packages/skill/skill-filesystem/src/index.ts`
-的 `roots()`）：只扫项目根的 `.dsh/skills`、`.agents/skills`、`$DSH_HOME/skills`、
-`$AGENTS_HOME/skills`，以及 `$DSH_BUNDLED_SKILL_DIR`。**`node_modules` 不在扫描根里**——
-把包 `npm pack` 装进 profile，`SKILL.md` 不会自动出现在技能目录中。
+DSH skill discovery uses `skill-filesystem`'s **scan roots** (`roots()` in `packages/skill/skill-filesystem/src/index.ts`): it scans only the project root's `.dsh/skills`, `.agents/skills`, `$DSH_HOME/skills`, `$AGENTS_HOME/skills`, and `$DSH_BUNDLED_SKILL_DIR`. **`node_modules` is not a scan root** — `npm pack`-installing the package into a profile does not make `SKILL.md` appear in the skill catalog automatically.
 
-knowledge-base 和 genui 之所以能用，是因为它们各自有 **Host 半边代码显式注册 provider**：
+knowledge-base and genui work because each has **Host-half code that explicitly registers a provider**:
 
 ```ts
 // knowledge-base/src/index.ts:4538
@@ -100,46 +94,31 @@ hostWithInject.inject(['skills'], (scoped) => {
 })
 ```
 
-本包目前**只有 `SKILL.md` + 脚本，没有 Host 半边**，所以它不会被自动发现。
-`ls` 能看到文件，但 AI 的技能够不着它。
+This package currently has **only `SKILL.md` + scripts, no Host half**, so it is not auto-discovered. `ls` shows the files, but the AI's skills cannot reach it.
 
-**两条落地路径，二选一（我还未实施，需要确认后再动）：**
+**Two landing paths, choose one (not yet implemented; confirm before acting):**
 
-1. **补一个最小 Host 半边**（与 knowledge-base 同构）：`src/index.ts` 用
-   `registerProvider` 把 `SKILL.md` 注册进技能注册表，`cordis.patch.yml` 挂进
-   `profile.bundles`。好处是随包走、重建不丢；代价是要加 tsdown 构建。
-2. **不进包，直接落到扫描根**：把 `SKILL.md` 放到 `$DSH_HOME/skills/dataops-admin/`
-   （并让 `scripts/` 同目录可达）。
-   **本部署里 `$DSH_HOME` 的实际值是 `/workspace/.dataops/dsh`**——它由
-   `dataops-dsh-service` 的 `resolve_dsh_home()` 决定：没设 `DATAOPS_DSH_HOME` 时取
-   `<workspace>/.dataops/dsh`，所以扫描根是 `/workspace/.dataops/dsh/skills/`。
-   好处是零代码；代价是**重建镜像会丢**（同下文），且需要写进模板才能持久。
+1. **Add a minimal Host half** (isomorphic to knowledge-base): `src/index.ts` uses `registerProvider` to register `SKILL.md` into the skill registry, and `cordis.patch.yml` mounts it into `profile.bundles`. The benefit is it ships with the package and survives rebuilds; the cost is adding a tsdown build.
+2. **Not in the package; land directly in a scan root**: put `SKILL.md` at `$DSH_HOME/skills/dataops-admin/` (with `scripts/` reachable in the same directory). **In this deployment `$DSH_HOME`'s actual value is `/workspace/.dataops/dsh`** — decided by `dataops-dsh-service`'s `resolve_dsh_home()`: when `DATAOPS_DSH_HOME` is unset it takes `<workspace>/.dataops/dsh`, so the scan root is `/workspace/.dataops/dsh/skills/`. The benefit is zero code; the cost is **it is lost on image rebuild** (see below), and it must be written into the template to persist.
 
-**在实施其中一条之前，本包"装上了"不等于"AI 能用"。** 下面的自检只证明文件在，
-不证明技能已注册——注册状态下应该能在技能目录里看到 `dataops-admin`。
+**Until one of these is implemented, "installed" does not mean "AI can use it".** The self-check below only proves the files exist, not that the skill is registered — when registered, `dataops-admin` should be visible in the skill catalog.
 
-### ⚠️ 重建镜像会丢，必须同时进模板
+### ⚠️ Lost on image rebuild; must also enter the template
 
-`dataops-dsh-service` 的 `prepare_profile()` 在模板 `version+digest` 与 profile 不一致时，
-会**删掉整个 profile 目录重建**，只保留 `cordis.patch.yml`。所以只有"装进 profile"是不够的：
+`dataops-dsh-service`'s `prepare_profile()` **deletes and rebuilds the entire profile directory** when the template `version+digest` differs from the profile, keeping only `cordis.patch.yml`. So "install into the profile" alone is not enough:
 
-- 把 tarball 放进 **`/opt/dataops-dsh-profile-template/.dataops-extra-plugins/`** 并在模板
-  `package.json` 里声明 `file:` 依赖；或
-- 通过镜像构建的 `--build-context extra-plugins=<dir>` 上下文，让
-  `finalize-extra-plugins.mjs` 把它变成随树走的 `file:` 依赖。
+- Put the tarball in **`/opt/dataops-dsh-profile-template/.dataops-extra-plugins/`** and declare a `file:` dependency in the template `package.json`; or
+- Through the image build's `--build-context extra-plugins=<dir>` context, let `finalize-extra-plugins.mjs` turn it into a `file:` dependency that travels with the tree.
 
-**这是 knowledge-base 踩过的坑**：只 `docker cp` 进 profile，重建镜像后就消失了。
+**This is the pit knowledge-base stepped in**: only `docker cp` into the profile, and it disappears after an image rebuild.
 
-### ⚠️ 这个包装"成功"了也可能没生效，必须自己确认
+### ⚠️ A "successful" install may still not take effect; verify yourself
 
-本包是 **skill-only**（没有 client bundle、没有 `dsh.bundle`/`dsh.client` 声明，也不在
-`profile.bundles` 里），因此 `/root/projects/dataops/infra/docker-workspace/align-substituted-profile.mjs`
-的 `REQUIRED_BUNDLES` **不会校验它**——那个清单只校验有 bundle 行的包。
+This package is **skill-only** (no client bundle, no `dsh.bundle`/`dsh.client` declaration, not in `profile.bundles`), so `REQUIRED_BUNDLES` in `/root/projects/dataops/infra/docker-workspace/align-substituted-profile.mjs` **does not validate it** — that list only validates packages with a bundle row.
 
-**代价是：它没装上、或装错了目录，不会有任何报错，也不会有人在启动日志里发现。**
-knowledge-base 少了 client bundle 页面会白/会报错，这个包少了就只是"AI 突然不会用"。
+**The cost: if it is not installed, or installed into the wrong directory, there is no error and no one notices in the startup log.** knowledge-base missing its client bundle makes the page blank/error; this package missing just means "AI suddenly cannot use it".
 
-装完照这个顺序确认（**三层，缺一层都不算装好**）：
+After install, confirm in this order (**three layers; missing any one is not installed**):
 
 ```bash
 PROFILE=/workspace/.dataops/dsh/profiles/dataops-web
@@ -158,33 +137,28 @@ node "$PKG/scripts/dataops-admin.mjs" --help
 ls -l "${DATAOPS_DSH_HOME:-/workspace/.dataops/dsh}/skills/dataops-admin/SKILL.md" 2>/dev/null
 ```
 
-**第 3 层是重点。** 前两层过了只证明"文件拷贝成功"，不证明"AI 够得着"。
+**Layer 3 is the point.** Passing the first two only proves "files copied successfully", not "AI can reach it".
 
-模板那份同样要确认（重建镜像时用的是它，不是运行中的 profile）：
+Confirm the template copy too (the image rebuild uses it, not the running profile):
 
 ```bash
 ls -l /opt/dataops-dsh-profile-template/node_modules/@sparkelf/dsh-dataops-admin/SKILL.md
 ```
 
-**建议把这两段加进部署脚本的收尾检查**，否则它会是那种
-"装了三个月，其实一直没生效，直到有人问为什么 AI 不会管账号"的问题。
+**Recommend adding these two checks to the deploy script's closeout**, otherwise it becomes the kind of problem "installed for three months, never actually effective, until someone asks why AI cannot manage accounts".
 
-### 需要同步改的脚本
+### Scripts to change in sync
 
-若走仓库脚本部署（**仅当选了上面的路径 1、包进了 `profile.bundles` 时**）：
+If deploying via the repo scripts (**only when path 1 above is chosen and the package enters `profile.bundles`**):
 
-- `/root/projects/dataops/infra/docker-workspace/workspace-dev.sh`
-  → 两处（第 121、128 行）的 `for PKG in dsh-better-sidebar @sparkelf/dsh-knowledge-base;`
-  循环，末尾加 `@sparkelf/dsh-dataops-admin`
+- `/root/projects/dataops/infra/docker-workspace/workspace-dev.sh` → the `for PKG in dsh-better-sidebar @sparkelf/dsh-knowledge-base;` loops at two places (lines 121, 128), append `@sparkelf/dsh-dataops-admin` at the end
 
-`align-substituted-profile.mjs` 的 `REQUIRED_BUNDLES` **不需要加**：该清单只要求
-"装了就必须有 bundle 行"的包，而本包当前没有 bundle 行。**如果按路径 1 补了 Host 半边
-+ `cordis.patch.yml`，那时才应该加进 `REQUIRED_BUNDLES`**，否则 bundle 行丢了没人发现。
+`align-substituted-profile.mjs`'s `REQUIRED_BUNDLES` **does not need adding**: that list only requires packages that "must have a bundle row if installed", and this package currently has no bundle row. **If path 1 adds the Host half + `cordis.patch.yml`, then it should be added to `REQUIRED_BUNDLES`**, otherwise a lost bundle row goes unnoticed.
 
-## 测试
+## Tests
 
 ```bash
 npx vitest run packages/dataops-admin    # 56 passed
 ```
 
-核心逻辑（请求构造、登录判定、超管门禁、脱敏）都是纯函数，测试不打网络。
+The core logic (request construction, login determination, superadmin gate, redaction) is all pure functions; tests make no network calls.

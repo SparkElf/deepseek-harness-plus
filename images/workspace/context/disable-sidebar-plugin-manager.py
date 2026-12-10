@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Disable the sidebar「插件」entry at image-build time.
+"""Keep the sidebar「插件」entry enabled at image-build time.
 
 The entry belongs to the official `ui-plugin-manager` row inserted by
-`@deepseek-ai/dsh-web-app`. DataOps does not ship a plugin install surface, so the
-row must be disabled. The runtime `--patch` overlay can do it, but that overlay is
-baked into a prebuilt `runtime-files` image layer; a build that does not carry the
-row would silently bring「插件」back. Writing the disable row into the profile's own
-`cordis.patch.yml` puts the decision in the profile the image ships.
+`@deepseek-ai/dsh-web-app`. Since 2026-11-30 the workspace exposes the plugin page
+so the Connectors tab is reachable (user-requested); the host half stays gated on
+profileContext, so a standalone profile still shows no install surface. The
+runtime `--patch` overlay is baked into a prebuilt `runtime-files` image layer; a
+build that does not carry the row would silently drop「插件」. Writing the enable
+row into the profile's own `cordis.patch.yml` puts the decision in the profile the
+image ships.
 
 Guards, in the order they run:
 1. the bundle must still declare `- id: ui-plugin-manager` (otherwise the preset
    rename makes this script meaningless), and a mismatch prints every id found;
 2. the profile patch gets exactly one top-level `- id: ui-plugin-manager` row with
-   `disabled: true` (created, appended, or normalized);
-3. `dsh --dump-config` must show the composed row with `disabled: true`, otherwise
+   `disabled: false` (created, appended, or normalized);
+3. `dsh --dump-config` must show the composed row with `disabled: false`, otherwise
    the build fails instead of shipping a sidebar entry nobody verified.
 
 Idempotent: a profile that already satisfies the row is reported and left alone.
@@ -30,11 +32,11 @@ ROW_ID = "ui-plugin-manager"
 BUNDLE = "@deepseek-ai/dsh-web-app"
 PATCH_FILE = "cordis.patch.yml"
 BLOCK = (
-    "\n# DataOps does not ship a plugin install surface. This is the official sidebar panel and\n"
-    "# plugin management page; the host half is already disabled in a standalone profile, so the\n"
-    "# client row would render a page whose actions cannot work.\n"
+    "\n# The workspace exposes the plugin page so the Connectors tab is reachable (2026-11-30).\n"
+    "# The host half stays gated on profileContext, so a standalone profile still shows no\n"
+    "# install surface.\n"
     "- id: ui-plugin-manager\n"
-    "  disabled: true\n"
+    "  disabled: false\n"
 )
 
 
@@ -68,15 +70,15 @@ def ensure_row(text: str) -> tuple[str, str]:
     start, end = target
     for index in range(start + 1, end):
         if re.match(r"^\s+disabled:\s*\S+", lines[index]):
-            if lines[index].strip() == "disabled: true":
-                return text, "already disabled"
-            lines[index] = "  disabled: true"
-            return "\n".join(lines) + "\n", "normalized disabled"
-    lines.insert(start + 1, "  disabled: true")
-    return "\n".join(lines) + "\n", "inserted disabled"
+            if lines[index].strip() == "disabled: false":
+                return text, "already enabled"
+            lines[index] = "  disabled: false"
+            return "\n".join(lines) + "\n", "normalized enabled"
+    lines.insert(start + 1, "  disabled: false")
+    return "\n".join(lines) + "\n", "inserted enabled"
 
 
-def composed_disabled(node: str, home: pathlib.Path, profile: str) -> tuple[bool, str]:
+def composed_enabled(node: str, home: pathlib.Path, profile: str) -> tuple[bool, str]:
     command = [node, str(home / "profiles" / profile / "node_modules" / "@deepseek-ai" / "dsh" / "lib" / "bin.js"),
                "--dump-config", "--profile", profile]
     environment = dict(os.environ)
@@ -92,9 +94,9 @@ def composed_disabled(node: str, home: pathlib.Path, profile: str) -> tuple[bool
             for follower in lines[index + 1:index + 14]:
                 if re.match(r"^-\s+id:\s*", follower):
                     break
-                if follower.strip() == "disabled: true":
+                if follower.strip() == "disabled: false":
                     return True, "\n".join(lines[index:index + 4])
-    return False, f"dump-config exit={result.returncode}; no composed '{ROW_ID}' row with disabled: true\n" + output[-2000:]
+    return False, f"dump-config exit={result.returncode}; no composed '{ROW_ID}' row with disabled: false\n" + output[-2000:]
 
 
 def main() -> int:
@@ -127,9 +129,9 @@ def main() -> int:
     print(f"disable-sidebar-plugin-manager: {PATCH_FILE}: {status}")
 
     node = os.environ.get("DSH_NODE") or "node"
-    verified, detail = composed_disabled(node, home, profile)
+    verified, detail = composed_enabled(node, home, profile)
     if not verified:
-        return fail("composed configuration does not disable the row\n" + detail)
+        return fail("composed configuration does not enable the row\n" + detail)
     print("disable-sidebar-plugin-manager: dump-config confirms")
     print(detail)
     return 0

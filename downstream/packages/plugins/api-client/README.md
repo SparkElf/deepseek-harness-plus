@@ -1,5 +1,7 @@
 # @sparkelf/dsh-api-client
 
+English | [中文](README.zh.md)
+
 An Apifox-inspired official right-Sidebar API workbench for DeepSeek Harness 0.1.5 with compact SQL-Workbench-aligned typography, viewport-safe portal menus, custom searchable selects, request tabs, focused request editing, and a request/response split that adapts to the containing panel width.
 
 ## Current capabilities

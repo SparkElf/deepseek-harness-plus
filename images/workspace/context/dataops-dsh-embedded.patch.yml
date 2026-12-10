@@ -19,9 +19,10 @@
   config:
     baseUrl: !!js process.env.DATAOPS_AI_WORKSPACE_BACKEND_BASE_URL
     # The resource tab embeds a Vue page in an iframe, and that page is served by the DataOps web
-    # origin rather than by DSH itself. Without this the plugin falls back to the request origin
-    # (the workspace's own 3080), where `/embed/resources` does not exist and the tab renders blank.
-    webBaseUrl: !!js process.env.DATAOPS_PUBLIC_APP_ORIGIN
+    # origin rather than by DSH itself. Leave this empty so `resolveResourceTabConfig` uses the
+    # forwarded browser origin; the SDK gateway preserves `x-forwarded-host`/`x-forwarded-proto`
+    # while rewriting `Host` to the loopback DSH authority.
+    webBaseUrl: ''
     serverName: dataops
     credentialRef: DATAOPS_ACCESS_TOKEN
     # Which settings the「发布默认配置」button copies to other workspaces, beside the models. A new
@@ -172,9 +173,10 @@
   config:
     mediaLimit: 268435456
 
-# DataOps does not ship a plugin install/uninstall surface. `ui-plugin-manager` is the official
-# client half that registers the sidebar「插件」panel and the plugin management page; the host half
-# (`plugin-manager`) is already disabled in a standalone profile, so leaving this row mounted shows
-# a page whose actions cannot work. Disabling the client row removes the entry from the sidebar.
+# `ui-plugin-manager` is the official client half that registers the sidebar「插件」panel and the
+# plugin management page; the Connectors tab lives on that page. The row was disabled while DataOps
+# shipped no plugin install surface; since 2026-11-30 the workspace exposes the page so connectors
+# can be viewed and connected (user-requested). The host half stays gated on profileContext, so a
+# standalone profile still shows no install surface.
 - id: ui-plugin-manager
-  disabled: true
+  disabled: false

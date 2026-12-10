@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sauvegarde et restauration",
+    "description": "Exporte de manière authentifiée et restaure avec validation les données utilisateur sur fichiers, en trois portées : tout, configuration seule ou sessions seules, avec progression dans le navigateur."
+  }
+}

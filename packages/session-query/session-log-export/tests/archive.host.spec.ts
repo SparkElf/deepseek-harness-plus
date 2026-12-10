@@ -13,6 +13,9 @@ import { Context } from '@deepseek-ai/cordis'
 import { unzipSync, strFromU8 } from 'fflate'
 import { AttachmentError } from '@deepseek-ai/dsh-attachment'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
+import { createAssistantMessage, createToolResultMessage, createUserMessage, type ContentBlock, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionEvent, SessionHeader, SessionId, ToolResultMessage, UserMessage } from '@deepseek-ai/dsh-session'
 import type { SessionLineageNode } from '@deepseek-ai/dsh-session-query'
 import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
@@ -1138,5 +1141,200 @@ describe('session.export download endpoint', () => {
     )
     expect(response.status).toBe(500)
     expect(await response.text()).toContain('attachments')
+  })
+})
+
+describe('brief export mode', () => {
+  const userTextEvent: SessionEvent = {
+    type: 'user/message', seq: SessionSeq(1), time: 1000, surfaceOp: 'append',
+    data: createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }),
+  }
+
+  /** One assistant/message whose settled blocks and embedded stream carry reasoning and tool calls. */
+  function assistantEvent(blocks: readonly ContentBlock[], seq = SessionSeq(2)): SessionEvent {
+    return {
+      type: 'assistant/message', seq, time: 1001, surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: createAssistantMessage({ content: blocks, source: { provider: 'mock', model: 'mock' } }),
+        stream: [
+          { type: 'reasoning-chunks', time0: 0, index: 0, dt: [1], texts: ['hidden reasoning'] },
+          { type: 'tool-call-chunks', time0: 1, index: 1, dt: [1], id: brandString<ToolCallId>('call-1'), name: 'bash', args: ['{"command":"ls"}'] },
+        ],
+      },
+    }
+  }
+
+  const toolCallEvent: SessionEvent = {
+    type: 'tool/call', seq: SessionSeq(3), time: 1002,
+    data: { turn: 1, step: 1, callId: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{"command":"ls"}' },
+  }
+
+  const toolResultEvent: SessionEvent = {
+    type: 'tool/result', seq: SessionSeq(4), time: 1003, surfaceOp: 'append',
+    data: {
+      turn: 1, step: 1,
+      message: createToolResultMessage({ callId: brandString<ToolCallId>('call-1'), content: [{ type: 'text', text: 'file list' }], isError: false }),
+    },
+  }
+
+  const mixedEvents: readonly SessionEvent[] = [
+    turnStart,
+    userTextEvent,
+    assistantEvent([
+      { type: 'reasoning', text: 'hidden reasoning' },
+      { type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{"command":"ls"}' },
+      { type: 'text', text: 'visible reply' },
+    ]),
+    toolCallEvent,
+    toolResultEvent,
+    assistantEvent([{ type: 'tool-call', id: brandString<ToolCallId>('call-2'), name: 'bash', arguments: '{}' }], SessionSeq(5)),
+    { type: 'turn/end', seq: SessionSeq(6), time: 1004, data: { turn: 1, reason: { kind: 'completed' } } },
+  ]
+
+  /** The canonical header line the full export writes for the fixture root log. */
+  const rootHeaderLine = JSON.stringify({
+    type: 'session', version: SESSION_FORMAT_VERSION, id: sid('session-root'), createdAt: 1000,
+    cwd: '/proj', isSeeded: false, delegationDepth: 0,
+  })
+
+  it('keeps the header unchanged, adds one exportMode marker line, and filters to user and assistant text', () => {
+    const stored = log('session-root', undefined, mixedEvents)
+    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
+    const lines = text.split('\n')
+    expect(lines[0]).toBe(rootHeaderLine)
+    expect(lines[1]).toBe('{"exportMode":"brief"}')
+    const events = lines.slice(2).filter(line => line !== '').map(line => JSON.parse(line) as { type: string })
+    expect(events.map(event => event.type)).toEqual(['user/message', 'assistant/message'])
+    expect(text).not.toContain('reasoning')
+    expect(text).not.toContain('tool-call')
+    expect(text).not.toContain('tool/call')
+    expect(text).not.toContain('tool/result')
+    expect(text).not.toContain('hidden reasoning')
+    expect(text).not.toContain('turn/start')
+    expect(text.endsWith('\n')).toBe(true)
+  })
+
+  it('keeps the settled assistant text, empties the provider stream, and preserves the surface marker', () => {
+    const stored = log('session-root', undefined, mixedEvents)
+    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
+    const assistant = text.split('\n').slice(2).filter(line => line !== '').map(line => JSON.parse(line) as {
+      type: string
+      surfaceOp?: string
+      data?: { message?: { content?: unknown[] }; stream?: unknown[] }
+    }).find(event => event.type === 'assistant/message')
+    expect(assistant?.data?.message?.content).toEqual([{ type: 'text', text: 'visible reply' }])
+    expect(assistant?.data?.stream).toEqual([])
+    expect(assistant?.surfaceOp).toBe('append')
+  })
+
+  it('keeps full and omitted modes byte-identical to the original serialization', () => {
+    const stored = log('session-root', undefined, mixedEvents)
+    expect(SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')).toBe(logText(stored))
+    expect(SessionLogExport.serializeSessionLog(stored.header, stored.events)).toBe(logText(stored))
+  })
+
+  it('drops assistant messages left without content and never mutates the input events', () => {
+    const events: readonly SessionEvent[] = [
+      assistantEvent([{ type: 'reasoning', text: 'only thinking' }]),
+      userTextEvent,
+      assistantEvent([]),
+    ]
+    const before = structuredClone(events)
+    expect(SessionLogExport.briefSessionEvents(events)).toEqual([userTextEvent])
+    expect(events).toEqual(before)
+  })
+
+  it('keeps user messages verbatim and assistant image and file references', () => {
+    const image: ContentBlock = { type: 'image', attachment: { attachmentId: brandString<AttachmentId>('assistant-img'), mediaType: 'image/png', bytes: 4, width: 2, height: 2 } }
+    const file: ContentBlock = { type: 'file', attachment: { attachmentId: brandString<AttachmentId>('assistant-file'), name: 'out.txt', bytes: 5 } }
+    const events: readonly SessionEvent[] = [
+      imageEvent('user-img'),
+      assistantEvent([image, file, { type: 'text', text: 'look' }]),
+    ]
+    const brief = SessionLogExport.briefSessionEvents(events)
+    expect(brief[0]).toBe(events[0])
+    const assistant = brief[1]
+    if (assistant?.type !== 'assistant/message') throw new Error('expected the assistant message to survive')
+    expect(assistant.data.message.content).toEqual([image, file, { type: 'text', text: 'look' }])
+    expect(assistant.data.stream).toEqual([])
+  })
+
+  it('filters root and descendant logs, marks each log, and keeps only referenced media', async () => {
+    const toolResultImage: SessionEvent = {
+      type: 'tool/result', seq: SessionSeq(5), time: 1004, surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('call-1'),
+          content: [{ type: 'image', attachment: { attachmentId: brandString<AttachmentId>('tool-img'), mediaType: 'image/png', bytes: 4, width: 2, height: 2 } }],
+          isError: false,
+        }),
+      },
+    }
+    const root = log('session-root', undefined, [
+      turnStart, userTextEvent, imageEvent('user-img'),
+      assistantEvent([{ type: 'reasoning', text: 'hidden reasoning' }, { type: 'text', text: 'visible reply' }]),
+      toolCallEvent, toolResultImage,
+    ])
+    const child = log('child-a', sid('session-root'), [
+      turnStart, userTextEvent,
+      assistantEvent([{ type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{}' }, { type: 'text', text: 'child reply' }]),
+      toolResultEvent,
+    ])
+    const api = await buildApi({ 'session-root': root, 'child-a': child }, [node('child-a')])
+    const response = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief'),
+    )
+    expect(response.status).toBe(200)
+    const files = unzipSync(await responseBytes(response))
+    expect(Object.keys(files)).toEqual([exportLogName, subagentLogName('child-a'), 'media/user-img.png'])
+    for (const name of [exportLogName, subagentLogName('child-a')]) {
+      const text = strFromU8(files[name] as Uint8Array)
+      const lines = text.split('\n')
+      expect(lines[1]).toBe('{"exportMode":"brief"}')
+      expect(text).not.toContain('reasoning')
+      expect(text).not.toContain('tool-call')
+      expect(text).not.toContain('tool/call')
+      expect(text).not.toContain('tool/result')
+      const events = lines.slice(2).filter(line => line !== '').map(line => JSON.parse(line) as { type: string })
+      expect(events.every(event => event.type === 'user/message' || event.type === 'assistant/message')).toBe(true)
+    }
+    expect(strFromU8(files[exportLogName] as Uint8Array)).toContain('visible reply')
+    expect(strFromU8(files[subagentLogName('child-a')] as Uint8Array)).toContain('child reply')
+    expect(files['media/user-img.png']).toEqual(storedImage('user-img').data)
+
+    const head = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief', { method: 'HEAD' }),
+    )
+    expect(head.status).toBe(200)
+    expect(head.body).toBeNull()
+  })
+
+  it('defaults an omitted mode to the unchanged full export', async () => {
+    const stored = log('session-root', undefined, mixedEvents)
+    const api = await buildApi({ 'session-root': stored })
+    const omitted = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true'),
+    )
+    const explicit = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=full'),
+    )
+    const omittedFiles = unzipSync(await responseBytes(omitted))
+    const explicitFiles = unzipSync(await responseBytes(explicit))
+    // ZIP entry timestamps embed the wall clock, so compare the unpacked artifact bytes.
+    expect(Object.keys(omittedFiles)).toEqual(Object.keys(explicitFiles))
+    expect(strFromU8(omittedFiles[exportLogName] as Uint8Array)).toBe(logText(stored))
+    expect(strFromU8(explicitFiles[exportLogName] as Uint8Array)).toBe(logText(stored))
+  })
+
+  it('answers 400 for a mode value other than full or brief', async () => {
+    const api = await buildApi({ 'session-root': log('session-root') })
+    for (const mode of ['BRIEF', 'partial', '']) {
+      const response = await toFetchHandler(api).fetch(
+        new Request(`http://host/api/session.export?sessionId=session-root&mode=${mode}`),
+      )
+      expect(response.status).toBe(400)
+    }
   })
 })

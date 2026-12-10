@@ -163,3 +163,9 @@ for (const provider of createSkillProviders()) ctx.skills.registerProvider(() =>
 - **症状 B**：sections 写了绝对路径/`..` 段，工具组门控消失，加载技能就全量解锁。
 - **根因 B**：非法 sections 被 warn 后整体丢弃，退回整技能语义——不报错给你。
 - **修法**：键名 kebab-case；ref 技能相对；声明后实测「加载不解锁、读 ref 才解锁」。见 [structure.md](structure.md)。
+
+## 反例 8：陈旧构建发布（2026-12-10 实例）
+
+- **症状**：alpha.149 发布后部署侧技能只戴包级图标不戴技能 icon.svg；npm tarball lib/index.js grep readSkillIcon=0，而 master src 含它。
+- **根因**：双层——① rebase 合入他人 host 改动之前就 publish（以为 npm 版本号顺序满足即可，产物内容仍是旧的）；② rebase 后只重跑 tsdown 没重跑 tsc -b，无 prepack 包的 tsdown host entry 读陈旧 lib/types/index.js → 旧源码打进 bundle。
+- **修法**：发布链固定 rebase→tsc -b 刷新 lib/types→tsdown→node --check→产物关键符号 grep→tarball 清单核对→publish；prepublishOnly freshness gate 固化符号断言。bump 顺序协调只解决版本冲突，不解决产物新鲜度。

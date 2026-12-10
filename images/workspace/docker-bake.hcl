@@ -39,7 +39,9 @@ variable "DSH_PLUS_VERSION" {
 }
 
 variable "DSH_SOURCE_REVISION" {
-  default = "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
+  # Consolidated monorepo source base (tag plus253-source-base), equal to dshPlus.sourceBase.
+  # The shell build entries read that pin dynamically; this HCL default is the committed fallback.
+  default = "7112c9532ba8765db1985a0a85fbda1c2de7e0f7"
 }
 
 variable "DSH_SOURCE_REGISTRY" {

@@ -125,6 +125,15 @@
   gap: 0;
 }
 
+/* Touch rows reach the shared hit-target floor; the hover:none block below
+   keeps row actions visible without hover. */
+@media (pointer: coarse) {
+  .projectRow,
+  .sessionRow {
+    height: var(--dsw-touch-target-min);
+  }
+}
+
 .sessionRow .title {
   margin: 0 12px 0 var(--dsh-sidebar-label-gap);
 }

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP credential authentication",
+    "description": "Keeps official MCP client behavior and adds per-request credential-backed Bearer authentication for Streamable HTTP connections."
+  }
+}

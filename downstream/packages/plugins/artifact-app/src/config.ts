@@ -45,6 +45,8 @@ export interface Config {
   askShareRatePerMinute: number
   /** Expose the copilot ask tool through WebMCP registerTool; default off. */
   webMcpEnabled: boolean
+  /** Bundled style template used when a generation request names no style. */
+  defaultStyle: string
 }
 
 /** Schemastery parser for the artifact-app config. */
@@ -65,4 +67,5 @@ export const Config: z<Config> = z.object({
   askRatePerMinute: z.number().default(12),
   askShareRatePerMinute: z.number().default(6),
   webMcpEnabled: z.boolean().default(false),
+  defaultStyle: z.string().default('tech-blue'),
 })

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Búsqueda web mixta con respaldo",
+    "description": "Enruta cada búsqueda por un proveedor primario y uno de respaldo registrados; el respaldo atiende cuando el primario no está registrado, no está disponible o falla."
+  }
+}

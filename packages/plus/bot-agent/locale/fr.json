@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gestion des agents (bots)",
+    "description": "Ajoute une page Agents dans la barre latérale avec des entités de bot durables, un super assistant intégré, des préréglages d'agent par bot et l'avatar dans la ligne de session."
+  }
+}

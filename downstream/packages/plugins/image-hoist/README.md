@@ -1,27 +1,21 @@
 # dsh-image-hoist
 
-把工具结果里的图片搬到用户消息上，只对上游读不到 `function_call_output` 图片的路由生效。
+English | [中文](README.zh.md)
 
-## 为什么需要它
+Moves images from tool results onto user messages, only for routes whose upstream cannot read `function_call_output` images.
 
-有些 OpenAI 兼容上游**声称**支持图片输入，但没实现 Responses API 里
-`function_call_output.output` 的数组形式。图片以 data URL 到达工具结果后，会被**当成一段
-base64 文本计费**，而不是按图片计价。两个后果都比"直接报错"更糟：
+## Why it is needed
 
-1. **请求爆炸** —— 实测一张 502 KB PNG 在该路由上算出 **466,303** prompt tokens；
-   同样的字节挂到用户消息上只算 **991**。
-2. **模型根本没看到图** —— 它只能从 base64 字符里瞎猜。探针图 `7391`，
-   该路由答 `4217`，另一轮答 `7639`，都是看起来很合理的错误答案。
+Some OpenAI-compatible upstreams **claim** image input support but never implemented the array form of `function_call_output.output` in the Responses API. An image arriving in a tool result as a data URL is **billed as a stretch of base64 text** instead of priced as an image. Both consequences are worse than "a plain error":
 
-而且失败是静默的：上游把 400 包装成 `500 Upstream gateway error` 返回，
-`isContextWindowExceededError()` 认不出这句话，所以既不会触发上下文超限恢复，
-压缩也救不回来（压缩请求本身要发全部历史，同样被打回）。
+1. **Request explosion** — measured: one 502 KB PNG counts as **466,303** prompt tokens on that route; the same bytes attached to a user message count only **991**.
+2. **The model never sees the image** — it can only guess from base64 characters. The probe image reads `7391`; the route answered `4217`, and another round answered `7639` — plausible-looking wrong answers.
 
-## 它做什么
+And the failure is silent: the upstream wraps the 400 as `500 Upstream gateway error`, `isContextWindowExceededError()` does not recognize that sentence, so neither context-overflow recovery nor compaction can save it (the compaction request itself sends the full history and is rejected the same way).
 
-对配置里点名的路由，在**模型可见投影**里把图片从工具结果搬到最近的前置用户消息。
-**持久化日志不动**：图片仍然属于产出它的那个工具结果，所以 Web UI、导出、
-以及后来读这个会话的人看到的都还是原样。
+## What it does
+
+For the routes named in config, images move from tool results to the nearest preceding user message in the **model-visible projection**. **The durable log is untouched**: the image still belongs to the tool result that produced it, so the Web UI, exports, and anyone reading the session later still see the original.
 
 ```
 read_image → tool/result（含 ImageBlock）
@@ -31,33 +25,21 @@ read_image → tool/result（含 ImageBlock）
 下一次 llm/stream：deriveMessages() 与请求一致 → 官方不变量通过
 ```
 
-## 两条被实测纠正的机制
+## Two mechanisms corrected by measurement
 
-实现前我读过源码并跑了探针，两个"显然"的做法其实是错的：
+Before implementing I read the source and ran probes; two "obvious" approaches are actually wrong:
 
-- **不能把投影注册在 `tool/result` 上。** 标准 surface 事件挂了投影后会从 surface
-  节点列表里消失，工具结果整条从历史里掉出去。只有非 surface 事件能拥有
-  "改写其他消息"的投影，所以插件写的是自己的 `image/hoist` 行。
-- **不能在 `session/event` 里 append。** 那个回调发生在会话自己的 append 发布窗口内，
-  再 append 会抛 `session append cannot reenter`。所以搬运放在 `agent/pre-step`：
-  循环在每次 `step/start` 前、以及随后的请求之前都会 await 它，且它在任何 append 窗口之外。
+- **The projection cannot register on `tool/result`.** A standard surface event with a projection disappears from the surface node list, dropping the whole tool result from history. Only non-surface events may own a "rewrite other messages" projection, so the plugin writes its own `image/hoist` row.
+- **No append inside `session/event`.** That callback runs inside the session's own append publication window; appending again throws `session append cannot reenter`. So the move happens in `agent/pre-step`: the loop awaits it before every `step/start` and before the following request, and it sits outside any append window.
 
-## 两个来自真实会话的顺序事实
+## Two ordering facts from real sessions
 
-- **surface 是模型可见顺序，不是 seq 顺序。** 一次 compaction 替换或 system prompt
-  重写都会 splice 节点，列表可能长成 `931, 880, 469, …`。所以前后关系按**节点下标**判断，
-  绝不能比较 seq 数值。
-- **不是每个 `user/message` 都是用户的消息。** 目录每步注入 `time-context` 快照，
-  compaction 插入 checkpoint，两者都是 user 角色行，而且**最近的那个通常是注入**。
-  把图片挂到时钟行上会让它出现在 "Time sampled while preparing turn N" 下面，
-  并在下一步被搬走。只有 `source.kind === 'user'` 的行才是候选。
+- **The surface is model-visible order, not seq order.** A compaction replacement or system-prompt rewrite splices nodes; the list can look like `931, 880, 469, …`. Before/after relations are therefore judged by **node index**, never by comparing seq values.
+- **Not every `user/message` is a user message.** The directory injects a `time-context` snapshot each step, and compaction inserts checkpoints; both are user-role rows, and **the nearest one is usually an injection**. Attaching the image to the clock row would place it under "Time sampled while preparing turn N" and move it again next step. Only rows with `source.kind === 'user'` are candidates.
 
-当工具结果之前没有真实用户轮次时，图片属于**已被压缩替换掉的历史**，
-此时承载它的 checkpoint 是诚实的落点：它是那段历史的摘要，位置稳定，
-而且和 `time-context` 不同，它只写一次。跳过反而会把这些图片留在工具结果位置，
-而那正是本插件要消除的形态。
+When no real user turn precedes the tool result, the image belongs to **history already replaced by compaction**, and the checkpoint carrying that history is the honest landing spot: it summarizes that history, its position is stable, and unlike `time-context` it is written once. Skipping would instead leave those images in tool-result position — exactly the form this plugin exists to eliminate.
 
-## 配置
+## Configuration
 
 ```yaml
 - insert:
@@ -69,17 +51,16 @@ read_image → tool/result（含 ImageBlock）
         maxUserLookback: 200  # 向前搜索承载消息的节点上限
 ```
 
-**默认完全不改变行为**：不点名 provider 就只是注册投影（用于回放已记录的搬运），
-不做任何新的搬运。
+**The default changes no behavior at all**: with no provider named, the plugin only registers the projection (to replay already-recorded moves) and performs no new move.
 
-## 验证
+## Verification
 
 ```bash
 node test/projection.test.mjs        # 13 项折叠级检查，跑真实 foldSurface
 node test/dryrun-real-session.mjs    # 对真实失败会话 dry-run
 ```
 
-对真实失败会话（session-8303fedf，1445 事件）的 dry-run 结果：
+Dry-run results on the real failing session (session-8303fedf, 1445 events):
 
 ```
 before: {"user":1, "tool":8}   ← 8 张图卡在工具结果里
@@ -89,14 +70,14 @@ node identity preserved: true
 replay determinism on real data: true
 ```
 
-镜像端到端（独立 DSH_HOME + 3081 端口，不碰生产）：
+Mirror end-to-end (isolated DSH_HOME + port 3081, production untouched):
 
-| | 插件 | 模型回答 | 说明 |
+| | Plugin | Model answer | Note |
 |---|---|---|---|
-| 控制组 | 无 | **4217** | 错的数字，典型症状 |
-| 实验组 | 有 | **7391** | 正确读出探针图 |
+| Control | none | **4217** | wrong number, the typical symptom |
+| Experiment | present | **7391** | correctly reads the probe image |
 
-会话日志证明插件自动工作：
+The session log proves the plugin works automatically:
 
 ```
 seq18  read_image 调用
@@ -105,25 +86,14 @@ seq21  image/hoist {targets:[{targetSeq:19, userSeq:8}]}   ← 插件自动写�
 seq23  request/header（投影已生效）
 ```
 
-## 已知约束
+## Known constraints
 
-- **未挂载本插件时，`image/hoist` 行本身会被安全跳过**（事件带 `ignorable: true`，
-  `recoverable` 与 `strict` 两种读取模式均实测）。
-- **但「记录在该插件之下的 `image/offload`」会连带失效。** 这是一条实测出来的坑：
-  `image/offload` 按**投影后**的消息数图片下标，也就是「carrier 已经承载了 tool 图片」
-  的那个形态；不挂载本插件去折叠同一份日志，下标就解析不开，官方在
-  `offloadMessageImages` 里抛 `image/offload: image index 0 does not exist`，
-  整个会话从此读不出来。已在 `@sparkelf/dsh-patch-image-offload-hoist-replay` 里修掉：
-  日志中出现 hoist 行时，解析不到的位置改为跳过（没有 hoist 行的日志仍然是硬错误），
-  同时 `session-query` 的冷读改为按已挂载投影折叠。
-- **一条 carrier 会承载多张图片。** 两个用户轮次之间的每个带图工具结果都属于更早那轮，
-  所以投影必须按 carrier **累加**。折叠交给投影的是「本事件之前」的消息视图，
-  在那里重读 carrier 会把上一张图片覆盖掉 —— 旧版本因此静默丢弃过图片。
-- 上游兼容性无法探测。该缺陷是静默的，所以只能由**配置声明**哪些路由需要搬运。
-- 这是请求期投影，不改变上游实际计价方式。上游修好后，把 provider 从列表里移除即可。
+- **Without this plugin mounted, `image/hoist` rows themselves are safely skipped** (the event carries `ignorable: true`; both `recoverable` and `strict` read modes measured).
+- **But `image/offload` recorded under this plugin fails along with it.** This is a measured pit: `image/offload` indexes images by the **post-projection** message count — the form where "the carrier already holds the tool images"; folding the same log without this plugin cannot resolve the index, and the official code throws `image/offload: image index 0 does not exist` in `offloadMessageImages`, making the whole session unreadable from then on. Fixed in `@sparkelf/dsh-patch-image-offload-hoist-replay`: when hoist rows appear in the log, unresolvable positions are skipped (logs without hoist rows still hard-error), and `session-query` cold reads fold through the mounted projections.
+- **One carrier holds multiple images.** Every image-bearing tool result between two user turns belongs to the earlier turn, so the projection must **accumulate** per carrier. Folding hands the projection the message view "before this event"; re-reading the carrier there would overwrite the previous image — older versions silently dropped images this way.
+- Upstream compatibility cannot be probed. The defect is silent, so only **config declares** which routes need the move.
+- This is a request-time projection; it does not change how the upstream actually bills. Once the upstream is fixed, remove the provider from the list.
 
-## 交付机制
+## Delivery mechanism
 
-**我们自己的插件挂在已发布扩展点上** —— 不 fork `@earendil-works/pi-ai`，
-不改任何官方包，用公开的 `sessions.registerMessageProjection()` 与 `agent/pre-step`。
-投影的结构照着官方的同类实现 `@deepseek-ai/dsh-compaction-image-offload` 写。
+**Our own plugin hangs on published extension points** — no fork of `@earendil-works/pi-ai`, no official package modified, using the public `sessions.registerMessageProjection()` and `agent/pre-step`. The projection's structure follows the official sibling implementation `@deepseek-ai/dsh-compaction-image-offload`.

@@ -91,8 +91,32 @@ describe('Session log export Fetch route', () => {
       `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&includeDescendants=1`,
     ), connection.browserPeer)).status).toBe(400)
     expect((await shared.fetch(new Request(
+      `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&mode=partial`,
+    ), connection.browserPeer)).status).toBe(400)
+    expect((await shared.fetch(new Request(
       `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1`,
     ), connection.browserPeer)).status).toBe(500)
+    await dispose()
+  })
+
+  it('marks a brief export and keeps an explicit full export unmarked', async () => {
+    const { connection, dispose } = await mounted(true)
+    const shared = connection.createSharedFetchHandler('/api')
+    const brief = await shared.fetch(new Request(
+      `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&mode=brief`,
+    ), connection.browserPeer)
+    expect(brief.status).toBe(200)
+    const briefFiles = unzipSync(new Uint8Array(await brief.arrayBuffer()))
+    const briefLines = strFromU8(briefFiles[SESSION_LOG_FILENAME] as Uint8Array).split('\n')
+    expect(briefLines[0]).toContain('"id":"session-1"')
+    expect(briefLines[1]).toBe('{"exportMode":"brief"}')
+
+    const full = await shared.fetch(new Request(
+      `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&mode=full`,
+    ), connection.browserPeer)
+    expect(full.status).toBe(200)
+    const fullFiles = unzipSync(new Uint8Array(await full.arrayBuffer()))
+    expect(strFromU8(fullFiles[SESSION_LOG_FILENAME] as Uint8Array)).not.toContain('exportMode')
     await dispose()
   })
 

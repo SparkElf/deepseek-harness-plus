@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/image-hoist/README.md
+/dsh-image-hoist:
+  en: 5ea1a2185969e997
+  zh: a78c62ed98c0d31d
+/dsh-image-hoist/why-it-is-needed:
+  en: d83f146c3fe48d96
+  zh: 75d7c5db267391b0
+/dsh-image-hoist/what-it-does:
+  en: b5c27f93c8a7395c
+  zh: 01f045cfb58ed4c6
+/dsh-image-hoist/two-mechanisms-corrected-by-measurement:
+  en: 022a7a27316e683b
+  zh: 4d406215c3cffd21
+/dsh-image-hoist/two-ordering-facts-from-real-sessions:
+  en: 4386f079b333b128
+  zh: 90fbe16a74534a74
+/dsh-image-hoist/configuration:
+  en: 18e4ca6d650cc0f1
+  zh: c7f927bfaf7419bd
+/dsh-image-hoist/verification:
+  en: 1f27911b5f58e692
+  zh: a7878fde49886d77
+/dsh-image-hoist/known-constraints:
+  en: a3a388df015418ca
+  zh: df5111c51f32db1c
+/dsh-image-hoist/delivery-mechanism:
+  en: 4214bf2ee4cd716b
+  zh: eecf214e27446104

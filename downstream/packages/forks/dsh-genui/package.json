@@ -200,9 +200,9 @@
     "zustand": "5.0.15"
   },
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.json && tsdown && node scripts/check-client-externals.mjs",
+    "build": "node scripts/clean.mjs && tsc-compat -p tsconfig.json && tsdown && node scripts/check-client-externals.mjs",
     "test": "vitest run",
-    "check": "node scripts/clean.mjs && tsc -p tsconfig.json && vitest run && tsdown && node scripts/check-client-externals.mjs && node scripts/check-standalone.mjs && node scripts/check-map-assets.mjs",
+    "check": "node scripts/clean.mjs && tsc-compat -p tsconfig.json && vitest run && tsdown && node scripts/check-client-externals.mjs && node scripts/check-standalone.mjs && node scripts/check-map-assets.mjs",
     "check:host-api": "node scripts/check-host-api.mjs",
     "prepack": "node scripts/prepack.mjs"
   },

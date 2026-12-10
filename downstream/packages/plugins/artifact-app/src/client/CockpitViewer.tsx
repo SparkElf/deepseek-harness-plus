@@ -51,7 +51,8 @@ const frameStyle: CSSProperties = {
   minHeight: '520px',
   border: '0',
   display: 'block',
-  background: '#060a14',
+  // 底色交给正文文档自己的主题重置（深/浅），iframe 壳不再写死深色。
+  background: 'transparent',
 }
 
 /** How long a 401 waits for the parent to push a refreshed token before surfacing. */
@@ -100,6 +101,23 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
 
   useEffect(() => {
     if (config === null || token === null) return undefined
+    /**
+     * 读取 iframe 正文声明的主题（html 静态属性优先，其次 meta）。
+     * 运行时按 token 幂等接受首条 config，所以主题必须在配置里一次给对：
+     * 注入的 runtime 脚本位于 head 末尾，它开始监听时 meta 早已解析完成；
+     * 文档未加载时 postMessage 没有监听者，错发也不会被接受。
+     */
+    const declaredTheme = (): string | null => {
+      const doc = frameRef.current?.contentDocument
+      return doc?.documentElement?.getAttribute('data-artifact-theme')
+        ?? doc?.querySelector('meta[name="artifact-app-theme"]')?.getAttribute('content')
+        ?? null
+    }
+    const readDocumentTheme = (): 'dark' | 'light' => {
+      let declared: string | null = null
+      try { declared = declaredTheme() } catch (error) { /* iframe 跨源时 contentDocument 不可读；按深色兜底 */ }
+      return declared === 'light' ? 'light' : 'dark'
+    }
     /** 把引导配置推给 iframe；`hello`、`ready` 与 iframe 的 load 事件都会触发它。 */
     const sendConfig = (tokenOverride?: string): void => {
       const effectiveToken = tokenOverride ?? token
@@ -114,7 +132,7 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
           refreshIntervalSeconds: 300,
           keepConnection: false,
           locale: 'zh-CN',
-          theme: 'dark',
+          theme: readDocumentTheme(),
         },
       }, '*')
     }

@@ -25,7 +25,7 @@ import { AskHttpError, fetchArtifactHtml, readAskRequest, runAsk, type AskRateLi
 import type { Config } from './config.ts'
 import { bearerToken, readJsonBody, requestOrigin, writeJson } from './http.ts'
 import { ShareStore, shareStatus, type ShareDenyReason, type ShareRecord } from './shares.ts'
-import { assertCockpitHtml, cockpitCsp, injectCockpitRuntime, isHostedCockpit } from './templates.ts'
+import { assertCockpitHtml, cockpitCsp, cockpitDocumentTheme, injectCockpitRuntime, isHostedCockpit } from './templates.ts'
 
 /** Prefix of the browser-facing share viewer: `/<token>[/render|/gateway/…]`. */
 export const SHARE_VIEW_PATH = '/dsh-artifact-app/share'
@@ -420,6 +420,8 @@ export function registerShareRoutes(deps: ShareRouteDeps): void {
         + '<body><iframe id="cockpit-frame" src="' + escapeHtml(renderPath) + '" sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen" title="' + escapeHtml(app.name) + '"></iframe></body></html>')
       return
     }
+    // 正文声明的主题决定壳与运行时配置；未声明的存量驾驶舱保持深色。
+    const theme = cockpitDocumentTheme(published.html)
     const shellConfig = configJson({
       artifactId: record.cockpitId,
       token: dataToken,
@@ -427,8 +429,12 @@ export function registerShareRoutes(deps: ShareRouteDeps): void {
       refreshIntervalSeconds: app.refreshIntervalSeconds ?? 300,
       keepConnection: false,
       locale: 'zh-CN',
-      theme: 'dark',
+      theme,
     })
+    // 壳配色跟随正文声明的主题：浅色正文不再被深色壳包边。
+    const shell = theme === 'light'
+      ? { bg: '#f5f7fb', text: '#1f2937', bar: '#ffffff', border: 'rgba(16,24,40,.08)', badgeBg: 'rgba(37,99,235,.12)', badgeText: '#2563eb' }
+      : { bg: '#060a14', text: '#e6edf7', bar: '#0b101c', border: 'rgba(255,255,255,.08)', badgeBg: 'rgba(122,170,255,.16)', badgeText: '#7aaaff' }
     response.writeHead(200, {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',
@@ -437,11 +443,11 @@ export function registerShareRoutes(deps: ShareRouteDeps): void {
     })
     response.end('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
       + '<title>' + escapeHtml(app.name) + ' · 驾驶舱分享</title><style>'
-      + 'html,body{margin:0;height:100%;background:#060a14;color:#e6edf7;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}'
+      + 'html,body{margin:0;height:100%;background:' + shell.bg + ';color:' + shell.text + ';font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}'
       + 'body{display:flex;flex-direction:column}.bar{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;'
-      + 'border-bottom:1px solid rgba(255,255,255,.08);background:#0b101c}.name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-      + '.badge{flex:none;font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(122,170,255,.16);color:#7aaaff}'
-      + 'iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#060a14}</style></head>'
+      + 'border-bottom:1px solid ' + shell.border + ';background:' + shell.bar + '}.name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '.badge{flex:none;font-size:10px;padding:2px 8px;border-radius:999px;background:' + shell.badgeBg + ';color:' + shell.badgeText + '}'
+      + 'iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:' + shell.bg + '}</style></head>'
       + '<body><header class="bar"><span class="name">' + escapeHtml(app.name) + '</span><span class="badge">只读分享</span></header>'
       // allow-forms：驾驶舱正文可内嵌带登录表单的同源代理页（/bi-proxy/ BI 登录门）；
       // sandbox 标志会传播到嵌套 iframe，缺 allow-forms 时表单提交被浏览器拦死，
@@ -506,6 +512,7 @@ export function registerShareRoutes(deps: ShareRouteDeps): void {
     const withRuntime = injectCockpitRuntime(resolved, {
       runtimeJs: await deps.runtime(),
       ...(config.injectRuntime ? { echartsJs: await deps.echarts() } : {}),
+      theme: cockpitDocumentTheme(resolved),
     })
     response.writeHead(200, {
       'content-type': 'text/html; charset=utf-8',

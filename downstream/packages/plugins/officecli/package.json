@@ -62,7 +62,7 @@
     "plugins/officecli-pdf/**"
   ],
   "scripts": {
-    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown && chmod -R a+rX lib",
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown && chmod -R a+rX lib",
     "prepack": "pnpm run build",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
     "test": "vitest run tests"

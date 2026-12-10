@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP 凭据鉴权",
+    "description": "保留官方 MCP 客户端行为，并为 Streamable HTTP 连接增加每次请求前从凭据解析的 Bearer 鉴权。"
+  }
+}

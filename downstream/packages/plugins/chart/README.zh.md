@@ -10,11 +10,11 @@
 
 `render_chart` 接收：
 
-- `sourceResultRef`：恰好一个生成该图表的数据结果引用，仅作为来源引用。
+- `sourceResultRef`：恰好一个生成该图表的数据结果引用，仅作为 provenance。
 - `option`：完整、JSON 可序列化的 ECharts option；必须包含历史 replay 所需的数据。
 - `title`：可选的短图表标题。
 
-Host将完整option写入durable tool result。直接调用使用presentation metadata；Code Mode nested调用在`tool/code-dispatch.content`中追加chart-owned block，因为该日志内容不会回流模型。Web Client经同一校验器读取两种投影。历史replay、resume和fork因而不依赖仍然存活的DataOps resultRef；`sourceResultRef`只记录来源。
+Host 将完整 option 写入 durable tool result。直接调用使用 presentation metadata；Code Mode nested 调用在 `tool/code-dispatch.content` 中追加 chart-owned block，因为该日志内容不会回流模型。Web Client 经同一校验器读取两种投影。历史 replay、resume 和 fork 因而不依赖仍然存活的 DataOps resultRef；`sourceResultRef` 只记录来源。
 
 Web Client 为 `render_chart` 注册 keyed tool view，并负责 ECharts 初始化、`setOption`、容器 resize、Harness light/dark theme 切换和 disposal。正常结果只显示标题与交互图表，不显示 option JSON、resultRef、包名或 Host/Client 实现说明。加载、不可用和失败状态只显示必要的用户状态；底层渲染异常不会直接泄露到普通 UI。
 
@@ -37,7 +37,7 @@ Web Client 为 `render_chart` 注册 keyed tool view，并负责 ECharts 初始�
 仓库测试覆盖：
 
 - Host tool canonical result 与 durable presentation metadata
-- 空来源引用拒绝
+- 空 provenance 拒绝
 - Host real Loader composition
 - Client keyed view 注册与 lifecycle disposal
 - Client real Loader composition

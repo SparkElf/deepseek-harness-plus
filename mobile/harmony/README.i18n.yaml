@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write mobile/harmony/README.md
+/dsh-plus-harmonyos-thin-shell-m4:
+  en: 7e6e53893728764f
+  zh: 0c59b3b64ab6b2f7
+/dsh-plus-harmonyos-thin-shell-m4/build-requires-deveco-harmonyos-sdk:
+  en: f8087bc25d02e058
+  zh: 437e994dd2125daa
+/dsh-plus-harmonyos-thin-shell-m4/configuration-slots:
+  en: 65098bd940c9872f
+  zh: 4d1fddd7ef9e33a7
+/dsh-plus-harmonyos-thin-shell-m4/bridge:
+  en: 2b0f8b5a53fd1636
+  zh: dfbf358bee298085
+/dsh-plus-harmonyos-thin-shell-m4/pairing-and-permissions:
+  en: 363fc6456806eb4d
+  zh: 44fb9938f2465119
+/dsh-plus-harmonyos-thin-shell-m4/not-included-later-modules:
+  en: 176b6d12d97eb208
+  zh: 30aa971b1225dbed

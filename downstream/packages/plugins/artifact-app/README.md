@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-The DSH right-Sidebar entry for the DataOps cockpit (Artifact App): cockpit list, sandbox viewer, HTML file preview, template / component / cockpit model tools, external cockpit registry discovery with Host login (M1/M2), external share links, Ask the cockpit (Cockpit Copilot), and the `artifact-app-authoring` skill.
+The DSH right-Sidebar entry for the DataOps cockpit (Artifact App): cockpit list, sandbox viewer, HTML file preview, template / component / cockpit model tools, the bundled visual style template library, external cockpit registry discovery with Host login (M1/M2), external share links, Ask the cockpit (Cockpit Copilot), and the `artifact-app-authoring` skill.
 
 ## Composition
 
@@ -12,7 +12,8 @@ The DSH right-Sidebar entry for the DataOps cockpit (Artifact App): cockpit list
 | `GET /dsh-artifact-app/token` | the same-origin page reads the current workspace DataOps token (only for postMessage injection into the iframe) |
 | `GET /dsh-artifact-app/apps` | cockpit list proxy (the browser holds no read-interface token) |
 | `POST /dsh-artifact-app/preview` | HTML file preview: create/reuse a draft by file path |
-| `GET /dsh-artifact-app/render/:id` | fetch HTML, validate the contract, inject theme / ECharts / runtime, return `text/html` + CSP |
+| `GET /dsh-artifact-app/styles` | bundled visual style list (local package files; no DataOps call, no credential) |
+| `GET /dsh-artifact-app/render/:id` | fetch HTML (`<appId>`, `template/<id>` or `style/<id>`), validate the contract, inject the document-theme reset / ECharts / runtime, return `text/html` + CSP |
 | `GET /dsh-artifact-app/gateway/api/artifact-apps/:id/{query,call-api,html,export}` | the sandbox HTML's only egress; proxies only the fetch/detail/export interfaces, with CORS |
 | `GET /dsh-artifact-app/open/events` | SSE: `open_cockpit` / `cockpit_updated`; the client opens tabs and refreshes the viewer accordingly |
 | `GET /dsh-artifact-app/external-cockpits` | external cockpit registry list proxy (search / tag / page / pageSize) |
@@ -34,14 +35,24 @@ The DSH right-Sidebar entry for the DataOps cockpit (Artifact App): cockpit list
 
 Internal assets: `artifact_template_list`, `artifact_template_get`, `artifact_template_publish`, `component_search`, `component_read`, `cockpit_list`, `cockpit_get`, `cockpit_publish`, `cockpit_open`, `cockpit_update`, `cockpit_delete` (plugin approval), `cockpit_grant`, `cockpit_share` (create/list/update/revoke).
 
+Style library: `artifact_style_list`, `artifact_style_get(style_id)` read the bundled visual style skeletons; they need no DataOps connection.
+
 External registry (M1): `external_cockpit_search(query?, tag?, limit?)`, `external_cockpit_get(id)`, `external_cockpit_link(id)`. The three tools accept only search terms or registry ids, never arbitrary URLs; returned content is display metadata and stable links only, with no secret / Cookie / login recipe / launch ticket.
 
 There is no `cockpit_create` / `cockpit_save_html` / `cockpit_preview`: a draft is simply an HTML file in the workspace.
 
+## Style template library
+
+`templates/<style>/` ships four self-contained single-file HTML skeletons (`index.html` + `manifest.json`): `tech-blue` (科技蓝黑, dark, default), `elegant-white` (淡雅白底, light), `red-gold` (红金主题, dark), `fusion` (国风科技融合, light). All four share one byte-identical layout grid (header + 4 KPI cards + a three-column two-row grid with a spanning center + footer) and demo script; only the CSS token layer (colors / fonts / radii) and decorations differ.
+
+- Theme: each skeleton declares `<meta name="artifact-app-theme" content="dark|light">` plus the static `<html data-artifact-theme>` attribute. The render route, the sidebar viewer config and the share shell follow that declaration; undeclared documents keep the historical dark reset, so existing cockpits render unchanged.
+- License gate: `manifest.license` is mandatory and non-empty; a style without a declared license is refused. All bundled artwork is self-drawn (CSS / inline SVG, MIT); no third-party code is copied, and no map is bundled. Adding a map requires a compliant source (Tianditu / Ministry of Civil Affairs geojson) with the map review number (审图号) displayed.
+- Generation: the authoring skill picks a style by visual scenario (default `defaultStyle`, `tech-blue`), fills the `data-slot` regions with real `artifactApp.query` data and the block-lineage attributes required by authoring hard rule 10, and keeps the grid, tokens and runtime markers unchanged. A style id is not a DataOps `template_id`.
+
 ## Client
 
 - Right-Sidebar tab `dataops-artifact-apps` (title "Cockpits"): internal segments "Internal assets" + "External cockpits".
-- "Internal assets" keeps the original app / template / component lists and the sandbox iframe viewer; external sources never enter that iframe.
+- "Internal assets" keeps the original app / template / component lists, adds the bundled style library section (preview + add-to-conversation with a `style` reference), and the sandbox iframe viewer; external sources never enter that iframe.
 - "External cockpits": registry list, keyword search, open stable link (new window), copy link; empty, loading, and error-retry states, plus a manual fallback link when the new window does not appear.
 - The app card's "Share" button (visible only with `canManage`) opens the share dialog: create a link (expiry / use count / label), copy the link, reschedule / recount, revoke, and the audit list.
 - HTML file viewer: matches only `/artifact-apps/**/*.html` whose file head contains `<meta name="artifact-app" content="cockpit">`; opening creates/reuses a preview draft and renders.
@@ -222,6 +233,7 @@ The existing grants flow (`cockpit_grant`, list visibility, both parties seeing 
         askRatePerMinute: 12          # 登录态 /ask 每调用方 IP 每分钟上限
         askShareRatePerMinute: 6      # 外链 /ask 每 token 每分钟上限
         webMcpEnabled: false          # WebMCP registerTool 标准轨，默认关
+        defaultStyle: tech-blue       # 生成驾驶舱未指定风格时的默认风格模板
 ```
 
 ## Security

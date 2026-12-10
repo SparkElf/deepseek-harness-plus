@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-session-export-mode-picker.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-session-export-mode-picker.md
+/agent-note-session-export-mode-picker-with-brief-log-filtering:
+  en: 132ed1e77bc3d6e4
+  zh: 6d3b40456b32ffdc
+/agent-note-session-export-mode-picker-with-brief-log-filtering/problem:
+  en: 31584c10f14851a7
+  zh: 371720d85e2123eb
+/agent-note-session-export-mode-picker-with-brief-log-filtering/decision:
+  en: b096209bf946bb6a
+  zh: 0a3f0e3035c81889
+/agent-note-session-export-mode-picker-with-brief-log-filtering/alternatives-considered:
+  en: 6c693121b85e8b41
+  zh: 27d8f51528367834
+/agent-note-session-export-mode-picker-with-brief-log-filtering/consequences:
+  en: 422ee9059b9c9a47
+  zh: 75a85d5d65ae8959
+/agent-note-session-export-mode-picker-with-brief-log-filtering/testing:
+  en: a7a51aa297e4dfde
+  zh: ee3473fe6f32191d

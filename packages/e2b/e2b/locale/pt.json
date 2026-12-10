@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sandbox remoto E2B",
+    "description": "Executa operações de arquivos, comandos de shell e terminais do agente em um sandbox Linux remoto compartilhado com tempo de vida configurado, criado na inicialização e excluído na expiração ou no desligamento."
+  }
+}

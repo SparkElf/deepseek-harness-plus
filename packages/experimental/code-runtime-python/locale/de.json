@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Python-Code-Runtime (experimentell)",
+    "description": "Experimentelle Runtime, die vom Modell erzeugtes Python pro Anfrage in einem frischen CPython-Subprozess ausführt, mit Top-Level-await, konfigurierten Bindings und Ressourcenbudgets."
+  }
+}

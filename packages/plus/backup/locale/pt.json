@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Backup e restauração",
+    "description": "Exporta com autenticação e restaura com validação os dados de usuário em arquivos, em três escopos: tudo, somente configuração ou somente sessões, com progresso no navegador."
+  }
+}

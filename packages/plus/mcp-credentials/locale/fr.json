@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Authentification MCP par identifiants",
+    "description": "Conserve le comportement officiel du client MCP et ajoute une authentification Bearer adossée aux identifiants, résolue avant chaque requête, pour les connexions Streamable HTTP."
+  }
+}

@@ -42,7 +42,7 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc-compat --noEmit -p tsconfig.json",
     "test": "vitest run tests",
     "prepack": "pnpm run build",
     "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs"

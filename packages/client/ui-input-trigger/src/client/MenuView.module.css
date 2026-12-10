@@ -65,6 +65,13 @@
   text-align: left;
 }
 
+/* Touch command-menu items reach the shared hit-target floor. */
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--dsw-touch-target-min);
+  }
+}
+
 /* One shared highlight: pointer motion parks it here through the hover event,
    so there is no separate :hover tint competing with the keyboard's. */
 .item.active {

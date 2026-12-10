@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "旧 webRuntime 互換",
+    "description": "webStartup と並べて 0.2.3 以前の webRuntime サービスを再公開し、旧サービスを注入し続けるサードパーティバンドルが動作し続けるようにします。"
+  }
+}

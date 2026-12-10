@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "旧版 webRuntime 兼容",
+    "description": "在 webStartup 之外重新发布 0.2.3 之前的 webRuntime 服务，让仍注入旧服务的第三方包继续可用。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Busca web mista com fallback",
+    "description": "Encaminha cada busca por um provedor primário e um de fallback registrados; o fallback atende quando o primário não está registrado, está indisponível ou falha."
+  }
+}

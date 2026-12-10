@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "E2B-Remote-Sandbox",
+    "description": "Führt Dateioperationen, Shell-Befehle und Terminals des Agenten in einer gemeinsamen entfernten Linux-Sandbox mit konfigurierter Lebensdauer aus, die beim Start erstellt und bei Ablauf oder Herunterfahren gelöscht wird."
+  }
+}

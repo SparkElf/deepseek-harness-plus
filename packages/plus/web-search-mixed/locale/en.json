@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mixed web search fallback",
+    "description": "Routes each search through a primary and a fallback registered provider, serving the fallback when the primary is unregistered, unavailable, or fails."
+  }
+}
