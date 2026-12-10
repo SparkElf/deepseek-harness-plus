@@ -17,6 +17,11 @@
   name: "@deepseek-ai/dsh-llm-pi-ai"
   config:
     providers:
+      # 本地模型参数化：dataops-dsh-service 按容器 env（或 $DSH_HOME/local-model.env 持久卷；
+      # .env 会被 DSH 启动守卫拒绝）的
+      # DSH_LOCAL_MODEL_ID / DSH_LOCAL_MODEL_BASE_URL / DSH_LOCAL_MODEL_EFFORTS
+      # 渲染本块的 displayName/模型 id/name/baseURL/reasoningEfforts；
+      # 未设置时保持下面的 Qwen3.6 基线（vLLM :30099）。
       dataops-local-qwen:
         displayName: Qwen3.6-35B-A3B
         api: openai-completions
@@ -62,6 +67,7 @@
     # provider remains the explicit fallback; `seed_default_model()` keeps this row
     # when the local endpoint answers and swaps in a routable fallback when it does not.
     # A valid user selection is never overwritten.
+    # env 指定新模型时，本地端点健康后 seed_default_model 会把本行升级到新 id。
     provider: dataops-local-qwen
     model: Qwen3.6-35B-A3B
     reasoningEffort: high

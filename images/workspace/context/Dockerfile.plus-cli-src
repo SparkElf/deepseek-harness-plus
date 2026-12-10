@@ -9,8 +9,11 @@
 ARG BASE_IMAGE=dataops-ai-workspace:base-py312
 FROM ${BASE_IMAGE} AS source-deps
 
-ARG DSH_SOURCE_REPOSITORY=https://github.com/deepseek-ai/deepseek-harness.git
-ARG DSH_SOURCE_REVISION=da0d9842537f4ce472691d53ad9467eaa5a0b0a8
+# The source tarball is cut from the consolidated monorepo re-fork base (tag plus253-source-base),
+# equal to dshPlus.sourceBase. These ARGs record that pin; the build entry resolves the revision
+# dynamically from the distribution manifest and passes it as a build-arg.
+ARG DSH_SOURCE_REPOSITORY=https://github.com/SparkElf/deepseek-harness-plus.git
+ARG DSH_SOURCE_REVISION=7112c9532ba8765db1985a0a85fbda1c2de7e0f7
 ARG DSH_PLUS_VERSION=0.2.9-alpha.172
 ARG DSH_PNPM_VERSION=11.28.5
 ARG DSH_SOURCE_REGISTRY=https://registry.npmmirror.com
@@ -81,10 +84,20 @@ RUN NODE_VERSION="$(node -p 'process.version.slice(1)')" \
 # profile side needs an override in the profile's own install (pnpm.overrides or a .pnpmfile.cjs
 # hook), not another sed here.
 COPY vendor/xlsx-0.20.3.tgz /opt/dsh-vendor/xlsx-0.20.3.tgz
+# The pure official base lockfile pins xlsx to the SheetJS CDN URL, which this build network
+# cannot reach, so rewrite it to the vendored tarball. The consolidated monorepo source base
+# (plus253-source-base) already overrides xlsx to its tracked images/workspace/seed copy, so the
+# CDN pattern is absent there; accept that vendored seed instead of failing. Either way the
+# source install must resolve xlsx offline.
 RUN test "$(md5sum /opt/dsh-vendor/xlsx-0.20.3.tgz | cut -d' ' -f1)" = 5ab9436a1aabeae822c3ed26dd1465d9 \
- && sed -i 's#integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz#integrity: sha512-PIv0xK5EAnrjH81czHrnxPy3fcPAh6Ikfk5Sr44ngAg16lGZEIFzrqnLrP7BBsGJMQehRQy2agFHjIp+9VP29w==, tarball: file:///opt/dsh-vendor/xlsx-0.20.3.tgz#' /opt/dsh-source/pnpm-lock.yaml \
- && grep -q 'tarball: file:///opt/dsh-vendor/xlsx-0.20.3.tgz' /opt/dsh-source/pnpm-lock.yaml \
- || { echo "the xlsx vendored tarball could not be wired into pnpm-lock.yaml; a CDN dependency is unreachable from this host" >&2; exit 1; }
+ && if grep -q 'tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz' /opt/dsh-source/pnpm-lock.yaml; then \
+      sed -i 's#integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz#integrity: sha512-PIv0xK5EAnrjH81czHrnxPy3fcPAh6Ikfk5Sr44ngAg16lGZEIFzrqnLrP7BBsGJMQehRQy2agFHjIp+9VP29w==, tarball: file:///opt/dsh-vendor/xlsx-0.20.3.tgz#' /opt/dsh-source/pnpm-lock.yaml \
+      && grep -q 'tarball: file:///opt/dsh-vendor/xlsx-0.20.3.tgz' /opt/dsh-source/pnpm-lock.yaml; \
+    else \
+      grep -q 'xlsx@file:images/workspace/seed/xlsx-0.20.3.tgz' /opt/dsh-source/pnpm-lock.yaml \
+      && test -f /opt/dsh-source/images/workspace/seed/xlsx-0.20.3.tgz; \
+    fi \
+ || { echo "xlsx could not be resolved offline: neither the CDN lockfile rewrite nor the monorepo seed override is present" >&2; exit 1; }
 
 # The post-apply install runs again in the source tree and re-resolves the same CDN dependency
 # from `ui-sidebar-documentpreview`'s package.json, so the lockfile rewrite above is not enough.
@@ -114,12 +127,12 @@ FROM source-deps AS plus-inputs
 ARG DSH_PLUS_VERSION=0.2.9-alpha.172
 ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
 
-# The sidebar pin is the registry-published 0.30.1-sparkelf.25 (npm alias in plugin-pins.json).
+# The sidebar pin is the registry-published 0.33.0-sparkelf.1 (npm alias in plugin-pins.json).
 # This tarball stays as a byte-for-byte mirror for offline inspection: the layer copies the
 # bytes early and verifies their digest, so a replaced or stale file fails the build rather
 # than silently shipping other bytes beside the profile.
-ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz
-ARG DATAOPS_VENDORED_SIDEBAR_SHA256=3ff330e5359277098fc9ee700558bce550d2d92d987853941a2b58a0e42f50d4
+ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.33.0-sparkelf.1.tgz
+ARG DATAOPS_VENDORED_SIDEBAR_SHA256=8c9a4bae3d0a087d5c465c86b1ccd2a9ed1c48e9b288efd1171757aa3e983214
 COPY vendor/ /opt/dataops-vendor/
 COPY vendor/${DATAOPS_VENDORED_SIDEBAR} /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}
 RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}" | sha256sum -c -
@@ -127,8 +140,8 @@ RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VEND
 # The managed plugin is published to npm; this tarball stays as a byte-for-byte mirror for
 # offline inspection. The install pin is the registry version in plugin-pins.json — a
 # `file:` pin would fail the plus edition alias check (pitfalls 23.3).
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.5.tgz
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=31c75ac5fd34f41d8428341dda519bfdc815e0e3b95167a0d74e806d87d8ae19
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.8.tgz
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=92ad7ff8cf11c3461471a482c45be53ad715dc4bff36518294925be0a3375cfe
 COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
@@ -261,13 +274,14 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sh
     bash /usr/local/bin/apply-plus.sh --phase profile
 
 # `dsh-plus apply` rebuilds the profile's `@deepseek-ai` scope from the DSH CLI closure
-# (`materializeOfficialPackageScope` removes the directory and links the CLI's packages),
-# and the Exa provider is a separately published official-named package that is not part
-# of that closure. The profile install above therefore installs it and the scope rebuild
-# deletes it again. Restore the exact package next to the linked official scope: its
-# peers (dsh-web, dsh-launch-environment, cordis) already resolve from the profile root.
-# The exemption written further below needs the manifest to exist, so this has to run
-# before it.
+# (`materializeOfficialPackageScope` removes the directory and links the CLI's packages).
+# On the pure official base the Exa provider is a separately published official-named package
+# outside that closure, so the scope rebuild deletes it and this step restores the pinned
+# registry build. On the consolidated monorepo source base (plus253-source-base) Exa is part
+# of the official source closure and survives the rebuild at the runtime version, so the
+# restore is a no-op and the registry version assertion only applies when we actually pack it.
+# The exemption written further below names the installed version dynamically and needs the
+# manifest to exist, so this has to run before it.
 RUN set -eux; \
     profile=/opt/dsh-home/profiles/dataops-web; \
     dest="$profile/node_modules/@deepseek-ai/dsh-web-search-exa"; \
@@ -279,16 +293,16 @@ RUN set -eux; \
             --registry "${DSH_PLUS_INSTALL_REGISTRY}" --pack-destination /tmp/exa-pack >/dev/null; \
         tar xzf /tmp/exa-pack/*.tgz -C "$dest" --strip-components=1; \
         rm -rf /tmp/exa-pack; \
+        test "$(node -p "require('$dest/package.json').version")" = "$version"; \
     fi; \
-    test "$(node -p "require('$dest/package.json').version")" = "$version"; \
     node -e "const m=require('$dest/package.json'); if(!m.name || m.name!=='@deepseek-ai/dsh-web-search-exa') process.exit(1)"
 
 # `web_search` is enabled together with the Exa provider. The previous build stripped
 # `tool-web.config.search` from the agent presets; that made an installed Exa provider
 # unreachable to the model, so the omission step is gone.
-# The sidebar「插件」entry is the official `ui-plugin-manager` client panel. It is disabled in the
+# The sidebar「插件」entry is the official `ui-plugin-manager` client panel. It is enabled in the
 # profile's own patch rather than in the runtime `--patch` overlay, because that overlay ships from
-# the prebuilt `runtime-files` image layer and a build without the row would bring the entry back.
+# the prebuilt `runtime-files` image layer and a build without the row would drop the entry.
 # The script refuses a renamed upstream row and verifies the composed `--dump-config` result.
 COPY disable-sidebar-plugin-manager.py /usr/local/bin/disable-sidebar-plugin-manager.py
 RUN python3 /usr/local/bin/disable-sidebar-plugin-manager.py /opt/dsh-home/profiles/dataops-web
@@ -569,7 +583,7 @@ RUN --mount=type=cache,id=dataops-sidecars-npm,target=/root/.npm,sharing=locked 
     cd /opt/dataops-runtime \
     && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force
-COPY platform-sidecars/*.mjs /opt/dataops-runtime/src/
+COPY platform-sidecars/workspace-sdk-gateway.mjs /opt/dataops-runtime/src/
 COPY dataops-dsh-embedded.patch.yml /opt/dataops-runtime/src/dataops-dsh-embedded.patch.yml
 
 # The overlay ships the internal-testing notice as already acknowledged, and that value is the
@@ -628,6 +642,14 @@ COPY cleanup-obsolete-managed-skills.mjs /usr/local/lib/cleanup-obsolete-managed
 COPY dataops-required-plugins.json /usr/local/lib/dataops-required-plugins.json
 RUN node /usr/local/lib/cleanup-obsolete-managed-skills.mjs \
       --profile /opt/dataops-dsh-profile-template
+
+# Alpha.3 enforces Cordis inject declarations: AnySearch 0.1.8 touches the agents service
+# without declaring it, so the bundle stays inactive. The template is populated by this point;
+# fail the build if the anchor disappears.
+RUN f=/opt/dataops-dsh-profile-template/node_modules/@anysearch/anysearch-dsh/lib/index.js \
+    && test -f "$f" \
+    && sed -i "s/export const inject = \['web', 'credentials', 'systemPrompt', 'tools'\];/export const inject = ['web', 'credentials', 'systemPrompt', 'tools', 'agents'];/" "$f" \
+    && grep -q "'agents'" "$f"
 
 RUN mkdir -p /workspace
 WORKDIR /workspace

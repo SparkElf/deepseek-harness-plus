@@ -6,6 +6,15 @@ MAIN_PID=''
 SIDECARS_LOG='/tmp/dataops-workspace-platform-sidecars.log'
 INTERNAL_TOKEN_FILE='/run/dataops-workspace/internal-token'
 
+# The backend owns the per-workspace token; when it is present in the environment but the
+# mounted token file has not been materialized yet, seed the file here so the sidecar gateway
+# can authenticate instead of starting with an empty token.
+if [ -n "${DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN:-}" ]; then
+  mkdir -p "$(dirname "$INTERNAL_TOKEN_FILE")" 2>/dev/null || true
+  printf '%s' "$DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN" >"$INTERNAL_TOKEN_FILE" 2>/dev/null || true
+  chmod 600 "$INTERNAL_TOKEN_FILE" 2>/dev/null || true
+fi
+
 # A DSH session resolves its default working directory as $HOME/workspace, while the workspace
 # volume is mounted at /workspace. Without this link the first session fails with
 # "working-directory: directory does not exist: \"/root/workspace\"" on any deployment that starts
@@ -84,23 +93,11 @@ start_sidecars() {
       kill -0 "$MAIN_PID" 2>/dev/null || exit 0
       sleep 0.2
     done
-    # The sidecars read the owner token from DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN_FILE.
-    # The export below is kept for older sidecar builds that only knew the env var; the
-    # token file is 0600 and owned by 65534, so the cat must happen after setpriv.
+    # The gateway reads the owner token from DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN_FILE.
+    # The token file is 0600 and owned by 65534, so the process starts after setpriv.
     exec setpriv --reuid=65534 --regid=65534 --clear-groups \
       env DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN_FILE="$INTERNAL_TOKEN_FILE" \
-      sh -c '
-      export DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN="$(cat "$DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN_FILE")"
-      gateway_mode="${DATAOPS_WORKSPACE_GATEWAY_MODE:-combined}"
-      echo "[dataops-workspace-entrypoint] gateway mode=${gateway_mode}" >&2
-      case "$gateway_mode" in
-        combined) exec node /opt/dataops-runtime/src/workspace-gateway.mjs ;;
-        split) exec node /opt/dataops-runtime/src/workspace-platform-sidecars.mjs ;;
-        *)
-          echo "[dataops-workspace-entrypoint] unknown DATAOPS_WORKSPACE_GATEWAY_MODE=${gateway_mode}" >&2
-          exit 64
-          ;;
-      esac'
+      node /opt/dataops-runtime/src/workspace-sdk-gateway.mjs
   ) \
     >"$SIDECARS_LOG" 2>&1 &
   SIDECARS_PID=$!
@@ -111,8 +108,7 @@ start_sshd
 "$@" &
 MAIN_PID=$!
 
-if [ -n "${DATAOPS_AI_WORKSPACE_USER_ID:-}" ] \
-  && [ -n "${DATAOPS_AI_WORKSPACE_BACKEND_BASE_URL:-}" ]; then
+if [ -n "${DATAOPS_AI_WORKSPACE_USER_ID:-}" ]; then
   start_sidecars
 fi
 

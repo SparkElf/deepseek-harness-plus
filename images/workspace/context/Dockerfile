@@ -168,7 +168,9 @@ RUN set -eux; \
 FROM node:24.22.3-bookworm-slim AS playwright-browsers
 ARG PLAYWRIGHT_VERSION=1.57.0
 ARG PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright
-ENV PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
+ARG NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
+ENV PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright \
+    NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY}
 RUN set -eux; \
     npm install -g --no-audit --no-fund "playwright@${PLAYWRIGHT_VERSION}"; \
     playwright --version; \

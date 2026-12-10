@@ -759,7 +759,8 @@ def remove_obsolete_managed_skills():
 
 # 容器默认模型：先选部署自带的本地模型，托管模型只做显式回退。
 #
-# 4e97 的 profile 里配置了 `dataops-local-qwen`（vLLM :30099，Qwen3.6-35B-A3B，带视觉塔）。
+# 4e97 的 profile 里配置了 `dataops-local-qwen`（vLLM :30099，默认 Qwen3.6-35B-A3B，带视觉塔；
+# 模型 id/端点/effort 映射由容器 env 参数化，见下方 LOCAL_MODEL_* 常量）。
 # provider 存在、模型在 models 列表里、且 `/v1/models` 可达时，默认选它；否则退回
 # `dataops-managed` 托管基线。托管模型仍保留在 provider 里，用户可以在模型选择器里显式
 # 切回，seed 不会覆盖一个已经能路由的选择。
@@ -776,8 +777,50 @@ def remove_obsolete_managed_skills():
 SEED_DEFAULT_MODEL_PROVIDER = "dataops-managed"
 SEED_DEFAULT_MODEL_ID = "deepseek-v4.1-flash-1017"
 SEED_DEFAULT_MODEL_EFFORT = "max"
+# 本地模型参数化：`DSH_LOCAL_MODEL_ID` / `DSH_LOCAL_MODEL_BASE_URL` / `DSH_LOCAL_MODEL_EFFORTS`
+# 决定模板 local 块的渲染与 seed 判本地健康的模型 id。读取顺序：容器 env →
+# `$DSH_HOME/.env`（遗留）→ `$DSH_HOME/local-model.env`（持久卷推荐落点）。DSH app-boot 的
+# bootstrap 守卫拒绝 .env 里的一切 DSH_* 键，写入即启动失败；local-model.env 只由本服务读取，
+# DSH 不扫描它，且落在工作区持久卷上，容器重建不丢。
+# 未设置时回退 Qwen3.6 基线（vLLM :30099），6fb4 strata（:19210）等既有部署行为不变。
+LOCAL_MODEL_ID_ENV = "DSH_LOCAL_MODEL_ID"
+LOCAL_MODEL_BASE_URL_ENV = "DSH_LOCAL_MODEL_BASE_URL"
+LOCAL_MODEL_EFFORTS_ENV = "DSH_LOCAL_MODEL_EFFORTS"
+LOCAL_MODEL_FILE = "local-model.env"
+DEFAULT_LOCAL_MODEL_ID = "Qwen3.6-35B-A3B"
+
+
+def _local_model_setting(key):
+    """Read one local-model parameter: container env, ``$DSH_HOME/.env``, then ``local-model.env``.
+
+    ``local-model.env`` on the workspace volume is the durable home: DSH's app-boot guard
+    refuses every ``DSH_*`` name in ``.env`` (bootstrap-only), so keys placed there break
+    startup, while this service-only file survives container rebuilds untouched by DSH.
+    Only the named key is read; credential lines are never touched or logged.
+    """
+    value = os.environ.get(key, "").strip()
+    if value:
+        return value
+    for name in (".env", LOCAL_MODEL_FILE):
+        try:
+            text = (DSH_HOME / name).read_text("utf-8")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            parts = _env_assignment_parts(line)
+            if parts is None:
+                continue
+            _, env_key, raw = parts
+            if env_key == key:
+                return _unquote_env_value(raw).strip()
+    return ""
+
+
+LOCAL_MODEL_ID_OVERRIDE = _local_model_setting(LOCAL_MODEL_ID_ENV)
+LOCAL_MODEL_BASE_URL_OVERRIDE = _local_model_setting(LOCAL_MODEL_BASE_URL_ENV)
+LOCAL_MODEL_EFFORTS_OVERRIDE = _local_model_setting(LOCAL_MODEL_EFFORTS_ENV)
 SEED_PREFERRED_MODEL_PROVIDER = "dataops-local-qwen"
-SEED_PREFERRED_MODEL_ID = "Qwen3.6-35B-A3B"
+SEED_PREFERRED_MODEL_ID = LOCAL_MODEL_ID_OVERRIDE or DEFAULT_LOCAL_MODEL_ID
 SEED_PREFERRED_MODEL_EFFORT = "high"
 SEED_LEGACY_MODEL_PROVIDER = "dashscope"
 # 部署自己的本地端点曾经/现在长这样：旧的 llama.cpp :19110（Qwen3.8-27B-DavidAU-Q8）和
@@ -1011,12 +1054,13 @@ def _provider_serves_model(provider, model_id):
 
 
 def _template_provider_block(provider_id):
-    """Copy one provider block out of the image profile template, verbatim.
+    """Copy one provider block out of the image profile template, then render env overrides.
 
     The template is the single source of truth for the self-hosted provider (model id,
     non-secret baseURL, placeholder header). Reading the block instead of restating it
     here keeps a deployment's endpoint and model overrides from drifting between the
-    two copies.
+    two copies. ``DSH_LOCAL_MODEL_*`` env (or ``$DSH_HOME/.env``) renders the local model
+    id, endpoint and effort mapping; unset keeps the template bytes verbatim.
     """
     try:
         text = (DSH_PROFILE_TEMPLATE / "cordis.patch.yml").read_text("utf-8")
@@ -1043,7 +1087,74 @@ def _template_provider_block(provider_id):
             end = index
             break
     block = "".join(lines[start:end])
-    return block if block.endswith("\n") else block + "\n"
+    if not block.endswith("\n"):
+        block += "\n"
+    return _render_local_provider_block(block)
+
+
+def _render_local_provider_block(block):
+    """Render the extracted local provider block with the deployment's env overrides.
+
+    Only fields whose env key is set are rewritten: ``DSH_LOCAL_MODEL_ID`` covers
+    displayName/model id/name, ``DSH_LOCAL_MODEL_BASE_URL`` the endpoint, and
+    ``DSH_LOCAL_MODEL_EFFORTS`` (a JSON mapping) the model's reasoningEfforts. With no
+    override the block is returned verbatim, so a deployment on another template
+    baseline (e.g. the qwen3.8/strata image) keeps its current behavior.
+    """
+    if not (
+        LOCAL_MODEL_ID_OVERRIDE
+        or LOCAL_MODEL_BASE_URL_OVERRIDE
+        or LOCAL_MODEL_EFFORTS_OVERRIDE
+    ):
+        return block
+    efforts = None
+    if LOCAL_MODEL_EFFORTS_OVERRIDE:
+        try:
+            parsed = json.loads(LOCAL_MODEL_EFFORTS_OVERRIDE)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict) and all(
+            isinstance(key, str) and (value is None or isinstance(value, str))
+            for key, value in parsed.items()
+        ):
+            efforts = parsed
+        else:
+            log_message(
+                "local model efforts override ignored: "
+                f"{LOCAL_MODEL_EFFORTS_ENV} is not a JSON mapping of effort names"
+            )
+    lines = block.splitlines(keepends=True)
+    rendered = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        indent = line[: len(line) - len(line.lstrip())]
+        if LOCAL_MODEL_ID_OVERRIDE and stripped.startswith("displayName:"):
+            rendered.append(f"{indent}displayName: {LOCAL_MODEL_ID_OVERRIDE}\n")
+        elif LOCAL_MODEL_ID_OVERRIDE and stripped.startswith("- id:"):
+            rendered.append(f"{indent}- id: {LOCAL_MODEL_ID_OVERRIDE}\n")
+        elif LOCAL_MODEL_ID_OVERRIDE and stripped.startswith("name:"):
+            rendered.append(f"{indent}name: {LOCAL_MODEL_ID_OVERRIDE}\n")
+        elif LOCAL_MODEL_BASE_URL_OVERRIDE and stripped.startswith("baseURL:"):
+            rendered.append(f"{indent}baseURL: {LOCAL_MODEL_BASE_URL_OVERRIDE}\n")
+        elif efforts is not None and stripped == "reasoningEfforts:":
+            rendered.append(line)
+            for key, value in efforts.items():
+                rendered.append(
+                    f"{indent}  {key}: {'null' if value is None else value}\n"
+                )
+            index += 1
+            while index < len(lines):
+                child = lines[index]
+                if child.strip() and not child.startswith(indent + " "):
+                    break
+                index += 1
+            continue
+        else:
+            rendered.append(line)
+        index += 1
+    return "".join(rendered)
 
 
 def seed_local_provider():

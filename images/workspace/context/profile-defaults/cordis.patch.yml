@@ -850,3 +850,11 @@
     maxInputBytes: 104857600
     maxSourceBytes: 104857600
     maxConcurrentConversions: 2
+
+# LiveShare owner bundle（团队版）：relay 已收进万相后端 /api/auth/liveshare，
+# 与 standalone relay 说同一份 liveshare-protocol v1。relay 地址由 owner 分享对话框
+# 保存到 owner-shares.json（relayUrl），这里只挂载插件；身份走 DataOps 会话授权。
+- insert:
+    - id: liveshare-share-host
+      name: "@deepseek-ai/dsh-experimental-liveshare"
+      config: {}

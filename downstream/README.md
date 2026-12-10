@@ -5,7 +5,7 @@ English | [中文](README.zh.md)
 This directory is the migration target for the DSH Plus downstream workspace.
 
 ```text
-upstream.lock.json    official DSH tag/revision
+upstream.lock.json    monorepo source-base tag/revision (= dshPlus.sourceBase)
 release-manifest.json exact Plus/profile image inputs
 packages/plugins/     first-party SparkElf plugins (to be migrated)
 packages/forks/       maintained third-party forks (to be migrated)
