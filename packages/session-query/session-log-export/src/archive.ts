@@ -32,6 +32,7 @@ import { sessionFormatLogFilename } from '@deepseek-ai/dsh-session-format'
 import type { SessionEvent, SessionHeader, SessionId, SessionStore } from '@deepseek-ai/dsh-session'
 import type { SessionHandle, SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
+import { DEFAULT_SESSION_LOG_EXPORT_MODE, type SessionLogExportMode } from './routes.ts'
 
 /** Valid fflate DEFLATE levels accepted by session-log export. */
 export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
@@ -100,16 +101,51 @@ export type SessionLogZipEntry =
 /** The current generation's canonical base filename for every exported session log. */
 export const SESSION_LOG_FILENAME = sessionFormatLogFilename(SESSION_FORMAT_VERSION)
 
+/** Assistant content blocks a brief export keeps: visible text and durable attachment references. */
+const BRIEF_ASSISTANT_BLOCKS: ReadonlySet<string> = new Set(['text', 'image', 'file'])
+
+/**
+ * Reduce one log to its brief export events: every `user/message` verbatim and
+ * each `assistant/message` limited to its text, image, and file blocks. The
+ * embedded provider stream — reasoning and tool-call deltas — is emptied, and
+ * an assistant message left with no content block is dropped. Every other
+ * event (tool calls and results, attempts, boundaries, runtime records) is
+ * omitted.
+ * @param events - the validated committed events in seq order.
+ * @returns the brief export events in their original order; the input is not mutated.
+ */
+export function briefSessionEvents(events: readonly SessionEvent[]): SessionEvent[] {
+  const kept: SessionEvent[] = []
+  for (const event of events) {
+    if (event.type === 'user/message') {
+      kept.push(event)
+      continue
+    }
+    if (event.type !== 'assistant/message') continue
+    const content = event.data.message.content.filter(block => BRIEF_ASSISTANT_BLOCKS.has(block.type))
+    if (content.length === 0) continue
+    kept.push({
+      ...event,
+      data: { ...event.data, message: { ...event.data.message, content }, stream: [] },
+    })
+  }
+  return kept
+}
+
 /**
  * Serialize one session's logical log as canonical JSONL text: the header
  * line, then one line per event, with a trailing newline.
  * @param header - the session's immutable header.
  * @param events - the validated committed events in seq order.
+ * @param mode - `full` writes the complete log unchanged; `brief` adds one
+ * `{"exportMode":"brief"}` marker line after the unchanged header and writes
+ * only {@link briefSessionEvents}.
  * @returns the JSONL text.
  */
 export function serializeSessionLog(
   header: SessionHeader,
   events: readonly SessionEvent[],
+  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
 ): string {
   // Match the current v2 physical header. The inherited cut is already
   // represented by the tagged session/end-seed event in `events`;
@@ -131,7 +167,8 @@ export function serializeSessionLog(
     ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
   })]
   /* jscpd:ignore-end */
-  for (const event of events) lines.push(JSON.stringify(event))
+  if (mode === 'brief') lines.push(JSON.stringify({ exportMode: 'brief' }))
+  for (const event of mode === 'brief' ? briefSessionEvents(events) : events) lines.push(JSON.stringify(event))
   return `${lines.join('\n')}\n`
 }
 
@@ -143,12 +180,14 @@ export function serializeSessionLog(
  * @param persistence - the mounted persistence backend.
  * @param id - the session to read.
  * @param signal - optional cancellation forwarded to the open and read.
+ * @param mode - export mode forwarded to {@link serializeSessionLog}; omitted reads the complete log.
  * @returns the serialized JSONL text, or `undefined` when the session does not exist.
  */
 export async function readSessionLogText(
   persistence: SessionPersistence,
   id: SessionId,
   signal?: AbortSignal,
+  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
 ): Promise<string | undefined> {
   const options = signal === undefined ? {} : { signal }
   let handle: SessionHandle
@@ -162,7 +201,7 @@ export async function readSessionLogText(
   }
   try {
     const { events } = await handle.read(0, undefined, options)
-    return serializeSessionLog(handle.header, events)
+    return serializeSessionLog(handle.header, events, mode)
   } finally {
     await handle.close()
   }
@@ -342,6 +381,8 @@ export function sessionLogZipFilename(sessionId: string): string {
  * @param sessionId - the root session id.
  * @param includeDescendants - whether to include every subagent descendant.
  * @param signal - optional cancellation forwarded to lineage, persistence, and attachment reads.
+ * @param mode - export mode applied to each descendant log; the caller already
+ * serialized the root log with the same mode.
  * @returns the export entries in zip order.
  */
 export async function* sessionLogZipEntries(
@@ -350,6 +391,7 @@ export async function* sessionLogZipEntries(
   sessionId: SessionId,
   includeDescendants: boolean,
   signal?: AbortSignal,
+  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
 ): AsyncGenerator<SessionLogZipEntry> {
   const media = new Map<string, ImageAttachmentRef>()
   const files = new Map<string, FileAttachmentRef>()
@@ -373,7 +415,7 @@ export async function* sessionLogZipEntries(
         if (node.session.header.origin !== 'subagent' || seen.has(id)) continue
         seen.add(id)
         await flushLiveSessionLog(deps, id, signal)
-        const content = await readSessionLogText(deps.sessionPersistence, id, signal)
+        const content = await readSessionLogText(deps.sessionPersistence, id, signal, mode)
         signal?.throwIfAborted()
         if (content === undefined) {
           throw new Error(`subagent "${id}" has no stored log`)
@@ -632,6 +674,8 @@ async function pushArtifactChunks(
  * @param includeDescendants - whether to include every subagent descendant.
  * @param compressionLevel - validated fflate DEFLATE level for every ZIP entry.
  * @param signal - request cancellation combined with response-consumer cancellation.
+ * @param mode - export mode applied to each descendant log; the caller already
+ * serialized the root log with the same mode.
  * @returns the zip byte stream.
  */
 export function streamSessionLogZip(
@@ -641,6 +685,7 @@ export function streamSessionLogZip(
   includeDescendants: boolean,
   compressionLevel: SessionLogCompressionLevel,
   signal: AbortSignal,
+  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
 ): ReadableStream<Uint8Array> {
   const consumerAbort = new AbortController()
   const producerSignal = AbortSignal.any([signal, consumerAbort.signal])
@@ -671,7 +716,7 @@ export function streamSessionLogZip(
       zip = archive
       void (async () => {
         try {
-          for await (const entry of sessionLogZipEntries(deps, rootContent, sessionId, includeDescendants, producerSignal)) {
+          for await (const entry of sessionLogZipEntries(deps, rootContent, sessionId, includeDescendants, producerSignal, mode)) {
             const deflate = new ZipDeflate(entry.path, { level: compressionLevel })
             archive.add(deflate)
             if ('content' in entry) {

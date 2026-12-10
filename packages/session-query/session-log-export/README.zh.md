@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-session-log-export` 让 Web 界面导出会话的完整历史。Session Header 的更多操作菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 斜杠命令也会启动 ZIP 下载。ZIP 包含会话本身、其 subagent（`origin: 'subagent'`）与附件；侧栏对话和保留了父 id 的普通 fork 是独立的对话，不包含在内。本包拥有两条经过认证的 Host 路由、Markdown 记录格式化器以及浏览器控件和反馈。下载目标位置由浏览器选择，剪贴板由浏览器持有。设置与用法在前，随后说明实现细节。
+`dsh-session-log-export` 让 Web 界面导出会话历史。Session Header 菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 也会下载。两个下载入口都先打开选择弹窗：完整（默认）保持完整归档；精简只保留用户消息与 AI 回复，不含工具调用与思考。ZIP 包含会话本身、其 subagent（`origin: 'subagent'`）与附件；侧栏对话和普通 fork 不包含在内。本包拥有两条 Host 路由、Markdown 格式化器以及浏览器控件和反馈。下载目标由浏览器选择，剪贴板由浏览器持有。
 
 ## 目录
 
@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-当 Web bundle 需要让用户导出会话日志时使用本包。它需要 Connection、命令注册表、Session 查询与持久化以及附件服务。挂载插件，然后在 Session Header 的更多操作菜单中选择 `复制会话为 Markdown` 或 `下载 Session 日志`，或输入 `/export`；浏览器会复制记录或下载 `dsh-session-<id>.zip`。
+当 Web bundle 需要让用户导出会话日志时使用本包。它需要 Connection、命令注册表、Session 查询与持久化以及附件服务。挂载插件，然后在 Session Header 的更多操作菜单中选择 `复制会话为 Markdown` 或 `下载 Session 日志`，或输入 `/export`；浏览器会复制记录，或先询问导出模式再下载 `dsh-session-<id>.zip`。
 
 ### 复制会话为 Markdown
 
@@ -36,6 +36,16 @@ kind: "package-reference"
 剪贴板是浏览器范围的唯一目标，因此本插件实例一次只运行一项复制。在支持 `ClipboardItem` 与 `navigator.clipboard.write` 的宿主上，控制器会在点击时请求延迟的 `ClipboardItem` 写入，同时加载文档相对的 `api/session.markdown?sessionId=<id>` 路由；其他宿主在准备完成后回退到共享剪贴板助手。复制进行中到达的请求会加入该操作，并保留第一次点击的 Session。所有 Session Header 菜单在复制操作结束前禁用各自的复制行；无关操作保持可用。成功、准备失败或剪贴板失败通过根 overlay 浮层反馈。释放会中止读取，并阻止后续文本进入由 Promise 提供的 Blob；操作系统已经接受的剪贴板写入无法回滚。
 
 挂载 `ui-message-feedback` 时，同一菜单还提供“反馈”，打开已有的 Session 反馈弹窗。打开或关闭该弹窗不会导出 Session 或提交反馈。反馈入口随反馈插件的可用状态显示；两个导出操作保持独立可用。[`ui-open-in-app`](../../client/ui-open-in-app/README.zh.md) 在下载之后、反馈之前的独立分隔组中贡献应用子菜单。
+
+### 下载会话日志
+
+`下载 Session 日志` 与 `/export` 在发出任何请求之前先打开一个导出模式选择弹窗。弹窗提供两个单选项，默认停在完整；只有点击 `确认导出` 才开始下载，`取消`、Escape 与关闭按钮都只关闭弹窗、不导出。选择只属于每个 Session 自己的弹窗实例，弹窗与进度弹窗一样按发起顺序一次显示一个。
+
+完整就是原有导出，保持不变：每份日志保留规范 header 行与全部已提交事件，包含子会话与附件。省略 `mode` 查询参数解析为完整，默认下载 URL 仍是 `api/session.export?sessionId=<id>&includeDescendants=true`。
+
+精简保持相同的 ZIP 布局，但对每份被包含的日志——根会话与子会话同样——过滤为原样的 `user/message` 事件，以及仅保留 `text`、`image`、`file` 内容块的 `assistant/message` 事件。推理块与工具调用块被移除，内嵌的 provider 流被置空，过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略。每份过滤后的日志保留不变的规范 header 行，其后跟一行 `{"exportMode":"brief"}` 标记，因此精简产物可审计、可与完整日志区分。附件引用只从保留的消息收集，因此保留消息引用的图片与文件仍落在 `media/` 与 `files/` 下，仅被省略事件引用的对象不会被读取。精简请求在同一路由上追加 `mode=brief`；其他任何 `mode` 值返回 400。
+
+精简产物是供阅读的导出，不是可恢复的会话日志。活动会话 flush、规范文件名、有界流式传输与 `attachments-missing.txt` 在两种模式下行为一致。
 
 ### 何时选择
 
@@ -73,12 +83,12 @@ Web bundle 将本包与 Connection、`dsh-commands`、`dsh-client-ui-commands`�
 
 | 输入 | 结果 |
 |---|---|
-| `/export` | 记录用户命令的生命周期；提交命令的浏览器下载文档相对的 `api/session.export?sessionId=<id>&includeDescendants=true`（Host 路由 `/api/session.export`） |
+| `/export` | 记录用户命令的生命周期；提交命令的浏览器打开导出模式选择弹窗，确认后下载文档相对的 `api/session.export?sessionId=<id>&includeDescendants=true`（Host 路由 `/api/session.export`）；确认精简时追加 `mode=brief` |
 | `/export <path>` | 错误；浏览器下载通过浏览器的普通下载行为选择目标位置 |
 
 ### 预期行为
 
-根级弹窗通过 ID 标识导出的 Session，并报告准备中、开始下载或失败。切换会话后弹窗仍然保留。不同 Session 可以并行下载，弹窗按发起顺序一次显示一个；关闭后显示下一个未关闭的弹窗。关闭不会取消下载，也不会在操作结束时重新打开弹窗。同一 Session 下载进行中的重复请求共用该操作并保留原位置；操作结束后的新请求取得新的位置。导出包含实时会话的最新事件：Host 端点在读取前会 flush 活动的根会话，因此斜杠命令触发的 ZIP 会包含启动下载的 `command/run` 与 `command/done` 事件对；非活动的持久化会话不需要 flush。每份逻辑日志在归档中使用当前 generation 的规范文件名（v0 为 `session.jsonl`，其他版本为 `session.vN.jsonl`），每个子会话目录下也遵循同一规则。图片使用 `media/<attachmentId>.<ext>`，通用文件使用 `files/<digest-prefix>/<digest>/<name>`。通用文件以有界分块读取并压缩，因此导出大型上传文件时不会把它完整缓冲进内存。若某个引用无法读取（对象被删除、会话里的文件卡片本来就没有字节，或后端判定该引用无效），该条目会被略过并记进 `attachments-missing.txt`，写明归档内路径与原因，其余条目照常下载。
+根级弹窗先询问导出模式，再通过 ID 标识导出的 Session，并报告准备中、开始下载或失败。切换会话后弹窗仍然保留。不同 Session 可以并行下载，弹窗按发起顺序一次显示一个；关闭后显示下一个未关闭的弹窗。关闭不会取消下载，也不会在操作结束时重新打开弹窗。同一 Session 下载进行中的重复请求共用该操作并保留原位置；选择弹窗打开时的重复请求保持该弹窗；操作结束后的新请求取得新的位置。导出包含实时会话的最新事件：Host 端点在读取前会 flush 活动的根会话，因此斜杠命令触发的 ZIP 会包含启动下载的 `command/run` 与 `command/done` 事件对；非活动的持久化会话不需要 flush。每份逻辑日志在归档中使用当前 generation 的规范文件名（v0 为 `session.jsonl`，其他版本为 `session.vN.jsonl`），每个子会话目录下也遵循同一规则。图片使用 `media/<attachmentId>.<ext>`，通用文件使用 `files/<digest-prefix>/<digest>/<name>`。通用文件以有界分块读取并压缩，因此导出大型上传文件时不会把它完整缓冲进内存。若某个引用无法读取（对象被删除、会话里的文件卡片本来就没有字节，或后端判定该引用无效），该条目会被略过并记进 `attachments-missing.txt`，写明归档内路径与原因，其余条目照常下载。
 
 附件收集读取内置 Session 事件声明的内容字段与已完成的 assistant 流块，包括扁平的 V4 tool 角色消息。未知事件载荷与无关字段在导出日志中保持不变，但不会触发附件读取。
 
@@ -104,7 +114,7 @@ Web bundle 将本包与 Connection、`dsh-commands`、`dsh-client-ui-commands`�
 
 ### 下载流程
 
-两条入口都会先向文档相对的 `api/session.export?...` 发出 `HEAD` 预检请求，然后把 GET 路由交给浏览器下载管理器，JavaScript 不缓冲 ZIP。一个控制器按会话持有一项进行中的下载，把并发操作折叠进该任务，并在插件释放时取消预检。根组件依据每次操作的发起顺序，从控制器按 Session 键控的快照中选择最早的未关闭条目，不维护独立弹窗队列。释放会等待所有预检结束，防止迟到响应启动浏览器保存；已经交给浏览器的下载仍由浏览器管理。
+两条入口都先打开导出模式选择弹窗；确认后向文档相对的 `api/session.export?...` 发出 `HEAD` 预检请求（仅精简导出追加 `mode=brief`），然后把 GET 路由交给浏览器下载管理器，JavaScript 不缓冲 ZIP。一个控制器按会话持有一项进行中的下载，把并发操作折叠进该任务，并在插件释放时取消预检。打开的选择弹窗是同一按 Session 键控快照中的 `selecting` 条目，确认时复用其 FIFO 位置。根组件依据每次操作的发起顺序，从控制器按 Session 键控的快照中选择最早的未关闭条目，不维护独立弹窗队列。释放会等待所有预检结束，防止迟到响应启动浏览器保存；已经交给浏览器的下载仍由浏览器管理。
 
 Host 路由是由该功能拥有的精确 Fetch 路由贡献。Connection 应用 Host/Origin 与浏览器会话检查并桥接流式 `Response`；本包拥有查询校验、活动会话 flush、基于句柄的日志读取与附件读取、ZIP 生成和 HTTP 状态语义。
 
@@ -155,6 +165,7 @@ Header 向 Markdown 复制控制器请求被点击的 Session。点击期间，�
 这些限制说明本包何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
 
 - **浏览器下载，而非 Host 路径写入**——目标位置由浏览器选择；不会返回 Host 路径或原生文件夹操作。
+- **精简是阅读产物，不是可恢复日志**——过滤后的 JSONL 省略了必需事件并置空 assistant 流，其 `{"exportMode":"brief"}` 标记行不是会话事件；任何后端都无法从它重建会话。
 - **预检只报告流式传输前的失败**——浏览器接受 GET 后发生的子会话或附件读取失败由浏览器下载管理器报告，不通过弹窗报告。
 - **Markdown 只包含已提交历史**——未稳定的实时 token 分块没有已提交文本，因此不会出现在复制的记录中。压缩与 fork 继承遵循原始日志，而非当前模型上下文。
 - **Markdown 复制仅限选中的 Session**——子会话日志由 ZIP 下载导出，而不是 Markdown 复制。

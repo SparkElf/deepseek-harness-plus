@@ -2,10 +2,14 @@
 
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { SESSION_LOG_EXPORT_ROUTE } from '../routes.ts'
+import {
+  DEFAULT_SESSION_LOG_EXPORT_MODE,
+  SESSION_LOG_EXPORT_ROUTE,
+  type SessionLogExportMode,
+} from '../routes.ts'
 
 /** Download phases presented by the shared modal. */
-export type SessionLogDownloadStatus = 'downloading' | 'success' | 'error'
+export type SessionLogDownloadStatus = 'selecting' | 'downloading' | 'success' | 'error'
 
 /** One Session's current download-dialog state. */
 export interface SessionLogDownloadEntry {
@@ -53,7 +57,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Owns one in-flight browser download per Session and publishes modal state. */
+/** Owns one export operation per Session — mode picker, then in-flight download — and publishes modal state. */
 export class SessionLogDownloadController {
   /** Stable snapshot source for the root modal and menu availability. */
   readonly store: SnapshotStore<SessionLogDownloadState> = createSnapshotStore(INITIAL)
@@ -72,17 +76,35 @@ export class SessionLogDownloadController {
   ) {}
 
   /**
-   * Download one Session tree; concurrent gestures for the same Session share one operation.
-   * Different Sessions run concurrently; each new operation joins the modal FIFO.
+   * Open the export-mode picker for one Session without starting a download.
+   * A Session whose picker or progress dialog is already open keeps its entry.
+   * @param sessionId - root Session whose export mode the user will choose.
+   */
+  requestDownload(sessionId: SessionId): void {
+    if (this.disposed) return
+    const current = this.store.getSnapshot().bySession[String(sessionId)]
+    if (current?.open === true) return
+    this.publish(sessionId, { order: this.nextOrder++, open: true, status: 'selecting', error: null })
+  }
+
+  /**
+   * Download one Session tree in the chosen export mode; concurrent gestures
+   * for the same Session share one operation. Different Sessions run
+   * concurrently; each new operation joins the modal FIFO. Confirming an open
+   * picker keeps its position.
    * @param sessionId - root Session whose ZIP includes descendants and attachments.
+   * @param mode - `full` (the default) requests the unchanged complete-log URL;
+   * `brief` adds `mode=brief` so the Host filters user and assistant messages.
    * @returns after the browser save starts, an error state is published, or a late post-disposal request is ignored.
    */
-  download(sessionId: SessionId): Promise<void> {
+  download(sessionId: SessionId, mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE): Promise<void> {
     const existing = this.active.get(sessionId)
     if (existing !== undefined) return existing.done
     if (this.disposed) return Promise.resolve()
     const abort = new AbortController()
-    const done = this.run(sessionId, abort.signal, this.nextOrder++).finally(() => {
+    const prior = this.store.getSnapshot().bySession[String(sessionId)]
+    const order = prior?.open === true ? prior.order : this.nextOrder++
+    const done = this.run(sessionId, abort.signal, order, mode).finally(() => {
       this.active.delete(sessionId)
     })
     this.active.set(sessionId, { abort, done })
@@ -110,10 +132,18 @@ export class SessionLogDownloadController {
     await Promise.allSettled(active.map(operation => operation.done))
   }
 
-  private async run(sessionId: SessionId, signal: AbortSignal, order: number): Promise<void> {
+  private async run(
+    sessionId: SessionId,
+    signal: AbortSignal,
+    order: number,
+    mode: SessionLogExportMode,
+  ): Promise<void> {
     this.publish(sessionId, { order, open: true, status: 'downloading', error: null })
     try {
       const query = new URLSearchParams({ sessionId, includeDescendants: 'true' })
+      // The default full mode keeps the original URL byte-for-byte; the Host
+      // resolves an omitted mode to the same complete-log export.
+      if (mode === 'brief') query.set('mode', 'brief')
       const route = `${SESSION_LOG_EXPORT_ROUTE}?${query.toString()}`
       const response = await this.fetcher(route, { method: 'HEAD', signal })
       if (!response.ok) {
