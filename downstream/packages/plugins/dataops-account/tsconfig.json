@@ -14,6 +14,12 @@
     ],
     "composite": false,
     "incremental": false,
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitOverride": false,
     "paths": {}
   },
   "include": [
