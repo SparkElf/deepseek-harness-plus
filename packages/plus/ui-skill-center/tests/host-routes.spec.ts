@@ -127,6 +127,123 @@ describe('list route summary', () => {
   })
 })
 
+describe('list route package artwork', () => {
+  const icon = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4='
+
+  /** A bundled registry skill whose file sits inside a named temp package. */
+  async function packageSkill(name: string): Promise<{ skillFile: string; manifest: string }> {
+    const pkg = join(home, 'node_modules', '@test', 'pkg')
+    const skillFile = join(pkg, 'skills', name, 'SKILL.md')
+    await mkdir(join(pkg, 'skills', name), { recursive: true })
+    await writeFile(skillFile, skillFileContent(name), 'utf8')
+    const manifest = join(pkg, 'package.json')
+    await writeFile(manifest, JSON.stringify({ name: '@test/pkg', version: '1.0.0' }), 'utf8')
+    return { skillFile, manifest }
+  }
+
+  const skillFileContent = (name: string): string => `---\nname: ${name}\ndescription: ${name} description\n---\n# ${name}\nbody\n`
+
+  function listDeps(
+    skills: { name: string; path?: string }[],
+    metaOf: NonNullable<SkillRoutesDeps['pluginMetaOf']>,
+    pathOf?: (name: string) => Promise<string | undefined>,
+  ): SkillRoutesDeps {
+    return {
+      dshHome: home,
+      agentsHome: join(home, 'agents'),
+      customSkillDirs: [],
+      snapshotProject: async () => ({
+        skills: skills.map(({ name, path }) => ({
+          name,
+          description: `${name} description`,
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: 'bundled',
+          provider: 'test-provider',
+          ...path === undefined ? {} : { path },
+        })),
+        complete: true,
+      }),
+      pathOf: pathOf ?? (async () => undefined),
+      contentOf: async () => undefined,
+      activeSessionCwds: () => [],
+      logger: { warn: () => { /* the route reports its own failures */ } },
+      cloneRepo: async () => { /* unused by the list route */ },
+      pluginMetaOf: metaOf,
+    }
+  }
+
+  async function listPayload(deps: SkillRoutesDeps): Promise<{ groups: { key: string; skills: { name: string; icon?: string }[] }[] }> {
+    const route = makeRoutes(deps).find(entry => entry.path === ROUTES.list)
+    if (route === undefined) throw new Error('list route missing')
+    let body = ''
+    const req = { url: `${ROUTES.list}?cwd=${encodeURIComponent(home)}` } as IncomingMessage
+    const res = { writeHead: () => undefined, end: (text: string) => { body = text } } as unknown as ServerResponse
+    await route.handler(req, res)
+    return JSON.parse(body) as { groups: { key: string; skills: { name: string; icon?: string }[] }[] }
+  }
+
+  it('serves the owning package icon for a bundled skill, resolved from its manifest', async () => {
+    const { skillFile, manifest } = await packageSkill('demo-skill')
+    const calls: [string, string][] = []
+    const payload = await listPayload(listDeps([{ name: 'demo-skill', path: skillFile }], (specifier, parentURL) => {
+      calls.push([specifier, parentURL])
+      return { icon }
+    }))
+    expect(payload.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'demo-skill')?.icon).toBe(icon)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.[0]).toBe('@test/pkg')
+    expect(calls[0]?.[1].endsWith('/package.json')).toBe(true)
+    expect(decodeURIComponent(new URL(calls[0]?.[1] as string).pathname)).toBe(manifest)
+  })
+
+  it('resolves the path through pathOf when the summary omits it, and reads one package once for its skills', async () => {
+    const first = await packageSkill('first-skill')
+    const second = join(home, 'node_modules', '@test', 'pkg', 'skills', 'second-skill', 'SKILL.md')
+    await mkdir(join(second, '..'), { recursive: true })
+    await writeFile(second, skillFileContent('second-skill'), 'utf8')
+    let calls = 0
+    const payload = await listPayload(listDeps(
+      [{ name: 'first-skill' }, { name: 'second-skill' }],
+      () => { calls += 1; return { icon } },
+      async name => name === 'first-skill' ? first.skillFile : second,
+    ))
+    const bundled = payload.groups.find(group => group.key === 'bundled')
+    expect(bundled?.skills.find(skill => skill.name === 'first-skill')?.icon).toBe(icon)
+    expect(bundled?.skills.find(skill => skill.name === 'second-skill')?.icon).toBe(icon)
+    expect(calls).toBe(1)
+  })
+
+  it('omits the icon when the package declares none or the resolver reports an error', async () => {
+    const { skillFile } = await packageSkill('plain-skill')
+    const none = await listPayload(listDeps([{ name: 'plain-skill', path: skillFile }], () => undefined))
+    expect(none.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'plain-skill')).not.toHaveProperty('icon')
+    const failed = await listPayload(listDeps([{ name: 'plain-skill', path: skillFile }], () => ({ error: 'icon exceeds 256 KiB' })))
+    expect(failed.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'plain-skill')).not.toHaveProperty('icon')
+  })
+
+  it('does not resolve package artwork for scanned user skills', async () => {
+    await mkdir(join(home, 'skills', 'user-skill'), { recursive: true })
+    await writeFile(join(home, 'skills', 'user-skill', 'SKILL.md'), skillFileContent('user-skill'), 'utf8')
+    let calls = 0
+    const payload = await listPayload(listDeps([], () => { calls += 1; return { icon } }))
+    expect(payload.groups.find(group => group.key === 'user-dsh')?.skills.find(skill => skill.name === 'user-skill')).not.toHaveProperty('icon')
+    expect(calls).toBe(0)
+  })
+
+  it('keeps the row when the path resolver raises or no package manifest owns the file', async () => {
+    const loose = join(home, 'node_modules', 'loose-skill', 'SKILL.md')
+    await mkdir(join(loose, '..'), { recursive: true })
+    await writeFile(loose, skillFileContent('loose-skill'), 'utf8')
+    let calls = 0
+    const metaOf: NonNullable<SkillRoutesDeps['pluginMetaOf']> = () => { calls += 1; return { icon } }
+    const raised = await listPayload(listDeps([{ name: 'raised-skill' }], metaOf, async () => { throw new Error('provider unavailable') }))
+    expect(raised.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'raised-skill')).not.toHaveProperty('icon')
+    const unowned = await listPayload(listDeps([{ name: 'loose-skill', path: loose }], metaOf))
+    expect(unowned.groups.find(group => group.key === 'bundled')?.skills.find(skill => skill.name === 'loose-skill')).not.toHaveProperty('icon')
+    expect(calls).toBe(0)
+  })
+})
+
 describe('skill package files', () => {
   /** A directory bundle with a reference folder, a dot entry, and an escaping symlink. */
   async function bundle(): Promise<string> {

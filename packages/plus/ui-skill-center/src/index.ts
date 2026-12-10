@@ -18,10 +18,12 @@ import { execFile } from 'node:child_process'
 import { cp, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
+import { readPluginMeta } from '@deepseek-ai/dsh-app-boot'
 // Type-only: pull in the `ctx.skills` and `ctx.sessions` service merges the
 // `inject` list names, so the plugin body reads them with their declarations.
 import type { SkillSummary } from '@deepseek-ai/dsh-skill'
@@ -125,6 +127,11 @@ export interface SkillEntry {
   isActiveWorkspace?: boolean
   /** Explicit market category from the skill's `category` frontmatter, when declared. */
   category?: string
+  /**
+   * The owning package's declared icon as a data URL, served for bundled skills
+   * whose package resolves one; the row renders it in place of the semantic mark.
+   */
+  icon?: string
   /**
    * Chinese copy, when a translation file exists beside the skill.
    *
@@ -449,6 +456,8 @@ export interface SkillRoutesDeps {
   translationRoot?: string
   /** Shallow-clone a repository URL into an existing empty directory; injectable for tests. */
   cloneRepo(url: string, dest: string): Promise<void>
+  /** Package display metadata reader; defaults to the boot resolver. Injectable for tests. */
+  pluginMetaOf?: (specifier: string, parentURL: string) => { icon?: string; error?: string } | undefined
 }
 
 /** The registry summary this route family reads, re-exported for its callers. */
@@ -529,11 +538,26 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
   const byGroup = new Map<string, SkillEntry[]>(SOURCE_GROUPS.map(g => [g.key, []]))
   const seen = new Set<string>()
   const translations = await translationsFor(deps, snapshot.skills.map(s => ({ name: s.name })), cwd)
+  const metaOf = deps.pluginMetaOf ?? readPluginMeta
+  const packageIcons = new Map<string, string | undefined>()
   for (const skill of snapshot.skills) {
     // The summary carries the discovery source but not the file path, so the
     // group is derived from the source the registry already resolved.
     const level = levelOfSource(skill.source, skill.provider)
     const i18n = translations.get(skill.name)
+    let icon: string | undefined
+    if (level === 'bundled') {
+      const skillFile = skill.path ?? await deps.pathOf(skill.name, cwd).catch(() => undefined)
+      if (skillFile !== undefined) {
+        const pkg = await owningPackageManifest(skillFile)
+        if (pkg !== undefined) {
+          if (!packageIcons.has(pkg.manifest)) {
+            packageIcons.set(pkg.manifest, metaOf(pkg.name, pathToFileURL(pkg.manifest).href)?.icon)
+          }
+          icon = packageIcons.get(pkg.manifest)
+        }
+      }
+    }
     const entry: SkillEntry = {
       name: skill.name,
       description: skill.description,
@@ -543,6 +567,7 @@ async function handleList(deps: SkillRoutesDeps, cwd: string): Promise<ListPaylo
       modelInvocable: skill.invocation.modelInvocable,
       userInvocable: skill.invocation.userInvocable,
       ...skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse },
+      ...icon === undefined ? {} : { icon },
       ...i18n === undefined ? {} : { i18n },
     }
     seen.add(level + ':' + skill.name)
@@ -649,6 +674,33 @@ export async function skillFileCandidates(
   }
   if (deps.translationRoot !== undefined) candidates.push(join(deps.translationRoot, name, SKILL_FILE))
   return candidates
+}
+
+/**
+ * The nearest ancestor manifest that names an npm package above a skill file.
+ *
+ * The walk stops at a `node_modules` boundary: a skill sitting loose in a
+ * node_modules tree without a named package manifest has no owning package,
+ * and the profile manifest above must not answer for it.
+ * @param skillFile - the skill's absolute instruction file path.
+ * @returns the package name and manifest path, or undefined when none names a package.
+ */
+async function owningPackageManifest(skillFile: string): Promise<{ name: string; manifest: string } | undefined> {
+  let dir = dirname(skillFile)
+  for (;;) {
+    const manifest = join(dir, 'package.json')
+    try {
+      const parsed: unknown = JSON.parse(await readFile(manifest, 'utf8'))
+      const name = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>).name : undefined
+      if (typeof name === 'string' && name !== '') return { name, manifest }
+    } catch {
+      // An absent or malformed manifest declares no package; the walk continues.
+    }
+    if (basename(dir) === 'node_modules') return undefined
+    const parent = dirname(dir)
+    if (parent === dir) return undefined
+    dir = parent
+  }
 }
 
 /** The package one skill file belongs to: a directory bundle or a flat Markdown file. */

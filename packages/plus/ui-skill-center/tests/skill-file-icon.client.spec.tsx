@@ -5,7 +5,7 @@
  * colored logo body itself — no outer tile fill, hairline, or background block.
  */
 import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { SkillFileIcon, skillFileKind } from '../src/client/SkillFileIcon.tsx'
 
 describe('skillFileKind', () => {
@@ -76,5 +76,51 @@ describe('SkillFileIcon', () => {
   it('labels the icon when an accessible name is given', () => {
     const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} label="知识库" />)
     expect(container.querySelector('[data-skill-file-icon]')?.getAttribute('aria-label')).toBe('知识库')
+  })
+})
+
+describe('SkillFileIcon package artwork', () => {
+  const artwork = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4='
+
+  it('renders the served package image at the requested edge in place of the semantic mark', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} artwork={artwork} />)
+    const ground = container.querySelector('[data-skill-artwork="package"]') as HTMLElement
+    expect(ground).not.toBeNull()
+    expect(ground.style.width).toBe('40px')
+    const img = ground.querySelector('img') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe(artwork)
+    expect(img.getAttribute('width')).toBe('40')
+    expect(img.getAttribute('height')).toBe('40')
+    expect(ground.querySelector('svg')).toBeNull()
+  })
+
+  it('keeps the semantic mark when no artwork is served', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} />)
+    expect(container.querySelector('[data-skill-artwork]')).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-skill-file-icon="book"] svg')).not.toBeNull()
+  })
+
+  it('treats an empty artwork value as absent', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} artwork="" />)
+    expect(container.querySelector('[data-skill-artwork]')).toBeNull()
+    expect(container.querySelector('[data-skill-file-icon="book"] svg')).not.toBeNull()
+  })
+
+  it('returns the position to the semantic mark when the package image fails to load', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} artwork={artwork} />)
+    fireEvent.error(container.querySelector('img') as HTMLImageElement)
+    expect(container.querySelector('[data-skill-artwork]')).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-skill-file-icon="book"] svg')).not.toBeNull()
+  })
+
+  it('tries a different artwork URL again after an earlier image failed', () => {
+    const { container, rerender } = render(<SkillFileIcon name="knowledge-base" category="search" size={40} artwork={artwork} />)
+    fireEvent.error(container.querySelector('img') as HTMLImageElement)
+    const next = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIi8+'
+    rerender(<SkillFileIcon name="knowledge-base" category="search" size={40} artwork={next} />)
+    expect((container.querySelector('img') as HTMLImageElement).getAttribute('src')).toBe(next)
+    expect(container.querySelector('[data-skill-artwork="package"]')).not.toBeNull()
   })
 })

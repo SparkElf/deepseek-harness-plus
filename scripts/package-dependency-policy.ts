@@ -121,6 +121,9 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   // Agent notifications must use the installed Agent and scope dispatch implementation; a side conversation's
   // setup installs model selection into the installed Agent scope.
   '@deepseek-ai/dsh-agent': ['emitAgentEvent', 'installModelSelection'],
+  // Package metadata resolves through the Host's installed profile resolution interception; the boot resolver
+  // must be the installed copy, not a second bundled one.
+  '@deepseek-ai/dsh-app-boot': ['readPluginMeta'],
   // File queries and launches use the Host's installed desktop integration.
   '@deepseek-ai/dsh-native-command': [
     'canOpenNativePath', 'nativeFileManager', 'nativeFileApplications', 'openNativeFileApplication',

@@ -11,6 +11,12 @@
   flex: none;
 }
 
+/* Package artwork keeps its own aspect inside the square ground, the same
+   manifest-image treatment the plugin page gives served icons. */
+.artwork {
+  object-fit: contain;
+}
+
 /* The design platform has no indigo token; the code/GenUI semantic hue follows
    the primitives violet precedent of one named literal for a missing hue. */
 .codeIndigo {
