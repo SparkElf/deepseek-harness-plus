@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write images/workspace/context/README.md
 /images-workspace-context-docker-build-context:
-  en: f4a50cf28b6f96dc
-  zh: fa457b802495ed33
+  en: 9a85c561f9f63390
+  zh: 69aa771d1fc3c1ca

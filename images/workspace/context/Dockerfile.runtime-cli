@@ -19,15 +19,15 @@ ARG DSH_PLUS_VERSION
 # The sidebar pin is registry-published; the vendored tarball stays beside the profile as a
 # byte-for-byte mirror, so a later `pnpm install` in this image can still resolve the same
 # reviewed bytes offline.
-ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.30.1-sparkelf.25.tgz
-ARG DATAOPS_VENDORED_SIDEBAR_SHA256=3ff330e5359277098fc9ee700558bce550d2d92d987853941a2b58a0e42f50d4
+ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.33.0-sparkelf.1.tgz
+ARG DATAOPS_VENDORED_SIDEBAR_SHA256=8c9a4bae3d0a087d5c465c86b1ccd2a9ed1c48e9b288efd1171757aa3e983214
 COPY vendor/ /opt/dataops-vendor/
 COPY vendor/${DATAOPS_VENDORED_SIDEBAR} /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}
 RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}" | sha256sum -c -
 
 # The dataops-managed mirror is a vendored tarball for the same reason.
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.5.tgz
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=31c75ac5fd34f41d8428341dda519bfdc815e0e3b95167a0d74e806d87d8ae19
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.8.tgz
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=92ad7ff8cf11c3461471a482c45be53ad715dc4bff36518294925be0a3375cfe
 COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
@@ -38,7 +38,7 @@ COPY --from=runtime-files /opt/dataops-runtime /opt/dataops-runtime
 # Sidecar source is authoritative in the build context: a runtime-only rebuild can ship a
 # gateway fix without rebuilding the whole plus layer, and the copied files match the
 # combined/patch versions verified by the build assertions.
-COPY platform-sidecars/workspace-gateway.mjs platform-sidecars/workspace-web-gateway-agent.mjs platform-sidecars/workspace-sdk-gateway.mjs /opt/dataops-runtime/src/
+COPY platform-sidecars/workspace-sdk-gateway.mjs /opt/dataops-runtime/src/
 COPY --from=runtime-files /usr/local/bin/dataops-workspace-entrypoint /usr/local/bin/dataops-workspace-entrypoint
 # 用仓库里的 entrypoint 覆盖 runtime-files 里的旧副本（它只传 token 文件，agent 需要环境变量）。
 COPY dataops_workspace_entrypoint.sh /usr/local/bin/dataops-workspace-entrypoint
@@ -132,14 +132,11 @@ RUN set -eux; \
 
 # The DSH service hands this overlay to `dsh --patch` (dataops_dsh_service.py:73), so a row here is
 # what actually mounts or suppresses a profile row at start. The copy inside
-# `dataops-ai-workspace:runtime-files` predates the row that unmounts the official plugin manager's
-# client half -- measured 2026-11-01, that image's file has 144 lines and no `ui-plugin-manager`
-# row, while the running container's copy has 151 lines including it, so the running workspace was
-# patched in place and a fresh image built from runtime-files would not carry it. Without the row
-# the sidebar keeps advertising the「插件」entry: the plugin's host half is already disabled in a
-# standalone profile, so the page it opens cannot work. The row is appended here rather than to the
-# profile template because the template is only the baseline `prepare_profile()` re-seeds from,
-# while this file is the one the service passes as `--patch`.
+# `dataops-ai-workspace:runtime-files` may predate the `ui-plugin-manager` row, so the row is
+# appended here rather than to the profile template: the template is only the baseline
+# `prepare_profile()` re-seeds from, while this file is the one the service passes as `--patch`.
+# Since 2026-11-30 the row is enabled (disabled: false) so the Connectors tab is reachable;
+# the host half stays gated on profileContext for standalone profiles.
 #
 # The guard keeps the step idempotent for a future runtime-files that already carries the row, and
 # the awk check asserts the pair rather than just the id, so a stray `- id:` without the `disabled`
@@ -150,29 +147,29 @@ RUN set -eux; \
     if ! grep -q '^- id: ui-plugin-manager$' "$overlay"; then \
         printf '%s\n' \
             '' \
-            '# DataOps does not ship a plugin install/uninstall surface. `ui-plugin-manager` is the' \
-            '# official client half that registers the sidebar "插件" panel and the plugin management' \
-            '# page; the host half (`plugin-manager`) is already disabled in a standalone profile, so' \
-            '# leaving this row mounted shows a page whose actions cannot work.' \
+            '# The workspace exposes the plugin page so the Connectors tab is reachable (2026-11-30).' \
+            '# `ui-plugin-manager` is the official client half that registers the sidebar "插件" panel;' \
+            '# the host half (`plugin-manager`) stays gated on profileContext, so a standalone' \
+            '# profile still shows no install surface.' \
             '- id: ui-plugin-manager' \
-            '  disabled: true' >> "$overlay"; \
+            '  disabled: false' >> "$overlay"; \
     fi; \
-    awk '/^- id: ui-plugin-manager$/{getline; if ($0 == "  disabled: true") ok=1} END{exit ok ? 0 : 1}' "$overlay"; \
+    awk '/^- id: ui-plugin-manager$/{getline; if ($0 == "  disabled: false") ok=1} END{exit ok ? 0 : 1}' "$overlay"; \
     tail -3 "$overlay"
 
-# The resource tab embeds a Vue page served by the DataOps web origin, not by DSH. Without an
-# explicit `webBaseUrl` the plugin falls back to the request origin -- the workspace's own :3080,
-# where `/embed/resources` does not exist -- and the tab renders blank. The config row is inserted
-# next to the row's existing `baseUrl` (a second `- id: dataops-managed` row would replace the
-# whole config and drop `baseUrl`/`credentialRef`), and the guard keeps the step idempotent.
+# The resource tab embeds a Vue page served by the DataOps web origin, not by DSH. Leaving
+# `webBaseUrl` empty makes the plugin use the forwarded request origin; the SDK gateway preserves
+# `x-forwarded-host`/`x-forwarded-proto` while rewriting DSH's loopback Host. The config row is
+# inserted next to the row's existing `baseUrl` (a second `- id: dataops-managed` row would replace
+# the whole config and drop `baseUrl`/`credentialRef`), and the guard keeps the step idempotent.
 RUN set -eux; \
     overlay=/opt/dataops-runtime/src/dataops-dsh-embedded.patch.yml; \
     test -f "$overlay"; \
     if ! grep -q 'webBaseUrl:' "$overlay"; then \
-        awk 'BEGIN{done=0} {print; if (!done && $0 ~ /^    baseUrl: .*DATAOPS_AI_WORKSPACE_BACKEND_BASE_URL/) {print "    webBaseUrl: !!js process.env.DATAOPS_PUBLIC_APP_ORIGIN"; done=1}}' "$overlay" > "$overlay.tmp"; \
+        awk 'BEGIN{done=0} {print; if (!done && $0 ~ /^    baseUrl: .*DATAOPS_AI_WORKSPACE_BACKEND_BASE_URL/) {print "    webBaseUrl: \047\047"; done=1}}' "$overlay" > "$overlay.tmp"; \
         mv "$overlay.tmp" "$overlay"; \
     fi; \
-    grep -q 'webBaseUrl: !!js process.env.DATAOPS_PUBLIC_APP_ORIGIN' "$overlay"
+    grep -q "webBaseUrl: ''" "$overlay"
 
 # 合并后 DSH 只在工作区单容器里跑，dataops-dsh-service 会校验这个角色值；
 # 后端不会注入它，必须由镜像自带。
@@ -195,7 +192,7 @@ ENTRYPOINT ["/usr/local/bin/dataops-workspace-entrypoint"]
 CMD ["/bin/sh", "-lc", "if [ ! -e '/workspace/.git' ]; then git -C '/workspace' init -q; fi; DATAOPS_WORKSPACE_HELPER_PORT=43117 dataops-workspace-helper >/tmp/dataops-workspace-helper.log 2>&1 & helper_pid=$!; node /opt/dataops-runtime/src/daemon.mjs >/tmp/dataops-runtime-daemon.log 2>&1 & runtime_pid=$!; trap 'kill \"$runtime_pid\" \"$helper_pid\" 2>/dev/null; wait \"$runtime_pid\" 2>/dev/null; wait \"$helper_pid\" 2>/dev/null; exit 0' TERM INT; attempt=0; until curl --fail --silent --show-error http://127.0.0.1:43117/health >/dev/null 2>&1; do attempt=$((attempt + 1)); if ! kill -0 \"$helper_pid\" 2>/dev/null || [ \"$attempt\" -ge 50 ]; then cat /tmp/dataops-workspace-helper.log >&2; exit 1; fi; sleep 0.1; done; wait \"$runtime_pid\"; runtime_status=$?; kill \"$helper_pid\" 2>/dev/null; wait \"$helper_pid\" 2>/dev/null; cat /tmp/dataops-runtime-daemon.log >&2; exit \"$runtime_status\""]
 
 # sidecar 以 uid 65534 运行，runtime 文件必须是全局可读的；否则
-# workspace-platform-sidecars.mjs 起 workspace-sdk-gateway 时会 EACCES 退出。
+# the workspace SDK gateway runs as uid 65534 and must read these files.
 RUN chmod -R a+rX /opt/dataops-runtime /usr/local/bin/dataops-dsh-service
 
 # 超管代维的临时隧道（docs/admin-workspace-ops-design.md §8）：镜像只装 openssh-server，

@@ -35,8 +35,16 @@ const assertConsistent = () => {
   if (u.revision !== p.dshPlus?.sourceBase?.revision) {
     errors.push(`upstream.lock revision ${u.revision} != plus sourceBase ${p.dshPlus?.sourceBase?.revision}`)
   }
-  if (u.tag !== `dsh-v${u.compatibility?.dsh?.replace(/^>=/, '')}`) {
-    errors.push(`upstream.lock tag ${u.tag} does not match compatibility ${u.compatibility?.dsh}`)
+  // The lock pins the consolidated monorepo source base by tag; that tag must resolve to the
+  // pinned revision in this checkout (`sync --fetch` refreshes it from origin).
+  let tagRevision
+  try {
+    tagRevision = execFileSync('git', ['rev-parse', `${u.tag}^{commit}`], { cwd: root, encoding: 'utf8' }).trim()
+  } catch {
+    errors.push(`upstream.lock tag ${u.tag} is not available locally; run \`node downstream/tools/downstream.mjs sync --fetch\``)
+  }
+  if (tagRevision !== undefined && tagRevision !== u.revision) {
+    errors.push(`upstream.lock tag ${u.tag} resolves to ${tagRevision}, lock says ${u.revision}`)
   }
   if (r.plus?.version !== p.version) errors.push(`release-manifest plus ${r.plus?.version} != package ${p.version}`)
   if (r.upstreamLock !== 'upstream.lock.json') errors.push('release-manifest upstreamLock must be upstream.lock.json')
@@ -74,7 +82,7 @@ const commands = {
     const plugins = r.packages?.plugins?.length ?? 0
     const forks = r.packages?.forks?.length ?? 0
     console.log(`plus          ${p.name}@${p.version}`)
-    console.log(`official      ${u.tag} @ ${u.revision}`)
+    console.log(`source-base   ${u.tag} @ ${u.revision}`)
     console.log(`profile       ${r.profile?.name} (${r.profile?.bundles?.length ?? 0} bundles)`)
     console.log(`pins          ${Object.keys(r.profileDependencies ?? {}).length} exact profile dependencies`)
     console.log(`migrated      ${plugins} plugins, ${forks} forks`)
@@ -88,13 +96,13 @@ const commands = {
     const tag = args.find((arg) => !arg.startsWith('--')) || u.tag
     if (tag !== u.tag) fail(`requested tag ${tag} != upstream.lock tag ${u.tag}`)
     if (args.includes('--fetch')) {
-      execFileSync('git', ['fetch', '--no-tags', 'upstream-official', `refs/tags/${u.tag}:refs/tags/${u.tag}`], { cwd: root, stdio: 'inherit' })
+      execFileSync('git', ['fetch', '--no-tags', 'origin', `refs/tags/${u.tag}:refs/tags/${u.tag}`], { cwd: root, stdio: 'inherit' })
     }
     let actual = ''
     try {
       actual = execFileSync('git', ['rev-parse', `${u.tag}^{commit}`], { cwd: root, encoding: 'utf8' }).trim()
     } catch {
-      fail(`official tag ${u.tag} is not available locally; run \`node downstream/tools/downstream.mjs sync --fetch\``)
+      fail(`source-base tag ${u.tag} is not available locally; run \`node downstream/tools/downstream.mjs sync --fetch\``)
     }
     if (actual !== u.revision) fail(`tag ${u.tag} resolves to ${actual}, lock says ${u.revision}`)
     console.log(`sync: ${u.tag} -> ${u.revision} verified`)
@@ -234,7 +242,7 @@ const commands = {
       if (!existsSync(join(root, path))) problems.push(`profile local package missing: ${name} -> ${path}`)
     }
     try { execFileSync('git', ['rev-parse', `${u.tag}^{commit}`], { cwd: root, stdio: 'ignore' }) }
-    catch { problems.push(`official tag is not available locally: ${u.tag}`) }
+    catch { problems.push(`source-base tag is not available locally: ${u.tag}`) }
     if (p.dshPlus?.sourceBase?.revision !== u.revision) problems.push('plus sourceBase differs from upstream.lock.json')
     if (!existsSync(join(root, 'pnpm-lock.yaml'))) problems.push('missing root pnpm-lock.yaml')
     const downstreamDirs = [join(root, 'downstream/packages'), join(root, 'downstream/profiles')]
@@ -366,7 +374,7 @@ const commands = {
 
 Commands:
   status          show lock/manifest/package summary
-  sync [--fetch]  verify the pinned official tag/revision
+  sync [--fetch]  verify the pinned source-base tag/revision
   inventory       list dsh-plugins-plus packages and migration status
   build-packages  build migrated workspace packages: [--jobs N] [--sequential] (parallel default)
   apply           assemble patches/profile via the built dsh-plus apply

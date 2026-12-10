@@ -42,7 +42,16 @@ image_repo="${IMAGE_REPOSITORY:-dataops-ai-workspace}"
 profile_defaults="${DATAOPS_PROFILE_DEFAULTS:-cordis.patch.yml}"
 stamp="$(date +%Y%m%d-%H%M)"
 plus_version="${DSH_PLUS_VERSION:-$version}"
-pinned_source_revision="$(node -p "require(process.argv[1]).revision" "$repo_root/downstream/upstream.lock.json" 2>/dev/null || true)"
+# The image builds from the monorepo source base. Read the pin dynamically from the distribution
+# manifest so a sourceBase advance moves the build default with it; upstream.lock.json is the
+# committed record and must agree (the downstream governance gate enforces the same equality).
+source_base_revision="$(node -p "require(process.argv[1]).dshPlus?.sourceBase?.revision || ''" "$repo_root/packages/bundle/plus/package.json" 2>/dev/null || true)"
+lock_source_revision="$(node -p "require(process.argv[1]).revision || ''" "$repo_root/downstream/upstream.lock.json" 2>/dev/null || true)"
+if [ -n "$source_base_revision" ] && [ -n "$lock_source_revision" ] && [ "$source_base_revision" != "$lock_source_revision" ]; then
+  echo "error: dshPlus.sourceBase ($source_base_revision) != downstream/upstream.lock.json ($lock_source_revision); align the lock before building" >&2
+  exit 3
+fi
+pinned_source_revision="${source_base_revision:-$lock_source_revision}"
 source_revision="${DSH_SOURCE_REVISION:-$pinned_source_revision}"
 source_registry="${DSH_SOURCE_REGISTRY:-https://registry.npmmirror.com}"
 plus_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://mirrors.cloud.tencent.com/npm}"

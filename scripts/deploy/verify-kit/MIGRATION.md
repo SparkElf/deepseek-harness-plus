@@ -112,12 +112,14 @@
 
 ## ops 侧自写脚本（不在仓内基线，迁移到 ops verify-lib 转调）
 
-| 脚本 | 问题 | 替代 |
-|---|---|---|
-| `/root/.dsh/acc134-verify.sh` + `C:/Users/Administrator/ego/acc134/*.mjs` | 自写 token 交换/截图/上传 | `boot-target.runEgoTask` + `shot.shotSet` + `--upload` |
-| `/root/.dsh/accept-boot.sh` | 自写 mirror boot + 探针 | `boot-target.withVerifyTarget`（:3091）或保留为 mirror 专用探针（登记例外） |
-| `/root/.dsh/verify-125.sh` / `verify-126.sh` 等历史批次脚本 | 一次性批次产物 | 归档，不再复用 |
-| `/root/projects/home-diag*.mjs` | 自写登录/截图诊断 | kit flows + shot |
+| 脚本 | 问题 | 替代 | 状态 |
+|---|---|---|---|
+| `/root/.dsh/acc134-verify.sh` + `C:/Users/Administrator/ego/acc134/*.mjs` | 自写 token 交换/截图/上传 | `boot-target.runEgoTask` + `shot.shotSet` + `--upload` | 归档，一次性批次产物，不再复用 |
+| `/root/.dsh/accept-boot.sh` | 自写 mirror boot + 探针 | `boot-target.withVerifyTarget`（:3091） | 保留为 mirror 专用探针（登记例外）；新验收走 kit |
+| `/root/.dsh/verify-125.sh` / `verify-126.sh` 等历史批次脚本 | 一次性批次产物 | 归档，不再复用 | 归档 |
+| `/root/projects/home-diag*.mjs` | 自写登录/截图诊断（Playwright + google-chrome，已退役载体） | kit flows + shot | ✅ 已退役（删 8 个 home-diag*.mjs；登录/导航走线由 kit flows 覆盖，无唯一验收覆盖，无引用） |
+
+ops 侧收尾：仓内基线已 0/0（批1–5），新增 proactive/skill-market/tool-disclosure/plaza-sort 等验收脚本均经 `globalThis.__VERIFY_KIT__` + kit helpers（ego-page/flows/boot-target），无新增手写登录/boot/截图。home-diag 一次性诊断已删除；accept-boot 作为 mirror 专用探针登记例外保留。
 
 ## 迁移方法
 

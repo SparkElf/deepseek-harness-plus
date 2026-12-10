@@ -24,7 +24,7 @@
     },
     {
       "name": "@sparkelf/dsh-dataops-im",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "source": "dsh-plugins-plus/packages/dataops-im"
     }
   ],
