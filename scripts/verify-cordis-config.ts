@@ -25,6 +25,8 @@ export interface PackageManifest {
   devDependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
   dsh?: { bundle?: DshBundleManifest }
+  /** The Plus distribution's apply-owned profile install table, a second declaration surface for its patch rows. */
+  dshPlus?: { profile?: { dependencies?: Record<string, string> } }
 }
 
 export interface PluginReference {
@@ -400,11 +402,19 @@ export function bundlePluginDependencyErrors(
   manifest: PackageManifest,
   references: readonly PluginReference[],
 ): string[] {
+  // The Plus distribution installs its patch-row packages through the apply-owned profile
+  // dependency table rather than the bundle's npm dependencies. verify-plus-governance pins
+  // every profile entry to an exact version and forbids a package from owning both surfaces,
+  // so the table is a governed declaration surface, not an escape from the dependency rule.
+  const profileDependencies = manifest.dshPlus?.profile?.dependencies
+  const surfaces = profileDependencies === undefined
+    ? 'dependencies or optionalDependencies'
+    : 'dependencies, optionalDependencies, or dshPlus.profile.dependencies'
   return missingPluginDependencies(
     // A Bundle may mount its own package (for example, its provider or runtime row).
     references.filter(reference => packageNameFromSpecifier(reference.name) !== manifest.name),
-    { ...manifest.dependencies, ...manifest.optionalDependencies },
-    `${manifestPath} dependencies or optionalDependencies`,
+    { ...manifest.dependencies, ...manifest.optionalDependencies, ...profileDependencies },
+    `${manifestPath} ${surfaces}`,
   )
 }
 
