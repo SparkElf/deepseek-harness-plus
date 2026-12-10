@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-10-skill-row-package-artwork-priority.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-skill-row-package-artwork-priority.md
+/agent-note-skill-row-package-artwork-priority:
+  en: f2b905d1e00e48fc
+  zh: 4e7bfe05e34b35ce
+/agent-note-skill-row-package-artwork-priority/problem:
+  en: 6de0fbf0929c173e
+  zh: ab2cbb8bf9f7ec05
+/agent-note-skill-row-package-artwork-priority/decision:
+  en: 4fe151b22b5ddde1
+  zh: 8df2efb36ee9adb0
+/agent-note-skill-row-package-artwork-priority/consequences:
+  en: 7b9a25e4b2a161d8
+  zh: 7982b50021a63c18
+/agent-note-skill-row-package-artwork-priority/alternatives-considered:
+  en: f5ec483266484ac7
+  zh: 4e903d27a0a7bf3e

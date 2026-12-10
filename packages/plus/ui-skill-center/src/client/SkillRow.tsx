@@ -71,7 +71,7 @@ export function SkillRow({
   return (
     <li className={foreign ? css.row + ' ' + css.rowForeign : css.row} data-skill-name={skill.name} data-plaza-status={share.status} data-category={category}>
       <button type="button" className={css.rowMain} onClick={openDetail}>
-        <SkillFileIcon name={skill.name} category={category} description={skill.description} size={40} />
+        <SkillFileIcon name={skill.name} category={category} description={skill.description} size={40} artwork={skill.icon} />
         <span className={css.rowBody}>
           <span className={css.rowTitleRow}>
             <span className={css.rowTitle}>{skill.i18n?.title ?? skill.name}</span>
