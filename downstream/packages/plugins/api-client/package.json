@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-api-client",
-  "version": "0.5.3",
+  "version": "0.5.5",
   "description": "API collection, request, environment, history, and response workbench for the official DSH right Sidebar.",
   "type": "module",
   "main": "./lib/index.js",
@@ -41,8 +41,7 @@
   "scripts": {
     "build": "tsdown",
     "bundle": "tsdown",
-    "prepack": "pnpm run build",
-    "test": "vitest run tests"
+    "prepack": "pnpm run build"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
@@ -92,5 +91,6 @@
   "dependencies": {
     "@sparkelf/dsh-workbench-vault": "workspace:*",
     "react-icons": "^5.5.0"
-  }
+  },
+  "author": "SparkElf"
 }
