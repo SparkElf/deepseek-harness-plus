@@ -1,0 +1,97 @@
+# Plus-branded Desktop packaging on a GitHub-hosted Windows runner.
+# Unsigned builds are the dev channel: no signing credentials, no update feed, develop marker.
+# Signed builds require the self-hosted signing runner and the secrets named below; see
+# apps/desktop/plus-distribution/README.md before enabling them.
+name: Package Plus Desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing mode (unsigned = dev channel; signed requires the self-hosted signing runner)
+        type: choice
+        options: [unsigned, signed]
+        default: unsigned
+      build_version:
+        description: Optional extended build version; empty uses the product version
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PRIMARY_NODE_VERSION: '24'
+
+concurrency:
+  group: plus-desktop-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package-win-x64:
+    name: win-x64 ${{ inputs.signing }}
+    runs-on: >-
+      ${{ inputs.signing == 'signed'
+          && fromJSON('["self-hosted", "windows", "x64", "plus-win-sign"]')
+          || 'windows-latest' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the workspace and Desktop shell
+        run: |
+          pnpm run build
+          pnpm --dir apps/desktop run build
+
+      - name: Write the release configuration
+        shell: pwsh
+        env:
+          PLUS_DOWNLOAD_ORIGIN: ${{ vars.PLUS_DESKTOP_DOWNLOAD_ORIGIN }}
+          PLUS_POLICY_ORIGIN: ${{ vars.PLUS_DESKTOP_POLICY_ORIGIN }}
+          WINDOWS_SIGNING_ENV: ${{ secrets.PLUS_WINDOWS_SIGNING_ENV }}
+        run: |
+          $lines = @(
+            'DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus',
+            'DSH_DESKTOP_BRAND=plus',
+            'DSH_DESKTOP_AUTO_UPDATE_ENV=plus',
+            "DOWNLOAD_PLUS_ORIGIN=$env:PLUS_DOWNLOAD_ORIGIN",
+            "DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN=$env:PLUS_POLICY_ORIGIN"
+          )
+          if ('${{ inputs.signing }}' -eq 'signed') {
+            if (-not $env:WINDOWS_SIGNING_ENV) { throw 'PLUS_WINDOWS_SIGNING_ENV secret is required for signed builds.' }
+            $lines += $env:WINDOWS_SIGNING_ENV -split "`n"
+          }
+          Set-Content -Path apps/desktop/.env.windows -Value ($lines -join "`n") -Encoding utf8
+
+      - name: Package the installer
+        shell: pwsh
+        env:
+          DSH_DESKTOP_UPDATE_CHANNEL: ${{ inputs.signing == 'unsigned' && 'develop' || 'stable' }}
+          BUILD_VERSION: ${{ inputs.build_version }}
+          SIGNING_MODE: ${{ inputs.signing }}
+        run: |
+          $script = if ($env:SIGNING_MODE -eq 'unsigned') { 'package:win:x64:unsigned' } else { 'package:win:x64' }
+          $arguments = @('--dir', 'apps/desktop', 'run', $script)
+          if ($env:BUILD_VERSION) { $arguments += @('--build-version', $env:BUILD_VERSION) }
+          pnpm @arguments
+
+      - name: Retain the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: plus-desktop-win-x64-${{ inputs.signing }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/*.exe
+            apps/desktop/.desktop-build/targets/win-x64/artifacts/*.exe
+            apps/desktop/.desktop-build/targets/win-x64/artifacts/*.blockmap
+            apps/desktop/.desktop-build/targets/win-x64/artifacts/stable.yml
+            apps/desktop/.desktop-build/targets/win-x64/artifacts/win-x64-release.json
+          if-no-files-found: error
+          retention-days: 14

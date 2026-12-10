@@ -1587,6 +1587,19 @@ export function resolveDesktopStartupLocale(preference: string | null, languages
   return resolveDesktopLocale('en')
 }
 
+/**
+ * Replace the official product name across one dictionary for a branded release.
+ * @param locale - Resolved official dictionary.
+ * @param productName - Brand product name from the packaged manifest; undefined keeps the official copy.
+ * @returns The locale with branded copy and an unchanged id; an equal name is a no-op.
+ */
+export function brandDesktopLocale(locale: DesktopLocale, productName: string | undefined): DesktopLocale {
+  if (productName === undefined) return locale
+  const messages = Object.fromEntries(Object.entries(locale.messages).map(([key, value]) =>
+    [key, value.replaceAll('DeepSeek Harness', productName)])) as DesktopMessages
+  return { id: locale.id, messages }
+}
+
 /** Replace named placeholders in one locale-owned message. */
 export function formatDesktopMessage(
   message: string,

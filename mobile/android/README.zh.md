@@ -12,10 +12,18 @@
 # local.properties 写 sdk.dir（gitignore），或导出 ANDROID_HOME
 ./gradlew :app:assembleDebug                      # 默认 arm64-v8a 单 ABI
 ./gradlew :app:assembleDebug -Pdsh.abi=x86_64     # 模拟器冒烟
-./gradlew :app:assembleDebug -Pdsh.legacyPackaging=true  # JNI 压缩打包（体积对照）
+./gradlew :app:assembleDebug -Pdsh.legacyPackaging=false # AGP 默认未压缩 mmap 打包（体积对照；默认已 JNI 压缩）
 ```
 
 GeckoView 依赖 pin org.mozilla.geckoview:geckoview-omni-<abi>:162.0.20261204170453（maven.mozilla.org，升级走 PR）。依赖源显式用 https://dl.google.com/dl/android/maven2（google() 实体）与 mavenCentral。minSdk=26（Android 8.0）：GeckoView 162 AAR manifest 合并器实测门槛（设计风险 7 的 P0 实测答案）；低于门槛的老机不装壳，走降级 bundle 浏览器路径（设计 §3.3）。
+
+## APK 体积门（决策 B，2026-12-10 已批）
+
+门 = arm64 单 ABI 压缩打包 APK ≤110MiB，门值单一来源 `gradle.properties` `dsh.apkSizeGateMiB=110`。每个 variant 的 `assembleDebug`/`assembleRelease` 完成后自动跑 `check<Variant>ApkSizeGate` 任务，调零依赖门脚本 `apk-size-gate.mjs` 断言产物体积；超限构建立即失败并打印实测/门值/决策依据。`-Pdsh.apkSizeGateMiB=<n>` 覆盖仅供实验/负例；抬门值须用户批准并走 PR。
+
+决策依据：设计原 ~30MB 口径被 P0 实测推翻——arm64-v8a GeckoView AAR 实测 94MB，libxul.so 解压 156MB、APK 压缩内 ~71MB，另有 omni.ja，引擎主导体积。用户批准（2026-12-10）：默认 JNI 压缩打包（`useLegacyPackaging=true`），arm64 debug 实测 101.4MiB；压缩打包用安装时解压换下载体积，安装解压 ~190MB，分发说明须如实披露安装占用。`-Pdsh.legacyPackaging=false` 回 AGP 默认未压缩 mmap 打包（对照位）。
+
+focused 测试：`node --test mobile/android/apk-size-gate.test.mjs`（门值/边界/CLI 行为/构建接线/本披露）。
 
 ## 配置位
 

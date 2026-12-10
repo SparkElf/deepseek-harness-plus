@@ -22,7 +22,7 @@ Capacitor 被设计稿 ADR-1 否决：安卓引擎替换仅有 0-star 社区 for
 
 ## Consequences
 
-每端自维护约千行壳代码对齐一份契约；漂移由一致性测试捕获，M1 合入后升级为全包比对。GeckoView 引擎主导 APK 体积：arm64-v8a AAR 实测 94MB，libxul.so 解压 156MB / 压缩 66MB，远超设计 ~30MB 预期，决策 B（体积门）以实测 APK 数字报 lead 拍板而非沿用假设。iOS 与鸿蒙无法在 Linux 开发机编译（无 Xcode、无 DevEco/SDK），首次编译发生在 macOS CI 或 DevEco 机器，手写最小 `project.pbxproj` 在那里验证。Android 冒烟夹具（`mobile/android/smoke/`）在模拟器上驱动全端口往返，不进 APK。
+每端自维护约千行壳代码对齐一份契约；漂移由一致性测试捕获，M1 合入后升级为全包比对。GeckoView 引擎主导 APK 体积：arm64-v8a AAR 实测 94MB，libxul.so 解压 156MB / 压缩 66MB，远超设计 ~30MB 预期；决策 B（体积门）已于 2026-12-10 拍板：单 ABI 压缩打包 APK ≤110MiB（arm64 debug 实测 101.4MiB），默认 JNI 压缩打包，见 [mobile-android-apk-size-gate](../process/2026-12-10-mobile-android-apk-size-gate.zh.md)。iOS 与鸿蒙无法在 Linux 开发机编译（无 Xcode、无 DevEco/SDK），首次编译发生在 macOS CI 或 DevEco 机器，手写最小 `project.pbxproj` 在那里验证。Android 冒烟夹具（`mobile/android/smoke/`）在模拟器上驱动全端口往返，不进 APK。
 
 ## Testing
 

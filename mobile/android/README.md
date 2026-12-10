@@ -12,10 +12,18 @@ Toolchain (versions verified on this machine): JDK 17, Gradle 9.6.0 (wrapper), A
 # local.properties 写 sdk.dir（gitignore），或导出 ANDROID_HOME
 ./gradlew :app:assembleDebug                      # 默认 arm64-v8a 单 ABI
 ./gradlew :app:assembleDebug -Pdsh.abi=x86_64     # 模拟器冒烟
-./gradlew :app:assembleDebug -Pdsh.legacyPackaging=true  # JNI 压缩打包（体积对照）
+./gradlew :app:assembleDebug -Pdsh.legacyPackaging=false # AGP 默认未压缩 mmap 打包（体积对照；默认已 JNI 压缩）
 ```
 
 The GeckoView dependency pins org.mozilla.geckoview:geckoview-omni-<abi>:162.0.20261204170453 (maven.mozilla.org; upgrades go through PRs). Dependency sources explicitly use https://dl.google.com/dl/android/maven2 (the google() entity) and mavenCentral. minSdk=26 (Android 8.0): the measured threshold of the GeckoView 162 AAR manifest merger (the P0 measured answer to design risk 7); older devices below the threshold do not install the shell and take the degraded bundle browser path (design §3.3).
+
+## APK size gate (decision B, approved 2026-12-10)
+
+The gate = arm64 single-ABI compressed-packaging APK ≤110MiB; the single source of the gate value is `gradle.properties` `dsh.apkSizeGateMiB=110`. After each variant's `assembleDebug`/`assembleRelease` completes, the `check<Variant>ApkSizeGate` task runs automatically, calling the zero-dependency gate script `apk-size-gate.mjs` to assert the artifact size; an over-limit build fails immediately and prints the measured value/gate value/decision basis. The `-Pdsh.apkSizeGateMiB=<n>` override is for experiments/negative cases only; raising the gate value requires user approval and a PR.
+
+Decision basis: the design's original ~30MB caliber was overturned by P0 measurements — the arm64-v8a GeckoView AAR measures 94MB, libxul.so unpacks to 156MB and ~71MB inside the compressed APK, plus omni.ja; the engine dominates the size. User approval (2026-12-10): default JNI compressed packaging (`useLegacyPackaging=true`), arm64 debug measures 101.4MiB; compressed packaging trades install-time unpacking for download size, install unpacking ~190MB, and distribution notes must honestly disclose the install footprint. `-Pdsh.legacyPackaging=false` returns to AGP's default uncompressed mmap packaging (the control position).
+
+Focused test: `node --test mobile/android/apk-size-gate.test.mjs` (gate value/boundary/CLI behavior/build wiring/this disclosure).
 
 ## Configuration slots
 

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-mobile-android-apk-size-gate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-10-mobile-android-apk-size-gate.md
+/agent-note-mobile-android-apk-size-gate:
+  en: dbb92e1cf465600b
+  zh: cd529aadf02493ed
+/agent-note-mobile-android-apk-size-gate/problem:
+  en: 804b982ed9131a6d
+  zh: d2e22c0eb11ff09a
+/agent-note-mobile-android-apk-size-gate/decision:
+  en: c33e114c1954aab4
+  zh: 2f27d13816b0370b
+/agent-note-mobile-android-apk-size-gate/alternatives-considered:
+  en: c6627b7c86a7b66e
+  zh: 33b8393be930bd1e
+/agent-note-mobile-android-apk-size-gate/consequences:
+  en: 8e4a2bee74cf3659
+  zh: 490cf6d7b232cd4f
+/agent-note-mobile-android-apk-size-gate/testing:
+  en: a602ec3ccaa15670
+  zh: 98d897628eddfbe6

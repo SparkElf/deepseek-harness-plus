@@ -268,7 +268,7 @@ deepseek-harness-plus-police/
 
 | # | 风险 | 事实/证据 | 对策 |
 |---|---|---|---|
-| 1 | GeckoView 体积 | 已批口径 ~30MB（按 ABI AAR）；社区 fork 自述裁剪后 arm64 ~120MB（不可比，fork 含自编译引擎） | P0 实测单 ABI APK 增量并记录；超口径报审（决策点 B）；按 ABI 拆分+AAB |
+| 1 | GeckoView 体积 | 已批口径 ~30MB（按 ABI AAR）；社区 fork 自述裁剪后 arm64 ~120MB（不可比，fork 含自编译引擎） | P0 实测推翻口径：arm64 AAR 94MB、压缩打包 APK 101.4MiB；决策 B 已批（2026-12-10）门 110MiB，assemble 超限即败；按 ABI 拆分 |
 | 2 | 非 Chrome API 缺口 | 实读 grep：packages/client 零使用 Web Bluetooth/USB/Serial/HID/SpeechRecognition ✓；BarcodeDetector 仅 bridge 手机页且 ZXing WASM 兜底现成 ✓；Web Push GeckoView/壳内 WKWebView 不支持→原生推送已替代 ✓；WebAuthn 平台认证器壳内不可用→P1 原生生物端口 | 缺口清单随 P0 实机回归更新；CSS :has/容器查询/dvh Gecko 121+ 已支持，实机对照 |
 | 3 | RNOH 不选 | 2026 路线 4/6 版本、季度滞后、205/368 库适配（§6 实读） | 不依赖；UI 全 Web 使 RN 价值=0 |
 | 4 | Capacitor 鸿蒙适配成熟度 | 检索未见官方支持（2026-12-10），社区证据不足 | 自研 ArkTS 薄壳；后续出现成熟适配再评估，本稿不依赖 |
@@ -294,7 +294,7 @@ deepseek-harness-plus-police/
 
 **送审决策点**（需 lead/用户拍板）：
 - **A. 壳框架**：推荐自研薄壳（ADR-1）。若坚持 Capacitor 字面形态，Android 必须接受社区 fork 风险或退回系统 WebView（违背 GeckoView 裁定），故推荐自研。
-- **B. GeckoView 体积门**：~30MB 为已批口径；P0 实测单 ABI APK 增量后定门值，超口径报审。
+- **B. GeckoView 体积门（2026-12-10 已批）**：~30MB 口径被 P0 实测推翻（arm64 AAR 94MB，libxul 解压 156MB）；用户批准门 = 单 ABI 压缩打包 APK ≤110MiB（实测 101.4MiB），默认 JNI 压缩打包，安装时解压 ~190MB 如实披露；门值单一来源 `mobile/android/gradle.properties`，assemble 超限即构建失败（见 `mobile/android/README.md` 体积门节）。
 - **C. 推送外层元数据**：推荐接受「事件种类」最小暴露+如实披露；备选「零元数据」则推送不可达（中继无法盲触发），等于放弃社区第一诉求。
 
 ---
