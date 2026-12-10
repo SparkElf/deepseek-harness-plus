@@ -1,4 +1,83 @@
 {
+  "downstream/packages/forks/dsh-better-sidebar/src/client/native/guide.module.css": {
+    "has-outside-subject": {
+      ".card:has(.cardMenuButton) .cardMain": 1
+    }
+  },
+  "downstream/packages/forks/dsh-better-sidebar/src/client/sidebar.module.css": {
+    "has-outside-subject": {
+      "body:has([data-sidebar-right-panel=\"fullscreen\"]) .bottomPanel": 1
+    }
+  },
+  "downstream/packages/forks/dsh-better-sidebar/src/client/tasks-graph.module.css": {
+    "has-outside-subject": {
+      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsKill": 1,
+      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsKillSlot": 1,
+      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsMeta": 1
+    }
+  },
+  "downstream/packages/forks/dsh-genui/site/assets/css/base.css": {
+    "global-universal": {
+      "::selection": 1,
+      "*": 2,
+      "*::after": 2,
+      "*::before": 2
+    }
+  },
+  "downstream/packages/forks/dsh-genui/site/assets/index-BtlSWbij.css": {
+    "global-universal": {
+      "::after": 2,
+      "::backdrop": 2,
+      "::before": 2,
+      ":custom": 2,
+      "*": 3
+    },
+    "has-outside-subject": {
+      ".@md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) [role=\"radio\"]": 1,
+      ".@md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) > [role=\"checkbox\"]": 1,
+      ".group-has-[[data-orientation=horizontal]]/field:text-balance:is(:where(.group/field):has([data-orientation=\"horizontal\"]) *)": 1,
+      ".group-has-[[data-slot=item-description]]/item:self-start:is(:where(.group/item):has([data-slot=\"item-description\"]) *)": 1,
+      ".group-has-[[data-slot=item-description]]/item:translate-y-0.5:is(:where(.group/item):has([data-slot=\"item-description\"]) *)": 1,
+      ".group-has-[>input]/input-group:pb-2.5:is(:where(.group/input-group):has(:scope > input) *)": 1,
+      ".group-has-[>input]/input-group:pt-2.5:is(:where(.group/input-group):has(:scope > input) *)": 1,
+      ".group-has-data-[sidebar=menu-action]/menu-item:pr-8:is(:where(.group/menu-item):has([data-sidebar=\"menu-action\"]) *)": 1,
+      ".has-[>[data-align=block-end]]:[&>input]:pt-3:has(:scope > [data-align=\"block-end\"]) > input": 1,
+      ".has-[>[data-align=block-start]]:[&>input]:pb-3:has(:scope > [data-align=\"block-start\"]) > input": 1,
+      ".has-[>[data-align=inline-end]]:[&>input]:pr-2:has(:scope > [data-align=\"inline-end\"]) > input": 1,
+      ".has-[>[data-align=inline-start]]:[&>input]:pl-2:has(:scope > [data-align=\"inline-start\"]) > input": 1,
+      ".has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) [role=\"radio\"]": 1,
+      ".has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) > [role=\"checkbox\"]": 1,
+      ".has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md:has(:is(select[aria-hidden=\"true\"]:last-child)) > [data-slot=\"select-trigger\"]:last-of-type": 1
+    },
+    "unkeyed-costly-subject": {
+      ".[&>*:not(:first-child)]:border-l-0 > :not(:first-child)": 1,
+      ".[&>*:not(:first-child)]:border-t-0 > :not(:first-child)": 1,
+      ".[&>*:not(:first-child)]:rounded-l-none > :not(:first-child)": 1,
+      ".[&>*:not(:first-child)]:rounded-t-none > :not(:first-child)": 1,
+      ".[&>*:not(:last-child)]:rounded-b-none > :not(:last-child)": 1,
+      ".[&>*:not(:last-child)]:rounded-r-none > :not(:last-child)": 1
+    }
+  },
+  "downstream/packages/forks/dsh-genui/src/client/GenuiBlock.module.css": {
+    "has-outside-subject": {
+      ".blocksRows:has(.blocksRowLabel) .blocksCells": 1
+    }
+  },
+  "downstream/packages/forks/dsh-quant-plus/website/style.css": {
+    "global-universal": {
+      "*": 1
+    }
+  },
+  "downstream/packages/plugins/group-chat/src/client/MessageSide.module.css": {
+    "unkeyed-costly-subject": {
+      ".otherRow.otherRow > *:not(.author)": 1
+    }
+  },
+  "downstream/packages/plugins/supervisor/progress/styles.css": {
+    "global-universal": {
+      "*": 2
+    }
+  },
   "packages/client/ui-chat/src/client/chat/ChatView.module.css": {
     "has-outside-subject": {
       ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))) ~ :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
@@ -29,6 +108,11 @@
       ".root:has([data-conversation-composer-overlay]) .widthHandle": 1,
       ".scrollBody:has([data-conversation-composer-overlay]) > :global([data-slot=\"conversation.session\"]) > .viewArea": 1,
       ".scrollBody:has([data-conversation-composer-overlay]) > .composerSeat": 1
+    }
+  },
+  "packages/client/ui-layout/src/client/AppFrame.module.css": {
+    "has-outside-subject": {
+      ".frame[data-sidebar-drawer]:has([data-panel-back]) .leadingSeat": 1
     }
   },
   "packages/client/ui-primitives/src/client/JsonTree.module.css": {
@@ -71,6 +155,13 @@
       ".panelEntry:has(.panelUnpin):hover .panelTrailing": 1
     }
   },
+  "packages/client/ui-subagent/src/client/SubagentCatalog.module.css": {
+    "has-outside-subject": {
+      ".rowActivitySlot:has([data-slot=\"subagent.catalog.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus": 1,
+      ".rowActivitySlot:has([data-slot=\"subagent.catalog.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"] svg[data-state=\"ongoing\"]": 1,
+      ".rowActivitySlot:has([data-slot=\"subagent.catalog.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"]::after": 2
+    }
+  },
   "packages/client/ui-tool/src/client/tool/components/ToolRow.module.css": {
     "has-outside-subject": {
       ".row:not([aria-expanded=\"true\"]):has(.fileTargetLink:hover) .diffAdded": 1,
@@ -79,7 +170,10 @@
   },
   "packages/client/ui-workspace/src/client/rows/Rows.module.css": {
     "has-outside-subject": {
-      ".sessionRow:has(.pinnedAction) .pinIndicator": 1
+      ".sessionRow:has(.pinnedAction) .pinIndicator": 1,
+      ".slot:has([data-slot=\"sidebar.session.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus": 1,
+      ".slot:has([data-slot=\"sidebar.session.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"] svg[data-state=\"ongoing\"]": 1,
+      ".slot:has([data-slot=\"sidebar.session.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"]::after": 2
     }
   },
   "packages/experimental/client-ui-forge/src/client/ChangedFiles.module.css": {
