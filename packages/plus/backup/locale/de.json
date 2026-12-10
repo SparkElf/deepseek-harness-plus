@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sicherung und Wiederherstellung",
+    "description": "Streamt authentifizierten Export und validierte Wiederherstellung dateibasierter Nutzerdaten in drei Bereichen: alles, nur Konfiguration oder nur Sitzungen, mit Fortschritt im Browser."
+  }
+}

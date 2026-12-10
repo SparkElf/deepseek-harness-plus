@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "E2B-Sandbox-Subprozesse",
+    "description": "Führt Shell-Befehle und interaktive Terminals des Agenten in der gemeinsamen entfernten E2B-Sandbox aus; Umgebungsvariablen und Geheimnisse des Hosts bleiben ausgeschlossen, sofern sie nicht ausdrücklich angefordert werden."
+  }
+}

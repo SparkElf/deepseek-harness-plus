@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Worker-Thread-Code-Runtime",
+    "description": "Führt vom Modell geschriebenes TypeScript pro Anfrage in einem frischen Node-Worker aus, mit Host-Bindings, geordneten Protokollen und konfigurierbaren Grenzen für Rechenzeit, Dauer, Heap und Ausgabe."
+  }
+}

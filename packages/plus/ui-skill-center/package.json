@@ -23,6 +23,7 @@
       "default": "./lib/client.js"
     },
     "./assets/*": "./lib/assets/*",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "dsh": {
@@ -47,7 +48,8 @@
     "lib/assets",
     "lib/types/**/*.d.ts",
     "skills/**",
-    "icon-library/**"
+    "icon-library/**",
+    "locale/*.json"
   ],
   "license": "MIT",
   "dependencies": {

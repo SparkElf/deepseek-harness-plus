@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gerenciamento de agentes (bots)",
+    "description": "Adiciona uma página de Agentes na barra lateral com entidades de bot duráveis, um superassistente integrado, predefinições de agente por bot e o avatar na linha da sessão."
+  }
+}

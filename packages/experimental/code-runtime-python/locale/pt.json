@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Runtime de código Python (experimental)",
+    "description": "Runtime experimental que executa o Python gerado pelo modelo em um subprocesso CPython novo por solicitação, com await de nível superior, vínculos configurados e orçamentos de recursos."
+  }
+}

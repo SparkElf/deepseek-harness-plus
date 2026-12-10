@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Centre de skills",
+    "description": "Centre de skills dans la barre latérale qui parcourt les skills chargés comme un marché d'icônes sémantiques, active ou désactive l'invocation du modèle, crée et supprime des skills, importe les skills de dépôts GitHub et installe les skills du marché public depuis l'onglet plaza."
+  }
+}

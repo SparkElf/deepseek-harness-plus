@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sous-processus du sandbox E2B",
+    "description": "Exécute les commandes shell et les terminaux interactifs de l'agent dans le sandbox distant E2B partagé, en excluant les variables d'environnement et les secrets de l'hôte sauf demande explicite."
+  }
+}
