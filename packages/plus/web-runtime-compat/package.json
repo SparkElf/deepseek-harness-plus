@@ -29,7 +29,7 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.2.0-alpha.1",
-    "@deepseek-ai/dsh-host-webserver": ">=0.2.3-alpha.2"
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*"
   }
 }

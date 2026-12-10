@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-ci-baseline-three-reds-aligned.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-10-ci-baseline-three-reds-aligned.md
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection:
+  en: 38230d10073d8919
+  zh: 359a609b6fd26062
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection/problem:
+  en: 040bbb7385180570
+  zh: be652fce963075d6
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection/decision:
+  en: 2bc74b4c724e02f2
+  zh: c396ca201404d696
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection/alternatives-considered:
+  en: 821ab700eff744b4
+  zh: eff301dacd3f8262
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection/consequences:
+  en: 81eac60f6b5909ec
+  zh: b6c1d999bc5e26e5
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection/verification:
+  en: 651fe5b3a4b76532
+  zh: e7ef6beb682818cf
+/agent-note-ci-baseline-three-reds-close-with-workspace-alignment-and-restored-native-pack-projection/related:
+  en: c2299b548af6cce7
+  zh: a42c1ddd96100fd9

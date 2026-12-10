@@ -15,7 +15,7 @@
  * own folder artwork (`FileTypeIcon`), matching the file rows this tab shows.
  */
 import type { ReactNode } from 'react'
-import { FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives'
+import { FileTypeIcon } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import styles from './tab-icons.module.css'
 import {
   VscCommentDiscussion,

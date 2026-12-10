@@ -73,6 +73,9 @@ export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[]
   'packages/experimental/client-ui-forge',
   'packages/experimental/client-ui-stats',
   'packages/experimental/client-ui-voice-input',
+  // The Python code runtime predates the unprefixed-name policy and keeps its
+  // legacy prefix until promotion renames it.
+  'packages/experimental/code-runtime-python',
   'packages/experimental/computer-use-cua-driver-mcp',
   'packages/experimental/computer-use-cua-driver-native',
   'packages/experimental/cot-translation-bundle',

@@ -17,7 +17,7 @@
  */
 import { type MouseEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './kit.module.css'
 
 /**

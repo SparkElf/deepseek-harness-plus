@@ -1,18 +1,24 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as GenUI from '../src/plugin/index.ts'
 
 import { COMPONENT_SCHEMAS } from '../src/client/genui-runtime/schema.ts'
+
+/** The bundled skill resolves from this file, not the runner's cwd (the root gate runs at the repo root). */
+const skillPath = fileURLToPath(new URL('../SKILL.md', import.meta.url))
 
 /** Assemble the prompt with a visible Skill tool when requested. */
 async function assemble(config?: GenUI.GenuiPluginConfig, skillTool: boolean | 'scoped' | 'incompatible' = true, userSkill?: string,
   toolListing: 'getAll' | 'schemas' = 'getAll') {
   const ctx = new Context()
   const scope = skillTool === 'scoped' || skillTool === 'incompatible' ? {} : undefined
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   if (skillTool) {
     await ctx.plugin(SkillRegistry)
@@ -79,7 +85,7 @@ describe('genui:fence section', () => {
     const guidance = stale.sections.find(section => section.name === 'genui:fence')!.text
     expect(guidance).toContain('MUST call the skill tool to load `genui`')
     expect(guidance).toContain('current system guidance and reference updates MUST take precedence')
-    const currentBody = readFileSync('SKILL.md', 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+    const currentBody = readFileSync(skillPath, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()
     const current = await assemble(undefined, true, currentBody)
     expect(current.sections.find(section => section.name === 'genui:reference')?.text).toBe('')
     expect(current.sections.find(section => section.name === 'genui:fence')?.text).toContain('call the skill tool')
@@ -91,7 +97,7 @@ describe('genui:fence section', () => {
   })
 
   it('loads agent-scoped skills without injecting a complete reference in any mode', async () => {
-    const currentBody = readFileSync('SKILL.md', 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+    const currentBody = readFileSync(skillPath, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()
     for (const fenceSection of ['full', 'minimal', false] as const) {
       const current = await assemble({ fenceSection }, 'scoped', currentBody)
       expect(current.sections.find(section => section.name === 'genui:reference')?.text).toBe('')
@@ -134,6 +140,7 @@ describe('genui:fence section', () => {
 
   it('omits render_ui guidance from the system prompt when the tool is disabled', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
     const assembly = await ctx.systemPrompt.assemble({})
@@ -233,6 +240,7 @@ describe('genui:fence section', () => {
 
   it('uses the named host order and deterministic tie-break for structured output', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const order = ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT')
     const getSectionOrder = vi.spyOn(ctx.systemPrompt, 'getSectionOrder')
@@ -252,6 +260,7 @@ describe('genui:fence section', () => {
     { name: 'renderUiTool and fenceFeedback disabled', config: { renderUiTool: false, fenceFeedback: false }, expected: ['validate_dsh_ui'] },
   ])('registers the configured model tools with $name', async ({ config, expected }) => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
     ctx.provide('tools', {
@@ -272,6 +281,7 @@ describe('genui:fence section', () => {
 
   it('owns model tools across plugin unload and reload when tools already exists', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
     ctx.provide('tools', {
@@ -297,6 +307,7 @@ describe('genui:fence section', () => {
 
   it('moves model tools when the optional tools service is replaced', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
     const firstRegistry = new Map<string, unknown>()
@@ -332,6 +343,7 @@ describe('genui:fence section', () => {
 
   it('registers only validate_dsh_ui when tools becomes available later', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
     const registered = new Map<string, unknown>()
@@ -354,6 +366,7 @@ describe('genui:fence section', () => {
 
   it('keeps only validate_dsh_ui when the tools service is replaced', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
     const firstRegistry = new Map<string, unknown>()
@@ -389,6 +402,7 @@ describe('genui:fence section', () => {
 
   it('applies the current tool config across plugin unload and reloads', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
     ctx.provide('tools', {
@@ -418,6 +432,7 @@ describe('genui:fence section', () => {
 
   it('registers genui through the real skill registry', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(SkillRegistry)
 
@@ -436,7 +451,7 @@ describe('genui:fence section', () => {
       }),
     ]))
     const summary = catalog.find(skill => skill.name === 'genui')
-    const frontmatter = readFileSync('SKILL.md', 'utf8').split('\n---\n')[0]
+    const frontmatter = readFileSync(skillPath, 'utf8').split('\n---\n')[0]
     expect(frontmatter?.split('\n')).toContain(`description: ${JSON.stringify(summary?.description)}`)
 
     const skill = await ctx.skills.get('genui')
@@ -454,7 +469,7 @@ describe('genui:fence section', () => {
     // sentence \`Preserve conversation language\`, and they had already drifted apart
     // everywhere else, so a substring check passed while the panel showed a stale
     // sentence the model never read. Compare against the file instead.
-    const skillMd = readFileSync(join(process.cwd(), 'SKILL.md'), 'utf8')
+    const skillMd = readFileSync(skillPath, 'utf8')
     const front = skillMd.slice(4, skillMd.indexOf('\n---\n', 4))
     const declared = /^description:\s*(.+?)\s*$/mu.exec(front)?.[1]?.replace(/^['"]|['"]$/gu, '')
     expect(declared, 'SKILL.md must declare a description').toBeDefined()
@@ -468,6 +483,7 @@ describe('genui:fence section', () => {
 
   it('registers genui when the real skill service binds after the plugin', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(GenUI)
     await ctx.plugin(SkillRegistry)
@@ -482,6 +498,7 @@ describe('genui:fence section', () => {
 
   it('keeps the fence channel without a tools service', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(GenUI)
     const assembly = await ctx.systemPrompt.assemble({})
@@ -490,6 +507,7 @@ describe('genui:fence section', () => {
 
   it('enables final fence feedback by default', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
     const session = { id: 'default-feedback', header: { id: 'default-feedback' }, snapshotEvents: () => [] }
@@ -503,6 +521,7 @@ describe('genui:fence section', () => {
 
   it('keeps final fence feedback enabled when render_ui registration is disabled', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
     ctx.provide('tools', {
@@ -527,6 +546,7 @@ describe('genui:fence section', () => {
 
   it('steers a fence-only delivery correction when render_ui is disabled', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
     const session = { id: 'render-ui-disabled-delivery', header: { id: 'render-ui-disabled-delivery', version: 4 }, snapshotEvents: () => [] }
@@ -544,6 +564,7 @@ describe('genui:fence section', () => {
 
   it('allows final fence feedback to be disabled explicitly', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { fenceFeedback: false })
     const session = { id: 'disabled-feedback', header: { id: 'disabled-feedback' }, snapshotEvents: () => [] }
@@ -557,6 +578,7 @@ describe('genui:fence section', () => {
 
   it('removes the asset route before a plugin reload', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const routes = new Map<string, unknown>()
     ctx.provide('webServer', {
@@ -582,6 +604,7 @@ describe('genui:fence section', () => {
 
   it('moves the asset route when the optional webServer is replaced', async () => {
     const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
     const firstRoutes = new Map<string, unknown>()

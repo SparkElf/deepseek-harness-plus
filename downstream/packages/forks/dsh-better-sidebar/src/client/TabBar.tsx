@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import {
   IconCloseFillRegular, IconPlusOutlineRegular, Menu, Toast, writeClipboard,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SidebarTab } from './state.ts'
 import { isAbsolutePath, workspaceRelativePath } from './paths.ts'
 import { t } from './locales.ts'

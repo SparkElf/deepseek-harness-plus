@@ -75,10 +75,13 @@ function main(): void {
   // prerelease rule `0.2.2-rc.1` satisfies `>=0.2.2-alpha.2`, so a distribution that declares one
   // runtime generation installs another and its own profile comparison fails. Exact versions are
   // the only form that keeps the package and the runtime it declares in one generation.
+  // `workspace:*` holds the same generation: pnpm resolves it to the local member, never the
+  // registry, and the plus release expands it to that exact version before publishing.
   for (const [name, spec] of Object.entries(dependencies)) {
     if (!name.startsWith('@deepseek-ai/dsh')) continue
     if (valid(String(spec)) !== null) continue
-    throw new Error('distribution dependencies.' + name + ' must be an exact version, got ' + String(spec))
+    if (spec === 'workspace:*') continue
+    throw new Error('distribution dependencies.' + name + ' must be an exact version or workspace:*, got ' + String(spec))
   }
   const profile = object(plus.profile, 'dshPlus.profile')
   const bundles = array(profile.bundles, 'dshPlus.profile.bundles').map((value, index) =>

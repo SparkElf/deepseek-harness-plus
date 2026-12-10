@@ -15,7 +15,7 @@
  * (`pluginSettings.git.commitModel`); empty/absent means "follow".
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { api, type GitModelCatalog } from '../api.ts'
 import { t } from '../locales.ts'
 import type { SidebarSettingsRenderProps } from '../service.ts'
