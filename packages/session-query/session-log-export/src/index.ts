@@ -18,10 +18,16 @@ import {
   type SessionLogExportReady,
 } from './archive.ts'
 import { formatSessionMarkdown } from './markdown.ts'
-import { SESSION_LOG_EXPORT_PATH, SESSION_MARKDOWN_EXPORT_PATH } from './routes.ts'
+import {
+  DEFAULT_SESSION_LOG_EXPORT_MODE,
+  SESSION_LOG_EXPORT_PATH,
+  SESSION_MARKDOWN_EXPORT_PATH,
+  type SessionLogExportMode,
+} from './routes.ts'
 
 export {
   DEFAULT_SESSION_LOG_COMPRESSION_LEVEL,
+  briefSessionEvents,
   flushLiveSessionLog,
   readSessionLogText,
   serializeSessionLog,
@@ -38,6 +44,8 @@ export type {
   SessionLogZipEntry,
 } from './archive.ts'
 export { formatSessionMarkdown } from './markdown.ts'
+export { DEFAULT_SESSION_LOG_EXPORT_MODE } from './routes.ts'
+export type { SessionLogExportMode } from './routes.ts'
 
 export const name = 'session-log-download'
 export const inject = ['commands', 'connection']
@@ -179,10 +187,15 @@ async function sessionLogExportResponse(
   const query = Object.fromEntries(url.searchParams)
   const sessionIdValue = query['sessionId']
   const descendantsValue = query['includeDescendants']
+  const modeValue = query['mode']
   if (sessionIdValue === undefined || sessionIdValue.length === 0
-    || (descendantsValue !== undefined && descendantsValue !== 'true' && descendantsValue !== 'false')) {
+    || (descendantsValue !== undefined && descendantsValue !== 'true' && descendantsValue !== 'false')
+    || (modeValue !== undefined && modeValue !== 'full' && modeValue !== 'brief')) {
     return new Response('missing or invalid sessionId query parameter', { status: 400 })
   }
+  // An omitted mode keeps the original complete-log export; only an explicit
+  // `brief` filters. Every other value was rejected above.
+  const mode: SessionLogExportMode = modeValue === 'brief' ? 'brief' : DEFAULT_SESSION_LOG_EXPORT_MODE
   const sessionId = brandString<SessionId>(sessionIdValue)
   const deps = sessionLogExportDeps(ctx)
   if (deps.sessionQuery === undefined
@@ -202,7 +215,7 @@ async function sessionLogExportResponse(
   let rootContent: string | undefined
   try {
     await flushLiveSessionLog(deps, sessionId, request.signal)
-    rootContent = await readSessionLogText(deps.sessionPersistence, sessionId, request.signal)
+    rootContent = await readSessionLogText(deps.sessionPersistence, sessionId, request.signal, mode)
     request.signal.throwIfAborted()
   } catch {
     request.signal.throwIfAborted()
@@ -222,6 +235,7 @@ async function sessionLogExportResponse(
       descendantsValue === 'true',
       compressionLevel,
       request.signal,
+      mode,
     ),
     {
       headers: {

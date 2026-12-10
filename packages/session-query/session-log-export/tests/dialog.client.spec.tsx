@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionLogExportMode } from '../src/routes.ts'
 import { SessionLogDownloadController } from '../src/client/controller.ts'
 import { SessionLogDownloadDialog } from '../src/client/Dialog.tsx'
 import type { SessionLogDownloadDialogProps } from '../src/client/Dialog.tsx'
@@ -25,11 +26,12 @@ function bench(
 ) {
   onTestFinished(async () => { releasePending(); await controller.dispose() })
   const dismiss = vi.fn((sessionId: SessionId) => { controller.dismiss(sessionId) })
+  const confirm = vi.fn((sessionId: SessionId, mode: SessionLogExportMode) => controller.download(sessionId, mode))
   const props: SessionLogDownloadDialogProps = {
-    ...standard, useSessionLogDownload: bindSnapshotSelector(controller.store), dismiss, t: makeTranslate(en),
+    ...standard, useSessionLogDownload: bindSnapshotSelector(controller.store), dismiss, confirm, t: makeTranslate(en),
   }
   const view = render(<SessionLogDownloadDialog {...props} />)
-  return { controller, dismiss, props, view }
+  return { controller, dismiss, confirm, props, view }
 }
 
 function close(view: ReturnType<typeof render>) {
@@ -131,5 +133,76 @@ describe('SessionLogDownloadDialog', () => {
     b.view.rerender(<SessionLogDownloadDialog {...b.props} t={makeTranslate(zh)} />)
     expect(b.view.getByRole('dialog').textContent).toContain(`Session：${SID}`)
     expect(b.view.getByRole('dialog').textContent).toContain(zh['dialog.commandFailed'])
+  })
+
+  it('shows the mode picker with full selected by default and exports only after confirm', async () => {
+    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
+    const save = vi.fn()
+    const b = bench(new SessionLogDownloadController(fetcher, save))
+    act(() => { b.controller.requestDownload(SID) })
+    const dialog = b.view.getByRole('dialog', { name: 'Export session log' })
+    expect(dialog.textContent).toContain(`Session: ${SID}`)
+    const radios = b.view.getAllByRole('radio') as HTMLInputElement[]
+    expect(radios.map(radio => radio.value)).toEqual(['full', 'brief'])
+    expect(radios[0]?.checked).toBe(true)
+    expect(radios[1]?.checked).toBe(false)
+    expect(dialog.textContent).toContain('User messages and AI replies only, without tool calls or thinking.')
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.click(b.view.getByRole('button', { name: 'Confirm export' })) })
+    expect(b.confirm).toHaveBeenCalledWith(SID, 'full')
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`api/session.export?sessionId=${SID}&includeDescendants=true`)
+    expect(save).toHaveBeenCalledOnce()
+    expect(b.view.getByRole('dialog', { name: 'Session download started' })).toBeDefined()
+  })
+
+  it('exports brief when the brief radio is chosen before confirm', async () => {
+    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
+    const b = bench(new SessionLogDownloadController(fetcher, vi.fn()))
+    act(() => { b.controller.requestDownload(SID) })
+    fireEvent.click(b.view.getAllByRole('radio')[1]!)
+    expect((b.view.getAllByRole('radio')[1] as HTMLInputElement).checked).toBe(true)
+    await act(async () => { fireEvent.click(b.view.getByRole('button', { name: 'Confirm export' })) })
+    expect(b.confirm).toHaveBeenCalledWith(SID, 'brief')
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`api/session.export?sessionId=${SID}&includeDescendants=true&mode=brief`)
+  })
+
+  it('cancel and Escape close the picker without exporting', () => {
+    const fetcher = vi.fn()
+    const save = vi.fn()
+    const b = bench(new SessionLogDownloadController(fetcher, save))
+    act(() => { b.controller.requestDownload(SID) })
+    fireEvent.click(b.view.getByRole('button', { name: 'Cancel' }))
+    expect(b.dismiss).toHaveBeenCalledWith(SID)
+    expect(b.view.queryByRole('dialog')).toBeNull()
+    act(() => { b.controller.requestDownload(SID) })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(b.view.queryByRole('dialog')).toBeNull()
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('keeps each Session picker selection local and shows pickers in FIFO order', () => {
+    const b = bench()
+    act(() => {
+      b.controller.requestDownload(SID)
+      b.controller.requestDownload(OTHER)
+    })
+    expect(b.view.getByRole('dialog').textContent).toContain(SID)
+    fireEvent.click(b.view.getAllByRole('radio')[1]!)
+    fireEvent.click(b.view.getByRole('button', { name: 'Cancel' }))
+    const next = b.view.getByRole('dialog', { name: 'Export session log' })
+    expect(next.textContent).toContain(OTHER)
+    expect((b.view.getAllByRole('radio')[0] as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('localizes the picker copy', () => {
+    const b = bench()
+    act(() => { b.controller.requestDownload(SID) })
+    b.view.rerender(<SessionLogDownloadDialog {...b.props} t={makeTranslate(zh)} />)
+    const dialog = b.view.getByRole('dialog', { name: zh['dialog.pickerTitle'] })
+    expect(dialog.textContent).toContain('仅用户消息与 AI 回复，不含工具调用与思考')
+    expect(b.view.getByRole('button', { name: '确认导出' })).toBeDefined()
+    expect(b.view.getByRole('button', { name: '取消' })).toBeDefined()
   })
 })

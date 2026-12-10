@@ -9,17 +9,20 @@
   en: eea87f5da57ff494
   zh: db388203522b840f
 /deepseek-ai-dsh-session-log-export/summary:
-  en: 161fee5ed2f45eac
-  zh: 68a4b4e2401d14ee
+  en: 897d9e5de33d2624
+  zh: 6de6c7ff94a59faf
 /deepseek-ai-dsh-session-log-export/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /deepseek-ai-dsh-session-log-export/use-this-package:
-  en: bb12bdeafa8571b5
-  zh: e7df75c03478f7ed
+  en: d67db2eac24500bc
+  zh: a3109c9ecd8ccc4b
 /deepseek-ai-dsh-session-log-export/use-this-package/copy-session-as-markdown:
   en: 259be867138d8d92
   zh: 984959dd966168bf
+/deepseek-ai-dsh-session-log-export/use-this-package/download-session-log:
+  en: 206649caf85e8ac1
+  zh: 9c4310e01f0a1351
 /deepseek-ai-dsh-session-log-export/use-this-package/when-to-choose-it:
   en: 4011f686afd24f09
   zh: 2710b9995c80ba1f
@@ -33,11 +36,11 @@
   en: 377a0d8860c46f63
   zh: 9eb7698f813b2fa3
 /deepseek-ai-dsh-session-log-export/use-this-package/command-contract:
-  en: 26329688b9a924a7
-  zh: 94e21c10fdcfc1ac
+  en: f6d5feac551320d2
+  zh: 2c1e7604c551ffe7
 /deepseek-ai-dsh-session-log-export/use-this-package/what-to-expect:
-  en: 737aadb8946182da
-  zh: 1e4a1c16b6f8b18a
+  en: 8fadd122e33e6384
+  zh: e171722d2c39984d
 /deepseek-ai-dsh-session-log-export/use-this-package/failures:
   en: 355facfc072eb15d
   zh: bd7686d16d933eae
@@ -48,8 +51,8 @@
   en: a1a931677dabc1aa
   zh: d4bd10bde23c14e9
 /deepseek-ai-dsh-session-log-export/understand-the-implementation/download-flow:
-  en: 00002fe0448b1654
-  zh: 9d8f88e42d88fd15
+  en: e68c6fbdd53f9b13
+  zh: 24e7abf3c4e91eac
 /deepseek-ai-dsh-session-log-export/understand-the-implementation/markdown-copy-flow:
   en: d4e02b56ffb8ee8a
   zh: 0a329039788a13ee
@@ -72,8 +75,8 @@
   en: 61e7dbf79010d071
   zh: 29294355598c0476
 /deepseek-ai-dsh-session-log-export/known-limitations-and-deferred-work:
-  en: 961c206403204080
-  zh: c0cea2c965cc0b1b
+  en: 73e76b212534e16b
+  zh: ebf8eb997ca960f7
 /deepseek-ai-dsh-session-log-export/known-limitations-and-deferred-work/dev-note:
   en: 4ee4d24c26c127bf
   zh: 1facdfbfa3ccefbc

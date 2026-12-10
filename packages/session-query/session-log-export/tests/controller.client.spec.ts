@@ -191,3 +191,60 @@ describe('browser download helpers', () => {
     expect(anchor.download).toBe('archive.zip')
   })
 })
+
+describe('export-mode picker', () => {
+  it('opens a selecting entry without any request and keeps it on repeated requests', () => {
+    const fetcher = vi.fn()
+    const save = vi.fn()
+    const controller = new SessionLogDownloadController(fetcher, save)
+    controller.requestDownload(SID)
+    expect(controller.store.getSnapshot().bySession[SID]).toEqual({
+      order: 0, open: true, status: 'selecting', error: null,
+    })
+    controller.requestDownload(SID)
+    expect(controller.store.getSnapshot().bySession[SID]?.order).toBe(0)
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('cancelling the picker closes it without exporting', () => {
+    const fetcher = vi.fn()
+    const save = vi.fn()
+    const controller = new SessionLogDownloadController(fetcher, save)
+    controller.requestDownload(SID)
+    controller.dismiss(SID)
+    expect(controller.store.getSnapshot().bySession[SID]).toMatchObject({ open: false, status: 'selecting' })
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('confirming keeps the picker FIFO position and adds mode=brief only for a brief export', async () => {
+    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
+    const save = vi.fn()
+    const controller = new SessionLogDownloadController(fetcher, save)
+    controller.requestDownload(SID)
+    controller.requestDownload('another' as SessionId)
+    await controller.download(SID, 'brief')
+    expect(controller.store.getSnapshot().bySession[SID]).toMatchObject({ order: 0, status: 'success' })
+    expect(controller.store.getSnapshot().bySession.another).toMatchObject({ order: 1, status: 'selecting' })
+    const briefRoute = `api/session.export?sessionId=${SID}&includeDescendants=true&mode=brief`
+    expect(fetcher.mock.calls[0]?.[0]).toBe(briefRoute)
+    expect(save).toHaveBeenCalledWith(briefRoute, 'dsh-session-session-export-controller.zip')
+    await controller.dispose()
+  })
+
+  it('keeps the original URL for an explicit full mode', async () => {
+    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
+    const controller = new SessionLogDownloadController(fetcher, vi.fn())
+    await controller.download(SID, 'full')
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`api/session.export?sessionId=${SID}&includeDescendants=true`)
+    await controller.dispose()
+  })
+
+  it('ignores picker requests after disposal', async () => {
+    const controller = new SessionLogDownloadController(vi.fn(), vi.fn())
+    await controller.dispose()
+    controller.requestDownload(SID)
+    expect(controller.store.getSnapshot().bySession[SID]).toBeUndefined()
+  })
+})

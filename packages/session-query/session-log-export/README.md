@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-session-log-export` lets the Web interface export a session's complete history. The Session Header's more-actions menu offers `Copy Session as Markdown` and `Download session log`; an `/export` slash command also starts the ZIP download. The ZIP contains the session, its subagents (`origin: 'subagent'`), and attachments; side conversations and ordinary forks that retained a parent id are separate conversations and are not included. The package owns both authenticated Host routes, the Markdown transcript formatter, and the browser controls and feedback. The browser chooses the download destination and owns the clipboard. Setup and usage come first; implementation details follow.
+`dsh-session-log-export` lets the Web interface export a session's history. The Session Header menu offers `Copy Session as Markdown` and `Download session log`; `/export` also downloads. Both download entries first open a picker: Full (default) keeps the complete archive; Brief keeps only user messages and AI replies, without tool calls or thinking. The ZIP holds the session, its subagents (`origin: 'subagent'`), and attachments; side conversations and ordinary forks are excluded. The package owns both Host routes, the Markdown formatter, and the browser controls and feedback. The browser chooses the destination and owns the clipboard.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Use this package when the Web bundle should let users export a session log. It requires Connection, the command registry, Session query and persistence, and attachments. Mount the plugin, then choose `Copy Session as Markdown` or `Download session log` from the Session Header's more-actions menu, or type `/export`; the browser copies the transcript or downloads `dsh-session-<id>.zip`.
+Use this package when the Web bundle should let users export a session log. It requires Connection, the command registry, Session query and persistence, and attachments. Mount the plugin, then choose `Copy Session as Markdown` or `Download session log` from the Session Header's more-actions menu, or type `/export`; the browser copies the transcript, or asks for the export mode and then downloads `dsh-session-<id>.zip`.
 
 ### Copy Session as Markdown
 
@@ -36,6 +36,16 @@ The formatter reads the committed raw log, so a compaction surface replacement n
 The clipboard is one browser-wide destination, so this plugin instance runs one copy at a time. On hosts with `ClipboardItem` and `navigator.clipboard.write`, the write starts synchronously from the click with a promised `text/plain` Blob while the transcript is read; other hosts fall back to the shared clipboard helper after preparation. A request made while a copy is pending joins that operation and keeps the first click's Session. Every Session Header menu disables its copy row until the operation settles; unrelated actions remain available. Success, preparation-failure, or clipboard-failure feedback uses the root overlay toast. Disposal aborts the read and prevents later text from reaching the Blob; an operating-system clipboard write already accepted cannot be rolled back.
 
 When `ui-message-feedback` is mounted, the same menu also offers `Feedback`, which opens its existing Session feedback dialog. Opening or dismissing that form does not export the Session or submit feedback. The feedback row follows the feedback plugin’s availability; both export actions remain independently available. [`ui-open-in-app`](../../client/ui-open-in-app/README.md) contributes its application submenu in a separated group after download and before feedback.
+
+### Download session log
+
+`Download session log` and `/export` open one export-mode picker before any request starts. The picker offers two radio options and starts on Full; the download begins only after `Confirm export`, while `Cancel`, Escape, and the close button dismiss it without exporting. The choice is local to each Session's picker, and pickers appear one at a time in initiation order like the progress dialogs.
+
+Full is the original export, unchanged: every log keeps its canonical header line and every committed event, with descendants and attachments included. An omitted `mode` query parameter resolves to Full, and the default download URL stays `api/session.export?sessionId=<id>&includeDescendants=true`.
+
+Brief keeps the same ZIP layout but filters every included log — root and descendants alike — to `user/message` events verbatim and `assistant/message` events limited to their `text`, `image`, and `file` content blocks. Reasoning and tool-call blocks are removed, the embedded provider stream is emptied, and an assistant message left with no content block is dropped; tool calls and results, attempts, boundaries, and runtime records are omitted. Each filtered log keeps the unchanged canonical header line followed by one `{"exportMode":"brief"}` marker line, so a brief artifact is auditable and distinguishable from a complete log. Attachment references are collected from the retained messages only, so images and files named by kept messages still land under `media/` and `files/`, while objects referenced only by omitted events are not read. The brief request adds `mode=brief` to the same route; any other `mode` value answers 400.
+
+A brief artifact is a reading export, not a resumable session log. Live-session flushes, canonical filenames, bounded streaming, and `attachments-missing.txt` behave identically in both modes.
 
 ### When to choose it
 
@@ -73,12 +83,12 @@ The Web bundle mounts the package with Connection, `dsh-commands`, `dsh-client-u
 
 | Input | Result |
 |---|---|
-| `/export` | Records a human-command lifecycle; the submitting browser downloads the document-relative `api/session.export?sessionId=<id>&includeDescendants=true` (Host route `/api/session.export`) |
+| `/export` | Records a human-command lifecycle; the submitting browser opens the export-mode picker, and confirming downloads the document-relative `api/session.export?sessionId=<id>&includeDescendants=true` (Host route `/api/session.export`); a Brief confirmation adds `mode=brief` |
 | `/export <path>` | An error; browser downloads choose their destination through the browser's ordinary download behavior |
 
 ### What to expect
 
-The root dialog identifies the exported Session by ID and reports preparing, download started, or failed. Switching conversations keeps it visible. Different Sessions download concurrently, while their dialogs appear one at a time in initiation order; closing one reveals the next open dialog. Closing does not cancel the download or reopen its dialog on settlement. Repeated requests for the same in-flight Session share its operation and keep its original position; a new request after settlement takes a new position. The export includes the live session's newest events: the host endpoint flushes a live root session before reading, so a slash-triggered ZIP includes the `command/run` and `command/done` pair that started the download; cold persisted sessions need no flush. Each logical log uses the current generation's canonical filename inside the archive (`session.jsonl` for v0, otherwise `session.vN.jsonl`), including beneath each sub-session directory. Images use `media/<attachmentId>.<ext>`, and generic files use `files/<digest-prefix>/<digest>/<name>`. Generic-file bytes are read and compressed as bounded chunks, so exporting a large upload does not buffer it in full. A reference the backend cannot read — its object was deleted, a Session names a file card whose bytes never existed, or the backend rejects the reference as invalid — is left out and listed in `attachments-missing.txt` with its archive path and the reason; the rest of the archive still downloads.
+The root dialog first asks for the export mode, then identifies the exported Session by ID and reports preparing, download started, or failed. Switching conversations keeps it visible. Different Sessions download concurrently, while their dialogs appear one at a time in initiation order; closing one reveals the next open dialog. Closing does not cancel the download or reopen its dialog on settlement. Repeated requests for the same in-flight Session share its operation and keep its original position; a repeated request while the picker is open keeps that picker; a new request after settlement takes a new position. The export includes the live session's newest events: the host endpoint flushes a live root session before reading, so a slash-triggered ZIP includes the `command/run` and `command/done` pair that started the download; cold persisted sessions need no flush. Each logical log uses the current generation's canonical filename inside the archive (`session.jsonl` for v0, otherwise `session.vN.jsonl`), including beneath each sub-session directory. Images use `media/<attachmentId>.<ext>`, and generic files use `files/<digest-prefix>/<digest>/<name>`. Generic-file bytes are read and compressed as bounded chunks, so exporting a large upload does not buffer it in full. A reference the backend cannot read — its object was deleted, a Session names a file card whose bytes never existed, or the backend rejects the reference as invalid — is left out and listed in `attachments-missing.txt` with its archive path and the reason; the rest of the archive still downloads.
 
 Attachment collection reads declared content fields of built-in Session events and completed assistant stream blocks, including flat V4 tool-role messages. Unknown event payloads and unrelated fields remain unchanged in the exported log but do not cause attachment reads.
 
@@ -104,7 +114,7 @@ The shared context-menu package declares the captured `sessionHeader` target, in
 
 ### Download flow
 
-Both entry paths issue a `HEAD` preflight to the document-relative `api/session.export?...`, then hand the GET route to the browser download manager without buffering the ZIP in JavaScript. One controller owns one in-flight download per session, collapses concurrent gestures into that operation, and cancels the preflight on plugin disposal. The root component selects the earliest open entry from the controller’s Session-keyed snapshot using each operation’s initiation order; no separate dialog queue is maintained. Disposal waits for all preflights to settle and prevents a late response from starting a browser save; a download already handed to the browser remains browser-owned.
+Both entry paths open the export-mode picker; confirming issues a `HEAD` preflight to the document-relative `api/session.export?...` (adding `mode=brief` only for a Brief export), then hands the GET route to the browser download manager without buffering the ZIP in JavaScript. One controller owns one in-flight download per session, collapses concurrent gestures into that operation, and cancels the preflight on plugin disposal. An open picker is a `selecting` entry in the same Session-keyed snapshot, and confirming reuses its FIFO position. The root component selects the earliest open entry from the controller’s Session-keyed snapshot using each operation’s initiation order; no separate dialog queue is maintained. Disposal waits for all preflights to settle and prevents a late response from starting a browser save; a download already handed to the browser remains browser-owned.
 
 The Host route is a feature-owned exact Fetch contribution. Connection applies its Host/Origin and browser-session checks and bridges the streaming `Response`; this package owns query validation, live-session flushes, handle-based log reads and attachment reads, ZIP generation, and HTTP status semantics.
 
@@ -155,6 +165,7 @@ None. The log-only command lifecycle, browser download, and clipboard write do n
 These limits define when this package is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
 
 - **Browser download, not a Host-path writer** — the browser chooses the local destination; no Host path or native folder action is returned.
+- **Brief is a reading artifact, not a resumable log** — the filtered JSONL omits required events and empties assistant streams, and its `{"exportMode":"brief"}` marker line is not a session event; no backend can reconstruct a session from it.
 - **Preflight reports only pre-stream failures** — a descendant or attachment failure after the browser accepts the GET is reported by the browser download manager, not by the dialog.
 - **Markdown contains committed history only** — an unsettled live token chunk has no committed text, so it is absent from the copied transcript. Compaction and fork inheritance follow the raw log rather than the current model context.
 - **Markdown copy is the selected Session only** — descendant Session logs are exported by the ZIP download, not by the Markdown copy.

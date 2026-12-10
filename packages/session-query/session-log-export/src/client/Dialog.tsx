@@ -1,17 +1,20 @@
 /** Root overlay showing one Session export at a time in initiation order. */
-import { useCallback } from 'react'
+import { useCallback, useId, useState } from 'react'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import { DEFAULT_SESSION_LOG_EXPORT_MODE, type SessionLogExportMode } from '../routes.ts'
 import type { SessionLogDownloadState } from './controller.ts'
+import css from './Dialog.module.css'
 import { NS } from './locales.ts'
 
 /** Download state and dismissal bound into the root overlay entry. */
 export interface SessionLogDownloadDialogInjected {
   hooks: { sessionLogDownload: ObservableSnapshot<SessionLogDownloadState> }
   dismiss: (sessionId: SessionId) => void
+  confirm: (sessionId: SessionId, mode: SessionLogExportMode) => void
 }
 
 /** Root runtime, localized copy, and injected download state and actions. */
@@ -45,13 +48,68 @@ function DownloadDialog({ sessionId, title, description, dismiss, t }: {
   )
 }
 
+/** The export modes offered by the picker, in display order. */
+const PICKER_MODES = ['full', 'brief'] as const
+
+/**
+ * Ask which export mode to download before any request starts. The selection
+ * is local to one picker instance and starts at the default full mode;
+ * confirming hands the chosen mode to the owner, cancelling only dismisses.
+ * @param props - the exporting session, owner actions, and localized copy.
+ * @returns the mode-picker modal.
+ */
+function PickerDialog({ sessionId, dismiss, confirm, t }: {
+  readonly sessionId: SessionId
+  readonly dismiss: SessionLogDownloadDialogInjected['dismiss']
+  readonly confirm: SessionLogDownloadDialogInjected['confirm']
+  readonly t: SessionLogDownloadDialogProps['t']
+}) {
+  const [mode, setMode] = useState<SessionLogExportMode>(DEFAULT_SESSION_LOG_EXPORT_MODE)
+  const groupName = useId()
+  const cancel = useCallback((): void => { dismiss(sessionId) }, [dismiss, sessionId])
+  return (
+    <Modal
+      open
+      onClose={cancel}
+      title={t('dialog.pickerTitle')}
+      description={`${t('dialog.session', { sessionId })} ${t('dialog.pickerDescription')}`}
+      closeLabel={t('dialog.close')}
+      footer={(
+        <>
+          <Button variant="outline" onClick={cancel}>{t('dialog.cancel')}</Button>
+          <Button variant="primary" onClick={() => { confirm(sessionId, mode) }}>{t('dialog.confirm')}</Button>
+        </>
+      )}
+    >
+      <div className={css.modeGroup} role="radiogroup" aria-label={t('dialog.pickerTitle')}>
+        {PICKER_MODES.map(value => (
+          <label key={value} className={css.modeOption}>
+            <input
+              type="radio"
+              name={groupName}
+              value={value}
+              checked={mode === value}
+              data-modal-autofocus={mode === value ? true : undefined}
+              onChange={() => { setMode(value) }}
+            />
+            <span className={css.modeText}>
+              <span className={css.modeTitle}>{t(`dialog.mode.${value}`)}</span>
+              <span className={css.modeDescription}>{t(`dialog.mode.${value}.description`)}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
 /**
  * Show the earliest open export independently of the displayed conversation.
  * @param props - root runtime, bound controller state, dismissal, and localized copy.
  * @returns one modal, or null when all exports are dismissed.
  */
 export function SessionLogDownloadDialog({
-  useSessionLogDownload, dismiss, t,
+  useSessionLogDownload, dismiss, confirm, t,
 }: SessionLogDownloadDialogProps) {
   const bySession = useSessionLogDownload(state => state.bySession)
   const pending = Object.entries(bySession)
@@ -61,6 +119,9 @@ export function SessionLogDownloadDialog({
   const [id, entry] = pending
   const sessionId = id as SessionId
   const { status } = entry
+  if (status === 'selecting') {
+    return <PickerDialog key={sessionId} sessionId={sessionId} dismiss={dismiss} confirm={confirm} t={t} />
+  }
   const title = status === 'downloading'
     ? t('dialog.preparingTitle')
     : status === 'success' ? t('dialog.successTitle') : t('dialog.errorTitle')
