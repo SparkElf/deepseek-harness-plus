@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "declarationMap": false,
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "lib": [
+      "ES2022"
+    ],
+    "types": [],
+    "composite": false,
+    "incremental": false,
+    "paths": {}
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}

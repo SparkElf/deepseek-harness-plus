@@ -4,6 +4,10 @@ packages:
   - packages/*/*
   - downstream/packages/*/*
   - downstream/profiles/*
+  # Shared JSON bridge contract consumed by the three mobile shells, the bridge
+  # phone page, and the relay push extension; the native shell projects beside
+  # it stay outside the pnpm workspace.
+  - mobile/bridge-contract
   - patches/npm/*
   # The Landlock launcher is developed with its harness consumers but keeps
   # its native build and publication scripts under native/system.

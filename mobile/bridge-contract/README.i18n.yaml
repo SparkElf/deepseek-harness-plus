@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write mobile/bridge-contract/README.md
+/sparkelf-dsh-mobile-shell-contract:
+  en: 153c11e4b4b387b0
+  zh: d1b5b9404f5f0be3
+/sparkelf-dsh-mobile-shell-contract/exports:
+  en: 03967d9921b0b40f
+  zh: 3c5397cee777c645
+/sparkelf-dsh-mobile-shell-contract/window-dshnative-messages:
+  en: 8a1f39f81c0820a8
+  zh: 2b5acd531d199421
+/sparkelf-dsh-mobile-shell-contract/handshake:
+  en: bf110487cccb71d9
+  zh: 7b4025ac957429e2
+/sparkelf-dsh-mobile-shell-contract/outer-push-metadata:
+  en: 95b40240871b4f14
+  zh: 885913df70d0542e
+/sparkelf-dsh-mobile-shell-contract/legacy-asset-root-selection:
+  en: 015d9c1561024f8e
+  zh: 24eb794af03bda30
+/sparkelf-dsh-mobile-shell-contract/build-and-test:
+  en: bc2749aad50b9fea
+  zh: 5db70d9c508e037d

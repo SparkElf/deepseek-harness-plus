@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DSH Plus mobile shell bridge contract",
+  "description": "JSON messages shared by the three native shells, the bridge phone page, and the relay push extension. PushHint and PushRegistration are closed objects (zero session content); request, response, event, and AppInfo tolerate extra fields for police overlays. The TypeScript validators in src/ are the executable authority; this schema serves the Kotlin/Swift/ArkTS sides.",
+  "$defs": {
+    "PushHint": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["approval-needed", "turn-done", "turn-failed"] }
+      }
+    },
+    "NativeBridgeRequest": {
+      "type": "object",
+      "required": ["id", "method"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "method": {
+          "enum": [
+            "app.getInfo",
+            "push.register",
+            "cert.available",
+            "cert.signChallenge",
+            "cert.login",
+            "biometric.status",
+            "biometric.unlock"
+          ]
+        },
+        "params": { "type": "object" }
+      }
+    },
+    "NativeBridgeError": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "enum": ["unsupported", "invalid-params", "denied", "internal"] },
+        "message": { "type": "string", "maxLength": 1024 }
+      }
+    },
+    "NativeBridgeResponse": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "result": {},
+        "error": { "$ref": "#/$defs/NativeBridgeError" }
+      },
+      "oneOf": [
+        { "required": ["result"], "not": { "required": ["error"] } },
+        { "required": ["error"], "not": { "required": ["result"] } }
+      ]
+    },
+    "NativeBridgeEvent": {
+      "type": "object",
+      "required": ["event", "payload"],
+      "properties": {
+        "event": { "enum": ["push.event"] },
+        "payload": { "$ref": "#/$defs/PushHint" }
+      }
+    },
+    "PushRegistration": {
+      "type": "object",
+      "required": ["platform", "token"],
+      "additionalProperties": false,
+      "properties": {
+        "platform": { "enum": ["fcm", "apns", "push-kit"] },
+        "token": { "type": "string", "minLength": 1, "maxLength": 2048 }
+      }
+    },
+    "AppInfo": {
+      "type": "object",
+      "required": ["platform", "shellVersion", "bridgeProtocolVersion", "edition"],
+      "properties": {
+        "platform": { "enum": ["android", "ios", "harmony"] },
+        "shellVersion": { "type": "string", "minLength": 1 },
+        "bridgeProtocolVersion": { "type": "integer", "minimum": 1 },
+        "edition": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

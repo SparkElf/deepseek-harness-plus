@@ -1,0 +1,40 @@
+{
+  "name": "@sparkelf/dsh-mobile-shell-contract",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared JSON bridge contract for the DSH Plus mobile shells, the bridge phone page, and the relay push extension: window.dshNative messages, outer push metadata, push registration and delivery interface, and legacy asset-root selection.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./schema.json": "./schema/bridge-contract.schema.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "schema",
+    "README.md",
+    "README.zh.md",
+    "README.i18n.yaml"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown",
+    "test": "vitest run tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "mobile/bridge-contract"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "tsdown": "^0.22.2"
+  },
+  "author": "SparkElf"
+}
