@@ -71,9 +71,11 @@ jobs:
         run: pnpm run check:ci:contracts
 
   # The retained declarations contract: type declarations before and after the
-  # pull request, compared for API compatibility. Re-registered on a hosted runner
-  # (the dead larger-runner pool is retired); the matrix runs both sides to
-  # completion with no fail-fast. Advisory, like the contract suite it accompanies.
+  # pull request, compared for API compatibility. Each side emits its package
+  # declarations with the repository's own bundle-free contract compilation (no
+  # external action) and uploads the `.d.ts` tree; the verdict job inventories both
+  # sides and fails when the head drops a public export the base carried. The matrix
+  # runs both sides to completion with no fail-fast. Advisory, like the contract suite.
   declarations:
     name: declarations
     if: ${{ !github.event.pull_request.draft }}
@@ -84,8 +86,69 @@ jobs:
       matrix:
         side: [before, after]
     steps:
-      - uses: deepseek-harness/deepseek-harness-check/plugin-compat@master
+      - uses: actions/checkout@v6
         with:
-          command: declarations
-          side: ${{ matrix.side }}
+          ref: ${{ matrix.side == 'before' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-node@v6
+        with:
           node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Emit package declarations (host and client faces)
+        run: |
+          pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts
+          pnpm exec tsx scripts/compile-referenced-projects.ts client
+
+      - name: Upload declaration tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: declarations-${{ matrix.side }}
+          path: packages/**/lib/types/**/*.d.ts
+          if-no-files-found: error
+          retention-days: 1
+
+  declarations-verdict:
+    name: declarations verdict
+    needs: declarations
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Download before declarations
+        uses: actions/download-artifact@v4
+        with:
+          name: declarations-before
+          path: .declarations/before
+
+      - name: Download after declarations
+        uses: actions/download-artifact@v4
+        with:
+          name: declarations-after
+          path: .declarations/after
+
+      - name: Compare public declarations
+        run: pnpm exec tsx scripts/compare-declarations.ts .declarations/before .declarations/after
