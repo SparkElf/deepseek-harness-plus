@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-17-a-patched-workspace-needs-an-override.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-17-a-patched-workspace-needs-an-override.md
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override:
+  en: 306a7a3db47ac716
+  zh: d164551aad2404a4
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/problem:
+  en: 4beebfd2febef566
+  zh: 83d163bcd2b7df2d
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/why-it-stayed-invisible:
+  en: c656446201bcb60e
+  zh: 744f8ae537a29d0a
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/proposal:
+  en: 7e09f9d8e55f0f25
+  zh: 50c0ff5b20a0db3a
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/findings-this-change-rests-on:
+  en: 40c872152b627604
+  zh: 88d1e08905ee9ba2
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/acceptance-criteria:
+  en: 0d19c3d1d880bfc4
+  zh: e3d5cff16f92fea2
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/alternatives-considered:
+  en: c623ea079b8e87e5
+  zh: 8eae55295ca0578b
+/agent-note-a-patched-workspace-reaches-a-registry-installation-only-through-an-override/risks:
+  en: 7fb0256bbe8c9e46
+  zh: acb08a837871f666

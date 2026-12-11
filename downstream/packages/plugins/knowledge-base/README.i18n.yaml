@@ -1,0 +1,67 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/knowledge-base/README.md
+/sparkelf-dsh-knowledge-base:
+  en: 39b7b8a88f263fa2
+  zh: 1b7cdb4f8291c10f
+/sparkelf-dsh-knowledge-base/memory-graph-0-2-0:
+  en: 0fba25dcacc5a3f8
+  zh: 31c507a7b49d31ef
+/sparkelf-dsh-knowledge-base/personal-memory-0-3-0:
+  en: 7805277623423e43
+  zh: acf85184b7ada5b9
+/sparkelf-dsh-knowledge-base/memory-settings-0-6-0:
+  en: 8ec47bf28fe95124
+  zh: f6c7542fab97ed70
+/sparkelf-dsh-knowledge-base/memory-settings-0-6-0/outstanding-items-2026-11-18:
+  en: 23194dadabf12834
+  zh: dfab0bda51a40c0b
+/sparkelf-dsh-knowledge-base/memory-promotion-and-department-global-visibility-0-6-1:
+  en: 14971f51abd829e4
+  zh: ab6dc0bec2fa8761
+/sparkelf-dsh-knowledge-base/shared-memory-runtime-injection-0-6-3:
+  en: 1a04a68dc711f941
+  zh: 4d06ea7002762a23
+/sparkelf-dsh-knowledge-base/two-deployment-forms:
+  en: dcffee1a432b732e
+  zh: c917c72efa92b0da
+/sparkelf-dsh-knowledge-base/two-deployment-forms/personal-baseurl-unset:
+  en: 96aaffaae9642909
+  zh: 1deadc9f03c10516
+/sparkelf-dsh-knowledge-base/two-deployment-forms/team-baseurl-set:
+  en: acc6b81d550e984c
+  zh: 1934c754ee0dbec8
+/sparkelf-dsh-knowledge-base/write-through-indexing-0-4-3:
+  en: b23cf3c1ec23fb04
+  zh: d79944e08ed2452d
+/sparkelf-dsh-knowledge-base/permission-based-tool-disclosure:
+  en: e4a7e0b0320bdced
+  zh: 5c539dbd6071cbbe
+/sparkelf-dsh-knowledge-base/locally-verify-a-personal-edition:
+  en: 64df4aa797aec82e
+  zh: 2c26aced9758613b
+/sparkelf-dsh-knowledge-base/locally-verify-a-personal-edition/do-not-use-chrome-s-reserved-ports-for-verification:
+  en: b9e3a42e31b3b45c
+  zh: 39c4257e37188749
+/sparkelf-dsh-knowledge-base/citation-contract:
+  en: 71eaccd84eab5efd
+  zh: ecfd9743697ff5da
+/sparkelf-dsh-knowledge-base/citation-contract/table-of-contents-index-index-md-and-kb-outline:
+  en: 4ee3a4ab12172f25
+  zh: 364090933eabce29
+/sparkelf-dsh-knowledge-base/citation-contract/chunking-and-bbox-contract:
+  en: 100025c0f944203c
+  zh: 79af0781c7d53e40
+/sparkelf-dsh-knowledge-base/mineru-deployment-scripts-deploy-mineru-mjs:
+  en: 0305f8a2e942c4ab
+  zh: fc3785cd0e228e43
+/sparkelf-dsh-knowledge-base/mineru-deployment-scripts-deploy-mineru-mjs/post-deployment-request-contract:
+  en: 858057076e715d98
+  zh: a9ac0fe5ca42d162
+/sparkelf-dsh-knowledge-base/mineru-deployment-scripts-deploy-mineru-mjs/idempotency-and-credentials:
+  en: e66daa45c202c48a
+  zh: 60c835e6dddcef2d
+/sparkelf-dsh-knowledge-base/mineru-deployment-scripts-deploy-mineru-mjs/where-the-image-comes-from:
+  en: 289eba236e8e5c91
+  zh: 00c943f2785c722c

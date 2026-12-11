@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-09-user-patch-hmr-test-delivery.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/testing/2026-09-09-user-patch-hmr-test-delivery.md
+/agent-note-user-patch-transactions-control-filesystem-event-delivery:
+  en: 9d4f43e72f67f2d9
+  zh: c4b852144367558e
+/agent-note-user-patch-transactions-control-filesystem-event-delivery/problem:
+  en: b2d8e7143c18195a
+  zh: c9c81aab2ecaaf71
+/agent-note-user-patch-transactions-control-filesystem-event-delivery/decision:
+  en: f6df21e72903de26
+  zh: d794f5ecfd299663
+/agent-note-user-patch-transactions-control-filesystem-event-delivery/alternatives-considered:
+  en: e1c17315cba30dfd
+  zh: 74aaeadc67885d9a
+/agent-note-user-patch-transactions-control-filesystem-event-delivery/consequences:
+  en: 4794df6167fbfd8a
+  zh: ffdaddd7f2d58f66

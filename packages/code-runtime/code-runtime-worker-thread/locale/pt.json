@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Runtime de código em worker threads",
+    "description": "Executa o TypeScript escrito pelo modelo em um worker Node novo por solicitação, com vínculos do host, registros ordenados e limites configuráveis de computação, tempo, memória e saída."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP 服务器",
+    "description": "对外暴露按智能体隔离的 MCP 服务器，经平台统一 MCP 入口把 workspace 工具发布给外部 AI 客户端。"
+  }
+}

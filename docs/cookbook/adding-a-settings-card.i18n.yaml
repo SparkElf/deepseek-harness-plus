@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for adding-a-settings-card.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/cookbook/adding-a-settings-card.md
+/cookbook-adding-a-settings-card:
+  en: 2ebf1d0c0be7ab9c
+  zh: 4693d6a9d57b6b14
+/cookbook-adding-a-settings-card/1-register-the-namespace-host-half:
+  en: e4bac025361407bf
+  zh: 088476946d349cc5
+/cookbook-adding-a-settings-card/2-register-the-card-browser-half:
+  en: dad5dabe84206c3e
+  zh: 7472aae9bfb9dca8
+/cookbook-adding-a-settings-card/3-what-the-tab-does-with-it:
+  en: 6a957e6f18ca728b
+  zh: bfca06aaa66b8cbd
+/cookbook-adding-a-settings-card/packaging:
+  en: 136791f693f0dcc2
+  zh: 8e667b737dfb125f

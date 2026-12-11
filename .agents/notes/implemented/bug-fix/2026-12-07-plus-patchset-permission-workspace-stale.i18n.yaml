@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-patchset-permission-workspace-stale.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-patchset-permission-workspace-stale.md
+/agent-note-register-the-stale-permission-presets-and-workspace-fork-edits-in-the-plus-patch-set:
+  en: a25820dc44c1406c
+  zh: 524e3adb77cc2d78
+/agent-note-register-the-stale-permission-presets-and-workspace-fork-edits-in-the-plus-patch-set/problem:
+  en: a459199e1dfbe656
+  zh: de0f02ba0c1870da
+/agent-note-register-the-stale-permission-presets-and-workspace-fork-edits-in-the-plus-patch-set/decision:
+  en: ae172b1d497a403f
+  zh: 101e5f4a2f850471
+/agent-note-register-the-stale-permission-presets-and-workspace-fork-edits-in-the-plus-patch-set/alternatives-considered:
+  en: ef51d7d68c64832d
+  zh: cd53e920751653de
+/agent-note-register-the-stale-permission-presets-and-workspace-fork-edits-in-the-plus-patch-set/consequences:
+  en: 6600121d347aba57
+  zh: 35e656794160a455
+/agent-note-register-the-stale-permission-presets-and-workspace-fork-edits-in-the-plus-patch-set/testing:
+  en: e5dbb2ad95406abb
+  zh: 54bcb3af5ff7aad8

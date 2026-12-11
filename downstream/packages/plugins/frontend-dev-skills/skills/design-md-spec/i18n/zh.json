@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "sourceHash": "93470dacc7b9d3cf0170d8f473fb546c2189cb32",
+    "model": "authored",
+    "translatedAt": "2026-12-07T05:30:00.000Z"
+  },
+  "title": "DESIGN.md 规范",
+  "description": "DESIGN.md 格式规范技能：编写、校验、对比与导出设计系统文档（视觉 identity / design tokens）。触发：写或改 DESIGN.md、定义设计系统规范/设计 token（colors/typography/spacing/rounded/motion/components）、把品牌视觉 identity 描述成 agent 可执行的文档、校验 DESIGN.md（lint/对比度/broken-ref）、对比两版设计系统（diff）、把 token 导出为 Tailwind v3/v4 或 W3C DTCG（export）。从现有源码或线上 URL 提取设计系统不触发本技能——那是 extract-design-md。",
+  "summary": "编写/校验/对比/导出设计系统规范文档（视觉 identity 与 design tokens）"
+}

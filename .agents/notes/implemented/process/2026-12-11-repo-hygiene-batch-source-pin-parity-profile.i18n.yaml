@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-repo-hygiene-batch-source-pin-parity-profile.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-repo-hygiene-batch-source-pin-parity-profile.md
+/agent-note-repo-hygiene-batch-drift-proof-source-pin-context-parity-ownership-profile-pin-alignment:
+  en: 07a3e68920c5add8
+  zh: bf346c912eba7747
+/agent-note-repo-hygiene-batch-drift-proof-source-pin-context-parity-ownership-profile-pin-alignment/problem:
+  en: 705a0f4e2167cfb9
+  zh: 86f5970b72317cd5
+/agent-note-repo-hygiene-batch-drift-proof-source-pin-context-parity-ownership-profile-pin-alignment/decision:
+  en: 924710688f2c9751
+  zh: 5d986a51e5b9bcfd
+/agent-note-repo-hygiene-batch-drift-proof-source-pin-context-parity-ownership-profile-pin-alignment/alternatives-considered:
+  en: 88c5a6b816da7315
+  zh: d8fdc4f9d85d6252
+/agent-note-repo-hygiene-batch-drift-proof-source-pin-context-parity-ownership-profile-pin-alignment/consequences:
+  en: af8f8fb52e58fcd0
+  zh: 963ac8a356f2bd17
+/agent-note-repo-hygiene-batch-drift-proof-source-pin-context-parity-ownership-profile-pin-alignment/verification:
+  en: a1c17a2086718b4a
+  zh: d0dfd6aadbb32ebd

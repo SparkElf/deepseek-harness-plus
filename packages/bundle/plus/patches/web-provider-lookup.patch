@@ -1,0 +1,232 @@
+diff --git a/packages/web/web/README.i18n.yaml b/packages/web/web/README.i18n.yaml
+index c49463d717..751b10c337 100644
+--- a/packages/web/web/README.i18n.yaml
++++ b/packages/web/web/README.i18n.yaml
+@@ -30,8 +30,8 @@
+   en: 5db9d1699d347aa5
+   zh: c283c6ae8655e20a
+ /deepseek-ai-dsh-web/use-this-package/listing-providers:
+-  en: 229aed591f2194e0
+-  zh: d62b4b41d26be94c
++  en: a805b8b50887db2e
++  zh: c28c20e56dc2e9e4
+ /deepseek-ai-dsh-web/use-this-package/listing-providers/add-another-provider:
+   en: cf0c7f95d944be5a
+   zh: 1a2b3796acec7c29
+@@ -48,8 +48,8 @@
+   en: 37cecf7386caa27c
+   zh: 11eb1701574cfa95
+ /deepseek-ai-dsh-web/understand-the-implementation/source-map:
+-  en: 2d8d315dba3b5f1e
+-  zh: dca7443453d96ba7
++  en: 4989377dbdb5ae08
++  zh: 02c81f323bba08ac
+ /deepseek-ai-dsh-web/understand-the-implementation/data-model:
+   en: 300340ff8465a03e
+   zh: 34ab66eb6969dc94
+@@ -57,8 +57,8 @@
+   en: 0472b53e93e9c7dc
+   zh: 63bd2d31724681e1
+ /deepseek-ai-dsh-web/further-exploration:
+-  en: f969a627e746906d
+-  zh: e6ffbe79fc539cec
++  en: 55a62b3048bca6ea
++  zh: a2a1168f1382e9fb
+ /deepseek-ai-dsh-web/model-experience:
+   en: cbc7053cba173085
+   zh: 73828c1f1ec82d50
+@@ -66,11 +66,11 @@
+   en: 40294c1c31b74824
+   zh: d75d48f485447a74
+ /deepseek-ai-dsh-web/known-limitations-and-deferred-work:
+-  en: 03d33ddd7673e228
+-  zh: 9ccc0441abfbe729
++  en: b90389404008b92b
++  zh: dc4f6e0d0350fa14
+ /deepseek-ai-dsh-web/known-limitations-and-deferred-work/dev-note:
+   en: 7f775cc79dbce94b
+   zh: 12b8f68f9e7c48ca
+ /deepseek-ai-dsh-web/known-limitations-and-deferred-work/dev-note/future-observing-provider-state:
+-  en: a4ece830bb4d86ba
+-  zh: 6e6fa8b9b407f142
++  en: 29b55e6245843b1d
++  zh: c148fd15a4cd3e3d
+diff --git a/packages/web/web/README.md b/packages/web/web/README.md
+index b425384407..ccf252f975 100644
+--- a/packages/web/web/README.md
++++ b/packages/web/web/README.md
+@@ -98,6 +98,8 @@ if (response.ok) {
+ ctx.remote.$on('web/providers-changed', () => { /* re-read the lists */ })
+ ```
+ 
++Host plugins that compose registered backends resolve them by id with `getSearchProvider(id)` / `getFetchProvider(id)`: each returns the live registered provider object — including an unavailable one — or `undefined` when the id is not registered, and reflects disposal. The lookup does not select for `search()` / `fetch()`; it exists so a composing provider, such as a fallback router, can delegate to a registered backend at call time without importing its package. The methods are Host-only; Clients read `listProviders()`.
++
+ <a id="adding-a-provider"></a>
+ #### Add another provider
+ 
+@@ -148,7 +150,7 @@ The package is built on one deliberate separation:
+ 
+ | File | Role |
+ |---|---|
+-| [`src/index.ts`](src/index.ts) | Plugin entry: the `WebRuntime` service, both provider registries, the `web/listProviders` Remote method and `web/providers-changed` event, execution-time selection, and per-route readiness |
++| [`src/index.ts`](src/index.ts) | Plugin entry: the `WebRuntime` service, both provider registries and their id lookups, the `web/listProviders` Remote method and `web/providers-changed` event, execution-time selection, and per-route readiness |
+ | [`src/types.ts`](src/types.ts) | Vocabulary: request/result types, provider list entries, the `web/providers-changed` event declaration, the closed `WebFetchBody` union, and the `WebError` taxonomy |
+ 
+ ### Data model
+@@ -174,7 +176,7 @@ Read these pages when the package-level contract is not enough. They move from t
+ - [dsh-web-fetch-http](../web-fetch-http/README.md) — the shipped anonymous HTTP(S) fetch backend.
+ - [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web) — every accepted config field and its source declaration.
+ - [Web capability seam decision](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) — why search and fetch share one provider-selection service.
+-- [Search readiness decision](../../../.agents/notes/implemented/architecture/2026-09-27-web-search-offered-by-provider-readiness.md) — why the seam answers per-route search and fetch readiness for `dsh-tool-web`.
++- [Search readiness at the tool layer](../tool-web/README.md#search-readiness) — how `dsh-tool-web` decides whether each Agent is offered `web_search` and `web_fetch` from the seam's per-route readiness answers.
+ 
+ -----
+ 
+@@ -194,7 +196,7 @@ No direct invalidation; the named consumer owns any request-prefix changes.
+ 
+ These limits define when the service is incomplete on its own. They are current package constraints.
+ 
+-- **No availability observation** — `listProviders()` and `web/providers-changed` report which providers are registered, not whether they are usable; there is no capability-status query, and `searchReady()` and `fetchReady()` report only the selected provider's credential readiness and answer true when selection fails. Availability is observable only by running a search or fetch and routing the thrown code, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE` with no per-provider reason enumeration ([Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)).
++- **No Remote availability observation** — `listProviders()` and `web/providers-changed` report which providers are registered, not whether they are usable, and `searchReady()` and `fetchReady()` report only the selected provider's credential readiness and answer true when selection fails. A Host plugin can resolve a registered provider object with `getSearchProvider()` / `getFetchProvider()` and call its `available()` itself, but there is no per-provider reason enumeration, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE` ([Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)).
+ - **Search requests carry only `query`, `maxResults`, and `llmProvider`** — provider-neutral controls (recency, domain filters, regional hints, search depth) are deferred until the backends can honor them ([seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md)).
+ - **`WebFetchBody` has no `pdf` arm** — text-extractable PDF support is named deferred work; the closed union makes adding it a compile-enforced change across the web packages.
+ - **The per-route search preference is fixed** — the two DeepSeek model routes and the two DeepSeek search provider ids are constants of this package, so a deployment changes the outcome only by configuring `searchProvider`, and a provider-neutral rule is deferred until a second pair of routes and providers needs one.
+@@ -210,6 +212,6 @@ This Dev Note is working context for maintainers: open questions and undecided d
+ 
+ #### Future: observing provider state
+ 
+-Registration is observable through `listProviders()` and `web/providers-changed`, but no capability-status query exists; consumers observe availability only by executing a call and routing the thrown code. Restoring a small observation surface is possible if a consumer needs per-provider reasons, but the archived simplification note records why the earlier one was dropped.
++Registration is observable through `listProviders()` and `web/providers-changed`, and a Host plugin can resolve a registered provider object by id with `getSearchProvider()` / `getFetchProvider()` to compose or query it directly; the lookup was added for a composing fallback provider, not to restore the dropped observation surface. A Remote capability-status query still does not exist; the archived simplification note records why the earlier one was dropped.
+ 
+ </details>
+diff --git a/packages/web/web/README.zh.md b/packages/web/web/README.zh.md
+index 0fe3561e23..d81665e3f4 100644
+--- a/packages/web/web/README.zh.md
++++ b/packages/web/web/README.zh.md
+@@ -98,6 +98,8 @@ if (response.ok) {
+ ctx.remote.$on('web/providers-changed', () => { /* re-read the lists */ })
+ ```
+ 
++组合已注册后端的 Host 插件用 `getSearchProvider(id)` / `getFetchProvider(id)` 按 id 解析提供方：返回已注册的活提供方对象——包括不可用的那个——id 未注册时返回 `undefined`，并随注册销毁而失效。该查找不参与 `search()` / `fetch()` 的选择；它存在的意义是让组合型提供方（例如回落路由器）在调用时委托给已注册的后端，而不必 import 后端的包。这两个方法仅限 Host；Client 读取 `listProviders()`。
++
+ <a id="adding-a-provider"></a>
+ #### 添加其他提供方
+ 
+@@ -148,7 +150,7 @@ const fetchOffered = await ctx.web.fetchReady('deepseek-official')
+ 
+ | 文件 | 职责 |
+ |---|---|
+-| [`src/index.ts`](src/index.ts) | 插件入口：`WebRuntime` 服务、两个提供方注册表、`web/listProviders` Remote 方法与 `web/providers-changed` 事件、执行时选择与按路由的就绪判断 |
++| [`src/index.ts`](src/index.ts) | 插件入口：`WebRuntime` 服务、两个提供方注册表及其按 id 查找、`web/listProviders` Remote 方法与 `web/providers-changed` 事件、执行时选择与按路由的就绪判断 |
+ | [`src/types.ts`](src/types.ts) | 词汇：请求／结果类型、提供方列表条目、`web/providers-changed` 事件声明、封闭的 `WebFetchBody` 联合与 `WebError` 分类体系 |
+ 
+ ### 数据模型
+@@ -174,7 +176,7 @@ const fetchOffered = await ctx.web.fetchReady('deepseek-official')
+ - [dsh-web-fetch-http](../web-fetch-http/README.zh.md)——已交付的匿名 HTTP(S) 抓取后端。
+ - [生成配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-web)——每个受支持配置字段及其源声明。
+ - [web 能力 seam 决策](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)——搜索与抓取为何共用一项提供方选择服务。
+-- [搜索就绪决策](../../../.agents/notes/implemented/architecture/2026-09-27-web-search-offered-by-provider-readiness.zh.md)——seam 为何为 `dsh-tool-web` 按路由回答搜索与抓取就绪。
++- [工具层的搜索就绪](../tool-web/README.zh.md#search-readiness)——`dsh-tool-web` 如何依据 seam 的按路由就绪回答，决定是否为每个 Agent 提供 `web_search` 与 `web_fetch`。
+ 
+ -----
+ 
+@@ -194,7 +196,7 @@ const fetchOffered = await ctx.web.fetchReady('deepseek-official')
+ 
+ 这些限制说明本服务单独使用时在哪些方面不完整。它们是当前包约束。
+ 
+-- **没有可用性观测**：`listProviders()` 与 `web/providers-changed` 只报告哪些提供方已注册，不报告它们是否可用；没有能力状态查询，`searchReady()` 与 `fetchReady()` 只报告选中提供方的凭据就绪状态，选择失败时回答 true。可用性只能通过执行搜索或抓取并按抛出的 code 路由来观测，无提供方失败是通用的 `WEB_PROVIDER_UNAVAILABLE`，不枚举逐提供方原因（见 [Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)）。
++- **没有 Remote 可用性观测**：`listProviders()` 与 `web/providers-changed` 只报告哪些提供方已注册，不报告它们是否可用，`searchReady()` 与 `fetchReady()` 只报告选中提供方的凭据就绪状态，选择失败时回答 true。Host 插件可以用 `getSearchProvider()` / `getFetchProvider()` 解析已注册的提供方对象并自行调用其 `available()`，但没有逐提供方原因枚举，无提供方失败是通用的 `WEB_PROVIDER_UNAVAILABLE`（见 [Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)）。
+ - **搜索请求只携带 `query`、`maxResults` 与 `llmProvider`**：提供方无关的控制项（新近程度、域名过滤条件、区域提示、搜索深度）暂缓至后端都能诚实支持时（见 [seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)）。
+ - **`WebFetchBody` 没有 `pdf` 分支**：可提取文本的 PDF 支持属于明确的延期工作；封闭联合会使新增该分支成为跨 web 包、由编译强制执行的变更。
+ - **按路由的搜索优先规则是固定的**：两条 DeepSeek 模型路由与两个 DeepSeek 搜索提供方 id 是本包中的常量，因此部署只能通过配置 `searchProvider` 改变结果；提供方无关的规则延期至出现第二组路由与提供方时。
+@@ -210,6 +212,6 @@ const fetchOffered = await ctx.web.fetchReady('deepseek-official')
+ 
+ #### 未来：观测提供方状态
+ 
+-注册情况可通过 `listProviders()` 与 `web/providers-changed` 观测，但没有能力状态查询；消费方只能通过执行调用并按抛出的 code 路由来观测可用性。如果消费方需要逐提供方原因，恢复一个小的观测接口是可行的，但已归档的简化笔记记录了为何放弃此前的那个接口。
++注册情况可通过 `listProviders()` 与 `web/providers-changed` 观测，Host 插件也可以用 `getSearchProvider()` / `getFetchProvider()` 按 id 解析已注册的提供方对象，直接组合或查询它；该查找是为组合型回落提供方新增的，不是恢复已放弃的观测接口。Remote 能力状态查询仍然不存在；已归档的简化笔记记录了为何放弃此前的那个接口。
+ 
+ </details>
+diff --git a/packages/web/web/src/index.ts b/packages/web/web/src/index.ts
+index 2a645bb344..187eae46fe 100644
+--- a/packages/web/web/src/index.ts
++++ b/packages/web/web/src/index.ts
+@@ -147,6 +147,29 @@ export class WebRuntime extends TypertRemoteService {
+     return this.registerProvider(this.fetchProviders, provider)
+   }
+ 
++  /**
++   * The search provider registered under this id, or `undefined` when none is.
++   * Returns the live provider object, including an unavailable one, so a composing
++   * plugin can delegate to a registered backend by id at call time; `search()`
++   * selection is unchanged. Host-only: the object is not serializable, and Clients
++   * read {@link WebRuntime.listProviders} instead.
++   * @param id - the registry id the provider registered with.
++   * @returns the registered provider, or undefined when the id is not registered.
++   */
++  getSearchProvider(id: string): WebSearchProvider | undefined {
++    return this.searchProviders.get(id)
++  }
++
++  /**
++   * The fetch provider registered under this id, with the lookup behavior of
++   * {@link WebRuntime.getSearchProvider}.
++   * @param id - the registry id the provider registered with.
++   * @returns the registered provider, or undefined when the id is not registered.
++   */
++  getFetchProvider(id: string): WebFetchProvider | undefined {
++    return this.fetchProviders.get(id)
++  }
++
+   private registerProvider<P extends { readonly id: string }>(store: Map<string, P>, provider: P): () => void {
+     if (store.has(provider.id)) {
+       throw new WebError(`a web provider with id "${provider.id}" is already registered`, 'WEB_DUPLICATE_PROVIDER')
+diff --git a/packages/web/web/tests/web.spec.ts b/packages/web/web/tests/web.spec.ts
+index 34340461c1..9bbb5ee93b 100644
+--- a/packages/web/web/tests/web.spec.ts
++++ b/packages/web/web/tests/web.spec.ts
+@@ -141,6 +141,44 @@ describe('WebRuntime provider listing', () => {
+   })
+ })
+ 
++describe('WebRuntime provider lookup', () => {
++  it('returns the registered search provider object by id, including an unavailable one', async () => {
++    const { web } = await mountWeb()
++    const provider = makeSearchProvider('anysearch', unavailable, () => Promise.resolve(searchResult('anysearch')))
++    web.registerSearchProvider(provider)
++    expect(web.getSearchProvider('anysearch')).toBe(provider)
++  })
++
++  it('returns undefined for an id no search provider registered with', async () => {
++    const { web } = await mountWeb()
++    web.registerSearchProvider(makeSearchProvider('anysearch', available, () => Promise.resolve(searchResult('anysearch'))))
++    expect(web.getSearchProvider('deepseek-search-api')).toBeUndefined()
++  })
++
++  it('keeps the search and fetch lookups independent for one shared id', async () => {
++    const { web } = await mountWeb()
++    const search = makeSearchProvider('anysearch', available, () => Promise.resolve(searchResult('search')))
++    const fetch = makeFetchProvider('anysearch', available, fetchResult('fetch'))
++    web.registerSearchProvider(search)
++    web.registerFetchProvider(fetch)
++    expect(web.getSearchProvider('anysearch')).toBe(search)
++    expect(web.getFetchProvider('anysearch')).toBe(fetch)
++  })
++
++  it('stops returning a provider once its registration is disposed (HMR safety)', async () => {
++    const { ctx, web } = await mountWeb()
++    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
++      inner.web.registerSearchProvider(makeSearchProvider('anysearch', available, () => Promise.resolve(searchResult('anysearch'))))
++      inner.web.registerFetchProvider(makeFetchProvider('anysearch', available, fetchResult('anysearch')))
++    }, { inject: ['web'] }))
++    expect(web.getSearchProvider('anysearch')).toBeDefined()
++    expect(web.getFetchProvider('anysearch')).toBeDefined()
++    await fiber.dispose()
++    expect(web.getSearchProvider('anysearch')).toBeUndefined()
++    expect(web.getFetchProvider('anysearch')).toBeUndefined()
++  })
++})
++
+ describe('WebRuntime execution resolution', () => {
+   it('throws WEB_PROVIDER_UNAVAILABLE when nothing is registered', async () => {
+     const { web } = await mountWeb()

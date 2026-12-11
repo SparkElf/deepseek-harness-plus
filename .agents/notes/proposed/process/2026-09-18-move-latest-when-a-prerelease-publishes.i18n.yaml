@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-18-move-latest-when-a-prerelease-publishes.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-18-move-latest-when-a-prerelease-publishes.md
+/agent-note-move-latest-when-a-prerelease-publishes:
+  en: 4663f60723cc35b8
+  zh: 62f7f583f50fe458
+/agent-note-move-latest-when-a-prerelease-publishes/problem:
+  en: 99e97f2d6e673afa
+  zh: 2a81899e6cb9e8be
+/agent-note-move-latest-when-a-prerelease-publishes/why-it-stayed-invisible:
+  en: 4777f786caad0137
+  zh: e3fa660e709cb3a7
+/agent-note-move-latest-when-a-prerelease-publishes/proposal:
+  en: a24c2b4d3b56b9ee
+  zh: 8f06c4f6008831b3
+/agent-note-move-latest-when-a-prerelease-publishes/findings-this-change-rests-on:
+  en: e5a1c74dc765828b
+  zh: db53bfd913832ad3
+/agent-note-move-latest-when-a-prerelease-publishes/acceptance-criteria:
+  en: eb5243a06c28e26e
+  zh: efbc701f65d9badc
+/agent-note-move-latest-when-a-prerelease-publishes/alternatives-considered:
+  en: 67babf9b00d6dfbc
+  zh: 5cc5bad66eeda2e6
+/agent-note-move-latest-when-a-prerelease-publishes/risks:
+  en: 91a0d3c82f2c3256
+  zh: 0c0f2f3a285671a9

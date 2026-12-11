@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-08-31-session-authorized-document-preview.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-08-31-session-authorized-document-preview.md
+/agent-note-session-authorized-document-preview-tabs:
+  en: a45871a756bd9dc0
+  zh: f7ae29a938f78d35
+/agent-note-session-authorized-document-preview-tabs/problem:
+  en: f0ba2fbe5b20d672
+  zh: da9caece556b6a64
+/agent-note-session-authorized-document-preview-tabs/decision:
+  en: 01f27f3fdf499ac4
+  zh: d0d536011c3abe16
+/agent-note-session-authorized-document-preview-tabs/alternatives-considered:
+  en: 78048b905254f9c2
+  zh: 4dba5666de33562f
+/agent-note-session-authorized-document-preview-tabs/consequences:
+  en: 2c3443eefa957579
+  zh: eda3ded017fd35da

@@ -1,0 +1,9 @@
+{
+  "_meta": {
+    "sourceHash": "b843af45d3e5143ab5a9c5267d6a28af8cc52733",
+    "model": "manual-zh",
+    "translatedAt": "2026-12-10T16:40:00+08:00"
+  },
+  "title": "技能生成",
+  "description": "标准 DSH 技能生成元技能：新建/编写/评审/重构技能（SKILL.md + references），定触发词、sections 工具绑定、icon.svg 图标，排查技能不被发现或发布漏装，随包发行 bundled 技能的载体接线与 bump/publish/pin 流程。"
+}

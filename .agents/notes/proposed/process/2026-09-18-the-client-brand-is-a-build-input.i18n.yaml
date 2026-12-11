@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-18-the-client-brand-is-a-build-input.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-18-the-client-brand-is-a-build-input.md
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout:
+  en: d6df4a916b6b2be1
+  zh: 7dea7beec1dec94c
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/problem:
+  en: c498d60882a9bfde
+  zh: 2cdf0da1ee50ecbc
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/why-it-happened:
+  en: 1bed8772a98efeb4
+  zh: 5aaf2a2a473ef8a4
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/proposal:
+  en: 102ed957722ee2ac
+  zh: b147709adae7eee8
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/findings-this-change-rests-on:
+  en: 2e35f96d0fc1df80
+  zh: eb22413988b30352
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/acceptance-criteria:
+  en: c1ee87c499219bd6
+  zh: 1815e2a3afa4488d
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/alternatives-considered:
+  en: a578addfb6214b13
+  zh: 1b07798acf6c6582
+/agent-note-a-mirror-s-client-brand-comes-from-the-build-profile-not-the-checkout/risks:
+  en: 9a13d39ac58c92c8
+  zh: b8bdace98f423933

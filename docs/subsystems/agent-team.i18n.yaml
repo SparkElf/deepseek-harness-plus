@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for agent-team.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/agent-team.md
+/agent-teams:
+  en: 070682bbedca3bad
+  zh: f19bab0f11c9c37c
+/agent-teams/identity-and-roster:
+  en: 1cea591faa36596f
+  zh: 0ae94a6cdb9e6b12
+/agent-teams/historical-mailbox:
+  en: 9cee4a4df8e4b0c4
+  zh: a55854a9b412fcea
+/agent-teams/shared-task-dag:
+  en: 9612902bbc532ce5
+  zh: 0bd73155f2d27802
+/agent-teams/projection:
+  en: ebfbbc3029b6f969
+  zh: c3de5980433a19b3

@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+#
+# 稳定重启 3080。
+#
+#   dsh-3080-restart              通过 supervisor 重启 web（唯一方式）
+#   dsh-3080-restart --status     只查看状态
+#
+# 只允许 supervisor 重启：整单元 systemctl restart 会杀死承载会话的进程，
+# 已移除（--unit 与 systemctl 回退均删）。supervisor 未运行时先 systemctl start 恢复它。
+set -uo pipefail
+
+DSH_HOME="${DSH_HOME:-/root/.dsh}"
+NODE=/root/.nvm/versions/node/v24.22.3/bin/node
+SUPV="$DSH_HOME/profiles/plus/node_modules/@sparkelf/dsh-plugin-supervisor/runtime/bin.mjs"
+MANIFEST="$DSH_HOME/supervisor/runtime.json"
+SOCK="$DSH_HOME/supervisor/runtime.sock"
+PROFILE_LINK="$DSH_HOME/profiles/plus"
+UNIT=deepseek-harness-plus.service
+PORT="${DSH_PLUS_PORT:-3080}"
+TRUSTED_HOST="${DSH_TRUSTED_HOST:-localhost:$PORT}"
+LOG="$DSH_HOME/dsh-3080-restart.log"
+VERIFY="$DSH_HOME/verify-client.mjs"
+
+MODE=supervisor
+case "${1:-}" in
+  --status) MODE=status ;;
+  --help|-h) sed -n "2,10p" "$0"; exit 0 ;;
+esac
+
+: > "$LOG"
+if [ "$MODE" != status ]; then exec >> "$LOG" 2>&1; fi
+
+step() { echo "[$(date +%H:%M:%S)] $*"; }
+fail() { step "FAILED: $*"; exit 1; }
+
+sup() { "$NODE" "$SUPV" --manifest "$MANIFEST" "$@" 2>&1; }
+
+if [ "$MODE" = status ]; then
+  step "=== 状态 ==="
+  step "  unit: $(systemctl is-active "$UNIT")"
+  step "  supervisor pid: $(pgrep -f "supervisor/runtime/bin.mjs" | head -1)"
+  step "  web pid: $(pgrep -f "port $PORT" | head -1)"
+  step "  socket: $([ -S "$SOCK" ] && echo 存在 || echo 不存在)"
+  step "  HTTP: $(curl -s -H "Host: $TRUSTED_HOST" -o /dev/null -w "%{http_code}" --noproxy "*" --max-time 5 "http://127.0.0.1:$PORT/")"
+  step "--- supervisor status ---"
+  sup status | grep -E "state|webPid|port" | sed "s/^/   /"
+  exit 0
+fi
+
+step "=== 重启 $PORT（模式: $MODE） ==="
+
+step "0) Pin 守卫（lib==profile pin==bundle pin）"
+"$NODE" "$DSH_HOME/check-deploy-pins.mjs" --profile "$PROFILE_LINK" || fail "Pin 守卫拒绝：部署版本不一致（见上方告警），按 pin 修复后再重启"
+
+step "1) 预检 + 修复（profile scope / 模块唯一性 / 指纹）"
+"$NODE" "$DSH_HOME/supervisor/preflight-start.mjs" || fail "预检未通过（原因见上一行）"
+
+step "4) supervisor restart（只回收 web 子进程）"
+[ -S "$SOCK" ] || fail "control socket 不存在：supervisor 未运行，先恢复 supervisor（systemctl start $UNIT）再重试"
+OUT=$(sup restart)
+echo "$OUT" | grep -E "restart.complete|restart.preparing|ready.listening" | sed "s/^/   /"
+
+TOKEN="$(grep -a -oE 'token=[A-Za-z0-9_-]+' "$DSH_HOME/supervisor/runtime.log" 2>/dev/null | tail -1 | cut -d= -f2)"
+if [ -z "$TOKEN" ]; then
+  TOKEN="$(grep -a -oE 'token=[A-Za-z0-9_-]+' "$DSH_HOME/plus-web-runtime.log" 2>/dev/null | tail -1 | cut -d= -f2)"
+fi
+JAR="$(mktemp)"
+LOCAL_URL="http://127.0.0.1:$PORT/"
+CLIENT_URL="http://$TRUSTED_HOST/"
+if [ -n "$TOKEN" ]; then
+  curl -s -H "Host: $TRUSTED_HOST" -H "Origin: http://$TRUSTED_HOST" -c "$JAR" -b "$JAR" -o /dev/null --noproxy "*" --max-time 5 "$LOCAL_URL?token=$TOKEN" 2>/dev/null || true
+fi
+DSH_AUTH_COOKIE="$(awk 'NF >= 7 && ($1 ~ /^#HttpOnly_/ || $1 !~ /^#/) { print $6 "=" $7 }' "$JAR" | paste -sd';' -)"
+export DSH_AUTH_COOKIE
+export DSH_TRUSTED_HOST="$TRUSTED_HOST"
+
+READY=no
+for _ in $(seq 1 60); do
+  if [ "$(curl -s -H "Host: $TRUSTED_HOST" -H "Origin: http://$TRUSTED_HOST" -b "$JAR" -o /dev/null -w "%{http_code}" --noproxy "*" --max-time 3 "$LOCAL_URL" 2>/dev/null)" = 200 ]; then READY=yes; break; fi
+  sleep 2
+done
+rm -f "$JAR"
+[ "$READY" = yes ] || fail "$PORT 未就绪"
+step "   端口就绪"
+
+step "5) 验证客户端模块"
+if [ -f "$VERIFY" ]; then
+  V=$("$NODE" "$VERIFY" "$CLIENT_URL" 2>&1)
+  echo "$V" | sed "s/^/   /"
+  case "$V" in *OK*) : ;; *) fail "客户端模块验证失败" ;; esac
+  step "   客户端正常"
+fi
+
+step "6) 验证连接面"
+WS=$("$NODE" "$DSH_HOME/ws-check.mjs" "$PORT" 2>&1 | tail -1)
+step "   $WS"
+case "$WS" in *101*) : ;; *) fail "WebSocket 不可用：$WS" ;; esac
+
+step "7) 状态"
+step "   unit=$(systemctl is-active "$UNIT") sup=$(pgrep -f "supervisor/runtime/bin.mjs" | head -1) web=$(pgrep -f "port $PORT" | head -1)"
+step "=== 完成 ==="

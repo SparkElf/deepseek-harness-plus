@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-08-29-ranged-plus-patchset-distribution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-29-ranged-plus-patchset-distribution.md
+/agent-note-capability-equivalent-plus-npm-distribution:
+  en: 149f08163430c8df
+  zh: fa65c7b6cf9b281b
+/agent-note-capability-equivalent-plus-npm-distribution/problem:
+  en: ee828b00a5cebf82
+  zh: bfcc71d049e3ae7f
+/agent-note-capability-equivalent-plus-npm-distribution/decision:
+  en: 9afcc5b2b2da16cb
+  zh: fadbd2b7198e1804
+/agent-note-capability-equivalent-plus-npm-distribution/official-ownership-and-patch-retirement:
+  en: 5128947288532eb1
+  zh: 541f6f98e8c35a8a
+/agent-note-capability-equivalent-plus-npm-distribution/alternatives-considered:
+  en: 027dd45bea1c6c57
+  zh: 9d8f933ad0f51634
+/agent-note-capability-equivalent-plus-npm-distribution/consequences:
+  en: d7dbc5ea12088811
+  zh: 50533f1dfd445356
+/agent-note-capability-equivalent-plus-npm-distribution/verification:
+  en: 952a1f3cd1b3c4f2
+  zh: c87b156eab180abe

@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/bundle/plus/README.md
+/:
+  en: 3ebf92caf465d0c5
+  zh: c6fae235ce7f59f4
+/sparkelf-dsh-plus:
+  en: 162530e04b8bcfb0
+  zh: 41ea600f95b04d12
+/sparkelf-dsh-plus/summary:
+  en: 906a5893b2ffc086
+  zh: eaaa71c66056e14d
+/sparkelf-dsh-plus/table-of-contents:
+  en: 4e53164159b5ce41
+  zh: c4f70c197850a8fc
+/sparkelf-dsh-plus/use-this-package:
+  en: 145fcd12b3c6c01e
+  zh: 8c2a622467f355b9
+/sparkelf-dsh-plus/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-plus/model-experience/profile-composition:
+  en: ae3a4988d282fcc2
+  zh: ae3a4988d282fcc2
+/sparkelf-dsh-plus/model-experience/profile-composition/what-the-model-sees:
+  en: f53e97f40f3bf42d
+  zh: 57825b030836380e
+/sparkelf-dsh-plus/model-experience/profile-composition/token-effect:
+  en: 235a080cc2b655be
+  zh: d69c82583970e70d
+/sparkelf-dsh-plus/model-experience/profile-composition/kv-cache-effect:
+  en: e87a2c65da5a4854
+  zh: 4327b97240a60188
+/sparkelf-dsh-plus/known-limitations-and-deferred-work:
+  en: 02f17ca07463370e
+  zh: 09f6d5f53f556476
+/sparkelf-dsh-plus/known-limitations-and-deferred-work/dev-note:
+  en: 7f1b00fbe8f88ca7
+  zh: a3291373a0219b75

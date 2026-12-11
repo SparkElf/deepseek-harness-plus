@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for client-modules.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/client-modules.md
+/client-modules:
+  en: e256a29cc5bc2726
+  zh: e181d6b1a6e5c647
+/client-modules/the-wire:
+  en: d5a112d315a27671
+  zh: 6c3f26273663d178
+/client-modules/the-scan:
+  en: 91ce66fab388a8a2
+  zh: 77428943582ae3f6
+/client-modules/the-bundle-route-and-index-injection:
+  en: a2aebcb50c9455a4
+  zh: 69d14db7e2cc6d77
+/client-modules/the-service:
+  en: 9e009ea1a372d016
+  zh: b8efaa58964c81dc

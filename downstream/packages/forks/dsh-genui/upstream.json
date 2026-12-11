@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "repo": "omdsh-dev/dsh-genui",
+  "ref": "refs/tags/v0.18.0",
+  "commit": "40a9050620778887ad8c62bd172e0d1244cf8e39",
+  "version": "0.18.0",
+  "published": {
+    "registry": "npm",
+    "package": "@sparkelf/dsh-genui",
+    "version": "0.18.0-sparkelf.2"
+  },
+  "source": "upstream v0.18.0 verbatim; fork delta = scope rename + devDeps pinned to base 0.2.3-alpha.3 + vitest env fixes + input-lag fix (#608: GenuiBlock/forms/computed identity-stable resolution) + monorepo doc/i18n overlays + check-client-externals build gate. Retired: tools.getAll one-liner and tsdown react-dom external (both now upstream). sparkelf.2: restored upstream twitterTextPlugin dropped by the v0.18.0 sync (punycode externals leak broke client activation)."
+}

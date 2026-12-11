@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Python code runtime (experimental)",
+    "description": "Experimental runtime that executes model-generated Python in a fresh CPython subprocess per request, with top-level await, configured bindings, and resource budgets."
+  }
+}

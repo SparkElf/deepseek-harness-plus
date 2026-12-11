@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-08-skill-plaza-public-market-aggregation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-08-skill-plaza-public-market-aggregation.md
+/agent-note-skill-plaza-public-market-aggregation:
+  en: 610b1b44bc8613bd
+  zh: c6dc649bcd4956ef
+/agent-note-skill-plaza-public-market-aggregation/problem:
+  en: 7400f3cbef67654d
+  zh: 25b99ba7920bde68
+/agent-note-skill-plaza-public-market-aggregation/decision:
+  en: 22b67c3d448f10d8
+  zh: a34e605d09158050
+/agent-note-skill-plaza-public-market-aggregation/alternatives-considered:
+  en: 3a4ff93f441f4353
+  zh: ff8009eda35fad6a
+/agent-note-skill-plaza-public-market-aggregation/consequences:
+  en: 7b8f77b5dbe8c6f9
+  zh: aae8444e687bb98f
+/agent-note-skill-plaza-public-market-aggregation/testing:
+  en: 9e672b707615ec29
+  zh: 22971440863ffe6b
+/agent-note-skill-plaza-public-market-aggregation/related:
+  en: 9085b663ad983ec8
+  zh: a117af51e9ce56e0

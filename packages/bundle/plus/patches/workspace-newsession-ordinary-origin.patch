@@ -1,0 +1,40 @@
+diff --git a/packages/client/ui-workspace/src/client/navigation.ts b/packages/client/ui-workspace/src/client/navigation.ts
+index 4a7051e1ce..6efa8caf1f 100644
+--- a/packages/client/ui-workspace/src/client/navigation.ts
++++ b/packages/client/ui-workspace/src/client/navigation.ts
+@@ -74,9 +74,10 @@ export interface UiWorkspace {
+   ): Promise<SessionId>
+   /**
+    * Resolve the Session for a new conversation in a Workspace: navigation names the first reusable
+-   * blank member — listed in the Workspace, not archived, and listing no preset or the requested one —
+-   * and the Host reuses it under the requested preset or its default, creating another Session when it
+-   * reuses none. Concurrent calls for the same Workspace and preset share one attempt.
++   * ordinary blank member — listed in the Workspace, not archived, of ordinary origin (subagent and
++   * side children belong to other routing), and listing no preset or the requested one — and the Host
++   * reuses it under the requested preset or its default, creating another Session when it reuses none.
++   * Concurrent calls for the same Workspace and preset share one attempt.
+    * @param workspaceId - target Workspace.
+    * @param options - choices for the created or reused Session.
+    * @returns a Session already addressable through the Session Controller.
+@@ -247,14 +248,19 @@ class UiWorkspaceService extends Service implements UiWorkspace {
+     return attempt
+   }
+ 
+-  /** Name the first reusable member blank; a requested preset also skips blanks listing another preset. */
++  /**
++   * Name the first reusable ordinary member blank. Subagent and side children are never reuse
++   * candidates: their lifecycle belongs to subagent routing or their source conversation, and the
++   * Host refuses an ordinary create that names them. A requested preset also skips blanks listing
++   * another preset.
++   */
+   private createInWorkspace(workspace: WorkspaceView, options: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId> {
+     const archived = this.workspaces.list.getSnapshot().archivedSessionIds
+     const sessions = this.sessions.list.getSnapshot()
+     const blank = sessions.ids.find((id) => {
+       const summary = sessions.byId[id]
+       const listed = summary?.projectionValues?.agentPreset
+-      return summary !== undefined && summary.blank && summary.cwd === workspace.path
++      return summary !== undefined && summary.blank && summary.origin === undefined && summary.cwd === workspace.path
+         && workspace.sessionIds.includes(id) && !archived.includes(id)
+         && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)
+     })

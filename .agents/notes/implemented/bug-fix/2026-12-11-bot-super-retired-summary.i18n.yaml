@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-11-bot-super-retired-summary.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-bot-super-retired-summary.md
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty:
+  en: 44bb306b5cf0b8b8
+  zh: 1dfe6f7a193c384a
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty/problem:
+  en: edcbf3b5b285dd79
+  zh: 1ea198814202ec41
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty/decision:
+  en: ba08558931f74f7d
+  zh: f250e7f75482e69b
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty/alternatives-considered:
+  en: 532134ff10067854
+  zh: 5649b970c91f0411
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty/consequences:
+  en: 52ff087d05777a3f
+  zh: aa98100e752ddca1
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty/testing:
+  en: fc80f907f44460f9
+  zh: 5e08203d7268ea59
+/agent-note-built-in-super-assistant-summary-reseeds-retired-seed-values-not-only-empty/related:
+  en: 4621e09bb14f302a
+  zh: 4d846cbbc38d37e3

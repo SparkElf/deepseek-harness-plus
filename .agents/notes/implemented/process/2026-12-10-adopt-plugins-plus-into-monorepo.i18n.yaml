@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-adopt-plugins-plus-into-monorepo.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-10-adopt-plugins-plus-into-monorepo.md
+/agent-note-adopt-dsh-plugins-plus-packages-into-the-monorepo:
+  en: 3fef184c14e6353b
+  zh: 0bc20b671c7d80f2
+/agent-note-adopt-dsh-plugins-plus-packages-into-the-monorepo/problem:
+  en: b93c1ab820e6bd15
+  zh: 855e4a051c93450d
+/agent-note-adopt-dsh-plugins-plus-packages-into-the-monorepo/decision:
+  en: df9bd26d75b9aace
+  zh: bb795e32e62814c1
+/agent-note-adopt-dsh-plugins-plus-packages-into-the-monorepo/alternatives-considered:
+  en: fdcff01461b1fa7f
+  zh: b6da8861c77106e9
+/agent-note-adopt-dsh-plugins-plus-packages-into-the-monorepo/consequences:
+  en: 8bde8e04dd260439
+  zh: 6435843dc403b183
+/agent-note-adopt-dsh-plugins-plus-packages-into-the-monorepo/verification:
+  en: beda3e846e616fc6
+  zh: b61abd7cc79c71ea

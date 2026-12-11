@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-05-bot-avatar-ring-and-preset-menu-avatar.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-bot-avatar-ring-and-preset-menu-avatar.md
+/agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries:
+  en: 633a5f8abd7ba6b8
+  zh: 3c0c067766e03698
+/agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries/problem:
+  en: 4d92d5cff38f1e7c
+  zh: b794932c0b9006f9
+/agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries/decision:
+  en: 55b55e644fd98dc1
+  zh: 198d9d5febb43be1
+/agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries/alternatives-considered:
+  en: 0df61a18aeb9a58c
+  zh: bd23da038692a081
+/agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries/consequences:
+  en: 80ca285cabca30e8
+  zh: 44f5ff6d6429516c
+/agent-note-bot-avatar-rows-spin-a-ring-and-the-preset-menu-marks-bot-entries/testing:
+  en: 51e1df07f28820c2
+  zh: 0583ad0074354a4d

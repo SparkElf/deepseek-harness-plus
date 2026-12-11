@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-19-accept-a-profile-after-changing-it.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-19-accept-a-profile-after-changing-it.md
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart:
+  en: 23f7de3916c19270
+  zh: 40635e376b5541a2
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/problem:
+  en: 73ce4cdd50584464
+  zh: c9c26bca36bb72c6
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/what-happened:
+  en: cd3d13a405b4d44e
+  zh: ea5b6a2cf9dc6e20
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/proposal:
+  en: 5468db0fea5157fc
+  zh: c47c8d7c8bd15be7
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/findings-this-change-rests-on:
+  en: fd1cdfd1187870c8
+  zh: 02abf089fd1812a0
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/acceptance-criteria:
+  en: 2ab45b49ae48640e
+  zh: de452344291c280d
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/alternatives-considered:
+  en: f196303f2c9bf50e
+  zh: 073847cbb5ab07fb
+/agent-note-accept-a-profile-after-changing-it-or-systemd-refuses-the-restart/risks:
+  en: 7d64977c30b9203e
+  zh: 9d0b064194c493eb

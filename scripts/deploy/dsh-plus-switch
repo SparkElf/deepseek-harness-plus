@@ -1,0 +1,237 @@
+#!/usr/bin/env bash
+#
+# Switch the Plus runtime mirror that 3080 serves, safely.
+#
+#   dsh-plus-switch <new-mirror-absolute-path>
+#
+# The supervisor exposes `reload` for atomic swaps: it re-reads runtime.json, adopts the new
+# runtime, restarts web, and recovers captured Sessions while keeping the listening socket up.
+# Order: check-target + worker/artifact checks + pin-guard → repair-links → accept → manifest → reload → verify.
+set -euo pipefail
+
+DSH_HOME="${DSH_HOME:-/root/.dsh}"
+NODE=/root/.nvm/versions/node/v24.22.3/bin/node
+MANIFEST="$DSH_HOME/supervisor/runtime.json"
+PROFILE_LINK="$DSH_HOME/profiles/plus"
+UNIT=deepseek-harness-plus.service
+PORT="${DSH_PLUS_PORT:-3080}"
+TRUSTED_HOST="${DSH_TRUSTED_HOST:-localhost:$PORT}"
+LOG="$DSH_HOME/dsh-plus-switch.log"
+PHASE="$DSH_HOME/dsh-plus-switch.phase"
+RELOAD_CEILING_SECONDS=${RELOAD_CEILING_SECONDS:-300}
+
+if [ "${1:-}" = "" ]; then
+  echo "usage: dsh-plus-switch <absolute-mirror-path>" >&2
+  exit 2
+fi
+
+MIRROR="$1"
+
+if [ "${DSH_SWITCH_DETACHED:-}" != "1" ] && [ "${1:-}" != "--foreground" ]; then
+  case "$MIRROR" in --foreground) MIRROR="$2" ;; esac
+  if command -v systemd-run >/dev/null 2>&1; then
+    echo "[switch] detaching into a transient unit so the stop cannot kill me"
+    exec systemd-run --unit "dsh-plus-switch-$$" --collect --quiet --pipe \
+      --setenv DSH_SWITCH_DETACHED=1 \
+      "$0" "$MIRROR"
+  fi
+  echo "[switch] warning: systemd-run unavailable; a stop may terminate this switch" >&2
+fi
+
+profileDirectory=
+for candidate in "$MIRROR/profile" "$MIRROR/profiles/plus"; do
+  if [ -d "$candidate" ]; then profileDirectory="$candidate"; break; fi
+done
+
+if [ -z "$profileDirectory" ]; then
+  echo "dsh-plus-switch: $MIRROR has no profile directory (looked in profile and profiles/plus)" >&2
+  exit 2
+fi
+
+if ! "$NODE" "$DSH_HOME/supervisor/check-target.mjs" --mirror "$MIRROR"; then
+  echo "dsh-plus-switch: $MIRROR cannot serve; the running service was not touched" >&2
+  exit 3
+fi
+
+# Gate on built artifacts (including worker bundles) before touching the running unit.
+for artifact in \
+  "$MIRROR/packages/session/session-persistence/lib/index.js" \
+  "$MIRROR/packages/session/session-persistence-jsonl/lib/index.js" \
+  "$MIRROR/packages/session/session-persistence-jsonl/lib/worker.cjs" \
+  "$MIRROR/packages/session-query/session-query/lib/index.js"; do
+  if [ ! -f "$artifact" ]; then
+    echo "dsh-plus-switch: missing build artifact $artifact" >&2
+    exit 4
+  fi
+  if ! "$NODE" --check "$artifact" >/dev/null 2>&1; then
+    echo "dsh-plus-switch: build artifact does not parse: $artifact" >&2
+    exit 4
+  fi
+done
+
+if ! "$NODE" "$DSH_HOME/check-deploy-pins.mjs" --profile "$profileDirectory"; then
+  echo "dsh-plus-switch: pin/brand/patch guard rejected $profileDirectory; the running service was not touched" >&2
+  exit 5
+fi
+
+: > "$LOG"
+exec >> "$LOG" 2>&1
+
+step() { printf '%s %s %s\n' "$(date -Is)" "$1" "${2:-start}" >> "$PHASE"; echo "[switch] $1 ${2:-}"; }
+
+probe_http() {
+  curl -s -H "Host: $TRUSTED_HOST" -o /dev/null -w '%{http_code}' --noproxy "*" --max-time 3 "http://127.0.0.1:$PORT/" 2>/dev/null || echo "000"
+}
+
+step total start
+echo "[switch] target mirror: $MIRROR"
+
+step repair-links start
+repaired=0
+while read -r link; do
+  [ -e "$link" ] && continue
+  name=$(basename "$link")
+  short=${name#@deepseek-ai/}
+  found=$(find "$MIRROR/packages" "$MIRROR/vendor" -maxdepth 3 -type d -name "$short" 2>/dev/null | head -1)
+  if [ -n "$found" ]; then
+    ln -sfn "$found" "$link"
+    echo "[switch]   repaired $name -> $found"
+    repaired=$((repaired+1))
+  else
+    echo "[switch]   cannot resolve $name (no package directory named $short)" >&2
+  fi
+done < <(find "$profileDirectory/node_modules" -maxdepth 4 -type l 2>/dev/null)
+step repair-links "done repaired=$repaired"
+
+PREVIOUS_LINK=$(readlink -f "$PROFILE_LINK" 2>/dev/null || true)
+ROLLBACK_MANIFEST="$MANIFEST.pre-switch-"$(date +%Y%m%d-%H%M%S)
+cp -p "$MANIFEST" "$ROLLBACK_MANIFEST" 2>/dev/null || true
+ROLLED_BACK=no
+
+rollback() {
+  [ "$ROLLED_BACK" = yes ] && return 0
+  ROLLED_BACK=yes
+  step rollback start
+  echo "[switch] $1" >&2
+  if [ -n "$PREVIOUS_LINK" ] && [ -d "$PREVIOUS_LINK" ]; then
+    ln -sfn "$PREVIOUS_LINK" "$PROFILE_LINK"
+    echo "[switch] profile link restored to $PREVIOUS_LINK"
+  fi
+  if [ -f "$ROLLBACK_MANIFEST" ]; then
+    cp -p "$ROLLBACK_MANIFEST" "$MANIFEST"
+    echo "[switch] manifest restored from $ROLLBACK_MANIFEST"
+  fi
+  if [ "$(systemctl is-active "$UNIT")" != active ]; then
+    systemctl reset-failed "$UNIT" 2>/dev/null || true
+    systemctl start "$UNIT" 2>/dev/null || true
+  fi
+  ROLLBACK_SUPERVISOR="$(readlink -f "$PROFILE_LINK" 2>/dev/null)/node_modules/@sparkelf/dsh-plugin-supervisor/runtime/bin.mjs"
+  if [ -f "$ROLLBACK_SUPERVISOR" ]; then
+    timeout --signal=TERM --kill-after=15 "$RELOAD_CEILING_SECONDS" \
+      "$NODE" "$ROLLBACK_SUPERVISOR" --manifest "$MANIFEST" reload 2>/dev/null || true
+  fi
+  for _ in $(seq 1 75); do
+    sleep 2
+    code="$(probe_http)"
+    { [ "$code" = "200" ] || [ "$code" = "401" ]; } && break
+  done
+}
+
+trap 'rollback "interrupted by a signal"' INT TERM
+
+SWITCH_SETTLED=no
+settle_on_exit() {
+  local status=$?
+  trap - EXIT
+  if [ "$SWITCH_SETTLED" = no ] && [ "$ROLLED_BACK" = no ]; then
+    rollback "unexpected exit $status before the switch settled"
+  fi
+  exit "$status"
+}
+trap settle_on_exit EXIT
+
+step link start
+ln -sfn "$profileDirectory" "$PROFILE_LINK"
+step link "done -> $profileDirectory"
+
+step accept start
+echo "[switch] preflight, then record the accepted profile"
+"$NODE" "$DSH_HOME/supervisor/preflight-start.mjs"
+step accept done
+
+# Write the manifest LAST, after accept, because the running supervisor overwrites it during announce().
+step manifest start
+"$NODE" - "$MANIFEST" "$MIRROR" <<'NODE'
+const { readFileSync, writeFileSync } = require('node:fs')
+const pathMod = require('node:path')
+const [manifestPath, mirror] = process.argv.slice(2)
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+const previous = manifest.runtime.args[0]
+manifest.runtime.cwd = mirror
+manifest.runtime.args[0] = pathMod.join(mirror, 'apps', 'cli', 'lib', 'bin.js')
+delete manifest.webPid
+manifest.state = 'stopped'
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+console.log('[switch] manifest runtime: ' + previous + ' -> ' + manifest.runtime.args[0])
+NODE
+step manifest done
+
+step reload start
+if [ "$(systemctl is-active "$UNIT")" != active ]; then
+  echo "[switch] $UNIT is not active; starting it before reload"
+  systemctl reset-failed "$UNIT" 2>/dev/null || true
+  systemctl start "$UNIT"
+  for _ in $(seq 1 60); do
+    systemctl is-active --quiet "$UNIT" && break
+    sleep 1
+  done
+fi
+SUPERVISOR="$(readlink -f "$PROFILE_LINK")/node_modules/@sparkelf/dsh-plugin-supervisor/runtime/bin.mjs"
+if [ ! -f "$SUPERVISOR" ]; then
+  step reload failed
+  rollback "no supervisor runtime at $SUPERVISOR"
+  exit 1
+fi
+echo "[switch] reloading through $SUPERVISOR"
+reload_status=0
+timeout --signal=TERM --kill-after=15 "$RELOAD_CEILING_SECONDS" \
+  "$NODE" "$SUPERVISOR" --manifest "$MANIFEST" reload || reload_status=$?
+if [ "$reload_status" != "0" ]; then
+  step reload failed
+  rollback "reload exited $reload_status (ceiling ${RELOAD_CEILING_SECONDS}s)"
+  exit 1
+fi
+
+ready=no
+for _ in $(seq 1 100); do
+  sleep 3
+  code="$(probe_http)"
+  if [ "$code" = "200" ] || [ "$code" = "401" ]; then ready=yes; break; fi
+done
+if [ "$ready" != "yes" ]; then
+  step reload failed
+  rollback "$UNIT did not answer on $PORT after reload"
+  exit 1
+fi
+step reload "done ready"
+
+step verify start
+served=$(ps -eo args 2>/dev/null | grep "bin.js --profile plus --port $PORT" | grep -v grep | grep -oE 'releases/plus/[^/]+/apps/cli/lib/bin.js' | head -1 | cut -d/ -f3)
+target=$(basename "$MIRROR")
+if [ -z "$served" ]; then
+  step verify failed
+  rollback "no web process for port $PORT could be found"
+  exit 1
+fi
+if [ "$served" != "$target" ]; then
+  step verify failed
+  rollback "serving $served but $target was requested"
+  exit 1
+fi
+step verify done
+
+step total done
+SWITCH_SETTLED=yes
+trap - INT TERM EXIT
+echo "[switch] serving $served on $PORT"
+echo "[switch] rollback manifest kept at $ROLLBACK_MANIFEST"

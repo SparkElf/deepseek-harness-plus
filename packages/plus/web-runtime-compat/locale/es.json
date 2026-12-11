@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Compatibilidad con webRuntime heredado",
+    "description": "Vuelve a publicar el servicio webRuntime anterior a 0.2.3 junto a webStartup para que los paquetes de terceros que aún inyectan el servicio antiguo sigan funcionando."
+  }
+}

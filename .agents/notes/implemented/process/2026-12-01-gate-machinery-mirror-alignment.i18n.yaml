@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-01-gate-machinery-mirror-alignment.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-01-gate-machinery-mirror-alignment.md
+/agent-note-fork-gate-machinery-follows-the-release-mirror:
+  en: e075c2a46a03e202
+  zh: 25cc37056fe0bed6
+/agent-note-fork-gate-machinery-follows-the-release-mirror/problem:
+  en: 5cd0e2e4e6ecc018
+  zh: bce86ab6d8797038
+/agent-note-fork-gate-machinery-follows-the-release-mirror/decision:
+  en: ba9997f4cf4c7590
+  zh: 19dffff80ee76790
+/agent-note-fork-gate-machinery-follows-the-release-mirror/alternatives-considered:
+  en: 7eeb74b842f1260d
+  zh: c1ae6d4273bfe55e
+/agent-note-fork-gate-machinery-follows-the-release-mirror/consequences:
+  en: 2e5572588531dfb7
+  zh: 3639b224aaf79813
+/agent-note-fork-gate-machinery-follows-the-release-mirror/verification:
+  en: ce6e67a5bf157c6e
+  zh: e19b402656c5f81f

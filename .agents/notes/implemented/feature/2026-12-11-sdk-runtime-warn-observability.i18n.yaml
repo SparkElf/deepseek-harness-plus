@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-11-sdk-runtime-warn-observability.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-sdk-runtime-warn-observability.md
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent:
+  en: f73a96a2228aaffc
+  zh: 1c133fc78dcfbfa3
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent/problem:
+  en: 7e785e2b56213181
+  zh: 1fcf82952be29afc
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent/decision:
+  en: 2c96fdc6afcb2002
+  zh: bc15100422ebfd61
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent/alternatives-considered:
+  en: 880e83d47119d85e
+  zh: ca65d3b2cdac0e82
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent/consequences:
+  en: 6a97aba49002bea5
+  zh: 2a99bc61211260e4
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent/verification:
+  en: 109f25b752c6fe30
+  zh: 1dd230dbc0c23664
+/agent-note-sdk-runtime-surfaces-warnings-to-stderr-product-faces-stay-silent/related:
+  en: c03e4375a899c66b
+  zh: eb02c6d848f5da2f

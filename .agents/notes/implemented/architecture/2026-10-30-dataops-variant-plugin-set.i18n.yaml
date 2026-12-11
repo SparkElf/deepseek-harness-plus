@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-10-30-dataops-variant-plugin-set.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-30-dataops-variant-plugin-set.md
+/agent-note-the-dataops-variant-declares-its-full-plugin-set:
+  en: d1a3c88e5fb58fc3
+  zh: 9760cf2f3b600a98
+/agent-note-the-dataops-variant-declares-its-full-plugin-set/problem:
+  en: deb815b6416b2440
+  zh: ba748e25902e1acb
+/agent-note-the-dataops-variant-declares-its-full-plugin-set/decision:
+  en: 74c9edd4e81cc49e
+  zh: 4829f308f8c81e65
+/agent-note-the-dataops-variant-declares-its-full-plugin-set/alternatives-considered:
+  en: deedc439fc57a4ec
+  zh: 5c398144279ea6fd
+/agent-note-the-dataops-variant-declares-its-full-plugin-set/testing:
+  en: 6a13bd5498503554
+  zh: 49e803b6c24ae9a4
+/agent-note-the-dataops-variant-declares-its-full-plugin-set/related-decisions:
+  en: eff50db502d03dc9
+  zh: 5d3b416d92a368c5
+/agent-note-the-dataops-variant-declares-its-full-plugin-set/consequences:
+  en: 145eab1f7342729d
+  zh: 362428d2d6784a4c

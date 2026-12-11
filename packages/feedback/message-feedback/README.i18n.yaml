@@ -1,0 +1,55 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/feedback/message-feedback/README.md
+/:
+  en: f3648275facc4888
+  zh: 110c0e8aedf63e4e
+/deepseek-ai-dsh-message-feedback:
+  en: ec92a0c87a814aee
+  zh: c35482c435473cb9
+/deepseek-ai-dsh-message-feedback/summary:
+  en: 5df7cf190639010a
+  zh: c5ed03b778744063
+/deepseek-ai-dsh-message-feedback/table-of-contents:
+  en: 122f0d41696980b1
+  zh: 528864635b577290
+/deepseek-ai-dsh-message-feedback/use-this-package:
+  en: 87e0732433b757df
+  zh: 685b339bb296ad85
+/deepseek-ai-dsh-message-feedback/use-this-package/configuration:
+  en: a1fe8a41aa972cb2
+  zh: 485f6baecb738aa6
+/deepseek-ai-dsh-message-feedback/use-this-package/reading-and-changing-feedback:
+  en: aafb621c8c6ce238
+  zh: 3ac50d9eae62cf14
+/deepseek-ai-dsh-message-feedback/understand-the-implementation:
+  en: ee4615a04fa6503d
+  zh: ee2c5fb2204a43cf
+/deepseek-ai-dsh-message-feedback/understand-the-implementation/canonical-log-and-durability:
+  en: 61d2a12bd43d35b7
+  zh: 45e87697aa54c487
+/deepseek-ai-dsh-message-feedback/understand-the-implementation/source-map:
+  en: 4d36563ded591d61
+  zh: d93884553728497e
+/deepseek-ai-dsh-message-feedback/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-message-feedback/model-experience/message-feedback:
+  en: 73eacb58a40342f6
+  zh: 1ee3049173128f61
+/deepseek-ai-dsh-message-feedback/model-experience/message-feedback/what-the-model-sees:
+  en: 3928187c2f20ec0f
+  zh: fd5273ee1a885bde
+/deepseek-ai-dsh-message-feedback/model-experience/message-feedback/token-effect:
+  en: 5ff6c3ac5017b3ef
+  zh: 4ccd5af39b37dd1c
+/deepseek-ai-dsh-message-feedback/model-experience/message-feedback/kv-cache-effect:
+  en: 2bdd13dcb4078358
+  zh: 591328cf1a061fca
+/deepseek-ai-dsh-message-feedback/known-limitations-and-deferred-work:
+  en: facf673d0c0af77e
+  zh: b723ddca5829c134
+/deepseek-ai-dsh-message-feedback/known-limitations-and-deferred-work/dev-note:
+  en: 688a6984cb1c512c
+  zh: 088403c5ec81b79c

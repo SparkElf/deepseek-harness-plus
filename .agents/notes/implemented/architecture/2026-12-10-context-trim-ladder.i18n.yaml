@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-context-trim-ladder.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-10-context-trim-ladder.md
+/agent-note-context-trim-ladder-escalation-drops-behind-normal-compaction:
+  en: 8d81937f65693eaa
+  zh: 8b9c5e7a4e520438
+/agent-note-context-trim-ladder-escalation-drops-behind-normal-compaction/problem:
+  en: 024706db47864e2f
+  zh: 546836bc1a7c42e6
+/agent-note-context-trim-ladder-escalation-drops-behind-normal-compaction/decision:
+  en: e6e4f7f22d90528a
+  zh: 34bc54d1d75cbd1e
+/agent-note-context-trim-ladder-escalation-drops-behind-normal-compaction/alternatives-considered:
+  en: be6ba7c4f4abec33
+  zh: d3511a5258050ebc
+/agent-note-context-trim-ladder-escalation-drops-behind-normal-compaction/consequences:
+  en: 1701960ba2252a2b
+  zh: 4a595f77c0100f00
+/agent-note-context-trim-ladder-escalation-drops-behind-normal-compaction/verification:
+  en: cc898986d3114d59
+  zh: cbfe599d6aedacad

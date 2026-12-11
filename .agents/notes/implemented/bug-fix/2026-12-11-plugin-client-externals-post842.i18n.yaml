@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-plugin-client-externals-post842.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-plugin-client-externals-post842.md
+/agent-note-post-842-plugin-client-whitelists-carry-the-client-face:
+  en: 8a33a587d3bdf55c
+  zh: eb35106b6c555161
+/agent-note-post-842-plugin-client-whitelists-carry-the-client-face/problem:
+  en: f9240b6ac6f71e4a
+  zh: 5e3c48bffe042021
+/agent-note-post-842-plugin-client-whitelists-carry-the-client-face/decision:
+  en: 962250bab00027dc
+  zh: fe4b1d8cbb733103
+/agent-note-post-842-plugin-client-whitelists-carry-the-client-face/alternatives-considered:
+  en: ac906243a8803ec9
+  zh: 231f3976a40934c0
+/agent-note-post-842-plugin-client-whitelists-carry-the-client-face/consequences:
+  en: e93c6578a52945fc
+  zh: 34c389d58d110771
+/agent-note-post-842-plugin-client-whitelists-carry-the-client-face/verification:
+  en: 903e17de33e3595b
+  zh: 3c47177e8c070454

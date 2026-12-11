@@ -1,0 +1,42 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "declaration": true,
+    "declarationDir": "./lib/types",
+    "emitDeclarationOnly": true,
+    "outDir": "./lib",
+    "noEmit": false,
+    "composite": false,
+    "incremental": false,
+    "paths": {
+      "react": [
+        "../../../../node_modules/@types/react"
+      ],
+      "react/jsx-runtime": [
+        "../../../../node_modules/@types/react/jsx-runtime"
+      ],
+      "react-dom": [
+        "../../../../node_modules/@types/react-dom"
+      ],
+      "react-dom/client": [
+        "../../../../node_modules/@types/react-dom/client"
+      ],
+      "@deepseek-ai/cordis": [
+        "./node_modules/@deepseek-ai/cordis"
+      ]
+    },
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitOverride": false,
+    "jsx": "react-jsx",
+    "rootDir": "src"
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
+}

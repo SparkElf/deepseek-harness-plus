@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-01-patched-third-party-plugin-workflow.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-09-01-patched-third-party-plugin-workflow.md
+/agent-note-keep-patched-third-party-plugins-patch-owned-in-plus:
+  en: 7fb7f16c101f8ded
+  zh: b8167b5b716f3959
+/agent-note-keep-patched-third-party-plugins-patch-owned-in-plus/problem:
+  en: baf916c0d7ddfa48
+  zh: 0a34194c2be15f48
+/agent-note-keep-patched-third-party-plugins-patch-owned-in-plus/decision:
+  en: 58b5ce778924fed7
+  zh: 7cbb495223b36ca2
+/agent-note-keep-patched-third-party-plugins-patch-owned-in-plus/alternatives-considered:
+  en: bbc3c299fd92cf2c
+  zh: e718451931f6eb7d
+/agent-note-keep-patched-third-party-plugins-patch-owned-in-plus/consequences:
+  en: a7201e0421db119e
+  zh: 62a6cd10340f43b7

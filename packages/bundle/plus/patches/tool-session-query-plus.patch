@@ -1,0 +1,559 @@
+diff --git a/packages/experimental/tool-session-query/src/input.ts b/packages/experimental/tool-session-query/src/input.ts
+index f9f5de6..b0efeef 100644
+--- a/packages/experimental/tool-session-query/src/input.ts
++++ b/packages/experimental/tool-session-query/src/input.ts
+@@ -18,7 +18,8 @@ import {
+ } from '@deepseek-ai/dsh-session-query'
+ 
+ interface SessionSearchArgs {
+-  query: string
++  query?: string
++  limit?: number
+   session_ids?: string[]
+   created_at_from?: string
+   created_at_to?: string
+@@ -43,7 +44,8 @@ interface EventFilterInput {
+ }
+ 
+ const sessionSearchParameters = {
+-  query: { type: 'string', required: true, description: 'Literal full-text query over prior session history.' },
++  query: { type: 'string', description: 'Optional literal full-text query over prior session history. Use specific keywords or phrases; single-character stopwords (的, a), punctuation-only, and blank queries are rejected. Omit it to list the most recent sessions by creation time instead of searching.' },
++  limit: { type: 'integer', description: 'Maximum recent sessions returned when query is omitted. Defaults to 20, capped by the deployment result bound. Ignored when query is provided.' },
+   session_ids: { type: 'array', items: { type: 'string' }, description: 'Optional session ids to include.' },
+   created_at_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time lower bound.' },
+   created_at_to: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 creation-time upper bound.' },
+@@ -68,7 +70,7 @@ const sessionSearchParameters = {
+ 
+ const eventSearchParameters = {
+   session_id: { type: 'string', description: 'Target session id. Omit for the current session.' },
+-  query: { type: 'string', required: true, description: 'Literal full-text query over the target session.' },
++  query: { type: 'string', required: true, description: 'Literal full-text query over the target session. Use specific keywords or phrases; single-character stopwords, punctuation-only, and blank queries are rejected.' },
+   seq_from: { type: 'integer', description: 'Inclusive event sequence lower bound.' },
+   seq_to: { type: 'integer', description: 'Inclusive event sequence upper bound.' },
+   time_from: { type: 'string', description: 'Inclusive timezone-qualified ISO 8601 event-time lower bound.' },
+@@ -125,21 +127,70 @@ function buildEventFilters(input: EventFilterInput): SessionEventMetadataFilter[
+ 
+ function normalizeQuery(value: string): string {
+   const query = value.trim().replace(/\s+/gu, ' ')
+-  if (query.length === 0) {
++  if (query.includes('\0')) {
+     throw new SessionQueryError(
+-      'session-search query must contain non-whitespace text',
++      'session-search query must not contain NUL',
+       'SESSION_QUERY_INVALID_QUERY',
+     )
+   }
+-  if (query.includes('\0')) {
++  if (!hasMeaningfulQueryToken(query)) {
+     throw new SessionQueryError(
+-      'session-search query must not contain NUL',
++      '请提供至少一个有意义的关键词后再检索：去掉「的」「a」等单字停用词、纯标点或空白后没有有效词。'
++      + '回顾会话请先用 memory_search 做场景召回，再用具体关键词或时间窗调用 session_search。',
+       'SESSION_QUERY_INVALID_QUERY',
+     )
+   }
+   return query
+ }
+ 
++/**
++ * Common Chinese and English function words that carry no retrieval signal on
++ * their own, including single-character stopwords (的, a). A non-stopword single
++ * character (钱, C, q) is a valid keyword; an unsegmented CJK phrase stays one
++ * token and is never matched against this set.
++ */
++const QUERY_STOPWORDS = new Set([
++  'a', 'i',
++  '的', '了', '着', '过', '是', '在', '有', '无', '没', '不', '别', '未',
++  '我', '你', '他', '她', '它', '们', '咱', '您', '这', '那', '此', '其',
++  '该', '每', '各', '某', '些', '个', '只', '条', '种', '样', '和', '与',
++  '或', '及', '而', '且', '但', '因', '所', '如', '虽', '然', '于', '以',
++  '为', '被', '把', '让', '给', '对', '从', '到', '向', '往', '之', '就',
++  '都', '也', '还', '又', '很', '太', '最', '更', '吗', '呢', '吧', '啊',
++  '啦', '嘛', '呗', '哟', '唉', '哦', '嗯', '等',
++  'the', 'of', 'and', 'to', 'in', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
++  'it', 'its', 'this', 'that', 'these', 'those', 'you', 'he', 'she', 'we', 'they',
++  'what', 'which', 'who', 'whom', 'whose', 'how', 'why', 'when', 'where', 'do', 'does',
++  'did', 'done', 'have', 'has', 'had', 'having', 'will', 'would', 'shall', 'should',
++  'can', 'could', 'may', 'might', 'must', 'for', 'on', 'at', 'by', 'with', 'from',
++  'as', 'if', 'then', 'than', 'so', 'such', 'very', 'just', 'also', 'too', 'not',
++  'no', 'nor', 'or', 'but', 'yet', 'both', 'either', 'neither', 'each', 'every',
++  'all', 'any', 'few', 'more', 'most', 'other', 'some', 'only', 'own', 'same',
++  'about', 'into', 'over', 'after', 'before', 'between', 'during', 'without', 'within',
++  '什么', '怎么', '为什么', '我们', '你们', '他们', '她们', '它们', '这个', '那个',
++  '这些', '那些', '这里', '那里', '自己', '大家', '时候', '东西', '事情', '这样',
++  '那样', '如何', '是否', '可以', '能够', '应该', '需要', '已经', '正在', '一下',
++  '一些', '一种', '一个', '没有', '不是', '就是', '还是', '或者', '以及', '因为',
++  '所以', '但是', '而且', '如果', '虽然', '然后', '于是', '不过', '只是', '总是',
++  '经常', '通常', '一般', '主要', '相关', '进行', '通过', '根据', '关于', '对于',
++  '由于', '为了', '除了', '随着', '作为', '成为', '出现', '存在', '具有', '包括',
++  '例如', '比如', '等等', '的话', '而已', '罢了', '如此', '怎样', '怎么样', '多少',
++  '几个', '哪些', '哪里', '哪儿',
++])
++
++/**
++ * Whether the query keeps at least one retrieval-bearing token once whitespace,
++ * punctuation, and stopwords are removed. A non-stopword single character is
++ * meaningful. Tokenizing on whitespace and punctuation keeps an unsegmented CJK
++ * phrase intact, so a normal multi-character Chinese query is never rejected as a
++ * bag of single characters.
++ */
++function hasMeaningfulQueryToken(query: string): boolean {
++  return query
++    .split(/[\s\p{P}\p{S}]+/u)
++    .some(token => token.length > 0 && !QUERY_STOPWORDS.has(token.toLowerCase()))
++}
++
+ function sequenceRange(
+   from: number | undefined,
+   to: number | undefined,
+diff --git a/packages/experimental/tool-session-query/src/index.ts b/packages/experimental/tool-session-query/src/index.ts
+index 1d8acc1..7fe68a8 100644
+--- a/packages/experimental/tool-session-query/src/index.ts
++++ b/packages/experimental/tool-session-query/src/index.ts
+@@ -50,7 +50,10 @@ const TEXT_OUTPUT = {
+ 
+ const PROMPT_TEXT =
+   'Use session_search to find relevant work from prior sessions, or session_event_search to search earlier '
+-  + 'events in one session. Search results are cursor-free and workspace-scoped. Follow a useful hit with '
++  + 'events in one session. Recall scenes with memory_search first, then search prior sessions with specific '
++  + 'keywords or a time window; a query of only single-character stopwords (的, a), punctuation, or whitespace '
++  + 'is rejected. Omit query to list the most recent sessions by creation time (default last 7 days, limit '
++  + 'default 20) without forcing a keyword. Search results are cursor-free and workspace-scoped. Follow a useful hit with '
+   + 'session_trace, session_event_trace, or session_event_read when you need lineage, relationships, or exact data.'
+ 
+ /** Register all five tools and their shared model guidance. */
+@@ -66,7 +69,7 @@ export function apply(ctx: Context, config: Config): void {
+   ctx.tools.register(defineTool({
+     name: 'session_search',
+     environment: 'independent',
+-    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session.',
++    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session, or omit query to list the most recent sessions by creation time (default last 7 days, limit default 20). With a query, use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.',
+     parameters: toolInput.sessionSearchParameters,
+     output: TEXT_OUTPUT,
+     timeoutMs: resolved.searchTimeoutMs,
+diff --git a/packages/experimental/tool-session-query/src/operations.ts b/packages/experimental/tool-session-query/src/operations.ts
+index 1d10d0a..33f30ab 100644
+--- a/packages/experimental/tool-session-query/src/operations.ts
++++ b/packages/experimental/tool-session-query/src/operations.ts
+@@ -13,6 +13,7 @@ import {
+   type SessionEventSearchPage,
+   type SessionEventSurface,
+   type SessionRecord,
++  type SessionResultFilter,
+   type SessionSearchCursor,
+ } from '@deepseek-ai/dsh-session-query'
+ import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
+@@ -58,6 +59,7 @@ async function executeSessionSearch(
+   exec: ToolRunContext,
+   maxResults: number,
+ ): Promise<string> {
++  if (args.query === undefined) return executeRecentSessions(ctx, args, exec, maxResults)
+   const caller = workspaceAccess.callerOf(exec, ctx)
+   const cwd = caller.header.cwd
+   if (cwd === undefined) {
+@@ -76,16 +78,8 @@ async function executeSessionSearch(
+     eventTypes: args.event_types,
+     surfaces: args.event_surfaces,
+   })
+-  const requestedParentIds = toolInput.materializeParentSessionIds(args.parent_session_ids)
+-  if (requestedParentIds !== undefined || args.include_root_sessions === true) {
+-    const authorizedParentIds = requestedParentIds === undefined
+-      ? new Set<SessionId>()
+-      : await workspaceAccess.authorizeSessionIds(ctx, caller, requestedParentIds, exec.signal)
+-    const parentValues: Array<SessionId | null> = requestedParentIds
+-      ?.filter(id => authorizedParentIds.has(id)) ?? []
+-    if (args.include_root_sessions === true) parentValues.push(null)
+-    if (parentValues.length === 0) return presentation.formatEmptySessionSearch()
+-    sessionFilters.push({ kind: 'parent', values: parentValues })
++  if (!await pushAuthorizedParentFilter(ctx, caller, args, sessionFilters, exec.signal)) {
++    return presentation.formatEmptySessionSearch()
+   }
+   sessionFilters.push({ kind: 'cwd', values: [cwd] })
+   const collected = await collectPages(
+@@ -114,6 +108,86 @@ async function executeSessionSearch(
+   return presentation.formatSessionSearch(collected, titles, authorizedParents)
+ }
+ 
++/** Default number of recent sessions returned when `session_search` omits the query. */
++const DEFAULT_RECENT_SESSIONS = 20
++/** Default creation-time window for the query-less recent-sessions mode: the last seven days. */
++const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
++
++/**
++ * List the most recent authorized sessions by creation time when no query is given.
++ * The window defaults to the last seven days and is overridable per bound; `limit`
++ * (default 20) caps the newest-first result, bounded by the deployment result cap.
++ */
++async function executeRecentSessions(
++  ctx: Context,
++  args: SessionSearchArgs,
++  exec: ToolRunContext,
++  maxResults: number,
++): Promise<string> {
++  const caller = workspaceAccess.callerOf(exec, ctx)
++  const cwd = caller.header.cwd
++  if (cwd === undefined) {
++    throw new HarnessError(
++      'cross-session search is unavailable because the caller session has no workspace',
++      'SESSION_QUERY_TOOL_UNAUTHORIZED',
++    )
++  }
++  const limit = resolveRecentLimit(args.limit, maxResults)
++  const now = Date.now()
++  const sessionFilters = toolInput.buildSessionFilters({
++    ...args,
++    created_at_from: args.created_at_from ?? new Date(now - RECENT_WINDOW_MS).toISOString(),
++    created_at_to: args.created_at_to ?? new Date(now).toISOString(),
++  })
++  if (!await pushAuthorizedParentFilter(ctx, caller, args, sessionFilters, exec.signal)) {
++    return presentation.formatEmptySessionSearch()
++  }
++  sessionFilters.push({ kind: 'cwd', values: [cwd] })
++  const records = await serviceBoundary.call(ctx, exec.signal, 'recent sessions', () =>
++    ctx.sessionQuery.filterSessions(sessionFilters, exec.signal))
++  const visible = records.filter(record => record.header.id !== caller.id && workspaceAccess.recordAuthorized(record, caller))
++  const items = visible.slice(0, limit)
++  const parentIds = items
++    .map(record => record.header.parentSession)
++    .filter((id): id is SessionId => id !== undefined)
++  const authorizedParents = await workspaceAccess.authorizeSessionIds(ctx, caller, parentIds, exec.signal)
++  const titles = await workspaceAccess.readTitles(ctx, caller, items.map(record => record.header.id), exec.signal)
++  return presentation.formatRecentSessions({ items, capped: visible.length > limit }, titles, authorizedParents)
++}
++
++/** Validate and bound the model-supplied recent-sessions limit; default 20, never above the deployment cap. */
++function resolveRecentLimit(value: number | undefined, maxResults: number): number {
++  if (value === undefined) return Math.min(DEFAULT_RECENT_SESSIONS, maxResults)
++  if (!Number.isSafeInteger(value) || value < 1) {
++    throw new SessionQueryError('limit must be a positive safe integer', 'SESSION_QUERY_INVALID_LIMIT')
++  }
++  return Math.min(value, maxResults)
++}
++
++/**
++ * Append the authorized parent filter shared by both search modes. Returns false when
++ * the caller requested parents but none is authorized, so the operation answers empty.
++ */
++async function pushAuthorizedParentFilter(
++  ctx: Context,
++  caller: ReturnType<typeof workspaceAccess.callerOf>,
++  args: { parent_session_ids?: string[]; include_root_sessions?: boolean },
++  sessionFilters: SessionResultFilter[],
++  signal: AbortSignal,
++): Promise<boolean> {
++  const requestedParentIds = toolInput.materializeParentSessionIds(args.parent_session_ids)
++  if (requestedParentIds === undefined && args.include_root_sessions !== true) return true
++  const authorizedParentIds = requestedParentIds === undefined
++    ? new Set<SessionId>()
++    : await workspaceAccess.authorizeSessionIds(ctx, caller, requestedParentIds, signal)
++  const parentValues: Array<SessionId | null> = requestedParentIds
++    ?.filter(id => authorizedParentIds.has(id)) ?? []
++  if (args.include_root_sessions === true) parentValues.push(null)
++  if (parentValues.length === 0) return false
++  sessionFilters.push({ kind: 'parent', values: parentValues })
++  return true
++}
++
+ async function executeEventSearch(
+   ctx: Context,
+   args: EventSearchArgs,
+diff --git a/packages/experimental/tool-session-query/src/presentation.ts b/packages/experimental/tool-session-query/src/presentation.ts
+index 659a48d..88f6453 100644
+--- a/packages/experimental/tool-session-query/src/presentation.ts
++++ b/packages/experimental/tool-session-query/src/presentation.ts
+@@ -30,7 +30,7 @@ interface SearchCollection<T> {
+ }
+ 
+ interface SessionSearchCallArgs {
+-  readonly query: string
++  readonly query?: string
+ }
+ 
+ interface EventSearchCallArgs {
+@@ -82,6 +82,33 @@ function formatEmptySessionSearch(): string {
+   return 'No prior session matches found.'
+ }
+ 
++function formatRecentSessions(
++  collected: SearchCollection<SessionRecord>,
++  titles: CompleteTitleMap,
++  authorizedParents: ReadonlySet<SessionId>,
++): string {
++  if (collected.items.length === 0) return formatEmptySessionSearch()
++  const lines = [`Recent sessions (${collected.items.length}):`]
++  for (const [index, record] of collected.items.entries()) {
++    const parent = record.header.parentSession === undefined
++      ? 'root'
++      : authorizedParents.has(record.header.parentSession)
++        ? record.header.parentSession
++        : '[outside workspace]'
++    lines.push(
++      '',
++      `${index + 1}. Session ${record.header.id} — ${workspaceAccess.titleText(titles.get(record.header.id))}`,
++      `   Created: ${formatTime(record.header.createdAt)}`,
++      `   Parent: ${parent}`,
++      `   Availability: ${availabilityText(record)}`,
++    )
++  }
++  if (collected.capped) {
++    lines.push('', 'Recent-session limit reached. Raise limit or narrow the creation-time range to see more.')
++  }
++  return lines.join('\n')
++}
++
+ function formatEventSearch(
+   sessionId: SessionId,
+   title: TitleView,
+@@ -209,7 +236,9 @@ function formatTime(value: number): string {
+ }
+ 
+ function presentSessionSearchCall(args: SessionSearchCallArgs): GenericCallView {
+-  return { card: 'generic', kind: 'search', title: 'Search prior sessions', rawInput: args.query }
++  return args.query === undefined
++    ? { card: 'generic', kind: 'search', title: 'Recent sessions' }
++    : { card: 'generic', kind: 'search', title: 'Search prior sessions', rawInput: args.query }
+ }
+ 
+ function presentEventSearchCall(args: EventSearchCallArgs): GenericCallView {
+@@ -244,6 +273,7 @@ function presentEventTargetCall(
+ export const presentation = {
+   formatSessionSearch,
+   formatEmptySessionSearch,
++  formatRecentSessions,
+   formatEventSearch,
+   formatSessionTrace,
+   formatEventTrace,
+diff --git a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
+index b28771d..bd84c48 100644
+--- a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
++++ b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
+@@ -274,7 +274,7 @@ describe('registration and schemas', () => {
+     ])
+     const sessionSchema = mounted.ctx.tools.getAll().find(schema => schema.name === 'session_search')
+     expect(sessionSchema?.parameters).not.toHaveProperty('properties.cursor')
+-    expect(sessionSchema?.parameters).not.toHaveProperty('properties.limit')
++    expect(sessionSchema?.parameters).toHaveProperty('properties.limit')
+     expect(sessionSchema?.parameters).not.toHaveProperty('properties.cwd')
+     expect(mounted.ctx.tools.get('session_search')?.timeoutMs).toBe(1234)
+     expect(mounted.ctx.tools.get('session_trace')?.timeoutMs).toBeUndefined()
+@@ -363,6 +363,11 @@ describe('input validation and translation', () => {
+   it.each([
+     [{ query: '   ' }, 'SESSION_QUERY_INVALID_QUERY'],
+     [{ query: 'bad\0query' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: '的' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: 'a' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: '。。。' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: 'the of and' }, 'SESSION_QUERY_INVALID_QUERY'],
++    [{ query: '什么 怎么' }, 'SESSION_QUERY_INVALID_QUERY'],
+     [{ query: 'q', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+     [{ query: 'q', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+     [{ query: 'q', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
+@@ -393,6 +398,80 @@ describe('input validation and translation', () => {
+     expect(errorCode(result)).toBe(code)
+   })
+ 
++  it('rejects degenerate queries with actionable guidance and keeps meaningful keywords searchable', async () => {
++    const mounted = await mount()
++    const degenerate = await mounted.call('session_search', { query: '的' })
++    expect(errorCode(degenerate)).toBe('SESSION_QUERY_INVALID_QUERY')
++    expect(text(degenerate)).toContain('请提供至少一个有意义的关键词')
++    expect(text(degenerate)).toContain('memory_search')
++    const eventDegenerate = await mounted.call('session_event_search', { query: 'a' })
++    expect(errorCode(eventDegenerate)).toBe('SESSION_QUERY_INVALID_QUERY')
++    // A degenerate query is refused before either engine search runs.
++    expect(FakeQuery.sessionRequests).toHaveLength(0)
++    expect(FakeQuery.eventRequests).toHaveLength(0)
++    for (const query of ['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C']) {
++      const ok = await mounted.call('session_search', { query })
++      expect(errorCode(ok)).not.toBe('SESSION_QUERY_INVALID_QUERY')
++    }
++    expect(FakeQuery.sessionRequests.map(request => request.query))
++      .toEqual(['needle', '我们最近做了什么', 'session search', '2026', 'q', '钱', 'C'])
++  })
++
++  it('lists recent sessions newest-first within the default seven-day window when query is omitted', async () => {
++    const mounted = await mount()
++    const now = Date.now()
++    const day = 24 * 60 * 60 * 1000
++    await createSession(mounted.ctx, 'recent-new', '/work', now - day)
++    await createSession(mounted.ctx, 'recent-old', '/work', now - 6 * day)
++    await createSession(mounted.ctx, 'ancient', '/work', now - 30 * day)
++    await createSession(mounted.ctx, 'outside', '/elsewhere', now - day)
++    const result = await mounted.call('session_search', {})
++    expect(errorCode(result)).toBeUndefined()
++    const body = text(result)
++    expect(body).toContain('Recent sessions (2)')
++    expect(body).toContain('recent-new')
++    expect(body).toContain('recent-old')
++    expect(body).not.toContain('ancient')
++    expect(body).not.toContain('outside')
++    expect(body.indexOf('recent-new')).toBeLessThan(body.indexOf('recent-old'))
++    expect(mounted.ctx.tools.get('session_search')?.presentCall?.({}))
++      .toEqual({ card: 'generic', kind: 'search', title: 'Recent sessions' })
++  })
++
++  it('caps recent sessions at the model limit and reports the cap', async () => {
++    const mounted = await mount()
++    const now = Date.now()
++    for (let i = 0; i < 5; i += 1) await createSession(mounted.ctx, `recent-${i}`, '/work', now - i * 1000)
++    const body = text(await mounted.call('session_search', { limit: 2 }))
++    expect(body).toContain('Recent sessions (2)')
++    expect(body).toContain('recent-0')
++    expect(body).toContain('recent-1')
++    expect(body).not.toContain('recent-2')
++    expect(body).toContain('limit reached')
++  })
++
++  it('respects an explicit creation-time range in recent mode', async () => {
++    const mounted = await mount()
++    const now = Date.now()
++    const day = 24 * 60 * 60 * 1000
++    await createSession(mounted.ctx, 'in-range', '/work', now - 2 * day)
++    await createSession(mounted.ctx, 'out-range', '/work', now - 10 * day)
++    const body = text(await mounted.call('session_search', {
++      created_at_from: new Date(now - 3 * day).toISOString(),
++      created_at_to: new Date(now).toISOString(),
++    }))
++    expect(body).toContain('in-range')
++    expect(body).not.toContain('out-range')
++  })
++
++  it('validates the recent limit, ignores it with a query, and skips the query guard when query is omitted', async () => {
++    const mounted = await mount()
++    expect(errorCode(await mounted.call('session_search', { limit: 0 }))).toBe('SESSION_QUERY_INVALID_LIMIT')
++    expect(errorCode(await mounted.call('session_search', {}))).toBeUndefined()
++    expect(errorCode(await mounted.call('session_search', { query: 'needle', limit: 0 })))
++      .not.toBe('SESSION_QUERY_INVALID_LIMIT')
++  })
++
+   it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {
+     const mounted = await mount()
+     await createSession(mounted.ctx, 'parent', '/work')
+diff --git a/packages/experimental/tool-session-query/README.md b/packages/experimental/tool-session-query/README.md
+index 4463c2f..d2e5582 100644
+--- a/packages/experimental/tool-session-query/README.md
++++ b/packages/experimental/tool-session-query/README.md
+@@ -44,17 +44,17 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
+ 
+ | Tool | What the model gets |
+ |---|---|
+-| `session_search` | Sessions matching a literal query, ranked, with title and best-match excerpt; always omits the caller session |
++| `session_search` | With a query: sessions matching it, ranked, with title and best-match excerpt. Without a query: the most recent sessions by creation time (default last 7 days, `limit` default 20). Always omits the caller session |
+ | `session_event_search` | Events matching a literal query inside one authorized session; for the current session it stops before the step that invoked it |
+ | `session_trace` | The authorized ancestor chain and descendant tree of one session; unauthorized boundaries appear as markers without hidden ids |
+ | `session_event_trace` | One event's positional replacements and cited source-event relationships |
+ | `session_event_read` | One full unabridged event as JSON, plus optional neighboring event summaries |
+ 
+-Workspace authority is conservative: cross-session access requires exact `cwd` equality between target and caller session, and a caller without `cwd` can inspect only itself. Requested parent ids are deduplicated and authority-checked before search; missing and cross-workspace guesses behave identically. Search results are cursor-free: a capped result asks the model to narrow its query, and never exposes provider cursors, offsets, page sizes, or a model-controlled limit. Timestamps at the tool boundary are timezone-qualified ISO 8601 and become inclusive epoch-millisecond filters.
++Workspace authority is conservative: cross-session access requires exact `cwd` equality between target and caller session, and a caller without `cwd` can inspect only itself. Requested parent ids are deduplicated and authority-checked before search; missing and cross-workspace guesses behave identically. Search results are cursor-free: a capped result asks the model to narrow its query, and never exposes provider cursors, offsets, or page sizes. Timestamps at the tool boundary are timezone-qualified ISO 8601 and become inclusive epoch-millisecond filters. `session_search`'s query is optional: omitting it lists the most recent authorized sessions newest-first through `filterSessions`, within a creation-time window that defaults to the last seven days and is overridable per bound by `created_at_from`/`created_at_to`, capped by `limit` (default 20, never above the deployment result bound); the degenerate-query guard applies only when a query is provided. When a query is provided, both search tools normalize it (trim, collapse whitespace) and reject it with `SESSION_QUERY_INVALID_QUERY` before any search when no retrieval-bearing token remains after removing whitespace, punctuation, and stopwords (including single-character stopwords such as `的` and `a`) — for example `的`, `a`, `。。。`, or `the of and`; a non-stopword single character (`钱`, `C`, `q`) is a valid keyword, and tokenizing on whitespace and punctuation keeps an unsegmented multi-character CJK phrase intact, so a normal Chinese query is accepted.
+ 
+ ### Failures and recovery
+ 
+-Every trusted query-service call crosses one error sanitizer: caller cancellation is preserved exactly, corpus and provider diagnostics go to the internal log, and unsafe or unprintable failures fall back to the fixed `SESSION_QUERY_TOOL_FAILED` code and message. Local argument-validation and authorization errors keep their precise tool-owned messages (`SESSION_QUERY_TOOL_UNAUTHORIZED` for a target outside the caller workspace). The package performs no byte or character truncation and does not import a spill backend; deployments that need bounded inline output mount `@deepseek-ai/dsh-spill-policy`, which can replace oversized rendered text while retaining the complete result.
++Every trusted query-service call crosses one error sanitizer: caller cancellation is preserved exactly, corpus and provider diagnostics go to the internal log, and unsafe or unprintable failures fall back to the fixed `SESSION_QUERY_TOOL_FAILED` code and message. Local argument-validation and authorization errors keep their precise tool-owned messages (`SESSION_QUERY_TOOL_UNAUTHORIZED` for a target outside the caller workspace); a degenerate query returns actionable Chinese guidance under `SESSION_QUERY_INVALID_QUERY` telling the model to provide a meaningful keyword and to recall scenes with `memory_search` before searching with specific keywords or a time window. The package performs no byte or character truncation and does not import a spill backend; deployments that need bounded inline output mount `@deepseek-ai/dsh-spill-policy`, which can replace oversized rendered text while retaining the complete result.
+ 
+ -----
+ 
+@@ -136,7 +136,7 @@ Prefix-stable while the plugin and guidance text are unchanged.
+ 
+ #### What the model sees
+ 
+-The model sees the generated [`session_search`, `session_event_search`, `session_trace`, `session_event_trace`, and `session_event_read` schemas](../../../docs/tool-catalog.md#deepseek-aidsh-tool-session-query). Search filters add fixed schema tokens, while cursors, workspace paths, output pagination, and model-controlled result limits remain absent.
++The model sees the generated [`session_search`, `session_event_search`, `session_trace`, `session_event_trace`, and `session_event_read` schemas](../../../docs/tool-catalog.md#deepseek-aidsh-tool-session-query). Search filters add fixed schema tokens, while cursors, workspace paths, and output pagination remain absent; the only model-controlled size is the recent-sessions `limit` that applies when `session_search` omits its query.
+ 
+ #### Token effect
+ 
+@@ -167,7 +167,7 @@ Append-only result text follows the reusable request prefix and does not invalid
+ 
+ These limits define when this package is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
+ 
+-- **Search caps without continuation** — search returns at most the deployment cap and asks the model to narrow its query when more matches exist; there is no continuation token.
++- **Search caps without continuation** — query search returns at most the deployment cap and asks the model to narrow its query when more matches exist; the query-less recent mode returns at most `limit` (default 20, bounded by the deployment cap) and asks the model to raise `limit` or narrow the time range. Neither mode exposes a continuation token.
+ - **Conservative workspace identity** — workspace identity is exact-string `cwd` equality, so symlink-equivalent paths do not share authority.
+ - **Inline payloads without the spill policy** — custom compositions without the generic spill policy accept complete trace and event payloads inline.
+ 
+diff --git a/packages/experimental/tool-session-query/README.zh.md b/packages/experimental/tool-session-query/README.zh.md
+index 3f54d66..ba50b07 100644
+--- a/packages/experimental/tool-session-query/README.zh.md
++++ b/packages/experimental/tool-session-query/README.zh.md
+@@ -44,17 +44,17 @@ kind: "package-reference"
+ 
+ | 工具 | 模型得到什么 |
+ |---|---|
+-| `session_search` | 匹配字面查询的会话，经排序，带标题与最佳匹配摘录；始终省略调用方会话 |
++| `session_search` | 有查询时：匹配该查询的会话，经排序，带标题与最佳匹配摘录。无查询时：按创建时间列出最近会话（默认近 7 天，`limit` 默认 20）。始终省略调用方会话 |
+ | `session_event_search` | 一个已授权会话内匹配字面查询的事件；针对当前会话时，在调用它的步骤之前停止 |
+ | `session_trace` | 一个会话的已授权祖先链与后代树；未授权边界以不含隐藏 id 的标记出现 |
+ | `session_event_trace` | 一个事件的位置替换与被引用源事件关系 |
+ | `session_event_read` | 一个完整未删节事件（JSON），以及可选的相邻事件摘要 |
+ 
+-工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移、分页大小或模型可控上限。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。
++工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移或分页大小。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。`session_search` 的查询可选：省略时经 `filterSessions` 按创建时间从新到旧列出最近的已授权会话，时间窗默认近七天、可由 `created_at_from`/`created_at_to` 逐端覆盖，并由 `limit`（默认 20，绝不超过部署结果上限）截断；退化查询防呆仅在提供查询时生效。提供查询时，两个搜索工具都会规范化它（去首尾空白、合并空白），并在去除空白、标点与停用词（含「的」「a」等单字停用词）后没有任何承载检索意义的词时，于搜索前以 `SESSION_QUERY_INVALID_QUERY` 拒绝——例如「的」「a」「。。。」或「the of and」；非停用词单字（「钱」「C」「q」）是有效关键词，且按空白与标点分词会保持未分词的多字中文短语完整，因此正常中文查询会被接受。
+ 
+ ### 失败与恢复
+ 
+-每个可信查询服务调用都经过一个错误净化器：调用方取消被精确保留，语料库与提供方诊断进入内部日志，不安全或不可打印的失败回退到固定 `SESSION_QUERY_TOOL_FAILED` 代码与消息。本地参数校验与授权错误保留精确的工具自有消息（目标在调用方工作区之外时为 `SESSION_QUERY_TOOL_UNAUTHORIZED`）。本包不执行字节或字符截断，也不导入 spill 后端；需要限制内联输出的部署应挂载 `@deepseek-ai/dsh-spill-policy`，它可以在保留完整结果的同时替换过大的已渲染文本。
++每个可信查询服务调用都经过一个错误净化器：调用方取消被精确保留，语料库与提供方诊断进入内部日志，不安全或不可打印的失败回退到固定 `SESSION_QUERY_TOOL_FAILED` 代码与消息。本地参数校验与授权错误保留精确的工具自有消息（目标在调用方工作区之外时为 `SESSION_QUERY_TOOL_UNAUTHORIZED`）；退化查询在 `SESSION_QUERY_INVALID_QUERY` 下返回可操作的中文指引，提示模型提供有意义的关键词，并先用 `memory_search` 做场景召回、再用具体关键词或时间窗检索。本包不执行字节或字符截断，也不导入 spill 后端；需要限制内联输出的部署应挂载 `@deepseek-ai/dsh-spill-policy`，它可以在保留完整结果的同时替换过大的已渲染文本。
+ 
+ -----
+ 
+@@ -136,7 +136,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
+ 
+ #### 模型看到什么
+ 
+-模型会看到生成的 [`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 与 `session_event_read` schema](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)。搜索过滤器会增加固定 schema token，而游标、工作区路径、输出分页与模型可控结果上限仍不存在。
++模型会看到生成的 [`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 与 `session_event_read` schema](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)。搜索过滤器会增加固定 schema token，而游标、工作区路径与输出分页仍不存在；唯一的模型可控大小是 `session_search` 省略查询时生效的最近会话 `limit`。
+ 
+ #### Token 影响
+ 
+@@ -167,7 +167,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
+ 
+ 这些限制说明本包何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
+ 
+-- **搜索有上限且无延续**——搜索最多返回部署上限，匹配更多时会请模型缩小查询；不提供延续 token。
++- **搜索有上限且无延续**——有查询搜索最多返回部署上限，匹配更多时会请模型缩小查询；无查询的最近模式最多返回 `limit`（默认 20，受部署上限约束），并请模型提高 `limit` 或缩小时间范围。两种模式都不提供延续 token。
+ - **保守的工作区身份**——工作区身份是字符串精确 `cwd` 相等，因此符号链接等价的路径不共享权限。
+ - **无 spill 策略时内联载荷**——未挂载通用 spill 策略的自定义组合会以内联方式接收完整追踪与事件载荷。
+ 
+diff --git a/packages/experimental/tool-session-query/README.i18n.yaml b/packages/experimental/tool-session-query/README.i18n.yaml
+index 50ca253..4ae30f5 100644
+--- a/packages/experimental/tool-session-query/README.i18n.yaml
++++ b/packages/experimental/tool-session-query/README.i18n.yaml
+@@ -24,11 +24,11 @@
+   en: 86517fff7b539e7d
+   zh: 46a37ee4f8e81b22
+ /deepseek-ai-dsh-tool-session-query/use-this-package/what-the-model-can-do:
+-  en: 560d8d66f8301213
+-  zh: f4f963d61df8d3a4
++  en: 1043767cc97b1b3c
++  zh: 5169f3db76f17277
+ /deepseek-ai-dsh-tool-session-query/use-this-package/failures-and-recovery:
+-  en: 58559adb3f089356
+-  zh: eddd5dd65811901e
++  en: 0138666fcb84230e
++  zh: 56be4ac2e7f21172
+ /deepseek-ai-dsh-tool-session-query/understand-the-implementation:
+   en: 32a36a3fe388e2c1
+   zh: f4bd2866fff6fa8d
+@@ -66,8 +66,8 @@
+   en: 3039bc5e7a796b21
+   zh: 6b7a9eaf69c9ea53
+ /deepseek-ai-dsh-tool-session-query/model-experience/tool-schemas/what-the-model-sees:
+-  en: 9399fc8822bcee2e
+-  zh: ce83ad6a03d32992
++  en: 47c64795bbb6850f
++  zh: 94b7ed2f19e3b9bd
+ /deepseek-ai-dsh-tool-session-query/model-experience/tool-schemas/token-effect:
+   en: 3c001ca824c5bc52
+   zh: 314a8fdf37a470c1
+@@ -87,8 +87,8 @@
+   en: 9dbeb5d10d26d110
+   zh: 277d8574207bcb90
+ /deepseek-ai-dsh-tool-session-query/known-limitations-and-deferred-work:
+-  en: 6aaaf928811fde0d
+-  zh: ee1735af14560915
++  en: 596e76a20f199b3f
++  zh: e9c69f6163ae1616
+ /deepseek-ai-dsh-tool-session-query/known-limitations-and-deferred-work/dev-note:
+   en: d2f0d68fe29fb750
+   zh: 323d21ee73a9e3f6

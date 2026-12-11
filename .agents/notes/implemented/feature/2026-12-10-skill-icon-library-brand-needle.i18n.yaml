@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-10-skill-icon-library-brand-needle.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-skill-icon-library-brand-needle.md
+/agent-note-skill-icon-library-and-brand-needle-priority:
+  en: d2f9bc98e0518a60
+  zh: b0fc77327f53fb63
+/agent-note-skill-icon-library-and-brand-needle-priority/problem:
+  en: 452c374d2739b2cd
+  zh: 7604bed9005e2c01
+/agent-note-skill-icon-library-and-brand-needle-priority/decision:
+  en: 9d0f4d9fcc784c3b
+  zh: 76ca345025367abc
+/agent-note-skill-icon-library-and-brand-needle-priority/consequences:
+  en: 54e780edba0452df
+  zh: ab5a9d862be707b4
+/agent-note-skill-icon-library-and-brand-needle-priority/alternatives-considered:
+  en: f90c8793c4f9b2d6
+  zh: ff8fa27f493111ce

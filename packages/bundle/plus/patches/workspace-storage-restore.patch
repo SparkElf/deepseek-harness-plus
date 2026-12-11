@@ -1,0 +1,356 @@
+diff --git a/packages/workspace/workspace/README.i18n.yaml b/packages/workspace/workspace/README.i18n.yaml
+index 940660060b..a58391c368 100644
+--- a/packages/workspace/workspace/README.i18n.yaml
++++ b/packages/workspace/workspace/README.i18n.yaml
+@@ -27,8 +27,8 @@
+   en: a092fc7b0db9c299
+   zh: 6d7ed93e34237773
+ /deepseek-ai-dsh-workspace/use-this-package/first-use-workspace:
+-  en: 217475057b6506ed
+-  zh: be2312a29499c203
++  en: fea5b073c2ce520b
++  zh: a9e9c407f5b54346
+ /deepseek-ai-dsh-workspace/use-this-package/grouping-sessions-under-a-project:
+   en: 5a68da22516a6a3c
+   zh: a229d57acdab882c
+@@ -42,8 +42,8 @@
+   en: 9e06dc2424613790
+   zh: 806bf45f13ebcc72
+ /deepseek-ai-dsh-workspace/understand-the-implementation/api-behavior:
+-  en: 6bd2b755d11f4a6a
+-  zh: 03d65ce72f3aab0c
++  en: ad114785ae78edb8
++  zh: f59ab084853b8a2e
+ /deepseek-ai-dsh-workspace/understand-the-implementation/source-map:
+   en: 6899c50041c3d1ef
+   zh: ea70fda89cc50465
+diff --git a/packages/workspace/workspace/README.md b/packages/workspace/workspace/README.md
+index d3b1758bbe..a87cfafb53 100644
+--- a/packages/workspace/workspace/README.md
++++ b/packages/workspace/workspace/README.md
+@@ -66,6 +66,8 @@ ctx.workspaceRegistry.list() // shows the project, newest first
+ 
+ `initializeDefault(resolveDirectory)` initializes the default Workspace without creating a Session. Initial creation requires an empty Workspace registry and no live, persisted, or archived Session, including Sessions without a working directory. The registry checks persistent history directly; an empty visible sidebar is insufficient.
+ 
++`defaultWorkspace` exposes the initialized default Workspace as a stable read: display order moves and newly created Workspaces prepend, so a consumer that needs a deployment anchor reads it instead of the order's head. It is undefined before initialization and after the default's deletion, while the initialization marker itself persists.
++
+ The directory resolver runs inside the mutation queue only when creation is eligible. It returns an absolute path; the registry creates missing parent directories, canonicalizes the path, rechecks Session history, and commits the Workspace with its initialization marker, titled after the requested directory's final segment rather than the canonical one, so a symlink at that path does not retitle the Workspace after its target. An existing directory is reused; a file conflict or directory failure rejects initialization. The [Host controller](../../api/workspace-controller/README.md#first-use-workspace) supplies the Documents path policy.
+ 
+ The first successful registration records its identity durably. Repeated calls return it without resolving a directory again; renaming keeps that identity, and deleting its registration does not permit another automatic creation. Directory or registration failure leaves initialization unset for retry. Directories created before a later failure remain on disk. Once directory resolution succeeds, caller cancellation does not roll back directory creation or registration. The [historical first-use decision](../../../.agents/notes/archived/feature/2026-09-20-default-workspace.md) explains this lifetime.
+@@ -102,7 +104,7 @@ This section explains the design decisions behind the feature and points at the
+ 
+ The API has two owners: `WorkspaceRegistry` creates, orders, and deletes projects, manages their Session accounting, and pins, unpins, archives, or restores Sessions; the `Workspace` entity exposes the display title, directory status, and Session projection. Pinning requires a known, unarchived Session; archiving clears its pin in the same durable write, and restoring does not restore that pin. Per-method contracts live in [src/index.ts](src/index.ts) and [src/entity.ts](src/entity.ts).
+ 
+-Archive admission is a capability seam over two Host events this package declares and dispatches: `workspace/session-activity` (waterfall) asks the composed providers what still runs for a Session, and `workspace/session-stop` (parallel) asks them to stop it. `archiveSession(sessionId)` asks the activity waterfall once and rejects a non-empty answer with `WorkspaceActiveSessionError`, whose `activity` lists each family with its items — the keys are the providers' own, merged into `SessionActivityKindMap`, which this package leaves empty; `archiveSession(sessionId, { stopActivity: true })` skips the activity check, writes the archive, and then dispatches the stop event, so the durable archive set already gates every wake the stops induce; a rejecting provider is logged and the archive stays. The call resolves after stop requests and archive follow-up admission; the stopped work settles independently. Both questions come after the existence check and never for an already archived id. The shipped providers are the Agent registry (the running turn), the job registry seam (owned jobs), the Subagent runtime (running descendants), and the Schedule plugin (active reminders); a composition without providers archives freely. `archiveAllSessions(workspaceId)` archives every unarchived Session a Workspace accounts in one write that also drops their pins; it asks the activity waterfall for each candidate, rejects with `WorkspaceActiveSessionsError` listing every active Session without writing when any is active, never stops work, and keeps the Workspace and every accounting slot.
++Archive admission is a capability seam over three Host events this package declares and dispatches: `workspace/session-archive-admission` (waterfall) admits the Session before any write or activity question — a listener refusal propagates unchanged, nothing is written, and `stopActivity` does not bypass it; `workspace/session-activity` (waterfall) asks the composed providers what still runs for a Session, and `workspace/session-stop` (parallel) asks them to stop it. `archiveSession(sessionId)` asks the admission waterfall, then the activity waterfall once, and rejects a non-empty activity answer with `WorkspaceActiveSessionError`, whose `activity` lists each family with its items — the keys are the providers' own, merged into `SessionActivityKindMap`, which this package leaves empty; `archiveSession(sessionId, { stopActivity: true })` skips the activity check, writes the archive, and then dispatches the stop event, so the durable archive set already gates every wake the stops induce; a rejecting provider is logged and the archive stays. The call resolves after stop requests and archive follow-up admission; the stopped work settles independently. All questions come after the existence check and never for an already archived id. The shipped activity providers are the Agent registry (the running turn), the job registry seam (owned jobs), the Subagent runtime (running descendants), and the Schedule plugin (active reminders); a composition without providers archives freely. `archiveAllSessions(workspaceId)` archives every unarchived Session a Workspace accounts in one write that also drops their pins; it asks the admission waterfall for each candidate before any activity question, then the activity waterfall for each candidate, rejects with `WorkspaceActiveSessionsError` listing every active Session without writing when any is active, never stops work, and keeps the Workspace and every accounting slot.
+ 
+ `workspace/session-archived` admits optional follow-up work after the durable archive and stop requests. It dispatches inside the registry's write queue, so a listener registers its work and returns; the work itself, and any unbounded I/O it needs, runs afterwards. Providers own cancellation, failure reporting, and disposal of that work; an admission failure is logged without undoing archival. `workspace/session-unarchiving` lets those providers cancel or settle follow-up work before the archive flag is removed. The registry carries no Git cleanup policy.
+ 
+diff --git a/packages/workspace/workspace/README.zh.md b/packages/workspace/workspace/README.zh.md
+index 9c37b61485..8cf7d6d0a3 100644
+--- a/packages/workspace/workspace/README.zh.md
++++ b/packages/workspace/workspace/README.zh.md
+@@ -66,6 +66,8 @@ ctx.workspaceRegistry.list() // shows the project, newest first
+ 
+ `initializeDefault(resolveDirectory)` 初始化默认 Workspace，不创建 Session。首次创建要求 Workspace 注册表为空，且不存在运行时、持久化或已归档 Session，包括没有工作目录的 Session。注册表直接检查持久化历史；仅凭可见侧边栏为空不足以判断。
+ 
++`defaultWorkspace` 以稳定读取暴露已初始化的默认 Workspace：显示顺序会移动、新建 Workspace 前插，需要部署锚点的消费者读它而非顺序首位。初始化前与默认被删除后为 undefined，而初始化标记本身持久保留。
++
+ 目录解析器仅在允许创建时于变更队列内运行。它返回绝对路径；注册表创建缺失的父目录、规范化路径、重新检查 Session 历史，再一起提交 Workspace 和初始化标记，标题取所请求目录（而非规范路径）的最后一段，因此该路径上的符号链接不会让工作区改用链接目标的名称。已存在的目录直接复用；文件冲突或目录操作失败时拒绝初始化。[Host 控制器](../../api/workspace-controller/README.zh.md#first-use-workspace)提供 Documents 路径策略。
+ 
+ 首次成功登记会持久保存工作区身份。重复调用直接返回它，不再解析目录；改名保留该身份，删除登记也不会允许再次自动创建。目录或登记失败时，初始化状态保持未设置，可以重试。后续步骤失败前已创建的目录会保留在磁盘上。目录解析成功后，调用方取消操作不会回滚目录创建或登记。[历史首次使用决策](../../../.agents/notes/archived/feature/2026-09-20-default-workspace.md)说明这一生命周期。
+@@ -103,7 +105,7 @@ Workspace 注册不意味着拥有其目录。未来的破坏性文件系统操
+ 
+ 该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，管理会话记账，并置顶、取消置顶、归档或恢复会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。各方法的精确约定见 [src/index.ts](src/index.ts) 与 [src/entity.ts](src/entity.ts)。
+ 
+-归档准入是本包声明并派发的两个宿主事件之上的能力接缝：`workspace/session-activity`（waterfall）向已组合的提供方询问某会话还有什么在跑，`workspace/session-stop`（parallel）请它们停止这些工作。`archiveSession(sessionId)` 只询问一次活动 waterfall，对非空答案以 `WorkspaceActiveSessionError` 拒绝，其 `activity` 按族列出各项——键由各提供方自己合并进本包留空的 `SessionActivityKindMap`；`archiveSession(sessionId, { stopActivity: true })` 跳过活动检查，先写入归档，再派发停止事件，因此持久化的归档集合已经拦住停止所引发的每一次唤醒；提供方抛错只记日志，归档保留。调用在每个提供方的停止请求都已发出后返回，被停止的工作自行收敛。两种询问都在存在性检查之后进行，对已归档 id 从不发生。随附的提供方是 Agent 注册表（运行中的回合）、任务注册表接缝（所属任务）、Subagent runtime（运行中的子孙）与 Schedule 插件（活跃提醒）；没有提供方的组合可自由归档。`archiveAllSessions(workspaceId)` 以一次同时取消置顶的写入归档工作区名下所有未归档会话；它对每个候选询问活动 waterfall，只要有任一活跃就以列出全部活跃会话的 `WorkspaceActiveSessionsError` 拒绝且不写入，从不停止工作，并保留工作区及所有账目位置。
++归档准入是本包声明并派发的三个宿主事件之上的能力接缝：`workspace/session-archive-admission`（waterfall）在任何写入或活动询问之前准入会话——监听方的拒绝原样传播、不写入任何内容，`stopActivity` 不能绕过它；`workspace/session-activity`（waterfall）向已组合的提供方询问某会话还有什么在跑，`workspace/session-stop`（parallel）请它们停止这些工作。`archiveSession(sessionId)` 先询问准入 waterfall，再询问一次活动 waterfall，对非空活动答案以 `WorkspaceActiveSessionError` 拒绝，其 `activity` 按族列出各项——键由各提供方自己合并进本包留空的 `SessionActivityKindMap`；`archiveSession(sessionId, { stopActivity: true })` 跳过活动检查，先写入归档，再派发停止事件，因此持久化的归档集合已经拦住停止所引发的每一次唤醒；提供方抛错只记日志，归档保留。调用在每个提供方的停止请求都已发出后返回，被停止的工作自行收敛。所有询问都在存在性检查之后进行，对已归档 id 从不发生。随附的活动提供方是 Agent 注册表（运行中的回合）、任务注册表接缝（所属任务）、Subagent runtime（运行中的子孙）与 Schedule 插件（活跃提醒）；没有提供方的组合可自由归档。`archiveAllSessions(workspaceId)` 以一次同时取消置顶的写入归档工作区名下所有未归档会话；它先对每个候选询问准入 waterfall，再对每个候选询问活动 waterfall，只要有任一活跃就以列出全部活跃会话的 `WorkspaceActiveSessionsError` 拒绝且不写入，从不停止工作，并保留工作区及所有账目位置。
+ 
+ `workspace/session-archived` 在归档持久化并发出停止请求后，接纳可选的后续工作。它在注册表的写队列内派发，因此监听器只登记工作并返回；工作本身及其所需的无界 I/O 在之后执行。提供方负责取消、失败报告和释放；准入失败会记录日志，但不撤销归档。`workspace/session-unarchiving` 让提供方在移除归档标记前取消或结束后续工作。注册表不包含 Git 清理策略。
+ 
+diff --git a/packages/workspace/workspace/src/index.ts b/packages/workspace/workspace/src/index.ts
+index 866cc00c4e..2ca5c72ce7 100644
+--- a/packages/workspace/workspace/src/index.ts
++++ b/packages/workspace/workspace/src/index.ts
+@@ -157,6 +157,21 @@ declare module '@deepseek-ai/cordis' {
+       request: SessionActivityRequest,
+       next: () => Promise<readonly SessionActivity[]>,
+     ): Promise<readonly SessionActivity[]>
++    /**
++     * Admit one session into the archive set before any write or activity
++     * question. A listener refuses by throwing; the rejection propagates to
++     * the caller unchanged and nothing is written. `stopActivity` does not
++     * bypass this admission, so a refused session is archived only by a
++     * caller the listener itself admits. A composition without listeners
++     * archives freely.
++     * @param request - the session about to be archived.
++     * @param next - delegate to the remaining admission providers.
++     * @mode waterfall
++     */
++    'workspace/session-archive-admission'(
++      request: SessionActivityRequest,
++      next: () => Promise<void>,
++    ): Promise<void>
+     /**
+      * Stop a session's running work because the caller archived it with
+      * `stopActivity`; the archive set is durable when this dispatches. Each
+@@ -432,6 +447,17 @@ export class WorkspaceRegistry extends Service {
+     return this.entities.get(id)
+   }
+ 
++  /**
++   * The durable first-use default Workspace, when one was initialized. Display
++   * order moves and newly created Workspaces prepend, so a consumer that needs
++   * a stable deployment anchor reads this instead of the order's head.
++   * @returns the default Workspace entity, or undefined when none was initialized.
++   */
++  get defaultWorkspace(): Workspace | undefined {
++    const id = this.requireState().defaultWorkspaceId
++    return id === undefined ? undefined : this.entities.get(id)
++  }
++
+   /**
+    * Synchronous workspace projection in durable registry order. Every
+    * entity's `sessionIds` getter is already filtered by the startup/live
+@@ -497,6 +523,8 @@ export class WorkspaceRegistry extends Service {
+   /**
+    * Archive one session durably. The session must exist (live or in session
+    * persistence); its workspace accounting — or lack of one — is irrelevant.
++   * The `workspace/session-archive-admission` waterfall is asked first and a
++   * listener refusal propagates without a write, even with `stopActivity`.
+    * Without `stopActivity` the session must also be inactive: the
+    * `workspace/session-activity` waterfall is asked once, and any reported
+    * activity rejects with {@link WorkspaceActiveSessionError} before anything
+@@ -519,6 +547,7 @@ export class WorkspaceRegistry extends Service {
+       if (!(await this.sessionKnown(sessionId))) {
+         throw new WorkspaceUnknownSessionError(sessionId, 'archive')
+       }
++      await this.ctx.waterfall('workspace/session-archive-admission', { sessionId }, () => Promise.resolve())
+       if (options.stopActivity !== true) {
+         const activity = await this.ctx.waterfall(
+           'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
+@@ -541,6 +570,9 @@ export class WorkspaceRegistry extends Service {
+    * write that also drops those Sessions' pins. Archived members, the Workspace
+    * itself, and every accounting slot stay as they are, so each Session can be
+    * unarchived individually back to its position. The
++   * `workspace/session-archive-admission` waterfall is asked once per
++   * candidate before any activity question; a listener refusal propagates
++   * and archives none of them. The
+    * `workspace/session-activity` waterfall is asked once per candidate; when
+    * any candidate is active the call rejects with
+    * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace
+@@ -556,6 +588,9 @@ export class WorkspaceRegistry extends Service {
+       const archived = new Set(this.requireState().archivedSessionIds)
+       const candidates = entity.sessionIds.filter(id => !archived.has(id))
+       if (candidates.length === 0) return []
++      for (const sessionId of candidates) {
++        await this.ctx.waterfall('workspace/session-archive-admission', { sessionId }, () => Promise.resolve())
++      }
+       const active: ActiveWorkspaceSession[] = []
+       for (const sessionId of candidates) {
+         const activity = await this.ctx.waterfall(
+diff --git a/packages/workspace/workspace/tests/workspace.spec.ts b/packages/workspace/workspace/tests/workspace.spec.ts
+index bef6ed1ea3..b8e56d903c 100644
+--- a/packages/workspace/workspace/tests/workspace.spec.ts
++++ b/packages/workspace/workspace/tests/workspace.spec.ts
+@@ -17,7 +17,7 @@ import type { SessionPersistenceRevision } from '@deepseek-ai/dsh-session-persis
+ import type { SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
+ import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
+ import WorkspaceRegistry, {
+-  type WorkspaceId,
++  WorkspaceId,
+   type workspaceDomainState,
+   WorkspaceActiveSessionsError,
+   WorkspaceMoveInvalidError,
+@@ -1269,6 +1269,41 @@ describe('registry-global session archive', () => {
+     const upgraded = await harness({ pool: legacy })
+     expect(upgraded.registry.archivedSessionIds).toEqual([])
+   })
++
++  it('propagates an admission refusal unchanged and writes nothing, even with stopActivity', async () => {
++    const dir = await makeDir('admission-refuse')
++    const result = await harness({ sessions: [header('guarded', dir, 100), header('free', dir, 200)] })
++    const refusal = new Error('the dedicated session is protected')
++    const asked: SessionId[] = []
++    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
++      asked.push(sessionId)
++      return sessionId === 'guarded' ? Promise.reject(refusal) : next()
++    })
++    await expect(result.registry.archiveSession(brandString<SessionId>('guarded'))).rejects.toBe(refusal)
++    await expect(result.registry.archiveSession(brandString<SessionId>('guarded'), { stopActivity: true })).rejects.toBe(refusal)
++    expect(result.registry.archivedSessionIds).toEqual([])
++    expect(storedState(result.pool).archivedSessionIds).toEqual([])
++    expect(asked).toEqual(['guarded', 'guarded'])
++    // A session the admission delegates archives normally.
++    await result.registry.archiveSession(brandString<SessionId>('free'))
++    expect(result.registry.archivedSessionIds).toEqual(['free'])
++  })
++
++  it('asks admission only after the session is known, and an archived id resolves without asking', async () => {
++    const dir = await makeDir('admission-known')
++    const result = await harness({ sessions: [header('known', dir, 100)] })
++    const asked: SessionId[] = []
++    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
++      asked.push(sessionId)
++      return next()
++    })
++    await expect(result.registry.archiveSession(brandString<SessionId>('ghost')))
++      .rejects.toThrow(/cannot archive session 'ghost'/)
++    expect(asked).toEqual([])
++    await result.registry.archiveSession(brandString<SessionId>('known'))
++    await result.registry.archiveSession(brandString<SessionId>('known'))
++    expect(asked).toEqual(['known'])
++  })
+ })
+ 
+ describe('archiving one Workspace\'s sessions', () => {
+@@ -1341,6 +1376,25 @@ describe('archiving one Workspace\'s sessions', () => {
+     expect(result.registry.archivedSessionIds).toEqual(['only'])
+     expect(warn).toHaveBeenCalled()
+   })
++
++  it('refuses the whole archive when admission refuses any candidate and writes nothing', async () => {
++    const dir = await makeDir('admission-all')
++    const result = await harness({ sessions: [header('one', dir, 100), header('two', dir, 200)] })
++    const workspace = result.registry.list().find(entry => entry.path.endsWith('admission-all'))!
++    const refusal = new Error('the dedicated session is protected')
++    const asked: SessionId[] = []
++    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
++      asked.push(sessionId)
++      return sessionId === 'two' ? Promise.reject(refusal) : next()
++    })
++    await expect(result.registry.archiveAllSessions(workspace.id)).rejects.toBe(refusal)
++    // Candidates are asked in Workspace order until one refuses; the refusal stops the loop.
++    expect(asked.length).toBeGreaterThan(0)
++    expect(asked.at(-1)).toBe('two')
++    expect(result.registry.archivedSessionIds).toEqual([])
++    expect(storedState(result.pool).archivedSessionIds).toEqual([])
++    expect(result.changes.filter(change => change.table === '')).toEqual([])
++  })
+ })
+ 
+ describe('registry-global session unarchive', () => {
+@@ -1565,6 +1619,17 @@ describe('first-use Workspace preparation', () => {
+     expect(await readFile(join(directory, 'keep.txt'), 'utf8')).toBe('keep')
+   })
+ 
++  it('exposes the durable default Workspace independently of display order', async () => {
++    const h = await firstUse()
++    expect(h.registry.defaultWorkspace).toBeUndefined()
++    const workspace = (await h.registry.initializeDefault(h.resolveDirectory))!
++    const newer = await h.registry.create(h.directoryRoot)
++    expect(h.registry.list()[0]?.id).toBe(newer.id)
++    expect(h.registry.defaultWorkspace?.id).toBe(workspace.id)
++    await h.registry.delete(workspace.id)
++    expect(h.registry.defaultWorkspace).toBeUndefined()
++  })
++
+   it('leaves initialization retryable when directory resolution fails', async () => {
+     const h = await firstUse()
+     h.resolveDirectory.mockRejectedValueOnce(new Error('lookup unavailable'))
+@@ -1677,6 +1742,105 @@ describe('first-use Workspace preparation', () => {
+   })
+ })
+ 
++describe('WorkspaceRegistry storage restore', () => {
++  const contexts: Context[] = []
++
++  afterEach(async () => {
++    for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
++  })
++
++  it('serves the replaced baseline, not the pre-restore window, once the restore returns', async () => {
++    const kept = await makeDir('restore-kept')
++    const restored = await makeDir('restore-kept-2')
++    const h = await harness({ sessions: [header('kept', kept, 100)] })
++    contexts.push(h.ctx)
++    const created = await h.registry.create(kept)
++    expect(h.registry.list().map(workspace => workspace.id)).toEqual([created.id])
++
++    // A restore replaces the durable medium wholesale: the registry must
++    // observe the replacement only after reopening, never the old window.
++    const id = WorkspaceId('restored-workspace')
++    const replaced = await h.registry.withStorageRestore(async () => {
++      const medium = h.pool.media.get('workspace')!
++      medium.tables.set('workspaces', new Map([[id, {
++        path: restored,
++        title: 'restored',
++        sessionIds: [],
++        createdAt: '1970-01-01T00:00:01.000Z',
++        updatedAt: '1970-01-01T00:00:01.000Z',
++      }]]))
++      medium.global = {
++        initialized: true,
++        workspaceIds: [id],
++        archivedSessionIds: [brandString<SessionId>('archived-before-restore')],
++        pinnedSessionIds: [],
++      }
++      return 'replaced'
++    })
++
++    expect(replaced).toBe('replaced')
++    // Both the record set and the registry-global archive set come from the
++    // reopened domain; the pre-restore workspace and archive set are gone.
++    expect(h.registry.list().map(workspace => workspace.path)).toEqual([restored])
++    expect(h.registry.archivedSessionIds).toEqual([brandString<SessionId>('archived-before-restore')])
++    expect(h.registry.list().map(workspace => workspace.id)).not.toContain(created.id)
++  })
++
++  it('reopens through startup bootstrap so a restored empty baseline is rebuilt', async () => {
++    const dir = await makeDir('restore-rebuild')
++    const h = await harness({ sessions: [header('rebuild', dir, 100)] })
++    contexts.push(h.ctx)
++    await h.registry.create(dir)
++    expect(h.registry.list()).toHaveLength(1)
++
++    await h.registry.withStorageRestore(async () => {
++      const medium = h.pool.media.get('workspace')!
++      medium.tables.set('workspaces', new Map())
++      medium.global = null
++    })
++
++    // The restored medium carries no initialized marker, so the reopened
++    // registry bootstraps the header history again instead of serving a stale cache.
++    expect(storedState(h.pool).initialized).toBe(true)
++    expect(h.registry.list()).toHaveLength(1)
++  })
++
++  it('rebuilds every cache on the restored baseline after the replacement throws', async () => {
++    const dir = await makeDir('restore-throws')
++    const h = await harness({ sessions: [header('throws', dir, 100)] })
++    contexts.push(h.ctx)
++    await h.registry.create(dir)
++
++    await expect(h.registry.withStorageRestore(async () => {
++      const medium = h.pool.media.get('workspace')!
++      medium.tables.set('workspaces', new Map())
++      medium.global = null
++      throw new Error('replacement failed')
++    })).rejects.toThrow('replacement failed')
++
++    // The reopen runs in the finally arm, so the registry is still usable:
++    // the restored empty medium is bootstrapped from the Session headers again.
++    expect(h.registry.list().map(workspace => workspace.path)).toEqual([dir])
++    await expect(h.registry.create(dir)).resolves.toBeDefined()
++  })
++
++  it('serializes a queued mutation behind the restore it was issued during', async () => {
++    const dir = await makeDir('restore-queued')
++    const h = await harness({ sessions: [header('queued', dir, 100)] })
++    contexts.push(h.ctx)
++    const created = await h.registry.create(dir)
++    const order: string[] = []
++    // The restore takes the registry queue slot synchronously, so the delete
++    // issued next runs only after the domain was closed and reopened.
++    const restoring = h.registry.withStorageRestore(async () => { order.push('restore') })
++    const deleting = h.registry.delete(created.id).then((ok) => { order.push('delete'); return ok })
++    await Promise.all([restoring, deleting])
++    expect(order).toEqual(['restore', 'delete'])
++    expect(await deleting).toBe(true)
++    expect(h.registry.list()).toEqual([])
++  })
++})
++
+ // The registry knows no family: the providers merge theirs, and this suite merges its own.
+ declare module '@deepseek-ai/dsh-workspace/types' {
+   interface SessionActivityKindMap {

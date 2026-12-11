@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-19-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-19-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider.md
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider:
+  en: 8d5b5c002754e767
+  zh: 4b44045e13b31b6e
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/problem:
+  en: 83c36ae4886d82ed
+  zh: bf4549fcab00597e
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/proposal:
+  en: f631c5b29e773d0c
+  zh: 8c61325a05b83094
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/proposal/the-agent-cursor-is-an-overlay-not-the-pointer:
+  en: e6349d75bce3739f
+  zh: c4ae16c8754f09f2
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/findings-this-change-rests-on:
+  en: 431fdd3809e92681
+  zh: d19ded8c05198ce5
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/acceptance-criteria:
+  en: f16354aa2466a5e6
+  zh: 29c31ca254c92732
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/alternatives-considered:
+  en: e3555fb086afb7b8
+  zh: 69d4df0cc7537881
+/agent-note-a-wsl-deployment-reaches-the-windows-desktop-through-the-mcp-provider/risks:
+  en: 3df4df5d857debb2
+  zh: bad476ebdfc32ad0

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-verify-kit-shared-acceptance.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-verify-kit-shared-acceptance.md
+/agent-note-shared-verify-kit-owns-ui-acceptance:
+  en: d8515e6b338b3adf
+  zh: ce46f558065f6175
+/agent-note-shared-verify-kit-owns-ui-acceptance/problem:
+  en: 971268b4fc64197b
+  zh: df5cf010c7e0b60c
+/agent-note-shared-verify-kit-owns-ui-acceptance/decision:
+  en: 94c1ed27056c4302
+  zh: 0f5aa44159da61a6
+/agent-note-shared-verify-kit-owns-ui-acceptance/alternatives-considered:
+  en: 450dd97e003a7318
+  zh: 0d6f52424c56a6b1
+/agent-note-shared-verify-kit-owns-ui-acceptance/consequences:
+  en: 2c75a8db0d076822
+  zh: 860ad7cc16d692f4
+/agent-note-shared-verify-kit-owns-ui-acceptance/rollback:
+  en: 81b7639ff0fb89be
+  zh: 174ff7cb8c314fd7

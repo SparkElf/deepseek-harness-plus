@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Worker 线程代码运行时",
+    "description": "每个请求在全新 Node worker 中执行模型编写的 TypeScript，提供宿主绑定、有序日志，以及可配置的计算、时长、堆内存与输出上限。"
+  }
+}

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/dolphinscheduler/README.md
+/sparkelf-dsh-dolphinscheduler:
+  en: 67f4f1fb9c8678ac
+  zh: 2352bb1a6841aae0
+/sparkelf-dsh-dolphinscheduler/form:
+  en: 68a14c87840c647f
+  zh: db46f459ee892dd2
+/sparkelf-dsh-dolphinscheduler/verification:
+  en: 92ebd976aa51e665
+  zh: 8052bb223055317b
+/sparkelf-dsh-dolphinscheduler/install:
+  en: 564c7d8be1ceb9d6
+  zh: 4552c07d90460680
+/sparkelf-dsh-dolphinscheduler/license:
+  en: fdc9b82c07c8c81e
+  zh: 96cf9a298cae75bd

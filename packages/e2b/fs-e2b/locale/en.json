@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "E2B sandbox filesystem",
+    "description": "Moves agent file operations into the shared E2B remote sandbox so reads, writes, edits, and metadata stay in the same remote world as commands, never touching host files."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "plus",
+  "productName": "DSH Plus",
+  "artifactPrefix": "dsh-plus",
+  "protocolName": "DSH Plus",
+  "microphoneUsageDescription": "DSH Plus uses your microphone to transcribe speech into message drafts.",
+  "icons": {
+    "icon": "icons/icon.png",
+    "windows": "icons/icon-windows.png",
+    "macos": "icons/icon-macos.png",
+    "trayWindows": "icons/tray-windows.ico"
+  },
+  "installerAssets": {
+    "brand": "installer-assets/brand.png",
+    "brand2x": "installer-assets/brand-2x.png",
+    "brandDark": "installer-assets/brand-dark.png",
+    "brandDark2x": "installer-assets/brand-dark-2x.png",
+    "uninstallerSidebar": "installer-assets/uninstaller-sidebar.png"
+  },
+  "welcomeBrand": "src/welcome-brand.svg",
+  "installerStrings": {
+    "de_DE": {
+      "INSTALLER_LAUNCH_FAILED": "DSH Plus konnte nicht gestartet werden. Versuchen Sie es noch einmal oder deaktivieren Sie „Jetzt starten“ und schließen Sie das Installationsprogramm.",
+      "INSTALLER_RUNNING": "DSH Plus läuft. Beenden Sie es über die Taskleiste und versuchen Sie es erneut.",
+      "INSTALLER_PATH_OWNERSHIP": "Wählen Sie einen leeren Ordner oder den registrierten DSH Plus-Installationsordner.",
+      "INSTALLER_UNINSTALL_OWNER": "DSH Plus ist an mehreren Orten installiert"
+    },
+    "en_US": {
+      "INSTALLER_LAUNCH_FAILED": "DSH Plus could not be launched. Retry, or clear Launch now and close the installer.",
+      "INSTALLER_RUNNING": "DSH Plus is running. Quit it from the system tray and try again.",
+      "INSTALLER_PATH_OWNERSHIP": "Choose an empty folder or the registered DSH Plus installation folder.",
+      "INSTALLER_UNINSTALL_OWNER": "DSH Plus is installed in multiple locations"
+    },
+    "es_ES": {
+      "INSTALLER_LAUNCH_FAILED": "No se pudo iniciar DSH Plus. Vuelva a intentarlo o desmarque Iniciar ahora y cierre el instalador.",
+      "INSTALLER_RUNNING": "DSH Plus se está ejecutando. Salga de la bandeja del sistema y vuelva a intentarlo.",
+      "INSTALLER_PATH_OWNERSHIP": "Elija una carpeta vacía o la carpeta de instalación registrada de DSH Plus.",
+      "INSTALLER_UNINSTALL_OWNER": "DSH Plus está instalado en varias ubicaciones"
+    },
+    "fr_FR": {
+      "INSTALLER_LAUNCH_FAILED": "DSH Plus n'a pas pu être lancé. Réessayez ou désactivez Lancer maintenant et fermez le programme d'installation.",
+      "INSTALLER_RUNNING": "DSH Plus est en cours d'exécution. Quittez-le de la barre d'état système et réessayez.",
+      "INSTALLER_PATH_OWNERSHIP": "Choisissez un dossier vide ou le dossier d'installation DSH Plus enregistré.",
+      "INSTALLER_UNINSTALL_OWNER": "DSH Plus est installé à plusieurs emplacements"
+    },
+    "ja_JP": {
+      "INSTALLER_LAUNCH_FAILED": "DSH Plus を起動できませんでした。再試行するか、「今すぐ起動」のチェックを外してインストーラーを閉じてください。",
+      "INSTALLER_RUNNING": "DSH Plus が実行中です。システムトレイから終了して再試行してください。",
+      "INSTALLER_PATH_OWNERSHIP": "空のフォルダー、または登録済みの DSH Plus インストール先を選択してください。",
+      "INSTALLER_UNINSTALL_OWNER": "DSH Plus が複数の場所にインストールされています"
+    },
+    "pt_BR": {
+      "INSTALLER_LAUNCH_FAILED": "DSH Plus não pôde ser iniciado. Tente novamente ou desmarque Iniciar agora e feche o instalador.",
+      "INSTALLER_RUNNING": "DSH Plus está em execução. Saia da bandeja do sistema e tente novamente.",
+      "INSTALLER_PATH_OWNERSHIP": "Escolha uma pasta vazia ou a pasta de instalação DSH Plus registrada.",
+      "INSTALLER_UNINSTALL_OWNER": "O DSH Plus está instalado em vários locais"
+    },
+    "ru_RU": {
+      "INSTALLER_LAUNCH_FAILED": "DSH Plus не удалось запустить. Повторите попытку или снимите флажок «Запустить сейчас» и закройте программу установки.",
+      "INSTALLER_RUNNING": "DSH Plus работает. Закройте его из системного трея и повторите попытку.",
+      "INSTALLER_PATH_OWNERSHIP": "Выберите пустую папку или зарегистрированную папку установки DSH Plus.",
+      "INSTALLER_UNINSTALL_OWNER": "DSH Plus установлен в нескольких местах"
+    },
+    "zh_CN": {
+      "INSTALLER_LAUNCH_FAILED": "无法启动 DSH Plus。请重试，或取消勾选立即启动后关闭安装程序。",
+      "INSTALLER_RUNNING": "DSH Plus 正在运行，请先在系统托盘中退出应用后重试。",
+      "INSTALLER_PATH_OWNERSHIP": "请选择空文件夹，或 DSH Plus 原来的安装目录。",
+      "INSTALLER_UNINSTALL_OWNER": "当前设备在多个位置安装了 DSH Plus"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/code-runtime/code-runtime/README.md
+/:
+  en: 42b09bcb8ca43a1e
+  zh: 7585d4d39959b0d7
+/deepseek-ai-dsh-code-runtime:
+  en: f0a01c8d094b4c77
+  zh: 122b7c912d41d58d
+/deepseek-ai-dsh-code-runtime/summary:
+  en: 7ab98d320e964766
+  zh: 0dc08123e46c8133
+/deepseek-ai-dsh-code-runtime/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-code-runtime/use-this-package:
+  en: a2c059af9b69fba6
+  zh: b70815c68af97bc2
+/deepseek-ai-dsh-code-runtime/use-this-package/run-a-program:
+  en: 2618390e563f66d0
+  zh: 0037ec0c5580f93d
+/deepseek-ai-dsh-code-runtime/use-this-package/choose-a-backend:
+  en: 1ad4b8869b4ddd80
+  zh: 12e55cc506f0ea6f
+/deepseek-ai-dsh-code-runtime/use-this-package/name-your-bindings-portably:
+  en: 4e46c1672701b8df
+  zh: 0353c5855c9ff6be
+/deepseek-ai-dsh-code-runtime/use-this-package/what-can-go-wrong:
+  en: 6c33ecff7b546e22
+  zh: 65cc3ca7c99167f3
+/deepseek-ai-dsh-code-runtime/understand-the-implementation:
+  en: 686d570f5e669fa4
+  zh: 2075cf27c30f251a
+/deepseek-ai-dsh-code-runtime/understand-the-implementation/design-concept:
+  en: f3148e6b61788e95
+  zh: 68289eb858d2b4ed
+/deepseek-ai-dsh-code-runtime/understand-the-implementation/service-api:
+  en: c1b8b5ae4e752631
+  zh: 622d996868b75e2e
+/deepseek-ai-dsh-code-runtime/understand-the-implementation/vocabulary:
+  en: db1e5c0324ce13da
+  zh: 3744b1e6cf53881e
+/deepseek-ai-dsh-code-runtime/understand-the-implementation/portable-identifiers:
+  en: 01c82c6e73180979
+  zh: e29b066f9f82c8b4
+/deepseek-ai-dsh-code-runtime/understand-the-implementation/source-map:
+  en: 639c9f268a3872d8
+  zh: da7c3cfb91414d66
+/deepseek-ai-dsh-code-runtime/further-exploration:
+  en: a4bb50c9d0140052
+  zh: 0acbddb63223209b
+/deepseek-ai-dsh-code-runtime/model-experience:
+  en: 6d177b3df308e75c
+  zh: 9bfd2958fdb5b6ea
+/deepseek-ai-dsh-code-runtime/model-experience/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: 081cebc2e2650f03
+/deepseek-ai-dsh-code-runtime/known-limitations-and-deferred-work:
+  en: bf21b5026b148960
+  zh: ba585a805541ba8d
+/deepseek-ai-dsh-code-runtime/known-limitations-and-deferred-work/dev-note:
+  en: d56846da29ad869c
+  zh: 0397151a7e29b8ba
+/deepseek-ai-dsh-code-runtime/known-limitations-and-deferred-work/dev-note/future-persistent-kernel-backend:
+  en: cfefaae6ed9705d5
+  zh: 3cca5b1bd92445b0
+/deepseek-ai-dsh-code-runtime/known-limitations-and-deferred-work/dev-note/future-container-backend:
+  en: 2b94202842f0556c
+  zh: 5aa0311fa621a018

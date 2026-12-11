@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Recherche web Perplexity",
+    "description": "Recherche sur le web via Perplexity et renvoie une réponse générée par le modèle ainsi que des sources citables en un seul appel, en tronquant les sources à la limite demandée."
+  }
+}

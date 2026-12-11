@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-build-deploy-cli-and-docs-reconciliation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-06-build-deploy-cli-and-docs-reconciliation.md
+/agent-note-reconcile-plus-build-release-and-deployment-scripts-and-documentation:
+  en: 7d45c22e41e5aaeb
+  zh: 11aa8a491a7a6399
+/agent-note-reconcile-plus-build-release-and-deployment-scripts-and-documentation/problem:
+  en: 726fb1a3804fca3c
+  zh: 0aece21ba59ad9c5
+/agent-note-reconcile-plus-build-release-and-deployment-scripts-and-documentation/decision:
+  en: eaf47025cc9f7e6f
+  zh: 73e4f5cca6b65b5e
+/agent-note-reconcile-plus-build-release-and-deployment-scripts-and-documentation/alternatives-considered:
+  en: 29d315d2e63b9d04
+  zh: af22eac419b7b27f
+/agent-note-reconcile-plus-build-release-and-deployment-scripts-and-documentation/consequences:
+  en: 9fd7f2d63a233eb9
+  zh: 60d5054cb620fd63
+/agent-note-reconcile-plus-build-release-and-deployment-scripts-and-documentation/verification:
+  en: adfa0c0635881f5b
+  zh: 3987ebdd1f39ebd3

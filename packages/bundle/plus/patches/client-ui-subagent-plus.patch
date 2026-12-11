@@ -1,0 +1,362 @@
+diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css b/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
+index 7645b2922b..8b12685213 100644
+--- a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
++++ b/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
+@@ -272,6 +272,75 @@
+   justify-content: center;
+   width: 14px;
+   height: 17px;
++  position: relative;
++}
++
++/* Live activity wrapper: a centered dot by default, matching the legacy cell. */
++.rowStatus {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++}
++
++/* While the avatar seat rendered content, the cell grows to the avatar and the
++   activity dot becomes a bottom-right badge over it instead of replacing the
++   avatar. The selector reads the renderer's stable addressable seam (data-slot /
++   data-slot-item), so it never depends on an occupant's own class names. */
++.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) {
++  width: 20px;
++  height: 20px;
++}
++
++.sectionBody .rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) {
++  width: 20px;
++  height: 20px;
++}
++
++.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus {
++  position: absolute;
++  right: -2px;
++  bottom: -1px;
++  width: 9px;
++  height: 9px;
++  border-radius: 50%;
++  background: var(--dsw-alias-bg-base);
++  box-shadow: 0 0 0 1px var(--dsw-alias-bg-base);
++}
++
++/* Ongoing activity on an avatar row keeps the shared bottom-right badge and
++   spins a small ring inside it rather than wrapping the whole avatar, matching
++   the sidebar session row: the ring is 7px (35% of the 20px avatar) on the same
++   bg-base backing the other status badges use. The ongoing blue has no alias
++   token (same precedent as StateDot), so the ring rides the static scale step;
++   the transparent top border leaves a gap that rotates. */
++.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
++  content: '';
++  box-sizing: border-box;
++  width: 7px;
++  height: 7px;
++  border-radius: 50%;
++  border: 1.5px solid var(--dsw-static-deepseek-450);
++  border-top-color: transparent;
++  animation: catalogAvatarRingSpin 1s linear infinite;
++}
++
++/* The pixel-chase matrix stays hidden while the badge's ring carries ongoing
++   activity. */
++.rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] svg[data-state='ongoing'] {
++  display: none;
++}
++
++@keyframes catalogAvatarRingSpin {
++  to { transform: rotate(360deg); }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  /* Reduced motion settles the spinning ring into a solid ongoing dot. */
++  .rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
++    animation: none;
++    border-color: var(--dsw-static-deepseek-450);
++    background: var(--dsw-static-deepseek-450);
++  }
+ }
+ 
+ .disclosure,
+diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packages/client/ui-subagent/src/client/SubagentCatalog.tsx
+index 2de01f1508..f7adc0773c 100644
+--- a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx
++++ b/packages/client/ui-subagent/src/client/SubagentCatalog.tsx
+@@ -10,11 +10,33 @@ import {
+   HoverCard, IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, StateDot, Tooltip,
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { PanelDetailsProps, SessionActivity } from '@deepseek-ai/dsh-client-ui-session-panel/client'
+-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { PropsRenderSlots, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import type { NS } from './locales.ts'
+ import type {} from '@deepseek-ai/dsh-token-meter/client'
+ import css from './SubagentCatalog.module.css'
+ 
++/** Owner facts of one catalog-row avatar seat occurrence. */
++export interface SubagentRowAvatarOwnerProps {
++  /** The child Session this row lists. */
++  readonly sessionId: SessionId
++  /** Preset the child runs (summary projection), or undefined when unknown. */
++  readonly agentPreset?: string | undefined
++}
++
++declare module '@deepseek-ai/dsh-client-ui-slots/client' {
++  interface SlotMap {
++    /**
++     * Agent avatar of one tool-spawned subagent row, in the leading activity
++     * cell. An occupant draws the avatar of the agent the child's recorded
++     * preset names, or nothing when it does not own that preset. While an avatar
++     * is present the row's activity dot renders as a bottom-right badge over it.
++     * Only rows carrying a source tool call render the seat. Rendering does not
++     * bind or retain the child Session.
++     */
++    'subagent.catalog.row.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: SubagentRowAvatarOwnerProps }
++  }
++}
++
+ /** One Session's direct subagents with their live activity. */
+ export type SubagentCatalogSnapshot = Omit<SessionProjectionSnapshot, 'values' | 'state'> & {
+   state: 'idle' | 'loading' | 'ready' | 'migration-required' | 'error'
+@@ -47,6 +69,8 @@ interface CatalogRowsProps {
+   toggleBranch: (childSessionId: SessionId) => void
+   closeCatalog: () => void
+   panelDetails: CatalogTreeProps['panelDetails']
++  /** Present only on the surface that declares the avatar seat (the Session panel section). */
++  renderSlot?: PropsRenderSlots<'subagent.catalog.row.avatar'>['renderSlot'] | undefined
+ }
+ 
+ /**
+@@ -224,7 +248,7 @@ function catalogProgress(entries: SubagentCatalogSnapshot['entries'], summaries:
+ /** Render one catalog level and recurse only through explicitly expanded rows. */
+ function CatalogRows({
+   parentSessionId, currentSessionId, catalog, catalogs, summaries, expanded, level,
+-  openChild, openChildAside, refreshProjection, toggleBranch, closeCatalog, panelDetails, t,
++  openChild, openChildAside, refreshProjection, toggleBranch, closeCatalog, panelDetails, renderSlot, t,
+ }: CatalogRowsProps & { t: TranslateNS<typeof NS> }) {
+   const dense = panelDetails !== undefined
+   const [now, setNow] = useState(() => Date.now())
+@@ -358,7 +382,11 @@ function CatalogRows({
+               )}
+             <div className={css.clickarea}>
+               <span className={css.rowActivitySlot}>
+-                <StateDot state={dotState} />
++                {renderSlot !== undefined && 'sourceToolCallId' in entry && entry.sourceToolCallId !== undefined && renderSlot('subagent.catalog.row.avatar', {
++                  sessionId: entry.id,
++                  agentPreset: summary?.projectionValues?.agentPreset ?? undefined,
++                })}
++                <span className={css.rowStatus} data-status={dotState}><StateDot state={dotState} /></span>
+               </span>
+               <span className={css.content}>
+                 <span className={`${css.label} ${isCurrent ? css.currentLabel : ''}`}>{primaryLabel}</span>
+@@ -441,6 +469,7 @@ function CatalogRows({
+                   toggleBranch={toggleBranch}
+                   closeCatalog={closeCatalog}
+                   panelDetails={panelDetails}
++                  renderSlot={renderSlot}
+                   t={t}
+                 />
+               </div>
+@@ -565,6 +594,8 @@ export interface CatalogTreeProps {
+    * state, and measures in a hover card.
+    */
+   panelDetails?: ((details: PanelDetailsProps) => ReactNode) | undefined
++  /** Render the declared catalog-row avatar seat for tool-spawned children; omitted on surfaces without the seat. */
++  renderSlot?: PropsRenderSlots<'subagent.catalog.row.avatar'>['renderSlot'] | undefined
+   t: TranslateNS<typeof NS>
+ }
+ 
+@@ -577,7 +608,7 @@ export interface CatalogTreeProps {
+  */
+ export function CatalogTree({
+   rootSessionId, currentSessionId, catalog, catalogs, summaries,
+-  openChild, openChildAside, prepareLevel, onOpened, focusFirst = false, panelDetails, t,
++  openChild, openChildAside, prepareLevel, onOpened, focusFirst = false, panelDetails, renderSlot, t,
+ }: CatalogTreeProps) {
+   const [expanded, setExpanded] = useState<ReadonlySet<SessionId>>(() => new Set())
+   const treeRef = useRef<HTMLDivElement>(null)
+@@ -635,6 +666,7 @@ export function CatalogTree({
+         toggleBranch={toggleBranch}
+         closeCatalog={onOpened}
+         panelDetails={panelDetails}
++        renderSlot={renderSlot}
+         t={t}
+       />
+     </div>
+diff --git a/packages/client/ui-subagent/src/client/SubagentsSection.tsx b/packages/client/ui-subagent/src/client/SubagentsSection.tsx
+index dea4f1bb06..1f55b767e3 100644
+--- a/packages/client/ui-subagent/src/client/SubagentsSection.tsx
++++ b/packages/client/ui-subagent/src/client/SubagentsSection.tsx
+@@ -1,7 +1,7 @@
+ /** Session panel section listing the current Session's subagents. */
+ import { useCallback, useMemo } from 'react'
+ import { HoverCardGroup } from '@deepseek-ai/dsh-client-ui-primitives/client'
+-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import type { NS } from './locales.ts'
+ import type { PanelDetailsProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
+ import {
+@@ -14,6 +14,7 @@ import css from './SubagentCatalog.module.css'
+ export type SubagentsSectionProps =
+   PropsRuntime<'conversation.session.panel.section'>
+   & PropsRenderFactories
++  & PropsRenderSlots<'subagent.catalog.row.avatar'>
+   & InjectFace<SubagentCatalogInjected>
+   & PropsStore<ReturnType<typeof createSubagentsSectionStore>>
+   & PropsLocale<typeof NS>
+@@ -90,7 +91,7 @@ function sectionOrder(
+  */
+ export function SubagentsSection({
+   sessionId, dismissOverlay, useSessions, useSessionStatus, useStore, actions, openChild, openChildAside, prepareCatalog,
+-  renderFactorySlot, t,
++  renderFactorySlot, renderSlot, t,
+ }: SubagentsSectionProps) {
+   const { catalogs, summaries } = useCatalogs({ useSessions, useSessionStatus })
+   const catalog = catalogs[sessionId]
+@@ -122,6 +123,7 @@ export function SubagentsSection({
+           prepareLevel={prepareLevel}
+           onOpened={dismissOverlay}
+           panelDetails={panelDetails}
++          renderSlot={renderSlot}
+           t={t}
+         />
+       </HoverCardGroup>
+diff --git a/packages/client/ui-subagent/src/client/index.ts b/packages/client/ui-subagent/src/client/index.ts
+index 609005ec63..1c8fb550e9 100644
+--- a/packages/client/ui-subagent/src/client/index.ts
++++ b/packages/client/ui-subagent/src/client/index.ts
+@@ -154,6 +154,7 @@ export function apply(ctx: ClientContext): void {
+       locale: NS,
+       store: createSubagentsSectionStore(),
+       inject: catalogActions,
++      children: { 'subagent.catalog.row.avatar': { kind: 'list', scope: 'root', inline: true } },
+     }, SubagentsSection)
+     yield ctx.slots.register({
+       name: 'conversation.session.panel.section.actions',
+diff --git a/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts b/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts
+new file mode 100644
+index 0000000000..4f8dd0bd8a
+--- /dev/null
++++ b/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts
+@@ -0,0 +1,58 @@
++/**
++ * Subagent catalog avatar activity contract, asserted against the CSS text on
++ * disk: a populated avatar seat keeps the shared bottom-right badge for every
++ * live state, and ongoing activity spins a small ring inside that badge rather
++ * than wrapping the whole avatar, matching the sidebar session row.
++ */
++import { readFileSync } from 'node:fs'
++import { fileURLToPath } from 'node:url'
++import { describe, expect, it } from 'vitest'
++
++const css = readFileSync(fileURLToPath(new URL('../src/client/SubagentCatalog.module.css', import.meta.url)), 'utf8')
++
++/**
++ * Declarations of one selector rule, keyed by property with whitespace collapsed.
++ * @param source - CSS text to read.
++ * @param selector - one exact selector, including a leading dot for local classes.
++ * @returns the rule's declarations, or undefined when no such rule exists.
++ */
++function declarationsFrom(source: string, selector: string): Map<string, string> | undefined {
++  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, ' ')
++  const found = new Map<string, string>()
++  for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
++    if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
++    for (const part of body.split(';')) {
++      const colon = part.indexOf(':')
++      if (colon === -1) continue
++      found.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim().replace(/\s+/g, ' '))
++    }
++  }
++  return found.size === 0 ? undefined : found
++}
++
++describe('SubagentCatalog.module.css avatar activity', () => {
++  const seat = ".rowActivitySlot:has([data-slot='subagent.catalog.row.avatar'] [data-slot-item]:not(:empty))"
++  const ongoing = `${seat} .rowStatus[data-status='ongoing']`
++  const [ordinary = '', reduced = ''] = css.split('@media (prefers-reduced-motion: reduce)')
++
++  it('keeps the shared bottom-right badge and spins a small corner ring for ongoing activity', () => {
++    const badge = declarationsFrom(ordinary, `${seat} .rowStatus`)
++    expect(badge?.get('width')).toBe('9px')
++    expect(badge?.get('right')).toBe('-2px')
++    expect(badge?.get('bottom')).toBe('-1px')
++    expect(declarationsFrom(ordinary, ongoing)).toBeUndefined()
++    const ring = declarationsFrom(ordinary, `${ongoing}::after`)
++    expect(ring?.get('width')).toBe('7px')
++    expect(ring?.get('height')).toBe('7px')
++    expect(ring?.get('border-radius')).toBe('50%')
++    expect(ring?.get('border-top-color')).toBe('transparent')
++    expect(ring?.get('animation')).toContain('catalogAvatarRingSpin')
++    expect(declarationsFrom(ordinary, `${ongoing} svg[data-state='ongoing']`)?.get('display')).toBe('none')
++  })
++
++  it('settles the ring into a solid ongoing dot under reduced motion', () => {
++    const still = declarationsFrom(reduced, `${ongoing}::after`)
++    expect(still?.get('animation')).toBe('none')
++    expect(still?.get('background')).toBe('var(--dsw-static-deepseek-450)')
++  })
++})
+diff --git a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx b/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
+index 4aae431f6b..8cebb7ce0e 100644
+--- a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
++++ b/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
+@@ -10,6 +10,7 @@ import type {
+ } from '@deepseek-ai/dsh-api-session-controller/client'
+ import type { SubagentAddress, SubagentCatalogEntry } from '@deepseek-ai/dsh-subagent/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
++import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
+ import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+ import { SubagentHeaderLineage, type SubagentHeaderLineageProps } from '../src/client/SubagentHeaderLineage.tsx'
+ import {
+@@ -469,6 +470,10 @@ describe('SubagentHeaderLineage', () => {
+     expect(screen.getByRole('group').getAttribute('aria-busy')).toBeNull()
+     expect(screen.getByRole('treeitem', { name: /indexer/ }).querySelector('[data-state="idle"]')).not.toBeNull()
+     expect(screen.getByRole('treeitem', { name: /critic/ }).querySelector('[data-state="ongoing"]')).not.toBeNull()
++    // The activity wrapper carries the dot state so CSS can spin a small ring
++    // inside the bottom-right badge over a running avatar row.
++    const criticDot = screen.getByRole('treeitem', { name: /critic/ }).querySelector('[data-state="ongoing"]')
++    expect(criticDot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
+     expect(screen.queryByText('正在加载子智能体…')).toBeNull()
+     expect(screen.queryByText(/模式未知/)).toBeNull()
+     expect(deferred.refreshProjection).not.toHaveBeenCalled()
+@@ -772,6 +777,31 @@ describe('SubagentHeaderLineage', () => {
+ 
+ describe('SubagentsSection', () => {
+ 
++  it('renders the avatar seat only for tool-spawned children, passing the child preset', () => {
++    const renderSlot = vi.fn(() => null)
++    const store = createSubagentsSectionStore().create()
++    const other = 'child-2' as SessionId
++    const input = props(catalog({
++      entries: [
++        { id: CHILD, mode: 'continuable', label: 'worker', activity: 'running', sourceToolCallId: 'call-1' as ToolCallId },
++        { id: other, mode: 'continuable', label: 'plain', activity: 'inactive' },
++      ],
++    }), {}, {
++      [CHILD]: { ...summary(CHILD, 1), running: true, projectionValues: { agentPreset: 'bot-x' } },
++      [other]: { ...summary(other, 1), projectionValues: { agentPreset: 'bot-x' } },
++    })
++    const sectionProps = {
++      ...input, presentation: 'docked', dismissOverlay: vi.fn(),
++      useStore: bindSnapshotSelector(store), actions: store.actions,
++      renderFactorySlot: renderPanelFactory, renderSlot,
++    } as unknown as SubagentsSectionProps
++    render(<SubagentsSection {...sectionProps} />)
++    // Only the child carrying a source tool call offers the avatar seat; the
++    // programmatic sibling keeps the plain activity dot.
++    expect(renderSlot).toHaveBeenCalledTimes(1)
++    expect(renderSlot).toHaveBeenCalledWith('subagent.catalog.row.avatar', { sessionId: CHILD, agentPreset: 'bot-x' })
++  })
++
+ 
+   it('shows the description on one line, the Session id in its hover card, and opens the row without a description toggle', async () => {
+     vi.useFakeTimers()
+@@ -976,7 +1006,7 @@ describe('SubagentsSection', () => {
+     const interruptedRow = screen.getByRole('treeitem', { name: /interrupted.*当前未运行.*123M tok · 6秒/ })
+     expect(interruptedRow.querySelector('[data-state="idle"]')).not.toBeNull()
+     for (const row of [runningRow, finishedRow, interruptedRow]) {
+-      expect(row.querySelector('[data-state]')?.parentElement?.className).toContain('rowActivitySlot')
++      expect(row.querySelector('[data-state]')?.closest('[class*="rowActivitySlot"]')).not.toBeNull()
+     }
+     expect(screen.getByRole('treeitem', { name: /days.*12天05小时06分07秒/ })).toBeTruthy()
+     // The exact duration reaches the row's accessible name; the compact cell carries no native title.

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-four-package-source-line-merge.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-10-four-package-source-line-merge.md
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line:
+  en: 967d6cec36cd2f2f
+  zh: 1b213b8a702fa6f2
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line/problem:
+  en: 41cf66a1dc613fcc
+  zh: c46cfd37d98481b4
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line/decision:
+  en: 15d422545145e582
+  zh: 94db27d2de10caf3
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line/alternatives-considered:
+  en: 4c87fead499fc6e1
+  zh: 5a4bf12d56d46399
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line/consequences:
+  en: 7111c78eba7486ab
+  zh: 37ca93e64125199d
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line/verification:
+  en: 86d95b4aaaab3816
+  zh: 59b356cb06bfc74c
+/agent-note-merge-the-four-deferred-plugin-packages-onto-the-archived-source-line/related:
+  en: 1771dca29f8a4110
+  zh: 6b000e5c733aa856

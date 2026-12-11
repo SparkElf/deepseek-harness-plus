@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-proactive-master-toggle.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-09-proactive-master-toggle.md
+/agent-note-proactive-agent-master-switch:
+  en: 7bda1d900b17215f
+  zh: d043be3f4c0c4fb4
+/agent-note-proactive-agent-master-switch/problem:
+  en: 23e00112f6c0fc72
+  zh: 5d9b5eca2091258d
+/agent-note-proactive-agent-master-switch/decision:
+  en: 870b25fb53dec55a
+  zh: ff2156fcb1c5b1d1
+/agent-note-proactive-agent-master-switch/alternatives-considered:
+  en: 319c764227ea957b
+  zh: c9613719399572ee
+/agent-note-proactive-agent-master-switch/consequences:
+  en: 4a37eef072e107b3
+  zh: a8a0309b0258ca45
+/agent-note-proactive-agent-master-switch/testing:
+  en: 25e14d2d571d3816
+  zh: faca64950bd2df0a
+/agent-note-proactive-agent-master-switch/related:
+  en: bd2ce681aef7d8bb
+  zh: df23d308d1e54916

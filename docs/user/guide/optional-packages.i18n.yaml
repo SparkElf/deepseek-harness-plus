@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for optional-packages.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/user/guide/optional-packages.md
+/install-the-optional-packages:
+  en: 614eed6ab3f4abf9
+  zh: 9d1fee57cbfe5528
+/install-the-optional-packages/what-optional-changes:
+  en: 17ba7b0b690c78c3
+  zh: 96be64002ab90e5d
+/install-the-optional-packages/which-packages-are-optional:
+  en: 33bb164033d655e8
+  zh: c7c1e0db5c2a14a3
+/install-the-optional-packages/tell-whether-one-is-installed:
+  en: 0d7d8cff60e42fff
+  zh: 07ace5cf1df2a378
+/install-the-optional-packages/install-one-explicitly:
+  en: 9e33dfb4229e2214
+  zh: 792024dfa642ae94
+/install-the-optional-packages/why-computer-use-needs-a-display:
+  en: f415c31667efd3c1
+  zh: 490b75a8401667e9
+/install-the-optional-packages/continue:
+  en: 244d486e4c69cb78
+  zh: 42cca1b9fa270c70

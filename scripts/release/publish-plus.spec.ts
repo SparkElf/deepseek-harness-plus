@@ -1,0 +1,87 @@
+/** Plus distribution publish wrapper: peer-range expansion and the packed-tarball workspace gate. */
+
+// @ts-expect-error The publisher is runtime JavaScript without declaration artifacts.
+import { rewrite, verifyPackedTarball } from './publish-plus.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it, onTestFinished } from 'vitest'
+
+const root = fileURLToPath(new URL('../..', import.meta.url))
+
+function scratch(): string {
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-publish-plus-spec-'))
+  onTestFinished(() => { rmSync(directory, { recursive: true, force: true }) })
+  return directory
+}
+
+/** The payload files the packed-tarball gate requires, with parseable lib stubs. */
+const PAYLOAD_FILES = [
+  'cordis.patch.yml',
+  'README.md',
+  'README.zh.md',
+  'README.i18n.yaml',
+  'lib/bin.js',
+  'lib/index.js',
+  'lib/apply.js',
+  'lib/types/index.d.ts',
+  'lib/types/apply.d.ts',
+]
+
+function packedFixture(peerRange: string): { tarball: string; staging: string } {
+  const staging = scratch()
+  const packageDir = join(staging, 'fixture', 'package')
+  mkdirSync(packageDir, { recursive: true })
+  const manifest = {
+    name: '@sparkelf/dsh-plus-fixture',
+    version: '0.0.0',
+    peerDependencies: { '@deepseek-ai/cordis': peerRange },
+  }
+  writeFileSync(join(packageDir, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
+  for (const rel of PAYLOAD_FILES) {
+    const path = join(packageDir, rel)
+    mkdirSync(join(path, '..'), { recursive: true })
+    writeFileSync(path, rel.endsWith('.js') ? 'void 0\n' : '# fixture\n')
+  }
+  const tarball = join(staging, 'fixture.tgz')
+  execFileSync('tar', ['-czf', tarball, '-C', join(staging, 'fixture'), 'package'])
+  return { tarball, staging }
+}
+
+describe('publish-plus workspace expansion', () => {
+  it('expands a peerDependencies workspace:~ range to the vendored cordis version', () => {
+    const vendored = JSON.parse(readFileSync(join(root, 'vendor/cordis/package.json'), 'utf8')) as { version: string }
+    const map: Record<string, string> = { '@deepseek-ai/cordis': 'workspace:~' }
+    rewrite(map)
+    expect(map['@deepseek-ai/cordis']).toBe(`~${vendored.version}`)
+  })
+
+  it('expands a dependencies workspace:* range to the linked member version', () => {
+    const linked = JSON.parse(
+      readFileSync(join(root, 'node_modules/@deepseek-ai/dsh-computer-use/package.json'), 'utf8'),
+    ) as { version: string }
+    const map: Record<string, string> = { '@deepseek-ai/dsh-computer-use': 'workspace:*' }
+    rewrite(map)
+    expect(map['@deepseek-ai/dsh-computer-use']).toBe(linked.version)
+  })
+
+  it('leaves concrete ranges untouched', () => {
+    const map: Record<string, string> = { semver: '>=7.7.3', yaml: '>=2.9.0' }
+    rewrite(map)
+    expect(map).toEqual({ semver: '>=7.7.3', yaml: '>=2.9.0' })
+  })
+})
+
+describe('publish-plus packed tarball gate', () => {
+  it('rejects a packed peerDependencies range still on the workspace protocol', () => {
+    const { tarball, staging } = packedFixture('workspace:~')
+    expect(() => { verifyPackedTarball(tarball, staging) }).toThrow(/unexpanded workspace range in packed peerDependencies/u)
+  })
+
+  it('accepts the same payload once the peer range is expanded', () => {
+    const { tarball, staging } = packedFixture('>=4.0.1')
+    expect(() => { verifyPackedTarball(tarball, staging) }).not.toThrow()
+  })
+})

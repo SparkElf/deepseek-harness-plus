@@ -1,0 +1,10 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/README.md
+/downstream-monorepo-scaffold:
+  en: 6ed3fcb41146d30e
+  zh: 730c5942b598e9c9
+/downstream-monorepo-scaffold/host-release-build-vs-dataops-workspace-profile:
+  en: 228bad074dcf8645
+  zh: e7f5bec6cfecc0be

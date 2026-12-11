@@ -1,0 +1,39 @@
+diff --git a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts
+index cccbfc159e..f10603b398 100644
+--- a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts
++++ b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts
+@@ -1,7 +1,20 @@
+ /** Deterministic browser geometry and media primitives for real FF mounts in jsdom. */
+ import { vi } from 'vitest'
++import type { Mock } from 'vitest'
+ /** Install deterministic layout and media primitives for a real video mount. */
+-export function mountEnvironment() {
++export function mountEnvironment(): {
++  drawImage: Mock<(...args: never[]) => void>
++  putImageData: Mock<(...args: never[]) => void>
++  writer: {
++    abort: Mock<() => Promise<void>>
++    write: Mock<() => Promise<void>>
++    close: Mock<() => Promise<void>>
++    releaseLock: Mock<() => void>
++  }
++  restore: () => void
++  flush: () => Promise<void>
++  resize: () => void
++} {
+   vi.spyOn(console, 'debug').mockImplementation(() => {})
+   const rafs = new Map<number, FrameRequestCallback>(), resizes = new Set<ResizeObserverCallback>()
+   let sequence = 0
+diff --git a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx
+index 695cb7485b..8d4b26b3db 100644
+--- a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx
++++ b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx
+@@ -48,7 +48,7 @@ export function officeViewFixture(kind: 'text' | 'spreadsheet' | 'presentation'
+   const submit = (request: OfficePaintRequest, channel = rx) => {
+     wire.receive({
+       frame: fakeVideoFrame(),
+-      release: vi.fn(), metadata: {
++      release: vi.fn<() => void>(), metadata: {
+         rx: channel, connectionId: wire.connection(channel), generation: request.frame.generation, requestId: 'kit-only', frameId: 1,
+         revision: 0, width: request.pixelWidth, height: request.pixelHeight },
+     })

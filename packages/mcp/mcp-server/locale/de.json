@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP-Server",
+    "description": "Stellt einen agentbezogenen MCP-Server bereit, der Workspace-Tools über den einheitlichen MCP-Eingang der Plattform für externe AI-Clients veröffentlicht."
+  }
+}

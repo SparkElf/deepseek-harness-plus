@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-multi-agent-build-test-governance.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-multi-agent-build-test-governance.md
+/agent-note-multi-agent-build-test-and-verification-governance:
+  en: 7c70912da0587864
+  zh: 70f0715d0cc9a0a1
+/agent-note-multi-agent-build-test-and-verification-governance/problem:
+  en: 9f530ec9af131f6a
+  zh: 2f3a72372d2f9185
+/agent-note-multi-agent-build-test-and-verification-governance/decision:
+  en: 61feecb3e665f362
+  zh: 0ee5bb3e1153e99f
+/agent-note-multi-agent-build-test-and-verification-governance/alternatives-considered:
+  en: 8ea6d369e06b1980
+  zh: 74d2555a4b3e6cd9
+/agent-note-multi-agent-build-test-and-verification-governance/consequences:
+  en: 235647d6d0616e4f
+  zh: 5daf4d1d7e35820e

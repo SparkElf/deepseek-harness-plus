@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for 2026-11-23-base-upgrade-precedes-plugin-repair.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-11-23-base-upgrade-precedes-plugin-repair.md
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set:
+  en: 37da8715bae79c0c
+  zh: e904989acf767ea5
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/problem:
+  en: a8deb078d02aa4a9
+  zh: 0301c78fbf75045f
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal:
+  en: f61085d59223d50c
+  zh: 3e17b661b8c33842
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-0-freeze-and-record-the-baseline:
+  en: 584705929629ed6f
+  zh: 6029c7184dbcd349
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-1-bare-base-then-remove-what-cannot-mount:
+  en: 08a743dd87627d6a
+  zh: ed95964a6f78c259
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-2-repair-incompatible-plugins-one-at-a-time:
+  en: 1e2cd55d47b64c2f
+  zh: 0e5f52242a7272bd
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-3-retire-before-optimizing:
+  en: a2070acfc674d1f9
+  zh: 366745f403603fba
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-4-publish-the-repaired-set-then-assemble-the-editions:
+  en: 9198f7d7c5356708
+  zh: 31ed240a6d0241f8
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-5-install-plus-on-a-bare-base:
+  en: bbe04a2cb591e0a2
+  zh: c46d366ad93c4f41
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/proposal/phase-6-update-the-workspace-container:
+  en: 2ef32c6b09f1d185
+  zh: 015f2c72d6ad3e90
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/alternatives-considered:
+  en: 663d1d0e300fe3d8
+  zh: 9a4df05f2ebdedb2
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/acceptance-criteria:
+  en: 7b3f7b87aa3e9e65
+  zh: 48bd332e35757f43
+/agent-note-a-base-upgrade-lands-before-plugin-repair-and-plus-releases-from-the-repaired-set/risks:
+  en: 178ef209cc4b1513
+  zh: 50522d2485b6e566

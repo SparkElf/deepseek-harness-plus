@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="7 3 22 29" fill="none">
+  <defs><linearGradient id="dshbaseupgrade-body" x1="18" y1="4" x2="18" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="100%" stop-color="#0284C7"/></linearGradient><linearGradient id="dshbaseupgrade-flame" x1="18" y1="26" x2="18" y2="33" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFC24D"/><stop offset="100%" stop-color="#FF7A00"/></linearGradient></defs>
+  <path d="M18 3c5 4 7.5 9.5 7.5 15.5L21 24h-6l-4.5-5.5C10.5 12.5 13 7 18 3Z" fill="url(#dshbaseupgrade-body)"/><circle cx="18" cy="14" r="3" fill="#F8FAFC" opacity="0.92"/><path d="M11 19l-4 5 5-1M25 19l4 5-5-1" fill="url(#dshbaseupgrade-body)"/><path d="M15.5 25h5l-2.5 7Z" fill="url(#dshbaseupgrade-flame)"/>
+</svg>

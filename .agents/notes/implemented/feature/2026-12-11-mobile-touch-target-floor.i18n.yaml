@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-mobile-touch-target-floor.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-mobile-touch-target-floor.md
+/agent-note-mobile-44px-touch-target-floor-rides-one-shared-token:
+  en: d9d768b8fb3efb1e
+  zh: d6a0832d396b42af
+/agent-note-mobile-44px-touch-target-floor-rides-one-shared-token/problem:
+  en: f26f25fa02a3768f
+  zh: 9883ccb350c72199
+/agent-note-mobile-44px-touch-target-floor-rides-one-shared-token/decision:
+  en: 2b08a6a0948e56b1
+  zh: a8d53bfa5764c8a6
+/agent-note-mobile-44px-touch-target-floor-rides-one-shared-token/alternatives-considered:
+  en: d2f37c2b6d0f28ca
+  zh: 334a808a5b7c5653
+/agent-note-mobile-44px-touch-target-floor-rides-one-shared-token/consequences:
+  en: 83b592ba816b1695
+  zh: 16185b82b7b307db
+/agent-note-mobile-44px-touch-target-floor-rides-one-shared-token/verification:
+  en: 925e76abfe98a133
+  zh: 1b0b13f138ec5778

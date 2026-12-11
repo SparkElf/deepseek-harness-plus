@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-genui/scripts/map-acceptance/README.md
+/real-map-acceptance-in-existing-ci:
+  en: 28fcf375cceea9fe
+  zh: 556b41e7b06d8de2
+/real-map-acceptance-in-existing-ci/browser-constraints:
+  en: 7cee2afd02e6bbd2
+  zh: b3e3085b9b9687d9
+/real-map-acceptance-in-existing-ci/what-a-successful-ci-run-establishes:
+  en: a4be35cc7d0a4839
+  zh: 852d4f36cf02dbb8
+/real-map-acceptance-in-existing-ci/evidence-and-limits:
+  en: b17731b71b461684
+  zh: fa433bcbc4abaf43

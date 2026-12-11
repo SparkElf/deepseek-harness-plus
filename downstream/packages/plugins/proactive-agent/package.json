@@ -1,0 +1,66 @@
+{
+  "name": "@sparkelf/dsh-proactive-agent",
+  "version": "0.1.12",
+  "icon": "./icon.svg",
+  "description": "Personal proactive agent for DeepSeek Harness: one resident heartbeat session driven by proactive: schedules, a filesystem-as-state proactive-agent/ directory (proposals/reports/summary/inbox, zero new tables), input-face gating, idle-planner read-only workers, return-briefing aggregation, and auto-resume-shaped delivery to the super-assistant session.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "skills/proactive-agent/SKILL.md",
+    "skills/proactive-agent/references/**/*.md",
+    "icon.svg",
+    "README.md"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
+    "test": "vitest run",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/schemastery": "workspace:~",
+    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-home-paths": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/schemastery": "workspace:~",
+    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-home-paths": "workspace:*",
+    "tsdown": "^0.22.2"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/proactive-agent"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "SparkElf"
+}

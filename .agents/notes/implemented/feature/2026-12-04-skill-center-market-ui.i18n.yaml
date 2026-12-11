@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-skill-center-market-ui.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-04-skill-center-market-ui.md
+/agent-note-skill-center-reads-as-a-category-tiled-market:
+  en: da893d913bd864e3
+  zh: f6b6e5171b122557
+/agent-note-skill-center-reads-as-a-category-tiled-market/problem:
+  en: be87e95f7cc1df02
+  zh: 3dfb5949ad333d01
+/agent-note-skill-center-reads-as-a-category-tiled-market/decision:
+  en: 90c95c2b09388009
+  zh: 222307f3908ecc9e
+/agent-note-skill-center-reads-as-a-category-tiled-market/alternatives-considered:
+  en: 305550e4a202bba5
+  zh: db8ceab3a938a495
+/agent-note-skill-center-reads-as-a-category-tiled-market/consequences:
+  en: 0d08c84aa2fdb78f
+  zh: 3dddfcbaf138ed83

@@ -1,0 +1,168 @@
+diff --git a/packages/client/ui-agent-preset/README.i18n.yaml b/packages/client/ui-agent-preset/README.i18n.yaml
+index 709242e57c..eab14c9ea6 100644
+--- a/packages/client/ui-agent-preset/README.i18n.yaml
++++ b/packages/client/ui-agent-preset/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: f112d6ad327249f0
+   zh: 7625fca0c15a3843
+ /deepseek-ai-dsh-client-ui-agent-preset/understand-the-implementation:
+-  en: 0373c5425a952881
+-  zh: 609c5829283f515d
++  en: 089da1df6d945bc2
++  zh: 71d843bc414c1254
+ /deepseek-ai-dsh-client-ui-agent-preset/further-exploration:
+   en: bbae8d79844bc481
+   zh: 4302107fd1f460e6
+diff --git a/packages/client/ui-agent-preset/README.md b/packages/client/ui-agent-preset/README.md
+index 45f970c69b..79c4aef657 100644
+--- a/packages/client/ui-agent-preset/README.md
++++ b/packages/client/ui-agent-preset/README.md
+@@ -51,6 +51,8 @@ Parallel preset descriptions start at the same distance below their headings. Sh
+ 
+ `agentPresets/list` supplies the roster and marks the current default, and `agentPresets/read` one declaration's YAML for the viewer; default changes write the `agent-preset-registry` settings namespace. The picker, blank-session synchronization and read-only session label use recorded preset identities. Connection resets and settings updates refresh the roster.
+ 
++The hero chip declares the `agentPreset.seat.item.avatar` child slot (list, root, inline; owner `{ presetId }`) and renders it left of each menu entry's name/description column. An occupant marks the entries it owns — bot-agent draws a bot avatar for its presets — and an unowned entry renders no avatar box, keeping the text-only row. The roster itself carries no avatar metadata.
++
+ `CreatePluginMenuItem` contributes to `plugins.add.actions` using the shared roster store. Its selection calls the owner's `onDismiss()` before the same `startCreatorDraft` callback exposed to Settings as `creatorDraft`. That callback stages `cordis` through `AgentPresetSeatController`, except when the main blank Session lists a different preset (navigation then opens another blank and leaves that one unchanged), and opens the task through `uiWorkspace.startSession` with explicit draft preservation and `agentPreset: 'cordis'`, so the Host composes the reused blank or new Session under Creator; without a target Workspace, the staged choice applies when a Session binding becomes available. The choice is consumed once applied. Both Coding Tools states use the same picker and selection store, and `AgentPresetSeat` renders refusals through the shared `Toast` component.
+ 
+ `AgentPresetSeatController.select()` and `apply()` return the attempt's outcome: `applied` when the Host commits the staged preset, `staged` while no Session is current, `unchanged` when busy, without a stage, for a started or already matching Session, or when the Host settles on another preset, and `refused` with the bare Host reason. The chip's injected `select` reports `agent_preset_switch` from that outcome and returns only the refusal reason.
+diff --git a/packages/client/ui-agent-preset/README.zh.md b/packages/client/ui-agent-preset/README.zh.md
+index 4ed8583157..c3119b4dd3 100644
+--- a/packages/client/ui-agent-preset/README.zh.md
++++ b/packages/client/ui-agent-preset/README.zh.md
+@@ -51,6 +51,8 @@ kind: "package-reference"
+ 
+ `agentPresets/list` 提供列表并标记当前默认值，`agentPresets/read` 为查看器提供一条声明的 YAML；默认值的修改写入 `agent-preset-registry` settings 命名空间。选择器、空白会话同步和只读会话标签使用记录的 preset 标识。连接重置和设置更新会刷新列表。
+ 
++hero chip 声明 `agentPreset.seat.item.avatar` child slot（list、root、inline；owner `{ presetId }`），在每个菜单条目名称/描述列左侧渲染。占据者标记它拥有的条目——bot-agent 为其 preset 绘制 bot 头像——未拥有的条目不渲染头像盒，保持纯文本行。roster 本身不携带头像元数据。
++
+ `CreatePluginMenuItem` 使用共享的预设列表 store，向 `plugins.add.actions` 贡献菜单项。选择时先调用页面传入的 `onDismiss()`，再调用与设置页 `creatorDraft` 相同的 `startCreatorDraft` 回调。该回调通过 `AgentPresetSeatController` 暂存 `cordis`（主区空白 Session 列出其他 preset 时不暂存，因为导航会打开另一个空白 Session，原空白 Session 保持不变），再通过显式保留草稿并传入 `agentPreset: 'cordis'` 的 `uiWorkspace.startSession` 调用打开任务，由 Host 以创造模式组合被复用的空白 Session 或新 Session；没有目标工作区时，暂存选择在 Session 绑定可用时应用。暂存选择应用后即清除。代码工作工具开启或关闭时均使用同一个选择器和选择 store，`AgentPresetSeat` 通过共享的 `Toast` 组件显示拒绝原因。
+ 
+ `AgentPresetSeatController.select()` 与 `apply()` 返回本次尝试的结果：Host 提交暂存 preset 时为 `applied`；没有当前 Session 时为 `staged`；忙碌、没有暂存选择、Session 已开始或已使用该 preset，或 Host 最终落在其他 preset 时为 `unchanged`；Host 拒绝时为携带原始原因的 `refused`。选择器注入的 `select` 根据该结果报告 `agent_preset_switch`，并且只返回拒绝原因。
+diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.module.css b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.module.css
+index 2de883fe7e..9bff9e54b1 100644
+--- a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.module.css
++++ b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.module.css
+@@ -122,12 +122,21 @@
+ }
+ 
+ /* Menu rows carry the name over its description: the id alone never said what
+-   a preset does, which is why the metadata exists. */
++   a preset does, which is why the metadata exists. The avatar seat sits left
++   of the text column; an unowned entry renders no avatar box, so the row keeps
++   its text-only look. */
+ .item {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  max-width: 280px;
++}
++
++.itemText {
+   display: flex;
+   flex-direction: column;
+   gap: 2px;
+-  max-width: 280px;
++  min-width: 0;
+ }
+ 
+ .itemName {
+diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
+index e5243b6146..61000dc1ad 100644
+--- a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
++++ b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
+@@ -14,7 +14,7 @@
+ 
+ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+ import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
+-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import {
+   IconAgentPresetOutlineRegular, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, Toast,
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
+@@ -45,6 +45,12 @@ export interface AgentPresetSeatInjected {
+   introduced: () => void
+ }
+ 
++/** Owner data one menu-item avatar occurrence renders for. */
++export interface AgentPresetItemAvatarOwnerProps {
++  /** Preset id of the menu entry; occupants address their own data by it. */
++  readonly presetId: string
++}
++
+ /* Introduce timeline: the icon eases in first (the CSS animation shares this
+    duration); the name's characters start fading up the moment it lands, each
+    taking the fade duration to settle. The cue clears after the last one. The
+@@ -74,6 +80,7 @@ export type AgentPresetSeatProps =
+   PropsRuntime<'conversation.hero.agentPreset'>
+   & PropsLocale<'settings.agentPreset'>
+   & InjectFace<AgentPresetSeatInjected>
++  & PropsRenderSlots<'agentPreset.seat.item.avatar'>
+ 
+ /** The toast of one refused selection, acknowledging it once it has been shown. */
+ function RefusalToast({ error, t, dismiss }: {
+@@ -103,7 +110,8 @@ function RefusalToast({ error, t, dismiss }: {
+  * @returns The chip and any pending selection refusal, or null outside the main view.
+  */
+ export function AgentPresetSeat({
+-  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced, useAgentPresetSeat, useDeveloperTools, useMediaQuery, t,
++  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced,
++  useAgentPresetSeat, useDeveloperTools, useMediaQuery, t, renderSlot,
+ }: AgentPresetSeatProps) {
+   const developerTools = useDeveloperTools(value => value)
+   const state = useAgentPresetSeat(snapshot => snapshot)
+@@ -201,10 +209,15 @@ export function AgentPresetSeat({
+             id: option.id,
+             // Name and description together: the id alone never says what a
+             // preset does, which is why the roster carries display copy.
++            // The avatar seat lets an occupant mark the entries it owns (a bot
++            // preset draws its bot avatar); an unowned entry renders nothing.
+             label: (
+               <span className={css.item}>
+-                <span className={css.itemName}>{text.name}</span>
+-                <span className={css.itemDesc}>{text.description ?? t('noDescription')}</span>
++                {renderSlot('agentPreset.seat.item.avatar', { presetId: option.id })}
++                <span className={css.itemText}>
++                  <span className={css.itemName}>{text.name}</span>
++                  <span className={css.itemDesc}>{text.description ?? t('noDescription')}</span>
++                </span>
+               </span>
+             ),
+           }
+diff --git a/packages/client/ui-agent-preset/src/client/index.ts b/packages/client/ui-agent-preset/src/client/index.ts
+index 2092eb0890..53b64726a9 100644
+--- a/packages/client/ui-agent-preset/src/client/index.ts
++++ b/packages/client/ui-agent-preset/src/client/index.ts
+@@ -38,6 +38,7 @@ import { CreatePluginMenuItem } from './CreatePluginMenuItem.tsx'
+ import type { AgentPresetLabelInjected } from './AgentPresetLabel.tsx'
+ import { AgentPresetSeat } from './AgentPresetSeat.tsx'
+ import type { AgentPresetSeatInjected } from './AgentPresetSeat.tsx'
++import type { AgentPresetItemAvatarOwnerProps } from './AgentPresetSeat.tsx'
+ import { AgentPresetSection } from './AgentPresetSection.tsx'
+ import type { AgentPresetSectionInjected } from './AgentPresetSection.tsx'
+ import { AgentPresetSeatController, type AgentPresetStage } from './seat-store.ts'
+@@ -51,6 +52,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+     /** Agent-preset surface copy. */
+     'settings.agentPreset': AgentPresetSettingsKey
+   }
++  interface SlotMap {
++    /**
++     * Avatar left of one hero-menu preset entry's name. Occupants address their
++     * own data by preset id and render nothing for presets they do not own;
++     * rendering binds no session.
++     */
++    'agentPreset.seat.item.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: AgentPresetItemAvatarOwnerProps }
++  }
+ }
+ 
+ export type { AgentPresetLabelInjected, AgentPresetLabelProps } from './AgentPresetLabel.tsx'
+@@ -226,6 +235,9 @@ export function apply(ctx: ClientContext): void {
+       const chip = scope.slots.register({
+         name: 'conversation.hero.agentPreset',
+         locale: 'settings.agentPreset',
++        children: {
++          'agentPreset.seat.item.avatar': { kind: 'list', scope: 'root', inline: true },
++        },
+         inject: seatInjected,
+       }, AgentPresetSeat)
+       const label = scope.slots.register({

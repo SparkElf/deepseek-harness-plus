@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-workspace-image-pin-batch-and-reference-patch-reanchor.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-workspace-image-pin-batch-and-reference-patch-reanchor.md
+/agent-note-workspace-image-pin-batch-and-file-reference-symlink-patch-re-anchor:
+  en: 976136fbad996dca
+  zh: 4b2fcc8ec8f4948c
+/agent-note-workspace-image-pin-batch-and-file-reference-symlink-patch-re-anchor/problem:
+  en: e54262b3f3be2439
+  zh: 9f87e69f0fe475f3
+/agent-note-workspace-image-pin-batch-and-file-reference-symlink-patch-re-anchor/decision:
+  en: bcf6bcf70ae380d1
+  zh: 417651d69a1a668c
+/agent-note-workspace-image-pin-batch-and-file-reference-symlink-patch-re-anchor/alternatives-considered:
+  en: f9b6a962cbb32448
+  zh: 184a62df49898672
+/agent-note-workspace-image-pin-batch-and-file-reference-symlink-patch-re-anchor/consequences:
+  en: 8d2c56d2e6e80c6f
+  zh: 9741a97d48fc40f4
+/agent-note-workspace-image-pin-batch-and-file-reference-symlink-patch-re-anchor/testing:
+  en: 995ed5262e63ffea
+  zh: 16bb975a91b80381

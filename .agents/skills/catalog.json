@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "repository": "SparkElf/deepseek-harness-plus",
+  "source": ".agents/skills",
+  "skillCount": 30,
+  "skills": [
+    {
+      "name": "architecture-planning",
+      "description": "技术方案、设计模式优化、模块边界、任务拆解。工作流第二阶段。",
+      "path": ".agents/skills/architecture-planning/SKILL.md"
+    },
+    {
+      "name": "chroma-key-cutout",
+      "description": "Use when the user asks to remove green-screen or chroma-key backgrounds from local raster images, create transparent PNG cutouts, validate alpha edges, or batch-repeat the same keying workflow for UI/game/art assets.",
+      "path": ".agents/skills/chroma-key-cutout/SKILL.md"
+    },
+    {
+      "name": "code-review",
+      "description": "边审边修，复评通过后进入测试。工作流第四阶段。",
+      "path": ".agents/skills/code-review/SKILL.md"
+    },
+    {
+      "name": "dataops-workspace-image-customization",
+      "description": "改 DataOps 工作区镜像（dataops/infra/docker-workspace/）或工作区里的 DSH 插件时使用：隐藏弹窗、关闭 onboarding、改插件配置、换 standalone 版本、调 profile 内容、排查「插件路由 404 / 设置面板消失 / 重新连接中 / HTML 预览打不开」。讲清「该改哪一层」（profile 配置 / overlay patch / 官方 Config / 重打包）、重启 DSH 的正规命令（`dataops-dsh-service`，不是 kill）、宿主与 companion 各有一个 3080 的判据、插件 apply() 的注册顺序契约、volatile 配置是引用、npm 补丁为什么装了却不生效（`dsh-plus apply` 与 `patchedDependencies`）、插件功能为什么跟着发行版 pin 走（以及版本号被复用的坑），以及一整类静默失效的坑（peer 不满足、发布年龄窗口、carry 顺序、`- id:` 不能创建行、在运行中的 profile 上 install）。另含「工作区 = 3080 减三类插件」的成员关系判据。要改 DSH 在工作区里的任何默认行为前，先读这个。",
+      "path": ".agents/skills/dataops-workspace-image-customization/SKILL.md"
+    },
+    {
+      "name": "design-taste-frontend",
+      "description": "Anti-slop frontend skill for landing pages, portfolios, and redesigns. The agent reads the brief, infers the right design direction, and ships interfaces that do not look templated. Real design systems when applicable, audit-first on redesigns, strict pre-flight check.",
+      "path": ".agents/skills/design-taste-frontend/SKILL.md"
+    },
+    {
+      "name": "dsh-archive-agent-notes",
+      "description": "Use when adding, auditing, pruning, archiving, restoring, or reviewing Agent Notes in deepseek-harness; checks every new note for superseded active records, classifies implemented notes by future decision value, deletes rejected notes that no longer prevent a tempting fallacy, and applies the frozen archived/{kind} triplet and manifest rules.",
+      "path": ".agents/skills/dsh-archive-agent-notes/SKILL.md"
+    },
+    {
+      "name": "dsh-base-upgrade",
+      "description": "Use when moving the deployment or a profile onto a new official DSH base version, deciding which plugins are incompatible, repairing them, retiring patches or plugins the new base makes unnecessary, assembling the personal and team editions, publishing a new Plus release, and updating the workspace container. This is the base-first order; do not start from the mirror promotion path.",
+      "path": ".agents/skills/dsh-base-upgrade/SKILL.md"
+    },
+    {
+      "name": "dsh-ci-test-reliability",
+      "description": "Design, review, and diagnose DeepSeek Harness tests and fixtures that can fail nondeterministically under CI concurrency, shared host resources, clocks, process-global state, subprocesses, network listeners, or asynchronous teardown. Use when adding or changing tests with those risks, investigating flaky CI, or reviewing test isolation; use dsh-pre-push-checks separately to select outgoing commands.",
+      "path": ".agents/skills/dsh-ci-test-reliability/SKILL.md"
+    },
+    {
+      "name": "dsh-code-review",
+      "description": "Use when reviewing a pull request in the deepseek-harness repo — orients the reviewer to this codebase's standards (AGENTS.md conventions, defensive patterns, ADRs, quality gates) and the review-specific checks that code alone can't show",
+      "path": ".agents/skills/dsh-code-review/SKILL.md"
+    },
+    {
+      "name": "dsh-doc",
+      "description": "Create, restructure, review, audit, or migrate DeepSeek Harness Markdown documentation, package READMEs, and the documentation website using audience-first hierarchy, kind-mapped YAML metadata, bilingual line alignment, summary/contents navigation, progressive user-to-developer detail, executed-operation fact-checking, and repository validation. Use for new or revised DSH docs, docs-tree organization, documentation-quality audits and budgets, website page publishing, and bilingual documentation structure changes.",
+      "path": ".agents/skills/dsh-doc/SKILL.md"
+    },
+    {
+      "name": "dsh-find-simplifications",
+      "description": "Use when working in the deepseek-harness repo to find non-obvious simplification candidates, remove redundant comments or implementation-heavy documentation, write proposed Agent Notes or inline TODO/FIXME/XXX notes, audit or coalesce superseded Agent Notes, or fold worthwhile simplification ideas from another PR; especially for dead, duplicated, speculative, over-built, added-then-removed, or hand-rolled-where-a-dependency-exists surfaces.",
+      "path": ".agents/skills/dsh-find-simplifications/SKILL.md"
+    },
+    {
+      "name": "dsh-merging-stacked-prs",
+      "description": "Use when landing a stack of dependent GitHub PRs (A ← B ← C, where each bases on the one below) onto master, merging a PR whose base is another open PR's branch, or whenever a request mentions \"stacked PRs\", \"PR stack\", \"dependent PRs\", or merging several related PRs in sequence. Requires every same-repository dependency chain to use GitHub's official stacked-PR feature before landing so GitHub owns stack-wide rules, CI, ordering, retargeting, and merge state.",
+      "path": ".agents/skills/dsh-merging-stacked-prs/SKILL.md"
+    },
+    {
+      "name": "dsh-plugin-ownership-and-distribution",
+      "description": "Use before adding, moving, publishing, curating, default-mounting, or repairing a DSH capability — including a defect inside a capability another plugin owns — to decide plugin ownership, npm distribution, repository placement, and profile composition independently.",
+      "path": ".agents/skills/dsh-plugin-ownership-and-distribution/SKILL.md"
+    },
+    {
+      "name": "dsh-pre-push-checks",
+      "description": "Use before pushing, force-pushing, marking ready for review, or claiming checks pass on a deepseek-harness branch, and immediately after gh stack sync publishes rewritten branches, to select the smallest tests and checks that cover the outgoing or just-published diff without reflexively running the full repository suite.",
+      "path": ".agents/skills/dsh-pre-push-checks/SKILL.md"
+    },
+    {
+      "name": "dsh-promote-deployment",
+      "description": "Use when promoting the running DSH deployment to a new release, building or switching a release mirror, restarting the supervisor that serves it, or diagnosing a deployment that reports a new version while serving old behavior. Covers the mirror build, the profile guard's acceptance step, and the runtime package versions that prove a promotion actually happened.",
+      "path": ".agents/skills/dsh-promote-deployment/SKILL.md"
+    },
+    {
+      "name": "dsh-prose-standard",
+      "description": "Use when writing, reviewing, restoring, trimming, or auditing prose in the deepseek-harness repo, including deciding where documentation or comments are required across Markdown, JSDoc, code and test comments, prompts, descriptions, diagnostics, and CLI or UI strings.",
+      "path": ".agents/skills/dsh-prose-standard/SKILL.md"
+    },
+    {
+      "name": "dsh-repo-release-pr",
+      "description": "在 SparkElf/deepseek-harness-plus（自有仓库）里发布 npm、开 PR、合并到 master 时使用。讲清 master 的服务端保护规则、加权批准（weighted approval）机制、为什么 PR 作者不能自己批准、以及 release:ship 的完整步骤顺序。排查「push 被拒」「PR 卡在 REVIEW_REQUIRED」「不知道谁来批准」时优先读它。",
+      "path": ".agents/skills/dsh-repo-release-pr/SKILL.md"
+    },
+    {
+      "name": "dsh-skill-discovery-links",
+      "description": "DSH 技能中心的技能不显示、想让某个目录（如代码仓库自带的 .agents/skills）的技能被自动发现、或要新增/迁移技能目录时使用。讲清技能中心的 6 类扫描根、为什么仓库自带的技能默认看不见、为什么不该用 customSkillDirs 改 profile、以及幂等同步脚本的用法。",
+      "path": ".agents/skills/dsh-skill-discovery-links/SKILL.md"
+    },
+    {
+      "name": "dsh-speed-up-perf",
+      "description": "Use when investigating or optimizing DeepSeek Harness performance, designing realistic synthetic benchmarks or CI performance gates, profiling long Sessions or Web responsiveness, or turning performance PR evidence into measured behavior-preserving fixes.",
+      "path": ".agents/skills/dsh-speed-up-perf/SKILL.md"
+    },
+    {
+      "name": "dsh-supervisor-restart",
+      "description": "重启 DSH/Plus 的 Web 服务（3080）或在部署里改配置、换插件、动环境变量时使用。讲清 supervisor 重启与 systemctl restart 的本质区别、何时才必须重建单元、$DSH_HOME/.env 的原生加载机制、以及会话内重启如何不当场杀死自己。排查「重启后连不上」「改了配置不生效」「端口被占」时优先读它。",
+      "path": ".agents/skills/dsh-supervisor-restart/SKILL.md"
+    },
+    {
+      "name": "dsh-translate-docs",
+      "description": "Manually run the extended DeepSeek Harness bilingual-document workflow, including generated briefings, delegated prose translation, whole-document translation, and scoped pairing verification.",
+      "path": ".agents/skills/dsh-translate-docs/SKILL.md"
+    },
+    {
+      "name": "dsh-trim-cot-leakage",
+      "description": "Use when auditing or fixing prose that reads like a leaked reasoning transcript — dead design-session citations such as (decision N), audit item codes, or §N of uncommitted drafts; change narration such as \"used to\", \"no longer\", \"this cut\"; stack or review vantage (\"a later PR in this stack\", \"rejected in review\"); reviewer-addressed justifications; control-flow narration; or hedged planning residue in comments, JSDoc, docs, or Agent Notes.",
+      "path": ".agents/skills/dsh-trim-cot-leakage/SKILL.md"
+    },
+    {
+      "name": "implementation",
+      "description": "按技术方案与任务清单编码。工作流第三阶段。",
+      "path": ".agents/skills/implementation/SKILL.md"
+    },
+    {
+      "name": "office-monthly-progress-report",
+      "description": "把零散素材（git 提交、周报表、工单、口述、聊天记录）转写成中文项目进度月报 DOCX 时使用。模板可选：给了就对齐模板版式与计划段写法，没给就用内置版式并从零起草，缺的信息直接问用户。产出一份合文风、合口径、合排版的仿宋公文体月报。要写或改月度进度报告前先读这个。",
+      "path": ".agents/skills/office-monthly-progress-report/SKILL.md"
+    },
+    {
+      "name": "online-course-automation",
+      "description": "Use when asked to complete an online course platform (刷课/挂课/刷学时) — driving a logged-in browser to play video lessons and pass document lessons to completion, especially 智学云/知识中心 (kc.zhixueyun.com), 网上大学, or any platform showing \"需学 N 秒/分钟\". Covers the real completion rules, the 1.5x speed ceiling, the abnormal-learning warning, and how to discover an unfamiliar platform's progress API.",
+      "path": ".agents/skills/online-course-automation/SKILL.md"
+    },
+    {
+      "name": "online-exam-automation",
+      "description": "Use when asked to take or complete an online exam in a logged-in browser — 在线考试/答题/结业考试/资格考试, 尤其是限次数的考试（如\"仅限10次机会\"）。Covers reading the paper, the limited-attempt risk model, how to probe which click mechanism actually works on an unfamiliar exam page, the four structural traps (all-questions-on-one-page, unknown click target, synthetic events ignored, sequence≠display order), and verified fill/verify/submit scripts.",
+      "path": ".agents/skills/online-exam-automation/SKILL.md"
+    },
+    {
+      "name": "product-design",
+      "description": "需求澄清、交互定义、验收标准。工作流第一阶段。",
+      "path": ".agents/skills/product-design/SKILL.md"
+    },
+    {
+      "name": "record-browser-gif",
+      "description": "Record browser or Web UI interaction demos as optimized GIFs using the available browser-control workflow, optional Playwright Videos for higher capture frame rates, and deterministic encoding, then attach the GIF to a pull request with `gh --attach`, falling back to a dedicated assets branch where attach cannot apply. Use when asked to make, record, or generate a GIF that demonstrates a browser workflow, and for every pull request that changes product-user-visible GUI behavior, which MUST include a GIF recorded from the pull request's real server and model flow.",
+      "path": ".agents/skills/record-browser-gif/SKILL.md"
+    },
+    {
+      "name": "test-governance",
+      "description": "治理正常功能开发后的 ego-browser UI 系统测试，以及测试脚本、fixture/SDK、CI 门禁和既有测试清理。系统测试只经 UI 操作完成真实前后端联调；只跑本次 diff 最小测试，本地并发上限 LOCAL_TEST_PARALLELISM_CAP=8。",
+      "path": ".agents/skills/test-governance/SKILL.md"
+    },
+    {
+      "name": "verification",
+      "description": "对照验收标准验证功能、性能、边界、回归。工作流第五阶段。",
+      "path": ".agents/skills/verification/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,763 @@
+diff --git a/apps/web/tests/agent-preset-authoring.overlay.yml b/apps/web/tests/agent-preset-authoring.overlay.yml
+new file mode 100644
+index 0000000000..3791809a7e
+--- /dev/null
++++ b/apps/web/tests/agent-preset-authoring.overlay.yml
+@@ -0,0 +1,13 @@
++# The authoring lane drives the location affordance. A real desktop open
++# would pop a file manager on the machine running the tests and the
++# capability itself is platform-detected (macOS yes, headless Linux CI no),
++# so both native-open owners are pinned headless: `hasDocument` is false everywhere and
++# `openDocument` answers the directory as text — the same branch on every
++# host, and the one whose rendering a golden can hold. A patch replaces the
++# row's complete config, so the shipped routing defaults ride along.
++- id: session-controller
++  config:
++    nativeOpen: false
++- id: settings-controller
++  config:
++    nativeOpen: false
+diff --git a/apps/web/tests/connectors-tab.e2e.ts b/apps/web/tests/connectors-tab.e2e.ts
+index bf88b7a9f5..c070b25427 100644
+--- a/apps/web/tests/connectors-tab.e2e.ts
++++ b/apps/web/tests/connectors-tab.e2e.ts
+@@ -1,6 +1,6 @@
+ /**
+- * The Connectors tab lists the official connectors, opens and switches an installed one, and installs a missing one in
+- * the page's dialog.
++ * The Connectors tab lists the official connectors, opens and switches an installed one, opens a missing one's page
++ * from its row, and installs a missing one in the page's dialog.
+  */
+ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+@@ -26,7 +26,7 @@ const connectorFiles = (name: string, id: string, version: string) => ({
+   'index.js': 'export function apply() {}\n',
+ })
+ 
+-it('lists the official connectors, opens and switches an installed one, and installs a missing one at the running DSH version', async () => {
++it('lists the official connectors, opens and switches an installed one, opens a missing one from its row, and installs a missing one at the running DSH version', async () => {
+   const root = await mkdtemp(join(tmpdir(), 'connectors-tab-web-'))
+   const owned: { scaffold?: WebScaffold; browser?: Browser } = {}
+   onTestFinished(async () => {
+@@ -80,17 +80,35 @@ it('lists the official connectors, opens and switches an installed one, and inst
+   await feishuSwitch(false).click()
+   await feishuSwitch(true).waitFor()
+   expect(await panel.locator(`[data-plugin-detail="${FEISHU}"]`).count()).toBe(0)
+-  // The row opens the page as an Installed card does: a click on its description reaches the name button.
++  // The row opens the connector's own page: a click on its description reaches the name button.
+   const description = (await feishu.getByText('在对话中使用飞书文档、消息及其他已授权的功能。').boundingBox())!
+   const rowBox = (await feishu.boundingBox())!
+   const position = { x: description.x - rowBox.x + description.width / 2, y: description.y - rowBox.y + description.height / 2 }
+   await feishu.click({ position })
++  const feishuDetail = panel.locator('[data-connector-detail="feishu"]')
++  await feishuDetail.waitFor()
++  // The installed connector's page carries its switch and the way to its plugin page, where its account is connected.
++  await feishuDetail.getByRole('switch', { name: '飞书', exact: true }).waitFor()
++  await feishuDetail.getByRole('button', { name: '打开 飞书 的插件页', exact: true }).click()
+   await panel.locator(`[data-plugin-detail="${FEISHU}"]`).waitFor()
+-  await panel.getByRole('button', { name: '返回插件', exact: true }).click()
++  await panel.getByRole('button', { name: '返回', exact: true }).click()
+   await feishu.waitFor()
+ 
+-  // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
++  // A missing connector's row opens its page too: Install is there, and Back returns to the lists.
+   const wecomRow = panel.locator('[data-connector="wecom"]')
++  const wecomDescription = (await wecomRow.getByText('在对话中使用企业微信的文档、日程、会议、待办和消息。').boundingBox())!
++  const wecomBox = (await wecomRow.boundingBox())!
++  await wecomRow.click({ position: {
++    x: wecomDescription.x - wecomBox.x + wecomDescription.width / 2,
++    y: wecomDescription.y - wecomBox.y + wecomDescription.height / 2,
++  } })
++  const wecomDetail = panel.locator('[data-connector-detail="wecom"]')
++  await wecomDetail.waitFor()
++  await wecomDetail.getByRole('button', { name: '安装 企业微信', exact: true }).waitFor()
++  await panel.getByRole('button', { name: '返回', exact: true }).click()
++  await wecomRow.waitFor()
++
++  // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
+   await wecomRow.getByRole('button', { name: '安装 企业微信', exact: true }).click()
+   const dialog = page.getByRole('dialog')
+   const enableNow = dialog.getByRole('button', { name: '立即启用', exact: true })
+diff --git a/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md b/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md
+new file mode 100644
+index 0000000000..dc4045c5cc
+--- /dev/null
++++ b/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md
+@@ -0,0 +1,14 @@
++- dialog "复制预设 · 复制自 极简模式":
++  - heading "复制预设 · 复制自 极简模式" [level=2]
++  - button "关闭":
++    - img
++  - paragraph: 整个预设会在本机复制一份。标识符将成为目录名，事后无法更改；其余内容之后直接在预设自己的文件里编辑。
++  - text: 标识符
++  - textbox "标识符":
++    - /placeholder: my-agent
++  - text: 名称
++  - textbox "名称":
++    - /placeholder: 选择器中显示的名字，缺省用标识符
++  - alert: 请填写标识符。
++  - button "取消"
++  - button "创建" [disabled]
+diff --git a/apps/web/tests/expected/agent-preset-authoring/created.expected.md b/apps/web/tests/expected/agent-preset-authoring/created.expected.md
+new file mode 100644
+index 0000000000..f9daab0c26
+--- /dev/null
++++ b/apps/web/tests/expected/agent-preset-authoring/created.expected.md
+@@ -0,0 +1,84 @@
++- dialog "设置":
++  - navigation:
++    - text: 设置
++    - button "通用设置":
++      - img
++      - text: 通用设置
++    - button "模型":
++      - img
++      - text: 模型
++    - button "插件":
++      - img
++      - text: 插件
++    - button "Agent 预设":
++      - img
++      - text: Agent 预设
++  - button "打开配置文件"
++  - button "关闭":
++    - img
++    - text: 关闭
++  - heading "Agent 预设" [level=2]
++  - paragraph: 预设即一个会话的 Agent 所运行的插件组装 —— 它的工具、提示词与能力。复制一份既有预设改成自己的，或用「创造模式」让 Agent 帮你创建。
++  - heading "内置" [level=3]
++  - list:
++    - listitem:
++      - 'button "当前使用: 标准模式" [disabled] [pressed]':
++        - text: 标准模式 内置 当前使用 功能完整的编码 Agent，支持文件编辑、Shell、文件与网页检索、Skills、计划、目标、子代理和工作流。
++        - code: standard
++      - 'button "查看: 标准模式"':
++        - img
++        - text: 查看
++      - 'button "复制: 标准模式"':
++        - img
++        - text: 复制
++    - listitem:
++      - 'button "设为默认: PTC 模式"':
++        - text: PTC 模式 内置 功能完整的编码 Agent，但默认不提供 workflow 工具；其他工具通过 PTC 模式 SDK 呈现，让模型用一个 TypeScript 程序组合多步操作。
++        - code: ptc
++      - 'button "查看: PTC 模式"':
++        - img
++        - text: 查看
++      - 'button "复制: PTC 模式"':
++        - img
++        - text: 复制
++    - listitem:
++      - 'button "设为默认: 极简模式"':
++        - text: 极简模式 内置 仅提供持久 shell 的单工具编码 Agent。
++        - code: minimal
++      - 'button "查看: 极简模式"':
++        - img
++        - text: 查看
++      - 'button "复制: 极简模式"':
++        - img
++        - text: 复制
++    - listitem:
++      - 'button "设为默认: 创造模式"':
++        - text: 创造模式 内置 用于创建自定义 Agent preset：具备标准模式的全部能力，并提供运行时检查、插件实验和 preset 创作指导。
++        - code: cordis
++      - 'button "查看: 创造模式"':
++        - img
++        - text: 查看
++      - 'button "复制: 创造模式"':
++        - img
++        - text: 复制
++  - heading "自定义" [level=3]
++  - list:
++    - listitem:
++      - 'button "设为默认: 我的模式"':
++        - text: 我的模式 自定义 仅提供持久 shell 的单工具编码 Agent。
++        - code: my-agent
++      - 'button "查看路径: 我的模式"':
++        - img
++        - text: 查看路径
++      - 'button "复制: 我的模式"':
++        - img
++        - text: 复制
++      - 'button "删除: 我的模式"':
++        - img
++        - text: 删除
++      - paragraph:
++        - text: 预设文件：
++        - code: {{presetRoot}}/my-agent
++  - button "用「创造模式」创作自定义预设":
++    - img
++    - text: 用「创造模式」创作自定义预设
+diff --git a/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md b/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md
+new file mode 100644
+index 0000000000..cfae761ba3
+--- /dev/null
++++ b/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md
+@@ -0,0 +1,96 @@
++- dialog "设置":
++  - navigation:
++    - text: 设置
++    - button "通用设置":
++      - img
++      - text: 通用设置
++    - button "模型":
++      - img
++      - text: 模型
++    - button "插件":
++      - img
++      - text: 插件
++    - button "Agent 预设":
++      - img
++      - text: Agent 预设
++  - button "打开配置文件"
++  - button "关闭":
++    - img
++    - text: 关闭
++  - heading "Agent 预设" [level=2]
++  - paragraph: 预设即一个会话的 Agent 所运行的插件组装 —— 它的工具、提示词与能力。复制一份既有预设改成自己的，或用「创造模式」让 Agent 帮你创建。
++  - heading "内置" [level=3]
++  - list:
++    - listitem:
++      - 'button "当前使用: 标准模式" [disabled] [pressed]':
++        - text: 标准模式 内置 当前使用 功能完整的编码 Agent，支持文件编辑、Shell、文件与网页检索、Skills、计划、目标、子代理和工作流。
++        - code: standard
++      - 'button "查看: 标准模式"':
++        - img
++        - text: 查看
++      - 'button "复制: 标准模式"':
++        - img
++        - text: 复制
++    - listitem:
++      - 'button "设为默认: PTC 模式"':
++        - text: PTC 模式 内置 功能完整的编码 Agent，但默认不提供 workflow 工具；其他工具通过 PTC 模式 SDK 呈现，让模型用一个 TypeScript 程序组合多步操作。
++        - code: ptc
++      - 'button "查看: PTC 模式"':
++        - img
++        - text: 查看
++      - 'button "复制: PTC 模式"':
++        - img
++        - text: 复制
++    - listitem:
++      - 'button "设为默认: 极简模式"':
++        - text: 极简模式 内置 仅提供持久 shell 的单工具编码 Agent。
++        - code: minimal
++      - 'button "查看: 极简模式"':
++        - img
++        - text: 查看
++      - 'button "复制: 极简模式"':
++        - img
++        - text: 复制
++    - listitem:
++      - 'button "设为默认: 创造模式"':
++        - text: 创造模式 内置 用于创建自定义 Agent preset：具备标准模式的全部能力，并提供运行时检查、插件实验和 preset 创作指导。
++        - code: cordis
++      - 'button "查看: 创造模式"':
++        - img
++        - text: 查看
++      - 'button "复制: 创造模式"':
++        - img
++        - text: 复制
++  - heading "自定义" [level=3]
++  - list:
++    - listitem:
++      - 'button "加载失败: broken-yaml" [disabled]':
++        - text: broken-yaml 加载失败 自定义 暂无描述。
++        - alert: "the composition is not valid YAML: unexpected end of the stream within a flow collection (3:1)"
++        - code: broken-yaml
++      - 'button "查看路径: broken-yaml"':
++        - img
++        - text: 查看路径
++      - 'button "复制: broken-yaml" [disabled]':
++        - img
++        - text: 预设加载失败，不能复制
++      - 'button "删除: broken-yaml"':
++        - img
++        - text: 删除
++    - listitem:
++      - 'button "加载失败: 幽灵预设" [disabled]':
++        - text: 幽灵预设 加载失败 自定义 composition 已被手动删除。
++        - alert: the composition file agent.cordis.yml is missing — the directory still occupies the id; delete it or restore the file
++        - code: ghost
++      - 'button "查看路径: 幽灵预设"':
++        - img
++        - text: 查看路径
++      - 'button "复制: 幽灵预设" [disabled]':
++        - img
++        - text: 预设加载失败，不能复制
++      - 'button "删除: 幽灵预设"':
++        - img
++        - text: 删除
++  - button "用「创造模式」创作自定义预设":
++    - img
++    - text: 用「创造模式」创作自定义预设
+diff --git a/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md b/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
+index d6996bfcdd..4d4a9ff746 100644
+--- a/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
++++ b/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
+@@ -6,23 +6,33 @@
+     - text: 在对话中使用飞书文档、消息及其他已授权的功能。
+     - switch "飞书" [checked]
+   - listitem:
+-    - text: 企业微信 在对话中使用企业微信的文档、日程、会议、待办和消息。
++    - button "打开 企业微信": 企业微信
++    - text: 在对话中使用企业微信的文档、日程、会议、待办和消息。
+     - button "安装 企业微信": 安装
+   - listitem:
+-    - text: 钉钉 在对话中使用钉钉的日程、待办、文档、AI 表格、群聊和通讯录。
++    - button "打开 钉钉": 钉钉
++    - text: 在对话中使用钉钉的日程、待办、文档、AI 表格、群聊和通讯录。
+     - button "安装 钉钉": 安装
+   - listitem:
+-    - text: 腾讯会议 在对话中使用腾讯会议的会议、录制、纪要和会议报告。
++    - button "打开 腾讯会议": 腾讯会议
++    - text: 在对话中使用腾讯会议的会议、录制、纪要和会议报告。
+     - button "安装 腾讯会议": 安装
+   - listitem:
+-    - text: Notion 在对话中使用 Notion 页面、数据库及其他已授权的内容。
++    - button "打开 Notion": Notion
++    - text: 在对话中使用 Notion 页面、数据库及其他已授权的内容。
+     - button "安装 Notion": 安装
+   - listitem:
+-    - text: 腾讯文档 在对话中使用你有权限的腾讯文档内容。
++    - button "打开 腾讯文档": 腾讯文档
++    - text: 在对话中使用你有权限的腾讯文档内容。
+     - button "安装 腾讯文档": 安装
+   - listitem:
+-    - text: Linear 在对话中使用 Linear 的议题、项目与评论。
++    - button "打开 Linear": Linear
++    - text: 在对话中使用 Linear 的议题、项目与评论。
+     - button "安装 Linear": 安装
++  - listitem:
++    - button "打开 万相": 万相
++    - text: 在对话中使用万相数据平台（DataOps）的工具与数据。
++    - button "安装 万相": 安装
+ - heading "自定义 MCP 服务器" [level=3]
+ - paragraph: 还没有自定义服务器。
+ - list
+diff --git a/apps/web/tests/expected/plugin-config/section.expected.md b/apps/web/tests/expected/plugin-config/section.expected.md
+new file mode 100644
+index 0000000000..08e89d18f8
+--- /dev/null
++++ b/apps/web/tests/expected/plugin-config/section.expected.md
+@@ -0,0 +1,42 @@
++- dialog "设置":
++  - navigation:
++    - text: 设置
++    - button "通用设置":
++      - img
++      - text: 通用设置
++    - button "模型":
++      - img
++      - text: 模型
++    - button "插件":
++      - img
++      - text: 插件
++    - button "Agent 预设":
++      - img
++      - text: Agent 预设
++  - button "打开配置文件"
++  - button "关闭":
++    - img
++    - text: 关闭
++  - heading "插件" [level=2]
++  - paragraph: 配置和查看本部署已安装的插件。
++  - tablist "插件视图":
++    - tab "插件配置" [selected]
++    - tab "插件列表"
++  - tabpanel "插件配置":
++    - list:
++      - listitem:
++        - 'button "展开设置: 终端"':
++          - text: 终端 限制 agent 运行的每一条命令。
++          - img
++      - listitem:
++        - 'button "展开设置: Agent 循环"':
++          - text: Agent 循环 Agent 如何派发工具调用。
++          - img
++      - listitem:
++        - 'button "展开设置: Subagent"':
++          - text: Subagent 控制 Agent 为 Subagent 选择模型的权限。
++          - img
++      - listitem:
++        - 'button "展开设置: 网页搜索"':
++          - text: 网页搜索 DeepSeek 搜索提供方。
++          - img
+diff --git a/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md b/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md
+new file mode 100644
+index 0000000000..cbc7dfaa51
+--- /dev/null
++++ b/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md
+@@ -0,0 +1,37 @@
++- list:
++  - listitem:
++    - button "tool-subagent-control, tool-subagent-control, 已启用":
++      - strong: tool-subagent-control
++      - text: 已启用
++      - img
++      - code: tool-subagent-control
++  - listitem:
++    - button "tool-subagent-control/list-agents, tool-subagent-list-agents, 已启用":
++      - strong: tool-subagent-control/list-agents
++      - text: 已启用
++      - img
++      - code: tool-subagent-list-agents
++  - listitem:
++    - button "tool-subagent, tool-subagent, 已启用":
++      - strong: tool-subagent
++      - text: 已启用
++      - img
++      - code: tool-subagent
++  - listitem:
++    - button "tool-subagent, tool-subagent-fork, 已启用":
++      - strong: tool-subagent
++      - text: 已启用
++      - img
++      - code: tool-subagent-fork
++  - listitem:
++    - button "tool-subagent, tool-subagent-codex, 已停用":
++      - strong: tool-subagent
++      - text: 已停用
++      - img
++      - code: tool-subagent-codex
++  - listitem:
++    - button "tool-subagent, tool-subagent-claude-code, 已停用":
++      - strong: tool-subagent
++      - text: 已停用
++      - img
++      - code: tool-subagent-claude-code
+diff --git a/apps/web/tests/expected/settings-chrome/plugins.expected.md b/apps/web/tests/expected/settings-chrome/plugins.expected.md
+new file mode 100644
+index 0000000000..01108aa7bc
+--- /dev/null
++++ b/apps/web/tests/expected/settings-chrome/plugins.expected.md
+@@ -0,0 +1,6 @@
++- listitem:
++  - button "tool-subagent, tool-subagent, 已启用":
++    - strong: tool-subagent
++    - text: 已启用
++    - img
++    - code: tool-subagent
+diff --git a/apps/web/tests/produced-files.e2e.ts b/apps/web/tests/produced-files.e2e.ts
+new file mode 100644
+index 0000000000..f1e5ffbe69
+--- /dev/null
++++ b/apps/web/tests/produced-files.e2e.ts
+@@ -0,0 +1,223 @@
++// Web e2e scenario: the single-line produced-files summary a finished turn
++// ends with. Cold-seeds ten writes (zero model calls), then verifies the real
++// assembled lane adapts from a coarse width budget and offers no folder
++// handoff: chips open in the right Sidebar's text preview, which has no
++// directory form, so the row shows nothing rather than a dead button.
++import { fileURLToPath } from 'node:url'
++import type { Browser, Page } from 'playwright'
++import { chromium } from 'playwright'
++import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import { ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
++import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
++import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
++import type {} from '@deepseek-ai/dsh-session-title'
++import {
++  launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
++} from './scaffold.ts'
++import { newEnglishPage, saveFailureShot } from './support.ts'
++
++const MODE = webSnapshotMode()
++const OVERLAY = fileURLToPath(new URL('./produced-files.overlay.yml', import.meta.url))
++const SEED_ID = 'produced-files-web-e2e'
++const DONE = 'PRODUCED_FILES_DONE'
++
++/** Ten varied names exercise estimated prefix selection and CSS shrinking. */
++const PRODUCED = [
++  '关于我.md',
++  'index.html',
++  'long-generated-experience-specification-for-produced-files-overflow.md',
++  'styles.css',
++  'app.ts',
++  'schema.json',
++  'README.md',
++  'preview.svg',
++  'notes.txt',
++  'manifest.yaml',
++] as const
++
++/** Build one settled turn whose successful write calls carry ten locations. */
++async function producedFixture(): Promise<string> {
++  const ctx = new Context()
++  await ctx.plugin(MemorySessionDataService)
++  const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('produced-files-source') })
++  const eventTimeOrigin = new Date().setHours(12, 0, 0, 0)
++  session.append('turn/start', { turn: 1 })
++  const user = session.append('user/message', createUserMessage({
++    content: [{ type: 'text', text: 'Create the site files.' }],
++    source: { kind: 'user' },
++  }), { surfaceOp: 'append' })
++  session.append('session/title', {
++    title: 'Produced files overflow', messageSeqs: [user.seq], source: { kind: 'fallback' },
++  })
++  session.append('step/start', { turn: 1, step: 1 })
++  const calls = PRODUCED.map((path, index) => ({
++    path,
++    callId: ToolCallId(`produced-files-${String(index)}`),
++    args: JSON.stringify({ file_path: path, content: `content of ${path}\n` }),
++  }))
++  session.append('assistant/message', {
++    stream: [],
++    turn: 1,
++    step: 1,
++    message: createAssistantMessage({
++      content: calls.map(call => ({
++        type: 'tool-call' as const,
++        id: call.callId,
++        name: 'write',
++        arguments: call.args,
++      })),
++      source: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
++    }),
++  }, { surfaceOp: 'append' })
++  for (const call of calls) {
++    const source = session.append('tool/call', {
++      turn: 1, step: 1, callId: call.callId, name: 'write', arguments: call.args,
++    })
++    session.append('tool/result', {
++      turn: 1,
++      step: 1,
++      message: createToolResultMessage({
++        callId: call.callId,
++        content: [{ type: 'text', text: `Created ${call.path}` }],
++        isError: false,
++      }),
++    }, { surfaceOp: 'append', sourceEventSeqs: [source.seq] })
++  }
++  session.append('step/end', { turn: 1, step: 1 })
++  session.append('step/start', { turn: 1, step: 2 })
++  session.append('assistant/message', {
++    stream: [],
++    turn: 1,
++    step: 2,
++    message: createAssistantMessage({
++      content: [{ type: 'text', text: `Created the site.\n\n${DONE}` }],
++      source: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
++    }),
++  }, { surfaceOp: 'append' })
++  session.append('step/end', { turn: 1, step: 2 })
++  session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
++
++  const fixture = [
++    JSON.stringify({
++      type: 'session', version: SESSION_FORMAT_VERSION, id: '{{sessionId}}',
++      createdAt: 0, cwd: '{{cwd}}', isSeeded: false, delegationDepth: 0,
++    }),
++    ...session.snapshotEvents().map(event => JSON.stringify({
++      ...event, time: eventTimeOrigin + event.seq * 1_000,
++    })),
++    '',
++  ].join('\n')
++  await ctx.fiber.dispose()
++  return fixture
++}
++
++describe('web e2e: a finished turn ends with the files it produced', () => {
++  let scaffold: WebScaffold
++  let browser: Browser
++  let page: Page
++  let tripwire: ReturnType<typeof watchConsole>
++
++  beforeAll(async () => {
++    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
++    await seedSession(scaffold, await producedFixture(), SEED_ID)
++    browser = await chromium.launch()
++    page = await newEnglishPage(browser)
++    // Keep the responsive sidebar available while selecting the cold seed;
++    // the assertion itself narrows the conversation after navigation.
++    await page.setViewportSize({ width: 1800, height: 900 })
++    tripwire = watchConsole(page)
++    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
++    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
++  }, 120_000)
++
++  afterAll(async () => {
++    await browser?.close()
++    await scaffold?.close()
++  })
++
++  it.skipIf(MODE === 'record')('adapts a ten-file summary without leaving one line', async () => {
++    onTestFailed(() => saveFailureShot(page, 'web-e2e-produced-files'))
++    const groupRow = page.locator('[role="treeitem"]').first()
++    await groupRow.waitFor({ timeout: 15_000 })
++    if (await groupRow.getAttribute('aria-expanded') !== 'true') await groupRow.click()
++    const sessionRow = page.locator('[role="treeitem"]').nth(1)
++    await sessionRow.waitFor({ timeout: 10_000 })
++    await sessionRow.click()
++
++    await expect.poll(() => page.getByText(DONE, { exact: true }).count(), { timeout: 15_000 }).toBe(1)
++    const row = page.locator('[data-produced-files-row]')
++    await row.waitFor({ timeout: 15_000 })
++    const chips = row.getByRole('button')
++    await expect.poll(() => chips.count()).toBe(6)
++    await expect.poll(() => row.getByText('+ 4 files', { exact: true }).isVisible()).toBe(true)
++
++    await page.setViewportSize({ width: 750, height: 900 })
++    await page.evaluate(async () => { await document.fonts.ready })
++    await page.waitForFunction(() => {
++      const frame = document.querySelector('[data-sidebar-collapsed][data-rightbar-collapsed]')
++      if (frame === null) return false
++      const tracks = getComputedStyle(frame).gridTemplateColumns.split(' ').map(Number.parseFloat)
++      // The responsive sidebar's settled collapsed track is 56px.
++      return tracks[0] === 56 && tracks.at(-1) === 0
++        && frame.getAnimations().every(animation =>
++          animation.playState === 'finished' || animation.playState === 'idle')
++    }, undefined, { timeout: 10_000 })
++    await expect.poll(() => chips.count()).toBe(4)
++    const laneWidth = await row.evaluate(element => element.clientWidth)
++    // Keep font-metric differences away from the 479px and 583px container-query edges.
++    expect(laneWidth).toBeGreaterThan(503)
++    expect(laneWidth).toBeLessThan(559)
++    expect(await chips.nth(0).innerText()).toBe('关于我.md')
++    expect(await chips.nth(1).innerText()).toBe('index.html')
++    expect(await chips.nth(3).innerText()).toBe('styles.css')
++    await expect.poll(() => row.getByText('+ 6 files', { exact: true }).isVisible()).toBe(true)
++    // Chips open in the right Sidebar's text preview, and a directory is not
++    // something that preview can show, so the row offers no folder action.
++    expect(await page.getByRole('button', { name: /folder/i }).count()).toBe(0)
++    expect(await page.getByText('Files changed', { exact: true }).count()).toBe(1)
++
++    const turnSpacing = await page.evaluate((done) => {
++      const requiredElement = <T extends Element>(value: T | null | undefined, name: string): T => {
++        if (value === null || value === undefined) throw new Error(`produced-file layout is missing ${name}`)
++        return value
++      }
++      const answer = requiredElement(
++        [...document.querySelectorAll<HTMLElement>('[data-chat-flow-kind="assistant-step"]')]
++          .find(element => element.textContent?.includes(done)),
++        'final answer',
++      )
++      const producedRow = requiredElement(
++        document.querySelector<HTMLElement>('[data-produced-files-row]'),
++        'produced row',
++      )
++      const producedRoot = requiredElement(producedRow.parentElement?.parentElement, 'produced root')
++      const turnTail = requiredElement(producedRoot.closest<HTMLElement>('[data-turn-tail]'), 'turn tail')
++      const actions = requiredElement(
++        turnTail.querySelector<HTMLButtonElement>('button[aria-label="Copy"]')?.parentElement,
++        'action row',
++      )
++      const answerRect = answer.getBoundingClientRect()
++      const producedRect = producedRoot.getBoundingClientRect()
++      const actionsRect = actions.getBoundingClientRect()
++      return {
++        answerToProduced: producedRect.top - answerRect.bottom,
++        producedToActions: actionsRect.top - producedRect.bottom,
++      }
++    }, DONE)
++    expect(turnSpacing.answerToProduced).toBeCloseTo(20, 1)
++    expect(turnSpacing.producedToActions).toBeCloseTo(20, 1)
++
++    const tops = await row.locator(':scope > *:visible').evaluateAll(elements =>
++      elements.map(element => element.getBoundingClientRect().top))
++    expect(new Set(tops.map(top => Math.round(top))).size).toBe(1)
++    const geometry = await row.evaluate(element => ({
++      clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
++    }))
++    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth)
++
++    expect(tripwire.pageErrors).toEqual([])
++    expect(tripwire.warnings).toEqual([])
++  }, 90_000)
++})
+diff --git a/apps/web/tests/produced-files.overlay.yml b/apps/web/tests/produced-files.overlay.yml
+new file mode 100644
+index 0000000000..4267b6d2cf
+--- /dev/null
++++ b/apps/web/tests/produced-files.overlay.yml
+@@ -0,0 +1,9 @@
++# The summary test asserts the native-folder action without launching it. Pin
++# the capability so headless Linux CI and desktop developer hosts expose the
++# same UI branch; platform opener behavior belongs to the Host unit tests.
++- id: session-controller
++  config:
++    nativeOpen: true
++- id: settings-controller
++  config:
++    nativeOpen: true
+diff --git a/apps/web/tests/remote-welcome.e2e.ts b/apps/web/tests/remote-welcome.e2e.ts
+new file mode 100644
+index 0000000000..b7b013dc2d
+--- /dev/null
++++ b/apps/web/tests/remote-welcome.e2e.ts
+@@ -0,0 +1,60 @@
++// Trusted non-loopback Web access cannot call the loopback-only settings API;
++// the notice therefore advances for this browser process and returns on reload.
++import type { Browser, Page } from 'playwright'
++import { chromium } from 'playwright'
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import {
++  acknowledgeReloadConnectionLoss, launchWebScaffold, watchConsole, webSnapshotMode,
++  WELCOME_NOTICE_COPY,
++  type WebScaffold,
++} from './scaffold.ts'
++import { ZH_BROWSER_LOCALE } from './support.ts'
++
++const MODE = webSnapshotMode()
++
++describe.skipIf(MODE === 'record')('web e2e: remote welcome notice', () => {
++  let scaffold: WebScaffold
++  let browser: Browser
++  let page: Page
++  let tripwire: ReturnType<typeof watchConsole>
++
++  beforeAll(async () => {
++    scaffold = await launchWebScaffold({
++      remoteAuthority: 'remote.localhost',
++      welcomeNoticePending: true,
++    })
++    browser = await chromium.launch()
++    page = await browser.newPage({
++      viewport: { width: 1440, height: 960 },
++      locale: ZH_BROWSER_LOCALE,
++    })
++    tripwire = watchConsole(page)
++    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
++    await page.waitForSelector('#root', { timeout: 30_000 })
++  }, 120_000)
++
++  afterAll(async () => {
++    await browser?.close()
++    await scaffold?.close()
++  })
++
++  it('advances process-locally and presents the notice again after reload', async () => {
++    const welcome = page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.zh.title })
++    await welcome.waitFor({ timeout: 15_000 })
++    expect(await page.locator('#root').evaluate(root => (root as HTMLElement).inert)).toBe(true)
++
++    await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel }).click()
++    await welcome.waitFor({ state: 'detached', timeout: 15_000 })
++    await expect.poll(
++      () => page.locator('#root').evaluate(root => (root as HTMLElement).inert),
++      { timeout: 15_000 },
++    ).toBe(false)
++
++    const reloadWarnings = tripwire.warnings.length
++    await page.reload({ waitUntil: 'load' })
++    acknowledgeReloadConnectionLoss(tripwire, reloadWarnings)
++    await welcome.waitFor({ timeout: 15_000 })
++    expect(tripwire.warnings).toEqual([])
++    expect(tripwire.pageErrors).toEqual([])
++  }, 60_000)
++})
+diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
+index 82360d52b8..24b1b85eab 100644
+--- a/apps/web/tsconfig.json
++++ b/apps/web/tsconfig.json
+@@ -306,6 +306,9 @@
+     "tests/tencent-docs-oauth-fixture.ts",
+     "tests/feishu-connection.e2e.ts",
+     "tests/client-isolation.e2e.ts",
++    "tests/remote-welcome.e2e.ts",
++    "tests/produced-files.e2e.ts",
++    "tests/model-input-layout.ts",
+     "tests/environment-directory-browser.e2e.ts"
+   ],
+   "references": [

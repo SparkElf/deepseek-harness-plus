@@ -1,0 +1,35 @@
+# Acceptance model overlay: the isolated web profile defaults to the official
+# DeepSeek route, which this host cannot reach. Mirror the operator deployment's
+# DashScope route (metadata probed live 2026-11-29) so acceptance turns run on the
+# same model family. The key resolves per request from the credentials service
+# through apiKeyEnv; no secret value lives in this file.
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      dashscope:
+        displayName: DashScope
+        apiKeyEnv: DASHSCOPE_API_KEY
+        api: openai-responses
+        baseURL: https://dashscope.aliyuncs.com/compatible-mode/v1
+        reasoning: high
+        streamIdleTimeoutMs: 120000
+        models:
+          - id: qwen4-max
+            name: Qwen 4 Max
+            input:
+              - text
+              - image
+            contextWindow: 1000000
+            maxTokens: 131072
+            reasoningEfforts:
+              off: none
+              low: low
+              high: high
+              xhigh: xhigh
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: dashscope
+    model: qwen4-max
+    reasoningEffort: high

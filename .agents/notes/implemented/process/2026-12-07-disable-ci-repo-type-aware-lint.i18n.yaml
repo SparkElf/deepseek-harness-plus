@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-disable-ci-repo-type-aware-lint.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-disable-ci-repo-type-aware-lint.md
+/agent-note-disable-whole-repo-type-aware-lint-in-ci-by-default:
+  en: 782cb4c671eaa2b8
+  zh: 50b05edfbf052627
+/agent-note-disable-whole-repo-type-aware-lint-in-ci-by-default/problem:
+  en: ad7f6f4ee9ce4b8f
+  zh: 4f35e79eea930ddb
+/agent-note-disable-whole-repo-type-aware-lint-in-ci-by-default/decision:
+  en: c2cff3d8f24b0062
+  zh: f494808e3ad1f490
+/agent-note-disable-whole-repo-type-aware-lint-in-ci-by-default/alternatives-considered:
+  en: b3cf5fb1e0674c9e
+  zh: c3a61907c34f9822
+/agent-note-disable-whole-repo-type-aware-lint-in-ci-by-default/consequences:
+  en: 67b7582157b1400c
+  zh: 6af15c8a21cf21d1

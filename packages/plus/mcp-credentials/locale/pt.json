@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Autenticação MCP com credenciais",
+    "description": "Mantém o comportamento oficial do cliente MCP e adiciona autenticação Bearer baseada em credenciais, resolvida antes de cada solicitação, para conexões Streamable HTTP."
+  }
+}

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-plus-liveshare-auto-resume-supervisor-recovery.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-06-plus-liveshare-auto-resume-supervisor-recovery.md
+/agent-note-plus-mounts-liveshare-and-session-auto-resume-and-retires-supervisor-recovery:
+  en: e030ee6e5b41fae9
+  zh: 2467a14c24d53cae
+/agent-note-plus-mounts-liveshare-and-session-auto-resume-and-retires-supervisor-recovery/problem:
+  en: a8b8d2876c91f9bc
+  zh: 8f2c25232e74440c
+/agent-note-plus-mounts-liveshare-and-session-auto-resume-and-retires-supervisor-recovery/decision:
+  en: 88d369fc7b07b208
+  zh: ed9df95534f46a85
+/agent-note-plus-mounts-liveshare-and-session-auto-resume-and-retires-supervisor-recovery/alternatives-considered:
+  en: 43306efd2b85acf7
+  zh: 73e9b7160d8e874d
+/agent-note-plus-mounts-liveshare-and-session-auto-resume-and-retires-supervisor-recovery/consequences:
+  en: de79b9d1778a6fc8
+  zh: 06ca04ef38552d10
+/agent-note-plus-mounts-liveshare-and-session-auto-resume-and-retires-supervisor-recovery/testing:
+  en: 482a3fe44d57281f
+  zh: a8d446aab4207e43

@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/dataops-admin/README.md
+/sparkelf-dsh-dataops-admin:
+  en: 06e6b3aa1cda6cca
+  zh: 9007d3e9350d86b6
+/sparkelf-dsh-dataops-admin/two-names-not-two-things:
+  en: 092be6710b0e2ed9
+  zh: 8602b169a44c964b
+/sparkelf-dsh-dataops-admin/why-a-skill-not-a-tool:
+  en: 1e1e3a10183aec56
+  zh: 1613f8fe3897f39a
+/sparkelf-dsh-dataops-admin/contents:
+  en: 624e5c6774ba967b
+  zh: 405b3e4582d6e16d
+/sparkelf-dsh-dataops-admin/usage:
+  en: 91385fd7d77c921e
+  zh: 6f5d663b984fd97d
+/sparkelf-dsh-dataops-admin/backend-interface-sources-all-copied-from-controllers-not-guessed:
+  en: ca0b4e9f754355cc
+  zh: 32cca6874a76b48a
+/sparkelf-dsh-dataops-admin/install-deploy:
+  en: 5e876b892f9c84c0
+  zh: 37f80120a02a587d
+/sparkelf-dsh-dataops-admin/install-deploy/bare-install-is-not-enough-this-package-has-no-host-half-so-the-skill-is-not-auto-discovered:
+  en: a30252b537b368d0
+  zh: 75704d5c3b78f447
+/sparkelf-dsh-dataops-admin/install-deploy/lost-on-image-rebuild-must-also-enter-the-template:
+  en: e39edd1a1fc494ec
+  zh: 8c2605d575eb5899
+/sparkelf-dsh-dataops-admin/install-deploy/a-successful-install-may-still-not-take-effect-verify-yourself:
+  en: 90e0efbd82ae161f
+  zh: 8903cd43a77ea40b
+/sparkelf-dsh-dataops-admin/install-deploy/scripts-to-change-in-sync:
+  en: 2e0f7262feb69975
+  zh: 5146345f514c52ae
+/sparkelf-dsh-dataops-admin/tests:
+  en: 2262ad77a15d1b4f
+  zh: 0736edacb00e12da

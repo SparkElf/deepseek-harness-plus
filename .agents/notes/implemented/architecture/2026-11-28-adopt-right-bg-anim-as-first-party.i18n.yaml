@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-11-28-adopt-right-bg-anim-as-first-party.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-11-28-adopt-right-bg-anim-as-first-party.md
+/agent-note-adopt-right-bg-anim-as-a-first-party-plugin:
+  en: afb71618d6f13e73
+  zh: 7998baf5858aa384
+/agent-note-adopt-right-bg-anim-as-a-first-party-plugin/problem:
+  en: 0e44f9343229beb8
+  zh: 6ac8c97df249c7e2
+/agent-note-adopt-right-bg-anim-as-a-first-party-plugin/decision:
+  en: d4556fb85f3358f3
+  zh: 98766c381272412b
+/agent-note-adopt-right-bg-anim-as-a-first-party-plugin/alternatives-considered:
+  en: 8f562f29389050f7
+  zh: e5e65cd3b7aa4f39
+/agent-note-adopt-right-bg-anim-as-a-first-party-plugin/consequences:
+  en: ec6ed2b07be9305c
+  zh: a4ba49a6227f2793
+/agent-note-adopt-right-bg-anim-as-a-first-party-plugin/verification:
+  en: 470c9cd7cb4df1d0
+  zh: 9a93a59f839153ff

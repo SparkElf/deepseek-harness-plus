@@ -1,0 +1,109 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plan/plan-mode/README.md
+/:
+  en: 2d2e1f1234a40dd8
+  zh: 137e06497bc0faa4
+/deepseek-ai-dsh-plan-mode:
+  en: bec45b226b0c8de7
+  zh: 4058bc63ef4cf091
+/deepseek-ai-dsh-plan-mode/summary:
+  en: def14e1297455361
+  zh: 3208d09bbb0edc3c
+/deepseek-ai-dsh-plan-mode/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-plan-mode/use-this-package:
+  en: 97a276da34bf0e32
+  zh: 8d13a8c5ef1436d7
+/deepseek-ai-dsh-plan-mode/use-this-package/when-to-choose-it:
+  en: a239fa47a3039164
+  zh: 1181872cdf846357
+/deepseek-ai-dsh-plan-mode/use-this-package/minimal-configuration:
+  en: 47142179e29be7f1
+  zh: b80eabbaa1c9f591
+/deepseek-ai-dsh-plan-mode/use-this-package/entering-and-leaving-plan-mode:
+  en: 2d300cdb883352ec
+  zh: 5a81be005b3716d3
+/deepseek-ai-dsh-plan-mode/use-this-package/the-reviewed-exit:
+  en: dbf12997d2359e81
+  zh: 120a91554d2154f4
+/deepseek-ai-dsh-plan-mode/use-this-package/observing-plan-state:
+  en: b44e92bc38406015
+  zh: ed56190bee5d71a4
+/deepseek-ai-dsh-plan-mode/understand-the-implementation:
+  en: 16370ef642feec6a
+  zh: 72aab8cf7795472e
+/deepseek-ai-dsh-plan-mode/understand-the-implementation/design-philosophy:
+  en: 0acc88b042a99380
+  zh: e4cf66b77f2fc7ae
+/deepseek-ai-dsh-plan-mode/understand-the-implementation/durable-state-and-step-boundary-appends:
+  en: 24166a02b6e81553
+  zh: 24313c2153c9a6a6
+/deepseek-ai-dsh-plan-mode/understand-the-implementation/the-plan-command:
+  en: a7bf35c2a9da52bc
+  zh: dea9f4b3a41f1a6d
+/deepseek-ai-dsh-plan-mode/understand-the-implementation/the-exit-tool:
+  en: 2c2d2eabc9bdcf10
+  zh: 0c6013dc268f762f
+/deepseek-ai-dsh-plan-mode/understand-the-implementation/session-projection-unit:
+  en: 6765795517de7646
+  zh: 82733b824550e594
+/deepseek-ai-dsh-plan-mode/understand-the-implementation/source-map:
+  en: 7652cb216185fd60
+  zh: 38717e3a06d0effa
+/deepseek-ai-dsh-plan-mode/further-exploration:
+  en: 5008d6d632002f49
+  zh: 65184d489ecdcec0
+/deepseek-ai-dsh-plan-mode/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-plan-mode/model-experience/plan-policy-system-prompt:
+  en: 28219e680bcadc65
+  zh: 264cddf4c1f282ab
+/deepseek-ai-dsh-plan-mode/model-experience/plan-policy-system-prompt/what-the-model-sees:
+  en: e164541079bb64bc
+  zh: 79b5c1226a4deff2
+/deepseek-ai-dsh-plan-mode/model-experience/plan-policy-system-prompt/what-the-model-sees/configuration-example:
+  en: 85ceebb0d1aae24f
+  zh: 1954f2ad3d538621
+/deepseek-ai-dsh-plan-mode/model-experience/plan-policy-system-prompt/token-effect:
+  en: 224df54fc9c01cd9
+  zh: bfd7d5856b233203
+/deepseek-ai-dsh-plan-mode/model-experience/plan-policy-system-prompt/kv-cache-effect:
+  en: 40ced0e003f6c2e4
+  zh: 5542e4fe773dd15d
+/deepseek-ai-dsh-plan-mode/model-experience/human-command:
+  en: 4d1ec2182c2ac7ec
+  zh: 1c9c4a30d8a89075
+/deepseek-ai-dsh-plan-mode/model-experience/human-command/what-the-model-sees:
+  en: 233f69670fbb1eaa
+  zh: 69e11cab018bd7f2
+/deepseek-ai-dsh-plan-mode/model-experience/human-command/token-effect:
+  en: 839c6d3524bb8b09
+  zh: 82c712dba47a00d2
+/deepseek-ai-dsh-plan-mode/model-experience/human-command/kv-cache-effect:
+  en: 9cad01bfec8d7cf8
+  zh: cefcebd084375388
+/deepseek-ai-dsh-plan-mode/model-experience/exit-tool-schema-and-review-exchange:
+  en: 9622e96bdc01276d
+  zh: 53801e68a49f3d1d
+/deepseek-ai-dsh-plan-mode/model-experience/exit-tool-schema-and-review-exchange/what-the-model-sees:
+  en: 7f132783f06161cf
+  zh: 571852401060940f
+/deepseek-ai-dsh-plan-mode/model-experience/exit-tool-schema-and-review-exchange/token-effect:
+  en: 02905231037ea912
+  zh: 663cf5d19f7e5ef0
+/deepseek-ai-dsh-plan-mode/model-experience/exit-tool-schema-and-review-exchange/kv-cache-effect:
+  en: a9eb70ad541fcfd7
+  zh: 9c06d39341fc52b1
+/deepseek-ai-dsh-plan-mode/known-limitations-and-deferred-work:
+  en: fbcbb96ff2b1773b
+  zh: 57fcd1232879c3ee
+/deepseek-ai-dsh-plan-mode/known-limitations-and-deferred-work/dev-note:
+  en: 7de02cd33a767bd6
+  zh: d9e54003f230f725
+/deepseek-ai-dsh-plan-mode/known-limitations-and-deferred-work/dev-note/future-a-second-collaboration-mode:
+  en: 556b49684461978b
+  zh: 9ac9f09b0aedc589

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Perplexity web search",
+    "description": "Searches the web through Perplexity and returns a model-generated answer plus citeable sources in one call, truncating sources to the requested bound."
+  }
+}

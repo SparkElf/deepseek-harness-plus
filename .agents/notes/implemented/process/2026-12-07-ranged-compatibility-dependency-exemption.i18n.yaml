@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-ranged-compatibility-dependency-exemption.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-ranged-compatibility-dependency-exemption.md
+/agent-note-dependency-policy-exempts-the-ranged-compatibility-scope-and-retires-subagent-settings:
+  en: b018a31a0d00f97e
+  zh: a49d093561c7a1e3
+/agent-note-dependency-policy-exempts-the-ranged-compatibility-scope-and-retires-subagent-settings/problem:
+  en: ee8db4591e95dde4
+  zh: c233a40c4059218c
+/agent-note-dependency-policy-exempts-the-ranged-compatibility-scope-and-retires-subagent-settings/decision:
+  en: 7b01d865ccd70996
+  zh: d724fc04fa5b4854
+/agent-note-dependency-policy-exempts-the-ranged-compatibility-scope-and-retires-subagent-settings/alternatives-considered:
+  en: be5576faf3ae3bfc
+  zh: a2699d475fca2965
+/agent-note-dependency-policy-exempts-the-ranged-compatibility-scope-and-retires-subagent-settings/consequences:
+  en: 57d0ea7e4f0b8424
+  zh: bd5e6fa09bf87a45
+/agent-note-dependency-policy-exempts-the-ranged-compatibility-scope-and-retires-subagent-settings/related:
+  en: de0cc7b342453062
+  zh: ffb008128cd4df92

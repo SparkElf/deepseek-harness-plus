@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-06-personal-edition-no-plugin-market.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-06-personal-edition-no-plugin-market.md
+/agent-note-the-personal-edition-excludes-the-plugin-market:
+  en: 8dfd10fe56b14780
+  zh: 0050a480edd9f217
+/agent-note-the-personal-edition-excludes-the-plugin-market/problem:
+  en: 189084b81e7ca0de
+  zh: dcc8d3d44b698eb8
+/agent-note-the-personal-edition-excludes-the-plugin-market/decision:
+  en: ee4040e5baebb304
+  zh: 17bf62a1464bc1ae
+/agent-note-the-personal-edition-excludes-the-plugin-market/alternatives-considered:
+  en: 9d08a74ed588b880
+  zh: ae6d5686c4d5e88d
+/agent-note-the-personal-edition-excludes-the-plugin-market/consequences:
+  en: eb7667b71bbe5288
+  zh: 9c520c41f34c65cc
+/agent-note-the-personal-edition-excludes-the-plugin-market/verification:
+  en: 73d8663a3c51016c
+  zh: aa4cb175f39d6fa5
+/agent-note-the-personal-edition-excludes-the-plugin-market/related:
+  en: c74741f2ee5994bc
+  zh: 4207c499b8285638

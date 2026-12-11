@@ -1,0 +1,46 @@
+<div class="_markdown_a633fb">
+  <div class="_tableScroll_a633fb md-table-wide" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th>
+            #text "C1"
+          <th>
+            #text "C2"
+          <th>
+            #text "C3"
+          <th>
+            #text "C4"
+      <tbody>
+        <tr>
+          <td>
+            #text "a"
+          <td>
+            #text "b"
+          <td>
+            #text "c"
+          <td>
+            #text "d"
+  <blockquote>
+    <div class="_tableScroll_a633fb _tableFill_a633fb">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              #text "Q1"
+            <th>
+              #text "Q2"
+            <th>
+              #text "Q3"
+            <th>
+              #text "Q4"
+        <tbody>
+          <tr>
+            <td>
+              #text "a"
+            <td>
+              #text "b"
+            <td>
+              #text "c"
+            <td>
+              #text "d"

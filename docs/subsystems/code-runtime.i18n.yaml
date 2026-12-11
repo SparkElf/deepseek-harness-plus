@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for code-runtime.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/code-runtime.md
+/code-runtime:
+  en: b1efccf12bc43964
+  zh: f8035564aee724c6
+/code-runtime/the-run-request-in-result-out:
+  en: 9f5457b005d69a42
+  zh: 65eb3a1e46aa9329
+/code-runtime/bindings-host-functions-as-program-globals:
+  en: d9385dd7f3d4adc5
+  zh: 151823560982b8aa
+/code-runtime/captured-output-and-the-failure-taxonomy:
+  en: 2cc9dc067ea7b7ce
+  zh: 61a8a58c504ec0eb
+/code-runtime/the-service:
+  en: 0a4242b24f5b509b
+  zh: bf2c7e9cf73e6c1f

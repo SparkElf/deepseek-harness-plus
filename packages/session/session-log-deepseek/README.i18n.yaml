@@ -1,0 +1,64 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/session/session-log-deepseek/README.md
+/:
+  en: 29b2294131f1a592
+  zh: 6d7f4fa9e1f46943
+/deepseek-ai-dsh-session-log-deepseek:
+  en: 6d991785cbfd70ae
+  zh: 0918e2462821cde4
+/deepseek-ai-dsh-session-log-deepseek/summary:
+  en: 13c339bcf4345988
+  zh: 67c55e9e6f25a9ae
+/deepseek-ai-dsh-session-log-deepseek/table-of-contents:
+  en: 56e52c8092ac5e04
+  zh: 1365221a3cdca854
+/deepseek-ai-dsh-session-log-deepseek/configuration:
+  en: 1d32cfcbe65438fc
+  zh: 486c4f35964227cc
+/deepseek-ai-dsh-session-log-deepseek/request-field:
+  en: cec1d3c664d2a03d
+  zh: 316d950c1d32ac49
+/deepseek-ai-dsh-session-log-deepseek/upload-exclusions:
+  en: 9d303e05a05a8737
+  zh: 8b12d1e7a2d04060
+/deepseek-ai-dsh-session-log-deepseek/acceptance-and-retry:
+  en: bc2fa82f407ad296
+  zh: e3f088b78a687d6b
+/deepseek-ai-dsh-session-log-deepseek/subagent-headers:
+  en: fd0de0461efcaa3a
+  zh: 67a96d6607496687
+/deepseek-ai-dsh-session-log-deepseek/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-session-log-deepseek/model-experience/session-log-metadata:
+  en: 468b9eaee350f6e2
+  zh: c192ad6228e7044d
+/deepseek-ai-dsh-session-log-deepseek/model-experience/session-log-metadata/what-the-model-sees:
+  en: 89fef23a54a0f9d6
+  zh: fd17806f1df6083e
+/deepseek-ai-dsh-session-log-deepseek/model-experience/session-log-metadata/token-effect:
+  en: 6a1bb7bbc7db7f06
+  zh: 94ddaa773b7538f7
+/deepseek-ai-dsh-session-log-deepseek/model-experience/session-log-metadata/kv-cache-effect:
+  en: dcf00aa1af688f09
+  zh: df5851d66c3a6b4f
+/deepseek-ai-dsh-session-log-deepseek/model-experience/subagent-headers:
+  en: 9df89ba472a65f17
+  zh: 374a61c978934ad4
+/deepseek-ai-dsh-session-log-deepseek/model-experience/subagent-headers/what-the-model-sees:
+  en: 99a4542bb791b927
+  zh: c1ffcdb323979320
+/deepseek-ai-dsh-session-log-deepseek/model-experience/subagent-headers/token-effect:
+  en: a013bd1af16624a1
+  zh: fceb63797c7e7063
+/deepseek-ai-dsh-session-log-deepseek/model-experience/subagent-headers/kv-cache-effect:
+  en: dcf00aa1af688f09
+  zh: df5851d66c3a6b4f
+/deepseek-ai-dsh-session-log-deepseek/known-limitations-and-deferred-work:
+  en: db6c5f7c9f18d735
+  zh: 6517367b115f3b40
+/deepseek-ai-dsh-session-log-deepseek/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

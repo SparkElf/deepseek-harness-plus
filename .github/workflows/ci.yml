@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PRIMARY_NODE_VERSION: '24'
+  # CI runs must never report to the production telemetry endpoint baked
+  # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
+  DSH_TELEMETRY_DISABLED: '1'
+
+# Cancel a superseded pull-request run on a new push so a fresh head does not
+# queue a second run behind a stale one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The retained contract suite (KEEP17) on a hosted runner. The job graph is the
+  # ci-contracts inventory in scripts/run-gates.ts: product-use, locale-metadata,
+  # client-packages, optional-dependency-imports, plugin-record-callers, cordis-root,
+  # plugin-entry-exports, type-equiv, cordis-inspect-catalog, workflow-guest,
+  # plugin-packages, persistence-formats, persistence-changes, persistence-catalog,
+  # package-paths, repository-references, and the documentation-site checks.
+  #
+  # Every gate runs to completion: DSH_GATE_FAIL_FAST is deliberately unset so one
+  # red contract never hides the others. There is no self-hosted failover pool and
+  # no DSH_CI_FAILOVER expression; the dead enterprise/standby pools were retired
+  # with the CI cleanup (see CI-CONTRACTS.md and the ci-rebuild Agent Note).
+  contracts:
+    runs-on: ubuntu-latest
+    name: contract gates
+    steps:
+      # Full history so the repository-references gate can read the commit set and
+      # the persistence gates can read schema history from a trusted checkout.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Configure pnpm store path
+        id: pnpm-store
+        run: |
+          store_root="$HOME/.local/share/pnpm/store"
+          echo "PNPM_CONFIG_STORE_DIR=$store_root" >> "$GITHUB_ENV"
+          store_path=$(PNPM_CONFIG_STORE_DIR="$store_root" pnpm store path --silent)
+          echo "path=$store_path" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Run contract gates
+        run: pnpm run check:ci:contracts
+
+  # The retained declarations contract: type declarations before and after the
+  # pull request, compared for API compatibility. Each side emits its package
+  # declarations with the repository's own bundle-free contract compilation (no
+  # external action) and stages the `.d.ts` tree into a clean directory (pruning
+  # node_modules symlinks) before upload; the verdict job inventories both
+  # sides and fails when the head drops a public export the base carried. The matrix
+  # runs both sides to completion with no fail-fast. Advisory, like the contract suite.
+  declarations:
+    name: declarations
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [before, after]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.side == 'before' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Emit package declarations (host and client faces)
+        run: |
+          pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts
+          pnpm exec tsx scripts/compile-referenced-projects.ts client
+
+      - name: Stage declaration tree (prune node_modules symlinks)
+        run: |
+          mkdir -p declarations-stage
+          find packages -path '*/node_modules' -prune -o -path '*/lib/types/*' -name '*.d.ts' -print > declarations-files.txt
+          tar cf - -T declarations-files.txt | tar xf - -C declarations-stage
+
+      - name: Upload declaration tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: declarations-${{ matrix.side }}
+          path: declarations-stage
+          if-no-files-found: error
+          retention-days: 1
+
+  declarations-verdict:
+    name: declarations verdict
+    needs: declarations
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Download before declarations
+        uses: actions/download-artifact@v4
+        with:
+          name: declarations-before
+          path: declarations/before
+
+      - name: Download after declarations
+        uses: actions/download-artifact@v4
+        with:
+          name: declarations-after
+          path: declarations/after
+
+      - name: Compare public declarations
+        run: pnpm exec tsx scripts/compare-declarations.ts declarations/before declarations/after

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write patches/manual/image-offload-lenient-replay/README.md
+/manual-patch-lenient-image-offload-replay-for-npm-installs:
+  en: c58e20f5726d09e5
+  zh: 909536a134b4c6d6
+/manual-patch-lenient-image-offload-replay-for-npm-installs/why-it-is-manual:
+  en: 06f0a1764cab6aba
+  zh: 4d2345336595b5b3
+/manual-patch-lenient-image-offload-replay-for-npm-installs/target:
+  en: a1626e6fbfa03ba9
+  zh: 0e71b1443ea1a58e
+/manual-patch-lenient-image-offload-replay-for-npm-installs/apply:
+  en: f3b8e93797b1cf5b
+  zh: 0c55a5d2bfe5e4e7
+/manual-patch-lenient-image-offload-replay-for-npm-installs/what-it-changes:
+  en: bdd721c62b3b7ba5
+  zh: 704d6bf63fec6ac2
+/manual-patch-lenient-image-offload-replay-for-npm-installs/retire-when:
+  en: 481b3624a3dac91f
+  zh: f071100ef2591c26

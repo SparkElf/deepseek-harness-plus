@@ -1,0 +1,18 @@
+# Acceptance overlay: the plus profile already mounts mobile-bridge (personal
+# baseline); this id-targeted override points it at the acceptance relay and the
+# isolated :3091 local web port.
+- id: mobile-bridge
+  name: '@sparkelf/dsh-mobile-bridge'
+  config:
+    serverUrl: 'http://127.0.0.1:8799'
+    userKey: ''
+    localPort: 3091
+    autoConnect: true
+    autoReconnect: true
+    domDiagnostics: false
+    offlineCache: true
+    # Acceptance uses a fast heartbeat tier so the SW's silent-death detection
+    # (2× tier) drops a stale socket quickly across the relay pause/resume cycle.
+    phoneHeartbeatWifiMs: 5000
+    phoneHeartbeatCellularMs: 5000
+    phoneHeartbeatJitterMs: 0

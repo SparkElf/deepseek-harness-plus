@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-02-root-tsdown-workspace-enumerates-packages-by-manifest.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-02-root-tsdown-workspace-enumerates-packages-by-manifest.md
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest:
+  en: b1d35f8f0b331b00
+  zh: 9e96c7dda1b33616
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest/problem:
+  en: a33585091fd9946d
+  zh: b8431b1452b71a66
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest/decision:
+  en: a4796dee7bd1f39b
+  zh: 047e0cc48ad2380a
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest/alternatives-considered:
+  en: 86f19ad900133a38
+  zh: 862a98c946525b5a
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest/consequences:
+  en: 0f0f5cb5f78ad560
+  zh: 7f61a3cb32b202c5
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest/testing:
+  en: e539a0a1106ed766
+  zh: 93218fdde44e7e2d
+/agent-note-the-root-tsdown-workspace-enumerates-packages-by-manifest/related:
+  en: 57e663b68b3e4153
+  zh: 507aaaee85677d80

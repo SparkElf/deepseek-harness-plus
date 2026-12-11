@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-05-session-query-graceful-reconcile.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.md
+/agent-note-session-search-reconciles-gracefully-under-a-configured-budget:
+  en: b8ecfddeb0918762
+  zh: 70302be9ceab8936
+/agent-note-session-search-reconciles-gracefully-under-a-configured-budget/problem:
+  en: 96284f621eb62ce1
+  zh: da71df4ccfe3f602
+/agent-note-session-search-reconciles-gracefully-under-a-configured-budget/decision:
+  en: 6ca8ea05b3322e8f
+  zh: 7520fe40e0977b9e
+/agent-note-session-search-reconciles-gracefully-under-a-configured-budget/alternatives-considered:
+  en: 436a88435c331e25
+  zh: b06ca7329a382d62
+/agent-note-session-search-reconciles-gracefully-under-a-configured-budget/consequences:
+  en: 7eee47d1cc883c6e
+  zh: 68603e80f791ecb2
+/agent-note-session-search-reconciles-gracefully-under-a-configured-budget/testing:
+  en: 9da8e7cdaaefca38
+  zh: a2b04bbb9323aa62

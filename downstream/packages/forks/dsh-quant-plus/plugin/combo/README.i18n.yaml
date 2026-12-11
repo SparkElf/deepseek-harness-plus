@@ -1,0 +1,7 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/plugin/combo/README.md
+/plugin-combo-combo-plugins-a-complete-quant-stack-one-click-reference:
+  en: 8c9d730454ea4f9c
+  zh: 5b1c4a35ebe3bc09

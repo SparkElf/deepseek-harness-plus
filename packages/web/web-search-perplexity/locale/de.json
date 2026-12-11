@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Perplexity-Websuche",
+    "description": "Durchsucht das Web über Perplexity und liefert in einem Aufruf eine modellgenerierte Antwort samt zitierfähigen Quellen, wobei die Quellen auf die angeforderte Obergrenze gekürzt werden."
+  }
+}

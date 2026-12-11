@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-lint-tsc-resource-gate-coverage.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-lint-tsc-resource-gate-coverage.md
+/agent-note-lint-and-compiler-resource-gate-coverage:
+  en: 0a19b522e474bc9e
+  zh: 67c22684acaea45b
+/agent-note-lint-and-compiler-resource-gate-coverage/problem:
+  en: eb506044619c5304
+  zh: 548d409d02bb5b10
+/agent-note-lint-and-compiler-resource-gate-coverage/decision:
+  en: c7d91a9810a5afe6
+  zh: 5d075a2d6a1f17c7
+/agent-note-lint-and-compiler-resource-gate-coverage/alternatives-considered:
+  en: e1124cfcca67fc9e
+  zh: dd2d8ed9ea40daaa
+/agent-note-lint-and-compiler-resource-gate-coverage/consequences:
+  en: 4e686fea9d5c8039
+  zh: 52977d4bd89364b4

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-cordis-config-vendor-gates-aligned.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-10-cordis-config-vendor-gates-aligned.md
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment:
+  en: c9ab4227b191a71b
+  zh: fc5dd12e545f8cb0
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment/problem:
+  en: 6ca5ee59ab10a429
+  zh: ff5c3c9645547fe4
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment/decision:
+  en: c84089ed87cd29fb
+  zh: 3809b61694703a8d
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment/alternatives-considered:
+  en: 3cbfc5c49a933378
+  zh: 26fed965830201a0
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment/consequences:
+  en: 0938531af9c6871d
+  zh: 0695ac1673fe3fe7
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment/verification:
+  en: e47af30890916076
+  zh: 64ffae8a14780dc6
+/agent-note-cordis-config-profile-declaration-surface-and-vendor-contract-alignment/related:
+  en: bd90e4104dac4821
+  zh: 6b800c7dc30571a1

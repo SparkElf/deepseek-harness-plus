@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Serveur MCP",
+    "description": "Expose un serveur MCP par agent qui publie les outils de l'espace de travail vers des clients IA externes via l'entrée MCP unifiée de la plateforme."
+  }
+}

@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/extensions/tool-cordis/README.md
+/:
+  en: 784a82be07311e99
+  zh: 85d917ecc6386ec9
+/deepseek-ai-dsh-tool-cordis:
+  en: ea2c0ac7e7932a08
+  zh: 5562e6f26d700b64
+/deepseek-ai-dsh-tool-cordis/summary:
+  en: 9d4c1331e775d9dd
+  zh: f0ed7783f5963ac1
+/deepseek-ai-dsh-tool-cordis/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 3a2f21ff0dc3420d
+/deepseek-ai-dsh-tool-cordis/use-this-package:
+  en: b71baecabee4e6d8
+  zh: 5cfecec031603672
+/deepseek-ai-dsh-tool-cordis/understand-the-implementation:
+  en: d7d7dd7e52a98d45
+  zh: 7b1cd575e617d2cd
+/deepseek-ai-dsh-tool-cordis/further-exploration:
+  en: 1d0cf12cae0dfb60
+  zh: 455eef2752ac0d9f
+/deepseek-ai-dsh-tool-cordis/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-cordis/model-experience/runtime-inspection:
+  en: 72ffb7cae674c31a
+  zh: 85674f298a78592a
+/deepseek-ai-dsh-tool-cordis/model-experience/runtime-inspection/what-the-model-sees:
+  en: 63d8b2a3ac2c6bc9
+  zh: 2ada02dd993f3d4f
+/deepseek-ai-dsh-tool-cordis/model-experience/runtime-inspection/token-effect:
+  en: 8bfecb93d302d53d
+  zh: fd4494be2cf32a75
+/deepseek-ai-dsh-tool-cordis/model-experience/runtime-inspection/kv-cache-effect:
+  en: f57a20cd4e76d13c
+  zh: 7b673116422bee87
+/deepseek-ai-dsh-tool-cordis/known-limitations-and-deferred-work:
+  en: 3a524eae3301a122
+  zh: ee9cd88b7dfd8f89
+/deepseek-ai-dsh-tool-cordis/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

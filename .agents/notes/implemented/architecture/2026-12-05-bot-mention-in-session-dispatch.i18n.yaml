@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-05-bot-mention-in-session-dispatch.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-05-bot-mention-in-session-dispatch.md
+/agent-note-bot-dispatches-a-subagent-inside-the-current-session:
+  en: 903e1b497f13cc98
+  zh: 1ea3acb1a7f93ad2
+/agent-note-bot-dispatches-a-subagent-inside-the-current-session/problem:
+  en: b479f6c898916b35
+  zh: e55e3d0abb0b71f2
+/agent-note-bot-dispatches-a-subagent-inside-the-current-session/decision:
+  en: 283a9af72d2c2ac8
+  zh: 2e7bdabe73a7fff1
+/agent-note-bot-dispatches-a-subagent-inside-the-current-session/alternatives-considered:
+  en: 09bc7ea5b2fe754e
+  zh: 338f129a3732563e
+/agent-note-bot-dispatches-a-subagent-inside-the-current-session/consequences:
+  en: 0e65bb11f1616d1b
+  zh: c35c8cb685dcf134
+/agent-note-bot-dispatches-a-subagent-inside-the-current-session/testing:
+  en: 20740da993f7fd93
+  zh: 47fc1bbcdb85d1af

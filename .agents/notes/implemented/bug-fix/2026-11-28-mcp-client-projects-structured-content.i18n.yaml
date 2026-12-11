@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-11-28-mcp-client-projects-structured-content.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-11-28-mcp-client-projects-structured-content.md
+/agent-note-mcp-client-projects-structuredcontent-for-the-model:
+  en: 7d0c0feb04de418a
+  zh: a8fc9551fa314bbb
+/agent-note-mcp-client-projects-structuredcontent-for-the-model/problem:
+  en: f7861e853c6ae2d3
+  zh: e1c2e5efec13de68
+/agent-note-mcp-client-projects-structuredcontent-for-the-model/decision:
+  en: 74116cd4efaddd52
+  zh: bf147dc4b72b4fa5
+/agent-note-mcp-client-projects-structuredcontent-for-the-model/alternatives-considered:
+  en: a2d56afa56a03fc7
+  zh: a0a12b10f4eb118c
+/agent-note-mcp-client-projects-structuredcontent-for-the-model/consequences:
+  en: 0537e1cb8dc2800e
+  zh: 75888d89881e0361
+/agent-note-mcp-client-projects-structuredcontent-for-the-model/verification:
+  en: df3436d0570ced0e
+  zh: e29b185e5a8e6b30

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-07-src-no-artifacts-gate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-src-no-artifacts-gate.md
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src:
+  en: 26c05fa85bec7fd7
+  zh: 162b27175be2f03d
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src/problem:
+  en: 5a504180536c8e2c
+  zh: 1164715419e4c453
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src/decision:
+  en: da7115f9b945d57a
+  zh: 6be58acc15f58ded
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src/alternatives-considered:
+  en: 16b23a0081ced5cd
+  zh: dd7c8ff52b39b6da
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src/consequences:
+  en: 9d539ddf61642ec3
+  zh: 27bfbbbe25029f47
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src/testing:
+  en: f9fc48c787f86a74
+  zh: 32f8afa5a9dce492
+/agent-note-a-hygiene-gate-rejects-compiler-output-under-package-src/related:
+  en: 84ad9303c0450af1
+  zh: cc1d94748ba6f2de

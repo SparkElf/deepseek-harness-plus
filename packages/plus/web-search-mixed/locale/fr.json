@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Recherche web mixte avec repli",
+    "description": "Achemine chaque recherche vers un fournisseur principal et un fournisseur de repli enregistrés ; le repli répond quand le principal n'est pas enregistré, est indisponible ou échoue."
+  }
+}

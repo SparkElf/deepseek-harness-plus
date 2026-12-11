@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-10-21-plus-publishes-two-version-lines.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-21-plus-publishes-two-version-lines.md
+/agent-note-the-plus-family-publishes-two-version-lines:
+  en: 2c8ab235ccf6cba0
+  zh: c4f1d2a69fd94195
+/agent-note-the-plus-family-publishes-two-version-lines/problem:
+  en: c41becfc7c800373
+  zh: bc411165992d0cc1
+/agent-note-the-plus-family-publishes-two-version-lines/decision:
+  en: 6e429f9b57b33f7a
+  zh: ac6859607742d7e0
+/agent-note-the-plus-family-publishes-two-version-lines/alternatives-considered:
+  en: d619723aadc64a63
+  zh: 8bd69b79e3de520f
+/agent-note-the-plus-family-publishes-two-version-lines/consequences:
+  en: 4e4a8cecf9c4bb3f
+  zh: fe19bdfc9e9deac2
+/agent-note-the-plus-family-publishes-two-version-lines/verification:
+  en: e322dc72bf6f0061
+  zh: 741733033d5eecd8

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-taskbus-react19-and-fork-client-face-externals.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-taskbus-react19-and-fork-client-face-externals.md
+/agent-note-task-bus-react-19-single-copy-and-fork-client-module-table-entries:
+  en: 8d2cd7574342b3ea
+  zh: c3969a9f1fbdbfd2
+/agent-note-task-bus-react-19-single-copy-and-fork-client-module-table-entries/problem:
+  en: 3e4e8879600b6258
+  zh: d6ae67165b0734f1
+/agent-note-task-bus-react-19-single-copy-and-fork-client-module-table-entries/decision:
+  en: 5395be174a2b8d67
+  zh: bba9748fff167a05
+/agent-note-task-bus-react-19-single-copy-and-fork-client-module-table-entries/alternatives-considered:
+  en: e853875d3d68fc66
+  zh: 8e743b3f150d0f46
+/agent-note-task-bus-react-19-single-copy-and-fork-client-module-table-entries/consequences:
+  en: 9cbcbd12e9f8fca8
+  zh: 79ac8a0bb628ef1e
+/agent-note-task-bus-react-19-single-copy-and-fork-client-module-table-entries/verification:
+  en: e8e0a71066cab0c9
+  zh: d889646afecd08dd

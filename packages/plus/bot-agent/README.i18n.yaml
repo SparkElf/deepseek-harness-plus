@@ -1,0 +1,70 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/bot-agent/README.md
+/:
+  en: 6ae25932a99f7244
+  zh: 25a1abae292f8f3b
+/sparkelf-dsh-bot-agent:
+  en: 648d5fc55bbbf8c2
+  zh: 4be01f54c888ca19
+/sparkelf-dsh-bot-agent/summary:
+  en: 9a727cdcedccb031
+  zh: ce472c34b6905b1e
+/sparkelf-dsh-bot-agent/what-it-does:
+  en: 8f5fe549c3d029a7
+  zh: 47514382f44b72b4
+/sparkelf-dsh-bot-agent/table-of-contents:
+  en: 2abb0860d627c200
+  zh: d45d22f250c2e4a1
+/sparkelf-dsh-bot-agent/design:
+  en: a6bcf9268e0ccdd8
+  zh: 5c003b5ea61c9034
+/sparkelf-dsh-bot-agent/install:
+  en: 379dc5e644527b39
+  zh: 7385c7ab8a4160a8
+/sparkelf-dsh-bot-agent/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection:
+  en: e1818aa73555ef45
+  zh: 086a5dc3a110d6c3
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/what-the-model-sees:
+  en: 3aab513c43d98210
+  zh: c2fd3b62f1ed9355
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/what-the-model-sees/self-profile-section:
+  en: 9c37d4c3a49fad3f
+  zh: 9ead2c91560624cd
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/token-effect:
+  en: d680c5243af713b7
+  zh: 434cb076171c77ab
+/sparkelf-dsh-bot-agent/model-experience/persona-prefix-and-self-profile-injection/kv-cache-effect:
+  en: a9f40e6123efee8d
+  zh: 7001302a09688840
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools:
+  en: cad3f1b1f27a73d7
+  zh: d6bd5b5544f799a4
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools/what-the-model-sees:
+  en: 2742c10d944b21d5
+  zh: 2f7d74334c5f358e
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools/token-effect:
+  en: d5fad5e80d07204a
+  zh: 995f558e2c10bcc9
+/sparkelf-dsh-bot-agent/model-experience/self-profile-tools/kv-cache-effect:
+  en: 35ff87d1ce65922c
+  zh: 589659bf92d710a2
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt:
+  en: 80d8d9c9f7c4f44f
+  zh: 2e2440e1d69896da
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt/what-the-model-sees:
+  en: 8b5c060898880c42
+  zh: 42c384b8e79afebb
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt/token-effect:
+  en: 23515724412cb773
+  zh: 02a584db3f9e9d50
+/sparkelf-dsh-bot-agent/model-experience/greeting-prompt/kv-cache-effect:
+  en: 73595ef98a973fe1
+  zh: 1dd76df5f24be6d8
+/sparkelf-dsh-bot-agent/known-limitations-and-deferred-work:
+  en: 85a2920ff4accd77
+  zh: 3c2559980b81cbf7

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-edition-bundle-alias-spelling.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-edition-bundle-alias-spelling.md
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key:
+  en: c09ddd1843a6dff9
+  zh: ff11cbb7e3bb20af
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key/problem:
+  en: 54a3e5fcc956a8bd
+  zh: 4e05586a622544c6
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key/decision:
+  en: 2bf7e29a466b061a
+  zh: 1c8ddfb9d151f437
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key/alternatives-considered:
+  en: 8450e81c8dd4baf0
+  zh: 35f353e7a9e99d3b
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key/consequences:
+  en: cc8feb1e46d0a525
+  zh: 034fb73c55ac47e5
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key/testing:
+  en: e3f3e9f87b3a0363
+  zh: 27d3317292ce9a1e
+/agent-note-plus-edition-bundles-spell-the-redirect-install-key/related:
+  en: 4ac13bdb719806d0
+  zh: 9ded3c9b8a11422f

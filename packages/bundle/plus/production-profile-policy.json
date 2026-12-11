@@ -1,0 +1,3167 @@
+{
+  "formatVersion": 1,
+  "name": "DeepSeek Harness Plus 0.2.3-alpha.3: the 0.2.2-rc.2 to 0.2.3 generation upgrade (base refresh, Agent Teams re-base, gate migration)",
+  "requiredBundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "@sparkelf/dsh-plus"
+  ],
+  "packages": {
+    "@anysearch/anysearch-dsh": {
+      "mode": "add",
+      "candidateVersion": "0.1.8",
+      "candidateSha256": "88bab86b43b9fffdf9b9446a59059254f6837bd4206fb6f04949bfeaefa44c8a"
+    },
+    "@deepseek-ai/cordis": {
+      "mode": "replace",
+      "baselineVersion": "4.1.0",
+      "candidateVersion": "4.2.0-alpha.2",
+      "baselineSha256": "7abeebd9df821f40c16821fe0dae5ecd49443bc6d251d63912564d0d2e4bb841",
+      "candidateSha256": "6ff0b92fe6c697d5050a8a90175d60269dac2b02f030a4ff92556ab251ff9a9e"
+    },
+    "@deepseek-ai/cordis-element": {
+      "mode": "add",
+      "candidateVersion": "0.3.1-alpha.2",
+      "candidateSha256": "c33319b99b4b5c8a2389e73f8b9be28dd82e3ada83717a4069e5df74c28d1fa7"
+    },
+    "@deepseek-ai/cordis-fetch-file": {
+      "mode": "add",
+      "candidateVersion": "1.0.4-alpha.2",
+      "candidateSha256": "36b26072bd9c8e26074bc30982f49a9d581c59c14aa90bd08cc166736d0b7e9a"
+    },
+    "@deepseek-ai/cordis-plugin-group": {
+      "mode": "replace",
+      "baselineVersion": "1.1.0",
+      "candidateVersion": "1.2.0-alpha.2",
+      "baselineSha256": "0962ac079a083ff88c0de3a5d9c8b36bd4b71be80cc21e61c20d5445de42292e",
+      "candidateSha256": "37308e5a5dc4c043b0bc89d5057107f84242bee711066b1c8d31900936a92936"
+    },
+    "@deepseek-ai/cordis-plugin-hmr": {
+      "mode": "replace",
+      "baselineVersion": "1.1.0",
+      "candidateVersion": "1.2.0-alpha.2",
+      "baselineSha256": "be5d823880512912e33eba9e29b68f13244827ee9267d0a1dfb40e19f4118b46",
+      "candidateSha256": "ced931051ba3cccabd9d897560404aa51a7f930f41ea5363def4789ec80e63cb"
+    },
+    "@deepseek-ai/cordis-plugin-http": {
+      "mode": "add",
+      "candidateVersion": "1.6.1-alpha.2",
+      "candidateSha256": "5c43e5c2359b0c4bd721ec046ca7f81f102072991760fb3ee41da5d8c217082d"
+    },
+    "@deepseek-ai/cordis-plugin-im-adapter-lark": {
+      "mode": "add",
+      "candidateVersion": "4.0.1-alpha.2",
+      "candidateSha256": "cfad75cefe4b49cd2c6fdfe76042a79f8ef75683d1351a4e2013ae0a1bc33f66"
+    },
+    "@deepseek-ai/cordis-plugin-im-adapter-qq": {
+      "mode": "add",
+      "candidateVersion": "4.0.1-alpha.2",
+      "candidateSha256": "5eff2d4a7ac3234f1491f306c0bdb83c571558cd9c4ec232aa8638214db073ab"
+    },
+    "@deepseek-ai/cordis-plugin-im-core": {
+      "mode": "add",
+      "candidateVersion": "5.0.1-alpha.2",
+      "candidateSha256": "a45f37cdad82e1a8d50bd8e3cf72318439c4da5f514c14aee66418e46f2c16bf"
+    },
+    "@deepseek-ai/cordis-plugin-im-markdown": {
+      "mode": "add",
+      "candidateVersion": "4.0.1-alpha.2",
+      "candidateSha256": "995ea6e2d24a4642869ddf4e7616cda9260be8f140bf5f34c08d0c6488283663"
+    },
+    "@deepseek-ai/cordis-plugin-include": {
+      "mode": "replace",
+      "baselineVersion": "1.1.0",
+      "candidateVersion": "1.2.0-alpha.2",
+      "baselineSha256": "2e3f6464b7dd71eced4c37140677a5ca5159368e95e693d387243cc07031d7ed",
+      "candidateSha256": "9ea89ab7a1c620e9deabf32e0044cb37837a121ceb4431756abba77ea2bcc715"
+    },
+    "@deepseek-ai/cordis-plugin-loader": {
+      "mode": "replace",
+      "baselineVersion": "1.1.0",
+      "candidateVersion": "1.2.0-alpha.2",
+      "baselineSha256": "763229e90d9638fe8f243457ed103fddf30a9d75d10d4fd9ab8010aa1291f257",
+      "candidateSha256": "4cbd352eae09acf7f9ebf4eb9f46eaf1c0f618f4c012e96b4bf450498ac84b80"
+    },
+    "@deepseek-ai/cordis-plugin-logger-console": {
+      "mode": "replace",
+      "baselineVersion": "1.1.0",
+      "candidateVersion": "1.2.0-alpha.2",
+      "baselineSha256": "db26e8b3d4e5ee8d0e67b9e878501add94b73b2f99a895034da973af0ff89f5a",
+      "candidateSha256": "f906d99386fb2fc3dc5fd669e572c46d6e8d914ed1fb310a5635d39eff17fd6a"
+    },
+    "@deepseek-ai/cordis-plugin-timer": {
+      "mode": "replace",
+      "baselineVersion": "1.2.0",
+      "candidateVersion": "1.3.0-alpha.2",
+      "baselineSha256": "5d7c71d7176ab01ebb1f3ebeb4c78424a29693c135d0c763bd135b3eac9fd9da",
+      "candidateSha256": "e7ef478a9ad1ae7d14398eea798c71fce79c25f33e43a3afdc846e6de78fffc1"
+    },
+    "@deepseek-ai/cosmokit": {
+      "mode": "replace",
+      "baselineVersion": "1.9.0",
+      "candidateVersion": "1.10.0-alpha.2",
+      "baselineSha256": "eb6a680af80c8ea3a4cbfbe19602c1cac10e1c46b5b6a9a74dcd01a1efd993c4",
+      "candidateSha256": "c52953f350b150d3bc945a55405c0fcafb787b6aa9e9e0fb64ffde89ea6a115f"
+    },
+    "@deepseek-ai/dsh": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3f36dbb46c54707c7e38d848bc3bd4fa781f711f58cd2439775ddab6ccf4cddf",
+      "candidateSha256": "f620a6ec322dd302bdfccb66f3b37f4efa54157aa7054a1dbddc8bbd36f39b87"
+    },
+    "@deepseek-ai/dsh-acp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f4dec7178e6585240aa1c7a0e62a59ff94f4f5288312a16809add2a15e8f656f",
+      "candidateSha256": "ad44635b9baa789210576976642e365bcc338eb0fa61a345db61d9640eba16f6"
+    },
+    "@deepseek-ai/dsh-acp-app": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b025261cc5acbd011707b816330f8ef78788cb043e2e9e6048e705a54635e234",
+      "candidateSha256": "3f732d65f542b13bbc302c69ba46970980b683eb39b4cb72cd18b88343177018"
+    },
+    "@deepseek-ai/dsh-action-cards": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "600a71138d20e900baf4d10d589450329650e361e4c11fc0506edcc1f221e54a",
+      "candidateSha256": "1abf05ab6a00d604205d666b7bd53bbcbc3d21c81b392d97d986d8c6cc67678d"
+    },
+    "@deepseek-ai/dsh-agent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2e42d4b92612f2d9f33a1b1b2421e99de3be40542a541cfc649d64ca8f1d7f5f",
+      "candidateSha256": "008fdeb85d429fa158ab718e3dd4a6613ef15fc6360f83df29003d7799df6b76"
+    },
+    "@deepseek-ai/dsh-agent-default-model": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7ddf69a2cb0fdeb94bac59ae98d2fa0cccedc3c20b3a24921f0d4abc16433b4f",
+      "candidateSha256": "45aa18c3504d441f617956a9a58bff3a2a8bd253d10c6fbfb27f7e945b3e59fb"
+    },
+    "@deepseek-ai/dsh-agent-instructions": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9d560ac4e1bfa385026ef8ef7fabcae758ccebe79dab0bcc1917805c783675a7",
+      "candidateSha256": "b4a25a99102aaef03f8778cec175f7ccf7b25c160e3010c63f665919ba8e76b1"
+    },
+    "@deepseek-ai/dsh-agent-loop": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c75ffe81708b6ba2da372cd92dd5dd5d5bd4f1d3b7dc37658ad462cda712b492",
+      "candidateSha256": "16eae1bf7d314f3cc29a736ac7210ed0b033dd10004e8a3773ab086db6292e07"
+    },
+    "@deepseek-ai/dsh-agent-loop-testkit": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "598896d5739c8771ef98d04bfa641067c2891e036763290fe9e1d027ad1d164a",
+      "candidateSha256": "45ab16f3f136ed907c5ce43d6d4ad4e419ef945c89b932c4e6fd6db173f469d0"
+    },
+    "@deepseek-ai/dsh-agent-preset": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5629d2868f106f29676c55e42189567be717830598735fead204427978a3de9e",
+      "candidateSha256": "970cb077df56718f97cc1485e56dca23d495d092ea76b35efd6dc1e5e57d28e3"
+    },
+    "@deepseek-ai/dsh-agent-preset-registry": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3d6261b4fc54eb07859ff816b14c2363c7ad23ed00f58939f0d6ad193aa13ccc",
+      "candidateSha256": "a8df7aa5dc7ed8ca490f1812f44e6909e7e2fe3667e61aa5dd2b6d8acd497e52"
+    },
+    "@deepseek-ai/dsh-agent-team": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "25b137101419fda539039160a608ad62ea736084a0f667bac8242347e6bed64c",
+      "candidateSha256": "1dfb64a6aea6e628cbba4c25c3b823495e94b5a44fb8df52d6cb91daa03f7c53"
+    },
+    "@deepseek-ai/dsh-agent-tool-presentation": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c937c75df80b03639460964245123f1f0f689907eeef177e9802b83ddbe2eaf6",
+      "candidateSha256": "e4ad424d6f1dafae72ab6d6ff755bf08c496622c080ad6931e27b6c111e08f69"
+    },
+    "@deepseek-ai/dsh-anonymous-user-id": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8b31c3c6d4e93133cfbf9eb10da765638c6dfba8fe12a322c00efc827a62e528",
+      "candidateSha256": "52c1c56301067c95c9d8fc1ecd8cde02e5a8410d78a8ab25c36995d67ea2ead5"
+    },
+    "@deepseek-ai/dsh-api-gateway": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3f7374d52068e9c92a3f1f1441b3f9315eb71933388356bf8132692eda6fdc00",
+      "candidateSha256": "b88374eb37ba79fbf24f294516a71318bf6850c7121ed35d27dd3e3ba3d39fd4"
+    },
+    "@deepseek-ai/dsh-api-job-controller": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "39056c73bdec2ec36a69458438e9b331bcaad97c5534bb52dd1374d4e21cc0ae",
+      "candidateSha256": "0ed3d26694b7e29354873aab9820c55d8e1b08db740eedbb671b749f50f133b6"
+    },
+    "@deepseek-ai/dsh-api-remote-access": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d5fad22351737a5d08f56c2b28ec2608cc9169424c4497d13ddfb57c206d704c",
+      "candidateSha256": "3ee13d9ac8c6e4cb64bedbbb01873c20106c983325bfa52709e618f0c7c60d80"
+    },
+    "@deepseek-ai/dsh-api-remotes": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "37c472522d02aa76059f275750be7a31d8c5ec32a31767d4d248f1ee50a15168",
+      "candidateSha256": "648df74afccf7f29d8341e06a0f58f19f3f6a64d121c47d4fd9cb1b16dfadb68"
+    },
+    "@deepseek-ai/dsh-api-session-controller": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fa7e2b52e3ecc63caf2583de8a617307d668bdcb67c74d378950ea1b55e533bf",
+      "candidateSha256": "b9a3ee9c0516e91946c9d0dff5453428eaf603de3f1aa74626096e5100af76c9"
+    },
+    "@deepseek-ai/dsh-api-settings-controller": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "eb0a66ee608acec6339d64c69287e0a82a3b96daacc969bd4ac705ea8ad8eb15",
+      "candidateSha256": "7ced8c3ff097e465673a671fb9649e4d94669cdf58f963b5b22c8997cfeaa288"
+    },
+    "@deepseek-ai/dsh-api-terminal-controller": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f5ddeeeaf3eb556274abcc39ebd4f82179ef073dd5325eabb673e5503073dd04",
+      "candidateSha256": "e0a4b1922a43e791caae1834c9e82993dec7fbf847774bba3eae88c298b7a614"
+    },
+    "@deepseek-ai/dsh-api-workspace-controller": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d3bd86cda3dccd08a86386b7405838dc2b54dd31783e154f892b719b9e87621c",
+      "candidateSha256": "bc18e0a252516e933e120d5b1cb77c385abc570bf2c9c74f1b494c0e6f19606f"
+    },
+    "@deepseek-ai/dsh-api-workspace-files": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d2ed9cbde1ae0df8efa41f599833aabbe00a8d76ad3619f24ca92df49ad8cfc4",
+      "candidateSha256": "9fe62bd42a4d8761196d7dc8ef7914dff1e7e4c28f44319ccbdc9870ebf7efc3"
+    },
+    "@deepseek-ai/dsh-app-boot": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ae8dfffcde1711a5f84c2091a2fe66bea40d51a4c9140b3aedfbe3bc12c88d2f",
+      "candidateSha256": "2cd6a2479f405ee29281a647a8a08eb835394ca28415b11226e81c817c750895"
+    },
+    "@deepseek-ai/dsh-atomic-write": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b51492f3cd5460a0cd8984cb3cfa088ac0acfc3d2eea2d5962713bfe4cbf8276",
+      "candidateSha256": "40672b82b2f61964df95604ee45a1d9bbbed827e7f455d075a8f18476c0f6869"
+    },
+    "@deepseek-ai/dsh-attachment": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6d174d3dcd69bf785c66211719efaf37e63b4f41b121c03f24b9d8ce63e350dc",
+      "candidateSha256": "437256cb06089d19fb8d4462db501ac0ebdf642069f34503b4902641383a753d"
+    },
+    "@deepseek-ai/dsh-attachment-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4533f56b6714a9ac2bf8726a1f065ccd28e432e772fc593a636b5f21a9546755",
+      "candidateSha256": "eeb067663e642ae107117019d4e13ce365c6c483f1de9e65ba6d19986988b601"
+    },
+    "@deepseek-ai/dsh-authorization": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "76aa3ff0baff7bac0567d9ce3f5efd94b39f9c4d63efaa87cc361a469b4010d2",
+      "candidateSha256": "f85252469d489307935e7c35cb4c13cf9d30f7d9581314a978d519acd5f603ef"
+    },
+    "@deepseek-ai/dsh-base": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0fe95855ca15e41cb723cd565b4541ddd292610934a7f9d9f1d881149bd7568d",
+      "candidateSha256": "5c06ee7ec4ae2d4df96eb320d1337b30a9ba27e06117010b4b82b5ab75abbab5"
+    },
+    "@deepseek-ai/dsh-bash-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c0f5f2dae122ad4cd47db05dbd15d583b6df0caff8c8ea652b2d0de33acdec15",
+      "candidateSha256": "e58830aac3937653d3fcfca889e6d62d3e1614b4f39ee643abcc571d5d624811"
+    },
+    "@deepseek-ai/dsh-bash-sandbox": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fcc49f2a9db1541051b9b865307bfd28b849c6b07f980f20fa739b7d78371ab1",
+      "candidateSha256": "e5d22f4766ecb600e214a208072705646bb3ceb8457a4340c0c9dc594ae6012f"
+    },
+    "@deepseek-ai/dsh-benchmarks": {
+      "mode": "replace",
+      "baselineVersion": "0.1.3-alpha.1",
+      "candidateVersion": "0.1.3-alpha.1",
+      "baselineSha256": "2a06a84f6afc79a01ec61967d9a5303569e6c75d97eff7cc4fcfa69716522e03",
+      "candidateSha256": "41aec26388213f72112623c652d241326182c2a688ab8722eb5cbe37e0502c49"
+    },
+    "@deepseek-ai/dsh-brand": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b8d99cab3cb21262b12ddf3686c9e4e057b28daf516f94c3e68ea79bd221aecb",
+      "candidateSha256": "dfd48d43981aa01839865bd2b71dadaa7788d5df4b4815f0134ee7b2a13f8041"
+    },
+    "@deepseek-ai/dsh-browser-use": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f8876dda34ab0cb5ef6d2f574a22222ef1d5c356056f97264873837e5691fb61",
+      "candidateSha256": "eb9b7494fb22b6676b386751be3afbe8787356bf693bcc211341b0e4933e7924"
+    },
+    "@deepseek-ai/dsh-chunked-list": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "54ff098bfa83a83ce2b9462c61815577d1a2860928fafce0621599ed7cda0310",
+      "candidateSha256": "cfbd9467c59645687f8d97a2bf99375bbd4a1c2ae205a3750a69cd5a9bbe7487"
+    },
+    "@deepseek-ai/dsh-cli-account": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "f542e7b0e17c48ffc61d5c8dad0ef6ef3bd40cc21d79a88de8f130b043cb4b64"
+    },
+    "@deepseek-ai/dsh-client-config": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "7f1375e94fd73fe5df88e60772570f56122f30655844507e53af7698f7b10741"
+    },
+    "@deepseek-ai/dsh-client-connection": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "dbaf1ef997b4f892f63e423105be01d4aac509ff75d3bd6bec16f5b233a41211",
+      "candidateSha256": "7ca2082c080b319d01f744533f7094f8db64558cb568e770f1ba437d38a8dd12"
+    },
+    "@deepseek-ai/dsh-client-file-upload": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a80f51af5f73208763b0701aad457c86fdecb7a9e8a0f9f17db3634f366dfa5d",
+      "candidateSha256": "5c036dba56a57f8844b911399e05975368506a1ad634c6f52e3fe927591b4845"
+    },
+    "@deepseek-ai/dsh-client-hmr": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4f4adf1c8282373ab821dd0d684d71122ad7decc574f1826a07c87e7654118cd",
+      "candidateSha256": "ebadc38d962289c4a40a31977ff3732977b3fec9ae68a1fbf34b440bc1db90bc"
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "41077c96e703761d093eb8c17989ece196c25ac04ea21a065d1a7390f9b44801",
+      "candidateSha256": "65e564f854dd13c7b287147ea35cea213db191e6ed4afd4de8ef00e837322e45"
+    },
+    "@deepseek-ai/dsh-client-modules": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f850566ab48607ee3a7fb005ec6c430b30221f80dcde60e67befb41e5401b76a",
+      "candidateSha256": "1e81a6bf8368af8e30777791953d425880040f2bf419586846a6b5449a531be6"
+    },
+    "@deepseek-ai/dsh-client-product-analytics": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9eee550a62b5877d66989475766ceb66bb7b8fe66fecd883d27a66e5bae69bec",
+      "candidateSha256": "f764700dc9020beed5935d9c20785332b17675a5152401a3deeed34a59bf2904"
+    },
+    "@deepseek-ai/dsh-client-remote-connection": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "dfeea97e4538b8f3e288b7c20f40bfc7047f20fe60aa79af5762d8ebed0bfd17"
+    },
+    "@deepseek-ai/dsh-client-resources": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "762fe9d56150c4b7bd9de1fae3736d5a3352b90ed5a3c44875d179252f05544a",
+      "candidateSha256": "1f6f32616e317a97b9cf4aab223825d2e85002951e67fbfdc3bcf4d3891bc3c4"
+    },
+    "@deepseek-ai/dsh-client-script-realm": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "2deebe8b6077646c41c045989da2d3eae165e9357890b0bd9e5659b907fa1392"
+    },
+    "@deepseek-ai/dsh-client-script-realm-iframe": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "f504e8c81b8c7d199ff1fd03b60a8ae56b8d1bbba18a898dec723594dc30f137"
+    },
+    "@deepseek-ai/dsh-client-shortcuts": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2cb7c46fedcb70e87b4c34423219ab5107048562feaacee9a6aae84f5c3f884f",
+      "candidateSha256": "e15ba7647775746ce75ba38b575ef9b78058bc097810e3853e24b714e6b85078"
+    },
+    "@deepseek-ai/dsh-client-store": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "82c8efdb189f9af87411113f304590109049752343cbe7cff34023daa1c692b5",
+      "candidateSha256": "9a38fc63ea90d086d7eec714c416fbc8f58503e986a2b1cc17a7366cb17f0b3b"
+    },
+    "@deepseek-ai/dsh-client-test-runtime": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a8248787c37c0a7cc6af864b9c15acb8fb983dac919829a428a726afd26990c4",
+      "candidateSha256": "505f3b04f3b8b5a15a7b207816cf03aaa2cad732cc7c4693acce8eb04bee8618"
+    },
+    "@deepseek-ai/dsh-client-ui-account-notifications": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "966a54cecf9c60c1478a8ee30ee166633248b6ae1fc0c0f43a6d23257d9b9416",
+      "candidateSha256": "5676657ff9a3283fdd150752a8c62ce0aac84a43ea47d77c41833c3c4d0cd0aa"
+    },
+    "@deepseek-ai/dsh-client-ui-action-cards": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c2e6a0455f152b93a71fb7c6cf063247ba7ad85fd27f8329b7873142ff8753f4",
+      "candidateSha256": "880676df18de77d1331b7bbb630bfc02f514b52f6917a14b6b4dc26862fe1a9f"
+    },
+    "@deepseek-ai/dsh-client-ui-agent-preset": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4db48cb282ae8ded4e669bdf22349e2e3947be89c3ee9f81d58c3a2b485d78b7",
+      "candidateSha256": "640dc87a31398420e6af1703d3d77ede81a24078366764391e2a4f386aefcf79"
+    },
+    "@deepseek-ai/dsh-client-ui-agent-team": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fc2b3c06f22e6e76334aed307ce4741f7d484994e5560bc1e219e16adc8c4d70",
+      "candidateSha256": "c9525e71e72782592cf32f0c4581d1275a2947e140f723b793023d2fc29a0f94"
+    },
+    "@deepseek-ai/dsh-client-ui-approval": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "685e7a9343ee294250b835b424d75efec33e468063f60a6e2e7a60e9dda4618f",
+      "candidateSha256": "e2dce7afea8cbf32a86524bb499ce3215003c8bdc5d42b08c427f28d97060855"
+    },
+    "@deepseek-ai/dsh-client-ui-attachment": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "236236f3d2540ede36e7846e84261c77c7c656b42c919312e46325060b213adf",
+      "candidateSha256": "0ffd0352e83757aeccc235279f4d50cf9f8b3ee5d083f0f6847b21e7e91c5d5b"
+    },
+    "@deepseek-ai/dsh-client-ui-brand-official": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8fbc7746dd5a8d62fb146439888ec38b7785ce2ec555408f7c30eda581107021",
+      "candidateSha256": "92a4f760361a8be1dd9dc896b1525ad81f3eee8f39c7f3a3f817396a09c0e662"
+    },
+    "@deepseek-ai/dsh-client-ui-chat": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f7be6e4589cf70b1d54aad24c6d44700a643dfc96f98d7a3c4dc96d839b818de",
+      "candidateSha256": "2f19484361862a6914c4c1a28aa0aba5eab07da11d7cd101d323f5a974f2c4d4"
+    },
+    "@deepseek-ai/dsh-client-ui-commands": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "094f6767b81d408502c67252c48ee3f739d373326f6f289ce7cb728f34942432",
+      "candidateSha256": "84b53d6893ba919605517d32cc5330838d601e5a8e9dec2a43111ad96a68f695"
+    },
+    "@deepseek-ai/dsh-client-ui-connector-account": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "53ceef093fbbad958513388000581c24822327e17925e2b1658bb91b18a1d150"
+    },
+    "@deepseek-ai/dsh-client-ui-connectors": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "b30f2c81a9403931f5643ac546dc8c2231dbdeeeece7f06fc6e28d0b6d891be9"
+    },
+    "@deepseek-ai/dsh-client-ui-context-menu": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e0861a27e138cbd35bc223d99226d3c42fe1c6f10cf0c993ecbc56dab3148a58",
+      "candidateSha256": "ca5059d653a18d5122781557fe1e0cea2fa82acabb8e4a53b0e31297d6a09fce"
+    },
+    "@deepseek-ai/dsh-client-ui-conversation": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0464baa8df5a2cea49af2a2f3387a9f75d91604ea16d7d6b253b120c17b65ff2",
+      "candidateSha256": "a3cc0510bbd87fb3e2d0d6c2ad22a2e2adf462900006822625521bed5eb84741"
+    },
+    "@deepseek-ai/dsh-client-ui-cordis": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3ec563a3e5bea9b38864f015c8acf6b595c77593b9f44b23670b829f5d298311",
+      "candidateSha256": "89bb133b41a461d8ae47b65376ccac05a2dd33eb3f1e084e0b0bd2aef67f19d2"
+    },
+    "@deepseek-ai/dsh-client-ui-creation-recommendations": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "78d7877e3ba2105e37d3d73a5107b68d6773f01a794efd67d39af95b719c739e",
+      "candidateSha256": "f6daec130432202dea2c949da5c20d58784d3bd24a28ffd467f9a02fe1687c32"
+    },
+    "@deepseek-ai/dsh-client-ui-deliverables": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5bb45fad59f96ad41d0e70beee911ae190960c4924224aabb379d377a9dcc0c0",
+      "candidateSha256": "1efff7aac4442d69faed4c3429f5372cff183cc1c4721befee9ff7993fd4d702"
+    },
+    "@deepseek-ai/dsh-client-ui-directory-picker-browse": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3655540caf132ecf567ffeef0cef6d192f64b71ae5ce42c2aa2e163426e12e52",
+      "candidateSha256": "46e09cf734f80593206a293ef4aaafe45484916f94ca84c6be28e6418dd49bf6"
+    },
+    "@deepseek-ai/dsh-client-ui-directory-picker-native": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "74f58dd713e245dee531bac6895eae56f808b3e34f925168d09873963eebaaf0",
+      "candidateSha256": "af57184835bdfb2888d31712438d294840c25d18f4a945759a5e761de122a1a8"
+    },
+    "@deepseek-ai/dsh-client-ui-dockkit": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d9ab1b11b926537e12d8d1ac5a1c24812077c087468a0f75a29bb5a40d7a9644",
+      "candidateSha256": "260478d293f68bb5f7611e098ccca1831f031cd613a821c0ce8bd76df7fcdd09"
+    },
+    "@deepseek-ai/dsh-client-ui-entry-customization": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7f161728c37d5220a418a6d7413f4f968d184618a91b7e2f5dc768afb83c7a53",
+      "candidateSha256": "d84133d1da5a46deb238f5defe205e4b614a4f46914ccfa12c413a68c4133a2d"
+    },
+    "@deepseek-ai/dsh-client-ui-file-actions": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d38bd45eed7dc878bf9fa098024f700ebf936bf2c7df0d48cf0b2f32f721d4b5",
+      "candidateSha256": "a4ae389e150877d4cac8e34c5647942da256dc71efd953dafa3474fdb835d4df"
+    },
+    "@deepseek-ai/dsh-client-ui-file-drag": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "869ce21e556095c455eadbae040d6949cae5b488f72f58987a643403606c7b5c",
+      "candidateSha256": "52ddcadc639e97cb23afba5e174721c1d89dec229e6d0e1b8cd340df24348fa3"
+    },
+    "@deepseek-ai/dsh-client-ui-goal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "dec80b46d75def05ad1905930384f213dfaec59901abf17234bd351296ceeada",
+      "candidateSha256": "024a12393f42ac1ede86d6877dc4ff9ccc1093631e967f9e3a632dc91a387797"
+    },
+    "@deepseek-ai/dsh-client-ui-input-trigger": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9b172ae3143978f69ec026755c44ec9f1f91608320a116515274145829253216",
+      "candidateSha256": "60f310095a9613ce56f0aa6e82deef45c2d53da3a6588df3df2313a3272433b3"
+    },
+    "@deepseek-ai/dsh-client-ui-jobs": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e5754ad30c3ab45b02278a1c662a6650f66cce499e606e83f0dce5422470aa56",
+      "candidateSha256": "a315d2f646326bdcdc38633df81c3233feb05322b22889d0c3ab142f5cefd302"
+    },
+    "@deepseek-ai/dsh-client-ui-layout": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "462baa02c69517790b370241b927966218e7a2345ac0f02c6e273448f4a67190",
+      "candidateSha256": "717331e474a62f7ac2e262e0e59fcc40696c847ed2f60b14f55e2751176a4d7c"
+    },
+    "@deepseek-ai/dsh-client-ui-message-feedback": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ec7ed288ed6cfc48d9e37850e96004317f2eae590105d6beb04267e4207b3649",
+      "candidateSha256": "03c10e8501690c45bcb4b301e58777a41d9572aef09e2e1d321bcf603eac53d0"
+    },
+    "@deepseek-ai/dsh-client-ui-model-selection": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b69fee2b736aa183038a1e7f35eb16e1a627ac9e6005914fb9bb55cbfefd2edf",
+      "candidateSha256": "57e81278ef458ee1df667aa093d0679160a0f466d61d7f90ab51b40c456a6270"
+    },
+    "@deepseek-ai/dsh-client-ui-office-frame-forwarding": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "49e5a99391fe2f57f707ec4763221f2ed198bc488a222df4fd5c534e142368b4"
+    },
+    "@deepseek-ai/dsh-client-ui-open-in-app": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a2c44e1fdf865284488d7c0e5be7fbb4e5c35c56c73e8e6a2b64ce0ebef2c2b8",
+      "candidateSha256": "c8bd1d4caffd0d17b9641f021c2449a3229d801ecd3917cd85db1e0ccaf505c4"
+    },
+    "@deepseek-ai/dsh-client-ui-permission-presets": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4e27472a51009cec59162fb9eef6689b6e1d5344a2a7cc74a6fa0aadd6db6730",
+      "candidateSha256": "04bb9e8e8dc14b0677cb0cc37aaac40ce2eb1467e87fa7ab7d19bb5ac9ffec37"
+    },
+    "@deepseek-ai/dsh-client-ui-plan": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "262b3eac0b0c590fd7a6707e3d7bab8f834b073d6d82d97cf35144197fd5e927",
+      "candidateSha256": "0f3dd5f7b9cfd0193860c5a9815687906ab6a2e0cd44ac3e2897a873a0661576"
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-manager": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0677c1cdf7ccc6ccf01a223eef398e131ff495b90fc687b082dee0fb0b14be8e",
+      "candidateSha256": "dd6b6afd5190b9934be3f6fa7f06cc915747745b84a093f9744b175e98a0c9d6"
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-market": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d421fa2f2a7c22d85d57c8398fc7052f5deea08f0f768e829e034b8ac38b4b0e",
+      "candidateSha256": "b62f05aafc89eb405fbea85a0840d4fbd9fb690e3265ecd67f744b7baca3fea6"
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-recommendations": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "814596f2a25c0fd10bc0ea689974f86fed23ad58e7a7199cecc3488ffe388cbf",
+      "candidateSha256": "b520c3a14aa6e043da609f2c19ea3ac567acfea1a666576788a49faaeae62d58"
+    },
+    "@deepseek-ai/dsh-client-ui-primitives": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3b1d4715ba4ed74b923ac29f27ba88429ef57aa647735ece6e15af64ac08bbd1",
+      "candidateSha256": "c65d3f4a8d139193825ace662e5b4525ec2f33facfdf0e85575408ad7de703f9"
+    },
+    "@deepseek-ai/dsh-client-ui-read-aloud": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "1268b28365da7727211ff3379bedfaa15d8dbdcd05b5dc0d0680614dfc3a7234"
+    },
+    "@deepseek-ai/dsh-client-ui-reference": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "69ede72d58052b06fa014d77a5596609e4d6d148064502446716a1a1999e5aa7",
+      "candidateSha256": "83e5a3497f74efa9f7312f3e60ed5bc6093d5d2704170ce0ce12e89aba308c24"
+    },
+    "@deepseek-ai/dsh-client-ui-renderer": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "56447fa553b92500188dc8913296dc3c4dfb299e9ee688d95ec231ac138d2f2a",
+      "candidateSha256": "06422db6910b82d5494ca061b0eaf117d5727456f03c0fccb919e1b18a508aa9"
+    },
+    "@deepseek-ai/dsh-client-ui-responsive": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "d18f0b77c23d4c35353a22a9e71356196ba1df0d98c05b3c4ed7a66a345aba44"
+    },
+    "@deepseek-ai/dsh-client-ui-schedule": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "89f38315d8a1d31d04028b33000f83edbaae15816ee3136f893372589af8caf5",
+      "candidateSha256": "fcb64f1cc53cc30d00e56884c9221ceeb0c8d8dc39f931f760e3147854ae3d32"
+    },
+    "@deepseek-ai/dsh-client-ui-secret-mask": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4bdabfc669c9a9a00cceeb49e915eb82e04eb58d79b1459b871c8d9468414de7",
+      "candidateSha256": "ec1ee340600964b95bbde2204e74729768f7358bb4489d7291d911744f278966"
+    },
+    "@deepseek-ai/dsh-client-ui-session": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1b2464e3e24446edd752f200a4528676da32571fd957d24b38f0f4b488c0b1ae",
+      "candidateSha256": "673d6bb89ce605ec12bab1d8c5eabf0c8764b592004818ad5e60f84a8d2ffac5"
+    },
+    "@deepseek-ai/dsh-client-ui-session-panel": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "332dfc6ad60ad9dd7fa0f99af28ff4a29a0a3a2d6177cfca2d5992b2d8710b10"
+    },
+    "@deepseek-ai/dsh-client-ui-session-status": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "fdb5b94a93bdac9ed7676d17d782804583f33ed154d098c05c46c3e17ef3a099"
+    },
+    "@deepseek-ai/dsh-client-ui-settings": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2f964c00dfcf6407e627d53afe0cb200ff149d7b1e58ff53095b98d9b475a4d1",
+      "candidateSha256": "d2f914e5527f12e556a37decabc1a5ab535410cc57bbdc97a071b4999a5b4fe1"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-account": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c30b13a722ce673349cdfeecd58f9a258d0671012066e794872c01175be3880d",
+      "candidateSha256": "47b9f462708ed4b684a5ef6f8241f8c0c38bf02bfdd078e88267b9334921aedb"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-agent-loop": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2e2c9e94fd1fa88c0fc6c42659ffc5386689a43d7d9a2c819e62413f93093263",
+      "candidateSha256": "d70d682efd4599c618e62fa8bf4f3476e36b0813edee058d5420d1605b8e67c7"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-general": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1dac1d5eed1eae8f70c9c8277a61066fbe593f944c3e45c46d4318f26f246bbd",
+      "candidateSha256": "970708fb459d3c292ab9356b4bed3d09fbed95a600111d1cfd323b0eb4dc81b3"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-models": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6311c6ccf7695d2d1d5ab4a72f7ddd951b71e9afe1cbe9401f7d740fc3dc11da",
+      "candidateSha256": "63e144a417eb99261983fc365e7f2678111af08b7d4fb8b6b07278b5fe00f81b"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-plugin-inventory": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "15984265b3c27bec1b7a536c3c4d663dac7dd90996ad3e9cb5893dc0e65280a0"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-plugins": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "e680305d9f437708849578b31bbb8d40d22b4544ceda25ad7739f3879bd8d58f"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-session-log": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "46218d02dfac928d9f2982abadec25e422b2031ece676a8b77ea81acdfce70b7",
+      "candidateSha256": "71256473ccf854540381feed6b2350d16e8ef7f5d49c315e481e4a22c2b72247"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-shell": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d3173dfdbc4b54bb60beb02bf93f98d91cf87de3198e4dad577f2b09fffe84fc",
+      "candidateSha256": "829a05a40b2a8b3b2dcab6e2f02dd49c55a4da4e51edf257b1ba1abd71f364d6"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-subagent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6338d6a20aa3e2aae4ea4e226ef6d4a7690f8478b25d73c86dbe855547c1959e",
+      "candidateSha256": "b850fd34e1494ce00c4ce80bb29a050493d1ccb7396ae05dbf348c0f46983aab"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-web-search": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "27be4234fdb78e29ea25f95d0796c3f71f653b15d3f9bc6696e99c23e37bb6f8",
+      "candidateSha256": "335e88810f1cf2da0c80b928475355fa257931ce170ee94dfb1ac18d2bf4ef9b"
+    },
+    "@deepseek-ai/dsh-client-ui-shortcuts": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "83ff8b49ea220ae51524db1a001a820933af5b451c83036daf91537abb38f557",
+      "candidateSha256": "5b43c09d5537f87b86baff5a9fd4cd8edc91ffd81ed03d870e565cb6c3cfa746"
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3ee56bf8161e03234f042a4388b476629e2e3759e057369bec50ddfc386d23b3",
+      "candidateSha256": "776c3e457bda5e2108a4a84b6825ba3c0a40a5c531753e26356bb0cc4a9a6dff"
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-browser": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8d094ff22bb10ce065989439e53f3612d0d234032352e4af01d18a4ef27d11f6",
+      "candidateSha256": "7aa69dfd563f50e5505e77af300aa82c2d67662caa1479c9958cb57e0c7c6210"
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-documentpreview": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "64daf94b95ad9a8c0fc99adcde7934e3c7e46750b84fc7e9794eb76a135c9e84",
+      "candidateSha256": "e7cc45d52ef65d2c512e0401628bb3dcdc50c156457d68fc7bde3c1f11ce2629"
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-files": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c5e3aa87e89450c71ef2045eb3ca9472a4fc736a1e84ed1457f021b65a23b1c2",
+      "candidateSha256": "807a11d90ab2fb1f6a9230a6fdcc114514469183da07c744cf71265bf3b9264e"
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-right": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "74429fd5243c7a63a685c5a70ef3007db62656755aeb46b6aa466e7b7be6537a",
+      "candidateSha256": "8a0f2ad77fbd7dcfc7365240efcdd48fe8e6e263b3035103d3374db0a40ced1a"
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-terminal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8894494bbabc641e250dd818dfd8b63c3b486ad9774efe8780b58b347290d818",
+      "candidateSha256": "f3a9550785900a1f1479e6c2fd8b934c2e5b838c9f59e9074a2dbdc31a9b6375"
+    },
+    "@deepseek-ai/dsh-client-ui-sidechat": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "a001237d4257e4025bbcfdba4a1235381d46c68bd9dc2c3883cf6f0b07deaa3b"
+    },
+    "@deepseek-ai/dsh-client-ui-skill": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bdb55a7257856c4a0b7c7309de88bc4bb8784f084f311434be9d5141950943ec",
+      "candidateSha256": "eda873816338725e90454d828e434e313b215fbced7ae5849a617fbab05fe939"
+    },
+    "@deepseek-ai/dsh-client-ui-slots": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6202848dc853e621edcc4b97a90d424280a3d91a5c1412fd3e38b4625bc0b5d0",
+      "candidateSha256": "ccef70ba631ce2282fe890e0ae47c982cf8234510b57c014bdbd5f8fed260d45"
+    },
+    "@deepseek-ai/dsh-client-ui-subagent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "68f8421c045a2a11dedaa2f38b908029d6e4377eb02c708c7f14c9e73b1bfe62",
+      "candidateSha256": "ee591a3c33b7ac613d8cc4f986fec4807eef579fd500072e52ddb8ec5f8c4995"
+    },
+    "@deepseek-ai/dsh-client-ui-theme": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8a74b300ff03df6721d05b49b5a2b3211aa9988971c6e3a45580a03d291cbb6e",
+      "candidateSha256": "5b9df2142539bb93ed5a8370f7512fcfd63a79981c31ae5896755ea0bd5efb0e"
+    },
+    "@deepseek-ai/dsh-client-ui-tool": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8b2c9b1f2fe0bb8945b67cfd1645f49d4a97985bf98d1d9206a8abee4d7d623b",
+      "candidateSha256": "73cf8297b04519db5e3c3d1cf812975c7d7f1c4142c615eb8b5c860f9879deed"
+    },
+    "@deepseek-ai/dsh-client-ui-trajectory": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "04fc610547a03dcd0f0d0a8bb4ec342c752aca9f82869dc12363d72436cc203d",
+      "candidateSha256": "2c5bbbb7bacf5f62ef4a1273dd811b9692b1f793f1a507312f336fb3737d86ca"
+    },
+    "@deepseek-ai/dsh-client-ui-user-questions": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "de0e740fa4ac04303e18a08c6552db378f63bdb03ac91c925c38de78e16163ee",
+      "candidateSha256": "9f7981906cd7fe1556f35d76625780e60b5cd525efd9a4a5222daab37fea4bea"
+    },
+    "@deepseek-ai/dsh-client-ui-workflow-run": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5dcf562ad9d4327474792287618e77a523a6dde6e74490beabb43ac325f1d73a",
+      "candidateSha256": "f3712b5a817e84d306d6440d86b363a97a0006d6b1b6af2d38a812e1eaf57c70"
+    },
+    "@deepseek-ai/dsh-client-ui-workspace": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "642d45facd91925e9275a35bb6af413092c2b1d8f56ea5793f302ce15057c32d",
+      "candidateSha256": "eb11f78dd2cbfaf14b840b4ecdb397ddc46cfc51ab8aa079f60659ce23f2917d"
+    },
+    "@deepseek-ai/dsh-client-web": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3a30c092014b5c100c9ab5048ae408bfaf96324974818938e0260b7f04b0a97c",
+      "candidateSha256": "ca3918242d10c7b811e6dfb4eeb8a41bbf8a77a4f3d0044675f06ec69f37d16a"
+    },
+    "@deepseek-ai/dsh-cmdline": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8d51c63ef887900c9ec71e1fbe04e8e9342f9b6e1b9739bb80617c81c2f82f6d",
+      "candidateSha256": "fe3d791ad8870eca4cbd06415f421bbcac515ccf943963d550bb17400a23deac"
+    },
+    "@deepseek-ai/dsh-command-compact": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e86a4d7c32b5fe0fb384dc74dcfcad295ab62bfef6f91b6670da4643a9fe2773",
+      "candidateSha256": "11d49da7b814d73827582e3879270be1c96852dc817a39b1122b6a76a63a9dd6"
+    },
+    "@deepseek-ai/dsh-command-feedback": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1d7cbc0d8d0b3b239cf5e155690e9478907fb3bb53477aa085cdd125b059c078",
+      "candidateSha256": "ceb2e4b1e290bdcbdb55e7843073806f769d376b66c8ee84ccb63fd7e72700a1"
+    },
+    "@deepseek-ai/dsh-command-goal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7556eb1e263d6b63cb2a99a5b8aeb90e6cbd35ebdaad778bef9eddd6b1449ed6",
+      "candidateSha256": "d16d337f466ee1930e01ebf4d0880056c106bea672911e827ccde7de3630e33c"
+    },
+    "@deepseek-ai/dsh-commands": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "44b50ed99c7d78338cb732c88d99ba2001171e5a127cfb9fa82d59497f6c8c23",
+      "candidateSha256": "5b3ba67a1c313ded6dd496eb5cdcd2d812b7f142b5ff7e2542466011aed2bfd2"
+    },
+    "@deepseek-ai/dsh-compaction": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c59dbd15f143eb1759ac2532edaeaec99a577af93896c222cd82ba030447f868",
+      "candidateSha256": "bec77430c281f77aa1859ccc6a26d6813b3f2bfeb2348441fcfded64a49e70fe"
+    },
+    "@deepseek-ai/dsh-compaction-basic": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "47432b62dbe8254f4cc7c25cb08575968173eca943ff38e608654be2136ca4f0",
+      "candidateSha256": "0af005fa9fce4ad30cae254a47df7d135cd4851ba4ff0b34286b39377b5b5962"
+    },
+    "@deepseek-ai/dsh-compaction-image-offload": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "622e11d7523e6cdb9f4ffde6151a99e42afc225e6b14bc261c21f5c16fd31272",
+      "candidateSha256": "40ccde64b01dcd44f9ced65b4aa7d3ae8c9c242d0d9c6f9fb07fa284bc63974a"
+    },
+    "@deepseek-ai/dsh-compaction-tool-result-pruner": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1e62dfbb1e6e808354e505775b05fd33a8d6e7851a77e4c583b0e38b41c89e2a",
+      "candidateSha256": "3634b99ec9cc7949b9b797af9ce74e33e0570f7a84305fb60e02f8a6c8632284"
+    },
+    "@deepseek-ai/dsh-computer-use": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f2f3685ceb2137695c93f45eb0191d126dbfd4633d793362fcfba02be90a1d96",
+      "candidateSha256": "1f2335ba657d1fb3f355673678183a2ceaedd7d461417ee7b512b89356e1339f"
+    },
+    "@deepseek-ai/dsh-config-editor": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3440d62a0e8f304e0572a898bf5062a88c3f6ee9bbc71ae72486f9db225c58e2",
+      "candidateSha256": "7ef6b3f30ab19e4be1df099bc14182535de9e095628748a3e9b112fd947aaf19"
+    },
+    "@deepseek-ai/dsh-cordis-client-runner": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a08eade9a30de3bc60eb8bd2fc742d04753fa8f9cfac82f71192510fb0636678",
+      "candidateSha256": "5dedb3ea77eee4013af3242f39e8cd6de2c2ef7c951f2d61b7d1618b9649a0bc"
+    },
+    "@deepseek-ai/dsh-cordis-host-runner": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b929faa1d7bbcb3f6fcd3b5cab1044482636298f70ab41f34ef717d4f455a70c",
+      "candidateSha256": "e68dd794c5845026f5d9e577fa9002239e81476f271123d1e6ed67ef59f360b8"
+    },
+    "@deepseek-ai/dsh-creation-recommendations": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4240fb2db40b72df8ae72b3f5a6523c5df68905a3a5ba1cc8635b806534699d2",
+      "candidateSha256": "b7cc26b77bcfffc971f620f071a39de410efcbbb2f038b2eb1a91584f5e75083"
+    },
+    "@deepseek-ai/dsh-credentials": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0ba331dc6f4d250631741d89c016fa351c7ffb6a4b357d0e12a5bc0e2c95953a",
+      "candidateSha256": "bb7a52aab2dcb571bb0eaa468848b3af707709540a6020e7c6f5633e5c5c8496"
+    },
+    "@deepseek-ai/dsh-credentials-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2ed680b1e0b0e3ac73157407357a323a6b9c481758185f0bd4136c05e828755e",
+      "candidateSha256": "3c9585518cdb534e582f3378a693fffad162b4ab39dcbd1921d90116500c2ad6"
+    },
+    "@deepseek-ai/dsh-cua": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "42f74b6fa458988dac5f3601f371d62d876d0c1ad27027b77248bfb40e2eaf01",
+      "candidateSha256": "cbefcd39e84988377e39557d541c66ee7f1ac4503c9af59b03cf1891a56e21e9"
+    },
+    "@deepseek-ai/dsh-cua-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "267d29c974c1a62239dc4f00ae02e50d7be445d98fcee753e96396ee7c75ea47",
+      "candidateSha256": "424eb800df7dbe7cffa2b4d6aad2eec04b560b95c5a9cfff2458d18b6c7a813d"
+    },
+    "@deepseek-ai/dsh-cua-macos": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "6ab3e77b448d5f0c7825d4bc84b1a122c8aeae1bac991470ebf2ff09f116d717"
+    },
+    "@deepseek-ai/dsh-cua-mcp": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "b779f31ded338867518dee37a378c62c18cb1ff69e440c443113937b0ab37fcd"
+    },
+    "@deepseek-ai/dsh-cua-windows": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "2c9cda4078a0e10e6e9d3472773d4456e33915e28dda94ce4eded8163a94d045"
+    },
+    "@deepseek-ai/dsh-deepseek-account": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6fdba62bbcfd3cfe3ddc32966729adbb956d58ab8ca58cc6ff5377e543264608",
+      "candidateSha256": "b104818caa76131ff6f0f7ed9820b9149bf97c4d9f32f61c144bc2b5a983876a"
+    },
+    "@deepseek-ai/dsh-deepseek-auth": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "8abec6f3c1e7097b56295a74b658652adf5c49f5106209ee8940b721b66ff1b0"
+    },
+    "@deepseek-ai/dsh-deepseek-chat-import": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "cdac9999760976aef4dcb0a495657aafffbd560f0e3064e6cdd02bd921dc0ab8"
+    },
+    "@deepseek-ai/dsh-deepseek-llm-api-extensions": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b04a3781246b1a04096e66809e4697053d01604813909cd9b7f485229ce2c99c",
+      "candidateSha256": "96087a7e166b0d6d9038863246d2f17f373c42dc6f3b7fb32fe28cd65eb88df3"
+    },
+    "@deepseek-ai/dsh-deliverable-file-references": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "156e4547faa4cf431963f67b8abf4c177cb940dcbb3615be785c5afbe547b5d0",
+      "candidateSha256": "b00f59ab1e73e4e753b214d4f0ab7c0f210ae9f6431a3a014913fa6b1131cfef"
+    },
+    "@deepseek-ai/dsh-deque": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b80c1c9472fea9782a39f0e4942471935c6b2359df458ff2cf3685b72513041f",
+      "candidateSha256": "b36cf4df4c4580f911276cb2e9fef8bdfcf9640b2f6bf92b8a4ab82a11906277"
+    },
+    "@deepseek-ai/dsh-desktop": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ae4a0d8e62417bcc0815a3214db49d04c9c75b91f2e8232087d357404a8d86fe",
+      "candidateSha256": "78007a6ade1e90561621e70b16b2e6685c90917968f74e6a598c4a1444ed7534"
+    },
+    "@deepseek-ai/dsh-desktop-host": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d0e17bb2a48b580083da150e5d6175c6a8f8aad90e340dd0fb62de10698620ae",
+      "candidateSha256": "c3f1a4f48b077134bc1f5165766e03c919a0e8893eaa724b52290fc467b30557"
+    },
+    "@deepseek-ai/dsh-desktop-publisher": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "a3d24455674ccd497584762c6266946864c62f70c961583c66919a9178fcca19"
+    },
+    "@deepseek-ai/dsh-dingtalk": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "0f44b695283822848fd3e0e134d0f584a010359d93674c5ee323d6ab0aaaf3dc"
+    },
+    "@deepseek-ai/dsh-environment": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "4c574cef99c5e83d1ad2d570cd5e5c6f17aa59f40f4e8ecf832bd6ba3687a65a"
+    },
+    "@deepseek-ai/dsh-environment-local": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "d068adcd94ba5501a9684f6533e3d3b949cbc31cdc849634dce4911fc95d55b6"
+    },
+    "@deepseek-ai/dsh-environment-ssh": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "038b46893bb8738fbebc7772492d1070dcebd3cae00dbcf156da59811433c3c2"
+    },
+    "@deepseek-ai/dsh-environment-ssh-config": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "ace0613198e3168f7174e2b4d5d97704dc0b3cefe07146d3ae8f4fa3c722243b"
+    },
+    "@deepseek-ai/dsh-error": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ed2026d32f76837054cf850b3add874150f7116de2fbee33371898b58eccf6d1",
+      "candidateSha256": "0f83bd7b48659645f34d9ef8caa4dc08446a529cf23ea5ce1669b6314334cfed"
+    },
+    "@deepseek-ai/dsh-experimental-api-speech-to-text": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4852f3b837ebb36fd50e8da6932b640850431e01ad405dd6891f22c39aa45960",
+      "candidateSha256": "d8e6bfe9ea00f239394fa1c4198dcabdf8b69b0f264134f56c2012cb8bafbccc"
+    },
+    "@deepseek-ai/dsh-experimental-auto-review": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f7d2927badba6e3530bad25a7b19750395fd1b363270bae749cc863948a92953",
+      "candidateSha256": "2827b618321ac424f51998dd3fea029a7fe4cd87e3088f1f5762a0b5f6416a44"
+    },
+    "@deepseek-ai/dsh-experimental-badge-skill-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b2365c0945af8b16b03a16cc262ded79168199cf783fc009a691618528c9c1fa",
+      "candidateSha256": "203f89e1d7de1a383b06402c209ae68e23020096e730e10b11b18715c544d417"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-chrome-devtools-mcp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "19923cdc3c6edd8162299f0caab0a7af7c088f25cd53fedfbbc220031f65f724",
+      "candidateSha256": "e3aa97e2a771fab79fd3bbd191b5ab6c80d1dd02cc77015e35256f0e01837c00"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3f4b4459bc68d42762dee6096a0e4459443d4157f2349626ea79978c5530ca86",
+      "candidateSha256": "fff16cbf9e4c0cdf0f1cfb7821230b731b6aa65cf24c1463c3995334af2c35c5"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-runtime": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b511cc29d39fc6cefd5bf00fdfc3ae0859709ac1d65f4caab1e224967f9d58ee",
+      "candidateSha256": "693dd2e5fb3076a9eea1bfb0277db4b4688ee6861d5687d0c4e4ed04df12aa50"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-stagehand-native": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c04f5a8fccab9693c4f5e1625fb8c35800c15e3bc98c9b6e914a682600b13f85",
+      "candidateSha256": "c48edc7df9f60976c4a5e12eb2ce7217da92fb3c7369473e9f0f46279cdd9664"
+    },
+    "@deepseek-ai/dsh-experimental-claude-code-mods": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cbdc5929c478b9cb0c5da6e7d837be3a4890f597d842dead43884bbc89c3f99a",
+      "candidateSha256": "076e4a20de70afb20636828d92540413ba9a6e751f8fe7a574ccfcf63275e477"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-claude-code-mods": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4852a8e2f5aa0efee9298a06e7d15602845a3257248d96f886cb5d1f693d12bd",
+      "candidateSha256": "974ebb25cdd2d54a1da8686f8b662ec9a4aa3ef700ed71433d88c154153312e1"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-cot-translation": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "efe8c622bc2ca7184884e3a8e953376a01ebe888b551fc8a1fd35279f07f5630",
+      "candidateSha256": "2de8c5f6c4613c3424f088952a813c5ec2d7424b6155c523af22aeabb158a435"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-forge": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "163f4ddb62220446a1b532aba113b4a0ae2e83adffc4423c2a1391e599de0af9",
+      "candidateSha256": "a9f44baf32dbaea2d110dc4bf6f822270a13e43b405afd90134f3a5a233f4e89"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-stats": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "be8a046f4c8bd9b70ee568e37a7ac04a9daec94dcbe34aff5924d95ce3ace435",
+      "candidateSha256": "14703585253b76ee16f8b6841234eb70901e387d9bc7604abdcaa4cfe35b81b4"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-voice-input": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5268d742b7a50a7a6444bd5cc605054fce06a1e0a28e15669c98b47f22ea7a42",
+      "candidateSha256": "d9ecab0adc84f5854b626222d30508730bbcd10023cdd6d70a5f1b1d18056dff"
+    },
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0448d49556dd1edca6f2fdf5957c35ba0154b7d7920ff2dbbb583aa252e20d64",
+      "candidateSha256": "922c6510b7e9adb276a6061c7c06785b3af2a2eee402a1b905d4ca30de12f7d4"
+    },
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-native": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fec5adf7cfb609a84b1c6a31e569344f09765a0b7d4a46467f69c8f22239be8d",
+      "candidateSha256": "3bf5ca302e9537fb9dcbba0aebf278e18cc797d67c0fffeec370eac991dfd20c"
+    },
+    "@deepseek-ai/dsh-experimental-cot-translation-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "04f4b540d2fd66d18f2add9e773b02bd77ad9014bf9fa22ec4f82fc8a1a0fbfa",
+      "candidateSha256": "0e952859681f9ab91e61a69d4ea203337b8ab163354892d1242d181f9af38e47"
+    },
+    "@deepseek-ai/dsh-experimental-forge": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "874cd936a15c0c1ba89483291515e2522491458853a80210b1013624c9de6d56",
+      "candidateSha256": "dee203fe125177ed00f99c22c47fb425be19254754ec63dcb36bbc923b582982"
+    },
+    "@deepseek-ai/dsh-experimental-forge-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cc4f4e3db5bd6769d44ee9a04f81a0674ffc032341a5f4a202d35b955cf7c143",
+      "candidateSha256": "8e55d55e8208e70434327b8e0f5a857b9db7f1d5555753c574abc2a1bf55c8fd"
+    },
+    "@deepseek-ai/dsh-experimental-forge-github": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "088e056b19975ad6719059fbb7566de88e2897a83a3aa7306b99358191b2b904",
+      "candidateSha256": "08f9c6c61565ff038ddaec74f789d59a7d3d13a072477bbfc7be972ef1de58c1"
+    },
+    "@deepseek-ai/dsh-experimental-forge-session": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fc32dc50b4235dd2c97bad79068b60f53ec3a912eab3a5866fae6d3d00de852c",
+      "candidateSha256": "04a7e683f9352570e0f6b55aee8dd98b2b1f99fac66ad037568069c75ce6c164"
+    },
+    "@deepseek-ai/dsh-experimental-inspector": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "83bdaf49279282ed964d8ca58147b57b7a28221dae90399dd6e6468c19f03590",
+      "candidateSha256": "cdc79904dc018b403d8465763cb3d7dae564b3960505d2d88d5aba9b39e6434d"
+    },
+    "@deepseek-ai/dsh-experimental-inspector-profile": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7f37df164f1303a226f888294d309f61352a8f36db9ecec35033b9b5ce4ca9ee",
+      "candidateSha256": "c979ad33c98cd43d7baa8c7262217a64b293da614486f37aa49aceca90db50e8"
+    },
+    "@deepseek-ai/dsh-experimental-liveshare": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e6da5e301e4be6d3ea8d2277f9ca5200b2d016a93d7fba1e65ad27d92ba4625d",
+      "candidateSha256": "943460326eb4bdb4a3896a39b3892be74dad7c24e25a830d856c95b1c9ea4a55"
+    },
+    "@deepseek-ai/dsh-experimental-liveshare-protocol": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b85e2158e61a56e4e9e94210a5f6ddde789e75e304d0fab15565cace75c2f3a8",
+      "candidateSha256": "5cfd6f324b07ae90b70ccfa89dd92ada174bb15f95b59bc072000be77d8e3c03"
+    },
+    "@deepseek-ai/dsh-experimental-plugin-market-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "913aebe566a0394e39104d7d309b4d67c534deaa48a4dcd969e17325a4341586",
+      "candidateSha256": "2a33d3a1dd9300d1a8058426fb7d2066202179051ddcd580ad68763699a426b8"
+    },
+    "@deepseek-ai/dsh-experimental-ptc-runtime-python": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "d869170ef2622afcda6aeefdc3b56cfa87187dfe7916eb66634a2fc2b08d7b96"
+    },
+    "@deepseek-ai/dsh-experimental-ralph-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bb8da5d0faefaffe20ab47a1b4929aa6039d6e0aabe9c1f8b52dd0253c5785a6",
+      "candidateSha256": "8aa3345a2c739dac8e86a14c5a6891435ffaa817e3ee80eae323f620bd4988cc"
+    },
+    "@deepseek-ai/dsh-experimental-session-inspector": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "af7f42e17ef66a975f329690ff1dcaebc5713505b804c7269ef84de7e940c650",
+      "candidateSha256": "12dcc59b22fe57514d6b0d88d72ac91b7fa1cae58e1e8e8c5ef3fbcec3b353ed"
+    },
+    "@deepseek-ai/dsh-experimental-session-search": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1760eee19f90d7f491ce66b86b8d11145fe6bad3e63ff2e1ac5f95063eb35494",
+      "candidateSha256": "bafe069773228203cc9866a8f0791a4b524aef9a4bd08f9ec9b6fe925761fdcc"
+    },
+    "@deepseek-ai/dsh-experimental-session-titles-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "76edda0a07173e8dfa7656f12209b3f4b03b7d897ccc07ae04f5e4ebeaf9aa0a",
+      "candidateSha256": "287508172309595af6f40bf734ffc2f648982490d392bd99540adbbec2a2ff8c"
+    },
+    "@deepseek-ai/dsh-experimental-speech-to-text": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8ad84035191df0b799ed5216afac5fc5f0ef69cc0f55db56071d11b40683e8d3",
+      "candidateSha256": "bfc6f672aa751b5f2065096be4d07b39551ae90f7a462d562b012d453d1b5385"
+    },
+    "@deepseek-ai/dsh-experimental-speech-to-text-sensevoice": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8253c4c5c1b05dfb341811c03adf6a2a65420762b3ba57513901f2cb0f575877",
+      "candidateSha256": "6fcc0b81ac3b278eeb74411cc3647f20333da31603c7342a0a9647f57463fd7c"
+    },
+    "@deepseek-ai/dsh-experimental-subagent-oar": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e967e5a7f1366d99be0504cbe197801c67fa240896e808e188bd160f035f0b11",
+      "candidateSha256": "7195e74db88dc70d03dbf5c10077f0b8822738edf5d4d5fb3f2405be0044944c"
+    },
+    "@deepseek-ai/dsh-experimental-terminal-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1a301a17206259097030117dfbbb8316effe512ecfc57b75fab9307f8d6769fa",
+      "candidateSha256": "3cf19e948f9913c45b873680cdb3c5f20ec018d29b081884e4e98fc93e713844"
+    },
+    "@deepseek-ai/dsh-experimental-tool-subagent-oar": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "90f13acb1165f29c83ed008a4a876dd793f813220d26eb01dc6d12084824c0ad",
+      "candidateSha256": "d16ab09501b6d8efef67673f137aeed79efe637b5c5e1cdb3196babcae4eaaa0"
+    },
+    "@deepseek-ai/dsh-experimental-tool-worktree": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d8474b96a008f9852c2b240ad03f7c508e544b46a30a8a81c1690dc2cc619995",
+      "candidateSha256": "8d90f2326d4fc2daed0583b7cf55c7d0fc1eb5527acdeb2a0a3d6813b51e4bb7"
+    },
+    "@deepseek-ai/dsh-experimental-translator": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1132236d95aac4826c9142e82ccce27ec9909490edb046b3dbdbdf4c2ef7c9dc",
+      "candidateSha256": "beba765fc299a8114da83ad63caa6a5b1c085d6e7bf1d5484bcd6c97101aa712"
+    },
+    "@deepseek-ai/dsh-experimental-voice-input-bundle": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0f3478ba1678c79dc3f15688efb13ebdf7b6284163af94c60a71828f8cb6d912",
+      "candidateSha256": "8ca550f4a0a6c36f049ac5da5024359c9039300609ca0cb84f89f24f9290d225"
+    },
+    "@deepseek-ai/dsh-experimental-webworker-packer": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f872433aafe4164fb62cf37bb1f2935c51b903c83dc7bfb846b460afc5271941",
+      "candidateSha256": "341e61b74c4129a4e39a61aa8566c8f40e5a7571646eeb090af491624ac9c9bf"
+    },
+    "@deepseek-ai/dsh-experimental-webworker-runtime": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4c7e3bdcbb7e3c989fb4a5eb5d5d3298660969cb8f47f763730fae7f1d234794",
+      "candidateSha256": "daa7a8e9e7b543c11e09b82743b9e2222d2cda99087f262f39230bfa6353c91a"
+    },
+    "@deepseek-ai/dsh-experimental-worktree": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a66825d8ec29d697a3dbcb280ec5c69bf4368a3d36e12b4aba82aed5157a219f",
+      "candidateSha256": "c802fc6c0d9bb6c17cc3f76a0e234a968ec41fdfece2931496e9e3ddd3602afa"
+    },
+    "@deepseek-ai/dsh-feishu": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "dd4e06bdf8dbf8f39fcbcc19cbefcc703994fe448484004b9a6ccab8feaa1dd3"
+    },
+    "@deepseek-ai/dsh-file-reference": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "edfa1338c8fe005fffe891b78db24e25a841587fb67c5d7f8c0023dcbcbf5467",
+      "candidateSha256": "1a2bc5081e08f5a7dd45effbb1670d005d57c0cc2cf467e2cf9363ca0f4d3360"
+    },
+    "@deepseek-ai/dsh-file-reference-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "01b96107b54ad12a51a247085fac1ebd355d981d7ae864a630572d23c4e98e66",
+      "candidateSha256": "8360723ad03e196dcf5846413dc18fbaedc3c69e3725d547950abde5d645ba00"
+    },
+    "@deepseek-ai/dsh-forge-gitlab": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "4903e1361e0be36bb41475e9d5b77f9627dffe6cf5c4aeb66acaa15ef36d8697"
+    },
+    "@deepseek-ai/dsh-frame-forwarding": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "76a4aafc1785469606e39abd41a7afc9eafe72b2af960b1b3d828bd3cbc9bc83"
+    },
+    "@deepseek-ai/dsh-fs": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4847355b38f562e86aad9b192fce460eeaed806f32e04e1730d5880656b4e163",
+      "candidateSha256": "32adbd8aed47efbecaa4d33ea0ea092946eb15037b9ba41508227222092b1c71"
+    },
+    "@deepseek-ai/dsh-fs-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b50ee55b44a5078d26c860ac53c173379ae9bd8659c7f98f4f2b461d01bedecc",
+      "candidateSha256": "64b09bc70c35cb9e194b9d54111524b3edc396f9b9034ea9ec218c22d4935bf4"
+    },
+    "@deepseek-ai/dsh-fs-observation-policy": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "65549fe4a9c0a8c87b3b4ebfc1dc61fb2e89c4cc03e7c616bcc900c7b366f238",
+      "candidateSha256": "b4d8949e8a36340425de6e2c234b3fca5cb1b73b2495497726cfc945e1cc183c"
+    },
+    "@deepseek-ai/dsh-fs-patch": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "33357ead6ad3089abec450e61163e4fd34125a7da086047a21be50342553a469",
+      "candidateSha256": "c7437902e4960f0e398eca438ff51152a0781a164582598bc54e64f4846e5258"
+    },
+    "@deepseek-ai/dsh-fs-sandbox": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0354406a5ab5a75e35ba88c2cbe5e5b401e15064b9f5e54542c39cdd9fe1f8da",
+      "candidateSha256": "0045aec5deb592a3eaea241462b48f8c0ef10fcf884103b6cfe92a306a204144"
+    },
+    "@deepseek-ai/dsh-fs-ssh": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1369838c0fef0a7b9e3c9bf1014670bfbecd75834d9d948bacde3d3b11218b26",
+      "candidateSha256": "0ee2a8d4bd3f0adf6b7aca61b415c1f2c1f6671d30f74058a7d3d1d7546eab63"
+    },
+    "@deepseek-ai/dsh-goal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "dec47f4eb258d397c1b5bd8f1c11273ee7979abf5fcd3d0b46086b0e9629b104",
+      "candidateSha256": "ce52a70c692bb71d7c28984d26cebb388662cb69c5bb7c275578f6734ce903a8"
+    },
+    "@deepseek-ai/dsh-goal-round-driver": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "534bbe557147d35bc5183bbff9f4850519902e4eb92eecd755aeba9e0ff85ed2",
+      "candidateSha256": "d8c878ddd39feb40c2bacbaac8cf9e7e4e158d28e5a1412ec3ac283c1e24eee6"
+    },
+    "@deepseek-ai/dsh-harness-dev-context": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c8956cdcd5f329e127a400770ff3dc0c35ce9a94c67bf0c1c669a238f4c85549",
+      "candidateSha256": "5290cf8a9b093578fa1248acaf206cc05cfe604c4dcdafa40328d1457f3c81f8"
+    },
+    "@deepseek-ai/dsh-headless": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5f8e200f9417449b9e13e36bc80d9be331b3fe07c945bc11caecb598905d9f3c",
+      "candidateSha256": "8702dc5f42733388c3186b82adff53deaeb9f442e76ff0d2d326b4323b87c093"
+    },
+    "@deepseek-ai/dsh-hmr": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1140d99f23e317214a682890583e4a638ff43dc42b8ac668b10c6ac4d4438fd5",
+      "candidateSha256": "532c31f14a167ca35c2760de6d1b8661f151b2c64ea476895b2905ebd79e59dc"
+    },
+    "@deepseek-ai/dsh-home-paths": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "06f132e0d743537b61bfd4e187e52e13f5c3cbba6fd734dcbab902875ea1a355",
+      "candidateSha256": "f34fd92c655860d9123272db2ad95855cf5a9a48da9fa1b77ad5f606430f4f2b"
+    },
+    "@deepseek-ai/dsh-hook-protocol": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "59a33e0bee3a3b287caa6e237d38590cb32cabc9b61e4ab49c6e9af68f67814d",
+      "candidateSha256": "884790171e6c216e16e517c6aa4f8efc5e234281f2817c0a0154291d3c51afdd"
+    },
+    "@deepseek-ai/dsh-hooks-claude-code": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0288b7ef14c4b7fb52d207ad7f94f321af5bc00ac6fa26eff8312b9b5b4f972d",
+      "candidateSha256": "04d9046e30c060c0845ea5dea70b0e1e5eeb016ee39a7bdb667c98a287f10e81"
+    },
+    "@deepseek-ai/dsh-hooks-codex": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9b2a297902d68ba6ddd3915f4123c345060124de46a56bce59d250296a5d5687",
+      "candidateSha256": "39b31c6af2a96b152b667d47e9fc3effa7c54772196ee6eb0cbd66764dea31cc"
+    },
+    "@deepseek-ai/dsh-host-authentication-desktop": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "52d89b471935d382de8b5fd90c20f4ce69f49a8321892b1c89c00df9e5164903"
+    },
+    "@deepseek-ai/dsh-host-authentication-token": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "6d67638fc6837c5039faa2f0c55a7d7c2f4a1228edfeecaee02f3e04b8edfcd2"
+    },
+    "@deepseek-ai/dsh-host-directory-picker": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "96543f95d620f323aa5a78b2d0a3e796f0da88ef48c0cd5051df0f951bee978f",
+      "candidateSha256": "7a2565b610e88e138e66cb71a43684d9913baf451cbc619d5485a978e260ba70"
+    },
+    "@deepseek-ai/dsh-host-directory-picker-auto": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fa646fa98d079e0c79d36135ff8600d47562e1e23139fce781cbbc4dbe2db587",
+      "candidateSha256": "e3d5cc6ba4ae00c84b518587aaf6e6989a1832398bfc841ade952ce63450cdd1"
+    },
+    "@deepseek-ai/dsh-host-directory-picker-browse": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c1672d6eff796186d75ff23e09f8dce4340cde0bb776a23e8733cd28f26b961b",
+      "candidateSha256": "c5eb5c5bd67112b4527b4463c5df8c7caba5391eecd4e98b3998461a8d691a36"
+    },
+    "@deepseek-ai/dsh-host-directory-picker-native": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bd0460841c22f432c03e2e20c123a4930a552c05542fbda133eff1d4c7936d36",
+      "candidateSha256": "ccc3f7657022d7a02e2e6604c1195954dd0ec00b3856a57124e9f47c762882de"
+    },
+    "@deepseek-ai/dsh-host-frontend-static": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8fbc878275d8057e7d7966f7ee4df91e353faf6190af43bf832860d302e0ec72",
+      "candidateSha256": "32a90ae6cb5d12e29cf671b2869b798881369d103d136ce4293fd36dbe32387b"
+    },
+    "@deepseek-ai/dsh-host-open-in-app": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f6f392d918887a26e6ee713d825790432e992c1f7f530bfae1f8938afeb26e27",
+      "candidateSha256": "663ae7d2112ee1a1cd9468a253d60d0967954abb7208bd9e4d2fdbf0231842f0"
+    },
+    "@deepseek-ai/dsh-host-plugin-inventory": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a8164e6b9287caf666be0858360976d87ac42afdcc636912e92c7d1435cd9a00",
+      "candidateSha256": "5d674f19c540cd58713273ff5a661977ff6cd64f80594a32d7e61e6859f6ecf5"
+    },
+    "@deepseek-ai/dsh-host-product-telemetry-otel": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6c4253e44580f785b84ea920549bb56dce2adbee4fd0ceacd494006c13b1ee71",
+      "candidateSha256": "a888119f3145875a91322b1f2d0a92d5707313c7a92c3dde8094a1d83c5cf294"
+    },
+    "@deepseek-ai/dsh-host-webserver": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9707929d2c05b1b4a03cc56015a77f79f4888c2ea4360f281ff264bd1eab28ea",
+      "candidateSha256": "eee6f4cc298e2ec08dd6635154d61b0392a3302ee3fdc00423a748a5ad4a743b"
+    },
+    "@deepseek-ai/dsh-http-proxy": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9e0e441bebff8cfa7b2a77273fe7859f33add61307507a30ecf8af11e1a2b2da",
+      "candidateSha256": "ae9b301834e031aa0393a13527a2366252f6f13de32676e3806e72a52d3806df"
+    },
+    "@deepseek-ai/dsh-im": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "176335af5ebf2ea70950f1504e6b671989deab122bdf4fd85925801af38ad315"
+    },
+    "@deepseek-ai/dsh-im-bundle": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "b5257472c4103d6d1b881535d15d3d83f242aab48c3a55bc97313daf1c89e220"
+    },
+    "@deepseek-ai/dsh-im-session-commands": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "91f7ad7270886dbdd03793bcdd4d3bbc1b546c8c58bd5d9b1a1688cb4f301910"
+    },
+    "@deepseek-ai/dsh-jobs": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "958d71394fdf04aba4a2a6da6cb1a3d5d03603ad53a39502aeae5ef30235e216",
+      "candidateSha256": "f1b9df6466c999ccbb187c843988b5c0adee2dd3e7adaaa1839cf8e8aaf9a7b6"
+    },
+    "@deepseek-ai/dsh-jobs-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7ea400c1f61f63b50d4f0489fe8076fb0b4ecbd5c5fee92b261e18bd09b136ef",
+      "candidateSha256": "260542bef71c363ad2dd567e1353a9bf0022af79b1b1ccb38f01fadf12c284af"
+    },
+    "@deepseek-ai/dsh-launch-environment": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "136787903d122f85b0aa5d3b2d7653e1f13cf6703e55e72f21125c8be90c3ae0",
+      "candidateSha256": "fccbb95c5bd60fba70d8c50b4a450d59959edde3242823bb8161809818ba4caf"
+    },
+    "@deepseek-ai/dsh-lazy-require": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4a9ec25fffc4d30eb0292486662afb3ca84e9ab1fffbe327a6cf9227dd9317f6",
+      "candidateSha256": "bb5a3c85f3b304a79320c22471c688f00c9bee7dedf075658be9f3a07be1b9a7"
+    },
+    "@deepseek-ai/dsh-linear": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "fa5f65edf46a00d57be3f817ecf530b9c03aa97318accf295b387595ab5e6c5a"
+    },
+    "@deepseek-ai/dsh-llm": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6e68f86d4bf47dfabe59bb519610ff666eadfeebc13c6fdccaf00cbf4849ce45",
+      "candidateSha256": "dcff369291ca9bf6ed8db0810306eca997fe8d9e3291b8d64b735a049b4819c5"
+    },
+    "@deepseek-ai/dsh-llm-deepseek": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0a52518ee61a890d2baa6e728698ffdc9b8efdea49528802d233c88f5f4035db",
+      "candidateSha256": "beb5e18319ca0c8c2dd63600fb181d5d3631cdd73df9802e05b395b0a6e230f8"
+    },
+    "@deepseek-ai/dsh-llm-deepseek-account": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b66307762d8ba380da3f9fafe238a015b81a238b043444b2074b99e73485ab70",
+      "candidateSha256": "e3a1af1639bec527de7a1e4f6a9abb56e32578498baaaeee0a45931b7ef8c077"
+    },
+    "@deepseek-ai/dsh-llm-deepseek-api-key": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fb0e7fd87bd84e5352b086e9661a0419ae85ed29bdeb52b348a0da10e6e6c72e",
+      "candidateSha256": "959e33af501b7d08ca972583d56fffcafba70c09c82b322ff185befd5f3720c4"
+    },
+    "@deepseek-ai/dsh-llm-mock": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "b82d2151fd34b85c4ff94eb64af966d73ad9498d00d92ed6dfb070f0a359ec17"
+    },
+    "@deepseek-ai/dsh-llm-mock-server": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3fe9027c1e986a8bf10228a9a03cae135d775da1da73b83d7bc3638e34f0d156",
+      "candidateSha256": "6a01f8bd3abd7ade2cd0289c976aa67480b470683131ae35c050f99e350e6b8c"
+    },
+    "@deepseek-ai/dsh-llm-pi-ai": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "27a8728cbc28dc9b41861614c7235bdc81e8e0b621aea1ccd4a38fbd4986497f",
+      "candidateSha256": "5ed2e2d1ac9a7f4ad5835c4c4496ddbbb117efcafa2628c179d76eedaaec4db1"
+    },
+    "@deepseek-ai/dsh-llm-replay": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3b3e5cec32a831038cc3660d249d58241b4afa82eab23e4fd1e7aff013c565e5",
+      "candidateSha256": "9af0282d92ae1a8a5b68bf3bc8665a653703ff847764d81597a91215091f11e1"
+    },
+    "@deepseek-ai/dsh-llm-retry": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "821941d7d89e691e86ec17c73b007f5d4d8b87c623165b4976c8193d889a3a95",
+      "candidateSha256": "56fda022966d3493975b29321cb98b2131189a8ab4ffbd119542c352d215f407"
+    },
+    "@deepseek-ai/dsh-loader-smoke": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "41473613615a5aaa613823e688ee43305a7679743d93d42c30827c63c97e2788",
+      "candidateSha256": "1649a6d4c8883edbfa8b12c3dae78f8c513551869a831c07942e361144fd6ef3"
+    },
+    "@deepseek-ai/dsh-lsp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "35f842384cffb10e491536a2d08b83e2658c5bc0133dacf4f8aff87c43ef562e",
+      "candidateSha256": "a02380b3b41b3c3f84dc5c7093374d8d2c926eb40065ae3356a704992cab722a"
+    },
+    "@deepseek-ai/dsh-lsp-stdio": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "38dbade19f554c7de505fc4c3416602f91159e8af6ac18b967980eebb07305c9",
+      "candidateSha256": "41be3d2fc575da1c24207f0b7d5da536d48bd2bbf8229517d9e1b5f54b49224d"
+    },
+    "@deepseek-ai/dsh-mcp-account": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "b785e3b47ca7151b43bb1f9b817dd9efba2b17013b6980d63114219485f5aa6a"
+    },
+    "@deepseek-ai/dsh-mcp-client": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2c069b2d27dd80660af111de3b9a9f069b6aab5c99f3e80ac3af807916de1aad",
+      "candidateSha256": "f7b0566f96ebf4cbffb2663a8be7a20f747ce5eca7a0bd49542af37202bf4aed"
+    },
+    "@deepseek-ai/dsh-mcp-manager": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "43754ffd7754f23093b316b1d2f74d7553813d482fe72ee28fe518069fb7a722",
+      "candidateSha256": "178e34038dec18a28a6dd6a4524d29642f0a885115ad02f6d9f4f891120aff62"
+    },
+    "@deepseek-ai/dsh-mcp-resources": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bf1148e654d618de2abe3787dd3b21ce7c7fce84be997b12ebf51b15e78e3c1b",
+      "candidateSha256": "45d2eccb78669ab4865c80204900b07e60e56f69c88dffd705e7076e5b3288e6"
+    },
+    "@deepseek-ai/dsh-message-feedback": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d52ae103d304dc0db8ba14b4af1f36ed66fb3f0b6760f7503e49e250467064c1",
+      "candidateSha256": "6de93936a1dcb4b2fad77f3621ae59d4d3711342635938c21aeef6a6d17c307a"
+    },
+    "@deepseek-ai/dsh-message-quotes": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8aa14acce56ef5de3117810587e2064cff0af2420a6165bc57064e356ecedee2",
+      "candidateSha256": "648973d43bb7f703619040916bffed0c34ca4eba78d1c37dcdd8767250b69fd5"
+    },
+    "@deepseek-ai/dsh-native-command": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "17bd961187fa6f0c07b609aad2a37958aa5ffef6565bd6d07430dcd872bceede",
+      "candidateSha256": "df0dbf479a19260fe6833cd977a2cb085df667696ae0f88d3d0485d87a1aaadb"
+    },
+    "@deepseek-ai/dsh-notion": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "acbfb2cbc9753559c027201b5171171842c549d3c937e313ec7f6d14a57e0e6e"
+    },
+    "@deepseek-ai/dsh-office-frame-forwarding-bundle": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "bba919350075d81ebb7dad03f0ca7c7a4458d8f9c7ba82fec7c61f4a0edf3168"
+    },
+    "@deepseek-ai/dsh-office-kit": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5ac76b121bc8c43b6ff3907b38337067a248dec973901821af530b6e4b591c51",
+      "candidateSha256": "016f03801ad80f0297c199fd2bdfe64d39502c17200c11ec0f0a900739efdaf2"
+    },
+    "@deepseek-ai/dsh-official-bundles": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6c763949a46ff7e7cc278c6af0ca54a150092bc9499710c3e094cdab25eeca69",
+      "candidateSha256": "5f4c8d0f796609433caac75680fac22bb369c6dcf4737961ed0c5495c2653d71"
+    },
+    "@deepseek-ai/dsh-otel": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "684a5e535c0c6c0f8355fdd95be18cc6e0f8645092c90ec6e197d6f1c938c1d1",
+      "candidateSha256": "d58541dbea28c1dc28d02ef2705bfc77b58c5f0fa8066041b8b916128bdbc112"
+    },
+    "@deepseek-ai/dsh-output-retention": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7b686f83d7ea30e4927c7973735b805faed96769fd7bd6c02fbf4e2559246f35",
+      "candidateSha256": "37f8a058046ad643bce268c8b02d5271b2ce0e8944db63c75b55aec1c2300f1e"
+    },
+    "@deepseek-ai/dsh-package-manifest": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "792909dd8bfa2350fc641afbd9763c4c8814608759b94ebf688072a7dd5e3e90",
+      "candidateSha256": "b8eedb45894ebb161cc4a3a1aefdb4e90d1d92f35f4136880a4999e02438e0b1"
+    },
+    "@deepseek-ai/dsh-permission-presets": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "dbd28f305cf91b41a71e57557d1a7b7b1ddec91d3315e24afc974dc9bb2c8af8",
+      "candidateSha256": "85d0881220a3188c82952823d9f65307eefd2ea30412d729b30a256158ebbfec"
+    },
+    "@deepseek-ai/dsh-persona": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "54cef104384a7db016749f1769281e357e68b05761d9cf6050a21c9930ec7701",
+      "candidateSha256": "9137e45edfdac1d48f3dbee50dd96b4b776d4cdbd396ca6e85807d86a77de284"
+    },
+    "@deepseek-ai/dsh-personalized-recommendations": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "62c5b8488bf47951e9202b70be246e721b0309c008fd37337b48d78e1ded8530"
+    },
+    "@deepseek-ai/dsh-plan-mode": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "aa4012d755609017f94db87990156862425deb3a80d49146aade72f78b51409c",
+      "candidateSha256": "4e24d84bc703711fa486b7131ab5bbb52db07e4b55709e1ad2f0b2a2b74c0524"
+    },
+    "@deepseek-ai/dsh-plugin-detail": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cb113062a1965f958992f82c7640dfc6e33fd342f2df7ab56e6fdb4872267d8e",
+      "candidateSha256": "fa2f927549b4d003796f08c4210a762c84d31b4b58a7352f55a321b3df32a373"
+    },
+    "@deepseek-ai/dsh-plugin-manager": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3b571c44b18667af5f5fb26f3a899c3c7e16493744a0b0391f4171e83ad31987",
+      "candidateSha256": "46f488ed4d10b5d0070b30c0b8e4993f2c294adc684e2f5ab6b7b054c2e5a11f"
+    },
+    "@deepseek-ai/dsh-plugin-market": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "243ba18a92976e7549f14e96fc05bf9aea1fa89a0eaa66398b21d34a3ddaf03c",
+      "candidateSha256": "b3a16bb0ad7e842d9c374eea69441d00c70a4ab80fb95237085b330e77f7647b"
+    },
+    "@deepseek-ai/dsh-plugin-market-generator": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a210d99a293616a8fcfc1a007f192f863fb8bfa1f61f704a0c55a985f0fe4915",
+      "candidateSha256": "0955fe0b7f1627a0f568eae6e62035af252add442804fa3043c88d73cee9ff5e"
+    },
+    "@deepseek-ai/dsh-plugin-market-index": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fa239fd54e053fb7fa77450107566e151ae843a7f4b29c535328992d92225937",
+      "candidateSha256": "a3c236c4c7583055dc34b3465dd3507e460163b2bc1ec113e08e5fe5069586bf"
+    },
+    "@deepseek-ai/dsh-plugin-package-inventory-deepseek": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a1cdf454f307aeff1d1ac69dc8337f575a1fb733874fcc9e548dba4312221607",
+      "candidateSha256": "ed72529420e3dd721ab025c7f748b2570a5ce76488c04a8bdcf69c8a1b3b7e28"
+    },
+    "@deepseek-ai/dsh-plugin-recommendations": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b51713298490b1910dedae8713030062bb8ade3a05467ddd132d0ff6a8f2db19",
+      "candidateSha256": "3d86b2e4b26b130cb2e89391d92ee3cf8b2f3dfdb61186b14b39ad7b8a63ee4b"
+    },
+    "@deepseek-ai/dsh-ptc-runtime": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "95f84f35bad23ed28b2bc8bbf442993a5ce3ee99d7777ec4e09b37a46e7cffa4",
+      "candidateSha256": "bcb4c4625d000a6e6e845dddd7a8f6c7c2c712a74a3e18a8b191d9f642a96fb0"
+    },
+    "@deepseek-ai/dsh-ptc-runtime-node": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "128d6136a340b738235462f1a9c6ebbe1ea6823f325cfcb9824c7bedfefca1d3",
+      "candidateSha256": "83abf83ec72c238a71573a6ec0e1bdd0695c6e611231f8cbb11dedacfac669de"
+    },
+    "@deepseek-ai/dsh-pwsh-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "863a150f469829fea22bc018c0930eb305b1e36701ce77002f16d1393ae2cb0f",
+      "candidateSha256": "316f7b153b90b80faeed0a17c8c9ca3c8efed2a11e77f2103295988200f05425"
+    },
+    "@deepseek-ai/dsh-pwsh-sandbox": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "68aead01115d7477380d947c644d747968381cc43d4b520b7022d5c69c2ce713",
+      "candidateSha256": "2a4fae9ddba64455ecd0573134d97751b8945cbb8210f17e6b300a5d73866c18"
+    },
+    "@deepseek-ai/dsh-read-aloud": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "c24f8dc1a3dab5185ba4a430b1d0eb90906f923dc2ce8b4d2295cbc807521300"
+    },
+    "@deepseek-ai/dsh-read-aloud-bundle": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "98e41779596c9e7e27f4dd9bc3148c0307effd1d7e63085b7e3373ca442bb47e"
+    },
+    "@deepseek-ai/dsh-remote-mock": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9a5c06f1e7cd6e6c42e9e7f44b04948831315827014fef0470b9ceb4f7ed8dd6",
+      "candidateSha256": "23628945e5101aee18a5f21b10d772ca0b954638d4d6e3c9b1cbc522d2b9ea51"
+    },
+    "@deepseek-ai/dsh-repeat-tool-reminder": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c464c424965d950d14e774520fbd34c40a17492fc2ad310152b6b65b4ba6406c",
+      "candidateSha256": "a4c3793a8f32ab68b56b07ead9c14107618d635c0ab82a9a9349130ce4ef0854"
+    },
+    "@deepseek-ai/dsh-root": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "09e7cf2ff0beb9f5116ccf6c2d05a70048fb89770686bd39a8b5e378d916558c",
+      "candidateSha256": "269a3de818f0c2ba0725e9f4d3a8e939ba547008f9a8b5125148347d7859ba9a"
+    },
+    "@deepseek-ai/dsh-sandbox": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "af632bc702bab7fd9f2c4886f6beec968201a4a8b7ea436e7f366183145255b6",
+      "candidateSha256": "c1e5758308c53b9d1b4667a0bdeb7054a0ef3c63cdc5180a15f3442d8864dac5"
+    },
+    "@deepseek-ai/dsh-sandbox-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2d7dff2aaeffae8ee0d372737b4f97b294875d2d45cadea869b89add11209c97",
+      "candidateSha256": "6ef00d12461e2a9fa450ce356795777e6b9b6bfcfae8e87af36c3be2aba679af"
+    },
+    "@deepseek-ai/dsh-sandbox-policy": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b4afa23fa5fd138f5fc3acae3ed81c5edd71bbc3bf43d9232825bb5cab72f75e",
+      "candidateSha256": "f00cd0091f63f3dc4a57759fb5db5ebc47501936da099fe06dcc2796f529647c"
+    },
+    "@deepseek-ai/dsh-sandbox-policy-git": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "744e0d778fb7f1a2d6de1df496b661ef305cf5b057d78d92bd71a9c09b8ba53d"
+    },
+    "@deepseek-ai/dsh-sandbox-ssh": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "eea46db555f4eecb5b009ae4788f8de926cb8af2719c6e07811bc8a1b1e0d274",
+      "candidateSha256": "e2c08886395319782d14b4f8e9a8b5a0152e3a346ef9e111e4fe2a61849675c4"
+    },
+    "@deepseek-ai/dsh-sandbox-windows-acl": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "65056902dbadd55e47200283f06a0451305b9f2b6b807ce440ad7d78c7828cd8",
+      "candidateSha256": "e04b7bc04944fc96fbef25173262e25f4dcd40495693df26a25723fdf69ee754"
+    },
+    "@deepseek-ai/dsh-schedule": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c5565f83c2b673031b58f85eb5dffc6b8e4ec1c816527dbb88106bd6181aeb58",
+      "candidateSha256": "a23e6578666572b1415c9c4d5663a262ad4e470eeadebb6c774eca9d00c135a1"
+    },
+    "@deepseek-ai/dsh-scope": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7086de71d8f18f8e7a50b07cfd1391df9ee1c1970e707925682ac1af0ca6ca26",
+      "candidateSha256": "e58cf5a76aa02c441fd9a829132f360f6a937aef854358cf19023ebe80610d4d"
+    },
+    "@deepseek-ai/dsh-sdk-app": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e284f2b437657042ea55bad97684971a7c81cd8e908ffb5960031658095ef04c",
+      "candidateSha256": "f4801458a5321da86afe3926bc996ff930df2960c80562ddc927c3051bdd2ae4"
+    },
+    "@deepseek-ai/dsh-sdk-client": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ae34ba767b4d93f5266d98f5bb7fc991bd397fd48cc261832d0f643af1112835",
+      "candidateSha256": "71d29ed2bd358af4ba4cd0f09380a6e9f4d4c86e2c16e9025b249e7c9516f0b4"
+    },
+    "@deepseek-ai/dsh-sdk-jsonrpc-server": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a70e49e7ad6b8d0c31db61f82a1bda9cee2dc40eee1d79b06beea1c7145271e6",
+      "candidateSha256": "e812cd975452c4b91e2537e8581a1940a290aa86246be8b1b6d43b9a46147d1b"
+    },
+    "@deepseek-ai/dsh-sdk-minimal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "10b01e3f825819a63a1ceb71190b6cf35200e8d375f9ffa15a88b7ca414a05ca",
+      "candidateSha256": "00b028040522f8e65514b89abf621a19dd3f9dafc5bffe8da0537d3a85ed5408"
+    },
+    "@deepseek-ai/dsh-sdk-protocol": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1375ed34486a5a1bc50739bc7a013bdc67046df530d1b02209a3773a7c716acd",
+      "candidateSha256": "1cc990732fe6e1cd5e24e536d8917d23eed764ec76d6bae7a5ba8f218ac489e2"
+    },
+    "@deepseek-ai/dsh-session": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "90a5bc299ede7c0e9ffb11111f4c3fc2cbff74dc752536bdf6720296588888d2",
+      "candidateSha256": "71a17cef9ba46c77eb2678bf2d729680c81b894d7f24e1199ee4b6a235f389df"
+    },
+    "@deepseek-ai/dsh-session-checkpoint-policy": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8f587687e08e40919c2c5e85c381f8593c54cc2335575fb896f6a430ec397b25",
+      "candidateSha256": "f776a9525bace03a498710916dbabd4c4a4b1cd9da80cbd7af3be63e28694871"
+    },
+    "@deepseek-ai/dsh-session-format": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5c9d3d02d7d94239f2ffe7255130cca8efbb160f42bff0b3c54e131f0200221e",
+      "candidateSha256": "9dfa14b57702d1409e1cc75a9a4c3df400ea91c549bf3828431d6ac1808ff64e"
+    },
+    "@deepseek-ai/dsh-session-format-catalog": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9981281cee3dd1ee7a4d2a8cd10799f208e0000f1da108e58f90175d89730c83",
+      "candidateSha256": "12d7fc0c9354b15bc09aa9205a6e31834f314cfc4cd71bcffb0c4f1bce88faf2"
+    },
+    "@deepseek-ai/dsh-session-format-v0-to-v1": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7272f7de47c32e2366539b7ca07ba79401572916b09a065116a052f4e79fa155",
+      "candidateSha256": "749d4bd3567d22b7ccc1e358b3a9faa1b8b9348b2c78c82eec628cb86b7baf3a"
+    },
+    "@deepseek-ai/dsh-session-format-v1-to-v2": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ff305c53cb8fb7ea0f323547028dfb1ff4577d3b6d1a3f510c9ba8b6d62e1261",
+      "candidateSha256": "4b5429780211593bbbf1f78f1e43fc6317f8e07e06b07a8cd1804399b6b6b0ba"
+    },
+    "@deepseek-ai/dsh-session-format-v2-to-v3": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fb350c7381f436d9d8a0a338ff03022d0ae25fb97966d735c4d9d5c2bfa66c4a",
+      "candidateSha256": "2c3273dd701bf547b2dd68f613fcfd76338e0660c91a0b28b900adbd5c2e1f9b"
+    },
+    "@deepseek-ai/dsh-session-format-v3-to-v4": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4a00cf99b9b317fa0d08820c4bf856d866b43bf72f13548f57bc376720ac53de",
+      "candidateSha256": "9cdbdad74ab551046222e0a2b302b6715b021c922de179375d6f54641f9eec28"
+    },
+    "@deepseek-ai/dsh-session-log-deepseek": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "dcffd03c6a4941cdd320f687a2ae0a0399275ba0e54a3be91cd5816322b4c25c",
+      "candidateSha256": "2a55f838acbe3ca39d18fe64972921aa3c0214d47eca1055ba6b285e3843d181"
+    },
+    "@deepseek-ai/dsh-session-log-export": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a7ac15db625389045877806df9f96642d1119979efaa0b75e840cc074443f9b5",
+      "candidateSha256": "c30468b84974d64b2fcf895ceb7bcecae74373839105feadd8d6453d0ac40864"
+    },
+    "@deepseek-ai/dsh-session-persistence": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8e887ad0202489fdc725916bab62dbb27c3fedee8aa5fb74db55e2844120501f",
+      "candidateSha256": "4e9b49bfeff54adf2a264599448f89c395043943b1d5ddb91218a1b6fbb9a207"
+    },
+    "@deepseek-ai/dsh-session-persistence-jsonl": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0e15d0e1108b9e8903a5a96c4f35ee537f08427e8eb55f8d69866903c2560951",
+      "candidateSha256": "ac3150fec932f70f73fa51bd61748d61555967ca32b7d39f2a5adffed2ed0d34"
+    },
+    "@deepseek-ai/dsh-session-persistence-sqlite": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "76eedef5161caed9dc97fce7154ea3e1cf3cf443efaf7fac19e1ca17c5cdc7d3"
+    },
+    "@deepseek-ai/dsh-session-projection": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1c1576b5089f14d64ccc8c4b33a8da7b12c834e432bda8f3e3ebc682684bd4e3",
+      "candidateSha256": "fa3c0a088f209d280724b3a45d2350ba7101d779ae2346de625e448d541809e8"
+    },
+    "@deepseek-ai/dsh-session-projection-cache": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "680dd8f73b8b22cb8246f39311255cc2820de9aa947d5b84dacc005e4bd51b82",
+      "candidateSha256": "8df37b9f827d51be9c3208eaddc7ca6f644089e34553b0606864bbc0385d0502"
+    },
+    "@deepseek-ai/dsh-session-query": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "313250f5843173e44f0164f72114ce1d5e2cb28a99438c5f270e430b4e77ce3d",
+      "candidateSha256": "3dfd64cc21e3851f0a2076649d6072dba53d7f8d61984b858e94577322b36b65"
+    },
+    "@deepseek-ai/dsh-session-query-sqlite": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "26faaeb1fa879c0b98fb1695caaa6a6a33f17a141762fd2f0ebc0762fc75f122",
+      "candidateSha256": "ea795731974dc3cdc3551edc5a3506466a12a01eeb11516438da724d0cd9c226"
+    },
+    "@deepseek-ai/dsh-session-reference": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3f2f52303a0c372da0c2dd0a6ad5f9d31163a7dc65eedeaf4ac2b998ab075ee3",
+      "candidateSha256": "2bd5b6aec30a56f682c21ffe6b603d5bff92535d71226c2a49d66593060f6377"
+    },
+    "@deepseek-ai/dsh-session-snapshot": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9a4c9292c8fb87c927db1d396b3c6ba008c3e3b71d890bf817bac2a3025f8c7c",
+      "candidateSha256": "04a57c2fd8e42b4c8cc8e8544337ac3b784abda60811ef7dcfdb1cf6fcbc715e"
+    },
+    "@deepseek-ai/dsh-session-stats": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "19168a6e5e32aa7907272d89842376418aa605fb63382276e0b6dcdab957245e",
+      "candidateSha256": "1983025bbd34789b01c7b44fbbe9f8036b31aa286c3d9d9e2de9c06befaaa02c"
+    },
+    "@deepseek-ai/dsh-session-telemetry": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f63b629bd7c805dcc49b658401262d743e77f2f2e827b642424bce6b17930c75",
+      "candidateSha256": "199ce88bb46eec8ad3f858bacff06f0c02b695a2445639c80eee18de84292d88"
+    },
+    "@deepseek-ai/dsh-session-telemetry-otel": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8418fc1ce2623c15ad7b28416f55f112a889eb47c139af29eb1c8082fcfe5b3b",
+      "candidateSha256": "bc0a29127835f2e5e49d9126ee66b0aee91d7d922699805067694f667162f866"
+    },
+    "@deepseek-ai/dsh-session-title": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8024f0474955e874ab3aaa477668b936476b45a674b771301a11f634dc380e28",
+      "candidateSha256": "71057412262bfa38df4bd477078c8aa21d34ce124a6b8b27b12ea0f50f76d32f"
+    },
+    "@deepseek-ai/dsh-session-title-all-prompts-llm": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cfb691ac6406600ab7ab2156527857d4d4e2a24a58f252aaaa7ad99b8e43fc30",
+      "candidateSha256": "19967c19ede6b3c471290c33c524e5cbf9ebf761e10a3b80aecbf3fa4a2c4fae"
+    },
+    "@deepseek-ai/dsh-session-title-first-prompt-llm": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e6170f6ab52685df08ec297e10fc95d4edb62b948b0ae77950be603a8f01d6cb",
+      "candidateSha256": "ed2b15d7016988bfd006ccb862c39c57ba0f2e369b6a8b3eb223ba8b949800c5"
+    },
+    "@deepseek-ai/dsh-session-title-llm": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cf063377b09e9ab4fb276aae0eeda32b0f7e0e9146a0cd452f344c2e57629ec3",
+      "candidateSha256": "06af29accc206d6411864ad5e4c01c7a21459fec98f3aeca176d93f63a00cc88"
+    },
+    "@deepseek-ai/dsh-session-turn-outline": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1adededce58b7bfbd252f41513c5d85f03c624b24a9dfb4a91768299cce8ed52",
+      "candidateSha256": "07deea4170b02ffa8e97bfcd6b2c8833466d499313f052261a2daf5b5e916867"
+    },
+    "@deepseek-ai/dsh-settings": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "53a332e8936e98f5909492c42fe24866699cf050d2206f34c21c464845e3492e",
+      "candidateSha256": "755e8b0c5d3a5dbd22a7773dd419484e4bd476906c4f8d75c65508d919dcfe2e"
+    },
+    "@deepseek-ai/dsh-shared-texture": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "02f1c249bc4d3c0eb0ae519f8944df5144449bd94f288a52dcd5172666c3900c"
+    },
+    "@deepseek-ai/dsh-shell": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "049b73422ee997d51466ada0ee0c54c491abfa73d5ba458081a4fdb143fc79fe",
+      "candidateSha256": "cae5e5a8b5d7cb26bfd302203188281b3025f7b11c5c28b4548ac5f3e77aa488"
+    },
+    "@deepseek-ai/dsh-shell-env": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2e1f9410bb2209029ece6ea5ab6bf23d35524e287e9595ccc63076936dfc3e6a",
+      "candidateSha256": "ba8e3410f8b1485344609c990d34aff53c37c8ae260102626bfcc60ed15ae302"
+    },
+    "@deepseek-ai/dsh-skill": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "892af4de0761c07a52f5b2986d25f328e510dc38c4d62fdc68f15e4462c5f3c7",
+      "candidateSha256": "db4afacba3f084d9f0a67c4130e1572e8d87921a4c1db02e336ed4e1b8d6f94b"
+    },
+    "@deepseek-ai/dsh-skill-badge": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "e53f54b90a1dd1363a946369381582132762784470d3648aa23d1c855a037769",
+      "candidateSha256": "fc78d86602ea85adff23df862d427f91faf37c01be018fc1466f6ceb544eb5c4"
+    },
+    "@deepseek-ai/dsh-skill-filesystem": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "01bb364cbacbc3d22aaa92e336727556e4d3009dc329c25a57da03f3f02a339a",
+      "candidateSha256": "9880d9fddaaf35f112eecf679485b5ce9f0bef7bcc716a5838cf7ba8848b02d5"
+    },
+    "@deepseek-ai/dsh-skill-office": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8df6cad62e62a9e82797a0c464a162aff289c87b6fc378dca4c475abf4c1007f",
+      "candidateSha256": "073d2f58fb3da6ffe98da0b5293d3ca8b1f3b6c2fddbb0680eef1cb177ef6f40"
+    },
+    "@deepseek-ai/dsh-speech-to-text-deepseek": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "7643a29b9f289b251af3fa63028e346e124f4e9f1f7df20eeaec82b1d2535346"
+    },
+    "@deepseek-ai/dsh-spill": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "091e7ac33892ac4d15ef82a14871287452954a18d5ab3841a58ff5868f25e4dd",
+      "candidateSha256": "0b0f529d55783aa4949c85702117e37484b1e7f3bd105ba751e01e1c96e809f9"
+    },
+    "@deepseek-ai/dsh-spill-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c53e473b0cd884c0b501dba604deb50b9df1877dfec35a834d1c1c0d0b59e439",
+      "candidateSha256": "d13d36ca281ef3a0dbc24f2b85d768666dc6872dc7a4385d1d83448606849034"
+    },
+    "@deepseek-ai/dsh-spill-policy": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "04095613a133bebc3acabf3da1f0db362ca7c7c0f2be9cc30fbe8e5039fc7551",
+      "candidateSha256": "c113f41ba25e51d85c84b7b7aecd831ccdf12cbd474c86745146ab4451b5b0b2"
+    },
+    "@deepseek-ai/dsh-ssh": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a998f8e800e482aaf040f19c04f431a8f4bcdafc45b58595d97db61d62c1f60e",
+      "candidateSha256": "dbbf7a8949f027d7a830481720f412a008b5d92960d1010b097dca5b4f500590"
+    },
+    "@deepseek-ai/dsh-ssh-helper-runtime": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4889436dc54435d9d1f123135f1cc1fa7088f67a56e70e4910f1b5f358c6b648",
+      "candidateSha256": "6060f6fbfa705a9f585de274fd02afe86455f0c0c0d76c7ae044073e4649ff2b"
+    },
+    "@deepseek-ai/dsh-storage": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "eca4182e580474536cdb8adba9a5c5961b7b81d88cc7fcbcce83952f28ff5304",
+      "candidateSha256": "e9fa879c0a4394e69dbab0f4aa1288831f43d5a1227968b2ddb2d2bf3ace4c15"
+    },
+    "@deepseek-ai/dsh-storage-domain": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1589c0eee14f56784ac665a89b06a56ec5ba67db09d3f9029c4683b9ffae734a",
+      "candidateSha256": "4c1c4b8e737356d90a8fcb0b69faf51ef8ebc64ae49f483295d160cf235fe078"
+    },
+    "@deepseek-ai/dsh-storage-json": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "30cd0937721eec89fcbf055af2ec92e8245809ca7e02c27c980fec0617e68cef",
+      "candidateSha256": "9e9a195071c29538dd6a64f3f542f5dba2b2bbfa2cf266ef470e48ba7f57efbe"
+    },
+    "@deepseek-ai/dsh-storage-sqlite": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c586ce925c05b5a4edc324d46195a80a8e565082afa0f1e7756c2edf7983b616",
+      "candidateSha256": "e89649ae72a1feef67878c207aafed89c729c1926ecaa3c6d98944adde01d536"
+    },
+    "@deepseek-ai/dsh-subagent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2a1bc2025d7cf42090adcff053769728ba96946eaba571ffba7980d2fa8b47d6",
+      "candidateSha256": "2b3ad6c6eb1a090f5041eba6e819790dfaca1f884c962285a491e728a455da02"
+    },
+    "@deepseek-ai/dsh-subagent-acp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d47301d4747b6745d2acf3a6e5adc83269749a877783e3a1fccd537d38183121",
+      "candidateSha256": "21b6093135b6367a8d831411a81aef07ace343d1988c9f69a29f9cb99d3feadf"
+    },
+    "@deepseek-ai/dsh-subagent-claude-code": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5da817046e11bfb41f68d41d4f79424b95bbf20237ab0d52c22c8a48d0dc353d",
+      "candidateSha256": "584d02b86a62539646381294023da8d571a61e7212a44aae593bef60568e39bc"
+    },
+    "@deepseek-ai/dsh-subagent-codex": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "323d802aecf53a4d2aa2a17b31aca4e8ebbee4b63f55d0dfa873435cc5a6fc91",
+      "candidateSha256": "594a2117eae3fb7fa41b8ee13596de57ecc2a141794bc22bc27d63cccedd529f"
+    },
+    "@deepseek-ai/dsh-subagent-dsh-sdk": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b98579d104c750d194ab60c963c9da1a5a786591843f0e953dbd8de825044bf8",
+      "candidateSha256": "ab696ddbf9d8528880dd33b04d4d9bddb8396c41ad1de63b346abafd5cda44b2"
+    },
+    "@deepseek-ai/dsh-subagent-fork-in-process": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c0489af93373ec7b7d7fe7e498c35834b2a61a7e37580379bafbfbc423053377",
+      "candidateSha256": "333f646080edcb6e2d103dbcb2e9eb19f3b576b9e78a15c3ca91e9a53b6bc75f"
+    },
+    "@deepseek-ai/dsh-subagent-spawn-in-process": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bf6c25d377a9fe28649ccbe647b885eec8d9b0b276a0245a98ff004ce7a4b474",
+      "candidateSha256": "8495e8630192fb0ecf0349375693ee343cd772f5920246bc27e768bdc5533951"
+    },
+    "@deepseek-ai/dsh-subprocess": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d785067648882aa1700a1b1328fd5fcdd04a805b6e398abd4dcc14f2b54d2840",
+      "candidateSha256": "ea9ec4d9dc0b2ba1e5e2890d859ad9a1531c6798d45177ce4d87ccc3fa4b055c"
+    },
+    "@deepseek-ai/dsh-subprocess-local": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fe591490893529c076d6cddf4e5108779cae96e4c1a611a6253c81416f603aca",
+      "candidateSha256": "347c98bdf69ed46c2e3101a4777bd28d4ca1f4414993356e4b064648cf6b5aff"
+    },
+    "@deepseek-ai/dsh-subprocess-ssh": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "18e5bc3e48861b56cad2dd65f3c57478871c162b639dcb83fd7deda2dfc96a07",
+      "candidateSha256": "bd74f478dff831acf1ee07fa029303beb4a2db7f2174b04b0fab16f95f480a31"
+    },
+    "@deepseek-ai/dsh-system-prompt": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9f4e23400d9aa94c5c65c0d000518f3aa3d8264c9cb3763f634211194ab0bb79",
+      "candidateSha256": "f8d22220f887e7920a0b33fa90d1f151a75b1b516e349e0a128b922cae0098a5"
+    },
+    "@deepseek-ai/dsh-tencent-docs": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "1bc7cb080ad25d15e7a8ce1f44075fea420ad48cd6e5f6b03c79f37ecb19c2d1"
+    },
+    "@deepseek-ai/dsh-tencent-meeting": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "39ce414b1785eb513315433ef98c37c92ae36e38fb7b41a9c668841d371b4ffd"
+    },
+    "@deepseek-ai/dsh-terminal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fdede3bdb69241a89fc3f1c3c6c3560bbd356e97a25bd086c344f3716fe03388",
+      "candidateSha256": "64aa98bc1eed26512422d4508c32203ccce3207dfee035cc5c3a21335b797bd2"
+    },
+    "@deepseek-ai/dsh-terminal-bash": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ab1a931ee1e7346a25afc3a9ed89bd39f981c9e0bbc5875a0d57d021054e2dde",
+      "candidateSha256": "4ad4dc5ad2af943e499686e0e3183eb92d90eba13ea48d8e798c2b3a8784ebce"
+    },
+    "@deepseek-ai/dsh-terminal-panel": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "da26f5197f911575a71024f70c83174686acbe66a79b56089863d4e32c8c3e91",
+      "candidateSha256": "c710654f228583a2533518eb4b4a075f3d873fcc016161ab65c57f1c084fa138"
+    },
+    "@deepseek-ai/dsh-text-to-speech": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "7e1ccc6d281ce05fc4b3165dc95bd2fe48ce36dace6fd2a76fc54983ed1c0d98"
+    },
+    "@deepseek-ai/dsh-text-to-speech-deepseek": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "c5bf5cfed24b93b5d9575c83390ac7c025e5196b3500d04c8b7b9b7bf6fde89d"
+    },
+    "@deepseek-ai/dsh-time-context": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1b2a6c67dfa10e8b0d1e2812da6eb6ebfbf998d70f0355a274ccdca2bd67ccc8",
+      "candidateSha256": "282d0cd0b126d9aad5c92b8145e54c0e9ec9619ba8fca2baccd334b085268e30"
+    },
+    "@deepseek-ai/dsh-timeline": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "ae3d8f97736857336424df5bbca42de94fb756877ecc9e956b873576ce3c4ef4"
+    },
+    "@deepseek-ai/dsh-timeout": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6bbda9f8b2092ef0f1402359fb810b813ca7c81a5ee7f8149fbfd2dd75cb349a",
+      "candidateSha256": "7574451dc05870c2751160347827d31cc01cb8caccd48fd5f2ce247f1b1d217a"
+    },
+    "@deepseek-ai/dsh-tmux-context": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "a1329a2054f0834ac768a00f48ff8a4a418a74191a7a63b0034421a3f2c12d38",
+      "candidateSha256": "91c4a2a24792c836959703b6f995439308f08332f61a58602bb0c99ed22f798e"
+    },
+    "@deepseek-ai/dsh-token-meter": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "138e5db517721cbba0d8ccca9502ef3a97dabf78a279687f3b5542272caaae84",
+      "candidateSha256": "c66db688d845f2e734ad95e06bf0e29c9f032c17ee524c39fa044e47778e034d"
+    },
+    "@deepseek-ai/dsh-tool-agent-team": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fe7d8a9d315908d060fd8693f93728574e6110109ab26a9d22079df36a3ca0cc",
+      "candidateSha256": "19fa294e2278921a583ee14fc0eb5bd8c897ea6a9e91ae33785ebee1a9b0b0be"
+    },
+    "@deepseek-ai/dsh-tool-ask-user": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "509866d55dd48e1dda31d9784c1500bd579972934a76e0317224e31706401f3b",
+      "candidateSha256": "234596145621e514e0b93f7831fb5cbbad96fea85f0164fb985165a1b1fae746"
+    },
+    "@deepseek-ai/dsh-tool-bash": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d5b63a9af706ea1aff65cd5dc3dc15bc65c9c0071a287c54f745426d1691c86a",
+      "candidateSha256": "6db5c36a19de1c72299dc9608188b17b90a027224aedb693bd771052fe9bbda7"
+    },
+    "@deepseek-ai/dsh-tool-bash-persistent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "2eacf8f23b32603e5449c511b007bb3afb03abc33dfc728fad722b504ea9ce06",
+      "candidateSha256": "f6c495ed869675da59ca3a9f0e4ef938d9be5b1c5e2bc5581a49bed9ca5938f5"
+    },
+    "@deepseek-ai/dsh-tool-call-timeout-policy": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9afc7bbb62017c9773f25f279d3d433a9ff75cbfd63c29dbad3b8cb00db57e14",
+      "candidateSha256": "791cdc8c1aa90ce7393d2113071968e6a589f8f42ca25719777cdf4d682bf7e8"
+    },
+    "@deepseek-ai/dsh-tool-cordis": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "7141e36b84c0102d6ca71fc515389877049e4d33cee7473f65b43752e726a3a4",
+      "candidateSha256": "1100acf84af66d841e9620e05b9faedfcd826aacbf3858d8c8a23b1690b1ac32"
+    },
+    "@deepseek-ai/dsh-tool-document": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "9caac6fe8119ff0f447aaff48579e40ad21262e2efe02ea0f7b0a92f84fd0948"
+    },
+    "@deepseek-ai/dsh-tool-executor-native": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "07ca0701ff84d0fa48f48f0fd8b209250506450ed27584b138ad348c9c08ddca"
+    },
+    "@deepseek-ai/dsh-tool-executor-ptc": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "2b0541ddb5fcd71c55c99db36386da32b17be9e86b63d5b1248d8b3e905f0f5d"
+    },
+    "@deepseek-ai/dsh-tool-fs": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "23e7b6bad1cdc16fcec56603e71e3dee11575c98adec7cdc2a08617c473f18bb",
+      "candidateSha256": "36912541d739b944c9b159836cdbfc9fecac6b5aca25e7ef1e707f75df1b126b"
+    },
+    "@deepseek-ai/dsh-tool-fs-search": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bd2a0733b4f0b80293f044a07b5460c959561fdd5ab828995309487ba2cc1a24",
+      "candidateSha256": "fd5fa7bac8986fc6f121eac813eddf7259b3a588d2f28ebeaa2cfd034fa1e6f2"
+    },
+    "@deepseek-ai/dsh-tool-goal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8aff5dedd840e8f5a659e9735605d6c1220fdc35040c71f156eae21266b712a5",
+      "candidateSha256": "75f4160eae6e23126804e12b8185930b13c45c346c1158dd6ee5ab4673f202b9"
+    },
+    "@deepseek-ai/dsh-tool-jobs": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "72115a7b471b90e34fb5116d7fb030460435b1a04ffe412e01d7cd175127ccee",
+      "candidateSha256": "a27a2975d7a35986765396f971fb005145864aa5d31a9398622c1748e830dd31"
+    },
+    "@deepseek-ai/dsh-tool-lsp": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3623bb8287bc43653ab317224c9b9bd494e3c0ca7bb4e3172ef8ba88c60b3361",
+      "candidateSha256": "cb1b0c0a5faa82e94199a30df7965ae338920f5acfa41432abd41c6d0a8a0e61"
+    },
+    "@deepseek-ai/dsh-tool-office": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "a9e6b9ec7aa42d36a2597df8e449bcb3be1062afb927ee3ffb426d3acf3318c9"
+    },
+    "@deepseek-ai/dsh-tool-present": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "40457f893b900d5d0b64f80b65e6e3f023131759d38d85bb72cca294eddc4d6b",
+      "candidateSha256": "1fbedebc87b3eec57c008a3a417027ad7b0a9b80026eb4959a037870d442e922"
+    },
+    "@deepseek-ai/dsh-tool-pwsh": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bbc2435693a323264c6d6068b230c80368d4657009beb4acd339f15d8a1bf4f6",
+      "candidateSha256": "b01d7a94f24194e02a28e62e3c34a295fe37d7a023b2561ec11f890a2d9a08a0"
+    },
+    "@deepseek-ai/dsh-tool-pwsh-persistent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "3a1e5b207c4df5ba3b35ac1048dfb8e93c5dc170dabffe98ca831e08d2c7bccb",
+      "candidateSha256": "99001532ceaaecb20924b456ca1c127ff860c2b10ee58792c27413ff9d6f1be5"
+    },
+    "@deepseek-ai/dsh-tool-ralph": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "47723a6c29c2f1bf849c3aedce83ad3849c699b83ae91b3e5802b7ee9c25dfbf",
+      "candidateSha256": "555174cf51c37d88ea38b53ab8df8e36460a43c430468b88027949774460f828"
+    },
+    "@deepseek-ai/dsh-tool-registry-native": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "44b55f920c5342cc6d849cf820438aa29cc7eddca27af3a35ed71ad8d7061594"
+    },
+    "@deepseek-ai/dsh-tool-registry-ptc": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "4992e8065d7cad8b578764f039b19a310d47d89b3c664aac02bf7f793eb6f8be"
+    },
+    "@deepseek-ai/dsh-tool-schedule": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9e3700061d6c7420a69dc6320e06ccc14dbbdca866f52689781cda6ff1e30a8d",
+      "candidateSha256": "beb695af844aa644e8f9752290c791024fdcf1bb3705d96b81d5d497cd47e5ce"
+    },
+    "@deepseek-ai/dsh-tool-session-control": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "82b115eb4915e9379bdb511f4e804b658e1df8d81386694023f70cd8f22900db"
+    },
+    "@deepseek-ai/dsh-tool-session-list": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "c26ea9bbf2dcd993f94ebe761aea2cc975be114aa911d80d279e1f6ba2a5c87d"
+    },
+    "@deepseek-ai/dsh-tool-session-query": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5876c8724290620fc565724836c526eb36bb8f9a6b456e74dbb803168041533d",
+      "candidateSha256": "a16b85207e2ce1aa235de2e339ee8f372a0d6269cdf758c96073a29549b6f3db"
+    },
+    "@deepseek-ai/dsh-tool-skill": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9b45f7f936d4f6b37b50d9439df1a0a19c1e8d507e45b765f3c9d8627b34ad18",
+      "candidateSha256": "210d117971a7af0c65b116c637057b6cde439800976892fa3b9ed56784a38943"
+    },
+    "@deepseek-ai/dsh-tool-str-replace-editor": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0f0df523226750ad2bd032be2206501263821c0e04fab1933a702ed64a9dfa3b",
+      "candidateSha256": "ba4d5ab8d5d747444ab505540e7a8be3686623f18bc70b958f81b69cfb2e1965"
+    },
+    "@deepseek-ai/dsh-tool-subagent": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "d5928739d6c19ede1f3327284505daefb3e874fa9646900eaa5eee0a8050695d",
+      "candidateSha256": "529c5db7cccd56b03ad941f02b7b3ee4492e5c05921db04c5bd2bcda2bc15c96"
+    },
+    "@deepseek-ai/dsh-tool-subagent-control": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "b26bbac44b8c29fd2fb84e8c52f7f966f7c2fd0560894602d88c4295acf145b0",
+      "candidateSha256": "f65c01bcf8e007dd68698dd076bd4307ef7b32f89f60eb1ebecd2f5bb466c938"
+    },
+    "@deepseek-ai/dsh-tool-terminal": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "aafd765a421dadd2b088504d8d65d9df03fa63a66367df782d9d80bc28e193ca",
+      "candidateSha256": "d1a7a4d9005675051a7d55e516e19c845a0553759ddca6224ce356ec26bda4d6"
+    },
+    "@deepseek-ai/dsh-tool-testkit": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c617516fe521fdc1e7c3ea503162d882eef0c9d43bd1ed67cbcabca1e96c7d67",
+      "candidateSha256": "1bcceba828246bca3b45888c674760f5968702beee532cf06fa034837ccf02e6"
+    },
+    "@deepseek-ai/dsh-tool-todo": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f8eb6830466bac060870cf639f76cb32fc2a3edc81caa1b7741aa1913ee06443",
+      "candidateSha256": "2e7b60818d0c4214508a840e2619ed049df22d72b8a336588b43f75fbdc13aa7"
+    },
+    "@deepseek-ai/dsh-tool-web": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c2441c486ef1af66bdd143876195f59c49392853d41bf6319fefb09c8cee27eb",
+      "candidateSha256": "a4e94796da9d5282e118848734ad29450ec0eb0b65454123224c44f77fe5e0c9"
+    },
+    "@deepseek-ai/dsh-tool-workflow": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "df85b814d9686b8487633ce0d8f177c14f22f6c898f0f3f53dfeb9ca9584d7f6",
+      "candidateSha256": "1e318d94d6de4b89356fa04dadf732bb637a95d27d997d3d96cac05bf8054792"
+    },
+    "@deepseek-ai/dsh-tool-working-directory": {
+      "mode": "remove",
+      "baselineVersion": "0.2.2-rc.2",
+      "baselineSha256": "abe6a70f63951b7d47a80a72d49b33c431949fc112d09abf586ccc1a1f0a026a"
+    },
+    "@deepseek-ai/dsh-tool-workspace-dependencies": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bb7db21256cb8a609c555768c450c04875df3be6c9f3577af35bbe4254f51902",
+      "candidateSha256": "282b81a33fbfd0a090df4ee94d69aabdd5d24f88e595589993f0cec936ba98f2"
+    },
+    "@deepseek-ai/dsh-tools": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c6eb47e3d2e8ad33e866ec56694ef98faa9b7d00e3ac6e274feed31dcd00acb3",
+      "candidateSha256": "5dd83c114fa5e3c4b4af595680d6455acbd0578b2b0b16b0d87b0cb297eb90eb"
+    },
+    "@deepseek-ai/dsh-typert-generator": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cfd9e748d10946b7c628aa8aaf23cfa77dba242f2daad5e87bd8a426f318a5d1",
+      "candidateSha256": "2925c3e35088d4ea885711568e2c9a87dd4b5b5671a29c74b520311c832664b8"
+    },
+    "@deepseek-ai/dsh-typert-loader": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "ba7a9949d47f87cb456d223b384bc851dc5543cc00149871549b25fd0e16090d",
+      "candidateSha256": "5c59a35a4df0adb4e2984aee1d572a6e86b21522eb9ab8ae5d03aed649147c8e"
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "12784aeb543dca22b5967c647884d30ad5266b3b7144357472da096c61ee58b0",
+      "candidateSha256": "2bfa24ed7669a01e14af94598baace2b860a9330c4cc41990b240e22bb8486fb"
+    },
+    "@deepseek-ai/dsh-typert-registry": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1d31ba7778893fcf184fdac433e7a1a60eb5cb00ec53723239863e0298098c6a",
+      "candidateSha256": "ff50cdf364ad1eb5990c210aef7ef4f39b29fa7649e70e8bba707dd8f4e73110"
+    },
+    "@deepseek-ai/dsh-upstream-skills": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "88f309f39e07bfa2f2ce6191b935046c9ccd5c4f095f16ffcd6e2948dd82b80d"
+    },
+    "@deepseek-ai/dsh-user-approval": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "f43570cb4fb40069ce858a5314fe42d68a5eea9ab0a3ca5f1c6e17253e88fb0a",
+      "candidateSha256": "e14889e596df779ba0e40907ac4671f0bf627f5e0ae363b3a88f3cd50cc702c3"
+    },
+    "@deepseek-ai/dsh-user-questions": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "66f821c99a5045f41dcf75fc2b3a7bd7c8bdafc883532bd17f0178458bc94e2c",
+      "candidateSha256": "fc954aa7b1b0a027c26ef26c209e091fb13538bf17984adffb4bb145d5a99a75"
+    },
+    "@deepseek-ai/dsh-util-code-language": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "1908a84c34ff96e3d2f6b4b8ca58e980d692cdd48af91003203005204a258a2f",
+      "candidateSha256": "10da804530c5c7ed414bce9b219b4509592d8fd5c998abf056d2f88a1554d90e"
+    },
+    "@deepseek-ai/dsh-util-crypto": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "55cedc3bd352f3287b5be35f48482fd0a50d9e41bb37e36b575585222501315f",
+      "candidateSha256": "07a7c55791a24a2698fb8c9963f7c2cd7154e77a7c35c00837730fa2413b8bea"
+    },
+    "@deepseek-ai/dsh-util-file-drag": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "65082be415418a36fa421bbdf106603235f7f3170b4646d9badeb342e9e685b4",
+      "candidateSha256": "8c9ae3c73966914b03a105c0e94468f2439ba2f11f3beabb8e27e9f62b80c127"
+    },
+    "@deepseek-ai/dsh-util-ripgrep": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "bce31a44d8def264522efd71b79ecd0a5bae80f246a522a2d9bbc4835a5f1144",
+      "candidateSha256": "02149ae96b2eed0b164b3d9260fa530709239e776072e51cee82cf629ee7da66"
+    },
+    "@deepseek-ai/dsh-util-text-search": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "bedb828179dd9f980a33202059460258c7510865e09408262554e23748f3a6e3"
+    },
+    "@deepseek-ai/dsh-util-time": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "6bd9450f4a9261397d846d13a703813a62dc94ad1158cee34e4302f74ffd5501",
+      "candidateSha256": "de4d74b87fdc14ccec1f4ceb5bbc79e51f2fbac7283055e1da9fc0c73e9a8d75"
+    },
+    "@deepseek-ai/dsh-util-values": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "8715e83c060379255c9f34345811233f33c76091b133e2b46c403547783dfc48",
+      "candidateSha256": "d1a74a9ebef690568d13fb8c30a806eabda0032ac136ce262dfd5550a15a2ae1"
+    },
+    "@deepseek-ai/dsh-util-workspace-path": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "9a7e9f65e1f81f849ae1214b09d2bb4783ed8083d54018f4a92ef5b557e91a3a",
+      "candidateSha256": "726116da4696a518ac4cac12b74085136677722eef4f67dae0f980e357e0fccd"
+    },
+    "@deepseek-ai/dsh-web": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "10a77bbe35aef15a92890706a885695cce96de4df09383a78bbe2088c2e12ceb",
+      "candidateSha256": "ad2559596b650e5d8d716fb96715df080a9f2f745274e15e1769c95592a09a2b"
+    },
+    "@deepseek-ai/dsh-web-app": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "0f04717d6160a4ced94cbf92450f1cd4031f6b42a27810f034e9e8fa15d315c0",
+      "candidateSha256": "2d241dabc932d90c49a0ad9aa59472ecd9507b4ef18eac619cecf016f463d977"
+    },
+    "@deepseek-ai/dsh-web-deepseek-api": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "03663369a3d5ec20e623c72c007005c1cade9d98c813ac2acf040834bf2f33b5",
+      "candidateSha256": "a16a09cb39dd1db79c9507ce7b742a37882b0e304870fd1081f8d4c1e42f0f37"
+    },
+    "@deepseek-ai/dsh-web-fetch-http": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "cbabee893efc3e0c960a73fec7c5c09d2c2b62bcfb16b2a2ec8a07dd64a13477",
+      "candidateSha256": "2877a1098cf95cd814b77dc99a6ef1de069b11c24f6fc9361c20cbcdf693d90d"
+    },
+    "@deepseek-ai/dsh-web-frontend": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "60abe97b4372d26d80ab9c16917e625421ce02711af07b4591c8d13b6ce3ff38",
+      "candidateSha256": "9d252a474703ba92a0f02599aae4690a7b031ca566ea0a8694d5bba5b937c853"
+    },
+    "@deepseek-ai/dsh-web-search-deepseek": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "194d5b5b01985b25fda76d98ce04ec8df43cc525e3f7a1ee7c21896393c22094",
+      "candidateSha256": "4210a9408b44e3dacbd1ceea38474c7e3664c3db5c020a904ced05b6a173bef0"
+    },
+    "@deepseek-ai/dsh-webhook": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "07ddfeae9b016bacbd6e21e8df8b22b401c95e18bae4ec8b21a4edea7a7c14eb",
+      "candidateSha256": "8aad9b771215609bbabf15af253a33679956ac55259006fbf05e1b5b8e49dbf4"
+    },
+    "@deepseek-ai/dsh-webhook-github": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "16fe57574145f7b984e71e3c2d0071496a32d1991e3740e42488c07168a78fe0",
+      "candidateSha256": "ad2dd938c61b54868d00225d8424e30771c077697e145e0f4b1bb774310210b5"
+    },
+    "@deepseek-ai/dsh-wecom": {
+      "mode": "add",
+      "candidateVersion": "0.2.3-alpha.3",
+      "candidateSha256": "4416c16ed16c9141f01296c61d7868466f3ac88ae3cb7be920b974943a3ad060"
+    },
+    "@deepseek-ai/dsh-win32-process": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "4f086ec08531e2713888e24c40cf3d1ad22aa1dd1db41d83435e0e50d0a909f7",
+      "candidateSha256": "a476ce1f3aff4c99c6ce25e1cd09ce21093869f74ccead7476ba5f5a3c07787c"
+    },
+    "@deepseek-ai/dsh-workflow": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "c18b9dd45248d6be5c8a81efeb44b8f5aaff5c44927e0417fecce7398acf6235",
+      "candidateSha256": "0b2fd114daaedc48edb5ccd196918eaba9a3e39d234a31a379733a77de4cb9be"
+    },
+    "@deepseek-ai/dsh-workflow-ptc": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "fdda065604f0bcba6b318d0cb82cc17a2b257b758cf514d46e326c693110891d",
+      "candidateSha256": "8cbed3b0fc816991173f6e698431eb2d1d9d6dadbcf500c1b95407bf3c481b00"
+    },
+    "@deepseek-ai/dsh-working-directory": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "5aabf63a359d8ab1488aa63531066ded588916fb9d57195b7efe7c35433b1cfc",
+      "candidateSha256": "8a502e29184deccc8fcd23c6fe2d58107f5ba72e2e46c21761898ba796abfbd2"
+    },
+    "@deepseek-ai/dsh-workspace": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "53e79c2b06ab7fb3bd47f6190528197d0b0e7fd6644ecf3129f6bcaf1733232f",
+      "candidateSha256": "a83dbed8cd807da582e191a7b7fc30b27d25c97be15d54b4fe26d01faebd6d5a"
+    },
+    "@deepseek-ai/dsh-workspace-changes": {
+      "mode": "replace",
+      "baselineVersion": "0.2.2-rc.2",
+      "candidateVersion": "0.2.3-alpha.3",
+      "baselineSha256": "27904d812e299bc59d313a41396ca7ce898f016a36f1f1474be2f07e51ea022d",
+      "candidateSha256": "4644be6babb0354dfb367579c44e5bd650da7dfade2c397db033b160e5b30094"
+    },
+    "@deepseek-ai/node-addon-system-darwin-arm64": {
+      "mode": "add",
+      "candidateVersion": "0.1.2",
+      "candidateSha256": "81431192db8d3ea046c52a56260f25566313d3162c6a03dc2e166b33af36366f"
+    },
+    "@deepseek-ai/node-addon-system-darwin-x64": {
+      "mode": "add",
+      "candidateVersion": "0.1.2",
+      "candidateSha256": "9042fccb8fcf2f86d1611a85d8d537fe1657b774df69aeba009fcd087445b6a9"
+    },
+    "@deepseek-ai/node-addon-system-linux-arm64": {
+      "mode": "add",
+      "candidateVersion": "0.1.2",
+      "candidateSha256": "e70e8f0def82989e26192ff08d06bdd684374add53a2e2d9a8b687795a8903b0"
+    },
+    "@deepseek-ai/satori-element": {
+      "mode": "add",
+      "candidateVersion": "4.0.1-alpha.2",
+      "candidateSha256": "74ad13e6fd1a75515ad3efff7149f4a2710e31a3bff21e2bebcbd2ebd2e7e65f"
+    },
+    "@deepseek-ai/schemastery": {
+      "mode": "replace",
+      "baselineVersion": "3.19.0",
+      "candidateVersion": "3.20.0-alpha.2",
+      "baselineSha256": "216ef85ea9101f09397e67f7d61fbdb83c55158fcd5ac8bf89afae5d4d8cd1f3",
+      "candidateSha256": "086b20d0ed1f2f8e20962a77125cee43489c56b35b77931466abc7b9995a9ec5"
+    },
+    "@sparkelf/dsh-better-sidebar": {
+      "mode": "replace",
+      "baselineVersion": "0.30.1-sparkelf.19",
+      "candidateVersion": "0.30.1-sparkelf.22",
+      "baselineSha256": "eb17442f0bf4c468fa643a310b0f2c01579568e770ab7432003c2f39127566a6",
+      "candidateSha256": "037f81a94d25461d45e728d82c5b64c7434f92a890279461e840bbaf7789518e"
+    },
+    "@sparkelf/dsh-client-ui-skill-center": {
+      "mode": "replace",
+      "baselineVersion": "0.2.9-alpha.74",
+      "candidateVersion": "0.2.9-alpha.86",
+      "baselineSha256": "290916b8a5d060f6c066c58831b9595884a1c8bc0f206432376546804f1b6f5d",
+      "candidateSha256": "18286bf6df7e6f3a5cb6c158433547c347ef612c175cf1fec810c03fa99ce507"
+    },
+    "@sparkelf/dsh-dataops-im": {
+      "mode": "add",
+      "candidateVersion": "0.1.2",
+      "candidateSha256": "d6a47bb68d57f35ad42f74e6a114e504c9ded451240a38cf617756c8d16d32cf"
+    },
+    "@sparkelf/dsh-dataops-managed": {
+      "mode": "replace",
+      "baselineVersion": "0.3.52",
+      "candidateVersion": "0.4.2",
+      "baselineSha256": "a47d0e2c489e79c57c094bd282dfe44c0a5dd24c2e06271810e221a16ef0efdc",
+      "candidateSha256": "7cdb25c3637c804949542b0d3aabf6f1cf695544738fa01f7b47f39f593a0ff3"
+    },
+    "@sparkelf/dsh-genui": {
+      "mode": "replace",
+      "baselineVersion": "0.15.0-sparkelf.3",
+      "candidateVersion": "0.17.0-sparkelf.2",
+      "baselineSha256": "62b3131556ffc89f73b444f5a7fb9186b6b2d922292b3e5586d82913ccf96b61",
+      "candidateSha256": "73dc129bb08083b1cbd2ca6e58a73ca02ca0987d7db59965476f73cdffaed0fe"
+    },
+    "@sparkelf/dsh-group-chat": {
+      "mode": "replace",
+      "baselineVersion": "0.5.11",
+      "candidateVersion": "0.5.12",
+      "baselineSha256": "47fe4d3246aa4cddfd6c523242405c865fe2e10134a7f39907e2b472be776ddd",
+      "candidateSha256": "98e9fb071bb94bb3d62faddb3e0f4a06ba1cf8cdf3b0d38a3fa442d90b38d77d"
+    },
+    "@sparkelf/dsh-image-hoist": {
+      "mode": "remove",
+      "baselineVersion": "0.1.5",
+      "baselineSha256": "45b1e350c141119cc9ab187beb6bc9c9823a46b85b5c26ed10b684b034a7db59"
+    },
+    "@sparkelf/dsh-knowledge-base": {
+      "mode": "replace",
+      "baselineVersion": "0.4.2",
+      "candidateVersion": "0.6.8",
+      "baselineSha256": "0e800246c1f093410c80dd06585c2a911ea65540182875a7fac70d2486d1c006",
+      "candidateSha256": "f408442e3405c461f28320f787adaf7ad53ab7fd7cab7c01b5fa7c2cc5196e0f"
+    },
+    "@sparkelf/dsh-office-viewer-fonts": {
+      "mode": "replace",
+      "baselineVersion": "0.1.7",
+      "candidateVersion": "0.1.9",
+      "baselineSha256": "0ae35e664335bf54f9ddb5931e42951f83dfdb8ead75f3697ec5bc539de89f7c",
+      "candidateSha256": "6952125f3b341b81d3d3103c07602d03a19768151191df15b30714a952bd99e8"
+    },
+    "@sparkelf/dsh-officecli": {
+      "mode": "replace",
+      "baselineVersion": "0.1.4",
+      "candidateVersion": "0.2.3",
+      "baselineSha256": "dc4434910c00c685d5538d16b0a807681eafb5d26034060ddfbd5e5997d2cce5",
+      "candidateSha256": "f744871f23a5642ced8cf02e38a2648e140df644241f552a8a3234d4ab661065"
+    },
+    "@sparkelf/dsh-plugin-supervisor": {
+      "mode": "replace",
+      "baselineVersion": "0.1.10",
+      "candidateVersion": "0.1.18",
+      "baselineSha256": "0e2f44ca5d670fd73a2b4013934499a48efb526a66b8792085b46911d998987d",
+      "candidateSha256": "2dadf5d5da2bab8a44fce16b31a1123025b102e497e6a017873fce2ce1ddc009"
+    },
+    "@sparkelf/dsh-plus": {
+      "mode": "replace",
+      "baselineVersion": "0.2.9-alpha.92",
+      "candidateVersion": "0.2.9-alpha.123",
+      "baselineSha256": "c8da30de536b0d8f16251952f0a39d2ff147bb657223189c0456c3f097c0daa5",
+      "candidateSha256": "d6e1058e482c3ae3a9c36125f9fb1dec40f0a85d06c899d0dec4249ec4e6e0af"
+    },
+    "@sparkelf/dsh-quant": {
+      "mode": "replace",
+      "baselineVersion": "0.91.0-sparkelf.13",
+      "candidateVersion": "0.91.0-sparkelf.14",
+      "baselineSha256": "21395bc423650e2ab6293cde2ea068e00b0ce992796383ac30f2a2508971861c",
+      "candidateSha256": "56f57fcd3669eab882f95d0ef3ae89ccd3485fcf99823902ef0292d203bd071d"
+    },
+    "@sparkelf/dsh-right-bg-anim": {
+      "mode": "add",
+      "candidateVersion": "1.1.2",
+      "candidateSha256": "4308babece77fdb34d5965e9da9dc4b0f39deb9b77fe02a9edeb91c04b5abf83"
+    },
+    "@sparkelf/dsh-task-bus": {
+      "mode": "replace",
+      "baselineVersion": "0.2.0",
+      "candidateVersion": "0.2.1",
+      "baselineSha256": "834defa4396e16834651b311c5a3f4723afd0ee69add7443958b3d7a794771aa",
+      "candidateSha256": "72e267175418fc6c0f81bb1871c5a4fbcdfeba42b6a3ea54b16dd1fa07f94446"
+    },
+    "@sparkelf/dsh-web-runtime-compat": {
+      "mode": "add",
+      "candidateVersion": "0.2.9-alpha.99",
+      "candidateSha256": "2a983b7d450ee4df09cff4e20d2e268259a7e9b0a9b9ac2e357b05d0fd49c456"
+    },
+    "dsh-right-bg-anim": {
+      "mode": "remove",
+      "baselineVersion": "1.1.0",
+      "baselineSha256": "51fb33f6dd19f9e039d54f7a9449559f369a2107f6757a7da47b6beac4abd845"
+    },
+    "dshmarket": {
+      "mode": "replace",
+      "baselineVersion": "1.73.19",
+      "candidateVersion": "1.85.1",
+      "baselineSha256": "7797c95c8835ef1acba7998c8d49ac3b5aead62b20f24ac17ada41ec4cef6ee4",
+      "candidateSha256": "99ab9f284e04d49c664d9a5357459850a9c3b03554c300547115176d7cf4c926"
+    }
+  }
+}

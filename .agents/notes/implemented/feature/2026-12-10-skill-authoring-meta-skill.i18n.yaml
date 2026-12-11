@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-skill-authoring-meta-skill.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-skill-authoring-meta-skill.md
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center:
+  en: e16d37799203128c
+  zh: ada46a43ceeef6ff
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center/problem:
+  en: a96af874eb155e44
+  zh: 19ce7acdbd69d98f
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center/decision:
+  en: 19e396a6c57f1922
+  zh: dac93d1e3f24924f
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center/alternatives-considered:
+  en: 29c11211860cf294
+  zh: 7faf6b3a44d38bbc
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center/consequences:
+  en: a80bfab56dd432d9
+  zh: a637b3e19a96deec
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center/verification:
+  en: a33cb787a69cba20
+  zh: cee5c35f0b1f7f9f
+/agent-note-ship-the-skill-authoring-meta-skill-inside-the-skill-center/related:
+  en: 1bf305b22f90e5e9
+  zh: e7c8220dfae2230d

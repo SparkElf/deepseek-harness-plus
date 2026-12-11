@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-genui-sync-dropped-twitter-text-plugin.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-09-genui-sync-dropped-twitter-text-plugin.md
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode:
+  en: dd0ae82d7d5e3817
+  zh: 7be9575e975baa45
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode/problem:
+  en: 6f55462e901b05fe
+  zh: 73fd5e7d2fc77d9c
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode/decision:
+  en: d2071dc731dc63c6
+  zh: 13a7cc180d5eb265
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode/alternatives-considered:
+  en: ecee0f8189031fa3
+  zh: 605fea4da4569d5d
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode/consequences:
+  en: fdb9a71a73ddad13
+  zh: ce9668e7217c8802
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode/testing:
+  en: a457012752d70885
+  zh: 6c3b212943af9a91
+/agent-note-fork-sync-must-take-upstream-build-config-wholesale-dropped-twittertextplugin-stranded-punycode/related:
+  en: 9dfc181d3b1420ef
+  zh: a508bc899890b663

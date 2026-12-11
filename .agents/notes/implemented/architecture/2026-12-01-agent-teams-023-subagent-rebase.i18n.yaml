@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for 2026-12-01-agent-teams-023-subagent-rebase.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-01-agent-teams-023-subagent-rebase.md
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api:
+  en: e237e0d51263edc0
+  zh: 2406c5018e3a4fc4
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/problem:
+  en: 50c16e42226c935c
+  zh: 2c09409f022932be
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/decision:
+  en: 630f762670303740
+  zh: 025129be379f6dde
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/decision/provisioning-over-managed-activations:
+  en: 7fc2e87cbb075de2
+  zh: 70d1f42404b48983
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/decision/durable-model-routes:
+  en: efb9eb429d6a2a48
+  zh: d6d5ccc1b11759a1
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/decision/mailbox-delivery-and-de-duplication:
+  en: 14efc9a246aa8c8a
+  zh: 33efb3447755eea2
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/decision/archival-and-disposal:
+  en: c103343680cf7a2a
+  zh: 36467696d93744a9
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/decision/composition-and-client:
+  en: 81965232bcf0a8fa
+  zh: f989815b733e956c
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/alternatives-considered:
+  en: 4303112348471fde
+  zh: 3ba68acc7507bdea
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/consequences:
+  en: de1b162e3cd41a30
+  zh: fc4d40f648b80e46
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/verification:
+  en: 021f21ca9e0fc73f
+  zh: 0b3c45b10f67849e
+/agent-note-re-base-experimental-agent-teams-onto-the-0-2-3-subagent-api/related:
+  en: f84b70bc3970a57b
+  zh: e291953fed5b80cd

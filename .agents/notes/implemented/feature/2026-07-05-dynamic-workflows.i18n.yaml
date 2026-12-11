@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for 2026-07-05-dynamic-workflows.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-07-05-dynamic-workflows.md
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam:
+  en: 472dec484bf937c1
+  zh: 1d6c38c699d43828
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/problem:
+  en: e890f8ac24054d94
+  zh: 45ec14140f62e1c9
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/decision:
+  en: 16af14c0c9fc54ee
+  zh: 463dd56b53d05ea7
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/decision/the-script-contract-claude-code-compatible:
+  en: 889beb90c3650f25
+  zh: b1ba5dac3c77f8d2
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/decision/the-seam-dsh-workflow:
+  en: d37f01afb4d9cd6a
+  zh: 5648b981b61e6624
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/decision/the-engine-dsh-workflow-worker-thread-one-worker-thread-per-run:
+  en: 3a382fdac1bd6764
+  zh: a4044240f5997133
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/decision/the-consumer-dsh-tool-workflow:
+  en: 00b015ee9db948fb
+  zh: 6dac8d8aaf0b32d2
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/decision/the-foundation-structured-output-on-the-subagent-seam:
+  en: 40ad0d1f23ffa7db
+  zh: 23a81a277fb24cd9
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/testing:
+  en: 75fab386c1efa5c0
+  zh: 83666625eba0d199
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/deferred-documented-non-goals:
+  en: 1bf5cab5e103660a
+  zh: 4ac3ef057e9601a3
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/alternatives-considered:
+  en: 5c7c3c3421cab02a
+  zh: 0aced6b228ce681e
+/agent-note-dynamic-workflows-a-script-driven-multi-agent-orchestration-seam/consequences:
+  en: 5330983d1fda5f2e
+  zh: 7467410df6428fe0

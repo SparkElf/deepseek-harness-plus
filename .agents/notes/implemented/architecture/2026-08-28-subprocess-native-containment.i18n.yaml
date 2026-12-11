@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for 2026-08-28-subprocess-native-containment.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-28-subprocess-native-containment.md
+/agent-note-native-owners-contain-escaped-subprocess-descendants:
+  en: 161c05f390ea3f51
+  zh: 1c1c83ad4f9780dd
+/agent-note-native-owners-contain-escaped-subprocess-descendants/problem:
+  en: a88b160c6c1f57e5
+  zh: 0b1a7cb68e9aaabd
+/agent-note-native-owners-contain-escaped-subprocess-descendants/decision:
+  en: 0469a956a95bccdf
+  zh: 2c5ea38a2841e1ae
+/agent-note-native-owners-contain-escaped-subprocess-descendants/decision/linux-scope-and-one-shot-bootstrap:
+  en: a5ba6f3248115116
+  zh: b1a94fbb02bede7e
+/agent-note-native-owners-contain-escaped-subprocess-descendants/decision/windows-runner-and-job:
+  en: a6401ee73bb173b7
+  zh: 45b9cc7fea6f7921
+/agent-note-native-owners-contain-escaped-subprocess-descendants/decision/private-dispatch-and-protocol:
+  en: bf25e4b385bf9299
+  zh: 6ed1062fbe49f3cf
+/agent-note-native-owners-contain-escaped-subprocess-descendants/decision/fallback-and-cleanup:
+  en: d72be5ae1db6676a
+  zh: 3f14cc1fd8c05499
+/agent-note-native-owners-contain-escaped-subprocess-descendants/existing-decisions-and-supersession:
+  en: 8f24a2276aff4bd2
+  zh: a3a36dd28f3ab0e0
+/agent-note-native-owners-contain-escaped-subprocess-descendants/verification:
+  en: 879fc252981614b5
+  zh: 07781c40c90cb5b0
+/agent-note-native-owners-contain-escaped-subprocess-descendants/alternatives-considered:
+  en: df8594a733e1750d
+  zh: 39cc8e4db65b1c66
+/agent-note-native-owners-contain-escaped-subprocess-descendants/consequences:
+  en: 0151145ee6281267
+  zh: 5bd2e53ad58107e9

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-plus-build-registry-env-spelling.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-plus-build-registry-env-spelling.md
+/agent-note-plus-build-registry-override-exports-both-pnpm-env-spellings:
+  en: 57118b968ce3fca0
+  zh: 28346f9d00d2bc82
+/agent-note-plus-build-registry-override-exports-both-pnpm-env-spellings/problem:
+  en: 8f780d552ab6c29b
+  zh: eb6eb1a2f689e459
+/agent-note-plus-build-registry-override-exports-both-pnpm-env-spellings/decision:
+  en: 0b679c5e1f4517aa
+  zh: 74a8363a33aef377
+/agent-note-plus-build-registry-override-exports-both-pnpm-env-spellings/alternatives-considered:
+  en: b269dbf9069e1e48
+  zh: 5292512540372bec
+/agent-note-plus-build-registry-override-exports-both-pnpm-env-spellings/consequences:
+  en: a229882deb7fe575
+  zh: 6bd5f4f135f4693f
+/agent-note-plus-build-registry-override-exports-both-pnpm-env-spellings/verification:
+  en: 6cffe1e3d3b33fe5
+  zh: 43dd4b8bd5574311

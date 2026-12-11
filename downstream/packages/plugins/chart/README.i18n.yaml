@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/chart/README.md
+/sparkelf-dsh-chart:
+  en: 48a6ec1e38d742e5
+  zh: bd0489b4d35d1c5d
+/sparkelf-dsh-chart/behavior:
+  en: f5ca97e999679755
+  zh: f9770c1434f37491
+/sparkelf-dsh-chart/data-preparation-boundary:
+  en: f6a15447384e7d6b
+  zh: 58eb238e82cc2fa7
+/sparkelf-dsh-chart/composition-and-distribution:
+  en: 66e2dd15dbeaaf2f
+  zh: 482980f3125a8228
+/sparkelf-dsh-chart/verification:
+  en: c1c587948c47c799
+  zh: fffabe903663a256

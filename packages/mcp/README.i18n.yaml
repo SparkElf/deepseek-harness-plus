@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/mcp/README.md
+/:
+  en: e6a2aa771ce2d33c
+  zh: e072e7f0f03d7f0f
+/mcp-model-context-protocol:
+  en: be340e963004963c
+  zh: adc5f7ca52d59bb8
+/mcp-model-context-protocol/summary:
+  en: 4b5e114c751b61e7
+  zh: 8c178509691f22ae
+/mcp-model-context-protocol/table-of-contents:
+  en: 1eb35b015a6c423f
+  zh: a8a3dceee2c9e943
+/mcp-model-context-protocol/packages:
+  en: a20b41557df25f0e
+  zh: d8adc227225c106e
+/mcp-model-context-protocol/related-documentation:
+  en: 19f1cdd14d9a63e6
+  zh: c12147a519775bba
+/mcp-model-context-protocol/dev-note:
+  en: 5de1d6304e00c58f
+  zh: 8d8225361cfa29e5

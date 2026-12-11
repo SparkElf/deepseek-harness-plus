@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-pkg-sea-empty-file-decompression.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-10-pkg-sea-empty-file-decompression.md
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files:
+  en: 47b6c56416df7852
+  zh: d5dc9b63ee801b71
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files/problem:
+  en: b71c767ddedcf55e
+  zh: 5a69a4f9794b9526
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files/decision:
+  en: 911eabaf7596eb58
+  zh: 360654fbc8ba1b5a
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files/alternatives-considered:
+  en: b51be753d5fa11e2
+  zh: 542653d38c562690
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files/consequences:
+  en: 88fc0e4f3d04e897
+  zh: 97ab1a026cb94c41
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files/verification:
+  en: 72de8d5ad75455ee
+  zh: 756a6a5eb66be6a4
+/agent-note-clamp-pkg-sea-decompression-output-length-for-empty-files/related:
+  en: 861b257e15542904
+  zh: f490f1f189a6ad31

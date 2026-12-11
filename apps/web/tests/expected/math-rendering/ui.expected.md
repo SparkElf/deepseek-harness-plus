@@ -1,0 +1,66 @@
+- banner:
+  - navigation "Session hierarchy": Math rendering
+  - button "Session panel"
+  - button "More actions"
+  - button "Open right sidebar"
+  - tablist:
+    - tab "Chat" [selected]
+    - tab "Trajectory"
+  - button "More conversation views"
+- text: Render this mathematical proof. {{clock}}
+- button "Copy"
+- status: Completed
+- button "Completed in {{duration}}" [disabled]
+- heading "Math rendering" [level=2]
+- paragraph:
+  - text: Inline dollar
+  - math: θ
+  - text: and backslash
+  - math: 1 5
+  - text: .
+- math: π 4 < θ < π 2
+- math: θ ∈ ( π 4 , π 2 ) . (1)
+- table:
+  - rowgroup:
+    - row "Symbol Value":
+      - columnheader "Symbol"
+      - columnheader "Value"
+  - rowgroup:
+    - row:
+      - cell:
+        - math: θ
+      - cell:
+        - math: 1 5
+- paragraph:
+  - text: Amounts such as $5 and $10 or US$18 stay text, and
+  - math: a 2 + b 2
+  - text: within a line stays inline.
+- math: a = b c = d
+- paragraph: "A formula that is one line of a paragraph:"
+- math: e = f
+- paragraph: "ends that paragraph. A fence does too:"
+- math: p = q
+- paragraph:
+  - math: r = s
+  - text: at the start of a sentence stays inline.
+- heading [level=2]:
+  - math: g = h
+- list:
+  - listitem:
+    - text: "A formula under a list item, written without its indentation:"
+    - math: u = v
+- paragraph: $$ An opening delimiter without a closing delimiter stays text.
+- list:
+  - listitem: The list after it still renders.
+- paragraph: MATH_RENDERING_DONE
+- button "Copy"
+- button "Good response"
+- button "Bad response"
+- button "Branch into a new conversation"
+- text: {{clock}}
+- textbox "Message or run a task, / commands, @ files or sessions"
+- button "Add files or run commands"
+- 'button "Access mode, current: Workspace Write"': Workspace Write
+- button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
+- button "Send message" [disabled]
+- button "1 turns 1 steps"

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-bot-agent-p1-fork-routing-avatar.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-04-bot-agent-p1-fork-routing-avatar.md
+/agent-note-bot-subagents-fork-preset-selection-retrieval-summary-routing-and-source-tool-call-avatars:
+  en: 43429d3d2cadf0ce
+  zh: 4c9d02ec4699d06b
+/agent-note-bot-subagents-fork-preset-selection-retrieval-summary-routing-and-source-tool-call-avatars/problem:
+  en: 66548f270d1905ae
+  zh: 2603a84978dfb372
+/agent-note-bot-subagents-fork-preset-selection-retrieval-summary-routing-and-source-tool-call-avatars/decision:
+  en: 35c60e8a981a7277
+  zh: 0d04a1e28f0386e7
+/agent-note-bot-subagents-fork-preset-selection-retrieval-summary-routing-and-source-tool-call-avatars/consequences:
+  en: 2547fa898da97bd5
+  zh: cd1427dbcb61600c
+/agent-note-bot-subagents-fork-preset-selection-retrieval-summary-routing-and-source-tool-call-avatars/alternatives-considered:
+  en: 58babf11b0a9ccdf
+  zh: c308990553e4df4d

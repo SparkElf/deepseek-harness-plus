@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-11-sea-stat-mode-boundary.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-sea-stat-mode-boundary.md
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary:
+  en: 656328f94b26d8db
+  zh: b9bd6b7e2a7b6386
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary/problem:
+  en: 418920b60bed3b29
+  zh: bdba49561ce56681
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary/decision:
+  en: 1e2196260cc20dd5
+  zh: a6c38665e9b33774
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary/alternatives-considered:
+  en: 30e1f66944030252
+  zh: c987df9152ce40ea
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary/consequences:
+  en: cff1a1c929f00feb
+  zh: 883b2bf648fe8f88
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary/verification:
+  en: 70509736e275df20
+  zh: 4f5c2f83b40ce081
+/agent-note-normalize-the-sea-number-mode-stat-at-the-file-operations-mode-boundary/related:
+  en: 9e814c769ffe2d5b
+  zh: 017186dac4d0754a

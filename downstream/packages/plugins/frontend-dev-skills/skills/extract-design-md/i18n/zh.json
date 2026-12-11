@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "sourceHash": "a75f4ebbcc5119e50572d9c63aa7a814a6190d38",
+    "model": "authored",
+    "translatedAt": "2026-12-07T05:30:00.000Z"
+  },
+  "title": "设计系统提取（DESIGN.md）",
+  "description": "从前端源码（React/Vue/Svelte/Angular/纯 HTML/CSS 或任意 Web 框架）直接提取完整设计系统，产出 DESIGN.md：分析组件文件、样式表、Tailwind 配置、主题定义与设计 token。用户想逆向工程现有代码库的设计系统、审计项目视觉语言、从源码提取设计 token、理解前端仓库样式模式时触发——哪怕只说「这个应用长什么样」「把设计从代码里拉出来」。只有线上 URL（客户站/参考站/拿不到代码的产品）想提取 DESIGN.md 时也触发。URL 模式用本地 puppeteer 无头 Chrome 渲染：仅 http(s)、无第三方提取服务、无 API 密钥；puppeteer 只装临时目录，绝不装进用户项目。",
+  "summary": "从前端源码或线上页面提取设计系统生成 DESIGN.md"
+}

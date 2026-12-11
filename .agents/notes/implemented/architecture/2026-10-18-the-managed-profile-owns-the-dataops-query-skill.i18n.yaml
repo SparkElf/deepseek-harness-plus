@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-10-18-the-managed-profile-owns-the-dataops-query-skill.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-18-the-managed-profile-owns-the-dataops-query-skill.md
+/agent-note-the-managed-profile-owns-the-dataops-query-skill:
+  en: 18a6bbc1077c250c
+  zh: 0629cd560046e509
+/agent-note-the-managed-profile-owns-the-dataops-query-skill/problem:
+  en: cbe9d3415c59a7f2
+  zh: e037203080a06884
+/agent-note-the-managed-profile-owns-the-dataops-query-skill/decision:
+  en: 3ce2c47efa38913d
+  zh: 36fd0ddd6ff36484
+/agent-note-the-managed-profile-owns-the-dataops-query-skill/verification:
+  en: f2b868a3a4bea69d
+  zh: d83ec01ae7a2766c
+/agent-note-the-managed-profile-owns-the-dataops-query-skill/consequences:
+  en: 8c66ba2053747696
+  zh: e9e31fc60dcc45ed
+/agent-note-the-managed-profile-owns-the-dataops-query-skill/alternatives-considered:
+  en: e25fa05e1347e6da
+  zh: 1ae8ada310f80c26
+/agent-note-the-managed-profile-owns-the-dataops-query-skill/recorded-facts:
+  en: 0cf7bb4eb7722cd9
+  zh: 10eac897567b69a4

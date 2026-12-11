@@ -1,0 +1,45 @@
+<div class="_markdown_a633fb">
+  <ul>
+    <li>
+      #text "tight one"
+    <li>
+      #text "tight two\n"
+      <ul>
+        <li>
+          #text "child"
+  <ol>
+    <li>
+      <p>
+        #text "first"
+    <li>
+      <p>
+        #text "second"
+    <li>
+      <p>
+        #text "ordered with start"
+    <li>
+      <p>
+        #text "next"
+  <ul>
+    <li>
+      <p>
+        #text "loose item one"
+    <li>
+      <p>
+        #text "loose item two"
+      <p>
+        #text "second paragraph of loose item"
+    <li>
+      <p>
+        #text "item with nested blocks"
+      <div class="_block_3f7d3d md-code-block">
+        <div class="_bannerWrap_3f7d3d">
+          <div class="_banner_3f7d3d" data-code-block-banner="true">
+            <div class="_infostring_3f7d3d" data-text-interaction-exclude="">
+            <div class="_action_3f7d3d">
+              <button class="_copyButton_3f7d3d" type="button">
+                #text "复制"
+        <div class="_content_3f7d3d" data-code-block-content="true">
+          <pre class="_plain_3f7d3d">
+            <code>
+              #text "fenced inside list"

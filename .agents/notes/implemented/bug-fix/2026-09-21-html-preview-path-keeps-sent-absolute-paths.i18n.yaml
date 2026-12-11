@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-21-html-preview-path-keeps-sent-absolute-paths.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-09-21-html-preview-path-keeps-sent-absolute-paths.md
+/agent-note-the-html-preview-route-keeps-an-absolute-path-it-was-sent:
+  en: 79afa3cf91475162
+  zh: 8dad89ac99cd7fec
+/agent-note-the-html-preview-route-keeps-an-absolute-path-it-was-sent/problem:
+  en: b3a9e2a4e0bb77dd
+  zh: 49f4fbd627e4f491
+/agent-note-the-html-preview-route-keeps-an-absolute-path-it-was-sent/decision:
+  en: 1841c498991c7a0e
+  zh: 3fefd2a4d2d1bb12
+/agent-note-the-html-preview-route-keeps-an-absolute-path-it-was-sent/alternatives-considered:
+  en: f8a6e3d1d8413b34
+  zh: 0acb2331b4f20c7e
+/agent-note-the-html-preview-route-keeps-an-absolute-path-it-was-sent/consequences:
+  en: 36cdacb6eb6c5359
+  zh: e8a9a920c3e1306a

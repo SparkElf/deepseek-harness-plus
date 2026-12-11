@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-03-bot-agent-management.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-03-bot-agent-management.md
+/agent-note-bot-agents-are-storage-domain-entities-composed-through-per-bot-presets:
+  en: 6ee6a5c924560bc8
+  zh: 38dc038376f85099
+/agent-note-bot-agents-are-storage-domain-entities-composed-through-per-bot-presets/problem:
+  en: d3e9914c03ff18bc
+  zh: a7e857916a74f8ec
+/agent-note-bot-agents-are-storage-domain-entities-composed-through-per-bot-presets/decision:
+  en: fc7dc2fa0e5ad724
+  zh: e6d50f6d93056b6b
+/agent-note-bot-agents-are-storage-domain-entities-composed-through-per-bot-presets/consequences:
+  en: 62d525c422b5933c
+  zh: 9e42120aa417f1a1
+/agent-note-bot-agents-are-storage-domain-entities-composed-through-per-bot-presets/alternatives-considered:
+  en: 9883ab3f64995008
+  zh: d958db3aa47eef09

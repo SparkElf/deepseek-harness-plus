@@ -1,0 +1,46 @@
+{
+  "name": "@sparkelf/dsh-image-hoist",
+  "version": "0.1.5",
+  "type": "module",
+  "description": "Route-compatible tool-result image hoisting: move images returned by tools onto the preceding user message for upstreams that cannot read function_call_output images",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./projection": {
+      "default": "./lib/projection.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/projection.js",
+    "README.md",
+    "cordis.patch.yml"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/schemastery": "workspace:~"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "verify:published-peers": "node ../../scripts/verify-published-peers.mjs"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/image-hoist"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "author": "SparkElf"
+}

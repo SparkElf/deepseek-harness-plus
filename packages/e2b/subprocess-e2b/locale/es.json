@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Subprocesos del sandbox E2B",
+    "description": "Ejecuta los comandos de shell y las terminales interactivas del agente dentro del sandbox remoto E2B compartido, excluyendo las variables de entorno y los secretos del host salvo que se soliciten explícitamente."
+  }
+}

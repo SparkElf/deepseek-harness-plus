@@ -1,0 +1,112 @@
+{
+  "name": "@sparkelf/dsh-officecli",
+  "version": "0.3.5",
+  "icon": "./icon.svg",
+  "description": "DeepSeek Harness adapter for the official OfficeCLI binary, with nine bundled Office workflow skills, Wanxiang (GB/T 9704-2012 / brand) delivery rules, and an optional single-file HTML data-report export governed by a user preference.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/client.js.map",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "LICENSE-APACHE-2.0",
+    "skills/word/SKILL.md",
+    "skills/word/icon.svg",
+    "skills/excel/SKILL.md",
+    "skills/excel/icon.svg",
+    "skills/pptx/SKILL.md",
+    "skills/pptx/icon.svg",
+    "skills/data-dashboard/SKILL.md",
+    "skills/data-dashboard/icon.svg",
+    "skills/data-dashboard/references/**/*",
+    "skills/data-dashboard/scripts/**/*",
+    "plugins/**/*",
+    "skills/word/references/**/*",
+    "skills/excel/references/**/*",
+    "skills/pptx/references/**/*",
+    "skills/_shared/**/*",
+    "lib/office-kit-bridge.js",
+    "plugins/officecli-pdf/**"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown && chmod -R a+rX lib",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
+    "test": "vitest run tests"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/officecli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@officecli/officecli": "1.0.162"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@deepseek-ai/dsh-client-locale": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "react": ">=18.2.0 <20"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "tsdown": "^0.22.2",
+    "@deepseek-ai/dsh-skill": "workspace:*",
+    "@deepseek-ai/dsh-client-locale": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "@types/react": "^18.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "jsdom": "^25.0.0"
+  },
+  "author": "SparkElf"
+}

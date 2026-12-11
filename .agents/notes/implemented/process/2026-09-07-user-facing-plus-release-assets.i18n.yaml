@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-07-user-facing-plus-release-assets.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-09-07-user-facing-plus-release-assets.md
+/agent-note-user-facing-plus-release-assets:
+  en: 9292c60aafc3b746
+  zh: e68d3ec710179bd8
+/agent-note-user-facing-plus-release-assets/problem:
+  en: 455f419fd16619f5
+  zh: a429ff53fc57cfdf
+/agent-note-user-facing-plus-release-assets/decision:
+  en: 7a3b826c71189a2f
+  zh: 3b77f9da744c918e
+/agent-note-user-facing-plus-release-assets/alternatives-considered:
+  en: 5cf14da057c90bb3
+  zh: e5f896996d4dafea
+/agent-note-user-facing-plus-release-assets/consequences:
+  en: 9ba00cb80dd205e1
+  zh: cccd130be7bd9a28

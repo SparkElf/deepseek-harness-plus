@@ -1,0 +1,7 @@
+{
+  modelVersion: '5.0.0',
+  name: 'dshshell',
+  version: '0.1.0',
+  description: 'DSH Plus HarmonyOS thin shell (ArkWeb container)',
+  dependencies: {}
+}

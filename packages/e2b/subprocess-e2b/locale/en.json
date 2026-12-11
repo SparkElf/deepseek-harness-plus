@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "E2B sandbox subprocess",
+    "description": "Runs agent shell commands and interactive terminals inside the shared E2B remote sandbox, excluding host environment variables and secrets unless explicitly requested."
+  }
+}

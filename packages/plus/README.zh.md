@@ -1,0 +1,32 @@
+---
+description: "基于DeepSeek Harness官方扩展点开发的SparkElf Plus能力插件package map。"
+kind: "package-group"
+---
+
+# plus/ — SparkElf Plus能力插件
+
+[English](README.md) | 中文
+
+## Summary
+
+`plus/` group包含源码仍由本fork持有并与official DSH source base组合的public `@sparkelf/dsh-plugin-*` capability packages。外部持有的capability保持registry dependencies：`@sparkelf/dsh-plugin-supervisor`由`SparkElf/dsh-plugins-plus`维护，可选Desktop由`SparkElf/dsh-plus-desktop`维护。official或external gaps由独立versioned patch packages拥有；本group不fork或复制external capability source。
+
+## Packages
+
+| Package | 职责 | ctx key |
+|---|---|---|
+| [`backup/`](backup/README.zh.md) | 基于文件的DSH home流式export/restore及Settings Backup UI | 注册WebServer routes与Settings UI；不新增service |
+| [`mcp-credentials/`](mcp-credentials/README.zh.md) | 带current credential-backed Bearer transport的official MCP client replacement | mount后注册namespaced MCP tools |
+| [`web-search-mixed/`](web-search-mixed/README.zh.md) | 回落搜索路由器：主注册提供方优先，缺失、不可用或失败时用备用提供方 | 向`ctx.web`注册一个搜索提供方 |
+
+## Related documentation
+
+- [Attachment subsystem](../../docs/subsystems/attachment.zh.md)
+- [Plus Backup作为单个full-stack插件](../../.agents/notes/proposed/architecture/2026-08-30-plus-backup-plugin.zh.md)
+- [Plus Supervisor与Desktop packages](../../.agents/notes/proposed/architecture/2026-09-02-plus-supervisor-packages.zh.md)
+- [Workspace package](../workspace/workspace/README.zh.md)
+- [Host WebServer package](../host/webserver/README.zh.md)
+
+## Dev Note
+
+无。

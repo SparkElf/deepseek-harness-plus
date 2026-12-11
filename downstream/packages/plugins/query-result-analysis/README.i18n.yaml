@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/query-result-analysis/README.md
+/sparkelf-dsh-query-result-analysis:
+  en: f10e420c7b7bac3d
+  zh: 255f986922ea8cf2
+/sparkelf-dsh-query-result-analysis/ownership:
+  en: eb718f6ee17fb983
+  zh: b047b3f24d4d34ca
+/sparkelf-dsh-query-result-analysis/batching:
+  en: 7bedf2bca2e1800e
+  zh: 049abb1e45176f59
+/sparkelf-dsh-query-result-analysis/model-selection-and-retry:
+  en: 968fedaf07ec1e19
+  zh: 6ac6e67c0455c3a9
+/sparkelf-dsh-query-result-analysis/durable-checkpoints:
+  en: 55dbf35107ecadb4
+  zh: 4fd82674e4a7fd10
+/sparkelf-dsh-query-result-analysis/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-query-result-analysis/model-experience/system-prompt-impact:
+  en: d1ceada8f7c5bba7
+  zh: 7e65e34c3b4e283b
+/sparkelf-dsh-query-result-analysis/model-experience/tool-schema-impact:
+  en: c3f2c829617c879f
+  zh: 68999f184364f1ea
+/sparkelf-dsh-query-result-analysis/model-experience/token-impact:
+  en: 6deaf3c4d75455e5
+  zh: f6d94f64c87a890a
+/sparkelf-dsh-query-result-analysis/model-experience/kv-cache-impact:
+  en: 6e67b7364a6b594e
+  zh: e91289198f6ab4fe
+/sparkelf-dsh-query-result-analysis/profile-bundle:
+  en: aa096ca3889d5f43
+  zh: 7533f80384845063
+/sparkelf-dsh-query-result-analysis/real-ui-acceptance:
+  en: ae08df65f06e067b
+  zh: 48f2b80f24cec51a

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-06-permission-delegated-preset-removal.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-06-permission-delegated-preset-removal.md
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate:
+  en: a2365ca729cc57a4
+  zh: 1cbbb2a9e45a6b77
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate/problem:
+  en: aa0346b336486a3a
+  zh: 096d0cae9a832670
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate/decision:
+  en: 1e617df0240427dc
+  zh: bd28b466265afd48
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate/alternatives-considered:
+  en: 90d0d9a11e3ee880
+  zh: 82ff483048ee1a7f
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate/consequences:
+  en: 906f85e0493e5d16
+  zh: 51d6e5c61c22b5db
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate/testing:
+  en: c32904a3e607afa5
+  zh: bb6c1de9753d3bbb
+/agent-note-retire-the-delegated-permission-preset-and-its-display-only-gate/related:
+  en: 28a62e174947afdc
+  zh: 1ea636391a1d51cb

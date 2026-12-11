@@ -1,0 +1,85 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/README.md
+/dsh-quant-the-everything-plugin-quant-os:
+  en: f5bb9bb44e9afcb7
+  zh: b7bacc16923980e7
+/dsh-quant-the-everything-plugin-quant-os/core-philosophy-everything-is-a-plugin-quant-edition:
+  en: a8ad7f898993858b
+  zh: f0eb8f3e6f2790b6
+/dsh-quant-the-everything-plugin-quant-os/ai-native-is-deliberate-design-statement:
+  en: f3c52cea6c3ac184
+  zh: a39e4a54458ab6ce
+/dsh-quant-the-everything-plugin-quant-os/why-almost-no-python:
+  en: 371771d02fc79e3a
+  zh: 809ffbc2ed3530b8
+/dsh-quant-the-everything-plugin-quant-os/for-visiting-agents:
+  en: fec8b20eac3960f2
+  zh: 8908af063c29622d
+/dsh-quant-the-everything-plugin-quant-os/quick-install-dsh-users:
+  en: 0b0f57c96f3247db
+  zh: dd15c560ce409877
+/dsh-quant-the-everything-plugin-quant-os/product-experience-three-minutes-to-a-full-quant-pipeline:
+  en: 55199c33a4fb843c
+  zh: 38f89f042bfdedba
+/dsh-quant-the-everything-plugin-quant-os/ui-workbench-dsh-quant-ui:
+  en: 073916244aed6de4
+  zh: 77e14c741d9414c2
+/dsh-quant-the-everything-plugin-quant-os/cli-dsh-quant-terminal:
+  en: 8f9a95266fb255d6
+  zh: 89e77d15eb19c79a
+/dsh-quant-the-everything-plugin-quant-os/tools:
+  en: 952d1758bc53a700
+  zh: 56153731e76ac9f8
+/dsh-quant-the-everything-plugin-quant-os/tools/typical-chain-model-s-view:
+  en: acc8ada906caaeb9
+  zh: cc53ea40e5391585
+/dsh-quant-the-everything-plugin-quant-os/tools/backtest-contract:
+  en: c23544755b8266cb
+  zh: 8c4569c7787307cb
+/dsh-quant-the-everything-plugin-quant-os/alignment-conventions:
+  en: b27987a829ab7c78
+  zh: bfb088465da646b3
+/dsh-quant-the-everything-plugin-quant-os/contract-definetool:
+  en: ac0b2df33abc6c71
+  zh: 5bf72bec61087645
+/dsh-quant-the-everything-plugin-quant-os/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/dsh-quant-the-everything-plugin-quant-os/model-experience/what-the-model-sees:
+  en: bd19d22c77a516ea
+  zh: d8ae0a2c025e784a
+/dsh-quant-the-everything-plugin-quant-os/model-experience/token-impact:
+  en: e4d83412bec88dda
+  zh: ce3b2e2918c0db33
+/dsh-quant-the-everything-plugin-quant-os/model-experience/kv-cache-impact:
+  en: 710c4a4a46f706f0
+  zh: 9a7c05497779b9e1
+/dsh-quant-the-everything-plugin-quant-os/release-history-news:
+  en: 5d3a096d3128f033
+  zh: 05ca961cc8b8c5c6
+/dsh-quant-the-everything-plugin-quant-os/known-limitations-roadmap:
+  en: 2c764e0baeace2f6
+  zh: 43ab6ddfa9eab8d5
+/dsh-quant-the-everything-plugin-quant-os/domain-layout-pdat-pet-pipeline-mapping:
+  en: e6a0051af465d264
+  zh: f8ee9ad05c833a56
+/dsh-quant-the-everything-plugin-quant-os/quick-start-after-fork-pull:
+  en: 395e9252d9bb1b12
+  zh: 014a4dec5009e6fe
+/dsh-quant-the-everything-plugin-quant-os/build-use:
+  en: 638ed6078daf5c33
+  zh: 35a34c7a7fdf1f34
+/dsh-quant-the-everything-plugin-quant-os/verification:
+  en: 80937328f4f7b240
+  zh: f88454c968d631e0
+/dsh-quant-the-everything-plugin-quant-os/support:
+  en: 3598359bae2b2999
+  zh: 5f99acd04ba3e9e0
+/dsh-quant-the-everything-plugin-quant-os/contribute-maintain:
+  en: dc1d28232bbac96a
+  zh: 2f990e3f28b9ad26
+/dsh-quant-the-everything-plugin-quant-os/about-the-author:
+  en: 0c3e44bc1fecd277
+  zh: f1ba853409be0377

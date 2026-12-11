@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Compatibilidade com webRuntime legado",
+    "description": "Republica o serviço webRuntime anterior a 0.2.3 ao lado de webStartup para que pacotes de terceiros que ainda injetam o serviço antigo continuem funcionando."
+  }
+}

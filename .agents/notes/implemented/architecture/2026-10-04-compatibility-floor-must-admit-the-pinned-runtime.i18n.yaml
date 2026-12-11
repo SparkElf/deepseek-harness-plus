@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-10-04-compatibility-floor-must-admit-the-pinned-runtime.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-04-compatibility-floor-must-admit-the-pinned-runtime.md
+/agent-note-the-compatibility-floor-must-admit-the-pinned-runtime:
+  en: 8e65708c20bb5b34
+  zh: e61b90cd57890f71
+/agent-note-the-compatibility-floor-must-admit-the-pinned-runtime/problem:
+  en: 1d149c8b9831641f
+  zh: 82123423ca8e9f75
+/agent-note-the-compatibility-floor-must-admit-the-pinned-runtime/decision:
+  en: 1ad01b87356aeb8d
+  zh: 5983005d96a34dc7
+/agent-note-the-compatibility-floor-must-admit-the-pinned-runtime/alternatives-considered:
+  en: 74af56c1ed6d7f69
+  zh: 0235e6f41a6a7b7a
+/agent-note-the-compatibility-floor-must-admit-the-pinned-runtime/consequences:
+  en: 51a9b76cf5c6f948
+  zh: 4ee50f5462303a80

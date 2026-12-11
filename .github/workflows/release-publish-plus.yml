@@ -1,0 +1,136 @@
+# Publish the reviewed Plus npm closure from one exact plus-npm-v* tag.
+name: Release publish (Plus)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PRIMARY_NODE_VERSION: '24'
+  DSH_TELEMETRY_DISABLED: '1'
+
+jobs:
+  pack:
+    name: Verify and pack Plus tarballs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      # The governance gate materializes each source patch's declared official base, and
+      # the base moves with every official release. A checkout of this repository holds
+      # only the revisions it descends from, so a base published after the fork point is
+      # absent until the public upstream is fetched.
+      #
+      # The fetch is not shallow: three-way merge needs the base of the lines a patch
+      # touches, and a depth-1 fetch carries neither that history nor its blobs. With them
+      # missing, git falls back to direct application and a patch whose context merely
+      # moved fails as if it conflicted.
+      - name: Fetch the official base revisions
+        run: |
+          git remote add upstream-official https://github.com/deepseek-ai/deepseek-harness.git
+          git fetch --no-tags upstream-official \
+            "$(node -p "require('./packages/bundle/plus/package.json').dshPlus.sourceBase.revision")"
+          git fetch --no-tags upstream-official 'refs/tags/dsh-v*:refs/tags/dsh-v*'
+
+      # The base must be the commit an official release tag points at, not the tip of
+      # master. A base six commits past the tag built, packaged, and passed every other
+      # gate; only its generated codecs disagreed with the loader npm had published, so
+      # the installed profile could not start. Every other gate compares packages to a
+      # source tree and never to the tree npm published, so none of them can see that.
+      - name: Verify the base is an official release
+        run: |
+          REV="$(node -p "require('./packages/bundle/plus/package.json').dshPlus.sourceBase.revision")"
+          TAGS="$(git tag --points-at "$REV" | grep '^dsh-v' || true)"
+          if [ -z "$TAGS" ]; then
+            echo "::error::sourceBase $REV is not an official dsh-v* release tag commit"
+            echo "tags at that commit: $(git tag --points-at "$REV" | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "sourceBase is $(echo "$TAGS" | tr '\n' ' ')"
+
+      - name: Verify Plus release tag and package closure
+        env:
+          RELEASE_PUBLISH: 'true'
+        run: |
+          pnpm run release:verify --family plus
+          pnpm run verify:plus-governance
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Verify package publication metadata
+        run: pnpm run publint
+
+      - name: Pack Plus release tarballs
+        run: pnpm run release:pack --family plus --out dist/npm-plus --concurrency 4
+
+      - name: Verify Plus tarball reproducibility
+        run: |
+          pnpm run release:pack --family plus --out dist/npm-plus-repeat --concurrency 4
+          diff -qr dist/npm-plus dist/npm-plus-repeat
+          rm -rf dist/npm-plus-repeat
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plus-npm-tarballs
+          path: dist/npm-plus/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish Plus to npm
+    needs: pack
+    runs-on: ubuntu-24.04
+    environment: npm-publish
+    concurrency:
+      group: Release-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+          registry-url: https://registry.npmjs.org
+
+      - name: Install release tooling (immutable, no package scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: plus-npm-tarballs
+          path: dist/npm-plus
+
+      - name: Publish tarballs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm run release:publish --family plus --from dist/npm-plus
+
+      # A publication writes to one registry and users install from a mirror, which
+      # serves a synchronized copy that appears only after it has fetched the package.
+      # Without this step a release works for the publisher and answers 404 for every
+      # consumer, first for a new package's packument and then for its tarball.
+      - name: Sync the consumer mirror and verify the release installs from it
+        run: pnpm run release:sync-mirror

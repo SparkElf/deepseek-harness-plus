@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-06-apply-redirect-alias-requirement.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-06-apply-redirect-alias-requirement.md
+/agent-note-apply-accepts-the-redirect-alias-spelling-of-profile-dependency-requirements:
+  en: 074697364937b983
+  zh: 6348535dae950e56
+/agent-note-apply-accepts-the-redirect-alias-spelling-of-profile-dependency-requirements/problem:
+  en: 4040455ccbfda5b4
+  zh: 21994ccaf1777425
+/agent-note-apply-accepts-the-redirect-alias-spelling-of-profile-dependency-requirements/decision:
+  en: 946eb01e76eb4f93
+  zh: beebf83dcf4473f2
+/agent-note-apply-accepts-the-redirect-alias-spelling-of-profile-dependency-requirements/alternatives-considered:
+  en: dacb1b7809c99e5b
+  zh: 61a5e1dc2c9c8885
+/agent-note-apply-accepts-the-redirect-alias-spelling-of-profile-dependency-requirements/consequences:
+  en: b35df55bdaa3243a
+  zh: 79bdb699e26933b3

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-05-skill-detail-enable-row-and-compact-facts.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-05-skill-detail-enable-row-and-compact-facts.md
+/agent-note-skill-detail-action-row-becomes-enable-plus-publish-facts-move-to-a-compact-sidebar-card:
+  en: e4b65b246f7a3c3e
+  zh: 20de8142c2d032aa
+/agent-note-skill-detail-action-row-becomes-enable-plus-publish-facts-move-to-a-compact-sidebar-card/problem:
+  en: 713a42fe6ef84dbb
+  zh: fbb0641a426e3e66
+/agent-note-skill-detail-action-row-becomes-enable-plus-publish-facts-move-to-a-compact-sidebar-card/decision:
+  en: 67343a8ab7b0f986
+  zh: dd993d712a2b6dcf
+/agent-note-skill-detail-action-row-becomes-enable-plus-publish-facts-move-to-a-compact-sidebar-card/alternatives-considered:
+  en: fb1430ab62119537
+  zh: f1d579556b5a6d3f
+/agent-note-skill-detail-action-row-becomes-enable-plus-publish-facts-move-to-a-compact-sidebar-card/consequences:
+  en: 74ba5a761c2deda8
+  zh: 1941adcba7c8a134

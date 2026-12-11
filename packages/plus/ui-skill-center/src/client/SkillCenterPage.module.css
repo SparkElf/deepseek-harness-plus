@@ -1,0 +1,1641 @@
+/**
+ * Skill center page.
+ *
+ * The market rows, category tiles, and grouped browse follow the Plus design
+ * reference (hue tile, 14px radius, hairline, translucent hover fill). Every
+ * colour comes from the shared alias tokens. Narrow screens (≤860px) collapse
+ * to one column, move the tab strip to a fixed bottom bar with safe-area
+ * clearance, fold the category filter into a burger drawer, and enlarge touch
+ * targets; hover-only fills gain focus and touch equivalents.
+ */
+
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  /* Matches the Plugins page's responsive inline insets and 48px bottom inset;
+     the 28px top inset belongs to the head row below. */
+  padding: 0 clamp(24px, 4vw, 48px) 48px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  /* The page paints the l2 surface rung, so a revealed scrollbar uses the l2 pair
+     rather than the l1 default it would otherwise inherit. */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+/* The Plugins page's narrow-screen inline inset. */
+@media (max-width: 767px) {
+  .page {
+    padding-inline: 20px;
+  }
+}
+
+/* The device safe-area insets, so a landscape notch never crops the column. */
+.safeArea {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* The Plugins page's centered 960px column, so group heads, rows, and the
+   search field share its frame width. */
+.pageContent {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.pageHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 28px;
+  /* The Plugins page keeps 32px between its head bar and the content. */
+  margin-bottom: 32px;
+}
+
+.pageHeading {
+  min-width: 0;
+}
+
+.pageSubtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.headActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
+
+.headActions .tabs {
+  margin-bottom: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+/* The same circular icon action the plugin page's head carries. */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  color: var(--dsw-alias-label-caption);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .iconButton:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-secondary);
+  }
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.iconWrap {
+  display: inline-flex;
+}
+
+/* The automation task page's filter strip and pill measurements: 28px box,
+   10px sides, a 14px radius, tertiary label, and the hover fill for both the
+   hovered and selected chip. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabLabel {
+  display: inline-flex;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.tabActive {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.tabCount {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabActive .tabCount {
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The automation page's search box: a 36px field on the 0.5px hairline, a 12px
+   radius, a brighter border on hover, and the brand stroke on focus. The shared
+   Input atom keeps only its leading icon and input inside it. */
+.searchField {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 40px;
+  margin: 0 0 16px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-tertiary);
+  transition: border-color 0.15s;
+}
+
+@media (hover: hover) {
+  .searchField:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.searchField:focus-within {
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+}
+
+.searchField > :first-child {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.searchField > :first-child:focus-within {
+  border-color: transparent;
+}
+
+.searchField > :first-child svg {
+  width: 14px;
+  height: 14px;
+}
+
+.searchField input::placeholder {
+  color: var(--dsw-alias-label-caption);
+}
+
+.searchField input:focus-visible {
+  outline: none;
+}
+
+.searchField input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.searchClear {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  padding: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.tabPanel {
+  min-width: 0;
+}
+
+.plazaPanel {
+  min-width: 0;
+}
+
+/* ---- Category filter ---------------------------------------------------- */
+
+.filterWrap {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+/* The burger trigger shows only on narrow screens, where the pills fold into a drawer. */
+.burger {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.burger:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.filterPanel {
+  display: block;
+}
+
+.filterScrim {
+  display: none;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pillCount {
+  margin-left: 2px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Grouped browse ----------------------------------------------------- */
+
+.group {
+  min-width: 0;
+  margin-bottom: 24px;
+}
+
+/* The reference separates category groups with a hairline and a breath of
+   space above the next head; the first group opens the list without one. */
+.group + .group {
+  padding-top: 20px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.groupCount {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* The track fills the column with as many rows as fit at a readable width. Rows
+   size to their own content; `align-items: stretch` equalises a grid row without
+   constraining it, and no `grid-auto-rows` fraction compresses a row. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-content: start;
+  align-items: stretch;
+  column-gap: 16px;
+  row-gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .viewAll:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.viewAll:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+/* ---- Pagination --------------------------------------------------------- */
+
+/* LobeHub's market pager placement: right-aligned under the list. Page numbers
+   reuse the shared Pill atom and prev/next reuse the icon button, so the narrow
+   screen's 44px touch targets and focus rings apply unchanged. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pagerGap {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- Market row --------------------------------------------------------- */
+
+/* One installed skill: hue tile, name/summary body, then the switch and the
+   overflow menu. The body opens the detail page; the row paints the
+   translucent hover fill, with a focus-within equivalent for keyboard and touch. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.row:focus-within {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* A row from another workspace is present but is not the subject of this view. */
+.rowForeign {
+  opacity: 0.72;
+}
+
+.rowMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowMain:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* A market source-status row reuses the row shape without a click action. */
+.rowMainStatic {
+  composes: rowMain;
+  cursor: default;
+}
+
+.rowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rowTitle {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The workspace a project skill came from, beside its name. */
+.workspaceBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.rowSummary {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--dsw-alias-border-l3);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.switchOn {
+  background: var(--dsw-alias-state-success-primary);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-1);
+  transition: transform 120ms ease;
+}
+
+.switchOn::after {
+  transform: translateX(16px);
+}
+
+/* ---- GitHub add card ---------------------------------------------------- */
+
+.githubCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.githubBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.githubName {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.githubHint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.githubError {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.githubAdded {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.addedTag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-state-success-primary);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* ---- Detail dialog ------------------------------------------------------ */
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.detailHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detailName {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.detailMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.installedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-state-success-primary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.categoryTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* The opened facts, one label over its value, read in the row's own dialog. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.detailRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detailLabel {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-caption);
+}
+
+.detailValue {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.cardMarks {
+  display: flex;
+  min-height: 18px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+/* A flat filled label: the fill alone carries the tone. #ECF1FC is the product's
+   own label fill, which the shared alias set does not carry. */
+.mark {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #ECF1FC;
+  color: var(--dsw-alias-state-business-primary);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.markOff,
+.markDanger {
+  background: #ECF1FC;
+}
+
+/* The skill's own Markdown in the detail dialog, as the file holds it. It scrolls
+   inside the dialog so a long skill never pushes the footer off the viewport. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.bodyLabel {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-caption);
+}
+
+.bodyPre {
+  max-height: 46vh;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--dsw-alias-markdown-code-block);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-markdown-code-block-small-font-family);
+  font-size: var(--dsw-font-markdown-code-block-small-font-size);
+  line-height: var(--dsw-font-markdown-code-block-small-line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.bodyStatus {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.bodyError {
+  composes: bodyStatus;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+/* ---- Plaza sharing state ------------------------------------------------ */
+
+.plazaBadge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.plazaBadgeApproved {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.plazaReason {
+  color: var(--dsw-alias-label-error);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.plazaScopeHint {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ---- Status, progress --------------------------------------------------- */
+
+.status {
+  padding: 32px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.statusError {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.progressLabel {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.progressTrack {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l2);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--dsw-alias-label-primary);
+  transition: width 200ms ease;
+}
+
+.progressCount {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Create / publish dialogs ------------------------------------------- */
+
+.dialog {
+  width: min(560px, 100%);
+  color-scheme: light;
+}
+
+:global(body[data-ds-dark-theme]) .dialog {
+  color-scheme: dark;
+}
+
+/* The delete confirmation's destructive action: error ink on the outline button. */
+.deleteAction:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.publishDialog.publishDialog {
+  width: min(720px, calc(100vw - 32px));
+  max-width: 100%;
+  max-height: min(82vh, 760px);
+  gap: 0;
+  padding: 0 0 20px;
+  color-scheme: light;
+}
+
+:global(body[data-ds-dark-theme]) .publishDialog.publishDialog {
+  color-scheme: dark;
+}
+
+.dialogHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 22px 24px 12px;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.dialogClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .dialogClose:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.dialogClose:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.dialogBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 24px;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.dialogFooter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 0;
+}
+
+.dialogBody .textarea {
+  min-height: 200px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.input {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+
+@media (hover: hover) {
+  .input:hover:not(:disabled) {
+    border-color: var(--dsw-alias-border-l2);
+  }
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+  border-color: var(--dsw-alias-state-business-primary);
+}
+
+.input:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  background: var(--dsw-alias-bg-secondary);
+  cursor: default;
+}
+
+.input option {
+  background-color: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+.input option:disabled {
+  color: var(--dsw-alias-label-caption);
+}
+
+.textarea {
+  box-sizing: border-box;
+  min-height: 80px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-markdown-code-block-small);
+  font-size: 12px;
+  resize: vertical;
+}
+
+/* ---- Narrow screens (≤860px) -------------------------------------------- */
+
+@media (max-width: 860px) {
+  .page {
+    /* Clear the fixed bottom tab bar plus the home indicator. */
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  /* One column of rows; two columns need ≥664px of content width. */
+  .cards {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: 8px;
+  }
+
+  /* The tab strip becomes a fixed bottom bar with safe-area clearance. */
+  .tabs {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    gap: 0;
+    margin: 0;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    border-top: 0.5px solid var(--dsw-alias-border-l2);
+    background: var(--dsw-alias-bg-layer-1);
+  }
+
+  .tab {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    height: 48px;
+    padding: 0 4px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .tabCount {
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  /* The market head keeps two rows at most: title + ordering, then sources.
+     The double class outranks the later .marketHead flex rule at equal
+     specificity, so the grid wins inside this media block. */
+  .marketHead.marketHeadGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'title sort' 'sources sources';
+    row-gap: 8px;
+  }
+
+  .marketHeadGrid .groupTitle {
+    grid-area: title;
+  }
+
+  .marketHeadGrid .marketSources {
+    grid-area: sources;
+  }
+
+  .marketHeadGrid .marketSort {
+    grid-area: sort;
+    margin-left: 0;
+  }
+
+  /* Compact rows with ≥44px touch targets on every control. */
+  .row {
+    gap: 10px;
+    padding: 8px;
+  }
+
+  .rowEnd {
+    gap: 4px;
+  }
+
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .switch {
+    /* Keep the 36×20 track but grow the hit area to 44px. */
+    margin: 12px 4px;
+  }
+
+  .searchClear {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The category filter folds into a burger drawer over a scrim. */
+  .burger {
+    display: inline-flex;
+  }
+
+  .filterPanel {
+    position: fixed;
+    z-index: 41;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 84vw);
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    background: var(--dsw-alias-bg-layer-1);
+    border-right: 0.5px solid var(--dsw-alias-border-l2);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+
+  .filterPanelOpen {
+    transform: translateX(0);
+  }
+
+  .filterPanel .pills {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .filterScrim {
+    display: block;
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    background: var(--dsw-alias-bg-mask-1);
+  }
+
+  /* The detail dialog goes full-screen; its close control is the back affordance. */
+  .dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .publishDialog.publishDialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    height: 100%;
+  }
+
+  .bodyPre {
+    max-height: none;
+  }
+}
+
+/* Touch devices have no hover: the active press carries the fill instead. */
+@media (hover: none) {
+  .row:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .tab:active,
+  .viewAll:active,
+  .iconButton:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .filterPanel,
+  .switch,
+  .switch::after,
+  .progressFill {
+    transition: none;
+  }
+}
+
+/* ---- Skill detail inner page -------------------------------------------- */
+
+.detailPage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  /* The detail view's leading row carries the same 28px top inset as the
+     Plugins page's detail rows. */
+  padding-top: 28px;
+}
+
+.detailPageHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.detailPageHeading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detailPageName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.detailPageSummary {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.detailPageSource {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ---- Detail two-column layout ------------------------------------------- */
+
+/* The reference detail splits into a reading column and an action sidebar;
+   narrow screens stack the sidebar under the reading column. */
+.detailColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: stretch;
+  min-width: 0;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The detail's action sidebar stacks under the reading column. */
+@media (max-width: 860px) {
+  .detailColumns {
+    grid-template-columns: 1fr;
+    /* Both stacked regions stay bounded to the panel height and scroll inside
+       themselves, so the page never scrolls even on narrow screens. */
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.detailMain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.detailSide {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* The selected file's preview: a named head over the document or raw text. */
+.previewCard {
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden;
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.previewName {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.previewBody {
+  padding: 14px;
+  min-width: 0;
+}
+
+.sideActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The enable toggle takes the row's remaining width beside the share action. */
+.enableButton {
+  flex: 1;
+  justify-content: center;
+}
+
+.sideCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.sideHeading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  flex: none;
+}
+
+/* The package file tree: files open the preview, folders fold their children. */
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The tree's own scrollport: a long package list scrolls here, never the page.
+   Narrow screens cap it at 60vh; the desktop detail layout below gives it the
+   sidebar's remaining height instead. */
+.treeScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l1);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l1);
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .treeRow:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.treeRow:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+.treeSelected {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.treeName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The facts card sits in the action sidebar: tight rows, no reading-column whitespace. */
+.sideInfoCard {
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.sideFacts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.sideFact {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.sideFactLabel {
+  flex: none;
+  width: 60px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sideFactValue {
+  min-width: 0;
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Detail: viewport-fixed regions at every width ----------------------- */
+
+/* The detail fills the panel height and each region scrolls inside itself, so
+   the back action and the skill head stay put while a long document or a long
+   package file list scrolls. Narrow screens stack the two regions into two
+   bounded rows and each still scrolls inside itself; the page never scrolls. */
+.pageDetail {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pageDetail .safeArea,
+.pageDetail .pageContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.detailPage {
+  flex: 1;
+  min-height: 0;
+}
+
+.detailMain {
+  min-height: 0;
+}
+
+.previewCard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.previewHead {
+  flex: none;
+}
+
+.previewBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The document region keeps the primitive's own scrollport and fills the
+   card; the primitive's viewport cap would nest a second scrollbar. */
+.previewBody [data-detail-document] {
+  flex: 1;
+  min-height: 0;
+}
+
+.previewBody [data-detail-document] > [role='region'] {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.previewBody .bodyPre {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.detailSide {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sideTreeCard {
+  flex: 1;
+  min-height: 160px;
+}
+
+/* Public-market section: head row, source status chips, and market rows. */
+.marketHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.marketHead .groupTitle {
+  margin-bottom: 0;
+}
+
+.marketSort {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+
+/* LobeHub's sort-control form: ordering glyph, current label, chevron. */
+.sortTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sortTrigger:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.sortTrigger:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.sortMissing {
+  margin: 0 0 8px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.marketSources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sourceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sourceChip[data-market-state='error'],
+.sourceChip[data-market-state='rate-limited'] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.sourceChip[data-market-state='needs-auth'] {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.marketBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 0 6px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.marketBadgeCapability {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.marketConfirmRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.riskWarning {
+  margin: 0;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-state-error-primary);
+  border-radius: 8px;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.marketOverwriteHint {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}

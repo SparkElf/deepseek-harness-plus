@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/ui-skill-center/README.md
+/:
+  en: a0aa04d783423550
+  zh: 4f83b12274abb4f3
+/sparkelf-dsh-client-ui-skill-center:
+  en: 1ad557e4fcf6a5f7
+  zh: ad302dffbe0253cc
+/sparkelf-dsh-client-ui-skill-center/summary:
+  en: fe1fb68a935877c9
+  zh: eed569d48da625d3
+/sparkelf-dsh-client-ui-skill-center/what-it-does:
+  en: 1226d1abda7b4320
+  zh: c7e926ebe1f6a6d8
+/sparkelf-dsh-client-ui-skill-center/table-of-contents:
+  en: 40668d0fe9b36282
+  zh: adc9eb59379950bd
+/sparkelf-dsh-client-ui-skill-center/design:
+  en: fe45bf453755f746
+  zh: 3c6bb5bad858b4f2
+/sparkelf-dsh-client-ui-skill-center/install:
+  en: 54f9b277745e3cae
+  zh: f33f5bf81fcdf136
+/sparkelf-dsh-client-ui-skill-center/model-experience:
+  en: 4d8042c88613e479
+  zh: a5a9792c88f79403
+/sparkelf-dsh-client-ui-skill-center/model-experience/kv-cache-effect:
+  en: 2e404c95a4e74acc
+  zh: c416d2a699dfd7b1
+/sparkelf-dsh-client-ui-skill-center/known-limitations-and-deferred-work:
+  en: 53206155e3745855
+  zh: 6df8351289e0d505
+/sparkelf-dsh-client-ui-skill-center/known-limitations-and-deferred-work/dev-note:
+  en: 5890b72016c9b56b
+  zh: c680d2a8d8025625

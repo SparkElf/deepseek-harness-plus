@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Fast, isolated worktree setup for deepseek-harness-plus without cross-worktree pollution.
+#
+# Usage:
+#   /root/.dsh/dsh-wt-setup [<worktree-dir>] [--repo <worktree-dir>] [--force]
+#
+# What it does:
+#   1. Keeps per-worktree isolated node_modules (NO cross-worktree node_modules symlink).
+#   2. Skips pnpm install when dependency manifests match .dsh-wt-deps.sha256; otherwise runs
+#      `pnpm install --frozen-lockfile --offline --prefer-offline --ignore-scripts --child-concurrency=2`
+#      under /root/.dsh/serial-heavy.sh --medium.
+#   3. Restores +x on node-pty prebuilt spawn-helper without triggering slow repo postinstall hooks.
+#   4. Reuses hash-pinned native/system prebuilt cache (system.node + packages/entry/lib) by copy.
+set -euo pipefail
+
+DSH_HOME_DIR="${DSH_HOME:-/root/.dsh}"
+SERIAL_GATE="${DSH_HOME_DIR}/serial-heavy.sh"
+NATIVE_CACHE_BASE="${DSH_HOME_DIR}/cache/native-system"
+NODE_BIN_V24="/usr/local/lib/nodejs/node-v24.22.3-linux-x64/bin"
+
+REPO="."
+REPO_SET=0
+FORCE=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo)
+      [ "$REPO_SET" -eq 0 ] || { echo "dsh-wt-setup: duplicate repository argument '$2'" >&2; exit 2; }
+      REPO="${2:?missing --repo value}"; REPO_SET=1; shift 2 ;;
+    --force)
+      FORCE=1; shift ;;
+    -h|--help)
+      sed -n '2,13p' "$0"; exit 0 ;;
+    -*)
+      echo "dsh-wt-setup: unknown arg '$1'" >&2; exit 2 ;;
+    *)
+      [ "$REPO_SET" -eq 0 ] || { echo "dsh-wt-setup: unexpected extra arg '$1'" >&2; exit 2; }
+      REPO="$1"; REPO_SET=1; shift ;;
+  esac
+done
+
+REPO=$(cd "$REPO" && pwd -P)
+if [ ! -f "$REPO/package.json" ] || [ ! -f "$REPO/pnpm-lock.yaml" ]; then
+  echo "dsh-wt-setup: '$REPO' is not a deepseek-harness-plus worktree" >&2
+  exit 2
+fi
+
+if [ -d "$NODE_BIN_V24" ]; then
+  export PATH="${NODE_BIN_V24}:${PATH}"
+fi
+
+# 1. Dependency manifest fingerprint -> isolated pnpm install (--ignore-scripts)
+DEPS_STAMP_FILE="$REPO/node_modules/.dsh-wt-deps.sha256"
+deps_hash=$(
+  sha256sum \
+    "$REPO/package.json" \
+    "$REPO/pnpm-lock.yaml" \
+    "$REPO/pnpm-workspace.yaml" \
+    "$REPO/packages/subprocess/subprocess-local/package.json" \
+    2>/dev/null | sha256sum | awk '{print $1}'
+)
+
+need_install=0
+if [ "$FORCE" -eq 1 ] || [ ! -d "$REPO/node_modules/.pnpm" ] || [ ! -f "$DEPS_STAMP_FILE" ]; then
+  need_install=1
+else
+  prev_hash=$(cat "$DEPS_STAMP_FILE" 2>/dev/null || true)
+  [ "$prev_hash" != "$deps_hash" ] && need_install=1
+fi
+
+if [ "$need_install" -eq 1 ]; then
+  echo "[dsh-wt-setup] installing isolated deps in $REPO (--offline --ignore-scripts)" >&2
+  "$SERIAL_GATE" --medium -- bash -c "cd $(printf '%q' "$REPO") && pnpm install --frozen-lockfile --offline --prefer-offline --ignore-scripts --child-concurrency=2"
+  printf '%s\n' "$deps_hash" > "$DEPS_STAMP_FILE"
+else
+  echo "[dsh-wt-setup] node_modules up-to-date ($deps_hash); skipped pnpm install" >&2
+fi
+
+# Restore node-pty spawn-helper executable bit without running full postinstall hooks
+if [ -d "$REPO/node_modules/.pnpm" ]; then
+  find "$REPO/node_modules/.pnpm" -maxdepth 5 -type f -name 'spawn-helper' -path '*/node-pty/*/spawn-helper' -exec chmod 0755 {} + 2>/dev/null || true
+fi
+
+# 2. Hash-pinned native/system addon + entry lib cache (copy, never cross-wt symlink)
+NATIVE_DIR="$REPO/native/system"
+if [ -d "$NATIVE_DIR" ]; then
+  abi=$(node -p "process.versions.modules")
+  native_hash=$(
+    {
+      printf 'abi=%s\n' "$abi"
+      sha256sum \
+        "$NATIVE_DIR/packages/entry/src/flock.c" \
+        "$NATIVE_DIR/packages/entry/src/main.c" \
+        "$NATIVE_DIR/packages/entry/src/flock.ts" \
+        "$NATIVE_DIR/packages/entry/src/index.ts" \
+        "$NATIVE_DIR/packages/entry/tsconfig.json" \
+        "$NATIVE_DIR/packages/linux-x64/prebuilds.json" \
+        2>/dev/null
+    } | sha256sum | awk '{print $1}'
+  )
+
+  cache_entry="$NATIVE_CACHE_BASE/$native_hash"
+  target_node="$NATIVE_DIR/packages/linux-x64/bin/glibc/system.node"
+  target_entry_lib="$NATIVE_DIR/packages/entry/lib"
+
+  if [ -f "$cache_entry/system.node" ] && [ -f "$cache_entry/entry-lib/index.js" ] && [ -f "$cache_entry/entry-lib/flock.js" ]; then
+    if [ ! -f "$target_node" ] || [ "$FORCE" -eq 1 ]; then
+      mkdir -p "$(dirname "$target_node")"
+      cp -f "$cache_entry/system.node" "$target_node"
+    fi
+    if [ ! -f "$target_entry_lib/index.js" ] || [ ! -f "$target_entry_lib/flock.js" ] || [ "$FORCE" -eq 1 ]; then
+      mkdir -p "$target_entry_lib"
+      cp -f "$cache_entry/entry-lib/"* "$target_entry_lib/"
+    fi
+    echo "[dsh-wt-setup] native/system restored from cache ($native_hash)" >&2
+  else
+    if [ ! -f "$target_node" ] || [ "$FORCE" -eq 1 ]; then
+      echo "[dsh-wt-setup] building native/system addon in $REPO" >&2
+      (cd "$REPO" && pnpm run build:native-system)
+    fi
+    if [ ! -f "$target_entry_lib/index.js" ] || [ ! -f "$target_entry_lib/flock.js" ] || [ "$FORCE" -eq 1 ]; then
+      echo "[dsh-wt-setup] building native/system entry lib in $REPO" >&2
+      (cd "$NATIVE_DIR/packages/entry" && "$REPO/node_modules/.bin/tsc-compat" -b)
+    fi
+    if [ -f "$target_node" ] && [ -f "$target_entry_lib/index.js" ]; then
+      tmp_cache="${cache_entry}.tmp.$$"
+      rm -rf "$tmp_cache"
+      mkdir -p "$tmp_cache/entry-lib"
+      cp -f "$target_node" "$tmp_cache/system.node"
+      cp -f "$target_entry_lib/"* "$tmp_cache/entry-lib/"
+      mkdir -p "$NATIVE_CACHE_BASE"
+      rm -rf "$cache_entry"
+      mv "$tmp_cache" "$cache_entry"
+      echo "[dsh-wt-setup] cached native/system ($native_hash)" >&2
+    fi
+  fi
+fi

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-05-mobile-bridge-official-connector-seam.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-05-mobile-bridge-official-connector-seam.md
+/agent-note-the-mobile-bridge-joins-the-official-connector-seam:
+  en: 9e9994b8221f535e
+  zh: 3db3c17723cb3dde
+/agent-note-the-mobile-bridge-joins-the-official-connector-seam/problem:
+  en: caffbddc013bcdf7
+  zh: 3e309d0ca74f3be8
+/agent-note-the-mobile-bridge-joins-the-official-connector-seam/decision:
+  en: 6b50e432e8b23440
+  zh: 503021000def6937
+/agent-note-the-mobile-bridge-joins-the-official-connector-seam/alternatives-considered:
+  en: da85341dcb436fc5
+  zh: c4ba31124afeab9f
+/agent-note-the-mobile-bridge-joins-the-official-connector-seam/consequences:
+  en: 0708eda9aa8356bd
+  zh: dcc20438b2ad98f3

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-brief-export-replay-state-leak.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-brief-export-replay-state-leak.md
+/agent-note-brief-session-export-strips-the-provider-replay-state-from-assistant-sources:
+  en: 942c5a7edf520011
+  zh: c72f4cebb2ea7927
+/agent-note-brief-session-export-strips-the-provider-replay-state-from-assistant-sources/problem:
+  en: 4abba337fc595f37
+  zh: b2436e8cc1af88dd
+/agent-note-brief-session-export-strips-the-provider-replay-state-from-assistant-sources/decision:
+  en: c0e5f0cac1d0e548
+  zh: 898b948f193c7139
+/agent-note-brief-session-export-strips-the-provider-replay-state-from-assistant-sources/alternatives-considered:
+  en: 221c5ba62a9fffc2
+  zh: 710386a8439df161
+/agent-note-brief-session-export-strips-the-provider-replay-state-from-assistant-sources/consequences:
+  en: 7fc8ccd0b29ecb03
+  zh: 50990d188089b67c
+/agent-note-brief-session-export-strips-the-provider-replay-state-from-assistant-sources/verification:
+  en: eb7ddb2e40b24e45
+  zh: 679822bee88859aa

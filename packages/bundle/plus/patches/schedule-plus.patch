@@ -1,0 +1,642 @@
+diff --git a/packages/schedule/schedule/src/access.ts b/packages/schedule/schedule/src/access.ts
+new file mode 100644
+index 0000000000..714775715c
+--- /dev/null
++++ b/packages/schedule/schedule/src/access.ts
+@@ -0,0 +1,181 @@
++/**
++ * Deployment access policy for Schedule management tools.
++ *
++ * The Schedule package owns one Session's reminders. Deployment identity
++ * (user, department, role) is configuration owned by the composed profile;
++ * this module only applies that policy to tool calls and resolves the owner
++ * label attached to one Session.
++ * @module @deepseek-ai/dsh-schedule/access
++ */
++
++import type { Context } from '@deepseek-ai/cordis'
++import type { Agent } from '@deepseek-ai/dsh-agent'
++import type { SessionId } from '@deepseek-ai/dsh-session'
++import type {
++  ScheduleAccessConfig,
++  ScheduleOwner,
++  ScheduleManagementError,
++  ScheduleRole,
++} from './types.ts'
++
++/** Role used when a deployment supplies no explicit Schedule access policy. */
++export const DEFAULT_SCHEDULE_ROLE: ScheduleRole = 'user'
++
++/**
++ * Whether a role may enumerate other Sessions' reminders.
++ * @param role - the caller's deployment role.
++ * @returns `true` for super administrators, administrators, and department administrators.
++ */
++export function canListAll(role: ScheduleRole): boolean {
++  return role === 'super_admin' || role === 'admin' || role === 'dept_admin'
++}
++
++/**
++ * Resolve the caller role from configuration.
++ * @param config - the composed deployment access policy, when present.
++ * @returns the configured role, or {@link DEFAULT_SCHEDULE_ROLE} when no policy is composed.
++ */
++export function callerRole(config: ScheduleAccessConfig | undefined): ScheduleRole {
++  return config?.role ?? DEFAULT_SCHEDULE_ROLE
++}
++
++/**
++ * Resolve one Session's owner label, preferring an explicit override.
++ * @param config - the composed deployment access policy, when present.
++ * @param sessionId - the Session whose owner label is resolved.
++ * @returns the per-Session override when configured, else the deployment owner, else a user-only label from the Session id.
++ */
++export function ownerForSession(
++  config: ScheduleAccessConfig | undefined,
++  sessionId: SessionId,
++): ScheduleOwner {
++  const override = config?.sessionOwners?.find(entry => entry.sessionId === sessionId)
++  if (override !== undefined) {
++    return {
++      userId: override.userId,
++      ...override.userName === undefined ? {} : { userName: override.userName },
++      ...override.departmentCode === undefined ? {} : { departmentCode: override.departmentCode },
++      ...override.departmentName === undefined ? {} : { departmentName: override.departmentName },
++    }
++  }
++  if (config?.owner !== undefined) return config.owner
++  return { userId: sessionId }
++}
++
++/**
++ * Stable denial for one out-of-scope list request.
++ * @param message - the model-facing denial text.
++ * @returns a `forbidden` management error carrying that message.
++ */
++export function forbidden(message: string): ScheduleManagementError {
++  return { code: 'forbidden', message }
++}
++
++/**
++ * Resolve and validate the server-owned filters for `schedule_list_all`.
++ * @param role - the caller's deployment role.
++ * @param ownDepartment - the department configured for a department administrator.
++ * @param department - the requested department filter, when the caller supplied one.
++ * @param user - the requested user filter, when the caller supplied one.
++ * @returns the validated filters, or a `forbidden` error when the role or department scope disallows the request.
++ */
++export function listAllScope(
++  role: ScheduleRole,
++  ownDepartment: string | undefined,
++  department: string | undefined,
++  user: string | undefined,
++): { readonly department?: string; readonly user?: string } | ScheduleManagementError {
++  if (!canListAll(role)) {
++    return forbidden('schedule_list_all requires an administrator role.')
++  }
++  if (role === 'dept_admin') {
++    if (ownDepartment === undefined) {
++      return forbidden('A department administrator needs a configured department.')
++    }
++    if (department !== undefined && department !== ownDepartment) {
++      return forbidden('A department administrator may only list their own department.')
++    }
++    return { department: ownDepartment, ...user === undefined ? {} : { user } }
++  }
++  return {
++    ...department === undefined ? {} : { department },
++    ...user === undefined ? {} : { user },
++  }
++}
++
++/** Approval outcomes the Schedule write gate distinguishes. */
++type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
++
++/** The slice of the approval service Schedule needs, declared locally to avoid a hard dependency. */
++interface ApprovalService {
++  request(request: {
++    agent: Agent
++    toolName: string
++    callId?: string
++    reason?: string
++    signal?: AbortSignal
++  }): Promise<ApprovalOutcome>
++}
++
++/** Resolve the optional approval service from the global context. */
++function approvalService(ctx: Context): ApprovalService | undefined {
++  return (ctx as unknown as { get(name: string): unknown }).get('approval') as ApprovalService | undefined
++}
++
++/**
++ * Require one human approval for a Schedule write.
++ * @param ctx - the context whose global store may compose the approval service.
++ * @param agent - the Agent requesting the write.
++ * @param toolName - the management tool performing the write.
++ * @param callId - the tool call id presented to the approver.
++ * @param reason - the model-authored justification presented to the approver.
++ * @param signal - aborts the pending approval request.
++ * @returns `allowed: true` after a one-time approval, else `allowed: false` with the rejection or unavailable-approval error.
++ */
++export async function requestWriteApproval(
++  ctx: Context,
++  agent: Agent,
++  toolName: string,
++  callId: string,
++  reason: string,
++  signal: AbortSignal,
++): Promise<{ readonly allowed: true } | { readonly allowed: false; readonly error: ScheduleManagementError }> {
++  const approval = approvalService(ctx)
++  if (approval === undefined) {
++    return {
++      allowed: false,
++      error: {
++        code: 'approval_unavailable',
++        message: 'Schedule management writes require an approval service; none is composed.',
++      },
++    }
++  }
++  let outcome: ApprovalOutcome
++  try {
++    outcome = await approval.request({ agent, toolName, callId, reason, signal })
++  } catch {
++    return {
++      allowed: false,
++      error: {
++        code: 'approval_unavailable',
++        message: 'The approval service could not answer the Schedule write request.',
++      },
++    }
++  }
++  if (outcome === 'allowed-once') return { allowed: true }
++  if (outcome === 'rejected') {
++    return {
++      allowed: false,
++      error: { code: 'approval_rejected', message: 'The Schedule write was rejected by the approver.' },
++    }
++  }
++  return {
++    allowed: false,
++    error: {
++      code: 'approval_unavailable',
++      message: outcome === 'cancelled'
++        ? 'The Schedule write approval was cancelled.'
++        : 'No approval answerer accepted the Schedule write request.',
++    },
++  }
++}
+diff --git a/packages/schedule/schedule/src/domain.ts b/packages/schedule/schedule/src/domain.ts
+index c5e798d287..c6b5d8f39d 100644
+--- a/packages/schedule/schedule/src/domain.ts
++++ b/packages/schedule/schedule/src/domain.ts
+@@ -37,7 +37,7 @@ import type {
+   ScheduleId as ScheduleIdType,
+   ScheduleInputErrorCode,
+ } from './types.ts'
+-import type { ScheduleRecord, RRuleScheduleRecord } from './types.ts'
++import type { ScheduleRecord, RRuleScheduleRecord, LegacyScheduleRecord, ScheduleChange, ScheduleRunRecord } from './types.ts'
+ 
+ /** Minimum supported fixed-rate interval. */
+ export const MIN_EVERY_INTERVAL_SECONDS = 60
+@@ -614,6 +614,138 @@ export function decodeScheduleRecord(value: unknown): ScheduleRecord {
+   }
+ }
+ 
++/**
++ * Decode one frozen historical Session-local record (after, at, or every).
++ *
++ * These events predate Host task titles, so `title` is optional and the record
++ * never becomes a Host task. Malformed fields throw {@link ScheduleLogError}.
++ * @param value - Untrusted durable JSON record.
++ * @returns Detached frozen legacy record.
++ */
++function decodeLegacyScheduleRecord(value: unknown): LegacyScheduleRecord {
++  if (!isRecord(value)) throw new ScheduleLogError('schedule record must be an object')
++  const kind = value['kind']
++  const prompt = value['prompt']
++  if (typeof prompt !== 'string' || prompt.length === 0 || prompt.trim() !== prompt) {
++    throw new ScheduleLogError('schedule prompt must be non-empty and already trimmed')
++  }
++  const id = decodeId(value['id'])
++  const scheduledAt = decodeInstant(value['scheduledAt'])
++  const title = value['title']
++  if (title !== undefined && (typeof title !== 'string' || title.trim() !== title || title.length === 0)) {
++    throw new ScheduleLogError('schedule title must be a non-empty trimmed string when present')
++  }
++  const optionalTitle = title === undefined ? {} : { title }
++  switch (kind) {
++    case 'after': {
++      const afterSeconds = value['afterSeconds']
++      if (!Number.isSafeInteger(afterSeconds) || (afterSeconds as number) <= 0) {
++        throw new ScheduleLogError('afterSeconds must be a positive safe integer')
++      }
++      return Object.freeze({ id, kind: 'after', prompt, afterSeconds: afterSeconds as number, scheduledAt, ...optionalTitle })
++    }
++    case 'at':
++      return Object.freeze({ id, kind: 'at', prompt, scheduledAt, ...optionalTitle })
++    case 'every': {
++      const everySeconds = value['everySeconds']
++      const interval = typeof everySeconds === 'number' ? everySeconds * 1_000 : Number.NaN
++      if (!Number.isSafeInteger(everySeconds)
++        || (everySeconds as number) < MIN_EVERY_INTERVAL_SECONDS
++        || !Number.isSafeInteger(interval)) {
++        throw new ScheduleLogError(`everySeconds must be a safe integer of at least ${MIN_EVERY_INTERVAL_SECONDS}`)
++      }
++      return Object.freeze({ id, kind: 'every', prompt, everySeconds: everySeconds as number, scheduledAt, ...optionalTitle })
++    }
++    default:
++      throw new ScheduleLogError('historical schedule kind must be "after", "at", or "every"')
++  }
++}
++
++/**
++ * Decode one strict durable run receipt.
++ * @param value - Untrusted durable JSON run entry.
++ * @returns Detached frozen run record; malformed fields throw {@link ScheduleLogError}.
++ */
++function decodeRunRecord(value: unknown): ScheduleRunRecord {
++  if (!isRecord(value)) throw new ScheduleLogError('schedule run must be an object')
++  const required = ['runId', 'scheduleId', 'at', 'status', 'trigger']
++  const allowed = new Set([...required, 'error', 'durationMs'])
++  if (!required.every(key => key in value) || !Object.keys(value).every(key => allowed.has(key))) {
++    throw new ScheduleLogError('schedule run must contain runId, scheduleId, at, status, and trigger, with optional error and durationMs')
++  }
++  if (typeof value['runId'] !== 'string' || value['runId'].length === 0) {
++    throw new ScheduleLogError('schedule run runId must be a non-empty string')
++  }
++  const status = value['status']
++  if (status !== 'dispatched' && status !== 'triggered' && status !== 'failed') {
++    throw new ScheduleLogError('schedule run status must be dispatched, triggered, or failed')
++  }
++  const trigger = value['trigger']
++  if (trigger !== 'due' && trigger !== 'manual') {
++    throw new ScheduleLogError('schedule run trigger must be due or manual')
++  }
++  const error = value['error']
++  if (error !== undefined && typeof error !== 'string') {
++    throw new ScheduleLogError('schedule run error must be a string')
++  }
++  const durationMs = value['durationMs']
++  if (durationMs !== undefined && (!Number.isSafeInteger(durationMs) || (durationMs as number) < 0)) {
++    throw new ScheduleLogError('schedule run durationMs must be a non-negative safe integer')
++  }
++  return Object.freeze({
++    runId: value['runId'],
++    scheduleId: decodeId(value['scheduleId']),
++    at: decodeInstant(value['at']),
++    status,
++    trigger,
++    ...error === undefined ? {} : { error },
++    ...durationMs === undefined ? {} : { durationMs: durationMs as number },
++  })
++}
++
++/**
++ * Decode one strict version-1 `schedule/change` payload.
++ *
++ * Create, delete, and dispatch are the frozen historical variants; `run`
++ * appends a durable receipt. The run-log projection consumes the result.
++ * @param value - Untrusted durable JSON value.
++ * @returns Detached, frozen Schedule change.
++ */
++export function decodeScheduleChange(value: unknown): ScheduleChange {
++  if (!isRecord(value)) throw new ScheduleLogError('schedule/change payload must be an object')
++  if (value['version'] !== 1) throw new ScheduleLogError('schedule/change version must be 1')
++  switch (value['operation']) {
++    case 'create':
++      if (!hasExactKeys(value, ['version', 'operation', 'schedule'])) {
++        throw new ScheduleLogError('schedule create must contain exactly version, operation, and schedule')
++      }
++      return Object.freeze({ version: 1, operation: 'create', schedule: decodeLegacyScheduleRecord(value['schedule']) })
++    case 'delete':
++      if (!hasExactKeys(value, ['version', 'operation', 'id'])) {
++        throw new ScheduleLogError('schedule delete must contain exactly version, operation, and id')
++      }
++      return Object.freeze({ version: 1, operation: 'delete', id: decodeId(value['id']) })
++    case 'run':
++      if (!hasExactKeys(value, ['version', 'operation', 'run'])) {
++        throw new ScheduleLogError('schedule run must contain exactly version, operation, and run')
++      }
++      return Object.freeze({ version: 1, operation: 'run', run: decodeRunRecord(value['run']) })
++    case 'dispatch': {
++      if (hasExactKeys(value, ['version', 'operation', 'id'])) {
++        return Object.freeze({ version: 1, operation: 'dispatch', id: decodeId(value['id']) })
++      }
++      if (hasExactKeys(value, ['version', 'operation', 'id', 'acceptedAt'])) {
++        return Object.freeze({
++          version: 1, operation: 'dispatch', id: decodeId(value['id']), acceptedAt: decodeInstant(value['acceptedAt']),
++        })
++      }
++      throw new ScheduleLogError('schedule dispatch must contain id and optional acceptedAt only')
++    }
++    default:
++      throw new ScheduleLogError('schedule/change operation must be create, delete, dispatch, or run')
++  }
++}
++
+ /** Timing fields one fixed-rate decision needs from its record. */
+ type EveryOccurrenceInput = Pick<EveryScheduleRecord, 'everySeconds' | 'scheduledAt'>
+ 
+diff --git a/packages/schedule/schedule/src/history.ts b/packages/schedule/schedule/src/history.ts
+new file mode 100644
+index 0000000000..9a8debf619
+--- /dev/null
++++ b/packages/schedule/schedule/src/history.ts
+@@ -0,0 +1,85 @@
++/**
++ * Run-log projection over the durable Schedule stream.
++ *
++ * Dispatch and run changes are append-only receipts; this module derives the
++ * recent-run list without adding a second history store.
++ * @module @deepseek-ai/dsh-schedule/history
++ */
++
++import type { SessionEvent } from '@deepseek-ai/dsh-session'
++import { decodeScheduleChange } from './domain.ts'
++import type { ScheduleId, ScheduleRunLogEntry } from './types.ts'
++
++/** Whether two run entries describe the same durable dispatch. */
++function sameRun(left: ScheduleRunLogEntry, right: ScheduleRunLogEntry): boolean {
++  return left.scheduleId === right.scheduleId && left.at === right.at
++}
++
++/**
++ * Derive durable run receipts newest first.
++ *
++ * Explicit `run` changes win over the older dispatch-only stream; a Session
++ * written before run receipts existed still reports its dispatches.
++ * @param events - Ordered Session events (live suffix or stored log).
++ * @param inheritedEventCount - Inherited prefix excluded from child ownership.
++ * @param scheduleId - Optional exact reminder filter.
++ * @returns Run entries newest first.
++ */
++export function scheduleRunLogs(
++  events: readonly SessionEvent[],
++  inheritedEventCount = 0,
++  scheduleId?: ScheduleId,
++): ScheduleRunLogEntry[] {
++  const explicit: ScheduleRunLogEntry[] = []
++  const dispatches: ScheduleRunLogEntry[] = []
++  for (const event of events.slice(inheritedEventCount)) {
++    if (event.type !== 'schedule/change') continue
++    const change = decodeScheduleChange(event.data)
++    if (change.operation === 'run') {
++      const { run } = change
++      explicit.push({
++        runId: run.runId,
++        scheduleId: run.scheduleId,
++        at: run.at,
++        status: run.status,
++        trigger: run.trigger,
++        ...run.error === undefined ? {} : { error: run.error },
++        ...run.durationMs === undefined ? {} : { durationMs: run.durationMs },
++      })
++      continue
++    }
++    if (change.operation === 'dispatch') {
++      dispatches.push({
++        runId: `dispatch-${event.seq}`,
++        scheduleId: change.id,
++        at: new Date(event.time).toISOString(),
++        status: 'dispatched',
++        trigger: 'due',
++        durationMs: 0,
++      })
++    }
++  }
++  const entries = [
++    ...explicit,
++    ...dispatches.filter(dispatch => !explicit.some(run => sameRun(run, dispatch))),
++  ]
++  const filtered = scheduleId === undefined
++    ? entries
++    : entries.filter(entry => entry.scheduleId === scheduleId)
++  return filtered.reverse()
++}
++
++/**
++ * Return the latest run receipt for one reminder.
++ * @param events - Ordered Session events.
++ * @param inheritedEventCount - Inherited prefix excluded from child ownership.
++ * @param scheduleId - Exact reminder filter.
++ * @returns The newest entry, or `undefined` when the reminder never ran.
++ */
++export function latestScheduleRun(
++  events: readonly SessionEvent[],
++  inheritedEventCount: number,
++  scheduleId: ScheduleId,
++): ScheduleRunLogEntry | undefined {
++  return scheduleRunLogs(events, inheritedEventCount, scheduleId)[0]
++}
+diff --git a/packages/schedule/schedule/src/types.ts b/packages/schedule/schedule/src/types.ts
+index 4d0472f0d1..797a983189 100644
+--- a/packages/schedule/schedule/src/types.ts
++++ b/packages/schedule/schedule/src/types.ts
+@@ -228,8 +228,47 @@ export interface EveryScheduleDispatchChange {
+ /** Frozen dispatch variants in historical Session logs. */
+ export type ScheduleDispatchChange = OneShotScheduleDispatchChange | EveryScheduleDispatchChange
+ 
+-/** Frozen version-1 Schedule mutation union retained in Session event types. */
+-export type ScheduleChange = ScheduleCreateChange | ScheduleDeleteChange | ScheduleDispatchChange
++/** How one durable run ended. */
++export type ScheduleRunStatus = 'dispatched' | 'triggered' | 'failed'
++
++/** One durable run receipt; `run` changes never alter the active reminder fold. */
++export interface ScheduleRunRecord {
++  /** Session-local run identity, stable for logs and receipts. */
++  readonly runId: string
++  /** Reminder that produced this run. */
++  readonly scheduleId: ScheduleId
++  /** Canonical UTC instant when the run was admitted. */
++  readonly at: string
++  readonly status: ScheduleRunStatus
++  /** Whether the run came from the due clock or an explicit manual trigger. */
++  readonly trigger: 'due' | 'manual'
++  /** Contained failure detail; absent for an admitted run. */
++  readonly error?: string
++  /** Enqueue-to-receipt duration in milliseconds, when measured. */
++  readonly durationMs?: number
++}
++
++/** Appends one run receipt without changing active reminder state. */
++export interface ScheduleRunChange {
++  readonly version: 1
++  readonly operation: 'run'
++  readonly run: ScheduleRunRecord
++}
++
++/** One recent run exposed by the run-log projection, newest first. */
++export type ScheduleRunLogEntry = ScheduleRunRecord
++
++/**
++ * Version-1 Schedule mutation union retained in Session event types.
++ *
++ * Create, delete, and dispatch stay frozen historical variants; `run` appends a
++ * durable receipt the run-log projection derives recent runs from.
++ */
++export type ScheduleChange =
++  | ScheduleCreateChange
++  | ScheduleDeleteChange
++  | ScheduleDispatchChange
++  | ScheduleRunChange
+ 
+ /** Stable error returned for an empty, over-long, or untrimmed reminder prompt or title. */
+ export interface InvalidPromptError {
+@@ -640,3 +679,40 @@ declare module '@deepseek-ai/cordis' {
+     'schedule/changed'(): void
+   }
+ }
++
++/** Caller role for Schedule access policy; deployments may override the default. */
++export type ScheduleRole = 'super_admin' | 'admin' | 'dept_admin' | 'user'
++
++/** Owner label attached to one Session's reminders. */
++export interface ScheduleOwner {
++  readonly userId: string
++  readonly userName?: string
++  readonly departmentCode?: string
++  readonly departmentName?: string
++}
++
++/** Server-owned Schedule access policy supplied by the deployment. */
++export interface ScheduleAccessConfig {
++  readonly role?: ScheduleRole
++  readonly owner?: ScheduleOwner
++  readonly sessionOwners?: readonly {
++    readonly sessionId: SessionId
++    readonly userId: string
++    readonly userName?: string
++    readonly departmentCode?: string
++    readonly departmentName?: string
++  }[]
++}
++
++/** Stable management denial codes surfaced by Schedule tooling. */
++export type ScheduleManagementErrorCode =
++  | 'approval_rejected' | 'approval_unavailable' | 'custom' | 'delivery_cursor_not_found'
++  | 'forbidden' | 'frequency_too_high' | 'internal_error' | 'invalid_prompt' | 'invalid_rule'
++  | 'invalid_selector' | 'invalid_time_zone' | 'not_future' | 'schedule_conflict'
++  | 'schedule_execution_pending' | 'schedule_not_found' | 'subagent_session' | 'time_out_of_range'
++
++/** One management denial with a human-readable message. */
++export interface ScheduleManagementError {
++  readonly code: ScheduleManagementErrorCode
++  readonly message: string
++}
+diff --git a/packages/schedule/schedule/tests/management-domain.spec.ts b/packages/schedule/schedule/tests/management-domain.spec.ts
+new file mode 100644
+index 0000000000..cd66be56b8
+--- /dev/null
++++ b/packages/schedule/schedule/tests/management-domain.spec.ts
+@@ -0,0 +1,111 @@
++/**
++ * Durable `schedule/change` decoding and run-log derivation. The domain-level pause/resume fold and
++ * `scheduleView` this file once covered moved to the storage/management layer (see management.spec.ts and
++ * storage-evolution.spec.ts); the durable change log now carries only create, delete, dispatch, and run.
++ */
++
++import { describe, expect, it } from 'vitest'
++import { decodeScheduleChange } from '../src/domain.ts'
++import { scheduleRunLogs } from '../src/history.ts'
++import type { SessionEvent } from '@deepseek-ai/dsh-session'
++
++function event(data: unknown, seq = 0, time = 1_000): SessionEvent {
++  return { type: 'schedule/change', seq, time, data } as SessionEvent
++}
++
++function created(id: string, scheduledAt = '2026-08-05T12:05:00.000Z'): unknown {
++  return {
++    version: 1,
++    operation: 'create',
++    schedule: {
++      id,
++      kind: 'every',
++      prompt: 'check metrics',
++      everySeconds: 300,
++      scheduledAt,
++    },
++  }
++}
++
++describe('Schedule durable change decoding', () => {
++  it('decodes create, delete, run, and dispatch changes strictly', () => {
++    expect(decodeScheduleChange(created('schedule-1')))
++      .toMatchObject({ operation: 'create', schedule: { id: 'schedule-1' } })
++    expect(decodeScheduleChange({ version: 1, operation: 'delete', id: 'schedule-1' }))
++      .toEqual({ version: 1, operation: 'delete', id: 'schedule-1' })
++    const run = decodeScheduleChange({
++      version: 1,
++      operation: 'run',
++      run: {
++        runId: 'run-1',
++        scheduleId: 'schedule-1',
++        at: '2026-08-05T12:00:00.000Z',
++        status: 'triggered',
++        trigger: 'manual',
++        durationMs: 3,
++      },
++    })
++    expect(run).toMatchObject({ operation: 'run', run: { runId: 'run-1', status: 'triggered' } })
++    expect(decodeScheduleChange({ version: 1, operation: 'dispatch', id: 'schedule-1' }))
++      .toEqual({ version: 1, operation: 'dispatch', id: 'schedule-1' })
++    expect(() => decodeScheduleChange({ version: 1, operation: 'pause', id: 'schedule-1' }))
++      .toThrow(/operation must be create, delete, dispatch, or run/)
++  })
++})
++
++describe('Schedule run logs', () => {
++  it('derives run logs from explicit receipts and older dispatch-only streams', () => {
++    const explicit = scheduleRunLogs([
++      event(created('schedule-1'), 0),
++      event({
++        version: 1,
++        operation: 'run',
++        run: {
++          runId: 'run-1',
++          scheduleId: 'schedule-1',
++          at: '2026-08-05T12:01:00.000Z',
++          status: 'triggered',
++          trigger: 'manual',
++          durationMs: 4,
++        },
++      }, 1, Date.parse('2026-08-05T12:01:00.000Z')),
++    ])
++    expect(explicit).toEqual([{
++      runId: 'run-1',
++      scheduleId: 'schedule-1',
++      at: '2026-08-05T12:01:00.000Z',
++      status: 'triggered',
++      trigger: 'manual',
++      durationMs: 4,
++    }])
++
++    const legacy = scheduleRunLogs([
++      event(created('schedule-1'), 0),
++      event({ version: 1, operation: 'dispatch', id: 'schedule-1' }, 1, Date.parse('2026-08-05T12:05:00.000Z')),
++    ])
++    expect(legacy).toMatchObject([{
++      scheduleId: 'schedule-1',
++      status: 'dispatched',
++      trigger: 'due',
++      durationMs: 0,
++    }])
++
++    const deduped = scheduleRunLogs([
++      event(created('schedule-1'), 0),
++      event({ version: 1, operation: 'dispatch', id: 'schedule-1' }, 1, Date.parse('2026-08-05T12:05:00.000Z')),
++      event({
++        version: 1,
++        operation: 'run',
++        run: {
++          runId: 'run-due',
++          scheduleId: 'schedule-1',
++          at: '2026-08-05T12:05:00.000Z',
++          status: 'dispatched',
++          trigger: 'due',
++          durationMs: 0,
++        },
++      }, 2, Date.parse('2026-08-05T12:05:00.000Z')),
++    ])
++    expect(deduped.map(entry => entry.runId)).toEqual(['run-due'])
++  })
++})

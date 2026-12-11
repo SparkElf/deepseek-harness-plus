@@ -1,0 +1,76 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/credential-manager/README.md
+/sparkelf-dsh-credential-manager:
+  en: 7355fb7c582f69e8
+  zh: 523b65ace426e40f
+/sparkelf-dsh-credential-manager/1-what-it-solves:
+  en: fef0b283ed308fa8
+  zh: e649b9acea48aeff
+/sparkelf-dsh-credential-manager/2-features:
+  en: 4ed1268accf824ea
+  zh: c284ba0db26185cb
+/sparkelf-dsh-credential-manager/2-features/right-sidebar:
+  en: c4dc434443ed4f09
+  zh: a0ba8c5b7fe962de
+/sparkelf-dsh-credential-manager/2-features/type-templates:
+  en: bdf144f469639ea9
+  zh: ef17752912a91a77
+/sparkelf-dsh-credential-manager/3-security-model:
+  en: 28556fd7c92edd7f
+  zh: 00bf9204376e5000
+/sparkelf-dsh-credential-manager/3-security-model/3-1-metadata-secret-separation:
+  en: b1c8a2d306b66db7
+  zh: 9384b9309f47e77a
+/sparkelf-dsh-credential-manager/3-security-model/3-2-encryption-backend:
+  en: a2ada141289a9c6d
+  zh: 706bffb102997c56
+/sparkelf-dsh-credential-manager/3-security-model/3-3-tool-approval:
+  en: 8d2483ed8996d1af
+  zh: 6963ded973e17aad
+/sparkelf-dsh-credential-manager/3-security-model/3-4-why-the-mvp-has-no-real-connection-test:
+  en: e36604cad1afb9e3
+  zh: 3b1ab21fa7002d53
+/sparkelf-dsh-credential-manager/3-security-model/3-5-host-only-service-seam-ctx-credentialmanager:
+  en: 8b5affaf4cbea654
+  zh: d2016578cedcbf2e
+/sparkelf-dsh-credential-manager/3-security-model/3-6-security-prerequisites-for-future-connectors:
+  en: 17801683d19ca52d
+  zh: 749e52059661e2d2
+/sparkelf-dsh-credential-manager/4-ai-tools:
+  en: 90aba34078f52a8c
+  zh: 0b83143329f93ebb
+/sparkelf-dsh-credential-manager/4-ai-tools/deletion-contract-two-layers:
+  en: 1d1d7e8b9709660a
+  zh: c2d08a268e54f6c2
+/sparkelf-dsh-credential-manager/5-install-and-build:
+  en: 3bf72935e71a9e5d
+  zh: 453db87b52ab4c04
+/sparkelf-dsh-credential-manager/5-install-and-build/prerequisites:
+  en: 8d7213ceaae8ca36
+  zh: 1934e8baa6cefa1f
+/sparkelf-dsh-credential-manager/5-install-and-build/build-and-test:
+  en: fe75959fbf8a4384
+  zh: c92803122df1e534
+/sparkelf-dsh-credential-manager/5-install-and-build/install-into-a-profile-not-done-in-this-task:
+  en: 05c5011f8288af9a
+  zh: 15dfae20e4f45127
+/sparkelf-dsh-credential-manager/5-install-and-build/verify:
+  en: f5546f9788f2618b
+  zh: 7b3f1632c64d97d2
+/sparkelf-dsh-credential-manager/6-host-api:
+  en: f11d8d2c947ba374
+  zh: 1c2c065f90c55a97
+/sparkelf-dsh-credential-manager/7-code-structure:
+  en: 7d99e2dc014d5b01
+  zh: 24b846d03b02e64f
+/sparkelf-dsh-credential-manager/8-test-and-build-results-measured-on-this-host:
+  en: 1b09fdfc64c3fde8
+  zh: c64c4fc0006a8404
+/sparkelf-dsh-credential-manager/9-not-implemented-known-limits:
+  en: fbc375986a14ce8f
+  zh: a5808f2265c9ac22
+/sparkelf-dsh-credential-manager/10-version-and-compatibility:
+  en: 90538530b257ba93
+  zh: bdd9db1677129d0c

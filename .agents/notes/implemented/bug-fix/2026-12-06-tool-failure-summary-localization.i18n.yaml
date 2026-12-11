@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-tool-failure-summary-localization.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-06-tool-failure-summary-localization.md
+/agent-note-localized-failure-summaries-for-session-query-and-search-tools:
+  en: d59418403485f0e2
+  zh: 91c2fd629e73d7ff
+/agent-note-localized-failure-summaries-for-session-query-and-search-tools/problem:
+  en: f7781dc2103ee53a
+  zh: 07c7d49718343496
+/agent-note-localized-failure-summaries-for-session-query-and-search-tools/decision:
+  en: 3ec0976766d9f5c3
+  zh: 74cd0009039997aa
+/agent-note-localized-failure-summaries-for-session-query-and-search-tools/alternatives-considered:
+  en: 14b181e128e7e801
+  zh: a6d68f73004e2945
+/agent-note-localized-failure-summaries-for-session-query-and-search-tools/consequences:
+  en: b50e13bc22d0a025
+  zh: 0e2ab248ddcf7113
+/agent-note-localized-failure-summaries-for-session-query-and-search-tools/testing:
+  en: eeee68706f83121a
+  zh: d2118b1932e9875e

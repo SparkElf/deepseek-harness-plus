@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-10-16-unresolvable-platform-module-name-blanks-a-panel.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-10-16-unresolvable-platform-module-name-blanks-a-panel.md
+/agent-note-a-platform-module-name-a-plugin-cannot-resolve-blanks-its-panel:
+  en: d0b6fd98429ffbcb
+  zh: bd8341ff6f90dfa2
+/a-platform-module-name-a-plugin-cannot-resolve-blanks-its-panel:
+  en: a8979de93a3f0bc8
+  zh: 0e32456865d88e1f
+/a-platform-module-name-a-plugin-cannot-resolve-blanks-its-panel/problem:
+  en: 9107a70962b1ea42
+  zh: 142afc2b1337cdbf
+/a-platform-module-name-a-plugin-cannot-resolve-blanks-its-panel/decision:
+  en: 38f9a52ba2b24d25
+  zh: e11d82d96c527e35
+/a-platform-module-name-a-plugin-cannot-resolve-blanks-its-panel/consequences:
+  en: baa723bf3027ad1d
+  zh: edf40689c52ff8a1
+/a-platform-module-name-a-plugin-cannot-resolve-blanks-its-panel/alternatives-considered:
+  en: 1ca6cd5980bf5209
+  zh: 22dcc0298a4ae976

@@ -1,0 +1,5 @@
+{
+  "title": "DolphinScheduler 运维",
+  "description": "DolphinScheduler 运维技能：版本探测先行，按版本路由 REST API 模板（3.3.0 主路径 workflow-*，2.x/3.2 回退 process-*），覆盖项目、工作流定义、上线下线、cron 定时、手动运行、实例查询、任务日志、补数、重跑、停止与删除清理。生产环境启动/停止/重跑/删除/补数必须逐次用户批准；token 凭据只放 gitignored 文件，禁打印禁截图。",
+  "summary": "DolphinScheduler 运维：版本探测 + REST 模板 + 逐次审批（3.3.0 实机验证）"
+}

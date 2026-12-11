@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-lock-bundle-workspace-roster.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-lock-bundle-workspace-roster.md
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster:
+  en: 0482547eb2a1722a
+  zh: 051bdcff481018c7
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster/problem:
+  en: c7f6685cc079a8e3
+  zh: 27fb1bd64394da1e
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster/decision:
+  en: ade2776b842f0c79
+  zh: cd4f5aeddc87f482
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster/alternatives-considered:
+  en: 03147efe73862960
+  zh: b8e38975f42f1076
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster/consequences:
+  en: 81a227e37a5de9d1
+  zh: 33575af74350c2d6
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster/testing:
+  en: 67e1786d8cd9a04b
+  zh: 953c0e3b0354e57f
+/agent-note-plus-lock-bundle-versions-resolve-from-the-workspace-roster/related:
+  en: bf9f5a605bdf3f62
+  zh: 053f0c4915c03175

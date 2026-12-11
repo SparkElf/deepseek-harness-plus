@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-06-bot-super-pinned-session.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-06-bot-super-pinned-session.md
+/agent-note-the-built-in-super-assistant-owns-one-pinned-session:
+  en: 65e9fe35bbe621b7
+  zh: e39ccbadab2551a4
+/agent-note-the-built-in-super-assistant-owns-one-pinned-session/problem:
+  en: d2a0d0c74bdabe22
+  zh: f35afb2820b95158
+/agent-note-the-built-in-super-assistant-owns-one-pinned-session/decision:
+  en: dd4515bc0dce9bbf
+  zh: df5d023678c05ce0
+/agent-note-the-built-in-super-assistant-owns-one-pinned-session/alternatives-considered:
+  en: 6a92fe9e4f159e0e
+  zh: 6c28e5f913b19643
+/agent-note-the-built-in-super-assistant-owns-one-pinned-session/consequences:
+  en: 2af85df5033ce6e4
+  zh: 22ac35d2db210592
+/agent-note-the-built-in-super-assistant-owns-one-pinned-session/testing:
+  en: bbc24e2c4301fa0d
+  zh: 52d86e6f39f622c5

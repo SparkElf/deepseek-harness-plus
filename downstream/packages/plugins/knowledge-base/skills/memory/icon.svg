@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="3.25 6.5 29.5 21.75" fill="none">
+  <defs>
+    <linearGradient id="memory-brain" x1="10" y1="6" x2="27" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="50%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="memory-fold" x1="8" y1="10" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5D0FE"/>
+      <stop offset="100%" stop-color="#FBCFE8"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 8C16 6.2 13.2 6 11.2 7.4C9.6 6.6 7.4 7.2 6.4 8.8C4.6 9.4 3.6 11.4 4.2 13.2C3 14.6 3 16.8 4.2 18.2C3.6 20.2 4.8 22.4 6.8 23C7.2 25.4 9.4 27 11.8 26.6C13.2 28.4 16 28.6 18 27C20 28.6 22.8 28.4 24.2 26.6C26.6 27 28.8 25.4 29.2 23C31.2 22.4 32.4 20.2 31.8 18.2C33 16.8 33 14.6 31.8 13.2C32.4 11.4 31.4 9.4 29.6 8.8C28.6 7.2 26.4 6.6 24.8 7.4C22.8 6 20 6.2 18 8Z" fill="url(#memory-brain)"/>
+  <path d="M18 8.5C17 12 19 15 18 18C17 21 19 24 18 26.8" stroke="url(#memory-fold)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  <path d="M9.5 12.5C11.5 13.4 12 15.8 10.4 17.4M8.6 19.2C11 19.7 11.6 22.2 10 23.6M26.5 12.5C24.5 13.4 24 15.8 25.6 17.4M27.4 19.2C25 19.7 24.4 22.2 26 23.6" stroke="url(#memory-fold)" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.9"/>
+</svg>

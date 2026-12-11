@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-19-http-200-does-not-prove-a-deployment-works.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-19-http-200-does-not-prove-a-deployment-works.md
+/agent-note-http-200-does-not-prove-a-deployment-works:
+  en: fed19c0dd4a60bc7
+  zh: 37d6ddc7100d63ca
+/agent-note-http-200-does-not-prove-a-deployment-works/problem:
+  en: 3dfca238272e2ca9
+  zh: 29775a4b9a11411a
+/agent-note-http-200-does-not-prove-a-deployment-works/why-it-happened:
+  en: 19222829c3f2b8d0
+  zh: f59fb004265d4c92
+/agent-note-http-200-does-not-prove-a-deployment-works/proposal:
+  en: 929af478d1cafaf7
+  zh: f7eb82e30b8ad227
+/agent-note-http-200-does-not-prove-a-deployment-works/findings-this-change-rests-on:
+  en: 78be6545ba23bfae
+  zh: 5b849f1c0fb7d98c
+/agent-note-http-200-does-not-prove-a-deployment-works/acceptance-criteria:
+  en: 248c8362c4509c33
+  zh: d013d23ce13e96e1
+/agent-note-http-200-does-not-prove-a-deployment-works/alternatives-considered:
+  en: ea4b321164d40cbd
+  zh: 6abacc2e1b029dae
+/agent-note-http-200-does-not-prove-a-deployment-works/risks:
+  en: 54ea23ce5b840045
+  zh: fc5baa0c37da2229

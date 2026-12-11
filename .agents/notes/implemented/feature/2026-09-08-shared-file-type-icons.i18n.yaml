@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-09-08-shared-file-type-icons.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-08-shared-file-type-icons.md
+/agent-note-shared-file-type-icons:
+  en: d83f437754356503
+  zh: 7f5b673537312d8c
+/agent-note-shared-file-type-icons/problem:
+  en: 2c2a0c1c90a526a7
+  zh: f3dd42df8306eb0d
+/agent-note-shared-file-type-icons/decision:
+  en: a73743d0de1ecd4a
+  zh: 958b0de1086f8d7c
+/agent-note-shared-file-type-icons/alternatives-considered:
+  en: 35c3d87382f7fbf9
+  zh: c1d407bdc6c18878
+/agent-note-shared-file-type-icons/testing:
+  en: 065e1fb9e37f2e2e
+  zh: d81201416cb33d05
+/agent-note-shared-file-type-icons/consequences:
+  en: fb30a1c743dbe885
+  zh: 858fb79479434d69

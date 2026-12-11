@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-11-30-session-search-bounded-observation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-11-30-session-search-bounded-observation.md
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing:
+  en: 81908495608d611c
+  zh: 9fa989ebf8616dfd
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/problem:
+  en: 56e1e1854f8c63f3
+  zh: f723bb3da0afe7c4
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/decision:
+  en: 21428887a4f87a91
+  zh: 0933fa4ac1bce7e2
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/alternatives-considered:
+  en: 9a0b01aab2bb1ac6
+  zh: 866f4f4b082b2a33
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/consequences:
+  en: 0e115a35538ca22f
+  zh: a193c2b7b95a5600
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/testing:
+  en: 07f76c267b8d82f2
+  zh: d888baa7525a8c09
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/deferred:
+  en: 0a3c7b8cc182d583
+  zh: cddf746739da4413
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/related:
+  en: a3d1fb7d7014ab50
+  zh: 1d4c676333f7a006
+/agent-note-make-session-search-survive-large-logs-recall-cjk-substrings-and-yield-while-indexing/host-thread-offload:
+  en: 22e89b0cb5511508
+  zh: e3d59d2d51780614

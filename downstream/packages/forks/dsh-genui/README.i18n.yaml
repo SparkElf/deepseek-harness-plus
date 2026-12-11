@@ -1,0 +1,109 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-genui/README.md
+/genui-for-deepseek-harness:
+  en: bdc5085e530881de
+  zh: 545902fd08809217
+/genui-for-deepseek-harness/real-interface-showcase:
+  en: a5388c7ea2e75546
+  zh: 77635bd47c2da8af
+/genui-for-deepseek-harness/real-interface-showcase/40-second-walkthrough:
+  en: 514b49d317a581ec
+  zh: e4593089196967ba
+/genui-for-deepseek-harness/real-interface-showcase/three-concrete-real-outputs:
+  en: 6e76949fbf8f0b75
+  zh: 9a4e0b0624cb5bc4
+/genui-for-deepseek-harness/before-vs-after:
+  en: 921fe517d69fa0d2
+  zh: 3d509f5137347f4c
+/genui-for-deepseek-harness/quick-start:
+  en: 8ec74775c35e8133
+  zh: 041de6b4cd4d0f81
+/genui-for-deepseek-harness/quick-start/1-prerequisites:
+  en: da84c6af495f218d
+  zh: ec9b45ac05277d9f
+/genui-for-deepseek-harness/quick-start/2-install-activate:
+  en: 6ced547a93d6e2e0
+  zh: 9441a449bb7b0599
+/genui-for-deepseek-harness/quick-start/3-verify-in-60-seconds:
+  en: 539b94f5943a25db
+  zh: f9c66ef9a568666e
+/genui-for-deepseek-harness/capability-matrix:
+  en: a3bccc72471318be
+  zh: 2d2651a40262ce93
+/genui-for-deepseek-harness/capability-matrix/1-streaming-realtime-mounting:
+  en: ea9b3d5423cb3d0e
+  zh: a9a77ad7491bebe0
+/genui-for-deepseek-harness/capability-matrix/2-30-component-ecosystem:
+  en: aae42b110df6fbb2
+  zh: ca2c0843569c88b4
+/genui-for-deepseek-harness/capability-matrix/3-local-first-responsiveness:
+  en: df33844aa8ababb3
+  zh: ff8259cb5c68de84
+/genui-for-deepseek-harness/capability-matrix/4-bidirectional-action-event-loop:
+  en: d7406c5f68fa6ab7
+  zh: 60dbc47305f2e4ad
+/genui-for-deepseek-harness/capability-matrix/5-persistent-session-workspace-templates:
+  en: 017dbdf1d991aa55
+  zh: e8c24169dae374a9
+/genui-for-deepseek-harness/capability-matrix/6-sandboxing-guards-self-healing:
+  en: a66a8f1e86a2ba68
+  zh: 93f3b74912ce0690
+/genui-for-deepseek-harness/quick-examples:
+  en: 8537f6fde2075dd2
+  zh: fad1f41b8b92e914
+/genui-for-deepseek-harness/quick-examples/example-1-executive-kpi-dashboard:
+  en: 3e608d33c60eb450
+  zh: 2a55e0f9cfdcb908
+/genui-for-deepseek-harness/quick-examples/example-2-echarts-revenue-trend:
+  en: d6a27289595dee86
+  zh: a643ec9bc9abfe18
+/genui-for-deepseek-harness/architecture-how-it-works:
+  en: 144a2d1f16e50ba4
+  zh: 162c8e41aa7d6331
+/genui-for-deepseek-harness/architecture-how-it-works/artifact-exporting:
+  en: 41add04f6d3b6816
+  zh: 41add04f6d3b6816
+/genui-for-deepseek-harness/developer-guide:
+  en: 297d33ea72b568ea
+  zh: 297d33ea72b568ea
+/genui-for-deepseek-harness/developer-guide/local-development-link-mode:
+  en: d028dbe9c007cb4c
+  zh: d028dbe9c007cb4c
+/genui-for-deepseek-harness/developer-guide/useful-commands:
+  en: 27822ef8fecceebf
+  zh: 27822ef8fecceebf
+/genui-for-deepseek-harness/developer-guide/end-to-end-e2e-testing:
+  en: 81a97620633d44e7
+  zh: 81a97620633d44e7
+/genui-for-deepseek-harness/developer-guide/advanced-profile-configurations:
+  en: 05c2b1606ddcc402
+  zh: 05c2b1606ddcc402
+/genui-for-deepseek-harness/developer-guide/embedding-into-other-applications:
+  en: 634b5cad9f30019d
+  zh: 634b5cad9f30019d
+/genui-for-deepseek-harness/developer-guide/dsh-go-integration:
+  en: 497d966076ddc9bb
+  zh: 497d966076ddc9bb
+/genui-for-deepseek-harness/developer-guide/theming-non-opaque-host-canvases:
+  en: 7e36aa3c6eaf027e
+  zh: 7e36aa3c6eaf027e
+/genui-for-deepseek-harness/developer-guide/sidechat-surfaces-optional:
+  en: 51f5892b9a0c5150
+  zh: 51f5892b9a0c5150
+/genui-for-deepseek-harness/faq-troubleshooting:
+  en: 633793e562529415
+  zh: 8ee0d3ca7cbfd113
+/genui-for-deepseek-harness/roadmap-evaluation:
+  en: 82beca33bcf8a3d2
+  zh: 73844d1e07a585df
+/genui-for-deepseek-harness/links-community:
+  en: aacb0777f6b2e43c
+  zh: 3a92fdeeebc2498b
+/genui-for-deepseek-harness/license:
+  en: 75f8a77bf39e5cad
+  zh: 0cfea393ad6f4a32
+/genui-for-deepseek-harness/license/interactive-maps:
+  en: b820d9a3da9ee059
+  zh: 8489c71c668863f1

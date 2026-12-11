@@ -1,0 +1,71 @@
+/** Resolve the required policy service from the same deployment as updater publication. */
+import { resolveDesktopAutoUpdateEnvironment } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+
+function origin(value, name) {
+  let url
+  try { url = new URL(value) } catch { throw new Error(`desktop package: ${name} requires an HTTPS origin`) }
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error(`desktop package: ${name} requires an HTTPS origin without credentials, path, query, or fragment`)
+  }
+  return url.origin
+}
+
+/** Parse the shared optional policy options JSON, rejecting deployment-owned fields. */
+function policyOptions(environment) {
+  let settings = {}
+  if (environment.DSH_DESKTOP_MANDATORY_UPDATE_CONFIG !== undefined) {
+    try { settings = JSON.parse(environment.DSH_DESKTOP_MANDATORY_UPDATE_CONFIG) }
+    catch { throw new Error('desktop package: DSH_DESKTOP_MANDATORY_UPDATE_CONFIG must be valid JSON') }
+  }
+  if (typeof settings !== 'object' || settings === null || Array.isArray(settings)
+    || 'origin' in settings || 'authentication' in settings) {
+    throw new Error('desktop package: policy options must be an object without origin or authentication; use the deployment origin settings')
+  }
+  return settings
+}
+
+/**
+ * Resolve mandatory policy metadata before preparing artifacts or accessing signing hardware.
+ * The plus deployment disables the policy when its origin setting is absent, and otherwise
+ * requires a self-hosted HTTPS origin that is not an official DeepSeek download host.
+ * @param {NodeJS.ProcessEnv} environment File-owned release settings; the unselected origin is not required.
+ * @returns {{ origin: string, allowedPageOrigins: string[], authentication: 'anonymous' | 'feishu-test', [key: string]: unknown } | undefined} Selected policy, or undefined when the plus deployment disables it.
+ */
+export function resolveDesktopPolicyEnvironment(environment) {
+  const deployment = resolveDesktopAutoUpdateEnvironment(environment)
+  if (deployment === 'plus') {
+    const name = 'DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN'
+    const value = environment[name]?.trim()
+    if (value === undefined || value === '') return undefined
+    const selected = origin(value, name)
+    const hostname = new URL(selected).hostname
+    if (hostname === 'deepseek.com' || hostname.endsWith('.deepseek.com')) {
+      throw new Error(`desktop package: ${name} must not point at the official DeepSeek download host (${selected})`)
+    }
+    const settings = policyOptions(environment)
+    if (settings.allowedAuthOrigins !== undefined) {
+      throw new Error('desktop package: plus policy must not configure allowedAuthOrigins')
+    }
+    const pages = settings.allowedPageOrigins ?? [selected]
+    if (!Array.isArray(pages) || pages.length === 0) throw new Error('desktop package: allowedPageOrigins must be a nonempty array')
+    return { ...settings, origin: selected,
+      allowedPageOrigins: pages.map(value => origin(value, 'allowedPageOrigins')),
+      authentication: 'anonymous' }
+  }
+  const name = deployment === 'test' ? 'DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN' : 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN'
+  const selected = origin(environment[name], name)
+  const settings = policyOptions(environment)
+  const pages = settings.allowedPageOrigins ?? [selected]
+  if (!Array.isArray(pages) || pages.length === 0) throw new Error('desktop package: allowedPageOrigins must be a nonempty array')
+  const authOrigins = settings.allowedAuthOrigins
+  if (deployment === 'test' && (!Array.isArray(authOrigins) || authOrigins.length === 0)) {
+    throw new Error('desktop package: test policy requires nonempty allowedAuthOrigins')
+  }
+  if (deployment === 'production' && authOrigins !== undefined) {
+    throw new Error('desktop package: production policy must not configure allowedAuthOrigins')
+  }
+  return { ...settings, origin: selected,
+    allowedPageOrigins: pages.map(value => origin(value, 'allowedPageOrigins')),
+    ...(deployment === 'test' ? { allowedAuthOrigins: authOrigins.map(value => origin(value, 'allowedAuthOrigins')) } : {}),
+    authentication: deployment === 'test' ? 'feishu-test' : 'anonymous' }
+}

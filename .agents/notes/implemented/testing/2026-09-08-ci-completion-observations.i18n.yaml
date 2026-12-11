@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-09-08-ci-completion-observations.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/testing/2026-09-08-ci-completion-observations.md
+/agent-note-ci-fixture-completion-and-isolation:
+  en: f5c180b0aad40b22
+  zh: 89af7791bfbed707
+/agent-note-ci-fixture-completion-and-isolation/problem:
+  en: b6f170a181a0f060
+  zh: 1563a28c02747cce
+/agent-note-ci-fixture-completion-and-isolation/decision:
+  en: b76758893f813ae9
+  zh: b20a545995c7918d
+/agent-note-ci-fixture-completion-and-isolation/decision/built-client-import-classification:
+  en: d19574e11c2613ca
+  zh: 50084c6815295d27
+/agent-note-ci-fixture-completion-and-isolation/alternatives-considered:
+  en: 0537a9f10b40c3ec
+  zh: c0fe1ec2476852a7
+/agent-note-ci-fixture-completion-and-isolation/consequences:
+  en: 168df70afdad308d
+  zh: 0e77a4741fa8024b

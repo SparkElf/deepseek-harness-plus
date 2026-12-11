@@ -1,0 +1,148 @@
+diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
+index 163c06e768..903950b1af 100644
+--- a/packages/bundle/base/cordis.patch.yml
++++ b/packages/bundle/base/cordis.patch.yml
+@@ -275,7 +275,7 @@
+     - id: approval
+       name: '@deepseek-ai/dsh-user-approval'
+       config:
+-        policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'workspace-write') === 'danger-full-access' ? 'never' : 'ask'"
++        policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'workspace-write') === 'danger-full-access' ? 'allow' : 'ask'"
+ 
+     - id: permission
+       name: '@deepseek-ai/dsh-permission-presets'
+@@ -289,7 +289,7 @@
+             approval: ask
+           danger-full-access:
+             sandbox: danger-full-access
+-            approval: never
++            approval: allow
+ 
+     - id: shell-env
+       name: '@deepseek-ai/dsh-shell-env'
+diff --git a/packages/interaction/permission-presets/src/index.ts b/packages/interaction/permission-presets/src/index.ts
+index 510a3841ef..2e276aca79 100644
+--- a/packages/interaction/permission-presets/src/index.ts
++++ b/packages/interaction/permission-presets/src/index.ts
+@@ -119,7 +119,7 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
+     zod.literal('workspace-write'),
+     zod.literal('danger-full-access'),
+   ]).nullable(),
+-  approval: zod.union([zod.literal('ask'), zod.literal('never')]).nullable(),
++  approval: zod.union([zod.literal('ask'), zod.literal('never'), zod.literal('allow')]).nullable(),
+   seeded: zod.boolean(),
+ }).strict()
+ 
+diff --git a/packages/interaction/user-approval/src/index.ts b/packages/interaction/user-approval/src/index.ts
+index 2dda47ff1d..558f56b767 100644
+--- a/packages/interaction/user-approval/src/index.ts
++++ b/packages/interaction/user-approval/src/index.ts
+@@ -65,20 +65,27 @@ const OUTCOMES: readonly ApprovalOutcome[] = ['allowed-once', 'rejected', 'cance
+  * - `'never'` — never prompt anyone: every ask resolves `'rejected'`
+  *   deterministically. The strict headless stance (CI, unattended runs) and
+  *   the policy whose outcome is knowable without asking.
++ * - `'allow'` — never prompt anyone either, and resolve every ask
++ *   `'allowed-once'` instead. The full-access stance: an operation that
++ *   would have asked is admitted, which is what `danger-full-access` means
++ *   and what `'never'` cannot express.
+  */
+-export type ApprovalPolicy = 'ask' | 'never'
++export type ApprovalPolicy = 'ask' | 'never' | 'allow'
+ 
+ /** Every {@link ApprovalPolicy}, for option advertisement and runtime validation of untrusted policy strings. */
+-export const APPROVAL_POLICIES: readonly ApprovalPolicy[] = ['ask', 'never']
++export const APPROVAL_POLICIES: readonly ApprovalPolicy[] = ['ask', 'never', 'allow']
+ 
+ /** Model-facing statement for the deterministic `'never'` policy. */
+ const NEVER_SENTENCE = 'Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).'
+ /** Model-facing statement for an interactive policy that may still fail closed. */
+ const ASK_SENTENCE = 'Approval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.'
++/** Model-facing statement for the deterministic `'allow'` policy. */
++const ALLOW_SENTENCE = 'Approval policy: allow. Operations that require approval are approved automatically; no prompt is shown and sandbox escalation is permitted.'
+ /** Model-facing policy names in switch notices; a bare `never` reads as "approval is never granted". */
+ const POLICY_NOTICE_NAMES: Readonly<Record<ApprovalPolicy, string>> = {
+   ask: 'ask the user for approval',
+   never: 'never ask the user for approval',
++  allow: 'allow operations without asking',
+ }
+ 
+ interface ApprovalState {
+@@ -91,7 +98,7 @@ const approvalStateDefinition = {
+   key: 'approvalState',
+   stateVersion: 1,
+   stateSchema: zod.object({
+-    policy: zod.enum(['ask', 'never']).nullable(),
++    policy: zod.enum(['ask', 'never', 'allow']).nullable(),
+     turnOpen: zod.boolean(),
+   }),
+   init: (): ApprovalState => ({ policy: null, turnOpen: false }),
+@@ -169,7 +176,7 @@ export class ApprovalService extends Service {
+   static inject = ['sessionProjections']
+ 
+   static Config: z<Config> = z.object({
+-    policy: z.union(['ask', 'never'] as const).default('ask'),
++    policy: z.union(['ask', 'never', 'allow'] as const).default('ask'),
+   })
+ 
+   private approvalProjectionHandle!: ProjectionHandle<ApprovalState>
+@@ -196,7 +203,8 @@ export class ApprovalService extends Service {
+           // A bare assemble() (tests, diagnostics) has no session to state.
+           if (agent === undefined) return ''
+           const policy = effective(agent)
+-          return policy === 'never' ? NEVER_SENTENCE : ASK_SENTENCE
++          if (policy === 'never') return NEVER_SENTENCE
++          return policy === 'allow' ? ALLOW_SENTENCE : ASK_SENTENCE
+         },
+       })
+     })
+@@ -300,6 +308,10 @@ export class ApprovalService extends Service {
+     // documented promise that 'never' rejects deterministically regardless
+     // of registration order — only the service's own request path can.
+     if (this.effectivePolicy(session) === 'never') return 'rejected'
++    // 'allow' is the mirror of 'never' and is decided at the same point for the same
++    // reason: the outcome must not depend on which answerers happen to be composed or on
++    // listener registration order.
++    if (this.effectivePolicy(session) === 'allow') return 'allowed-once'
+     // Enter the promise chain BEFORE dispatching: a listener that throws
+     // SYNCHRONOUSLY (before its first await) must land in the same rejection
+     // path as an async one — `Promise.resolve(call())` would let it escape
+diff --git a/packages/interaction/permission-presets/tests/permission-presets.spec.ts b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
+index 4da3b9fa31..eef5214a6a 100644
+--- a/packages/interaction/permission-presets/tests/permission-presets.spec.ts
++++ b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
+@@ -309,6 +309,35 @@ describe('PermissionPresetService', () => {
+   })
+ })
+ 
++describe('retired preset identities in stored sessions', () => {
++  async function delegatedSeed(id: string) {
++    const source = await freshSession(fixtureCtx, id)
++    source.append('permission/preset', { preset: 'delegated-full-access' })
++    source.append('sandbox/mode', { mode: 'danger-full-access' })
++    source.append('approval/policy', { policy: 'never' })
++    return source
++  }
++
++  it('derives custom without rewriting knobs when the retired bundle matches no configured preset', async () => {
++    const ctx = await mounted({ config: { presets: {
++      'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
++      'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
++    } } })
++    const source = await delegatedSeed('retired-source-custom')
++    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-custom'), seed: source.snapshotEvents() })).agent.session
++    expect(ctx.permissionPresets.current(resumed)).toBe(CUSTOM_PRESET)
++    expect(resumed.snapshotEvents().filter(event => event.type === 'permission/preset')).toHaveLength(1)
++    expect(resumed.snapshotEvents().at(-1)?.type).toBe('session/end-seed')
++  })
++
++  it('matches the official full-access bundle when the deployment composes full access with never', async () => {
++    const ctx = await mounted()
++    const source = await delegatedSeed('retired-source-official')
++    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-official'), seed: source.snapshotEvents() })).agent.session
++    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
++  })
++})
++
+ describe('new-session default', () => {
+   it('rejects persisted Auto before publication when its integration is absent', async () => {
+     const ctx = await mounted()

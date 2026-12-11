@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-09-plaza-sort-control.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-09-plaza-sort-control.md
+/agent-note-plaza-market-ordering-control:
+  en: ac33c25fb2e58c62
+  zh: 596b27178d4f070c
+/agent-note-plaza-market-ordering-control/problem:
+  en: 76f861fe4e8ae604
+  zh: ebf039d0f1a101af
+/agent-note-plaza-market-ordering-control/decision:
+  en: ac1432e04f1cf679
+  zh: 29b955274f961fcd
+/agent-note-plaza-market-ordering-control/alternatives-considered:
+  en: 625c5d80eaf8db64
+  zh: d7255034627ac701
+/agent-note-plaza-market-ordering-control/consequences:
+  en: d13415ec5d183dc4
+  zh: 8ea3b61ff7036132
+/agent-note-plaza-market-ordering-control/testing:
+  en: 1e4b5d1a0a15e069
+  zh: df3cc33f41234b8d
+/agent-note-plaza-market-ordering-control/related:
+  en: afe3e9b5a8a164fc
+  zh: c0f1a08a79d3a6e4

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-10-resident-avatar-default-preset.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-10-resident-avatar-default-preset.md
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context:
+  en: 5fa4b7db27761bde
+  zh: a24595d644dd5070
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context/problem:
+  en: 3c94545b3568e0b9
+  zh: a0007e482a43aea4
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context/decision:
+  en: 09a8bd95b9ff30dd
+  zh: efce0ddf8d19a8aa
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context/alternatives-considered:
+  en: f38c05c46179f11b
+  zh: 75c06fb9075ba8dd
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context/consequences:
+  en: 4423f376c06d59ae
+  zh: 7fcf662d665e8683
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context/testing:
+  en: d28d07a49b3ecda2
+  zh: c40e86f9b7a4d82a
+/agent-note-resident-avatar-bind-compares-the-deployment-default-preset-not-the-plugin-context/related:
+  en: da2d939dabf3589f
+  zh: 7c6d88c1c1fbd68e

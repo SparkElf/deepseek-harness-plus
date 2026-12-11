@@ -1,0 +1,134 @@
+---
+description: "智能体（bot）管理：持久 bot 实体、内置超级助手、每 bot 一个 agent preset、侧边栏智能体页与会话行头像。"
+kind: "package-reference"
+---
+
+# @sparkelf/dsh-bot-agent
+
+[English](README.md) | 中文
+
+<a id="summary"></a>
+## 概述
+
+面向 dsh Web 客户端的智能体（bot）管理：侧边栏「智能体」入口（网格卡片 + 详情表单）、基于 `storage-domain` 的持久 bot 实体、内置超级助手，以及每 bot 一个 agent preset，用于绑定会话的组成与头像。
+
+<a id="what-it-does"></a>
+## 功能
+
+- **bot 实体**：`{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, selfProfile{address, replyStyle, verbosity, taboos, habits, notes}, retrievalSummary, summary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}`，存于 `agents` 域的 `bots` 表，在持久边界由 zod schema 校验；新增字段带默认值，旧行保持可读。
+- **内置超级助手**：仅 seeded 一次，标记 `builtin`，可配置但不可删除。其人设是记忆优先的私人助理：回答前经 `memory_search` 召回用户偏好，按记忆与自身画像调整称呼、语气与详略，并经 `memory_record` 与 `bot_self_profile_update` 沉淀新学到的偏好。仍携带未改动原始种子人设的存量记录在 boot 时升级为该人设；用户配置过的记录绝不覆盖。简介为空或仍逐字等于退役种子值（`通用主助手`、`最懂用户的私人助理`）视同未设置而非用户选择，下种为当前简介，跳过中间版本的部署不会永久保留最旧简介。
+- **内置 proactive 常驻 bot**：第二条 `builtin` 记录（`bot-proactive-resident`，头像 `super`），仅 seeded 一次并标记 `hidden`。它的存在是为了让 proactive-agent 常驻会话能绑定一个佩戴超级助手头像的 preset；其人设是后台执行器，强化不写记忆规则（记忆工作派发给记忆守护会话），绝不承担超级助手的学习职责。隐藏 bot 不进入管理列表，但保留在共享 bot 存储中，使会话行头像 seat 能解析到它们；与超级助手一样不可删除，并被排除在任务→bot 路由之外。
+- **专属置顶会话**：boot 时内置助手拥有一个置顶会话，经携带其 preset 与稳定部署 workspace cwd（持久默认 workspace，其次启动目录上注册的 workspace，再其次注册序中首个非房间 workspace）的 schedule `new_once` 任务创建，由记忆优先的 prompt 恰好问候一次，标记存于 `agents` 域的 global 槽；重启只做置顶维护。登记在群聊房间 workspace 下的标记会话在 setup 时迁移：归档并保留内容，再按稳定 cwd 重建，因为成员归属跟随不可变的创建 cwd。该会话受归档保护：直接归档被拒绝并弹窗提供重新初始化（归档它并创建一个新的问候会话），已归档或已删除的标记在 boot 自愈。自建 bot 永不建会话。
+- **自画像工具**：`bot_self_profile_get` 读取、`bot_self_profile_update` 写入当前 bot 沉淀的服务设定（称呼、回复风格、详略、禁忌、习惯、备注）。一次更新提交至少一个结构化字段并必填理由，持久化到 bot 实体并刷新 preset，使新会话组成新画像。两个工具都按调用 agent 组成的 preset 解析 bot，仅在 bot 会话内应答，并与其他继承工具一样受该 bot 的 `toolPolicy` 遮蔽。详情表单以只读卡片展示画像，编辑开关复用同一保存草稿。
+- **侧边栏智能体页**：通过官方 `sidebar.panellist` slot 与 keyed `main` 页 slot 注册。网格卡片（头像、名字、简介副标题）打开详情表单，编辑名字、头像、简介、四个预设字段与检索摘要；卡片副标题读 `summary || retrievalSummary || 回落`。
+- **每 bot 一个 preset**：每个 bot 注册一个 agent preset，其组成为部署的基础 preset 替换 persona prefix 为该 bot 的文本。新建会话通过运行其 preset 绑定 bot；持久 `agentPreset` header 记录 bot id，绑定因此跨 resume 保留，无需改动会话格式。
+- **会话行头像**：客户端注册 `ui-workspace` 声明的 `sidebar.session.row.avatar` seat。preset 命名了某 bot 的会话在 leading cell 绘制该 bot 头像；每个活动状态都以叠加在头像上的右下角 badge 呈现，ongoing 活动在该 badge 内旋转一个小环，均不替换头像。
+- **子代理目录头像**：同一 occupant 也服务 `ui-subagent` 声明的 `subagent.catalog.row.avatar` seat。工具 spawn 的子代理（其 catalog 条目携带 source tool call）若运行某 bot preset，会在会话面板子代理列表中于活动 badge 旁绘制该 bot 头像。
+- **preset 菜单头像**：`PresetSeatAvatar` 占据 `ui-agent-preset` 声明的 `agentPreset.seat.item.avatar` child slot，当 hero 菜单条目的 preset id 命名本插件拥有的 bot 时，在条目名称左侧绘制 bot 头像；普通 preset 不渲染标记。
+- **任务→bot 路由**：host 半应答 `dsh-tool-subagent` 对未命名 preset 的派单所发出的 `subagent/preset-proposal` waterfall。它以任务文本匹配每个自定义 bot 的 `summary || retrievalSummary`（ASCII 词与 CJK 二元组的 token 覆盖率），提议覆盖率最高且 preset 已注册的 bot。内置 bot 被排除；无匹配则继承父级组成。
+- **策略生效**：bot 的 `toolPolicy` 对每个运行其 preset 的 agent 遮蔽继承工具面（`tools.restrict`），被拒工具既不可见也不可调，allow 名单仅保留其命名工具。`kbScope` 在执行期守卫知识库文件工具的 path（`tools.guard`）。`skillPolicy` 承载于组成的 `tool-skill` 行（deny 用 `excludedSkills`，allow 用 `includedSkills`）。生效发生在 agent 创建时，运行中的会话保留其组成时的策略。
+- **范围编辑器**：详情页的范围卡编辑三项策略。工具与技能在部署全集（composition 路由的空读取，携带每个名称的路由描述）上提供共享 `CatalogPicker` 原语：搜索框、语义 icon + 名 + 描述 + 勾选行、已选 chips 与清空；全集读取失败提供重试。知识库范围提供可勾选文件树，经 knowledge-base 插件自身的 list API 读取，并沿用知识树的显示口径：个人版顶格只显示属主子级，团队版保留受众桶。勾选文件夹即选择其前缀；被所选上级覆盖的行显示为勾选且拒绝编辑；chips 可移除单项或清空。
+- **`@bot` 派单**：客户端在共享 bot 列表上注册一个 `@` trigger source。选中某 bot——或输入 `@名字` 并提交——会 claim 该 token，并经 host `dispatch` 路由在当前会话内派一个运行该 bot preset 的子代理；子代理进入本会话的子代理目录，其结果回流本会话，会话保持打开。内置超级助手与其他 bot 一样可被选择。
+- **头像**：自写 SVG 目录（每 key 一个形状 + 调色板色），绘为暗色 tile 上的彩色形状加双眼，离线安全，无外部图片依赖；未知 key 取稳定的形状与颜色种子。
+
+<a id="table-of-contents"></a>
+## 目录
+
+- [功能](#what-it-does)
+- [设计](#design)
+- [安装](#install)
+- [模型体验](#model-experience)
+- [已知限制与后续工作](#known-limitations-and-deferred-work)
+
+-----
+
+<a id="design"></a>
+## 设计
+
+Host 半通过 `ctx.storageDomain` 打开 `agents` 域，seed 内置 bot，通过 `ctx.agentPresets.register` 为每个 bot 注册 preset，并通过 `ctx.webServer` 提供 `/bot-agent/api` CRUD 路由族。preset 组成从基础 preset 的文档（`readDocument`）读取，并以 Loader 自身的 YAML 方言（`parseEntryYaml`）解析，因此 `!!js` 行与 group 无损往返；仅替换 persona 行的 prefix。这是 registry 的「复制后编辑」authoring 路径。preset 注册以轮询等待基础声明，而非 await Loader，因此不会与本插件的激活互相死锁。
+
+Client 半在管理页与每个头像行之间共享一个 bot store，因此新建或编辑的 bot 无需二次 fetch 即可到达会话列表。新建会话复用现有 preset 导航（`uiWorkspace.startSession` 携带 `agentPreset`），bot preset 也出现在官方新建会话 preset chip 中。
+
+范围选择器经 knowledge-base 插件的同源 API（`config`、`status`、`list`）读取知识树，而非第二套文件 API：`client/kbTree.ts` 一次性加载整棵可见树使搜索覆盖每一层，跳过知识树隐藏的内部名称，路径保持视图相对——与 `policy.ts` 守卫的拼写一致。选择语义位于 `paths.ts`，由 host 守卫与浏览器树共享：所选前缀覆盖其子孙，勾选文件夹会丢弃因此冗余的选择。
+
+路由位于 `routing.ts`：`matchBotPreset` 以每个候选 bot 的 `retrievalSummary` token 出现在任务中的比例打分；host 监听器仅提议 preset 注册成功的非内置 bot，因此提议总是命名一个可挂载的 preset。最低覆盖率由 `routingMinCoverage` 配置字段决定（默认 `0.3`）。
+
+策略生效位于 `policy.ts`，复用 harness 的作用域工具 seam 而非新造机制。在 `agent/created` 时，host 半读取 agent 组成的 preset、查得该 bot，并在 agent 自身作用域上施加 `tools.restrict`（`toolPolicy` 遮蔽）与 `tools.guard`（`kbScope` path 检查）；二者随 agent 释放而 lifted。`skillPolicy` 由 `buildBotPreset` 组合进 `tool-skill` 行。`@bot` source（`client/mention.ts`）claim 所选 bot 的 token 并调 host `dispatch` 路由：路由取精确活父代理，以该 bot preset 与 parent delivery 调 `ctx.subagents.startActivation`——与 subagent 工具同一种派单，跑在 `dispatchProvider` 后端（默认 `spawn`）。子代理服务按可选读取（`ctx.get`），故 CRUD 不依赖它；缺它时 dispatch 应答 503，无活代理的会话 409，未知 bot 404。见 [会话内派单 Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-bot-mention-in-session-dispatch.zh.md)。
+
+自画像工具位于 `self-profile.ts`：注册在插件作用域上，因此 bot 的 `toolPolicy` 遮蔽对其生效；它们把调用 agent 组成的 preset 解析为 bot，并拒绝 bot 会话之外的调用者。一次写入经 `bots` 表持久化并重跑 `syncPreset`——与 CRUD 编辑相同的刷新路径；persona prefix 经 `presets.ts` 的 `selfProfileSection` 获得画像段。
+
+专属会话位于 `super-session.ts`：preset 注册后的延迟、有限重试 setup 创建一个 schedule `new_once` 任务（`agentPreset: bot-super`，cwd 由 `selectSuperSessionCwd` 解析：注册表持久的 `defaultWorkspace`，其次 `process.cwd()` 上注册的 workspace——与无 workspace 新建会话同一锚点——再其次注册序中首个非房间 workspace，最后 `process.cwd()`），运行一次以创建并问候会话，把 `{sessionId, greetedAt}` 标记写入 `agents` 域的 global 槽，删除任务，并经 `workspaceRegistry.pinSession` 带有限重试置顶。群聊房间 workspace（路径含 `group-chat/rooms/` 或标题前缀 `群聊·`，与 ui-workspace 浏览器同一识别规则）永不作为创建 cwd：浏览器隐藏这些分组，登记其中的会话没有顶层侧栏行。存活且未归档的标记只做置顶维护，除非房间 workspace 拥有它：setup 随即以 `stopActivity` 归档（内容保留在归档中）并按稳定 cwd 重建，因为 workspace 成员归属按不可变的创建 cwd 校验，无法就地迁移。标记丢失按标题认领残留任务；已删除或已归档的会话重建。`workspace/session-archive-admission` 守护以 `super-session/archive-protected` Remote 码拒绝标记的每种直接归档；顺序写者许可超级会话自身的受准归档（重新初始化与房间 workspace 迁移），`super-reinit` 路由是被许可的替换（强制归档旧会话，再在同一条顺序写者上执行普通的创建/问候/置顶/标记 setup），浏览器半把拒绝变成「重新初始化 / 取消」弹窗。见 [置顶会话 Agent Note](../../../.agents/notes/implemented/feature/2026-12-06-bot-super-pinned-session.zh.md) 与 [归档保护 Agent Note](../../../.agents/notes/implemented/feature/2026-12-06-bot-super-archive-guard.zh.md)。
+
+所有颜色、边框与字重均来自共享 alias token（`--dsw-alias-*`）。头像 tile 遵循市场参考：暗底、hairline 与四分之一圆角。页容器采用官方插件页的几何：响应式左右内边距 `clamp(24px, 4vw, 48px)`（≤767px 时 20px）、居中 960px 列、28px 顶部内边距、32px 块间距、48px 底部内边距。市场保留 flat 8px padding 行、列距 16px、分类组以 hairline 分隔。
+
+<a id="install"></a>
+## 安装
+
+Host 半通过 Plus bundle 的 `plus-bot-agent` 行挂载；client 半由 `dsh.client` 声明并由 Web shell 加载。会话行头像 seat 由 `ui-workspace` 声明，因此向基于已发布 base 产物构建的 release 交付头像，需要相应的 base-client patch。
+
+<a id="model-experience"></a>
+## 模型体验
+
+### 人设前缀与自画像注入
+
+#### 模型看到什么
+
+bot 的 preset 贡献 `deployment:persona-prefix` 系统段：bot 的 identity（identity 为空时取基础组成自身的 prefix），随后是非空文本字段的 `Duties`、`Work style`、`Reply style` 标签段，再后是仅列出已设置字段的自画像段，例如：
+
+##### 自画像段
+
+```markdown
+自身画像（selfProfile）：
+- 称呼用户：老板
+- 详略：结论先行，默认三句以内
+```
+
+#### Token 影响
+
+每请求一份前缀成本：bot 的文本加已设置的画像字段；空字段与未设置的画像不增加任何内容。preset 不变地携带基础组成的 prompt 段。
+
+#### KV Cache 影响
+
+persona prefix 是系统提示可缓存前缀的一部分。编辑 bot 或写入其自画像会重新注册 preset；运行中的会话保留其组成时的 revision，仅之后创建的会话看到新 prefix，因此编辑绝不会使运行中会话的缓存失效。
+
+### 自画像工具
+
+#### 模型看到什么
+
+`bot_self_profile_get` 无参数，返回当前 bot 的画像；`bot_self_profile_update` 接受六个可选画像字段加必填 `reason`，其描述写明合并、清除与优先级规则。两者在 bot 的策略遮蔽下加入工具面：收窄的 `toolPolicy` 或 `skillPolicy` 移除被遮蔽的工具或技能，`kbScope` 在执行期拒绝范围外的知识文件调用，bot 会话之外的自画像调用以 context-unavailable 错误失败。
+
+#### Token 影响
+
+可见期间为两份固定工具 schema；遮蔽隐藏它们即为该 agent 移除全部 schema 成本。调用结果依赖数据，在压缩前随请求重发。
+
+#### KV Cache 影响
+
+只要可见定义及其顺序不变，前缀就保持稳定；调用结果追加在可复用请求前缀之后。
+
+### 问候 prompt
+
+#### 模型看到什么
+
+专属会话的首条消息是 schedule 投递的问候指令：先用 `memory_search` 召回用户称呼与偏好（自身画像已设称呼时优先），问候一次且包含称呼，无记忆时用默认友好问候，之后绝不重复问候。
+
+#### Token 影响
+
+一份指令消息加 agent 的一次问候回复，仅在会话创建时投递；重启不增加任何内容。
+
+#### KV Cache 影响
+
+指令与回复一次性追加在可复用请求前缀之后；后续回合把它们作为普通历史复用。
+
+## 已知限制与后续工作
+
+<a id="known-limitations-and-deferred-work"></a>
+
+不发布 runtime invariant companion：本包的持久状态即 `agents` 域，storage、route 与 real-composition 测试直接观察每次读写。
+
+- **知识范围仅守卫显式 path**：`kbScope` 拒绝 path 落在范围外的知识库文件工具（`kb_file_write`/`move`/`delete`/`mkdir`/`extract`），并在收窄范围下拒绝全树 extract。基于查询的读取（`kb_search`、`kb_chunk_get`、`kb_outline`）此处无 path 可收窄，scope 别名归一化仍属 knowledge-base 插件；命中级过滤需要该插件提供一个按 agent 的 scope 消费点。
+- **内置 bot 已从路由排除**：检索摘要路由绝不提议超级助手；显式 `@bot` 派单则与其他 bot 一样提供它。
+- **自画像是 bot 全局的**：它存于 bot 实体，运行该 bot 的每个会话共享同一份画像；按用户区分的画像需要一个用户作用域的存储。
+- **专属会话是部署全局的**：每部署一个置顶会话，而非按用户；多用户部署需要用户作用域的标记与会话。
+- **绑定承载于 `agentPreset`**：没有单独的 `agentId` header 字段；bot id 即 preset id，头像由其派生。
+- **头像是目录 key**：尚未提供自定义图片上传。
+- **头像 seat 需要 base client 改动**：`ui-workspace` 声明 `sidebar.session.row.avatar`、`ui-subagent` 声明 `subagent.catalog.row.avatar`，各带 badge 布局；消费已发布 base 产物的 release 需要这些 patch 才能渲染头像。

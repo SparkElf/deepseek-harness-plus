@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-04-bot-agent-p1c-policy-mention.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-04-bot-agent-p1c-policy-mention.md
+/agent-note-bot-policies-enforce-at-session-creation-and-bot-dispatches-explicitly:
+  en: f0cd468e92e3e7c1
+  zh: 8d88a920e2447192
+/agent-note-bot-policies-enforce-at-session-creation-and-bot-dispatches-explicitly/problem:
+  en: 761b2ea34f261c99
+  zh: b324261b4c1f5df9
+/agent-note-bot-policies-enforce-at-session-creation-and-bot-dispatches-explicitly/decision:
+  en: 368ed17f7f8337c7
+  zh: 9f9a4d2712dd4eac
+/agent-note-bot-policies-enforce-at-session-creation-and-bot-dispatches-explicitly/consequences:
+  en: cc85e8cd01319713
+  zh: 934af5fa6c89d653
+/agent-note-bot-policies-enforce-at-session-creation-and-bot-dispatches-explicitly/alternatives-considered:
+  en: b9d290677f91ffcd
+  zh: d10ab3980bb8d0b4

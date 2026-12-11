@@ -1,0 +1,191 @@
+{
+  "downstream/packages/forks/dsh-better-sidebar/src/client/native/guide.module.css": {
+    "has-outside-subject": {
+      ".card:has(.cardMenuButton) .cardMain": 1
+    }
+  },
+  "downstream/packages/forks/dsh-better-sidebar/src/client/sidebar.module.css": {
+    "has-outside-subject": {
+      "body:has([data-sidebar-right-panel=\"fullscreen\"]) .bottomPanel": 1
+    }
+  },
+  "downstream/packages/forks/dsh-better-sidebar/src/client/tasks-graph.module.css": {
+    "has-outside-subject": {
+      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsKill": 1,
+      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsKillSlot": 1,
+      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsMeta": 1
+    }
+  },
+  "downstream/packages/forks/dsh-genui/site/assets/css/base.css": {
+    "global-universal": {
+      "::selection": 1,
+      "*": 2,
+      "*::after": 2,
+      "*::before": 2
+    }
+  },
+  "downstream/packages/forks/dsh-genui/site/assets/index-BtlSWbij.css": {
+    "global-universal": {
+      "::after": 2,
+      "::backdrop": 2,
+      "::before": 2,
+      ":custom": 2,
+      "*": 3
+    },
+    "has-outside-subject": {
+      ".@md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) [role=\"radio\"]": 1,
+      ".@md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) > [role=\"checkbox\"]": 1,
+      ".group-has-[[data-orientation=horizontal]]/field:text-balance:is(:where(.group/field):has([data-orientation=\"horizontal\"]) *)": 1,
+      ".group-has-[[data-slot=item-description]]/item:self-start:is(:where(.group/item):has([data-slot=\"item-description\"]) *)": 1,
+      ".group-has-[[data-slot=item-description]]/item:translate-y-0.5:is(:where(.group/item):has([data-slot=\"item-description\"]) *)": 1,
+      ".group-has-[>input]/input-group:pb-2.5:is(:where(.group/input-group):has(:scope > input) *)": 1,
+      ".group-has-[>input]/input-group:pt-2.5:is(:where(.group/input-group):has(:scope > input) *)": 1,
+      ".group-has-data-[sidebar=menu-action]/menu-item:pr-8:is(:where(.group/menu-item):has([data-sidebar=\"menu-action\"]) *)": 1,
+      ".has-[>[data-align=block-end]]:[&>input]:pt-3:has(:scope > [data-align=\"block-end\"]) > input": 1,
+      ".has-[>[data-align=block-start]]:[&>input]:pb-3:has(:scope > [data-align=\"block-start\"]) > input": 1,
+      ".has-[>[data-align=inline-end]]:[&>input]:pr-2:has(:scope > [data-align=\"inline-end\"]) > input": 1,
+      ".has-[>[data-align=inline-start]]:[&>input]:pl-2:has(:scope > [data-align=\"inline-start\"]) > input": 1,
+      ".has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) [role=\"radio\"]": 1,
+      ".has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px:has(:scope > [data-slot=\"field-content\"]) > [role=\"checkbox\"]": 1,
+      ".has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md:has(:is(select[aria-hidden=\"true\"]:last-child)) > [data-slot=\"select-trigger\"]:last-of-type": 1
+    },
+    "unkeyed-costly-subject": {
+      ".[&>*:not(:first-child)]:border-l-0 > :not(:first-child)": 1,
+      ".[&>*:not(:first-child)]:border-t-0 > :not(:first-child)": 1,
+      ".[&>*:not(:first-child)]:rounded-l-none > :not(:first-child)": 1,
+      ".[&>*:not(:first-child)]:rounded-t-none > :not(:first-child)": 1,
+      ".[&>*:not(:last-child)]:rounded-b-none > :not(:last-child)": 1,
+      ".[&>*:not(:last-child)]:rounded-r-none > :not(:last-child)": 1
+    }
+  },
+  "downstream/packages/forks/dsh-genui/src/client/GenuiBlock.module.css": {
+    "has-outside-subject": {
+      ".blocksRows:has(.blocksRowLabel) .blocksCells": 1
+    }
+  },
+  "downstream/packages/forks/dsh-quant-plus/website/style.css": {
+    "global-universal": {
+      "*": 1
+    }
+  },
+  "downstream/packages/plugins/group-chat/src/client/MessageSide.module.css": {
+    "unkeyed-costly-subject": {
+      ".otherRow.otherRow > *:not(.author)": 1
+    }
+  },
+  "downstream/packages/plugins/supervisor/progress/styles.css": {
+    "global-universal": {
+      "*": 2
+    }
+  },
+  "packages/client/ui-chat/src/client/chat/ChatView.module.css": {
+    "has-outside-subject": {
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))) ~ :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :nth-last-child(0n+2 of :not([hidden]):not([data-pending-steering]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))):is(.flowItem:not([data-chat-flow-kind=\"user\"]):not([data-chat-flow-kind=\"steering\"]):not([data-chat-flow-kind=\"turn-trigger\"]), [data-chat-group-key]) ~ .running > .runningDivider": 1,
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-flow-kind=\"turn-process\"]:not(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)) + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1
+    },
+    "unkeyed-costly-subject": {
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))) ~ :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-flow-kind=\"turn-process\"] + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not([data-submission-echo], [data-pending-steering]):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1,
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-flow-kind=\"turn-process\"]:not(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)) + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1,
+      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-group-part=\"response\"]:not([hidden]):not(:empty) + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1,
+      ".column > .older + :global([data-slot=\"conversation.chat.flow\"]) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
+      ".column[data-chat-motion] > :global([data-slot=\"conversation.chat.flow\"]) > :not([data-chat-motion])": 2,
+      ".column[data-chat-motion] > :not([data-chat-motion])": 2,
+      ".column[data-input-fold] > :global([data-slot=\"conversation.chat.flow\"]) > :not([data-chat-motion])": 1,
+      ".column[data-input-fold] > :not([data-chat-motion])": 1
+    }
+  },
+  "packages/client/ui-chat/src/client/chat/MessageIconActions.module.css": {
+    "has-outside-subject": {
+      ":is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"]):has(:scope ~ :is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"])) .actions": 1,
+      ":is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"]):has(:scope ~ :is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"])):focus-within .actions": 1,
+      ":is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"]):has(:scope ~ :is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"])):hover .actions": 1
+    }
+  },
+  "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css": {
+    "has-outside-subject": {
+      ".root:has([data-conversation-composer-overlay]) .widthHandle": 1,
+      ".scrollBody:has([data-conversation-composer-overlay]) > :global([data-slot=\"conversation.session\"]) > .viewArea": 1,
+      ".scrollBody:has([data-conversation-composer-overlay]) > .composerSeat": 1
+    }
+  },
+  "packages/client/ui-layout/src/client/AppFrame.module.css": {
+    "has-outside-subject": {
+      ".frame[data-sidebar-drawer]:has([data-panel-back]) .leadingSeat": 1
+    }
+  },
+  "packages/client/ui-primitives/src/client/JsonTree.module.css": {
+    "has-outside-subject": {
+      ".row:has(:scope > .copySlot) > .stringField .stringToggleSlot": 1,
+      ".row:has(:scope > .stringField) > .copySlot": 1,
+      ".row:hover:not(:has(.row:hover)) > .copySlot": 1
+    }
+  },
+  "packages/client/ui-primitives/src/client/markdown/MarkdownText.module.css": {
+    "unkeyed-costly-subject": {
+      ".markdown li > *:last-child:not(:global(.md-code-block), .fenceSeat)": 1
+    }
+  },
+  "packages/client/ui-session-panel/src/client/SessionPanel.module.css": {
+    "has-outside-subject": {
+      ".head:hover:has(:scope > .grip) > .actions": 1,
+      ".panel :where([data-session-panel-row] > [data-row-part=\"body\"]:has([data-row-part=\"detail\"]) > [data-row-part=\"icon\"])": 1
+    }
+  },
+  "packages/client/ui-shortcuts/src/client/Reference.module.css": {
+    "has-outside-subject": {
+      ".row:has(:focus-visible) .rowActions": 1
+    }
+  },
+  "packages/client/ui-sidebar-browser/src/client/view/Browser.module.css": {
+    "has-outside-subject": {
+      ":global(html:has([data-dockkit-pointer])) .webview": 1
+    }
+  },
+  "packages/client/ui-sidebar-documentpreview/src/client/pdf/PdfBody.module.css": {
+    "unkeyed-costly-subject": {
+      ".text :global(.textLayer) > :not(:global(.markedContent))": 1
+    }
+  },
+  "packages/client/ui-sidebar/src/client/SidebarRoot.module.css": {
+    "has-outside-subject": {
+      ".panelEntry:has(:focus-visible) .panelUnpin": 1,
+      ".panelEntry:has(.panelUnpin):has(:focus-visible) .panelTrailing": 1,
+      ".panelEntry:has(.panelUnpin):hover .panelTrailing": 1
+    }
+  },
+  "packages/client/ui-subagent/src/client/SubagentCatalog.module.css": {
+    "has-outside-subject": {
+      ".rowActivitySlot:has([data-slot=\"subagent.catalog.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus": 1,
+      ".rowActivitySlot:has([data-slot=\"subagent.catalog.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"] svg[data-state=\"ongoing\"]": 1,
+      ".rowActivitySlot:has([data-slot=\"subagent.catalog.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"]::after": 2
+    }
+  },
+  "packages/client/ui-tool/src/client/tool/components/ToolRow.module.css": {
+    "has-outside-subject": {
+      ".row:not([aria-expanded=\"true\"]):has(.fileTargetLink:hover) .diffAdded": 1,
+      ".row:not([aria-expanded=\"true\"]):has(.fileTargetLink:hover) .diffRemoved": 1
+    }
+  },
+  "packages/client/ui-workspace/src/client/rows/Rows.module.css": {
+    "has-outside-subject": {
+      ".sessionRow:has(.pinnedAction) .pinIndicator": 1,
+      ".slot:has([data-slot=\"sidebar.session.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus": 1,
+      ".slot:has([data-slot=\"sidebar.session.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"] svg[data-state=\"ongoing\"]": 1,
+      ".slot:has([data-slot=\"sidebar.session.row.avatar\"] [data-slot-item]:not(:empty)) .rowStatus[data-status=\"ongoing\"]::after": 2
+    }
+  },
+  "packages/experimental/client-ui-forge/src/client/ChangedFiles.module.css": {
+    "unkeyed-costly-subject": {
+      ".viewed > :not(.chevron):not(.name):not(.threads)": 1
+    }
+  },
+  "packages/experimental/timeline/src/client/timeline.css": {
+    "has-outside-subject": {
+      "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-action svg": 1,
+      "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-close": 1,
+      "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-open": 1
+    }
+  }
+}

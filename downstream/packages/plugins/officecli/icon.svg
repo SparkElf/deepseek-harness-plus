@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <g transform="translate(0.86 0.86) scale(1.4286)">
+    <defs>
+      <linearGradient id="oc-r" x1="8.1" y1="5" x2="8.1" y2="11.2" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FF7A5C"/><stop offset="100%" stop-color="#E03A20"/>
+      </linearGradient>
+      <linearGradient id="oc-g" x1="15.9" y1="5" x2="15.9" y2="11.2" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#7FE08A"/><stop offset="100%" stop-color="#1FA85C"/>
+      </linearGradient>
+      <linearGradient id="oc-b" x1="8.1" y1="12.8" x2="8.1" y2="19" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#38A6FF"/><stop offset="55%" stop-color="#1E6BFF"/><stop offset="100%" stop-color="#1A4BE0"/>
+      </linearGradient>
+      <linearGradient id="oc-y" x1="15.9" y1="12.8" x2="15.9" y2="19" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFC24D"/><stop offset="100%" stop-color="#FF7A00"/>
+      </linearGradient>
+    </defs>
+    <rect x="5" y="5" width="6.2" height="6.2" rx="1.4" fill="url(#oc-r)"/>
+    <rect x="12.8" y="5" width="6.2" height="6.2" rx="1.4" fill="url(#oc-g)"/>
+    <rect x="5" y="12.8" width="6.2" height="6.2" rx="1.4" fill="url(#oc-b)"/>
+    <rect x="12.8" y="12.8" width="6.2" height="6.2" rx="1.4" fill="url(#oc-y)"/>
+  </g>
+</svg>

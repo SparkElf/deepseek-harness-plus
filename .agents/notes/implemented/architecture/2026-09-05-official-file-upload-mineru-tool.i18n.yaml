@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-05-official-file-upload-mineru-tool.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-05-official-file-upload-mineru-tool.md
+/agent-note-official-file-upload-and-mineru-have-separate-owners:
+  en: 8085750187ad1a3e
+  zh: 545535fd06b6f237
+/agent-note-official-file-upload-and-mineru-have-separate-owners/problem:
+  en: dc62c4dac0f3140a
+  zh: 5f20d8b0ebd99fb0
+/agent-note-official-file-upload-and-mineru-have-separate-owners/decision:
+  en: 2c5ca3768a8be3d8
+  zh: 9dc3f1e1f7c3fed1
+/agent-note-official-file-upload-and-mineru-have-separate-owners/alternatives-considered:
+  en: 7ce64b69aad9a0bb
+  zh: 8786384c4b14f3db
+/agent-note-official-file-upload-and-mineru-have-separate-owners/consequences:
+  en: bbc71e698f4017af
+  zh: 8262251d2ce02480

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-intranet-team-super-assistant-edition-parity.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-intranet-team-super-assistant-edition-parity.md
+/agent-note-intranet-team-edition-installs-the-super-assistant-pair:
+  en: d372b4ec2c64e1ae
+  zh: 48aecea2ce51321f
+/agent-note-intranet-team-edition-installs-the-super-assistant-pair/problem:
+  en: 4a7117a486686792
+  zh: 3c2d3996bc7b1fd1
+/agent-note-intranet-team-edition-installs-the-super-assistant-pair/decision:
+  en: fa00d2f8cbfee749
+  zh: 64fe7e3984d30318
+/agent-note-intranet-team-edition-installs-the-super-assistant-pair/alternatives-considered:
+  en: abce9c74edefcb52
+  zh: 94bb1a09fad2f443
+/agent-note-intranet-team-edition-installs-the-super-assistant-pair/consequences:
+  en: 4ba2f33deab9f9ed
+  zh: a258d67d86cf9d50
+/agent-note-intranet-team-edition-installs-the-super-assistant-pair/testing:
+  en: e15f7147e6e051e3
+  zh: a05cf5ca3edb779c

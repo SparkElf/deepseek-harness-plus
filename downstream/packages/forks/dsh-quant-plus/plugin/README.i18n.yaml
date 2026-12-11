@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/plugin/README.md
+/plugin-the-five-slot-external-plugin-library-the-everything-plugin-ammo-rack:
+  en: 66b060f55e886d9b
+  zh: a81d6600c1c698fa
+/plugin-the-five-slot-external-plugin-library-the-everything-plugin-ammo-rack/referencing-two-ways:
+  en: 413efa7456f0b3cd
+  zh: 66191151ec9ae3f5
+/plugin-the-five-slot-external-plugin-library-the-everything-plugin-ammo-rack/relationship-to-the-built-in-tools:
+  en: 6d28fb39a26a0c2a
+  zh: 5d389a83a46d0bfc
+/plugin-the-five-slot-external-plugin-library-the-everything-plugin-ammo-rack/cases-and-candidates:
+  en: c5bc70d01e1f9a6e
+  zh: b3074ad1b7b35cc2
+/plugin-the-five-slot-external-plugin-library-the-everything-plugin-ammo-rack/inclusion-rules-prs-welcome:
+  en: 014210471bbfa387
+  zh: 32c97227e4731117

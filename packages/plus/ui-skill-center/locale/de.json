@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Skill-Center",
+    "description": "Skill-Center in der Seitenleiste: durchsucht geladene Skills als Markt mit semantischen Symbolen, schaltet den Modellaufruf um, erstellt und löscht Skills, importiert Skills aus GitHub-Repositories und installiert öffentliche Markt-Skills über den Plaza-Tab."
+  }
+}

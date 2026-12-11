@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-09-19-a-republished-version-must-carry-that-versions-source.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-19-a-republished-version-must-carry-that-versions-source.md
+/agent-note-a-republished-version-must-carry-that-version-s-source:
+  en: 6e9ba92e183bcf32
+  zh: ebce93b924cab9d1
+/agent-note-a-republished-version-must-carry-that-version-s-source/problem:
+  en: 75afe04e8e823094
+  zh: e26f5522a578df5d
+/agent-note-a-republished-version-must-carry-that-version-s-source/why-it-happened:
+  en: 4d6820ae5d0b5127
+  zh: 456e929245a77a3d
+/agent-note-a-republished-version-must-carry-that-version-s-source/proposal:
+  en: 2895794ffceb2f66
+  zh: c59efb2234a255a5
+/agent-note-a-republished-version-must-carry-that-version-s-source/findings-this-change-rests-on:
+  en: 6f314f5461deddfe
+  zh: d42cf90523629d17
+/agent-note-a-republished-version-must-carry-that-version-s-source/acceptance-criteria:
+  en: 94817533320325fb
+  zh: 8f6cd5c37178e524
+/agent-note-a-republished-version-must-carry-that-version-s-source/alternatives-considered:
+  en: 1960a38de51079c2
+  zh: 43d48173c43755ea
+/agent-note-a-republished-version-must-carry-that-version-s-source/risks:
+  en: bafd79e7672a2544
+  zh: f0072fb1af8c1827

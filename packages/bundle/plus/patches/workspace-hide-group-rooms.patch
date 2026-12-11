@@ -1,0 +1,55 @@
+diff --git a/packages/client/ui-workspace/src/client/tree.ts b/packages/client/ui-workspace/src/client/tree.ts
+index 6c97fc4a4c..f990a157cb 100644
+--- a/packages/client/ui-workspace/src/client/tree.ts
++++ b/packages/client/ui-workspace/src/client/tree.ts
+@@ -19,6 +19,17 @@ import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
+ /** Group key for Sessions outside every Workspace. */
+ export const UNGROUPED_KEY = ''
+ 
++/**
++ * Group-chat rooms own a Workspace and a Session only so the room stays selectable. Those rows
++ * belong to the group-chat section: the Workspace browser must not list them as folders or as
++ * sessions under any folder. Rooms are recognized by their directory and by the title prefix
++ * the plugin gives both the Workspace and the Session.
++ */
++const GROUP_ROOM_PATH_MARKER = '/group-chat/rooms/'
++const GROUP_ROOM_SESSION_PREFIX = '群聊·'
++const isGroupRoomWorkspace = (path: string | undefined, title: string): boolean =>
++  (typeof path === 'string' && path.includes(GROUP_ROOM_PATH_MARKER)) || title.startsWith(GROUP_ROOM_SESSION_PREFIX)
++
+ /**
+  * Resolve the Workspace browser group that owns one Session.
+  * @param workspaces - authoritative Workspace membership.
+@@ -78,6 +89,8 @@ export interface SessionNode {
+   updatedAt: number
+   /** Workspace root the Session works in; absent when the Host reports none or an empty path. */
+   cwd?: string
++  /** Preset the Session runs (summary projection); absent when the Host reports none. Drives the row's agent avatar. */
++  agentPreset?: string
+ }
+ 
+ /** Session order selected by the Workspace browser. */
+@@ -358,9 +371,15 @@ function groupByWorkspace(
+       const summary = list.byId[id]
+       if (summary === undefined) continue // account may lead the list pull; the row appears when the summary lands
+       accounted.add(id)
++      // A room Session stays accounted (so it never falls into Ungrouped) but is never a row of
++      // a Workspace group; the bottom group-chat section is its only listing.
++      if (sessionTitle(summary).startsWith(GROUP_ROOM_SESSION_PREFIX)) continue
+       if (!sessionVisible(summary, current, archived, archivedFilter)) continue
+       members.push(summary)
+     }
++    // A room Workspace still owns its Session (accounted above), but that Session belongs to
++    // the group-chat section rather than this browser's folder list.
++    if (isGroupRoomWorkspace(workspace.path, workspace.title)) continue
+     // The archived-only view lists archives, not the Workspace inventory, so
+     // a Workspace without archived Sessions contributes no group.
+     if (archivedFilter === 'only' && members.length === 0) continue
+@@ -428,6 +447,7 @@ function sessionNode(
+     archived: archived.has(s.id),
+     updatedAt: s.updatedAt,
+     ...(root === undefined || root === '' ? {} : { cwd: root }),
++    ...(typeof s.projectionValues?.agentPreset === 'string' ? { agentPreset: s.projectionValues.agentPreset } : {}),
+     ...(pendingInteraction === undefined ? {} : { pendingInteraction }),
+   }
+ }

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-retire-responses-reasoning-status-patch.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-retire-responses-reasoning-status-patch.md
+/agent-note-retire-the-responses-reasoning-status-source-patch-after-master-absorbed-the-responses-compatibility-switch:
+  en: 210f5add3d1cafc4
+  zh: bad569ddff3d14dc
+/agent-note-retire-the-responses-reasoning-status-source-patch-after-master-absorbed-the-responses-compatibility-switch/problem:
+  en: 012af50f49fb6914
+  zh: a6fc5cbb56f696f7
+/agent-note-retire-the-responses-reasoning-status-source-patch-after-master-absorbed-the-responses-compatibility-switch/decision:
+  en: 2767e9a1de9db12d
+  zh: a5e1b9683a7d531e
+/agent-note-retire-the-responses-reasoning-status-source-patch-after-master-absorbed-the-responses-compatibility-switch/alternatives-considered:
+  en: ed3e730317e3d4ef
+  zh: 8b21e4ab89f28ecb
+/agent-note-retire-the-responses-reasoning-status-source-patch-after-master-absorbed-the-responses-compatibility-switch/consequences:
+  en: 144418ad7cc3e79f
+  zh: 620a93d7f5ebd5f0
+/agent-note-retire-the-responses-reasoning-status-source-patch-after-master-absorbed-the-responses-compatibility-switch/verification:
+  en: f6187bd74ac33dd7
+  zh: ed9ef572d023b347

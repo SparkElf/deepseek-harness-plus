@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write patches/manual/native-command-reveal/README.md
+/manual-patch-reveal-must-not-await-explorer-s-exit:
+  en: 01c5da09922439e4
+  zh: 91c6b741f0c38109
+/manual-patch-reveal-must-not-await-explorer-s-exit/why-it-is-manual:
+  en: e07c26980af15b9a
+  zh: 985082d244115a4b
+/manual-patch-reveal-must-not-await-explorer-s-exit/symptom:
+  en: 70b3752736b4dce4
+  zh: 721e74c15b006809
+/manual-patch-reveal-must-not-await-explorer-s-exit/cause:
+  en: b1b1d499e6bc46aa
+  zh: 13129d1dd84518e7
+/manual-patch-reveal-must-not-await-explorer-s-exit/apply:
+  en: 78f6c14f0053cddf
+  zh: db297c054e9977e7
+/manual-patch-reveal-must-not-await-explorer-s-exit/what-it-changes:
+  en: 625fc7720c2ac8ef
+  zh: fa9d18b050375135
+/manual-patch-reveal-must-not-await-explorer-s-exit/retire-when:
+  en: 6ea581dec288ef7b
+  zh: 7b6d3868c77454d4

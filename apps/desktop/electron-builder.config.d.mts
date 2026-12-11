@@ -1,0 +1,95 @@
+import type { AfterPackContext, BeforePackContext } from 'app-builder-lib'
+import type { DesktopPolicyEnvironment } from './scripts/desktop-policy-environment.mjs'
+
+/** Electron-builder fields asserted by the Desktop release tests. */
+export interface DesktopElectronBuilderConfig {
+  readonly appId: string
+  readonly productName: string
+  readonly copyright: string
+  readonly artifactName: string
+  readonly protocols: readonly [{ readonly name: string; readonly schemes: readonly ['dsh'] }]
+  readonly directories: {
+    readonly output: string
+  }
+  readonly files: readonly [
+    ...string[],
+    { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] },
+    { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] },
+  ]
+  readonly extraMetadata: {
+    readonly dshDesktopAppId: string
+    readonly dshDesktopUpdateChannel?: 'nightly' | 'stable' | 'develop'
+    readonly dshDesktopBrand?: string
+    readonly dshMandatoryUpdatePolicy?: DesktopPolicyEnvironment
+    readonly version?: string
+    readonly dshBuildCommit?: string
+    readonly dshBuildDirty?: boolean
+  }
+  readonly asarUnpack: readonly string[]
+  readonly extraResources: readonly [
+    { readonly from: string, readonly to: 'runtime' },
+    { readonly from: string, readonly to: 'icon.png' },
+    ...{ readonly from: string, readonly to: 'tray.ico' }[],
+  ]
+  readonly mac: {
+    readonly icon: string
+    readonly extendInfo: {
+      readonly CFBundleLocalizations: readonly string[]
+      readonly NSMicrophoneUsageDescription: string
+    }
+    readonly entitlements: string
+    readonly entitlementsInherit: string
+    readonly identity: string | undefined
+    readonly forceCodeSigning: boolean
+    readonly notarize: boolean
+    readonly signIgnore: readonly string[]
+  }
+  readonly dmg: {
+    readonly format: 'ULMO'
+    readonly sign: boolean
+    readonly writeUpdateInfo: boolean
+  }
+  readonly win: {
+    readonly icon: string
+    readonly forceCodeSigning: boolean
+    readonly signtoolOptions: {
+      readonly publisherName: string | undefined
+      readonly sign: ((configuration: { path: string, hash: string, isNest: boolean }) => Promise<void>) | undefined
+      readonly signingHashAlgorithms: readonly string[]
+    }
+  }
+  readonly nsis: {
+    readonly uninstallDisplayName: '${productName}'
+    readonly include: string
+    readonly oneClick: false
+    readonly perMachine: false
+    readonly allowElevation: false
+    readonly allowToChangeInstallationDirectory: false
+    readonly installerLanguages: readonly string[]
+  }
+  readonly beforeBuild: () => Promise<boolean>
+  readonly beforePack: (context: BeforePackContext) => Promise<void>
+  readonly afterPack: (context: AfterPackContext) => Promise<void>
+  readonly afterSign: (context: AfterPackContext) => Promise<void>
+  readonly artifactBuildCompleted: (artifact: { readonly file: string }) => Promise<void> | undefined
+  readonly publish: readonly [{ readonly provider: 'generic', readonly url: string, readonly channel: 'nightly' | 'stable' | 'develop' }] | null
+}
+
+/**
+ * Create electron-builder configuration from one release environment.
+ * @param env - Packaging environment.
+ * @param hostPlatform - Build-host platform used when no explicit target is present.
+ * @param hostArch - Build-host architecture used when no explicit target is present.
+ * @param preparedRuntime - Optional isolated dsh runtime directory; omitted uses target-owned resources.
+ * @returns electron-builder configuration.
+ */
+export function createElectronBuilderConfig(
+  env?: NodeJS.ProcessEnv,
+  hostPlatform?: NodeJS.Platform,
+  hostArch?: string,
+  preparedRuntime?: string,
+): DesktopElectronBuilderConfig
+
+declare const electronBuilderConfig: DesktopElectronBuilderConfig
+
+export default electronBuilderConfig

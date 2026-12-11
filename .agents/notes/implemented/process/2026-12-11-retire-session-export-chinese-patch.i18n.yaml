@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-retire-session-export-chinese-patch.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-retire-session-export-chinese-patch.md
+/agent-note-retire-the-session-export-chinese-source-patch-after-the-export-picker-unified-its-copy:
+  en: 0d22e3b0c194d0e6
+  zh: cb479183be9aab59
+/agent-note-retire-the-session-export-chinese-source-patch-after-the-export-picker-unified-its-copy/problem:
+  en: d7bf269e282b1af8
+  zh: ad414952b1651878
+/agent-note-retire-the-session-export-chinese-source-patch-after-the-export-picker-unified-its-copy/decision:
+  en: c562210284f7f725
+  zh: bb4a209ffa2bee41
+/agent-note-retire-the-session-export-chinese-source-patch-after-the-export-picker-unified-its-copy/alternatives-considered:
+  en: 8d772c00a316b23f
+  zh: 3ba828f0d04715c3
+/agent-note-retire-the-session-export-chinese-source-patch-after-the-export-picker-unified-its-copy/consequences:
+  en: 88fc5e0fb7eea523
+  zh: 2b55e3d588262464
+/agent-note-retire-the-session-export-chinese-source-patch-after-the-export-picker-unified-its-copy/verification:
+  en: 36390fb3d7e08c3a
+  zh: 06978d9a9d32bb6a

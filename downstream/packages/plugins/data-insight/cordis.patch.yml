@@ -1,0 +1,3 @@
+- insert:
+    - id: data-insight
+      name: '@sparkelf/dsh-data-insight'

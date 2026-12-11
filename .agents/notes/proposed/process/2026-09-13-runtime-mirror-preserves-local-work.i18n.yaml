@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-09-13-runtime-mirror-preserves-local-work.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/process/2026-09-13-runtime-mirror-preserves-local-work.md
+/agent-note-rebuilding-the-runtime-mirror-preserves-local-commits:
+  en: 768c9e2a2bee52c0
+  zh: 2328195cd30e79dc
+/agent-note-rebuilding-the-runtime-mirror-preserves-local-commits/problem:
+  en: 02b15bed2fae2b4d
+  zh: 3da95aefbdcabf83
+/agent-note-rebuilding-the-runtime-mirror-preserves-local-commits/proposal:
+  en: 0b0872a2b7ee6d2b
+  zh: 56499c7e18f5a269
+/agent-note-rebuilding-the-runtime-mirror-preserves-local-commits/acceptance-criteria:
+  en: 2e869e95fd6abe1b
+  zh: 6d67ac0c9a38f357
+/agent-note-rebuilding-the-runtime-mirror-preserves-local-commits/alternatives-considered:
+  en: 422bc6c6d898b482
+  zh: fa66651eb8a1f19b
+/agent-note-rebuilding-the-runtime-mirror-preserves-local-commits/risks:
+  en: c92d0dfffc5b1aff
+  zh: aab014351e51bc58

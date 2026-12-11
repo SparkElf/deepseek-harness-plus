@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/fun-facts/README.md
+/fun-facts-the-dsh-quant-trivia-library:
+  en: 1c0e036805284e8d
+  zh: 7b32eca8875593b8
+/fun-facts-the-dsh-quant-trivia-library/contents:
+  en: 19b4eac46b54db5b
+  zh: cc64e04e4e0b9a37
+/fun-facts-the-dsh-quant-trivia-library/submission-rules:
+  en: 6f8cb03dc07a7676
+  zh: 3263d019f2f0b488
+/fun-facts-the-dsh-quant-trivia-library/principle:
+  en: 5fb889faaf1fea1f
+  zh: b56cab30adeae38f

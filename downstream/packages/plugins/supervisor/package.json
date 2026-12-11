@@ -1,0 +1,88 @@
+{
+  "name": "@sparkelf/dsh-plugin-supervisor",
+  "version": "0.1.23",
+  "description": "Out-of-process Plus runtime Supervisor: start, stop, rebuild, and restart one Web runtime with profile-selected Session recovery",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./invariant": {
+      "types": "./lib/types/invariant.d.ts",
+      "default": "./lib/invariant.js"
+    },
+    "./client": "./runtime/client.mjs",
+    "./manifest": "./runtime/manifest.mjs",
+    "./run": "./runtime/supervisor.mjs",
+    "./bin": "./runtime/bin.mjs",
+    "./package.json": "./package.json",
+    "./profile-guard": "./runtime/profile-guard.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/invariant.js",
+    "lib/bin.js",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "runtime/**/*.mjs",
+    "progress/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "dsh-plus-supervisor": "lib/bin.js",
+    "dsh-plus-profile-guard": "runtime/profile-guard.mjs"
+  },
+  "scripts": {
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
+    "bundle": "tsdown",
+    "test": "node --test test/*.node-test.mjs",
+    "pack:check": "node scripts/verify-pack.mjs",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/supervisor"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "yaml": "^2.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "@deepseek-ai/dsh-invariants": "workspace:*",
+    "@deepseek-ai/dsh-session": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "@deepseek-ai/dsh-invariants": "workspace:*",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "tsdown": "^0.22.2",
+    "typescript": "^5.9.3"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-invariants": {
+      "optional": true
+    }
+  }
+}

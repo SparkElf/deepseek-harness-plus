@@ -1,0 +1,36 @@
+/* One 48px line: left arrow + 13px label, 16px side padding, hairline below.
+   No fill at rest; the hover only lifts the label, keeping the row a link. */
+.backRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .backRow:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media (hover: none) {
+  .backRow:active {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.backRow:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}

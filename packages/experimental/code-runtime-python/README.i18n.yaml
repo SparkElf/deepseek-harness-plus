@@ -1,0 +1,61 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/code-runtime-python/README.md
+/:
+  en: c064684c1709179e
+  zh: b3806c7a704ec663
+/deepseek-ai-dsh-experimental-code-runtime-python:
+  en: cce101d504f6353a
+  zh: 46ba8e5753d6925e
+/deepseek-ai-dsh-experimental-code-runtime-python/summary:
+  en: 55218e59968df11b
+  zh: 72fe7d7a4878fc9b
+/deepseek-ai-dsh-experimental-code-runtime-python/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-experimental-code-runtime-python/use-this-package:
+  en: 7fea628c29749168
+  zh: 9f3ad85f7f574264
+/deepseek-ai-dsh-experimental-code-runtime-python/use-this-package/what-you-get:
+  en: 328eae287de96194
+  zh: d81ac64896fa5b4b
+/deepseek-ai-dsh-experimental-code-runtime-python/use-this-package/the-wire:
+  en: e690628dc6197c3b
+  zh: 0e510a40df450207
+/deepseek-ai-dsh-experimental-code-runtime-python/use-this-package/what-can-go-wrong:
+  en: d43927c607a9855f
+  zh: e1dd1643bebfd647
+/deepseek-ai-dsh-experimental-code-runtime-python/understand-the-implementation:
+  en: 7824816505e2b844
+  zh: 3603d1c332c2ed5d
+/deepseek-ai-dsh-experimental-code-runtime-python/understand-the-implementation/design-concept:
+  en: 9339b0800d70be48
+  zh: 71a9a3d3eea86050
+/deepseek-ai-dsh-experimental-code-runtime-python/understand-the-implementation/wire-contract:
+  en: 586d320cd7ef9974
+  zh: 7bb3ed36cb9109b1
+/deepseek-ai-dsh-experimental-code-runtime-python/understand-the-implementation/lossless-json-crossing:
+  en: 6252e86fa10e9dd0
+  zh: 9b95b033ea0b5463
+/deepseek-ai-dsh-experimental-code-runtime-python/understand-the-implementation/mirror-alignment:
+  en: 167a08a71870f227
+  zh: 43f671b45104849f
+/deepseek-ai-dsh-experimental-code-runtime-python/understand-the-implementation/source-map:
+  en: f95eab282d1808cc
+  zh: d1c0c23503e34709
+/deepseek-ai-dsh-experimental-code-runtime-python/further-exploration:
+  en: e9d78022f6145186
+  zh: 041c61fd0ae3276f
+/deepseek-ai-dsh-experimental-code-runtime-python/model-experience:
+  en: bc2df58ddedc5c79
+  zh: 34e4f44b7101b4fa
+/deepseek-ai-dsh-experimental-code-runtime-python/model-experience/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: d805c6bd7270505e
+/deepseek-ai-dsh-experimental-code-runtime-python/known-limitations-and-deferred-work:
+  en: 42059f88b53981d2
+  zh: e37f5868d2f0979f
+/deepseek-ai-dsh-experimental-code-runtime-python/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

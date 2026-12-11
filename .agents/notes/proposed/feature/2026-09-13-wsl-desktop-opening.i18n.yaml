@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-09-13-wsl-desktop-opening.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/feature/2026-09-13-wsl-desktop-opening.md
+/agent-note-desktop-opening-from-a-wsl-service:
+  en: faf1b932ce27f1ec
+  zh: 6ba8aef5767f815f
+/agent-note-desktop-opening-from-a-wsl-service/problem:
+  en: ea7af7fe8f1d3e2b
+  zh: 2726e9192c01ceab
+/agent-note-desktop-opening-from-a-wsl-service/decision:
+  en: fb5b445395f4b864
+  zh: 3040d014da69f388
+/agent-note-desktop-opening-from-a-wsl-service/alternatives-considered:
+  en: 034cf5fedc565734
+  zh: 41250854c9a833ef
+/agent-note-desktop-opening-from-a-wsl-service/consequences:
+  en: 9ad05cd5a34b56e7
+  zh: 1705c56af1dbaf34
+/agent-note-desktop-opening-from-a-wsl-service/proposal:
+  en: 75fc7a289873f222
+  zh: 03758b78621f2207
+/agent-note-desktop-opening-from-a-wsl-service/acceptance-criteria:
+  en: 75ffd2dcaed7515b
+  zh: a5b01eb70c96a5e5
+/agent-note-desktop-opening-from-a-wsl-service/risks:
+  en: def65b7db2a8bdf9
+  zh: af29e72310dccf62
+/agent-note-desktop-opening-from-a-wsl-service/verification:
+  en: 6f9c667129c8154f
+  zh: dfcdf4450d960659

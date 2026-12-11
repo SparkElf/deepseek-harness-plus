@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-release-link-integrity-gate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-release-link-integrity-gate.md
+/agent-note-release-link-integrity-gate-on-both-mandatory-paths:
+  en: 32017413c53e50a5
+  zh: 044220946234632f
+/agent-note-release-link-integrity-gate-on-both-mandatory-paths/problem:
+  en: d094b09a567c9627
+  zh: 5aa41bc1c049748e
+/agent-note-release-link-integrity-gate-on-both-mandatory-paths/decision:
+  en: 1490008db1b02d9b
+  zh: f44843685309753c
+/agent-note-release-link-integrity-gate-on-both-mandatory-paths/alternatives-considered:
+  en: e81ee2afa6238c3e
+  zh: c524ce7335c1f0b2
+/agent-note-release-link-integrity-gate-on-both-mandatory-paths/consequences:
+  en: 136102db4cb9dfd0
+  zh: 3b3f61a1436a52c5
+/agent-note-release-link-integrity-gate-on-both-mandatory-paths/testing:
+  en: 7ff4103e9cf06c68
+  zh: ab62314de87550f6

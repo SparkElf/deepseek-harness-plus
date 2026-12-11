@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-08-31-ptc-mcp-validation-schema-types.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-31-ptc-mcp-validation-schema-types.md
+/agent-note-ptc-projects-validation-only-mcp-schema-keywords:
+  en: 299291b3b9534de7
+  zh: dd0047e532eaff3e
+/agent-note-ptc-projects-validation-only-mcp-schema-keywords/problem:
+  en: 0499e23bd0b4fb2c
+  zh: 41f94f4217d3597e
+/agent-note-ptc-projects-validation-only-mcp-schema-keywords/decision:
+  en: 4e4be7e968abbeac
+  zh: 42e283c7bf0df236
+/agent-note-ptc-projects-validation-only-mcp-schema-keywords/alternatives-considered:
+  en: e235c07394f641c3
+  zh: 3f5d68b3ef6fd680
+/agent-note-ptc-projects-validation-only-mcp-schema-keywords/consequences:
+  en: 27c707b22aa21b25
+  zh: 97c4ae73221a0e8a

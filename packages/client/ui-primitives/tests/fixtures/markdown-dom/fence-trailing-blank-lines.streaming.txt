@@ -1,0 +1,38 @@
+<div class="_markdown_a633fb">
+  <div class="_block_3f7d3d md-code-block">
+    <div class="_bannerWrap_3f7d3d">
+      <div class="_banner_3f7d3d" data-code-block-banner="true">
+        <div class="_infostring_3f7d3d" data-text-interaction-exclude="">
+        <div class="_action_3f7d3d">
+          <button class="_copyButton_3f7d3d" type="button">
+            #text "复制"
+    <div class="_content_3f7d3d" data-code-block-content="true">
+      <pre class="_plain_3f7d3d">
+        <code>
+          #text "kept blank line follows\n"
+  <div class="_block_3f7d3d md-code-block">
+    <div class="_bannerWrap_3f7d3d">
+      <div class="_banner_3f7d3d" data-code-block-banner="true">
+        <div class="_infostring_3f7d3d" data-text-interaction-exclude="">
+          #text "ts"
+        <div class="_action_3f7d3d">
+          <button class="_copyButton_3f7d3d" type="button">
+            #text "复制"
+    <div class="_content_3f7d3d" data-code-block-content="true">
+      <pre class="shiki css-variables" style="background-color: var(--shiki-background); color: var(--shiki-foreground);" tabindex="0">
+        <code>
+          <span class="line">
+            <span style="color: var(--shiki-token-keyword);">
+              #text "const"
+            <span style="color: var(--shiki-token-constant);">
+              #text " doubled"
+            <span style="color: var(--shiki-token-keyword);">
+              #text " ="
+            <span style="color: var(--shiki-token-constant);">
+              #text " true"
+          #text "\n"
+          <span class="line">
+          #text "\n"
+          <span class="line">
+  <p>
+    #text "after"

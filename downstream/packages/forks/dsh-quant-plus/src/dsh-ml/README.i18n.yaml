@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/forks/dsh-quant-plus/src/dsh-ml/README.md
+/dsh-ml-pcpt-mapping-portfolio-and-modeling-domain:
+  en: b343f4b6fdf79596
+  zh: ee1786fd488e5552
+/dsh-ml-pcpt-mapping-portfolio-and-modeling-domain/modules:
+  en: 38f10046c84a8853
+  zh: 4b50dbd7fa05e3e7
+/dsh-ml-pcpt-mapping-portfolio-and-modeling-domain/ml-dl-architecture-knowledge:
+  en: 98eb313fd9a10eb0
+  zh: b54aebdfcc563d5d
+/dsh-ml-pcpt-mapping-portfolio-and-modeling-domain/boundary:
+  en: 001f210d584c60b4
+  zh: 4ba7c8e153cb812b

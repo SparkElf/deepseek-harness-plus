@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Verificações de invariantes em tempo de execução",
+    "description": "Executa verificações de invariantes próprias de cada pacote dentro de uma composição ativa e relata cada falha atribuída ao pacote dono da relação violada."
+  }
+}

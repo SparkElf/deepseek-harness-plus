@@ -1,0 +1,64 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/session/session-telemetry-otel/README.md
+/:
+  en: 356614b4af1ad375
+  zh: f76a068b5f056574
+/deepseek-ai-dsh-session-telemetry-otel:
+  en: f8ea869792c8b207
+  zh: bc076172ce22ba9b
+/deepseek-ai-dsh-session-telemetry-otel/summary:
+  en: 828903209ef34983
+  zh: 8eac63f1e8df15d8
+/deepseek-ai-dsh-session-telemetry-otel/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-session-telemetry-otel/use-this-package:
+  en: 9b82f2819ddaa3f4
+  zh: b6ad90b11e7e0ef7
+/deepseek-ai-dsh-session-telemetry-otel/use-this-package/modes:
+  en: 04396bd2b4555255
+  zh: 0f44035b89a931ec
+/deepseek-ai-dsh-session-telemetry-otel/use-this-package/minimal-configuration:
+  en: 5ce83248dfb9f1f4
+  zh: 0cdb739178bf7b6a
+/deepseek-ai-dsh-session-telemetry-otel/use-this-package/rolling-out-per-batch:
+  en: c18541849fa2b060
+  zh: e70303beabe3d7a8
+/deepseek-ai-dsh-session-telemetry-otel/use-this-package/what-leaves-the-machine:
+  en: 2a5ddd227e400455
+  zh: 74b7bd9b9161b054
+/deepseek-ai-dsh-session-telemetry-otel/use-this-package/failures-and-shutdown:
+  en: 9c88ad1d082199ef
+  zh: aa2ea792d4a7cbd7
+/deepseek-ai-dsh-session-telemetry-otel/understand-the-implementation:
+  en: ee672a6a6f0fa02d
+  zh: c3bab8e6b60e768c
+/deepseek-ai-dsh-session-telemetry-otel/understand-the-implementation/design-concept:
+  en: 34f8a88224a1f6cf
+  zh: 40839dabaea39602
+/deepseek-ai-dsh-session-telemetry-otel/understand-the-implementation/source-map:
+  en: f4aa1ced4f1365bb
+  zh: 3285ecdc0f146555
+/deepseek-ai-dsh-session-telemetry-otel/understand-the-implementation/capture-wiring:
+  en: 6672d4d40c1fd492
+  zh: 334b800ffc2d3158
+/deepseek-ai-dsh-session-telemetry-otel/understand-the-implementation/field-mapping:
+  en: 474e76e8ff93567b
+  zh: 89d75b2546381465
+/deepseek-ai-dsh-session-telemetry-otel/further-exploration:
+  en: 155b75490ec65d86
+  zh: 07d37d6e4ac90c89
+/deepseek-ai-dsh-session-telemetry-otel/model-experience:
+  en: a5a1c890ddacd9a9
+  zh: 019c0d113e141853
+/deepseek-ai-dsh-session-telemetry-otel/model-experience/kv-cache-effect:
+  en: 7593cf5d0d2cedd6
+  zh: f57cc48a1b5cbfa9
+/deepseek-ai-dsh-session-telemetry-otel/known-limitations-and-deferred-work:
+  en: 032861ca32b72013
+  zh: 665d894d14e64c7c
+/deepseek-ai-dsh-session-telemetry-otel/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

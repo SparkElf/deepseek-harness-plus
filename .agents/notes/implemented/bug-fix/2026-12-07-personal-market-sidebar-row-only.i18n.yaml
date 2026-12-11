@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-07-personal-market-sidebar-row-only.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-personal-market-sidebar-row-only.md
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row:
+  en: 3c3689594fd64dd5
+  zh: f54042275bddfc46
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row/problem:
+  en: 4b763a337bab9cef
+  zh: 1d8b46ba13e14ebb
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row/decision:
+  en: cbf482f1746d183f
+  zh: befbc06190851586
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row/alternatives-considered:
+  en: 0b086bc7b7981c1b
+  zh: cb14e3d32a14a326
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row/consequences:
+  en: 79ac800e4b64d8d0
+  zh: c6fa644973c94587
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row/verification:
+  en: c6619ab1a49e9849
+  zh: 2846240800878d43
+/agent-note-the-personal-edition-keeps-the-market-without-its-sidebar-row/related:
+  en: 7d7f5789d45856f8
+  zh: 0160db4189430c82

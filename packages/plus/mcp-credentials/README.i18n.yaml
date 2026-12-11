@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/plus/mcp-credentials/README.md
+/:
+  en: e8dec27b10f9f1fe
+  zh: 6184ff803dc671ee
+/sparkelf-dsh-plugin-mcp-credentials:
+  en: 2e6debbcce9ab3be
+  zh: 3033c6557adaa034
+/sparkelf-dsh-plugin-mcp-credentials/summary:
+  en: b14022fd4b8178c2
+  zh: 1da81e3912df887f
+/sparkelf-dsh-plugin-mcp-credentials/table-of-contents:
+  en: 4e53164159b5ce41
+  zh: c4f70c197850a8fc
+/sparkelf-dsh-plugin-mcp-credentials/use-this-package:
+  en: ec9d07ad54817468
+  zh: 16b61544f4b7ae40
+/sparkelf-dsh-plugin-mcp-credentials/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/sparkelf-dsh-plugin-mcp-credentials/model-experience/credential-backed-mcp-transport:
+  en: 7af3a20bba173289
+  zh: 7af3a20bba173289
+/sparkelf-dsh-plugin-mcp-credentials/model-experience/credential-backed-mcp-transport/what-the-model-sees:
+  en: 6d0694b3e38e489e
+  zh: 86204aba45abf690
+/sparkelf-dsh-plugin-mcp-credentials/model-experience/credential-backed-mcp-transport/token-effect:
+  en: a29219bb33d79654
+  zh: 1e9660682cddc937
+/sparkelf-dsh-plugin-mcp-credentials/model-experience/credential-backed-mcp-transport/kv-cache-effect:
+  en: 21769f9e295ab466
+  zh: c524267e44cee93d
+/sparkelf-dsh-plugin-mcp-credentials/known-limitations-and-deferred-work:
+  en: e73632715d7cbe40
+  zh: 866dc6a25b128d38
+/sparkelf-dsh-plugin-mcp-credentials/known-limitations-and-deferred-work/dev-note:
+  en: de42637b48127e0a
+  zh: 4cec8c71a755d851

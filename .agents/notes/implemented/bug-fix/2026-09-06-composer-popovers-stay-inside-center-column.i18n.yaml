@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-09-06-composer-popovers-stay-inside-center-column.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-09-06-composer-popovers-stay-inside-center-column.md
+/agent-note-composer-popovers-stay-inside-the-center-column:
+  en: 2ba3d9c1f0c03f7f
+  zh: 9c40f7c047ed3524
+/agent-note-composer-popovers-stay-inside-the-center-column/problem:
+  en: ae6f7ee44d952040
+  zh: f7e45cb1391d1ef6
+/agent-note-composer-popovers-stay-inside-the-center-column/decision:
+  en: 5a3d5094b68d23e7
+  zh: de91853ab71a8938
+/agent-note-composer-popovers-stay-inside-the-center-column/alternatives-considered:
+  en: 05dbb7cc937a3f73
+  zh: b9eb624592492b3d
+/agent-note-composer-popovers-stay-inside-the-center-column/consequences:
+  en: c0cb6151ff1a6c7a
+  zh: 030e2ca15618c9fe

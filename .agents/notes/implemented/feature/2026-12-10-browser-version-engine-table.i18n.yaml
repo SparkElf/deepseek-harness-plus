@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-10-browser-version-engine-table.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-10-browser-version-engine-table.md
+/agent-note-browser-version-engine-table-and-login-page-prompt:
+  en: cd14146c2e2c4529
+  zh: ebf45fcab6d5565b
+/agent-note-browser-version-engine-table-and-login-page-prompt/problem:
+  en: 11ec7c6269a43de7
+  zh: 46c8196d88c29644
+/agent-note-browser-version-engine-table-and-login-page-prompt/decision:
+  en: 1b1ed5a54b0934ce
+  zh: efee13134e6a365a
+/agent-note-browser-version-engine-table-and-login-page-prompt/alternatives-considered:
+  en: 9ea1bf08063fd704
+  zh: e5e98f2c04c437aa
+/agent-note-browser-version-engine-table-and-login-page-prompt/consequences:
+  en: c5fc0a77b08d5cda
+  zh: 29d60d6824591165
+/agent-note-browser-version-engine-table-and-login-page-prompt/testing:
+  en: 27ccfb7a2fc8df80
+  zh: 0ede456fafc0d58b

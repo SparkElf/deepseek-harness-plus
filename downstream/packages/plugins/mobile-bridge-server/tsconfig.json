@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "paths": {
+      "@sparkelf/dsh-mobile-shell-contract": ["../../../../mobile/bridge-contract/src/index.ts"]
+    },
+    "strict": false
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
+}

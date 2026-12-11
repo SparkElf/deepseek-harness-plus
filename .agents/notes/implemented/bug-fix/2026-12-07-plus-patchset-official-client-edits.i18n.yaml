@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-07-plus-patchset-official-client-edits.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-07-plus-patchset-official-client-edits.md
+/agent-note-register-fork-edits-to-official-client-packages-in-the-plus-patch-set:
+  en: 2110c5c9df0a6e9d
+  zh: 5208daa83d646169
+/agent-note-register-fork-edits-to-official-client-packages-in-the-plus-patch-set/problem:
+  en: 86806ab797b883ad
+  zh: 810b99b09e70ada3
+/agent-note-register-fork-edits-to-official-client-packages-in-the-plus-patch-set/decision:
+  en: d6a6767a4ce48b84
+  zh: 86ce5ebcde179f20
+/agent-note-register-fork-edits-to-official-client-packages-in-the-plus-patch-set/alternatives-considered:
+  en: c0318a9c500cd55a
+  zh: 42a6b05ee457ad4f
+/agent-note-register-fork-edits-to-official-client-packages-in-the-plus-patch-set/consequences:
+  en: 730d17c87da895b7
+  zh: 7651e6da0d92edfe
+/agent-note-register-fork-edits-to-official-client-packages-in-the-plus-patch-set/testing:
+  en: 9b846ca15fdf32ce
+  zh: 89a6db5060a95d68
