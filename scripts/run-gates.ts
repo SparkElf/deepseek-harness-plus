@@ -22,6 +22,7 @@ export type Mode =
   | 'ci-primary'
   | 'ci-linux-primary'
   | 'ci-static'
+  | 'ci-contracts'
   | 'ci-lint-contracts-ready'
   | 'ci-coverage'
   | 'ci-coverage-shard'
@@ -170,6 +171,7 @@ function parseMode(raw: string | undefined): Mode {
     case 'ci-primary':
     case 'ci-linux-primary':
     case 'ci-static':
+    case 'ci-contracts':
     case 'ci-lint-contracts-ready':
     case 'ci-coverage':
     case 'ci-coverage-shard':
@@ -194,7 +196,7 @@ function parseMode(raw: string | undefined): Mode {
       return raw
     default:
       throw new Error(
-        `run-gates: expected mode ci-primary | ci-linux-primary | ci-static | ci-lint-contracts-ready | ci-coverage | ci-coverage-shard | ci-unit | ci-bench | ci-bench-prebuilt | ci-snapshot | ci-artifacts | ci-consumers | ci-build | ci-consumers-prebuilt | ci-web-snapshot-prebuilt | ci-windows-blocking | ci-windows-complete | ci-windows-observational-ready | node-compat | check-all | hygiene | doc-sync | doc-quick | i18n, got ${JSON.stringify(raw)}.`,
+        `run-gates: expected mode ci-primary | ci-linux-primary | ci-static | ci-contracts | ci-lint-contracts-ready | ci-coverage | ci-coverage-shard | ci-unit | ci-bench | ci-bench-prebuilt | ci-snapshot | ci-artifacts | ci-consumers | ci-build | ci-consumers-prebuilt | ci-web-snapshot-prebuilt | ci-windows-blocking | ci-windows-complete | ci-windows-observational-ready | node-compat | check-all | hygiene | doc-sync | doc-quick | i18n, got ${JSON.stringify(raw)}.`,
       )
   }
 }
@@ -335,6 +337,8 @@ export function gatesForMode(selected: Mode): Gate[] {
       return [...ciPrimaryGates(), webSnapshotGate(['build'])]
     case 'ci-static':
       return ciStaticGates({ ownsBuild: false })
+    case 'ci-contracts':
+      return ciContractGates()
     case 'ci-lint-contracts-ready':
       return [
         ...flagEnabled(ALLOW_TYPE_AWARE_LINT_ENV) ? [lintGate()] : [],
@@ -544,6 +548,44 @@ function nodeCompatSmokeGates(options: { cliSmoke?: boolean } = {}): Gate[] {
     )
   }
   return gates
+}
+
+/**
+ * The kept contract suite: gates that protect runtime, release, or data-contract
+ * authenticity. Pure prose/style gates, emptied-baseline style gates, broken
+ * gates, and dead-pool workflows are removed by the CI cleanup; this inventory
+ * re-registers only the kept contracts for the hosted, no-fail-fast CI job graph.
+ * @returns the kept contract gates in stable order.
+ */
+function ciContractGates(): Gate[] {
+  return [
+    pnpmScript('product-use', 'verify-product-use', { label: 'product package classification' }),
+    pnpmScript('locale-metadata', 'verify-locale-metadata', { label: 'plugin locale metadata' }),
+    pnpmScript('client-packages', 'verify-client-packages', { label: 'client packages' }),
+    pnpmScript('optional-dependency-imports', 'verify-optional-dependency-imports', { label: 'optional dependency imports' }),
+    pnpmScript('plugin-record-callers', 'verify-plugin-record-callers', { label: 'plugin record callers' }),
+    pnpmScript('cordis-root', 'verify-cordis-root', { label: 'no new Cordis root reads' }),
+    pnpmScript('plugin-entry-exports', 'verify-plugin-entry-exports', { label: 'plugin entry exports' }),
+    pnpmScript('type-equivalence', 'verify-type-equiv', { label: 'type equivalence', quick: true }),
+    pnpmScript('cordis-inspect-catalog', 'verify-cordis-inspect-catalog', { label: 'Cordis inspect catalog' }),
+    pnpmScript('workflow-guest', 'verify-workflow-guest', { label: 'workflow guest source' }),
+    pnpmScript('plugin-packages', 'verify-plugin-packages', { label: 'skill plugin package list' }),
+    pnpmScript('persistence-formats', 'verify-persistence-formats', { label: 'Session format references', quick: true }),
+    pnpmScript('persistence-changes', 'verify-persistence-changes', { label: 'persistence type history' }),
+    pnpmScript('persistence-catalog', 'verify-persistence-catalog', { label: 'persistence catalog' }),
+    pnpmScript('package-paths', 'verify-package-paths', { label: 'package paths' }),
+    pnpmScript('repository-references', 'verify-repository-references', { label: 'repository references', quick: true }),
+    pnpmExec('docs-site-projection', [
+      'vitest', 'run', 'scripts/project-doc-site.spec.ts', 'scripts/verify-doc-site-fragments.spec.ts',
+      'website/tests/mermaid-viewer.spec.ts',
+      'website/tests/image-viewer.spec.ts',
+      'website/tests/code-groups.spec.ts',
+      'website/tests/table-filter.spec.ts',
+      'website/tests/page-markdown-actions.spec.ts', 'website/tests/raw-markdown.spec.ts',
+    ], {
+      label: 'documentation site checks',
+    }),
+  ]
 }
 
 function ciStaticGates(options: { ownsBuild: boolean }): Gate[] {
