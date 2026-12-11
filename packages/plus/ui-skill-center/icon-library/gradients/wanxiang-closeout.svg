@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="7.5 2.5 19.5 31" fill="none">
   <defs><linearGradient id="wanxiangcloseout-flag" x1="10" y1="6" x2="28" y2="18" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#5EB8FF"/><stop offset="55%" stop-color="#2E7BFF"/><stop offset="100%" stop-color="#1A4BE0"/></linearGradient></defs>
   <path d="M9 4v28" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/><path d="M9 6h18l-3.5 6L27 18H9Z" fill="url(#wanxiangcloseout-flag)"/>
 </svg>

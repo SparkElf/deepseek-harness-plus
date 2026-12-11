@@ -64,7 +64,8 @@ function grad(id, coords, stops) {
 }
 
 /**
- * Gradient subject templates: each returns { defs, body } for a 36×36 canvas.
+ * Gradient subject templates: each returns { defs, body, viewBox } on a 36×36
+ * drawing canvas; the viewBox is the tight content bounds of the body.
  * The graphic body carries the gradient; no background rect, rounded geometry,
  * light detail strokes for contrast — the established skill-icon language.
  * @param {string} p unique gradient-id prefix.
@@ -74,6 +75,7 @@ function grad(id, coords, stops) {
 const SUBJECTS = {
   // A document sheet with a folded corner and text lines.
   doc: (p, hue) => ({
+    viewBox: '6 4 22 30',
     defs: grad(`${p}-sheet`, [18, 3, 18, 33], hue) + grad(`${p}-fold`, [24, 3, 30, 12], LIGHT),
     body:
       `<path d="M8 4h13l7 7v21a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="url(#${p}-sheet)"/>` +
@@ -82,6 +84,7 @@ const SUBJECTS = {
   }),
   // A code angle bracket pair with a slash.
   code: (p, hue) => ({
+    viewBox: '4.25 6.25 27.5 23.5',
     defs: grad(`${p}-body`, [6, 8, 30, 28], hue),
     body:
       `<path d="M12 10l-6 8 6 8M24 10l6 8-6 8" stroke="url(#${p}-body)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
@@ -89,6 +92,7 @@ const SUBJECTS = {
   }),
   // A shield with a check.
   shield: (p, hue) => ({
+    viewBox: '6 3 24 28.5',
     defs: grad(`${p}-body`, [18, 3, 18, 33], hue) + grad(`${p}-shade`, [18, 3, 30, 33], LIGHT),
     body:
       `<path d="M18 3l12 4.5v9c0 7.5-5.2 12.8-12 15-6.8-2.2-12-7.5-12-15v-9Z" fill="url(#${p}-body)"/>` +
@@ -97,6 +101,7 @@ const SUBJECTS = {
   }),
   // A design pen nib.
   pen: (p, hue, accent = HUES.amber) => ({
+    viewBox: '6 7.5 22.5 22.5',
     defs: grad(`${p}-body`, [24, 6, 11, 27], hue) + grad(`${p}-nib`, [6, 30, 11, 23], accent),
     body:
       `<path d="M6 30l1.8-6.3L24 7.5l4.5 4.5L12.3 28.2Z" fill="url(#${p}-body)"/>` +
@@ -105,6 +110,7 @@ const SUBJECTS = {
   }),
   // A layout panel with blocks.
   layout: (p, hue, accent = HUES.teal) => ({
+    viewBox: '5 4 26 28',
     defs: grad(`${p}-sheet`, [18, 4, 18, 32], hue) + grad(`${p}-block`, [13, 15, 13, 21], accent),
     body:
       `<rect x="5" y="4" width="26" height="28" rx="3" fill="url(#${p}-sheet)"/>` +
@@ -115,6 +121,7 @@ const SUBJECTS = {
   }),
   // An electric plug (plugin).
   plugin: (p, hue, accent = HUES.amber) => ({
+    viewBox: '10 2.5 16 29.25',
     defs: grad(`${p}-body`, [18, 9, 18, 22], hue) + grad(`${p}-cable`, [18, 22, 12, 31], accent),
     body:
       `<path d="M13 4v6M23 4v6" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>` +
@@ -123,6 +130,7 @@ const SUBJECTS = {
   }),
   // A rocket (deploy / upgrade).
   rocket: (p, hue, accent = HUES.amber) => ({
+    viewBox: '7 3 22 29',
     defs: grad(`${p}-body`, [18, 4, 18, 28], hue) + grad(`${p}-flame`, [18, 26, 18, 33], accent),
     body:
       `<path d="M18 3c5 4 7.5 9.5 7.5 15.5L21 24h-6l-4.5-5.5C10.5 12.5 13 7 18 3Z" fill="url(#${p}-body)"/>` +
@@ -132,6 +140,7 @@ const SUBJECTS = {
   }),
   // A speedometer (performance).
   speed: (p, hue, accent = HUES.red) => ({
+    viewBox: '4.25 11 27.5 17.75',
     defs: grad(`${p}-arc`, [6, 26, 30, 10], hue),
     body:
       `<path d="M6 27a12 12 0 1 1 24 0" stroke="url(#${p}-arc)" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
@@ -141,6 +150,7 @@ const SUBJECTS = {
   }),
   // Two linked rings (bridge / discovery).
   link: (p, hue, accent = HUES.blue) => ({
+    viewBox: '2.5 9.5 31 17',
     defs: grad(`${p}-a`, [8, 14, 20, 26], hue) + grad(`${p}-b`, [16, 10, 28, 22], accent),
     body:
       `<path d="M14 22l-2 2a5 5 0 0 1-7-7l4-4a5 5 0 0 1 7 0" stroke="url(#${p}-a)" stroke-width="3" fill="none" stroke-linecap="round"/>` +
@@ -149,6 +159,7 @@ const SUBJECTS = {
   }),
   // A circular loop arrow (cycle / closeout loop).
   loop: (p, hue) => ({
+    viewBox: '6.25 4.25 23.5 25.5',
     defs: grad(`${p}-body`, [8, 8, 28, 28], hue),
     body:
       `<path d="M28 18a10 10 0 1 1-3-7.1" stroke="url(#${p}-body)" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
@@ -156,6 +167,7 @@ const SUBJECTS = {
   }),
   // An archive box.
   archive: (p, hue) => ({
+    viewBox: '4 5 28 27',
     defs: grad(`${p}-box`, [18, 12, 18, 32], hue) + grad(`${p}-lid`, [18, 5, 18, 12], LIGHT),
     body:
       `<rect x="6" y="12" width="24" height="20" rx="2.5" fill="url(#${p}-box)"/>` +
@@ -164,6 +176,7 @@ const SUBJECTS = {
   }),
   // A key (signing / credentials).
   key: (p, hue) => ({
+    viewBox: '4 4 27.5 25.5',
     defs: grad(`${p}-body`, [10, 8, 28, 28], hue),
     body:
       `<circle cx="12" cy="12" r="6.5" stroke="url(#${p}-body)" stroke-width="3" fill="none"/>` +
@@ -171,6 +184,7 @@ const SUBJECTS = {
   }),
   // Scissors (trim / cutout / simplify).
   scissors: (p, hue, accent = HUES.sky) => ({
+    viewBox: '3.5 3.5 28 29',
     defs: grad(`${p}-a`, [10, 6, 26, 26], hue) + grad(`${p}-b`, [10, 30, 26, 10], accent),
     body:
       `<circle cx="9" cy="9" r="4" stroke="url(#${p}-a)" stroke-width="2.6" fill="none"/>` +
@@ -179,6 +193,7 @@ const SUBJECTS = {
   }),
   // A magnifier (search / lint / research).
   search: (p, hue) => ({
+    viewBox: '5.5 5.5 25.25 25.25',
     defs: grad(`${p}-glass`, [9, 9, 21, 21], LIGHT) + grad(`${p}-ring`, [7, 7, 23, 23], hue),
     body:
       `<circle cx="15" cy="15" r="8" fill="url(#${p}-glass)" fill-opacity="0.35"/>` +
@@ -187,6 +202,7 @@ const SUBJECTS = {
   }),
   // An upward signal chart (growth / research signals).
   signal: (p, hue, accent = HUES.amber) => ({
+    viewBox: '5.75 4.75 26.5 25.25',
     defs: grad(`${p}-bar`, [18, 12, 18, 30], hue) + grad(`${p}-arrow`, [8, 22, 30, 8], accent),
     body:
       `<rect x="7" y="20" width="5" height="10" rx="1.6" fill="url(#${p}-bar)"/>` +
@@ -196,6 +212,7 @@ const SUBJECTS = {
   }),
   // Four rounded bars with progressive height and hue (data analysis).
   bars: (p) => ({
+    viewBox: '4 5 30.5 26',
     defs: grad(`${p}-a`, [7.25, 20, 7.25, 31], HUES.teal) + grad(`${p}-b`, [15.25, 15, 15.25, 31], HUES.sky) + grad(`${p}-c`, [23.25, 10, 23.25, 31], [stop('0%', '#A5B4FC'), stop('100%', '#4F46E5')]) + grad(`${p}-d`, [31.25, 5, 31.25, 31], [stop('0%', '#D8B4FE'), stop('100%', '#9333EA')]),
     body:
       `<rect x="4" y="20" width="6.5" height="11" rx="3" fill="url(#${p}-a)"/>` +
@@ -205,6 +222,7 @@ const SUBJECTS = {
   }),
   // A play button in a rounded screen (course / video).
   play: (p, hue) => ({
+    viewBox: '5 6 26 25.25',
     defs: grad(`${p}-screen`, [18, 6, 18, 30], hue),
     body:
       `<rect x="5" y="6" width="26" height="20" rx="3.5" fill="url(#${p}-screen)"/>` +
@@ -213,6 +231,7 @@ const SUBJECTS = {
   }),
   // A film strip / GIF frame.
   film: (p, hue, accent = HUES.amber) => ({
+    viewBox: '5 7 26 22',
     defs: grad(`${p}-frame`, [18, 6, 18, 30], hue),
     body:
       `<rect x="5" y="7" width="26" height="22" rx="3" fill="url(#${p}-frame)"/>` +
@@ -222,6 +241,7 @@ const SUBJECTS = {
   }),
   // Two opposing arrows / diff compare.
   diff: (p, hue, accent = HUES.teal) => ({
+    viewBox: '4.5 8.5 27 19',
     defs: grad(`${p}-a`, [8, 10, 20, 26], hue) + grad(`${p}-b`, [16, 10, 28, 26], accent),
     body:
       `<path d="M6 13h13l-3-3M19 13l-3 3" stroke="url(#${p}-a)" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
@@ -230,6 +250,7 @@ const SUBJECTS = {
   }),
   // Parallel branching nodes (parallel dev / subagents).
   parallel: (p, hue, accent = HUES.purple) => ({
+    viewBox: '6 5 21 24',
     defs: grad(`${p}-line`, [8, 8, 28, 28], hue) + grad(`${p}-node`, [8, 8, 28, 28], accent),
     body:
       `<path d="M9 9v18M9 18c0 5 8 4 12 6M9 14c0 4 8 3 12 5" stroke="url(#${p}-line)" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
@@ -239,6 +260,7 @@ const SUBJECTS = {
   }),
   // A clock (timebox).
   clock: (p, hue) => ({
+    viewBox: '4.5 4.5 27 27',
     defs: grad(`${p}-ring`, [8, 8, 28, 28], hue),
     body:
       `<circle cx="18" cy="18" r="12" stroke="url(#${p}-ring)" stroke-width="3" fill="none"/>` +
@@ -246,6 +268,7 @@ const SUBJECTS = {
   }),
   // A server / box stack (box operations).
   server: (p, hue) => ({
+    viewBox: '5.75 5 24.25 27',
     defs: grad(`${p}-body`, [18, 5, 18, 31], hue),
     body:
       `<rect x="6" y="5" width="24" height="9" rx="2.4" fill="url(#${p}-body)"/>` +
@@ -256,6 +279,7 @@ const SUBJECTS = {
   }),
   // An upload / transfer arrow into a tray.
   transfer: (p, hue) => ({
+    viewBox: '5.5 4.5 25 28',
     defs: grad(`${p}-arrow`, [18, 5, 18, 24], hue) + grad(`${p}-tray`, [8, 26, 28, 31], LIGHT),
     body:
       `<path d="M18 22V6M18 6l-6 6M18 6l6 6" stroke="url(#${p}-arrow)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
@@ -263,6 +287,7 @@ const SUBJECTS = {
   }),
   // A palette (theme).
   palette: (p, hue) => ({
+    viewBox: '5 5 26 27.5',
     defs: grad(`${p}-body`, [8, 6, 28, 30], hue),
     body:
       `<path d="M18 5c7.2 0 13 5.4 13 12 0 4-3 6.5-6.5 6.5H21c-1.7 0-3 1.3-3 3 0 .8.3 1.5.8 2 .4.5.6 1 .6 1.6 0 1.3-1 2.4-2.4 2.4C10.4 32.5 5 26.4 5 18.5 5 11 10.8 5 18 5Z" fill="url(#${p}-body)"/>` +
@@ -270,6 +295,7 @@ const SUBJECTS = {
   }),
   // A browser window with a code/visual block (frontend).
   frontend: (p, hue, accent = HUES.green) => ({
+    viewBox: '5 5 26 26',
     defs: grad(`${p}-win`, [18, 5, 18, 31], hue) + grad(`${p}-block`, [13, 16, 13, 26], accent),
     body:
       `<rect x="5" y="5" width="26" height="26" rx="3.5" fill="url(#${p}-win)"/>` +
@@ -279,6 +305,7 @@ const SUBJECTS = {
   }),
   // A container / image cube (workspace image).
   container: (p, hue) => ({
+    viewBox: '6 4 24 27',
     defs: grad(`${p}-top`, [18, 5, 18, 14], LIGHT) + grad(`${p}-body`, [18, 12, 18, 31], hue),
     body:
       `<path d="M18 4l12 6-12 6-12-6Z" fill="url(#${p}-top)"/>` +
@@ -287,6 +314,7 @@ const SUBJECTS = {
   }),
   // A flag (closeout / milestone).
   flag: (p, hue) => ({
+    viewBox: '7.5 2.5 19.5 31',
     defs: grad(`${p}-flag`, [10, 6, 28, 18], hue),
     body:
       `<path d="M9 4v28" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>` +
@@ -294,6 +322,7 @@ const SUBJECTS = {
   }),
   // A disk / database cylinder (disk reclaim).
   disk: (p, hue) => ({
+    viewBox: '5.25 5 25.5 26',
     defs: grad(`${p}-body`, [18, 6, 18, 30], hue) + grad(`${p}-top`, [8, 6, 28, 12], LIGHT),
     body:
       `<path d="M6 9v18c0 2.2 5.4 4 12 4s12-1.8 12-4V9Z" fill="url(#${p}-body)"/>` +
@@ -302,6 +331,7 @@ const SUBJECTS = {
   }),
   // Four office squares.
   office: (p) => ({
+    viewBox: '5.75 6 24.25 24',
     defs: grad(`${p}-r`, [12, 6, 12, 16], HUES.red) + grad(`${p}-g`, [24, 6, 24, 16], HUES.green) + grad(`${p}-b`, [12, 20, 12, 30], HUES.blue) + grad(`${p}-y`, [24, 20, 24, 30], HUES.amber),
     body:
       `<rect x="6" y="6" width="11" height="11" rx="2.4" fill="url(#${p}-r)"/>` +
@@ -311,6 +341,7 @@ const SUBJECTS = {
   }),
   // A layered projection / session stack.
   projection: (p, hue, accent = HUES.cyan) => ({
+    viewBox: '4.5 5 27 25.5',
     defs: grad(`${p}-a`, [18, 6, 18, 16], hue) + grad(`${p}-b`, [18, 14, 18, 24], accent) + grad(`${p}-c`, [18, 22, 18, 31], LIGHT),
     body:
       `<path d="M18 5l12 6-12 6-12-6Z" fill="url(#${p}-a)"/>` +
@@ -319,6 +350,7 @@ const SUBJECTS = {
   }),
   // A translation glyph (two language characters / arrows).
   translate: (p, hue, accent = HUES.purple) => ({
+    viewBox: '4.75 4.75 25.5 26.5',
     defs: grad(`${p}-a`, [8, 6, 18, 20], hue) + grad(`${p}-b`, [18, 16, 28, 30], accent),
     body:
       `<path d="M6 9h12M12 6v3M9 9c0 5 3 8 7 9M15 9c0 4-3 7-7 9" stroke="url(#${p}-a)" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
@@ -326,6 +358,7 @@ const SUBJECTS = {
   }),
   // An agent spark / experience star.
   agent: (p, hue, accent = HUES.pink) => ({
+    viewBox: '6 5 26.5 24',
     defs: grad(`${p}-body`, [18, 5, 18, 31], hue) + grad(`${p}-spark`, [26, 6, 31, 12], accent),
     body:
       `<path d="M18 5l3.2 8.8L30 17l-8.8 3.2L18 29l-3.2-8.8L6 17l8.8-3.2Z" fill="url(#${p}-body)"/>` +
@@ -333,6 +366,7 @@ const SUBJECTS = {
   }),
   // A dashboard gauge panel.
   dashboard: (p, hue, accent = HUES.amber) => ({
+    viewBox: '5 5 26 26',
     defs: grad(`${p}-panel`, [18, 5, 18, 31], hue) + grad(`${p}-gauge`, [12, 16, 24, 26], accent),
     body:
       `<rect x="5" y="5" width="26" height="26" rx="3.5" fill="url(#${p}-panel)"/>` +
@@ -343,6 +377,7 @@ const SUBJECTS = {
   }),
   // A git branch gradient (reuse base git geometry, standalone).
   git: (p) => ({
+    viewBox: '5 5 25 26',
     defs: grad(`${p}-line`, [9, 9, 26, 27], HUES.red) + grad(`${p}-na`, [9, 5, 9, 13], HUES.amber) + grad(`${p}-nb`, [9, 23, 9, 31], HUES.red) + grad(`${p}-nc`, [26, 18, 26, 26], HUES.amber),
     body:
       `<path d="M9 13v10M9 18c0 4.5 9 4.5 13.5 4.5" stroke="url(#${p}-line)" stroke-width="2.6" fill="none"/>` +
@@ -353,13 +388,14 @@ const SUBJECTS = {
 }
 
 /**
- * Wrap one subject's defs+body into a standalone 36×36 SVG document.
+ * Wrap one subject's defs+body into a standalone SVG document at the subject's
+ * tight content viewBox (the graphic body touches the viewBox edges).
  * @param {string} name asset base name (gradient-id prefix).
  * @param {{defs:string,body:string}} art subject render.
  * @returns {string} complete SVG file content.
  */
 function svgDoc(name, art) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">\n  <defs>${art.defs}</defs>\n  ${art.body}\n</svg>\n`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="${art.viewBox}" fill="none">\n  <defs>${art.defs}</defs>\n  ${art.body}\n</svg>\n`
 }
 
 /**

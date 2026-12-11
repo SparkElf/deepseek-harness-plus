@@ -22,6 +22,13 @@ consumer can read the assets and verify their provenance without the repository.
    block, each skill wearing its semantic hue. Related skills share a subject and differ
    by palette. Icons already merged on master are reused verbatim, not redrawn.
 
+Every asset's viewBox equals its visible content bounds (strokes and round caps included),
+so the skill center's contain-fit into the file-document baseline box touches at least one
+baseline edge instead of reading as a shrunk file icon. The office document trio
+(excel/word/pptx) is cropped to the same document content box: at the baseline box its
+rendered size stays the user-approved width and height. Brand crops remove empty viewBox
+margin only; geometry and colors stay as recorded. The frozen viewBox expectations in `tests/icon-library.spec.ts` hold the rule.
+
 ## Resolution order
 
 A skill row resolves its icon as: the served skill/package artwork (`icon.svg` beside the

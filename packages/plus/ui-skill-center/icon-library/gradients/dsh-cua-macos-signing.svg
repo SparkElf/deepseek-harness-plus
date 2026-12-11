@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="4 4 27.5 25.5" fill="none">
   <defs><linearGradient id="dshcuamacossigning-body" x1="10" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFC24D"/><stop offset="100%" stop-color="#FF7A00"/></linearGradient></defs>
   <circle cx="12" cy="12" r="6.5" stroke="url(#dshcuamacossigning-body)" stroke-width="3" fill="none"/><path d="M16.5 16.5L28 28M24 24l3-3M27 27l3-3" stroke="url(#dshcuamacossigning-body)" stroke-width="3" stroke-linecap="round"/>
 </svg>

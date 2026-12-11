@@ -30,8 +30,8 @@
         "dingtalk"
       ],
       "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
-      "sha256": "142f7d34f415fcd23ccb24175deffdb5d088053544a2dcc01955a05a76be7878",
-      "bytes": 1061
+      "sha256": "e54851e3de7d847cbd13ac0120ebc069e44cdbad4e9c12aab06c34d899b3b162",
+      "bytes": 1063
     },
     {
       "id": "brands:feishu",
@@ -45,8 +45,8 @@
         "feishu"
       ],
       "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
-      "sha256": "ee4915ebfdada2e0d2dfd5f0ba0c73ad5a1d2faa77848b3ec3cd4e87e5aa66c4",
-      "bytes": 5535
+      "sha256": "3fefd781e0c29aee0879ee1ce4b6257e2dc108adf29b890f58a01193b6338711",
+      "bytes": 5537
     },
     {
       "id": "brands:wecom",
@@ -60,8 +60,8 @@
         "wecom"
       ],
       "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
-      "sha256": "f47c741fddc9415efb988ee915101be3eae8417dbdce579847c2912978113a36",
-      "bytes": 2452
+      "sha256": "ea787e05370fbba506aa10125c54b8c613cd050b4ce7ab7f44f8cdde5708a31b",
+      "bytes": 2462
     },
     {
       "id": "brands:tencent-meeting",
@@ -75,8 +75,8 @@
         "tencent-meeting"
       ],
       "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
-      "sha256": "6ffc7d8c17ea1ead478cd209577b25d9e57555650e00fd7a104e132d495012a0",
-      "bytes": 1457
+      "sha256": "4889bd3f61fadfbd4a7e6da319101e02d050e1975119a0277030281d29eed8d4",
+      "bytes": 1461
     },
     {
       "id": "brands:tencent-docs",
@@ -90,8 +90,8 @@
         "tencent-docs"
       ],
       "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
-      "sha256": "42806ac25af6e81dffa6f012ae9eecd3edf318ac31a565451bbf1e44a446fd93",
-      "bytes": 597
+      "sha256": "74704c7f9e041fce62649cd00e258c0eb8defd12db545cc2c4d32117863246c5",
+      "bytes": 602
     },
     {
       "id": "brands:notion",
@@ -105,8 +105,8 @@
         "notion"
       ],
       "note": "Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.",
-      "sha256": "1d2c1a7225903d7a5a851a5c659655b7a71b232e311a30c2d46f3a61694d06e4",
-      "bytes": 3303
+      "sha256": "a3f6356f1955e945a4ac78e3904d58b1b522eaf7f84fb028e01a426dc88d7916",
+      "bytes": 3309
     },
     {
       "id": "brands:linear",
@@ -120,8 +120,8 @@
         "linear"
       ],
       "adaptation": "Recolored near-black geometry to Linear official indigo #5E6AD2 for dark-theme visibility.",
-      "sha256": "836cad167e6e4d06176d2f5f50c847d54e167a8844ba69592ee4d4dacaf5dc0f",
-      "bytes": 1157
+      "sha256": "4378ac23b7a71e3a8ebcc4a2a7c965d0f100dfd4dc23545cb15686af3c13f03f",
+      "bytes": 1167
     },
     {
       "id": "brands:github",
@@ -133,8 +133,8 @@
       "license": "CC0-1.0",
       "skills": [],
       "adaptation": "CC0 geometry; monochrome fill replaced with a theme-neutral slate gradient (GitHub brand is black/white) for dual-theme visibility. Brand-needle fallback for github-* skills; the DSH git-workflow skills keep the approved git gradient.",
-      "sha256": "27efe47f5de064683b4fa0dc4608ce5175cac509aa2ed750891f75c2d8aca8cb",
-      "bytes": 1039
+      "sha256": "21976e19bb6da3520e2d4204325e9c05742f9316e7803658084e14271e8bef9a",
+      "bytes": 1044
     },
     {
       "id": "brands:wechat",
@@ -146,7 +146,7 @@
       "license": "CC0-1.0",
       "skills": [],
       "adaptation": "CC0 geometry; monochrome fill replaced with WeChat official green #07C160 gradient.",
-      "sha256": "b33ded681f32c5d3766efd7e5e1e2d0ec658d2156284d1c8c3042068bb54b09f",
+      "sha256": "b9e334536ee1a3327691949651f239c4c5d7b9b66050eaeb8ca749b6577302eb",
       "bytes": 1547
     },
     {
@@ -159,8 +159,8 @@
       "license": "MIT",
       "skills": [],
       "note": "LobeHub lobe-icons (MIT, (c) 2023 LobeHub); official brand color variant.",
-      "sha256": "806ff4227ba0545e8b2b8f9ca28755641c59006bea8d1ea890d6cd1073cf7ba7",
-      "bytes": 2108
+      "sha256": "55b4a37350d7ec4f81938407786e30e2eadadd057020c23124e700dfd6f40e22",
+      "bytes": 2111
     },
     {
       "id": "brands:obsidian",
@@ -174,8 +174,8 @@
         "obsidian"
       ],
       "note": "LobeHub lobe-icons (MIT, (c) 2023 LobeHub); official brand color variant.",
-      "sha256": "d1c5f056255e9fc9a1d9eed3db9ff48ffd132b31f90afd74f771c4f304289bf8",
-      "bytes": 1416
+      "sha256": "4bab83ce83cbeb3d357496232560087d347dcf16b4b31b6279d6e332391d1c61",
+      "bytes": 1419
     },
     {
       "id": "brands:docker",
@@ -189,8 +189,8 @@
         "docker"
       ],
       "note": "Docker official blue #2496ED body from the shared gradient artwork (simple-icons geometry).",
-      "sha256": "6e79be9b12b750f0e37af6a6ff15fc34e8c4ec5b1b44fa56f561dca4160e59ce",
-      "bytes": 1784
+      "sha256": "0ec6e1c3670f255ff3a78f94ea429835b3dfa5c6809d4a2a1b4db5060ad7f8f4",
+      "bytes": 1789
     },
     {
       "id": "brands:python",
@@ -204,8 +204,8 @@
         "python"
       ],
       "note": "Python official blue/yellow body from the shared gradient artwork.",
-      "sha256": "7e11fdf283c9421121f503706e7f7ac8dd455b4dabb0d1ce225672ed3f2ca081",
-      "bytes": 2191
+      "sha256": "0f0b7c98c3a8485f888b1cc8fb4ecba5c46b188949987bd1383538636f391bdd",
+      "bytes": 2202
     },
     {
       "id": "brands:ego-lite",
@@ -219,8 +219,8 @@
         "ego-browser"
       ],
       "adaptation": "Official ego lite mark is a monochrome black PNG (circle XOR ellipse + ellipse). Vectorized to SVG geometry and recolored with a cyan→blue→indigo gradient for dual-theme visibility; geometry preserved.",
-      "sha256": "bfd7c8155f09b7b7555580e4123ed6daeec5e71b6b093a216520d6283c1062e5",
-      "bytes": 589
+      "sha256": "467e3625e5cab2e6db70a1698d561d96b8969c835e2b5d4421e199e2d5b2b7dd",
+      "bytes": 596
     },
     {
       "id": "gradients:dataops-box-operations",
@@ -233,8 +233,8 @@
       "license": "MIT",
       "subject": "server",
       "hue": "blue",
-      "sha256": "ef182751ab48e3991e2d60025b2252b5e96cdd7ada5c3882dcb962b5321f595b",
-      "bytes": 856
+      "sha256": "b30dc8bfe4dfc8579d7f54cfc07fa99a79be5c186a839cc249ad986e522a7a94",
+      "bytes": 862
     },
     {
       "id": "gradients:dataops-intranet-transfer",
@@ -247,8 +247,8 @@
       "license": "MIT",
       "subject": "transfer",
       "hue": "teal",
-      "sha256": "e5a75652063d5c74300e8e3a21a3ca40dea22c81aa8120a5ce73b454c284e27d",
-      "bytes": 856
+      "sha256": "fe196ef1245e92f473b781d6c57b731b01d03c682cbf15b03a9167af642e0bf3",
+      "bytes": 860
     },
     {
       "id": "gradients:dataops-portal-theme",
@@ -261,8 +261,8 @@
       "license": "MIT",
       "subject": "palette",
       "hue": "purple",
-      "sha256": "db6bea47a4e494dbdde8e2f9c16f1086bb8f5831c7e165c223ba1eb0b2cdf68b",
-      "bytes": 715
+      "sha256": "ff52d6e08e83febe8d36fe9958af5f7f1ea3b336b3377027a1d2323bb5e06a48",
+      "bytes": 717
     },
     {
       "id": "gradients:dataops-web-frontend",
@@ -276,7 +276,7 @@
       "subject": "frontend",
       "hue": "sky",
       "accent": "green",
-      "sha256": "5f6c2a0a45fbc7e0d7b94edf77875a09b552ea1f86aaac42ef4adf9899faa00d",
+      "sha256": "54ef93e961a981e661992896ef34d97693c877bc823c04a0e4ae847de2f760ef",
       "bytes": 978
     },
     {
@@ -290,7 +290,7 @@
       "license": "MIT",
       "subject": "container",
       "hue": "sky",
-      "sha256": "73981eaffc924eeeab743398ab8f399d38f836011fa18a7107d8267c5a989ca6",
+      "sha256": "3ab6326ab27de659bad6d5350ad65ba104ab72187622dd718316613b0643ce64",
       "bytes": 832
     },
     {
@@ -304,8 +304,8 @@
       "license": "MIT",
       "subject": "flag",
       "hue": "blue",
-      "sha256": "0b9486864ea622326e7065c52c0197da460620ac6e583a4941e00604d3aa82aa",
-      "bytes": 515
+      "sha256": "d279be5902d292bc2df4cf718c866b5f1f04cd675ef971aada0ac6d86317e144",
+      "bytes": 521
     },
     {
       "id": "gradients:dataops-push",
@@ -317,7 +317,7 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "git",
-      "sha256": "9d6bb44bcd75d726663bd7e4b7f6d27ec458e87cc3b12a6ad821485dc8b1c77f",
+      "sha256": "b06ff4ec81efa538de2021417e5110a40501e354e7e6fa45261932f3fb922d97",
       "bytes": 1200
     },
     {
@@ -331,7 +331,7 @@
       "license": "MIT",
       "subject": "doc",
       "hue": "blue",
-      "sha256": "0fe2ee858abd3148069b9f107c0013f8f5a8c05fec62b2e95e94fecd6b991b35",
+      "sha256": "68fd8e855d443631a1d0699af5febddf6e267a1ebca3ac7badc5154875b65dd9",
       "bytes": 843
     },
     {
@@ -345,7 +345,7 @@
       "license": "MIT",
       "subject": "doc",
       "hue": "sky",
-      "sha256": "4f402feb9dc47b9fdfeeefdac19e81bc71d4aeaa46a371f1bb14193d498fe571",
+      "sha256": "02629120dc09e2e25ea02df0e32cac3479100afc695350f29099255f93281848",
       "bytes": 830
     },
     {
@@ -359,7 +359,7 @@
       "license": "MIT",
       "subject": "doc",
       "hue": "indigo",
-      "sha256": "bd34d69f66b0b4d1b7746f0b5bc2625186ce8c52eb4a9a6d72629f9c935e3253",
+      "sha256": "202f0c6dd20b27d400eba98f8fbf43c06d9fc977fabb44713ec2e2191490684e",
       "bytes": 862
     },
     {
@@ -373,7 +373,7 @@
       "license": "MIT",
       "subject": "doc",
       "hue": "cyan",
-      "sha256": "bd06191c8423976f5ccf868e371098fef02c156e840653ca9d3f45deb78d2186",
+      "sha256": "86721186aa1622acae98b7f0e005d4d632961757e31ff08f21d58e60422a44ba",
       "bytes": 842
     },
     {
@@ -388,8 +388,8 @@
       "subject": "translate",
       "hue": "blue",
       "accent": "purple",
-      "sha256": "8963fa4147c8e474a8a14c7c746a449ce33fe530380ed2c21bcf7f515bf3de2f",
-      "bytes": 862
+      "sha256": "e8c7deae2fe304a38fd4d3f6496ca20a4347e96b89e90be12d89c74e116604d3",
+      "bytes": 872
     },
     {
       "id": "gradients:dsh-archive-agent-notes",
@@ -402,7 +402,7 @@
       "license": "MIT",
       "subject": "archive",
       "hue": "amber",
-      "sha256": "f884a578486fd7dab73cdd899dc90af4dca0b8f11f7568583fd9ec9fb40df147",
+      "sha256": "054820fcfaba43d94483ca3a5c246ee090059b3c680d8f98c5b624a62552cf00",
       "bytes": 792
     },
     {
@@ -416,7 +416,7 @@
       "license": "MIT",
       "subject": "rocket",
       "hue": "sky",
-      "sha256": "bec5ee3840ac9cef84fa6e4a879965821282bb6b285c6afcd5225f94f53f0ad7",
+      "sha256": "8fc85e84ffcb1bc3b049671f67a2d0ae25a56c07c7c362f5ac66151cce2cb210",
       "bytes": 837
     },
     {
@@ -430,7 +430,7 @@
       "license": "MIT",
       "subject": "rocket",
       "hue": "indigo",
-      "sha256": "3f5ebaa4501478bd20408ed27084421a3d0325f99290f3fd780d2c667bf559a2",
+      "sha256": "4ce3f4449fcf09ecd170315cb73ce7daba82a62a66b01ad067696ff5e4cb7647",
       "bytes": 867
     },
     {
@@ -444,8 +444,8 @@
       "license": "MIT",
       "subject": "loop",
       "hue": "sky",
-      "sha256": "dbd9ffe92ed9cf77f1630de6cf4678dd79d3d99f8b122d1f180a051a1edb0e18",
-      "bytes": 601
+      "sha256": "a57a7a6d9a70cf360fcdbf41a41cba094e217c8224b8cd929c30991b5b3d56fb",
+      "bytes": 611
     },
     {
       "id": "gradients:dsh-speed-up-perf",
@@ -458,8 +458,8 @@
       "license": "MIT",
       "subject": "speed",
       "hue": "amber",
-      "sha256": "74e445880d5cd8ec17efbae7eecb9b53e049954672c447fd88f0ec27b806cbd9",
-      "bytes": 711
+      "sha256": "0f99b75e03c01d44fd432c1549e79d7d4bb56e41b2c3c796acc01eb5cedfd8e1",
+      "bytes": 720
     },
     {
       "id": "gradients:dsh-ci-test-reliability",
@@ -472,8 +472,8 @@
       "license": "MIT",
       "subject": "shield",
       "hue": "green",
-      "sha256": "8fa28dd974394a4be516e0d67ae83096007628a8f63f50ba2b7acb24eff491a6",
-      "bytes": 930
+      "sha256": "50b56edf5e3129f7464e886278f03b32486a1d1dcb73e122eed95ee6bc0a3cac",
+      "bytes": 932
     },
     {
       "id": "gradients:dsh-error-handling",
@@ -486,8 +486,8 @@
       "license": "MIT",
       "subject": "shield",
       "hue": "red",
-      "sha256": "222a966a9b4a667c985167d8c14db5f6d87e4b0bb9c1c92beb4198cff2f1a7f1",
-      "bytes": 873
+      "sha256": "71faab605de08a3c12e376f459f0886e48909b3ad8cd7d52b128a62a8f2e5119",
+      "bytes": 875
     },
     {
       "id": "gradients:dsh-client-ui-ux",
@@ -500,7 +500,7 @@
       "license": "MIT",
       "subject": "layout",
       "hue": "cyan",
-      "sha256": "15cd4d37323933759dac5c86ca6d0a5e39528ef032240a6f376ba5c4ff4b0963",
+      "sha256": "c0f8ceecf305d4e76d636030dcbc38d03bab48b147d2b734fd02081d8a721eec",
       "bytes": 928
     },
     {
@@ -514,7 +514,7 @@
       "license": "MIT",
       "subject": "layout",
       "hue": "teal",
-      "sha256": "e310f4b05ce1886fc498593f8742f7a9aac6615245e2a35dd9f6786c1612ae43",
+      "sha256": "633f1740cfe776d9247f0946964d338575b1cb09c8fc004bc4a43e0254286bcc",
       "bytes": 936
     },
     {
@@ -528,8 +528,8 @@
       "license": "MIT",
       "subject": "pen",
       "hue": "magenta",
-      "sha256": "0c830a6f6b77f28b8930612e179a1a13df1cf525748899284896d2d29b46a4c1",
-      "bytes": 794
+      "sha256": "9b9fb06965bd9bf40daaacb791770ba5272145bc6a82005079f0db6d45acbe1e",
+      "bytes": 800
     },
     {
       "id": "gradients:dsh-plugin-ownership-and-distribution",
@@ -542,8 +542,8 @@
       "license": "MIT",
       "subject": "plugin",
       "hue": "yellow",
-      "sha256": "8d36c879b507000831aa7bf123e14b7d9c3fa109f2e285281b0747fc364891ba",
-      "bytes": 895
+      "sha256": "80c7ebe07e80e0c7a481d811e59890c54c331edb59c3424a8181a811919984d5",
+      "bytes": 901
     },
     {
       "id": "gradients:dsh-session-projection",
@@ -556,8 +556,8 @@
       "license": "MIT",
       "subject": "projection",
       "hue": "indigo",
-      "sha256": "145e0c73a21a174f86602836a2e9c4b7cebed0f7997b69b631806421d5168e43",
-      "bytes": 1108
+      "sha256": "e23d69c7177bd5a394d9c9cc3fc39216989c3ae6d96bfc64f8272438fdca915e",
+      "bytes": 1112
     },
     {
       "id": "gradients:dsh-skill-discovery-links",
@@ -570,8 +570,8 @@
       "license": "MIT",
       "subject": "link",
       "hue": "teal",
-      "sha256": "9676116fbbef0b1151d195f481e384b63b862852221ca331b7411db7e4eacd40",
-      "bytes": 969
+      "sha256": "4d01a07442d1f9c0ffbc143fa591a90020a9969060e9280a548518d531db81aa",
+      "bytes": 973
     },
     {
       "id": "gradients:dsh-find-simplifications",
@@ -585,8 +585,8 @@
       "subject": "scissors",
       "hue": "teal",
       "accent": "sky",
-      "sha256": "2b4503e07d08937165ced54c0be6c975b3b6c3cb02578a7ce9525bdb7333fb35",
-      "bytes": 856
+      "sha256": "a27ddf6b84a2a768c6b019c26423e2a168ee91a43ad83b8fa36309b56bfd7aeb",
+      "bytes": 860
     },
     {
       "id": "gradients:dsh-trim-cot-leakage",
@@ -600,8 +600,8 @@
       "subject": "scissors",
       "hue": "red",
       "accent": "amber",
-      "sha256": "8b306177a89dcd5f8640cc8a87eafd33cfa3e7bf6826ec4cd9bd110de360456c",
-      "bytes": 831
+      "sha256": "5bde2a535b6884aca0e004074d11cb6e937a4d6cb71198574be089cbd3d95ef7",
+      "bytes": 835
     },
     {
       "id": "gradients:dsh-cua-macos-signing",
@@ -614,8 +614,8 @@
       "license": "MIT",
       "subject": "key",
       "hue": "amber",
-      "sha256": "0e2c8835c9ebc2bce021b5eb5c9730b33710465e5227de07d222553c369fd7f7",
-      "bytes": 556
+      "sha256": "57079ff2ed7b20934fbbb5d390bf676d77c6f10c91340dd40658abe98022a67c",
+      "bytes": 560
     },
     {
       "id": "gradients:dsh-pre-push-checks",
@@ -627,7 +627,7 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "git",
-      "sha256": "18c0e36e1d75a7166eee2a6cddea9b1da9302e7368b7700123f5c4e4b744744d",
+      "sha256": "3c2b2d4c3f24a995cedb25e062e5fb7ff03ce22bb9355a36b33b2a0d25176edc",
       "bytes": 1240
     },
     {
@@ -641,8 +641,8 @@
       "license": "MIT",
       "subject": "code",
       "hue": "indigo",
-      "sha256": "82fe598131f050ce729f91b57a5cb7a62594662f5c4c56d57ab73c0a104631ec",
-      "bytes": 589
+      "sha256": "fe97518cef5874919108fcc9a6be08fcaf597a63015b84077ac4e2d1a3f9316e",
+      "bytes": 599
     },
     {
       "id": "gradients:dsh-pr-description",
@@ -654,7 +654,7 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "git",
-      "sha256": "e0cc0aef342e54b890b2ca3d0213707ea0abcffdf951bd64c347e1611622b605",
+      "sha256": "26857e49dba73cdf8b776455ee2b238279d2f86a414eaf16ed273a7a5380becb",
       "bytes": 1240
     },
     {
@@ -667,7 +667,7 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "git",
-      "sha256": "592890743f199c44a2397305d4363c17224137a069e122f684e1e98e73e45ec3",
+      "sha256": "134a5b889d83e92809d93c57fbb3f6647c32327d893d444ae2a12f3c1c50e66c",
       "bytes": 1240
     },
     {
@@ -680,7 +680,7 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "git",
-      "sha256": "25c77c8941c7e77be983ba78d0be62904e1f2546dbe64fa86b70d41595f0782a",
+      "sha256": "e769efe1fa474709f6204edfadb8b9fd96bf3c5905fba5ccb9d3385aa99c99d9",
       "bytes": 1272
     },
     {
@@ -694,7 +694,7 @@
       "license": "MIT",
       "subject": "layout",
       "hue": "indigo",
-      "sha256": "5778fc6b5a50abbc7de3e77f5bcfcabb916bd2a82e1ae6c4748f52ca6ed2fc65",
+      "sha256": "fc422ce8dff4cfc5147eb8e368ab773c8e5c1100eaf05421bcb48e409eba58b9",
       "bytes": 956
     },
     {
@@ -708,8 +708,8 @@
       "license": "MIT",
       "subject": "pen",
       "hue": "purple",
-      "sha256": "dc12ada04865b8713062ffb485e04a32cce5048182d0de488a21f54e966b4af4",
-      "bytes": 750
+      "sha256": "2f87bf8367935508824ba56e00178cd3307c09a63ac0173b698585d83cd24c7c",
+      "bytes": 756
     },
     {
       "id": "gradients:design-taste-frontend",
@@ -723,8 +723,8 @@
       "subject": "pen",
       "hue": "magenta",
       "accent": "amber",
-      "sha256": "bdcf03d8e72e26ca3748602dff86e593f6e3624ac85dbfae308c83dd58a3404f",
-      "bytes": 774
+      "sha256": "f6bb0bb4e611fdc776ccc1b4d7b3f6afa0a5685c93ee9486d6dd2d1e1279d021",
+      "bytes": 780
     },
     {
       "id": "gradients:implementation",
@@ -737,8 +737,8 @@
       "license": "MIT",
       "subject": "code",
       "hue": "blue",
-      "sha256": "6ec2b64680275d410a74c60cfa226a119393bc4f48cee21692a663d2d48b0661",
-      "bytes": 633
+      "sha256": "29c7c128152a741a2910ba00c75207f6aa7b7abd2ba40ea604b0124526888fea",
+      "bytes": 643
     },
     {
       "id": "gradients:code-review",
@@ -751,8 +751,8 @@
       "license": "MIT",
       "subject": "code",
       "hue": "teal",
-      "sha256": "76a6be6038c76b39bd05a65fade84ce59f94938747c6d1beb01caa4c7ca9ae51",
-      "bytes": 580
+      "sha256": "3b586fdcf79159902010f781005d95603fbce97d965738c1dce311f605c02af9",
+      "bytes": 590
     },
     {
       "id": "gradients:verification",
@@ -765,8 +765,8 @@
       "license": "MIT",
       "subject": "shield",
       "hue": "green",
-      "sha256": "83abd4c309f98e95920862d2b18ed20a94572aff9dc4d51d65774e2a656cd368",
-      "bytes": 898
+      "sha256": "6932437a4331f16f23aa9debb9999d877506aaa8037897ad3eaeba8a22459771",
+      "bytes": 900
     },
     {
       "id": "gradients:test-governance",
@@ -779,8 +779,8 @@
       "license": "MIT",
       "subject": "shield",
       "hue": "teal",
-      "sha256": "e2c3cf2a45f5266f49a759df5ea32a3ba95dc904b31d5b4a0dd5a780a246fcbf",
-      "bytes": 865
+      "sha256": "e63703142b542a6a051efcfdd88d2b8f28db09f0473e5995ce0f0676a101b328",
+      "bytes": 867
     },
     {
       "id": "gradients:triad-design-loop",
@@ -793,8 +793,8 @@
       "license": "MIT",
       "subject": "loop",
       "hue": "purple",
-      "sha256": "a36348ddde28ef86b4faa6a375958e9cec9b57dbbd4be59547ac290d1322452c",
-      "bytes": 586
+      "sha256": "1e8a7e6975da92d2d95e4859e79aecfe40b7fcf0b7009ea2c4905103a856e064",
+      "bytes": 596
     },
     {
       "id": "gradients:agent-experience",
@@ -807,8 +807,8 @@
       "license": "MIT",
       "subject": "agent",
       "hue": "violet",
-      "sha256": "13b2ac31d13527473f0f59371d6f5b66c90c8adfd81985a2be6be5bff6991fd4",
-      "bytes": 745
+      "sha256": "69cdd9f218f8075f77f1ceb1388d80e26b28274f61eb81d25a26f1c4509572d0",
+      "bytes": 747
     },
     {
       "id": "gradients:cordis-styling-nitpicking",
@@ -821,8 +821,8 @@
       "license": "MIT",
       "subject": "search",
       "hue": "cyan",
-      "sha256": "282b314c522a346ddab744aa2a8734e6922aa8a1018d7d7f63d8a6b9171bbf31",
-      "bytes": 849
+      "sha256": "94a059bd1260b56e5c3a8c99d388f6565f7e16164fb27c7e3dacaf5cb727191c",
+      "bytes": 859
     },
     {
       "id": "gradients:chroma-key-cutout",
@@ -836,8 +836,8 @@
       "subject": "scissors",
       "hue": "green",
       "accent": "magenta",
-      "sha256": "138b8479b1739cbdafd88d1850bc78c2dd95e13939bb7c2d9d4ab9a8697e995d",
-      "bytes": 862
+      "sha256": "03f1e30348e74ab238ea5625452bb131edd675f6f343dcc8d014b513af56b548",
+      "bytes": 866
     },
     {
       "id": "gradients:session-bridge",
@@ -850,8 +850,8 @@
       "license": "MIT",
       "subject": "link",
       "hue": "sky",
-      "sha256": "fba470f8ac7456043e30ada82ac0bfbc122ecf4122321cdbe3295e05a7437a65",
-      "bytes": 933
+      "sha256": "1b9bd5f3a0222de29c43eb1d13ee3afee0fab4a2636e89ef94a5dc243268cf0b",
+      "bytes": 937
     },
     {
       "id": "gradients:office-monthly-progress-report",
@@ -864,7 +864,7 @@
       "license": "MIT",
       "subject": "doc",
       "hue": "blue",
-      "sha256": "5cd918508fe5b0b2819042fa2ac643d597c46d73f8fda2ba0e839215bee87cb7",
+      "sha256": "460bbcc22db33a117b01af97ab3b50ed22d2ef964e0058ba0392cba6de0a2270",
       "bytes": 927
     },
     {
@@ -878,8 +878,8 @@
       "license": "MIT",
       "subject": "play",
       "hue": "sky",
-      "sha256": "16dbd035791e250269ed319f59f31639f460a341384590fa60233dcf5afbae33",
-      "bytes": 550
+      "sha256": "9c07822f910eb20af3e2be8afd4c3a346054c96ee9c4825d9ffb726ffc2e8167",
+      "bytes": 553
     },
     {
       "id": "gradients:online-exam-automation",
@@ -892,8 +892,8 @@
       "license": "MIT",
       "subject": "shield",
       "hue": "green",
-      "sha256": "3bf151240b4c95ff49983682809bd1cdf8baa87af2abb74d76327cb4d0a84ef7",
-      "bytes": 930
+      "sha256": "c0d9e023bee7cc260e9471451b0f4b5514230d8bd68d3b54ac409d623a2fc53f",
+      "bytes": 932
     },
     {
       "id": "gradients:record-browser-gif",
@@ -907,7 +907,7 @@
       "subject": "film",
       "hue": "rose",
       "accent": "amber",
-      "sha256": "9d363845a9d4bf3c5fcaab4052d6a69ff5967fcb154bec41ceeadb50aa05ae85",
+      "sha256": "f5ab3ec3fa399455d10b19ee805b55f3e174596945fbb1590bc465ee239cd305",
       "bytes": 631
     },
     {
@@ -922,8 +922,8 @@
       "subject": "diff",
       "hue": "indigo",
       "accent": "teal",
-      "sha256": "057150fc3766d5856d4bbf5f5f2aaafa0bfb8c5988fc0447476f1a2319e2ba7e",
-      "bytes": 1008
+      "sha256": "d419c59914a27c7edbbb4ead9278607afbd21b6c579d11db48c4f766d16ab6a2",
+      "bytes": 1012
     },
     {
       "id": "gradients:fanout-timeboxed-closeout",
@@ -936,8 +936,8 @@
       "license": "MIT",
       "subject": "clock",
       "hue": "amber",
-      "sha256": "5f4be4164265f28155423c43723d9abe27d9bc268fcdffc14191e7280c906881",
-      "bytes": 583
+      "sha256": "bc001158318196c35f0b2a16e31d622c177e17dd3b3ade193ae8da199faa35b0",
+      "bytes": 587
     },
     {
       "id": "gradients:guardian-send-verify",
@@ -950,8 +950,8 @@
       "license": "MIT",
       "subject": "shield",
       "hue": "pink",
-      "sha256": "8a623698feded24a2c3a69d574ff3d31a5b82742759c81a9f84eee5257796676",
-      "bytes": 881
+      "sha256": "0e17ac14b94017b3c6128ce5a8099425dd85155f7e5148a9884ea740802f4e77",
+      "bytes": 883
     },
     {
       "id": "gradients:parallel-dev-subagents-lead-deploys",
@@ -965,7 +965,7 @@
       "subject": "parallel",
       "hue": "indigo",
       "accent": "purple",
-      "sha256": "b1127404e0ee0cf714f4c9a01f85561b79154dce424ef091ce0c3b943972191e",
+      "sha256": "5a211e491eee148c8455a77ca399184acb2f529afba6d6959186f8d559aed32d",
       "bytes": 960
     },
     {
@@ -980,8 +980,8 @@
       "subject": "signal",
       "hue": "teal",
       "accent": "amber",
-      "sha256": "3db1634e53a4dbb6cf8fe5a339f67fbb6aa20212793a8adc72c340a5f0ad3e26",
-      "bytes": 964
+      "sha256": "a373433905f43492c5d914a3722438a1567e35398c4f423b30604c77855e57b7",
+      "bytes": 975
     },
     {
       "id": "gradients:restart-recovery-check-concurrency",
@@ -994,8 +994,8 @@
       "license": "MIT",
       "subject": "loop",
       "hue": "cyan",
-      "sha256": "e8adcbddc2ab1019ed020c0c498b731d7f9c9971db2f226c73d3747ce2d2ee56",
-      "bytes": 634
+      "sha256": "4f8b5ca3fe2752c424e0f6eba0bf8d1f6a4b75052819f552e333d7c55956a515",
+      "bytes": 644
     },
     {
       "id": "gradients:officecli",
@@ -1007,8 +1007,8 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "office",
-      "sha256": "326fd63d3529cf1524d703bd215bae45bbe5d2c1a14a9fc8d25d83ae1b5cda7f",
-      "bytes": 1290
+      "sha256": "da962a3909366ad378750892b59bc9816386a54446e28f07e65869c4dc3aac9d",
+      "bytes": 1296
     },
     {
       "id": "gradients:officecli-xlsx",
@@ -1021,8 +1021,8 @@
       "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/officecli/skills/excel/icon.svg",
       "license": "MIT",
       "reuse": "excel",
-      "sha256": "f67296ec4a3a284d82855bda82ea21c379b7fd698ccca60ecad73364b07a7bc0",
-      "bytes": 2085
+      "sha256": "d57cc2e7c955bcc4c66dd50fa47b9a9763711195d77a5de6d9d03b552977e2f6",
+      "bytes": 2097
     },
     {
       "id": "gradients:wsl-disk-reclaim",
@@ -1035,8 +1035,8 @@
       "license": "MIT",
       "subject": "disk",
       "hue": "sky",
-      "sha256": "3aa0956ea8ecbf1d41a8f40d96395be4dbef8ded881523c653ac1db9860cf954",
-      "bytes": 788
+      "sha256": "f063a498bd901af0ea4a0d13a8569ba51c3837fb7ecd4bdc625bdf8276c24c82",
+      "bytes": 793
     },
     {
       "id": "gradients:data-dashboard",
@@ -1050,7 +1050,7 @@
       "subject": "dashboard",
       "hue": "indigo",
       "accent": "amber",
-      "sha256": "0564cd0a3c22a17ef28b3e6d4dd94f88f5cffcf7c60abd7cb3557046ff521444",
+      "sha256": "7385cb2412b3faf1dc30c96d3ad0e04c5d6ce4d922db055cd0e330aee23b125f",
       "bytes": 996
     },
     {
@@ -1063,8 +1063,8 @@
       "source": "original-gradient",
       "license": "MIT",
       "subject": "bars",
-      "sha256": "d856b880b143d36aa188bf1520d78af7340d33aea41e1fbe29f02570ae222aa2",
-      "bytes": 1309
+      "sha256": "e8c759dc0292487a89692ecef5037eda77f7e8789c387efa6a40486d36e7e8a4",
+      "bytes": 1311
     },
     {
       "id": "gradients:design-md-spec",
@@ -1078,8 +1078,8 @@
       "subject": "pen",
       "hue": "purple",
       "accent": "sky",
-      "sha256": "e448711cf433b30cee6ca4166b1cb52c12d2df1b2bc721d1ac6aed2433190d2d",
-      "bytes": 746
+      "sha256": "46f4ea7ac5c678022d5998d3f11760f2dc2a442a7df351a6b0edae3539e5ba91",
+      "bytes": 752
     },
     {
       "id": "gradients:extract-design-md",
@@ -1092,8 +1092,8 @@
       "license": "MIT",
       "subject": "search",
       "hue": "magenta",
-      "sha256": "fc05d4b40fbaaab39e678dba02a64e53e6ba51e987ca8ac1f18ebea52af3cbfe",
-      "bytes": 809
+      "sha256": "7d7a452539d12c9dc18e540da8745d8b2668d72f928588b8b85c94b8f808edbe",
+      "bytes": 819
     },
     {
       "id": "gradients:modern-web-guidance",
@@ -1107,7 +1107,7 @@
       "subject": "frontend",
       "hue": "cyan",
       "accent": "blue",
-      "sha256": "a8c6791fb2d8e01119dd5a63cc0d2f87d04547f816a77bcb0693d380d40314f3",
+      "sha256": "1190c09c8576c181b05047b9e2541dc467e6e7cd4eca71a8aa95bb2332c50c2c",
       "bytes": 975
     },
     {
@@ -1121,8 +1121,8 @@
       "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/knowledge-base/icon.svg",
       "license": "MIT",
       "reuse": "book",
-      "sha256": "8462ab8fb0c6265c795b382294bac96cae46d4a2e3dcfb3524edb60ffc01b5ab",
-      "bytes": 2437
+      "sha256": "39a1063e9fee51b2f675ba078228a394174f90861ebd6ebae4c89c11fc25aba0",
+      "bytes": 2442
     },
     {
       "id": "gradients:word",
@@ -1135,8 +1135,8 @@
       "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/officecli/skills/word/icon.svg",
       "license": "MIT",
       "reuse": "word",
-      "sha256": "3a8b2afc176e38e2f882156dcb25d3c99172cd107900eef7e7e8650e5adb0199",
-      "bytes": 1674
+      "sha256": "0049f9e48f862af91b63e369fa5f8426927a9b47bf5dcbd93ba1f33baadc69e5",
+      "bytes": 1686
     },
     {
       "id": "gradients:pptx",
@@ -1149,8 +1149,8 @@
       "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/officecli/skills/pptx/icon.svg",
       "license": "MIT",
       "reuse": "pptx",
-      "sha256": "9194b9e8df9edf023ce06f278989dba224a9d11df7ff5fcc4a2bfc53bc87d884",
-      "bytes": 2055
+      "sha256": "d12b0250258ddcb547d0ed34d2a59c4f4e8702495b70f476ef8602d88c334c93",
+      "bytes": 2067
     },
     {
       "id": "gradients:memory",
@@ -1163,8 +1163,8 @@
       "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/downstream/packages/plugins/knowledge-base/skills/memory/icon.svg",
       "license": "MIT",
       "reuse": "memory",
-      "sha256": "c28c983f2e4db9f1b7a1134ab2e387de4950220e231100a82031ceeedbec1a80",
-      "bytes": 1406
+      "sha256": "1c5a719f70ea8be6ccaa932c309f24e25011cda68be83dcaad1113e9d06a6603",
+      "bytes": 1416
     },
     {
       "id": "gradients:skill-authoring",
@@ -1177,8 +1177,8 @@
       "url": "https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/plus/ui-skill-center/skills/skill-authoring/icon.svg",
       "license": "MIT",
       "reuse": "skill-authoring",
-      "sha256": "1c42912bf2b213c2228c9b13c653cb9afcd078fab4a9102d12b247d4677a7791",
-      "bytes": 1482
+      "sha256": "ab45c58fb1c4ddb132386ae65ff3d43506b7eb5d91f239c63cf2b75e96e2a3f6",
+      "bytes": 1484
     }
   ]
 }

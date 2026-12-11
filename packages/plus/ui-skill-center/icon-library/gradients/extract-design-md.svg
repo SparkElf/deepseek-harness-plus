@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="5.5 5.5 25.25 25.25" fill="none">
   <defs><linearGradient id="extractdesignmd-glass" x1="9" y1="9" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient><linearGradient id="extractdesignmd-ring" x1="7" y1="7" x2="23" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F06AD8"/><stop offset="100%" stop-color="#C2299E"/></linearGradient></defs>
   <circle cx="15" cy="15" r="8" fill="url(#extractdesignmd-glass)" fill-opacity="0.35"/><circle cx="15" cy="15" r="8" stroke="url(#extractdesignmd-ring)" stroke-width="3" fill="none"/><path d="M21 21l8 8" stroke="url(#extractdesignmd-ring)" stroke-width="3.4" stroke-linecap="round"/>
 </svg>
