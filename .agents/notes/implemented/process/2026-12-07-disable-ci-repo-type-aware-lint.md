@@ -12,7 +12,7 @@ English | [中文](2026-12-07-disable-ci-repo-type-aware-lint.zh.md)
 
 **Disable whole-repo type-aware lint in CI by default while keeping the strict non-CI local ban.** [run-oxlint.ts](../../../../scripts/run-oxlint.ts) exports `ALLOW_TYPE_AWARE_LINT_ENV` (`DSH_ALLOW_TYPE_AWARE_LINT`), continues to refuse every non-CI invocation regardless of environment overrides, and now also exits 2 in `CI=true` unless `DSH_ALLOW_TYPE_AWARE_LINT=1` or the explicit `--config` points to `.oxlintrc.staged.json` or an isolated `.oxlintrc.contract-*.json` probe config.
 
-**Omit the whole-repo lint step from default CI gates.** In [run-gates.ts](../../../../scripts/run-gates.ts), `ci-lint-contracts-ready` prepares `host-contracts` and runs `lint` only when `DSH_ALLOW_TYPE_AWARE_LINT=1`, and `ciPrimaryGates()` includes the `lint` gate and its dependency in `ciBuildGate` only when `DSH_ALLOW_TYPE_AWARE_LINT=1` (default CI primary runs require `typecheck` and `doc-typecheck` without waiting on whole-repo lint). Obsolete `DSH_OXLINT_THREADS` settings are removed from [ci-master.yml](../../../../.github/workflows/ci-master.yml) and [ci.yml](../../../../.github/workflows/ci.yml).
+**Omit the whole-repo lint step from default CI gates.** In [run-gates.ts](../../../../scripts/run-gates.ts), `ci-lint-contracts-ready` prepares `host-contracts` and runs `lint` only when `DSH_ALLOW_TYPE_AWARE_LINT=1`, and `ciPrimaryGates()` includes the `lint` gate and its dependency in `ciBuildGate` only when `DSH_ALLOW_TYPE_AWARE_LINT=1` (default CI primary runs require `typecheck` and `doc-typecheck` without waiting on whole-repo lint).
 
 ## Alternatives considered
 

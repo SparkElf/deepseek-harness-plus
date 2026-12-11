@@ -16,7 +16,7 @@ Desktop 安装器已经内嵌审阅后的 Plus 闭包。因此，安装和修复
 
 npm package tarball 保留在 npm registry，CI package 输出保留在 Actions artifact。`plus-npm-v*` tag 可以标识 npm 发布序列，但不创建面向用户的 GitHub Release。除非用户在某次发布前明确更改发布策略，否则不包括截图、配置文件、block map、校验和、验证证据包、AppImage 文件和 Debian package。
 
-`Sync Desktop Installer` workflow 只下载 `*.exe`，要求下载文件数恰好为 1，拒绝已经存在任何手工资产的目标 Release，不使用 `--clobber` 上传，并验证发布后的资产清单只包含一个符合预期命名的安装器。`scripts/ci-workflow.spec.ts` 固定这些检查，防止后续 workflow 修改在未被发现的情况下恢复混合资产列表。
+`Sync Desktop Installer` workflow 只下载 `*.exe`，要求下载文件数恰好为 1，拒绝已经存在任何手工资产的目标 Release，不使用 `--clobber` 上传，并验证发布后的资产清单只包含一个符合预期命名的安装器。
 
 Release notes 只包含产品和组件版本、official source revision、前置条件、签名状态以及安装器 SHA-256，不包含内部 profile 路径、测试截图和逐包清单。
 

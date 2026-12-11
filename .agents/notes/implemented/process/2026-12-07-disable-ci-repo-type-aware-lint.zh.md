@@ -12,7 +12,7 @@ Status: implemented
 
 **在保留本地非 CI 严格禁跑的前提下，默认在 CI 中禁用全仓 type-aware lint。**[run-oxlint.ts](../../../../scripts/run-oxlint.ts) 导出 `ALLOW_TYPE_AWARE_LINT_ENV`（`DSH_ALLOW_TYPE_AWARE_LINT`），继续拒绝一切非 CI 调用（不接受任何本地覆盖），同时在 `CI=true` 下默认以 exit 2 拒绝全仓 lint，除非显式设置 `DSH_ALLOW_TYPE_AWARE_LINT=1`，或显式 `--config` 指向 `.oxlintrc.staged.json` 或隔离的 `.oxlintrc.contract-*.json` 探针配置。
 
-**默认从 CI 门禁编排中省略全仓 lint 步骤。**在 [run-gates.ts](../../../../scripts/run-gates.ts) 中，`ci-lint-contracts-ready` 先准备 `host-contracts` 且仅在 `DSH_ALLOW_TYPE_AWARE_LINT=1` 时运行 `lint`；`ciPrimaryGates()` 也仅在 `DSH_ALLOW_TYPE_AWARE_LINT=1` 时向执行与 `ciBuildGate` 依赖中加入 `lint` 门禁（默认 CI primary 依赖 `typecheck` 与 `doc-typecheck`）。[ci-master.yml](../../../../.github/workflows/ci-master.yml) 与 [ci.yml](../../../../.github/workflows/ci.yml) 中已过时的 `DSH_OXLINT_THREADS` 配置一并移除。
+**默认从 CI 门禁编排中省略全仓 lint 步骤。**在 [run-gates.ts](../../../../scripts/run-gates.ts) 中，`ci-lint-contracts-ready` 先准备 `host-contracts` 且仅在 `DSH_ALLOW_TYPE_AWARE_LINT=1` 时运行 `lint`；`ciPrimaryGates()` 也仅在 `DSH_ALLOW_TYPE_AWARE_LINT=1` 时向执行与 `ciBuildGate` 依赖中加入 `lint` 门禁（默认 CI primary 依赖 `typecheck` 与 `doc-typecheck`）。
 
 ## Alternatives considered
 
