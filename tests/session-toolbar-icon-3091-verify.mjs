@@ -4,10 +4,11 @@
 // created by a real model round, then the toolbar pair, both header surfaces,
 // and the sidebar badge corner asserted against the avatar rect. The header
 // utilities seat is session-scoped and hides its chrome while the session is
-// blank, so the model round precedes the toolbar assertions. The composer is a
-// Lexical contenteditable, so the prompt lands through keyboard.insertText and
-// completion is the active schedule mark on the session's sidebar row, never a
-// text sentinel the prompt itself echoes. Frames double as the PR GIF storyboard.
+// blank, so the model round precedes the toolbar assertions. The session used
+// is the proactive resident (bot avatar + boot-seeded schedules); the composer
+// is a Lexical contenteditable, so the prompt lands through keyboard.insertText
+// and completion is the active schedule mark on this run's selected row, never
+// a text sentinel the prompt itself echoes. Frames double as the PR GIF storyboard.
 import { acknowledgeOverlays, cleanupBackdrop } from '../scripts/deploy/verify-kit/ego-page.mjs'
 const { test } = globalThis.__VERIFY_KIT__
 
@@ -60,12 +61,16 @@ async function badgeGeometry(page, rowKey) {
       const avatar = row.querySelector('[data-slot="sidebar.session.row.avatar"] [data-slot-item]:not(:empty)')
       const mark = row.querySelector('[data-session-schedule-mark]')
       if (avatar === null || mark === null) continue
-      const wrapper = mark.parentElement
-      const a = avatar.getBoundingClientRect(); const m = mark.getBoundingClientRect(); const w = wrapper.getBoundingClientRect()
+      const wrapper = mark.closest('[class*="rowLeading"]') ?? mark.parentElement
+      // The seat Anchor is display:contents; the rendered avatar box is its
+      // first element child, equal to the 20px leading cell when populated.
+      const a = (avatar.firstElementChild ?? wrapper.parentElement).getBoundingClientRect()
+      const m = mark.getBoundingClientRect(); const w = wrapper.getBoundingClientRect()
       const title = row.querySelector('[data-slot="sidebar.session.row.leading"]')?.parentElement?.nextElementSibling?.getBoundingClientRect()
       return {
         found: true,
         rowKey: row.getAttribute('data-row-key'),
+        count: Number((mark.textContent || '').match(/\d+/u)?.[0] ?? 0),
         avatar: { l: a.left, t: a.top, r: a.right, b: a.bottom },
         mark: { l: m.left, t: m.top, r: m.right, b: m.bottom },
         wrapper: { l: w.left, t: w.top, r: w.right, b: w.bottom },
@@ -76,15 +81,61 @@ async function badgeGeometry(page, rowKey) {
   }, rowKey)
 }
 
-test('real schedule_create round, distinct toolbar icons, and the avatar badge corner', async ({ page, flows, shot }) => {
+test('real schedule_create round, distinct toolbar icons, and the avatar badge corner', async ({ page, shot }) => {
   await clearOverlays(page)
   await waitReady(page)
-  // Open the built-in bot session through the shared kit flow so the row owns
-  // an avatar and the conversation (and its composer) is active.
-  await flows.navAgents(page)
-  await flows.openSuperAssistant(page)
-  await page.waitForTimeout(1500)
-  console.log('BOT-SESSION: opened via kit openSuperAssistant flow')
+  // Open a new session on the built-in bot preset so the row owns an avatar.
+  // The picker surface is a dialog/listbox, not role=menu; keep it open while
+  // the bot preset catalog arrives and only click the chip when it is closed.
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button[aria-label]')].find(b => ['新建会话', 'New session'].includes(b.getAttribute('aria-label')))
+    button?.click()
+  })
+  await page.waitForTimeout(1200)
+  let bot = { ok: false }
+  for (let i = 0; i < 60; i++) {
+    // Onboarding dialogs can appear after the new-session click and masquerade
+    // as the picker surface; dismiss them before addressing the preset chip.
+    await acknowledgeOverlays(page, { rounds: 1 })
+    bot = await page.evaluate(() => {
+      const option = [...document.querySelectorAll('[role="menuitem"], [role="option"], [role="dialog"] button, [role="listbox"] button, [role="menu"] button')]
+        .find(el => (el.textContent || '').trim().startsWith('超级助手') && !(el.textContent || '').includes('后台'))
+      if (option !== undefined) {
+        option.click()
+        return { ok: true, label: (option.textContent || '').trim().slice(0, 60), role: option.getAttribute('role') }
+      }
+      const surfaces = [...document.querySelectorAll('[role="menu"], [role="dialog"], [role="listbox"]')]
+      const pickerOpen = surfaces.some(s => /标准模式|Standard mode|内置|Built-in/u.test(s.textContent || ''))
+      if (!pickerOpen) {
+        const chip = [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === '标准模式' || (b.textContent || '').trim() === 'Standard mode')
+        chip?.click()
+      }
+      return { ok: false, pickerOpen }
+    })
+    if (bot.ok) break
+    await page.waitForTimeout(1000)
+  }
+  if (!bot.ok) {
+    const diag = await page.evaluate(() => ({
+      slotErrors: [...document.querySelectorAll('[data-slot-error]')].map(e => e.getAttribute('data-slot-error')),
+      pickerTexts: [...document.querySelectorAll('[role="menuitem"], [role="option"], [role="dialog"] button, [role="listbox"] button')]
+        .map(e => (e.textContent || '').trim().slice(0, 40)).slice(0, 40),
+    }))
+    throw new Error(`built-in bot preset option not found in the picker: ${JSON.stringify(diag)}`)
+  }
+  await page.waitForTimeout(900)
+  console.log('BOT-PRESET:', JSON.stringify(bot))
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(700)
+  // Preset selection creates the session row but leaves the workspace trigger
+  // active; open the row so the composer binds its Lexical editor.
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('[data-row-key^="session:"]')]
+      .find(r => (r.textContent || '').includes('超级助手') && !(r.textContent || '').includes('后台'))
+    row?.click()
+  })
+  await page.waitForTimeout(1200)
+  console.log('BOT-SESSION: opened bot-preset session row')
   // Scope every completion and geometry assertion to this run's session: the
   // web profile's proactive resident row also carries an avatar and a mark.
   const selectedKey = await page.evaluate(() =>
@@ -115,13 +166,28 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
     }))
     throw new Error(`composer contenteditable not found: ${JSON.stringify(diag)}`)
   }
+  // The resident row already carries boot-seeded schedules; completion is the
+  // mark count growing past its pre-send value, not mere mark presence.
+  const before = await badgeGeometry(page, selectedKey)
+  const initialCount = before.found ? before.count : 0
   await page.keyboard.insertText('请用 schedule_create 工具为当前会话创建一个定时任务：标题「图标验收提醒」，每天 09:00（Asia/Shanghai）投递一句「早上好，这是图标验收提醒」。不要做其他事。完成后只回复：已创建。')
   await page.waitForTimeout(500)
-  await page.evaluate(() => {
-    const send = [...document.querySelectorAll('button[aria-label]')].find(b => (b.getAttribute('aria-label') || '') === '发送消息' || (b.getAttribute('aria-label') || '') === 'Send message')
-    if (send === undefined) throw new Error('send button not found')
-    send.click()
-  })
+  let sendClicked = false
+  for (let i = 0; i < 10; i++) {
+    sendClicked = await page.evaluate(() => {
+      const send = [...document.querySelectorAll('button[aria-label]')].find(b => (b.getAttribute('aria-label') || '') === '发送消息' || (b.getAttribute('aria-label') || '') === 'Send message')
+      if (send === undefined) return false
+      send.click()
+      return true
+    })
+    if (sendClicked) break
+    await page.waitForTimeout(800)
+  }
+  if (!sendClicked) {
+    // The composer keymap sends on Enter; use it when the button face is absent.
+    await page.evaluate(() => { document.querySelector('[contenteditable="true"]')?.focus() })
+    await page.keyboard.press('Enter')
+  }
   let sent = false
   for (let i = 0; i < 20; i++) {
     sent = await page.evaluate(() =>
@@ -129,16 +195,23 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
     if (sent) break
     await page.waitForTimeout(800)
   }
-  if (!sent) throw new Error('prompt never reached the conversation as a user message')
+  if (!sent) {
+    const diag = await page.evaluate(() => ({
+      active: document.activeElement?.tagName + ':' + (document.activeElement?.getAttribute('contenteditable') ?? ''),
+      draft: (document.querySelector('[contenteditable="true"]')?.textContent ?? '').slice(0, 60),
+      buttons: [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')).slice(0, 25),
+    }))
+    throw new Error(`prompt never reached the conversation as a user message: ${JSON.stringify(diag)}`)
+  }
   // Completion is the active schedule mark on this session's sidebar row: the
   // model round's schedule_create committed and the catalog projected it.
   let geom = { found: false }
   for (let i = 0; i < 50; i++) {
     geom = await badgeGeometry(page, selectedKey)
-    if (geom.found) break
+    if (geom.found && geom.count > initialCount) break
     await page.waitForTimeout(1500)
   }
-  if (!geom.found) {
+  if (!geom.found || geom.count <= initialCount) {
     const diag = await page.evaluate(() => ({
       rows: [...document.querySelectorAll('[data-row-key^="session:"]')].map(r => ({
         key: r.getAttribute('data-row-key'),
@@ -167,18 +240,10 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
   console.log('TOOLBAR-PAIR:', JSON.stringify({ labels: buttons.labels, historyHasClockSeam: buttons.historyHasClockSeam, scheduleHasClockSeam: buttons.scheduleHasClockSeam }))
   await shot.set({ dir: FRAMES, name: '00-toolbar-pair', viewports: ['desktop'], fullPage: false })
   // Hover each button so the storyboard shows the two distinct controls.
-  await page.evaluate((rect) => {
-    const el = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
-    el?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
-    el?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-  }, buttons.historyRect)
+  await page.hover('[data-slot="conversation.session.header.utilities"] button[aria-label="消息记录"], [data-slot="conversation.session.header.utilities"] button[aria-label="Message history"]')
   await page.waitForTimeout(500)
   await shot.set({ dir: FRAMES, name: '01-hover-history', viewports: ['desktop'], fullPage: false })
-  await page.evaluate((rect) => {
-    const el = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
-    el?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
-    el?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-  }, buttons.scheduleRect)
+  await page.hover('[data-slot="conversation.session.header.utilities"] button[aria-label*="自动化任务"], [data-slot="conversation.session.header.utilities"] button[aria-label*="automation task"]')
   await page.waitForTimeout(500)
   await shot.set({ dir: FRAMES, name: '02-hover-schedule', viewports: ['desktop'], fullPage: false })
   // Click history: the search modal opens with its locale title.
@@ -212,7 +277,26 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
   const cornerRight = geom.wrapper.r - geom.avatar.r
   const cornerBottom = geom.wrapper.b - geom.avatar.b
   if (Math.abs(cornerRight - 2) > 0.75 || Math.abs(cornerBottom - 1) > 0.75) {
-    throw new Error(`badge wrapper not at the status-badge corner: right=${String(cornerRight)} bottom=${String(cornerBottom)}`)
+    const diag = await page.evaluate((key) => {
+      const row = document.querySelector(`[data-row-key="${key}"]`)
+      const mark = row?.querySelector('[data-session-schedule-mark]')
+      const wrapper = mark?.closest('[class*="rowLeading"]') ?? mark?.parentElement
+      const avatar = row?.querySelector('[data-slot="sidebar.session.row.avatar"] [data-slot-item]:not(:empty)')
+      const cs = wrapper === undefined || wrapper === null ? null : getComputedStyle(wrapper)
+      return {
+        wrapperClass: wrapper?.className,
+        position: cs?.position,
+        width: cs?.width,
+        right: cs?.right,
+        avatarRect: (({ x, y, width, height }) => ({ x, y, width, height }))(avatar?.getBoundingClientRect() ?? {}),
+        wrapperRect: (({ x, y, width, height }) => ({ x, y, width, height }))(wrapper?.getBoundingClientRect() ?? {}),
+        markRect: (({ x, y, width, height }) => ({ x, y, width, height }))(mark?.getBoundingClientRect() ?? {}),
+        cellRect: (({ x, y, width, height }) => ({ x, y, width, height }))(wrapper?.parentElement?.getBoundingClientRect() ?? {}),
+        offsetParentClass: wrapper?.offsetParent?.className?.slice(0, 60),
+        avatarDisplay: avatar === null || avatar === undefined ? null : getComputedStyle(avatar).display,
+      }
+    }, selectedKey)
+    throw new Error(`badge wrapper not at the status-badge corner: right=${String(cornerRight)} bottom=${String(cornerBottom)} diag=${JSON.stringify(diag)}`)
   }
   if (geom.mark.l < geom.avatar.r - 8) throw new Error('schedule mark still inline between avatar and title')
   if (geom.titleLeft !== null && geom.titleLeft <= geom.avatar.r) throw new Error('title does not follow the leading cell')
