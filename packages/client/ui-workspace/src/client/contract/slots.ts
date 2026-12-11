@@ -175,6 +175,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * a status dot and is mounted only by a row whose primary state is idle.
      * An archived row keeps that cell blank — neither its status dot nor this
      * seat renders there, and its live status appears on the hover card only.
+     * On a row whose avatar seat rendered content, the row renders this seat in
+     * the same bottom-right badge corner over the avatar as the live-status
+     * badge, sharing its offsets and backing; without an avatar the seat stays
+     * centered in the 16px cell.
      */
     'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowScheduleOwnerProps }
     /**

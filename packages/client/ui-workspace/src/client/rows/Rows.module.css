@@ -176,6 +176,47 @@
   box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
 }
 
+/* Leading-seat wrapper: centered in the legacy 16px cell by default. */
+.rowLeading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* On avatar rows the leading decoration joins the status badge's bottom-right
+   corner over the avatar: the same offsets, sidebar-fill backing, and 1px inner
+   padding rule (7px ring in a 9px box; 8px glyph in a 10px box), so an idle
+   schedule clock reads as an avatar badge instead of an inline glyph between
+   avatar and title. Occupant content is sized through the renderer's stable
+   seat seam (data-slot / data-slot-item), never an occupant class name. */
+/* css-selector-gate: avatar presence is observable only through the renderer's
+   populated-seat seam after render; the row keys the leading badge corner off
+   it exactly as the baselined .rowStatus rules above do. */
+.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowLeading {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dsw-specific-sidebar-fill);
+  box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
+}
+
+/* css-selector-gate: same populated-avatar seam as the badge corner above; the
+   occupant root box is sized through the renderer seam, never a class name. */
+.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowLeading [data-slot='sidebar.session.row.leading'] [data-slot-item] > * {
+  width: 8px;
+  height: 8px;
+}
+
+/* css-selector-gate: same populated-avatar seam; the occupant glyph scales to
+   the badge box the row owns. */
+.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowLeading svg {
+  width: 8px;
+  height: 8px;
+}
+
 /* Ongoing activity on an avatar row keeps the shared bottom-right badge and
    spins a small ring inside it rather than wrapping the whole avatar: the ring
    is 7px (35% of the 20px avatar) so the avatar mark stays clear, on the same

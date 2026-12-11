@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-session-schedule-badge-corner-and-history-icon.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-session-schedule-badge-corner-and-history-icon.md
+/agent-note-session-schedule-badge-corner-and-message-history-icon:
+  en: 5c19431e4876f345
+  zh: b828d3beff11f801
+/agent-note-session-schedule-badge-corner-and-message-history-icon/problem:
+  en: 09fca0fd8b33a038
+  zh: 8019c2a24ebc0465
+/agent-note-session-schedule-badge-corner-and-message-history-icon/decision:
+  en: 679e3579a9f06f48
+  zh: 4c59e36b559bbccc
+/agent-note-session-schedule-badge-corner-and-message-history-icon/alternatives-considered:
+  en: 39cd5de8b88fc6e9
+  zh: b71395ba1d9fbd64
+/agent-note-session-schedule-badge-corner-and-message-history-icon/testing:
+  en: 34eba5c405588bc2
+  zh: 9c7e07edae4a5df3
+/agent-note-session-schedule-badge-corner-and-message-history-icon/consequences:
+  en: 984c4a2e2c62bba9
+  zh: 2ffa88d88afe7c8e

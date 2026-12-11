@@ -1,6 +1,8 @@
 /**
  * Sidebar Session-row clock mark: one Session's active scheduled-task
- * indicator, seated in the row's leading 16px cell before the title.
+ * indicator, seated in the row's leading seat: centered in the 16px cell
+ * before the title on rows without an avatar, and rendered by the row as the
+ * avatar's bottom-right badge on rows with one.
  *
  * The row offers that cell to this seat only while its own primary state is
  * idle, so an approval request, a new message, or live activity keeps the
