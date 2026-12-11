@@ -10,7 +10,7 @@ Python SDK release-shaped authoring smoke 无法观测技能 discovery 为何不
 
 ## 决策
 
-headless runner（`@deepseek-ai/dsh-headless`，SDK/headless 面）在 `apply` 注册 warn 级 stderr exporter：`levels.default = WARN(1)` 准入 warn/error、丢弃 info/debug，export 把 `dsh: <格式化 args>` 写入 `internals.stderr`。Python SDK stderr tail 与 authoring smoke `runtime_diagnostics()` 遂把 discovery 警告带入 CI job log。该 exporter 仅限 headless runner；web/desktop 产品 profile 保留其故意静默设计，不挂 console exporter。
+SDK stdio profile（`@deepseek-ai/dsh-sdk-app`，Python SDK 运行态所选的 `sdk` profile）与 headless runner（`@deepseek-ai/dsh-headless`，CLI headless 面）各在 `apply` 注册 warn 级 stderr exporter：`levels.default = WARN(1)` 准入 warn/error、丢弃 info/debug，export 把 `dsh: <格式化 args>` 写入 stderr（headless 用 `internals.stderr`，sdk-app 用 `process.stderr`）。Python SDK stderr tail 与 authoring smoke `runtime_diagnostics()` 遂把 discovery 警告带入 CI job log。exporter 仅限 SDK/headless 面；web/desktop 产品 profile 保留其故意静默设计，不挂 console exporter。
 
 ## 备选方案
 
@@ -22,7 +22,7 @@ SDK/headless 运行态警告在 stderr 与 smoke 输出可观测，补全保留 
 
 ## 验证
 
-`packages/bundle/headless/tests/headless.spec.ts` 聚焦测试：turn 期运行态 warn surfaced 到 stderr（`surfaces runtime warnings to stderr for SDK-face observability`）；无 headless runner 的 context 保持 stderr 空（`keeps product faces silent: no stderr exporter without the headless runner`，负对照）。两者 passed；headless 包 `tsrs` typecheck passed。hosted release-shaped matrix 复跑携带精确 `discoverRoot` error 供后续 SEA-aware 文件系统修。
+聚焦测试：`packages/bundle/sdk-app/tests/startup.spec.ts`（`surfaces runtime warnings to stderr for SDK-face observability`，smoke 所用 SDK 运行态 profile）与 `packages/bundle/headless/tests/headless.spec.ts`（`surfaces runtime warnings to stderr for SDK-face observability` 及负对照 `keeps product faces silent: no stderr exporter without the headless runner`）。全部 passed；sdk-app 与 headless 包 `tsrs` typecheck passed。hosted release-shaped matrix 复跑携带精确 `discoverRoot` error 供后续 SEA-aware 文件系统修。
 
 ## 关联
 

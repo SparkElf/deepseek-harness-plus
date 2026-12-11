@@ -10,7 +10,7 @@ The Python SDK release-shaped authoring smoke could not observe why skill discov
 
 ## Decision
 
-The headless runner (`@deepseek-ai/dsh-headless`, the SDK/headless face) registers a warn-level stderr exporter in `apply`: `levels.default = WARN(1)` admits warn/error and drops info/debug, and the export writes `dsh: <formatted args>` to `internals.stderr`. The Python SDK stderr tail and the authoring smoke `runtime_diagnostics()` then carry the discovery warning into the CI job log. The exporter is scoped to the headless runner only; web/desktop product profiles keep their intentional silent design and mount no console exporter.
+The SDK stdio profile (`@deepseek-ai/dsh-sdk-app`, the `sdk` profile the Python SDK runtime selects) and the headless runner (`@deepseek-ai/dsh-headless`, the CLI headless face) each register a warn-level stderr exporter in `apply`: `levels.default = WARN(1)` admits warn/error and drops info/debug, and the export writes `dsh: <formatted args>` to stderr (`internals.stderr` for headless, `process.stderr` for sdk-app). The Python SDK stderr tail and the authoring smoke `runtime_diagnostics()` then carry the discovery warning into the CI job log. The exporters are scoped to the SDK/headless faces only; web/desktop product profiles keep their intentional silent design and mount no console exporter.
 
 ## Alternatives considered
 
@@ -22,7 +22,7 @@ SDK/headless runtime warnings become observable in stderr and the smoke output, 
 
 ## Verification
 
-Focused tests in `packages/bundle/headless/tests/headless.spec.ts`: a runtime warn during a turn surfaces to stderr (`surfaces runtime warnings to stderr for SDK-face observability`), and a context without the headless runner keeps stderr empty (`keeps product faces silent: no stderr exporter without the headless runner`, the negative control). Both passed; headless package `tsrs` typecheck passed. The hosted release-shaped matrix re-run carries the precise `discoverRoot` error for the follow-up SEA-aware filesystem fix.
+Focused tests: `packages/bundle/sdk-app/tests/startup.spec.ts` (`surfaces runtime warnings to stderr for SDK-face observability`, the SDK runtime profile the smoke uses) and `packages/bundle/headless/tests/headless.spec.ts` (`surfaces runtime warnings to stderr for SDK-face observability` plus the negative control `keeps product faces silent: no stderr exporter without the headless runner`). All passed; sdk-app and headless package `tsrs` typechecks passed. The hosted release-shaped matrix re-run carries the precise `discoverRoot` error for the follow-up SEA-aware filesystem fix.
 
 ## Related
 
