@@ -61,6 +61,10 @@ The gate runs on both mandatory paths: `preflight-start.mjs` before every start,
 after the root install on a mirror it first proves is not in use. It replaces the retired
 `scripts/release/repair-release-links.py`, which skipped the nested copies and never refused.
 
+## Why the registry export carries two spellings
+
+`dsh-plus-build`, `build-personal-release.sh`, and `dsh-plus-mirror` export `DSH_PLUS_REGISTRY` as both `npm_config_registry` and `PNPM_CONFIG_REGISTRY`. pnpm 11 reads settings from `PNPM_CONFIG_*` environment variables and ignores npm's `npm_config_*` spelling; pnpm 10 does the opposite. With only the npm spelling exported, the pinned pnpm 11.28.5 resolves from the user `~/.npmrc` registry instead of the override, which on a mainland host stalls installs on `registry.npmjs.org`. The plus CLI's [`registryOrder`](../../packages/bundle/plus/src/profile.ts) reads `npm_config_registry` from `process.env`, so the npm spelling stays exported. The [registry-env Agent Note](../../.agents/notes/implemented/process/2026-12-11-plus-build-registry-env-spelling.md) records the measured version matrix and the rejected alternatives.
+
 ## Why the v3 log is archived
 
 A Session that predates the v3→v4 format migration keeps both generations in one directory. The

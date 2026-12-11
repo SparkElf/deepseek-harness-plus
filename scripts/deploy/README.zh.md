@@ -38,6 +38,10 @@ profile 里的 `pnpm install` 会把 profile 的 hoisted 依赖图与指向 rele
 
 闸门在两条必经路径上运行：`preflight-start.mjs` 在每次启动前，`dsh-plus-build` 在根 install 之后、且先证明 mirror 未被运行中部署使用。它取代已退役的 `scripts/release/repair-release-links.py`——后者跳过嵌套副本，也从不拒绝。
 
+## 为什么 registry 导出带两种拼写
+
+`dsh-plus-build`、`build-personal-release.sh` 与 `dsh-plus-mirror` 把 `DSH_PLUS_REGISTRY` 同时导出为 `npm_config_registry` 与 `PNPM_CONFIG_REGISTRY`。pnpm 11 从 `PNPM_CONFIG_*` 环境变量读取设置，忽略 npm 的 `npm_config_*` 拼写；pnpm 10 恰好相反。只导出 npm 拼写时，钉住的 pnpm 11.28.5 会按用户 `~/.npmrc` 的 registry 解析而不是按覆盖值，在大陆宿主机上安装就停摆在 `registry.npmjs.org`。plus CLI 的 [`registryOrder`](../../packages/bundle/plus/src/profile.ts) 从 `process.env` 读 `npm_config_registry`，因此 npm 拼写保留导出。实测版本矩阵与被否掉的替代方案记录在 [registry-env Agent Note](../../.agents/notes/implemented/process/2026-12-11-plus-build-registry-env-spelling.zh.md)。
+
 ## 为什么要归档 v3 日志
 
 早于 v3→v4 格式迁移的会话，会在同一目录里保留两代文件。持久化层解析现存最高的一代，因此它读 v4 而永不重跑迁移 —— v3 文件被留了下来，带着 v4 拒绝的语法（`source.kind: "plugin"`、缺少 tool-role 消息的 tool result）。一旦某次读取碰到那些行，就会以「format v4 message requires a producer-owned source kind」失败，而该会话本身是健康的 —— 表现为一次运行失败，而不是一个陈旧文件。
