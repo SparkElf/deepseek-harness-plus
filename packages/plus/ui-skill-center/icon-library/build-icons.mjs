@@ -37,7 +37,7 @@ const write = (p, content) => {
 }
 
 /** Normalize a harvested brand SVG: strip title/role/style, set 36×36, keep viewBox. */
-function normalizeBrand(svg, { size = 36 } = {}) {
+function normalizeBrand(svg, { size = 36, viewBox } = {}) {
   let s = svg
     .replace(/<title>[\s\S]*?<\/title>/g, '')
     .replace(/\srole="img"/g, '')
@@ -46,21 +46,40 @@ function normalizeBrand(svg, { size = 36 } = {}) {
     .replace(/height="1em"/g, `height="${size}"`)
   if (!/width="/.test(s)) s = s.replace('<svg ', `<svg width="${size}" height="${size}" `)
   if (!/height="/.test(s)) s = s.replace('<svg ', `<svg height="${size}" `)
+  if (viewBox !== undefined) s = s.replace(/viewBox="[^"]*"/, `viewBox="${viewBox}"`)
   return s.trim() + '\n'
 }
 
 /** Recolor a monochrome brand path set with a gradient fill (disclosed adaptation). */
-function recolor(svg, id, stops, coords) {
+function recolor(svg, id, stops, coords, viewBox) {
   const g = grad(id, coords, stops)
   const stripped = svg.replace(/<title>[\s\S]*?<\/title>/g, '').replace(/\srole="img"/g, '')
   let s = stripped.replace(/<svg([^>]*)>/, (m, attrs) => {
-    const vb = /viewBox="([^"]*)"/.exec(attrs)?.[1] ?? '0 0 24 24'
+    const vb = viewBox ?? /viewBox="([^"]*)"/.exec(attrs)?.[1] ?? '0 0 24 24'
     return `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="${vb}" fill="none"><defs>${g}</defs>`
   })
   // simple-icons paths carry no fill; give the first path the gradient and drop fill="currentColor".
   s = s.replace(/fill="currentColor"/g, `fill="url(#${id})"`)
   s = s.replace(/<path (?![^>]*fill=)/g, `<path fill="url(#${id})" `)
   return s.trim() + '\n'
+}
+
+/** Tight content bounds per brand (canvas-measured); the crop removes empty viewBox margin only. */
+const BRAND_VIEWBOX = {
+  'deepseek': '0 3 24 17.75',
+  'dingtalk': '9.5 5 17 26',
+  'docker': '0 3.25 24 17.5',
+  'ego-lite': '36 125.5 439.5 262',
+  'feishu': '5 7.5 26 21',
+  'github': '0 0.25 24 23.5',
+  'linear': '4.75 4.75 26.5 26.5',
+  'notion': '4.25 4 27.25 28',
+  'obsidian': '3 0 18.75 24',
+  'python': '5.5 6.25 111.25 112.75',
+  'tencent-docs': '6 7.25 24 21.5',
+  'tencent-meeting': '5 11 25.75 14',
+  'wechat': '0 2 24 20',
+  'wecom': '5.5 7.5 24.75 20.75',
 }
 
 const brands = []   // {file, brand, source, url, license, skills, adaptation?}
@@ -77,7 +96,7 @@ const connectorBrands = [
 ]
 for (const [id, brand, skills] of connectorBrands) {
   const src = `packages/connector/${id}/icon.svg`
-  const content = normalizeBrand(read(join(REPO, src)))
+  const content = normalizeBrand(read(join(REPO, src)), { viewBox: BRAND_VIEWBOX[id] })
   write(join(LIB, 'brands', `${id}.svg`), content)
   brands.push({ file: `brands/${id}.svg`, brand, source: 'first-party-connector', url: `https://github.com/deepseek-ai/deepseek-harness/tree/master/${src}`, license: 'trademark-nominative', skills, note: 'Official connector brand mark shipped in the DSH monorepo; used nominatively to identify the integration.' })
 }
@@ -87,7 +106,7 @@ for (const [id, brand, skills] of connectorBrands) {
   const src = 'packages/connector/linear/icon.svg'
   const raw = read(join(REPO, src))
   const content = raw.replace(/#222326/g, '#5E6AD2').replace(/#fff/g, '#E0E3FF')
-  write(join(LIB, 'brands/linear.svg'), normalizeBrand(content))
+  write(join(LIB, 'brands/linear.svg'), normalizeBrand(content, { viewBox: BRAND_VIEWBOX.linear }))
   brands.push({ file: 'brands/linear.svg', brand: 'Linear', source: 'first-party-connector', url: `https://github.com/deepseek-ai/deepseek-harness/tree/master/${src}`, license: 'trademark-nominative', skills: ['linear'], adaptation: 'Recolored near-black geometry to Linear official indigo #5E6AD2 for dark-theme visibility.' })
 }
 
@@ -95,16 +114,16 @@ for (const [id, brand, skills] of connectorBrands) {
 {
   const si = 'node_modules/.pnpm/simple-icons@16.35.0/node_modules/simple-icons/icons'
   const gh = read(nmSource(join(si, 'github.svg')))
-  write(join(LIB, 'brands/github.svg'), recolor(gh, 'gh', HUES.slate, [4, 2, 20, 22]))
+  write(join(LIB, 'brands/github.svg'), recolor(gh, 'gh', HUES.slate, [4, 2, 20, 22], BRAND_VIEWBOX.github))
   brands.push({ file: 'brands/github.svg', brand: 'GitHub', source: 'simple-icons', url: 'https://github.com/simple-icons/simple-icons/blob/develop/icons/github.svg', license: 'CC0-1.0', skills: [], adaptation: 'CC0 geometry; monochrome fill replaced with a theme-neutral slate gradient (GitHub brand is black/white) for dual-theme visibility. Brand-needle fallback for github-* skills; the DSH git-workflow skills keep the approved git gradient.' })
   const wc = read(nmSource(join(si, 'wechat.svg')))
-  write(join(LIB, 'brands/wechat.svg'), recolor(wc, 'wc', [HUES.green[0], ['100%', '#07C160']], [4, 4, 20, 20]))
+  write(join(LIB, 'brands/wechat.svg'), recolor(wc, 'wc', [HUES.green[0], ['100%', '#07C160']], [4, 4, 20, 20], BRAND_VIEWBOX.wechat))
   brands.push({ file: 'brands/wechat.svg', brand: 'WeChat', source: 'simple-icons', url: 'https://github.com/simple-icons/simple-icons/blob/develop/icons/wechat.svg', license: 'CC0-1.0', skills: [], adaptation: 'CC0 geometry; monochrome fill replaced with WeChat official green #07C160 gradient.' })
 }
 
 // LobeHub MIT color brands (harvested via GitHub contents API; raw CDN blocked here).
 for (const [id, brand, skills] of [['deepseek', 'DeepSeek', []], ['obsidian', 'Obsidian', ['obsidian']]]) {
-  const content = normalizeBrand(read(join(LIB, 'brands', `${id}.svg`)))
+  const content = normalizeBrand(read(join(LIB, 'brands', `${id}.svg`)), { viewBox: BRAND_VIEWBOX[id] })
   write(join(LIB, 'brands', `${id}.svg`), content)
   brands.push({ file: `brands/${id}.svg`, brand, source: 'lobehub-lobe-icons', url: `https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/${id === 'deepseek' ? 'deepseek-color' : 'obsidian-color'}.svg`, license: 'MIT', skills, note: 'LobeHub lobe-icons (MIT, (c) 2023 LobeHub); official brand color variant.' })
 }
@@ -120,11 +139,11 @@ for (const [id, brand, skills] of [['deepseek', 'DeepSeek', []], ['obsidian', 'O
     const body = m[1].replace(/'\s*\+\s*'/g, '').replace(/^'/, '').replace(/',?$/, '')
     return body
   }
-  const docker = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none">${extract('docker')}</svg>\n`
+  const docker = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="${BRAND_VIEWBOX.docker}" fill="none">${extract('docker')}</svg>\n`
   write(join(LIB, 'brands/docker.svg'), docker)
   brands.push({ file: 'brands/docker.svg', brand: 'Docker', source: 'base-artwork', url: 'https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts', license: 'CC0-1.0', skills: ['docker'], note: 'Docker official blue #2496ED body from the shared gradient artwork (simple-icons geometry).' })
   const py = extract('python')
-  const python = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 128 128" fill="none">${py}</svg>\n`
+  const python = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="${BRAND_VIEWBOX.python}" fill="none">${py}</svg>\n`
   write(join(LIB, 'brands/python.svg'), python)
   brands.push({ file: 'brands/python.svg', brand: 'Python', source: 'base-artwork', url: 'https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts', license: 'PSF', skills: ['python'], note: 'Python official blue/yellow body from the shared gradient artwork.' })
 }
@@ -133,7 +152,7 @@ for (const [id, brand, skills] of [['deepseek', 'DeepSeek', []], ['obsidian', 'O
 // recolored with a browser-family gradient because the official mark is monochrome black.
 {
   const g = grad('ego', [36, 126, 475, 387], [HUES.cyan[0], ['50%', '#3B82F6'], HUES.indigo[1]])
-  const ego = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none">
+  const ego = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="${BRAND_VIEWBOX['ego-lite']}" fill="none">
   <defs>${g}</defs>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M167 125.5a131 131 0 1 0 0 262 131 131 0 0 0 0-262Zm136 0a66 131 0 1 0 0 262 66 131 0 0 0 0-262Z" fill="url(#ego)"/>
   <ellipse cx="441.5" cy="256.5" rx="34" ry="131" fill="url(#ego)"/>

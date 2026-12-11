@@ -11,8 +11,10 @@
   flex: none;
 }
 
-/* Package artwork keeps its own aspect inside the square ground, the same
-   manifest-image treatment the plugin page gives served icons. */
+/* Package artwork keeps its own aspect inside the file-document baseline box
+   (width = the document glyph's visible width, height = the requested edge), the
+   same contain treatment the plugin page gives served icons, so every mark touches
+   at least one baseline edge instead of reading as a shrunk file icon. */
 .artwork {
   object-fit: contain;
 }

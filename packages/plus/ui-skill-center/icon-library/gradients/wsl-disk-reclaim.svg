@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="5.25 5 25.5 26" fill="none">
   <defs><linearGradient id="wsldiskreclaim-body" x1="18" y1="6" x2="18" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="100%" stop-color="#0284C7"/></linearGradient><linearGradient id="wsldiskreclaim-top" x1="8" y1="6" x2="28" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs>
   <path d="M6 9v18c0 2.2 5.4 4 12 4s12-1.8 12-4V9Z" fill="url(#wsldiskreclaim-body)"/><ellipse cx="18" cy="9" rx="12" ry="4" fill="url(#wsldiskreclaim-top)"/><path d="M6 18c0 2.2 5.4 4 12 4s12-1.8 12-4" stroke="#F8FAFC" stroke-width="1.5" fill="none" opacity="0.8"/>
 </svg>

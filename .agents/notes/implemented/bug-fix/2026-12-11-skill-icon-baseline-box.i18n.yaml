@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-skill-icon-baseline-box.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-skill-icon-baseline-box.md
+/agent-note-skill-icons-contain-fit-into-the-file-document-baseline-box:
+  en: 7c8c1eb3939c9832
+  zh: 056e75001dfdfbfe
+/agent-note-skill-icons-contain-fit-into-the-file-document-baseline-box/problem:
+  en: 0424f7e1410d912d
+  zh: 279f2a7a1309eb7c
+/agent-note-skill-icons-contain-fit-into-the-file-document-baseline-box/decision:
+  en: 3ee191cf4e1a075e
+  zh: 952c11abbfa64149
+/agent-note-skill-icons-contain-fit-into-the-file-document-baseline-box/alternatives-considered:
+  en: 8c77eda854bf5a6f
+  zh: 9f80132b9e786aa4
+/agent-note-skill-icons-contain-fit-into-the-file-document-baseline-box/consequences:
+  en: 285e39d45bed1543
+  zh: a357855990c4eceb
+/agent-note-skill-icons-contain-fit-into-the-file-document-baseline-box/verification:
+  en: 6bccc2cd6bbe3004
+  zh: e5f671ce2dff768d

@@ -10,6 +10,8 @@
 2. **品牌 logo**（`brands/`）——技能集成或操作的产品。收集自第一方连接器 SVG、simple-icons（CC0）、LobeHub lobe-icons（MIT）、共享渐变画作与 ego lite 厂商标记。客户端在任何描述 needle 之前先按品牌 needle 渲染它们（`src/client/skill-brand.ts`），连接器技能因此不会被误认成文档徽标。
 3. **原创渐变**（`gradients/`）——我们的绘画语言：透明底上填充、圆角、多段渐变的图形主体，无外层 tile 或背景块，每个技能佩戴其语义色相。相关技能共享主题、以调色板区分。已合入 master 的 icon 原样复用，不重绘。
 
+每个资产的 viewBox 等于其可见内容边界（含 stroke 与圆帽），因此技能中心 contain 适配进文件文档基准盒时至少触一条基准边，而不显得是缩小的文件 icon。office 文档三件（excel/word/pptx）裁到同一文档内容盒：其在基准盒下的渲染尺寸保持用户批准的宽高不变。品牌裁剪只去掉 viewBox 空边距；几何与颜色保持记录原样。`tests/icon-library.spec.ts` 以冻结 viewBox 期望守住该规则。
+
 ## 解析顺序
 
 技能行按此顺序解析 icon：随附的技能/包画作（指令文件旁的 `icon.svg`，其次所属包 icon）→ 品牌 needle logo → git-workflow 覆盖 → 共享语义标记。从本库放置的每技能 `icon.svg` 即随附画作；品牌 needle 与语义标记是回退。

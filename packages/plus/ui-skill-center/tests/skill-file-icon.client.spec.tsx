@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import { SkillFileIcon, skillFileKind } from '../src/client/SkillFileIcon.tsx'
 
+/** The file-document glyph's visible width at edge 40: x 1.60913–26.3909 of the 28-unit viewBox. */
+const BASE_WIDTH = 40 * (26.3909 - 1.60913) / 28
+
 describe('skillFileKind', () => {
   it('maps each skill family to its own mark, first match wins', () => {
     expect(skillFileKind('excel', 'general')).toBe('excel')
@@ -52,7 +55,8 @@ describe('SkillFileIcon', () => {
     expect(ground).not.toBeNull()
     expect(ground.style.width).toBe('40px')
     const svg = ground.querySelector('svg') as SVGSVGElement
-    expect(svg.getAttribute('width')).toBe('40')
+    expect(Number(svg.getAttribute('width'))).toBeCloseTo(BASE_WIDTH, 6)
+    expect(svg.getAttribute('height')).toBe('40')
     const fills = [...svg.querySelectorAll('[fill]')].map(el => el.getAttribute('fill'))
     expect(new Set(fills).size).toBeGreaterThan(1)
     expect(svg.querySelector('linearGradient')).not.toBeNull()
@@ -89,7 +93,7 @@ describe('SkillFileIcon package artwork', () => {
     expect(ground.style.width).toBe('40px')
     const img = ground.querySelector('img') as HTMLImageElement
     expect(img.getAttribute('src')).toBe(artwork)
-    expect(img.getAttribute('width')).toBe('40')
+    expect(Number(img.getAttribute('width'))).toBeCloseTo(BASE_WIDTH, 6)
     expect(img.getAttribute('height')).toBe('40')
     expect(ground.querySelector('svg')).toBeNull()
   })
@@ -148,5 +152,31 @@ describe('skillFileKind git-workflow override', () => {
     expect(ground).not.toBeNull()
     expect(ground.querySelector('linearGradient')).not.toBeNull()
     expect(ground.querySelector('[data-file-type-mark]')).toBeNull()
+  })
+})
+
+describe('SkillFileIcon baseline contain box', () => {
+  it('contain-fits a brand logo into the file-document baseline box', () => {
+    const { container } = render(<SkillFileIcon name="dingtalk" category="general" size={40} />)
+    const ground = container.querySelector('[data-skill-brand="dingtalk"]') as HTMLElement
+    expect(ground).not.toBeNull()
+    const img = ground.querySelector('img') as HTMLImageElement
+    expect(Number(img.getAttribute('width'))).toBeCloseTo(BASE_WIDTH, 6)
+    expect(img.getAttribute('height')).toBe('40')
+  })
+
+  it('keeps the file artwork at the requested edge, which already fills the baseline box', () => {
+    const { container } = render(<SkillFileIcon name="excel" category="data" size={40} />)
+    const svg = container.querySelector('[data-skill-file-icon="excel"] svg') as SVGSVGElement
+    expect(svg.getAttribute('width')).toBe('40')
+    expect(svg.getAttribute('height')).toBe('40')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 28 28')
+  })
+
+  it('scales the baseline box with the requested edge', () => {
+    const { container } = render(<SkillFileIcon name="knowledge-base" category="search" size={56} />)
+    const svg = container.querySelector('[data-skill-file-icon="book"] svg') as SVGSVGElement
+    expect(Number(svg.getAttribute('width'))).toBeCloseTo(56 * (26.3909 - 1.60913) / 28, 6)
+    expect(svg.getAttribute('height')).toBe('56')
   })
 })

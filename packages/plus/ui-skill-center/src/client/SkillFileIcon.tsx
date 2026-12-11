@@ -5,7 +5,10 @@
  * with the bot scope selector through ui-primitives' SemanticFileIcon source,
  * so the same name wears the same mark on every surface; this wrapper keeps the
  * skill center's own row data attribute and icon ground. A package image that
- * fails to load returns the position to the brand or semantic mark.
+ * fails to load returns the position to the brand or semantic mark. Every mark
+ * body contain-fits into the file-document baseline box (the office document
+ * glyph's visible width at full requested height), so no row's icon reads as a
+ * proportionally shrunk file icon.
  *
  * @module @sparkelf/dsh-client-ui-skill-center/client/SkillFileIcon
  */
@@ -31,6 +34,15 @@ export type SkillFileKind = SemanticFileKind
 const SKILL_KIND_OVERRIDES: readonly (readonly [SkillFileKind, readonly string[]])[] = [
   ['git', ['dataops-push', 'release-pr', 'stacked-pr', 'pre-push', 'pull-request']],
 ]
+
+/**
+ * Visible width of the file-document glyph per requested edge: the document body
+ * spans x 1.60913–26.3909 of the 28-unit viewBox shared by `FileTypeIcon` and the
+ * office document artwork, at full height. Every other mark contain-fits into
+ * this baseline box so no icon reads as a scaled-down file icon: at most the
+ * file glyph's width and height, touching at least one of the two edges.
+ */
+const FILE_GLYPH_WIDTH_RATIO = (26.3909 - 1.60913) / 28
 
 /**
  * Resolve one skill's semantic icon kind: the skill center's own override needles
@@ -70,7 +82,9 @@ export interface SkillFileIconProps {
  * Resolution order: the served skill/package artwork, then a brand logo whose
  * name token matches before any description needle (so a connector skill is never
  * mistaken for a document badge), then the semantic kind. The brand and semantic
- * marks both draw on a transparent ground with no outer tile.
+ * marks both draw on a transparent ground with no outer tile. The mark body box is
+ * the file-document baseline box; the file artwork itself keeps the requested edge
+ * and already fills that box exactly.
  * @param props - name, category, description, edge size, optional accessible name, and optional package artwork.
  * @returns the package artwork, brand logo, or colored file/logo body on a transparent ground.
  */
@@ -81,13 +95,16 @@ export function SkillFileIcon({ name, category, description, size, label, artwor
   const [failedArtwork, setFailedArtwork] = useState<string>()
   const showArtwork = artwork !== undefined && artwork !== '' && artwork !== failedArtwork
   const brandAsset = brand === undefined ? undefined : BRAND_ASSETS[brand]
+  // The mark body contain-fits into the file-document baseline box; the transparent
+  // ground keeps the requested square edge so row layout and centers stay unchanged.
+  const baseWidth = size * FILE_GLYPH_WIDTH_RATIO
   let body: ReactNode
   let mark: string = kind
   if (showArtwork) {
-    body = <img className={css.artwork} src={artwork} width={size} height={size} alt="" onError={() => { setFailedArtwork(artwork) }} />
+    body = <img className={css.artwork} src={artwork} width={baseWidth} height={size} alt="" onError={() => { setFailedArtwork(artwork) }} />
   } else if (brand !== undefined && brandAsset !== undefined) {
     mark = brand
-    body = <img className={css.artwork} src={brandAsset} width={size} height={size} alt="" />
+    body = <img className={css.artwork} src={brandAsset} width={baseWidth} height={size} alt="" />
   } else {
     switch (kind) {
       case 'excel':
@@ -106,7 +123,7 @@ export function SkillFileIcon({ name, category, description, size, label, artwor
       default:
         body = (
           <svg
-            width={size}
+            width={baseWidth}
             height={size}
             viewBox={SKILL_LOGO_ARTWORK[kind].viewBox}
             fill="none"
