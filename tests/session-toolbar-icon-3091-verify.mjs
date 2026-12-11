@@ -110,7 +110,14 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
     })
     await page.waitForTimeout(1000)
   }
-  if (!bot.ok) throw new Error('built-in bot preset option not found in the picker')
+  if (!bot.ok) {
+    const diag = await page.evaluate(() => ({
+      slotErrors: [...document.querySelectorAll('[data-slot-error]')].map(e => e.getAttribute('data-slot-error')),
+      pickerTexts: [...document.querySelectorAll('[role="menuitem"], [role="option"], [role="menu"] button')]
+        .map(e => (e.textContent || '').trim().slice(0, 40)).slice(0, 40),
+    }))
+    throw new Error(`built-in bot preset option not found in the picker: ${JSON.stringify(diag)}`)
+  }
   await page.waitForTimeout(900)
   // One real model round: create the scheduled task for this session. The
   // Lexical composer takes keyboard insertion, not DOM text writes.

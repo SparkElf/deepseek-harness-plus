@@ -53,7 +53,7 @@ function writeOverlay() {
   mkdirSync(OVERLAY_DIR, { recursive: true })
   const overlay = join(OVERLAY_DIR, 'session-toolbar-icon-overlay.yml')
   writeFileSync(overlay, [
-    '- id: llm-deepseek',
+    '- id: include:llm-deepseek',
     '  config:',
     "    baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1'",
     '    apiKeyEnv: DASHSCOPE_API_KEY',
