@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/profiles/dataops-web/README.md
 /dataops-web-profile:
-  en: b1c93ad4d68d895b
-  zh: fd4dbc08bdb105e2
+  en: 7afdc510312a0089
+  zh: b23da73e7bccea89

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-11-retire-three-baked-plus-patches.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-retire-three-baked-plus-patches.md
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861:
+  en: 6d76048318858b43
+  zh: b5d7f4b31276cefe
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861/problem:
+  en: 75160e133bee2808
+  zh: 5755487b7dc25b29
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861/decision:
+  en: 895725763e413120
+  zh: c23f4163bcb73bcf
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861/alternatives-considered:
+  en: 9b174a471d096bfc
+  zh: 8064466773f669b3
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861/consequences:
+  en: d9f7a5b3af595262
+  zh: e80c90a69ddd2fe2
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861/verification:
+  en: 27eb205fa364c762
+  zh: 7c187359b7332485
+/agent-note-retire-three-plus-patches-baked-into-master-by-857-860-861/related:
+  en: f8b53df1afca859a
+  zh: 1130ecb546aa7904

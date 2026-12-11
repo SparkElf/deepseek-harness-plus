@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.259",
+  "version": "0.2.9-alpha.260",
   "publishConfig": {
     "access": "public"
   },
@@ -94,7 +94,7 @@
         "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.10",
         "dsh-video-preview": "0.1.4",
-        "@sparkelf/dsh-mobile-bridge": "0.2.23",
+        "@sparkelf/dsh-mobile-bridge": "0.2.24",
         "@sparkelf/dsh-task-bus": "0.2.2",
         "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-timeline": "0.2.3-alpha.4",
@@ -122,7 +122,7 @@
         "@anysearch/anysearch-dsh": "0.1.8",
         "@deepseek-ai/dsh-workflow": "0.2.3-alpha.4",
         "@sparkelf/dsh-artifact-app": "0.1.17",
-        "@sparkelf/dsh-dataops-managed": "0.4.9",
+        "@sparkelf/dsh-dataops-managed": "0.4.10",
         "@sparkelf/dsh-data-insight": "0.1.6",
         "@sparkelf/dsh-frontend-dev": "0.1.3",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
@@ -135,7 +135,7 @@
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.151",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.152",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.153",
         "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
         "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4",
@@ -150,10 +150,10 @@
         "@deepseek-ai/dsh-tool-session-query": "0.2.3-alpha.4",
         "@sparkelf/dsh-dataops-im": "0.1.3",
         "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
-        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.99",
+        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.125",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
-        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.23",
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.24",
         "@deepseek-ai/dsh-client-ui-environment": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-environment": "0.2.3-alpha.4",
         "@deepseek-ai/dsh-environment-ssh": "0.2.3-alpha.4",
@@ -176,7 +176,7 @@
       }
     },
     "sourceBase": {
-      "revision": "bd3bf1a2cda88024a97b5d63985f6af82a2117e5"
+      "revision": "0795d9fa1fc9c7f3173c7198a34e9c7787e9b85b"
     },
     "patchSet": {
       "formatVersion": 1,
@@ -299,25 +299,6 @@
           },
           "file": "./patches/composer-popover-boundaries.patch",
           "retireWhen": "官方 composer 把 permission/model popover 约束在中心列后退役"
-        },
-        {
-          "id": "image-offload-hoist-replay",
-          "dsh": ">=0.2.2-alpha.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/compaction/compaction-image-offload/",
-              "packages/session-query/session-query-sqlite/",
-              "packages/session-query/session-query/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-compaction-image-offload",
-              "@deepseek-ai/dsh-session-query",
-              "@deepseek-ai/dsh-session-query-sqlite"
-            ]
-          },
-          "file": "./patches/image-offload-hoist-replay.patch",
-          "retireWhen": "官方 session-query/compaction 原生兼容插件 projection 的持久化位置，并跳过不可迁移日志、边读边索引后退役"
         },
         {
           "id": "input-trigger-source-label",
@@ -673,21 +654,6 @@
           "retireWhen": "官方包原生包含该 Plus 行为后退役"
         },
         {
-          "id": "client-ui-primitives-plus",
-          "dsh": ">=0.2.3-alpha.4",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-primitives/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-primitives"
-            ]
-          },
-          "file": "./patches/client-ui-primitives-plus.patch",
-          "retireWhen": "官方包原生包含该 Plus 行为后退役"
-        },
-        {
           "id": "client-ui-settings-account-plus",
           "dsh": ">=0.2.3-alpha.4",
           "target": {
@@ -760,21 +726,6 @@
             ]
           },
           "file": "./patches/client-ui-subagent-plus.patch",
-          "retireWhen": "官方包原生包含该 Plus 行为后退役"
-        },
-        {
-          "id": "client-ui-workspace-plus",
-          "dsh": ">=0.2.3-alpha.4",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-workspace/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-workspace"
-            ]
-          },
-          "file": "./patches/client-ui-workspace-plus.patch",
           "retireWhen": "官方包原生包含该 Plus 行为后退役"
         },
         {
@@ -1486,27 +1437,27 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-computer-use": "workspace:*",
-    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*",
-    "@sparkelf/dsh-plugin-backup": "workspace:*",
-    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:*",
-    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.124",
+    "@deepseek-ai/dsh-computer-use": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "0.2.3-alpha.4",
+    "@sparkelf/dsh-plugin-backup": "0.2.9-alpha.125",
+    "@sparkelf/dsh-plugin-mcp-credentials": "0.2.9-alpha.125",
+    "@sparkelf/dsh-web-search-mixed": ">=0.2.9-alpha.124",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~"
+    "@deepseek-ai/cordis": "~4.2.0-alpha.3"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@sparkelf/dsh-genui": "workspace:*",
+    "@deepseek-ai/cordis": "~4.2.0-alpha.3",
+    "@sparkelf/dsh-genui": "0.18.0-sparkelf.2",
     "@types/semver": ">=7.7.1"
   },
   "bin": {
     "dsh-plus": "lib/bin.js"
   },
   "optionalDependencies": {
-    "@deepseek-ai/dsh-computer-use": "workspace:*",
-    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*"
+    "@deepseek-ai/dsh-computer-use": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "0.2.3-alpha.4"
   }
 }
