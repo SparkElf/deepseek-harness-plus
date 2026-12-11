@@ -995,6 +995,9 @@ def _smoke_sdk_authoring_cached(base_url: str, executable: Path, update_snapshot
                 request_timeout_seconds=60,
             ) as harness:
                 result = harness.run(AUTHORING_PROMPT, session_id="authoring", time_zone=SNAPSHOT_TIME_ZONE)
+                diagnostics = harness.client.runtime_diagnostics()
+            if diagnostics:
+                print(f"smoke-python-runtime: authoring[{mode}] runtime diagnostics:\n{diagnostics}", flush=True)
             assert result.final_response == EXPECTED_TEXT, result.final_response
             requests = MockModelHandler.requests[first:]
             assert len(requests) == 2, requests
