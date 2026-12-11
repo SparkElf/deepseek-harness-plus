@@ -1,5 +1,7 @@
 /** Same-origin External Access panel calls: unified MCP URLs and the caller's own MCP API keys. */
 
+import { tabUrl } from './tab-url.ts'
+
 /** Route the plugin's Host half serves for the unified MCP entry URLs. */
 export const MCP_ACCESS_PATH = 'integrations/dataops/mcp-access'
 /** Route the plugin's Host half serves for MCP API key management. */
@@ -58,14 +60,14 @@ function asKeyRow(value: unknown): McpApiKeyRow | null {
 
 /** Read the unified MCP entry URLs; null when the answer is not the expected shape. */
 export async function fetchMcpAccess(): Promise<McpEndpoints | null> {
-  const response = await fetch(`/${MCP_ACCESS_PATH}`)
+  const response = await fetch(tabUrl(MCP_ACCESS_PATH))
   if (!response.ok) return null
   return asEndpoints(await response.json())
 }
 
 /** List the caller's own keys; null when the answer is not the expected shape. */
 export async function fetchMcpKeys(): Promise<McpApiKeyRow[] | null> {
-  const response = await fetch(`/${MCP_KEYS_PATH}`)
+  const response = await fetch(tabUrl(MCP_KEYS_PATH))
   if (!response.ok) return null
   const body: unknown = await response.json()
   if (!Array.isArray(body)) return null
@@ -80,7 +82,7 @@ export async function fetchMcpKeys(): Promise<McpApiKeyRow[] | null> {
 
 /** Issue one key; the answer carries the one-time plaintext, or null on failure. */
 export async function issueMcpKey(name: string, expiresAt: string | null): Promise<IssuedMcpApiKey | null> {
-  const response = await fetch(`/${MCP_KEYS_PATH}`, {
+  const response = await fetch(tabUrl(MCP_KEYS_PATH), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ name, ...(expiresAt === null ? {} : { expiresAt }) }),
@@ -94,7 +96,7 @@ export async function issueMcpKey(name: string, expiresAt: string | null): Promi
 
 /** Revoke one of the caller's own keys; true when the portal accepted it. */
 export async function revokeMcpKey(id: string): Promise<boolean> {
-  const response = await fetch(`/${MCP_KEYS_PATH}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const response = await fetch(tabUrl(`${MCP_KEYS_PATH}/${encodeURIComponent(id)}`), { method: 'DELETE' })
   return response.ok
 }
 

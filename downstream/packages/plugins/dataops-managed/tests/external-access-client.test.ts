@@ -1,14 +1,17 @@
 /** The External Access client helpers: snippet shapes and same-origin key management calls. */
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildMcpSnippet,
   fetchMcpAccess,
   fetchMcpKeys,
   issueMcpKey,
   revokeMcpKey,
+  MCP_ACCESS_PATH,
+  MCP_KEYS_PATH,
   type McpEndpoints,
 } from '../src/client/external-access-client.ts'
+import { tabUrl } from '../src/client/tab-url.ts'
 
 const ENDPOINTS: McpEndpoints = {
   knowledge: 'https://wanxiang.example.com/api/ai/knowledge-mcp',
@@ -36,7 +39,11 @@ describe('buildMcpSnippet', () => {
   })
 })
 
-describe('external access fetch helpers', () => {
+describe('external access fetch helpers (standalone root mount)', () => {
+  // A standalone DSH mounts at the origin root; document.baseURI carries no per-tab prefix,
+  // so tabUrl resolves to the unchanged root path (no regression versus the old root-absolute fetch).
+  beforeEach(() => { vi.stubGlobal('document', { baseURI: 'http://dsh.test/' }) })
+
   it('narrows the access answer and rejects malformed bodies', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ endpoints: ENDPOINTS }) })))
     expect(await fetchMcpAccess()).toEqual(ENDPOINTS)
@@ -80,5 +87,55 @@ describe('external access fetch helpers', () => {
     expect(urls[0]).toBe('/integrations/dataops/mcp-keys/k%201')
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })))
     expect(await revokeMcpKey('k1')).toBe(false)
+  })
+})
+
+describe('external access fetch helpers ride the per-tab route prefix', () => {
+  // The portal mounts DSH under /dsh/t/<token>/; every workspace request must carry that
+  // prefix or it leaves the /dsh proxy and lands on the portal SPA fallback (text/html).
+  beforeEach(() => { vi.stubGlobal('document', { baseURI: 'http://dsh.test/dsh/t/token-1/' }) })
+
+  it('reads the unified endpoints under the tab prefix', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ endpoints: ENDPOINTS }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await fetchMcpAccess()).toEqual(ENDPOINTS)
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/dsh/t/token-1/${MCP_ACCESS_PATH}`)
+  })
+
+  it('lists keys under the tab prefix', async () => {
+    const row = { id: 'k1', name: 'n', keyPrefix: 'wxmcp_abcdef', expiresAt: null, revokedAt: null, lastUsedAt: null, createdAt: '2026-12-11T00:00:00Z' }
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [row] }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await fetchMcpKeys()).toEqual([row])
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/dsh/t/token-1/${MCP_KEYS_PATH}`)
+  })
+
+  it('issues under the tab prefix and returns the one-time plaintext', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ id: 'k2', name: 'n', key: 'wxmcp_secret', keyPrefix: 'wxmcp_sec', expiresAt: null, revokedAt: null, lastUsedAt: null, createdAt: '2026-12-11T00:00:00Z' }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await issueMcpKey('n', null))?.key).toBe('wxmcp_secret')
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/dsh/t/token-1/${MCP_KEYS_PATH}`)
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'POST' })
+  })
+
+  it('revokes under the tab prefix', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await revokeMcpKey('k 1')).toBe(true)
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`/dsh/t/token-1/${MCP_KEYS_PATH}/k%201`)
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE' })
+  })
+})
+
+describe('negative control: a root-absolute URL drops the per-tab prefix', () => {
+  it('tabUrl preserves the tab prefix that the old root-absolute pattern lost', () => {
+    vi.stubGlobal('document', { baseURI: 'http://dsh.test/dsh/t/token-1/' })
+    // The fixed pattern rides the per-tab prefix and reaches the workspace Host route.
+    expect(tabUrl(MCP_KEYS_PATH)).toBe('/dsh/t/token-1/integrations/dataops/mcp-keys')
+    // The pre-fix root-absolute pattern resolved against the origin root, leaving the /dsh
+    // proxy and landing on the portal SPA fallback (text/html) — the panel-loading defect.
+    const oldRootAbsolute = `/${MCP_KEYS_PATH}`
+    expect(oldRootAbsolute).toBe('/integrations/dataops/mcp-keys')
+    expect(oldRootAbsolute).not.toBe(tabUrl(MCP_KEYS_PATH))
   })
 })
