@@ -10,7 +10,7 @@ After installing workspace dependencies, install the browsers and their system d
 pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps chromium webkit
 ```
 
-On Linux, `--with-deps` installs dependencies through the system package manager. The persistent CI VM must provide these dependencies through image maintenance; CI installs only the browser binaries, as required by the [failover runbook](../../../.agents/notes/implemented/process/2026-07-26-ci-failover-runbook.md).
+On Linux, `--with-deps` installs dependencies through the system package manager. A persistent host must provide these dependencies through image maintenance; a disposable runner installs the browser binaries with `--with-deps`.
 
 Ordinary scenarios begin with no registered Workspace or Session and a durable marker recording a removed default Workspace, so explicit folder-selection scenarios retain control of their cwd. `launchWebScaffold({ firstUse: true })` leaves initialization eligible for startup scenarios.
 

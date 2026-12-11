@@ -16,7 +16,7 @@ A user-facing Plus release uses a `plus-vX.Y.Z` product tag and starts with no m
 
 npm package tarballs remain in the npm registry, and CI package output remains in Actions artifacts. A `plus-npm-v*` tag may identify an npm publication sequence, but it does not create a user-facing GitHub Release. Screenshots, configuration files, block maps, checksums, evidence bundles, AppImage files, and Debian packages are excluded unless the user explicitly changes the release policy for one release.
 
-The `Sync Desktop Installer` workflow downloads only `*.exe`, requires exactly one downloaded file, refuses a target Release that already has a manual asset, uploads without `--clobber`, and verifies that the published inventory contains exactly one installer with the expected name. `scripts/ci-workflow.spec.ts` pins those checks so a later workflow edit cannot silently restore the mixed asset list.
+The `Sync Desktop Installer` workflow downloads only `*.exe`, requires exactly one downloaded file, refuses a target Release that already has a manual asset, uploads without `--clobber`, and verifies that the published inventory contains exactly one installer with the expected name.
 
 The release notes contain product and component versions, the official source revision, prerequisites, signing status, and the installer SHA-256. They exclude internal profile paths, test screenshots, and package-by-package inventories.
 

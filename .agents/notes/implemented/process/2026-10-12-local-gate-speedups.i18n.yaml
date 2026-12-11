@@ -15,8 +15,8 @@
   en: 7430353afba96352
   zh: 6d2a09619a67ecba
 /agent-note-local-gate-hook-and-test-speed-ups/decision/1-type-checks-generate-typert-declarations-without-bundling:
-  en: e9c08ebd00049b44
-  zh: 36e90dc485b4acb7
+  en: 42297168d440ec37
+  zh: 8b58756dade076b7
 /agent-note-local-gate-hook-and-test-speed-ups/decision/2-the-pre-commit-hook-does-not-regenerate-third-party-notices:
   en: e2e344f184621172
   zh: 97d8785aaf9105bf
@@ -30,11 +30,11 @@
   en: c22d38399a2bb87f
   zh: 9ae97e5a6e3fbf48
 /agent-note-local-gate-hook-and-test-speed-ups/decision/6-repository-file-walks-list-each-directory-once:
-  en: 2f0d35b0a688c938
-  zh: 7184fd260c066a01
-/agent-note-local-gate-hook-and-test-speed-ups/decision/7-cli-help-reads-run-concurrently-doc-graph-probes-are-memoized:
-  en: 965503ba8a31c039
-  zh: fe02a394a677d018
+  en: 30e347232f52c21a
+  zh: abed7e7ecf0e1d69
+/agent-note-local-gate-hook-and-test-speed-ups/decision/7-cli-help-reads-run-concurrently:
+  en: aa281101cb4a3b30
+  zh: 024379e67389956b
 /agent-note-local-gate-hook-and-test-speed-ups/decision/8-type-model-spec-ts-runs-against-an-in-memory-workspace:
   en: d519ec362903aa2f
   zh: f49ee6547cb954f6

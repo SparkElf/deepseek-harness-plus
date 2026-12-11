@@ -25,7 +25,7 @@ Cordis Loader 在插件条目激活时才导入它的入口，并且只读取插
 
 **在 CI 中把清单与 PR 的 base 比较。** CI 已经把 base 提交传给[冻结归档门禁](2026-07-26-frozen-agent-note-archive.zh.md)，因此门禁可以拒绝改动新增的每一行。但这种比较也会拒绝正当的改动：包改名会把它的行移到新的键下，回滚一次导出删除会恢复一行。新增条目仍由 review 决定，和仓库里其他放行清单一样。
 
-**生成基线并用命令裁剪。** [unknown-cast 门禁](2026-09-19-no-unknown-casts.zh.md)维护一份生成的 JSON 基线和 `--prune` 命令。手工编辑的 TypeScript 清单在 diff 中每个包一条，便于阅读，门禁的校验会指出要删的行。
+**生成基线并用命令裁剪。** [已归档的 unknown-cast 门禁](../../archived/process/2026-09-19-no-unknown-casts.md)曾维护一份生成的 JSON 基线和 `--prune` 命令。手工编辑的 TypeScript 清单在 diff 中每个包一条，便于阅读，门禁的校验会指出要删的行。
 
 **只检查函数插件入口。** 规则的判定条件写的是函数插件的 `src/index.ts`，但规则第一段同时描述了两种入口形态，并且规定 Host 入口在 Loader 加载的内容之外只能导出 Service Definition 类与错误类型。其他包从服务插件入口导入的值同样绕过了插件条目；只检查函数插件的门禁，会让入口改成默认导出类就避开检查。
 

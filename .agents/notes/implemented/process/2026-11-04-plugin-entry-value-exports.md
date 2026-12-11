@@ -25,7 +25,7 @@ The gate [verify-plugin-entry-exports](../../../../scripts/verify-plugin-entry-e
 
 **Compare the list with the pull request base in CI.** CI already passes the base commit to the [frozen-archive gate](2026-07-26-frozen-agent-note-archive.md), so a gate could reject every line a change adds. The comparison also rejects legitimate changes: renaming a package moves its lines to a new key, and reverting an export removal restores a line. Additions stay a review decision, as they are for the other allowance lists in this repository.
 
-**Generate a baseline and prune it with a command.** The [unknown-cast gate](2026-09-19-no-unknown-casts.md) keeps a generated JSON baseline with a `--prune` command. A hand-edited TypeScript list keeps one readable entry per package in the diff, and the gate's validation names the line to delete.
+**Generate a baseline and prune it with a command.** The [archived unknown-cast gate](../../archived/process/2026-09-19-no-unknown-casts.md) kept a generated JSON baseline with a `--prune` command. A hand-edited TypeScript list keeps one readable entry per package in the diff, and the gate's validation names the line to delete.
 
 **Check only function plugin entries.** The rule's judged condition names a function plugin's `src/index.ts`, but its first paragraph describes both entry forms and allows a Host entry only the Service Definition classes and error types beyond what the Loader loads. A value that another package imports from a service plugin entry bypasses the row in the same way, and a gate limited to function plugins would let an entry escape it by default-exporting a class.
 

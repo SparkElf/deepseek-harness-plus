@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/archived/process/2026-08-08-native-windows-pull-request-ci.md
+2026-08-08-native-windows-pull-request-ci.md: 8a56da2c807b14464110b659453f60037d2cae2e
+2026-08-08-native-windows-pull-request-ci.zh.md: ff6809efd4ed8c72c59c8d3c9b96fb610a1a6d86
