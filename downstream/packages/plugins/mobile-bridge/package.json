@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-mobile-bridge",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "icon": "./icon.svg",
   "description": "DeepSeek Harness plugin: an outbound E2EE tunnel, mobile presentation, first-class Mobile Bridge settings section, and an official connector account on the Plugins / Connectors pages.",
   "type": "module",

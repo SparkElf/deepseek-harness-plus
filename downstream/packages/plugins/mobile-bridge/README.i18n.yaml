@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/mobile-bridge/README.md
 /sparkelf-dsh-mobile-bridge:
-  en: 315017be56fa33b6
-  zh: b91d3d5685c65ecb
+  en: c66c657133433338
+  zh: 08e2b83f1f430db4
 /sparkelf-dsh-mobile-bridge/install:
   en: 0ab48c8fb0e26faa
   zh: 962c6ed6130563ef

@@ -36,7 +36,8 @@ afterEach(async () => {
 })
 
 async function tunnelKey(secret: string): Promise<CryptoKey> {
-  const material = await webcrypto.subtle.importKey('raw', new TextEncoder().encode('dsh-mobile-bridge/v1:' + secret), 'HKDF', false, ['deriveKey'])
+  // The empty userKey segment mirrors deriveKey's `v1:${userKey}:${secret}` material; this chain sets no passphrase.
+  const material = await webcrypto.subtle.importKey('raw', new TextEncoder().encode('dsh-mobile-bridge/v1::' + secret), 'HKDF', false, ['deriveKey'])
   return webcrypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('dsh-mobile-bridge'), info: new Uint8Array(0) }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
 
@@ -70,7 +71,8 @@ async function bootChain(): Promise<Chain> {
   const base = 'http://127.0.0.1:' + String((server.address() as AddressInfo).port)
 
   const ctx = new Context()
-  const web = await ctx.plugin(WebServerStub)
+  await ctx.plugin(WebServerStub)
+  const web = ctx.get('webServer') as WebServerStub
   await ctx.plugin(MobileBridge, { serverUrl: base, autoConnect: true, autoReconnect: false, localPort: 3080 })
 
   const statusOf = (): { connected: boolean; qrUrl: string; devices: Array<{ id: string }> } => {

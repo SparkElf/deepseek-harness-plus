@@ -386,6 +386,23 @@ const PAIRING_ROTATE_LEAD_MS = 60_000
 const PAIRING_ROTATE_RETRY_MS = 5_000
 
 /**
+ * The relay's authoritative statement that the tunnel is gone: rotate verified
+ * the ticket but the registry holds no live bridge socket, so it answers
+ * 401 `{"error":"bridge is offline"}`. Only that exact body counts; other
+ * rotation failures keep the retry schedule.
+ * @param body - rotate error response text.
+ * @returns whether the relay declared the bridge offline.
+ */
+function isBridgeOfflineError(body: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(body)
+    return isRecord(parsed) && parsed.error === 'bridge is offline'
+  } catch {
+    return false
+  }
+}
+
+/**
  * Phone-side cache and heartbeat configuration riding the pairing QR payload.
  * The desktop Config is the single owner; the phone SW resolves these fields
  * once at pairing and applies them until the next pairing.
@@ -709,7 +726,17 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ bridgeId: live.bridgeId, code: pairing.code, refreshToken: pairing.refreshToken }),
       })
-      if (!response.ok) throw new Error('pairing rotation failed with ' + response.status + ': ' + await response.text())
+      if (!response.ok) {
+        const body = await response.text()
+        // 中继权威宣告隧道已不存在：立即重注册，而不是按普通失败重试到票据过期（≤5min 功能离线）。
+        if (response.status === 401 && isBridgeOfflineError(body)) {
+          if (state.pairing !== pairing) return
+          reconnectImmediately = true
+          socket.close()
+          return
+        }
+        throw new Error('pairing rotation failed with ' + response.status + ': ' + body)
+      }
       const next = await response.json() as PairingTicket
       if (state.pairing !== pairing) return
       state.pairing = next
@@ -809,14 +836,27 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       const wsUrl = live.serverUrl.replace(/^http/u, 'ws') + '/ws/bridge?bridgeId=' + encodeURIComponent(live.bridgeId)
       const socket = new WebSocket(wsUrl, { headers: { authorization: 'Bearer ' + started.refreshToken } })
       let heartbeat: ReturnType<typeof setTimeout> | undefined
+      let lastPongAt = Date.now()
+      socket.on('pong', () => { lastPongAt = Date.now() })
       state.socket = socket
       socket.on('open', () => {
+        lastPongAt = Date.now()
         // 心跳间隔每次现读 Config：设置提交后无需重建隧道即可生效。
         const ping = (): void => {
           if (socket.readyState !== WebSocket.OPEN) return
-          socket.ping()
           const live = current()
-          heartbeat = setTimeout(ping, live.heartbeatMs + Math.floor(Math.random() * (live.heartbeatJitterMs + 1)))
+          const pongDeadlineMs = 2 * (live.heartbeatMs + live.heartbeatJitterMs)
+          const sincePongMs = Date.now() - lastPongAt
+          // 半开隧道（本端 OPEN、对端已摘除）不会回 pong：超过期限即 terminate，走既有 close→autoReconnect 重连。
+          if (sincePongMs > pongDeadlineMs) {
+            console.warn('[dsh-mobile-bridge] bridge websocket pong deadline exceeded', { sincePongMs, pongDeadlineMs })
+            socket.terminate()
+            return
+          }
+          socket.ping()
+          const intervalMs = live.heartbeatMs + Math.floor(Math.random() * (live.heartbeatJitterMs + 1))
+          // 健康时 pong 随 ping 即回，期限余量不小于下一间隔，节奏不变；缺 pong 时下一跳收敛到期限时刻判定。
+          heartbeat = setTimeout(ping, Math.min(intervalMs, pongDeadlineMs - sincePongMs))
         }
         heartbeat = setTimeout(ping, current().heartbeatMs)
         state.connected = true
