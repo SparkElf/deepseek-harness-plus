@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-external-access-panel-tab-url.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-external-access-panel-tab-url.md
+/agent-note-external-access-panel-requests-ride-the-per-tab-route-prefix:
+  en: c44e1eaaa3e9ee46
+  zh: b5fbdccbbf3b579c
+/agent-note-external-access-panel-requests-ride-the-per-tab-route-prefix/problem:
+  en: 414070c9a910ddcf
+  zh: fc2179c2cbd9df69
+/agent-note-external-access-panel-requests-ride-the-per-tab-route-prefix/decision:
+  en: e8fe5622be6c1a70
+  zh: eba4de8dfe75d97e
+/agent-note-external-access-panel-requests-ride-the-per-tab-route-prefix/alternatives-considered:
+  en: b2ff8b70f6088dd7
+  zh: a1ee791102013fb4
+/agent-note-external-access-panel-requests-ride-the-per-tab-route-prefix/consequences:
+  en: d90636b3926413e5
+  zh: 68fc71179e43e5ee
+/agent-note-external-access-panel-requests-ride-the-per-tab-route-prefix/testing:
+  en: b6167b52e3688e2e
+  zh: 41bee541dc7c0f5b
