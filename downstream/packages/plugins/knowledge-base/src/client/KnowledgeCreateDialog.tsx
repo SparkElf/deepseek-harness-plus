@@ -24,7 +24,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Button, FileTypeIcon, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, FileTypeIcon, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import styles from './KnowledgeCreateDialog.module.css'
 import { KnowledgeFileTree } from './KnowledgeFileTree.tsx'

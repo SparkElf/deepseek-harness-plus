@@ -1,8 +1,8 @@
 /** In-app notice shown when the desktop revokes this phone session. */
 
 import { useEffect, useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 const REVOKED_MESSAGE = 'dsh-mobile-bridge:revoked'
 

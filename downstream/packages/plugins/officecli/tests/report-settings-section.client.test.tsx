@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 // exercises this section's load/write/state logic against that contract, while
 // the real primitive is verified on the deployed Settings page. Mocking it keeps
 // the test out of the primitives package's own dependency tree.
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => ({
   Switch: ({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) => (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => { onChange(!checked) }} />
   ),

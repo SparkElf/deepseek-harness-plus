@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, type KnowledgeStatusView, readKnowledgeJson } from '../api.ts'
 import { DEFAULT_PAGE_SIZE, needsPager, paginate } from './paging.ts'
 import styles from './KnowledgePanel.module.css'

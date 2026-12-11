@@ -13,7 +13,7 @@
  * @module @sparkelf/dsh-dataops-account/client/contract
  */
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * The account launcher in the sidebar foot.

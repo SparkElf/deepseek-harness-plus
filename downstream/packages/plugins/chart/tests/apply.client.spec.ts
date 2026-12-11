@@ -5,7 +5,7 @@ import { apply, inject } from '../src/client/index.ts'
 import { ChartRow } from '../src/client/ChartRow.tsx'
 import { mountClientServices } from './client-services.ts'
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => ({
   IconInspectOutline12: () => null,
 }))
 

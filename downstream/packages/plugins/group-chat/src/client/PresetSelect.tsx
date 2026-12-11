@@ -22,7 +22,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PresetOption } from './api.ts'
 import { presetDisplay } from './rows.ts'
 import styles from './PresetSelect.module.css'

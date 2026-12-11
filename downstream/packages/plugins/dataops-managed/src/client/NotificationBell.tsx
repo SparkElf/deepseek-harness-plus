@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ReviewNotification } from './review-types.ts'
 import { sortNotifications, unreadCount } from './review-types.ts'
 import {

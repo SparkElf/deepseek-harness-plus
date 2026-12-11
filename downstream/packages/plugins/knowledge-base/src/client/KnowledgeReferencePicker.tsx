@@ -25,7 +25,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Button, Input, MenuItemButton, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, MenuItemButton, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { referenceInChat } from 'dsh-better-sidebar/src/client/reference-in-chat.ts'
 import styles from './KnowledgeReferencePicker.module.css'
 import { deadlineFrom, decideReadiness, isExpired } from './insertReadiness.ts'

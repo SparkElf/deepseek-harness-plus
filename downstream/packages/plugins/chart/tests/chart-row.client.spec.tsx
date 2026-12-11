@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   init: vi.fn(),
 }))
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => ({
   IconInspectOutline12: () => null,
 }))
 

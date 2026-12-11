@@ -11,8 +11,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { OFFICECLI_API, officecliApiPath, type ReportSettingsView } from '../api.ts'
 import type { en } from './locales.ts'
 import { detail, errorDetail, heading, label, row, section, statusDetail } from './styles.ts'

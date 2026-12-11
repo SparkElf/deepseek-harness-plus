@@ -28,7 +28,7 @@ import {
   Button,
   Modal,
   Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   createRoom,
   readPreferences,

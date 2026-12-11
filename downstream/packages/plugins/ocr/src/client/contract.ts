@@ -11,7 +11,7 @@
 
 import type { SettingsOcrKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * One section of the Settings page.

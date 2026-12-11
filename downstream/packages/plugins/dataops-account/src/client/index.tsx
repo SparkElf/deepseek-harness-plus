@@ -27,7 +27,7 @@ import { en, zh, type AccountKey } from './locales.ts'
 
 const NS = 'dataops.account'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'dataops.account': AccountKey
   }

@@ -18,7 +18,7 @@ import {
   IconLoadingOutlineRegular,
   Input,
   Modal,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   inviteMembers,
   listMembers,

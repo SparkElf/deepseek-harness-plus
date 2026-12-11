@@ -10,7 +10,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { Button, FileTypeIcon, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, FileTypeIcon, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import styles from './KnowledgeNewDocumentDialog.module.css'
 
 /** The document kinds the conversation can create. */

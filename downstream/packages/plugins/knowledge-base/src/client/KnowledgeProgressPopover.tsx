@@ -19,7 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, FileTypeIcon, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, FileTypeIcon, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, type ExtractionStatusView, type ExtractionTaskView } from '../api.ts'
 import { canRetryExtraction, classifyExtractionFailure, mergeOptimistic, survivingClientFailures, UPLOAD_EXTRACTION_GRACE_MS } from './progressRules.ts'
 import type { FailedExtractionView, OptimisticExtraction } from './progressRules.ts'

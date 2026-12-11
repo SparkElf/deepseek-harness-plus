@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Settings } from 'lucide-react'
-import { Button, Input, Modal, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { kbApiPath, readKnowledgeJson, type KbApiMethod } from '../api.ts'
 import {
   MEMORY_SOURCES_COPY,

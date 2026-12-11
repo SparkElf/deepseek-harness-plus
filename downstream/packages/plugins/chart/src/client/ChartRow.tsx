@@ -1,7 +1,7 @@
 /** Keyed `render_chart` tool row with the chart as its primary completed content. */
 
-import { IconInspectOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconInspectOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
 import { ChartCanvas } from './ChartCanvas.tsx'
 import { chartMetaFromContent, chartMetaFromUnknown } from './meta.ts'

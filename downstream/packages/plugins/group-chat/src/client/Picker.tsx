@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { Avatar } from './Avatar.tsx'
 import { filterOptions, type PickerOption } from './rows.ts'
 import styles from './Picker.module.css'

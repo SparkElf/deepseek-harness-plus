@@ -39,7 +39,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath } from '../api.ts'
 import tableStyles from './KnowledgePermissions.module.css'
 import styles from './KnowledgePanel.module.css'

@@ -17,7 +17,7 @@
  * @module @sparkelf/dsh-group-chat/client/contract
  */
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * Final Chat node renderer, keyed by node kind.

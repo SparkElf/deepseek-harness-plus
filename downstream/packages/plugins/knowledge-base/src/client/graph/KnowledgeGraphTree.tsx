@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular,
   IconChevronRightOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   knowledgeGraphMatches,
   type KnowledgeGraphNode,

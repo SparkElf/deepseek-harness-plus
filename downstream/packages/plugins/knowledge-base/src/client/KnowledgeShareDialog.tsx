@@ -24,7 +24,7 @@ import {
   Pill,
   SegmentedControl,
   type SegmentedControlOption,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import styles from './KnowledgeShareDialog.module.css'
 

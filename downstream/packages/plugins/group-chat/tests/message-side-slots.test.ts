@@ -13,7 +13,7 @@
  * official renderer arrive and assert the claim lands.
  */
 import { describe, expect, it } from 'vitest'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** The slot the chat surface renders its nodes through. */
 const SLOT = 'conversation.chat.node'

@@ -17,7 +17,7 @@ import type { KnowledgeMemoryViewProps, MemoryEntryView } from '../src/client/Kn
 
 // The primitives package imports CSS at module scope; these stand-ins keep the
 // renderer focused on the memory markup rather than the host component library.
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   // The real Button passes native attributes through; the stand-in keeps that
   // contract so a data-testid or an aria-label on a Button is assertable here too.
   const Button = (props: {

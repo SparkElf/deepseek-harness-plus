@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, Input, Modal, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createRoom, listDirectories, readOptions, type PresetOption } from './api.ts'
 import { Picker } from './Picker.tsx'
 import { PresetSelect } from './PresetSelect.tsx'

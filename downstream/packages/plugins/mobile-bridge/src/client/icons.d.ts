@@ -9,9 +9,9 @@
  * replace every other export, which broke `Button` and `Modal` as well. Delete once upstream's
  * declarations list what its runtime exports.
  */
-import '@deepseek-ai/dsh-client-ui-primitives'
+import '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComponentType, SVGProps } from 'react'
 
-declare module '@deepseek-ai/dsh-client-ui-primitives' {
+declare module '@deepseek-ai/dsh-client-ui-primitives/client' {
   export const IconStopFillRegular: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>
 }

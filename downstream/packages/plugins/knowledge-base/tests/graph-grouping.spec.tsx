@@ -20,7 +20,7 @@ import {
   withoutArchivedScenes,
 } from '../src/client/graph/graphGrouping.ts'
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const passthrough = (name: string) => {
     const Component = (props: Record<string, unknown>) => {
       const { children } = props as { children?: React.ReactNode }
