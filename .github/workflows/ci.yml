@@ -73,7 +73,8 @@ jobs:
   # The retained declarations contract: type declarations before and after the
   # pull request, compared for API compatibility. Each side emits its package
   # declarations with the repository's own bundle-free contract compilation (no
-  # external action) and uploads the `.d.ts` tree; the verdict job inventories both
+  # external action) and stages the `.d.ts` tree into a clean directory (pruning
+  # node_modules symlinks) before upload; the verdict job inventories both
   # sides and fails when the head drops a public export the base carried. The matrix
   # runs both sides to completion with no fail-fast. Advisory, like the contract suite.
   declarations:
@@ -108,11 +109,17 @@ jobs:
           pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts
           pnpm exec tsx scripts/compile-referenced-projects.ts client
 
+      - name: Stage declaration tree (prune node_modules symlinks)
+        run: |
+          mkdir -p .declarations-stage
+          find packages -path '*/node_modules' -prune -o -path '*/lib/types/*' -name '*.d.ts' -print > .declarations-files.txt
+          tar cf - -T .declarations-files.txt | tar xf - -C .declarations-stage
+
       - name: Upload declaration tree
         uses: actions/upload-artifact@v4
         with:
           name: declarations-${{ matrix.side }}
-          path: packages/**/lib/types/**/*.d.ts
+          path: .declarations-stage
           if-no-files-found: error
           retention-days: 1
 
