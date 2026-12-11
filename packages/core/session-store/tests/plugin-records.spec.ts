@@ -163,9 +163,10 @@ describe('plugin records', () => {
     openTurn(session)
     const messages = session.deriveMessages()
     const nodes = session.surface.nodes
-    // The fork writes its own record name; this build has no dsh-genui PluginRecordMap declaration.
+    // The fork writes its own record name and payload; this build has no dsh-genui PluginRecordMap
+    // declaration, so the runtime caller supplies a name and data outside the declared map.
     const state = { document: 'doc-1', state: { tabs: { main: 1 } } }
-    const seq = appendPluginRecord(session, 'plugin:dsh-genui/native-state' as 'plugin:test/state', state)
+    const seq = appendPluginRecord(session, 'plugin:dsh-genui/native-state' as 'plugin:test/state', state as unknown as { count: number })
     const events = session.snapshotEvents()
     expect(events[seq]).toMatchObject({ type: 'plugin:dsh-genui/native-state', ignorable: true, data: state })
 
