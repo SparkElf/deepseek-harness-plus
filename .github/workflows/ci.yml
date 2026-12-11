@@ -109,6 +109,27 @@ jobs:
           pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts
           pnpm exec tsx scripts/compile-referenced-projects.ts client
 
+      - name: Diagnostic declaration landing
+        run: |
+          echo "find lib/types .d.ts count:"
+          find packages -path '*/node_modules' -prune -o -path '*/lib/types/*' -name '*.d.ts' -print | wc -l
+          echo "brand lib/types listing:"
+          ls -la packages/util/brand/lib/types/ || true
+          echo "sample lib/types dirs:"
+          find packages -path '*/lib/types' -type d | head -3
+          echo "any .d.ts under packages (no prune):"
+          find packages -name '*.d.ts' | head -3
+          echo "tsbuildinfo count (cache-restored incremental no-op candidate):"
+          find packages -name '*.tsbuildinfo' | wc -l
+          echo "tsbuildinfo sample:"
+          find packages -name '*.tsbuildinfo' | head -3
+          echo "brand tsbuildinfo:"
+          ls -la packages/util/brand/lib/*.tsbuildinfo || true
+          echo "typert artifact sample (generate-typert output):"
+          find packages -name '*.typert.json' -o -name 'typert*.json' | head -3
+          echo "re-run host-contracts verbose (tsrs stdout/stderr):"
+          pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts 2>&1 | tail -20
+
       - name: Stage declaration tree (prune node_modules symlinks)
         run: |
           mkdir -p .declarations-stage
