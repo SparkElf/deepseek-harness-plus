@@ -69,17 +69,17 @@ changes:
 
 Every transition is additive within SESSION_FORMAT_VERSION 4; no existing variant changes structure and no existing record becomes invalid.
 
-context-trim (feat(compaction) #792, e544d3d80e) merges one MessageSourceMap kind. MessageSource is merge-extensible and every reader falls through an unknown kind: model-request reconstruction keeps the message as user input and the Web Chat shows a generic turn-trigger row, so an older reader interprets a newer log safely and a newer reader reads every older log unchanged — the same mechanism the 2026-11-24-session-auto-resume-source record acknowledged.
+context-trim (feat(compaction) #792) merges one MessageSourceMap kind. MessageSource is merge-extensible and every reader falls through an unknown kind: model-request reconstruction keeps the message as user input and the Web Chat shows a generic turn-trigger row, so an older reader interprets a newer log safely and a newer reader reads every older log unchanged — the same mechanism the 2026-11-24-session-auto-resume-source record acknowledged.
 
-approval/policy (base 0.2.3 alignment e87b167f68, the approval-allow-policy patch, and fix(snapshot) #747 d3560c115f) gains the allow literal beside ask and never. The event is log-only (surface false) and its envelope is unchanged; a newer reader reads old ask/never logs unchanged, and an older reader stores a new allow value as a valid event whose projection state is rebuildable from the last policy event.
+approval/policy (base 0.2.3 alignment, the approval-allow-policy patch, and fix(snapshot) #747) gains the allow literal beside ask and never. The event is log-only (surface false) and its envelope is unchanged; a newer reader reads old ask/never logs unchanged, and an older reader stores a new allow value as a valid event whose projection state is rebuildable from the last policy event.
 
-schedule/change (feat(plus) #314 acdfa5daa1 adds the run receipt; base alignment e87b167f68 splits the pre-title LegacyScheduleRecord) adds union variants only. The run-log projection derives recent runs from both the older dispatch-only stream and explicit run receipts, so a Session written before run receipts existed still reports its dispatches; historical schedule/change types stay frozen with no runtime interpreter, and LegacyScheduleRecord relaxes title to optional for pre-title events. A newer reader reads every older log and an older reader reads the additive variants as valid SessionEvents.
+schedule/change (feat(plus) #314 adds the run receipt; base alignment splits the pre-title LegacyScheduleRecord) adds union variants only. The run-log projection derives recent runs from both the older dispatch-only stream and explicit run receipts, so a Session written before run receipts existed still reports its dispatches; historical schedule/change types stay frozen with no runtime interpreter, and LegacyScheduleRecord relaxes title to optional for pre-title events. A newer reader reads every older log and an older reader reads the additive variants as valid SessionEvents.
 
-session/title-llm-request messages[] (base alignment e87b167f68 adds the tool-addition and tool-removal content blocks; #792 adds the context-trim source) changes only merge-extensible ContentBlockMap and MessageSourceMap unions whose readers fall through unknown variants, leaving existing messages valid and bidirectional reading safe.
+session/title-llm-request messages[] (base alignment adds the tool-addition and tool-removal content blocks; #792 adds the context-trim source) changes only merge-extensible ContentBlockMap and MessageSourceMap unions whose readers fall through unknown variants, leaving existing messages valid and bidirectional reading safe.
 
-skill/invocation and skill/reference-read (feat(tools) #738, 8f2bb12e80) are new log-only events; an older reader ignores an unknown event type through the envelope's ignorable classification and a newer reader reads older logs that lack them.
+skill/invocation and skill/reference-read (feat(tools) #738) are new log-only events; an older reader ignores an unknown event type through the envelope's ignorable classification and a newer reader reads older logs that lack them.
 
-subagent/catalog (feat(plus) #481, 2e08375acf) adds the version-4 payload whose only new field sourceToolCallId is optional; versions 0 through 3 are unchanged, an older reader ignores the added version, and a newer reader reads every older payload.
+subagent/catalog (feat(plus) #481) adds the version-4 payload whose only new field sourceToolCallId is optional; versions 0 through 3 are unchanged, an older reader ignores the added version, and a newer reader reads every older payload.
 
 <a id="verification"></a>
 ## Verification

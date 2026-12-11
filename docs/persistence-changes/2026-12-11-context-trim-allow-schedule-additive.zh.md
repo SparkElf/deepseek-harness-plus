@@ -69,17 +69,17 @@ changes:
 
 每项转换都在 SESSION_FORMAT_VERSION 4 内 additive；既有变体结构不变，既有记录不失效。
 
-context-trim（feat(compaction) #792，e544d3d80e）合并一个 MessageSourceMap kind。MessageSource 可合并扩展，每个读取器对未知 kind 走 fall-through：模型请求重建把该消息保留为用户输入，Web Chat 显示为通用轮次触发行，因此旧读取器安全解释新日志，新读取器原样读取每个旧日志——与 2026-11-24-session-auto-resume-source 记录确认的机制相同。
+context-trim（feat(compaction) #792）合并一个 MessageSourceMap kind。MessageSource 可合并扩展，每个读取器对未知 kind 走 fall-through：模型请求重建把该消息保留为用户输入，Web Chat 显示为通用轮次触发行，因此旧读取器安全解释新日志，新读取器原样读取每个旧日志——与 2026-11-24-session-auto-resume-source 记录确认的机制相同。
 
-approval/policy（base 0.2.3 对齐 e87b167f68、approval-allow-policy 补丁，以及 fix(snapshot) #747 d3560c115f）在 ask 与 never 之外新增 allow 字面量。该事件仅记日志（surface false）且 envelope 不变；新读取器原样读取旧 ask/never 日志，旧读取器把新 allow 值作为有效事件存储，其投影状态可由最后一条 policy 事件重建。
+approval/policy（base 0.2.3 对齐、approval-allow-policy 补丁，以及 fix(snapshot) #747）在 ask 与 never 之外新增 allow 字面量。该事件仅记日志（surface false）且 envelope 不变；新读取器原样读取旧 ask/never 日志，旧读取器把新 allow 值作为有效事件存储，其投影状态可由最后一条 policy 事件重建。
 
-schedule/change（feat(plus) #314 acdfa5daa1 新增 run 回执；base 对齐 e87b167f68 拆分标题出现前的 LegacyScheduleRecord）仅新增联合变体。run-log projection 从旧的仅 dispatch 流与显式 run 回执两者派生近期运行，因此 run 回执出现之前写入的 Session 仍报告其 dispatch；历史 schedule/change 类型保持冻结且无运行时解释器，LegacyScheduleRecord 对标题出现前的事件把 title 放宽为可选。新读取器读取每个旧日志，旧读取器把新增变体作为有效 SessionEvent 读取。
+schedule/change（feat(plus) #314 新增 run 回执；base 对齐 拆分标题出现前的 LegacyScheduleRecord）仅新增联合变体。run-log projection 从旧的仅 dispatch 流与显式 run 回执两者派生近期运行，因此 run 回执出现之前写入的 Session 仍报告其 dispatch；历史 schedule/change 类型保持冻结且无运行时解释器，LegacyScheduleRecord 对标题出现前的事件把 title 放宽为可选。新读取器读取每个旧日志，旧读取器把新增变体作为有效 SessionEvent 读取。
 
-session/title-llm-request messages[]（base 对齐 e87b167f68 新增 tool-addition 与 tool-removal 内容块；#792 新增 context-trim 来源）只改变可合并扩展的 ContentBlockMap 与 MessageSourceMap 联合，其读取器对未知变体走 fall-through，既有消息保持有效且双向读取安全。
+session/title-llm-request messages[]（base 对齐 新增 tool-addition 与 tool-removal 内容块；#792 新增 context-trim 来源）只改变可合并扩展的 ContentBlockMap 与 MessageSourceMap 联合，其读取器对未知变体走 fall-through，既有消息保持有效且双向读取安全。
 
-skill/invocation 与 skill/reference-read（feat(tools) #738，8f2bb12e80）是新的仅记日志事件；旧读取器通过 envelope 的 ignorable 分类忽略未知事件类型，新读取器读取缺少它们的旧日志。
+skill/invocation 与 skill/reference-read（feat(tools) #738）是新的仅记日志事件；旧读取器通过 envelope 的 ignorable 分类忽略未知事件类型，新读取器读取缺少它们的旧日志。
 
-subagent/catalog（feat(plus) #481，2e08375acf）新增版本 4 载荷，其唯一新字段 sourceToolCallId 可选；版本 0 至 3 不变，旧读取器忽略新增版本，新读取器读取每个旧载荷。
+subagent/catalog（feat(plus) #481）新增版本 4 载荷，其唯一新字段 sourceToolCallId 可选；版本 0 至 3 不变，旧读取器忽略新增版本，新读取器读取每个旧载荷。
 
 <a id="verification"></a>
 ## 验证
