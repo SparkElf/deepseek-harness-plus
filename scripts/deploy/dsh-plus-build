@@ -26,6 +26,17 @@
 # with ERR_MODULE_NOT_FOUND for @deepseek-ai/schemastery.
 set -euo pipefail
 
+# 2026-12-08: route the whole release build through the heavy gate. Measured cost of not
+# doing so: two worktrees ran oxlint/tsrs (801% CPU, 3.4GB) and tsc -b with an 8GB heap at
+# once, load hit 217-340, WSL swapped, and 3080 itself timed out. serial-heavy.sh already
+# provides the exclusive flock + MemAvailable floor + cgroup caps; the build path just never
+# used it. Re-exec once under the gate; DSH_HEAVY_GATED prevents recursion. The gate resolves
+# next to this script so a checkout and an installed copy both find it.
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if [ "${DSH_HEAVY_GATED:-}" != "1" ] && [ "${CI:-}" != "true" ]; then
+  export DSH_HEAVY_GATED=1
+  exec bash "$SCRIPT_DIR/serial-heavy.sh" --heavy "$0" "$@"
+fi
 NODE_BIN=/root/.nvm/versions/node/v24.22.3/bin
 export PATH="$NODE_BIN:$PATH"
 
@@ -62,7 +73,6 @@ pnpm install --no-frozen-lockfile
 #     declared links here, after the root install and before the build reads any import or the mirror
 #     is ever switched to. Repair is only safe on a mirror no running deployment uses, so prove that
 #     first; the same gate runs in preflight-start.mjs on the tree about to start.
-SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 echo "[build] release link integrity"
 if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/release-in-use.mjs" --release "$MIRROR"; then
   echo "[build] FAIL: $MIRROR is in use by a running deployment; refusing to repair or build it" >&2

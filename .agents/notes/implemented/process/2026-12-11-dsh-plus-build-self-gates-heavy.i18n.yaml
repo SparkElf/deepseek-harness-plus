@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-dsh-plus-build-self-gates-heavy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-dsh-plus-build-self-gates-heavy.md
+/agent-note-dsh-plus-build-self-gates-the-heavy-tier-in-the-repository-script:
+  en: ea1d841f255883cf
+  zh: 68317a30a42b97d6
+/agent-note-dsh-plus-build-self-gates-the-heavy-tier-in-the-repository-script/problem:
+  en: 8deae06cc9813063
+  zh: a63fd7872a8d177e
+/agent-note-dsh-plus-build-self-gates-the-heavy-tier-in-the-repository-script/decision:
+  en: ea62c65cf485d9c6
+  zh: cabffb1d7000c193
+/agent-note-dsh-plus-build-self-gates-the-heavy-tier-in-the-repository-script/alternatives-considered:
+  en: 5dbc8668efd6c5e9
+  zh: e1a9143b7b01e12d
+/agent-note-dsh-plus-build-self-gates-the-heavy-tier-in-the-repository-script/consequences:
+  en: e582b1eed4e151a8
+  zh: 0c333fc9fb301539
+/agent-note-dsh-plus-build-self-gates-the-heavy-tier-in-the-repository-script/verification:
+  en: e3337eeb8d15ed39
+  zh: 7cb71f97086c54c5
