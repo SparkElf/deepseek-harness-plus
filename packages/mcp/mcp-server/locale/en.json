@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP server",
+    "description": "Expose an agent-scoped MCP server that publishes workspace tools to external AI clients through the platform's unified MCP entry."
+  }
+}
