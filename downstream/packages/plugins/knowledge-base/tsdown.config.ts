@@ -36,6 +36,8 @@ const CSS_VIRTUAL_SUFFIX = '.mjs'
  * measured as, since the table carries no such word. Everything else the client
  * needs is inlined, including dependencies brought in through the borrowed file
  * tree.
+ * The `/client` spellings name the same module-table rows: the loader resolves
+ * `<package>/client` to the `<package>` row, so both spellings stay external.
  */
 const CLIENT_EXTERNALS = [
   'react',
@@ -44,6 +46,7 @@ const CLIENT_EXTERNALS = [
   'react-dom/client',
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-ui-primitives',
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ]
 
 const NODE_BUILTINS = new Set([

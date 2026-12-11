@@ -31,6 +31,7 @@ const CLIENT_EXTERNALS = [
   // same specifier, so the module table already carries it; reusing it is what makes the
   // group-chat header the same glyphs as the workspace header rather than lookalikes.
   '@deepseek-ai/dsh-client-ui-primitives',
+  '@deepseek-ai/dsh-client-ui-primitives/client',
 ]
 
 const NODE_BUILTINS = new Set([
