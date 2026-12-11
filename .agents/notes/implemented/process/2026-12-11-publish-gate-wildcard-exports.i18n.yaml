@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-publish-gate-wildcard-exports.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-publish-gate-wildcard-exports.md
+/agent-note-publish-gate-expands-wildcard-exports-and-collects-every-condition:
+  en: a0df53d7117a26d3
+  zh: 521cba170d346fc4
+/agent-note-publish-gate-expands-wildcard-exports-and-collects-every-condition/problem:
+  en: e0152d5be2d0472f
+  zh: f7366836ec6fe3b7
+/agent-note-publish-gate-expands-wildcard-exports-and-collects-every-condition/decision:
+  en: 71dbd45db0bd41eb
+  zh: 4806ff1f41402192
+/agent-note-publish-gate-expands-wildcard-exports-and-collects-every-condition/alternatives-considered:
+  en: e3bfa7c926402ba8
+  zh: 1718aacdb7ef88dd
+/agent-note-publish-gate-expands-wildcard-exports-and-collects-every-condition/consequences:
+  en: cabf082341054538
+  zh: 0523457c7444c32b
+/agent-note-publish-gate-expands-wildcard-exports-and-collects-every-condition/related:
+  en: 32f9caec6ac4f26a
+  zh: 2a47d74bbb64b3cd
