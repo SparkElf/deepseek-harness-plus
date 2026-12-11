@@ -36,6 +36,10 @@ export PATH="$NODE_BIN:$PATH"
 # with DSH_PLUS_REGISTRY when a release is too new for the mirror to have synced.
 export DSH_PLUS_REGISTRY="${DSH_PLUS_REGISTRY:-https://registry.npmmirror.com}"
 export npm_config_registry="$DSH_PLUS_REGISTRY"
+# pnpm 11+ ignores npm_config_registry and reads PNPM_CONFIG_REGISTRY instead; pnpm 10
+# reads npm_config_registry and ignores PNPM_CONFIG_REGISTRY. Export both spellings so
+# DSH_PLUS_REGISTRY reaches the pinned pnpm of either generation.
+export PNPM_CONFIG_REGISTRY="$DSH_PLUS_REGISTRY"
 
 MIRROR="${1:-}"
 if [ -z "$MIRROR" ] || [ ! -d "$MIRROR" ]; then

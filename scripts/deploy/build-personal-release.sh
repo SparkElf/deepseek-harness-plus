@@ -27,6 +27,10 @@ NPM_BIN=/root/.nvm/versions/node/v24.22.3/bin/npm
 
 export DSH_PLUS_REGISTRY="${DSH_PLUS_REGISTRY:-https://registry.npmmirror.com}"
 export npm_config_registry="$DSH_PLUS_REGISTRY"
+# pnpm 11+ ignores npm_config_registry and reads PNPM_CONFIG_REGISTRY instead; pnpm 10
+# reads npm_config_registry and ignores PNPM_CONFIG_REGISTRY. Export both spellings so
+# DSH_PLUS_REGISTRY reaches the pinned pnpm of either generation.
+export PNPM_CONFIG_REGISTRY="$DSH_PLUS_REGISTRY"
 export DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-$DSH_PLUS_REGISTRY}"
 
 REPO=/root/projects/deepseek-harness-plus

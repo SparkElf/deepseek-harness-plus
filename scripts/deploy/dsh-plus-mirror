@@ -53,6 +53,10 @@ export PATH="$NODE_BIN:$PATH"
 export DSH_PLUS_REGISTRY="${DSH_PLUS_REGISTRY:-https://registry.npmmirror.com}"
 export DSH_PLUS_REGISTRY_FALLBACK="${DSH_PLUS_REGISTRY_FALLBACK:-https://registry.npmjs.org}"
 export npm_config_registry="$DSH_PLUS_REGISTRY"
+# pnpm 11+ ignores npm_config_registry and reads PNPM_CONFIG_REGISTRY instead; pnpm 10
+# reads npm_config_registry and ignores PNPM_CONFIG_REGISTRY. Export both spellings so
+# DSH_PLUS_REGISTRY reaches the pinned pnpm of either generation.
+export PNPM_CONFIG_REGISTRY="$DSH_PLUS_REGISTRY"
 DSH_HOME="${DSH_HOME:-/root/.dsh}"
 PLUS_REPO=${PLUS_REPO:-/root/projects/deepseek-harness-plus}
 
