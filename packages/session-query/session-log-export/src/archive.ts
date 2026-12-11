@@ -9,7 +9,9 @@
  * under `media/<attachmentId>.<ext>` (content-addressed, so one archive never
  * duplicates a shared image); each generic file sits under
  * `files/<prefix>/<digest>/<name>` and streams from the attachment store. No
- * manifest is written. Before each live session's log read, the SessionStore
+ * manifest is written; brief mode adds two reading summaries,
+ * `timeline-summary.json` (terminal task trees) and `schedule-tasks.json`
+ * (Host tasks involving the exported sessions), when they have content. Before each live session's log read, the SessionStore
  * flush barrier makes the current in-memory log durable; cold sessions need no
  * barrier. Request abort and response-consumer cancellation share one producer
  * signal and terminate the active compressor.
@@ -40,12 +42,13 @@ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 /** Balanced default used when Session export configuration omits a compression level. */
 export const DEFAULT_SESSION_LOG_COMPRESSION_LEVEL: SessionLogCompressionLevel = 6
 
-/** The services a session-log export needs (the live-session store is optional). */
+/** The services a session-log export needs (the live-session store and schedule catalog are optional). */
 export interface SessionLogExportDeps {
   readonly sessionQuery: SessionQueryEngine | undefined
   readonly sessionPersistence: SessionPersistence | undefined
   readonly attachments: AttachmentStore | undefined
   readonly sessions: SessionStore | undefined
+  readonly schedule: ScheduleCatalogReader | undefined
 }
 
 /** The export services narrowed to the mounted ones streaming actually reads. */
@@ -54,10 +57,11 @@ export interface SessionLogExportReady {
   readonly sessionPersistence: SessionPersistence
   readonly attachments: AttachmentStore
   readonly sessions: SessionStore | undefined
+  readonly schedule: ScheduleCatalogReader | undefined
 }
 
 /**
- * Resolve the persistence, session-query, and attachment services a log export needs.
+ * Resolve the persistence, session-query, attachment, and optional schedule services a log export needs.
  * @param ctx - the composed host context.
  * @returns the export services (absent when the deployment does not mount them).
  */
@@ -67,6 +71,9 @@ export function sessionLogExportDeps(ctx: Context): SessionLogExportDeps {
     sessionPersistence: ctx.get('sessionPersistence'),
     attachments: ctx.get('attachments'),
     sessions: ctx.get('sessions'),
+    // The schedule service is optional and undeclared here; read it through the
+    // global service store and narrow to the catalog-only consumer surface.
+    schedule: ctx.get('schedule') as ScheduleCatalogReader | undefined,
   }
 }
 
@@ -105,12 +112,16 @@ export const SESSION_LOG_FILENAME = sessionFormatLogFilename(SESSION_FORMAT_VERS
 const BRIEF_ASSISTANT_BLOCKS: ReadonlySet<string> = new Set(['text', 'image', 'file'])
 
 /**
- * Reduce one log to its brief export events: every `user/message` verbatim and
- * each `assistant/message` limited to its text, image, and file blocks. The
- * embedded provider stream — reasoning and tool-call deltas — is emptied, and
- * an assistant message left with no content block is dropped. Every other
- * event (tool calls and results, attempts, boundaries, runtime records) is
- * omitted.
+ * Reduce one log to its brief export events. Kept verbatim: every `user/message`
+ * (human input, agent-message relay, subagent settlement notices, and schedule
+ * deliveries), every `agent/inbox/spliced` semantic inbox event, and every
+ * `schedule/change` event. Kept as ignorable Timeline plugin records: every
+ * `plugin:timeline/*` record, with the captured model request stripped from
+ * `plugin:timeline/request`. Each `assistant/message` is limited to its text,
+ * image, and file blocks. The embedded provider stream — reasoning and tool-call
+ * deltas — is emptied, and an assistant message left with no content block is
+ * dropped. Every other event (tool calls and results, attempts, boundaries,
+ * runtime records) is omitted, so no tool-call payload reaches a brief log.
  * The assistant source is reduced to its route identity: the provider replay
  * state is a second carrier of reasoning summaries and adapter-private
  * envelopes, so spreading the original source would leak thinking content the
@@ -121,8 +132,15 @@ const BRIEF_ASSISTANT_BLOCKS: ReadonlySet<string> = new Set(['text', 'image', 'f
 export function briefSessionEvents(events: readonly SessionEvent[]): SessionEvent[] {
   const kept: SessionEvent[] = []
   for (const event of events) {
-    if (event.type === 'user/message') {
+    // `schedule/change` is declared by the schedule package, which this package
+    // does not import, so the retained-type check reads the tag as a string.
+    const type: string = event.type
+    if (type === 'user/message' || type === 'agent/inbox/spliced' || type === 'schedule/change') {
       kept.push(event)
+      continue
+    }
+    if (isTimelinePluginRecord(event)) {
+      kept.push(briefTimelineRecord(event))
       continue
     }
     if (event.type !== 'assistant/message') continue
@@ -143,6 +161,36 @@ export function briefSessionEvents(events: readonly SessionEvent[]): SessionEven
     })
   }
   return kept
+}
+
+/**
+ * Whether one committed event is an ignorable Timeline plugin record. Timeline
+ * records live outside `SessionEventMap`; the export reads them generically and
+ * never imports the experimental Timeline package.
+ * @param event - one committed event.
+ * @returns whether the event is a `plugin:timeline/*` record.
+ */
+function isTimelinePluginRecord(event: SessionEvent): boolean {
+  return event.ignorable === true && event.type.startsWith('plugin:timeline/')
+}
+
+/**
+ * Keep one Timeline record for brief export. The report-request record carries a
+ * captured model request (`request`) whose messages hold reasoning and tool-call
+ * payloads, so brief strips that field and keeps the record's identity
+ * (`id`, `contextSeq`, `prefixLength`). Every other Timeline record is kept
+ * verbatim; none carries a provider stream or replay state.
+ * @param event - one `plugin:timeline/*` record.
+ * @returns the brief record; the input is not mutated.
+ */
+function briefTimelineRecord(event: SessionEvent): SessionEvent {
+  const type: string = event.type
+  if (type !== 'plugin:timeline/request') return event
+  const data = event.data as { request?: unknown }
+  if (data.request === undefined) return event
+  const rest = { ...data }
+  delete rest.request
+  return { ...event, data: rest } as SessionEvent
 }
 
 /**
@@ -358,6 +406,289 @@ function attachmentRefsInArtifact(content: string): {
   return { images, files }
 }
 
+/** One task in a terminal Timeline tree summary. */
+export interface BriefTimelineTask {
+  readonly id: string
+  readonly parent: string | null
+  readonly title: string
+  readonly status: string
+  readonly note: string
+  readonly progress: number
+}
+
+/** One terminal Timeline task tree summarized from the retained records of one session. */
+export interface BriefTimelineTree {
+  readonly sessionId: string
+  readonly id: string
+  readonly title: string
+  readonly tasks: readonly BriefTimelineTask[]
+}
+
+/** A narrowed terminal task snapshot read from a Timeline tree record. */
+interface TimelineTaskSnapshot {
+  readonly id: string
+  readonly parent: string | null
+  readonly title: string
+  readonly status: string
+  readonly note: string
+  readonly done: readonly [number, number]
+  readonly timeShare: number
+}
+
+/** A narrowed terminal tree snapshot read from a Timeline tree or import record. */
+interface TimelineTreeSnapshot {
+  readonly id: string
+  readonly title: string
+  readonly tasks: readonly TimelineTaskSnapshot[]
+}
+
+/**
+ * Narrow one restored task record. Timeline records are durable plugin-owned
+ * JSON, so the export guards the fields it summarizes and skips a malformed task
+ * rather than trusting the shape; the log itself is exported verbatim regardless.
+ * @param value - one parsed task record.
+ * @returns the snapshot, or undefined when the record cannot contribute a task.
+ */
+function narrowTimelineTask(value: unknown): TimelineTaskSnapshot | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const task = value as Record<string, unknown>
+  if (typeof task.id !== 'string' || typeof task.title !== 'string' || typeof task.status !== 'string') return undefined
+  const done: readonly [number, number] = Array.isArray(task.done)
+    && typeof task.done[0] === 'number' && typeof task.done[1] === 'number' && task.done[1] > 0
+    ? [task.done[0], task.done[1]]
+    : [0, 1]
+  return {
+    id: task.id,
+    parent: typeof task.parent === 'string' ? task.parent : null,
+    title: task.title,
+    status: task.status,
+    note: typeof task.note === 'string' ? task.note : '',
+    done,
+    timeShare: typeof task.timeShare === 'number' && task.timeShare > 0 ? task.timeShare : 1,
+  }
+}
+
+/**
+ * Narrow one restored tree record to its id, title, and tasks.
+ * @param value - the parsed `tree` field of a Timeline tree or import record.
+ * @returns the snapshot, or undefined when the record cannot contribute a tree.
+ */
+function narrowTimelineTree(value: unknown): TimelineTreeSnapshot | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const tree = value as Record<string, unknown>
+  if (typeof tree.id !== 'string' || typeof tree.title !== 'string' || !Array.isArray(tree.tasks)) return undefined
+  const tasks = tree.tasks.map(narrowTimelineTask).filter((task): task is TimelineTaskSnapshot => task !== undefined)
+  return { id: tree.id, title: tree.title, tasks }
+}
+
+/**
+ * Measure terminal task progress and group status, mirroring the Timeline
+ * plugin's task measure: a leaf is `done` when complete else its done fraction;
+ * a group derives status from its children and progress as their timeShare-weighted
+ * mean. The Timeline package owns the live measure; this reproduces only the
+ * progress and status the reading summary reports.
+ * @param tasks - the terminal tree's task snapshots.
+ * @returns progress and status by task id.
+ */
+function measureTimelineTasks(tasks: readonly TimelineTaskSnapshot[]): Map<string, { progress: number; status: string }> {
+  const children = new Map<string | null, TimelineTaskSnapshot[]>()
+  for (const task of tasks) {
+    if (task.status === 'retired') continue
+    const siblings = children.get(task.parent)
+    if (siblings === undefined) children.set(task.parent, [task])
+    else siblings.push(task)
+  }
+  const result = new Map<string, { progress: number; status: string }>()
+  const visit = (id: string | null): { progress: number; status: string } | undefined => {
+    const rows = children.get(id)
+    if (rows === undefined) return undefined
+    const values = rows.map((task) => {
+      const value = visit(task.id) ?? {
+        progress: task.status === 'done' ? 1 : task.done[0] / task.done[1],
+        status: task.status,
+      }
+      result.set(task.id, value)
+      return { task, value }
+    })
+    const largest = Math.max(...rows.map(task => task.timeShare))
+    const total = values.reduce((sum, { task }) => sum + task.timeShare / largest, 0)
+    const states = values.map(({ value }) => value.status)
+    const status = states.every(state => state === 'done') ? 'done'
+      : states.includes('active') ? 'active'
+        : states.includes('blocked') ? 'blocked'
+          : states.includes('paused') ? 'paused'
+            : 'pending'
+    const progress = status === 'done' ? 1
+      : Math.min(0.9999, values.reduce((sum, { task, value }) => sum + (task.timeShare / largest) * value.progress, 0) / total)
+    const value = { progress, status }
+    if (id !== null) result.set(id, value)
+    return value
+  }
+  visit(null)
+  return result
+}
+
+/**
+ * Accumulate the terminal Timeline task trees across the included brief logs.
+ * Each tree or import record carries a full tree snapshot, so the last snapshot
+ * per tree is its terminal state and a remove record deletes that tree. Only
+ * terminal trees are retained, never whole logs, preserving the export's bound
+ * of one descendant log in memory at a time.
+ */
+class TimelineTerminalFold {
+  private readonly bySession = new Map<string, Map<string, TimelineTreeSnapshot>>()
+
+  /**
+   * Fold one included brief log's Timeline records.
+   * @param artifact - the serialized brief JSONL text.
+   */
+  absorb(artifact: string): void {
+    for (const line of artifact.split('\n')) {
+      if (line === '') continue
+      let event: unknown
+      try {
+        event = JSON.parse(line)
+      } catch {
+        continue
+      }
+      if (typeof event !== 'object' || event === null) continue
+      const row = event as { type?: unknown; ignorable?: unknown; data?: unknown }
+      if (row.ignorable !== true || typeof row.type !== 'string' || !row.type.startsWith('plugin:timeline/')) continue
+      const data = row.data
+      if (typeof data !== 'object' || data === null) continue
+      const record = data as { sessionId?: unknown; tree?: unknown; treeId?: unknown }
+      if (typeof record.sessionId !== 'string') continue
+      const sessionId = record.sessionId
+      if (row.type === 'plugin:timeline/tree' || row.type === 'plugin:timeline/import') {
+        const tree = narrowTimelineTree(record.tree)
+        if (tree === undefined) continue
+        let trees = this.bySession.get(sessionId)
+        if (trees === undefined) {
+          trees = new Map()
+          this.bySession.set(sessionId, trees)
+        }
+        trees.set(tree.id, tree)
+      } else if (row.type === 'plugin:timeline/remove' && typeof record.treeId === 'string') {
+        this.bySession.get(sessionId)?.delete(record.treeId)
+      }
+    }
+  }
+
+  /**
+   * Project the terminal trees, excluding internal bookkeeping (call ids,
+   * revision history, task details, and receipts).
+   * @returns the terminal trees per session with tasks reduced to status, note, and progress.
+   */
+  summary(): BriefTimelineTree[] {
+    const result: BriefTimelineTree[] = []
+    for (const [sessionId, trees] of this.bySession) {
+      for (const tree of trees.values()) {
+        const measures = measureTimelineTasks(tree.tasks)
+        result.push({
+          sessionId,
+          id: tree.id,
+          title: tree.title,
+          tasks: tree.tasks.map((task) => {
+            const measure = measures.get(task.id)
+            return {
+              id: task.id,
+              parent: task.parent,
+              title: task.title,
+              status: measure?.status ?? task.status,
+              note: task.note,
+              progress: measure?.progress ?? (task.status === 'done' ? 1 : task.done[0] / task.done[1]),
+            }
+          }),
+        })
+      }
+    }
+    return result
+  }
+}
+
+/** One Host schedule catalog entry as the brief export reads it; the schedule package owns the service. */
+interface ScheduleCatalogEntryLike {
+  readonly id: string
+  readonly title: string
+  readonly prompt: string
+  readonly kind: string
+  readonly status: string
+  readonly scheduledAt: string
+  readonly target: {
+    readonly kind: string
+    readonly sessionId?: string
+    readonly create?: { readonly cwd?: string; readonly agentPreset?: string }
+  }
+  readonly involvedSessionIds: readonly string[]
+  readonly rrule?: string
+  readonly everySeconds?: number
+  readonly afterSeconds?: number
+  readonly time?: string
+  readonly timeZone?: string
+  readonly weekdays?: readonly number[]
+  readonly expression?: string
+}
+
+/** The optional Host schedule surface the brief export reads: the task catalog only. */
+interface ScheduleCatalogReader {
+  catalog(): Promise<readonly ScheduleCatalogEntryLike[]>
+}
+
+/** One Host schedule task summarized for a brief export. */
+export interface BriefScheduleTask {
+  readonly id: string
+  readonly title: string
+  readonly active: boolean
+  readonly status: string
+  readonly kind: string
+  readonly rrule: string | null
+  readonly scheduledAt: string
+  readonly target: ScheduleCatalogEntryLike['target']
+  readonly prompt: string
+  readonly everySeconds?: number
+  readonly afterSeconds?: number
+  readonly time?: string
+  readonly timeZone?: string
+  readonly weekdays?: readonly number[]
+  readonly expression?: string
+}
+
+/**
+ * Summarize the Host schedule tasks that involve one of the exported sessions.
+ * The raw `schedule_create` tool payload never enters a brief log; this catalog
+ * projection is the task summary that replaces it.
+ * @param entries - the Host schedule catalog.
+ * @param includedSessionIds - the root and included descendant session ids.
+ * @returns the trimmed task summaries; tasks touching no exported session are omitted.
+ */
+function briefScheduleTasks(
+  entries: readonly ScheduleCatalogEntryLike[],
+  includedSessionIds: ReadonlySet<string>,
+): BriefScheduleTask[] {
+  const tasks: BriefScheduleTask[] = []
+  for (const entry of entries) {
+    if (!entry.involvedSessionIds.some(id => includedSessionIds.has(id))) continue
+    tasks.push({
+      id: entry.id,
+      title: entry.title,
+      active: entry.status === 'active',
+      status: entry.status,
+      kind: entry.kind,
+      rrule: entry.kind === 'rrule' ? entry.rrule ?? null : null,
+      scheduledAt: entry.scheduledAt,
+      target: entry.target,
+      prompt: entry.prompt,
+      ...entry.everySeconds === undefined ? {} : { everySeconds: entry.everySeconds },
+      ...entry.afterSeconds === undefined ? {} : { afterSeconds: entry.afterSeconds },
+      ...entry.time === undefined ? {} : { time: entry.time },
+      ...entry.timeZone === undefined ? {} : { timeZone: entry.timeZone },
+      ...entry.weekdays === undefined ? {} : { weekdays: entry.weekdays },
+      ...entry.expression === undefined ? {} : { expression: entry.expression },
+    })
+  }
+  return tasks
+}
+
 /**
  * One safe zip path segment from an untrusted session id. Session ids are
  * host-controlled, but the brand allows any non-empty string, so `../`, dot
@@ -385,7 +716,8 @@ export function sessionLogZipFilename(sessionId: string): string {
  * every subagent descendant in lineage order (each flushed when live, read
  * through a persistence read handle right before it is yielded, and dropped
  * after the consumer moves on), then every distinct attachment referenced by
- * the included logs. Images are read and verified as bounded stored objects;
+ * the included logs. Brief mode also yields `timeline-summary.json` and
+ * `schedule-tasks.json` reading summaries when they have content. Images are read and verified as bounded stored objects;
  * generic files remain streamed through the ZIP writer. The host holds at most
  * one descendant log, one image, and one file chunk beyond the root.
  * @param deps - the mounted export services (the caller answered 500 before this runs).
@@ -414,6 +746,10 @@ export async function* sessionLogZipEntries(
     for (const [id, ref] of refs.files) files.set(id, ref)
   }
   rememberAttachments(rootContent)
+  const brief = mode === 'brief'
+  const includedSessionIds = new Set<string>([String(sessionId)])
+  const timelineFold = brief ? new TimelineTerminalFold() : undefined
+  timelineFold?.absorb(rootContent)
   yield { path: SESSION_LOG_FILENAME, content: rootContent }
   if (includeDescendants) {
     const seen = new Set<SessionId>([sessionId])
@@ -434,6 +770,8 @@ export async function* sessionLogZipEntries(
           throw new Error(`subagent "${id}" has no stored log`)
         }
         rememberAttachments(content)
+        includedSessionIds.add(String(id))
+        timelineFold?.absorb(content)
         yield {
           path: `subagents/${safeSessionIdSegment(id)}/${SESSION_LOG_FILENAME}`,
           content,
@@ -444,6 +782,21 @@ export async function* sessionLogZipEntries(
     const lineage = await deps.sessionQuery.traceSession(sessionId, signal)
     signal?.throwIfAborted()
     yield* collect(lineage.descendants)
+  }
+  if (brief) {
+    const trees = timelineFold?.summary() ?? []
+    if (trees.length > 0) {
+      yield { path: TIMELINE_SUMMARY_FILENAME, content: `${JSON.stringify(trees, null, 2)}\n` }
+    }
+    if (deps.schedule !== undefined) {
+      signal?.throwIfAborted()
+      const entries = await deps.schedule.catalog()
+      signal?.throwIfAborted()
+      const tasks = briefScheduleTasks(entries, includedSessionIds)
+      if (tasks.length > 0) {
+        yield { path: SCHEDULE_TASKS_FILENAME, content: `${JSON.stringify(tasks, null, 2)}\n` }
+      }
+    }
   }
   const missing: string[] = []
   const openStreams = new Set<() => Promise<void>>()
@@ -483,6 +836,12 @@ export async function* sessionLogZipEntries(
 
 /** Zip entry naming the attachment objects this export could not include. */
 const MISSING_ATTACHMENTS_FILENAME = 'attachments-missing.txt'
+
+/** Zip entry naming the brief export's terminal Timeline task-tree summary. */
+const TIMELINE_SUMMARY_FILENAME = 'timeline-summary.json'
+
+/** Zip entry naming the brief export's Host schedule task summary. */
+const SCHEDULE_TASKS_FILENAME = 'schedule-tasks.json'
 
 /**
  * Attachment codes that leave the reference nothing to read: the object was
