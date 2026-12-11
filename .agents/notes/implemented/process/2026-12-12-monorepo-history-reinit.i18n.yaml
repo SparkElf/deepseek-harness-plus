@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-12-monorepo-history-reinit.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-12-monorepo-history-reinit.md
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root:
+  en: 7755d2470180e189
+  zh: 764d262c4947ef06
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root/problem:
+  en: 813915691a6fdc8e
+  zh: 04b330fc60d30141
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root/decision:
+  en: 8156c7c4a4279634
+  zh: 210bc16b82adb41b
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root/alternatives-considered:
+  en: 0b0a86dc94971431
+  zh: bdf098790bf1b2d5
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root/consequences:
+  en: a3b2f0a2231b83de
+  zh: 5c5a646533416d52
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root/verification:
+  en: f9ad1332a5ec83dd
+  zh: 4b2e20335d20d054
+/agent-note-reinitialize-the-monorepo-remote-history-onto-one-orphan-root/related:
+  en: c329f9f8844e564f
+  zh: 49ab713426f5aa05

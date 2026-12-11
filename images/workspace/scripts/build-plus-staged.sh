@@ -41,7 +41,7 @@ repo_root="$(cd "$here/../.." && pwd)"
 # dynamically so a sourceBase advance moves the default with it. upstream.lock.json is the committed
 # record the downstream governance gate keeps equal to it; the literal is the last-resort fallback.
 source_revision_default="$(node -p "require(process.argv[1]).dshPlus?.sourceBase?.revision || ''" "$repo_root/packages/bundle/plus/package.json" 2>/dev/null || true)"
-[[ "$source_revision_default" =~ ^[0-9a-f]{40}$ ]] || source_revision_default="7112c9532ba8765db1985a0a85fbda1c2de7e0f7"
+[[ "$source_revision_default" =~ ^[0-9a-f]{40}$ ]] || source_revision_default="dc5f963368f836f45ddcfa1d58e7cace3e98b50d"
 
 gateway_context="${WORKSPACE_GATEWAY_PROTOCOL_CONTEXT:-$ctx/workspace-web-gateway-protocol}"
 gateway_context_args=()

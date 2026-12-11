@@ -20,8 +20,8 @@
     },
     {
       "path": "context/Dockerfile.plus-cli-src",
-      "bytes": 46517,
-      "sha256": "0fce1918c35f384d5873bac7284b69cdab031de5ea3c66843a603ef7046dcae3"
+      "bytes": 48246,
+      "sha256": "fcd4b2a291dd13e27e0f6210d0f60fae7c82161ab061324c009a06d23e33b44c"
     },
     {
       "path": "context/Dockerfile.runtime-cli",
@@ -356,7 +356,7 @@
       "sha256": "90942cdea60cb5b8d9b57a8c1940010ef1ea5f5a2b2515dd7113f5ca73505334",
       "tracked": false,
       "required": true,
-      "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=7112c9532ba8765db1985a0a85fbda1c2de7e0f7 and verifies git rev-parse HEAD instead of these bytes"
+      "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=dc5f963368f836f45ddcfa1d58e7cace3e98b50d and verifies git rev-parse HEAD instead of these bytes"
     },
     {
       "path": "context/sparkelf-dsh-plus-0.2.9-alpha.172.tgz",

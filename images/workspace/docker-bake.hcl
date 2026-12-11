@@ -35,13 +35,13 @@ variable "IMAGE_REPOSITORY" {
 }
 
 variable "DSH_PLUS_VERSION" {
-  default = "0.2.9-alpha.172"
+  default = "0.2.9-alpha.260"
 }
 
 variable "DSH_SOURCE_REVISION" {
-  # Consolidated monorepo source base (tag plus253-source-base), equal to dshPlus.sourceBase.
+  # Consolidated monorepo source base (tag plus260-source-base), equal to dshPlus.sourceBase.
   # The shell build entries read that pin dynamically; this HCL default is the committed fallback.
-  default = "7112c9532ba8765db1985a0a85fbda1c2de7e0f7"
+  default = "dc5f963368f836f45ddcfa1d58e7cace3e98b50d"
 }
 
 variable "DSH_SOURCE_REGISTRY" {

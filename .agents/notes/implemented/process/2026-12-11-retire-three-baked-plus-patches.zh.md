@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-`dshPlus.sourceBase` 推进到 `0795d9fa1f`（tag `plus260-source-base`）后，三个 `dsh-source` 补丁对 tag 的干净 checkout 双向不 apply，在 mirror 构建的 `dsh-plus apply` 分类步失败——与 [responses-reasoning-status 退役](2026-12-11-retire-responses-reasoning-status-patch.zh.md)同一失败形态。`client-ui-primitives-plus`、`client-ui-workspace-plus`、`image-offload-hoist-replay` 携带的 Plus 行为已被近期 PR 原生实现进 master：#857（技能中心图标尺寸归一）对应 `ui-primitives`，#860（lucide 消息图标、去双 clock）对应 `ui-workspace`，#861（CI 契约套件重建）对应 `session-query`/`compaction-image-offload`。增量已在场，正向 apply 会重复插入；周边上下文被这些 PR 改动漂移，反向 apply 不再匹配。两向都无法分类，`sourcePatchState` 抛错。
+`dshPlus.sourceBase` 推进到 `plus260-source-base` 源基线后，三个 `dsh-source` 补丁对 tag 的干净 checkout 双向不 apply，在 mirror 构建的 `dsh-plus apply` 分类步失败——与 [responses-reasoning-status 退役](2026-12-11-retire-responses-reasoning-status-patch.zh.md)同一失败形态。`client-ui-primitives-plus`、`client-ui-workspace-plus`、`image-offload-hoist-replay` 携带的 Plus 行为已被近期 PR 原生实现进 master：#857（技能中心图标尺寸归一）对应 `ui-primitives`，#860（lucide 消息图标、去双 clock）对应 `ui-workspace`，#861（CI 契约套件重建）对应 `session-query`/`compaction-image-offload`。增量已在场，正向 apply 会重复插入；周边上下文被这些 PR 改动漂移，反向 apply 不再匹配。两向都无法分类，`sourcePatchState` 抛错。
 
 ## Decision
 
