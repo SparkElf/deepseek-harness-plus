@@ -48,7 +48,7 @@ roster 同样没有退役操作。删除成员记录会破坏持久回放，使�
 
 ## Testing
 
-`packages/experimental/agent-team/tests/team.spec.ts` 覆盖创建时的继承与显式路由、同一 turn 下一步可见的 live 路由更新、冷恢复时应用的 inactive 更新、部分与非法更新解析、Lead-only 权限、dispose 错误、归档列表过滤与稳定拒绝码、名字与名额保留、历史可读、provisioning 成员拒绝、归档成员的 session-start 与 mailbox 恢复，以及禁止冷恢复的投递守卫。`tests/projection-events.spec.ts` 固定旧 payload 可读性、路由更新、归档终态与首条记录拒绝。`packages/experimental/tool-agent-team/tests/tool-team.spec.ts` 覆盖 `spawn_teammate`、`update_teammate`、带 `include_archived` 的 `list_agents` 与 `archive_teammate` 的模型侧 schema。两个包都通过各自的定向测试套件，两包 coverage 运行保持每文件 100% 门槛，受影响的包通过 typecheck。
+`packages/team/agent-team/tests/team.spec.ts` 覆盖创建时的继承与显式路由、同一 turn 下一步可见的 live 路由更新、冷恢复时应用的 inactive 更新、部分与非法更新解析、Lead-only 权限、dispose 错误、归档列表过滤与稳定拒绝码、名字与名额保留、历史可读、provisioning 成员拒绝、归档成员的 session-start 与 mailbox 恢复，以及禁止冷恢复的投递守卫。`tests/projection-events.spec.ts` 固定旧 payload 可读性、路由更新、归档终态与首条记录拒绝。`packages/team/tool-agent-team/tests/tool-team.spec.ts` 覆盖 `spawn_teammate`、`update_teammate`、带 `include_archived` 的 `list_agents` 与 `archive_teammate` 的模型侧 schema。两个包都通过各自的定向测试套件，两包 coverage 运行保持每文件 100% 门槛，受影响的包通过 typecheck。
 
 ## Related decisions
 

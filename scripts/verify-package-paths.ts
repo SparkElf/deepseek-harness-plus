@@ -30,9 +30,28 @@ const PATTERNS = [
   'packages/**/*.ts',
 ]
 
-/** Paths excluded from the scan: built output and vendored upstream source. */
-const isExcluded = (p: string): boolean =>
-  isArchivedAgentNotePath(p) || p.includes('/lib/') || p.endsWith('.d.ts') || p.startsWith('vendor/')
+/**
+ * Implemented notes whose subject is a historical package layout. Their `packages/...` references name
+ * the layout as it was when the decision shipped (the experimental agent-team cluster before its move to
+ * `packages/team/` and its retirement), so they are not drifted current-state references. Named precisely;
+ * this is not a blanket implemented-note exemption.
+ */
+const HISTORICAL_TOPIC_NOTES: ReadonlySet<string> = new Set([
+  '.agents/notes/implemented/architecture/2026-08-18-experimental-agent-teams-packages.md',
+  '.agents/notes/implemented/architecture/2026-08-18-experimental-agent-teams-packages.zh.md',
+  '.agents/notes/implemented/architecture/2026-12-10-retire-experimental-agent-team-cluster.md',
+  '.agents/notes/implemented/architecture/2026-12-10-retire-experimental-agent-team-cluster.zh.md',
+])
+
+/**
+ * Paths excluded from the scan: built output, vendored upstream, and historical/proposal records.
+ * Archived, proposed, and rejected notes record history or a proposal rather than current reality, so a
+ * package path named there is not a maintained current-state reference; the two historical-topic
+ * implemented notes above are excluded for the same reason.
+ */
+export const isExcluded = (p: string): boolean =>
+  isArchivedAgentNotePath(p) || p.startsWith('.agents/notes/proposed/') || p.startsWith('.agents/notes/rejected/')
+  || HISTORICAL_TOPIC_NOTES.has(p) || p.includes('/lib/') || p.endsWith('.d.ts') || p.startsWith('vendor/')
 
 /**
  * Directory names of every real package, `packages/<group>/<pkg>`. A broken

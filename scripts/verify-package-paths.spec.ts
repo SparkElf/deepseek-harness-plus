@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findPackagePathViolations } from './verify-package-paths.ts'
+import { findPackagePathViolations, isExcluded } from './verify-package-paths.ts'
 
 const historicalPath = 'docs/persistence-changes/historical-formats/v3.md'
 const removedReference = 'packages/fs/tool-present/src/types.ts'
@@ -26,6 +26,24 @@ function scan(file: string, source: string) {
 }
 
 describe('historical package references', () => {
+  it('excludes archived, proposed, rejected, and historical-topic notes but not current implemented notes', () => {
+    for (const file of [
+      '.agents/notes/archived/architecture/2026-01-01-old.md',
+      '.agents/notes/proposed/process/2026-09-16-read-the-extension-point-first.md',
+      '.agents/notes/proposed/process/2026-09-16-read-the-extension-point-first.zh.md',
+      '.agents/notes/rejected/simplification/2026-07-04-prune-dead-core-spine-api.md',
+      '.agents/notes/implemented/architecture/2026-08-18-experimental-agent-teams-packages.md',
+      '.agents/notes/implemented/architecture/2026-08-18-experimental-agent-teams-packages.zh.md',
+      '.agents/notes/implemented/architecture/2026-12-10-retire-experimental-agent-team-cluster.md',
+      '.agents/notes/implemented/architecture/2026-12-10-retire-experimental-agent-team-cluster.zh.md',
+    ]) expect(isExcluded(file), file).toBe(true)
+    for (const file of [
+      '.agents/notes/implemented/architecture/2026-09-02-system-prompt-as-surface-node.md',
+      '.agents/notes/implemented/feature/2026-10-22-team-member-model-routes-and-archival.md',
+      'docs/subsystems/subagent.md',
+    ]) expect(isExcluded(file), file).toBe(false)
+  })
+
   it.each(['v0.md', 'v3.md', 'v10.zh.md'])('preserves checked historical source paths in %s', (name) => {
     const file = `docs/persistence-changes/historical-formats/${name}`
     for (const newline of ['\n', '\r\n']) {
