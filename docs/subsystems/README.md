@@ -12,7 +12,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [scope.md](scope.md) | scoped registration identity, dispatch carriers, and the owned `Scope` context |
 | [typert.md](typert.md) | Remote invocation descriptors, lookup/Context declarations, Typert registries, and the Host Gateway/Client API boundaries |
 | [goal.md](goal.md) | persisted goal identity, lifecycle snapshots, activation, change records, and round attribution |
-| [schedule.md](schedule.md) | Session-local reminder records, durable transitions, active views, and ordinary-conversation delivery |
+| [schedule.md](schedule.md) | Host-wide scheduled task records, the seven timing kinds, delivery targets, the catalog entry, and at-least-once inbox delivery |
 | [todo.md](todo.md) | the todo package's whole-list item type, durable event ownership, projection, and open-turn invariant |
 | [commands.md](commands.md) | the human-command registry service: definitions, adapter discovery, direct invocation, results, and parsing views |
 | [session.md](session.md) | the full `SessionEventMap` variant catalog, `TurnEndReason`, `deriveMessages()`, execution enclosure, and standalone events |
@@ -59,5 +59,27 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [conversation.md](conversation.md) | target-neutral Session-event assembly: Context identity, Location data, replay paths, view builders, and target-owned render nodes |
 | [session-projection.md](session-projection.md) | the projection seam: `SessionProjectionMap`, the pure `ProjectionDefinition` unit, `ProjectionSnapshot`'s consistent cut, the change feed |
 | [session-telemetry.md](session-telemetry.md) | the outbound session-reporting capability seam: `SessionTelemetryRecord`/`SessionTelemetrySeverity`, the `SessionTelemetrySink` contract, and the `session-telemetry/record` redact waterfall |
+| [account.md](account.md) | the DeepSeek account service: system-browser sign-in, the stored grant as a credential record, per-request account credentials released to Host consumers, and the credential-free `account` Remote namespace |
+| [boot.md](boot.md) | launcher-provided profile access and the plugin manager: management records, persistence, reload, and package-operation behavior |
+| [browser-use.md](browser-use.md) | the browser-use seam: a configured backend's page inspection and operation, the DSH-owned task loop, and provider-held browser state across one live Session's turns |
+| [claude-code-mods.md](claude-code-mods.md) | Claude Code mod compatibility through the bridge: per-behavior differences from the Claude Code reference, packaging and loading, and the served `$` call table |
+| [computer-use.md](computer-use.md) | the computer-use seam: desktop observation and operation through a configured provider (Cua Driver), and the optional experimental macOS/Windows bundle |
+| [deliverables.md](deliverables.md) | what a turn hands to the user: `present`-declared files and git-snapshot working-tree changes, their log-only events, the Host service, and turn-start/turn-end comparisons |
+| [environment.md](environment.md) | the execution-environment registry `ctx.environments`: provider-contributed environments running defined functions |
+| [forge.md](forge.md) | the forge seam: change requests (pull and merge requests) from code hosts, `ctx.forge`/`forgeSession`/`forgePanel`, GitHub/GitLab providers, and the default-disabled bundle |
+| [im.md](im.md) | IM automation: admission-rule message storage, the `im/message` waterfall, dispatcher sessions, outbound publication with durable receipts, and per-turn activity |
+| [liveshare.md](liveshare.md) | the opt-in LiveShare bundle: owner-shared Sessions served to external viewers under one Workspace ACL, the `share-viewer` principal, and the remote-access policy |
+| [mcp.md](mcp.md) | the MCP package group: external-server tools with cancellation, permission checks and recorded results, scope-bound resource discovery, logged server instructions, and protocol-revision negotiation |
+| [office-kit.md](office-kit.md) | the document package family: Office render/convert/recalculate on the Node Host, the shared provider's engine, bounded admission and output store, and the model-facing document tools |
+| [otel.md](otel.md) | the OTel reporting service `ctx.otel`: independent ordinary-event and Session-log channels, transport and SDK batching, and consumer-owned channel shutdown |
+| [product-telemetry.md](product-telemetry.md) | the product-telemetry service: explicitly selected analytics events over OTLP/HTTP, `ProductTelemetryRecord`/`ProductTelemetryScalar`, the Desktop analytics consumer, and the launch-time collection switch |
+| [ptc-runtime.md](ptc-runtime.md) | the PTC execution seam `ctx.ptcRuntime`: one program run against host bindings, output/failure/sandbox facts, and the optional typed-return contract |
+| [read-aloud.md](read-aloud.md) | experimental read-aloud: the text-to-speech Service Definition, the DeepSeek synthesis provider, and the Remote consumer that plans and synthesizes finalized replies |
+| [shared-texture.md](shared-texture.md) | the shared-texture seam: GPU-backed frame transfer from Host to presentation without JavaScript pixel copies, the `SharedTexture` service, and renderer lease/export types |
+| [ssh.md](ssh.md) | the SSH provider family: one remote filesystem/process world over a deployment-owned OpenSSH connection, implementing the existing filesystem/subprocess/sandbox APIs |
+| [translation.md](translation.md) | the experimental translator: text translation through anonymous browser endpoints or paid native Flash routes, consumer-owned display/scheduling, and Session-bound reusable results |
+| [voice-input.md](voice-input.md) | experimental speech recognition: the speech-to-text Service Definition, the SenseVoice local-inference provider, and the Remote browser consumer |
+| [working-directory.md](working-directory.md) | a Session's active directory: the immutable header's original project, `workspace-root/change` moves, and directory selection |
+| [worktrees.md](worktrees.md) | the experimental worktree service `ctx.worktrees`: `enter_worktree`/`exit_worktree` checkout selection through the working-directory service, branch creation, and retention |
 
 > Type declarations and their JSDoc on these pages are source-equivalent and drift-checked by `pnpm run verify-type-equiv` (see [development.md](../development.md#documenting-types-verbatim-ts-type-equiv)). Ordinary blocks preserve complete declarations; `public-api` blocks preserve body-stripped public class declarations. Cordis services and events use each page's generated **Cordis API** section.

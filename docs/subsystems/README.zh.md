@@ -12,7 +12,7 @@
 | [scope.md](scope.zh.md) | 作用域注册标识、dispatch 载体，以及拥有的 `Scope` 上下文 |
 | [typert.md](typert.zh.md) | 远程调用描述符、lookup/Context 声明、Typert 注册表，以及 Host Gateway/Client API 边界 |
 | [goal.md](goal.zh.md) | 持久 goal 标识、生命周期快照、激活、变更记录与 Round 归属 |
-| [schedule.md](schedule.zh.md) | 仅限 Session 内的提醒记录、持久转换、活动视图与普通对话交付 |
+| [schedule.md](schedule.zh.md) | Host 级定时任务记录、七种计时 kind、交付目标、目录条目与至少一次收件箱交付 |
 | [todo.md](todo.zh.md) | todo 包的整列表条目类型、持久事件所有权、投影和开放轮次不变量 |
 | [commands.md](commands.zh.md) | 人类命令注册表服务：定义、适配器发现、直接调用、结果与解析视图 |
 | [session.md](session.zh.md) | 完整的 `SessionEventMap` 变体目录、`TurnEndReason`、`deriveMessages()`、执行封闭与独立事件 |
@@ -59,5 +59,27 @@
 | [conversation.md](conversation.zh.md) | target-neutral Session event 组装：Context identity、Location data、replay 路径、view builder 与 target 自有 render node |
 | [session-projection.md](session-projection.zh.md) | 投影 seam：`SessionProjectionMap`、纯函数 `ProjectionDefinition` 单元、`ProjectionSnapshot` 的一致切面、变更馈送 |
 | [session-telemetry.md](session-telemetry.zh.md) | 对外会话上报能力 seam：`SessionTelemetryRecord`/`SessionTelemetrySeverity`、`SessionTelemetrySink` 约定和 `session-telemetry/record` 脱敏 waterfall |
+| [account.md](account.zh.md) | DeepSeek 账户服务：系统浏览器登录、作为凭据记录存储的授权、向 Host 消费方释放的按请求账户凭据，以及不含凭据的 `account` Remote 命名空间 |
+| [boot.md](boot.zh.md) | 启动器提供的 profile 访问与插件管理器：管理记录、持久化、重载与包操作行为 |
+| [browser-use.md](browser-use.zh.md) | browser-use seam：经配置后端的页面检查与操作、DSH 拥有的任务循环，以及提供方在单个 live Session 各轮次间保持的浏览器状态 |
+| [claude-code-mods.md](claude-code-mods.zh.md) | 经桥接的 Claude Code mod 兼容性：相对 Claude Code 参考的逐行为差异、打包与加载，以及受服务的 `$` 调用表 |
+| [computer-use.md](computer-use.zh.md) | computer-use seam：经配置提供方（Cua Driver）的桌面观察与操作，以及可选的实验性 macOS/Windows bundle |
+| [deliverables.md](deliverables.zh.md) | 轮次交给用户的内容：`present` 声明的文件与 git 快照工作树变更、其仅记日志事件、Host 服务，以及轮次开始/结束比较 |
+| [environment.md](environment.zh.md) | 执行环境注册表 `ctx.environments`：提供方贡献的环境，在其中运行定义的函数 |
+| [forge.md](forge.zh.md) | forge seam：来自代码托管方的变更请求（pull request 与 merge request）、`ctx.forge`/`forgeSession`/`forgePanel`、GitHub/GitLab 提供方，以及默认禁用的 bundle |
+| [im.md](im.zh.md) | IM 自动化：准入规则消息存储、`im/message` waterfall、dispatcher 会话、带持久回执的对外发布，以及逐轮次活动 |
+| [liveshare.md](liveshare.zh.md) | 可选启用的 LiveShare bundle：在单个 Workspace ACL 下向外部查看者服务的 owner 共享 Session、`share-viewer` principal，以及远程访问策略 |
+| [mcp.md](mcp.zh.md) | MCP 包组：带取消、权限检查与记录结果的外部服务器工具、作用域限定的资源发现、记入日志的服务器指令，以及协议修订协商 |
+| [office-kit.md](office-kit.zh.md) | 文档包族：Node Host 上的 Office 渲染/转换/重算、共享提供方的引擎、有界准入与输出存储，以及面向模型的文档工具 |
+| [otel.md](otel.zh.md) | OTel 上报服务 `ctx.otel`：独立的普通事件与 Session 日志通道、传输与 SDK 批处理，以及消费方拥有的通道关闭 |
+| [product-telemetry.md](product-telemetry.zh.md) | 产品遥测服务：经 OTLP/HTTP 的显式选定分析事件、`ProductTelemetryRecord`/`ProductTelemetryScalar`、Desktop 分析消费方，以及启动时采集开关 |
+| [ptc-runtime.md](ptc-runtime.zh.md) | PTC 执行 seam `ctx.ptcRuntime`：针对 host 绑定运行一个程序、输出/失败/沙箱事实，以及可选的类型化返回约定 |
+| [read-aloud.md](read-aloud.zh.md) | 实验性朗读：text-to-speech Service Definition、DeepSeek 合成提供方，以及规划并合成最终回复的 Remote 消费方 |
+| [shared-texture.md](shared-texture.zh.md) | shared-texture seam：从 Host 到呈现文档的 GPU backing 帧传输（不经 JavaScript 拷贝像素）、`SharedTexture` 服务，以及渲染器 lease/export 类型 |
+| [ssh.md](ssh.zh.md) | SSH 提供方族：经部署方拥有的 OpenSSH 连接提供一个远程文件系统/进程世界，实现既有 filesystem/subprocess/sandbox API |
+| [translation.md](translation.zh.md) | 实验性翻译器：经匿名浏览器端点或付费原生 Flash 路由的文本翻译、消费方拥有的显示/调度，以及绑定 Session 的可复用结果 |
+| [voice-input.md](voice-input.zh.md) | 实验性语音识别：speech-to-text Service Definition、SenseVoice 本地推理提供方，以及 Remote 浏览器消费方 |
+| [working-directory.md](working-directory.zh.md) | Session 的活动目录：不可变 header 的原始项目、`workspace-root/change` 移动，以及目录选择 |
+| [worktrees.md](worktrees.zh.md) | 实验性 worktree 服务 `ctx.worktrees`：经 working-directory 服务的 `enter_worktree`/`exit_worktree` checkout 选择、分支创建与保留 |
 
 > 这些页面上的类型声明及其 JSDoc 与源码等价，并由 `pnpm run verify-type-equiv` 检查漂移（见 [development.md](../development.zh.md#documenting-types-verbatim-ts-type-equiv)）。普通块保留完整声明；`public-api` 块保留去除实现体的公开 class 声明。Cordis 服务与事件使用每页生成的 **Cordis API** 小节。
