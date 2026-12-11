@@ -16,7 +16,7 @@ kind: "package-reference"
 ## 功能
 
 - **bot 实体**：`{id, name, avatar, preset{identity, duties, workStyle, replyStyle}, selfProfile{address, replyStyle, verbosity, taboos, habits, notes}, retrievalSummary, summary, kbScope, skillPolicy, toolPolicy, createdAt, builtin}`，存于 `agents` 域的 `bots` 表，在持久边界由 zod schema 校验；新增字段带默认值，旧行保持可读。
-- **内置超级助手**：仅 seeded 一次，标记 `builtin`，可配置但不可删除。其人设是记忆优先的私人助理：回答前经 `memory_search` 召回用户偏好，按记忆与自身画像调整称呼、语气与详略，并经 `memory_record` 与 `bot_self_profile_update` 沉淀新学到的偏好。仍携带未改动原始种子人设的存量记录在 boot 时升级为该人设；用户配置过的记录绝不覆盖。
+- **内置超级助手**：仅 seeded 一次，标记 `builtin`，可配置但不可删除。其人设是记忆优先的私人助理：回答前经 `memory_search` 召回用户偏好，按记忆与自身画像调整称呼、语气与详略，并经 `memory_record` 与 `bot_self_profile_update` 沉淀新学到的偏好。仍携带未改动原始种子人设的存量记录在 boot 时升级为该人设；用户配置过的记录绝不覆盖。简介为空或仍逐字等于退役种子值（`通用主助手`、`最懂用户的私人助理`）视同未设置而非用户选择，下种为当前简介，跳过中间版本的部署不会永久保留最旧简介。
 - **内置 proactive 常驻 bot**：第二条 `builtin` 记录（`bot-proactive-resident`，头像 `super`），仅 seeded 一次并标记 `hidden`。它的存在是为了让 proactive-agent 常驻会话能绑定一个佩戴超级助手头像的 preset；其人设是后台执行器，强化不写记忆规则（记忆工作派发给记忆守护会话），绝不承担超级助手的学习职责。隐藏 bot 不进入管理列表，但保留在共享 bot 存储中，使会话行头像 seat 能解析到它们；与超级助手一样不可删除，并被排除在任务→bot 路由之外。
 - **专属置顶会话**：boot 时内置助手拥有一个置顶会话，经携带其 preset 与稳定部署 workspace cwd（持久默认 workspace，其次启动目录上注册的 workspace，再其次注册序中首个非房间 workspace）的 schedule `new_once` 任务创建，由记忆优先的 prompt 恰好问候一次，标记存于 `agents` 域的 global 槽；重启只做置顶维护。登记在群聊房间 workspace 下的标记会话在 setup 时迁移：归档并保留内容，再按稳定 cwd 重建，因为成员归属跟随不可变的创建 cwd。该会话受归档保护：直接归档被拒绝并弹窗提供重新初始化（归档它并创建一个新的问候会话），已归档或已删除的标记在 boot 自愈。自建 bot 永不建会话。
 - **自画像工具**：`bot_self_profile_get` 读取、`bot_self_profile_update` 写入当前 bot 沉淀的服务设定（称呼、回复风格、详略、禁忌、习惯、备注）。一次更新提交至少一个结构化字段并必填理由，持久化到 bot 实体并刷新 preset，使新会话组成新画像。两个工具都按调用 agent 组成的 preset 解析 bot，仅在 bot 会话内应答，并与其他继承工具一样受该 bot 的 `toolPolicy` 遮蔽。详情表单以只读卡片展示画像，编辑开关复用同一保存草稿。

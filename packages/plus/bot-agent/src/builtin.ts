@@ -5,7 +5,10 @@
  * the memory-first personal assistant: recall the user's preferences before
  * answering, adapt address, style, and detail to memory and its self-profile,
  * and persist what it newly learns. An untouched legacy seed upgrades to this
- * persona on boot; a configured record is never overwritten.
+ * persona on boot; a configured record is never overwritten. A summary still
+ * reading as a retired seed value is unset rather than a user choice and
+ * reseeds to the current blurb, so a deployment that skipped the intermediate
+ * releases does not keep the oldest blurb forever.
  * @module @sparkelf/dsh-bot-agent/builtin
  */
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -120,6 +123,24 @@ export function residentBot(now: number): Bot {
 const LEGACY_IDENTITY = 'You are a coding agent powered by the {{model}} model.'
 
 /**
+ * Retired seed blurbs in seed order: the original `retrievalSummary`, then the
+ * first memory-first blurb. The storage transform folds a retired
+ * `retrievalSummary` into an empty `summary`, so a deployment that jumped past
+ * the releases which replaced these values carries them in `summary` today.
+ */
+const RETIRED_BUILTIN_SUMMARIES: readonly string[] = ['通用主助手', '最懂用户的私人助理']
+
+/**
+ * Whether the built-in blurb is unset: empty, or still a retired seed value
+ * verbatim. Any other text is a user choice and stays untouched.
+ * @param summary - the stored built-in summary.
+ * @returns true when seeding the current blurb overwrites no user choice.
+ */
+export function isUnsetBuiltinSummary(summary: string): boolean {
+  return summary === '' || RETIRED_BUILTIN_SUMMARIES.includes(summary)
+}
+
+/**
  * Sunset for the legacy-seed auto-upgrade (2026-12-31 UTC). After this instant
  * the original persona is left as stored; delete this upgrade path once the
  * date passes and no deployment still carries the original seed.
@@ -130,8 +151,8 @@ const LEGACY_UPGRADE_SUNSET_MS = Date.UTC(2026, 11, 31)
  * Upgrade an untouched legacy seed to the memory-first persona.
  *
  * Only the exact original persona qualifies, so a user-configured built-in is
- * never overwritten; the retrieval summary upgrades only while it still reads
- * as the original seed's.
+ * never overwritten; the summary upgrades only while it is empty or still
+ * reads as a retired seed value.
  * @param bot - the stored built-in record.
  * @returns the upgraded record, or undefined when the persona was configured.
  */
@@ -143,6 +164,6 @@ export function upgradeLegacyBuiltin(bot: Bot): Bot | undefined {
   return {
     ...bot,
     preset: builtinPreset(),
-    summary: bot.summary === '' ? BUILTIN_SUMMARY : bot.summary,
+    summary: isUnsetBuiltinSummary(bot.summary) ? BUILTIN_SUMMARY : bot.summary,
   }
 }

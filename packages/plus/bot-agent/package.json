@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-bot-agent",
-  "version": "0.2.9-alpha.152",
+  "version": "0.2.9-alpha.153",
   "description": "Agent (bot) management for the dsh web client: a sidebar destination with grid cards and a detail form, durable bot entities over storage-domain, a built-in super assistant, and per-bot agent presets that bind a session's composition and avatar",
   "publishConfig": {
     "access": "public"

@@ -10,6 +10,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-tool-subagent'
 import { callRoute, harness } from './harness.ts'
 import { matchBotPreset, matchTokens } from '../src/routing.ts'
+import { BUILTIN_SUMMARY } from '../src/builtin.ts'
 import type { BotWire } from '../src/api.ts'
 
 describe('matchTokens', () => {
@@ -79,9 +80,9 @@ describe('subagent preset routing', () => {
   })
 
   it('excludes the built-in assistant from routing', async () => {
-    // The built-in summary is 通用主助手; even a task that covers it fully must
-    // not route, because the super assistant is the user's main assistant.
-    expect(await propose('通用主助手帮我做点事')).toBeUndefined()
+    // Even a task that fully covers the built-in's current summary must not
+    // route, because the super assistant is the user's main assistant.
+    expect(await propose(`${BUILTIN_SUMMARY}帮我做点事`)).toBeUndefined()
   })
 
   it('does not route to a bot whose preset failed to register', async () => {
