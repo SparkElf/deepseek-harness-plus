@@ -274,11 +274,14 @@ describe('workspace browser rows', () => {
       runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0, pinned: false, archived: false,
     }
     const view = render(<SessionNodeItem node={idle} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
-    // The cell is the row's first element and holds nothing while the row is
-    // idle without an occupant; the title, whose text sits in an inner span, follows it.
+    // The cell is the row's first element and holds only the empty leading
+    // wrapper while the row is idle without an occupant; the title, whose text
+    // sits in an inner span, follows it.
     const cell = screen.getByText('Flat Session').parentElement?.previousElementSibling
     expect(cell?.className).toMatch(/slot/)
-    expect(cell?.children).toHaveLength(0)
+    expect(cell?.children).toHaveLength(1)
+    expect(cell?.firstElementChild?.className).toContain(rowCss.rowLeading as string)
+    expect(cell?.firstElementChild?.children).toHaveLength(0)
 
     view.rerender(<SessionNodeItem node={{ ...idle, running: true }} currentId={undefined} now={0}
       onOpen={vi.fn()} t={t} />)
@@ -1430,11 +1433,14 @@ describe('session row decoration seats', () => {
     expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.leading', { sessionId: idle.id })
     // Priority replacement: the idle row shows the clock seat INSTEAD of a dot.
     expect(row.querySelector('[data-state]')).toBeNull()
-    // The seat sits in the leading 16px cell, before the clipped title: the
-    // cell is the row's first element, and the title follows the cell.
+    // The seat sits in the row-owned leading wrapper inside the leading 16px
+    // cell, before the clipped title: the cell is the row's first element, and
+    // the title follows the cell.
     const assertPlacement = (): void => {
-      const cell = screen.getByRole('treeitem')
+      const wrapper = screen.getByRole('treeitem')
         .querySelector('[data-seat="sidebar.session.row.leading"]')?.parentElement
+      expect(wrapper?.className).toContain(rowCss.rowLeading as string)
+      const cell = wrapper?.parentElement
       expect(cell?.previousElementSibling ?? null).toBeNull()
       expect(cell?.nextElementSibling?.textContent).toBe('Idle Session')
       expect(cell?.nextElementSibling?.nextElementSibling?.textContent).toBe('刚刚')
@@ -1505,6 +1511,18 @@ describe('session row decoration seats', () => {
     expect(dot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
     // The idle leading seat is still absent while a status owns the cell.
     expect(row.querySelector('[data-seat="sidebar.session.row.leading"]')).toBeNull()
+  })
+
+  it('seats the idle leading decoration in the avatar-badge wrapper on avatar rows', () => {
+    const renderSlot = seatSpy()
+    renderRow({ ...idle, agentPreset: 'bot-super' }, renderSlot)
+    const row = screen.getByRole('treeitem')
+    const wrapper = row.querySelector('[data-seat="sidebar.session.row.leading"]')?.parentElement
+    expect(wrapper?.className).toContain(rowCss.rowLeading as string)
+    // The avatar stays in the same leading cell; the badge corner over it is
+    // CSS :has geometry, verified on the rendered page.
+    expect(row.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
+    expect(row.firstElementChild?.contains(wrapper as Node)).toBe(true)
   })
 
   it('offers the avatar seat with an undefined preset when the row records none', () => {

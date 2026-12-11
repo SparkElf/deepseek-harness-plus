@@ -494,8 +494,9 @@ export function SearchResultItem({
  * One top-level 32px session row: leading cell (agent avatar seat, status dot,
  * or the leading seat while the row's primary state is idle), title, relative
  * time or compact pending label, and the row actions menu. While the avatar seat
- * renders an agent avatar the live status becomes a bottom-right badge over it;
- * otherwise a row that owns a state dot keeps that cell and renders no leading
+ * renders an agent avatar the live status becomes a bottom-right badge over it
+ * and the idle leading seat joins that same badge corner; otherwise a row that
+ * owns a state dot keeps that cell and renders no leading
  * seat, so an ambient automation mark never appears beside the row's own state
  * dot. An archived row keeps the cell blank: neither marker renders there, and
  * its live status stays on the hover card.
@@ -650,14 +651,18 @@ export function SessionNodeItem({
           the populated avatar seat): ongoing activity spins a small ring inside
           that badge, other states show their dot; without an avatar the centered
           dot stays. Archived rows keep the slot blank — the grayed row carries
-          the archived look — and their live status stays on the hover card only. */}
+          the archived look — and their live status stays on the hover card only.
+          On avatar rows the idle leading seat shares that badge corner: its
+          wrapper carries the same bottom-right offsets and backing as the status
+          badge, so a schedule clock reads as an avatar badge; without an avatar
+          the wrapper stays centered in the 16px cell. */}
       <span className={css.slot}>
         {!row.archived && !row.blank && (
           <>
             {renderSlot('sidebar.session.row.avatar', { sessionId: node.id, agentPreset: node.agentPreset })}
             {showStatus
               ? <span className={css.rowStatus} data-status={primaryStatus.state}><SessionStatusDots statuses={statuses} /></span>
-              : renderSlot('sidebar.session.row.leading', { sessionId: node.id })}
+              : <span className={css.rowLeading}>{renderSlot('sidebar.session.row.leading', { sessionId: node.id })}</span>}
           </>
         )}
       </span>

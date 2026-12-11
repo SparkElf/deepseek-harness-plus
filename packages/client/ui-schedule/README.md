@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The Automation tasks page and right Sidebar task tab use the same editor for task rules, saved delivery records, deletion, and conversation navigation. Manual creation and target selection use the Host Schedule service; conversation cards, header clocks, and Session row marks retain their existing locations.
+The Automation tasks page and right Sidebar task tab use the same editor for task rules, saved delivery records, deletion, and conversation navigation. Manual creation and target selection use the Host Schedule service; conversation cards and header clocks retain their existing locations. Session row marks keep the leading cell on rows without an avatar and join the avatar's bottom-right badge corner on rows with one.
 
 ## Table of Contents
 
@@ -43,7 +43,7 @@ The list, detail, header, and Session hover show the later of the scheduled occu
 
 Records lazily requests 20 saved deliveries, supports newest-first pagination, retains loaded records after failure, and ignores superseded or unmounted requests. Each record shows its occurrence and saved prompt, with Expand / Collapse for long prompts; legacy records without prompt text never substitute the current instruction. A receipt's actual destination has a conversation link when the Session is available. Confirmed pruning is stated only after the final saved page and offers the current retention explanation. These records acknowledge inbox delivery, not model execution success.
 
-The conversation header shows a clock after the first successful catalog read if the conversation is the fixed delivery target of an active task. One task opens its right Sidebar tab. Several open the existing popover. Idle, unarchived Session rows with those tasks show a clock mark and hover list. `schedule_create` continues to render a Turn-level card with a task title, repeat description, and Open action. Persisted legacy and current tool results both render; an authoritative read newer than the card resolves later edits or deletion.
+The conversation header shows a clock after the first successful catalog read if the conversation is the fixed delivery target of an active task. One task opens its right Sidebar tab. Several open the existing popover. Idle, unarchived Session rows with those tasks show a clock mark and hover list; on rows with an avatar the mark is the avatar's bottom-right badge, sharing the live-status badge corner. `schedule_create` continues to render a Turn-level card with a task title, repeat description, and Open action. Persisted legacy and current tool results both render; an authoritative read newer than the card resolves later edits or deletion.
 
 ### Time-zone data source
 

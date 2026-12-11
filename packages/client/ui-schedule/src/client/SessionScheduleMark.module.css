@@ -1,5 +1,7 @@
 /* Session-row clock mark: the row's leading decoration seat, sized like the
- * status dot's own 16px cell so the title keeps its alignment either way. */
+ * status dot's own 16px cell so the title keeps its alignment either way.
+ * On avatar rows the row's badge wrapper overrides this box to the
+ * status-badge corner (8px glyph in a 10px badge). */
 .mark {
   flex: none;
   display: inline-flex;

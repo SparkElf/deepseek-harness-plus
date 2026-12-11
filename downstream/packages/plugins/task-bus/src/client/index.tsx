@@ -15,6 +15,7 @@ import {
   type SegmentedTab,
   type TagTone,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { MessageSquareText } from 'lucide-react'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -1493,35 +1494,10 @@ const sessionFileAttachment = async (sessionId: string, sessions: unknown, name:
 }
 
 /**
- * The design system's standard 16-unit clock glyph, drawn locally.
- *
- * The client primitives package this runtime serves (0.2.2-alpha.2) exports
- * `IconClockOutline`, `IconClockOutlineRegular`, and `IconClockOutlineMedium`,
- * not the newer `IconClockOutline16` name. A missing named export resolves to
- * `undefined`, so importing it crashed this header slot with React error #130
- * and removed the button entirely; the standard geometry is inlined instead.
- *
- * Weight is 1, matching the shell's own header glyphs: those render 16x16 with
- * `stroke-width="1"` on a `0 0 16 16` viewBox, so a 1.5 stroke read as a bold
- * clock beside them. The glyph must also stay square inside the 28px button,
- * hence its block display and disabled flex shrink.
+ * Lucide draws on a 24-unit viewBox, so this stroke renders the same 1px edge
+ * as the shell's 16-viewBox header glyphs at the shared 16px icon size.
  */
-const MessageHistoryIcon = ({ size = 16 }: { size?: number }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 16 16"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-    strokeWidth="1"
-    preserveAspectRatio="xMidYMid meet"
-    style={{ display: 'block', flexShrink: 0 }}
-  >
-    <circle cx="8" cy="8" r="6.375" stroke="currentColor" />
-    <path d="M8 4.4V8.3L10.7 9.85" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
+const HISTORY_ICON_STROKE = 24 / 16
 
 const HistoryButton = ({ sessionId, sessions, t }: { sessionId: string; sessions: unknown; t: HistoryTranslate }) => {
   const [open, setOpen] = useState(false)
@@ -1600,7 +1576,7 @@ const HistoryButton = ({ sessionId, sessions, t }: { sessionId: string; sessions
         onClick={() => setOpen(true)}
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, border: 'none', borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer' }}
       >
-        <MessageHistoryIcon size={16} />
+        <MessageSquareText size={16} strokeWidth={HISTORY_ICON_STROKE} />
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('title')} closeLabel={t('close')} className={TASK_BUS_HISTORY_CLASS}>
         <div style={{ width: '100%', maxHeight: 'min(68vh, 620px)', overflowY: 'auto', display: 'grid', gap: 10, padding: '4px 0 8px' }}>
@@ -1632,8 +1608,8 @@ const HistoryButton = ({ sessionId, sessions, t }: { sessionId: string; sessions
           {!loading && error !== '' ? <div role="alert" style={{ padding: 12, color: colors.danger, fontSize: 12 }}>{error}</div> : null}
           {!loading && error === '' && needle === '' ? (
             <div style={{ display: 'grid', justifyItems: 'center', gap: 8, padding: '36px 20px 40px', color: colors.muted, textAlign: 'center' }}>
-              <span style={{ display: 'inline-flex', width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18, background: colors.panelAlt, color: colors.muted }}>
-                <MessageHistoryIcon size={16} />
+            <span style={{ display: 'inline-flex', width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18, background: colors.panelAlt, color: colors.muted }}>
+                <MessageSquareText size={16} strokeWidth={HISTORY_ICON_STROKE} />
               </span>
               <span style={{ fontSize: 13, fontWeight: 600, color: colors.text }}>{t('initial')}</span>
               <span style={{ fontSize: 12, lineHeight: 1.6 }}>{t('initialHint')}</span>
