@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-11-publish-plus-dry-run-transient-manifest.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-publish-plus-dry-run-transient-manifest.md
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window:
+  en: 6a5849a638f8405a
+  zh: a02a30b067fa433f
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window/problem:
+  en: 709666fae3a52a99
+  zh: 622db10b042bbcf3
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window/decision:
+  en: d39e2d2c121e7650
+  zh: a89ccb4a038461a1
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window/alternatives-considered:
+  en: d9947107520da3ae
+  zh: 9334874175541b58
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window/consequences:
+  en: b074a50cff8bc76d
+  zh: a4704f383ef800aa
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window/verification:
+  en: 3d04713c4ce40cdd
+  zh: 2bf30c7e4f4bd556
+/agent-note-publish-plus-rewrites-the-source-manifest-transiently-never-commit-in-that-window/related:
+  en: c3d643794b32c3b4
+  zh: a60215dbd2938162
