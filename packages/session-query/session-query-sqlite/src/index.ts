@@ -12,10 +12,9 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import z from '@deepseek-ai/schemastery'
 import type { Session, SessionEvent, SessionHeader, SessionId, SessionLogOffset, SessionMessageProjection } from '@deepseek-ai/dsh-session'
 import type SessionPersistence from '@deepseek-ai/dsh-session-persistence'
-import {
-  SessionFormatUnsupportedError,
-  type SessionPersistenceRevision,
-  type SessionPersistenceSnapshot,
+import type {
+  SessionPersistenceRevision,
+  SessionPersistenceSnapshot,
 } from '@deepseek-ai/dsh-session-persistence'
 import SessionQueryEngine, {
   SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
@@ -553,6 +552,9 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
               // but it must not stop every other session from being indexed: one
               // unreadable log would otherwise fail content search on every
               // attempt, forever. Leave it out of this pass.
+              // The persistence peer is optional, so its error class is imported
+              // lazily here rather than at module scope (verify-optional-dependency-imports).
+              const { SessionFormatUnsupportedError } = await import('@deepseek-ai/dsh-session-persistence')
               if (!(readError instanceof SessionFormatUnsupportedError)) throw readError
               continue
             }

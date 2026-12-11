@@ -30,7 +30,11 @@ latestReleasedVersion: 3
 evidenceTag: dsh-v0.1.5-alpha.1
 ```
 
-Evidence: [published release](https://github.com/deepseek-harness/deepseek-harness/releases/tag/dsh-v0.1.5-alpha.1) and [its tagged writer source](https://github.com/deepseek-harness/deepseek-harness/blob/dsh-v0.1.5-alpha.1/packages/core/session/src/types.ts).
+```yaml session-format-finalization
+latestFinalizedVersion: 4
+```
+
+Evidence: published release and its tagged writer source.
 
 <a id="updating-the-record"></a>
 ## Updating the record

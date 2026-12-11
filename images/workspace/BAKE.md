@@ -135,7 +135,7 @@ ERROR: failed to solve: process "/bin/sh -c bash /usr/local/bin/apply-plus.sh --
 did not complete successfully: exit code: 1
 ```
 
-`apply-plus.sh` (the phased-apply change in `790287dbae`) asserts the marker after
+`apply-plus.sh` (the phased-apply change in `plus231-source-base`) asserts the marker after
 `cleanup_build_only`, but the pinned `@sparkelf/dsh-plus@0.2.9-alpha.106` apply run did not leave
 one at that path in this build. The shell chain built the same version seven hours earlier with the
 pre-phased script, so this is a source-phase blocker, not a bake argument difference. No

@@ -26,10 +26,10 @@
 
 证据链：
 
-- 迁移 commit `122dc3af42`（`refactor(team): isolate package group`）把 Team 从
+- 迁移 commit `dsh-v0.2.2-rc.3`（`refactor(team): isolate package group`）把 Team 从
   `packages/experimental/agent-team` 移到 `packages/team/agent-team`，同一批改掉了 wire schema：
   `teamProjectionSchema = z.object({ enabled, tasks, failure? }).strict()`。
-- 该 commit **不在任何 release tag 里**（`git tag --contains 122dc3af42` 为空），所以 0.2.2-rc.1 的
+- 该 commit **不在任何 release tag 里**（`git tag --contains dsh-v0.2.2-rc.3` 为空），所以 0.2.2-rc.1 的
   发布产物仍是带 `members` 的旧形状——这就是为什么这个崩溃只在跑 master / 后续版本的宿主上出现。
 - 升级说明 `docs/upgrade-guide/v0.2.1-rc.2/agent-team-subagents/guide.md` 写下了同一结论：
   "The wire `agentTeam.members` field and `TeamMemberProjection` are removed"，并指明成员浏览改由

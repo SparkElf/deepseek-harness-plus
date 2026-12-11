@@ -113,7 +113,7 @@ or release note that justifies each retirement in the same change.
 2. Build the repository and run the governance gates:
    `pnpm run build && pnpm run verify:plus-governance`.
 3. Update `packages/bundle/plus/package.json`:
-   - `dshPlus.sourceBase.revision` = `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`;
+   - `dshPlus.sourceBase.revision` = `dsh-v0.2.3-alpha.2`;
    - `dshPlus.compatibility.dsh` = `>=0.2.3-alpha.2`;
    - `dshPlus.runtime.version` = `0.2.3-alpha.2`;
    - every republished official dependency and override = `0.2.3-alpha.2`.
@@ -212,7 +212,7 @@ verified separately; a green host does not prove the container.
 3. **重新套回声明式 plus 层**：`dshPlus.patchSet` 的补丁按新官方 API rebase；plus-only 包（e2b 适配器、schedule history 等）对齐新官方接口，真实实现而非 stub；退役重复包排除。plus 分叉只允许走 patchSet + plus-only 包，不得把改动 baked 进官方文件。
 4. **全绿才落 master**：`pnpm run typecheck` / `build` / `verify-plus-governance`（source==pin）全绿后提交 master，才允许 Phase 4 发行。只升 pin 不刷新源码 = 发行脱离真实代码，禁止。
 
-反面教训（2026-12-02，37+ typecheck 错）：`e87b167f68` 只把 provider 包（app-boot/subprocess/fs/subagent/settings）换成 0.2.3 base，却没更新官方消费方 `apps/cli`/`desktop-host`，也没对齐 plus-only 的 e2b/schedule。官方上游早已用 `createRuntimeResolution`/`PluginPackages`/peer 取代 `healProfilesModuleFallback`/`watchUserPatches`/`patchReload`；把退役官方特性 graft 回官方包 = 未声明分叉，禁止。补救一棵已损坏的树可就地把官方消费方迁回官方自洽机制，但终态必须与干净重做一致：官方层纯自洽，plus 分叉只走 patchSet + plus-only 包。
+反面教训（2026-12-02，37+ typecheck 错）：`plus231-source-base` 只把 provider 包（app-boot/subprocess/fs/subagent/settings）换成 0.2.3 base，却没更新官方消费方 `apps/cli`/`desktop-host`，也没对齐 plus-only 的 e2b/schedule。官方上游早已用 `createRuntimeResolution`/`PluginPackages`/peer 取代 `healProfilesModuleFallback`/`watchUserPatches`/`patchReload`；把退役官方特性 graft 回官方包 = 未声明分叉，禁止。补救一棵已损坏的树可就地把官方消费方迁回官方自洽机制，但终态必须与干净重做一致：官方层纯自洽，plus 分叉只走 patchSet + plus-only 包。
 
 ## 治理覆盖（2026-12-02）：重启仅 supervisor
 

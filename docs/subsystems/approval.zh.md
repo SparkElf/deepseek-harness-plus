@@ -42,8 +42,12 @@ type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
  * - `'never'` — never prompt anyone: every ask resolves `'rejected'`
  *   deterministically. The strict headless stance (CI, unattended runs) and
  *   the policy whose outcome is knowable without asking.
+ * - `'allow'` — never prompt anyone either, and resolve every ask
+ *   `'allowed-once'` instead. The full-access stance: an operation that
+ *   would have asked is admitted, which is what `danger-full-access` means
+ *   and what `'never'` cannot express.
  */
-type ApprovalPolicy = 'ask' | 'never'
+type ApprovalPolicy = 'ask' | 'never' | 'allow'
 ```
 
 两种策略都会将各自完整的当前含义贡献给缓存安全的运行时上下文快照。带来源的 `user/message` 是持久化且模型可见的输入；审批状态变化时，会在保留的历史后追加一份新的完整快照，而不触碰承载渲染后系统提示词的 `system/message` 节点。

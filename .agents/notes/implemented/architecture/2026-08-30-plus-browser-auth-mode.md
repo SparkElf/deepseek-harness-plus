@@ -12,7 +12,7 @@ Official Browser Auth protects the complete Host API through a per-process launc
 
 Plus prioritizes direct local Web access and explicitly disables browser identity. An independent data-only source patch adds `browserAuthentication: required | disabled` to `@deepseek-ai/dsh-client-connection`; `required` remains the official default. The disabled strategy creates no process token or credential record, returns the clean Web URL, admits index requests, and treats requests as authenticated only after the existing Host/Origin trust fence succeeds. The Plus profile alone selects `disabled`.
 
-The patch package targets exact official revision `0a53fb55bea101816fa226bb964ae2bed71c343b` and owns only `packages/client/connection/`. `@sparkelf/dsh-plus` owns selection, dependency closure, materialization, and the deployment lock. The official `web` profile and every composition that omits the new field retain `required` without a compatibility path.
+The patch package targets exact official revision `dsh-v0.1.2-alpha.2` and owns only `packages/client/connection/`. `@sparkelf/dsh-plus` owns selection, dependency closure, materialization, and the deployment lock. The official `web` profile and every composition that omits the new field retain `required` without a compatibility path.
 
 ## Verification
 

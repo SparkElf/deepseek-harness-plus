@@ -127,7 +127,7 @@ acceptance test has to install from the registry, which is what a consumer does.
 - Every repaired plugin installs from its packed tarball into the bare profile.
 - Every Plus patch entry has a `retire`, `simplify`, `keep`, or `new` disposition tied to an
   upstream identifier.
-- `dshPlus.sourceBase.revision` is `4b399c39a6d1479cd84ca591b4d7c88e24d38a96` and
+- `dshPlus.sourceBase.revision` is `dsh-v0.2.3-alpha.2` and
   `dshPlus.compatibility.dsh` names `0.2.3-alpha.2`.
 - A clean profile installs the published personal and team editions from the registry and boots
   with the same bundle count and a working turn.

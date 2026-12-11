@@ -11,7 +11,7 @@ DSH Plus `0.2.9-alpha.75` 于 2026-11-09 发布。它把 base 提到 `0.2.2-rc.1
 构建在切换之前就失败了。实测到四个事实：
 
 - `dsh-plus-mirror` 仍从 `patches/npm/*` 应用源码补丁。0.2.9 的重构删除了那套载体；现在只剩 `better-locale-peer-range`，所以循环报告 `patches applied: 0 of 0`，而发行版里的 31 个 `dsh-source` 条目实际位于 `packages/bundle/plus/patches/*.patch`。
-- 同一个脚本用 `git archive <tag> | tar -x` 加 `git init && git add -A && git commit` 创建 release 树。树的内容与 `dsh-v0.2.2-rc.1` 一致，但 HEAD 是一个新的本地提交（`c0b73522...`），不是官方的 `66491b05...`。`dsh-plus apply --dsh-root` 要求精确的官方 revision，因此拒绝这棵树。
+- 同一个脚本用 `git archive <tag> | tar -x` 加 `git init && git add -A && git commit` 创建 release 树。树的内容与 `dsh-v0.2.2-rc.1` 一致，但 HEAD 是一个新的本地提交（`c0b73522...`），不是官方的 `dsh-v0.2.2-rc.1...`。`dsh-plus apply --dsh-root` 要求精确的官方 revision，因此拒绝这棵树。
 - `dsh-plus install --edition team` 写出的 profile 带有 34 条形如 `"@deepseek-ai/dsh-client-connection": npm:@sparkelf/dsh-client-connection@0.2.2-rc.1` 的 redirect。这些是新补丁模型的 registry 侧一半。它们不是已退役的 npm patch 载体，但它们在 `0.2.2-rc.1` 上也没有发布；npm 上只有 `0.2.2-alpha.2`。
 - 已发布的 `@sparkelf/dsh-plus@0.2.9-alpha.75` 为 `@sparkelf/dsh-plugin-backup` 和 `@sparkelf/dsh-plugin-mcp-credentials` 声明了 `workspace:` 依赖；pnpm 在工作区之外会拒绝它们。
 
@@ -31,7 +31,7 @@ DSH Plus `0.2.9-alpha.75` 于 2026-11-09 发布。它把 base 提到 `0.2.2-rc.1
 
 ## Deployment outcome
 
-升级已于 2026-11-09 完成。在 `66491b05` 的 clone 上改写 34 条 redirect 后装入了官方 rc.1 包；`dsh-plus apply --dsh-root` 应用了 31/31 个源码补丁，并写出完整的 20-bundle 组合；`dsh-plus-build` 通过了全部 10 个构建门禁。构建出的 profile 在备用端口启动，86 个客户端条目，侧边栏有会话行。`verify-profile-bundles` 被直接比对替代，因为已安装的 helper 仍在期待 `dshPlusStandalone.bundles`。
+升级已于 2026-11-09 完成。在 `dsh-v0.2.2-rc.1` 的 clone 上改写 34 条 redirect 后装入了官方 rc.1 包；`dsh-plus apply --dsh-root` 应用了 31/31 个源码补丁，并写出完整的 20-bundle 组合；`dsh-plus-build` 通过了全部 10 个构建门禁。构建出的 profile 在备用端口启动，86 个客户端条目，侧边栏有会话行。`verify-profile-bundles` 被直接比对替代，因为已安装的 helper 仍在期待 `dshPlusStandalone.bundles`。
 
 `dsh-plus-switch` 没能完成这次提升。它的 reload 客户端使用新 profile 的 supervisor，在 `/root/.dsh/supervisor/runtime.sock` 上收到 `ECONNREFUSED`；switch 随即回滚。在写完 manifest 后执行 `systemctl restart` 也失败：旧 supervisor 在停止时会把内存中的 manifest 写回，于是重启后的 supervisor 读到旧 CLI，而 profile 链接指向新树，旧 CLI 从新的 `@deepseek-ai/dsh-util-time` 导入 `Cron` 失败。可用的顺序是：先停 unit，写入带新 `cwd` 和 `args[0]` 的 `runtime.json`，再启动 unit。当前部署服务 `0.2.2-rc.1` 与 plus `0.2.9-alpha.76`；`verify-start` 报告 HTTP 200、86 个客户端模块、WebSocket 101。
 
@@ -42,7 +42,7 @@ DSH Plus `0.2.9-alpha.75` 于 2026-11-09 发布。它把 base 提到 `0.2.2-rc.1
 | 手工应用源码补丁 | 31/31 |
 | 用官方 rc.1 安装 profile | 改写 redirect 后成功 |
 | `verify-profile-bundles` | manifest 20，profile 21；缺底座 bundle |
-| 在已构建树上运行 `dsh-plus apply` | 拒绝：HEAD `c0b73522`，期望 `66491b05` |
+| 在已构建树上运行 `dsh-plus apply` | 拒绝：HEAD `c0b73522`，期望 `dsh-v0.2.2-rc.1` |
 | npm 上的 `@sparkelf/*@0.2.2-rc.1` | 34 个中 0 个存在；最新 `0.2.2-alpha.2` |
 | 尝试期间 3080 | `plus-021rc2d`，HTTP 200，84 个客户端 bundle |
 

@@ -1,20 +1,22 @@
-# Session-local Schedule
+# Host Scheduled Tasks
 
 English | [中文](schedule.zh.md)
 
-Schedule owns durable reminders that return to the original live Session as ordinary later conversation turns. The [durable Schedule Agent Note](../../.agents/notes/implemented/feature/2026-08-05-durable-web-schedule.md) owns persistence, lifecycle, and active-state presentation, and the [explicit time-zone boundary](../../.agents/notes/implemented/simplification/2026-08-09-explicit-schedule-time-zone.md) owns browser-local interpretation. This page records the durable and model-facing shapes from [`packages/schedule/schedule/src/types.ts`](../../packages/schedule/schedule/src/types.ts); the [package README](../../packages/schedule/schedule/README.md) owns composition, tool behavior, and the exact reminder framing.
+Schedule owns Host-wide scheduled tasks that deliver an instruction to an existing or newly created Session at a chosen time or on a repeating rule. The [Host-owned storage](../../.agents/notes/implemented/architecture/2026-09-16-host-schedule-storage.md), [Session targets](../../.agents/notes/implemented/architecture/2026-09-17-standalone-schedules.md), and [typed rule storage](../../.agents/notes/implemented/architecture/2026-10-21-schedule-rule-storage.md) Agent Notes own persistence, delivery, and recurrence, and the [explicit time-zone boundary](../../.agents/notes/implemented/simplification/2026-08-09-explicit-schedule-time-zone.md) owns browser-local interpretation. This page records the durable and model-facing types from [`packages/schedule/schedule/src/types.ts`](../../packages/schedule/schedule/src/types.ts); the [package README](../../packages/schedule/schedule/README.md) owns composition, tool behavior, and the exact reminder framing.
 
 ## Durable records
 
-`ScheduleId` is a [branded id](core.md#branded-ids), unique and never reused within one Session. Version 1 supports a positive safe-integer `after_seconds` delay, an explicit absolute `at` target, or a safe-integer `every_seconds` interval of at least five minutes. Creation canonicalizes every first target into a four-digit-year RFC 3339 UTC `scheduledAt`; an `after` record retains its submitted delay, an `at` record stores only the resulting instant, and an `every` record retains its fixed interval and next target.
+`ScheduleId` is a [branded id](core.md#branded-ids), a Host-generated canonical identity unique across the Host and never reused. A task records one of seven timing kinds: a positive safe-integer `after_seconds` delay, an explicit absolute `at` target, a safe-integer `every_seconds` interval of at least one minute, a daily local wall-clock time, a weekly local time and weekday set, a five-field cron expression, or an RFC 5545 RRULE. Creation canonicalizes every first target into a four-digit-year RFC 3339 UTC `scheduledAt`; an `after` record retains its submitted delay, an `at` record stores only the resulting instant, and a recurring record retains its rule and next target. `ScheduleRecord` unions the one-shot and recurring variants; `RecurringScheduleRecord` unions `EveryScheduleRecord`, `DailyScheduleRecord`, `WeeklyScheduleRecord`, `CronScheduleRecord`, and `RRuleScheduleRecord`. Daily and weekly records keep a local wall-clock time with an explicit IANA zone, cron keeps a five-field Vixie expression with a zone, and RRULE keeps one normalized DTSTART line and one RRULE line; gaps skip a date and overlaps use the earlier instant.
 
 ```ts type-equiv
 /** Durable one-shot reminder created from a positive delay. */
 interface AfterScheduleRecord {
-  /** Session-local stable identity. */
+  /** Globally unique task identity. */
   readonly id: ScheduleId
   /** Rule discriminator for a delayed one-shot reminder. */
   readonly kind: 'after'
+  /** Required stored task name; already trimmed, non-empty, and at most 120 characters. */
+  readonly title: string
   /** Trimmed reminder content supplied at creation. */
   readonly prompt: string
   /** Positive safe-integer delay accepted at creation. */
@@ -27,10 +29,12 @@ interface AfterScheduleRecord {
 ```ts type-equiv
 /** Durable one-shot reminder created from an absolute instant. */
 interface AtScheduleRecord {
-  /** Session-local stable identity. */
+  /** Globally unique task identity. */
   readonly id: ScheduleId
   /** Rule discriminator for an absolute one-shot reminder. */
   readonly kind: 'at'
+  /** Required stored task name; already trimmed, non-empty, and at most 120 characters. */
+  readonly title: string
   /** Trimmed reminder content supplied at creation. */
   readonly prompt: string
   /** Four-digit-year RFC 3339 UTC target. */
@@ -39,29 +43,31 @@ interface AtScheduleRecord {
 ```
 
 ```ts type-equiv
-/** Durable fixed-rate reminder whose next target remains creation-anchor-aligned. */
+/** Durable fixed-rate reminder aligned to creation or its most recent interval edit. */
 interface EveryScheduleRecord {
-  /** Session-local stable identity. */
+  /** Globally unique task identity. */
   readonly id: ScheduleId
   /** Rule discriminator for a fixed-rate recurring reminder. */
   readonly kind: 'every'
+  /** Required stored task name; already trimmed, non-empty, and at most 120 characters. */
+  readonly title: string
   /** Trimmed reminder content supplied at creation. */
   readonly prompt: string
-  /** Fixed safe-integer interval, never below five minutes. */
+  /** Fixed safe-integer interval, never below one minute. */
   readonly everySeconds: number
-  /** Earliest anchor-aligned occurrence not yet dispatched. */
+  /** Next anchor-aligned occurrence while active, or final occurrence when inactive. */
   readonly scheduledAt: string
 }
 ```
 
 ```ts type-equiv
-/** One-shot record variants that terminate on an id-only dispatch. */
+/** One-shot task variants. */
 type OneShotScheduleRecord = AfterScheduleRecord | AtScheduleRecord
 ```
 
 ```ts type-equiv
-/** The v1 durable reminder record union. */
-type ScheduleRecord = OneShotScheduleRecord | EveryScheduleRecord
+/** Current timing records; every kind is authoritative and uses the normal evaluator. */
+type ScheduleRecord = OneShotScheduleRecord | RecurringScheduleRecord
 ```
 
 ## Absolute-time input
@@ -69,7 +75,7 @@ type ScheduleRecord = OneShotScheduleRecord | EveryScheduleRecord
 The `at` selector is either a strict offset-bearing RFC 3339 string or an exact local-calendar object. The local form keeps its interpretation explicit at the tool boundary:
 
 ```ts type-equiv
-/** Structured local-calendar input accepted by `schedule_create`. */
+/** Structured local-calendar input accepted by creation and timing edits. */
 interface LocalAtInput {
   /** Four-digit ISO calendar date. */
   readonly date: string
@@ -81,7 +87,7 @@ interface LocalAtInput {
 ```
 
 ```ts type-equiv
-/** Absolute selector accepted by `schedule_create`. */
+/** Absolute selector accepted by creation and timing edits. */
 type AtInput = string | LocalAtInput
 ```
 
@@ -89,29 +95,27 @@ The official Web overlay samples the browser's IANA zone for every prompt. Time-
 
 Schedule rejects invalid offsets and zones, offset-free strings, non-future targets, and local times inside daylight-saving gaps. A daylight-saving overlap chooses its first, earlier instant. Successful creation stores only canonical UTC `scheduledAt`, so replay never depends on ambient time-zone state.
 
-## Fixed-rate input and catch-up
+## Recurrence and catch-up
 
-`every_seconds` is a per-record interval of at least 300 seconds, anchored to creation time. It is fixed-rate recurrence only: the protocol has no calendar or Cron expression, recurrence time zone, shared cooldown, or cross-record admission gate.
+`every_seconds` is a per-record interval of at least 60 seconds, anchored to creation or its most recent interval edit. A committed target remains due even when newer time-zone data would resolve the rule differently; only later targets use that data. Schedule rejects a fixed-rate or RRULE rule that runs more often than supported (`frequency_too_high`).
 
-When a Session was cold or busy across several targets, one Every record contributes only its latest due occurrence. The dispatch advances it directly to the first creation-anchor-aligned target after the dispatch decision time, without enumerating, persisting, or replaying missed intervals. If that next target cannot fit in a four-digit UTC year, the final dispatch terminates the record.
-
-When multiple distinct Every records are overdue and no one-shot is due, each contributes one occurrence to the same follow-up batch in target and creation order. Every record keeps independent state, while all dispatches in that admitted batch use the same decision time. Batching bounds model turns; the five-minute minimum bounds each record's timer frequency.
+The runtime keeps latest-only catch-up: it delivers the latest occurrence at or before the delivery decision and advances to the next future occurrence, without enumerating, persisting, or replaying missed intervals. An exhausted rule stays stored with `ended` status; a paused task has no timer. If the next target cannot fit in a four-digit UTC year, the final delivery ends the record.
 
 ## Durable changes and replay
 
-The version-1 `schedule/change` Session event is the only durable Schedule authority. Create stores the complete record, and delete is a terminal id-only transition. A one-shot dispatch is also terminal and id-only. An Every dispatch carries the wall-clock decision time used to select its latest due occurrence and normally advances the active record instead of terminating it. Dispatch means the follow-up was synchronously queued, not that a model answer succeeded or the user read it.
+Current Host tasks persist in the versioned `schedule` storage domain (version 2, compatible with version 1), whose whole-unit layout is authoritative: the JSON backend rejects an unreadable file, malformed document, unsupported version, or invalid task as a complete load failure rather than interpreting it as deletion. Tasks outlive Agents and are managed by id; no startup migration runs. The version-1 `schedule/change` Session event is a frozen historical union retained in Session event types: create stores a `LegacyScheduleRecord` (the pre-title `after`/`at`/`every` shapes), delete and one-shot dispatch are terminal id-only transitions, an Every dispatch carries the wall-clock decision time used to select its latest due occurrence, and `run` appends a durable `ScheduleRunRecord` receipt the run-log projection derives recent runs from. These historical events never become Host tasks. Dispatch means a delivery was synchronously queued, not that a model answer succeeded or the user read it.
 
 ```ts type-equiv
-/** Creates one durable reminder record. */
+/** Historical Session-local reminder creation. */
 interface ScheduleCreateChange {
   readonly version: 1
   readonly operation: 'create'
-  readonly schedule: ScheduleRecord
+  readonly schedule: LegacyScheduleRecord
 }
 ```
 
 ```ts type-equiv
-/** Deletes one currently active reminder. */
+/** Historical Session-local reminder deletion. */
 interface ScheduleDeleteChange {
   readonly version: 1
   readonly operation: 'delete'
@@ -120,7 +124,7 @@ interface ScheduleDeleteChange {
 ```
 
 ```ts type-equiv
-/** Records that one active one-shot reminder entered the durable dispatch history. */
+/** Historical one-shot reminder dispatch. */
 interface OneShotScheduleDispatchChange {
   readonly version: 1
   readonly operation: 'dispatch'
@@ -129,7 +133,7 @@ interface OneShotScheduleDispatchChange {
 ```
 
 ```ts type-equiv
-/** Records one fixed-rate decision and advances directly past missed occurrences. */
+/** Historical fixed-rate reminder dispatch. */
 interface EveryScheduleDispatchChange {
   readonly version: 1
   readonly operation: 'dispatch'
@@ -140,56 +144,71 @@ interface EveryScheduleDispatchChange {
 ```
 
 ```ts type-equiv
-/** Durable dispatch shapes supported by the current rule set. */
+/** Frozen dispatch variants in historical Session logs. */
 type ScheduleDispatchChange = OneShotScheduleDispatchChange | EveryScheduleDispatchChange
 ```
 
 ```ts type-equiv
-/** Strict version-1 durable Schedule mutation union. */
-type ScheduleChange = ScheduleCreateChange | ScheduleDeleteChange | ScheduleDispatchChange
+/**
+ * Version-1 Schedule mutation union retained in Session event types.
+ *
+ * Create, delete, and dispatch stay frozen historical variants; `run` appends a
+ * durable receipt the run-log projection derives recent runs from.
+ */
+type ScheduleChange =
+  | ScheduleCreateChange
+  | ScheduleDeleteChange
+  | ScheduleDispatchChange
+  | ScheduleRunChange
 ```
 
-The strict decoder and fold reject unknown versions, extra fields, reused ids, mismatched one-shot or Every dispatch shapes, and delete or dispatch transitions against inactive records. A normal Session folds its complete event stream. A fork folds only events at or after its exact `inheritedEventCount`, so it retains history without adopting the parent Session's active reminders. Projection initialization receives that cut beside the immutable header, uses the shared transition, and persists both the cut, active records, and used-id history so cached restore preserves strict replay. The `schedule/change` declaration and source location are also indexed in the [persistence catalog](../persistence-catalog.md#schedulechange--log-only).
+The strict decoder and fold reject unknown versions, extra fields, reused ids, mismatched one-shot or Every dispatch shapes, and delete or dispatch transitions against inactive records; malformed durable data reports `corrupt_schedule_log`. A normal Session folds its complete historical event stream. A fork folds only events at or after its exact `inheritedEventCount`, so it retains history without adopting the parent Session's active reminders. Projection initialization receives that cut beside the immutable header, uses the shared transition, and persists the cut, active records, and used-id history so cached restore preserves strict replay. The `schedule/change` declaration and source location are also indexed in the [persistence catalog](../persistence-catalog.md#schedulechange--log-only).
 
 ## Active views and management
 
-Tool values combine the durable record with delivery state derived from the current wall clock. `session-local` means the original Session must be live: no external notification channel or cold-session scheduler exists.
+Management reads and writes never activate a target Session; only delivery creates or resumes one. The Host-wide catalog value combines the durable record with its delivery target and current lifecycle state.
 
 ```ts type-equiv
-/** Current delivery timing derived from the durable record and wall clock. */
-type ScheduleState = 'scheduled' | 'overdue'
-```
-
-```ts type-equiv
-/** Fixed v1 delivery boundary: the original session must be live. */
-type ScheduleDeliveryMode = 'session-local'
-```
-
-```ts type-equiv
-/** Complete model-facing view of one active reminder. */
-type ScheduleView = ScheduleRecord & {
-  /** Whether the target remains in the future. */
-  readonly state: ScheduleState
-  /** Reminder delivery never leaves the owning session. */
-  readonly deliveryMode: ScheduleDeliveryMode
+/** Browser-safe Host task state. */
+type ScheduleCatalogEntry = ScheduleRecord & {
+  /** Destination of the next delivery. */
+  readonly target: ScheduleTarget
+  /**
+   * Sessions told about later changes while their Agent is live: the creating and editing Agent Sessions and each
+   * existing or reserved target Session. Sessions created by a `new` target are excluded.
+   */
+  readonly involvedSessionIds: SessionId[]
+  /** Only `active` tasks have a timer obligation; `paused` and `ended` tasks stay visible. */
+  readonly status: 'active' | 'paused' | 'ended'
+  /** Canonical UTC creation time. */
+  readonly createdAt?: string
+  /** Canonical UTC time of the latest stored change; editors send it back as `expectedUpdatedAt`. */
+  readonly updatedAt?: string
+  /**
+   * The latest delivery is queued or running in its reused target Session; a `new` target, whose deliveries run beside one
+   * another, never sets it.
+   */
+  readonly executionActive?: true
+  /** End of the minimum delivery interval, present while it remains in the future. */
+  readonly deliveryFloorEndsAt?: string
+  /** Most recent durably acknowledged inbox delivery, when available. */
+  readonly lastDelivery?: ScheduleDeliveryReceipt
 }
 ```
 
-The generated [tool catalog](../tool-catalog.md#deepseek-aidsh-tool-schedule) owns the argument and result schemas for `schedule_create`, `schedule_list`, and `schedule_delete`. Management calls serialize with due work in one Agent-scoped queue. Every read or decision first waits for the shared Session persistence barrier; create and an actual delete wait again after appending. A barrier failure reports `persistence_uncertain` instead of guessing whether an eager write committed. The other stable error codes are `invalid_prompt`, `invalid_selector`, `invalid_rule`, `invalid_time_zone`, `not_future`, `time_out_of_range`, `frequency_too_high`, `corrupt_schedule_log`, and `internal_error`.
+`target` is the stored delivery destination (`session`, `new_once`, or `new`), independent of the Session that manages the task. `involvedSessionIds` lists the creating and editing Agent Sessions and each existing or reserved target Session in first-involvement order; Sessions a `new` target creates are excluded. Only `active` tasks carry a timer obligation; `paused` and `ended` tasks stay visible. `executionActive` marks the latest delivery queued or running in a reused target Session, which a `new` target never sets. `deliveryFloorEndsAt` is the end of the minimum delivery interval while it remains in the future, and `lastDelivery` is the most recent durably acknowledged inbox delivery.
+
+The generated [tool catalog](../tool-catalog.md#deepseek-aidsh-tool-schedule) owns the argument and result schemas for `schedule_create`, `schedule_list`, `schedule_view`, and `schedule_edit`. The shared management API serializes mutations and due delivery in one FIFO queue; reads never activate target Sessions. Stable input error codes are `invalid_prompt`, `invalid_selector`, `invalid_rule`, `invalid_time_zone`, `not_future`, `time_out_of_range`, `frequency_too_high`, `subagent_session`, and `internal_error`; malformed durable data reports `corrupt_schedule_log`. Remote results additionally carry `schedule_not_found`, `schedule_conflict`, and `schedule_execution_pending`, and Remote input or destination failures report `schedule/input-invalid` or `schedule/target-archived`.
 
 ## Read-only Web catalog
 
-When the optional Session projection registry is present, Schedule registers the client-visible `schedule` key whose value is the complete active `ScheduleRecord[]`. Live, cache, history, and detached reads use the same header-aware strict fold; malformed authoritative input fails the existing read path instead of publishing a partial value.
-
-The shipped Web bundle keeps `ui-schedule` disabled by default, while the explicit Schedule overlay enables it together with the Host capability. [`dsh-client-ui-schedule`](../../packages/client/ui-schedule/README.md) owns the header interaction, [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) owns list-row presentation, and the durable Schedule Agent Note owns their shared active-state boundary. The shared value represents current active state, never delivery history or a receipt; due reminders still appear through the ordinary Assistant output described below.
+The Web UI reads the shared Host catalog snapshot (`catalog()`, a `ScheduleCatalogEntry[]`) without reading a Session log; the Sidebar Session-row clock mark and its hover both read that snapshot. The shipped Web composition mounts [`dsh-client-ui-schedule`](../../packages/client/ui-schedule/README.md) with Host Schedule, and its Automation tasks sidebar entry opens the task list without selecting or activating a Session; [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) owns list-row presentation. The catalog represents current task state and the latest acknowledged delivery, never model execution completion; due deliveries appear through the receiving Session's ordinary conversation.
 
 ## Live delivery
 
-The process-local owner derives its earliest timer from the durable fold and rereads the wall clock after every bounded wait. Cold Sessions do no work; reopening one reconstructs timers and makes past targets overdue. Due one-shots take priority and enter one later turn at a time. When no one-shot is due, all overdue Every records form the single batch described above.
+The process-local runtime derives its earliest timer from the stored tasks and rereads the wall clock after every bounded wait. Cold Sessions do no work; the Host must be running to deliver. Each delivery of one task, timed or manual, comes at least 60 seconds after the occurrence of the previous delivery; a `new` target, whose every delivery creates a Session, uses the configurable `newSessionIntervalSeconds` floor (default 60). A task delivered to a reused Session (`session` or `new_once`) holds its execution slot until the target Agent is idle, and occurrences due meanwhile coalesce into one later delivery, so that Session has at most one pending delivery of the task; a `new` target holds no slot and its launches run beside one another with only the delivery interval between them. Due tasks with a `session` target share one message per target Session, except After and At tasks.
 
-Due work waits for the Agent to become fully idle and claims the maintenance phase before it refolds state, samples the decision, queues one `followup()`, and appends the corresponding dispatch changes. It never calls `steer()` and never interrupts a current turn.
-
-The admitted one-shot or fixed-rate batch starts one normal later turn and appears only through the ordinary conversation transcript; Schedule has no independent durable Web receipt. The read-only active catalog above never represents delivery success. If framing or synchronous queue admission fails, no dispatch is recorded and the reminder stays active. The narrow crash interval after admission but before durable dispatch can repeat reminder content after recovery, so the boundary is best-effort at-least-once rather than exactly-once delivery.
+Delivery resolves the target, persists the message to the Session inbox, then writes the task receipt. Inbox persistence precedes the task put, so a crash between the two stores can repeat a message and delivery is at-least-once rather than exactly-once. An archived destination Session is refused (`schedule/target-archived`). Manual run shares target resolution, the delivery interval, inbox persistence, the receipt, and the involvement update with timed delivery but keeps the next occurrence and status. After a committed create, update, or delete, Schedule queues a change notice on its own chain: each involved Session other than the actor whose Agent is loaded receives a `schedule`-sourced message for its next model step that does not start a turn, and `schedule/changed` tells clients to refetch the catalog.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

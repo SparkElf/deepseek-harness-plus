@@ -240,7 +240,7 @@
 
 ## 9. 证据与实读路径
 
-仓内实读（/root/projects/deepseek-harness-plus，master 8f0d91b770，2026-12-11）：
+仓内实读（/root/projects/deepseek-harness-plus，master plus258-source-base，2026-12-11）：
 - packages/core/tools/src/index.ts:148-166（systemPrompt.tools 装配+DisclosureCoordinator 接线+agent/created track/agent/disposed release）、:274-304（restrict 语义/disposer/保留名）；disclosure.ts:219-240（sections 解析）、:309（skill/reference-read 消费）；git #738。
 - packages/skill/tool-skill/src/index.ts:193（reference-read 事件 append）。
 - packages/mcp/mcp-client/src/connection.ts:388-393（listChanged autoRefresh:false+onChanged refreshTools）；index.ts:9-13、:53-57（effect-scoped+agent-scoped namespace）。

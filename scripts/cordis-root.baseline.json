@@ -79,5 +79,8 @@
   },
   "packages/typert/protocol/src/index.ts": {
     "3755d2978651498c26c74bf7d3552cae5dd33d7f28e3c405cd282098e40a7c58": 2
+  },
+  "scripts/test-invariants.ts": {
+    "01f111939c34bf54faa9bd336051750a46b42aa84d96860834eacd6147534be7": 1
   }
 }

@@ -9,14 +9,12 @@ Source: [`packages/runtime-diagnostics/invariants/src/index.ts`](../../packages/
 ## Selection
 
 ```ts type-equiv
-/** Runtime invariant selection configured on the service plugin. */
+/** Team-service defaults and deployment limits. */
 interface Config {
-  /** Global switch; defaults to `true`. */
-  readonly enabled?: boolean
-  /** Case-sensitive JavaScript regex sources that admit package names; empty admits all. */
-  readonly package_allowlist?: string[]
-  /** Case-sensitive JavaScript regex sources that exclude package names after allowlist matching. */
-  readonly package_blocklist?: string[]
+  /** Enable new roots without a saved selection before their first step; defaults to false. Resumes retain saved mode. */
+  readonly defaultEnabled?: boolean
+  /** Maximum non-deleted tasks retained by one Team. */
+  readonly maxTasks?: number
 }
 ```
 

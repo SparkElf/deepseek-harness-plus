@@ -5,7 +5,7 @@
  * DSH 0.2.2 reshaped that projection: the wire value is now
  * `{ enabled, tasks, failure? }` and no longer carries `members`
  * (upgrade-guide v0.2.1-rc.2 "agentTeam.members is removed"; the Team package
- * migration 122dc3af42 moved the roster out of the Team projection for good).
+ * migration dsh-v0.2.2-rc.3 moved the roster out of the Team projection for good).
  * A team member IS a direct subagent of the Lead, so the roster this module
  * publishes is the Lead's `subagentCatalog` — the projection
  * ./subagent-catalog.ts already folds for the topology — with the Lead row

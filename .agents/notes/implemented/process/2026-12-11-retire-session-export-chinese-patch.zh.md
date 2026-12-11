@@ -6,11 +6,11 @@ Status: implemented
 
 ## Problem
 
-alpha.256 发行把 `dshPlus.sourceBase` 推进到 `97b7c6c446`（tag `plus256-source-base`），其历史包含 #811——会话日志导出模式弹窗。#811 重写了 `packages/session-query/session-log-export/src/client/locales.ts`，新增弹窗键并收编统一的「会话」措辞。`session-export-chinese` dsh-source 补丁携带的正是这份文案：八语言各一条 `header.action` 键，以及 zh「Session」→「会话」的措辞统一。对新源基线该补丁既不正向 apply 也不反向 apply，`dsh-plus apply` 在分类步拒绝了 plus-197 mirror 构建。对全部 65 个补丁文件在 `97b7c6c446` 上做正向/反向分类表明这是唯一 stale 的源补丁：63 个分类为 already-applied（内容已收编进 monorepo master），`anysearch-inject-agents` 是 npm 类补丁，作用于已安装的 `@anysearch/anysearch-dsh@0.1.8` 包图而非 git 树。
+alpha.256 发行把 `dshPlus.sourceBase` 推进到 `plus256-source-base`，其历史包含 #811——会话日志导出模式弹窗。#811 重写了 `packages/session-query/session-log-export/src/client/locales.ts`，新增弹窗键并收编统一的「会话」措辞。`session-export-chinese` dsh-source 补丁携带的正是这份文案：八语言各一条 `header.action` 键，以及 zh「Session」→「会话」的措辞统一。对新源基线该补丁既不正向 apply 也不反向 apply，`dsh-plus apply` 在分类步拒绝了 plus-197 mirror 构建。对全部 65 个补丁文件在 `plus256-source-base` 上做正向/反向分类表明这是唯一 stale 的源补丁：63 个分类为 already-applied（内容已收编进 monorepo master），`anysearch-inject-agents` 是 npm 类补丁，作用于已安装的 `@anysearch/anysearch-dsh@0.1.8` 包图而非 git 树。
 
 ## Decision
 
-退役该补丁而非 rebase：其 `retireWhen` 条件（「官方简体中文导出文案统一后退役」）已满足，因为它携带的每一处增量都已在 master 源内。移除 `patchSet` entry、删除 `patches/session-export-chinese.patch`，并把 `packages/session-query/session-log-export` 从 `PATCHED_WORKSPACES` 移除，使重发布集与 `dshPlus.patchSet` 派生集保持相等。退役以 alpha.257 发行：alpha.256 tarball 已含 stale 补丁发布，npm 拒绝同版本重发。`sourceBase` 与 `plus256-source-base` tag 保持 `97b7c6c446` 不动；只移动分发版本。
+退役该补丁而非 rebase：其 `retireWhen` 条件（「官方简体中文导出文案统一后退役」）已满足，因为它携带的每一处增量都已在 master 源内。移除 `patchSet` entry、删除 `patches/session-export-chinese.patch`，并把 `packages/session-query/session-log-export` 从 `PATCHED_WORKSPACES` 移除，使重发布集与 `dshPlus.patchSet` 派生集保持相等。退役以 alpha.257 发行：alpha.256 tarball 已含 stale 补丁发布，npm 拒绝同版本重发。`sourceBase` 与 `plus256-source-base` tag 保持 `plus256-source-base` 不动；只移动分发版本。
 
 ## Alternatives considered
 
@@ -26,4 +26,4 @@ alpha.256 发行把 `dshPlus.sourceBase` 推进到 `97b7c6c446`（tag `plus256-s
 
 ## Verification
 
-对干净 `plus256-source-base` checkout 的全部 65 个补丁文件跑 `git apply --check` 与 `git apply --reverse --check`：63 个 already-applied，`session-export-chinese` 为唯一 stale 源补丁（本批退役），`anysearch-inject-agents` 为 npm 类。`node downstream/tools/downstream.mjs status` 以 plus `0.2.9-alpha.257`、source-base `plus256-source-base @ 97b7c6c446` 通过。`verify-plus-governance`、`package-patched-official.spec.ts`（PATCHED_WORKSPACES ↔ patchSet 派生）与 `publish-plus.spec.ts` 跑绿；plus-197 mirror 重建在不带退役 entry 的补丁集下 apply 通过。
+对干净 `plus256-source-base` checkout 的全部 65 个补丁文件跑 `git apply --check` 与 `git apply --reverse --check`：63 个 already-applied，`session-export-chinese` 为唯一 stale 源补丁（本批退役），`anysearch-inject-agents` 为 npm 类。`node downstream/tools/downstream.mjs status` 以 plus `0.2.9-alpha.257`、source-base `plus256-source-base @ plus256-source-base` 通过。`verify-plus-governance`、`package-patched-official.spec.ts`（PATCHED_WORKSPACES ↔ patchSet 派生）与 `publish-plus.spec.ts` 跑绿；plus-197 mirror 重建在不带退役 entry 的补丁集下 apply 通过。

@@ -269,8 +269,8 @@ function main(): void {
   // Every edition's bundle rows must resolve in its projected dependencies: an npm alias
   // installs under its alias directory, so a row naming the scoped build mounts nothing.
   assertEditionBundlesResolve(resolve(root, 'packages/bundle/plus'))
-  // Police isolation (mobile P1 design §2.2/§4, ADR-P1-6): the public repo carries
-  // only the projection declaration — the cert-login row exists as a file: source,
+  // Police isolation (see .agents/notes/implemented/feature/2026-12-11-police-edition-file-source-projection.md):
+  // the public repo carries only the projection declaration — the cert-login row exists as a file: source,
   // public editions carry no police row, and the injection directories hold no
   // implementation files (only README/.gitignore; the overlay injects at build time).
   const facts = readDistributionFacts(resolve(root, 'packages/bundle/plus'))

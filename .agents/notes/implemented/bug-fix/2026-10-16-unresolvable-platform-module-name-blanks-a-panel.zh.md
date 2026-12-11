@@ -22,7 +22,7 @@ Status: implemented
 
 任何类型检查都看不见这件事。编译期的模块经 tsconfig paths 解析到本仓 `src`，那里名字存在；
 只有真正服务的那个 bundle 才决定运行期是否存在。本仓已经为四个名字带了桥接别名
-（`packages/client/ui-primitives/src/icons/index.tsx`），所以失效形态是别名漏了一个，而不是机制缺失。
+（`packages/client/ui-primitives/src/client/icons/index.tsx`），所以失效形态是别名漏了一个，而不是机制缺失。
 
 ## Decision
 

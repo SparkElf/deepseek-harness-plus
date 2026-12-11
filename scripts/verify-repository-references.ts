@@ -14,6 +14,39 @@ const kitRepositoryUrl = new RegExp(`\\bgithub\\.com/${organization}/libreoffice
 // Decimal-only tokens collide with sizes, counts, and version components; see docs/AGENTS.md#repository-references.
 const commitCandidate = /(?<![a-z0-9])(?=[\da-f]{0,39}[a-f])[\da-f]{7,40}(?![a-z0-9])/gi
 const excludedPrefixes = ['vendor/', '.agents/notes/archived/']
+/**
+ * Functional build inputs, patch baselines, and historical acceptance evidence that pin repository
+ * commits by design rather than citing them in prose. The build fetches and verifies the pinned revision
+ * (`images/workspace/inputs.lock.json` and `downstream/upstream.lock.json` supply `DSH_SOURCE_REVISION`,
+ * which `prepare-inputs.sh` fetches and `build-workspace-final.sh` checks against `git rev-parse HEAD`);
+ * `packages/bundle/plus/package.json` carries the `dshPlus.sourceBase.revision` build pin;
+ * `packages/bundle/plus/patches/*.json` record the `baseCommit` a patch applies on; acceptance JSONs and
+ * `CLEAN-FORK.md` record the revision and digests tested. `.agents/plugins/curated.yaml` pins each curated
+ * plugin's source revision and `tests/plus-web/global-setup.mjs` pins the official revision the plus-web
+ * suite verifies; both are fetched/checked by their consumers, not cited in prose. The product icon artwork
+ * (`packages/client/ui-primitives/src/client/icons/artwork.ts`) is exempt because its SVG path coordinates
+ * and uppercase curve commands (for example `2.83154C2.00328`) collide with abbreviated commit prefixes
+ * under the case-insensitive match the gate keeps to catch case-varied citations; the file holds glyph
+ * geometry, not commit references. Exempted precisely by path or pattern, never by a broad directory, so
+ * prose commit references and organization URLs elsewhere stay protected.
+ */
+const FUNCTIONAL_PIN_FILES: ReadonlySet<string> = new Set([
+  'images/workspace/inputs.lock.json',
+  'images/workspace/docker-bake.hcl',
+  'images/workspace/scripts/build-plus-staged.sh',
+  'images/workspace/context/Dockerfile.plus-cli-src',
+  'images/workspace/context/host-panel-patches.sh',
+  'downstream/upstream.lock.json',
+  'downstream/CLEAN-FORK.md',
+  'packages/bundle/plus/package.json',
+  'packages/client/ui-primitives/src/client/icons/artwork.ts',
+  '.agents/plugins/curated.yaml',
+  'tests/plus-web/global-setup.mjs',
+])
+const FUNCTIONAL_PIN_PATTERNS: readonly RegExp[] = [
+  /^images\/workspace\/acceptance\/[^/]+\.json$/u,
+  /^packages\/bundle\/plus\/patches\/[^/]+\.json$/u,
+]
 const gitOutputLimit = 64 * 1024 * 1024
 // One 41-byte line per object; 1.2 million objects produce about 49 MiB.
 const objectListingLimit = 1024 * 1024 * 1024
@@ -28,8 +61,13 @@ export interface RepositoryReference {
   kind: 'commit-hash' | 'organization-url'
 }
 
+/** Whether a file is a functional build pin, patch baseline, acceptance evidence, or SVG icon artwork exempt from the prose gate. */
+export function isFunctionalPin(file: string): boolean {
+  return FUNCTIONAL_PIN_FILES.has(file) || FUNCTIONAL_PIN_PATTERNS.some(pattern => pattern.test(file))
+}
+
 function isMaintained(file: string): boolean {
-  return !excludedPrefixes.some(prefix => file.startsWith(prefix))
+  return !excludedPrefixes.some(prefix => file.startsWith(prefix)) && !isFunctionalPin(file)
 }
 
 /**

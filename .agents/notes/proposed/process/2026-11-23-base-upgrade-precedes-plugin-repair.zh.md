@@ -70,7 +70,7 @@ Status: proposed
 - personal 与 team edition 中的每个 bundle 都有兼容结论，并附确切失败或通过证据。
 - 每个修复过的插件都能从其打包 tarball 安装进裸 profile。
 - 每个 Plus 补丁条目都有 `retire`、`simplify`、`keep` 或 `new` 处置，并绑定一个上游标识。
-- `dshPlus.sourceBase.revision` 为 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`，且 `dshPlus.compatibility.dsh` 写明 `0.2.3-alpha.2`。
+- `dshPlus.sourceBase.revision` 为 `dsh-v0.2.3-alpha.2`，且 `dshPlus.compatibility.dsh` 写明 `0.2.3-alpha.2`。
 - 干净的 profile 能从 registry 安装已发布的 personal 与 team edition，并以相同的 bundle 数量和一次可用轮次启动。
 - 工作区容器运行同样的已发布版本，并通过同样的冒烟测试。
 - 正在服务的 3080 部署由 `dsh-session`、`dsh-tools` 和 `dsh-host-webserver` 报告 `0.2.3-alpha.2`，而不只是分发包装层报告。

@@ -14,7 +14,7 @@ Portaled composer menu使用带`data-dsh-center-col`标记的center column作为
 
 未提供horizontal limit时，shared primitives继续使用viewport placement，包括[feedback popover decision](../../archived/bug-fix/2026-08-13-feedback-note-editor-popover.md)描述的feedback editor behavior。`ResizeObserver`跟踪已提供的limit，因此sidebar或column width变化会重新定位open menu，无需等待window resize。
 
-Plus mobile Web source patch拥有相对official revision `d347e703908d0406b7a7ef80e3a0e594d86b2215`所需的`ui-primitives`、`ui-conversation`与`ui-model-selection`改动。
+Plus mobile Web source patch拥有相对official revision `dsh-v0.1.3-alpha.1`所需的`ui-primitives`、`ui-conversation`与`ui-model-selection`改动。
 
 ## Alternatives considered
 

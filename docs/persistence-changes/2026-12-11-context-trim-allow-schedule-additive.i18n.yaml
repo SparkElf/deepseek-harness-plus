@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-11-context-trim-allow-schedule-additive.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-11-context-trim-allow-schedule-additive.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-11-context-trim-allow-schedule-additive:
+  en: dcdcb78dd54224b8
+  zh: 0c8888639f253b4a
+/2026-12-11-context-trim-allow-schedule-additive/summary:
+  en: f7eacdb5fa4c73d4
+  zh: 69a25ca89513cd7f
+/2026-12-11-context-trim-allow-schedule-additive/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-11-context-trim-allow-schedule-additive/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-11-context-trim-allow-schedule-additive/compatibility:
+  en: b1b3d9898ff2f0e0
+  zh: 75a1a083c1773ce0
+/2026-12-11-context-trim-allow-schedule-additive/verification:
+  en: 1ab9083d3569429e
+  zh: 76e2aa5c80ba0a2a
+/2026-12-11-context-trim-allow-schedule-additive/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

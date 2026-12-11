@@ -1,9 +1,17 @@
 /**
- * Verify that only experimental packages call `appendPluginRecord` from production source.
+ * Verify that only experimental packages and downstream fork plugins call `appendPluginRecord` from
+ * production source.
  *
  * `appendPluginRecord` in `@deepseek-ai/dsh-session` appends an ignorable `plugin:` record that the
  * experimental persistence catalogue lists and that a Session format migration keeps only on a best-effort
  * basis. Experimental packages may rely on that; a release package must declare its events instead.
+ * Downstream fork plugins (`downstream/packages/forks/`) keep plugin-owned informational state the same
+ * way: their record is ignorable, best-effort across a format migration, and losing it only reverts the
+ * plugin's own presentation without changing how the rest of the log is interpreted. A `SessionEventMap`
+ * member would be required-on-read and enter the released-schema inventory, so a build without the fork
+ * would refuse the whole Session — the regression
+ * `.agents/notes/implemented/architecture/2026-08-30-retain-ignorable-external-session-events.md` rejects.
+ * This allowance admits only the plugin-record writer; it exempts no other gate.
  * The owning module and test files, which exercise the operation, are exempt, as are the published
  * dependency policy and the plugin entry export list, which name the function to classify or record its
  * export without calling it.
@@ -37,6 +45,12 @@ export const OWNER_FILE = 'packages/core/session-store/src/index.ts'
 
 /** Production source under this prefix may call the restricted function. */
 export const EXPERIMENTAL_PREFIX = 'packages/experimental/'
+
+/**
+ * Downstream fork plugins keep ignorable plugin-owned informational state with the restricted writer.
+ * The allowance is scoped to this plugin-record gate only; fork packages remain subject to every other gate.
+ */
+export const FORK_PREFIX = 'downstream/packages/forks/'
 
 /** This gate and its spec name the restricted function to find it. */
 const GATE_FILES: ReadonlySet<string> = new Set([
@@ -107,11 +121,12 @@ export function isTestFile(file: string): boolean {
 /**
  * Whether a file may reference the restricted function.
  * @param file - repository-relative path, in POSIX separators.
- * @returns whether the file is experimental source, the owner, a test, this gate, the dependency policy, or the plugin
- * entry export list.
+ * @returns whether the file is experimental source, a downstream fork plugin, the owner, a test, this gate, the
+ * dependency policy, or the plugin entry export list.
  */
 export function isAdmittedCaller(file: string): boolean {
-  return file.startsWith(EXPERIMENTAL_PREFIX) || file === OWNER_FILE || isTestFile(file) || GATE_FILES.has(file)
+  return file.startsWith(EXPERIMENTAL_PREFIX) || file.startsWith(FORK_PREFIX) || file === OWNER_FILE
+    || isTestFile(file) || GATE_FILES.has(file)
     || file === DEPENDENCY_POLICY_FILE || file === ENTRY_EXPORT_LIST_FILE
 }
 

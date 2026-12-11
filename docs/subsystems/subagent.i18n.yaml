@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/subagent.md
 /subagent:
-  en: 1024022a72b6e405
-  zh: ccda0b2114a9ee18
+  en: 7ac307c99c813291
+  zh: 5a8789baa8bfda49
 /subagent/two-kinds-of-capability-discovered-two-ways:
   en: 7be7cbc224948ed1
   zh: 6da4f61394ed900e
@@ -12,8 +12,8 @@
   en: 37b7876d6f186642
   zh: 196a9df4fca5a4fd
 /subagent/continuable-children-and-activations:
-  en: ced3104040e0cde7
-  zh: 0f8784aeb82c6b27
+  en: 0438a63f422d22b3
+  zh: c9e935d4f1c17edf
 /subagent/durable-enumeration-listchildren-listdescendants-and-their-entries:
   en: 77c96b637ab94119
   zh: 50fa780530b53920

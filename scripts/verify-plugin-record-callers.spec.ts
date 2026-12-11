@@ -135,9 +135,11 @@ describe('verify-plugin-record-callers', () => {
     expect(checkPluginRecordCallers(corpus(source))).toEqual([])
   })
 
-  it('admits experimental source, the owner, tests, this gate, the dependency policy, and the entry export list', () => {
+  it('admits experimental source, downstream fork plugins, the owner, tests, this gate, the dependency policy, and the entry export list', () => {
     for (const file of [
       EXPERIMENTAL,
+      'downstream/packages/forks/dsh-genui/src/plugin/dsh-go-native.ts',
+      'downstream/packages/forks/dsh-genui/tests/dsh-go-native.spec.ts',
       OWNER_FILE,
       DEPENDENCY_POLICY_FILE,
       ENTRY_EXPORT_LIST_FILE,
@@ -147,7 +149,13 @@ describe('verify-plugin-record-callers', () => {
       'scripts/verify-plugin-record-callers.spec.ts',
       'scripts/verify-plugin-record-callers.ts',
     ]) expect(isAdmittedCaller(file), file).toBe(true)
-    for (const file of [RELEASE, 'packages/core/session/src/surface.ts', 'scripts/tool.ts', 'apps/web/src/main.ts']) {
+    for (const file of [
+      RELEASE,
+      'packages/core/session/src/surface.ts',
+      'scripts/tool.ts',
+      'apps/web/src/main.ts',
+      'downstream/packages/plugins/supervisor/src/index.ts',
+    ]) {
       expect(isAdmittedCaller(file), file).toBe(false)
     }
   })

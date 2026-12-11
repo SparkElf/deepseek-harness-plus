@@ -25,7 +25,7 @@ a Skill Center build importing `IconSearchOutline16` passed `tsc`, `tsdown`, and
 No type check can see this. The compile-time module resolves through tsconfig paths to this
 repository's `src`, where the name exists; only the serving bundle decides whether it exists at
 runtime. The repository already carries the bridging aliases for four names
-(`packages/client/ui-primitives/src/icons/index.tsx`), so the failure mode is a missing alias, not
+(`packages/client/ui-primitives/src/client/icons/index.tsx`), so the failure mode is a missing alias, not
 a missing mechanism.
 
 ## Decision

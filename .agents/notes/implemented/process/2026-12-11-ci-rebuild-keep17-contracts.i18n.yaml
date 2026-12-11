@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-11-ci-rebuild-keep17-contracts.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-ci-rebuild-keep17-contracts.md
+/agent-note-ci-rebuild-to-the-retained-contract-suite:
+  en: 849f12a294ae44c0
+  zh: a3a6562f5f079741
+/agent-note-ci-rebuild-to-the-retained-contract-suite/problem:
+  en: 782485deaae22175
+  zh: 19dffdbfb0511371
+/agent-note-ci-rebuild-to-the-retained-contract-suite/decision:
+  en: e8ae2d912e19c10c
+  zh: aac2cda782f1a842
+/agent-note-ci-rebuild-to-the-retained-contract-suite/alternatives-considered:
+  en: fcc64cf6c0ffc479
+  zh: fd7dbf0a3f8abc64
+/agent-note-ci-rebuild-to-the-retained-contract-suite/consequences:
+  en: 6421206962bec510
+  zh: 5823ce6db7f6c42e

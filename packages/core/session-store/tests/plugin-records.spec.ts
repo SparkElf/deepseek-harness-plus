@@ -156,4 +156,27 @@ describe('plugin records', () => {
       expect(copy.deriveMessages()).toEqual(session.deriveMessages())
     }
   })
+
+  it('retains a downstream fork record on a build without the fork: ignorable skip, legacy read intact', async () => {
+    const ctx = await memoryContext()
+    const session = (await fixtureSession(ctx, brandString<SessionId>('fork-writer')))
+    openTurn(session)
+    const messages = session.deriveMessages()
+    const nodes = session.surface.nodes
+    // The fork writes its own record name and payload; this build has no dsh-genui PluginRecordMap
+    // declaration, so the runtime caller supplies a name and data outside the declared map.
+    const state = { document: 'doc-1', state: { tabs: { main: 1 } } }
+    const seq = appendPluginRecord(session, 'plugin:dsh-genui/native-state' as 'plugin:test/state', state as unknown as { count: number })
+    const events = session.snapshotEvents()
+    expect(events[seq]).toMatchObject({ type: 'plugin:dsh-genui/native-state', ignorable: true, data: state })
+
+    // A fresh context without the fork restores the log: the unknown ignorable record is skipped, not refused.
+    const reader = await memoryContext()
+    const restored = await fixtureSession(reader, brandString<SessionId>('fork-reader'), events)
+    expect(restored.deriveMessages()).toEqual(messages)
+    expect(restored.surface.nodes).toEqual(nodes)
+    // The legacy read path still returns the fork record for its owner to validate.
+    expect(pluginRecordOf(restored.snapshotEvents()[seq] as SessionEvent))
+      .toEqual({ type: 'plugin:dsh-genui/native-state', seq, time: events[seq]?.time, data: state })
+  })
 })

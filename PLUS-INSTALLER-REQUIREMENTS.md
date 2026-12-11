@@ -168,7 +168,7 @@ team 清单里有几个插件没有发布到 npm，CLI 的安装会在解析阶�
 | 层 | 内容 | 说明 |
 |---|---|---|
 | `base-py312` | python:3.12-slim-bookworm + 314 个 Linux 包 + 64 个 Python 包（华为云镜像）+ **build-essential / cmake / cc、c++ 软链** | 构建工具链放在 base，源码 stage 不再装包，缓存稳定 |
-| `dsh-source`（builder） | `git clone deepseek-harness@f3803c96…`、`npm i -g pnpm`、`pnpm install --frozen-lockfile`（npmmirror）、`pnpm build`（10 个 gate 全 PASS）、保留 `.git` | 只用于物化，不进最终镜像 |
+| `dsh-source`（builder） | `git clone deepseek-harness@dsh-v0.2.2-alpha.2…`、`npm i -g pnpm`、`pnpm install --frozen-lockfile`（npmmirror）、`pnpm build`（10 个 gate 全 PASS）、保留 `.git` | 只用于物化，不进最终镜像 |
 | `plus-install` | `dsh-plus install --edition team`（npmmirror 优先）、`OFFICECLI_SKIP_BINARY_DOWNLOAD=1`、`COPY --from=dsh-source /src`、`dsh-plus apply --dsh-root`（profile 的 pnpm-workspace.yaml 先置 `autoInstallPeers: false`）、写 `.dsh-plus/patchset.lock.json` | 产出打补丁的 profile |
 | `final`（FROM base-py312） | `COPY --from=plus-install /opt/dsh-home`、`COPY --from=dsh-source /src/packages` + `/src/apps` + 两个 manifest | 不带 `.git`、docs、snapshots、builder node_modules |
 
@@ -209,7 +209,7 @@ team 清单里有几个插件没有发布到 npm，CLI 的安装会在解析阶�
 FROM base-py312
   apt: git build-essential python3 cmake + cc/c++ 软链
   npm i -g pnpm@11.28.5          （npmmirror，带 npm cache mount）
-  git clone deepseek-harness@f3803c96… → /opt/dsh-source
+  git clone deepseek-harness@dsh-v0.2.2-alpha.2… → /opt/dsh-source
   pnpm install --frozen-lockfile （npmmirror，带 pnpm store cache mount）
   npm i -g plus .25 + CLI 安装超时 5→20 分钟补丁
   dsh-plus install --edition team
@@ -241,7 +241,7 @@ FROM base-py312
 
 | 项 | 值 |
 |---|---|
-| DSH base 版本 | `0.2.2-alpha.2`，提交 `f3803c96`，**2026-10-28 02:17:58 +0800**（release(dsh): 0.2.2-alpha.2 #7437） |
+| DSH base 版本 | `0.2.2-alpha.2`，提交 `dsh-v0.2.2-alpha.2`，**2026-10-28 02:17:58 +0800**（release(dsh): 0.2.2-alpha.2 #7437） |
 | dataops backend 对齐日 | 2026-10-28（`4c520ddb` 2026-10-28 22:16 / `cee4d51f` / `2dcb0ca3` / `b8dc6628` 2026-10-29） |
 | 旧可用工作区镜像 | `dataops-ai-workspace:20261030-022-final`（2026-10-30 08:41，profile marker `0.2.1-rc.2.4+faf2fd…`）；备份 `20261029-prev` 同版本 |
 
