@@ -194,10 +194,10 @@ declare class PtcInspectableValue {
   /** Text shown by a direct inspection of the unchanged value; empty text emits nothing. */
   readonly text: string;
   /**
-   * Associate an object or array with its host-authored inspection text.
-   * @param value - Lossless JSON data retained for programmatic access.
-   * @param text - Text to display instead of generic object formatting.
-   */
+     * Associate an object or array with its host-authored inspection text.
+     * @param value - Lossless JSON data retained for programmatic access.
+     * @param text - Text to display instead of generic object formatting.
+     */
   constructor(value: PtcJsonValue[] | { [key: string]: PtcJsonValue }, text: string);
 }
 ```
@@ -215,10 +215,10 @@ declare class PtcImage {
   /** Stored image selected when the program inspects this value. */
   readonly attachment: Readonly<ImageAttachmentRef>;
   /**
-   * Describe one immutable image file in the execution world.
-   * @param path - Absolute path to the stored image.
-   * @param attachment - Reference to the immutable stored image.
-   */
+     * Describe one immutable image file in the execution world.
+     * @param path - Absolute path to the stored image.
+     * @param attachment - Reference to the immutable stored image.
+     */
   constructor(path: string, attachment: ImageAttachmentRef);
 }
 ```

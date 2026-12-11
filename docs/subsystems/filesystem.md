@@ -130,7 +130,6 @@ interface PatchHunk {
   /** Whether `*** End of File` follows this hunk. */
   isEndOfFile: boolean
 }
-
 ```
 
 ```ts type-equiv
@@ -169,7 +168,6 @@ interface HunkApplyFailure {
   /** Original anchor or old lines, including any trailing empty line retried without its sentinel. */
   pattern: string[]
 }
-
 ```
 
 ```ts type-equiv

@@ -82,10 +82,16 @@ type PromptContentPart =
 ```
 
 ```ts type-equiv
-/** Host prompt content whose file receipts are resolved and whose image bytes await admission. */
+/**
+ * Host prompt content whose upload receipts are resolved. An image part
+ * carries encoded bytes awaiting admission, or references an image this
+ * service already stored for an upload the same Session staged, with
+ * `encodedBytes` holding the byte length of that upload.
+ */
 type AttachmentAdmissionPart =
   | PromptContentPart
   | { readonly type: 'file'; readonly attachment: FileAttachmentRef }
+  | { readonly type: 'image'; readonly attachment: ImageAttachmentRef; readonly encodedBytes: number }
 ```
 
 ```ts type-equiv
@@ -128,11 +134,13 @@ interface StoredImageAttachment {
 ```
 
 ```ts type-equiv
-/** Deterministic request-image policy selected by one exact model route. */
-interface ImageRequestPolicy {
-  /** Maximum width multiplied by height after aspect-preserving projection. */
+/** Deployment-resolved policy for the persisted normalized attachment. */
+interface NormalizationPolicy {
+  /** Total-pixel budget; larger sources are downscaled proportionally. */
   maxPixels: number
-  /** Encoded-byte target before base64 expansion or Files API upload; the smallest quality-ladder output is kept when no quality fits. */
+  /** Long-edge cap in pixels applied after the total-pixel budget, bounding extreme aspect ratios. */
+  maxDimension: number
+  /** Encoded-byte target for the quality ladder; the smallest ladder output is kept when no quality fits. */
   maxBytes: number
 }
 ```

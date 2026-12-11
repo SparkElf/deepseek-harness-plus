@@ -2,27 +2,27 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/schedule.md
-/session-local-schedule:
-  en: d9c45890973c8312
-  zh: 1b1ac7fb2bc16359
-/session-local-schedule/durable-records:
-  en: 65b12288096cbacb
-  zh: 50a39aaf9fd16b76
-/session-local-schedule/absolute-time-input:
+/host-scheduled-tasks:
+  en: 1d1adbaa95a37d8b
+  zh: 3c81d40f8cff3998
+/host-scheduled-tasks/durable-records:
+  en: 7a9da789bfb216d3
+  zh: e1b5171fea264f7a
+/host-scheduled-tasks/absolute-time-input:
   en: 3b0b07f59cc2952b
   zh: eba8758760140d09
-/session-local-schedule/fixed-rate-input-and-catch-up:
-  en: 071aa73c5c4ca8cd
-  zh: 34f4ea9a0d0e3f90
-/session-local-schedule/durable-changes-and-replay:
-  en: cc9573bae1cabf26
-  zh: 9d32f9efcbb7b3c1
-/session-local-schedule/active-views-and-management:
-  en: 2ec522d005a291ec
-  zh: e65fdbb0e0704a8c
-/session-local-schedule/read-only-web-catalog:
-  en: 3bfdb5370bd16560
-  zh: 4f243cc227f393c2
-/session-local-schedule/live-delivery:
-  en: 95a78df72f98f9b8
-  zh: ffaa6f163cdf9034
+/host-scheduled-tasks/recurrence-and-catch-up:
+  en: 00e057fa8cedbedf
+  zh: 7267ff422edb0a04
+/host-scheduled-tasks/durable-changes-and-replay:
+  en: 587ab169405dd627
+  zh: 3289b28a19742a49
+/host-scheduled-tasks/active-views-and-management:
+  en: 6317efcd6f6767e1
+  zh: 739f6a87f7130c4d
+/host-scheduled-tasks/read-only-web-catalog:
+  en: 01c71337975a071a
+  zh: d22c5c872a4a5bb8
+/host-scheduled-tasks/live-delivery:
+  en: 247c16768938f72c
+  zh: f38bddb37f2a60d0
