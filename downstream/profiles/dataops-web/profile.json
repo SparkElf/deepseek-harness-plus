@@ -18,7 +18,7 @@
     "dsh-sql-workbench",
     "@sparkelf/dsh-ssh-manager",
     "@sparkelf/dsh-api-client",
-    "dsh-right-bg-anim",
+    "@sparkelf/dsh-right-bg-anim",
     "@sparkelf/dsh-mobile-bridge",
     "@sparkelf/dsh-quant",
     "@sparkelf/dsh-artifact-app"
@@ -52,6 +52,12 @@
     "@sparkelf/dsh-workbench-vault": "downstream/packages/plugins/workbench-vault",
     "@sparkelf/dsh-better-sidebar": "downstream/packages/forks/dsh-better-sidebar",
     "@sparkelf/dsh-genui": "downstream/packages/forks/dsh-genui",
-    "@sparkelf/dsh-quant": "downstream/packages/forks/dsh-quant-plus"
+    "@sparkelf/dsh-quant": "downstream/packages/forks/dsh-quant-plus",
+    "@sparkelf/dsh-right-bg-anim": "downstream/packages/plugins/dsh-right-bg-anim",
+    "@sparkelf/dsh-data-insight": "downstream/packages/plugins/data-insight",
+    "@sparkelf/dsh-dolphinscheduler": "downstream/packages/plugins/dolphinscheduler",
+    "@sparkelf/dsh-frontend-dev": "downstream/packages/plugins/frontend-dev-skills",
+    "@sparkelf/dsh-proactive-agent": "downstream/packages/plugins/proactive-agent",
+    "@sparkelf/dsh-system-patrol": "downstream/packages/plugins/system-patrol"
   }
 }

@@ -8,7 +8,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -55,6 +55,34 @@ const assertConsistent = () => {
   return { p, u, r }
 }
 
+/**
+ * Workspace member names mapped to repository-relative directories, from pnpm-workspace.yaml.
+ * The dataops-web profile is a workspace member, so the constraints contract governs its
+ * dependency ranges; verify derives the same member set the constraints gate walks.
+ * @returns member package name -> repository-relative directory.
+ */
+const workspaceMembers = () => {
+  const lines = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8').split('\n')
+  const patterns = []
+  let inPackages = false
+  for (const line of lines) {
+    if (/^packages:\s*$/.test(line)) { inPackages = true; continue }
+    if (!inPackages) continue
+    if (/^\S/.test(line)) break
+    const item = /^\s+-\s+(.+?)\s*$/.exec(line)
+    if (item && !item[1].startsWith('#')) patterns.push(item[1].replace(/^['"]|['"]$/g, ''))
+  }
+  const members = new Map()
+  for (const pattern of patterns.filter((entry) => !entry.startsWith('!'))) {
+    for (const path of globSync(`${pattern}/package.json`, { cwd: root, exclude: ['**/node_modules/**', '**/.git/**'] })) {
+      const normalized = path.replaceAll('\\', '/')
+      const manifest = readJson(join(root, normalized))
+      if (manifest.name) members.set(manifest.name, dirname(normalized))
+    }
+  }
+  if (members.size === 0) fail('pnpm-workspace.yaml: packages matched no workspace manifests')
+  return members
+}
 
 /** Run a built image and require the DSH auth page to answer on 3080. */
 function smokeImage(tag) {
@@ -175,7 +203,7 @@ const commands = {
     }
   },
   verify(args = []) {
-    const { r } = assertConsistent()
+    const { p, r } = assertConsistent()
     for (const [name, spec] of Object.entries(r.profileDependencies ?? {})) {
       if (typeof spec !== 'string' || spec.length === 0) fail(`profile dependency ${name} has no exact spec`)
     }
@@ -186,11 +214,70 @@ const commands = {
       if (!existsSync(join(downstream, 'profiles/dataops-web', file))) fail(`missing profile runtime file: ${file}`)
     }
     if (JSON.stringify(profilePackage.dsh?.profile?.bundles) !== JSON.stringify(r.profile.bundles)) fail('profile package dsh.profile.bundles differs from release manifest')
-    for (const [name, spec] of Object.entries(r.profileDependencies ?? {})) {
-      const actual = profilePackage.dependencies?.[name]
-      const local = r.localPackages?.[name] ?? Object.values(r.localPackages ?? {}).find((entry) => entry.profileName === name)
-      const expected = local?.override === 'enabled' ? (local.workspaceSpec ?? 'workspace:*') : spec
-      if (actual !== expected) fail(`profile dependency ${name} is ${String(actual)}, expected ${expected}`)
+    // The profile is a pnpm workspace member: the constraints contract governs member
+    // dependency ranges (dsh-* workspace:*, vendor/native workspace:~, other members any
+    // workspace: protocol), local overrides carry their declared workspaceSpec, and npm-only
+    // pins stay exact. profileDependencies is the personal-line superset of this profile:
+    // presence is required only for the external bundles and compatibility entries the
+    // profile mounts (official runtime bundles and the distribution come with the underlying
+    // dsh installation), while every declared dependency and alias is checked against the
+    // release-manifest authority.
+    const members = workspaceMembers()
+    const aliasToReal = new Map()
+    for (const [key, spec] of Object.entries(p.dshPlus.profile.dependencies)) {
+      const alias = /^npm:(@[^@]+)@(.+)$/.exec(spec)
+      if (alias) aliasToReal.set(key, alias[1])
+    }
+    const expectedSpec = (name, pin) => {
+      const local = r.localPackages?.[name]
+      if (local?.override === 'enabled') return local.workspaceSpec ?? 'workspace:*'
+      const dir = members.get(name)
+      if (dir === undefined) return pin
+      if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) return 'workspace:*'
+      return dir.startsWith('vendor/') || dir === 'native/system' || dir.startsWith('native/system/packages/') ? 'workspace:~' : 'workspace:'
+    }
+    const matchesSpec = (actual, expected) => expected === 'workspace:'
+      ? typeof actual === 'string' && actual.startsWith('workspace:')
+      : actual === expected
+    const runtimeProvided = (name) => name.startsWith('@deepseek-ai/') || name === p.name
+    const deps = profilePackage.dependencies ?? {}
+    const consumed = new Set()
+    for (const bundle of r.profile.bundles) {
+      consumed.add(bundle)
+      if (aliasToReal.has(bundle)) consumed.add(aliasToReal.get(bundle))
+    }
+    for (const entry of r.profile.compatibility ?? []) {
+      const name = entry.slice(0, entry.lastIndexOf('@'))
+      consumed.add(name)
+      if (aliasToReal.has(name)) consumed.add(aliasToReal.get(name))
+    }
+    const aliasCovered = (name) => [...aliasToReal].some(([alias, real]) => real === name && deps[alias] !== undefined)
+    for (const [name, pin] of Object.entries(r.profileDependencies ?? {})) {
+      const actual = deps[name]
+      if (actual === undefined) {
+        if (consumed.has(name) && !runtimeProvided(name) && !aliasCovered(name)) fail(`profile dependency ${name} is missing; the profile mounts it`)
+        continue
+      }
+      const expected = expectedSpec(name, pin)
+      if (!matchesSpec(actual, expected)) fail(`profile dependency ${name} is ${String(actual)}, expected ${expected}`)
+    }
+    for (const [alias, spec] of Object.entries(deps)) {
+      const real = aliasToReal.get(alias)
+      if (real === undefined) continue
+      const pin = r.profileDependencies[real]
+      if (pin === undefined) fail(`profile alias ${alias} names ${real}, which the release manifest does not pin`)
+      const npm = /^npm:@[^@]+@(.+)$/.exec(spec)
+      if (npm) {
+        if (npm[1] !== pin) fail(`profile alias ${alias} pins ${npm[1]}, release manifest pins ${real}@${pin}`)
+        continue
+      }
+      const expected = expectedSpec(real, pin)
+      if (!matchesSpec(spec, expected)) fail(`profile alias ${alias} is ${String(spec)}, expected ${expected}`)
+    }
+    for (const name of consumed) {
+      if (r.profileDependencies[name] !== undefined || runtimeProvided(name)) continue
+      const real = aliasToReal.get(name) ?? name
+      if (deps[name] === undefined && deps[real] === undefined && !aliasCovered(real)) fail(`profile bundle ${name} is not declared in dependencies`)
     }
     const mismatches = []
     for (const [name, entry] of Object.entries(r.localPackages ?? {})) {

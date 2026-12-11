@@ -38,6 +38,7 @@
     "@deepseek-ai/dsh-workflow": "workspace:*",
     "@sparkelf/dsh-api-client": "workspace:*",
     "@sparkelf/dsh-artifact-app": "workspace:*",
+    "@sparkelf/dsh-better-sidebar": "workspace:@sparkelf/dsh-better-sidebar@*",
     "@sparkelf/dsh-client-ui-skill-center": "workspace:*",
     "@sparkelf/dsh-credential-manager": "workspace:*",
     "@sparkelf/dsh-dataops-account": "workspace:*",
@@ -55,15 +56,16 @@
     "@sparkelf/dsh-plugin-supervisor": "workspace:*",
     "@sparkelf/dsh-quant": "workspace:*",
     "@sparkelf/dsh-query-result-analysis": "workspace:*",
+    "@sparkelf/dsh-right-bg-anim": "workspace:*",
     "@sparkelf/dsh-sql-workbench": "workspace:*",
     "@sparkelf/dsh-ssh-manager": "workspace:*",
     "@sparkelf/dsh-task-bus": "workspace:*",
     "@sparkelf/dsh-web-runtime-compat": "workspace:*",
     "@sparkelf/dsh-workbench-vault": "workspace:*",
     "dsh-better-sidebar": "workspace:@sparkelf/dsh-better-sidebar@*",
-    "dsh-right-bg-anim": "1.1.0",
-    "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.5.4-sparkelf.1",
-    "dsh-video-preview": "0.1.4"
+    "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.6.0",
+    "dsh-video-preview": "0.1.4",
+    "dshmarket": "1.85.1"
   },
   "dsh": {
     "profile": {
@@ -83,7 +85,7 @@
         "dsh-sql-workbench",
         "@sparkelf/dsh-ssh-manager",
         "@sparkelf/dsh-api-client",
-        "dsh-right-bg-anim",
+        "@sparkelf/dsh-right-bg-anim",
         "@sparkelf/dsh-mobile-bridge",
         "@sparkelf/dsh-quant",
         "@sparkelf/dsh-artifact-app"

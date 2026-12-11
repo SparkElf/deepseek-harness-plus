@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-11-dataops-web-profile-sync-contract.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-11-dataops-web-profile-sync-contract.md
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract:
+  en: ca59fd61b442232c
+  zh: 9b151d9ef382c2dd
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract/problem:
+  en: bbb0d26ddea858df
+  zh: 4c3fa7841a8f0b7b
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract/decision:
+  en: afe529116134dfb9
+  zh: 0c0a27ee07373e5b
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract/alternatives-considered:
+  en: d8cb5127922392c5
+  zh: 9c4167ad3b2a3b68
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract/consequences:
+  en: cc1ae212e5900b33
+  zh: 601d99db1fe14399
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract/verification:
+  en: f1f353190f9a5153
+  zh: 82699d563609c7d6
+/agent-note-dataops-web-profile-sync-reconciles-to-the-workspace-protocol-contract/related:
+  en: a2481d1c5b7b306a
+  zh: aa710851aaab98fb
