@@ -13,7 +13,7 @@ import type { PlazaSkill } from '../src/client/skill-plaza-client.ts'
 
 // The component imports the shell's primitives for its render tree; these helpers are pure, so
 // the primitives are stubbed instead of pulling the whole UI kit into a Node test.
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => ({
   Button: () => null,
   IconDownloadOutlineRegular: () => null,
   IconRefreshOutlineRegular: () => null,

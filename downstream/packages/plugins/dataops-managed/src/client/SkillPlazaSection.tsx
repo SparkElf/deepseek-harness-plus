@@ -8,8 +8,8 @@ import {
   IconSkillOutlineRegular,
   IconTrashOutlineRegular,
   Modal,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { en } from './locales.ts'
 import { fetchPlaza, postPlazaAction, type PlazaListing, type PlazaSkill } from './skill-plaza-client.ts'
 import { decideReview, fetchReviewContext, reviewDemoMode, scanReview } from './review-client.ts'

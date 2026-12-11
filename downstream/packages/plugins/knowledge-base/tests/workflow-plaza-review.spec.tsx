@@ -12,7 +12,7 @@ import type { WorkflowPlazaCopy, WorkflowPlazaDeps } from '../src/client/workflo
 import { WorkflowPlaza } from '../src/client/workflows/WorkflowPlaza.tsx'
 import type { PublishedWorkflowView } from '../src/client/workflows/published.ts'
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const Button = (props: Record<string, unknown>): React.ReactElement => {
     const { children, variant, size, ...rest } = props as { children?: React.ReactNode }
     return <button type="button" {...rest}>{children}</button>

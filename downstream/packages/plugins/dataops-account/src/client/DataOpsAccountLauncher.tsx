@@ -20,8 +20,8 @@ import { useEffect, useState } from 'react'
 import {
   Button, Input, Menu, Modal, Toast,
   IconPaperPlaneOutlineMedium, IconSettingsOutlineMedium,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountKey } from './locales.ts'
 import { submitFeedback, type FeedbackCategory } from './feedback.ts'
 import { reportAvatarFallback, useIdentity, type DataOpsIdentity } from './identity.ts'

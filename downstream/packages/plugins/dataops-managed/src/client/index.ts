@@ -30,7 +30,7 @@ type SessionInputLike = {
   state?: { getSnapshot?: () => { draft: string; draftRev: number } }
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Header actions declared by the knowledge-base workflow plaza. */
     'workflow-plaza.actions': {

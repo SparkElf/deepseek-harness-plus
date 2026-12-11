@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // The primitives barrel imports CSS and a workspace-path helper this environment cannot
 // resolve. Listed explicitly: vitest reads a module mock through its own ESM interop, so a
 // Proxy is not consulted. Nothing here asserts markup.
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const passthrough = (name: string) => {
     const Component = (props: Record<string, unknown>): React.ReactElement => {
       const { children } = props as { children?: React.ReactNode }

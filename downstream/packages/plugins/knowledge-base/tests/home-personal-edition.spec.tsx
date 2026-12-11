@@ -16,7 +16,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { zh } from '../src/client/locales.ts'
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const passthrough = (name: string) => {
     const Component = (props: Record<string, unknown>): React.ReactElement => {
       const { children } = props as { children?: React.ReactNode }

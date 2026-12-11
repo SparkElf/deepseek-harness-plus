@@ -21,7 +21,7 @@ import {
   IconSearchOutlineRegular,
   IconWarningOutlineRegular,
   StateDot,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import styles from './KnowledgePanel.module.css'
 

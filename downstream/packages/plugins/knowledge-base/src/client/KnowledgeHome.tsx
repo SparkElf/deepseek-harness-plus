@@ -29,7 +29,7 @@ import {
   SegmentedTabs,
   Tag,
   Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import styles from './KnowledgeHome.module.css'
 import panelStyles from './KnowledgePanel.module.css'

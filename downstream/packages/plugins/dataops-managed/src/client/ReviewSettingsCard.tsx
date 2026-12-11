@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { en } from './locales.ts'
 import { DEFAULT_REVIEW_SETTINGS, fetchReviewSettings, saveReviewSettings } from './review-client.ts'
 import type { ReviewSettings } from './review-client.ts'

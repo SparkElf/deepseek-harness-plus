@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { detectBrowserVersion } from './browser-version.ts'
 import type { en } from './locales.ts'
 import styles from './WorkspaceUpgradePrompt.module.css'

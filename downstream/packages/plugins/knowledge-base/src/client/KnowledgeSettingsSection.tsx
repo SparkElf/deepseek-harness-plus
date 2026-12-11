@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, StateDot, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, StateDot, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   KB_API,
   kbApiPath,

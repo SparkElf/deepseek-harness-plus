@@ -29,7 +29,7 @@ import {
   IconFolderOpenRegular,
   IconPinFillRegular,
   IconPinOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import styles from './KnowledgeListing.module.css'
 import { filterLevel, normaliseNeedle } from './listingFilter.ts'
 import { KnowledgeLoading } from './KnowledgeLoading.tsx'

@@ -21,8 +21,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Input, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   OCR_API,
   ocrApiPath,

@@ -31,7 +31,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
+import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots/client'
 // The slot this plugin shadows needs a local declaration; see the module doc comment.
 import './contract.ts'
 import { SidebarRooms, type SidebarRoomsInjected } from './SidebarRooms.tsx'
@@ -49,7 +49,7 @@ import { roomSessionId } from '../session-id.ts'
 import { gcApi, openRoom, readRoomState } from './api.ts'
 import { en, zh, type GroupChatKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'settings.groupChat': GroupChatKey
   }

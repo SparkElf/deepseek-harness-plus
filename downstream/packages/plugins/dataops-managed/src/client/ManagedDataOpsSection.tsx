@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState, useSyncExternalStore } from 'react'
-import { Button, SettingsValueField, StateDot, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, SettingsValueField, StateDot, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { en } from './locales.ts'
 import { setWanxiangBrandEnabled, wanxiangBrandPreference } from './brand-store.ts'
 import { fetchModelSyncStatus, postModelSyncAction } from './model-sync-client.ts'

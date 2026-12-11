@@ -1,7 +1,7 @@
 /** Minimal public Client services used by the external plugin. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { LocaleDictOf, LocaleNamespaceMap, SlotCore, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { LocaleDictOf, LocaleNamespaceMap, SlotCore, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 interface ClientSlots {
   register: SlotCore['register']

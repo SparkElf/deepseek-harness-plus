@@ -10,7 +10,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { LocaleDictOf, LocaleNamespaceMap, SlotCore, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { LocaleDictOf, LocaleNamespaceMap, SlotCore, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** The two slot operations this plugin uses. */
 interface ClientSlots {

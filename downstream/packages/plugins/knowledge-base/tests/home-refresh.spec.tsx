@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // that this test environment cannot resolve, so the whole barrel is stood in for. Every
 // component it replaces is a pass-through: this file asserts FETCH COUNTING, not markup,
 // so the stand-ins only have to render.
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const passthrough = (name: string) => {
     const Component = (props: Record<string, unknown>): React.ReactElement => {
       const { children } = props as { children?: React.ReactNode }

@@ -28,7 +28,7 @@ import {
   IconSearchOutlineRegular,
   IconSlidersTwoOutlineRegular,
   Input,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, readKnowledgeJson, type KnowledgeConfigView, type KnowledgeStatusView } from '../api.ts'
 
 /** Extensions that are plain text and must be sent as text, not base64. */
@@ -104,7 +104,7 @@ import { KnowledgeFileTree } from './KnowledgeFileTree.tsx'
 import { KnowledgeFilePreview } from './KnowledgeFilePreview.tsx'
 import { KnowledgeReferencePicker } from './KnowledgeReferencePicker.tsx'
 import { KnowledgeSelectionBar } from './KnowledgeSelectionBar.tsx'
-import { Button, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import styles from './KnowledgePanel.module.css'
 import listingStyles from './KnowledgeListing.module.css'
 

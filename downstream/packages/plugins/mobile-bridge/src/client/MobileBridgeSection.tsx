@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import QRCode from 'qrcode/lib/browser.js'
-import { Button, IconStopFillRegular, Input, Modal, StateDot, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconStopFillRegular, Input, Modal, StateDot, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from './contract.ts'
 import css from './MobileBridgeSection.module.css'
 

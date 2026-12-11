@@ -24,7 +24,7 @@
  */
 
 import { useState } from 'react'
-import { Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { KB_API, kbApiPath, readKnowledgeJson } from '../api.ts'
 import { KnowledgeShareDialog, type ShareDialogCopy } from './KnowledgeShareDialog.tsx'
 import { batchLabel, batchRowsFor, referenceTargetsFor } from './referenceTargets.ts'
