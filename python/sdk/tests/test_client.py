@@ -591,6 +591,33 @@ for line in sys.stdin:
     assert notification.payload["sessionId"] == "main"
 
 
+def test_runtime_diagnostics_surfaces_stderr_discovery_warnings(tmp_path: Path) -> None:
+    script = tmp_path / "stderr_bridge.py"
+    script.write_text(
+        """
+import json
+import sys
+
+sys.stderr.write('skill root "/snapshot/skills" skipped: ENOENT. Discovery retries on the next lookup.\\n')
+sys.stderr.flush()
+for line in sys.stdin:
+    msg = json.loads(line)
+    method = msg.get("method")
+    if method == "initialize":
+        print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": {"serverInfo": {"name": "fake-dsh"}}}), flush=True)
+    elif method == "shutdown":
+        print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": {}}), flush=True)
+        break
+""".strip()
+    )
+
+    with HarnessClient(_launch_args=(sys.executable, str(script))) as client:
+        client.initialize(provider="deepseek-official", cwd="/workspace", model="dsagent")
+        diagnostics = client.runtime_diagnostics()
+        assert "skill root" in diagnostics
+        assert "Discovery retries" in diagnostics
+
+
 def test_client_keeps_unmatched_notifications_available_globally_while_subscribed() -> None:
     client = HarnessClient()
     with client.subscribe_session_notifications("main"):

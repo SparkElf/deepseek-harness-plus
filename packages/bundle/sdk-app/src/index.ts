@@ -6,6 +6,7 @@
  */
 
 import { Command } from 'commander'
+import { format } from 'node:util'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { exitOnStdinEnd, parseCmdline } from '@deepseek-ai/dsh-cmdline'
@@ -53,6 +54,17 @@ Example:
  * @param config - selected profile identity for command help.
  */
 export function apply(ctx: Context, config: Config = {}): void {
+  // The SDK runtime face surfaces runtime warnings to stderr so the Python SDK
+  // stderr tail and the authoring smoke can observe discovery diagnostics
+  // (skill-filesystem root skips). Product web/desktop profiles deliberately
+  // mount no console exporter and stay silent; this exporter is scoped to the
+  // SDK stdio profile only. WARN(1) admits warn/error and drops info/debug.
+  ctx.logger.exporter({
+    levels: { default: 1 },
+    export: ({ type, args }) => {
+      if (type === 'warn' || type === 'error') process.stderr.write(`dsh: ${format(...args)}\n`)
+    },
+  })
   const program = sdkCommand(config.profile ?? 'sdk')
   program.action(() => {
     exitOnStdinEnd(ctx, 'sdk-app.stdin')

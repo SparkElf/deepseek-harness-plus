@@ -290,6 +290,29 @@ describe('headless runner', () => {
       expect(events.at(-1)).toMatchObject({ type: 'final', text: 'earlier answer', reason: null })
     } finally { await test.ctx.fiber.dispose() }
   })
+  it('surfaces runtime warnings to stderr for SDK-face observability', async () => {
+    const test = await bench({ afterPrompt(session, message, agent) {
+      agent.ctx.logger.warn('skill root "%s" skipped: %s. Discovery retries on the next lookup.', '/snapshot/skills', 'ENOENT')
+      appendTurn(session, 1, message, 'done', true)
+    } })
+    try {
+      const result = await test.run()
+      expect(result.err).toContain('skill root "/snapshot/skills" skipped: ENOENT')
+      expect(result.err).toContain('Discovery retries on the next lookup')
+    } finally { await test.ctx.fiber.dispose() }
+  })
+
+  it('keeps product faces silent: no stderr exporter without the headless runner', async () => {
+    const ctx = new Context()
+    let err = ''
+    internals.stderr = { write: (chunk: string) => { err += chunk; return true } }
+    await ctx.plugin(Loader)
+    ctx.logger.warn('skill root "%s" skipped: %s', '/snapshot/skills', 'ENOENT')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(err).toBe('')
+    await ctx.fiber.dispose()
+  })
+
   it('rejects an explicit preset when its service is absent before submitting work', async () => {
     const test = await bench({ afterPrompt() { throw new Error('must not run') } }, { permissionMode: 'workspace-write', json: true })
     try {

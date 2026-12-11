@@ -11,6 +11,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { format } from 'node:util'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -446,6 +447,17 @@ export function apply(ctx: Context, config: Config): void {
   if (exit === undefined) {
     throw new Error('headless-runner: the launcher must provide ctx.appExit before the tree mounts')
   }
+  // The SDK/headless face surfaces runtime warnings to stderr so the Python SDK
+  // stderr tail and the authoring smoke can observe discovery diagnostics
+  // (skill-filesystem root skips). Product web/desktop profiles deliberately
+  // mount no console exporter and stay silent; this exporter is scoped to the
+  // headless runner only. WARN(1) admits warn/error and drops info/debug.
+  ctx.logger.exporter({
+    levels: { default: 1 },
+    export: ({ type, args }) => {
+      if (type === 'warn' || type === 'error') internals.stderr.write(`dsh: ${format(...args)}\n`)
+    },
+  })
   const io: HeadlessIo = { stdout: internals.stdout, stderr: internals.stderr, exit }
   void run(ctx, config, io).catch((error: unknown) => { fail(io, error, config.json === true) })
 }

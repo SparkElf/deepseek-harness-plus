@@ -2,7 +2,7 @@
 
 import { EventEmitter } from 'node:events'
 import { Context } from '@deepseek-ai/cordis'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { internals, provideCmdline } from '@deepseek-ai/dsh-cmdline'
 import { apply, type Config, SDK_APP_STARTUP_SERVICE } from '../src/index.ts'
 
@@ -46,6 +46,20 @@ function start(args: string[], config: Config = {}): { ctx: Context; exits: numb
 }
 
 describe('SDK app startup', () => {
+  it('surfaces runtime warnings to stderr for SDK-face observability', () => {
+    const writes: string[] = []
+    const spy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk: Parameters<typeof process.stderr.write>[0]) => {
+      writes.push(String(chunk))
+      return true
+    })
+    try {
+      const { ctx } = start([])
+      ctx.logger.warn('skill root "%s" skipped: %s. Discovery retries on the next lookup.', '/snapshot/skills', 'ENOENT')
+      expect(writes.join('')).toContain('skill root "/snapshot/skills" skipped: ENOENT')
+      expect(writes.join('')).toContain('Discovery retries on the next lookup')
+    } finally { spy.mockRestore() }
+  })
+
   it('publishes readiness and requests bounded exit on client EOF', async () => {
     const { ctx, exits, stdin } = start([])
     expect(ctx.get(SDK_APP_STARTUP_SERVICE)).toEqual({ accepted: true })

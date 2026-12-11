@@ -586,6 +586,15 @@ class HarnessClient:
         diagnostics = self._runtime_diagnostics()
         return TransportClosedError(f"{reason}\n{diagnostics}" if diagnostics else reason)
 
+    def runtime_diagnostics(self) -> str:
+        """Return the runtime subprocess stderr tail and exit state for observability.
+
+        Surfaces discovery warnings the runtime writes to stderr (such as
+        skill-filesystem root skips) so callers and CI can diagnose incomplete
+        skill discovery from the captured tail without reproducing the run.
+        """
+        return self._runtime_diagnostics()
+
     def _runtime_diagnostics(self) -> str:
         """Return available subprocess state for transport failures and timeouts."""
         proc = self._proc
