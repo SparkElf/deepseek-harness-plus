@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import { findRepositoryReferences, repositoryCommits, scanRepositoryReferences, uniquePrefixMatch } from './verify-repository-references.ts'
+import { findRepositoryReferences, isFunctionalPin, repositoryCommits, scanRepositoryReferences, uniquePrefixMatch } from './verify-repository-references.ts'
 
 const organizationUrl = `https://${['github.com', ['deepseek', 'harness'].join('-')].join('/')}`
 
@@ -57,6 +57,31 @@ function collidingCommitBodies(tree: string, length: number): [string, string] {
     seen.set(prefix, body)
   }
 }
+
+describe('functional build-pin exemption', () => {
+  it('exempts functional build pins, patch baselines, and acceptance evidence precisely', () => {
+    for (const file of [
+      'images/workspace/inputs.lock.json',
+      'images/workspace/docker-bake.hcl',
+      'images/workspace/scripts/build-plus-staged.sh',
+      'images/workspace/context/Dockerfile.plus-cli-src',
+      'images/workspace/context/host-panel-patches.sh',
+      'images/workspace/acceptance/release-binding.json',
+      'downstream/upstream.lock.json',
+      'downstream/CLEAN-FORK.md',
+      'packages/bundle/plus/patches/composer-popover-boundaries.json',
+    ]) expect(isFunctionalPin(file), file).toBe(true)
+    for (const file of [
+      'images/workspace/BAKE.md',
+      'images/workspace/scripts/prepare-inputs.sh',
+      'images/workspace/acceptance/nested/deep.json',
+      'downstream/packages/forks/dsh-better-sidebar/CHANGELOG.md',
+      'packages/bundle/plus/README.md',
+      'packages/bundle/plus/patches/composer-popover-boundaries.patch',
+      '.agents/notes/implemented/process/2026-09-06-evidence-driven-performance-skill.md',
+    ]) expect(isFunctionalPin(file), file).toBe(false)
+  })
+})
 
 describe('unique object-name prefix search', () => {
   it.each([
