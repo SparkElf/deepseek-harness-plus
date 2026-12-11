@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-mobile-bridge-tunnel-liveness.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-11-mobile-bridge-tunnel-liveness.md
+/agent-note-mobile-bridge-tunnel-liveness-pong-deadline-and-authoritative-offline-re-registration:
+  en: d94575f354125c0c
+  zh: 901e51d7d462de86
+/agent-note-mobile-bridge-tunnel-liveness-pong-deadline-and-authoritative-offline-re-registration/problem:
+  en: 47ca35ae83bf83e8
+  zh: 28bfb70568adac6a
+/agent-note-mobile-bridge-tunnel-liveness-pong-deadline-and-authoritative-offline-re-registration/decision:
+  en: 553e2fa91dac0979
+  zh: 6c266c1e1b3afcff
+/agent-note-mobile-bridge-tunnel-liveness-pong-deadline-and-authoritative-offline-re-registration/alternatives-considered:
+  en: 69c99c50b4f6663d
+  zh: 5bf64605e74d3ae2
+/agent-note-mobile-bridge-tunnel-liveness-pong-deadline-and-authoritative-offline-re-registration/consequences:
+  en: 874c2feaac781dd5
+  zh: 1917e177c530bb2c
+/agent-note-mobile-bridge-tunnel-liveness-pong-deadline-and-authoritative-offline-re-registration/testing:
+  en: de506be01f1dd9d7
+  zh: ed2af0a43ceb1e4f
