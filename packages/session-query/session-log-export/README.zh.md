@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-session-log-export` 让 Web 界面导出会话历史。Session Header 菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 也会下载。两个下载入口都先打开选择弹窗：完整（默认）保持完整归档；精简只保留用户消息与 AI 回复，不含工具调用与思考。ZIP 包含会话本身、其 subagent（`origin: 'subagent'`）与附件；侧栏对话和普通 fork 不包含在内。本包拥有两条 Host 路由、Markdown 格式化器以及浏览器控件和反馈。下载目标由浏览器选择，剪贴板由浏览器持有。
+`dsh-session-log-export` 让 Web 界面导出会话历史。Session Header 菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 也会下载。两个下载入口都先打开选择弹窗：完整（默认）保持完整归档；精简保留用户消息与 AI 回复，并保留子会话、附件、时间线、代理协调与定时任务摘要，不含工具调用与思考。ZIP 包含会话本身、其 subagent（`origin: 'subagent'`）与附件；侧栏对话和普通 fork 不包含在内。本包拥有两条 Host 路由、Markdown 格式化器以及浏览器控件和反馈。下载目标由浏览器选择，剪贴板由浏览器持有。
 
 ## 目录
 
@@ -43,7 +43,7 @@ kind: "package-reference"
 
 完整就是原有导出，保持不变：每份日志保留规范 header 行与全部已提交事件，包含子会话与附件。省略 `mode` 查询参数解析为完整，默认下载 URL 仍是 `api/session.export?sessionId=<id>&includeDescendants=true`。
 
-精简保持相同的 ZIP 布局，但对每份被包含的日志——根会话与子会话同样——过滤为原样的 `user/message` 事件，以及仅保留 `text`、`image`、`file` 内容块的 `assistant/message` 事件。推理块与工具调用块被移除，内嵌的 provider 流被置空，assistant 源收敛为路由身份（provider replay state 是思考摘要的第二条载体），过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略。每份过滤后的日志保留不变的规范 header 行，其后跟一行 `{"exportMode":"brief"}` 标记，因此精简产物可审计、可与完整日志区分。附件引用只从保留的消息收集，因此保留消息引用的图片与文件仍落在 `media/` 与 `files/` 下，仅被省略事件引用的对象不会被读取。精简请求在同一路由上追加 `mode=brief`；其他任何 `mode` 值返回 400。
+精简保持相同的 ZIP 布局，但对每份被包含的日志——根会话与子会话同样——过滤为五类保留内容：原样的 `user/message` 事件（人类输入、agent-message 转发、subagent 结束通知与定时任务投递）；仅保留 `text`、`image`、`file` 内容块的 `assistant/message` 事件；`agent/inbox/spliced` 语义收件箱事件；`schedule/change` 事件；以及可忽略的 `plugin:timeline/*` 记录（其中 `plugin:timeline/request` 捕获的模型请求被剥离）。推理块与工具调用块被移除，内嵌的 provider 流被置空，assistant 源收敛为路由身份（provider replay state 是思考摘要的第二条载体），过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略，因此任何工具调用 payload 都不会进入精简日志。每份过滤后的日志保留不变的规范 header 行，其后跟一行 `{"exportMode":"brief"}` 标记，因此精简产物可审计、可与完整日志区分。附件引用只从保留的事件收集，因此保留事件引用的图片与文件仍落在 `media/` 与 `files/` 下，仅被省略事件引用的对象不会被读取。精简还在有内容时写出两份阅读摘要：`timeline-summary.json`（由保留的 Timeline 记录折叠出的终态任务树，收敛为任务 status、note 与 progress）与 `schedule-tasks.json`（涉及被导出会话的 Host 定时任务，摘要为 id、title、规则、target、active 标志与 prompt；经可选 schedule 服务读取，部署未挂载该服务时省略）。精简请求在同一路由上追加 `mode=brief`；其他任何 `mode` 值返回 400。
 
 精简产物是供阅读的导出，不是可恢复的会话日志。活动会话 flush、规范文件名、有界流式传输与 `attachments-missing.txt` 在两种模式下行为一致。
 
@@ -166,6 +166,7 @@ Header 向 Markdown 复制控制器请求被点击的 Session。点击期间，�
 
 - **浏览器下载，而非 Host 路径写入**——目标位置由浏览器选择；不会返回 Host 路径或原生文件夹操作。
 - **精简是阅读产物，不是可恢复日志**——过滤后的 JSONL 省略了必需事件并置空 assistant 流，其 `{"exportMode":"brief"}` 标记行不是会话事件；任何后端都无法从它重建会话。
+- **定时任务摘要是当前 Host 状态**——`schedule-tasks.json` 在导出时读取活动 schedule 目录，列出涉及被导出会话的任务的当前状态，而非会话期间的历史状态；未挂载 schedule 服务的部署省略该文件。
 - **预检只报告流式传输前的失败**——浏览器接受 GET 后发生的子会话或附件读取失败由浏览器下载管理器报告，不通过弹窗报告。
 - **Markdown 只包含已提交历史**——未稳定的实时 token 分块没有已提交文本，因此不会出现在复制的记录中。压缩与 fork 继承遵循原始日志，而非当前模型上下文。
 - **Markdown 复制仅限选中的 Session**——子会话日志由 ZIP 下载导出，而不是 Markdown 复制。

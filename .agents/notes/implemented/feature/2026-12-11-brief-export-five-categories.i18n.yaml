@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-11-brief-export-five-categories.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-11-brief-export-five-categories.md
+/agent-note-brief-session-export-retains-coordination-plan-and-schedule-categories:
+  en: cdf2b743dda3727d
+  zh: e3c028e7557299f4
+/agent-note-brief-session-export-retains-coordination-plan-and-schedule-categories/problem:
+  en: 6126339f71e2e88f
+  zh: d5bacb250290a6fc
+/agent-note-brief-session-export-retains-coordination-plan-and-schedule-categories/decision:
+  en: 1944378dd061c301
+  zh: c8e7be6e2e924af4
+/agent-note-brief-session-export-retains-coordination-plan-and-schedule-categories/alternatives-considered:
+  en: 13add0d8dd48cdcb
+  zh: 9405bbd81baab451
+/agent-note-brief-session-export-retains-coordination-plan-and-schedule-categories/consequences:
+  en: 9611a1c38057cdbd
+  zh: 7b67cdf0dad94d81
+/agent-note-brief-session-export-retains-coordination-plan-and-schedule-categories/verification:
+  en: c604ef7d3ef3518b
+  zh: 15f34f8a31e0c125

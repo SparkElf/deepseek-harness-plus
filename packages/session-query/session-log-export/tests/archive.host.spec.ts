@@ -117,6 +117,7 @@ async function buildApi(
       get(id: SessionId): { readonly id: SessionId } | undefined
       flush(session: { readonly id: SessionId }): Promise<boolean>
     }
+    schedule?: { catalog: () => Promise<readonly unknown[]> }
     open?: (id: SessionId, access: SessionAccess, options?: { signal?: AbortSignal }) => Promise<SessionHandle>
     traceSession?: (id: SessionId, signal?: AbortSignal) => Promise<{
       target: { header: SessionHeader; live: boolean; persisted: boolean }
@@ -174,6 +175,7 @@ async function buildApi(
     } as never)
   }
   if (services.sessions !== undefined) ctx.provide('sessions', services.sessions as never)
+  if (services.schedule !== undefined) ctx.provide('schedule', services.schedule as never)
   new ConnectionAuthentication(ctx)
   const connection = new HostConnectionService(ctx, [])
   const fiber = ctx.plugin(SessionLogExport, {
@@ -214,6 +216,7 @@ function directReady(): SessionLogExport.SessionLogExportReady {
     sessionPersistence: { open: async () => { throw new Error('unused') } } as never,
     attachments: { readImage: async () => { throw new Error('no media') } } as never,
     sessions: undefined,
+    schedule: undefined,
   }
 }
 
@@ -1364,5 +1367,288 @@ describe('brief export mode', () => {
       )
       expect(response.status).toBe(400)
     }
+  })
+})
+
+describe('brief export retains coordination, plan, and schedule categories', () => {
+  const userText: SessionEvent = {
+    type: 'user/message', seq: SessionSeq(1), time: 1000, surfaceOp: 'append',
+    data: createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }),
+  }
+
+  /** One assistant/message with a reasoning block, a tool-call block, and visible text. */
+  function assistantText(seq = SessionSeq(2)): SessionEvent {
+    return {
+      type: 'assistant/message', seq, time: 1001, surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: createAssistantMessage({
+          content: [
+            { type: 'reasoning', text: 'hidden reasoning' },
+            { type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{"command":"ls"}' },
+            { type: 'text', text: 'visible reply' },
+          ],
+          source: { provider: 'mock', model: 'mock' },
+        }),
+        stream: [{ type: 'reasoning-chunks', time0: 0, index: 0, dt: [1], texts: ['hidden reasoning'] }],
+      },
+    }
+  }
+
+  /** One agent-message relay user/message (parent-child coordination text). */
+  function relayMessage(seq: number, sender: string, text: string): SessionEvent {
+    return {
+      type: 'user/message', seq: SessionSeq(seq), time: 2000 + seq, surfaceOp: 'append',
+      data: {
+        id: `relay-${seq}`, role: 'user',
+        source: { kind: 'agent-message', form: 'relay', senderSessionId: sid(sender) },
+        content: [{ type: 'text', text: `Agent worker sent a message: ${text}` }],
+      },
+    } as unknown as SessionEvent
+  }
+
+  /** One subagent settlement notice user/message (finish/failed lifecycle). */
+  function settledMessage(seq: number, child: string, stopReason: string): SessionEvent {
+    return {
+      type: 'user/message', seq: SessionSeq(seq), time: 2000 + seq, surfaceOp: 'append',
+      data: {
+        id: `settled-${seq}`, role: 'user',
+        source: { kind: 'subagent-settled', form: 'notice', summary: `Background subagent worker ${stopReason}.`, stopReason, senderSessionId: sid(child) },
+        content: [{ type: 'text', text: `Background subagent worker ${stopReason}.` }],
+      },
+    } as unknown as SessionEvent
+  }
+
+  /** One agent/inbox/spliced semantic event carrying coordination text and an optional image. */
+  function inboxSplice(seq: number, text: string, imageId?: string): SessionEvent {
+    const content: unknown[] = [{ type: 'text', text }]
+    if (imageId !== undefined) content.push({ type: 'image', attachment: { attachmentId: imageId, mediaType: 'image/png', bytes: 4, width: 2, height: 2 } })
+    return {
+      type: 'agent/inbox/spliced', seq: SessionSeq(seq), time: 2000 + seq,
+      data: { target: 'next-turn', start: 0, inserted: [{ id: `inbox-${seq}`, role: 'user', source: { kind: 'user' }, content }] },
+    } as unknown as SessionEvent
+  }
+
+  /** One historical schedule/change event. */
+  function scheduleChange(seq: number): SessionEvent {
+    return {
+      type: 'schedule/change', seq: SessionSeq(seq), time: 2000 + seq,
+      data: { version: 1, operation: 'create', schedule: { id: 'sched-1', kind: 'at', title: 'Reminder', prompt: 'do the thing', scheduledAt: '2026-12-11T00:00:00.000Z' } },
+    } as unknown as SessionEvent
+  }
+
+  /** One task record for a Timeline tree snapshot. */
+  function task(id: string, status: string, done: [number, number], parent: string | null = null, note = ''): unknown {
+    return { id, parent, title: `Task ${id}`, description: '', status, done, timeShare: 1, remaining: null, mode: 'serial', note, details: 'internal details /nas/kb/index/path', priority: null, createdAt: 1000, updatedAt: 1000, history: [] }
+  }
+
+  /** One ignorable plugin:timeline/tree record carrying a full tree snapshot. */
+  function timelineTree(sessionId: string, treeId: string, tasks: unknown[], seq: number): SessionEvent {
+    return {
+      type: 'plugin:timeline/tree', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
+      data: { version: 1, sessionId, callId: `call-${seq}`, tree: { id: treeId, title: 'Goal', description: '', tasks, createdAt: 1000 } },
+    } as unknown as SessionEvent
+  }
+
+  /** One ignorable plugin:timeline/request record whose captured model request carries reasoning. */
+  function timelineRequest(sessionId: string, seq: number): SessionEvent {
+    return {
+      type: 'plugin:timeline/request', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
+      data: {
+        version: 1, sessionId, id: 'report-1', contextSeq: 5, prefixLength: 3,
+        request: { messages: [{ role: 'user', content: [{ type: 'reasoning', text: 'hidden report reasoning' }] }], tools: [{ name: 'bash' }] },
+      },
+    } as unknown as SessionEvent
+  }
+
+  /** One ignorable plugin:timeline/annotation record. */
+  function timelineAnnotation(sessionId: string, seq: number): SessionEvent {
+    return {
+      type: 'plugin:timeline/annotation', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
+      data: { version: 1, sessionId, annotation: { id: 'note-1', target: { kind: 'tree', tree: 'tree-1' }, text: 'user discussion', createdAt: 1000, reply: null } },
+    } as unknown as SessionEvent
+  }
+
+  /** One ignorable plugin:timeline/remove record. */
+  function timelineRemove(sessionId: string, treeId: string, seq: number): SessionEvent {
+    return {
+      type: 'plugin:timeline/remove', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
+      data: { version: 1, sessionId, treeId },
+    } as unknown as SessionEvent
+  }
+
+  /** One send_message tool call and result; brief must omit both. */
+  const sendMessageCall: SessionEvent = {
+    type: 'tool/call', seq: SessionSeq(20), time: 3000,
+    data: { turn: 1, step: 1, callId: brandString<ToolCallId>('call-sm'), name: 'send_message', arguments: '{"agent":"worker","message":"coordination payload"}' },
+  }
+  const sendMessageResult: SessionEvent = {
+    type: 'tool/result', seq: SessionSeq(21), time: 3001, surfaceOp: 'append',
+    data: { turn: 1, step: 1, message: createToolResultMessage({ callId: brandString<ToolCallId>('call-sm'), content: [{ type: 'text', text: 'delivered' }], isError: false }) },
+  }
+  /** One schedule_create tool call; brief must omit it. */
+  const scheduleCreateCall: SessionEvent = {
+    type: 'tool/call', seq: SessionSeq(22), time: 3002,
+    data: { turn: 1, step: 1, callId: brandString<ToolCallId>('call-sc'), name: 'schedule_create', arguments: '{"title":"Reminder","prompt":"do the thing","rrule":"FREQ=DAILY"}' },
+  }
+
+  /** The full set of category-bearing events used by the serializer-level assertions. */
+  const categoryEvents: readonly SessionEvent[] = [
+    turnStart, userText, relayMessage(3, 'child-a', 'coordination text'),
+    settledMessage(4, 'child-a', 'finished'), inboxSplice(5, 'inbox coordination'),
+    scheduleChange(6), timelineTree('session-root', 'tree-1', [task('t1', 'done', [1, 1])], 7),
+    timelineAnnotation('session-root', 8), timelineRequest('session-root', 9),
+    assistantText(), sendMessageCall, sendMessageResult, scheduleCreateCall,
+  ]
+
+  it('keeps the five categories and strips reasoning and tool payloads from the brief log', () => {
+    const stored = log('session-root', undefined, categoryEvents)
+    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
+    for (const type of ['agent/inbox/spliced', 'schedule/change', 'plugin:timeline/tree', 'plugin:timeline/annotation', 'plugin:timeline/request']) {
+      expect(text).toContain(type)
+    }
+    expect(text).toContain('Agent worker sent a message: coordination text')
+    expect(text).toContain('Background subagent worker finished.')
+    expect(text).toContain('inbox coordination')
+    expect(text).toContain('visible reply')
+    // Reasoning, replay/stream carriers, and tool payloads never reach a brief log.
+    expect(text).not.toContain('reasoning')
+    expect(text).not.toContain('hidden report reasoning')
+    expect(text).not.toContain('tool/call')
+    expect(text).not.toContain('tool/result')
+    expect(text).not.toContain('send_message')
+    expect(text).not.toContain('schedule_create')
+    expect(text).not.toContain('coordination payload')
+    // The report-request record keeps its identity but loses the captured model request.
+    const requestLine = text.split('\n').find(line => line.includes('"plugin:timeline/request"'))
+    expect(requestLine).toBeDefined()
+    const request = JSON.parse(requestLine as string) as { data: { id?: string; contextSeq?: number; request?: unknown } }
+    expect(request.data.id).toBe('report-1')
+    expect(request.data.contextSeq).toBe(5)
+    expect(request.data.request).toBeUndefined()
+  })
+
+  it('keeps the full export byte-identical, including the captured report request and tool calls', () => {
+    const stored = log('session-root', undefined, categoryEvents)
+    const full = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')
+    expect(full).toBe(logText(stored))
+    expect(full).toContain('hidden report reasoning')
+    expect(full).toContain('send_message')
+    expect(full).toContain('schedule_create')
+    expect(full).not.toContain('exportMode')
+  })
+
+  it('emits terminal timeline and involved schedule summaries in the brief ZIP only', async () => {
+    const root = log('session-root', undefined, [
+      userText, timelineTree('session-root', 'tree-1', [task('t1', 'active', [0, 1], null, 'working')], 7),
+      timelineRequest('session-root', 9), inboxSplice(5, 'inbox coordination', 'inbox-img'),
+    ])
+    const child = log('child-a', sid('session-root'), [
+      userText, timelineTree('child-a', 'tree-c', [task('c1', 'done', [1, 1])], 7),
+    ])
+    const catalog = [
+      { id: 'sched-own', title: 'Own task', prompt: 'do own', kind: 'rrule', status: 'active', scheduledAt: '2026-12-12T00:00:00.000Z', rrule: 'DTSTART:20261211T000000Z\nRRULE:FREQ=DAILY', target: { kind: 'session', sessionId: 'session-root' }, involvedSessionIds: ['session-root'] },
+      { id: 'sched-other', title: 'Other task', prompt: 'do other', kind: 'at', status: 'active', scheduledAt: '2026-12-12T00:00:00.000Z', target: { kind: 'session', sessionId: 'unrelated' }, involvedSessionIds: ['unrelated'] },
+    ]
+    const api = await buildApi({ 'session-root': root, 'child-a': child }, [node('child-a')], {
+      schedule: { catalog: async () => catalog },
+    })
+    const response = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief'),
+    )
+    expect(response.status).toBe(200)
+    const files = unzipSync(await responseBytes(response))
+    expect(Object.keys(files).sort()).toEqual([
+      exportLogName, subagentLogName('child-a'), 'media/inbox-img.png', 'schedule-tasks.json', 'timeline-summary.json',
+    ].sort())
+    const trees = JSON.parse(strFromU8(files['timeline-summary.json'] as Uint8Array)) as Array<{ sessionId: string; id: string; tasks: Array<{ id: string; status: string; note: string; progress: number }> }>
+    expect(trees.map(tree => tree.sessionId).sort()).toEqual(['child-a', 'session-root'])
+    const rootTree = trees.find(tree => tree.sessionId === 'session-root')
+    expect(rootTree?.tasks[0]).toMatchObject({ id: 't1', status: 'active', note: 'working', progress: 0 })
+    // Internal bookkeeping (details with index paths, call ids) never enters the summary.
+    expect(strFromU8(files['timeline-summary.json'] as Uint8Array)).not.toContain('/nas/kb/index')
+    expect(strFromU8(files['timeline-summary.json'] as Uint8Array)).not.toContain('callId')
+    const tasks = JSON.parse(strFromU8(files['schedule-tasks.json'] as Uint8Array)) as Array<{ id: string; title: string; active: boolean; rrule: string | null; prompt: string }>
+    expect(tasks.map(task => task.id)).toEqual(['sched-own'])
+    expect(tasks[0]).toMatchObject({ title: 'Own task', active: true, prompt: 'do own' })
+    expect(tasks[0]?.rrule).toContain('RRULE:FREQ=DAILY')
+    // The captured report request payload stays out of the brief root log.
+    expect(strFromU8(files[exportLogName] as Uint8Array)).not.toContain('hidden report reasoning')
+
+    const full = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=full'),
+    )
+    const fullFiles = unzipSync(await responseBytes(full))
+    expect(Object.keys(fullFiles)).not.toContain('timeline-summary.json')
+    expect(Object.keys(fullFiles)).not.toContain('schedule-tasks.json')
+  })
+
+  it('omits the schedule summary when no schedule service is mounted and the timeline summary when no trees exist', async () => {
+    const api = await buildApi({ 'session-root': log('session-root', undefined, [userText, assistantText()]) })
+    const response = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&mode=brief'),
+    )
+    const files = unzipSync(await responseBytes(response))
+    expect(Object.keys(files)).toEqual([exportLogName])
+  })
+
+  it('recursively brief-filters descendants and closes attachment references over retained events only', async () => {
+    const toolOnlyImage: SessionEvent = {
+      type: 'tool/result', seq: SessionSeq(30), time: 4000, surfaceOp: 'append',
+      data: { turn: 1, step: 1, message: createToolResultMessage({ callId: brandString<ToolCallId>('call-1'), content: [{ type: 'image', attachment: { attachmentId: brandString<AttachmentId>('tool-only-img'), mediaType: 'image/png', bytes: 4, width: 2, height: 2 } }], isError: false }) },
+    }
+    const root = log('session-root', undefined, [userText, inboxSplice(5, 'root inbox', 'root-img'), toolOnlyImage])
+    const child = log('child-a', sid('session-root'), [userText, inboxSplice(5, 'child inbox', 'child-img'), timelineTree('child-a', 'tree-c', [task('c1', 'done', [1, 1])], 7)])
+    const grandchild = log('grandchild-b', sid('child-a'), [userText, inboxSplice(5, 'grandchild inbox', 'grand-img'), timelineTree('grandchild-b', 'tree-g', [task('g1', 'active', [0, 1])], 7)])
+    const api = await buildApi(
+      { 'session-root': root, 'child-a': child, 'grandchild-b': grandchild },
+      [node('child-a', node('grandchild-b'))],
+    )
+    const response = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief'),
+    )
+    const files = unzipSync(await responseBytes(response))
+    expect(Object.keys(files).sort()).toEqual([
+      exportLogName, subagentLogName('child-a'), subagentLogName('grandchild-b'),
+      'media/root-img.png', 'media/child-img.png', 'media/grand-img.png', 'timeline-summary.json',
+    ].sort())
+    // The image named only by an omitted tool/result is not read.
+    expect(Object.keys(files)).not.toContain('media/tool-only-img.png')
+    for (const name of [exportLogName, subagentLogName('child-a'), subagentLogName('grandchild-b')]) {
+      const text = strFromU8(files[name] as Uint8Array)
+      expect(text.split('\n')[1]).toBe('{"exportMode":"brief"}')
+      expect(text).not.toContain('tool/result')
+      expect(text).toContain('agent/inbox/spliced')
+    }
+    const trees = JSON.parse(strFromU8(files['timeline-summary.json'] as Uint8Array)) as Array<{ sessionId: string }>
+    expect(trees.map(tree => tree.sessionId).sort()).toEqual(['child-a', 'grandchild-b'])
+  })
+
+  it('folds the terminal tree state: last snapshot wins, remove deletes, and group progress derives from leaves', async () => {
+    const root = log('session-root', undefined, [
+      userText,
+      timelineTree('session-root', 'tree-1', [task('t1', 'active', [0, 1])], 7),
+      timelineTree('session-root', 'tree-1', [task('t1', 'done', [1, 1], null, 'finished')], 8),
+      timelineTree('session-root', 'tree-gone', [task('x1', 'active', [0, 1])], 9),
+      timelineRemove('session-root', 'tree-gone', 10),
+      timelineTree('session-root', 'tree-group', [
+        task('group', 'pending', [0, 1]),
+        task('leaf-a', 'done', [1, 1], 'group'),
+        task('leaf-b', 'active', [0, 1], 'group'),
+      ], 11),
+    ])
+    const api = await buildApi({ 'session-root': root })
+    const response = await toFetchHandler(api).fetch(
+      new Request('http://host/api/session.export?sessionId=session-root&mode=brief'),
+    )
+    const files = unzipSync(await responseBytes(response))
+    const trees = JSON.parse(strFromU8(files['timeline-summary.json'] as Uint8Array)) as Array<{ id: string; tasks: Array<{ id: string; status: string; note: string; progress: number }> }>
+    expect(trees.map(tree => tree.id).sort()).toEqual(['tree-1', 'tree-group'])
+    const tree1 = trees.find(tree => tree.id === 'tree-1')
+    expect(tree1?.tasks[0]).toMatchObject({ id: 't1', status: 'done', note: 'finished', progress: 1 })
+    const group = trees.find(tree => tree.id === 'tree-group')
+    const groupTask = group?.tasks.find(task => task.id === 'group')
+    expect(groupTask?.status).toBe('active')
+    expect(groupTask?.progress).toBeCloseTo(0.5, 4)
   })
 })

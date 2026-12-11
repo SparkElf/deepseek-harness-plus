@@ -42,6 +42,9 @@ export type {
   SessionLogExportDeps,
   SessionLogExportReady,
   SessionLogZipEntry,
+  BriefScheduleTask,
+  BriefTimelineTask,
+  BriefTimelineTree,
 } from './archive.ts'
 export { formatSessionMarkdown } from './markdown.ts'
 export { DEFAULT_SESSION_LOG_EXPORT_MODE } from './routes.ts'
@@ -211,6 +214,7 @@ async function sessionLogExportResponse(
     sessionPersistence: deps.sessionPersistence,
     attachments: deps.attachments,
     sessions: deps.sessions,
+    schedule: deps.schedule,
   }
   let rootContent: string | undefined
   try {

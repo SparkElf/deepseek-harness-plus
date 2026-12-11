@@ -12,7 +12,7 @@ Status: implemented
 
 两个下载入口——Session Header 菜单行与提交命令浏览器中的 `/export` 命令确认——都在发出任何请求之前打开根 overlay 的导出模式选择弹窗。弹窗提供两个单选模式，默认停在完整；`确认导出` 开始下载，`取消`、Escape 与关闭按钮只关闭弹窗、不导出。控制器在进度弹窗使用的同一按 Session 键控 FIFO 快照中发布 `selecting` 条目；确认时复用该条目的位置，并以所选模式运行既有下载操作。选择是按 Session 键控的局部 React 状态，因此每个弹窗实例都从完整开始。
 
-Host 路由接受 `mode=brief|full`。省略 mode 解析为完整，其他任何值返回 400，完整与先前导出逐字节一致——包括默认 URL，它不增加 `mode` 参数。精简把每份被包含的日志（根会话与 subagent 子会话同样）序列化为：不变的规范 header 行、一行 `{"exportMode":"brief"}` 标记，然后只有原样的 `user/message` 事件，以及过滤到 `text`、`image`、`file` 内容块并置空内嵌 provider 流的 `assistant/message` 事件。过滤后没有任何内容块的 assistant 消息整条丢弃；其他所有事件类型都被省略。附件收集解析过滤后的文本，因此只读取保留消息引用的对象。Markdown 复制路由、格式化器与菜单行不受影响。
+Host 路由接受 `mode=brief|full`。省略 mode 解析为完整，其他任何值返回 400，完整与先前导出逐字节一致——包括默认 URL，它不增加 `mode` 参数。精简把每份被包含的日志（根会话与 subagent 子会话同样）序列化为：不变的规范 header 行、一行 `{"exportMode":"brief"}` 标记，然后保留精简类别：原样的 `user/message` 事件，以及过滤到 `text`、`image`、`file` 内容块并置空内嵌 provider 流的 `assistant/message` 事件，再加上[五类决定](2026-12-11-brief-export-five-categories.zh.md)新增的协调、计划与定时任务类别。过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略。附件收集解析过滤后的文本，因此只读取保留事件引用的对象。Markdown 复制路由、格式化器与菜单行不受影响。
 
 ## 曾考虑的替代方案
 
