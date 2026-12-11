@@ -46,7 +46,7 @@ endpoint 模式下，每个被捕获的 Session 会收到一条普通用户消�
 - 每个 Supervisor 进程管理一个 runtime manifest 和一个 Web 端口。
 - endpoint 模式下 Supervisor 只在恢复端点应答后才置 ready，因此选择 `endpoint` 却不挂载 Host 入口的 profile 永远不会就绪。
 
-实现提取自 `SparkElf/deepseek-harness-plus` master 的 `d57a57795f25753a3ccf7d69fc25a34fa2e77d9e`。
+实现提取自 `SparkElf/deepseek-harness-plus` master 的 `plus231-source-base`。
 
 ## 接受的 profile 守卫
 

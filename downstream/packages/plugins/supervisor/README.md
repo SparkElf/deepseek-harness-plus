@@ -46,7 +46,7 @@ In endpoint mode, each captured Session receives one ordinary user message stati
 - The Supervisor manages one runtime manifest and one Web port per process.
 - In endpoint mode the Supervisor marks ready only after the recovery endpoint answers, so a profile that selects `endpoint` without mounting the Host entry never becomes ready.
 
-The implementation was extracted from `SparkElf/deepseek-harness-plus` master at `d57a57795f25753a3ccf7d69fc25a34fa2e77d9e`.
+The implementation was extracted from `SparkElf/deepseek-harness-plus` master at `plus231-source-base`.
 
 ## Accepted profile guard
 

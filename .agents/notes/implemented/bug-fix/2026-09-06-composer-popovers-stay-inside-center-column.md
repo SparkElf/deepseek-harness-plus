@@ -14,7 +14,7 @@ Portaled composer menus use the center column marked by `data-dsh-center-col` as
 
 The shared primitives continue to use viewport placement when no horizontal limit is supplied, including the feedback editor behavior described by [the feedback popover decision](../../archived/bug-fix/2026-08-13-feedback-note-editor-popover.md). A `ResizeObserver` tracks a supplied limit so sidebar or column width changes reposition an open menu without waiting for a window resize.
 
-The Plus mobile Web source patch owns the required `ui-primitives`, `ui-conversation`, and `ui-model-selection` changes relative to official revision `d347e703908d0406b7a7ef80e3a0e594d86b2215`.
+The Plus mobile Web source patch owns the required `ui-primitives`, `ui-conversation`, and `ui-model-selection` changes relative to official revision `dsh-v0.1.3-alpha.1`.
 
 ## Alternatives considered
 

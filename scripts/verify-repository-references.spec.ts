@@ -70,6 +70,10 @@ describe('functional build-pin exemption', () => {
       'downstream/upstream.lock.json',
       'downstream/CLEAN-FORK.md',
       'packages/bundle/plus/patches/composer-popover-boundaries.json',
+      'packages/bundle/plus/package.json',
+      'packages/client/ui-primitives/src/client/icons/artwork.ts',
+      '.agents/plugins/curated.yaml',
+      'tests/plus-web/global-setup.mjs',
     ]) expect(isFunctionalPin(file), file).toBe(true)
     for (const file of [
       'images/workspace/BAKE.md',
@@ -119,6 +123,16 @@ describe('maintained repository reference policy', () => {
       { file: 'source.md', line: 1, kind: 'commit-hash' },
     ])
     expect(findRepositoryReferences('source.md', decimal, new Set([decimal]))).toEqual([])
+  })
+
+  it('exempts SVG icon artwork whose path coordinates collide with commit prefixes', () => {
+    const file = 'packages/client/ui-primitives/src/client/icons/artwork.ts'
+    const hash = `${numericCommit}a`
+    expect(isFunctionalPin(file)).toBe(true)
+    const svg = `M2.33154 9.40576V13.1685C2.3318 13.4444 2.55556 13.6685 2.83154 13.6685 ${hash}`
+    expect(findRepositoryReferences(file, svg, new Set([hash]))).toEqual([])
+    expect(findRepositoryReferences('notes.md', `fixed in ${hash}`, new Set([hash])))
+      .toEqual([{ file: 'notes.md', line: 1, kind: 'commit-hash' }])
   })
 
   it.each([

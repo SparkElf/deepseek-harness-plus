@@ -194,7 +194,7 @@
 
 - 🐞 **侧栏不再被钉死在已删除的 linked worktree 上**（[#960](https://github.com/omdsh-dev/DSH-better-sidebar/issues/960)）：worktree 被外部删除（`git worktree remove`、或直接删目录）后，进程级的路径/顶层缓存仍会把它当作活跃根目录返回，文件树报「文件夹不存在」、git 面板报「不是 git 仓库」，主仓库完好却只能重启恢复。现在缓存命中时会校验目标目录是否仍在（一次 `stat()`，相比它要避免的 ~7ms git 进程开销可忽略），已消失即失效并回落到会话 cwd 对应的仓库顶层。
 
-- 🐞 **任务管理页在 DSH 0.2.2 线上不再整页崩在 `Cannot read properties of undefined (reading 'map')`**：0.2.2 的 `agentTeam` Session 投影不再携带 `members`（上游 Team 包迁移 `122dc3af42` 把名册移出投影，wire 只剩 `enabled` / `tasks` / `failure`），而本插件仍按 0.1.7 的形状读 `team.members.map(...)` —— `members` 是 `undefined` 时这里直接抛 `TypeError`，被面板级错误边界接住，于是「任务管理」整页只剩一行红字和一个永远无效的「重试」。
+- 🐞 **任务管理页在 DSH 0.2.2 线上不再整页崩在 `Cannot read properties of undefined (reading 'map')`**：0.2.2 的 `agentTeam` Session 投影不再携带 `members`（上游 Team 包迁移 `dsh-v0.2.2-rc.3` 把名册移出投影，wire 只剩 `enabled` / `tasks` / `failure`），而本插件仍按 0.1.7 的形状读 `team.members.map(...)` —— `members` 是 `undefined` 时这里直接抛 `TypeError`，被面板级错误边界接住，于是「任务管理」整页只剩一行红字和一个永远无效的「重试」。
   - **影响面**：DSH **0.2.2** 线（凡带 Team 包迁移的宿主，含 0.2.2-rc.1 之后）上，只要该会话启用了 Team 模式（`agentTeam` 投影存在），打开「任务管理」即触发；与工作区、会话内容、插件配置无关。重试不会好 —— 投影的形状不会变。0.1.7 / 0.2.1 线不受影响，那些宿主的 `agentTeam` 仍然带 `members`。
   - **修复**：名册改由 **Lead 的 `subagentCatalog`** 重建。0.2.2 的成员真源就是它 —— 团队成员即 Lead 的直接 subagent，catalog 一行一个。实现为「Lead 行 + catalog 行」，名字取 `name ?? label ?? id`；投影新增 `enabled`：为 `false` 时不画团队板，**旧宿主没有该字段时视为启用**，因此这次改动对 0.1.7 / 0.2.1 线向后兼容。
   - **随之消失的两项**（上游已不再提供，不是本次取舍）：roster 的 `phase`（`provisioning` / `failed`）与 per-member `error`。成员状态只剩「运行中 / 待命」；一次失败的 spawn 不会在 catalog 里留下行，名册上没有它的位置。

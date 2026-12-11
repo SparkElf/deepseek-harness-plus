@@ -11,7 +11,7 @@ DSH Plus `0.2.9-alpha.75` was published on 2026-11-09. It moves the base to `0.2
 The build failed before any switch. Four facts were measured:
 
 - `dsh-plus-mirror` still applies source patches from `patches/npm/*`. The 0.2.9 refactor deleted that carrier set; only `better-locale-peer-range` remains, so the loop reports `patches applied: 0 of 0` while the distribution's 31 `dsh-source` entries live in `packages/bundle/plus/patches/*.patch`.
-- The same script creates its release tree with `git archive <tag> | tar -x` followed by `git init && git add -A && git commit`. The tree content matches `dsh-v0.2.2-rc.1`, but HEAD is a new local commit (`c0b73522...`), not the official `66491b05...`. `dsh-plus apply --dsh-root` requires the exact official revision and refuses the tree.
+- The same script creates its release tree with `git archive <tag> | tar -x` followed by `git init && git add -A && git commit`. The tree content matches `dsh-v0.2.2-rc.1`, but HEAD is a new local commit (`c0b73522...`), not the official `dsh-v0.2.2-rc.1...`. `dsh-plus apply --dsh-root` requires the exact official revision and refuses the tree.
 - The profile written by `dsh-plus install --edition team` contains 34 redirects of the form `"@deepseek-ai/dsh-client-connection": npm:@sparkelf/dsh-client-connection@0.2.2-rc.1`. Those are the registry-side half of the new patch model. They are not the retired npm patch carriers, but they are also not published at `0.2.2-rc.1`; npm carries only `0.2.2-alpha.2`.
 - The published `@sparkelf/dsh-plus@0.2.9-alpha.75` declares `workspace:` dependencies for `@sparkelf/dsh-plugin-backup` and `@sparkelf/dsh-plugin-mcp-credentials`; pnpm rejects those outside a workspace.
 
@@ -31,7 +31,7 @@ The publish-side fixes are separate but required for a releasable artifact: publ
 
 ## Deployment outcome
 
-The upgrade was completed on 2026-11-09. A clone at `66491b05` with the 34 redirects rewritten installed the official rc.1 packages; `dsh-plus apply --dsh-root` applied 31 of 31 source patches and wrote the full 20-bundle composition; `dsh-plus-build` passed all 10 build gates. The built profile booted on a spare port with 86 client entries and a populated sidebar. `verify-profile-bundles` was replaced by a direct comparison because the installed helper still expects `dshPlusStandalone.bundles`.
+The upgrade was completed on 2026-11-09. A clone at `dsh-v0.2.2-rc.1` with the 34 redirects rewritten installed the official rc.1 packages; `dsh-plus apply --dsh-root` applied 31 of 31 source patches and wrote the full 20-bundle composition; `dsh-plus-build` passed all 10 build gates. The built profile booted on a spare port with 86 client entries and a populated sidebar. `verify-profile-bundles` was replaced by a direct comparison because the installed helper still expects `dshPlusStandalone.bundles`.
 
 `dsh-plus-switch` could not complete the promotion. Its reload client used the new profile's supervisor and received `ECONNREFUSED` on `/root/.dsh/supervisor/runtime.sock`; the switch rolled back. A `systemctl restart` after writing the manifest also failed: the old supervisor writes its in-memory manifest on stop, so the restarted supervisor read the old CLI while the profile link named the new tree, and the old CLI failed importing `Cron` from the new `@deepseek-ai/dsh-util-time`. The working order was: stop the unit, write `runtime.json` with the new `cwd` and `args[0]`, then start the unit. The deployment now serves `0.2.2-rc.1` with plus `0.2.9-alpha.76`; `verify-start` reports HTTP 200, 86 client modules, and WebSocket 101.
 
@@ -42,7 +42,7 @@ The upgrade was completed on 2026-11-09. A clone at `66491b05` with the 34 redir
 | source patches applied manually | 31 of 31 |
 | profile install with official rc.1 | succeeded after redirect rewrite |
 | `verify-profile-bundles` | manifest 20, profile 21; base bundles missing |
-| `dsh-plus apply` on the built tree | refused: HEAD `c0b73522`, expected `66491b05` |
+| `dsh-plus apply` on the built tree | refused: HEAD `c0b73522`, expected `dsh-v0.2.2-rc.1` |
 | `@sparkelf/*@0.2.2-rc.1` on npm | 0 of 34 present; latest `0.2.2-alpha.2` |
 | 3080 during the attempt | `plus-021rc2d`, HTTP 200, 84 client bundles |
 

@@ -12,7 +12,7 @@ Official Browser Auth通过per-process launch URL与具有30天absolute lifetime
 
 Plus优先保证直接local Web access，并显式关闭browser identity。独立data-only source patch为`@deepseek-ai/dsh-client-connection`增加`browserAuthentication: required | disabled`；`required`保持official default。disabled strategy不创建process token或credential record，返回clean Web URL，接受index requests，并且只在既有Host/Origin trust fence通过后把请求视为authenticated。只有Plus profile选择`disabled`。
 
-patch package只target exact official revision `0a53fb55bea101816fa226bb964ae2bed71c343b`，且只拥有`packages/client/connection/`。`@sparkelf/dsh-plus`拥有selection、dependency closure、materialization及deployment lock。official `web` profile以及所有省略新字段的composition继续使用`required`，不增加compatibility path。
+patch package只target exact official revision `dsh-v0.1.2-alpha.2`，且只拥有`packages/client/connection/`。`@sparkelf/dsh-plus`拥有selection、dependency closure、materialization及deployment lock。official `web` profile以及所有省略新字段的composition继续使用`required`，不增加compatibility path。
 
 ## 验证
 

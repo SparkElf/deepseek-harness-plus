@@ -240,7 +240,7 @@ Dependencies: KB/data-query unified servers implemented ✓; B' landed ✓; cua-
 
 ## 9. Evidence and source-reading paths
 
-In-repository source reading (/root/projects/deepseek-harness-plus, master 8f0d91b770, 2026-12-11):
+In-repository source reading (/root/projects/deepseek-harness-plus, master plus258-source-base, 2026-12-11):
 - packages/core/tools/src/index.ts:148-166 (systemPrompt.tools assembly + DisclosureCoordinator wiring + agent/created track/agent/disposed release), :274-304 (restrict semantics/disposer/reserved names); disclosure.ts:219-240 (sections parsing), :309 (skill/reference-read consumption); git #738.
 - packages/skill/tool-skill/src/index.ts:193 (reference-read event append).
 - packages/mcp/mcp-client/src/connection.ts:388-393 (listChanged autoRefresh:false + onChanged refreshTools); index.ts:9-13, :53-57 (effect-scoped + agent-scoped namespace).
