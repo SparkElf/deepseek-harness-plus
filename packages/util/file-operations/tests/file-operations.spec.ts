@@ -48,6 +48,27 @@ describe('fileOperation', () => {
     })
   })
 
+  it('admits a SEA number-mode stat at the mode boundary without mixing BigInt', async (context) => {
+    const dir = await testDirectory(context)
+    const file = path.join(dir, 'sea.txt')
+    await writeFile(file, 'x')
+    await fs.chmod(file, 0o640)
+    // The SEA virtual filesystem returns number fields even for `bigint: true`;
+    // before the boundary fix `mode & 0o777n` mixed number with BigInt and threw.
+    const seaStat = {
+      mode: 0o100640, dev: 1, ino: 2, size: 1, mtimeNs: 0n, ctimeNs: 0n,
+      isFile: () => true, isDirectory: () => false, isSymbolicLink: () => false,
+    }
+    const seaFs = Object.assign({ ...fs }, { stat: async () => seaStat, lstat: async () => seaStat })
+    const sea = await fileOperation({ op: 'stat', path: file, display: file }, { ...machine(dir), fs: seaFs as unknown as typeof fs })
+    expect(sea?.mode).toBe(0o640)
+    expect(sea?.type).toBe('file')
+    // Negative control: the normal BigIntStats path keeps the same mode bits.
+    const normal = await fileOperation({ op: 'stat', path: file, display: file }, machine(dir))
+    expect(normal?.mode).toBe(0o640)
+    expect(normal?.type).toBe('file')
+  })
+
   it('fails a byte read cancelled while its last read reaches the end of the file', async (context) => {
     const dir = await testDirectory(context)
     const file = path.join(dir, 'a.bin')

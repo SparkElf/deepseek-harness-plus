@@ -248,6 +248,11 @@ export async function fileOperation(
 
   const versionOf = (info: BigIntStats): string => `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`
   /** The entry type one metadata read reports, most specific classification first. */
+  // The SEA virtual filesystem returns a number `mode` even when `bigint: true`
+  // is requested, so masking with a BigInt literal mixes types and throws.
+  // Normalize the mode to a number first; this keeps the normal BigIntStats
+  // path identical and admits the SEA number-mode stat at the same boundary.
+  const modeBits = (mode: bigint | number): number => Number(mode) & 0o777
   const typeOfEntry = (info: BigIntStats): FileOperationInfo['type'] => {
     if (info.isSymbolicLink()) return 'symlink'
     if (info.isFile()) return 'file'
@@ -258,7 +263,7 @@ export async function fileOperation(
     version: versionOf(info),
     type: typeOfEntry(info),
     size: Number(info.size),
-    mode: Number(info.mode & 0o777n),
+    mode: modeBits(info.mode),
   })
   // Absent (ENOENT, or ENOTDIR for a file-valued parent segment) is null; another failure is a metadata fault.
   const probe = async (path: string, follow = true): Promise<BigIntStats | null> => {
@@ -714,7 +719,7 @@ export async function fileOperation(
       const before = existing !== null && typeof content === 'string' && Buffer.byteLength(content, 'utf8') < basisMaxBytes
         ? await basis(path, basisMaxBytes)
         : null
-      await publish(path, display, content, existing === null ? undefined : Number(existing.mode & 0o777n), {
+      await publish(path, display, content, existing === null ? undefined : modeBits(existing.mode), {
         createIfAbsent: expected?.kind === 'createIfAbsent',
       })
       return result('write', { operation: existing === null ? 'create' : 'update', version: await versionAfter(path), before })
@@ -727,7 +732,7 @@ export async function fileOperation(
       const { content: before, crlf } = await readForEdit(path, display)
       const after = literalEdit(before, edit, display)
       if (!fits(before.length + after.length)) throw tooLarge('edit', display)
-      await publish(path, display, restore(after, crlf), Number(existing.mode & 0o777n))
+      await publish(path, display, restore(after, crlf), modeBits(existing.mode))
       return result('edit', { version: await versionAfter(path), before, after })
     }
     case 'load': {
@@ -740,7 +745,7 @@ export async function fileOperation(
     case 'store': {
       const { path, display, verb, content, crlf, version } = request
       const existing = await requireFile(path, display, verb, version)
-      await publish(path, display, restore(content, crlf), Number(existing.mode & 0o777n))
+      await publish(path, display, restore(content, crlf), modeBits(existing.mode))
       return result('store', { version: await versionAfter(path) })
     }
     case 'delete': {
@@ -766,7 +771,7 @@ export async function fileOperation(
       await hooks.inspectBeforeMutation?.(source)
       checkAborted('move')
       // After this checkpoint both effects complete and are reported, even if cancellation arrives.
-      await publish(destination, destinationDisplay, stored, Number(sourceInfo.mode & 0o777n), {
+      await publish(destination, destinationDisplay, stored, modeBits(sourceInfo.mode), {
         createIfAbsent: expected?.kind === 'createIfAbsent', existingDestination: existing !== null, cancellable: false,
       })
       const operation = existing === null ? 'create' : 'update'
