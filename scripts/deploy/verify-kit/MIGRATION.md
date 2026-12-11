@@ -20,6 +20,7 @@
 | 4 | 删 9 探针 + plaza-verify（A/B+C） | 51→22 |
 | 5a | 删 7 个带断言批次验收（B/C） | 22→2 |
 | 5b | check-skill-center-panel 转 kit + 活载体实测 | 2→0 |
+| 6 | 重复走线沉淀 kit 新导出（additive，不删脚本） | 0→0 |
 
 ## check-skill-center-panel 转 kit 实测
 
@@ -120,6 +121,23 @@
 | `/root/projects/home-diag*.mjs` | 自写登录/截图诊断（Playwright + google-chrome，已退役载体） | kit flows + shot | ✅ 已退役（删 8 个 home-diag*.mjs；登录/导航走线由 kit flows 覆盖，无唯一验收覆盖，无引用） |
 
 ops 侧收尾：仓内基线已 0/0（批1–5），新增 proactive/skill-market/tool-disclosure/plaza-sort 等验收脚本均经 `globalThis.__VERIFY_KIT__` + kit helpers（ego-page/flows/boot-target），无新增手写登录/boot/截图。home-diag 一次性诊断已删除；accept-boot 作为 mirror 专用探针登记例外保留。
+
+## 批6（backlog-kit-validator）：重复走线沉淀 kit（additive）
+
+仓内基线保持 0/0，本批不删脚本。ops 侧 `/root/.dsh/verify-tasks/` 批次脚本（plus254/255/256/258、icons-187、verify-189/190/191/194 系）虽经 `globalThis.__VERIFY_KIT__` 运行，但每批重复手写相同走线；本批把走线沉淀为 kit flows 新导出（既有导出签名不变），`install-ops-lib.mjs` 的 MODULES.flows 同步新导出名。
+
+| 新导出 | 来源走线（重复处） | 职责 |
+|---|---|---|
+| `clearOverlays` | plus254/255/256/258-verify、tests/proactive-resident/proactive-toggle/tool-disclosure/session-export-picker-3091-verify | acknowledgeOverlays + cleanupBackdrop 一次走线 |
+| `waitAppReady` | plus25x-verify waitReady、tests/proactive-resident-3091-verify | 新建会话/New session 按钮轮询就绪 |
+| `expandSidebarGroup` | plus25x-verify expandProjects | workspace 组头展开（只匹配 `data-row-key^="workspace:"` 行，同名会话行不参与） |
+| `readSessionRows` | plus25x-verify readResidentRows、tests/proactive-resident-3091-verify | 会话行组/置顶/bot 头像读取 |
+| `runScheduleNow` | plus25x-verify heartbeatRunNow | 自动化面板→全部→任务行→操作菜单→立即执行（重试有界） |
+| `readSkillIconState` | plus254/256/258-verify iconState、plus254-brand-check/icons-diag、plus256-icons-probe | 技能图标 artwork/brand/semantic 聚合 |
+| `openSkillsBundled` | plus256/258-verify openSkills、verify-194-ui openSkillCenter | navSkills + 行加载 + bundled view-all |
+| `setThemePreference` | verify-194-ui、tests/skill-row-artwork.mjs | 账号菜单→设置→通用→主题→Escape 验关闭 |
+
+focused 单测：`flows-reusable-walks.spec.mjs`（jsdom stub page，19 用例）+ 既有 kit spec 回归，53/53 绿。ops 代表转调：`verify-194-ui.mjs` 改经 `/root/.dsh/verify-lib/` shim 调 kit 新导出（本地 ops 改动，不进仓 PR；chain-258-closeout 确认零接触该脚本；plus258 系正被 chain-258 使用，不碰）。PR 合入 master 前运行转调脚本须设 `DSH_VERIFY_KIT_DIR=<worktree>/scripts/deploy/verify-kit`。
 
 ## 迁移方法
 

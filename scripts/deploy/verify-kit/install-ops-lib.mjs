@@ -12,7 +12,7 @@ const BACKUP_DIR = '/root/.dsh/backups'
 const MODULES = {
   'ego-login': ['parseNetscapeCookies', 'saveStorageState', 'restoreStorageState', 'injectCookieJar', 'readCredentials', 'loginDsh', 'loginPortal'],
   'ego-page': ['DESKTOP_VIEWPORT', 'MOBILE_VIEWPORT', 'OVERLAY_DISMISS_TEXTS', 'setViewport', 'openPage', 'gotoStable', 'cleanupBackdrop', 'acknowledgeOverlays', 'clickWithFallback', 'clickByText', 'selectorCount', 'pageText', 'waitForText'],
-  'flows': ['openDsh', 'openAiWorkspace', 'navKnowledge', 'navSkills', 'navPlugins', 'navAgents', 'openSuperAssistant', 'openSharePanel', 'openCockpitShare', 'readModelSelector', 'openMemorySettings', 'SCHEDULE_LIST_LABELS', 'readScheduleRow', 'dismissToast'],
+  'flows': ['openDsh', 'openAiWorkspace', 'navKnowledge', 'navSkills', 'navPlugins', 'navAgents', 'openSuperAssistant', 'openSharePanel', 'openCockpitShare', 'readModelSelector', 'openMemorySettings', 'SCHEDULE_LIST_LABELS', 'readScheduleRow', 'dismissToast', 'clearOverlays', 'waitAppReady', 'expandSidebarGroup', 'readSessionRows', 'runScheduleNow', 'readSkillIconState', 'openSkillsBundled', 'setThemePreference'],
   'shot': ['VIEWPORTS', 'EVIDENCE_ROOT', 'shotSet', 'archiveShots', 'assertRepoPrivate', 'uploadShots', 'verifyUpload', 'listShots'],
   'assert': ['assertSelectorUnique', 'assertListLoaded', 'assertNoRedBanner', 'assertTextPresent', 'assertLogReady', 'assertLogClean', 'assertZeroSkip', 'assertHttp200'],
   'boot-target': ['VERIFY_3091', 'targetArgs', 'readTargetEnv', 'withVerifyTarget', 'runEgoTask', 'status', 'stop'],

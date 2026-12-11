@@ -1,5 +1,5 @@
 /** Shared acceptance flows: every repeated UI walk lives here once; carrier URLs and ports are always parameters. */
-import { gotoStable, acknowledgeOverlays, clickByText, clickPanelRow, clickWithFallback, waitForText, pageText } from './ego-page.mjs'
+import { gotoStable, acknowledgeOverlays, cleanupBackdrop, clickByText, clickPanelRow, clickWithFallback, waitForText, pageText } from './ego-page.mjs'
 import { loginDsh, loginPortal } from './ego-login.mjs'
 
 /** Nav row labels cover the zh default and the fresh-home English default; panel flows match them exactly, never as substring text. */
@@ -249,4 +249,232 @@ export async function dismissToast(page, { rounds = 3 } = {}) {
   })
   const overlays = await acknowledgeOverlays(page, { rounds })
   return { toasts, overlays }
+}
+
+/**
+ * Acknowledge onboarding/preview overlays and clean the backdrop/inert leftovers in one walk.
+ * @param page - ego page.
+ * @param options - `{rounds?}` passed to acknowledgeOverlays.
+ * @returns `{overlays, cleaned}`: dismissed overlay descriptors and cleanup labels.
+ */
+export async function clearOverlays(page, { rounds = 2 } = {}) {
+  const overlays = await acknowledgeOverlays(page, { rounds })
+  const cleaned = await cleanupBackdrop(page)
+  return { overlays, cleaned }
+}
+
+/**
+ * Poll for the app shell's new-session button, the readiness marker acceptance walks use
+ * after login or reload.
+ * @param page - ego page on a DSH carrier.
+ * @param options - `{labels?, timeout?, interval?}`; labels are exact button aria-labels (zh/en).
+ * @returns `{ready}` with the matched aria-label.
+ * @throws when no marker button appears within timeout.
+ */
+export async function waitAppReady(page, { labels = ['新建会话', 'New session'], timeout = 28000, interval = 700 } = {}) {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const ready = await page.evaluate(candidates => {
+      const hit = [...document.querySelectorAll('button[aria-label]')]
+        .find(button => candidates.includes(button.getAttribute('aria-label')))
+      return hit ? hit.getAttribute('aria-label') : null
+    }, labels)
+    if (ready !== null) return { ready }
+    if (Date.now() >= deadline) throw new Error(`flows: app did not become ready (no [${labels.join('|')}] button within ${String(timeout)}ms)`)
+    await page.waitForTimeout(interval)
+  }
+}
+
+/**
+ * Expand one collapsed sidebar workspace group by its header text prefix.
+ * @param page - ego page on a DSH carrier.
+ * @param options - `{label, settle?}`; label is the workspace header text prefix (e.g. `projects`), matched only on `data-row-key^="workspace:"` header rows, never session rows; settle is the post-click wait in milliseconds.
+ * @returns `{found, expanded}`; expanded is the header's aria-expanded state before the click.
+ */
+export async function expandSidebarGroup(page, { label, settle = 900 } = {}) {
+  if (!label) throw new Error('flows: expandSidebarGroup requires label')
+  const state = await page.evaluate(prefix => {
+    const header = [...document.querySelectorAll('[data-row-key^="workspace:"]')]
+      .find(row => (row.textContent || '').replace(/\s+/gu, ' ').trim().startsWith(prefix))
+    if (header === undefined) return { found: false, expanded: false }
+    const expanded = header.getAttribute('aria-expanded') === 'true'
+    if (!expanded) header.click()
+    return { found: true, expanded }
+  }, label)
+  if (state.found && !state.expanded) await page.waitForTimeout(settle)
+  return state
+}
+
+/**
+ * Read sidebar session rows whose text contains a title, with their group, pin, and bot avatar.
+ * @param page - ego page on a DSH carrier.
+ * @param options - `{title, ungroupedLabels?, pinnedLabels?}`; title is the session-title substring selecting rows; ungroupedLabels mark the default bucket; pinnedLabels are the pin icon aria-labels (zh/en).
+ * @returns one `{key, groupLabel, ungrouped, pinned, avatar}` per matched row; groupLabel walks back to the nearest workspace header, avatar is the `data-bot-avatar` value or null.
+ */
+export async function readSessionRows(page, { title, ungroupedLabels = ['未分组', 'Ungrouped'], pinnedLabels = ['已置顶', 'Pinned'] } = {}) {
+  if (!title) throw new Error('flows: readSessionRows requires title')
+  return page.evaluate(({ title, ungroupedLabels, pinnedLabels }) => {
+    const rows = [...document.querySelectorAll('[data-row-key^="session:"]')]
+    const named = rows.filter(row => (row.textContent || '').includes(title))
+    return named.map(row => {
+      const group = row.closest('[role="group"]')
+      let header = group?.previousElementSibling
+      while (header != null && !header.getAttribute('data-row-key')?.startsWith('workspace:')) header = header.previousElementSibling
+      const label = header == null ? '(no header)' : (header.textContent || '').replace(/\s+/gu, ' ').trim()
+      const pinSelector = pinnedLabels.map(value => `span[role="img"][aria-label="${value}"]`).join(', ')
+      const pin = row.querySelector(pinSelector)
+      const avatar = row.querySelector('[data-bot-avatar]')
+      return {
+        key: row.getAttribute('data-row-key'),
+        groupLabel: label.slice(0, 80),
+        ungrouped: ungroupedLabels.some(marker => label.includes(marker)),
+        pinned: pin !== null,
+        avatar: avatar === null ? null : avatar.getAttribute('data-bot-avatar'),
+      }
+    })
+  }, { title, ungroupedLabels, pinnedLabels })
+}
+
+/**
+ * Run one automation task now: automation panel → All tab → task row → actions menu → Run now.
+ * @param page - ego page on a DSH carrier with the automation panel.
+ * @param options - `{title, navLabels?, allTabLabels?, actionLabels?, runLabels?, rowTimeout?, attempts?, retryInterval?, settle?}`; title is the exact task title; the label lists are zh/en candidates; attempts bounds the Run-now retry loop that reopens the actions menu while the item is missing or disabled; settle is the post-click wait in milliseconds.
+ * @returns `{title, runClicked: true}` after the Run-now click settled.
+ * @throws when the nav row, task row, actions menu, or a clickable Run-now item never appears.
+ */
+export async function runScheduleNow(page, {
+  title,
+  navLabels = ['自动化任务', 'Automation tasks'],
+  allTabLabels = ['全部', 'All'],
+  actionLabels = ['自动化任务操作', 'Automation task actions'],
+  runLabels = ['立即执行', 'Run now'],
+  rowTimeout = 15000,
+  attempts = 30,
+  retryInterval = 3000,
+  settle = 6000,
+} = {}) {
+  if (!title) throw new Error('flows: runScheduleNow requires title')
+  const nav = await page.evaluate(labels => {
+    const hit = [...document.querySelectorAll('button, a, [role="treeitem"], [role="button"]')]
+      .find(el => labels.includes((el.getAttribute('aria-label') || el.textContent || '').trim()))
+    if (hit === undefined) return { ok: false }
+    hit.click()
+    return { ok: true }
+  }, navLabels)
+  if (!nav.ok) throw new Error('flows: automation panel navigation row not found')
+  await page.evaluate(labels => {
+    const tab = [...document.querySelectorAll('button, [role="tab"]')].find(el => labels.includes((el.textContent || '').trim()))
+    tab?.click()
+  }, allTabLabels)
+  await page.waitForTimeout(600)
+  const row = await readScheduleRow(page, { title, timeout: rowTimeout })
+  if (!row.present) throw new Error(`flows: ${title} task row not present in the task list`)
+  await page.evaluate(({ title, listLabels }) => {
+    for (const label of listLabels) {
+      for (const list of document.querySelectorAll(`ul[aria-label="${label}"]`)) {
+        const button = [...list.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === title)
+        if (button !== undefined) { button.click(); return }
+      }
+    }
+    throw new Error('flows: task row button vanished')
+  }, { title, listLabels: SCHEDULE_LIST_LABELS })
+  await page.waitForTimeout(800)
+  const openMenu = async () => page.evaluate(labels => {
+    const button = [...document.querySelectorAll('button[aria-label]')].find(b => labels.includes(b.getAttribute('aria-label')))
+    if (button === undefined) return { ok: false }
+    button.click()
+    return { ok: true }
+  }, actionLabels)
+  const more = await openMenu()
+  if (!more.ok) throw new Error('flows: task detail actions menu button not found')
+  await page.waitForTimeout(500)
+  let run = { ok: false }
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    run = await page.evaluate(labels => {
+      const item = [...document.querySelectorAll('button, [role="menuitem"], [role="menuitembutton"]')]
+        .find(el => labels.includes((el.textContent || '').trim()))
+      if (item === undefined) return { ok: false, missing: true }
+      if (item.disabled === true || item.getAttribute('aria-disabled') === 'true') return { ok: false, disabled: true }
+      item.click()
+      return { ok: true }
+    }, runLabels)
+    if (run.ok) break
+    await page.waitForTimeout(retryInterval)
+    if (run.missing) {
+      await openMenu()
+      await page.waitForTimeout(500)
+    }
+  }
+  if (!run.ok) throw new Error(`flows: run-now menu item not clickable: ${JSON.stringify(run)}`)
+  await page.waitForTimeout(settle)
+  return { title, runClicked: true }
+}
+
+/**
+ * Aggregate the skill center's icon rendering state without changing anything.
+ * @param page - ego page on the skill center with `[data-skill-name]` rows loaded.
+ * @returns `{total, artwork, brand, semantic, brandNames, sample}`: artwork rows render an img without a brand pin, brand rows an img with `data-skill-brand`, semantic rows a kind glyph; sample maps skill name to its classification (`no-icon` when the row has no icon element).
+ */
+export async function readSkillIconState(page) {
+  return page.evaluate(() => {
+    const rows = [...document.querySelectorAll('[data-skill-name]')]
+    const out = { total: rows.length, artwork: 0, brand: 0, semantic: 0, brandNames: [], sample: {} }
+    for (const row of rows) {
+      const name = row.getAttribute('data-skill-name')
+      const icon = row.querySelector('[data-skill-file-icon]')
+      if (!icon) { out.sample[name] = 'no-icon'; continue }
+      if (icon.querySelector('img')) {
+        if (icon.hasAttribute('data-skill-brand')) {
+          out.brand += 1
+          out.brandNames.push(name + ':' + icon.getAttribute('data-skill-brand'))
+          out.sample[name] = 'brand'
+        } else {
+          out.artwork += 1
+          out.sample[name] = 'artwork'
+        }
+      } else {
+        out.semantic += 1
+        out.sample[name] = 'kind:' + icon.getAttribute('data-skill-file-icon')
+      }
+    }
+    return out
+  })
+}
+
+/**
+ * Open the skill center and expand the bundled view-all section the icon acceptance walks read.
+ * @param page - ego page on a DSH carrier.
+ * @param options - `{timeout?, rounds?, viewAllSelector?}`; rounds bounds overlay acknowledgement after the rows load.
+ * @returns `{clicked, ready, viewAll}`: the navSkills receipts plus the view-all click receipt.
+ */
+export async function openSkillsBundled(page, { timeout = 30000, rounds = 4, viewAllSelector = '[data-view-all="bundled"]' } = {}) {
+  const nav = await navSkills(page, { timeout })
+  await page.waitForSelector('[data-skill-name]', { timeout })
+  await acknowledgeOverlays(page, { rounds })
+  await page.waitForTimeout(800)
+  const viewAll = await clickWithFallback(page, viewAllSelector, { timeout: 10000 })
+  return { ...nav, viewAll }
+}
+
+/**
+ * Switch the palette through the settings appearance row, the real user path: account menu →
+ * Settings → General → theme label → Escape, then verify the modal closed.
+ * @param page - ego page on a DSH carrier with the settings shell.
+ * @param options - `{label, generalLabels?, timeout?, settle?}`; label is the exact theme row text (浅色/深色/Light/Dark); generalLabels land the General section when the modal reopens on its last-used section; settle is the post-click wait in milliseconds.
+ * @returns `{label, closed: true}` after the modal closed.
+ * @throws when the theme row is not clickable or the settings modal stays open.
+ */
+export async function setThemePreference(page, { label, generalLabels = ['通用设置', 'General'], timeout = 8000, settle = 900 } = {}) {
+  if (!label) throw new Error('flows: setThemePreference requires label')
+  await openMemorySettings(page)
+  // The modal may reopen on the last-used section; land on General where the appearance row lives.
+  await clickByText(page, generalLabels, { timeout })
+  await page.waitForTimeout(600)
+  await clickByText(page, [label], { timeout })
+  await page.waitForTimeout(settle)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(700)
+  const stillOpen = await page.evaluate(() => Boolean(document.querySelector('[data-shortcut-modal="settings"]')))
+  if (stillOpen) throw new Error('flows: settings modal did not close after the theme switch')
+  return { label, closed: true }
 }
