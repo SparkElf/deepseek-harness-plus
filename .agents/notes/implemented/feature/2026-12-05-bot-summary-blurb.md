@@ -10,7 +10,7 @@ A bot's list row and market card showed the first line of its `duties` prose as 
 
 ## Decision
 
-**A bot carries a `summary` field: a one-line user-facing blurb.** It defaults to empty on older rows, is editable in the detail form (a 简介 textarea between the avatar and the persona section), and is preserved when an update omits it, the same way `selfProfile` is. The built-in super assistant seeds `最懂用户的私人助理：记忆优先、个性化回复、持续学习`; `ensureBuiltin` seeds an empty built-in blurb without touching a configured persona, because an empty new field is unset rather than a user choice.
+**A bot carries a `summary` field: a one-line user-facing blurb.** It defaults to empty on older rows, is editable in the detail form (a 简介 textarea between the avatar and the persona section), and is preserved when an update omits it, the same way `selfProfile` is. The built-in super assistant seeds `最懂用户的私人助理：记忆优先、个性化回复、持续学习`; `ensureBuiltin` seeds an unset built-in blurb without touching a configured persona, because an empty new field is unset rather than a user choice — and so is a blurb still reading as a retired seed value, which the [retired-summary fix](../bug-fix/2026-12-11-bot-super-retired-summary.md) added after a version-skipping deployment kept the folded original blurb forever.
 
 **The blurb is the single source for display and retrieval.** The my-bots card subtitle reads `summary || fallback` (no longer `duties` first), the client search keys include it, and the `subagent/preset-proposal` routing matches `summary`. The retired `retrievalSummary` is removed from the wire, draft, form, and routing; the storage schema tolerates it on older rows only to fold it into an empty `summary` and strip it on read, so the entity carries one blurb field. Template definitions keep their own `retrievalSummary` for market search; a template copy maps its `summary` into the bot.
 
@@ -27,3 +27,7 @@ A bot's list row and market card showed the first line of its `duties` prose as 
 ## Testing
 
 `routes.spec.ts` pins the built-in blurb seed and that an update omitting `summary` keeps the stored value; the bot-agent client specs carry the field in their fixtures.
+
+## Related
+
+- [Built-in retired summary reseed](../bug-fix/2026-12-11-bot-super-retired-summary.md) — corrects the empty-only seeding condition for deployments that skipped the intermediate releases.

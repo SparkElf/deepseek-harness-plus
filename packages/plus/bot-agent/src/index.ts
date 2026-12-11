@@ -26,7 +26,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { BOT_API, BOT_API_PREFIX, SUPER_SESSION_ARCHIVE_PROTECTED, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
 import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
-import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, RESIDENT_BOT_ID, builtinBot, residentBot, upgradeLegacyBuiltin } from './builtin.ts'
+import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, RESIDENT_BOT_ID, builtinBot, isUnsetBuiltinSummary, residentBot, upgradeLegacyBuiltin } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
 import { installPolicyEnforcement } from './policy.ts'
@@ -182,7 +182,9 @@ async function syncPreset(ctx: Context, bot: Bot, state: PresetState, basePreset
  * Seed the built-in super assistant once.
  *
  * An existing record carrying the untouched original persona upgrades to the
- * memory-first seed; a configured record is returned as stored.
+ * memory-first seed; a configured record is returned as stored. An empty or
+ * retired seed summary reseeds to the current blurb without touching the
+ * persona.
  * @param domain - the open agents domain.
  * @returns the built-in record, existing or freshly seeded.
  */
@@ -193,8 +195,9 @@ async function ensureBuiltin(domain: Domain<typeof agentsDomain>): Promise<Bot> 
     const upgraded = upgradeLegacyBuiltin(existing)
     const base = upgraded ?? existing
     // The blurb is a newer field; an empty one on the built-in is unset, not a
-    // user choice, so seed it without touching a configured persona.
-    const next = base.summary === '' ? { ...base, summary: BUILTIN_SUMMARY } : base
+    // user choice, and so is a retired seed value a version-skipping deployment
+    // folded forward. Seed either without touching a configured persona.
+    const next = isUnsetBuiltinSummary(base.summary) ? { ...base, summary: BUILTIN_SUMMARY } : base
     if (next === existing) return existing
     await table.put(next.id, next)
     return next

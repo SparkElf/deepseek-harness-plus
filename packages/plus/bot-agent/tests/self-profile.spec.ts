@@ -11,7 +11,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { callRoute, harness } from './harness.ts'
-import { BUILTIN_BOT_ID, builtinPreset, upgradeLegacyBuiltin } from '../src/builtin.ts'
+import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, builtinPreset, isUnsetBuiltinSummary, upgradeLegacyBuiltin } from '../src/builtin.ts'
 import { readBaseDocument } from '../src/presets.ts'
 import { descriptorOf } from '@deepseek-ai/dsh-storage-domain'
 import { agentsDomain, botSchema, EMPTY_SELF_PROFILE, type Bot, type BotId } from '../src/storage.ts'
@@ -160,7 +160,8 @@ describe('legacy built-in upgrade', () => {
     await ctx.fiber.dispose()
     ;({ ctx, routes } = await harness(async (bootCtx) => {
       // Seed the exact old row shape (retrievalSummary, no selfProfile/summary);
-      // the boot must fold the retired field into summary and upgrade the persona.
+      // the boot must fold the retired field into summary, upgrade the persona,
+      // and reseed the retired blurb to the current one.
       const { id, name, avatar, preset, createdAt, builtin } = legacyRow
       const kv = bootCtx.storage.backend.get('fixture').kv!
       const unit = await kv.open(descriptorOf(agentsDomain))
@@ -174,16 +175,74 @@ describe('legacy built-in upgrade', () => {
     const bot = json.bot as BotWire
     expect(bot.preset.identity).toContain('最懂用户的私人助理')
     expect(bot.preset.duties).toContain('memory_search')
-    expect(bot.summary).toBe('通用主助手')
+    expect(bot.summary).toBe(BUILTIN_SUMMARY)
     expect('retrievalSummary' in bot).toBe(false)
     expect(bot.selfProfile).toEqual(EMPTY_SELF_PROFILE)
   })
 
   it('never overwrites a configured persona', () => {
     expect(upgradeLegacyBuiltin(legacyRow)).toMatchObject({ preset: builtinPreset() })
+    expect(upgradeLegacyBuiltin(legacyRow)?.summary).toBe(BUILTIN_SUMMARY)
     const configured = { ...legacyRow, preset: { ...legacyRow.preset, duties: '自定义职责' } }
     expect(upgradeLegacyBuiltin(configured)).toBeUndefined()
     const customSummary = { ...legacyRow, summary: '我的摘要' }
     expect(upgradeLegacyBuiltin(customSummary)?.summary).toBe('我的摘要')
+  })
+})
+
+describe('retired built-in summary normalization', () => {
+  // Boot the real composition over a pre-seeded built-in record whose persona
+  // is already current, mirroring a deployment that skipped the intermediate
+  // releases: the retired blurb arrived in `summary` through the fold migration.
+  const seedAndBoot = async (summary: string): Promise<BotWire> => {
+    await ctx.fiber.dispose()
+    ;({ ctx, routes } = await harness(async (bootCtx) => {
+      const kv = bootCtx.storage.backend.get('fixture').kv!
+      const unit = await kv.open(descriptorOf(agentsDomain))
+      await unit.putRecord('bots', BUILTIN_BOT_ID, {
+        id: BUILTIN_BOT_ID, name: '超级助手', avatar: 'super',
+        preset: builtinPreset(), summary, createdAt: 0, builtin: true,
+      })
+      await unit.close()
+    }))
+    await readBaseDocument(ctx, BUILTIN_BOT_ID, 10_000)
+    const { json } = await callRoute(routes, 'get', { id: BUILTIN_BOT_ID })
+    return json.bot as BotWire
+  }
+
+  it('reseeds the original retired blurb on a current-persona record', async () => {
+    const bot = await seedAndBoot('通用主助手')
+    expect(bot.summary).toBe(BUILTIN_SUMMARY)
+    expect(bot.preset.identity).toContain('最懂用户的私人助理')
+  })
+
+  it('reseeds the intermediate retired blurb', async () => {
+    const bot = await seedAndBoot('最懂用户的私人助理')
+    expect(bot.summary).toBe(BUILTIN_SUMMARY)
+  })
+
+  it('keeps a user-configured summary verbatim', async () => {
+    const bot = await seedAndBoot('我的自定义简介')
+    expect(bot.summary).toBe('我的自定义简介')
+  })
+
+  it('keeps the current blurb and the stored record intact', async () => {
+    const bot = await seedAndBoot(BUILTIN_SUMMARY)
+    expect(bot.summary).toBe(BUILTIN_SUMMARY)
+    expect(storedBot(BUILTIN_BOT_ID).createdAt).toBe(0)
+    expect(storedBot(BUILTIN_BOT_ID).preset).toEqual(builtinPreset())
+  })
+
+  it('fills an empty summary', async () => {
+    const bot = await seedAndBoot('')
+    expect(bot.summary).toBe(BUILTIN_SUMMARY)
+  })
+
+  it('classifies unset versus chosen summaries', () => {
+    expect(isUnsetBuiltinSummary('')).toBe(true)
+    expect(isUnsetBuiltinSummary('通用主助手')).toBe(true)
+    expect(isUnsetBuiltinSummary('最懂用户的私人助理')).toBe(true)
+    expect(isUnsetBuiltinSummary(BUILTIN_SUMMARY)).toBe(false)
+    expect(isUnsetBuiltinSummary('我的自定义简介')).toBe(false)
   })
 })

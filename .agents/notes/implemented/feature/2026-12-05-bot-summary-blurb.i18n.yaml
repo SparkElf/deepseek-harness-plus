@@ -9,8 +9,8 @@
   en: 09e4fb594e14995b
   zh: fcaadcfbb38a8c89
 /agent-note-bot-carries-a-user-facing-summary-blurb/decision:
-  en: 3a15bf01c57a280e
-  zh: 13177fa1ff0206d7
+  en: 27a564fee8f6a40d
+  zh: 1f14103b385e50d5
 /agent-note-bot-carries-a-user-facing-summary-blurb/alternatives-considered:
   en: ecdc044874f0fdc4
   zh: a40fe6f8883272b0
@@ -20,3 +20,6 @@
 /agent-note-bot-carries-a-user-facing-summary-blurb/testing:
   en: 36d0e4aaf2982ca2
   zh: 5e73834fc1971a74
+/agent-note-bot-carries-a-user-facing-summary-blurb/related:
+  en: 344a4ea26cc386c7
+  zh: 91cf304a40db608c
