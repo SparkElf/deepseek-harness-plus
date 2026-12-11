@@ -52,9 +52,10 @@ async function headerButtons(page) {
 }
 
 /** The session row whose avatar seat rendered content and whose schedule mark is mounted. */
-async function badgeGeometry(page) {
-  return page.evaluate(() => {
+async function badgeGeometry(page, rowKey) {
+  return page.evaluate((key) => {
     const rows = [...document.querySelectorAll('[data-row-key^="session:"]')]
+      .filter(row => key === undefined || row.getAttribute('data-row-key') === key)
     for (const row of rows) {
       const avatar = row.querySelector('[data-slot="sidebar.session.row.avatar"] [data-slot-item]:not(:empty)')
       const mark = row.querySelector('[data-session-schedule-mark]')
@@ -72,60 +73,48 @@ async function badgeGeometry(page) {
       }
     }
     return { found: false }
-  })
+  }, rowKey)
 }
 
-test('real schedule_create round, distinct toolbar icons, and the avatar badge corner', async ({ page, shot }) => {
+test('real schedule_create round, distinct toolbar icons, and the avatar badge corner', async ({ page, flows, shot }) => {
   await clearOverlays(page)
   await waitReady(page)
-  // New session on the built-in bot preset so the row owns an avatar.
-  await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button[aria-label]')].find(b => ['新建会话', 'New session'].includes(b.getAttribute('aria-label')))
-    button?.click()
-  })
-  await page.waitForTimeout(1200)
-  const picked = await page.evaluate(() => {
-    const chip = [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === '标准模式' || (b.textContent || '').trim() === 'Standard mode')
-    if (chip === undefined) return { ok: false, stage: 'chip' }
-    chip.click()
-    return { ok: true }
-  })
-  if (!picked.ok) throw new Error('preset chip not found')
-  await page.waitForTimeout(900)
-  // Bot presets register after the base preset declaration settles; poll the
-  // picker and reopen it while the built-in bot option has not arrived.
-  let bot = { ok: false }
-  for (let i = 0; i < 30; i++) {
-    bot = await page.evaluate(() => {
-      const option = [...document.querySelectorAll('button, [role="menuitem"], [role="option"]')]
-        .find(el => (el.textContent || '').trim().startsWith('超级助手') && !(el.textContent || '').includes('后台'))
-      if (option === undefined) return { ok: false }
-      option.click()
-      return { ok: true }
-    })
-    if (bot.ok) break
-    await page.evaluate(() => {
-      const chip = [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === '标准模式' || (b.textContent || '').trim() === 'Standard mode')
-      chip?.click()
-    })
-    await page.waitForTimeout(1000)
-  }
-  if (!bot.ok) {
-    const diag = await page.evaluate(() => ({
-      slotErrors: [...document.querySelectorAll('[data-slot-error]')].map(e => e.getAttribute('data-slot-error')),
-      pickerTexts: [...document.querySelectorAll('[role="menuitem"], [role="option"], [role="menu"] button')]
-        .map(e => (e.textContent || '').trim().slice(0, 40)).slice(0, 40),
-    }))
-    throw new Error(`built-in bot preset option not found in the picker: ${JSON.stringify(diag)}`)
-  }
-  await page.waitForTimeout(900)
+  // Open the built-in bot session through the shared kit flow so the row owns
+  // an avatar and the conversation (and its composer) is active.
+  await flows.navAgents(page)
+  await flows.openSuperAssistant(page)
+  await page.waitForTimeout(1500)
+  console.log('BOT-SESSION: opened via kit openSuperAssistant flow')
+  // Scope every completion and geometry assertion to this run's session: the
+  // web profile's proactive resident row also carries an avatar and a mark.
+  const selectedKey = await page.evaluate(() =>
+    document.querySelector('[data-row-key^="session:"][aria-selected="true"]')?.getAttribute('data-row-key'))
+  if (selectedKey === undefined || selectedKey === null) throw new Error('opened bot session row is not selected in the sidebar')
   // One real model round: create the scheduled task for this session. The
-  // Lexical composer takes keyboard insertion, not DOM text writes.
-  await page.evaluate(() => {
-    const box = document.querySelector('[contenteditable="true"]')
-    if (box === null) throw new Error('composer contenteditable not found')
-    box.focus()
-  })
+  // Lexical composer takes keyboard insertion, not DOM text writes; the
+  // contenteditable host appears once the draft editor binds after preset switch.
+  let composerReady = false
+  for (let i = 0; i < 20; i++) {
+    composerReady = await page.evaluate(() => {
+      const box = document.querySelector('[contenteditable="true"]')
+      if (box === null) return false
+      box.focus()
+      return true
+    })
+    if (composerReady) break
+    await page.waitForTimeout(800)
+  }
+  if (!composerReady) {
+    const diag = await page.evaluate(() => ({
+      url: location.pathname,
+      editables: [...document.querySelectorAll('[contenteditable]')].map(e => e.getAttribute('contenteditable')),
+      textareas: document.querySelectorAll('textarea').length,
+      composerCard: document.querySelectorAll('[data-composer-card]').length,
+      openMenus: document.querySelectorAll('[role="menu"], [role="dialog"]').length,
+      buttons: [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')).slice(0, 30),
+    }))
+    throw new Error(`composer contenteditable not found: ${JSON.stringify(diag)}`)
+  }
   await page.keyboard.insertText('请用 schedule_create 工具为当前会话创建一个定时任务：标题「图标验收提醒」，每天 09:00（Asia/Shanghai）投递一句「早上好，这是图标验收提醒」。不要做其他事。完成后只回复：已创建。')
   await page.waitForTimeout(500)
   await page.evaluate(() => {
@@ -144,12 +133,24 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
   // Completion is the active schedule mark on this session's sidebar row: the
   // model round's schedule_create committed and the catalog projected it.
   let geom = { found: false }
-  for (let i = 0; i < 80; i++) {
-    geom = await badgeGeometry(page)
+  for (let i = 0; i < 50; i++) {
+    geom = await badgeGeometry(page, selectedKey)
     if (geom.found) break
     await page.waitForTimeout(1500)
   }
-  if (!geom.found) throw new Error('real model round did not produce an active schedule on the bot-preset session row')
+  if (!geom.found) {
+    const diag = await page.evaluate(() => ({
+      rows: [...document.querySelectorAll('[data-row-key^="session:"]')].map(r => ({
+        key: r.getAttribute('data-row-key'),
+        text: (r.textContent || '').trim().slice(0, 30),
+        avatar: r.querySelector('[data-slot="sidebar.session.row.avatar"] [data-slot-item]:not(:empty)') !== null,
+        mark: r.querySelector('[data-session-schedule-mark]') !== null,
+      })),
+      alerts: [...document.querySelectorAll('[role="alert"]')].map(a => (a.textContent || '').trim().slice(0, 120)),
+      conversationTail: (document.querySelector('[data-slot="conversation.chat"]')?.textContent || document.body.innerText || '').slice(-400),
+    }))
+    throw new Error(`real model round did not produce an active schedule on the bot-preset session row: ${JSON.stringify(diag)}`)
+  }
   console.log('MODEL-ROUND: schedule_create committed; sidebar mark mounted')
   await page.waitForTimeout(1500)
   // The persisted session now renders the session-scoped header utilities.
@@ -206,7 +207,7 @@ test('real schedule_create round, distinct toolbar icons, and the avatar badge c
   await page.waitForTimeout(1500)
   await shot.set({ dir: FRAMES, name: '04-schedule-surface', viewports: ['desktop'], fullPage: false })
   // Badge corner geometry against the avatar rect (same offsets as the status badge).
-  geom = await badgeGeometry(page)
+  geom = await badgeGeometry(page, selectedKey)
   if (!geom.found) throw new Error('badge row vanished before the geometry assertion')
   const cornerRight = geom.wrapper.r - geom.avatar.r
   const cornerBottom = geom.wrapper.b - geom.avatar.b
