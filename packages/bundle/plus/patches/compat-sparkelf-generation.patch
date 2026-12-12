@@ -1,0 +1,44 @@
+--- a/packages/boot/app-boot/src/plugin-compatibility.ts
++++ b/packages/boot/app-boot/src/plugin-compatibility.ts
+@@ -49,7 +49,12 @@
+ }
+ 
+ function satisfies(runtimeVersion: string, range: string): boolean {
+-  return range.trim() !== '' && semver.satisfies(runtimeVersion, range, { includePrerelease: true })
++  // A `-sparkelf.N` suffix marks a Plus republish generation of the same official base: the
++  // republished build is API-identical to that base, so compatibility compares against the base
++  // version. Reporting and exemption keys keep the full spelling. A genuinely different base
++  // (such as 0.3.0-rc.1) carries no generation suffix and still fails a 0.3.0-alpha.1 requirement.
++  const baseVersion = (value: string) => value.replace(/-sparkelf\.\d+$/u, '')
++  return range.trim() !== '' && semver.satisfies(baseVersion(runtimeVersion), baseVersion(range), { includePrerelease: true })
+ }
+ 
+ function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: string): Record<string, string> {
+--- a/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
++++ b/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
+@@ -223,3 +223,25 @@
+     )
+   })
+ })
++
++describe('Plus republish generation compatibility', () => {
++  const peerPin = { '@deepseek-ai/dsh-tools': '0.3.0-alpha.1' }
++  it('a -sparkelf.N republish generation satisfies a plugin pinned to its official base', () => {
++    // The republished build is API-identical to 0.3.0-alpha.1; the generation suffix is not an
++    // API change, so a plugin pinned to the base stays compatible.
++    expect(evaluatePluginCompatibility({ ...identity, peerDependencies: peerPin }, {}, '0.3.0-alpha.1-sparkelf.1')).toBeUndefined()
++    expect(evaluatePluginCompatibility({ ...identity, peerDependencies: peerPin }, {}, '0.3.0-alpha.1-sparkelf.2')).toBeUndefined()
++  })
++  it('a genuinely different base still fails the base pin', () => {
++    // 0.3.0-rc.1 is a different official base, not a republish generation of alpha.1.
++    const issue = evaluatePluginCompatibility({ ...identity, peerDependencies: peerPin }, {}, '0.3.0-rc.1')
++    expect(issue?.requirements).toEqual(peerPin)
++  })
++  it('workspace peers refer to the generation runtime and stay compatible', () => {
++    expect(evaluatePluginCompatibility({ ...identity, peerDependencies: { '@deepseek-ai/dsh-tools': 'workspace:*' } }, {}, '0.3.0-alpha.1-sparkelf.1')).toBeUndefined()
++  })
++  it('reporting keeps the full generation spelling', () => {
++    const issue = evaluatePluginCompatibility({ ...identity, peerDependencies: { '@deepseek-ai/dsh-tools': '0.3.0-rc.1' } }, {}, '0.3.0-alpha.1-sparkelf.1')
++    expect(issue?.runtimeVersion).toBe('0.3.0-alpha.1-sparkelf.1')
++  })
++})
