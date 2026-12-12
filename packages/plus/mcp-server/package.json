@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-mcp-server",
   "description": "Agent-scoped MCP server: one Streamable HTTP connection owns one fresh Agent whose B' disclosure projection is the tool list",
-  "version": "0.2.9-alpha.262",
+  "version": "0.2.9-alpha.263",
   "publishConfig": {
     "access": "public"
   },

@@ -97,9 +97,13 @@ function sourceTarget(value: unknown, sourceBaseRevision: string, label: string)
     return path
   })
   if (!Array.isArray(target.packages) || target.packages.length === 0) {
-    throw new Error(label + '.packages must be a non-empty array')
+    // A source-carried entry (republish:false) redirects nothing; group prose and
+    // build-config patches name no workspace package, so packages may be empty.
+    if (target.republish !== false) {
+      throw new Error(label + '.packages must be a non-empty array')
+    }
   }
-  const packages = target.packages.map((entry, index) => {
+  const packages = (Array.isArray(target.packages) ? target.packages : []).map((entry, index) => {
     const name = string(entry, label + '.packages[' + String(index) + ']')
     if (!name.startsWith('@deepseek-ai/')) throw new Error(label + '.packages entries must be official package names')
     return name

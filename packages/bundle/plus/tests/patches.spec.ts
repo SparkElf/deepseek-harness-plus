@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyProfileNpmPatches } from '../src/profile.ts'
+import { readPatchSet } from '../src/patch-set.ts'
 
 const roots: string[] = []
 
@@ -114,5 +115,57 @@ describe('applyProfileNpmPatches', () => {
     writeFileSync(manifestPath, JSON.stringify(manifest))
     expect(applyProfileNpmPatches(distribution, profile)).toHaveLength(0)
     expect(readFileSync(patched, 'utf8')).toContain('original')
+  })
+})
+
+describe('readPatchSet source target packages', () => {
+  /** A distribution carrying one dsh-source entry with the given target. */
+  function distributionWithSourceEntry(target: Record<string, unknown>): { distribution: string; manifest: Record<string, unknown> } {
+    const root = scratch()
+    const distribution = join(root, 'distribution')
+    mkdirSync(join(distribution, 'patches'), { recursive: true })
+    writeFileSync(join(distribution, 'patches', 'prose.patch'), [
+      'diff --git a/packages/AGENTS.md b/packages/AGENTS.md',
+      '--- a/packages/AGENTS.md',
+      '+++ b/packages/AGENTS.md',
+      '@@ -1 +1 @@',
+      '-old',
+      '+new',
+      '',
+    ].join('\n'))
+    const manifest = {
+      name: '@sparkelf/dsh-plus',
+      version: '1.0.0',
+      dshPlus: {
+        sourceBase: { revision: 'a'.repeat(40) },
+        patchSet: {
+          formatVersion: 1,
+          entries: [{
+            id: 'prose',
+            dsh: '>=0.1.0',
+            file: './patches/prose.patch',
+            retireWhen: 'upstream ships this prose',
+            target,
+          }],
+        },
+      },
+    }
+    writeFileSync(join(distribution, 'package.json'), JSON.stringify(manifest))
+    return { distribution, manifest }
+  }
+
+  it('accepts a source-carried (republish:false) entry that names no workspace package', () => {
+    const { distribution, manifest } = distributionWithSourceEntry({
+      kind: 'dsh-source', paths: ['packages/'], republish: false, reason: 'group prose names no workspace package',
+    })
+    const patchSet = readPatchSet(distribution, manifest)
+    expect(patchSet.entries[0]!.target.kind).toBe('dsh-source')
+  })
+
+  it('rejects a republishing entry with empty packages', () => {
+    const { distribution, manifest } = distributionWithSourceEntry({
+      kind: 'dsh-source', paths: ['packages/demo/'], packages: [],
+    })
+    expect(() => readPatchSet(distribution, manifest)).toThrow(/packages must be a non-empty array/)
   })
 })
