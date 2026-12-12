@@ -5605,13 +5605,13 @@ importers:
   packages/bundle/plus:
     dependencies:
       '@sparkelf/dsh-plugin-backup':
-        specifier: workspace:>=0.2.9-alpha.263
+        specifier: workspace:>=0.2.9-alpha.264
         version: link:../../plus/backup
       '@sparkelf/dsh-plugin-mcp-credentials':
-        specifier: workspace:>=0.2.9-alpha.263
+        specifier: workspace:>=0.2.9-alpha.264
         version: link:../../plus/mcp-credentials
       '@sparkelf/dsh-web-search-mixed':
-        specifier: workspace:>=0.2.9-alpha.263
+        specifier: workspace:>=0.2.9-alpha.264
         version: link:../../plus/web-search-mixed
       semver:
         specifier: '>=7.7.3'
