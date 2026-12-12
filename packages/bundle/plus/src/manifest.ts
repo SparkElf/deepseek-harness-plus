@@ -14,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { valid, validRange } from 'semver'
+import { OFFICIAL_RUNTIME_CLOSURE } from './official-closure.generated.ts'
 
 /** npm scope every patched official package is republished under. */
 const OFFICIAL_PREFIX = '@deepseek-ai/'
@@ -430,6 +431,16 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
   for (const [name, spec] of Object.entries(facts.redirects)) {
     if (omittedNames.has(name) || excludedNames.has(name)) continue
     overrides[name] = spec
+  }
+  // Pin the whole official runtime closure to the runtime version. An official package's
+  // floating prerelease range (^0.3.0-alpha.1) admits a later sibling prerelease (0.3.0-rc.1),
+  // which a registry install resolves into nested positions and mixes the tree. The republish
+  // aliases above already pin the patched packages; every other closure package pins to the
+  // exact official runtime version so no nested official package drifts to a newer prerelease.
+  for (const name of OFFICIAL_RUNTIME_CLOSURE) {
+    if (omittedNames.has(name) || excludedNames.has(name)) continue
+    if (facts.redirects[name] !== undefined) continue
+    overrides[name] = facts.runtimeVersion
   }
   // The launcher is the runtime the republished builds were cut against. A dependency can lose
   // to hoisting when a sibling range admits a newer prerelease, and a mixed tree is what makes
