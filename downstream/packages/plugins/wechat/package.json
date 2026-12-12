@@ -33,9 +33,9 @@
   },
   "files": [
     "lib/index.js",
+    "lib/index.d.ts",
     "lib/client.js",
     "lib/client.js.map",
-    "lib/types/**/*.d.ts",
     "cordis.patch.yml",
     "icon.svg",
     "windows",
@@ -44,7 +44,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
+    "build": "rm -rf lib && tsdown",
     "bundle": "tsdown",
     "typecheck": "tsc-compat --noEmit -p tsconfig.json",
     "prepack": "pnpm run build",
