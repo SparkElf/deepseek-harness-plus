@@ -49,7 +49,12 @@ export function getDshRuntimeVersion(): string {
 }
 
 function satisfies(runtimeVersion: string, range: string): boolean {
-  return range.trim() !== '' && semver.satisfies(runtimeVersion, range, { includePrerelease: true })
+  // A `-sparkelf.N` suffix marks a Plus republish generation of the same official base: the
+  // republished build is API-identical to that base, so compatibility compares against the base
+  // version. Reporting and exemption keys keep the full spelling. A genuinely different base
+  // (such as 0.3.0-rc.1) carries no generation suffix and still fails a 0.3.0-alpha.1 requirement.
+  const baseVersion = (value: string) => value.replace(/-sparkelf\.\d+$/u, '')
+  return range.trim() !== '' && semver.satisfies(baseVersion(runtimeVersion), baseVersion(range), { includePrerelease: true })
 }
 
 function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: string): Record<string, string> {
