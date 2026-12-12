@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-12-ci-bump-only-skip-filters.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-12-ci-bump-only-skip-filters.md
+/agent-note-ci-bump-only-skip-filters:
+  en: b768fad40dc815ab
+  zh: cd593fc26a082fb3
+/agent-note-ci-bump-only-skip-filters/problem:
+  en: 494811c429a4f4c9
+  zh: ea89fffb2a82fca0
+/agent-note-ci-bump-only-skip-filters/decision:
+  en: 262b4c42d5574c2a
+  zh: 6ba8293f73f17b14
+/agent-note-ci-bump-only-skip-filters/alternatives-considered:
+  en: 19390574fc170e91
+  zh: 9e1c6ac3f95ae9c3
+/agent-note-ci-bump-only-skip-filters/consequences:
+  en: c0be116c8d5b357c
+  zh: 148e31aada5d30bb
