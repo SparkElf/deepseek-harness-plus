@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-proactive-toggle",
-  "version": "0.2.9-alpha.261",
+  "version": "0.2.9-alpha.262",
   "description": "General settings master switch for the proactive agent: the live proactive.enabled field, its General settings row, and the schedule linkage fallback when the proactive package is absent",
   "publishConfig": {
     "access": "public"
