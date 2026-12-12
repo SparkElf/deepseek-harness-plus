@@ -424,6 +424,8 @@ interface ToolBatchResult {
 }
 ```
 
+<a id="execution-extensible-waterfalls-plus-monotonic-policy"></a>
+
 ## 执行：可扩展的 waterfall（瀑布式事件）加单调策略
 
 `ctx.tools.execute()` 与 PTC 注册表的程序调用把解析后的 `ToolExecutionInput` 交给共享 `ToolExecutionPipeline`。流水线负责参数快照、执行身份、策略瀑布、工具分发和最终结果通知，每次返回一个 `ToolExecutionResult`。公开的 `ToolRegistry` 不负责执行批次：`ctx.tools.execute()` 通过选中的根注册表的条目运行模型直接调用的批次，PTC 注册表则通过自己的流水线运行其程序中的调用。

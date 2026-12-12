@@ -38,7 +38,7 @@ Start with the subsystem reference for the account contracts, then the credentia
 
 - [Account subsystem reference](../../docs/subsystems/account.md) — sign-in state, request credentials, the Platform session projection, and the generated Cordis surface.
 - [Credentials subsystem reference](../../docs/subsystems/credentials.md) — the credential records the grant is stored in.
-- [Capability seams](../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this family follows.
+- [Capability seams](../../docs/architecture.md#capability-seams) — the Service Definition / Service Provider / Consumer split this family follows.
 - [Generated configuration catalog](../../docs/config-catalog.md#deepseek-aidsh-deepseek-account) — every accepted field of the account service.
 
 <a id="dev-note"></a>

@@ -78,8 +78,6 @@ Subagent Activations own runtime tree membership.
 
 AgentLoop rolls back failed initialization and awaits serial `agent/created` before queued work; shutdown cancels and awaits active work despite queue-cleanup failures before releasing resources ([ordering](../packages/core/agent-loop/README.md#understand-the-implementation)).
 
-[Event producers and consumers](event-producer-consumer.md).
-
 <a id="turn-flow"></a>
 
 ## Turn flow
@@ -125,7 +123,7 @@ The loop sends immutable requests with live cancellation and reuses freeze evide
 
 Failed steps [record missing tool results](../packages/core/agent-loop/README.md#understand-the-implementation).
 
-Details: the [sequence diagram](agent-lifecycle.md), the [tool pipeline](tool-execution-pipeline.md) behind [`ctx.tools.execute()`](subsystems/tools.md), and [cancellation and error recovery](subsystems/core.md#the-agent-handle).
+Details: the [tool pipeline](subsystems/tools.md#execution-extensible-waterfalls-plus-monotonic-policy) behind `ctx.tools.execute()` and [cancellation and error recovery](subsystems/core.md#the-agent-handle).
 
 ## Session log
 
@@ -141,7 +139,7 @@ Session consumers know only the current logical format. Header-only `stat` and `
 
 ## Capability seams
 
-A **seam** is a swappable capability with three roles: a **Service Definition** declaring the interface, a **Service Provider** implementing it, and a **Consumer** using it, commonly a model-facing tool. A package may combine roles, but one role alone is not a seam; adding a capability means designing all three ([capability graph](capability-seams.md)).
+A **seam** is a swappable capability with three roles: a **Service Definition** declaring the interface, a **Service Provider** implementing it, and a **Consumer** using it, commonly a model-facing tool. A package may combine roles, but one role alone is not a seam; adding a capability means designing all three.
 
 Seams are why one provider swap changes the whole product. Filesystem and subprocess providers share one execution world, so pointing them at a remote sandbox moves Bash, PTY, and LSP with them, with no provider forks. [Subagent providers](subsystems/subagent.md) vary just as widely behind one interface, from a fresh child agent to a delegated turn in another product.
 

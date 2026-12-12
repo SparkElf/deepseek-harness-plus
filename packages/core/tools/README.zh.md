@@ -189,7 +189,7 @@ ctx.tools.register(defineTool({
 
 - [工具子系统](../../../docs/subsystems/tools.zh.md)——完整流水线类型、schema DSL 与生成的服务 API。
 - [生成工具目录](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-registry-ptc)——模型收到的已交付工具 schema。
-- [工具执行流水线](../../../docs/tool-execution-pipeline.zh.md)——可视化流水线。
+- [工具执行流水线](../../../docs/subsystems/tools.zh.md#execution-extensible-waterfalls-plus-monotonic-policy)——`ctx.tools.execute()` 背后的 waterfall 与策略。
 - [添加工具实操手册](../../../docs/cookbook/adding-a-tool.zh.md)——分步骤的工具编写指南。
 - [工具测试工具包](../../test-support/tool-testkit/README.zh.md)——测试和基准测试使用的工具定义与执行 fixture。
 - [协作式取消 Agent Note](../../../.agents/notes/implemented/architecture/2026-07-19-cooperative-tool-cancellation.zh.md)——完整取消约定。

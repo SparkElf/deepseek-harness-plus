@@ -155,7 +155,7 @@ apiKeyEnv: DEEPSEEK_API_KEY
 
 - [凭据子系统参考](../../../docs/subsystems/credentials.zh.md)——`CredentialRef`/`CredentialKey`、按操作解析、对 UI 安全的信息、提供方层与生成的 Cordis 接口面。
 - [本地凭据存储](../credentials-local/README.zh.md)——默认本机存储：密钥与记录存放在哪里、环境层如何排序。
-- [能力 seam](../../../docs/capability-seams.zh.md)——本包遵循的 Service Definition / Service Provider / Consumer 拆分。
+- [能力 seam](../../../docs/architecture.zh.md#capability-seams)——本包遵循的 Service Definition / Service Provider / Consumer 拆分。
 
 -----
 

@@ -155,7 +155,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 - [Credentials subsystem reference](../../../docs/subsystems/credentials.md) — `CredentialRef`/`CredentialKey`, per-operation resolution, UI-safe info, provider layers, and the generated Cordis surface.
 - [Local credentials store](../credentials-local/README.md) — the default on-machine store: where keys and records live and how the environment layers rank.
-- [Capability seams](../../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this package follows.
+- [Capability seams](../../../docs/architecture.md#capability-seams) — the Service Definition / Service Provider / Consumer split this package follows.
 
 -----
 

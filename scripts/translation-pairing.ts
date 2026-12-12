@@ -382,8 +382,6 @@ export function languageSwitcherTargets(counterpart: string): string[] {
 /** Generated English sources cannot carry a switcher without making their generator stale. */
 export function requiresSourceLanguageSwitcher(source: string): boolean {
   return ![
-    'docs/agent-lifecycle.md',
-    'docs/capability-seams.md',
     'docs/cli-help.md',
     'docs/config-catalog.md',
     'docs/cordis-api/context.md',
@@ -393,12 +391,9 @@ export function requiresSourceLanguageSwitcher(source: string): boolean {
     'docs/cordis-api/inherited.md',
     'docs/cordis-api/registry.md',
     'docs/cordis-api/service.md',
-    'docs/event-producer-consumer.md',
-    'docs/graph-atlas.md',
     'docs/module-graph.md',
     'docs/persistence-catalog.md',
     'docs/tool-catalog.md',
-    'docs/tool-execution-pipeline.md',
   ].includes(source)
 }
 

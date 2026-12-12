@@ -97,7 +97,7 @@ For the full service contract and payload types, read the subsystem reference; f
 
 - [Attachment subsystem reference](../../../docs/subsystems/attachment.md) — service contract, payload types, and the `ctx.attachments` Cordis surface.
 - [Local filesystem backend](../attachment-local/README.md) — where your attached images are stored on this machine.
-- [Capability seams](../../../docs/capability-seams.md) — how this capability family is split into roles.
+- [Capability seams](../../../docs/architecture.md#capability-seams) — how this capability family is split into roles.
 
 -----
 

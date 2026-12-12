@@ -38,7 +38,7 @@ kind: "package-group"
 
 - [账号子系统参考](../../docs/subsystems/account.zh.md)——登录状态、请求凭据、Platform 会话投影与生成的 Cordis 接口面。
 - [凭据子系统参考](../../docs/subsystems/credentials.zh.md)——保存授权的凭据记录。
-- [能力 seam](../../docs/capability-seams.zh.md)——本家族遵循的 Service Definition / Service Provider / Consumer 拆分。
+- [能力 seam](../../docs/architecture.zh.md#capability-seams)——本家族遵循的 Service Definition / Service Provider / Consumer 拆分。
 - [生成配置目录](../../docs/config-catalog.zh.md#deepseek-aidsh-deepseek-account)——账号服务的每个受支持字段。
 
 <a id="dev-note"></a>

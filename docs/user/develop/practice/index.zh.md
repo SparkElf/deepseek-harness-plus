@@ -53,7 +53,7 @@
 - Consumer 依赖 Service Definition。
 - Service Provider 和 Consumer **互不依赖**。
 
-当前内置系列及其包链接由[能力 seam 参考](../../../capability-seams.zh.md)负责。
+[能力 seam 概述](../../../architecture.zh.md#capability-seams)定义三种角色；各内置系列的当前实现由其包 README 负责。
 
 ## 教程：开发三种角色的能力
 

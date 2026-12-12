@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-12-ci-orphan-modes-and-doc-graphs-retirement.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-12-ci-orphan-modes-and-doc-graphs-retirement.md
+/agent-note-retire-the-orphan-ci-gate-modes-and-the-doc-graphs-family:
+  en: e0e6bb7619c6d625
+  zh: 3c9531097634c76d
+/agent-note-retire-the-orphan-ci-gate-modes-and-the-doc-graphs-family/problem:
+  en: a8bd8d18312153db
+  zh: b116f6b35a524564
+/agent-note-retire-the-orphan-ci-gate-modes-and-the-doc-graphs-family/decision:
+  en: b7c308ef02b72dc8
+  zh: 374da5464fdc73b8
+/agent-note-retire-the-orphan-ci-gate-modes-and-the-doc-graphs-family/alternatives-considered:
+  en: d553cc361f0bbd28
+  zh: 84dbbbc55fed600d
+/agent-note-retire-the-orphan-ci-gate-modes-and-the-doc-graphs-family/consequences:
+  en: 8b8e3e2c82d784a3
+  zh: ae1729f7d12f5373

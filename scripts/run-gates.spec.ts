@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from 'vitest'
 import {
   cliGateOptions,
-  ciWorkerEnvironment,
   collectDescendants,
   defaultConcurrency,
   formatGateResultReason,
@@ -16,21 +15,12 @@ import {
   taskkillArgs,
   type Gate,
   type GateResult,
-  type Mode,
 } from './run-gates.ts'
 
-// Graph fixtures select their own browser pool instead of inheriting the CI
-// host's pool, and coverage gates take their shape from the values each case
-// sets, not from the lane that runs this file (a partitioned lane exports
-// DSH_COVERAGE_PARTITIONS to every child).
+// The cli-help leaf reads its child allowance from the environment; graph
+// fixtures must not inherit the value of the lane that runs this file.
 beforeEach(() => {
-  vi.stubEnv('DSH_WEB_SNAPSHOT_WORKERS', undefined)
-  vi.stubEnv('DSH_COVERAGE_SHARD', undefined)
-  vi.stubEnv('DSH_BENCH_PHASE', undefined)
-  vi.stubEnv('DSH_COVERAGE_MAX_WORKERS', undefined)
-  vi.stubEnv('DSH_COVERAGE_PARTITIONS', undefined)
   vi.stubEnv('DSH_CLI_HELP_CONCURRENCY', undefined)
-  vi.stubEnv('DSH_CI_PLAYWRIGHT_INSTALL', undefined)
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -158,113 +148,34 @@ function withEnv<T>(name: string, value: string | undefined, action: () => T): T
 }
 
 // Mutates worker-global state: only use for synchronous, non-concurrent graph inspection.
-function withPlatform<T>(platform: NodeJS.Platform, action: () => T): T {
-  const original = Object.getOwnPropertyDescriptor(process, 'platform')!
-  Object.defineProperty(process, 'platform', { ...original, value: platform })
-  try { return action() } finally { Object.defineProperty(process, 'platform', original) }
-}
-
-// Mutates worker-global state: only use for synchronous, non-concurrent graph inspection.
 function withNodeVersion<T>(version: string, action: () => T): T {
   const original = Object.getOwnPropertyDescriptor(process.versions, 'node')!
   Object.defineProperty(process.versions, 'node', { ...original, value: version })
   try { return action() } finally { Object.defineProperty(process.versions, 'node', original) }
 }
 
-describe('CI worker allocation', () => {
-  it.each([1, 2, 4, 8, 16, 64])('shares a %i CPU coverage budget without multiplying pools', (cpus) => {
-    const env = ciWorkerEnvironment('ci-coverage', { CI: 'true' }, cpus)
-    const exempt = Math.max(1, Math.floor(cpus / 3))
-    const instrumented = Number(env.DSH_COVERAGE_PARTITIONS ?? 1)
-    expect(Number(env.DSH_COVERAGE_MAX_WORKERS)).toBe(cpus)
-    expect(instrumented + exempt).toBe(Math.max(2, cpus))
-    expect(defaultConcurrency('ci-coverage', 3, cpus, { CI: 'true' }).workers).toBe(Math.min(3, cpus))
-    if (cpus <= 2) expect(env.DSH_COVERAGE_PARTITIONS).toBeUndefined()
-  })
-
-  it('bounds overlapping readers and lets the isolated browser pool use the runner', () => {
-    const env = ciWorkerEnvironment('ci-consumers', { CI: 'true' }, 16)
-    expect(env).toMatchObject({
-      DSH_OXLINT_THREADS: '8',
-      DSH_PUBLINT_CONCURRENCY: '8',
-      DSH_SNAPSHOT_MAX_WORKERS: '1',
-      DSH_SNAPSHOT_MAX_CONCURRENCY: '8',
-      DSH_WEB_SNAPSHOT_WORKERS: '16',
-    })
-  })
-
+describe('default concurrency', () => {
   it('caps local defaults below the CPU count Node reports', () => {
-    const localEnv = ciWorkerEnvironment('ci-coverage', {}, 256)
-    expect(localEnv).toMatchObject({
-      DSH_OXLINT_THREADS: '2',
-      DSH_COVERAGE_MAX_WORKERS: '2',
-      DSH_WEB_SNAPSHOT_WORKERS: '4',
-    })
-    expect(localEnv).not.toHaveProperty('DSH_COVERAGE_PARTITIONS')
-    expect(defaultConcurrency('ci-static', 60, 256, {})).toEqual({
+    expect(defaultConcurrency('node-compat', 60, 256, {})).toEqual({
       workers: 4,
       source: '4 local default worker(s) of 256 CPU(s)',
     })
-    expect(defaultConcurrency('ci-static', 60, 2, {}).workers).toBe(2)
-    expect(defaultConcurrency('ci-static', 60, 8, {}).workers).toBe(4)
+    expect(defaultConcurrency('node-compat', 60, 2, {}).workers).toBe(2)
+    expect(defaultConcurrency('node-compat', 60, 8, {}).workers).toBe(4)
   })
 
-  it('preserves serial reference overrides on large hosts', () => {
-    const inherited = {
-      DSH_GATE_CONCURRENCY: '1',
-      DSH_COVERAGE_MAX_WORKERS: '1',
-      DSH_OXLINT_THREADS: '1',
-      DSH_PUBLINT_CONCURRENCY: '1',
-      DSH_SNAPSHOT_MAX_CONCURRENCY: '1',
-      DSH_WEB_SNAPSHOT_WORKERS: '1',
-    }
-    const additions = ciWorkerEnvironment('ci-primary', inherited, 64)
-    expect(additions).toEqual({ DSH_SNAPSHOT_MAX_WORKERS: '1' })
-    expect(inherited.DSH_COVERAGE_MAX_WORKERS).toBe('1')
-  })
-
-  it('honors an explicit coverage budget and partition override', () => {
-    expect(ciWorkerEnvironment('ci-coverage', { DSH_COVERAGE_MAX_WORKERS: '6' }, 16))
-      .toHaveProperty('DSH_COVERAGE_PARTITIONS', '4')
-    expect(ciWorkerEnvironment('ci-coverage', { DSH_COVERAGE_PARTITIONS: '3' }, 16))
-      .not.toHaveProperty('DSH_COVERAGE_PARTITIONS')
-  })
-
-  it('leaves the plain unit inventory with the environment pnpm run test finds', () => {
-    // A 3-CPU host would otherwise receive DSH_COVERAGE_PARTITIONS=2, which
-    // the inventory's own coverage-gate tests read as a partitioned lane.
-    expect(ciWorkerEnvironment('ci-unit', {}, 3)).toEqual({})
-    expect(ciWorkerEnvironment('ci-unit', {}, 16)).toEqual({})
-  })
-
-  it.each(['0', '-1', 'NaN', '2.5'])('rejects invalid worker budget %s', (raw) => {
-    expect(() => ciWorkerEnvironment('ci-coverage', { DSH_COVERAGE_MAX_WORKERS: raw }, 16))
-      .toThrow('DSH_COVERAGE_MAX_WORKERS must be a positive integer')
-  })
-
-  it('keeps local documentation defaults unchanged', () => {
-    expect(ciWorkerEnvironment('doc-sync', {}, 64)).toEqual({})
+  it('shares the CI budget with the gate count', () => {
+    expect(defaultConcurrency('ci-contracts', 17, 4, { CI: 'true' })).toEqual({
+      workers: 4,
+      source: '4 available CPU(s)',
+    })
+    expect(defaultConcurrency('ci-contracts', 3, 16, { CI: 'true' }).workers).toBe(3)
   })
 })
 
 describe('gate graph validation', () => {
   it.each([
-    'ci-primary',
-    'ci-linux-primary',
-    'ci-static',
-    'ci-lint-contracts-ready',
-    'ci-coverage',
-    'ci-unit',
-    'ci-bench',
-    'ci-snapshot',
-    'ci-artifacts',
-    'ci-consumers',
-    'ci-build',
-    'ci-consumers-prebuilt',
-    'ci-web-snapshot-prebuilt',
-    'ci-windows-blocking',
-    'ci-windows-complete',
-    'ci-windows-observational-ready',
+    'ci-contracts',
     'node-compat',
     'check-all',
     'hygiene',
@@ -277,52 +188,11 @@ describe('gate graph validation', () => {
     await expect(runGates(subject, subject.length, execute)).resolves.toHaveLength(subject.length)
   })
 
-  it('uses the internal CI benchmark runner without changing the public benchmark scripts', () => {
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-bench'))
-    const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-      scripts: Record<string, string>
-    }
-
-    expect(scripts['check:ci:bench']).toBe('tsx scripts/run-gates.ts ci-bench')
-    expect(subject).toHaveLength(1)
-    expect(subject[0]).toMatchObject({
-      id: 'bench',
-      displayCommand: 'pnpm exec tsx scripts/run-ci-bench.ts',
-      args: ['/private/pnpm.cjs', 'exec', 'tsx', 'scripts/run-ci-bench.ts'],
-    })
-    expect(scripts['test:bench']).toBe('npm run build:bench && npm run build:web && npm run test:bench:built')
-    expect(scripts['build:bench']).toBe(
-      'npm run build:native-system && npm run build:lib && tsdown --config-loader native --config benchmarks/tsdown.config.ts',
-    )
-    expect(scripts['build:native-system']).toBe('tsx native/system/scripts/build.ts --host-addon-only')
-    expect(scripts['test:bench:built']).toBe('tsx scripts/run-bench-suite.ts')
-  })
-
-  it.each(['first', 'last'] as const)('runs the %s benchmark phase on restored shared-build output', (phase) => {
-    const subject = withEnv('DSH_BENCH_PHASE', phase, () => withPnpmEntrypoint(() => gatesForMode('ci-bench-prebuilt')))
-    const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-      scripts: Record<string, string>
-    }
-
-    expect(scripts['check:ci:bench-prebuilt']).toBe('tsx scripts/run-gates.ts ci-bench-prebuilt')
-    expect(subject).toHaveLength(1)
-    expect(subject[0]).toMatchObject({
-      id: 'bench',
-      label: `performance benchmarks (${phase} phase)`,
-      args: ['/private/pnpm.cjs', 'exec', 'tsx', 'scripts/run-ci-bench.ts', `--phase=${phase}`],
-    })
-  })
-
-  it.each([undefined, '', 'all', 'second'])('refuses benchmark phase %j', (raw) => {
-    expect(() => withEnv('DSH_BENCH_PHASE', raw, () => withPnpmEntrypoint(() => gatesForMode('ci-bench-prebuilt'))))
-      .toThrow('benchmark phase must be "first" or "last"')
-  })
-
   it('checks all maintained repository references locally and in CI', () => {
     const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
       scripts: Record<string, string>
     }
-    for (const mode of ['doc-sync', 'doc-quick', 'ci-static'] as const) {
+    for (const mode of ['doc-sync', 'doc-quick', 'ci-contracts'] as const) {
       const gates = withPnpmEntrypoint(() => gatesForMode(mode))
       expect(gates).toContainEqual(expect.objectContaining({
         id: 'repository-references',
@@ -340,7 +210,7 @@ describe('gate graph validation', () => {
 
   it.each([undefined, ''])('allocates one CLI help child inside each aggregate when its allowance is %j', (raw) => {
     vi.stubEnv('DSH_CLI_HELP_CONCURRENCY', raw)
-    for (const mode of ['doc-sync', 'ci-static', 'ci-windows-observational-ready'] as const) {
+    for (const mode of ['doc-sync', 'check-all'] as const) {
       const gates = withPnpmEntrypoint(() => gatesForMode(mode))
       expect(gates.find(gate => gate.id === 'cli-help')).toMatchObject({ env: { DSH_CLI_HELP_CONCURRENCY: '1' } })
       expect(gates.filter(gate => gate.id !== 'cli-help').every(gate => gate.env?.DSH_CLI_HELP_CONCURRENCY === undefined)).toBe(true)
@@ -349,12 +219,12 @@ describe('gate graph validation', () => {
 
   it.each(['3', 'invalid'])('passes an explicit CLI help allowance %j to its owner', (raw) => {
     vi.stubEnv('DSH_CLI_HELP_CONCURRENCY', raw)
-    const gates = withPnpmEntrypoint(() => gatesForMode('ci-windows-observational-ready'))
+    const gates = withPnpmEntrypoint(() => gatesForMode('doc-sync'))
     expect(gates.find(gate => gate.id === 'cli-help')).toMatchObject({ env: { DSH_CLI_HELP_CONCURRENCY: raw } })
   })
 
   it('checks retrospective releases alongside the current persistence history', () => {
-    for (const mode of ['doc-sync', 'ci-static'] as const) {
+    for (const mode of ['doc-sync'] as const) {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
       expect(ids).toEqual(expect.arrayContaining(['persistence-changes', 'persistence-releases']))
     }
@@ -364,7 +234,7 @@ describe('gate graph validation', () => {
     const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
       scripts: Record<string, string>
     }
-    for (const mode of ['doc-sync', 'doc-quick', 'ci-static'] as const) {
+    for (const mode of ['doc-sync', 'doc-quick', 'ci-contracts'] as const) {
       expect(withPnpmEntrypoint(() => gatesForMode(mode))).toContainEqual(expect.objectContaining({
         id: 'persistence-formats',
         displayCommand: 'pnpm run verify-persistence-formats',
@@ -407,7 +277,7 @@ describe('gate graph validation', () => {
   })
 
   it('includes JSON resource checks in local and CI aggregates', () => {
-    for (const mode of ['i18n', 'check-all', 'ci-static', 'hygiene'] as const) {
+    for (const mode of ['i18n', 'check-all', 'hygiene'] as const) {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(gate => gate.id))
       expect(ids).toEqual(expect.arrayContaining(['installer-locales', 'locale-metadata']))
       if (mode !== 'i18n') expect(ids).not.toContain('locale-dictionaries')
@@ -440,15 +310,15 @@ describe('gate graph validation', () => {
 
   it('launches a native pnpm entrypoint directly', () => {
     const entrypoint = String.raw`C:\Program Files\pnpm\pnpm.exe`
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-windows-blocking')[0], entrypoint)
+    const subject = withPnpmEntrypoint(() => gatesForMode('check-all')[0], entrypoint)
 
     expect(subject).toMatchObject({
       command: entrypoint,
-      args: ['run', 'build'],
+      args: ['run', 'verify-runtime-closure'],
     })
   })
 
-  it.each(['ci-primary', 'ci-static', 'check-all'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'keeps the DSH package license policy in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -457,7 +327,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene', 'ci-contracts'] as const)(
     'rejects new Cordis root reads in %s',
     (mode) => {
       const gate = withPnpmEntrypoint(() => gatesForMode(mode).find(subject => subject.id === 'cordis-root'))
@@ -467,7 +337,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'rejects theme presenter attributes in feature plugins in %s',
     (mode) => {
       const gate = withPnpmEntrypoint(() => gatesForMode(mode).find(subject => subject.id === 'theme-attributes'))
@@ -477,7 +347,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'keeps package dependency enforcement in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -486,7 +356,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'executes default-product experimental isolation in %s',
     (mode) => {
       const gate = withPnpmEntrypoint(() => gatesForMode(mode)
@@ -497,7 +367,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all'] as const)(
+  it.each(['check-all', 'hygiene', 'ci-contracts'] as const)(
     'keeps the client dependency policy in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -506,7 +376,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all'] as const)(
+  it.each(['check-all'] as const)(
     'keeps weighted approval policy tests in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -515,7 +385,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'keeps hard-coded Client UI copy enforcement in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -524,7 +394,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'keeps browser app-route resolution enforcement in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -533,7 +403,7 @@ describe('gate graph validation', () => {
     },
   )
 
-  it.each(['ci-primary', 'ci-static', 'check-all', 'hygiene'] as const)(
+  it.each(['check-all', 'hygiene'] as const)(
     'keeps application entrypoint enforcement in %s',
     (mode) => {
       const ids = withPnpmEntrypoint(() => gatesForMode(mode).map(subject => subject.id))
@@ -541,281 +411,6 @@ describe('gate graph validation', () => {
       expect(ids).toContain('application-entrypoints')
     },
   )
-
-  it('keeps native Windows coverage blocking and behind the complete build', () => {
-    const complete = withPnpmEntrypoint(() => gatesForMode('ci-windows-complete'))
-    const observational = withPnpmEntrypoint(() => gatesForMode('ci-windows-observational-ready'))
-      .filter(gate => gate.id !== 'docs-site-build' && gate.id !== 'electron-install')
-    const byId = new Map(complete.map(subject => [subject.id, subject]))
-
-    expect(byId.get('coverage')?.allowFailure).not.toBe(true)
-    expect(byId.get('coverage')?.needs).toContain('build')
-    expect(byId.get('coverage-exempt-heavy')?.allowFailure).not.toBe(true)
-    expect(byId.get('coverage')?.needs).toContain('build')
-    expect(byId.get('coverage-exempt-heavy')?.needs).toContain('build')
-    expect(byId.get('coverage-exempt-heavy')?.args).toContain(
-      'packages/experimental/webworker-packer/tests/image-loadable.spec.ts',
-    )
-    expect(observational).not.toHaveLength(0)
-    for (const gate of observational) {
-      const completeGate = byId.get(gate.id)
-      expect(completeGate?.allowFailure).toBe(true)
-      expect(completeGate?.after).toEqual(expect.arrayContaining([
-        'coverage',
-        'coverage-exempt-heavy',
-      ]))
-      expect((completeGate?.needs ?? []).filter(id => id !== 'build')).toEqual(gate.needs ?? [])
-    }
-  })
-
-  it('runs the Windows built-bin smoke after other observational gates settle', () => {
-    const observational = withPnpmEntrypoint(() => gatesForMode('ci-windows-observational-ready'))
-    const builtBin = observational.find(gate => gate.id === 'built-bin-smoke')
-
-    expect(builtBin?.after).toEqual(
-      observational.filter(gate => gate.id !== 'built-bin-smoke').map(gate => gate.id),
-    )
-
-    const completeBuiltBin = withPnpmEntrypoint(() => gatesForMode('ci-windows-complete'))
-      .find(gate => gate.id === 'built-bin-smoke')
-    expect(completeBuiltBin?.after).toContain('windows-site')
-    expect(completeBuiltBin?.after).not.toContain('docs-site-build')
-  })
-
-  it('reuses the Windows build without dropping diagnostics or rebuilding the workspace', () => {
-    const ready = withPnpmEntrypoint(() => gatesForMode('ci-windows-observational-ready'))
-    const complete = withPnpmEntrypoint(() => gatesForMode('ci-windows-complete'))
-    const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-      scripts: Record<string, string>
-    }
-
-    expect(scripts['check:ci:windows-observational-ready']).toBe('tsx scripts/run-gates.ts ci-windows-observational-ready')
-    expect(scripts).not.toHaveProperty('check:ci:windows-observational')
-    const completeOnly = new Set(['build', 'windows-site', 'native-system', 'coverage', 'coverage-exempt-heavy'])
-    const shared = complete.filter(gate => !completeOnly.has(gate.id))
-    expect(ready.map(gate => gate.id).sort()).toEqual([...shared.map(gate => gate.id), 'docs-site-build'].sort())
-    expect(ready.some(gate => gate.id === 'build')).toBe(false)
-    expect(ready.find(gate => gate.id === 'docs-site-build')?.displayCommand).toBe('pnpm run docs:build:mpa')
-    for (const diagnostic of shared) {
-      expect(ready.find(gate => gate.id === diagnostic.id)).toMatchObject({
-        command: diagnostic.command,
-        args: diagnostic.args,
-      })
-      expect(ready.find(gate => gate.id === diagnostic.id)?.env).toEqual(diagnostic.env)
-    }
-    expect(complete.find(gate => gate.id === 'build')).toBeDefined()
-    expect(complete.find(gate => gate.id === 'coverage')).toBeDefined()
-  })
-
-  it('runs built Windows smoke after failed diagnostics settle on an existing build', async () => {
-    const ready = withPnpmEntrypoint(() => gatesForMode('ci-windows-observational-ready'))
-    const settled = new Set<string>()
-    const results = await runGates(ready, 8, async (subject) => {
-      if (subject.id === 'built-bin-smoke') {
-        expect(settled.size).toBe(ready.length - 1)
-        expect(settled.has('markdown-links')).toBe(true)
-      }
-      settled.add(subject.id)
-      return resultFor(subject, subject.id === 'markdown-links' ? 'failed' : 'passed')
-    })
-
-    expect(results.filter(result => result.status === 'failed').map(result => result.gate.id)).toEqual(['markdown-links'])
-    expect(results.find(result => result.gate.id === 'built-bin-smoke')?.status).toBe('passed')
-    expect(results.some(result => result.status === 'skipped')).toBe(false)
-  })
-
-  it.each([undefined, '3'])('provisions Electron before Windows coverage with partition count %s', async (partitions) => {
-    const gates = withEnv('DSH_COVERAGE_PARTITIONS', partitions, () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-windows-complete')))
-    const installers = gates.filter(gate => gate.id === 'electron-install')
-    expect(installers).toHaveLength(1)
-    expect(installers[0]?.allowFailure).not.toBe(true)
-    expect(installers[0]?.needs ?? []).not.toContain('build')
-    expect(gates.find(gate => gate.id === 'coverage')?.needs).toContain('electron-install')
-    let installed = false
-    await runGates(gates, 8, async (subject) => {
-      if (subject.id === 'electron-install') installed = true
-      if (subject.id === 'coverage') expect(installed).toBe(true)
-      return resultFor(subject, 'passed')
-    })
-  })
-
-  it.each(['ci-windows-complete', 'ci-windows-observational-ready'] as const)(
-    'provisions the locked Electron binary before built smoke in %s', (mode) => {
-      const gates = withPnpmEntrypoint(() => gatesForMode(mode))
-      const install = gates.find(gate => gate.id === 'electron-install')
-      expect(install).toMatchObject({
-        command: process.execPath,
-        args: ['/private/pnpm.cjs', '--filter', '@deepseek-ai/dsh-desktop', 'exec', 'install-electron'],
-        env: { ELECTRON_GET_USE_PROXY: '1' },
-        retries: 2,
-        retryDelayMs: 15000,
-      })
-      expect(gates.find(gate => gate.id === 'built-bin-smoke')?.needs).toContain('electron-install')
-      expect(gates.filter(gate => gate.id !== 'electron-install').every(gate => gate.env?.ELECTRON_GET_USE_PROXY === undefined)).toBe(true)
-    },
-  )
-
-  it.each(['ci-windows-complete', 'ci-windows-observational-ready'] as const)(
-    'keeps failed Electron provisioning visible without stopping unrelated diagnostics in %s', async (mode) => {
-      const gates = withPnpmEntrypoint(() => gatesForMode(mode))
-      const attempted: string[] = []
-      const results = await runGates(gates, 8, async (subject) => {
-        attempted.push(subject.id)
-        return resultFor(subject, subject.id === 'electron-install' ? 'failed' : 'passed')
-      })
-      expect(results.filter(result => result.status === 'failed').map(result => result.gate.id)).toEqual(['electron-install'])
-      expect(attempted).not.toContain('built-bin-smoke')
-      expect(results.find(result => result.gate.id === 'built-bin-smoke')?.status).toBe('skipped')
-      expect(results.find(result => result.gate.id === 'markdown-links')?.status).toBe('passed')
-      if (mode === 'ci-windows-complete') {
-        expect(results.filter(result => result.status === 'failed' && !result.gate.allowFailure).map(result => result.gate.id))
-          .toEqual(['electron-install'])
-        expect(attempted).not.toContain('coverage')
-        expect(results.find(result => result.gate.id === 'coverage')?.status).toBe('skipped')
-        expect(results.find(result => result.gate.id === 'coverage-exempt-heavy')?.status).toBe('passed')
-      }
-    },
-  )
-
-  it.each(['ci-coverage', 'ci-artifacts', 'ci-windows-blocking'] as const)(
-    'only provisions Electron for native Windows coverage in %s', (mode) => {
-      const original = Object.getOwnPropertyDescriptor(process, 'platform')
-      for (const platform of ['linux', 'darwin', 'win32'] as const) {
-        const gates = withPlatform(platform, () => withPnpmEntrypoint(() => gatesForMode(mode)))
-        const needed = platform === 'win32' && mode === 'ci-coverage'
-        expect(gates.filter(gate => gate.id === 'electron-install')).toHaveLength(needed ? 1 : 0)
-        if (needed) {
-          expect(gates.find(gate => gate.id === 'coverage')?.needs).toContain('electron-install')
-          expect(gates.find(gate => gate.id === 'electron-install')?.env).toEqual({ ELECTRON_GET_USE_PROXY: '1' })
-          expect(gates.filter(gate => gate.id !== 'electron-install').every(gate => gate.env?.ELECTRON_GET_USE_PROXY === undefined)).toBe(true)
-        }
-      }
-      expect(Object.getOwnPropertyDescriptor(process, 'platform')).toEqual(original)
-    },
-  )
-
-  it('restores the platform descriptor when coverage configuration is rejected', () => {
-    const original = Object.getOwnPropertyDescriptor(process, 'platform')
-    expect(() => withEnv('DSH_COVERAGE_PARTITIONS', '1', () =>
-      withPlatform('win32', () => withPnpmEntrypoint(() => gatesForMode('ci-coverage')))))
-      .toThrow('DSH_COVERAGE_PARTITIONS must be an integer greater than 1')
-    expect(Object.getOwnPropertyDescriptor(process, 'platform')).toEqual(original)
-  })
-
-  it('leaves the lane test budget to the inherited environment on both coverage gates', () => {
-    // vitest.config.ts reads DSH_COVERAGE_TEST_TIMEOUT_MS per inline project
-    // (coverageTestTimeoutOptions); a gate argument would add a second owner.
-    for (const budget of ['15000', undefined]) {
-      const gates = withEnv('DSH_COVERAGE_TEST_TIMEOUT_MS', budget, () =>
-        withPnpmEntrypoint(() => gatesForMode('ci-windows-complete')))
-      for (const id of ['coverage', 'coverage-exempt-heavy']) {
-        const gate = gates.find(subject => subject.id === id)
-        if (gate === undefined) throw new Error(`ci-windows-complete must define the ${id} gate`)
-        expect(gate.args).not.toEqual(expect.arrayContaining([
-          expect.stringMatching(/^--(?:testTimeout|expect\.poll\.timeout|hookTimeout)=/),
-        ]))
-        expect(gate.env ?? {}).not.toHaveProperty('DSH_COVERAGE_TEST_TIMEOUT_MS')
-      }
-    }
-  })
-
-  it('runs the plain unit inventory after the native build and leaves its budget to the inherited environment', () => {
-    const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-      scripts: Record<string, string>
-    }
-    expect(scripts['check:ci:unit']).toBe('tsx scripts/run-gates.ts ci-unit')
-
-    // The aggregate is the `test` package script's two segments, in order,
-    // so a step added to one cannot silently leave the other. The lane sets
-    // DSH_COVERAGE_TEST_TIMEOUT_MS; vitest.config.ts reads it per inline
-    // project (coverageTestTimeoutOptions), so the gate passes no budget flag.
-    const [nativeBuild, unitRun, ...rest] = (scripts.test ?? '').split(' && ')
-    expect(rest).toEqual([])
-    for (const budget of ['15000', undefined]) {
-      const gates = withEnv('DSH_COVERAGE_TEST_TIMEOUT_MS', budget, () =>
-        withPnpmEntrypoint(() => gatesForMode('ci-unit')))
-      expect(gates.map(gate => gate.id)).toEqual(['native-system', 'unit'])
-      expect(gates[0]).toMatchObject({ displayCommand: nativeBuild })
-      expect(gates[1]?.displayCommand).toBe(`pnpm exec ${unitRun}`)
-      expect(gates[1]).toMatchObject({
-        label: 'test',
-        needs: ['native-system'],
-        streamOutput: true,
-        args: ['/private/pnpm.cjs', 'exec', 'vitest', 'run'],
-      })
-      expect(gates[1]?.env ?? {}).not.toHaveProperty('DSH_COVERAGE_TEST_TIMEOUT_MS')
-    }
-  })
-
-  it('selects partitioned coverage only when explicitly configured', () => {
-    const coverage = withEnv('DSH_COVERAGE_PARTITIONS', '3', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-windows-complete').find(subject => subject.id === 'coverage')))
-
-    expect(coverage).toMatchObject({
-      displayCommand: 'DSH_COVERAGE_PARTITIONS=3 pnpm run test:coverage:partitioned',
-      args: ['/private/pnpm.cjs', 'run', 'test:coverage:partitioned'],
-      env: { DSH_COVERAGE_EXEMPT_HEAVY: '1' },
-      streamOutput: true,
-    })
-  })
-
-  it.each([
-    ['1/2', true],
-    ['2/2', false],
-  ] as const)('runs coverage file shard %s with the exempt heavy suites only on the first shard', (shard, ownsExempt) => {
-    const subject = withPlatform('linux', () => withEnv('DSH_COVERAGE_SHARD', shard, () => withEnv('DSH_COVERAGE_PARTITIONS', '4', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-coverage-shard')))))
-
-    expect(subject.map(item => [item.id, item.needs ?? []])).toEqual([
-      ['native-system', []],
-      ['coverage', ['native-system']],
-      ...ownsExempt ? [['coverage-exempt-heavy', ['native-system']]] : [],
-    ])
-    expect(subject[1]).toMatchObject({
-      args: ['/private/pnpm.cjs', 'run', 'test:coverage:partitioned'],
-      env: { DSH_COVERAGE_EXEMPT_HEAVY: '1' },
-    })
-  })
-
-  it.each([
-    ['1/2', true],
-    ['2/2', false],
-  ] as const)('provisions Electron before the Windows coverage file shard %s', (shard, ownsExempt) => {
-    const subject = withPlatform('win32', () => withEnv('DSH_COVERAGE_SHARD', shard, () => withEnv('DSH_COVERAGE_PARTITIONS', '4', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-coverage-shard')))))
-
-    expect(subject.map(item => [item.id, item.needs ?? []])).toEqual([
-      ['native-system', []],
-      ['electron-install', []],
-      ['coverage', ['native-system', 'electron-install']],
-      ...ownsExempt ? [['coverage-exempt-heavy', ['native-system']]] : [],
-    ])
-    expect(subject.find(item => item.id === 'electron-install')).toMatchObject({
-      env: { ELECTRON_GET_USE_PROXY: '1' },
-      retries: 2,
-      retryDelayMs: 15000,
-    })
-  })
-
-  it('refuses a coverage shard lane without a shard', () => {
-    expect(() => withEnv('DSH_COVERAGE_PARTITIONS', '4', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-coverage-shard'))))
-      .toThrow('ci-coverage-shard requires DSH_COVERAGE_SHARD')
-  })
-
-  it('leaves the exempt share of the coverage budget only on the first shard', () => {
-    expect(ciWorkerEnvironment('ci-coverage-shard', { DSH_COVERAGE_MAX_WORKERS: '6', DSH_COVERAGE_SHARD: '1/2' }, 16))
-      .toHaveProperty('DSH_COVERAGE_PARTITIONS', '4')
-    expect(ciWorkerEnvironment('ci-coverage-shard', { DSH_COVERAGE_MAX_WORKERS: '6', DSH_COVERAGE_SHARD: '2/2' }, 16))
-      .toHaveProperty('DSH_COVERAGE_PARTITIONS', '6')
-  })
-
-  it('rejects an invalid coverage partition count before starting a gate', () => {
-    expect(() => withEnv('DSH_COVERAGE_PARTITIONS', '1', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-windows-complete'))))
-      .toThrow('DSH_COVERAGE_PARTITIONS must be an integer greater than 1')
-  })
 
   it.each([
     ['empty', [], /gate graph has no gates/],
@@ -874,167 +469,7 @@ describe('gate graph validation', () => {
   })
 })
 
-describe('Oxlint gate', () => {
-  it('omits repo-wide type-aware lint by default in CI lanes', () => {
-    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', undefined, () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')))
-
-    expect(subject.map(item => item.id)).toEqual(['duplication'])
-  })
-
-  it('uses the package script when explicitly enabled and no worker bound is configured', () => {
-    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
-      withEnv('DSH_OXLINT_THREADS', undefined, () =>
-        withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')[0])))
-
-    expect(subject).toMatchObject({
-      id: 'lint',
-      displayCommand: 'pnpm run lint:contracts-ready',
-      command: process.execPath,
-      args: ['/private/pnpm.cjs', 'run', 'lint:contracts-ready'],
-    })
-  })
-
-  it('surfaces the configured worker bound when explicitly enabled on the shared package script', () => {
-    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
-      withEnv('DSH_OXLINT_THREADS', '4', () =>
-        withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')[0])))
-
-    expect(subject).toMatchObject({
-      id: 'lint',
-      displayCommand: 'DSH_OXLINT_THREADS=4 pnpm run lint:contracts-ready',
-      command: process.execPath,
-      args: ['/private/pnpm.cjs', 'run', 'lint:contracts-ready'],
-    })
-  })
-})
-
-describe('Typert contract preparation', () => {
-  it('prepares primary source consumers once before they run and skips repo-wide lint by default', () => {
-    const subject = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', undefined, () =>
-      withEnv('DSH_OXLINT_THREADS', undefined, () =>
-        withPnpmEntrypoint(() => gatesForMode('ci-primary'))))
-
-    expect(subject.find(item => item.id === 'typert-contracts')).toMatchObject({
-      displayCommand: 'pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts',
-      args: ['/private/pnpm.cjs', 'exec', 'tsx', 'scripts/compile-referenced-projects.ts', 'host-contracts'],
-    })
-    for (const [id, script] of [
-      ['typecheck', 'typecheck:contracts-ready'],
-      ['doc-typecheck', 'doc-typecheck:contracts-ready'],
-    ] as const) {
-      expect(subject.find(item => item.id === id)).toMatchObject({
-        displayCommand: `pnpm run ${script}`,
-        args: ['/private/pnpm.cjs', 'run', script],
-        needs: ['typert-contracts'],
-      })
-    }
-    expect(subject.find(item => item.id === 'lint')).toBeUndefined()
-    expect(subject.find(item => item.id === 'build')?.needs).toEqual([
-      'typecheck',
-      'doc-typecheck',
-    ])
-
-    const optedIn = withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-primary')))
-    expect(optedIn.find(item => item.id === 'lint')).toMatchObject({
-      needs: ['typert-contracts'],
-    })
-    expect(optedIn.find(item => item.id === 'build')?.needs).toEqual([
-      'typecheck',
-      'lint',
-      'doc-typecheck',
-    ])
-  })
-
-  it.each([
-    ['with-deps', ['install', '--with-deps', 'chromium', 'webkit']],
-    ['browsers', ['install', 'chromium', 'webkit']],
-  ] as const)('installs %s Playwright browsers beside the build for the browser readers only', (mode, install) => {
-    vi.stubEnv('DSH_CI_PLAYWRIGHT_INSTALL', mode)
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-consumers'))
-    const needsOf = (id: string) => subject.find(item => item.id === id)?.needs
-
-    expect(subject.find(item => item.id === 'playwright-install')).toMatchObject({
-      args: ['/private/pnpm.cjs', '--filter', '@deepseek-ai/dsh-web-frontend', 'exec', 'playwright', ...install],
-    })
-    expect(needsOf('playwright-install')).toBeUndefined()
-    expect(needsOf('snapshot')).toEqual(['build', 'playwright-install'])
-    expect(needsOf('web-snapshot')).toEqual(['build', 'playwright-install'])
-    expect(needsOf('expected-output')).toEqual(['build'])
-  })
-
-  it('starts web snapshots after the build-artifact readers', () => {
-    vi.stubEnv('DSH_WEB_SNAPSHOT_WORKERS', '16')
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-consumers')).find(item => item.id === 'web-snapshot')
-
-    expect(subject?.after).toEqual(['publint', 'snapshot', 'expected-output', 'doc-typecheck', 'node-next-types', 'built-bin-smoke'])
-  })
-
-  it('builds once and runs only the cheap readers in the build lane', () => {
-    vi.stubEnv('DSH_CI_PLAYWRIGHT_INSTALL', 'with-deps')
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-build'))
-
-    expect(subject.map(item => [item.id, item.needs ?? []])).toEqual([
-      ['build', []],
-      ['publint', ['build']],
-      ['node-next-types', ['build']],
-    ])
-    expect(subject[0]).toMatchObject({ displayCommand: 'pnpm run build:artifacts', env: { DSH_BUILD_CLIENT_PROFILE: 'official' } })
-  })
-
-  it('runs restored-artifact consumers without a build or browsers', () => {
-    vi.stubEnv('DSH_CI_PLAYWRIGHT_INSTALL', 'with-deps')
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-consumers-prebuilt'))
-
-    expect(subject.map(item => [item.id, item.needs ?? [], item.after ?? []])).toEqual([
-      ['node-compat', [], []],
-      ['snapshot', [], []],
-      ['expected-output', [], []],
-      ['doc-typecheck', [], []],
-      ['built-bin-smoke', [], []],
-    ])
-    expect(subject.find(item => item.id === 'doc-typecheck')?.env).toMatchObject({ DSH_DOC_TYPECHECK_USE_BUILD_OUTPUT: '1' })
-  })
-
-  it('leaves the web snapshot adapters to the web shards only in the restored-artifact consumers', () => {
-    const snapshotEnv = (mode: Mode) => withPnpmEntrypoint(() => gatesForMode(mode)).find(item => item.id === 'snapshot')?.env
-
-    expect(snapshotEnv('ci-consumers-prebuilt')).toEqual({ DSH_EXAMPLE_MODE: 'lib', DSH_SNAPSHOT_SKIP_WEB_ADAPTERS: '1' })
-    for (const mode of ['ci-primary', 'check-all', 'ci-snapshot', 'ci-linux-primary', 'ci-consumers'] as const) {
-      expect(snapshotEnv(mode), mode).toEqual({ DSH_EXAMPLE_MODE: 'lib' })
-    }
-  })
-
-  it('runs one restored-artifact web snapshot shard without installing browsers', () => {
-    vi.stubEnv('DSH_CI_PLAYWRIGHT_INSTALL', 'with-deps')
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-web-snapshot-prebuilt'))
-
-    expect(subject.map(item => [item.id, item.needs ?? [], item.after ?? []])).toEqual([['web-snapshot', [], []]])
-  })
-
-  it('rejects an unknown Playwright install mode', () => {
-    vi.stubEnv('DSH_CI_PLAYWRIGHT_INSTALL', 'deps')
-
-    expect(() => withPnpmEntrypoint(() => gatesForMode('ci-consumers'))).toThrow(/DSH_CI_PLAYWRIGHT_INSTALL must be with-deps or browsers/)
-  })
-
-  it('reuses contracts from the validated consumer build', () => {
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-consumers'))
-
-    // Whole-repo type-aware lint is disabled by default in CI gates unless opted
-    // in; the consumers graph keeps the readers that consume built artifacts.
-    expect(subject.map(item => item.id)).not.toContain('lint-and-duplication')
-    expect(withEnv('DSH_ALLOW_TYPE_AWARE_LINT', '1', () =>
-      withPnpmEntrypoint(() => gatesForMode('ci-lint-contracts-ready')))).toContainEqual(expect.objectContaining({
-      id: 'lint',
-    }))
-    expect(subject.find(item => item.id === 'doc-typecheck')).toMatchObject({
-      displayCommand: 'pnpm run doc-typecheck:contracts-ready',
-      args: ['/private/pnpm.cjs', 'run', 'doc-typecheck:contracts-ready'],
-    })
-  })
-
+describe('Doc sync preparation', () => {
   it('keeps standalone doc sync responsible for preparation', () => {
     const docTypecheck = withPnpmEntrypoint(() =>
       gatesForMode('doc-sync').find(item => item.id === 'doc-typecheck'))
@@ -1077,7 +512,7 @@ describe('Node compatibility graph', () => {
     expect(subject.find(item => item.id === 'source-compat-smokes')?.env).toEqual({ VITEST_MAX_WORKERS: '1' })
   })
 
-  // The primary lanes nest this mode on latest 24, which can be the floor release itself.
+  // `check:node-compat` runs this mode on any supported Node, including the floor release itself.
   it.each(['24.22.3', '24.23.0', '26.0.0'])('keeps Node %s compatibility source-only without a build request', (version) => {
     const subject = withNodeVersion(version, () =>
       withEnv('DSH_NODE_COMPAT_BUILD', undefined, () =>
@@ -1133,98 +568,6 @@ describe('Node compatibility graph', () => {
     expect(smokeStarted).toBe(buildStatus === 'passed')
     expect(results.find(item => item.gate.id === 'cli-lazy-search-startup-smoke')?.status)
       .toBe(buildStatus === 'passed' ? 'passed' : 'skipped')
-  })
-})
-
-describe('Node 24 lane ownership', () => {
-  it('keeps the static lane source-only', () => {
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-static'))
-
-    expect(subject.map(item => item.id)).not.toContain('build')
-    expect(subject.map(item => item.id)).not.toContain('doc-typecheck')
-  })
-
-  it('owns the build and orders its artifact consumers', () => {
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-consumers'))
-
-    expect(defaultConcurrency('ci-consumers', subject.length, 4, { CI: 'true' })).toEqual({
-      workers: 4,
-      source: '4 available CPU(s)',
-    })
-    expect(subject.map(item => item.id)).toEqual([
-      'build',
-      'node-compat',
-      'publint',
-      'snapshot',
-      'expected-output',
-      'web-snapshot',
-      'doc-typecheck',
-      'node-next-types',
-      'built-bin-smoke',
-    ])
-    expect(subject.find(item => item.id === 'publint')?.needs).toEqual(['build'])
-    // The consumers lane emits artifacts only: the aggregate test and script
-    // type checks belong to the master lanes, not to every pull request.
-    expect(subject.find(item => item.id === 'build')).toMatchObject({
-      displayCommand: 'pnpm run build:artifacts',
-      env: { DSH_BUILD_CLIENT_PROFILE: 'official' },
-    })
-    expect(subject.find(item => item.id === 'node-compat')?.env).toEqual({
-      DSH_BUILD_CLIENT_PROFILE: 'official',
-    })
-    for (const id of [
-      'snapshot',
-      'expected-output',
-      'web-snapshot',
-      'doc-typecheck',
-      'node-next-types',
-      'built-bin-smoke',
-    ]) {
-      expect(subject.find(item => item.id === id)?.needs).toEqual(['build'])
-    }
-    expect(subject.find(item => item.id === 'snapshot')?.env).toEqual({ DSH_EXAMPLE_MODE: 'lib' })
-    expect(subject.find(item => item.id === 'expected-output')?.env).toEqual({ DSH_EXAMPLE_MODE: 'lib' })
-    expect(subject.find(item => item.id === 'built-bin-smoke')?.env).toEqual({ DSH_EXAMPLE_MODE: 'lib' })
-    expect(subject.find(item => item.id === 'doc-typecheck')?.env).toEqual({
-      DSH_DOC_TYPECHECK_USE_BUILD_OUTPUT: '1',
-    })
-    expect(subject.find(item => item.id === 'built-bin-smoke')?.args).toEqual(
-      expect.arrayContaining([
-        'apps/cli/tests/profiles/headless/tests/source-tool.built.e2e.ts',
-        'apps/desktop/tests/acl-skill.built.e2e.ts',
-        'apps/desktop/tests/installed-docs-asar.built.e2e.ts',
-        'packages/subprocess/subprocess-local/tests/spawn-runner-built.e2e.ts',
-        'packages/subagent/subagent-codex/tests/loader-composition.e2e.ts',
-        'packages/subagent/subagent-claude-code/tests/loader-composition.e2e.ts',
-        'packages/team/agent-team/tests/built-lib.e2e.ts',
-        'packages/experimental/browser-use-stagehand-native/tests/built-attachment.e2e.ts',
-      ]),
-    )
-    expect(subject.find(item => item.id === 'web-snapshot')).toMatchObject({
-      displayCommand: 'DSH_SNAPSHOT=replay pnpm run test:web:built',
-      env: { DSH_SNAPSHOT: 'replay' },
-      after: [
-        'publint',
-        'snapshot',
-        'expected-output',
-        'doc-typecheck',
-        'node-next-types',
-        'built-bin-smoke',
-      ],
-    })
-  })
-})
-
-describe('Linux primary graph', () => {
-  it('adds the same compare-only web gate after built client artifacts', () => {
-    const subject = withPnpmEntrypoint(() => gatesForMode('ci-linux-primary'))
-    const web = subject.find(item => item.id === 'web-snapshot')
-
-    expect(web).toMatchObject({
-      displayCommand: 'DSH_SNAPSHOT=replay pnpm run test:web:built',
-      env: { DSH_SNAPSHOT: 'replay' },
-      needs: ['build'],
-    })
   })
 })
 

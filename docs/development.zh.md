@@ -120,7 +120,7 @@ pnpm run build:web
 | 只做类型检查、不需要 Web 与 Desktop 产物 | `pnpm run typecheck` |
 | 文档代码块检查（或 CI 显式启用的 lint） | `pnpm run doc-typecheck`（或 `CI=true DSH_ALLOW_TYPE_AWARE_LINT=1 pnpm run lint`）；它们各自先准备 `host-contracts` |
 
-产物 builder 运行 `build:artifacts`；公开 `build` 与 `typecheck` 还检查仓库级测试和脚本 program。benchmark 辅助命令 `check:ci:bench` 还对其临时 library 输出使用 `--noCheck`，由这些完整构建负责诊断；其他产物 builder 保留包检查（[已归档的理由](../.agents/notes/archived/process/2026-10-05-pr-artifact-typechecks.md)）。
+产物 builder 运行 `build:artifacts`；公开 `build` 与 `typecheck` 还检查仓库级测试和脚本 program。benchmark 产物 builder（`scripts/run-ci-bench.ts`，与内存压力 bench 共用）还对其临时 library 输出使用 `--noCheck`，由这些完整构建负责诊断；其他产物 builder 保留包检查（[已归档的理由](../.agents/notes/archived/process/2026-10-05-pr-artifact-typechecks.md)）。
 
 两次 tsdown 都匹配 `vendor/*`、`vendor/im/*`、`packages/*/*` 与 `apps/cli`，Host 阶段另外匹配 `apps/desktop-host`；两者都不扫描构建产物来发现 Client 包，也不维护 Host/Client 包过滤表。包内 tsdown 配置根据 `DSH_BUILD_FACE` 决定当前阶段的入口：普通 Client 插件在 Client 阶段同时生成 Node loader 与 browser bundle；`api-remotes` 通过 `hostPhase: true` 提前生成 Host 入口，再在 Client 阶段只生成 browser bundle。tsdown 只消费 `lib/types` 中由前置 tsc 发射的 JavaScript。tsdown 并发构建匹配到的 workspace 成员；`apps/desktop` 的主进程 bundle 需要从工作区 devDependencies 的 `lib/` 产物内联这些包，因此在 Host 阶段之后单独一步打 bundle（[Desktop README](../apps/desktop/README.zh.md#bundled-workspace-dependencies)）。
 
