@@ -245,3 +245,18 @@ describe('Plus republish generation compatibility', () => {
     expect(issue?.runtimeVersion).toBe('0.3.0-alpha.1-sparkelf.1')
   })
 })
+
+describe('Plus republish generation exemption', () => {
+  const market = { name: 'dshmarket', version: '1.85.1', peerDependencies: { '@deepseek-ai/dsh-settings': '^0.2.2-rc.1' } }
+  const exemptions = { 'dshmarket@1.85.1': ['0.3.0-alpha.1'] }
+  it('a sparkelf generation runtime is exempted by an official-base exemption key', () => {
+    // The exemption grants dshmarket on the official base 0.3.0-alpha.1; a sparkelf.2/3 runtime
+    // is API-identical to that base, so the exemption applies (the market stays mounted).
+    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-alpha.1-sparkelf.2')?.exempted).toBe(true)
+    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-alpha.1-sparkelf.3')?.exempted).toBe(true)
+    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-alpha.1')?.exempted).toBe(true)
+  })
+  it('a genuinely different base is not exempted by the base key', () => {
+    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-rc.1')?.exempted).toBe(false)
+  })
+})
