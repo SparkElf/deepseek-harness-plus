@@ -32,4 +32,4 @@ pull request CI 已膨胀到跨 enterprise、self-hosted standby 与 larger-runn
 
 ## 后果
 
-契约套件是 pull request CI 面；被删的散文/风格门与死 workflow 不再运行。贡献者看到 `check:ci:contracts` 作为 hosted job 的本地等价，fail-fast 关。三处 scope 修正记录在各门的 docstring 与 spec 中，功能性 pin 豁免在为散文保留品牌与溯源卫生的同时保持 build pin 完整。配套 CI-delete 改动归档被 supersede 的 failover 与死池 Note。
+契约套件是 pull request CI 面；被删的散文/风格门与死 workflow 不再运行。贡献者看到 `check:ci:contracts` 作为 hosted job 的本地等价，fail-fast 关。本地运行经 [serial-heavy.sh](../../../../scripts/deploy/serial-heavy.sh)：聚合自动升 heavy 档，且调用方未设置时 `DSH_GATE_CONCURRENCY` 默认为 1——当前 master 实测默认 3-worker TS-program 扇出 ~8.7G，超 heavy 8G `memory.high`（[聚合升档与自有子进程清理](2026-12-12-serial-heavy-aggregate-promotion-owned-teardown.zh.md)）。三处 scope 修正记录在各门的 docstring 与 spec 中，功能性 pin 豁免在为散文保留品牌与溯源卫生的同时保持 build pin 完整。配套 CI-delete 改动归档被 supersede 的 failover 与死池 Note。

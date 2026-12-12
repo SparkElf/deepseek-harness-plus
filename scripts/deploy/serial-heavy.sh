@@ -19,6 +19,19 @@
 #                         route to light, pnpm install/tsdown/multi-project compiles route to medium,
 #                         aggregate typecheck/full builds/lint/coverage/docker/unknown route to heavy.
 #
+# Aggregate gates (doc-sync/hygiene/check:ci:contracts/build:artifacts/website build and the
+# run-gates.ts / scripts/build.ts / website/build.ts entry scripts) always run heavy: their
+# combined working set (~4G) thrashes the light (2G) and medium (3.5G) memory.high ceilings.
+# An explicit --light/--medium for an aggregate command is promoted to heavy with a notice;
+# heavy.lock's single slot serializes aggregates host-wide (no dual-aggregate parallelism).
+#
+# ci-contracts aggregates additionally default DSH_GATE_CONCURRENCY to 1 (an explicit caller
+# value wins): the default 3-worker TS-program fan-out measured ~8.7G, above heavy memory.high.
+#
+# Teardown: the wrapper traps TERM/INT/HUP/EXIT and kills only its own child process tree
+# (the systemd-run scope payload included), so a killed wrapper never leaves an orphan scope
+# holding a flock slot. Other sessions' scopes are never touched.
+#
 # Local policy (CI=true exempts both guards in this wrapper; whole-repo CI lint also requires DSH_ALLOW_TYPE_AWARE_LINT=1):
 #   - Lint never runs locally: oxlint, run-oxlint.ts, tsrs-lint, and `pnpm run lint*` are refused.
 #     Whole-repo type-aware lint is also disabled in CI by default; daily dev uses IDE diagnostics, tsrs typecheck, focused tests.
@@ -42,6 +55,7 @@ MEDIUM_MIN_AVAIL_KB="${DSH_MEDIUM_MIN_AVAIL_KB:-4194304}"  # 4.0 GiB
 HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-7340032}"    # 7.0 GiB
 
 LOCK_FILE_HELD=""
+CHILD_PID=""
 
 mem_available_kb() {
   awk '/MemAvailable/{print $2; exit}' /proc/meminfo
@@ -106,6 +120,73 @@ classify_command() {
     return
   fi
   printf 'heavy'
+}
+
+# Aggregate gate surfaces: multi-gate runners whose combined working set (~4G) exceeds the
+# light/medium memory.high ceilings (six thrash incidents on 2026-12-10/11, proposal
+# 2026-12-10-patrol-docsync-thrash-retier). Whitelist = named aggregate package scripts plus
+# the aggregate entry script paths; pnpm/npm flags before `run` are tolerated.
+is_aggregate_command() {
+  local cmd="$*"
+  if printf '%s' "$cmd" | grep -Eiq '(pnpm|npm)[[:space:]]+([^[:space:]]+[[:space:]]+)*run[[:space:]]+(doc-sync|hygiene|check:ci:contracts|build:artifacts|website:build|docs:build|docs:build:mpa)([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  # pnpm allows omitting `run`.
+  if printf '%s' "$cmd" | grep -Eiq 'pnpm[[:space:]]+(doc-sync|hygiene|check:ci:contracts|build:artifacts|website:build|docs:build|docs:build:mpa)([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  # Root whole-repo build/typecheck aggregates (exact `run` form; --filter single-package
+  # builds keep their requested tier).
+  if printf '%s' "$cmd" | grep -Eiq '(^|[;&|][[:space:]]*)(pnpm|npm)[[:space:]]+run[[:space:]]+(build|typecheck)([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  if printf '%s' "$cmd" | grep -Eiq '(run-gates\.ts|scripts/build\.ts|website/build\.ts)([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  if printf '%s' "$cmd" | grep -Eiq 'pnpm[[:space:]]+--filter[[:space:]]+@deepseek-ai/website[[:space:]]+run[[:space:]]+build([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  return 1
+}
+
+# Effective tier for a requested tier plus command: aggregates promote light/medium to heavy.
+resolve_aggregate_tier() {
+  local tier="$1"
+  shift
+  if [ "$tier" != "heavy" ] && is_aggregate_command "$*"; then
+    printf 'heavy'
+  else
+    printf '%s' "$tier"
+  fi
+}
+
+# The ci-contracts aggregate's TS-program scan gates each build a full program (2-3G); the
+# default 3-worker fan-out measured ~8.7G on current master, above heavy memory.high. One
+# worker fits the heavy tier.
+is_ci_contracts_command() {
+  local cmd="$*"
+  if printf '%s' "$cmd" | grep -Eiq '(pnpm|npm)[[:space:]]+([^[:space:]]+[[:space:]]+)*run[[:space:]]+check:ci:contracts([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  if printf '%s' "$cmd" | grep -Eiq 'pnpm[[:space:]]+check:ci:contracts([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  if printf '%s' "$cmd" | grep -Eiq 'run-gates\.ts[[:space:]]+ci-contracts([[:space:]]|$|[;&|])'; then
+    return 0
+  fi
+  return 1
+}
+
+# Effective gate concurrency: an explicit DSH_GATE_CONCURRENCY always wins; otherwise
+# ci-contracts aggregates default to 1 and other commands leave the run-gates default.
+effective_gate_concurrency() {
+  if [ -n "${DSH_GATE_CONCURRENCY:-}" ]; then
+    printf '%s' "$DSH_GATE_CONCURRENCY"
+    return
+  fi
+  if is_ci_contracts_command "$@"; then
+    printf '1'
+  fi
 }
 
 guard_local_full_lint() {
@@ -192,6 +273,54 @@ wait_mem_kb() {
   done
 }
 
+# Kill a process tree this wrapper owns, children first. Only descendants of the given pid
+# are touched, so other sessions' scopes and processes are never signalled.
+kill_own_tree() {
+  local sig="$1" pid="$2" child
+  for child in $(pgrep -P "$pid" 2>/dev/null); do
+    kill_own_tree "$sig" "$child"
+  done
+  kill "-$sig" "$pid" 2>/dev/null || true
+}
+
+# True when the pid exists and is not a zombie (an exited-but-unreaped child must not spin
+# the grace loop). The state field follows the last ')' of /proc/<pid>/stat.
+alive_not_zombie() {
+  local stat state
+  stat=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+  state=${stat##*) }
+  [ "${state%% *}" != "Z" ]
+}
+
+# Reap our own background child on wrapper teardown so a killed wrapper never leaves an
+# orphan systemd-run scope (or direct child) holding a flock slot. Idempotent.
+cleanup_own_job() {
+  local pid="$CHILD_PID" i
+  CHILD_PID=""
+  [ -n "$pid" ] || return 0
+  alive_not_zombie "$pid" || return 0
+  kill_own_tree TERM "$pid"
+  for ((i = 0; i < 10; i++)); do
+    alive_not_zombie "$pid" || return 0
+    sleep 0.5
+  done
+  kill_own_tree KILL "$pid"
+}
+
+# Run one child in the background and wait for it, so TERM/INT/HUP traps interrupt the wait
+# and clean up immediately. stdin is preserved via fd 8 (bash would otherwise give an async
+# child /dev/null); the exit code propagates unchanged.
+run_child_and_wait() {
+  exec 8<&0
+  "$@" <&8 &
+  CHILD_PID=$!
+  exec 8<&-
+  local rc=0
+  wait "$CHILD_PID" || rc=$?
+  CHILD_PID=""
+  return "$rc"
+}
+
 run_in_cgroup_or_direct() {
   local desc="$1"
   local mem_high="$2"
@@ -200,7 +329,7 @@ run_in_cgroup_or_direct() {
   local cpu_quota="${5:-400%}"
   shift 5
   if [ "${DSH_DISABLE_CGROUP:-0}" != "1" ] && [ -d /sys/fs/cgroup ] && command -v systemd-run >/dev/null 2>&1; then
-    if systemd-run --quiet --scope \
+    if run_child_and_wait systemd-run --quiet --scope \
       -p "MemoryHigh=${mem_high}" \
       -p "MemoryMax=${mem_max}" \
       -p "MemorySwapMax=${swap_max}" \
@@ -213,7 +342,7 @@ run_in_cgroup_or_direct() {
       return $?
     fi
   fi
-  "$@"
+  run_child_and_wait "$@"
 }
 
 main() {
@@ -233,7 +362,7 @@ main() {
       --)
         shift; break ;;
       -h|--help)
-        sed -n '2,29p' "$0"; exit 0 ;;
+        sed -n '2,42p' "$0"; exit 0 ;;
       *)
         break ;;
     esac
@@ -247,10 +376,29 @@ main() {
   guard_local_full_lint "$*"
   guard_local_compiler_fallback "$*"
 
+  trap 'cleanup_own_job; exit 143' TERM
+  trap 'cleanup_own_job; exit 130' INT
+  trap 'cleanup_own_job; exit 129' HUP
+  trap 'cleanup_own_job' EXIT
+
   mkdir -p "$LOCK_DIR" "$COMPILE_CACHE_DIR"
 
   if [ "$TIER" = "auto" ]; then
     TIER=$(classify_command "$*")
+  fi
+
+  local promoted_tier
+  promoted_tier=$(resolve_aggregate_tier "$TIER" "$*")
+  if [ "$promoted_tier" != "$TIER" ]; then
+    echo "[serial-heavy] aggregate gate detected: promoting $TIER -> heavy (aggregate working set ~4G exceeds light/medium memory.high; heavy.lock serializes aggregates). Pass --heavy explicitly to skip this notice." >&2
+    TIER="$promoted_tier"
+  fi
+
+  local gate_conc
+  gate_conc=$(effective_gate_concurrency "$*")
+  if [ -n "$gate_conc" ] && [ -z "${DSH_GATE_CONCURRENCY:-}" ]; then
+    export DSH_GATE_CONCURRENCY="$gate_conc"
+    echo "[serial-heavy] ci-contracts aggregate: auto-setting DSH_GATE_CONCURRENCY=1 (default 3-worker TS-program fan-out measured ~8.7G > heavy memory.high 8G; explicit caller values are respected)." >&2
   fi
 
   # Guarantee Node v24.22.3 first on PATH even if launched from legacy runtime env
@@ -353,7 +501,7 @@ main() {
 
   if [ "$skip_lock" -eq 1 ]; then
     # Already executing inside an active tier cgroup scope; preserve outer fence
-    "$@"
+    run_child_and_wait "$@"
   else
     local clean_cmd
     clean_cmd=$(printf '%s' "$*" | tr '\n\r' '  ' | cut -c1-120)
