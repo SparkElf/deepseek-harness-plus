@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-12-serial-heavy-aggregate-promotion-owned-teardown.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-12-serial-heavy-aggregate-promotion-owned-teardown.md
+/agent-note-serial-heavy-aggregate-tier-promotion-and-owned-child-teardown:
+  en: af9291578bf1a11d
+  zh: ad0b2d447e6154d4
+/agent-note-serial-heavy-aggregate-tier-promotion-and-owned-child-teardown/problem:
+  en: 06c5d52fe2cc0f9b
+  zh: 7bbcd6de236af6ed
+/agent-note-serial-heavy-aggregate-tier-promotion-and-owned-child-teardown/decision:
+  en: 3a887ca205ae7f83
+  zh: 58e5104e53407c30
+/agent-note-serial-heavy-aggregate-tier-promotion-and-owned-child-teardown/alternatives-considered:
+  en: 34f9ae648fa9c3a0
+  zh: 9f4125d1117d6f61
+/agent-note-serial-heavy-aggregate-tier-promotion-and-owned-child-teardown/consequences:
+  en: f9c571128b558bc6
+  zh: 0391089e395c2f9c
+/agent-note-serial-heavy-aggregate-tier-promotion-and-owned-child-teardown/verification:
+  en: 85b4f1dc07e4bf2f
+  zh: d681543b509bef9f
