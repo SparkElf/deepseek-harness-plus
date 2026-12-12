@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/SparkElf/deepseek-harness-plus.git",
-  "tag": "plus270-source-base",
-  "revision": "adbddba46497865b98eacb60083f6a888cbbec1f",
+  "tag": "plus271-source-base",
+  "revision": "9945118094b715add5a06f4cc0644fd0fffdd1d5",
   "compatibility": {
     "dsh": ">=0.3.0-alpha.1"
   },
