@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-web-search-mixed",
   "description": "Fallback web search provider for the Plus profile: tries the primary registered provider and falls back to the fallback provider on absence, unavailability, or failure",
-  "version": "0.2.9-alpha.262",
+  "version": "0.2.9-alpha.263",
   "publishConfig": {
     "access": "public"
   },

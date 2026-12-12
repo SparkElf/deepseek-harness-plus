@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.262",
+  "version": "0.2.9-alpha.263",
   "publishConfig": {
     "access": "public"
   },
@@ -135,8 +135,8 @@
         "@sparkelf/dsh-kb-citation": "0.1.7",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
-        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.262",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.262",
+        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.263",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.263",
         "@deepseek-ai/cordis-plugin-group": "1.2.0-alpha.4",
         "@deepseek-ai/dsh-home-paths": "0.3.0-alpha.1",
         "@deepseek-ai/dsh-launch-environment": "0.3.0-alpha.1",
@@ -151,7 +151,7 @@
         "@deepseek-ai/dsh-tool-session-query": "0.3.0-alpha.1",
         "@sparkelf/dsh-dataops-im": "0.1.3",
         "@deepseek-ai/dsh-error": "0.3.0-alpha.1",
-        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.262",
+        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.263",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
@@ -162,8 +162,8 @@
         "@deepseek-ai/dsh-tool-exec-host": "0.3.0-alpha.1",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.12",
-        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.262",
-        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.262"
+        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.263",
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.263"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -3659,9 +3659,9 @@
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "workspace:*",
     "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.262",
-    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.262",
-    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.262",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.263",
+    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.263",
+    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.263",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },
