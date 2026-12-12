@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/cockpit-3d-generator/README.md
+/sparkelf-dsh-cockpit-3d-generator:
+  en: 1ef550f19e144a91
+  zh: f449eede00c74f26
+/sparkelf-dsh-cockpit-3d-generator/the-skill:
+  en: 9692bbd3c8d75637
+  zh: 1613288b6a8b896e
+/sparkelf-dsh-cockpit-3d-generator/two-operating-modes:
+  en: 3f53f6e0d088a36a
+  zh: 3f7fc869fdba9d1f
+/sparkelf-dsh-cockpit-3d-generator/dependencies-and-offline-disclosure:
+  en: 47fc0f19a63a654c
+  zh: cc3b7e86cd002300
+/sparkelf-dsh-cockpit-3d-generator/ownership:
+  en: 2f97842c6957e7a4
+  zh: b89fab6471942a30
+/sparkelf-dsh-cockpit-3d-generator/known-limitations-and-deferred-work:
+  en: 34f3c95693aa369d
+  zh: ba24fc89580c000a

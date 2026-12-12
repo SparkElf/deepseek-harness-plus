@@ -376,6 +376,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`rxjs`](https://github.com/reactivex/rxjs) | Apache-2.0 |
 | [`selfsigned`](https://github.com/jfromaniello/selfsigned) | MIT |
 | [`spdx-expression-parse`](https://github.com/jslicense/spdx-expression-parse.js) | MIT |
+| [`tailwindcss`](https://github.com/tailwindlabs/tailwindcss) | MIT |
 | [`terser`](https://github.com/terser/terser) | BSD-2-Clause |
 | [`three`](https://github.com/mrdoob/three.js) | MIT |
 | [`tsdown`](https://github.com/rolldown/tsdown) | MIT |

@@ -1,0 +1,75 @@
+{
+  "name": "@sparkelf/dsh-cockpit-3d-generator",
+  "version": "0.1.0",
+  "icon": "./icon.svg",
+  "description": "Cockpit 3D/2.5D digital-twin dashboard skill pack for DeepSeek Harness: scenario-categorized visual styles, offline bundled GeoJSON, vendor-inlined self-contained single-file examples, and an intranet/offline fusion profile for the DataOps cockpit host.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "skills/cockpit-3d-generator/SKILL.md",
+    "skills/cockpit-3d-generator/INSTALL.md",
+    "skills/cockpit-3d-generator/icon.svg",
+    "skills/cockpit-3d-generator/i18n/*.json",
+    "skills/cockpit-3d-generator/references/**/*.md",
+    "skills/cockpit-3d-generator/assets/README.md",
+    "skills/cockpit-3d-generator/assets/geojson/*.geojson",
+    "skills/cockpit-3d-generator/examples/*.html",
+    "skills/cockpit-3d-generator/examples/README.md",
+    "skills/cockpit-3d-generator/scripts/audit_cockpit.py",
+    "skills/cockpit-3d-generator/vendor/manifest.json",
+    "skills/cockpit-3d-generator/vendor/*/*.js",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
+    "bundle": "tsdown",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
+    "provision:vendor": "node scripts/provision-vendor.mjs",
+    "fuse:examples": "node scripts/fuse-examples.mjs",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/cockpit-3d-generator"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-skill": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-skill": "workspace:*",
+    "tailwindcss": "3.4.17",
+    "tsdown": "^0.22.2"
+  },
+  "author": "SparkElf"
+}

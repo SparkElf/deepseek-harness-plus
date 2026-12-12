@@ -1,0 +1,9 @@
+{
+  "_meta": {
+    "model": "authored",
+    "translatedAt": "2026-12-12T13:30:00.000Z"
+  },
+  "title": "3D 驾驶舱生成",
+  "description": "设计并生成单文件、可交互、100vh 的 3D 与 2.5D 数字孪生驾驶舱大屏（HTML/Three.js/视差/ECharts），按场景分类的视觉风格（通用 G1–G3 + 警务 P1–P4）、离线内置 GeoJSON 边界、可选底图纹理、自适应信息密度，并内置内网/离线融合协议。触发：用户要做 3D 或 2D 大屏、指挥中心驾驶舱、数字孪生大屏、空间态势感知屏或数据可视化驾驶舱（驾驶舱、数字孪生大屏、3D态势大屏、2D视差驾驶舱、指挥中心大屏）。团队/内网模式先读 references/intranet-local-profile.md，发布合同遵循 artifact-app-authoring；非空间类指标报告页改用 data-dashboard，不触发本技能。",
+  "summary": "生成 3D/2.5D 数字孪生驾驶舱大屏（离线自包含单文件，内网融合就绪）"
+}
