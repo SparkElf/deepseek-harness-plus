@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-proactive-agent",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "icon": "./icon.svg",
   "description": "Personal proactive agent for DeepSeek Harness: one resident heartbeat session driven by proactive: schedules, a filesystem-as-state proactive-agent/ directory (proposals/reports/summary/inbox, zero new tables), input-face gating, idle-planner read-only workers, return-briefing aggregation, and auto-resume-shaped delivery to the super-assistant session.",
   "type": "module",
@@ -37,10 +37,10 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/schemastery": "workspace:~",
-    "@deepseek-ai/dsh-skill": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-home-paths": "workspace:*"
+    "@deepseek-ai/dsh-skill": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-llm": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-tools": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-home-paths": ">=0.2.3-alpha.4"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
