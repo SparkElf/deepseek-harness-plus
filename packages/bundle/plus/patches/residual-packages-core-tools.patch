@@ -1,0 +1,1257 @@
+diff --git a/packages/core/tools/README.i18n.yaml b/packages/core/tools/README.i18n.yaml
+--- a/packages/core/tools/README.i18n.yaml
++++ b/packages/core/tools/README.i18n.yaml
+@@ -9,8 +9,8 @@
+   en: bb2af1250bfefe4b
+   zh: 893e3ab2e563a8a5
+ /deepseek-ai-dsh-tools/summary:
+-  en: 2c4896f9323d5bbc
+-  zh: 72f10818fbc52c6d
++  en: 5c3337ec160d13d7
++  zh: 798d7b04ee40f7e3
+ /deepseek-ai-dsh-tools/table-of-contents:
+   en: d152484eb41ac6b4
+   zh: 09388d293f9be9cb
+@@ -28,7 +28,10 @@
+   zh: 106c1d20d4312177
+ /deepseek-ai-dsh-tools/use-this-package/restrict-tools-per-agent:
+   en: 90fbb9e40d131f3f
+-  zh: ea492758b97874b5
++  zh: 8e64cb2516d1438e
++/deepseek-ai-dsh-tools/use-this-package/declare-session-disclosure:
++  en: 41163afcca302b8d
++  zh: 2d1f8ccf107b7fdb
+ /deepseek-ai-dsh-tools/use-this-package/enforce-policy-on-calls:
+   en: cbfe8317565ac62d
+   zh: 1e71c66941e50881
+@@ -42,11 +45,11 @@
+   en: ce7e776e9d516bdb
+   zh: 59d2751743db7795
+ /deepseek-ai-dsh-tools/understand-the-implementation/design-concept:
+-  en: 0ded145ec0ea6ecd
+-  zh: 5645a1a384d460ab
++  en: d75ac0c42e1f0d98
++  zh: c035967e01699a99
+ /deepseek-ai-dsh-tools/understand-the-implementation/source-map:
+-  en: c84248c82891c490
+-  zh: c354880f522f9f3d
++  en: 87f35d1ab0bb8763
++  zh: 85eddab255b707ee
+ /deepseek-ai-dsh-tools/understand-the-implementation/execution-and-cancellation:
+   en: 8933eb4cef11327c
+   zh: ce90fd731d32bbb6
+@@ -57,8 +60,8 @@
+   en: 55b9c04939a49b6c
+   zh: 10541c35cd4d7e5d
+ /deepseek-ai-dsh-tools/further-exploration:
+-  en: 22bc7c9af35151ea
+-  zh: a14ea083ce877e87
++  en: df9862c064ef9d2f
++  zh: 6b076118f46b7576
+ /deepseek-ai-dsh-tools/model-experience:
+   en: 215e7ba838619b7b
+   zh: a311da3843709f90
+@@ -69,8 +72,8 @@
+   en: 2a65cc383bc35c77
+   zh: 85c4ce749a010474
+ /deepseek-ai-dsh-tools/model-experience/normal-tool-schemas/token-effect:
+-  en: d594b71ff5e4cc87
+-  zh: dcec1ea0dd2a0fa6
++  en: 286cfd8dbb5b2344
++  zh: 5f455d727fdcd4e0
+ /deepseek-ai-dsh-tools/model-experience/normal-tool-schemas/kv-cache-effect:
+   en: 7c5e75964e020b2c
+   zh: d50d0402d15232d9
+@@ -87,8 +90,8 @@
+   en: 2fbf2175168e8244
+   zh: ad59a120b54a0996
+ /deepseek-ai-dsh-tools/known-limitations-and-deferred-work:
+-  en: 1b4f7507610e548a
+-  zh: bc2589abc700fc01
++  en: fa8474d312e78d6d
++  zh: 94bf197d6b936cf5
+ /deepseek-ai-dsh-tools/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: 3bb0c20c93f16f98
+diff --git a/packages/core/tools/README.md b/packages/core/tools/README.md
+--- a/packages/core/tools/README.md
++++ b/packages/core/tools/README.md
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
+ 
+ ## Summary
+ 
+-Use `dsh-tools` to expose typed capabilities to models, validate calls, enforce allow/deny/ask policy, and return finalized results without ending a turn on ordinary tool failures. Mount a native or PTC root registry to choose whether models call tools directly or through programs. Tool authors use `defineTool` to declare typed parameters and outputs, cooperative timeouts, parallel-safety, and optional UI presentation. Models see each permitted tool's declared name, description, and parameter schema; per-agent restrictions can narrow that visible set.
++Use `dsh-tools` to expose typed capabilities to models, validate calls, enforce allow/deny/ask policy, and return finalized results without ending a turn on ordinary tool failures. Mount a native or PTC root registry to choose whether models call tools directly or through programs. Tool authors use `defineTool` to declare typed parameters and outputs, cooperative timeouts, parallel-safety, and optional UI presentation. Models see each permitted tool's declared name, description, and parameter schema; per-agent restrictions can narrow that visible set. Registrations can also declare session disclosure: hidden-by-default tools that a per-agent coordinator unlocks from durable skill loads and reference reads.
+ 
+ ## Table of Contents
+ 
+@@ -90,6 +90,34 @@ A provider whose tool depends on Agent state includes an `AgentToolRegistry` (ex
+ 
+ `ctx.tools.restrict(filter)` applies an allow or deny mask to the tools one agent inherits, including tools an ancestor includes from another registry; masks intersect, the scope's own registrations and inclusions stay visible, and the restriction lifts when disposed. An `allow` name must be inherited, while `deny` accepts a name nothing offers yet. Roots apply the mask to their entries and program bindings, and a restricted tool's `guidance` stops rendering for that agent. A policy that must match the definition that executed reads `exec.definition`. `projectToolSchema()` returns a definition's model-facing schema without its callbacks.
+ 
++### Declare session disclosure
++
++A registration can declare `group` and `disclosure: { default, unlockBy? }` to keep its schema out of sessions that do not need it. `default: 'hidden'` masks the tool from every newly created agent; `unlockBy` entries name what lifts the mask: `skill:<name>` unlocks when that skill loads, and `ref:<skill>:<refPath>` unlocks when that skill's reference file is read through the `skill` loader's `ref` parameter. A skill's frontmatter `sections` declaration binds groups to references: a group named there does not unlock on skill load, only on the bound reference read. The coordinator inside `ctx.tools` installs the mask as an ordinary scope restriction, replays the session's durable skill records at agent creation, recomputes when registrations or the skill catalog change, and releases the mask when the agent disposes. An optional `toolDisclosureExemptions` service (`ctx.get`) names sessions that keep every declared tool visible, such as plugin-owned guardian sessions. Disclosure changes only the model-facing schema: execution policy, guards, and approval are unchanged, a hard call to a masked tool fails as `UNKNOWN_TOOL`, undeclared tools stay visible, and any coordinator failure leaves the session unmasked. The [tools subsystem](../../../docs/subsystems/tools.md#session-disclosure) documents the declaration types.
++
++```ts
++import type { Context } from '@deepseek-ai/cordis'
++import { defineTool } from '@deepseek-ai/dsh-tools'
++
++declare const ctx: Context
++
++ctx.tools.register(defineTool({
++  name: 'kb_file_write',
++  description: 'Write one knowledge file.',
++  parameters: {
++    path: { type: 'string', required: true, description: 'View-relative destination path' },
++  },
++  output: {
++    schema: { type: 'string' },
++    render: (_args, value) => [{ type: 'text', text: value }],
++  },
++  group: 'kb-files',
++  disclosure: { default: 'hidden', unlockBy: ['skill:knowledge-base'] },
++  async execute(args) {
++    return `wrote ${args.path}`
++  },
++}))
++```
++
+ ### Enforce policy on calls
+ 
+ `ctx.tools.guard(guard)` registers a monotonic synchronous guard after the extensible `tools/pre-execute` waterfall: a returned reason denies the call, and no later listener can turn that denial back into permission. The pipeline's events give plugins more control — `tools/pre-execute` decides allow/deny/ask, `tools/execute` wraps dispatch for timeout or retry, `tools/post-execute` inspects or replaces the result, and `tools/result` observes the frozen final outcome.
+@@ -116,7 +144,8 @@ This section explains how the package realizes the behavior above; the observabl
+ 
+ ### Design concept
+ 
+-The registry holds typed `ToolDefinition`s in scoped layers and projects them onto the model-facing `ToolSchema` set at request time — `output`, `execute`, `finalizeContent`, `timeoutMs`, `host`, and presentation callbacks never leak onto the wire. Built-in registries reuse the shared pipeline: `tools/pre-execute` (extensible allow/deny/ask) → registered monotonic guards → `tools/execute` (around-dispatch wrappers) → `tools/post-execute` (inspect/replace, attach context) → definition-owned `finalizeContent` → the observe-only `tools/result` event. Only the `tools/execute` view may replace the required signal, and the registry re-fuses the caller signal before the body.
++The registry holds typed `ToolDefinition`s in scoped layers and projects them onto the model-facing `ToolSchema` set at request time — `output`, `execute`, `finalizeContent`, `timeoutMs`, `host`, `group`, `disclosure`, and presentation callbacks never leak onto the wire. Built-in registries reuse the shared pipeline: `tools/pre-execute` (extensible allow/deny/ask) → registered monotonic guards → `tools/execute` (around-dispatch wrappers) → `tools/post-execute` (inspect/replace, attach context) → definition-owned `finalizeContent` → the observe-only `tools/result` event. Only the `tools/execute` view may replace the required signal, and the registry re-fuses the caller signal before the body.
++
+ 
+ ### Source map
+ 
+@@ -124,6 +153,7 @@ The registry holds typed `ToolDefinition`s in scoped layers and projects them on
+ - [`src/contracts.ts`](src/contracts.ts) — Tool definitions, invocation results, guards and decisions.
+ - [`src/registry.ts`](src/registry.ts) — `ToolRegistry` and batch input/output.
+ - [`src/entries.ts`](src/entries.ts) — Registrations and live inclusions of registries without scopes.
++- [`src/disclosure.ts`](src/disclosure.ts) — Disclosure unlock keys, declaration validation, and the per-agent visibility coordinator.
+ - [`src/step.ts`](src/step.ts) — `ToolStep`, the entries one model step declared.
+ - [`src/agent-tools.ts`](src/agent-tools.ts) — `AgentToolRegistry`, tools added per Agent.
+ - [`src/native-registry.ts`](src/native-registry.ts) — `NativeToolRegistry`, whose entries are model-callable tools.
+@@ -158,7 +188,7 @@ The package-level contract is enough for most consumers; read these when you nee
+ 
+ - [Tools subsystem](../../../docs/subsystems/tools.md) — the full pipeline types, schema DSL, and generated service API.
+ - [Generated tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-registry-ptc) — the shipped tools' schemas the model receives.
+-- [Tool execution pipeline](../../../docs/tool-execution-pipeline.md) — the pipeline visualized.
++- [Tool execution pipeline](../../../docs/subsystems/tools.md#execution-extensible-waterfalls-plus-monotonic-policy) — the waterfalls and policy behind `ctx.tools.execute()`.
+ - [Adding a tool cookbook](../../../docs/cookbook/adding-a-tool.md) — step-by-step tool authoring.
+ - [Tool testkit](../../test-support/tool-testkit/README.md) — tool-definition and execution fixtures for tests and benchmarks.
+ - [Cooperative cancellation Agent Note](../../../.agents/notes/implemented/architecture/2026-07-19-cooperative-tool-cancellation.md) — the full cancellation contract.
+@@ -177,7 +207,7 @@ In normal mode the model sees each visible definition's exact name, description,
+ 
+ #### Token effect
+ 
+-Fixed per-request cost proportional to the visible definitions. Restrictions that hide tools remove their entire schema cost for that agent.
++Fixed per-request cost proportional to the visible definitions. Restrictions that hide tools remove their entire schema cost for that agent. Disclosure declarations keep hidden-by-default schemas out of a session until a skill load or reference read unlocks them, removing their cost from sessions that never use the capability.
+ 
+ #### KV Cache effect
+ 
+@@ -208,6 +238,8 @@ These limits define when the registry needs special care. They are current packa
+ - **`tools/pre-execute` deliberately cannot rewrite `exec.arguments`** — logged and rendered args would desync from what ran; the rewrite design is [a proposed Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md).
+ - **Caller-defined subagent and workflow structured outputs remain object-rooted** — this is a consumer-level guard; the shared schema vocabulary and tool outputs support every JSON root.
+ - **`timeoutMs` on a definition is declarative only** — the registry never enforces deadlines; enforcement requires the `@deepseek-ai/dsh-tool-call-timeout-policy` wrapper.
++- **Disclosure replays skill records, not pre-event tool calls** — a session persisted before the skill events existed replays its user-explicit skill invocations on resume, but a skill loaded only through the loader tool in that older log is not reconstructed; the model reloads the skill to unlock its groups.
++- **Disclosure is not a security boundary** — it masks schemas only; execution policy, guards, and approval remain the enforcement layer, and a coordinator failure leaves the session unmasked.
+ - **Some tool prompt text stays when its tool is restricted** — only a definition's `guidance` follows the tool's availability. Sections registered apart from their tool with `systemPrompt.section()`, such as bash's, stay while their plugin is loaded. So do the sections of per-Agent providers (Web, Plan, Office, Team) and CUA, the delegation depth context, the `send_message` and `list_agents` lines of the subagent identity context, and the skill catalog message.
+ 
+ `defineTool()`, registry schema projection, and system-prompt assembly preserve `deferLoading: true`. The marker requests deferred definition loading and does not imply a `tool-addition` record; the [LLM package](../../../packages/llm/llm/README.md#known-limitations-and-deferred-work) documents provider enforcement limits.
+diff --git a/packages/core/tools/README.zh.md b/packages/core/tools/README.zh.md
+--- a/packages/core/tools/README.zh.md
++++ b/packages/core/tools/README.zh.md
+@@ -9,7 +9,7 @@ kind: "package-reference"
+ 
+ ## 概述
+ 
+-使用 `dsh-tools` 可向模型公开类型化能力、校验调用、执行允许／拒绝／询问策略，并在普通工具失败时返回最终结果而不中止当前轮次。挂载原生或 PTC 根注册表，以选择模型直接调用工具还是通过程序调用工具。工具作者使用 `defineTool` 声明类型化参数与输出、协作式超时、并行安全属性和可选 UI 展示。模型会看到每个获准工具声明的名称、描述与参数 schema；按 agent 设置的限制可缩小该可见集合。
++使用 `dsh-tools` 可向模型公开类型化能力、校验调用、执行允许／拒绝／询问策略，并在普通工具失败时返回最终结果而不中止当前轮次。挂载原生或 PTC 根注册表，以选择模型直接调用工具还是通过程序调用工具。工具作者使用 `defineTool` 声明类型化参数与输出、协作式超时、并行安全属性和可选 UI 展示。模型会看到每个获准工具声明的名称、描述与参数 schema；按 agent 设置的限制可缩小该可见集合。注册还可以声明会话披露：默认隐藏的工具由按 agent 的协调器依据持久技能加载与 reference 读取记录解锁。
+ 
+ ## 目录
+ 
+@@ -91,6 +91,35 @@ ctx.tools.register(defineTool({
+ 
+ `ctx.tools.restrict(filter)` 对单个 agent 继承的工具应用允许或拒绝掩码，包括祖先作用域从其他注册表引入的工具；掩码取交集，该作用域自身的注册与引入保持可见，限制在 dispose（资源释放）时解除。`allow` 中的名称必须是继承的工具名，而 `deny` 可以接受尚无任何来源提供的名称。根注册表把该掩码应用到其条目与程序绑定上，而被限制工具的 `guidance` 对该 agent 停止渲染。需要匹配实际执行的定义的策略读取 `exec.definition`。`projectToolSchema()` 返回定义面向模型的 schema，不含其回调。
+ 
++<a id="declare-session-disclosure"></a>
++### 声明会话披露
++
++注册可以声明 `group` 与 `disclosure: { default, unlockBy? }`，让不需要它的会话看不到其 schema。`default: 'hidden'` 对每个新创建的 agent 遮蔽该工具；`unlockBy` 条目指名解除遮蔽的条件：`skill:<name>` 在该技能加载时解锁，`ref:<skill>:<refPath>` 在通过 `skill` 加载器的 `ref` 参数读取该技能的 reference 文件时解锁。技能 frontmatter 的 `sections` 声明把组绑定到 reference：出现在其中的组不会在技能加载时解锁，只在读取绑定的 reference 时解锁。`ctx.tools` 内部的协调器把掩码安装为普通的作用域限制，在 agent 创建时重放会话的持久技能记录，在注册或技能目录变化时重算，并在 agent 销毁时释放掩码。可选服务 `toolDisclosureExemptions`（`ctx.get`）指名保持全部已声明工具可见的会话，例如插件自建的守护会话。披露只改变面向模型的 schema：执行策略、guard 与审批不变，硬调被遮工具以 `UNKNOWN_TOOL` 失败，未声明的工具保持可见，协调器的任何失败都让会话保持不遮。声明类型见[tools 子系统](../../../docs/subsystems/tools.zh.md#session-disclosure)。
++
++```ts
++import type { Context } from '@deepseek-ai/cordis'
++import { defineTool } from '@deepseek-ai/dsh-tools'
++
++declare const ctx: Context
++
++ctx.tools.register(defineTool({
++  name: 'kb_file_write',
++  description: 'Write one knowledge file.',
++  parameters: {
++    path: { type: 'string', required: true, description: 'View-relative destination path' },
++  },
++  output: {
++    schema: { type: 'string' },
++    render: (_args, value) => [{ type: 'text', text: value }],
++  },
++  group: 'kb-files',
++  disclosure: { default: 'hidden', unlockBy: ['skill:knowledge-base'] },
++  async execute(args) {
++    return `wrote ${args.path}`
++  },
++}))
++```
++
+ ### 对调用实施策略
+ 
+ `ctx.tools.guard(guard)` 在可扩展的 `tools/pre-execute` waterfall（瀑布式事件）之后注册单调同步守卫：返回的理由会拒绝调用，后续监听器无法把该拒绝重新变为允许。流水线事件给插件更多控制——`tools/pre-execute` 决定允许／拒绝／询问，`tools/execute` 为超时或重试包装分发，`tools/post-execute` 检查或替换结果，`tools/result` 观测冻结的最终结果。
+@@ -117,7 +146,8 @@ ctx.tools.register(defineTool({
+ 
+ ### 设计理念
+ 
+-注册表在作用域层中持有类型化 `ToolDefinition`，并在请求时把它们投影为面向模型的 `ToolSchema` 集合——`output`、`execute`、`finalizeContent`、`timeoutMs`、`host` 与呈现回调绝不会泄漏到协议上。内置注册表复用共享流水线：`tools/pre-execute`（可扩展的允许／拒绝／询问）→ 已注册单调守卫 → `tools/execute`（环绕分发包装层）→ `tools/post-execute`（检查／替换、附加上下文）→ 由定义持有的 `finalizeContent` → 仅观测的 `tools/result` 事件。只有 `tools/execute` 视图可以替换必填信号，注册表会在调用主体前重新融合调用方信号。
++注册表在作用域层中持有类型化 `ToolDefinition`，并在请求时把它们投影为面向模型的 `ToolSchema` 集合——`output`、`execute`、`finalizeContent`、`timeoutMs`、`host`、`group`、`disclosure` 与呈现回调绝不会泄漏到协议上。内置注册表复用共享流水线：`tools/pre-execute`（可扩展的允许／拒绝／询问）→ 已注册单调守卫 → `tools/execute`（环绕分发包装层）→ `tools/post-execute`（检查／替换、附加上下文）→ 由定义持有的 `finalizeContent` → 仅观测的 `tools/result` 事件。只有 `tools/execute` 视图可以替换必填信号，注册表会在调用主体前重新融合调用方信号。
++
+ 
+ ### 源码地图
+ 
+@@ -125,6 +155,7 @@ ctx.tools.register(defineTool({
+ - [`src/contracts.ts`](src/contracts.ts) — 工具定义、调用结果、守卫与策略决策.
+ - [`src/registry.ts`](src/registry.ts) — `ToolRegistry` 与批量输入输出。
+ - [`src/entries.ts`](src/entries.ts) — 不带作用域的注册与对注册表的实时引入。
++- [`src/disclosure.ts`](src/disclosure.ts) — 披露解锁键、声明校验与按 agent 的可见性协调器。
+ - [`src/step.ts`](src/step.ts) — `ToolStep`，即一个模型步骤声明的条目。
+ - [`src/agent-tools.ts`](src/agent-tools.ts) — `AgentToolRegistry`，即按 Agent 添加的工具。
+ - [`src/native-registry.ts`](src/native-registry.ts) — `NativeToolRegistry`，其条目是可由模型调用的工具。
+@@ -159,7 +190,7 @@ ctx.tools.register(defineTool({
+ 
+ - [工具子系统](../../../docs/subsystems/tools.zh.md)——完整流水线类型、schema DSL 与生成的服务 API。
+ - [生成工具目录](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-registry-ptc)——模型收到的已交付工具 schema。
+-- [工具执行流水线](../../../docs/tool-execution-pipeline.zh.md)——可视化流水线。
++- [工具执行流水线](../../../docs/subsystems/tools.zh.md#execution-extensible-waterfalls-plus-monotonic-policy)——`ctx.tools.execute()` 背后的 waterfall 与策略。
+ - [添加工具实操手册](../../../docs/cookbook/adding-a-tool.zh.md)——分步骤的工具编写指南。
+ - [工具测试工具包](../../test-support/tool-testkit/README.zh.md)——测试和基准测试使用的工具定义与执行 fixture。
+ - [协作式取消 Agent Note](../../../.agents/notes/implemented/architecture/2026-07-19-cooperative-tool-cancellation.zh.md)——完整取消约定。
+@@ -178,7 +209,7 @@ ctx.tools.register(defineTool({
+ 
+ #### Token 影响
+ 
+-每次请求的固定成本与可见定义成正比。隐藏工具的限制会为该 agent 移除其全部 schema 成本。
++每次请求的固定成本与可见定义成正比。隐藏工具的限制会为该 agent 移除其全部 schema 成本。披露声明让默认隐藏的 schema 在技能加载或 reference 读取解锁之前不进入会话，从而为从未使用该能力的会话移除其成本。
+ 
+ #### KV Cache 影响
+ 
+@@ -209,6 +240,8 @@ ctx.tools.register(defineTool({
+ - **`tools/pre-execute` 有意不允许改写 `exec.arguments`**：否则日志记录与呈现的参数会与实际运行内容失去同步；改写设计记录在[拟议的 Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.zh.md)中。
+ - **调用方定义的 subagent 与工作流结构化输出仍要求对象根**：这是消费方层面的守卫；共享 schema 词汇与工具输出支持任意 JSON 根。
+ - **定义中的 `timeoutMs` 仅作声明之用**：注册表绝不会强制执行截止时间；要强制执行，必须使用 `@deepseek-ai/dsh-tool-call-timeout-policy` 包装层。
++- **披露重放的是技能记录，而非事件出现前的工具调用** — 在技能事件出现之前持久化的会话，恢复时会重放其用户显式技能调用，但旧日志中仅通过加载器工具加载的技能不会被重建；模型重新加载该技能即可解锁其组。
++- **披露不是安全边界** — 它只遮蔽 schema；执行策略、guard 与审批仍是强制层，协调器失败时让会话保持不遮。
+ - **部分工具提示词文本在该工具被限制时仍会保留**：只有定义中的 `guidance` 跟随工具的可用性。用 `systemPrompt.section()` 与工具分开注册的段（例如 bash 的段）在其插件加载期间一直保留。按 Agent 提供工具的提供方（Web、Plan、Office、Team）与 CUA 的段、委派深度上下文、subagent 身份上下文中的 `send_message` 与 `list_agents` 两行，以及 skill（技能）目录消息也是如此。
+ 
+ `defineTool()`、注册表模式投影和系统提示组装会保留 `deferLoading: true`。该标记请求延迟加载工具定义，并不意味着存在 `tool-addition` 记录；提供方执行语义的限制见 [LLM 包](../../../packages/llm/llm/README.zh.md#known-limitations-and-deferred-work)。
+diff --git a/packages/core/tools/package.json b/packages/core/tools/package.json
+--- a/packages/core/tools/package.json
++++ b/packages/core/tools/package.json
+@@ -61,6 +61,7 @@
+     "@deepseek-ai/dsh-session": "workspace:*",
+     "@deepseek-ai/dsh-session-store": "workspace:*",
+     "@deepseek-ai/dsh-session-projection": "workspace:*",
++    "@deepseek-ai/dsh-skill": "workspace:*",
+     "@deepseek-ai/dsh-system-prompt": "workspace:*",
+     "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
+     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
+diff --git a/packages/core/tools/src/contracts.ts b/packages/core/tools/src/contracts.ts
+--- a/packages/core/tools/src/contracts.ts
++++ b/packages/core/tools/src/contracts.ts
+@@ -5,7 +5,7 @@ import type { Branded } from '@deepseek-ai/dsh-brand'
+ import type { ToolCallId, ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
+ import type { PromptSectionOrderName } from '@deepseek-ai/dsh-system-prompt'
+ import type { Agent } from '@deepseek-ai/dsh-agent'
+-import type { UserMessage } from '@deepseek-ai/dsh-session'
++import type { SessionId, UserMessage } from '@deepseek-ai/dsh-session'
+ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+ import type { JsonSchemaNode } from './json-schema.ts'
+ import type { ToolCallView, ToolResultView } from './presentation.ts'
+@@ -53,6 +53,44 @@ export interface ToolGuidance {
+   readonly retirement?: string
+ }
+ 
++/**
++ * Session visibility declaration for one registered tool. The disclosure
++ * coordinator masks a `default: 'hidden'` tool from a new agent's model
++ * schema until a durable skill fact unlocks it; execution policy, guards,
++ * and approval are unchanged. Omission keeps the tool visible in every
++ * session, and a coordinator failure leaves every tool visible.
++ */
++export interface ToolDisclosure {
++  /** Visibility before any unlock: `visible` keeps the schema resident, `hidden` masks it until an unlock key matches. */
++  readonly default: 'visible' | 'hidden'
++  /**
++   * Unlock keys, each `skill:<name>` or `ref:<skill>:<refPath>`. A `skill:`
++   * key unlocks when that skill loads; a `ref:` key unlocks when that skill's
++   * reference file is read (`refPath` is the skill-relative path, such as
++   * `references/graph.md`). A tool whose `group` appears in the skill's
++   * frontmatter `sections` declaration is ref-bound: its `skill:` keys for
++   * that skill do not unlock on skill load, only the bound reference reads
++   * do. Malformed entries fail registration.
++   */
++  readonly unlockBy?: readonly string[]
++}
++
++/**
++ * Optional service (`ctx.get('toolDisclosureExemptions')`) naming sessions
++ * whose agents keep every declared tool visible. A plugin that owns
++ * plugin-created sessions provides it before those agents are created; the
++ * disclosure coordinator consults it once at agent creation. An absent
++ * service exempts nothing; a failing check leaves that session unmasked.
++ */
++export interface ToolDisclosureExemptions {
++  /**
++   * Decide one session's exemption.
++   * @param sessionId - session whose agent is being created.
++   * @returns whether the session's agent keeps every declared tool visible.
++   */
++  isExempt(sessionId: SessionId): boolean | Promise<boolean>
++}
++
+ /** A registered tool: its schema plus the execution function. */
+ export interface ToolDefinition extends ToolSchema {
+   /** Mandatory canonical output declaration. */
+@@ -105,6 +143,19 @@ export interface ToolDefinition extends ToolSchema {
+    * than `ctx.tools` ignore it.
+    */
+   readonly guidance?: ToolGuidance
++  /**
++   * Tool group key shared by registrations that unlock together. A skill's
++   * frontmatter `sections` declaration names groups to bind to reference
++   * reads; disclosure matching uses the group only there. Omission leaves
++   * the tool ungrouped. Never model-visible.
++   */
++  readonly group?: string
++  /**
++   * Session visibility declaration; omission keeps the tool visible in every
++   * session. Never model-visible: schema projection keeps only name,
++   * description, and parameters.
++   */
++  readonly disclosure?: ToolDisclosure
+   /**
+    * How `execute` relates to the machine a call runs on. Omitted: the tool
+    * runs only on the local host, and a call that targets another
+diff --git a/packages/core/tools/src/disclosure.ts b/packages/core/tools/src/disclosure.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/core/tools/src/disclosure.ts
+@@ -0,0 +1,340 @@
++/** Disclosure unlock keys and the per-agent visibility coordinator. @module */
++import type { Context } from '@deepseek-ai/cordis'
++import type { ScopeKey } from '@deepseek-ai/dsh-scope'
++import type { Agent } from '@deepseek-ai/dsh-agent'
++import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
++import type { SkillRegistry, SkillSection } from '@deepseek-ai/dsh-skill'
++import type { ToolDefinition, ToolDisclosureExemptions } from './contracts.ts'
++
++/** One parsed `unlockBy` entry: a skill load or one skill's reference read. */
++export type DisclosureUnlock =
++  | { readonly kind: 'skill'; readonly skill: string }
++  | { readonly kind: 'ref'; readonly skill: string; readonly ref: string }
++
++/**
++ * Parse and validate one `unlockBy` entry at registration.
++ * @param entry - raw declaration entry.
++ * @returns the parsed unlock key.
++ * @throws Error when the entry is not `skill:<name>` or `ref:<skill>:<refPath>`,
++ *   a segment is empty, or the reference path is absolute or escapes its skill.
++ */
++export function parseDisclosureUnlock(entry: string): DisclosureUnlock {
++  if (entry.startsWith('skill:')) {
++    const skill = entry.slice('skill:'.length)
++    if (skill.length === 0 || skill.includes(':')) throw invalidUnlock(entry)
++    return { kind: 'skill', skill }
++  }
++  if (entry.startsWith('ref:')) {
++    const rest = entry.slice('ref:'.length)
++    const separator = rest.indexOf(':')
++    if (separator <= 0) throw invalidUnlock(entry)
++    const skill = rest.slice(0, separator)
++    const ref = rest.slice(separator + 1)
++    if (ref.length === 0 || !isSkillRelativeRefPath(ref)) throw invalidUnlock(entry)
++    return { kind: 'ref', skill, ref }
++  }
++  throw invalidUnlock(entry)
++}
++
++function invalidUnlock(entry: string): Error {
++  return new Error(`invalid disclosure unlockBy entry "${entry}": expected "skill:<name>" or "ref:<skill>:<refPath>" with a skill-relative reference path`)
++}
++
++/**
++ * Whether a reference path stays inside its skill directory: relative, no
++ * empty/`.`/`..` segments, no NUL. Shared by disclosure declarations and the
++ * skill loader's `ref` argument so both accept one grammar.
++ * @param ref - candidate skill-relative reference path.
++ * @returns whether the path is a well-formed skill-relative reference.
++ */
++export function isSkillRelativeRefPath(ref: string): boolean {
++  if (ref.startsWith('/') || ref.startsWith('\\') || /^[a-zA-Z]:/.test(ref) || ref.includes('\0')) return false
++  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
++}
++
++/**
++ * Validate a definition's disclosure declaration before a registry retains it.
++ * @param definition - definition supplied to `register()`.
++ * @throws TypeError when the group or disclosure default is invalid.
++ * @throws Error when an `unlockBy` entry is malformed.
++ */
++export function assertToolDisclosure(definition: ToolDefinition): void {
++  const name = definition.name
++  const group = definition.group
++  if (group !== undefined && (typeof group !== 'string' || group.length === 0)) {
++    throw new TypeError(`tool "${name}" group must be a non-empty string`)
++  }
++  const disclosure = definition.disclosure
++  if (disclosure === undefined) return
++  if (disclosure.default !== 'visible' && disclosure.default !== 'hidden') {
++    throw new TypeError(`tool "${name}" disclosure.default must be "visible" or "hidden"`)
++  }
++  for (const entry of disclosure.unlockBy ?? []) parseDisclosureUnlock(entry)
++}
++
++/** Capability closures the tools service hands its disclosure coordinator. */
++export interface DisclosureHost {
++  /** Resolved definitions the scope sees before restrictions; ambiguous names are omitted. */
++  declarations(scope: ScopeKey | undefined): readonly ToolDefinition[]
++  /** Install a deny mask on the agent's own scope; returns the scope-effect disposer. */
++  restrict(agent: Agent, deny: readonly string[]): () => void
++}
++
++/** One tracked agent's disclosure state, owned by the coordinator. */
++interface AgentDisclosure {
++  readonly agent: Agent
++  /** Canonical unlock keys accumulated from the session's durable skill facts. */
++  readonly unlocked: Set<string>
++  /** The installed mask: its deny set and scope-effect disposer, kept to diff recomputes. Absent when nothing is masked. */
++  installed?: { readonly deny: ReadonlySet<string>; readonly dispose: () => void }
++  /** Whether the exemption service named this session; an exempt agent is never masked. */
++  exempt: boolean
++  /** Set when the agent left the registry; queued recomputes stop before installing. */
++  disposed: boolean
++  /** Serial recompute chain: each pass reads current state, so the last pass decides the mask. */
++  queue: Promise<void>
++}
++
++/**
++ * Masks declared-hidden tools per agent and lifts each mask as durable skill
++ * facts unlock it. One instance belongs to one tools service; agent disposal
++ * releases the mask through the scope effect that installed it. Every failure
++ * is contained and leaves the affected session unmasked: disclosure is a
++ * token-economy layer, not a security boundary.
++ */
++export class DisclosureCoordinator {
++  /** Tracked states by session, for the append feed; the live set supports declaration-change sweeps. */
++  private readonly states = new WeakMap<Session, AgentDisclosure>()
++  private readonly live = new Set<AgentDisclosure>()
++
++  constructor(private readonly ctx: Context, private readonly host: DisclosureHost) {}
++
++  /**
++   * Begin tracking one created agent: decide exemption, replay its session's
++   * skill facts, and install the initial mask. Contains every failure so
++   * agent creation never fails on visibility.
++   * @param agent - the newly registered agent.
++   */
++  async track(agent: Agent): Promise<void> {
++    const state: AgentDisclosure = { agent, unlocked: new Set(), exempt: false, disposed: false, queue: Promise.resolve() }
++    try {
++      this.states.set(agent.session, state)
++      this.live.add(state)
++      const exemptions = this.ctx.get('toolDisclosureExemptions') as ToolDisclosureExemptions | undefined
++      if (exemptions !== undefined) {
++        try {
++          state.exempt = await exemptions.isExempt(agent.id)
++        } catch (error: unknown) {
++          // A failing exemption check must not mask a session it cannot classify.
++          state.exempt = true
++          this.ctx.logger.warn(`tool disclosure: exemption check failed for session "${agent.id}"; leaving it unmasked: ${String(error)}`)
++        }
++      }
++      if (state.exempt) {
++        // A recompute queued during the exemption check may have installed a mask; lift it.
++        this.lift(state)
++        return
++      }
++      this.replayHistory(state)
++      await this.enqueue(state)
++    } catch (error: unknown) {
++      this.ctx.logger.warn(`tool disclosure: tracking session "${agent.id}" failed; leaving it unmasked: ${String(error)}`)
++    }
++  }
++
++  /**
++   * Stop tracking one disposed agent. The scope effect that installed the
++   * mask already unwound with the agent; the disposer call is idempotent.
++   * @param agent - the agent that left the registry.
++   */
++  release(agent: Agent): void {
++    const state = this.states.get(agent.session)
++    if (state === undefined) return
++    state.disposed = true
++    this.states.delete(agent.session)
++    this.live.delete(state)
++    state.installed?.dispose()
++    delete state.installed
++  }
++
++  /**
++   * Apply one appended skill fact to its session's unlock keys.
++   * @param session - the session whose log grew.
++   * @param event - the appended event.
++   */
++  onSessionEvent(session: Session, event: SessionEvent): void {
++    const key = unlockKeyOf(event)
++    if (key === undefined) return
++    const state = this.states.get(session)
++    if (state === undefined || state.exempt || state.disposed) return
++    if (state.unlocked.has(key)) return
++    state.unlocked.add(key)
++    void this.enqueue(state)
++  }
++
++  /** Recompute every tracked agent's mask after a registration, inclusion, or restriction change. */
++  onDeclarationsChanged(): void {
++    for (const state of this.live) {
++      if (state.exempt || state.disposed) continue
++      void this.enqueue(state)
++    }
++  }
++
++  /** Accumulate the session's durable skill facts, including pre-disclosure skill-invocation injections. */
++  private replayHistory(state: AgentDisclosure): void {
++    for (const event of state.agent.session.snapshotEvents()) {
++      const key = unlockKeyOf(event)
++      if (key !== undefined) state.unlocked.add(key)
++    }
++  }
++
++  /** Queue one recompute pass behind the agent's earlier passes; a failure lifts the mask. */
++  private enqueue(state: AgentDisclosure): Promise<void> {
++    state.queue = state.queue
++      .then(() => this.recompute(state))
++      .catch((error: unknown) => {
++        this.ctx.logger.warn(`tool disclosure: recomputing session "${state.agent.id}" failed; leaving it unmasked: ${String(error)}`)
++        this.lift(state)
++      })
++    return state.queue
++  }
++
++  /** Compute the deny set from current declarations and unlock keys, then swap the mask only when it changed. */
++  private async recompute(state: AgentDisclosure): Promise<void> {
++    if (state.disposed || state.exempt) return
++    const hidden: { name: string; group?: string; unlocks: DisclosureUnlock[] }[] = []
++    for (const definition of this.host.declarations(state.agent)) {
++      const disclosure = definition.disclosure
++      if (disclosure?.default !== 'hidden') continue
++      hidden.push({
++        name: definition.name,
++        ...definition.group !== undefined ? { group: definition.group } : {},
++        unlocks: (disclosure.unlockBy ?? []).map(parseDisclosureUnlock),
++      })
++    }
++    if (hidden.length === 0) {
++      this.install(state, new Set())
++      return
++    }
++    const sections = await this.sectionsBySkill(state)
++    const deny = new Set<string>()
++    for (const tool of hidden) {
++      if (!isUnlocked(tool, state.unlocked, sections)) deny.add(tool.name)
++    }
++    this.install(state, deny)
++  }
++
++  /** Read the frontmatter sections of every skill with an unlock key; an unreadable skill contributes none. */
++  private async sectionsBySkill(state: AgentDisclosure): Promise<Map<string, readonly SkillSection[]>> {
++    const sections = new Map<string, readonly SkillSection[]>()
++    const skills = this.ctx.get('skills') as SkillRegistry | undefined
++    if (skills === undefined) return sections
++    for (const key of state.unlocked) {
++      const skill = parseDisclosureUnlock(key).skill
++      if (sections.has(skill)) continue
++      let entry: readonly SkillSection[] = []
++      try {
++        const definition = await skills.get(skill, { scope: state.agent })
++        entry = readSections(definition?.metadata)
++      } catch (error: unknown) {
++        // Without sections the skill's groups stay whole-skill: more visible, never less.
++        this.ctx.logger.warn(`tool disclosure: reading sections of skill "${skill}" failed: ${String(error)}`)
++      }
++      sections.set(skill, entry)
++    }
++    return sections
++  }
++
++  /** Swap the installed mask for the computed deny set; an equal set keeps the current effect. */
++  private install(state: AgentDisclosure, deny: ReadonlySet<string>): void {
++    if (state.disposed) return
++    const current = state.installed
++    if (current !== undefined && current.deny.size === deny.size && [...deny].every(name => current.deny.has(name))) return
++    current?.dispose()
++    delete state.installed
++    if (deny.size === 0) return
++    try {
++      const dispose = this.host.restrict(state.agent, [...deny])
++      state.installed = { deny, dispose }
++    } catch (error: unknown) {
++      this.ctx.logger.warn(`tool disclosure: masking session "${state.agent.id}" failed; leaving it unmasked: ${String(error)}`)
++    }
++  }
++
++  /** Lift the installed mask, leaving every declared tool visible. */
++  private lift(state: AgentDisclosure): void {
++    state.installed?.dispose()
++    delete state.installed
++  }
++}
++
++/** Whether one hidden tool is unlocked by the accumulated keys and the skills' sections declarations. */
++function isUnlocked(
++  tool: { name: string; group?: string; unlocks: readonly DisclosureUnlock[] },
++  unlocked: ReadonlySet<string>,
++  sections: ReadonlyMap<string, readonly SkillSection[]>,
++): boolean {
++  const group = tool.group
++  for (const unlock of tool.unlocks) {
++    if (unlock.kind === 'ref') {
++      if (unlocked.has(`ref:${unlock.skill}:${unlock.ref}`)) return true
++      continue
++    }
++    if (!unlocked.has(`skill:${unlock.skill}`)) continue
++    const bound = sections.get(unlock.skill) ?? []
++    if (group !== undefined && bound.some(section => section.tools.includes(group))) continue
++    return true
++  }
++  if (group !== undefined) {
++    for (const [skill, bound] of sections) {
++      for (const section of bound) {
++        if (section.tools.includes(group) && unlocked.has(`ref:${skill}:${section.ref}`)) return true
++      }
++    }
++  }
++  return false
++}
++
++/**
++ * The canonical unlock key one durable event contributes, or undefined for
++ * events outside the skill vocabulary. Legacy skill-invocation injections
++ * (recorded before the skill events existed) contribute their skill key.
++ * @param event - one committed session event.
++ * @returns the unlock key, or undefined.
++ */
++function unlockKeyOf(event: SessionEvent): string | undefined {
++  switch (event.type) {
++    case 'skill/invocation':
++      return `skill:${event.data.name}`
++    case 'skill/reference-read':
++      return `ref:${event.data.name}:${event.data.ref}`
++    case 'user/message': {
++      const source = event.data.source
++      if (source.kind !== 'skill-invocation') return undefined
++      return `skill:${source.name}`
++    }
++    default:
++      return undefined
++  }
++}
++
++/**
++ * Narrow one skill definition's metadata to its sections declaration.
++ * Malformed entries are skipped: an unreadable binding leaves its group
++ * whole-skill, which is more visible, never less.
++ * @param metadata - the skill's parsed frontmatter metadata, when present.
++ * @returns the well-formed sections entries.
++ */
++function readSections(metadata: Readonly<Record<string, unknown>> | undefined): readonly SkillSection[] {
++  const value = metadata?.sections
++  if (!Array.isArray(value)) return []
++  const sections: SkillSection[] = []
++  for (const entry of value as readonly unknown[]) {
++    if (typeof entry !== 'object' || entry === null) continue
++    const { ref, tools } = entry as { ref?: unknown; tools?: unknown }
++    if (typeof ref !== 'string' || ref.length === 0 || !Array.isArray(tools)) continue
++    if (!tools.every((tool): tool is string => typeof tool === 'string' && tool.length > 0)) continue
++    sections.push({ ref, tools: tools as readonly string[] })
++  }
++  return sections
++}
+diff --git a/packages/core/tools/src/entries.ts b/packages/core/tools/src/entries.ts
+--- a/packages/core/tools/src/entries.ts
++++ b/packages/core/tools/src/entries.ts
+@@ -5,6 +5,7 @@ import { assertSupportedJsonSchema } from './json-schema.ts'
+ import { RUN_CODE_NAME, ToolCompositionError } from './contracts.ts'
+ import type { ToolDefinition } from './contracts.ts'
+ import type { ToolRegistry } from './registry.ts'
++import { assertToolDisclosure } from './disclosure.ts'
+ 
+ /** The read methods of a registry that another registry includes. */
+ export type ToolSource = Pick<ToolRegistry, 'get' | 'getAll'>
+@@ -50,6 +51,7 @@ export function assertToolDefinition(definition: ToolDefinition): void {
+   if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
+     throw new TypeError(`tool "${name}" timeoutMs must be a positive finite number`)
+   }
++  assertToolDisclosure(definition)
+   // Reserved unconditionally: any Agent may select a PTC root for itself, so a
+   // name free under the deployment default would collide once a preset mounted one.
+   if (name === RUN_CODE_NAME) {
+diff --git a/packages/core/tools/src/index.ts b/packages/core/tools/src/index.ts
+--- a/packages/core/tools/src/index.ts
++++ b/packages/core/tools/src/index.ts
+@@ -11,11 +11,12 @@ import './events.ts'
+ import { projectToolSchema } from './schema.ts'
+ import { RUN_CODE_NAME, ToolCompositionError, ToolNotFoundError } from './contracts.ts'
+ import type { ToolDefinition, ToolGuidance, ToolRestriction, ToolExecution, ToolGuard, ToolGuardDenial } from './contracts.ts'
+-import { assertToolDefinition, collectToolCandidates, findToolCandidate, listToolCandidates, mergeToolCandidate, resolveToolCandidate, resolveToolList } from './entries.ts'
++import { assertToolDefinition, collectToolCandidates, findToolCandidate, listToolCandidates, mergeToolCandidate, resolveToolCandidate, resolveToolCandidates, resolveToolList } from './entries.ts'
+ import type { ToolCandidate, ToolSource } from './entries.ts'
+ import type { ToolStep } from './step.ts'
+ import { ToolExecutionPipeline } from './pipeline.ts'
+ import { executeToolBatch } from './batch.ts'
++import { DisclosureCoordinator } from './disclosure.ts'
+ 
+ declare module '@deepseek-ai/dsh-system-prompt' {
+   interface AssembleContext {
+@@ -134,6 +135,8 @@ export class ToolsService extends Service implements ToolRegistry {
+   private readonly includedRoots = new WeakSet<ToolRegistry>()
+   /** Registered tools with guidance by section name; their registrations render the shared section. */
+   private readonly guidanceTools = new Map<string, ToolDefinition[]>()
++  /** Per-agent disclosure masks, driven by registration declarations and durable skill facts. */
++  private readonly disclosure: DisclosureCoordinator
+   /** The registrations each scope sees, which every selected root includes. */
+   private readonly registrations: ToolSource = {
+     get: (name, scope) => this.registered(name, scope),
+@@ -151,6 +154,15 @@ export class ToolsService extends Service implements ToolRegistry {
+         knownNames: [...new Set([...declared.map(definition => definition.name), ...this.names(scope).known])],
+       }
+     })
++    this.disclosure = new DisclosureCoordinator(ctx, {
++      declarations: scope => this.disclosureDeclarations(scope),
++      restrict: (agent, deny) => agent.ctx.tools.restrict({ deny }),
++    })
++    ctx.on('agent/created', async ({ agent }) => { await this.disclosure.track(agent) })
++    ctx.on('agent/disposed', ({ agent }) => { this.disclosure.release(agent) })
++    ctx.on('session/event', (session, event) => { this.disclosure.onSessionEvent(session, event) })
++    ctx.on('tools/change', () => { this.disclosure.onDeclarationsChanged() })
++    ctx.on('skills/change', () => { this.disclosure.onDeclarationsChanged() })
+   }
+ 
+   /**
+@@ -305,21 +317,56 @@ export class ToolsService extends Service implements ToolRegistry {
+   private visible(scope: ScopeKey | undefined): Map<string, ToolCandidate> {
+     return this.read(() => {
+       const layers = this.layers.chainLayers(scope)
+-      const own = this.layers.peek(scope)
+-      const inherited = this.layers.global.candidates(scope)
+-      for (const layer of layers) {
+-        if (layer === own) continue
+-        for (const [name, candidate] of layer.candidates(scope)) inherited.set(name, candidate)
+-      }
++      const { candidates, own } = this.merged(scope)
+       const visible = new Map<string, ToolCandidate>()
+-      for (const [name, candidate] of inherited) {
+-        if (layers.every(layer => layer.admits(name))) visible.set(name, candidate)
++      for (const [name, candidate] of candidates) {
++        if (own.has(name) || layers.every(layer => layer.admits(name))) visible.set(name, candidate)
+       }
+-      for (const [name, candidate] of own?.candidates(scope) ?? []) visible.set(name, candidate)
+       return visible
+     })
+   }
+ 
++  /**
++   * Merge every layer's contributions for one scope, nearest wins, before
++   * restrictions. The viewing scope's own contributions shadow inherited ones.
++   * @param scope - the viewing scope, or undefined for the unscoped view.
++   * @returns merged candidates by name, and the names the viewing scope's own
++   *   registrations and inclusions offer (exempt from the scope's restrictions).
++   */
++  private merged(scope: ScopeKey | undefined): { candidates: Map<string, ToolCandidate>; own: ReadonlySet<string> } {
++    const layers = this.layers.chainLayers(scope)
++    const own = this.layers.peek(scope)
++    const ownCandidates = own?.candidates(scope)
++    const candidates = this.layers.global.candidates(scope)
++    for (const layer of layers) {
++      if (layer === own) continue
++      for (const [name, candidate] of layer.candidates(scope)) candidates.set(name, candidate)
++    }
++    for (const [name, candidate] of ownCandidates ?? []) candidates.set(name, candidate)
++    return { candidates, own: new Set(ownCandidates?.keys() ?? []) }
++  }
++
++  /**
++   * Resolve the definitions one scope sees before restrictions, for disclosure
++   * matching. A name several definitions offer is omitted: the assembly that
++   * resolves it fails the ambiguity, and disclosure leaves it visible.
++   * @param scope - the viewing scope (the agent).
++   * @returns resolved definitions in merge order.
++   */
++  private disclosureDeclarations(scope: ScopeKey | undefined): readonly ToolDefinition[] {
++    return this.read(() => {
++      const definitions: ToolDefinition[] = []
++      for (const [name, candidate] of this.merged(scope).candidates) {
++        try {
++          definitions.push(...resolveToolCandidates(new Map([[name, candidate]])))
++        } catch {
++          // Swallows only the ambiguity failure of a multiply-offered name; nothing else throws here.
++        }
++      }
++      return definitions
++    })
++  }
++
+   /**
+    * Collect the names a scope's contributions can offer before restrictions,
+    * including every entry its inclusions offer to any Agent.
+@@ -612,6 +659,7 @@ export * from './registry.ts'
+ export * from './schema.ts'
+ export * from './json-schema.ts'
+ export * from './presentation.ts'
++export { isSkillRelativeRefPath } from './disclosure.ts'
+ export type { ToolStep } from './step.ts'
+ export type { AgentToolRegistry } from './agent-tools.ts'
+ export type { NativeToolRegistry } from './native-registry.ts'
+diff --git a/packages/core/tools/src/schema.ts b/packages/core/tools/src/schema.ts
+--- a/packages/core/tools/src/schema.ts
++++ b/packages/core/tools/src/schema.ts
+@@ -4,7 +4,7 @@ import { HarnessError } from '@deepseek-ai/dsh-llm'
+ import type { ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
+ import { snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
+ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+-import type { ToolDefinition, ToolHostMode, ToolExecution, ToolExecutionResult, ToolGuidance, ToolRunContext, ToolResult } from './contracts.ts'
++import type { ToolDefinition, ToolDisclosure, ToolHostMode, ToolExecution, ToolExecutionResult, ToolGuidance, ToolRunContext, ToolResult } from './contracts.ts'
+ import { assertSupportedJsonSchema, isJsonSchemaRecord, isPlainJsonArray, JsonSchemaError, validateJsonSchemaValue } from './json-schema.ts'
+ import type { JsonSchemaNode, JsonSchemaScalar, ObjectJsonSchema } from './json-schema.ts'
+ import type { ToolCallView, ToolResultView } from './presentation.ts'
+@@ -505,6 +505,10 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
+   readonly host?: ToolHostMode
+   /** Existing prompt guidance; see {@link ToolDefinition.guidance}. */
+   readonly guidance?: ToolGuidance
++  /** Tool group key shared by registrations that unlock together; see {@link ToolDefinition.group}. */
++  readonly group?: string
++  /** Session visibility declaration; see {@link ToolDefinition.disclosure}. */
++  readonly disclosure?: ToolDisclosure
+   /**
+    * Pure classifier for sibling overlap.
+    * @param args - typed validated arguments.
+@@ -601,6 +605,8 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends
+     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+     ...(options.guidance !== undefined ? { guidance: options.guidance } : {}),
+     ...(options.host !== undefined ? { host: options.host } : {}),
++    ...(options.group !== undefined ? { group: options.group } : {}),
++    ...(options.disclosure !== undefined ? { disclosure: options.disclosure } : {}),
+     async execute(args: unknown, exec: ToolRunContext): Promise<JsonValue> {
+       const violations = validate(args)
+       if (violations.length > 0) throw new ToolArgsError(violations)
+diff --git a/packages/core/tools/tests/disclosure.spec.ts b/packages/core/tools/tests/disclosure.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/core/tools/tests/disclosure.spec.ts
+@@ -0,0 +1,379 @@
++import { describe, expect, it, vi } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
++import type { Agent } from '@deepseek-ai/dsh-agent'
++import { createLiveSession, createInboxStub, MemorySessionDataService, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
++import SessionStore from '@deepseek-ai/dsh-session-store'
++import type { Session } from '@deepseek-ai/dsh-session'
++import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
++import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
++import ToolRuntime from '@deepseek-ai/dsh-tools'
++import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
++import { defineTool } from '@deepseek-ai/dsh-tools'
++import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
++import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
++import { createUserMessage } from '@deepseek-ai/dsh-llm'
++import SkillRegistry from '@deepseek-ai/dsh-skill'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import { SessionSeq } from '@deepseek-ai/dsh-session'
++import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
++import { createScope } from '@deepseek-ai/dsh-scope'
++import type { Scope } from '@deepseek-ai/dsh-scope'
++import type { ToolCallId } from '@deepseek-ai/dsh-llm'
++
++const testToolSignal = new AbortController().signal
++
++/** Mount the tools service with the session, skill, and registry dependencies disclosure reads. */
++async function mount(): Promise<Context> {
++  const ctx = new Context()
++  await ctx.plugin(MemorySessionDataService)
++  await ctx.plugin(SessionStore)
++  await ctx.plugin(SessionProjectionRegistry)
++  await ctx.plugin(SystemPrompt, {})
++  await ctx.plugin(ToolRuntime)
++  await ctx.plugin(NativeToolRegistry)
++  await ctx.plugin(AgentRegistry)
++  await ctx.plugin(SkillRegistry)
++  return ctx
++}
++
++function tool(name: string, disclosure?: ToolDefinition['disclosure'], group?: string): ToolDefinition {
++  return {
++    name,
++    description: `tool ${name}`,
++    parameters: { type: 'object', properties: {} },
++    output: {
++      schema: { type: 'string' },
++      render: (_args, value) => [{ type: 'text', text: value as string }],
++    },
++    execute: (): Promise<string> => Promise.resolve(`ran:${name}`),
++    ...group !== undefined ? { group } : {},
++    ...disclosure !== undefined ? { disclosure } : {},
++  }
++}
++
++/** The five resident entries plus twenty-nine hidden tools of the acceptance caliber. */
++function registerCatalog(ctx: Context): void {
++  for (const name of ['kb_search', 'kb_chunk_get', 'kb_outline', 'memory_search', 'memory_context']) {
++    ctx.tools.register(tool(name))
++  }
++  for (const name of ['kb_file_write', 'kb_file_move', 'kb_file_delete', 'kb_file_mkdir', 'kb_file_extract']) {
++    ctx.tools.register(tool(name, { default: 'hidden', unlockBy: ['skill:knowledge-base'] }, 'kb-files'))
++  }
++  for (const name of ['kb_grant_list', 'kb_grant_set', 'kb_review_list', 'kb_review_decide', 'kb_config_get', 'kb_config_update', 'kb_sync', 'kb_index_rebuild', 'kb_vectorize', 'kb_audit_list']) {
++    ctx.tools.register(tool(name, { default: 'hidden', unlockBy: ['skill:knowledge-base'] }, 'kb-admin'))
++  }
++  for (const name of ['kg_add', 'kg_get', 'kg_set', 'kg_del']) {
++    ctx.tools.register(tool(name, { default: 'hidden', unlockBy: ['skill:knowledge-base'] }, 'kg'))
++  }
++  for (const name of ['memory_record', 'memory_scenes', 'memory_guardian_send', 'memory_rule_governance', 'memory_agents_md', 'memory_migrate', 'memory_promote_sop']) {
++    ctx.tools.register(tool(name, { default: 'hidden', unlockBy: ['skill:memory'] }, 'mem-write'))
++  }
++  ctx.tools.register(tool('kb_outline_save', { default: 'hidden', unlockBy: ['skill:knowledge-base'] }, 'kb-files'))
++  ctx.tools.register(tool('kb_outline_rewrite', { default: 'hidden', unlockBy: ['skill:knowledge-base'] }, 'kb-files'))
++  ctx.tools.register(tool('memory_guardian_run', { default: 'hidden', unlockBy: ['skill:memory'] }, 'mem-write'))
++}
++
++const RESIDENT = ['kb_chunk_get', 'kb_outline', 'kb_search', 'memory_context', 'memory_search']
++
++/** Mint an agent whose scope key is the agent itself, with a live store-published session. */
++async function mintAgent(ctx: Context, id: string, seed?: readonly SessionEvent[]): Promise<{ agent: Agent; scope: Scope; session: Session }> {
++  const sessionId = brandString<SessionId>(id)
++  const session = await createLiveSession(ctx, { id: sessionId, ...seed !== undefined ? { seed } : {} })
++  const agent: Agent = {
++    id: sessionId,
++    options: {},
++    session,
++    model: unsupportedModel(),
++    inbox: createInboxStub(),
++    status: 'idle',
++    ctx: new Context(),
++    send: () => {},
++    followup: () => {},
++    steer: () => {},
++    inject: () => {},
++    cancel: () => {},
++    runMaintenance: task => task(new AbortController().signal),
++    whenIdle: () => Promise.resolve(),
++  }
++  let scope!: Scope
++  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, agent) },
++    { inject: ['tools', 'systemPrompt'] }))
++  ;(agent as { ctx: Context }).ctx = scope.ctx
++  return { agent, scope, session }
++}
++
++async function created(ctx: Context, agent: Agent): Promise<void> {
++  await agentEvents(ctx, agent).serial('agent/created', { source: 'startup' })
++}
++
++function names(ctx: Context, agent: Agent): string[] {
++  return ctx.tools.getAll(agent).map(definition => definition.name).sort()
++}
++
++async function run(ctx: Context, name: string, agent: Agent): Promise<string> {
++  const result = await executeToolFixture(ctx, {
++    signal: testToolSignal,
++    callId: brandString<ToolCallId>('c1'),
++    name,
++    arguments: {},
++    agent,
++  })
++  const first = result.content[0]
++  return first?.type === 'text' ? first.text : JSON.stringify(result.content)
++}
++
++/** Wait for the coordinator's queued recompute to settle on the expected visible names. */
++async function expectNames(ctx: Context, agent: Agent, expected: string[]): Promise<void> {
++  await vi.waitFor(() => { expect(names(ctx, agent)).toEqual([...expected].sort()) })
++}
++
++describe('tool disclosure', () => {
++  it('masks declared-hidden tools at agent creation and keeps undeclared tools visible', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    ctx.tools.register(tool('bash'))
++    const { agent } = await mintAgent(ctx, 'default-view')
++    await created(ctx, agent)
++    await expectNames(ctx, agent, [...RESIDENT, 'bash'])
++    // The unscoped view and another agent's creation are unaffected by the mask.
++    expect(ctx.tools.getAll().map(definition => definition.name)).toHaveLength(35)
++  })
++
++  it('unlocks skill-bound groups on a skill/invocation event and keeps other skills hidden', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    const { agent, session } = await mintAgent(ctx, 'skill-unlock')
++    await created(ctx, agent)
++    await expectNames(ctx, agent, RESIDENT)
++    session.append('skill/invocation', { name: 'knowledge-base', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toContain('kb_file_write') })
++    const visible = names(ctx, agent)
++    expect(visible).toContain('kb_grant_set')
++    expect(visible).not.toContain('memory_record')
++    // Without a sections declaration every group bound to the skill is whole-skill.
++    expect(visible).toContain('kg_add')
++  })
++
++  it('keeps sections-bound groups hidden on skill load and unlocks them on the bound reference read', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    ctx.skills.register({
++      name: 'knowledge-base',
++      description: 'kb skill',
++      content: 'body',
++      source: 'runtime',
++      metadata: { sections: [{ ref: 'references/graph.md', tools: ['kg'] }] },
++    })
++    const { agent, session } = await mintAgent(ctx, 'ref-unlock')
++    await created(ctx, agent)
++    session.append('skill/invocation', { name: 'knowledge-base', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toContain('kb_file_write') })
++    expect(names(ctx, agent)).not.toContain('kg_add')
++    session.append('skill/reference-read', { name: 'knowledge-base', ref: 'references/graph.md' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toContain('kg_add') })
++    // An unbound reference read unlocks nothing.
++    session.append('skill/reference-read', { name: 'knowledge-base', ref: 'references/other.md' })
++    await expectNames(ctx, agent, [...RESIDENT, 'kb_file_write', 'kb_file_move', 'kb_file_delete', 'kb_file_mkdir', 'kb_file_extract',
++      'kb_grant_list', 'kb_grant_set', 'kb_review_list', 'kb_review_decide', 'kb_config_get', 'kb_config_update', 'kb_sync',
++      'kb_index_rebuild', 'kb_vectorize', 'kb_audit_list', 'kg_add', 'kg_get', 'kg_set', 'kg_del',
++      'kb_outline_save', 'kb_outline_rewrite'])
++  })
++
++  it('unlocks a group through a sections binding even without a matching ref unlockBy entry', async () => {
++    const ctx = await mount()
++    ctx.tools.register(tool('entry'))
++    ctx.tools.register(tool('bound_tool', { default: 'hidden', unlockBy: ['skill:demo'] }, 'bound'))
++    ctx.skills.register({
++      name: 'demo',
++      description: 'demo skill',
++      content: 'body',
++      source: 'runtime',
++      metadata: { sections: [{ ref: 'references/part.md', tools: ['bound'] }] },
++    })
++    const { agent, session } = await mintAgent(ctx, 'sections-only')
++    await created(ctx, agent)
++    await expectNames(ctx, agent, ['entry'])
++    session.append('skill/invocation', { name: 'demo', via: 'user' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['entry']) })
++    session.append('skill/reference-read', { name: 'demo', ref: 'references/part.md' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['bound_tool', 'entry']) })
++  })
++
++  it('exempts a session the exemption service names, keeping every declared tool visible', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    ctx.provide('toolDisclosureExemptions', { isExempt: (sessionId: SessionId) => sessionId === ('guardian' as SessionId) })
++    const { agent } = await mintAgent(ctx, 'guardian')
++    await created(ctx, agent)
++    expect(names(ctx, agent)).toHaveLength(34)
++    const ordinary = await mintAgent(ctx, 'ordinary')
++    await created(ctx, ordinary.agent)
++    await expectNames(ctx, ordinary.agent, RESIDENT)
++  })
++
++  it('leaves a session unmasked when the exemption check fails', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    ctx.provide('toolDisclosureExemptions', { isExempt: () => { throw new Error('identity store unavailable') } })
++    const { agent } = await mintAgent(ctx, 'exemption-failure')
++    await created(ctx, agent)
++    expect(names(ctx, agent)).toHaveLength(34)
++  })
++
++  it('lifts a mask installed while a slow exemption check was pending', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    let resolveExempt!: (value: boolean) => void
++    ctx.provide('toolDisclosureExemptions', { isExempt: () => new Promise<boolean>(resolve => { resolveExempt = resolve }) })
++    const { agent, session } = await mintAgent(ctx, 'slow-exempt')
++    const createdPromise = agentEvents(ctx, agent).serial('agent/created', { source: 'startup' })
++    session.append('skill/invocation', { name: 'knowledge-base', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).not.toContain('memory_record') })
++    resolveExempt(true)
++    await createdPromise
++    expect(names(ctx, agent)).toHaveLength(34)
++  })
++
++  it('fails a hard call to a masked tool as UNKNOWN_TOOL and runs it after unlock', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    const { agent, session } = await mintAgent(ctx, 'hard-call')
++    await created(ctx, agent)
++    await expectNames(ctx, agent, RESIDENT)
++    expect(await run(ctx, 'kb_file_write', agent)).toBe('Error: unknown tool "kb_file_write"')
++    session.append('skill/invocation', { name: 'knowledge-base', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toContain('kb_file_write') })
++    expect(await run(ctx, 'kb_file_write', agent)).toBe('ran:kb_file_write')
++  })
++
++  it('releases the mask when the agent scope unwinds and starts a new session at the default view', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    const first = await mintAgent(ctx, 'ending-session')
++    await created(ctx, first.agent)
++    first.session.append('skill/invocation', { name: 'knowledge-base', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, first.agent)).toContain('kb_file_write') })
++    await agentEvents(ctx, first.agent).emit('agent/disposed', {})
++    await first.scope.dispose()
++    expect(ctx.tools.getAll(first.agent).map(definition => definition.name)).toHaveLength(34)
++    const second = await mintAgent(ctx, 'fresh-session')
++    await created(ctx, second.agent)
++    await expectNames(ctx, second.agent, RESIDENT)
++  })
++
++  it('keeps two sessions independent: one unlocks, the other stays masked', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    const a = await mintAgent(ctx, 'session-a')
++    const b = await mintAgent(ctx, 'session-b')
++    await created(ctx, a.agent)
++    await created(ctx, b.agent)
++    a.session.append('skill/invocation', { name: 'knowledge-base', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, a.agent)).toContain('kb_file_write') })
++    expect(names(ctx, b.agent)).toEqual(RESIDENT)
++    expect(await run(ctx, 'kb_file_write', b.agent)).toBe('Error: unknown tool "kb_file_write"')
++  })
++
++  it('replays durable skill facts from history when an agent is created on a resumed session', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    ctx.skills.register({
++      name: 'knowledge-base',
++      description: 'kb skill',
++      content: 'body',
++      source: 'runtime',
++      metadata: { sections: [{ ref: 'references/graph.md', tools: ['kg'] }] },
++    })
++    const seed: SessionEvent[] = [
++      { type: 'skill/invocation', seq: SessionSeq(0), time: 0, data: { name: 'knowledge-base', via: 'tool' } },
++      { type: 'skill/reference-read', seq: SessionSeq(1), time: 0, data: { name: 'knowledge-base', ref: 'references/graph.md' } },
++    ]
++    const { agent } = await mintAgent(ctx, 'resumed-session', seed)
++    await created(ctx, agent)
++    await vi.waitFor(() => { expect(names(ctx, agent)).toContain('kg_add') })
++    expect(names(ctx, agent)).toContain('kb_file_write')
++    expect(names(ctx, agent)).not.toContain('memory_record')
++  })
++
++  it('replays legacy skill-invocation injections recorded before the skill events existed', async () => {
++    const ctx = await mount()
++    registerCatalog(ctx)
++    const { agent, session } = await mintAgent(ctx, 'legacy-session')
++    session.append('user/message', createUserMessage({
++      content: [{ type: 'text', text: 'skill body' }],
++      source: { kind: 'skill-invocation', name: 'knowledge-base', form: 'instructions' },
++    }), { surfaceOp: 'append' })
++    await created(ctx, agent)
++    await vi.waitFor(() => { expect(names(ctx, agent)).toContain('kb_file_write') })
++  })
++
++  it('masks tools registered after agent creation and tracks registration unwind', async () => {
++    const ctx = await mount()
++    ctx.tools.register(tool('entry'))
++    const { agent, session } = await mintAgent(ctx, 'late-registration')
++    await created(ctx, agent)
++    await expectNames(ctx, agent, ['entry'])
++    const disposeLate = ctx.tools.register(tool('late', { default: 'hidden', unlockBy: ['skill:late-skill'] }, 'late'))
++    ctx.tools.register(tool('other', { default: 'hidden', unlockBy: ['skill:late-skill'] }, 'late'))
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['entry']) })
++    disposeLate()
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['entry']) })
++    session.append('skill/invocation', { name: 'late-skill', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['entry', 'other']) })
++  })
++
++  it('rejects malformed disclosure declarations at registration', async () => {
++    const ctx = await mount()
++    expect(() => ctx.tools.register(tool('bad-default', { default: 'sometimes' as 'visible' }))).toThrow(/disclosure\.default/)
++    expect(() => ctx.tools.register(tool('bad-key', { default: 'hidden', unlockBy: ['group:kb'] }))).toThrow(/unlockBy/)
++    expect(() => ctx.tools.register(tool('empty-skill', { default: 'hidden', unlockBy: ['skill:'] }))).toThrow(/unlockBy/)
++    expect(() => ctx.tools.register(tool('escaping-ref', { default: 'hidden', unlockBy: ['ref:kb:../outside.md'] }))).toThrow(/unlockBy/)
++    expect(() => ctx.tools.register(tool('absolute-ref', { default: 'hidden', unlockBy: ['ref:kb:/etc/passwd'] }))).toThrow(/unlockBy/)
++    expect(() => ctx.tools.register(tool('empty-group', { default: 'hidden' }, ''))).toThrow(/group/)
++  })
++
++  it('carries group and disclosure through defineTool without projecting them', async () => {
++    const ctx = await mount()
++    const definition = defineTool({
++      name: 'defined-hidden',
++      description: 'defined hidden tool',
++      parameters: {},
++      output: {
++        schema: { type: 'string' },
++        render: (_args, value) => [{ type: 'text', text: value }],
++      },
++      group: 'defined',
++      disclosure: { default: 'hidden', unlockBy: ['skill:defined-skill'] },
++      execute: () => Promise.resolve('ran'),
++    })
++    expect(definition.group).toBe('defined')
++    expect(definition.disclosure).toEqual({ default: 'hidden', unlockBy: ['skill:defined-skill'] })
++    ctx.tools.register(definition)
++    const { agent, session } = await mintAgent(ctx, 'defined-tool')
++    await created(ctx, agent)
++    await expectNames(ctx, agent, [])
++    session.append('skill/invocation', { name: 'defined-skill', via: 'tool' })
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['defined-hidden']) })
++  })
++
++  it('keeps groups whole-skill when the skill definition cannot be read', async () => {
++    const ctx = await mount()
++    ctx.tools.register(tool('entry'))
++    ctx.tools.register(tool('guarded', { default: 'hidden', unlockBy: ['skill:broken'] }, 'guarded'))
++    ctx.skills.register({
++      name: 'broken',
++      description: 'broken skill',
++      content: 'body',
++      source: 'runtime',
++      metadata: { sections: [{ ref: 'references/part.md', tools: ['guarded'] }] },
++    })
++    const { agent, session } = await mintAgent(ctx, 'broken-sections')
++    await created(ctx, agent)
++    const registry = ctx.get('skills') as SkillRegistry
++    vi.spyOn(registry, 'get').mockRejectedValue(new Error('provider unavailable'))
++    session.append('skill/invocation', { name: 'broken', via: 'tool' })
++    // Without readable sections the group stays whole-skill: more visible, never less.
++    await vi.waitFor(() => { expect(names(ctx, agent)).toEqual(['entry', 'guarded']) })
++  })
++})
+diff --git a/packages/core/tools/tsconfig.json b/packages/core/tools/tsconfig.json
+--- a/packages/core/tools/tsconfig.json
++++ b/packages/core/tools/tsconfig.json
+@@ -35,6 +35,9 @@
+     {
+       "path": "../../core/scope"
+     },
++    {
++      "path": "../../skill/skill"
++    },
+     {
+       "path": "../../interaction/user-approval"
+     }

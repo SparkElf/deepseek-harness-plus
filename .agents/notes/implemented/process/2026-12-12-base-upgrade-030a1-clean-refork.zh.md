@@ -1,0 +1,21 @@
+# Agent Note: 以干净重做把 Plus 基线升级到 0.3.0-alpha.1
+
+Status: implemented
+
+[English](2026-12-12-base-upgrade-030a1-clean-refork.md) | 中文
+
+## 背景
+
+Plus 基线从官方 `dsh-v0.2.3-alpha.4` 迁到 `dsh-v0.3.0-alpha.1`。升级令禁止对官方包做增量文件替换：官方层必须纯上游且自洽，每个 Plus 分叉必须经 `dshPlus.patchSet` 或 Plus 自有包承载。
+
+## 决定
+
+从纯新 tag 重建官方层，把 59 个既有补丁条目按新官方 API rebase，并把此前 baked 的 Plus 行为重新声明为 137 个 residual 条目（`republish: false` 附理由），共 196 条。逐字节重现断言把全部 196 补丁按序应用到纯新 tag 的 `packages`/`apps`，要求结果与合并官方层完全相等。Plus 自有对齐把 knowledge-base guardian 迁到 `ctx.agents`，把 Plus 自有 MCP server 迁到 `packages/plus/mcp-server` 并改名 `@sparkelf/dsh-mcp-server`，并扩插件 requirements 地板而不丢旧基线支持。
+
+## 理由
+
+铁律让官方层可审计：读者能从纯上游加已声明补丁重建分叉。重新声明 baked residual 防止补丁退役时丢行为，逐字节断言证明声明完整而非近似。
+
+## 后果
+
+基线重做触及运行时代码之外的文档、manifest 与导出面。首次 push 只跑了 focused 测试，漏了六个契约门，其散文/manifest/导出面随 exec-host 改名、MCP server 迁包、connectors detail 退役而漂移：product-use、plugin-entry-exports、plugin-packages、persistence-formats、persistence-changes、package-paths。教训：基线重做 push 前须本地跑全量 `check:ci:contracts`，而非仅 focused 测试。持久化历史在 Plus 确认与新上游 note 同继一个父节点处分叉；按上游新基线把 Plus 记录重新挂到上游 tip 并从合并源再生快照（`persistence-changes --update`）来调和。`base-upgrade` PR 的 declarations before 基线是新官方 tag，故有意的上游 breaking 由 upgrade guide 承载，而 verdict 仍对分叉丢新上游导出报红。declarations verdict 还暴露发射口径不对称：官方 tag 用 typescript6 编译（逐个 `export declare const a`），分叉锁定 tsrs（单个解构 `export declare const { a, b }`），而声明清单只读 identifier 名的变量导出，于是把解构名误报为 dropped。清单现经对象/数组绑定模式递归收名，使 verdict 对两种发射形都准确；丢名仍报红。lockfile 再生须对齐上游 committed 代际；见 [pi-ai 兄弟包 pin](2026-12-12-pi-ai-sibling-version-pinning.zh.md)。

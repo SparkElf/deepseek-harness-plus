@@ -87,7 +87,7 @@ describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => 
 
     const adapter = new ScriptedAdapter(repairBrokenFence, blankBody)
     ctx.llm.registerAdapter(['mock'], adapter)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.plugin(AgentLoop, {})
 
     const agent = await ctx.agentLoop.create('agentloop-reasoning-only', { provider: 'mock', model: 'mock-model' })
     // kick() 会把 driver 内的失败吞在边界里，测试期间显式记录，避免「0 请求」无从归因。

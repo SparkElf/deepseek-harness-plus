@@ -1,44 +1,4 @@
-diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css
-index 6b6447665f..c1ff3b81f5 100644
---- a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css
-+++ b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css
-@@ -1517,34 +1517,6 @@ label.registryOption {
-   padding-top: calc(var(--plugin-page-top-inset) + var(--dsh-frame-top-clearance, 0px));
- }
- 
--.crumb {
--  display: inline-flex;
--  align-items: center;
--  gap: 6px;
--  border: 0;
--  padding: 0;
--  background: none;
--  color: var(--dsw-alias-label-tertiary);
--  font: inherit;
--  font-size: 12.5px;
--  cursor: pointer;
--}
--
--@media (hover: hover) {
--  .crumb:hover {
--    color: var(--dsw-alias-label-primary);
--  }
--}
--
--.crumb:focus-visible {
--  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
--  outline-offset: 2px;
--}
--
--.crumbIcon {
--  transform: rotate(90deg);
--}
--
- /* Head row: the pack's icon at one edge, its actions at the other; the name
-    block sits under the icon (figma detail handoff). */
- .detailHead {
 diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
-index 225e903cc0..91848de84a 100644
 --- a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
 +++ b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
 @@ -14,7 +14,7 @@ import {
@@ -88,14 +48,6 @@ index 225e903cc0..91848de84a 100644
          onBack={onBack}
          icon={itemArtwork(item.id)}
          actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
-@@ -730,7 +725,6 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
-   /** The settings pages the row's module registered, shown when the row registers no configuration of its own. */
-   readonly sections: readonly SettingsSectionItem[]
- }): ReactNode {
--  const { title } = packageText(pkg, resolveText)
-   const { title: rowTitle, description } = rowText(row, resolveText)
-   const key = rowConfigKey(pkg.name, row.rowId)
-   const subject: PluginsSubject = { kind: 'row', pkg: packageRef(pkg), row: rowRef(row) }
 @@ -738,8 +732,7 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
    return (
      <div className={css.detail} data-plugin-row-detail={key}>
@@ -115,14 +67,6 @@ index 225e903cc0..91848de84a 100644
    onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,
  }: {
    readonly pkg: PackageView
-@@ -812,7 +805,6 @@ function PackageDetail({
-   readonly sections: readonly SettingsSectionItem[]
-   readonly renderSlot: RenderConfig
-   readonly renderFactory: RenderFactory
--  readonly inMore: boolean
-   readonly onBack: () => void
-   readonly onSetEnabled: (pkg: PackageView, enabled: boolean) => void
-   readonly onUninstall: (pkg: PackageView) => void
 @@ -836,8 +828,7 @@ function PackageDetail({
    return (
      <div className={css.detail} data-plugin-detail={pkg.name}>
@@ -145,19 +89,10 @@ index 225e903cc0..91848de84a 100644
                    />
                  )}
                {renderSlot('plugins.tab', {
-@@ -1951,7 +1941,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
-               sections={bundleSections(openPkg)}
-               renderFactory={props.renderFactorySlot}
-               renderSlot={renderSlot}
--              inMore={backToMore}
-               detail={(
-                 <BundleDetailSection name={openPkg.name} version={openPkg.version} fromNpm={openPkg.availability === 'missing'}
-                   language={language} details={bundleDetails} t={t}
 diff --git a/packages/client/ui-plugin-manager/src/client/locales.ts b/packages/client/ui-plugin-manager/src/client/locales.ts
-index c2729e167d..cfc37aa75a 100644
 --- a/packages/client/ui-plugin-manager/src/client/locales.ts
 +++ b/packages/client/ui-plugin-manager/src/client/locales.ts
-@@ -70,6 +70,7 @@ export const zh = {
+@@ -69,6 +69,7 @@ export const zh = {
    applyingChange: '正在应用 {name} 的更改',
    openDetail: '查看 {name}',
    backToList: '返回插件',
@@ -165,7 +100,7 @@ index c2729e167d..cfc37aa75a 100644
    crumbRoot: '插件',
    backToPackage: '返回 {name}',
    configureRow: '配置 {name}',
-@@ -384,6 +385,7 @@ export const en = {
+@@ -382,6 +383,7 @@ export const en = {
    applyingChange: 'Applying changes to {name}',
    openDetail: 'View {name}',
    backToList: 'Back to plugins',
@@ -173,7 +108,7 @@ index c2729e167d..cfc37aa75a 100644
    crumbRoot: 'Plugins',
    backToPackage: 'Back to {name}',
    configureRow: 'Configure {name}',
-@@ -705,6 +707,7 @@ export const ja = {
+@@ -702,6 +704,7 @@ export const ja = {
    'enableToggle': '{name}を有効化',
    'openDetail': '{name}を表示',
    'backToList': 'プラグイン一覧に戻る',
@@ -181,7 +116,7 @@ index c2729e167d..cfc37aa75a 100644
    'crumbRoot': 'プラグイン',
    'backToPackage': '{name}に戻る',
    'configureRow': '{name}を設定',
-@@ -1014,6 +1017,7 @@ export const es = {
+@@ -1010,6 +1013,7 @@ export const es = {
    applyingChange: 'Aplicar cambios a {name}',
    openDetail: 'Ver {name}',
    backToList: 'Volver a complementos',
@@ -189,7 +124,7 @@ index c2729e167d..cfc37aa75a 100644
    crumbRoot: 'Complementos',
    backToPackage: 'Volver a {name}',
    configureRow: 'Configurar {name}',
-@@ -1325,6 +1329,7 @@ export const fr = {
+@@ -1320,6 +1324,7 @@ export const fr = {
    applyingChange: 'Application des modifications à {name}',
    openDetail: 'Voir {name}',
    backToList: 'Retour aux plugins',
@@ -197,7 +132,7 @@ index c2729e167d..cfc37aa75a 100644
    crumbRoot: 'Plugins',
    backToPackage: 'Retour à {name}',
    configureRow: 'Configurer {name}',
-@@ -1636,6 +1641,7 @@ export const de = {
+@@ -1630,6 +1635,7 @@ export const de = {
    applyingChange: 'Anwenden von Änderungen auf {name}',
    openDetail: 'Siehe {name}',
    backToList: 'Zurück zu Plugins',
@@ -205,7 +140,7 @@ index c2729e167d..cfc37aa75a 100644
    crumbRoot: 'Plugins',
    backToPackage: 'Zurück zu {name}',
    configureRow: 'Konfigurieren Sie {name}',
-@@ -1947,6 +1953,7 @@ export const ru = {
+@@ -1940,6 +1946,7 @@ export const ru = {
    applyingChange: 'Применение изменений в {name}',
    openDetail: 'Посмотреть {name}',
    backToList: 'Вернуться к плагинам',
@@ -213,7 +148,7 @@ index c2729e167d..cfc37aa75a 100644
    crumbRoot: 'Плагины',
    backToPackage: 'Вернуться к {name}',
    configureRow: 'Настроить {name}',
-@@ -2258,6 +2265,7 @@ export const pt = {
+@@ -2250,6 +2257,7 @@ export const pt = {
    applyingChange: 'Aplicando alterações em {name}',
    openDetail: 'Ver {name}',
    backToList: 'Voltar aos plug-ins',
@@ -222,7 +157,6 @@ index c2729e167d..cfc37aa75a 100644
    backToPackage: 'Voltar para {name}',
    configureRow: 'Configurar {name}',
 diff --git a/packages/client/ui-plugin-manager/tests/components.client.spec.tsx b/packages/client/ui-plugin-manager/tests/components.client.spec.tsx
-index 977ace5ee0..9ea3b5c6d1 100644
 --- a/packages/client/ui-plugin-manager/tests/components.client.spec.tsx
 +++ b/packages/client/ui-plugin-manager/tests/components.client.spec.tsx
 @@ -298,7 +298,7 @@ describe('PluginManagerPage', () => {
@@ -300,7 +234,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
      expect(navigation.getSnapshot()).toEqual({ tab: 'connectors', view: { kind: 'list' } })
      expect(screen.getByRole('button', { name: 'Add server' })).toBeTruthy()
    })
-@@ -1379,7 +1379,7 @@ describe('PluginManagerPage', () => {
+@@ -1380,7 +1380,7 @@ describe('PluginManagerPage', () => {
      expect(screen.getByText('sidebar')).toBeTruthy()
      expect(screen.getByText('@acme/dsh-sidebar-widget')).toBeTruthy()
      expect(screen.getByText(zh.metadataError.replace('{error}', error))).toBeTruthy()
@@ -309,7 +243,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
      expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('个人工具')
    })
  
-@@ -1492,7 +1492,7 @@ describe('PluginManagerPage', () => {
+@@ -1493,7 +1493,7 @@ describe('PluginManagerPage', () => {
        expect(within(basic).getByText('Limits every command.')).toBeTruthy()
        expect(within(basic).queryByRole('switch', { name: en.enableToggle.replace('{name}', 'Shell') })).toBeNull()
        fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', team) }))
@@ -318,7 +252,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
        fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
        expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
-@@ -1504,7 +1504,7 @@ describe('PluginManagerPage', () => {
+@@ -1505,7 +1505,7 @@ describe('PluginManagerPage', () => {
          .toEqual([team, '@acme/new-official', '@deepseek-ai/dsh-experimental-badge-skill-bundle', '@deepseek-ai/dsh-subagent-codex', '@deepseek-ai/dsh-subagent-claude-code'])
        expect(document.querySelector('[data-plugin-package="dsh-better-sidebar"]')).toBeNull()
        fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', team) }))
@@ -327,7 +261,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
        fireEvent.click(screen.getByRole('button', { name: en.backToList }))
        expect(document.querySelector('[data-plugin-group="more"]')).toBeNull()
-@@ -1514,7 +1514,7 @@ describe('PluginManagerPage', () => {
+@@ -1515,7 +1515,7 @@ describe('PluginManagerPage', () => {
        expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('Shell')
        expect(within(detail).getByText('Limits every command.')).toBeTruthy()
        expect(within(detail).getByRole('form', { name: 'bash form' })).toBeTruthy()
@@ -336,7 +270,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(document.querySelector('[data-plugin-item-detail]')).toBeNull()
        expect(screen.getByRole('heading', { name: en.basicTitle })).toBeTruthy()
      })
-@@ -1606,7 +1606,7 @@ describe('PluginManagerPage', () => {
+@@ -1607,7 +1607,7 @@ describe('PluginManagerPage', () => {
        fireEvent.click(within(detail).getByRole('switch', { name: dict.enableToggle.replace('{name}', 'Computer Use') }))
        expect(b.actions.setEnabled).toHaveBeenCalledExactlyOnceWith(name, true)
        b.set({ packages: [entry(true)] })
@@ -345,7 +279,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(screen.getByRole('heading', { name: dict.moreTitle, level: 1 })).toBeTruthy()
        fireEvent.click(screen.getByRole('button', { name: dict.backToList }))
        const enabledCard = document.querySelector(`[data-plugin-package="${name}"]`) as HTMLElement
-@@ -1626,7 +1626,7 @@ describe('PluginManagerPage', () => {
+@@ -1627,7 +1627,7 @@ describe('PluginManagerPage', () => {
        fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
        expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
        fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', name) }))
@@ -354,7 +288,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
        b.hidePage()
        b.showPage()
-@@ -1669,11 +1669,11 @@ describe('PluginManagerPage', () => {
+@@ -1670,11 +1670,11 @@ describe('PluginManagerPage', () => {
        const b = renderTab({ packages: [pkg({ name, official: true, enabled: false })] })
        act(() => { b.navigation.actions.setView({ kind: 'package', name }) })
        expect(document.querySelector(`[data-plugin-detail="${name}"]`)).toBeTruthy()
@@ -368,7 +302,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
      })
  
-@@ -1717,10 +1717,10 @@ describe('PluginManagerPage', () => {
+@@ -1718,10 +1718,10 @@ describe('PluginManagerPage', () => {
        expect(within(page).getByText('sidebar', { selector: 'code' })).toBeTruthy()
        expect(within(page).getByText('The sidebar row.')).toBeTruthy()
        expect(within(page).getByRole('form', { name: 'row form' })).toBeTruthy()
@@ -381,7 +315,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
        expect(screen.getByRole('heading', { name: fromMore ? en.moreTitle : en.title, level: 1 })).toBeTruthy()
      })
    })
-@@ -1774,8 +1774,8 @@ describe('PluginManagerPage', () => {
+@@ -1775,8 +1775,8 @@ describe('PluginManagerPage', () => {
        expect(within(page).getByText('badge row dsh-better-sidebar#sidebar')).toBeTruthy()
        expect(within(page).getByRole('region', { name: 'section row dsh-better-sidebar#sidebar' })).toBeTruthy()
        expect(subjects.at(-1)).toMatchObject({ kind: 'row', row: { rowId: 'sidebar', moduleName: 'dsh-better-sidebar', enabled: true } })
@@ -392,7 +326,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
  
        fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
        const item = document.querySelector('[data-plugin-item-detail="bash"]') as HTMLElement
-@@ -1859,10 +1859,10 @@ describe('PluginManagerPage', () => {
+@@ -1860,10 +1860,10 @@ describe('PluginManagerPage', () => {
      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'dsh-better-sidebar') }))
      const detail = document.querySelector('[data-plugin-detail="dsh-better-sidebar"]') as HTMLElement
      expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('dsh-better-sidebar')
@@ -405,7 +339,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
      expect(within(detail).getByText('A sidebar.')).toBeTruthy()
      // The rows, in order, with their state and their module.
      const rows = within(detail).getAllByRole('listitem').filter(item => item.hasAttribute('data-plugin-row'))
-@@ -1879,7 +1879,7 @@ describe('PluginManagerPage', () => {
+@@ -1880,7 +1880,7 @@ describe('PluginManagerPage', () => {
      // A bundle without rows says so.
      set({ packages: [pkg()] })
      expect(within(detail).getByText(en.partsEmpty)).toBeTruthy()
@@ -414,7 +348,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
      set({ packages: [pkg({ error: { code: 'operation-error', diagnostic: 'unreadable' }, readOnlyReason: 'management-required' })] })
      expect(within(detail).getByText(`${en.reasonLabel}: unreadable`)).toBeTruthy()
      expect(within(detail).getByText(en.reasonManagementRequired)).toBeTruthy()
-@@ -1897,7 +1897,7 @@ describe('PluginManagerPage', () => {
+@@ -1898,7 +1898,7 @@ describe('PluginManagerPage', () => {
      expect(within(detail).getByText(`${en.reasonLabel}: ${incompatibleText()} ${incompatibleText('other')} ${en.reasonIncompatibleInstalled}`)).toBeTruthy()
      set({ packages: [pkg({ error: { code: 'incompatible-version' } })] })
      expect(within(detail).getByText(`${en.reasonLabel}: ${en.reasonIncompatibleVersionUnnamed} ${en.reasonIncompatibleInstalled}`)).toBeTruthy()
@@ -423,7 +357,7 @@ index 977ace5ee0..9ea3b5c6d1 100644
      expect(document.querySelector('[data-plugin-detail]')).toBeNull()
      set({ packages: [pkg({ enabled: false, error: { code: 'unsupported-platform' } })] })
      expect(screen.getByText(en.reasonUnsupportedPlatform)).toBeTruthy()
-@@ -2911,7 +2911,7 @@ it.each([false, true])('opens activation guidance details and returns to the ori
+@@ -2912,7 +2912,7 @@ it.each([false, true])('opens activation guidance details and returns to the ori
    fireEvent.click(screen.getByText('Go to setup'))
    expect(screen.getByText('Bundle setup')).toBeTruthy()
    expect(screen.queryByText('Go to setup')).toBeNull()
@@ -433,7 +367,6 @@ index 977ace5ee0..9ea3b5c6d1 100644
  })
  
 diff --git a/packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts b/packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts
-index f3e637dd54..be0775d5af 100644
 --- a/packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts
 +++ b/packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts
 @@ -72,7 +72,7 @@ describe('plugin page touch rules', () => {

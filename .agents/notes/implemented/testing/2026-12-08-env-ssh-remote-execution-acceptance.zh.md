@@ -12,7 +12,7 @@ environment 族的默认挂载随投影与 boot spec 交付（[Plus 默认启用
 
 [tests/env-ssh-acceptance-run.mjs](../../../../tests/env-ssh-acceptance-run.mjs) 经共享 verify kit 在隔离 :3091 靶机启动已构建的 personal edition mirror：mirror 的已安装 profile 符号链接进全新 runtime home，部署的凭据与模型配置被拷贝（从不打印），种子标记文件就位。overlay 关闭 system-patrol，并向休眠的 pi-ai adapter 供给 dashscope provider profile——base bundle 以零路由挂载它，直到 provider profile 注册路由，这正是 web 模型页的写入机制——再把该路由的 `qwen4-max` 设为默认模型，密钥经拷贝的凭据解析。环境路由与模型无关。跑完后 runner 断言 boot 就绪、日志干净、经 boot-smoke 扫描器零 skip/waiting bundle 行。
 
-[tests/env-ssh-acceptance.mjs](../../../../tests/env-ssh-acceptance.mjs) 经 kit fixtures 走页面。先选 harness 工作区：草稿会话没有工作目录时选项隐藏，即官方「读取失败时隐藏选项」行为。然后打开环境菜单、选择 `verify-local` Host 别名（本机 sshd、密钥鉴权、主机密钥已在 known_hosts），经目录浏览器采纳 `/root`——其首次列表就是第一次远程调用，会自举 SSH daemon。一次 bash 调用报告 `SSH_CONNECTION`：只有经 SSH 到达的会话才携带它，因此在同文件系统的 localhost 靶上判别远程执行；一次 read 调用报告种子标记内容。最后一个测试记录会话运行于 SSH 主机时右栏的文件与终端表面：只观察，因为让这些表面跟随会话环境是另立的延期工作，披露于 [client-ui-environment README](../../../../packages/experimental/client-ui-environment/README.zh.md#known-limitations-and-deferred-work)。
+[tests/env-ssh-acceptance.mjs](../../../../tests/env-ssh-acceptance.mjs) 经 kit fixtures 走页面。先选 harness 工作区：草稿会话没有工作目录时选项隐藏，即官方「读取失败时隐藏选项」行为。然后打开环境菜单、选择 `verify-local` Host 别名（本机 sshd、密钥鉴权、主机密钥已在 known_hosts），经目录浏览器采纳 `/root`——其首次列表就是第一次远程调用，会自举 SSH daemon。一次 bash 调用报告 `SSH_CONNECTION`：只有经 SSH 到达的会话才携带它，因此在同文件系统的 localhost 靶上判别远程执行；一次 read 调用报告种子标记内容。最后一个测试记录会话运行于 SSH 主机时右栏的文件与终端表面：只观察，因为让这些表面跟随会话环境是另立的延期工作，披露于 [client-ui-exec-host README](../../../../packages/experimental/client-ui-exec-host/README.zh.md#known-limitations-and-deferred-work)。
 
 ## Alternatives considered
 

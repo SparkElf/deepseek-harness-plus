@@ -3,7 +3,7 @@
 //
 // Prerequisites (one-time, keepHome preserves them):
 //   - built artifacts (pnpm run build, heavy tier)
-//   - the isolated web profile mounts @deepseek-ai/dsh-mcp-server and
+//   - the isolated web profile mounts @sparkelf/dsh-mcp-server and
 //     @sparkelf/dsh-dataops-managed: dsh.profile.bundles rows + node_modules symlinks
 //     to this checkout's built packages
 //   - the isolated home's .credentials.yaml carries a fresh DATAOPS_ACCESS_TOKEN for

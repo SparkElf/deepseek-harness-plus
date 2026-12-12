@@ -1,0 +1,51 @@
+diff --git a/packages/subagent/subagent-fork-in-process/README.i18n.yaml b/packages/subagent/subagent-fork-in-process/README.i18n.yaml
+--- a/packages/subagent/subagent-fork-in-process/README.i18n.yaml
++++ b/packages/subagent/subagent-fork-in-process/README.i18n.yaml
+@@ -39,8 +39,8 @@
+   en: 36ca9ec367e19d34
+   zh: c8d3b82dfaf84ac7
+ /deepseek-ai-dsh-subagent-fork-in-process/understand-the-implementation/run-flow:
+-  en: 9248c8c976dc65e5
+-  zh: c7ec9df46d424bf5
++  en: 0fcf247216a5922f
++  zh: 1dde4985dcca7fd2
+ /deepseek-ai-dsh-subagent-fork-in-process/understand-the-implementation/lifecycle-binding:
+   en: b4dee8f57a537f0a
+   zh: 0c759154a69de3ba
+@@ -54,8 +54,8 @@
+   en: 91a5bd22001586e9
+   zh: 456e5bf20881a70d
+ /deepseek-ai-dsh-subagent-fork-in-process/model-experience/child-agent-history-and-envelope/what-the-model-sees:
+-  en: aa73e4e958b4d1af
+-  zh: f514cf0ec0ef3ef4
++  en: 48f09f3f4f94f3b2
++  zh: 2d58b17db1f104b5
+ /deepseek-ai-dsh-subagent-fork-in-process/model-experience/child-agent-history-and-envelope/token-effect:
+   en: 19b588baaa87126b
+   zh: 7010e93bbe7d71ba
+diff --git a/packages/subagent/subagent-fork-in-process/README.md b/packages/subagent/subagent-fork-in-process/README.md
+--- a/packages/subagent/subagent-fork-in-process/README.md
++++ b/packages/subagent/subagent-fork-in-process/README.md
+@@ -79,7 +79,8 @@ This backend declares that its children inherit parent context. The subagent man
+ 
+ ### Run flow
+ 
+-The subagent manager captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the inherited preset and optional structured output. The provider advertises agent options, output, and depth capabilities; independent preset selection is unsupported.
++The subagent manager captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the preset and optional structured output. The provider advertises agent options, output, depth, and preset capabilities: without a selection the child joins the parent’s preset revision, and an explicit `agentPreset` mounts that preset for the child’s forward composition while the seeded history stays the parent’s.
++
+ 
+ ### Lifecycle binding
+ 
+diff --git a/packages/subagent/subagent-fork-in-process/README.zh.md b/packages/subagent/subagent-fork-in-process/README.zh.md
+--- a/packages/subagent/subagent-fork-in-process/README.zh.md
++++ b/packages/subagent/subagent-fork-in-process/README.zh.md
+@@ -79,7 +79,8 @@ kind: "package-reference"
+ 
+ ### 运行流程
+ 
+-subagent 管理器在创建时捕获一次父级已完成轮次的前缀。`startActivation()` 以此创建子 agent，由 subagent 服务组装继承的 preset 和可选的结构化输出。提供方声明 agent 选项、输出及深度能力；不支持独立选择 preset。
++subagent 管理器在创建时捕获一次父级已完成轮次的前缀。`startActivation()` 以此创建子 agent，由 subagent 服务组装 preset 和可选的结构化输出。提供方声明 agent 选项、输出、深度及 preset 能力：省略选择时子级加入父级的 preset 代际；显式 `agentPreset` 则为子级向前的组装挂载该 preset，而初始历史仍来自父级。
++
+ 
+ ### 生命周期绑定
+ 

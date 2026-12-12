@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-deliverables/src/client/turn-deliverables.ts b/packages/client/ui-deliverables/src/client/turn-deliverables.ts
-index 0a9edbadf8..685b0da9c6 100644
 --- a/packages/client/ui-deliverables/src/client/turn-deliverables.ts
 +++ b/packages/client/ui-deliverables/src/client/turn-deliverables.ts
 @@ -72,11 +72,37 @@ function mutationPath(name: string, argsRaw: string): string | null {

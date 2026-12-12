@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-layout/tests/app-frame-styles.client.spec.ts b/packages/client/ui-layout/tests/app-frame-styles.client.spec.ts
-index b3fdd76786..8d0ef53ebc 100644
 --- a/packages/client/ui-layout/tests/app-frame-styles.client.spec.ts
 +++ b/packages/client/ui-layout/tests/app-frame-styles.client.spec.ts
 @@ -58,6 +58,13 @@ describe('AppFrame.module.css', () => {
@@ -17,7 +16,6 @@ index b3fdd76786..8d0ef53ebc 100644
      expect(rule('.frame[data-sidebar-drawer] .sidebarCol', 'transform:')).toContain('transform: none;')
    })
 diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-index 5e7124b645..757eaa7a7f 100644
 --- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 +++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 @@ -121,14 +121,19 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo

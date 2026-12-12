@@ -1,0 +1,48 @@
+diff --git a/packages/skill/skill-filesystem/README.i18n.yaml b/packages/skill/skill-filesystem/README.i18n.yaml
+--- a/packages/skill/skill-filesystem/README.i18n.yaml
++++ b/packages/skill/skill-filesystem/README.i18n.yaml
+@@ -21,8 +21,8 @@
+   en: 012a123601c7d8f2
+   zh: 0e13f5e0d2e4ea7a
+ /deepseek-ai-dsh-skill-filesystem/use-this-package/skill-format:
+-  en: 78ac4e731c6a24c1
+-  zh: e8c33db4aa0cc527
++  en: d3067dce0d6842bc
++  zh: 4261ddc6f0323a73
+ /deepseek-ai-dsh-skill-filesystem/use-this-package/roots-and-priority:
+   en: c29caf18eb634749
+   zh: 29022cc83f720586
+diff --git a/packages/skill/skill-filesystem/README.md b/packages/skill/skill-filesystem/README.md
+--- a/packages/skill/skill-filesystem/README.md
++++ b/packages/skill/skill-filesystem/README.md
+@@ -33,10 +33,12 @@ Use this provider when skills live on disk — in the repository, a custom direc
+ 
+ ### Skill format
+ 
+-A skill is either a directory bundle `<name>/SKILL.md` or a flat file `<name>.md` at the top level of a scanned root; nested `**/SKILL.md` files are deliberately not discovered. The file starts with YAML frontmatter: required `name` and `description`, plus optional `whenToUse`, `metadata`, `disable-model-invocation`, and `user-invocable`.
++A skill is either a directory bundle `<name>/SKILL.md` or a flat file `<name>.md` at the top level of a scanned root; nested `**/SKILL.md` files are deliberately not discovered. The file starts with YAML frontmatter: required `name` and `description`, plus optional `whenToUse`, `metadata`, `sections`, `disable-model-invocation`, and `user-invocable`.
+ 
+ `disable-model-invocation: true` keeps the skill out of model-facing catalogs and loaders; `user-invocable: false` keeps it out of human-facing commands, and omitted fields default to permitting their surface. The two keys accept YAML booleans plus the case-insensitive `true`/`false`, `yes`/`no`, `on`/`off`, and `1`/`0` forms; a rejected spelling or a non-boolean value drops the whole skill with a warning rather than silently permitting a surface.
+ 
++The optional top-level `sections` array binds reference reads to tool groups: each entry declares a skill-relative `ref` path and the `tools` group names reading it unlocks. The provider validates the declaration into `metadata.sections` beside the author `metadata` block; a malformed declaration is warned about and dropped, leaving the skill loadable with its groups whole-skill. The [tools disclosure coordinator](../../core/tools/README.md#declare-session-disclosure) consumes the declaration.
++
+ Catalog entries and loaded skills expose the resolved instruction-file path, so symlinked directories and flat files can open as regular-file previews. Reload locators and resource bases retain the discovered paths, including symlinks.
+ 
+ The catalog and the body have separate lifecycles: discovery parses frontmatter into the catalog entry, and every load re-reads the current file, so editing a skill body needs no versioning or cache invalidation.
+diff --git a/packages/skill/skill-filesystem/README.zh.md b/packages/skill/skill-filesystem/README.zh.md
+--- a/packages/skill/skill-filesystem/README.zh.md
++++ b/packages/skill/skill-filesystem/README.zh.md
+@@ -33,10 +33,12 @@ agent（智能体）可以使用来自仓库、自定义目录或用户 agent 
+ 
+ ### skill 格式
+ 
+-skill 可以是被扫描根目录顶层的目录 bundle `<name>/SKILL.md`，也可以是平铺文件 `<name>.md`；刻意不支持发现嵌套的 `**/SKILL.md`。文件以 YAML frontmatter 开头：必填 `name` 与 `description`，另有可选 `whenToUse`、`metadata`、`disable-model-invocation` 与 `user-invocable`。
++skill 可以是被扫描根目录顶层的目录 bundle `<name>/SKILL.md`，也可以是平铺文件 `<name>.md`；刻意不支持发现嵌套的 `**/SKILL.md`。文件以 YAML frontmatter 开头：必填 `name` 与 `description`，另有可选 `whenToUse`、`metadata`、`sections`、`disable-model-invocation` 与 `user-invocable`。
+ 
+ `disable-model-invocation: true` 会把 skill 从面向模型的目录和 loader 中排除；`user-invocable: false` 会把它从面向用户的命令中排除，省略的字段默认允许对应接口调用。这两个键接受 YAML 布尔值，以及不区分大小写的 `true`/`false`、`yes`/`no`、`on`/`off` 和 `1`/`0` 形式；被拒绝的拼写或非布尔值会让整个 skill 随警告一起被丢弃，而不会静默允许某个接口。
+ 
++可选的顶层 `sections` 数组把 reference 读取绑定到工具组：每个条目声明一个技能内相对 `ref` 路径，以及读取它即解锁的 `tools` 组名。提供方把该声明校验后并入 `metadata.sections`，与作者 `metadata` 块并列；非法声明会被警告并丢弃，技能仍可加载且其组保持整技能解锁。[tools 披露协调器](../../core/tools/README.zh.md#declare-session-disclosure)消费该声明。
++
+ 目录条目和已加载 skill 提供解析后的指令文件路径，使符号链接目录和扁平文件都能作为普通文件预览。重新加载的定位信息和资源根保留发现时的路径，包括符号链接。
+ 
+ 目录与正文具有独立的生命周期：发现阶段把 frontmatter 解析进目录条目，每次加载都会重新读取当前文件，因此编辑 skill 正文无需版本化或缓存失效。

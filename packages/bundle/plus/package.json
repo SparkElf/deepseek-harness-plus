@@ -43,10 +43,10 @@
   "dshPlus": {
     "formatVersion": 1,
     "compatibility": {
-      "dsh": ">=0.2.3-alpha.4"
+      "dsh": ">=0.3.0-alpha.1"
     },
     "runtime": {
-      "version": "0.2.3-alpha.4"
+      "version": "0.3.0-alpha.1"
     },
     "omission": {
       "package": "@sparkelf/dsh-omitted",
@@ -78,10 +78,11 @@
         "@sparkelf/dsh-artifact-app",
         "@sparkelf/dsh-knowledge-base",
         "@sparkelf/dsh-system-patrol",
-        "@deepseek-ai/dsh-client-ui-environment"
+        "@deepseek-ai/dsh-client-ui-exec-host"
       ],
       "compatibility": [
-        "@anysearch/anysearch-dsh@0.1.8"
+        "@anysearch/anysearch-dsh@0.1.8",
+        "dshmarket@1.85.1"
       ],
       "dependencies": {
         "@sparkelf/dsh-mineru": "0.1.4",
@@ -94,74 +95,75 @@
         "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.10",
         "dsh-video-preview": "0.1.4",
-        "@sparkelf/dsh-mobile-bridge": "0.2.24",
+        "@sparkelf/dsh-mobile-bridge": "0.2.25",
         "@sparkelf/dsh-task-bus": "0.2.2",
-        "@deepseek-ai/dsh-experimental-auto-review": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-timeline": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-client-ui-connectors": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-experimental-liveshare": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-session-auto-resume": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-client-ui-brand-official": "0.2.3-alpha.4",
-        "@sparkelf/dsh-genui": "0.18.0-sparkelf.2",
-        "@deepseek-ai/dsh-anonymous-user-id": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-compaction": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-deepseek-account": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-fs": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-jobs": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-llm-deepseek": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-ptc-runtime": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-session-telemetry": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-session-title-llm": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-shell": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-spill": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-experimental-auto-review": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-timeline": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-client-ui-connectors": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-experimental-liveshare": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-session-auto-resume": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-client-ui-brand-official": "0.3.0-alpha.1",
+        "@sparkelf/dsh-genui": "0.18.0-sparkelf.3",
+        "@deepseek-ai/dsh-anonymous-user-id": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-attachment": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-compaction": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-deepseek-account": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-fs": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-jobs": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-llm-deepseek": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-ptc-runtime": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-sandbox": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-session-persistence": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-session-telemetry": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-session-title-llm": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-shell": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-spill": "0.3.0-alpha.1",
         "@anysearch/anysearch-dsh": "0.1.8",
-        "@deepseek-ai/dsh-workflow": "0.2.3-alpha.4",
-        "@sparkelf/dsh-artifact-app": "0.1.17",
-        "@sparkelf/dsh-dataops-managed": "0.4.10",
-        "@sparkelf/dsh-data-insight": "0.1.6",
+        "@deepseek-ai/dsh-workflow": "0.3.0-alpha.1",
+        "@sparkelf/dsh-artifact-app": "0.1.18",
+        "@sparkelf/dsh-dataops-managed": "0.4.11",
+        "@sparkelf/dsh-data-insight": "0.1.7",
         "@sparkelf/dsh-frontend-dev": "0.1.3",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
-        "@sparkelf/dsh-knowledge-base": "0.6.79",
-        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.4",
+        "@sparkelf/dsh-knowledge-base": "0.6.80",
+        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-alpha.1",
         "dshmarket": "1.85.1",
-        "@sparkelf/dsh-credential-manager": "0.1.5",
+        "@sparkelf/dsh-credential-manager": "0.1.6",
         "@sparkelf/dsh-group-chat": "0.5.13",
         "@sparkelf/dsh-kb-citation": "0.1.7",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.151",
         "@sparkelf/dsh-bot-agent": "0.2.9-alpha.153",
-        "@deepseek-ai/cordis-plugin-group": "1.0.6-alpha.2",
-        "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-bash-local": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-client-store": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-sdk-protocol": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-tool-session-query": "0.2.3-alpha.4",
+        "@deepseek-ai/cordis-plugin-group": "1.2.0-alpha.4",
+        "@deepseek-ai/dsh-home-paths": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-launch-environment": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-agent": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-llm": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-scope": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-system-prompt": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-bash-local": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-client-store": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-sdk-protocol": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-util-workspace-path": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-tool-session-query": "0.3.0-alpha.1",
         "@sparkelf/dsh-dataops-im": "0.1.3",
-        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
+        "@deepseek-ai/dsh-error": "0.3.0-alpha.1",
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.125",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
-        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.24",
-        "@deepseek-ai/dsh-client-ui-environment": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-environment": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-environment-ssh": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-environment-ssh-config": "0.2.3-alpha.4",
-        "@deepseek-ai/dsh-tool-environment": "0.2.3-alpha.4",
+        "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
+        "@deepseek-ai/dsh-client-ui-exec-host": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-exec-host": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-exec-host-ssh": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-exec-host-ssh-config": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-tool-exec-host": "0.3.0-alpha.1",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.12",
-        "@sparkelf/dsh-proactive-toggle": "0.1.0"
+        "@sparkelf/dsh-proactive-toggle": "0.1.0",
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.261"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -183,7 +185,7 @@
       "entries": [
         {
           "id": "approval-allow-policy",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -202,7 +204,7 @@
         },
         {
           "id": "atomic-write-zombie-lock-holder",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -217,7 +219,7 @@
         },
         {
           "id": "bootstrap-exempt-names",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -232,7 +234,7 @@
         },
         {
           "id": "workspace-newsession-ordinary-origin",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -247,7 +249,7 @@
         },
         {
           "id": "workspace-bootstrap-ordinary-origin",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -262,7 +264,7 @@
         },
         {
           "id": "kb-reader-frame-tracks",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -279,7 +281,7 @@
         },
         {
           "id": "composer-popover-boundaries",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -302,7 +304,7 @@
         },
         {
           "id": "input-trigger-source-label",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -317,7 +319,7 @@
         },
         {
           "id": "legacy-code-preset",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -334,7 +336,7 @@
         },
         {
           "id": "llm-pi-ai-transport-truncation",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -349,7 +351,7 @@
         },
         {
           "id": "mobile-journal-generation",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -364,7 +366,7 @@
         },
         {
           "id": "office-preview-stable-load",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -379,7 +381,7 @@
         },
         {
           "id": "officecli-deliverables",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -394,7 +396,7 @@
         },
         {
           "id": "ptc-mcp-schema-types",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -411,7 +413,7 @@
         },
         {
           "id": "session-controller-image-downgrade-and-tool-visibility",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -426,7 +428,7 @@
         },
         {
           "id": "session-format-legacy-restart",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -441,7 +443,7 @@
         },
         {
           "id": "sidebar-right-tab-menu",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -456,7 +458,7 @@
         },
         {
           "id": "state-dot-brand-blue",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -471,7 +473,7 @@
         },
         {
           "id": "tool-skill-included-skills",
-          "dsh": ">=0.2.3-alpha.3",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -486,7 +488,7 @@
         },
         {
           "id": "ui-settings-compact-phone",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -501,7 +503,7 @@
         },
         {
           "id": "ui-sidebar-right-global-panel",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -516,7 +518,7 @@
         },
         {
           "id": "web-provider-lookup",
-          "dsh": ">=0.2.3-alpha.3",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -531,7 +533,7 @@
         },
         {
           "id": "workspace-storage-restore",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -546,7 +548,7 @@
         },
         {
           "id": "wsl-native-open",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -563,7 +565,7 @@
         },
         {
           "id": "workspace-hide-group-rooms",
-          "dsh": ">=0.2.2-alpha.2",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -580,7 +582,7 @@
         },
         {
           "id": "liveshare-share-ui",
-          "dsh": ">=0.2.3-alpha.3",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -595,7 +597,7 @@
         },
         {
           "id": "client-ui-agent-preset-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -610,7 +612,7 @@
         },
         {
           "id": "client-ui-brand-official-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -625,7 +627,7 @@
         },
         {
           "id": "client-ui-layout-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -640,7 +642,7 @@
         },
         {
           "id": "client-ui-plugin-manager-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -655,7 +657,7 @@
         },
         {
           "id": "client-ui-settings-account-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -670,7 +672,7 @@
         },
         {
           "id": "client-ui-sidebar-documentpreview-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -685,7 +687,7 @@
         },
         {
           "id": "client-ui-sidebar-files-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -700,7 +702,7 @@
         },
         {
           "id": "client-ui-sidebar-right-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -715,7 +717,7 @@
         },
         {
           "id": "client-ui-subagent-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -730,7 +732,7 @@
         },
         {
           "id": "client-ui-tool-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -747,7 +749,7 @@
         },
         {
           "id": "client-ui-conversation-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -764,7 +766,7 @@
         },
         {
           "id": "client-ui-connectors-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -779,7 +781,7 @@
         },
         {
           "id": "client-ui-office-frame-forwarding-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -794,7 +796,7 @@
         },
         {
           "id": "experimental-computer-use-cua-driver-mcp-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -809,7 +811,7 @@
         },
         {
           "id": "experimental-liveshare-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -824,7 +826,7 @@
         },
         {
           "id": "mcp-client-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -839,7 +841,7 @@
         },
         {
           "id": "schedule-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -854,7 +856,7 @@
         },
         {
           "id": "session-query-sqlite-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -869,7 +871,7 @@
         },
         {
           "id": "session-format-v3-to-v4-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -884,7 +886,7 @@
         },
         {
           "id": "skill-filesystem-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -899,7 +901,7 @@
         },
         {
           "id": "skill-office-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -914,7 +916,7 @@
         },
         {
           "id": "skill-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -929,7 +931,7 @@
         },
         {
           "id": "tool-skill-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -944,7 +946,7 @@
         },
         {
           "id": "subagent-fork-in-process-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -959,7 +961,7 @@
         },
         {
           "id": "subagent-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -974,7 +976,7 @@
         },
         {
           "id": "tool-subagent-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -989,7 +991,7 @@
         },
         {
           "id": "tool-session-query-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1006,7 +1008,7 @@
         },
         {
           "id": "web-frontend-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1021,7 +1023,7 @@
         },
         {
           "id": "timeline-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1036,7 +1038,7 @@
         },
         {
           "id": "tool-document-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1051,7 +1053,7 @@
         },
         {
           "id": "ssh-helper-runtime-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1068,7 +1070,7 @@
         },
         {
           "id": "creation-recommendations-plus",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1083,7 +1085,7 @@
         },
         {
           "id": "official-bundles-environment-visible",
-          "dsh": ">=0.2.3-alpha.4",
+          "dsh": ">=0.3.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1097,6 +1099,2221 @@
           },
           "file": "./patches/official-bundles-environment-visible.patch",
           "retireWhen": "官方 plugin-manager 原生向部署列出 environment 可选 bundle 后退役"
+        },
+        {
+          "id": "residual-apps-cli",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/cli/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-apps-cli.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-apps-desktop-host",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/desktop-host/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-desktop-host"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-apps-desktop-host.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-apps-desktop-publisher",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/desktop-publisher/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-desktop-publisher"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-apps-desktop-publisher.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-apps-desktop",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/desktop/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-desktop"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-apps-desktop.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-apps-plugin-market-generator",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/plugin-market-generator/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-plugin-market-generator"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-apps-plugin-market-generator.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-apps-web",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/web/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-web-frontend"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-apps-web.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-AGENTS.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/AGENTS.md"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-AGENTS.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/README.i18n.yaml"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/README.md"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/README.zh.md"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-account-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/account/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-account-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-account-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/account/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-account-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-account-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/account/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-account-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-attachment-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/attachment/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-attachment-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-attachment-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/attachment/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-attachment-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-attachment-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/attachment/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-attachment-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-attachment-attachment",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/attachment/attachment/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-attachment"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-attachment-attachment.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-boot-app-boot",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/boot/app-boot/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-app-boot"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-boot-app-boot.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-bundle-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/bundle/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-bundle-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-bundle-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/bundle/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-bundle-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-bundle-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/bundle/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-bundle-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-bundle-base",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/bundle/base/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-base"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-bundle-base.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-bundle-headless",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/bundle/headless/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-headless"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-bundle-headless.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-bundle-sdk-app",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/bundle/sdk-app/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-sdk-app"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-bundle-sdk-app.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-store",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/store/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-store"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-store.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-tsdown.client.ts",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/tsdown.client.ts/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-tsdown.client.ts.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-action-cards",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-action-cards/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-action-cards"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-action-cards.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-agent-preset",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-agent-preset/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-agent-preset"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-agent-preset.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-conversation",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-conversation/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-conversation"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-conversation.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-input-trigger",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-input-trigger/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-input-trigger"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-input-trigger.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-layout",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-layout/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-layout"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-layout.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-plugin-manager",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-plugin-manager/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-plugin-manager"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-plugin-manager.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-primitives",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-primitives/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-primitives"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-primitives.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-schedule",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-schedule/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-schedule"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-schedule.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-settings-account",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-settings-account/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-settings-account"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-settings-account.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-settings-models",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-settings-models/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-settings-models"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-settings-models.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-sidebar-documentpreview",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-sidebar-documentpreview/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-sidebar-documentpreview.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-sidebar-right",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-sidebar-right/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidebar-right"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-sidebar-right.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-subagent",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-subagent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-subagent"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-subagent.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-theme",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-theme/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-theme"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-theme.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-tool",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-tool/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-tool"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-tool.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-user-questions",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-user-questions/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-user-questions"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-user-questions.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-workspace",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-workspace/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-workspace"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-client-ui-workspace.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-code-runtime-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/code-runtime/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-code-runtime-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-code-runtime-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/code-runtime/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-code-runtime-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-code-runtime-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/code-runtime/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-code-runtime-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-code-runtime-code-runtime-worker-thread",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/code-runtime/code-runtime-worker-thread/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-code-runtime-worker-thread"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-code-runtime-code-runtime-worker-thread.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-code-runtime-code-runtime",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/code-runtime/code-runtime/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-code-runtime"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-code-runtime-code-runtime.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-compaction-compaction-basic",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/compaction/compaction-basic/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-compaction-basic"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-compaction-compaction-basic.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-compaction-compaction-image-offload",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/compaction/compaction-image-offload/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-compaction-image-offload"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-compaction-compaction-image-offload.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-compaction-compaction-tool-result-pruner",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/compaction/compaction-tool-result-pruner/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-compaction-tool-result-pruner"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-compaction-compaction-tool-result-pruner.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-compaction-compaction",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/compaction/compaction/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-compaction"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-compaction-compaction.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-connector-dingtalk",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/connector/dingtalk/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-dingtalk"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-connector-dingtalk.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-connector-feishu",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/connector/feishu/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-feishu"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-connector-feishu.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-connector-tencent-meeting",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/connector/tencent-meeting/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tencent-meeting"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-connector-tencent-meeting.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-connector-wecom",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/connector/wecom/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-wecom"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-connector-wecom.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-core-agent-loop",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/core/agent-loop/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-agent-loop"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-core-agent-loop.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-core-session-store",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/core/session-store/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-store"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-core-session-store.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-core-session",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/core/session/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-core-session.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-core-tools",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/core/tools/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tools"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-core-tools.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-credentials-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/credentials/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-credentials-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-credentials-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/credentials/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-credentials-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-credentials-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/credentials/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-credentials-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-credentials-authorization",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/credentials/authorization/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-authorization"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-credentials-authorization.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-credentials-credentials",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/credentials/credentials/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-credentials"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-credentials-credentials.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-document-tool-document",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/document/tool-document/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-document"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-document-tool-document.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-e2b-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/e2b/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-e2b-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-e2b-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/e2b/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-e2b-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-e2b-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/e2b/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-e2b-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-e2b-e2b",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/e2b/e2b/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-e2b"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-e2b-e2b.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-e2b-fs-e2b",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/e2b/fs-e2b/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-fs-e2b"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-e2b-fs-e2b.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-e2b-subprocess-e2b",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/e2b/subprocess-e2b/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-subprocess-e2b"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-e2b-subprocess-e2b.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-claude-code-mods",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/claude-code-mods/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-experimental-claude-code-mods"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-claude-code-mods.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-client-ui-connectors",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/client-ui-connectors/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-connectors"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-client-ui-connectors.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-client-ui-exec-host",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/client-ui-exec-host/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-exec-host"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-client-ui-exec-host.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-client-ui-stats",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/client-ui-stats/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-experimental-client-ui-stats"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-client-ui-stats.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-code-runtime-python",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/code-runtime-python/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-experimental-code-runtime-python"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-code-runtime-python.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-hook-protocol",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/hook-protocol/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-hook-protocol"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-hook-protocol.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-hooks-claude-code",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/hooks-claude-code/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-hooks-claude-code"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-hooks-claude-code.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-hooks-codex",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/hooks-codex/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-hooks-codex"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-hooks-codex.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-experimental-liveshare",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/liveshare/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-experimental-liveshare"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-experimental-liveshare.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-extensions-cordis-client-runner",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/extensions/cordis-client-runner/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-cordis-client-runner"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-extensions-cordis-client-runner.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-extensions-cordis-host-runner",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/extensions/cordis-host-runner/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-cordis-host-runner"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-extensions-cordis-host-runner.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-jobs-jobs-local",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/jobs/jobs-local/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-jobs-local"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-jobs-jobs-local.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-jobs-jobs",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/jobs/jobs/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-jobs"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-jobs-jobs.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-llm-llm-deepseek",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/llm/llm-deepseek/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-llm-deepseek"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-llm-llm-deepseek.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-llm-llm-pi-ai",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/llm/llm-pi-ai/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-llm-pi-ai"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-llm-llm-pi-ai.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-llm-llm",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/llm/llm/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-llm"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-llm-llm.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-lsp-lsp-stdio",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/lsp/lsp-stdio/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-lsp-stdio"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-lsp-lsp-stdio.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-lsp-tool-lsp",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/lsp/tool-lsp/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-lsp"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-lsp-tool-lsp.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-mcp-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/mcp/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-mcp-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-mcp-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/mcp/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-mcp-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-mcp-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/mcp/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-mcp-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-preset-agent-preset-registry",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/preset/agent-preset-registry/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-agent-preset-registry"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-preset-agent-preset-registry.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-preset-agent-preset",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/preset/agent-preset/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-agent-preset"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-preset-agent-preset.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-ptc-runtime-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/ptc-runtime/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-ptc-runtime-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-ptc-runtime-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/ptc-runtime/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-ptc-runtime-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-ptc-runtime-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/ptc-runtime/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-ptc-runtime-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-runtime-diagnostics-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/runtime-diagnostics/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-runtime-diagnostics-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-runtime-diagnostics-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/runtime-diagnostics/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-runtime-diagnostics-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-runtime-diagnostics-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/runtime-diagnostics/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-runtime-diagnostics-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-runtime-diagnostics-invariants",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/runtime-diagnostics/invariants/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-invariants"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-runtime-diagnostics-invariants.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-sandbox-sandbox-windows-acl",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/sandbox/sandbox-windows-acl/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-sandbox-windows-acl"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-sandbox-sandbox-windows-acl.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-schedule-schedule",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/schedule/schedule/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-schedule"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-schedule-schedule.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-schedule-tool-schedule",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/schedule/tool-schedule/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-schedule"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-schedule-tool-schedule.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-sdk-server",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/sdk/server/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-sdk-jsonrpc-server"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-sdk-server.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-session-query-session-log-export",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session-query/session-log-export/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-log-export"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-session-query-session-log-export.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-session-query-session-query-sqlite",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session-query/session-query-sqlite/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-query-sqlite"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-session-query-session-query-sqlite.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-session-query-session-query",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session-query/session-query/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-query"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-session-query-session-query.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-session-session-format-v3-to-v4",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-format-v3-to-v4/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-format-v3-to-v4"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-session-session-format-v3-to-v4.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-session-session-persistence-jsonl",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-persistence-jsonl/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-persistence-jsonl"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-session-session-persistence-jsonl.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-session-session-stats",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-stats/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-stats"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-session-session-stats.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-skill-skill-filesystem",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/skill-filesystem/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-skill-filesystem"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-skill-skill-filesystem.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-skill-skill",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/skill/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-skill"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-skill-skill.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-skill-tool-skill",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/skill/tool-skill/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-skill"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-skill-tool-skill.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-ssh-ssh-helper-runtime",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/ssh/ssh-helper-runtime/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-ssh-helper-runtime"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-ssh-ssh-helper-runtime.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-storage-storage-domain",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/storage/storage-domain/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-storage-domain"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-storage-storage-domain.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-storage-storage-json",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/storage/storage-json/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-storage-json"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-storage-storage-json.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-storage-storage-sqlite",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/storage/storage-sqlite/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-storage-sqlite"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-storage-storage-sqlite.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-storage-storage",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/storage/storage/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-storage"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-storage-storage.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-subagent-subagent-fork-in-process",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/subagent/subagent-fork-in-process/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-subagent-fork-in-process"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-subagent-subagent-fork-in-process.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-subagent-subagent",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/subagent/subagent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-subagent"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-subagent-subagent.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-subagent-tool-subagent",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/subagent/tool-subagent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-tool-subagent"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-subagent-tool-subagent.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-team-agent-team",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/team/agent-team/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-agent-team"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-team-agent-team.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-terminal-README.i18n.yaml",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/terminal/README.i18n.yaml/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-terminal-README.i18n.yaml.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-terminal-README.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/terminal/README.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-terminal-README.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-terminal-README.zh.md",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/terminal/README.zh.md/"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-terminal-README.zh.md.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-util-file-operations",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/util/file-operations/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-util-file-operations"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-util-file-operations.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-util-official-bundles",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/util/official-bundles/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-official-bundles"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-util-official-bundles.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-util-time",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/util/time/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-util-time"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-util-time.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-web-web-search-exa",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/web/web-search-exa/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-web-search-exa"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-web-web-search-exa.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-web-web-search-perplexity",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/web/web-search-perplexity/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-web-search-perplexity"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-web-web-search-perplexity.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "residual-packages-workflow-workflow-ptc",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/workflow/workflow-ptc/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-workflow-ptc"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/residual-packages-workflow-workflow-ptc.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
+        },
+        {
+          "id": "desktop-plus-branding-assets",
+          "dsh": ">=0.3.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "apps/desktop/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-desktop"
+            ],
+            "republish": false,
+            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+          },
+          "file": "./patches/desktop-plus-branding-assets.patch",
+          "retireWhen": "官方包原生提供该行为后退役"
         }
       ]
     },
@@ -1144,7 +3361,7 @@
           "dshmarket",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment",
+          "@deepseek-ai/dsh-client-ui-exec-host",
           "@sparkelf/dsh-dolphinscheduler"
         ],
         "packages": [
@@ -1177,7 +3394,7 @@
           "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment",
+          "@deepseek-ai/dsh-client-ui-exec-host",
           "@sparkelf/dsh-dolphinscheduler"
         ],
         "omit": [],
@@ -1220,8 +3437,8 @@
           "dshmarket",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment",
-          "@deepseek-ai/dsh-mcp-server"
+          "@deepseek-ai/dsh-client-ui-exec-host",
+          "@sparkelf/dsh-mcp-server"
         ],
         "packages": [
           "@sparkelf/dsh-api-client",
@@ -1261,7 +3478,8 @@
           "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment"
+          "@deepseek-ai/dsh-client-ui-exec-host",
+          "@sparkelf/dsh-mcp-server"
         ],
         "omit": []
       },
@@ -1300,8 +3518,8 @@
           "@deepseek-ai/dsh-timeline",
           "@deepseek-ai/dsh-client-ui-connectors",
           "@sparkelf/dsh-system-patrol",
-          "@deepseek-ai/dsh-client-ui-environment",
-          "@deepseek-ai/dsh-mcp-server"
+          "@deepseek-ai/dsh-client-ui-exec-host",
+          "@sparkelf/dsh-mcp-server"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -1355,7 +3573,8 @@
           "@deepseek-ai/dsh-experimental-liveshare-protocol",
           "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-system-patrol",
-          "@deepseek-ai/dsh-client-ui-environment"
+          "@deepseek-ai/dsh-client-ui-exec-host",
+          "@sparkelf/dsh-mcp-server"
         ],
         "omit": [
           "@deepseek-ai/dsh-computer-use",
@@ -1392,10 +3611,10 @@
           "@sparkelf/dsh-frontend-dev",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment",
+          "@deepseek-ai/dsh-client-ui-exec-host",
           "@sparkelf/dsh-dolphinscheduler",
           "@sparkelf/dsh-cert-login",
-          "@deepseek-ai/dsh-mcp-server"
+          "@sparkelf/dsh-mcp-server"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -1426,8 +3645,9 @@
           "@deepseek-ai/dsh-session-auto-resume",
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
-          "@deepseek-ai/dsh-client-ui-environment",
-          "@sparkelf/dsh-dolphinscheduler"
+          "@deepseek-ai/dsh-client-ui-exec-host",
+          "@sparkelf/dsh-dolphinscheduler",
+          "@sparkelf/dsh-mcp-server"
         ],
         "omit": [],
         "sources": {

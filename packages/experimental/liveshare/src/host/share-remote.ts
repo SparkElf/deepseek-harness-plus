@@ -23,8 +23,10 @@ import type {
   ReinviteMemberRequest,
   RelayConnectivityView,
   RelayPublishView,
+  RemoveShareSessionsRequest,
   SetRelayRequest,
   SetShareCapabilitiesRequest,
+  SetSharePrimarySessionRequest,
   ShareAudit,
   ShareAuditRequest,
   ShareCapabilities,
@@ -75,6 +77,26 @@ export class LiveshareShares extends TypertRemoteService {
   @Remote('addSessions')
   addSessions(request: AddShareSessionsRequest): Promise<ShareSessions> {
     return this.operations.addSessions(request)
+  }
+
+  /**
+   * Remove source Sessions from one share this host already publishes.
+   * @param request - Share and the Sessions to remove.
+   * @returns The source Sessions the share still serves.
+   */
+  @Remote('removeSessions')
+  removeSessions(request: RemoveShareSessionsRequest): Promise<ShareSessions> {
+    return this.operations.removeSessions(request)
+  }
+
+  /**
+   * Make one existing source Session the share's primary Session.
+   * @param request - Share and the Session to move to the front.
+   * @returns The source Sessions in their new primary-first order.
+   */
+  @Remote('setPrimarySession')
+  setPrimarySession(request: SetSharePrimarySessionRequest): Promise<ShareSessions> {
+    return this.operations.setPrimarySession(request)
   }
 
   /**

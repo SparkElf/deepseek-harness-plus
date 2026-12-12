@@ -1,0 +1,57 @@
+diff --git a/packages/client/ui-user-questions/src/client/QuestionComposer.tsx b/packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+--- a/packages/client/ui-user-questions/src/client/QuestionComposer.tsx
++++ b/packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+@@ -1,5 +1,5 @@
+ import {
+-  useCallback, useEffect, useId, useMemo, useRef, useState,
++  memo, useCallback, useEffect, useId, useMemo, useRef, useState,
+   type ChangeEvent, type FocusEvent, type KeyboardEvent, type RefObject,
+ } from 'react'
+ import clsx from 'clsx'
+@@ -336,7 +336,11 @@ function movesAnswers(pending: PendingQuestion): boolean {
+   return pending.withdrawn() && pending.snapshot().state !== 'continued'
+ }
+ 
+-function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, appendToDraft }: QuestionFlowProps) {
++// The composer seat re-renders on conversation updates (a concurrent turn's
++// streaming chunks). Every prop here is a stable framework binding or the
++// matched carrier, so memo keeps the whole card — options, tooltips, footer —
++// out of those parent renders; the card re-renders only for its own state.
++const QuestionFlow = memo(function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, appendToDraft }: QuestionFlowProps) {
+   const descriptionIdPrefix = useId()
+   const questions = pending.questions
+   // A read-only card built from a settled call's transcript: the same panel
+@@ -867,4 +871,4 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, appendTo
+       </section>
+     </div>
+   )
+-}
++})
+diff --git a/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts b/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts
+--- a/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts
++++ b/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts
+@@ -15,9 +15,12 @@ describe('createQuestionDraftStore', () => {
+       setItem: (key: string, value: string) => { values.set(key, value) },
+       removeItem: (key: string) => { values.delete(key) },
+     })
++    vi.useFakeTimers()
+     try {
+       const first = createQuestionDraftStore().create('session-one')
+       first.actions.replace('question:one', FIRST)
++      // Persisted writes are debounced (one trailing write per edit burst).
++      vi.advanceTimersByTime(300)
+ 
+       const restored = createQuestionDraftStore().create('session-one')
+       const other = createQuestionDraftStore().create('session-two')
+@@ -25,9 +28,11 @@ describe('createQuestionDraftStore', () => {
+       expect(other.getSnapshot()).toEqual({ progressByRequest: {} })
+ 
+       restored.actions.clear('question:one')
++      vi.advanceTimersByTime(300)
+       expect(createQuestionDraftStore().create('session-one').getSnapshot())
+         .toEqual({ progressByRequest: {} })
+     } finally {
++      vi.useRealTimers()
+       vi.unstubAllGlobals()
+     }
+   })

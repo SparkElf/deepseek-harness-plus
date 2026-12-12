@@ -57,9 +57,9 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-app-boot": "workspace:*",
-    "@deepseek-ai/dsh-credentials": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*"
+    "@deepseek-ai/dsh-app-boot": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-credentials": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-skill": ">=0.2.3-alpha.4"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

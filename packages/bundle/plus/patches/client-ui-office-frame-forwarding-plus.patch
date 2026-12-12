@@ -1,5 +1,4 @@
 diff --git a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts
-index cccbfc159e..f10603b398 100644
 --- a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts
 +++ b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/mount-environment.client.ts
 @@ -1,7 +1,20 @@
@@ -25,7 +24,6 @@ index cccbfc159e..f10603b398 100644
    const rafs = new Map<number, FrameRequestCallback>(), resizes = new Set<ResizeObserverCallback>()
    let sequence = 0
 diff --git a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx
-index 695cb7485b..8d4b26b3db 100644
 --- a/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx
 +++ b/packages/experimental/client-ui-office-frame-forwarding/tests/helpers/office-view.client.tsx
 @@ -48,7 +48,7 @@ export function officeViewFixture(kind: 'text' | 'spreadsheet' | 'presentation'

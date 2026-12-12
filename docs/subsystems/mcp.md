@@ -25,7 +25,7 @@ MCP servers are opt-in. Configure one `@deepseek-ai/dsh-mcp-client` entry per se
 
 The Web and Desktop profiles also mount the [MCP server manager](../../packages/mcp/mcp-manager/README.md) once. It runs servers configured through Settings, servers that a composition declares as their own `@deepseek-ai/dsh-mcp-manager/server` rows, and servers that installed plugins register for their own lifetime, and serves their status, restart, and probe operations to Remote clients. A plugin that registers an OAuth server registers its account with `ctx.mcpAccounts` from [`dsh-mcp-account`](../../packages/mcp/mcp-account/README.md) to show it on the **Plugins** page.
 
-The Plus distribution's team, intranet-team, and police editions mount [`dsh-mcp-server`](../../packages/mcp/mcp-server/README.md) once. It serves one connection Agent's disclosed tools at `/agent-tools-mcp` behind the DataOps unified MCP entry; the personal edition does not mount it. The [external integration guide](../user/guide/mcp-external-integration.md) owns the client-facing URLs and credentials.
+The Plus distribution's team, intranet-team, and police editions mount [`dsh-mcp-server`](../../packages/plus/mcp-server/README.md) once. It serves one connection Agent's disclosed tools at `/agent-tools-mcp` behind the DataOps unified MCP entry; the personal edition does not mount it. The [external integration guide](../user/guide/mcp-external-integration.md) owns the client-facing URLs and credentials.
 
 | Choice | Configuration owner |
 |---|---|
@@ -118,7 +118,7 @@ MCP prompt templates, human-input elicitation, task-based execution, and resourc
 - [Third-party memory servers](../user/guide/mcp-memory.md) — product configuration guide.
 - [Protocol negotiation reference](../../packages/mcp/mcp-client/README.md) — SDK ownership and compatibility decisions.
 - [Computer use MCP server](../../packages/experimental/cua-mcp/README.md) — DSH as an MCP stdio server that serves Computer Use programs to other harnesses.
-- [Agent-scoped MCP server](../../packages/mcp/mcp-server/README.md) — one connection, one Agent: disclosure projection, list_changed, approval forwarding, and disposal semantics.
+- [Agent-scoped MCP server](../../packages/plus/mcp-server/README.md) — one connection, one Agent: disclosure projection, list_changed, approval forwarding, and disposal semantics.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

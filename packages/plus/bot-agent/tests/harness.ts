@@ -57,7 +57,7 @@ export async function harness(
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.plugin(AgentLoop, {})
   await ctx.plugin(Storage)
   const pool = new MemoryMediaPool()
   const backend = new MemoryStorageBackend(pool)

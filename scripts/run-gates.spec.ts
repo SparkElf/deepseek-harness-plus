@@ -270,7 +270,8 @@ describe('gate graph validation', () => {
       'rescope-vendor', 'publint', 'constraints', 'default-product-isolation', 'product-use', 'official-bundle-catalog', 'provider-data', 'package-dependencies', 'application-entrypoints',
       'dsh-package-licenses', 'node-next-types', 'client-package-consumer-types',
       'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
-      'typescript-compiler', 'plugin-record-callers', 'verify-kit-usage', 'evidence-upload-policy', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
+      'typescript-compiler', 'plugin-record-callers', 'verify-kit-usage', 'evidence-upload-policy', 'exec-host-functions',
+      'no-new-deprecated-api-uses', 'typed-errors', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
       'src-no-artifacts',
       'cordis-config', 'runtime-closure',
     ])
@@ -327,7 +328,28 @@ describe('gate graph validation', () => {
     },
   )
 
+  it.each(['check-all', 'hygiene'] as const)(
+    'rejects new deprecated API uses in %s',
+    (mode) => {
+      const gate = withPnpmEntrypoint(() => gatesForMode(mode).find(subject => subject.id === 'no-new-deprecated-api-uses'))
+
+      expect(gate?.args).toContain('verify-no-new-deprecated-api-uses')
+      expect(gate?.allowFailure).not.toBe(true)
+    },
+  )
+
+  it.each(['check-all', 'hygiene'] as const)(
+    'enforces typed error checks in %s',
+    (mode) => {
+      const gate = withPnpmEntrypoint(() => gatesForMode(mode).find(subject => subject.id === 'typed-errors'))
+
+      expect(gate?.args).toContain('verify-typed-errors')
+      expect(gate?.allowFailure).not.toBe(true)
+    },
+  )
+
   it.each(['check-all', 'hygiene', 'ci-contracts'] as const)(
+
     'rejects new Cordis root reads in %s',
     (mode) => {
       const gate = withPnpmEntrypoint(() => gatesForMode(mode).find(subject => subject.id === 'cordis-root'))

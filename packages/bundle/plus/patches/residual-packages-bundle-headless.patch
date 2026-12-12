@@ -1,0 +1,100 @@
+diff --git a/packages/bundle/headless/README.i18n.yaml b/packages/bundle/headless/README.i18n.yaml
+--- a/packages/bundle/headless/README.i18n.yaml
++++ b/packages/bundle/headless/README.i18n.yaml
+@@ -66,8 +66,8 @@
+   en: 0b0f74b412c7c6d8
+   zh: 6e8f918d0c4bf342
+ /deepseek-ai-dsh-headless/known-limitations-and-deferred-work:
+-  en: 153b94fc8fa99524
+-  zh: b652da55af3e2fbc
++  en: 46e53e90dc6ae949
++  zh: ff40c904003f4e75
+ /deepseek-ai-dsh-headless/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: 3bb0c20c93f16f98
+diff --git a/packages/bundle/headless/README.md b/packages/bundle/headless/README.md
+--- a/packages/bundle/headless/README.md
++++ b/packages/bundle/headless/README.md
+@@ -181,7 +181,7 @@ The runner adds nothing to the request prefix; it only drives one user message t
+ These limits tell you when headless does not fit and what it needs from the `dsh` launcher. They are current package constraints, not a general CLI comparison or a task backlog.
+ 
+ - **One task per run** — after the task is answered the process exits; there is no interactive follow-up, so split multi-step work into separate runs.
+-- **Final background-job settlement may be absent from persisted history** — process teardown can end Session routing or close its writer before an owned job settles, including normal completion and signal shutdown; the [job lifecycle contract](../../../docs/subsystems/jobs.md#session-lifecycle-records) defines how consumers retain incomplete intervals.
++- **Final background-job settlement may be absent from persisted history** — process teardown can end Session routing or close its writer before an owned job settles, including normal completion and signal shutdown; the [job lifecycle contract](../../../docs/subsystems/jobs.md#service-behavior) defines how consumers retain incomplete intervals.
+ - **Custom startup** — compositions that disable `headless-startup` must [configure the policy directly](../../../docs/upgrade-guide/v0.2.1-rc.2/headless-policy-composition/guide.md).
+ - **Windows extra roots** — the ACL backend rejects subprocess calls with extra roots when a tool executes; it does not stop the model request. Filesystem tools enforce the grants independently. See [platform limits](../../sandbox/sandbox-local/README.md).
+ - **Runs through the `dsh` launcher** — starting the headless profile another way fails at startup, because only the launcher can request the process exit.
+diff --git a/packages/bundle/headless/README.zh.md b/packages/bundle/headless/README.zh.md
+--- a/packages/bundle/headless/README.zh.md
++++ b/packages/bundle/headless/README.zh.md
+@@ -181,7 +181,7 @@ runner 不向请求前缀添加任何内容；它只是驱动组合出的配置
+ 这些限制告诉你 headless 何时不适用、它需要 `dsh` 启动器提供什么。它们是当前包约束，不是通用的 CLI（命令行界面）对比或任务积压。
+ 
+ - **每次运行一个任务**——任务得到回答后进程即退出；没有交互式后续，因此多步工作请拆成多次运行。
+-- **持久化历史可能缺少后台 job 的最后一条结算**——进程销毁可能在有主 job 结算前停止 Session 路由或关闭写句柄，正常结束和信号关停也可能如此；[job 生命周期约定](../../../docs/subsystems/jobs.zh.md#session-lifecycle-records)说明消费方如何保留不完整区间。
++- **持久化历史可能缺少后台 job 的最后一条结算**——进程销毁可能在有主 job 结算前停止 Session 路由或关闭写句柄，正常结束和信号关停也可能如此；[job 生命周期约定](../../../docs/subsystems/jobs.zh.md#service-behavior)说明消费方如何保留不完整区间。
+ - **自定义 startup**——禁用 `headless-startup` 的组合必须[直接配置策略](../../../docs/upgrade-guide/v0.2.1-rc.2/headless-policy-composition/guide.zh.md)。
+ - **Windows 额外根目录**——ACL 后端在工具执行时拒绝带额外根目录的子进程调用，不会阻止模型请求。文件系统工具独立执行这些授权。参见[平台限制](../../sandbox/sandbox-local/README.zh.md)。
+ - **通过 `dsh` 启动器运行**——以其他方式启动 headless profile 会在启动时失败，因为只有启动器能请求进程退出。
+diff --git a/packages/bundle/headless/src/index.ts b/packages/bundle/headless/src/index.ts
+--- a/packages/bundle/headless/src/index.ts
++++ b/packages/bundle/headless/src/index.ts
+@@ -11,6 +11,7 @@
+  */
+ 
+ import { randomUUID } from 'node:crypto'
++import { format } from 'node:util'
+ import type { Context } from '@deepseek-ai/cordis'
+ import z from '@deepseek-ai/schemastery'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+@@ -446,6 +447,17 @@ export function apply(ctx: Context, config: Config): void {
+   if (exit === undefined) {
+     throw new Error('headless-runner: the launcher must provide ctx.appExit before the tree mounts')
+   }
++  // The SDK/headless face surfaces runtime warnings to stderr so the Python SDK
++  // stderr tail and the authoring smoke can observe discovery diagnostics
++  // (skill-filesystem root skips). Product web/desktop profiles deliberately
++  // mount no console exporter and stay silent; this exporter is scoped to the
++  // headless runner only. WARN(1) admits warn/error and drops info/debug.
++  ctx.logger.exporter({
++    levels: { default: 1 },
++    export: ({ type, args }) => {
++      if (type === 'warn' || type === 'error') internals.stderr.write(`dsh: ${format(...args)}\n`)
++    },
++  })
+   const io: HeadlessIo = { stdout: internals.stdout, stderr: internals.stderr, exit }
+   void run(ctx, config, io).catch((error: unknown) => { fail(io, error, config.json === true) })
+ }
+diff --git a/packages/bundle/headless/tests/headless.spec.ts b/packages/bundle/headless/tests/headless.spec.ts
+--- a/packages/bundle/headless/tests/headless.spec.ts
++++ b/packages/bundle/headless/tests/headless.spec.ts
+@@ -290,6 +290,29 @@ describe('headless runner', () => {
+       expect(events.at(-1)).toMatchObject({ type: 'final', text: 'earlier answer', reason: null })
+     } finally { await test.ctx.fiber.dispose() }
+   })
++  it('surfaces runtime warnings to stderr for SDK-face observability', async () => {
++    const test = await bench({ afterPrompt(session, message, agent) {
++      agent.ctx.logger.warn('skill root "%s" skipped: %s. Discovery retries on the next lookup.', '/snapshot/skills', 'ENOENT')
++      appendTurn(session, 1, message, 'done', true)
++    } })
++    try {
++      const result = await test.run()
++      expect(result.err).toContain('skill root "/snapshot/skills" skipped: ENOENT')
++      expect(result.err).toContain('Discovery retries on the next lookup')
++    } finally { await test.ctx.fiber.dispose() }
++  })
++
++  it('keeps product faces silent: no stderr exporter without the headless runner', async () => {
++    const ctx = new Context()
++    let err = ''
++    internals.stderr = { write: (chunk: string) => { err += chunk; return true } }
++    await ctx.plugin(Loader)
++    ctx.logger.warn('skill root "%s" skipped: %s', '/snapshot/skills', 'ENOENT')
++    await new Promise(resolve => setTimeout(resolve, 0))
++    expect(err).toBe('')
++    await ctx.fiber.dispose()
++  })
++
+   it('rejects an explicit preset when its service is absent before submitting work', async () => {
+     const test = await bench({ afterPrompt() { throw new Error('must not run') } }, { permissionMode: 'workspace-write', json: true })
+     try {

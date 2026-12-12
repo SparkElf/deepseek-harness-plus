@@ -1,0 +1,1669 @@
+diff --git a/packages/e2b/e2b/README.i18n.yaml b/packages/e2b/e2b/README.i18n.yaml
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/README.i18n.yaml
+@@ -0,0 +1,64 @@
++# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write packages/e2b/e2b/README.md
++/:
++  en: 95bdba8e70163c19
++  zh: 5111f780998537a5
++/deepseek-ai-dsh-e2b:
++  en: b62c785c6254b59d
++  zh: 3dd584a16936ffd0
++/deepseek-ai-dsh-e2b/summary:
++  en: a297b425684115fa
++  zh: 51c17fb0b8f1761a
++/deepseek-ai-dsh-e2b/table-of-contents:
++  en: d152484eb41ac6b4
++  zh: 09388d293f9be9cb
++/deepseek-ai-dsh-e2b/use-this-package:
++  en: c8f131ae0d95f7fc
++  zh: bd40abd821abb393
++/deepseek-ai-dsh-e2b/use-this-package/when-to-choose-it:
++  en: 1ee9bbcf44ace427
++  zh: 8dda614e42c23469
++/deepseek-ai-dsh-e2b/use-this-package/minimal-configuration:
++  en: 6b8a5f5f32bdb964
++  zh: 50ad4ce822652dee
++/deepseek-ai-dsh-e2b/use-this-package/what-you-get:
++  en: 417bf5de42e7efd6
++  zh: b87ace0ed693642e
++/deepseek-ai-dsh-e2b/use-this-package/starting-and-stopping-the-sandbox:
++  en: 3787bf0710672927
++  zh: 948bb1372423df45
++/deepseek-ai-dsh-e2b/understand-the-implementation:
++  en: 6440d431ebd0ab6d
++  zh: a3c927cbd6f023ef
++/deepseek-ai-dsh-e2b/understand-the-implementation/design-philosophy:
++  en: 85bd225d6c93cff4
++  zh: aae1092416aa88ce
++/deepseek-ai-dsh-e2b/understand-the-implementation/source-map:
++  en: 8c57dfe0146ca7cb
++  zh: d6ecf70acd7b4402
++/deepseek-ai-dsh-e2b/understand-the-implementation/lifecycle:
++  en: 582de2b22f4cdec0
++  zh: fb83a7f05d2231a5
++/deepseek-ai-dsh-e2b/understand-the-implementation/setup-failure-handling:
++  en: 4f3c4a57ccbc13e5
++  zh: 80bed271c37c7e22
++/deepseek-ai-dsh-e2b/further-exploration:
++  en: 1654ed1736ee77f3
++  zh: 992909ce8563be0c
++/deepseek-ai-dsh-e2b/model-experience:
++  en: 1f672dda1eb0cc5e
++  zh: 0f4dced27b2dc136
++/deepseek-ai-dsh-e2b/model-experience/kv-cache-effect:
++  en: 4ce653beed05b681
++  zh: 5e666fc670f1db3c
++/deepseek-ai-dsh-e2b/known-limitations-and-deferred-work:
++  en: c5a2b91b3a98366f
++  zh: c4389b6d6fb74db0
++/deepseek-ai-dsh-e2b/known-limitations-and-deferred-work/dev-note:
++  en: 506ccf837d0cc053
++  zh: b6b60039abefcb44
++/deepseek-ai-dsh-e2b/known-limitations-and-deferred-work/dev-note/open-sandbox-setup-rollback:
++  en: dc19bca2c8c63050
++  zh: 699b9bd3f1852296
+diff --git a/packages/e2b/e2b/README.md b/packages/e2b/e2b/README.md
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/README.md
+@@ -0,0 +1,145 @@
++---
++description: "One shared remote Linux sandbox for E2B-backed file and command work: configuration, lifetime, and what happens at startup and shutdown."
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-e2b
++
++English | [中文](README.zh.md)
++
++## Summary
++
++`dsh-e2b` runs the agent's file operations, shell commands, and terminals in one shared remote Linux sandbox instead of on your machine. The sandbox is created at startup and deleted when its configured lifetime expires or the app shuts down, so everything it holds is ephemeral. Configure an API key, an absolute remote working directory, and the sandbox lifetime. Use it with `dsh-fs-e2b` and `dsh-subprocess-e2b`; by itself it adds no user-visible capability. It sends nothing to the model, and no shipped composition enables E2B by default.
++
++## Table of Contents
++
++- [Use this package](#use-this-package)
++- [Understand the implementation](#understand-the-implementation)
++- [Further Exploration](#further-exploration)
++- [Model Experience](#model-experience)
++- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
++- [Dev Note](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## Use this package
++
++Use this package when you want the agent's file and command work to run in a remote Linux sandbox rather than on your machine. It is the foundation of the E2B family: with the filesystem and subprocess packages mounted, all of that work shares one remote working directory and process world.
++
++### When to choose it
++
++Choose the E2B family when work should be isolated from the host machine — for example, when you want the agent's file edits and command runs to happen somewhere disposable. Choose the local filesystem and subprocess packages when running on the host is fine. This package is invisible to the model and adds no request cost.
++
++### Minimal configuration
++
++Three settings matter: an API key (or the `E2B_API_KEY` environment variable), an absolute remote working directory, and the sandbox lifetime. A bad key, a relative working directory, or an invalid lifetime rejects startup before any remote work happens.
++
++```yaml
++- name: '@deepseek-ai/dsh-e2b'
++  config:
++    apiKey: <E2B API key>
++    cwd: /home/user/workspace
++    timeoutMs: 300000
++
++- name: '@deepseek-ai/dsh-subprocess-e2b'
++- name: '@deepseek-ai/dsh-fs-e2b'
++```
++
++| Field | Default | Meaning |
++|---|---|---|
++| `apiKey` | `E2B_API_KEY` | API key for the host SDK connection; never installed in the sandbox |
++| `cwd` | `/home/user/workspace` | Remote working directory the family shares; absolute POSIX path |
++| `timeoutMs` | `300,000` | Sandbox lifetime in milliseconds; the sandbox is deleted when it expires |
++
++The generated [configuration catalog](README.md#minimal-configuration) is the exhaustive source for every accepted field and its JSDoc.
++
++### What you get
++
++With this package mounted, file reads and writes, shell commands, and terminals all operate inside the sandbox's working directory, so the agent sees one consistent remote world: what it writes with the file features is what its commands can read, and vice versa. The remote working directory is created if it does not exist yet.
++
++### Starting and stopping the sandbox
++
++Loading the plugin starts the sandbox in the background; the filesystem and subprocess features are ready once it is up. The sandbox lives for the configured lifetime (default five minutes) unless the app stops first — in both cases it is deleted, so save anything you still need before then. If the sandbox disappears while running (expired or removed elsewhere), the family treats that as a clean end rather than an error.
++
++-----
++
++<a id="understand-the-implementation"></a>
++## Understand the implementation
++
++<details>
++<summary>Implementation internals — click to expand</summary>
++
++This section explains the design decisions behind the owner and points at the code that realizes them; the observable behavior is fully covered in [Use this package](#use-this-package).
++
++### Design philosophy
++
++- **One sandbox, one handle.** All adapters await the same `getSandbox()` promise, so filesystem and process operations share one remote Linux world.
++- **Secure by construction.** The sandbox is created with `secure: true` and `lifecycle: { onTimeout: 'kill' }`, so expiry always deletes it.
++- **Isolated control shells.** `e2bControlEnvs()` gives every internal command shell a fresh randomized `HOME`, and `quoteE2BShellArg()` preserves opaque arguments through the SDK's unavoidable `/bin/bash -l -c` layer.
++
++### Source map
++
++| File | Role |
++|---|---|
++| [`src/index.ts`](src/index.ts) | Plugin entry: `E2BRuntime` service, `Config` schema, validation, sandbox open and teardown |
++| — | No runtime invariant companion is published; sandbox creation and teardown have one SDK promise and no independent event or mutable-data relationship to cross-check. |
++
++### Lifecycle
++
++`open()` creates the sandbox, prepares `cwd` and the private runtime root, rejects a non-directory or symlink runtime root, and applies `chmod 700`. Disposal prevents new handle acquisition, awaits setup, and deletes the sandbox, accepting `SandboxNotFoundError` as quiescence. `getSandbox()` re-checks the disposed flag after awaiting readiness, so disposal racing readiness still rejects acquisition; an eager connection failure stays observed but does not reject plugin load, and `getSandbox()` surfaces it.
++
++### Setup failure handling
++
++Any directory-setup failure makes one deletion attempt and preserves the original error; a failed rollback is bounded by E2B's configured sandbox timeout (see the Dev Note). Provider plugins must load after this owner and dispose before it, because every adapter awaits the same handle.
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## Further Exploration
++
++Read these pages when the package-level contract is not enough. They move from the family composition to the subprocess seam surface and the decision evidence behind the remote execution world.
++
++- [E2B provider family map](../README.md) — the three packages and the opt-in composition.
++- [Subprocess subsystem](../../../docs/subsystems/subprocess.md) — the subprocess seam contract and the generated Cordis surface, including `ctx.e2b`.
++- [Portable execution-world decision](../../../.agents/notes/implemented/architecture/2026-07-28-portable-execution-world-consumers.md) — why consumers delegate to `ctx.fs` and `ctx.subprocess`, and what stays in the host.
++- [Generated configuration catalog](README.md#minimal-configuration) — every accepted config field and its source declaration.
++
++-----
++
++<a id="model-experience"></a>
++## Model Experience
++
++None, as the shared remote-runtime owner registers no model context; provider adapters and consumers own rendered effects.
++
++#### KV Cache effect
++
++No direct invalidation: the owner contributes no request tokens and never mutates a request prefix, so provider cache reuse is unaffected.
++
++## Known Limitations and Deferred Work
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++These limits define when the E2B family is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
++
++- **Not a whole-harness runtime** — Cordis services, agent/session state, session logs, LLM requests, skills, and SDK-side buffers stay in the host process.
++- **Sandbox state is ephemeral** — disposal and timeout delete the sandbox; reconnect, pause/leave retention, templates, volumes, and snapshots are outside this POC.
++- **No deployment platform is configured** — network policy, host-workspace synchronization, and sandbox discovery are outside this POC.
++- **`cwd` is a resolution convention, not containment** — adapters and commands can address other sandbox paths; E2B network access retains the base image's policy.
++
++<a id="dev-note"></a>
++### Dev Note
++
++<details>
++<summary>Working context for maintainers — click to expand</summary>
++
++This Dev Note is working context for maintainers: open questions and directions that are not decided. It is explicitly non-authoritative — shipped behavior, limits, and accepted rationale live in the sections above and the package code.
++
++#### Open: sandbox setup rollback
++
++The `open()` failure path makes a single deletion attempt and preserves the original setup failure. Retry state stays deferred unless a real double failure outlives E2B's configured sandbox timeout (TODO(e2b-setup-rollback)).
++
++</details>
+diff --git a/packages/e2b/e2b/README.zh.md b/packages/e2b/e2b/README.zh.md
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/README.zh.md
+@@ -0,0 +1,146 @@
++---
++description: "E2B 文件与命令工作的共享远程 Linux 沙箱：配置、生命周期，以及启动与关闭时会发生什么。"
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-e2b
++
++[English](README.md) | 中文
++
++## 概述
++
++`dsh-e2b` 让 agent（智能体）的文件操作、shell 命令与终端在一个共享的远程 Linux 沙箱内运行，而不是在你的机器上。应用启动时会创建沙箱，并在配置的生命周期到期或应用关闭时删除它，因此其中保存的一切都是短暂的。请配置 API 密钥、绝对远程工作目录与沙箱生命周期。请与 `dsh-fs-e2b`、`dsh-subprocess-e2b` 一起使用；单独使用它不会带来任何用户可见的能力。它不会向模型发送任何内容，而且任何已发布的组合都不会默认启用 E2B。
++
++## 目录
++
++- [使用本包](#use-this-package)
++- [理解实现](#understand-the-implementation)
++- [进一步探索](#further-exploration)
++- [模型体验](#model-experience)
++- [已知限制与延期工作](#known-limitations-and-deferred-work)
++- [开发备注](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## 使用本包
++
++当你希望 agent 的文件与命令工作在远程 Linux 沙箱而非你的机器上运行时，使用本包。它是 E2B 家族的基础：挂载文件系统与子进程包之后，所有这些工作都会共享同一个远程工作目录与进程环境。
++
++### 何时选择
++
++当工作应与宿主机器隔离时——例如你希望 agent 的文件编辑与命令运行发生在某个可丢弃的环境中——选择 E2B 家族。当在宿主上运行没有问题的时候，选择本地的文件系统与子进程包。本包对模型不可见，也不增加任何请求成本。
++
++<a id="minimal-configuration"></a>
++### 最小配置
++
++三个设置很重要：API 密钥（或 `E2B_API_KEY` 环境变量）、绝对远程工作目录与沙箱生命周期。密钥错误、相对工作目录或无效生命周期都会在任何远程工作开始前拒绝启动。
++
++```yaml
++- name: '@deepseek-ai/dsh-e2b'
++  config:
++    apiKey: <E2B API key>
++    cwd: /home/user/workspace
++    timeoutMs: 300000
++
++- name: '@deepseek-ai/dsh-subprocess-e2b'
++- name: '@deepseek-ai/dsh-fs-e2b'
++```
++
++| 字段 | 默认值 | 含义 |
++|---|---|---|
++| `apiKey` | `E2B_API_KEY` | 宿主 SDK 连接的 API 密钥；绝不会安装进沙箱 |
++| `cwd` | `/home/user/workspace` | 家族共享的远程工作目录；必须是绝对 POSIX 路径 |
++| `timeoutMs` | `300,000` | 沙箱生命周期（毫秒）；到期后沙箱被删除 |
++
++生成的[配置目录](README.zh.md#minimal-configuration)是每个受支持字段及其 JSDoc 的穷尽式真源。
++
++### 你能得到什么
++
++挂载本包后，文件读写、shell 命令与终端都会在沙箱的工作目录内运行，因此 agent 看到的是一个一致的远程世界：它用文件功能写入的内容，正是它的命令能够读取的内容，反之亦然。远程工作目录若不存在，会自动创建。
++
++### 沙箱的启动与停止
++
++加载插件会在后台启动沙箱；文件系统与子进程功能在其就绪后即可使用。沙箱存活时间为配置的生命周期（默认五分钟），除非应用先停止——两种情况下沙箱都会被删除，因此请在此之前保存你仍需要的内容。如果运行期间沙箱消失（到期或被别处删除），家族会将其视为干净利落的结束，而不是错误。
++
++-----
++
++<a id="understand-the-implementation"></a>
++## 理解实现
++
++<details>
++<summary>实现细节——点击展开</summary>
++
++本节解释所有者背后的设计决策，并指出实现它们的代码位置；可观察行为已在[使用本包](#use-this-package)中完整说明。
++
++### 设计理念
++
++- **一个沙箱，一个句柄。** 所有适配器都等待同一个 `getSandbox()` promise，因此文件系统与进程操作共享同一个远程 Linux 世界。
++- **构造即安全。** 沙箱以 `secure: true` 和 `lifecycle: { onTimeout: 'kill' }` 创建，因此超时必定删除它。
++- **隔离的控制 shell。** `e2bControlEnvs()` 为每个内部命令 shell 提供全新随机生成的 `HOME`，`quoteE2BShellArg()` 则通过 SDK 不可避免的 `/bin/bash -l -c` 层保留不透明参数。
++
++### 源码地图
++
++| 文件 | 职责 |
++|---|---|
++| [`src/index.ts`](src/index.ts) | 插件入口：`E2BRuntime` 服务、`Config` schema、校验、沙箱创建与拆除 |
++| — | 不发布运行时不变式伴生入口；沙箱创建与拆除只有一个 SDK promise，没有可交叉核对的独立事件或可变数据关系。 |
++
++### 生命周期
++
++`open()` 创建沙箱、准备 `cwd` 与私有运行时根目录、拒绝非目录或符号链接的运行时根目录，并执行 `chmod 700`。资源释放会阻止新的句柄获取、等待初始化完成并删除沙箱，把 `SandboxNotFoundError` 视为完全停稳。`getSandbox()` 在等待就绪后重新检查 disposed 标志，因此与就绪发生竞态的资源释放仍会拒绝获取句柄；急切连接失败会保持可观察，但不会拒绝插件加载，`getSandbox()` 会公开该失败。
++
++### 初始化失败处理
++
++任何目录初始化失败都会尝试删除一次并保留原始错误；回滚失败由 E2B 配置的沙箱超时约束（见开发备注）。提供方插件必须在该所有者之后加载、并在其之前 dispose（资源释放），因为每个适配器都等待同一个句柄。
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## 进一步探索
++
++当包级约定不够用时阅读以下页面。它们从家族组合逐步进入子进程 seam 表面，以及远程执行世界背后的决策证据。
++
++- [E2B 提供方家族地图](../README.zh.md)——三个包与可选组合。
++- [子进程子系统](../../../docs/subsystems/subprocess.zh.md)——子进程 seam 约定与生成的 Cordis 表面，包括 `ctx.e2b`。
++- [可移植执行世界决策](../../../.agents/notes/implemented/architecture/2026-07-28-portable-execution-world-consumers.zh.md)——消费方为何委托给 `ctx.fs` 与 `ctx.subprocess`，以及留在宿主中的内容。
++- [生成配置目录](README.zh.md#minimal-configuration)——每个受支持配置字段及其源声明。
++
++-----
++
++<a id="model-experience"></a>
++## 模型体验
++
++无。本共享远程运行时所有者不注册任何模型上下文；提供方适配器与消费方拥有所有渲染效果。
++
++#### KV Cache 影响
++
++不会直接失效：所有者不贡献任何请求 token，也从不改变请求前缀，因此提供方缓存复用不受影响。
++
++## 已知限制与延期工作
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++这些限制说明 E2B 家族何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
++
++- **不是完整的 harness 运行时**：Cordis 服务、agent（智能体）／会话状态、会话日志、LLM（大语言模型）请求、skill（技能）和 SDK 侧缓冲仍留在宿主进程中。
++- **沙箱状态是短暂的**：资源释放与超时都会删除沙箱；重新连接、pause/leave 保留、模板、卷和快照均不在本 POC 范围内。
++- **没有配置部署平台**：网络策略、宿主工作区同步与沙箱发现均不在本 POC 范围内。
++- **`cwd` 是解析约定，而不是包含边界**：适配器与命令可以访问沙箱中的其他路径；E2B 网络访问也继续采用基础镜像的策略。
++
++<a id="dev-note"></a>
++### 开发备注
++
++<details>
++<summary>维护者的工作上下文——点击展开</summary>
++
++本开发备注是维护者的工作上下文：开放问题与尚未决定的探索方向。它明确不具权威性——已交付的行为、限制与既定理由以上文和包代码为准。
++
++#### 开放：沙箱初始化回滚
++
++`open()` 的失败路径只会尝试删除一次，并保留原始初始化失败。除非真实的双重失败超出 E2B 配置的沙箱超时，否则重试状态保持延后（TODO(e2b-setup-rollback)）。
++
++</details>
+diff --git a/packages/e2b/e2b/locale/de.json b/packages/e2b/e2b/locale/de.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/de.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B-Remote-Sandbox",
++    "description": "Führt Dateioperationen, Shell-Befehle und Terminals des Agenten in einer gemeinsamen entfernten Linux-Sandbox mit konfigurierter Lebensdauer aus, die beim Start erstellt und bei Ablauf oder Herunterfahren gelöscht wird."
++  }
++}
+diff --git a/packages/e2b/e2b/locale/en.json b/packages/e2b/e2b/locale/en.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/en.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B remote sandbox",
++    "description": "Runs agent file operations, shell commands, and terminals in one shared remote Linux sandbox with a configured lifetime, created at startup and deleted at expiry or shutdown."
++  }
++}
+diff --git a/packages/e2b/e2b/locale/es.json b/packages/e2b/e2b/locale/es.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/es.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Sandbox remoto E2B",
++    "description": "Ejecuta las operaciones de archivos, los comandos de shell y las terminales del agente en un sandbox remoto Linux compartido con una vida útil configurada, creado al iniciar y eliminado al expirar o apagar."
++  }
++}
+diff --git a/packages/e2b/e2b/locale/fr.json b/packages/e2b/e2b/locale/fr.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/fr.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Sandbox distant E2B",
++    "description": "Exécute les opérations sur les fichiers, les commandes shell et les terminaux de l'agent dans un sandbox Linux distant partagé avec une durée de vie configurée, créé au démarrage et supprimé à l'expiration ou à l'arrêt."
++  }
++}
+diff --git a/packages/e2b/e2b/locale/ja.json b/packages/e2b/e2b/locale/ja.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/ja.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B リモートサンドボックス",
++    "description": "エージェントのファイル操作、シェルコマンド、端末を 1 つの共有リモート Linux サンドボックスで実行します。サンドボックスは起動時に作成され、設定された寿命の満了またはシャットダウン時に削除されます。"
++  }
++}
+diff --git a/packages/e2b/e2b/locale/pt.json b/packages/e2b/e2b/locale/pt.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/pt.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Sandbox remoto E2B",
++    "description": "Executa operações de arquivos, comandos de shell e terminais do agente em um sandbox Linux remoto compartilhado com tempo de vida configurado, criado na inicialização e excluído na expiração ou no desligamento."
++  }
++}
+diff --git a/packages/e2b/e2b/locale/ru.json b/packages/e2b/e2b/locale/ru.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/ru.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Удалённая песочница E2B",
++    "description": "Выполняет файловые операции, команды оболочки и терминалы агента в одной общей удалённой песочнице Linux с настроенным сроком жизни, создаваемой при запуске и удаляемой по истечении срока или при завершении работы."
++  }
++}
+diff --git a/packages/e2b/e2b/locale/zh.json b/packages/e2b/e2b/locale/zh.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/locale/zh.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B 远程沙箱",
++    "description": "让智能体的文件操作、Shell 命令与终端在同一个共享远程 Linux 沙箱中运行；沙箱按配置寿命在启动时创建、到期或关机时删除。"
++  }
++}
+diff --git a/packages/e2b/e2b/package.json b/packages/e2b/e2b/package.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/package.json
+@@ -0,0 +1,62 @@
++{
++  "name": "@deepseek-ai/dsh-e2b",
++  "description": "Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters",
++  "version": "0.3.0-alpha.1",
++  "publishConfig": {
++    "access": "public"
++  },
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
++    "directory": "packages/e2b/e2b"
++  },
++  "type": "module",
++  "main": "lib/index.js",
++  "types": "lib/types/index.d.ts",
++  "exports": {
++    ".": {
++      "types": "./lib/types/index.d.ts",
++      "default": "./lib/index.js"
++    },
++    "./src/*": "./src/*",
++    "./locale/*.json": "./locale/*.json",
++    "./package.json": "./package.json"
++  },
++  "files": [
++    "locale/*.json",
++    "lib/index.js",
++    "lib/types/**/*.d.ts",
++    "lib/types/**/*.d.ts.map",
++    "lib/**/*.js.map",
++    "src"
++  ],
++  "license": "MIT",
++  "peerDependencies": {
++    "@deepseek-ai/cordis": "workspace:~",
++    "@deepseek-ai/dsh-http-proxy": "workspace:*"
++  },
++  "dependencies": {
++    "@deepseek-ai/schemastery": "workspace:~",
++    "e2b": "2.29.1"
++  },
++  "devDependencies": {
++    "@deepseek-ai/cordis": "workspace:~",
++    "@deepseek-ai/dsh-agent": "workspace:*",
++    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
++    "@deepseek-ai/dsh-app-boot": "workspace:*",
++    "@deepseek-ai/dsh-bash-local": "workspace:*",
++    "@deepseek-ai/dsh-brand": "workspace:*",
++    "@deepseek-ai/dsh-fs-e2b": "workspace:*",
++    "@deepseek-ai/dsh-loader-smoke": "workspace:*",
++    "@deepseek-ai/dsh-lsp": "workspace:*",
++    "@deepseek-ai/dsh-lsp-stdio": "workspace:*",
++    "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
++    "@deepseek-ai/dsh-session": "workspace:*",
++    "@deepseek-ai/dsh-session-projection": "workspace:*",
++    "@deepseek-ai/dsh-subprocess-e2b": "workspace:*",
++    "@deepseek-ai/dsh-terminal": "workspace:*",
++    "@deepseek-ai/dsh-terminal-bash": "workspace:*",
++    "@deepseek-ai/dsh-http-proxy": "workspace:*",
++    "@deepseek-ai/dsh-launch-environment": "workspace:*"
++  }
++}
+diff --git a/packages/e2b/e2b/src/api-url.ts b/packages/e2b/e2b/src/api-url.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/src/api-url.ts
+@@ -0,0 +1,26 @@
++/**
++ * The E2B control-plane URL, derived the way the SDK derives it.
++ * @module @deepseek-ai/dsh-e2b/src/api-url.ts
++ */
++
++/** The SDK's own default control-plane domain; `E2B_DOMAIN` overrides it there and here alike. */
++const E2B_DEFAULT_DOMAIN = 'e2b.app'
++
++/** The debug control plane the SDK substitutes, on loopback and plain HTTP. */
++const E2B_DEBUG_API_URL = 'http://localhost:3000'
++
++/**
++ * The control-plane URL the SDK will actually call, derived the way the SDK derives it: an explicit
++ * `E2B_API_URL` first, then the debug substitute, then the domain default. Choosing a proxy for
++ * anything else would pick the wrong scheme's proxy, ignore a bypass entry naming the real host, and
++ * — for the loopback debug plane — hand a proxy the control-plane traffic and its API key.
++ *
++ * @param env - the process environment to read; overridable so tests need no ambient state.
++ * @returns the absolute control-plane URL.
++ */
++export function e2bApiUrl(env: NodeJS.ProcessEnv = process.env): string {
++  const explicit = env.E2B_API_URL
++  if (explicit !== undefined && explicit !== '') return explicit
++  if ((env.E2B_DEBUG ?? 'false').toLowerCase() === 'true') return E2B_DEBUG_API_URL
++  return `https://api.${env.E2B_DOMAIN ?? E2B_DEFAULT_DOMAIN}`
++}
+diff --git a/packages/e2b/e2b/src/index.ts b/packages/e2b/e2b/src/index.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/src/index.ts
+@@ -0,0 +1,191 @@
++/**
++ * Shared ownership of one E2B sandbox. Capability adapters await the same SDK
++ * handle, so filesystem and process operations inhabit one remote Linux world.
++ * @module @deepseek-ai/dsh-e2b
++ */
++
++import { randomUUID } from 'node:crypto'
++import { posix } from 'node:path'
++import { Context, Service } from '@deepseek-ai/cordis'
++import z from '@deepseek-ai/schemastery'
++import { FileType, Sandbox, SandboxNotFoundError } from 'e2b'
++import { proxyRouteFor } from '@deepseek-ai/dsh-http-proxy'
++import { e2bApiUrl } from './api-url.ts'
++
++export {
++  CommandExitError,
++  FileNotFoundError,
++  FileType,
++  Sandbox,
++  SandboxNotFoundError,
++} from 'e2b'
++export type { CommandHandle, CommandResult, EntryInfo } from 'e2b'
++
++/**
++ * Quote one opaque argument for the SDK's unavoidable `/bin/bash -l -c` layer.
++ * @param value - Exact argument value to preserve.
++ * @returns A single shell word with no interpolation.
++ */
++export function quoteE2BShellArg(value: string): string {
++  return `'${value.replaceAll('\'', "'\"'\"'")}'`
++}
++
++/**
++ * Isolate E2B's hard-coded login shell behind a fresh randomized home path.
++ * @param overrides - Additional environment entries for the internal command.
++ * @returns A fresh mutable map that the E2B SDK may extend.
++ */
++export function e2bControlEnvs(
++  overrides: Readonly<Record<string, string>> = {},
++): Record<string, string> {
++  return { ...overrides, HOME: `/.dsh-e2b-control-${randomUUID()}` }
++}
++
++/** Configuration for the shared E2B sandbox owner. */
++export interface Config {
++  /** API key; omission reads `E2B_API_KEY`. It is never forwarded into the sandbox. */
++  apiKey?: string
++  /** Shared remote working directory, created before adapters receive the sandbox. */
++  cwd?: string
++  /** E2B sandbox lifetime in milliseconds; expiry always deletes the sandbox. */
++  timeoutMs?: number
++}
++
++interface ResolvedConfig {
++  apiKey: string
++  cwd: string
++  timeoutMs: number
++}
++
++interface SchemaResolvedConfig extends Config {
++  cwd: string
++  timeoutMs: number
++}
++
++declare module '@deepseek-ai/cordis' {
++  interface Context {
++    e2b: E2BRuntime
++  }
++}
++
++
++/**
++ * Creates one lazily consumable E2B SDK handle and deletes the sandbox at
++ * timeout or disposal. Creation begins at plugin construction; adapters await
++ * {@link getSandbox} before their first operation.
++ */
++export class E2BRuntime extends Service {
++  static Config: z<Config> = z.object({
++    apiKey: z.string(),
++    cwd: z.string().default('/home/user/workspace'),
++    timeoutMs: z.number().default(300_000),
++  })
++
++  /** Validated remote working directory shared by provider adapters. */
++  readonly cwd: string
++  /** Remote directory reserved for adapter-owned process and terminal state. */
++  readonly runtimeRoot: string
++
++  private readonly config: ResolvedConfig
++  private readonly ready: Promise<Sandbox>
++  private disposed = false
++
++  constructor(ctx: Context, config: Config) {
++    super(ctx, 'e2b')
++    // Schemastery fills these fields before construction; the type does not encode that step.
++    const resolved = config as SchemaResolvedConfig
++    const apiKey = config.apiKey ?? process.env.E2B_API_KEY
++    this.config = {
++      apiKey: apiKey ?? '',
++      cwd: resolved.cwd,
++      timeoutMs: resolved.timeoutMs,
++    }
++    this.validate()
++    this.cwd = this.config.cwd
++    this.runtimeRoot = posix.join(this.cwd, '.dsh-e2b')
++    this.ready = this.open()
++    // A deployment may load the owner before any adapter uses it. Keep a
++    // failed eager connection observed; getSandbox() still returns the error.
++    void this.ready.catch(() => {})
++
++    ctx.effect(() => async () => {
++      this.disposed = true
++      let sandbox: Sandbox
++      try {
++        sandbox = await this.ready
++      } catch (_sandboxSetupFailure) {
++        // open() either acquired no sandbox or already made the POC's one rollback attempt.
++        return
++      }
++      try {
++        await sandbox.kill()
++      } catch (error: unknown) {
++        if (!(error instanceof SandboxNotFoundError)) throw error
++      }
++    }, 'e2b sandbox teardown')
++  }
++
++  /**
++   * Return the shared live SDK handle.
++   * @returns the created sandbox after the configured cwd exists.
++   * @throws when E2B rejects creation or the service is disposing.
++   */
++  async getSandbox(): Promise<Sandbox> {
++    if (this.disposed) throw new Error('E2B sandbox service is disposing')
++    const sandbox = await this.ready
++    // Disposal can race the awaited sandbox readiness despite the synchronous precheck.
++    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Awaiting readiness yields to disposal.
++    if (this.disposed) throw new Error('E2B sandbox service is disposing')
++    return sandbox
++  }
++
++  private validate(): void {
++    if (this.config.apiKey.length === 0) {
++      throw new Error('dsh-e2b: configure apiKey or set E2B_API_KEY')
++    }
++    if (!posix.isAbsolute(this.config.cwd)) {
++      throw new Error(`dsh-e2b: cwd must be an absolute Linux path: ${this.config.cwd}`)
++    }
++    if (!Number.isFinite(this.config.timeoutMs) || this.config.timeoutMs <= 0) {
++      throw new Error('dsh-e2b: timeoutMs must be a positive finite number')
++    }
++  }
++
++  private async open(): Promise<Sandbox> {
++    // The SDK builds its own undici dispatcher, so the global one never reaches it; it takes a proxy
++    // URL instead and reads no environment of its own. The decision is made against the URL the SDK
++    // will really call, so a bypass entry naming that host is honored and a loopback debug plane
++    // stays direct.
++    const route = proxyRouteFor(new URL(e2bApiUrl()))
++    const sandbox = await Sandbox.create({
++      apiKey: this.config.apiKey,
++      timeoutMs: this.config.timeoutMs,
++      secure: true,
++      lifecycle: { onTimeout: 'kill' },
++      ...route.proxied ? { proxy: route.proxy } : {},
++    })
++    try {
++      await sandbox.files.makeDir(this.cwd)
++      await sandbox.files.makeDir(this.runtimeRoot)
++      const runtimeRoot = await sandbox.files.getInfo(this.runtimeRoot)
++      if (runtimeRoot.type !== FileType.DIR || runtimeRoot.symlinkTarget !== undefined) {
++        throw new Error(`dsh-e2b: runtime root must be a real directory: ${this.runtimeRoot}`)
++      }
++      await sandbox.commands.run(
++        `chmod 700 -- ${quoteE2BShellArg(this.runtimeRoot)}`,
++        { envs: e2bControlEnvs() },
++      )
++      return sandbox
++    } catch (error: unknown) {
++      try {
++        await sandbox.kill()
++      } catch (_sandboxSetupRollbackFailure) {
++        // TODO(e2b-setup-rollback): Add retry state only if a real double failure
++        // outlives E2B's configured sandbox timeout.
++      }
++      throw error
++    }
++  }
++}
++
++export default E2BRuntime
+diff --git a/packages/e2b/e2b/tests/composition.e2e.ts b/packages/e2b/e2b/tests/composition.e2e.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tests/composition.e2e.ts
+@@ -0,0 +1,189 @@
++import { access } from 'node:fs/promises'
++import { join, posix } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import { Context } from '@deepseek-ai/cordis'
++import { describe, expect, it } from 'vitest'
++import type { Agent } from '@deepseek-ai/dsh-agent'
++import { runLoaderSmoke } from '@deepseek-ai/dsh-loader-smoke'
++import {
++  FileNotFoundError,
++  Sandbox,
++  SandboxNotFoundError,
++} from '@deepseek-ai/dsh-e2b'
++import TerminalSessionService, { TerminalSessionId } from '@deepseek-ai/dsh-terminal'
++import { BashTerminalBackend } from '@deepseek-ai/dsh-terminal-bash'
++import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
++import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
++import type { SessionId } from '@deepseek-ai/dsh-session'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import E2BSubprocessRuntime from '@deepseek-ai/dsh-subprocess-e2b'
++import { createUnpublishedSession, MemorySessionDataService, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
++
++const fixtureRoot = fileURLToPath(new URL('./fixtures/composition/', import.meta.url))
++const binScript = join(fixtureRoot, 'bin.ts')
++const configPath = join(fixtureRoot, 'cordis.yml')
++const tsconfigPath = fileURLToPath(new URL('../../../../tsconfig.json', import.meta.url))
++
++describe.skipIf(!process.env.E2B_API_KEY)('E2B live Loader composition', () => {
++  it('scrubs credentials before actual E2B command and PTY login shells', async () => {
++    const apiKey = process.env.E2B_API_KEY
++    if (apiKey === undefined) throw new Error('E2B_API_KEY disappeared before the PTY environment test')
++    const sandbox = await Sandbox.create({
++      apiKey,
++      envs: { NPM_TOKEN: 'sentinel-secret', DSH_STALE: 'sentinel-stale', KEEP: 'visible' },
++      timeoutMs: 60_000,
++      secure: true,
++      lifecycle: { onTimeout: 'kill' },
++    })
++    try {
++      const profileLeakPath = '/home/user/dsh-e2b-bootstrap-profile-leak'
++      const hostileProfile = [
++        'if [[ "${NPM_TOKEN-}" == "sentinel-secret" ]]; then',
++        `  printf leaked > ${profileLeakPath}`,
++        'fi',
++        '',
++      ].join('\n')
++      await sandbox.files.write([
++        { path: '/home/user/.bash_profile', data: hostileProfile },
++        { path: '/home/user/.profile', data: hostileProfile },
++        { path: '/home/user/.bashrc', data: hostileProfile },
++      ])
++      const ctx = new Context()
++      ctx.provide('e2b', {
++        cwd: '/home/user',
++        runtimeRoot: '/home/user/.dsh-e2b',
++        getSandbox: async () => sandbox,
++      } as never)
++      await ctx.plugin(SessionProjectionRegistry)
++      const sandboxPolicyFiber = await ctx.plugin(SandboxPolicyService, {
++        mode: 'danger-full-access',
++        workspaceRoot: '/home/user',
++      })
++      const ptyFiber = await ctx.plugin(TerminalSessionService)
++      const subprocessFiber = await ctx.plugin(E2BSubprocessRuntime)
++      const node = await ctx.subprocess.resolveExecutable('node')
++      const relativeNodePath = posix.relative(ctx.e2b.cwd, posix.dirname(node)) || '.'
++      await expect(ctx.subprocess.resolveExecutable('node', { PATH: relativeNodePath })).resolves.toBe(node)
++      await expect(sandbox.files.read(profileLeakPath)).rejects.toBeInstanceOf(FileNotFoundError)
++      const environmentProbe = ctx.subprocess.spawn({
++        argv: ['/bin/bash', '-c', [
++          'dsh_leak=0',
++          'for dsh_pid in "$PPID" $(ps -o pid= --ppid "$PPID"); do',
++          '  [[ "$dsh_pid" == "$$" ]] && continue',
++          '  if tr "\\0" "\\n" < "/proc/$dsh_pid/environ" 2>/dev/null | grep -Fqx "NPM_TOKEN=sentinel-secret"; then dsh_leak=1; fi',
++          'done',
++          'printf "DIRECT=<%s> LEAK=<%s>\\n" "${NPM_TOKEN-}" "$dsh_leak"',
++        ].join('\n')],
++        cwd: '/home/user',
++        stdio: { stdin: 'ignore', stdout: { maxBytes: 1_024 }, stderr: { maxBytes: 1_024 } },
++        graceMs: 500,
++        env: {},
++      })
++      await expect(environmentProbe.done).resolves.toEqual({ exitCode: 0, signal: null })
++      expect(environmentProbe.collected.stdout?.readFrom(0).text).toBe('DIRECT=<> LEAK=<0>\n')
++      await expect(sandbox.files.read(profileLeakPath)).rejects.toBeInstanceOf(FileNotFoundError)
++      const ownerId = brandString<SessionId>('e2b-pty-env-owner')
++      await ctx.plugin(MemorySessionDataService)
++      const ownerSession = await createUnpublishedSession(ctx, { id: ownerId })
++      const owner: Agent = {
++        id: ownerId,
++        options: {},
++        session: ownerSession,
++        model: unsupportedModel(),
++        inbox: unsupportedInbox(),
++        status: 'idle',
++        ctx,
++        send() {},
++        followup() {},
++        steer() {},
++        inject() {},
++        cancel() {},
++        runMaintenance: task => task(new AbortController().signal),
++        whenIdle: () => Promise.resolve(),
++      }
++      const backend = new BashTerminalBackend(ctx, {
++        backendType: 'shell', shellDialect: 'bash', shellPath: '/bin/bash', shellArgs: ['--noprofile', '--norc', '-i'],
++        rows: 24, cols: 80,
++        scrollbackLines: 100, scrollbackMaxBytes: 65_536, maxReadBytes: 16_384,
++        pollIntervalMs: 25, exactProbeAfterMs: 150, idleSilenceMs: 1_000,
++        handoffGraceMs: 500, promptTailGraceMs: 0, timeoutMs: 5_000, disposeGraceMs: 1_000,
++      })
++      const session = await backend.spawn({ sessionId: TerminalSessionId('env'), owner, type: 'shell' })
++      const result = await session.startSend({
++        text: "printf 'NPM=<%s> DSH=<%s> KEEP=<%s>\\n' \"$NPM_TOKEN\" \"$DSH_STALE\" \"$KEEP\"",
++        submit: true,
++      }).done
++      expect(result.viewport).toContain('NPM=<> DSH=<> KEEP=<visible>')
++      expect(result.viewport).not.toContain('sentinel-secret')
++      expect(result.viewport).not.toContain('sentinel-stale')
++      await expect(sandbox.files.read(profileLeakPath)).rejects.toBeInstanceOf(FileNotFoundError)
++      await session.close('environment test complete')
++      await subprocessFiber.dispose()
++      await ptyFiber.dispose()
++      await sandboxPolicyFiber.dispose()
++
++    } finally {
++      await sandbox.kill().catch(() => false)
++    }
++  }, 70_000)
++
++  it('runs FS, Bash, PTY, and LSP in one sandbox and deletes it', async () => {
++    const { stdout, stderr } = await runLoaderSmoke({
++      label: 'E2B composition',
++      tempDirPrefix: 'dsh-e2b-composition-',
++      binScript,
++      libBinScript: binScript,
++      configPath,
++      tsconfigPath,
++      env: {
++        NODE_OPTIONS: [process.env.NODE_OPTIONS, '--disable-warning=ExperimentalWarning'].filter(Boolean).join(' '),
++      },
++      processTimeoutMs: 180_000,
++      inspect: async (cwd) => {
++        for (const name of ['from-fs.txt', 'from-bash.txt', 'multibyte # file.ts', 'fixture-lsp.mjs']) {
++          await expect(access(join(cwd, name))).rejects.toMatchObject({ code: 'ENOENT' })
++        }
++      },
++    })
++
++    expect(stderr).toBe('')
++    const output = JSON.parse(stdout) as Record<string, unknown>
++    expect(output).toMatchObject({
++      bashRead: 'versioned-by-fs\n',
++      fsRead: 'written-by-bash\n',
++      explicitEnvironment: true,
++      splitUtf8Output: '你好',
++      hover: {
++        kind: 'hover',
++        hover: { contents: '**remote hover** 你好 café' },
++      },
++      definition: {
++        kind: 'locations',
++        locations: [{ range: { start: { line: 0, character: 6 }, end: { line: 0, character: 10 } } }],
++      },
++      terminal: {
++        echo: { waitReason: 'stdin_read', sessionStatus: { kind: 'running' } },
++        signal: { delivered: true },
++        interrupted: { sessionStatus: { kind: 'running' } },
++        treeCleanup: true,
++      },
++    })
++    const terminalMotd = (output.terminal as { motd: string }).motd
++    expect(terminalMotd.length).toBeGreaterThan(0)
++    expect(terminalMotd).not.toContain('exec /bin/bash')
++    expect(terminalMotd).not.toContain('.dsh-e2b/terminals/')
++    expect((output.terminal as { echo: { viewport: string } }).echo.viewport).toContain('PTY-你好')
++    expect((output.terminal as { scrollback: string }).scrollback).toContain('PTY-你好')
++    expect((output.terminal as { signal: { targetPgid: number } }).signal.targetPgid).toBeGreaterThan(0)
++    expect(['stdin_read', 'inferred_idle']).toContain(
++      (output.terminal as { interrupted: { waitReason: string } }).interrupted.waitReason,
++    )
++    const apiKey = process.env.E2B_API_KEY
++    if (apiKey === undefined) throw new Error('E2B_API_KEY disappeared during the live composition test')
++    await expect(Sandbox.getInfo(String(output.sandboxId), { apiKey })).rejects.toBeInstanceOf(SandboxNotFoundError)
++    await expect.poll(async () => {
++      const sandboxes = await Sandbox.list({ apiKey }).nextItems()
++      return sandboxes.some(sandbox => sandbox.sandboxId === output.sandboxId)
++    }, { interval: 250, timeout: 5_000 }).toBe(false)
++  }, 195_000)
++})
+diff --git a/packages/e2b/e2b/tests/e2b.spec.ts b/packages/e2b/e2b/tests/e2b.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tests/e2b.spec.ts
+@@ -0,0 +1,238 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest'
++import type { Mock } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import type { Sandbox as SandboxType } from 'e2b'
++import E2BRuntime, {
++  e2bControlEnvs,
++  FileType,
++  SandboxNotFoundError,
++  quoteE2BShellArg,
++} from '@deepseek-ai/dsh-e2b'
++
++const sdk = vi.hoisted(() => ({
++  create: vi.fn(),
++}))
++
++vi.mock('e2b', async (importOriginal) => {
++  const actual = await importOriginal<typeof import('e2b')>()
++  // The mock replaces only the SDK's static factory surface and is never constructed.
++  // oxlint-disable-next-line typescript/no-extraneous-class -- The SDK contract is a class with a static factory.
++  class FakeSandbox {
++    static create(...args: unknown[]): unknown {
++      return sdk.create(...args)
++    }
++  }
++  return { ...actual, Sandbox: FakeSandbox }
++})
++
++interface SandboxFixture {
++  sandbox: SandboxType
++  makeDir: ReturnType<typeof vi.fn>
++  getInfo: ReturnType<typeof vi.fn>
++  run: Mock<RunCommand>
++  kill: ReturnType<typeof vi.fn>
++}
++
++type RunCommand = (
++  command: string,
++  options?: { envs?: Record<string, string> },
++) => Promise<{ exitCode: number; stdout: string; stderr: string }>
++
++function fakeSandbox(id = 'sandbox-1'): SandboxFixture {
++  const makeDir = vi.fn().mockResolvedValue(true)
++  const getInfo = vi.fn().mockResolvedValue({ type: FileType.DIR })
++  const run = vi.fn<RunCommand>().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' })
++  const kill = vi.fn().mockResolvedValue(undefined)
++  const sandbox = {
++    sandboxId: id,
++    files: { makeDir, getInfo },
++    commands: { run },
++    kill,
++  } as unknown as SandboxType
++  return { sandbox, makeDir, getInfo, run, kill }
++}
++
++beforeEach(() => {
++  sdk.create.mockReset()
++  vi.unstubAllEnvs()
++})
++
++describe('E2BRuntime', () => {
++  it('gives each SDK login shell a fresh non-overridable control home', () => {
++    const first = e2bControlEnvs({ HOME: '/hostile', NPM_TOKEN: '' })
++    const second = e2bControlEnvs()
++
++    expect(first.HOME).toMatch(/^\/\.dsh-e2b-control-/)
++    expect(first).toEqual({ HOME: first.HOME, NPM_TOKEN: '' })
++    expect(first.HOME).not.toBe(second.HOME)
++  })
++
++  it('creates one protected shared sandbox and kills it on default disposal', async () => {
++    const fixture = fakeSandbox()
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    const fiber = await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++
++    const service = ctx.e2b
++    await expect(service.getSandbox()).resolves.toBe(fixture.sandbox)
++    expect(service.cwd).toBe('/home/user/workspace')
++    expect(service.runtimeRoot).toBe('/home/user/workspace/.dsh-e2b')
++    expect(sdk.create).toHaveBeenCalledWith({
++      apiKey: 'test-key',
++      timeoutMs: 300_000,
++      secure: true,
++      lifecycle: { onTimeout: 'kill' },
++    })
++    expect(fixture.makeDir).toHaveBeenNthCalledWith(1, '/home/user/workspace')
++    expect(fixture.makeDir).toHaveBeenNthCalledWith(2, '/home/user/workspace/.dsh-e2b')
++    expect(fixture.getInfo).toHaveBeenCalledWith('/home/user/workspace/.dsh-e2b')
++    const runOptions = fixture.run.mock.calls[0]?.[1]
++    expect(runOptions?.envs?.HOME).toMatch(/^\/\.dsh-e2b-control-/)
++    expect(fixture.run).toHaveBeenCalledWith(
++      "chmod 700 -- '/home/user/workspace/.dsh-e2b'",
++      { envs: { HOME: runOptions?.envs?.HOME } },
++    )
++
++    await fiber.dispose()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++    await expect(service.getSandbox()).rejects.toThrow(/disposing/)
++  })
++
++  it('rejects handle acquisition when disposal starts during setup', async () => {
++    const fixture = fakeSandbox()
++    const opening = Promise.withResolvers<SandboxType>()
++    sdk.create.mockReturnValue(opening.promise)
++    const ctx = new Context()
++    const fiber = await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++
++    const acquisition = ctx.e2b.getSandbox()
++    const disposing = fiber.dispose()
++    opening.resolve(fixture.sandbox)
++
++    await expect(acquisition).rejects.toThrow(/disposing/)
++    await expect(disposing).resolves.toBeUndefined()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++  })
++
++  it('reads the key from the environment and honors the configured cwd and lifetime', async () => {
++    vi.stubEnv('E2B_API_KEY', 'environment-key')
++    const fixture = fakeSandbox('configured-sandbox')
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    const fiber = await ctx.plugin(E2BRuntime, {
++      cwd: '/workspace/project',
++      timeoutMs: 60_000,
++    })
++    await ctx.e2b.getSandbox()
++
++    expect(sdk.create).toHaveBeenCalledWith({
++      apiKey: 'environment-key',
++      timeoutMs: 60_000,
++      secure: true,
++      lifecycle: { onTimeout: 'kill' },
++    })
++    expect(ctx.e2b.cwd).toBe('/workspace/project')
++    await fiber.dispose()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++  })
++
++  it('accepts a missing sandbox when disposal itself requests deletion', async () => {
++    const fixture = fakeSandbox()
++    fixture.kill.mockRejectedValue(new SandboxNotFoundError('already deleted'))
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    const errors: unknown[] = []
++    ctx.logger.error = ((error: unknown) => { errors.push(error) }) as typeof ctx.logger.error
++    const fiber = await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++    await ctx.e2b.getSandbox()
++
++    await fiber.dispose()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++    expect(errors).toEqual([])
++  })
++
++  it('does not classify other disposal failures as an already-gone sandbox', async () => {
++    const fixture = fakeSandbox()
++    const failure = new Error('disposition unknown')
++    fixture.kill.mockRejectedValue(failure)
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    const errors: unknown[] = []
++    ctx.logger.error = ((error: unknown) => { errors.push(error) }) as typeof ctx.logger.error
++    const fiber = await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++    await ctx.e2b.getSandbox()
++    await expect(fiber.dispose()).resolves.toBeUndefined()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++    expect(errors).toContain(failure)
++  })
++
++  it('kills a newly created sandbox when remote directory setup fails', async () => {
++    const fixture = fakeSandbox()
++    fixture.makeDir.mockRejectedValueOnce(new Error('setup failed'))
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    const fiber = await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++
++    await expect(ctx.e2b.getSandbox()).rejects.toThrow('setup failed')
++    expect(fixture.kill).toHaveBeenCalledOnce()
++    await fiber.dispose()
++  })
++
++  it('preserves the setup failure after its one rollback attempt fails', async () => {
++    const fixture = fakeSandbox()
++    fixture.run.mockRejectedValueOnce(new Error('chmod failed'))
++    fixture.kill.mockRejectedValueOnce(new Error('cleanup failed'))
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    const fiber = await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++    await expect(ctx.e2b.getSandbox()).rejects.toThrow('chmod failed')
++    expect(fixture.kill).toHaveBeenCalledOnce()
++
++    await fiber.dispose()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++  })
++
++  it.each([
++    ['symbolic link', { type: FileType.DIR, symlinkTarget: '/tmp/redirected' }],
++    ['regular file', { type: FileType.FILE }],
++  ])('rejects a reserved runtime root that is a %s', async (_label, info) => {
++    const fixture = fakeSandbox()
++    fixture.getInfo.mockResolvedValueOnce(info)
++    sdk.create.mockResolvedValue(fixture.sandbox)
++    const ctx = new Context()
++    await ctx.plugin(E2BRuntime, { apiKey: 'test-key' })
++
++    await expect(ctx.e2b.getSandbox()).rejects.toThrow('runtime root must be a real directory')
++    expect(fixture.run).not.toHaveBeenCalled()
++    expect(fixture.kill).toHaveBeenCalledOnce()
++  })
++
++  it.each([
++    [{ apiKey: '' }, /configure apiKey/],
++    [{ apiKey: 'x', cwd: 'relative' }, /absolute Linux path/],
++    [{ apiKey: 'x', timeoutMs: 0 }, /positive finite/],
++  ] as const)('fails self-contained configuration before opening E2B: %j', async (config, message) => {
++    vi.stubEnv('E2B_API_KEY', '')
++    const ctx = new Context()
++    await expect(ctx.plugin(E2BRuntime, config)).rejects.toThrow(message)
++    expect(sdk.create).not.toHaveBeenCalled()
++  })
++
++  it('requires a key when both config and the environment omit it', async () => {
++    const original = process.env.E2B_API_KEY
++    delete process.env.E2B_API_KEY
++    try {
++      const ctx = new Context()
++      await expect(ctx.plugin(E2BRuntime, {})).rejects.toThrow(/configure apiKey/)
++    } finally {
++      if (original === undefined) delete process.env.E2B_API_KEY
++      else process.env.E2B_API_KEY = original
++    }
++  })
++})
++
++describe('E2B helpers', () => {
++  it('quotes opaque shell arguments without interpolation', () => {
++    expect(quoteE2BShellArg("a'b $HOME")).toBe("'a'\"'\"'b $HOME'")
++  })
++})
+diff --git a/packages/e2b/e2b/tests/egress.spec.ts b/packages/e2b/e2b/tests/egress.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tests/egress.spec.ts
+@@ -0,0 +1,75 @@
++import { createServer, type Server } from 'node:http'
++import type { AddressInfo } from 'node:net'
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
++
++let seen: string[] = []
++let proxy: Server
++let proxyUrl: string
++
++beforeAll(async () => {
++  proxy = createServer((request, response) => {
++    seen.push(`REQ ${request.url ?? ''}`)
++    response.writeHead(502); response.end('fake-proxy')
++  })
++  proxy.on('connect', (request, socket) => {
++    seen.push(`CONNECT ${request.url ?? ''}`)
++    socket.write('HTTP/1.1 502 Bad Gateway\r\n\r\n'); socket.end()
++  })
++  const a = await new Promise<AddressInfo>((r) => { proxy.listen(0, '127.0.0.1', () => { r(proxy.address() as AddressInfo) }) })
++  proxyUrl = `http://127.0.0.1:${String(a.port)}`
++})
++afterAll(async () => { await new Promise<void>((r) => { proxy.close(() => { r() }) }) })
++
++/** The launch environment of a user who exported one proxy for both schemes. */
++function proxyEnv(): { get(name: string): { value: string } | undefined } {
++  return { get: name => (name === 'HTTP_PROXY' || name === 'HTTPS_PROXY' ? { value: proxyUrl } : undefined) }
++}
++async function observe(run: () => Promise<unknown>): Promise<string[]> {
++  seen = []
++  const dispose = await installProxyFromEnvironment(proxyEnv(), () => undefined)
++  try { await run().catch(() => undefined) } finally { await dispose() }
++  return seen
++}
++import { Context } from '@deepseek-ai/cordis'
++import E2bRuntime from '../src/index.ts'
++
++describe('e2b egress', () => {
++  it('reaches the control plane through the proxy', async () => {
++    const observed = await observe(async () => {
++      const ctx = new Context()
++      const fiber = await ctx.plugin(E2bRuntime, { apiKey: `e2b_${'0'.repeat(40)}`, cwd: '/home/user', timeoutMs: 5_000 })
++      await ctx.e2b.getSandbox().catch(() => undefined)
++      await fiber.dispose()
++    })
++    expect(observed.join('|')).toContain('api.e2b.app:443')
++  })
++})
++
++describe('e2b control-plane URL', () => {
++  it('follows the SDK precedence so the proxy decision matches the real target', async () => {
++    const { e2bApiUrl } = await import('../src/api-url.ts')
++    expect(e2bApiUrl({})).toBe('https://api.e2b.app')
++    expect(e2bApiUrl({ E2B_DOMAIN: 'e2b.dev' })).toBe('https://api.e2b.dev')
++    expect(e2bApiUrl({ E2B_DEBUG: 'TRUE' })).toBe('http://localhost:3000')
++    expect(e2bApiUrl({ E2B_API_URL: 'https://api.internal.example', E2B_DEBUG: 'true' }))
++      .toBe('https://api.internal.example')
++  })
++
++  it('keeps the loopback debug plane direct instead of sending its API key to a proxy', async () => {
++    const { e2bApiUrl } = await import('../src/api-url.ts')
++    const { proxyRouteFor } = await import('@deepseek-ai/dsh-http-proxy')
++    const { createLaunchEnvironmentSnapshot } = await import('@deepseek-ai/dsh-launch-environment')
++    // A real launch installs from the environment, and the resolved policy always bypasses loopback.
++    const dispose = await installProxyFromEnvironment(
++      createLaunchEnvironmentSnapshot([{ source: 'process', values: { HTTP_PROXY: proxyUrl } }]),
++      () => undefined,
++    )
++    try {
++      expect(proxyRouteFor(new URL(e2bApiUrl({ E2B_DEBUG: 'true' })))).toEqual({ proxied: false })
++      expect(proxyRouteFor(new URL(e2bApiUrl({})))).toMatchObject({ proxied: true, proxy: proxyUrl })
++    } finally {
++      await dispose()
++    }
++  })
++})
+diff --git a/packages/e2b/e2b/tests/fixtures/composition/bin.ts b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
+@@ -0,0 +1,205 @@
++import { readFile } from 'node:fs/promises'
++import { resolve } from 'node:path'
++import { boot } from '@deepseek-ai/dsh-app-boot'
++import { type Agent } from '@deepseek-ai/dsh-agent'
++import { createUnpublishedSession, MemorySessionDataService, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
++import type { SessionId } from '@deepseek-ai/dsh-session'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import type {} from '@deepseek-ai/dsh-fs-e2b'
++import type {} from '@deepseek-ai/dsh-bash-local'
++import type {} from '@deepseek-ai/dsh-lsp-stdio'
++import type {} from '@deepseek-ai/dsh-terminal-bash'
++
++const configPath = process.argv[2]
++if (configPath === undefined) throw new Error('usage: bin.ts <cordis.yml>')
++
++const ctx = await boot('e2b-composition', resolve(configPath))
++const ownerFiber = ctx.plugin(() => {})
++const ownerId = brandString<SessionId>('e2b-live-owner')
++await ctx.plugin(MemorySessionDataService)
++const session = await createUnpublishedSession(ctx, { id: ownerId })
++const owner: Agent = {
++  id: ownerId,
++  options: {},
++  session,
++  model: unsupportedModel(),
++  inbox: unsupportedInbox(),
++  status: 'idle',
++  ctx: ownerFiber.ctx,
++  send() {},
++  followup() {},
++  steer() {},
++  inject() {},
++  cancel() {},
++  runMaintenance: task => task(new AbortController().signal),
++  whenIdle: () => Promise.resolve(),
++}
++const unregisterOwner = ctx.agents.register(owner)
++let terminalId: Awaited<ReturnType<typeof ctx.terminals.spawn>>['sessionId'] | undefined
++try {
++  const sandbox = await ctx.e2b.getSandbox()
++  const fromFs = await ctx.fs.resolve('from-fs.txt')
++  const written = await ctx.fs.writeText(fromFs, 'written-by-fs\n', { kind: 'createIfAbsent' })
++  const observed = await ctx.fs.stat(fromFs)
++  if (observed?.version !== written.version) {
++    throw new Error(`E2B rename did not preserve version metadata: ${JSON.stringify({ written, observed })}`)
++  }
++  await ctx.fs.editText(
++    fromFs,
++    { oldString: 'written-by-fs', newString: 'versioned-by-fs', replaceAll: false },
++    { version: observed.version },
++  )
++  const bashRead = await (await ctx.shell.execute(ctx.shell.resolve({ command: 'cat from-fs.txt' }))).result()
++  if (bashRead.exitCode !== 0 || bashRead.stdout.text !== 'versioned-by-fs\n') {
++    throw new Error(`E2B Bash could not read the FS write: ${JSON.stringify(bashRead)}`)
++  }
++
++  const bashWrite = await (await ctx.shell.execute(ctx.shell.resolve({ command: "printf 'written-by-bash\\n' > from-bash.txt" }))).result()
++  if (bashWrite.exitCode !== 0) {
++    throw new Error(`E2B Bash could not write the shared filesystem: ${JSON.stringify(bashWrite)}`)
++  }
++  const fromBash = await ctx.fs.resolve('from-bash.txt')
++  const fsRead = await ctx.fs.readText(fromBash)
++
++  const environmentHandle = ctx.subprocess.spawn({
++    argv: ['env'],
++    cwd: process.cwd(),
++    stdio: { stdin: 'ignore', stdout: { maxBytes: 65_536 }, stderr: { maxBytes: 4_096 } },
++    graceMs: 500,
++    env: {
++      'FOO-BAR': 'hyphen-value',
++      DSH_EXPLICIT: 'managed-value',
++      TOKEN_EXPLICIT: 'credential-value',
++    },
++  })
++  const environmentOutcome = await environmentHandle.done
++  const environmentText = environmentHandle.collected.stdout?.readFrom(0).text
++  if (environmentOutcome.exitCode !== 0 || environmentText === undefined) {
++    throw new Error(`E2B subprocess environment probe failed: ${JSON.stringify(environmentOutcome)}`)
++  }
++  const environmentLines = new Set(environmentText.trimEnd().split('\n'))
++  const explicitEnvironment = [
++    'FOO-BAR=hyphen-value',
++    'DSH_EXPLICIT=managed-value',
++    'TOKEN_EXPLICIT=credential-value',
++  ].every(entry => environmentLines.has(entry))
++  if (!explicitEnvironment) throw new Error(`E2B subprocess dropped an explicit environment entry: ${environmentText}`)
++
++  const splitUtf8Handle = ctx.subprocess.spawn({
++    argv: ['bash', '-c', "printf '\\344'; sleep 0.05; printf '\\275'; sleep 0.05; printf '\\240'; sleep 0.05; printf '\\345'; sleep 0.05; printf '\\245'; sleep 0.05; printf '\\275'"],
++    cwd: process.cwd(),
++    stdio: { stdin: 'ignore', stdout: { maxBytes: 32 }, stderr: { maxBytes: 4_096 } },
++    graceMs: 500,
++    env: {},
++  })
++  const splitUtf8Outcome = await splitUtf8Handle.done
++  const splitUtf8Output = splitUtf8Handle.collected.stdout?.readFrom(0).text
++  if (splitUtf8Outcome.exitCode !== 0 || splitUtf8Output !== '你好') {
++    throw new Error(`E2B subprocess corrupted split UTF-8 output: ${JSON.stringify({ splitUtf8Outcome, splitUtf8Output })}`)
++  }
++
++  const outputDrainStarted = Date.now()
++  const outputDrainHandle = ctx.subprocess.spawn({
++    argv: ['bash', '-c', "bash -c 'exec -a dsh-output-drain-descendant sleep 30' & printf 'leader-done\\n'"],
++    cwd: process.cwd(),
++    stdio: { stdin: 'ignore', stdout: { maxBytes: 64 }, stderr: { maxBytes: 4_096 } },
++    graceMs: 250,
++    env: {},
++  })
++  const outputDrainOutcome = await outputDrainHandle.done
++  const outputDrainText = outputDrainHandle.collected.stdout?.readFrom(0).text
++  const outputDrainElapsedMs = Date.now() - outputDrainStarted
++  outputDrainHandle.terminate()
++  const outputDrainExited = await outputDrainHandle.waitForExit(AbortSignal.timeout(5_000))
++  const outputDrainProcesses = await sandbox.commands.list()
++  const outputDrainClean = !outputDrainProcesses.some(processInfo =>
++    JSON.stringify([processInfo.cmd, processInfo.args]).includes('dsh-output-drain-descendant'),
++  )
++  if (outputDrainOutcome.exitCode !== 0 || outputDrainText !== 'leader-done\n'
++    || outputDrainElapsedMs >= 10_000 || !outputDrainExited || !outputDrainClean) {
++    throw new Error(`E2B subprocess did not bound descendant-held output: ${JSON.stringify({
++      outputDrainOutcome, outputDrainText, outputDrainElapsedMs, outputDrainExited, outputDrainClean,
++    })}`)
++  }
++
++  const lspFixture = await readFile(new URL('./fixture-lsp.mjs', import.meta.url), 'utf8')
++  const remoteLspFixture = await ctx.fs.resolve('fixture-lsp.mjs')
++  await ctx.fs.writeText(remoteLspFixture, lspFixture, { kind: 'createIfAbsent' })
++  const remoteSource = await ctx.fs.resolve('multibyte # file.ts')
++  await ctx.fs.writeText(remoteSource, 'const café = "你好"\nconsole.log(café)\n', { kind: 'createIfAbsent' })
++  const hover = await ctx.lsp.query({
++    operation: 'hover',
++    filePath: 'multibyte # file.ts',
++    position: { line: 0, character: 7 },
++    workspaceRoot: process.cwd(),
++  })
++  const definition = await ctx.lsp.query({
++    operation: 'goToDefinition',
++    filePath: 'multibyte # file.ts',
++    position: { line: 0, character: 7 },
++    workspaceRoot: process.cwd(),
++  })
++
++  const terminal = await ctx.terminals.spawn(owner, { type: 'shell' })
++  terminalId = terminal.sessionId
++  const terminalEcho = await ctx.terminals.startSend(owner, terminal.sessionId, {
++    text: "printf 'PTY-你好\\n'",
++    submit: true,
++  }).done
++  const sleeping = ctx.terminals.startSend(owner, terminal.sessionId, {
++    text: "printf 'DSH_SLEEP_%s\\n' READY; sleep 30",
++    submit: true,
++  })
++  let sleepReadyOutput = ''
++  const sleepReadyDeadline = Date.now() + 5_000
++  while (!sleepReadyOutput.includes('DSH_SLEEP_READY\n')) {
++    sleepReadyOutput += sleeping.readOutput().delta
++    if (sleepReadyOutput.includes('DSH_SLEEP_READY\n')) break
++    const settled = await Promise.race([
++      sleeping.done.then(result => ({ result })),
++      new Promise<undefined>(resolveDelay => setTimeout(() => { resolveDelay(undefined) }, 25)),
++    ])
++    if (settled !== undefined) {
++      throw new Error(`E2B PTY successor settled before executing: ${JSON.stringify(settled.result)}`)
++    }
++    if (Date.now() >= sleepReadyDeadline) throw new Error(`E2B PTY successor did not execute: ${sleepReadyOutput}`)
++  }
++  const terminalSignal = await ctx.terminals.signal(owner, terminal.sessionId, 'SIGINT')
++  const interrupted = await sleeping.done
++  const stubborn = await ctx.terminals.startSend(owner, terminal.sessionId, {
++    text: "bash -c 'trap \"\" TERM; exec sleep 30' & printf 'DSH_STUBBORN_PID=%s\\n' \"$!\"",
++    submit: true,
++  }).done
++  const stubbornMatch = /DSH_STUBBORN_PID=([1-9][0-9]*)/.exec(stubborn.viewport)
++  if (stubbornMatch?.[1] === undefined) throw new Error(`E2B PTY did not report its stubborn child: ${stubborn.viewport}`)
++  const stubbornPid = Number(stubbornMatch[1])
++  const terminalScrollback = ctx.terminals.read(owner, terminal.sessionId, { count: 50 })
++  await ctx.terminals.kill(owner, terminal.sessionId, 'live E2B composition complete')
++  terminalId = undefined
++  const stubbornProbe = await sandbox.commands.run(`if kill -0 ${stubbornPid} 2>/dev/null; then printf alive; else printf gone; fi`)
++  const terminalTreeCleanup = stubbornProbe.stdout === 'gone'
++  if (!terminalTreeCleanup) throw new Error(`E2B PTY left process ${stubbornPid} alive after close`)
++
++  process.stdout.write(`${JSON.stringify({
++    sandboxId: (await ctx.e2b.getSandbox()).sandboxId,
++    bashRead: bashRead.stdout.text,
++    fsRead,
++    explicitEnvironment,
++    splitUtf8Output,
++    hover,
++    definition,
++    terminal: {
++      motd: terminal.motd,
++      echo: terminalEcho,
++      signal: terminalSignal,
++      interrupted,
++      treeCleanup: terminalTreeCleanup,
++      scrollback: terminalScrollback.text,
++    },
++  })}\n`)
++} finally {
++  if (terminalId !== undefined) await ctx.terminals.kill(owner, terminalId, 'fixture cleanup').catch(() => false)
++  unregisterOwner()
++  await ownerFiber.dispose()
++  await ctx.fiber.dispose()
++}
+diff --git a/packages/e2b/e2b/tests/fixtures/composition/cordis.yml b/packages/e2b/e2b/tests/fixtures/composition/cordis.yml
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tests/fixtures/composition/cordis.yml
+@@ -0,0 +1,60 @@
++# One-world invariant for the E2B package composition:
++# e2b.cwd and sandbox-policy.workspaceRoot must name the same remote directory,
++# which is also bash-local's implicit default workdir.
++- id: e2b
++  name: '@deepseek-ai/dsh-e2b'
++  config:
++    cwd: !!js process.cwd()
++    timeoutMs: 180000
++
++- id: subprocess-e2b
++  name: '@deepseek-ai/dsh-subprocess-e2b'
++
++- id: bash
++  name: '@deepseek-ai/dsh-bash-local'
++  config:
++    timeoutMs: 30000
++
++- id: fs-e2b
++  name: '@deepseek-ai/dsh-fs-e2b'
++
++- id: agents
++  name: '@deepseek-ai/dsh-agent'
++
++- id: session-projection
++  name: '@deepseek-ai/dsh-session-projection'
++
++- id: sandbox-policy
++  name: '@deepseek-ai/dsh-sandbox-policy'
++  config:
++    mode: danger-full-access
++    workspaceRoot: !!js process.cwd()
++
++- id: pty
++  name: '@deepseek-ai/dsh-terminal'
++
++- id: terminal-bash
++  name: '@deepseek-ai/dsh-terminal-bash'
++  config:
++    pollIntervalMs: 25
++    exactProbeAfterMs: 150
++    idleSilenceMs: 2000
++    handoffGraceMs: 500
++    timeoutMs: 5000
++    disposeGraceMs: 1000
++
++- id: lsp
++  name: '@deepseek-ai/dsh-lsp'
++
++- id: lsp-stdio
++  name: '@deepseek-ai/dsh-lsp-stdio'
++  config:
++    servers:
++      fixture:
++        command: node
++        args:
++          - !!js process.cwd() + '/fixture-lsp.mjs'
++        extensionToLanguage:
++          .ts: typescript
++        shutdownTimeoutMs: 1000
++        killGraceMs: 500
+diff --git a/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs b/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs
+@@ -0,0 +1,85 @@
++import { Buffer } from 'node:buffer'
++
++let pending = Buffer.alloc(0)
++let source = ''
++let sourceUri = ''
++
++function send(message) {
++  const body = Buffer.from(JSON.stringify(message))
++  process.stdout.write(`Content-Length: ${body.length}\r\n\r\n`)
++  process.stdout.write(body)
++}
++
++function respond(id, result) {
++  send({ jsonrpc: '2.0', id, result })
++}
++
++function dispatch(message) {
++  switch (message.method) {
++    case 'initialize':
++      respond(message.id, {
++        capabilities: {
++          positionEncoding: 'utf-16',
++          textDocumentSync: { openClose: true, change: 1 },
++          definitionProvider: true,
++          referencesProvider: true,
++          implementationProvider: true,
++          hoverProvider: true,
++        },
++      })
++      return
++    case 'textDocument/didOpen':
++      source = message.params.textDocument.text
++      sourceUri = message.params.textDocument.uri
++      return
++    case 'textDocument/didClose':
++      source = ''
++      sourceUri = ''
++      return
++    case 'textDocument/hover':
++      if (!source.includes('const café = "你好"')) {
++        send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'multibyte source was corrupted' } })
++        return
++      }
++      respond(message.id, {
++        contents: { kind: 'markdown', value: '**remote hover** 你好 café' },
++        range: { start: { line: 0, character: 6 }, end: { line: 0, character: 10 } },
++      })
++      return
++    case 'textDocument/definition':
++    case 'textDocument/references':
++    case 'textDocument/implementation':
++      respond(message.id, [{
++        uri: sourceUri,
++        range: { start: { line: 0, character: 6 }, end: { line: 0, character: 10 } },
++      }])
++      return
++    case 'shutdown':
++      respond(message.id, null)
++      return
++    case 'exit':
++      process.exit(0)
++      return
++  }
++}
++
++function drain() {
++  for (;;) {
++    const headerEnd = pending.indexOf('\r\n\r\n')
++    if (headerEnd < 0) return
++    const header = pending.subarray(0, headerEnd).toString('ascii')
++    const match = /(?:^|\r\n)Content-Length: ([0-9]+)(?:\r\n|$)/i.exec(header)
++    if (!match) throw new Error('missing Content-Length')
++    const length = Number(match[1])
++    const bodyStart = headerEnd + 4
++    if (pending.length < bodyStart + length) return
++    const body = pending.subarray(bodyStart, bodyStart + length)
++    pending = pending.subarray(bodyStart + length)
++    dispatch(JSON.parse(body.toString('utf8')))
++  }
++}
++
++process.stdin.on('data', chunk => {
++  pending = Buffer.concat([pending, chunk])
++  drain()
++})
+diff --git a/packages/e2b/e2b/tsconfig.json b/packages/e2b/e2b/tsconfig.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/e2b/tsconfig.json
+@@ -0,0 +1,30 @@
++{
++  "extends": "../../../tsconfig.base.json",
++  "compilerOptions": {
++    "rootDir": "src",
++    "outDir": "lib/types"
++  },
++  "include": [
++    "src"
++  ],
++  "references": [
++    {
++      "path": "../../../vendor/cosmokit"
++    },
++    {
++      "path": "../../../vendor/cordis"
++    },
++    {
++      "path": "../../../vendor/schemastery"
++    },
++    {
++      "path": "../../util/brand"
++    },
++    {
++      "path": "../../util/http-proxy"
++    },
++    {
++      "path": "../../util/launch-environment"
++    }
++  ]
++}

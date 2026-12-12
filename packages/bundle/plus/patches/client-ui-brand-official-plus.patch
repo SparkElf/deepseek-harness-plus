@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-brand-official/src/css-modules.d.ts b/packages/client/ui-brand-official/src/css-modules.d.ts
-index 8811db1264..89dddefddd 100644
 --- a/packages/client/ui-brand-official/src/css-modules.d.ts
 +++ b/packages/client/ui-brand-official/src/css-modules.d.ts
 @@ -2,3 +2,13 @@ declare module '*.module.css' {

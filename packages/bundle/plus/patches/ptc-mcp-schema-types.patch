@@ -1,5 +1,4 @@
 diff --git a/packages/core/tool-registry-ptc/src/ts-types.ts b/packages/core/tool-registry-ptc/src/ts-types.ts
-index 63f90e6d6b..92222706a4 100644
 --- a/packages/core/tool-registry-ptc/src/ts-types.ts
 +++ b/packages/core/tool-registry-ptc/src/ts-types.ts
 @@ -8,7 +8,7 @@
@@ -30,7 +29,6 @@ index 63f90e6d6b..92222706a4 100644
    } catch {
      return 'unknown'
 diff --git a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts b/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
-index 0d5e9794a0..aa78b3b6d3 100644
 --- a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
 +++ b/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
 @@ -1,6 +1,7 @@
@@ -90,7 +88,6 @@ index 0d5e9794a0..aa78b3b6d3 100644
      const cases: unknown[] = [
        undefined,
 diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/json-schema.ts
-index c064fb294c..573cdd69c0 100644
 --- a/packages/core/tools/src/json-schema.ts
 +++ b/packages/core/tools/src/json-schema.ts
 @@ -84,6 +84,14 @@ const CONSTRAINT_KEYWORDS = new Set([

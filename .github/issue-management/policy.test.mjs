@@ -203,6 +203,109 @@ test('requires Owner for multiple assignees', () => {
 })
 
 test('accepts an intended Owner while assignment permission is pending', () => {
+
+test('keeps the pull request template aligned with the dsh-pr-description skill', () => {
+  const source = readFileSync(new URL('../pull_request_template.md', import.meta.url), 'utf8')
+  const skillPath = '.agents/skills/dsh-pr-description/SKILL.md'
+  const skill = readFileSync(new URL(`../../${skillPath}`, import.meta.url), 'utf8')
+  assert.ok(source.startsWith(`<!-- 本 PR 正文按 ${skillPath} 填写。 -->\n`), 'the template points to the skill')
+  assert.deepEqual(source.match(/^## .+$/gm), [
+    '## Motivation',
+    '## Changes',
+    '## Testing',
+    '## AI Usage',
+  ])
+  assert.doesNotMatch(source, /^### /m)
+  assert.match(source, /^## Motivation\n\n<!-- [^\n]*Fixes #N[^\n]* -->$/m, 'the template prompts for an Issue reference')
+  assert.match(
+    source,
+    /^## Testing\n\n<!-- [^\n]+ -->\n\n<details>\n<summary>Test design and entries<\/summary>\n\n[\s\S]+\n\n<\/details>\n\n## AI Usage$/m,
+    'the template collapses the test design and entries after a visible summary',
+  )
+  assert.ok(
+    skill.includes('`<details><summary>Test design and entries</summary>`'),
+    'the skill names the collapsed Testing block',
+  )
+  assert.match(source, /- <!-- [^\n]+ -->\n\n  <details>\n  <summary>Proof<\/summary>/)
+  assert.equal(source.match(/<details>/g)?.length, 2)
+  assert.equal(source.match(/<\/details>/g)?.length, 2)
+
+  const stagesSection = skill.match(/^### Stages and criteria\n([\s\S]*?)(?=^### )/m)?.[1]
+  assert.ok(stagesSection, 'the skill has a Stages and criteria section')
+  const skillStages = [...stagesSection.matchAll(/^\*\*(.+?)\*\*:/gm)].map(([, stage]) => stage)
+  assert.ok(skillStages.length > 0, 'the skill lists stages')
+  for (const stage of skillStages) {
+    assert.match(stage, /^[a-z]+ [\u4e00-\u9fff]+$/, `stage name pairs one English word with a Chinese name: ${stage}`)
+  }
+  const reviewStage = 'review 评审处理'
+  assert.equal(skillStages.at(-1), reviewStage, 'review is the last stage')
+
+  const skillProse = skill.replace(/```[\s\S]*?```/g, '')
+  assert.match(skillProse, /^## AI Usage$/m, 'the skill names the section AI Usage')
+  assert.match(skillProse, /^### Section format$/m, 'the skill has a Section format section')
+  assert.ok(skill.includes('| Level | Meaning | AI involvement |'), 'the skill defines AI involvement')
+  const badgeSection = skill.match(/^### Badge URLs\n([\s\S]*?)(?=^### )/m)?.[1]
+  assert.ok(badgeSection, 'the skill has a Badge URLs section')
+  for (const [level, color] of [
+    ['hint', 'ecfccb'],
+    ['assist', 'fef9c3'],
+    ['pair', 'ffedd5'],
+    ['copilot', 'fee2e2'],
+    ['auto', 'ede9fe'],
+  ]) {
+    assert.ok(
+      badgeSection.includes(`https://img.shields.io/badge/䷼%20AI--DECLARATION-${level}-${color}?labelColor=${color}`),
+      `the skill has the ${level} badge URL`,
+    )
+  }
+  const specVersion = skill.match(/pins specification version (\d+\.\d+\.\d+)/)?.[1]
+  assert.ok(specVersion, 'the skill pins the specification version')
+  const versionLink = `[v${specVersion}](https://ai-declaration.md/en/${specVersion})`
+  assert.ok(skill.includes(versionLink), 'the skill links the pinned specification version')
+  assert.ok(source.includes(versionLink), 'the template links the pinned specification version')
+
+  const sectionFormat = skill.match(/^### Section format\n[\s\S]*?```markdown\n([\s\S]*?)```/m)?.[1]
+  assert.ok(sectionFormat, 'the skill shows the section format')
+  const example = skill.match(/^### Example\n[\s\S]*?```markdown\n([\s\S]*?)```/m)?.[1]
+  assert.ok(example, 'the skill has an example')
+  for (const [label, markdown] of [
+    ['section format', sectionFormat],
+    ['example', example],
+  ]) {
+    assert.match(markdown, /^## AI Usage$/m, `the ${label} uses the AI Usage heading`)
+    assert.match(markdown, /^<!-- ai-declaration:start -->$/m, `the ${label} starts the declaration block`)
+    assert.match(markdown, /^<!-- ai-declaration:end -->$/m, `the ${label} ends the declaration block`)
+    assert.ok(markdown.includes('| 阶段 | 级别 | AI 参与度 | 决策记录 |'), `the ${label} shows the stage table header`)
+    assert.ok(markdown.includes(versionLink), `the ${label} uses the pinned specification version`)
+  }
+  const exampleRows = [...example.matchAll(/^\| .+? \| ([a-z]+) [^|]+ \| (\d+)% \| .+$/gm)]
+  assert.ok(exampleRows.length > 0, 'the example has stage rows')
+  const levelOrder = ['hint', 'assist', 'pair', 'copilot', 'auto']
+  const highestExampleLevel = exampleRows
+    .map(([, level]) => level)
+    .reduce((highest, level) => (levelOrder.indexOf(level) > levelOrder.indexOf(highest) ? level : highest))
+  assert.ok(example.includes(`AI-DECLARATION: ${highestExampleLevel}`), 'the example badge shows the highest level')
+
+  const declarationBlock = source.match(/^<!-- ai-declaration:start -->\n([\s\S]*?)\n<!-- ai-declaration:end -->$/m)?.[1]
+  assert.ok(declarationBlock, 'the template has one ordered AI declaration block')
+  assert.equal(source.match(/<!-- ai-declaration:start -->/g)?.length, 1)
+  assert.equal(source.match(/<!-- ai-declaration:end -->/g)?.length, 1)
+  assert.ok(
+    declarationBlock.includes(
+      '[![AI-DECLARATION: 待填级别](https://img.shields.io/badge/䷼%20AI--DECLARATION-待填级别-e5e7eb?labelColor=e5e7eb)](https://ai-declaration.md)',
+    ),
+    'the block has the placeholder badge link',
+  )
+  assert.ok(
+    declarationBlock.includes(`**AI declaration** (${versionLink}): \`待填级别\``),
+    'the block pins the declaration',
+  )
+
+  const usageSection = source.slice(source.indexOf('## AI Usage'))
+  assert.ok(usageSection.includes('<!-- ai-declaration:start -->'), 'the AI declaration block is in AI Usage')
+  assert.ok(usageSection.includes('| 阶段 | 级别 | AI 参与度 | 决策记录 |'), 'the stage table is in AI Usage')
+  assert.ok(source.includes('|:--|:--|--:|:--|'), 'the template right-aligns AI involvement')
+
   assert.deepEqual(
     validateBody({
       body: withDetails('Owner: @octocat\n\n完成工作。'),

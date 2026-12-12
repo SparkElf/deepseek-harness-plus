@@ -1,5 +1,4 @@
 diff --git a/packages/experimental/timeline/src/config.ts b/packages/experimental/timeline/src/config.ts
-index c3828c6964..d068023bde 100644
 --- a/packages/experimental/timeline/src/config.ts
 +++ b/packages/experimental/timeline/src/config.ts
 @@ -130,8 +130,10 @@ export const Config: Schema<Partial<Config>, PluginConfig> = Schema.object({
@@ -16,7 +15,6 @@ index c3828c6964..d068023bde 100644
    timeoutMs: Schema.number().min(1).max(600000).step(1).default(120000),
    maxResponseBytes: Schema.number().min(1).max(1048576).step(1).default(65536),
 diff --git a/packages/experimental/timeline/src/tools.ts b/packages/experimental/timeline/src/tools.ts
-index 07d851c4cb..b06e72564f 100644
 --- a/packages/experimental/timeline/src/tools.ts
 +++ b/packages/experimental/timeline/src/tools.ts
 @@ -6,6 +6,9 @@ import { z } from 'zod'

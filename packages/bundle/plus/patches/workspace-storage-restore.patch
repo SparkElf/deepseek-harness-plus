@@ -1,5 +1,4 @@
 diff --git a/packages/workspace/workspace/README.i18n.yaml b/packages/workspace/workspace/README.i18n.yaml
-index 940660060b..a58391c368 100644
 --- a/packages/workspace/workspace/README.i18n.yaml
 +++ b/packages/workspace/workspace/README.i18n.yaml
 @@ -27,8 +27,8 @@
@@ -25,7 +24,6 @@ index 940660060b..a58391c368 100644
    en: 6899c50041c3d1ef
    zh: ea70fda89cc50465
 diff --git a/packages/workspace/workspace/README.md b/packages/workspace/workspace/README.md
-index d3b1758bbe..a87cfafb53 100644
 --- a/packages/workspace/workspace/README.md
 +++ b/packages/workspace/workspace/README.md
 @@ -66,6 +66,8 @@ ctx.workspaceRegistry.list() // shows the project, newest first
@@ -47,7 +45,6 @@ index d3b1758bbe..a87cfafb53 100644
  `workspace/session-archived` admits optional follow-up work after the durable archive and stop requests. It dispatches inside the registry's write queue, so a listener registers its work and returns; the work itself, and any unbounded I/O it needs, runs afterwards. Providers own cancellation, failure reporting, and disposal of that work; an admission failure is logged without undoing archival. `workspace/session-unarchiving` lets those providers cancel or settle follow-up work before the archive flag is removed. The registry carries no Git cleanup policy.
  
 diff --git a/packages/workspace/workspace/README.zh.md b/packages/workspace/workspace/README.zh.md
-index 9c37b61485..8cf7d6d0a3 100644
 --- a/packages/workspace/workspace/README.zh.md
 +++ b/packages/workspace/workspace/README.zh.md
 @@ -66,6 +66,8 @@ ctx.workspaceRegistry.list() // shows the project, newest first
@@ -69,7 +66,6 @@ index 9c37b61485..8cf7d6d0a3 100644
  `workspace/session-archived` 在归档持久化并发出停止请求后，接纳可选的后续工作。它在注册表的写队列内派发，因此监听器只登记工作并返回；工作本身及其所需的无界 I/O 在之后执行。提供方负责取消、失败报告和释放；准入失败会记录日志，但不撤销归档。`workspace/session-unarchiving` 让提供方在移除归档标记前取消或结束后续工作。注册表不包含 Git 清理策略。
  
 diff --git a/packages/workspace/workspace/src/index.ts b/packages/workspace/workspace/src/index.ts
-index 866cc00c4e..2ca5c72ce7 100644
 --- a/packages/workspace/workspace/src/index.ts
 +++ b/packages/workspace/workspace/src/index.ts
 @@ -157,6 +157,21 @@ declare module '@deepseek-ai/cordis' {
@@ -94,7 +90,7 @@ index 866cc00c4e..2ca5c72ce7 100644
      /**
       * Stop a session's running work because the caller archived it with
       * `stopActivity`; the archive set is durable when this dispatches. Each
-@@ -432,6 +447,17 @@ export class WorkspaceRegistry extends Service {
+@@ -386,6 +447,17 @@ export class WorkspaceRegistry extends Service {
      return this.entities.get(id)
    }
  
@@ -112,7 +108,7 @@ index 866cc00c4e..2ca5c72ce7 100644
    /**
     * Synchronous workspace projection in durable registry order. Every
     * entity's `sessionIds` getter is already filtered by the startup/live
-@@ -497,6 +523,8 @@ export class WorkspaceRegistry extends Service {
+@@ -451,6 +523,8 @@ export class WorkspaceRegistry extends Service {
    /**
     * Archive one session durably. The session must exist (live or in session
     * persistence); its workspace accounting — or lack of one — is irrelevant.
@@ -121,7 +117,7 @@ index 866cc00c4e..2ca5c72ce7 100644
     * Without `stopActivity` the session must also be inactive: the
     * `workspace/session-activity` waterfall is asked once, and any reported
     * activity rejects with {@link WorkspaceActiveSessionError} before anything
-@@ -519,6 +547,7 @@ export class WorkspaceRegistry extends Service {
+@@ -473,6 +547,7 @@ export class WorkspaceRegistry extends Service {
        if (!(await this.sessionKnown(sessionId))) {
          throw new WorkspaceUnknownSessionError(sessionId, 'archive')
        }
@@ -129,7 +125,7 @@ index 866cc00c4e..2ca5c72ce7 100644
        if (options.stopActivity !== true) {
          const activity = await this.ctx.waterfall(
            'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
-@@ -541,6 +570,9 @@ export class WorkspaceRegistry extends Service {
+@@ -495,6 +570,9 @@ export class WorkspaceRegistry extends Service {
     * write that also drops those Sessions' pins. Archived members, the Workspace
     * itself, and every accounting slot stay as they are, so each Session can be
     * unarchived individually back to its position. The
@@ -139,7 +135,7 @@ index 866cc00c4e..2ca5c72ce7 100644
     * `workspace/session-activity` waterfall is asked once per candidate; when
     * any candidate is active the call rejects with
     * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace
-@@ -556,6 +588,9 @@ export class WorkspaceRegistry extends Service {
+@@ -510,6 +588,9 @@ export class WorkspaceRegistry extends Service {
        const archived = new Set(this.requireState().archivedSessionIds)
        const candidates = entity.sessionIds.filter(id => !archived.has(id))
        if (candidates.length === 0) return []
@@ -150,7 +146,6 @@ index 866cc00c4e..2ca5c72ce7 100644
        for (const sessionId of candidates) {
          const activity = await this.ctx.waterfall(
 diff --git a/packages/workspace/workspace/tests/workspace.spec.ts b/packages/workspace/workspace/tests/workspace.spec.ts
-index bef6ed1ea3..b8e56d903c 100644
 --- a/packages/workspace/workspace/tests/workspace.spec.ts
 +++ b/packages/workspace/workspace/tests/workspace.spec.ts
 @@ -17,7 +17,7 @@ import type { SessionPersistenceRevision } from '@deepseek-ai/dsh-session-persis

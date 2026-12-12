@@ -30,7 +30,7 @@ kind: "package-group"
 | [`mcp-client/`](mcp-client/README.zh.md) | 连接一台 MCP 服务器，暴露其工具与指令，并提供其资源操作 |
 | [`mcp-manager/`](mcp-manager/README.zh.md) | 管理设置驱动的 mcp-client 实例编队：运行时增改启停删、状态、重启、探测；组合也可以把服务器声明为独立的一行 |
 | [`mcp-resources/`](mcp-resources/README.zh.md) | 通过显式选择服务器的共享工具发现和读取资源 |
-| [`mcp-server/`](mcp-server/README.zh.md) | 在平台统一入口之后，以 Streamable HTTP 把一条连接 Agent 的已披露工具暴露给外部 MCP 客户端 |
+| [`mcp-server/`](../plus/mcp-server/README.zh.md) | 在平台统一入口之后，以 Streamable HTTP 把一条连接 Agent 的已披露工具暴露给外部 MCP 客户端 |
 
 -----
 

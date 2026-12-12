@@ -1,5 +1,4 @@
 diff --git a/packages/subagent/subagent/README.i18n.yaml b/packages/subagent/subagent/README.i18n.yaml
-index 6e7ee3422b..bd000f30d8 100644
 --- a/packages/subagent/subagent/README.i18n.yaml
 +++ b/packages/subagent/subagent/README.i18n.yaml
 @@ -24,8 +24,8 @@
@@ -36,7 +35,6 @@ index 6e7ee3422b..bd000f30d8 100644
    en: 46ecefd726b0c2f1
    zh: 15c3ee54f2e49add
 diff --git a/packages/subagent/subagent/README.md b/packages/subagent/subagent/README.md
-index ce341e8b2d..f08ccbf0d2 100644
 --- a/packages/subagent/subagent/README.md
 +++ b/packages/subagent/subagent/README.md
 @@ -52,9 +52,11 @@ The limits section on the **Plugins → Subagent** page edits the Host’s `suba
@@ -72,7 +70,6 @@ index ce341e8b2d..f08ccbf0d2 100644
  The restored Agent reads its model from the child's `modelSelection` projection: a pending choice takes precedence over the latest request, and adapter-defaulted effort remains implicit. A historical descriptor that saved an initial route supplies it only when the projection has no model. The fold includes inherited fork history, so an older fork can resume with an inherited parent choice rather than its descriptor model. New children record their own initial choice after inherited history. A child with neither a recorded choice nor a complete saved route is rejected before activation; selecting its model makes it resumable. Restoration never consults the current creator or root model.
  
 diff --git a/packages/subagent/subagent/README.zh.md b/packages/subagent/subagent/README.zh.md
-index 657521048b..cc3f41b153 100644
 --- a/packages/subagent/subagent/README.zh.md
 +++ b/packages/subagent/subagent/README.zh.md
 @@ -52,9 +52,11 @@ kind: "package-reference"
@@ -108,7 +105,6 @@ index 657521048b..cc3f41b153 100644
  恢复的 Agent 从子级的 `modelSelection` 投影读取模型：待生效的选择优先于最近请求，适配器补充的默认强度保持隐式。保存了初始路由的历史 descriptor 仅在投影没有模型时提供该路由。折叠包含继承的 fork 历史，因此旧 fork 可能使用继承的父级选择恢复，而非 descriptor 中的模型。新子级在继承历史后记录自身初始选择。既没有已记录选择、也没有完整已保存路由的子级在激活前被拒绝恢复；为其选择模型后即可恢复。恢复不读取创建者或树根的当前模型。
  
 diff --git a/packages/subagent/subagent/src/catalog.ts b/packages/subagent/subagent/src/catalog.ts
-index 836f725d0a..94a1ff1571 100644
 --- a/packages/subagent/subagent/src/catalog.ts
 +++ b/packages/subagent/subagent/src/catalog.ts
 @@ -14,12 +14,13 @@ import type {
@@ -249,7 +245,6 @@ index 836f725d0a..94a1ff1571 100644
  }
  
 diff --git a/packages/subagent/subagent/src/error.ts b/packages/subagent/subagent/src/error.ts
-index 3a6ff81213..fb7aaadd25 100644
 --- a/packages/subagent/subagent/src/error.ts
 +++ b/packages/subagent/subagent/src/error.ts
 @@ -41,6 +41,8 @@ export type SubagentErrorCode =
@@ -262,10 +257,9 @@ index 3a6ff81213..fb7aaadd25 100644
    | 'INVALID_CWD'
    /** A local child cannot start because the working-directory service is absent. */
 diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagent/src/index.ts
-index 58fc8eb6fb..bbb18b5445 100644
 --- a/packages/subagent/subagent/src/index.ts
 +++ b/packages/subagent/subagent/src/index.ts
-@@ -188,7 +188,7 @@ interface BrowserPromptSource {
+@@ -187,7 +187,7 @@ interface BrowserPromptSource {
  
  /** Host configuration for continuable subagent capacity. */
  export interface Config {
@@ -274,7 +268,7 @@ index 58fc8eb6fb..bbb18b5445 100644
    maxActiveSubagents: Volatile<number>
    /** Default delegation depth for tools without an explicit limit; defaults to 1. */
    maxDepth: Volatile<number>
-@@ -235,7 +235,7 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -234,7 +234,7 @@ export class SubagentRuntime extends TypertRemoteService {
      })
    }
  
@@ -283,7 +277,7 @@ index 58fc8eb6fb..bbb18b5445 100644
    get maxActiveSubagents(): number {
      return this.config.maxActiveSubagents.get()
    }
-@@ -313,12 +313,28 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -311,12 +311,28 @@ export class SubagentRuntime extends TypertRemoteService {
    /**
     * Observe the shared concurrency capacity of the caller's subagent tree.
     * @param caller - exact live root or resident tree member.
@@ -313,7 +307,7 @@ index 58fc8eb6fb..bbb18b5445 100644
    /**
     * Report the model-facing names of a live tree member and its direct creator.
     * The root is `lead`; a descendant is the slash-separated path of names from
-@@ -657,7 +673,7 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -656,7 +672,7 @@ export class SubagentRuntime extends TypertRemoteService {
  
    /** Reject the first requested capability that the provider lacks. */
    private assertCapabilities(provider: SubagentProvider, request: SubagentStartRequest): void {
@@ -323,10 +317,9 @@ index 58fc8eb6fb..bbb18b5445 100644
          `subagent provider "${provider.name}" does not support independent agent preset selection`,
          'UNSUPPORTED_CAPABILITY',
 diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subagent/src/manager.ts
-index 31ba49f948..e3488accfe 100644
 --- a/packages/subagent/subagent/src/manager.ts
 +++ b/packages/subagent/subagent/src/manager.ts
-@@ -148,6 +148,8 @@ export class SubagentManager {
+@@ -147,6 +147,8 @@ export class SubagentManager {
    private readonly resident = new Map<SessionId, Activation>()
    /** Root identities retain their pool across child settlement without retaining dead roots. */
    private readonly rootPools = new WeakMap<Agent, ActivationPool>()
@@ -335,7 +328,7 @@ index 31ba49f948..e3488accfe 100644
    /** Materializations admitted before drain, tracked through publication or rollback. */
    private readonly materializations = new Set<Materialization>()
    /** Per-child serializer shared by delivery, release, and disposal. */
-@@ -164,7 +166,7 @@ export class SubagentManager {
+@@ -163,7 +165,7 @@ export class SubagentManager {
     * Build one manager inside the service's Agent-injected context.
     * @param ctx - context providing Agents, Sessions, and teardown ownership.
     * @param host - descriptor reads and lifecycle publication owned by the service.
@@ -344,7 +337,7 @@ index 31ba49f948..e3488accfe 100644
     */
    constructor(
      private readonly ctx: Context,
-@@ -433,7 +435,7 @@ export class SubagentManager {
+@@ -427,7 +429,7 @@ export class SubagentManager {
            ancestry.root,
            () => {
              this.assertAdmitting(parent)
@@ -353,7 +346,7 @@ index 31ba49f948..e3488accfe 100644
            },
          )
        })
-@@ -495,7 +497,7 @@ export class SubagentManager {
+@@ -489,7 +491,7 @@ export class SubagentManager {
          this.assertAdmitting(parent)
          signal.throwIfAborted()
          if (reservation !== undefined) {
@@ -362,7 +355,7 @@ index 31ba49f948..e3488accfe 100644
          }
          this.accept(activation)
          return this.receipt(activation)
-@@ -897,7 +899,7 @@ export class SubagentManager {
+@@ -891,7 +893,7 @@ export class SubagentManager {
      // Maintenance runs no work, so it does not compete for execution capacity.
      const releaseSlot = inputs.kind === 'local' && inputs.maintenance === true
        ? () => {}
@@ -371,7 +364,7 @@ index 31ba49f948..e3488accfe 100644
      return this.materializeTracked(inputs, releaseSlot).catch((error: unknown) => {
        releaseSlot()
        throw error
-@@ -969,18 +971,46 @@ export class SubagentManager {
+@@ -963,18 +965,46 @@ export class SubagentManager {
      return this.closingRoots.has(root) ? root : undefined
    }
  
@@ -422,7 +415,6 @@ index 31ba49f948..e3488accfe 100644
    private rootPool(parent: Agent): ActivationPool {
      let pool = this.rootPools.get(parent)
 diff --git a/packages/subagent/subagent/src/projection-types.ts b/packages/subagent/subagent/src/projection-types.ts
-index 36ed39b8e1..69ec13b953 100644
 --- a/packages/subagent/subagent/src/projection-types.ts
 +++ b/packages/subagent/subagent/src/projection-types.ts
 @@ -5,6 +5,7 @@
@@ -452,7 +444,6 @@ index 36ed39b8e1..69ec13b953 100644
  
  /** One current direct-child discovery row materialized from parent facts. */
 diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagent/src/types.ts
-index a6f67ab882..28af37968f 100644
 --- a/packages/subagent/subagent/src/types.ts
 +++ b/packages/subagent/subagent/src/types.ts
 @@ -9,7 +9,7 @@
@@ -461,7 +452,7 @@ index a6f67ab882..28af37968f 100644
  import type { Branded } from '@deepseek-ai/dsh-brand'
 -import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
 +import type { ContentBlock, MessageId, ToolCallId } from '@deepseek-ai/dsh-llm'
- import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+ import type { SessionId } from '@deepseek-ai/dsh-session'
  import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
  
 @@ -154,12 +154,20 @@ export interface SubagentStartRequest {
@@ -488,7 +479,6 @@ index a6f67ab882..28af37968f 100644
    readonly prompt: ContentBlock[]
    /**
 diff --git a/packages/subagent/subagent/tests/catalog.spec.ts b/packages/subagent/subagent/tests/catalog.spec.ts
-index d77313c11e..33d1dcb421 100644
 --- a/packages/subagent/subagent/tests/catalog.spec.ts
 +++ b/packages/subagent/subagent/tests/catalog.spec.ts
 @@ -13,11 +13,13 @@ import {
@@ -502,10 +492,10 @@ index d77313c11e..33d1dcb421 100644
  import type { SubagentCatalogState } from '../src/catalog.ts'
  import { brandString } from '@deepseek-ai/dsh-brand'
 +import type { ToolCallId } from '@deepseek-ai/dsh-llm'
- import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+ import { createLiveSession, MemorySessionDataService, restoreCheckpoint } from '@deepseek-ai/dsh-agent-loop-testkit'
+ import type { DecodedSessionLog } from '@deepseek-ai/dsh-agent-loop-testkit'
  
- const header: SessionHeader = {
-@@ -68,7 +70,7 @@ describe('subagent catalog projection', () => {
+@@ -74,7 +76,7 @@ describe('subagent catalog projection', () => {
        expect(events).toHaveLength(1)
        expect(events[0]).toMatchObject({
          type: 'subagent/catalog',
@@ -514,7 +504,7 @@ index d77313c11e..33d1dcb421 100644
        })
        const entries = subagentCatalogProjectionDefinition.wire.view(fold(events))
        expect(entries).toHaveLength(1)
-@@ -79,6 +81,30 @@ describe('subagent catalog projection', () => {
+@@ -85,6 +87,30 @@ describe('subagent catalog projection', () => {
      }
    })
  
@@ -545,7 +535,7 @@ index d77313c11e..33d1dcb421 100644
    it('publishes detached catalog views and changes only for new own facts', async () => {
      const ctx = new Context()
      try {
-@@ -248,7 +274,7 @@ describe('external catalog membership', () => {
+@@ -259,7 +285,7 @@ describe('external catalog membership', () => {
  })
  
  describe('named catalog membership', () => {
@@ -553,8 +543,8 @@ index d77313c11e..33d1dcb421 100644
 +  it('reuses version-7 unnamed checkpoints and folds only the named suffix', async () => {
      const ctx = new Context()
      try {
-       await ctx.plugin(PersistedSessionDataService)
-@@ -269,7 +295,7 @@ describe('named catalog membership', () => {
+       await ctx.plugin(MemorySessionDataService)
+@@ -280,7 +306,7 @@ describe('named catalog membership', () => {
          { type: 'subagent/catalog', seq: SessionSeq(4), time: 0,
            data: { version: 3, childId: brandString<SessionId>('auditor'), childCreatedAt: 5, mode: 'external', name: 'auditor' } },
        ]
@@ -562,10 +552,10 @@ index d77313c11e..33d1dcb421 100644
 +      const checkpoint = { subagentCatalog: { ver: 7, seq: SessionSeq(2), val: {
          inheritedEventCount: 0, head: { values: historical.map(event => event.data) },
        } } }
-       expect(ctx.sessionProjections.restoreFloor(checkpoint)).toBe(2)
-@@ -283,7 +309,7 @@ describe('named catalog membership', () => {
+       // The row sits at the end of the historical log: its state is viewed as stored, nothing folds.
+@@ -295,7 +321,7 @@ describe('named catalog membership', () => {
        expect(apply.mock.calls.map(([, event]) => event)).toEqual(suffix)
-       const full = ctx.sessionProjections.restore({}, [...historical, ...suffix], SessionLogOffset(0), header, SessionLogOffset(0))
+       const full = restoreCheckpoint(ctx, {}, restoreLog([...historical, ...suffix]))
        expect(restored).toEqual(full)
 -      expect(restored.checkpoint['subagentCatalog']!.ver).toBe(6)
 +      expect(restored.checkpoint['subagentCatalog']!.ver).toBe(7)
@@ -573,7 +563,6 @@ index d77313c11e..33d1dcb421 100644
          .toEqual([undefined, undefined, undefined, 'reviewer', 'auditor'])
      } finally {
 diff --git a/packages/subagent/subagent/tests/continuation-presets.spec.ts b/packages/subagent/subagent/tests/continuation-presets.spec.ts
-index 8a9e3916b1..2456abafd2 100644
 --- a/packages/subagent/subagent/tests/continuation-presets.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation-presets.spec.ts
 @@ -65,7 +65,7 @@ async function setup(
@@ -683,20 +672,18 @@ index 8a9e3916b1..2456abafd2 100644
      const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
      expect(system).toContain('Historical child persona.')
 diff --git a/packages/subagent/subagent/tests/local-activation.ts b/packages/subagent/subagent/tests/local-activation.ts
-index 4baaf348aa..644c6f3289 100644
 --- a/packages/subagent/subagent/tests/local-activation.ts
 +++ b/packages/subagent/subagent/tests/local-activation.ts
-@@ -52,7 +52,7 @@ export function startPreparedActivation(request: SubagentStartRequest, prepared:
+@@ -55,7 +55,7 @@ export function startPreparedActivation(
    const unregister = ctx.get('subagents')!.registerProvider({
      name: provider,
      capabilities: {
--      agentOptions: true, agentPreset: prepared.seed === undefined, outputSchema: true, depthLimit: true,
+-      agentOptions: true, agentPreset: !inheritsParentContext, outputSchema: true, depthLimit: true,
 +      agentOptions: true, agentPreset: true, outputSchema: true, depthLimit: true,
      },
-     inheritsParentContext: prepared.seed !== undefined,
-     prepareContinuable: () => Promise.resolve(prepared),
+     inheritsParentContext,
+     continuable: true,
 diff --git a/packages/subagent/subagent/tests/sibling-messages.spec.ts b/packages/subagent/subagent/tests/sibling-messages.spec.ts
-index 882796ec81..dcbf79fa56 100644
 --- a/packages/subagent/subagent/tests/sibling-messages.spec.ts
 +++ b/packages/subagent/subagent/tests/sibling-messages.spec.ts
 @@ -141,7 +141,7 @@ describe('subagent sibling messages', () => {
@@ -710,7 +697,6 @@ index 882796ec81..dcbf79fa56 100644
      const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message'
 diff --git a/packages/subagent/subagent/tests/tree-capacity.spec.ts b/packages/subagent/subagent/tests/tree-capacity.spec.ts
 new file mode 100644
-index 0000000000..6d6d1ca2ca
 --- /dev/null
 +++ b/packages/subagent/subagent/tests/tree-capacity.spec.ts
 @@ -0,0 +1,257 @@
@@ -777,7 +763,7 @@ index 0000000000..6d6d1ca2ca
 +    await persistenceFiber.dispose()
 +    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 +  })
-+  await ctx.plugin(AgentLoop, { agents: [] })
++  await ctx.plugin(AgentLoop, {})
 +  await ctx.plugin(TestSessionQuery)
 +  await mountWorkingDirectoryFixture(ctx)
 +  if (ctx.get('sessionProjections') === undefined) await ctx.plugin(SessionProjectionRegistry)

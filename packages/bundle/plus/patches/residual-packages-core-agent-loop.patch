@@ -1,0 +1,341 @@
+diff --git a/packages/core/agent-loop/README.i18n.yaml b/packages/core/agent-loop/README.i18n.yaml
+--- a/packages/core/agent-loop/README.i18n.yaml
++++ b/packages/core/agent-loop/README.i18n.yaml
+@@ -36,8 +36,8 @@
+   en: 0be721916f34dc20
+   zh: 923d0f71bcbe77e5
+ /deepseek-ai-dsh-agent-loop/understand-the-implementation/creation-and-teardown:
+-  en: 9529bb8451dbd62b
+-  zh: adfd85bee8f149ee
++  en: 049debc2a3acb4f4
++  zh: 5172ba444d2a0469
+ /deepseek-ai-dsh-agent-loop/understand-the-implementation/persistence-integration:
+   en: d805944944d09cc5
+   zh: 2efb2a138c2c8cbf
+diff --git a/packages/core/agent-loop/README.md b/packages/core/agent-loop/README.md
+--- a/packages/core/agent-loop/README.md
++++ b/packages/core/agent-loop/README.md
+@@ -86,7 +86,7 @@ The loop deep-freezes each derived message identity on its first request and reu
+ 
+ Fork creation prepares the caller's `seed` exactly like direct replay and does not open or flush the parent; `parentSource` only names the parent and the cut. A backend that shares the stored prefix drains the parent writer itself before referencing it.
+ 
+-Fresh creation and resume share one rollback-covered initialization: construct the concrete agent and scoped context around the acquired Session; store constructor history, enter the SessionStore, and complete `session/created`; await optional setup and its commit; enter the AgentRegistry; await serial `agent/created` listeners; then release queued input. The caller Context owns the transaction and live handle; delegation services bind their runtime relationships during setup. Setup, commit, or listener failure and owner disposal roll back the prepared resources. The Session is writable during setup, and every removal emits `session/disposed`, including setup failure before Agent creation is announced. Failed initialization preserves restored inbox input and any events already stored; it rejects only after releasing its scope and closing the acquired Session data. Cancellation while `ctx.sessionData` is still creating data can reject earlier; that data closes when creation settles. Announcements already delivered remain observable and receive matching disposal notifications. Teardown stops and drains the driver, unwinds the scope, closes the session's write path, detaches the agent, then detaches the session. Every detach binds the exact entered object, so a stale disposer cannot remove a later same-id replacement.
++Fresh creation and resume share one rollback-covered initialization: construct the concrete agent and scoped context around the acquired Session; store constructor history, enter the SessionStore, and complete `session/created`; await optional setup, the preset composition fallback, and the setup commit; enter the AgentRegistry; await serial `agent/created` listeners; then release queued input. The caller Context owns the transaction and live handle; delegation services bind their runtime relationships during setup. An Agent whose setup bound no preset joins the Session's recorded preset or the deployment default through `agentPresets.composeFallback()`; a deployment without the preset service, or with neither a recorded selection nor a default, keeps host composition. Setup, commit, or listener failure and owner disposal roll back the prepared resources. The Session is writable during setup, and every removal emits `session/disposed`, including setup failure before Agent creation is announced. Failed initialization preserves restored inbox input and any events already stored; it rejects only after releasing its scope and closing the acquired Session data. Cancellation while `ctx.sessionData` is still creating data can reject earlier; that data closes when creation settles. Announcements already delivered remain observable and receive matching disposal notifications. Teardown stops and drains the driver, unwinds the scope, closes the session's write path, detaches the agent, then detaches the session. Every detach binds the exact entered object, so a stale disposer cannot remove a later same-id replacement.
+ 
+ The loop awaits its required registrations before publishing its factory. It calls `readerFor(session)` on its model-selection and inbox handles and passes the callbacks to the driver in one typed object; the model and inbox collaborators receive their respective callbacks. During factory unload, global registrations may disappear before teardown finishes; retained handles remain readable through scope cleanup, including cancellation from scoped abort listeners. Caller unload, factory unload, and handle disposal await the same teardown. Queue-clear errors do not skip cancellation or the wait for admitted work, and resources remain available until that work settles.
+ 
+diff --git a/packages/core/agent-loop/README.zh.md b/packages/core/agent-loop/README.zh.md
+--- a/packages/core/agent-loop/README.zh.md
++++ b/packages/core/agent-loop/README.zh.md
+@@ -86,7 +86,7 @@ const handle = await ctx.agents.create({
+ 
+ fork 创建按与直接回放完全相同的方式准备调用方的 `seed`，不打开也不 flush 父会话；`parentSource` 只指定父会话和截点。共享已存储前缀的后端在引用前自行排空父写者。
+ 
+-新建和恢复共用一个受回滚保护的初始化流程：围绕已取得的 Session 构造具象 agent 与带作用域上下文；存储构造历史、进入 SessionStore 并完成 `session/created`；等待可选 setup 及其 commit；进入 AgentRegistry；等待串行 `agent/created` 监听器；随后释放已排队输入。调用方 Context 拥有事务和存活句柄；委派服务在 setup 期间绑定自己的运行时关系。Setup、commit、监听器失败或所有者 dispose 都会回滚已准备的资源。setup 期间 Session 可写；每次移除都会发出 `session/disposed`，包括 Agent 创建宣告前的 setup 失败。初始化失败保留恢复出的收件箱输入及已存储事件，并在释放自身作用域、关闭已取得的 Session 数据后才拒绝。`ctx.sessionData` 仍在创建数据时发生取消，可以更早拒绝；该数据在创建完成后关闭。已送达的宣告仍可被观察，并有配对的销毁通知。Teardown 停止并排空驱动器、撤销作用域、关闭会话写路径、detach agent，再 detach 会话。每次 detach 都绑定到确切进入的对象，因此陈旧 disposer 无法移除之后出现的同 id 替代项。
++新建和恢复共用一个受回滚保护的初始化流程：围绕已取得的 Session 构造具象 agent 与带作用域上下文；存储构造历史、进入 SessionStore 并完成 `session/created`；等待可选 setup、预设组合回退与 setup commit；进入 AgentRegistry；等待串行 `agent/created` 监听器；随后释放已排队输入。调用方 Context 拥有事务和存活句柄；委派服务在 setup 期间绑定自己的运行时关系。setup 未绑定预设的 Agent 经 `agentPresets.composeFallback()` 加入会话记录的预设或部署默认预设；没有预设服务、或既无记录选择也无默认预设的部署保持宿主组合。Setup、commit、监听器失败或所有者 dispose 都会回滚已准备的资源。setup 期间 Session 可写；每次移除都会发出 `session/disposed`，包括 Agent 创建宣告前的 setup 失败。初始化失败保留恢复出的收件箱输入及已存储事件，并在释放自身作用域、关闭已取得的 Session 数据后才拒绝。`ctx.sessionData` 仍在创建数据时发生取消，可以更早拒绝；该数据在创建完成后关闭。已送达的宣告仍可被观察，并有配对的销毁通知。Teardown 停止并排空驱动器、撤销作用域、关闭会话写路径、detach agent，再 detach 会话。每次 detach 都绑定到确切进入的对象，因此陈旧 disposer 无法移除之后出现的同 id 替代项。
+ 
+ loop 在发布工厂前等待必需的注册完成。它对模型选择和 inbox 句柄调用 `readerFor(session)`，将读取回调放入一个类型化对象传给驱动器；模型和 inbox 小组件接收各自的回调。工厂卸载时，全局注册可以先于 teardown 完成而消失；保留句柄在整个作用域清理期间仍可读取，包括作用域内 abort 监听器发起取消的时刻。调用方卸载、工厂卸载和句柄释放等待同一次 teardown。清队列错误不会跳过取消或等待已接纳工作，资源会保留到该工作结束。
+ 
+diff --git a/packages/core/agent-loop/package.json b/packages/core/agent-loop/package.json
+--- a/packages/core/agent-loop/package.json
++++ b/packages/core/agent-loop/package.json
+@@ -33,6 +33,7 @@
+   "peerDependencies": {
+     "@deepseek-ai/cordis": "workspace:~",
+     "@deepseek-ai/dsh-agent": "workspace:*",
++    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
+     "@deepseek-ai/dsh-llm": "workspace:*",
+     "@deepseek-ai/dsh-scope": "workspace:*",
+     "@deepseek-ai/dsh-session": "workspace:*",
+@@ -42,6 +43,11 @@
+     "@deepseek-ai/dsh-system-prompt": "workspace:*",
+     "@deepseek-ai/dsh-tools": "workspace:*"
+   },
++  "peerDependenciesMeta": {
++    "@deepseek-ai/dsh-agent-preset-registry": {
++      "optional": true
++    }
++  },
+   "dependencies": {
+     "@deepseek-ai/dsh-brand": "workspace:*",
+     "@deepseek-ai/dsh-util-values": "workspace:*",
+@@ -52,6 +58,7 @@
+     "@deepseek-ai/dsh-ptc-runtime": "workspace:*",
+     "@deepseek-ai/dsh-llm-deepseek-api-key": "workspace:*",
+     "@deepseek-ai/cordis": "workspace:~",
++    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
+     "@deepseek-ai/dsh-llm-pi-ai": "workspace:*",
+     "@deepseek-ai/dsh-agent": "workspace:*",
+     "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
+diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/src/index.ts
+--- a/packages/core/agent-loop/src/index.ts
++++ b/packages/core/agent-loop/src/index.ts
+@@ -26,6 +26,7 @@ import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-ses
+ import { SessionPreparation } from '@deepseek-ai/dsh-session-store'
+ import type {} from '@deepseek-ai/dsh-system-prompt'
+ import type {} from '@deepseek-ai/dsh-tools'
++import type {} from '@deepseek-ai/dsh-agent-preset-registry'
+ import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+ import { ReactLoopAgent } from './agent.ts'
+ import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
+@@ -396,6 +397,8 @@ export class AgentLoop extends Service {
+           assertLive()
+           const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id)
+           assertLive()
++          await raceAbort(this.composePresetFallback(agent.ctx, session), abort.signal, id)
++          assertLive()
+           setupCommit?.commit()
+           assertLive()
+           // The mounted backend routes announced live events into the active
+@@ -423,6 +426,19 @@ export class AgentLoop extends Service {
+     }
+   }
+ 
++  /**
++   * Join an Agent whose setup bound no preset to the Session's recorded preset
++   * or the deployment default, before publication. A deployment without the
++   * preset service keeps host composition.
++   * @param agentCtx - the unpublished Agent's scoped context.
++   * @param session - Session whose recorded preset selection is preferred.
++   */
++  private async composePresetFallback(agentCtx: Context, session: Session): Promise<void> {
++    const presets = this.runtime.ctx.get('agentPresets')
++    if (presets === undefined) return
++    await presets.composeFallback(agentCtx, session)
++  }
++
+   /**
+    * Create an agent and session under one caller-supplied identity, owned by
+    * the accessing fiber. Delegates to `ctx.agents.create()`. When a persistence
+diff --git a/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs b/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs
+new file mode 100644
+--- /dev/null
++++ b/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs
+@@ -0,0 +1,20 @@
++// A preset row: registers one tool and one prompt section, both named from
++// config. Import-free on purpose — the Loader resolves entry modules through
++// Node's ESM resolver, which cannot see this workspace's TypeScript sources.
++export const name = 'preset-contribute'
++export const inject = ['tools', 'systemPrompt']
++
++export function apply(ctx, config) {
++  ctx.effect(() => ctx.tools.register({
++    name: config.tool,
++    description: `fixture tool ${config.tool}`,
++    parameters: { type: 'object', properties: {}, additionalProperties: false },
++    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
++    execute: () => Promise.resolve(config.tool),
++  }))
++  ctx.effect(() => ctx.systemPrompt.section({
++    name: `preset:${config.tool}`,
++    order: 10,
++    text: `section for ${config.tool}`,
++  }))
++}
+diff --git a/packages/core/agent-loop/tests/preset-fallback.spec.ts b/packages/core/agent-loop/tests/preset-fallback.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/core/agent-loop/tests/preset-fallback.spec.ts
+@@ -0,0 +1,189 @@
++/**
++ * The factory's default-composition fallback: an Agent whose creation setup
++ * bound no preset joins the Session's recorded preset or the deployment
++ * default before publication, so every creation and resume owner composes the
++ * same tool set. The incident regression: a baseline life composed WITH the
++ * preset (the API/auto-resume owner) followed by a raw resume WITHOUT setup
++ * (a plugin trigger owner) must keep the tool set identical and log no
++ * tool-removal.
++ */
++import { afterEach, describe, expect, it } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import Loader from '@deepseek-ai/cordis-plugin-loader'
++import { mkdtemp, rm } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import LlmRuntime, { createUserMessage } from '@deepseek-ai/dsh-llm'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
++import SessionStore from '@deepseek-ai/dsh-session-store'
++import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
++import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
++import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
++import ToolRuntime from '@deepseek-ai/dsh-tools'
++import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
++import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
++import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
++import AgentLoop from '@deepseek-ai/dsh-agent-loop'
++import AgentPresets from '@deepseek-ai/dsh-agent-preset-registry'
++import { MockAdapter, textResponse } from './mock-adapter.ts'
++
++const sid = (id: string): SessionId => brandString<SessionId>(id)
++const route = { provider: 'mock', model: 'mock' }
++const plugin = (name: string): string => new URL(`./fixtures/${name}`, import.meta.url).href
++const contribution = (tool: string) => ({ id: tool, plugins: [{ name: plugin('preset-contribute.mjs'), config: { tool } }] })
++
++interface HarnessOptions {
++  /** Mount the preset registry; omitted composes a preset-free deployment. */
++  registry?: boolean
++  /** Deployment default preset; omitted leaves the registry without one. */
++  default?: string
++  /** Scripted model responses, one entry per model call. */
++  responses?: ReturnType<typeof textResponse>[]
++}
++
++const cleanups: (() => Promise<void>)[] = []
++afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup() })
++
++async function harness(options: HarnessOptions = {}): Promise<{ ctx: Context; root: string; adapter: MockAdapter }> {
++  const root = await mkdtemp(join(tmpdir(), 'dsh-preset-fallback-'))
++  const ctx = new Context()
++  cleanups.push(async () => {
++    try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) }
++  })
++  ctx.baseUrl = new URL('./fixtures/', import.meta.url).href
++  const adapter = new MockAdapter(options.responses ?? [])
++  await ctx.plugin(Loader)
++  await ctx.plugin(LlmRuntime)
++  await ctx.plugin(SessionStore)
++  await ctx.plugin(PersistedSessionDataService)
++  await ctx.plugin(SessionProjectionRegistry)
++  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
++  await ctx.plugin(ToolRuntime)
++  await ctx.plugin(NativeToolRegistry)
++  await ctx.plugin(AgentRegistry)
++  // The backend mounts BEFORE the loop so root teardown unwinds the loop first.
++  await ctx.plugin(JsonlSessionPersistence, { root })
++  await ctx.plugin(AgentLoop, {})
++  if (options.registry !== false) {
++    await ctx.plugin(AgentPresets, options.default === undefined ? {} : { default: options.default })
++    for (const id of ['standard', 'minimal']) {
++      await ctx.plugin({
++        inject: ['agentPresets'],
++        async* apply(child: Context) { yield await child.agentPresets.register(contribution(id)) },
++      })
++    }
++  }
++  ctx.llm.registerAdapter(['mock'], adapter)
++  return { ctx, root, adapter }
++}
++
++/** Run one scripted turn so the request header and tool diff are logged. */
++async function turn(agent: Agent): Promise<void> {
++  agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
++  await agent.whenIdle()
++}
++
++const toolNames = (agent: Agent): string[] => agent.ctx.tools.getAll(agent).map(tool => tool.name)
++type DeveloperMessageEvent = Extract<SessionEvent, { type: 'developer/message' }>
++const removalEvents = (agent: Agent): DeveloperMessageEvent[] => agent.session.snapshotEvents().filter((event): event is DeveloperMessageEvent =>
++  event.type === 'developer/message'
++  && event.data.message.source?.kind === 'tool-registry'
++  && event.data.message.content.some(block => block.type === 'tool-removal'))
++
++describe('factory default-composition fallback', () => {
++  it('composes the deployment default for a creation whose setup binds no preset', async () => {
++    const { ctx, root } = await harness({ registry: true, default: 'standard', responses: [textResponse('ok')] })
++    const handle = await ctx.agents.create({ sessionId: sid('fallback-create'), meta: { cwd: root }, agentOptions: route })
++    const agent = handle.agent
++    expect(ctx.agentPresets.composedPreset(agent.ctx)).toBe('standard')
++    expect(toolNames(agent)).toEqual(['standard'])
++    await turn(agent)
++    expect(agent.session.requestHeader()?.tools?.map(tool => tool.name)).toEqual(['standard'])
++    expect(agent.session.snapshotEvents()
++      .filter(event => event.type === 'agent-preset/selected')
++      .map(event => event.data.agentPreset)).toEqual(['standard'])
++  })
++
++  it('keeps the tool set identical across a raw resume of a preset-composed baseline and logs no removal', async () => {
++    const { ctx, root } = await harness({ registry: true, default: 'standard', responses: [textResponse('first'), textResponse('second')] })
++    // First life: the API/auto-resume owner composes the preset through setup.
++    const first = await ctx.agents.create({
++      sessionId: sid('fallback-resume'),
++      meta: { cwd: root },
++      agentOptions: route,
++      setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'standard') },
++    })
++    await turn(first.agent)
++    const baseline = first.agent.session.requestHeader()?.tools?.map(tool => tool.name)
++    expect(baseline).toEqual(['standard'])
++    await first.dispose()
++    // Second life: a plugin trigger resumes through the raw factory, no setup.
++    const second = await ctx.agents.resume({ resumeSessionId: sid('fallback-resume'), agentOptions: route })
++    expect(ctx.agentPresets.composedPreset(second.agent.ctx)).toBe('standard')
++    expect(toolNames(second.agent)).toEqual(['standard'])
++    await turn(second.agent)
++    expect(second.agent.session.requestHeader()?.tools?.map(tool => tool.name)).toEqual(baseline)
++    expect(removalEvents(second.agent)).toEqual([])
++  })
++
++  it('prefers the Session-recorded preset over the deployment default', async () => {
++    const { ctx, root } = await harness({ registry: true, default: 'standard' })
++    const handle = await ctx.agents.create({ sessionId: sid('fallback-recorded'), meta: { cwd: root, agentPreset: 'minimal' }, agentOptions: route })
++    expect(ctx.agentPresets.composedPreset(handle.agent.ctx)).toBe('minimal')
++    expect(toolNames(handle.agent)).toEqual(['minimal'])
++    expect(handle.agent.session.snapshotEvents().some(event => event.type === 'agent-preset/selected')).toBe(false)
++  })
++
++  it('does not override a preset the setup already bound', async () => {
++    const { ctx, root } = await harness({ registry: true, default: 'standard' })
++    const handle = await ctx.agents.create({
++      sessionId: sid('fallback-bound'),
++      meta: { cwd: root },
++      agentOptions: route,
++      setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'minimal') },
++    })
++    expect(ctx.agentPresets.composedPreset(handle.agent.ctx)).toBe('minimal')
++    expect(toolNames(handle.agent)).toEqual(['minimal'])
++  })
++
++  it('still logs a real tool removal when a resume genuinely changes the composition', async () => {
++    const { ctx, root } = await harness({ registry: true, default: 'standard', responses: [textResponse('first'), textResponse('second')] })
++    const first = await ctx.agents.create({
++      sessionId: sid('fallback-real-removal'),
++      meta: { cwd: root },
++      agentOptions: route,
++      setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'standard') },
++    })
++    await turn(first.agent)
++    await first.dispose()
++    const second = await ctx.agents.resume({
++      resumeSessionId: sid('fallback-real-removal'),
++      agentOptions: route,
++      setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'minimal') },
++    })
++    await turn(second.agent)
++    const removals = removalEvents(second.agent)
++    expect(removals).toHaveLength(1)
++    expect(removals[0]?.data.message.content).toEqual([
++      { type: 'tool-addition', toolName: 'minimal' },
++      { type: 'tool-removal', toolName: 'standard' },
++    ])
++  })
++
++  it('leaves a preset-free deployment unchanged', async () => {
++    const { ctx, root } = await harness({ registry: false })
++    const handle = await ctx.agents.create({ sessionId: sid('fallback-free'), meta: { cwd: root }, agentOptions: route })
++    expect(ctx.get('agentPresets')).toBeUndefined()
++    expect(toolNames(handle.agent)).toEqual([])
++    expect(handle.agent.session.snapshotEvents().some(event => event.type === 'agent-preset/selected')).toBe(false)
++  })
++
++  it('leaves an unbound Agent alone when the registry has no default and the Session records none', async () => {
++    const { ctx, root } = await harness({ registry: true })
++    const handle = await ctx.agents.create({ sessionId: sid('fallback-no-default'), meta: { cwd: root }, agentOptions: route })
++    expect(ctx.agentPresets.composedPreset(handle.agent.ctx)).toBeUndefined()
++    expect(toolNames(handle.agent)).toEqual([])
++    expect(handle.agent.session.snapshotEvents().some(event => event.type === 'agent-preset/selected')).toBe(false)
++  })
++})
+diff --git a/packages/core/agent-loop/tsconfig.json b/packages/core/agent-loop/tsconfig.json
+--- a/packages/core/agent-loop/tsconfig.json
++++ b/packages/core/agent-loop/tsconfig.json
+@@ -44,6 +44,9 @@
+     {
+       "path": "../../core/agent"
+     },
++    {
++      "path": "../../preset/agent-preset-registry"
++    },
+     {
+       "path": "../../core/scope"
+     },

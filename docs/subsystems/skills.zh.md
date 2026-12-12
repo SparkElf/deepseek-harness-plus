@@ -36,7 +36,7 @@ interface SkillProvider {
    * plugins register synchronously during `apply()`; remote initialization,
    * authentication, and discovery are awaited inside this method. Implementations
    * should settle promptly when `options.signal` aborts.
-   * @param options - lookup options; `cwd` and `environment` select workspace-sensitive skills and `signal` cancels work.
+   * @param options - lookup options; `cwd` and `host` select workspace-sensitive skills and `signal` cancels work.
    * @returns provider candidates as a complete-array shorthand, or an explicit
    *   observation when usable candidates came from incomplete discovery.
    */
@@ -44,7 +44,7 @@ interface SkillProvider {
   /**
    * Load a complete skill body for a previously listed candidate.
    * @param candidate - the winning candidate originally returned by this provider.
-   * @param options - lookup options; `cwd` and `environment` select workspace-sensitive skills and `signal` cancels work.
+   * @param options - lookup options; `cwd` and `host` select workspace-sensitive skills and `signal` cancels work.
    * @returns the full skill body, or `undefined` if it is no longer loadable.
    */
   readonly get: (candidate: SkillCandidate, options: SkillLookupOptions) => Promise<SkillDefinition | undefined>
@@ -153,12 +153,16 @@ interface SkillCandidate extends SkillSummary {
 }
 ```
 
-`SkillDefinition` 是 `ctx.skills.get()` 返回的完整解析结果，供 `skill` 工具使用。`resourceBase` 告知工具如何为本地、URL 或提供方管理的 skill 渲染相对资源引导。
+`SkillDefinition` 是 `ctx.skills.get()` 返回的完整解析结果，供 `skill` 工具使用。`resourceBase` 告知工具如何为本地、URL 或提供方管理的 skill 渲染相对资源引导；持有目录基底的执行宿主不是本地宿主时，该目录基底会标明这个执行宿主。
 
 ```ts type-equiv
-/** Optional provider-specific base used by loaded skill bodies to resolve relative resources. */
+/**
+ * Optional provider-specific base used by loaded skill bodies to resolve relative resources. A directory's `host` names
+ * the host that holds it. Providers set it only for a non-local execution host, as its handle, so a provider's directory
+ * without `host` is on the local host.
+ */
 type SkillResourceBase =
-  | { readonly kind: 'directory'; readonly path: string }
+  | { readonly kind: 'directory'; readonly path: string; readonly host?: string }
   | { readonly kind: 'url'; readonly url: string }
   | { readonly kind: 'opaque'; readonly description: string }
 ```
@@ -203,7 +207,7 @@ interface SkillSection {
 
 ## 查找与配置
 
-skill 查找对 cwd 敏感，因为提供方可能暴露工作区本地的 skill；`environment` 给出其文件系统中含有 `cwd` 的非本地工具环境，提供方因此在该环境读取项目 skill，而安装在宿主上的 skill 仍留在宿主；由于没有提供方监视另一台机器上的文件，注册表的目录缓存既不会命中也不会保存这类查找。可选的 signal 为调用方取消提供方的工作。注册表读取还通过 `SkillViewOptions` 携带观察 scope——消费方传入调用中的 agent，agent 本身就是自己的 scope key；注册表消费 `scope` 做层选择，提供方只从同一个借用的选项对象中读取其 `SkillLookupOptions` 约定。取消在目录选择前后（包括缓存命中时）都会检查，并与发现和完整定义加载竞争。如果找不到 git root，本地提供方将所提供的 cwd 本身视为项目根目录。
+skill 查找对 cwd 敏感，因为提供方可能暴露工作区本地的 skill；`host` 给出其文件系统中含有 `cwd` 的非本地执行宿主，提供方因此在该执行宿主上读取项目 skill，而安装在宿主上的 skill 仍留在本地宿主，但在 `ctx.toolExecHosts` 报告模型无法切换宿主期间，文件系统提供方改为读取该执行宿主家目录下的 skill 根目录；由于没有提供方监视另一台机器上的文件，注册表的目录缓存既不会命中也不会保存这类查找。可选的 signal 为调用方取消提供方的工作。注册表读取还通过 `SkillViewOptions` 携带观察 scope——消费方传入调用中的 agent，agent 本身就是自己的 scope key；注册表消费 `scope` 做层选择，提供方只从同一个借用的选项对象中读取其 `SkillLookupOptions` 约定。取消在目录选择前后（包括缓存命中时）都会检查，并与发现和完整定义加载竞争。如果找不到 git root，本地提供方将所提供的 cwd 本身视为项目根目录。
 
 注册表不缓存完整定义。每次调用 `get()` 都会携所选候选项调用胜出提供方，因此本地提供方会重新读取当前正文。名称与该候选项不再匹配的定义会被拒绝，并使该提供方实例失效以便重新发现。
 
@@ -213,10 +217,11 @@ interface SkillLookupOptions {
   /** Workspace selector for the current lookup. */
   readonly cwd?: string | undefined
   /**
-   * Handle of the non-local tool environment whose filesystem holds `cwd`; undefined for the host's own files.
-   * Providers read workspace-sensitive skills there and keep reading host-installed skills on the host.
+   * Handle of the non-local execution host whose filesystem holds `cwd`; undefined for the local host's own files.
+   * Providers read workspace-sensitive skills there; a provider decides where it reads host-installed skills, such as
+   * the filesystem provider, which reads them on the local host unless that execution host is the Agent's only machine.
    */
-  readonly environment?: string | undefined
+  readonly host?: string | undefined
   /** Abort discovery or loading work for the current caller. */
   readonly signal?: AbortSignal | undefined
 }
@@ -251,7 +256,8 @@ interface Config {
 
 在后续每个模型步骤之前，消费方都会应用精确的工具可见性，并对完整快照中 `<available_skills>` 标签之间精确渲染的条目计算 digest。它以该插件所发布、最新一条可识别且仍可见的目录消息中的相同条目作为比较基线。digest 发生变化时，会通过 `agent.inject()` 追加一条持久的完整目录替换；删除所有 skill 时会追加一条显式的空替换。不完整快照会保留上一份可用模型视图。如果压缩（compaction）隐藏了所有历史目录消息，下一份完整快照会重新建立当前目录；如果视图为空且从未发布目录，则不发送任何内容。这些目录消息属于会话历史，而非 World State。
 
-面向模型的 `skill({ name })` 工具校验 kebab-case 名称，在与调用策略无关的目录中查找摘要，并在加载前通过 `isModelInvocable` 拒绝无权访问的 skill；随后它根据调用方 agent 的 cwd 重新读取完整定义，并在返回内容前再次检查策略。该工具将无法解析的 skill 报告为未知或已不可用，并返回包含 `<skill_content name="...">`、`<skill_resources>` 和 `<skill_instructions>` 的工具结果。`resourceBase` 仅按需解析显式引用的脚本、参考资料和资产；加载结果不枚举 skill 目录。因此，仅修改正文会改变后续工具调用，而不会生成目录消息或改写先前工具结果。加载器还接受可选的 `ref`：一个技能内相对 reference 路径，代替技能正文加载；它在符号链接解析后限定于技能的 directory resource base 内，非 directory base 与非本地环境会被拒绝。每次成功加载追加一条持久 `skill/invocation` 记录（加载器为 `via: 'tool'`，用户显式手势为 `via: 'user'`），每次成功 reference 读取追加 `skill/reference-read`；[tools 披露协调器](tools.zh.md#session-disclosure)依据这些记录解锁已声明的工具组，恢复的会话会重放它们。
+面向模型的 `skill({ name })` 工具校验 kebab-case 名称，在与调用策略无关的目录中查找摘要，并在加载前通过 `isModelInvocable` 拒绝无权访问的 skill；随后它根据调用方 agent 的 cwd 重新读取完整定义，并在返回内容前再次检查策略。当 `ctx.toolExecHosts` 报告选中的执行宿主是 agent 唯一的机器时，目录和该工具只保留资源位于该宿主上的目录中、位于 URL，或没有资源基底的 skill。该工具将无法解析的 skill 报告为未知或已不可用，并返回包含 `<skill_content name="...">`、`<skill_resources>` 和 `<skill_instructions>` 的工具结果。`resourceBase` 仅按需解析显式引用的脚本、参考资料和资产；加载结果不枚举 skill 目录。因此，仅修改正文会改变后续工具调用，而不会生成目录消息或改写先前工具结果。加载器还接受可选的 `ref`：一个技能内相对 reference 路径，代替技能正文加载；它在符号链接解析后限定于技能的 directory resource base 内，非 directory base 与非本地环境会被拒绝。每次成功加载追加一条持久 `skill/invocation` 记录（加载器为 `via: 'tool'`，用户显式手势为 `via: 'user'`），每次成功 reference 读取追加 `skill/reference-read`；[tools 披露协调器](tools.zh.md#session-disclosure)依据这些记录解锁已声明的工具组，恢复的会话会重放它们。
+
 
 ## 浏览器 Session 目录
 
@@ -320,8 +326,8 @@ register(skill: SkillRegistration): () => void
  * model or user invocation policy at their operational boundary. Lookup
  * options and provider candidates are readonly same-process values borrowed
  * throughout discovery.
- * @param options - view options; `scope` selects the viewing agent's layers, `cwd` and `environment` select project roots, and
- *   `signal` cancels discovery. A lookup that names an `environment` is never served from or stored in the catalog cache.
+ * @param options - view options; `scope` selects the viewing agent's layers, `cwd` and `host` select project roots, and
+ *   `signal` cancels discovery. A lookup that names a `host` is never served from or stored in the catalog cache.
  * @returns all sorted winning summaries.
  */
 async list(options: SkillViewOptions = {}): Promise<SkillSummary[]>
@@ -330,8 +336,8 @@ async list(options: SkillViewOptions = {}): Promise<SkillSummary[]>
  * Observe the current invocation-neutral catalog and whether discovery completed within a stable revision.
  * Incomplete observations are never cached, allowing consumers to retain last-good state and
  * retry on their next request boundary.
- * @param options - view options; `scope` selects the viewing agent's layers, `cwd` and `environment` select project roots, and
- *   `signal` cancels discovery. A lookup that names an `environment` is never served from or stored in the catalog cache.
+ * @param options - view options; `scope` selects the viewing agent's layers, `cwd` and `host` select project roots, and
+ *   `signal` cancels discovery. A lookup that names a `host` is never served from or stored in the catalog cache.
  * @returns sorted summaries plus discovery-completeness state.
  */
 async snapshot(options: SkillViewOptions = {}): Promise<SkillCatalogSnapshot>
@@ -342,7 +348,7 @@ async snapshot(options: SkillViewOptions = {}): Promise<SkillCatalogSnapshot>
  * loading so an uncooperative provider cannot hang the caller.
  * @param name - kebab-case skill name.
  * @param options - view options; `scope` selects the viewing agent's layers,
- *   `cwd` and `environment` select workspace-sensitive skills, and `signal` cancels work.
+ *   `cwd` and `host` select workspace-sensitive skills, and `signal` cancels work.
  * @returns the full skill, including body content, or `undefined`.
  */
 async get(name: string, options: SkillViewOptions = {}): Promise<SkillDefinition | undefined>

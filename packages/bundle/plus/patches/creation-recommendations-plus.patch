@@ -1,5 +1,4 @@
 diff --git a/packages/extensions/creation-recommendations/src/skill.ts b/packages/extensions/creation-recommendations/src/skill.ts
-index 083ae4f56e..ad8483af41 100644
 --- a/packages/extensions/creation-recommendations/src/skill.ts
 +++ b/packages/extensions/creation-recommendations/src/skill.ts
 @@ -15,7 +15,7 @@ export function registerCreationSkill(ctx: Context): void {

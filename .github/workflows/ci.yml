@@ -77,8 +77,39 @@ jobs:
   # node_modules symlinks) before upload; the verdict job inventories both
   # sides and fails when the head drops a public export the base carried. The matrix
   # runs both sides to completion with no fail-fast. Advisory, like the contract suite.
+  #
+  # A `base-upgrade` pull request rebases the official layer onto a new upstream
+  # tag, so the before side must measure against that NEW official baseline, not
+  # the old fork base: intentional upstream renames/removals are carried by the
+  # upgrade guides, while the verdict still reds when the fork drops a public
+  # export the new upstream baseline carries. `declarations-base` reads the head
+  # manifest's runtime version and names the official tag; the before side fetches
+  # that tag from upstream and checks it out. Other pull requests keep the PR base.
+  declarations-base:
+    name: declarations base
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      upstream-tag: ${{ steps.resolve.outputs.upstream-tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Resolve the official upgrade baseline tag
+        id: resolve
+        run: |
+          if [[ "${{ contains(github.event.pull_request.labels.*.name, 'base-upgrade') }}" == "true" ]]; then
+            VERSION="$(node -p "require('./packages/bundle/plus/package.json').dshPlus.runtime.version")"
+            echo "upstream-tag=dsh-v${VERSION}" >> "$GITHUB_OUTPUT"
+          else
+            echo "upstream-tag=" >> "$GITHUB_OUTPUT"
+          fi
   declarations:
     name: declarations
+    needs: declarations-base
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -92,6 +123,12 @@ jobs:
           ref: ${{ matrix.side == 'before' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Re-base the before side onto the official upgrade tag
+        if: ${{ matrix.side == 'before' && needs.declarations-base.outputs.upstream-tag != '' }}
+        run: |
+          TAG="${{ needs.declarations-base.outputs.upstream-tag }}"
+          git fetch --depth 1 https://github.com/deepseek-ai/deepseek-harness.git "refs/tags/${TAG}:refs/tags/${TAG}"
+          git checkout --detach "${TAG}"
 
       - uses: pnpm/action-setup@v4
         with:

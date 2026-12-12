@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-data-insight",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "icon": "./icon.svg",
   "description": "Data insight analysis skill for DeepSeek Harness: hypothesis-driven deep analysis over queried or user-provided data, with deployment-form routing between managed query delegation and personal user-data fallback.",
   "type": "module",
@@ -51,7 +51,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-skill": "workspace:*"
+    "@deepseek-ai/dsh-skill": ">=0.2.3-alpha.4"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

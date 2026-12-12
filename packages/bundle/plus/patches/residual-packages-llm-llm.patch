@@ -1,0 +1,70 @@
+diff --git a/packages/llm/llm/README.i18n.yaml b/packages/llm/llm/README.i18n.yaml
+--- a/packages/llm/llm/README.i18n.yaml
++++ b/packages/llm/llm/README.i18n.yaml
+@@ -21,8 +21,8 @@
+   en: c3ecb5a1421f27db
+   zh: 4bbd3c0e513845e1
+ /deepseek-ai-dsh-llm/use-this-package/minimal-composition:
+-  en: 3774971ae87ad549
+-  zh: db7d1b49d45cce6b
++  en: e5a85760868938c9
++  zh: 39f2fbc1c451f018
+ /deepseek-ai-dsh-llm/use-this-package/what-you-can-do:
+   en: 5d9cf8f9561a5ce3
+   zh: abfee48a26ce63a2
+diff --git a/packages/llm/llm/README.md b/packages/llm/llm/README.md
+--- a/packages/llm/llm/README.md
++++ b/packages/llm/llm/README.md
+@@ -65,6 +65,8 @@ Auxiliary request producers declare their `purpose` in `LlmRequestPurposeMap` th
+ 
+ `GenerateOptions.messages` accepts durable `Message` values and request-only `RequestUserInput` values. Request-only inputs carry user-role content with no `id` or `source`; Session writes and Agent delivery still require durable messages. Callers keep auxiliary inputs unchanged until the stream settles. A caller that records its exact request, such as session-title generation, must use durable messages.
+ 
++`GenerateOptions.responseFormat` requests an output format: `json_object` asks for JSON-mode output for callers that parse the reply as JSON, while omission and `text` keep the provider's default prose. Adapters whose wire protocol has no JSON-mode request field ignore the constraint and report the degradation, so callers keep their own parsing fallback.
++
+ `prepareCall(config, signal, configure?)` accepts concrete `LlmCallConfig` values. The optional synchronous, pure `ConfigureCall` function receives detached, deeply frozen `LlmCallControls` and model metadata from the captured adapter generation. Callers can compose ordinary functions to choose concrete controls; later writes replace earlier ones. Preparation retains the captured route, applies defaults to omitted controls, validates the result, and returns a frozen configuration for recording and dispatch. Callback failures or cancellation reject before dispatch. Preparation requires a registered adapter.
+ 
+ Configuration functions select controls before adapter defaults are materialized. For example, combine least-effort selection with an explicit output cap, then pass `configure(maxTokens)` as the third argument:
+diff --git a/packages/llm/llm/README.zh.md b/packages/llm/llm/README.zh.md
+--- a/packages/llm/llm/README.zh.md
++++ b/packages/llm/llm/README.zh.md
+@@ -65,6 +65,8 @@ for await (const chunk of ctx.llm.stream({
+ 
+ `GenerateOptions.messages` 接受持久 `Message` 值和仅供请求使用的 `RequestUserInput` 值。仅供请求使用的输入包含 user-role 内容，不含 `id` 或 `source`；Session 写入和 Agent 投递仍然要求持久消息。调用方必须在流结束前保持辅助输入不变。会记录完整请求的调用方（例如会话标题生成）必须使用持久消息。
+ 
++`GenerateOptions.responseFormat` 请求输出格式：`json_object` 为按 JSON 解析回复的调用方请求 JSON 模式输出，省略与 `text` 保持提供方默认散文。线协议没有 JSON 模式请求字段的适配器会忽略该约束并报告降级，调用方因此保留自己的解析兜底。
++
+ `prepareCall(config, signal, configure?)` 接受具体的 `LlmCallConfig` 值。可选的同步纯函数 `ConfigureCall` 接收已分离且深度冻结的 `LlmCallControls`，以及捕获的适配器代次所提供的模型元数据。调用方可组合普通函数来选择具体控制项；后执行的写入替换先前的值。准备操作保留捕获的路由，为省略的控制项应用默认值，校验结果，再返回用于记录与分发的冻结配置。回调失败或取消会在分发前拒绝。准备操作要求注册适配器。
+ 
+ 配置函数在适配器默认值物化之前选择控制项。例如，将最低强度选择与显式输出上限组合，再将 `configure(maxTokens)` 作为第三个参数传入：
+diff --git a/packages/llm/llm/package.json b/packages/llm/llm/package.json
+--- a/packages/llm/llm/package.json
++++ b/packages/llm/llm/package.json
+@@ -30,6 +30,10 @@
+       "types": "./lib/types/assistant-stream.d.ts",
+       "default": "./lib/types/assistant-stream.js"
+     },
++    "./brand": {
++      "types": "./lib/types/brand.d.ts",
++      "default": "./lib/types/brand.js"
++    },
+     "./typert": {
+       "types": "./lib/typert.host.d.ts",
+       "default": "./lib/typert.host.js"
+diff --git a/packages/llm/llm/src/types.ts b/packages/llm/llm/src/types.ts
+--- a/packages/llm/llm/src/types.ts
++++ b/packages/llm/llm/src/types.ts
+@@ -591,6 +591,14 @@ export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {
+    * `stop`). The stop string itself is not included in the output.
+    */
+   stop?: string[]
++  /**
++   * Output-format constraint for callers that parse the reply as JSON.
++   * `json_object` asks the provider for JSON-mode output; adapters whose wire
++   * protocol has no JSON-mode request field ignore it and report the
++   * degradation, so callers keep their own parsing fallback. Omission and
++   * `text` leave the provider's default prose output.
++   */
++  responseFormat?: 'text' | 'json_object'
+   signal?: AbortSignal
+   /**
+    * Session identity stamped by the loop for request routing. Replay uses it

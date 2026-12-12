@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-settings-account/src/css-modules.d.ts b/packages/client/ui-settings-account/src/css-modules.d.ts
-index bc5e482353..b0a251cb15 100644
 --- a/packages/client/ui-settings-account/src/css-modules.d.ts
 +++ b/packages/client/ui-settings-account/src/css-modules.d.ts
 @@ -4,3 +4,13 @@ declare module '*.module.css' {

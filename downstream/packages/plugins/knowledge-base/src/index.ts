@@ -295,7 +295,7 @@ export const name = 'dsh-knowledge-base'
  * over HTTP at the ssh-manager's own route, so it is not injected here.
  * `systemPrompt` is the runtime memory instruction section's registry.
  */
-export const inject = ['credentials', 'webServer', 'tools', 'systemPrompt', 'agentLoop', 'agents', 'sessionTitle', 'agentDefaultModel', 'agentPresets']
+export const inject = ['credentials', 'webServer', 'tools', 'systemPrompt', 'agents', 'sessionTitle', 'agentDefaultModel', 'agentPresets']
 
 /** Plugin configuration. */
 export interface Config {
@@ -8245,8 +8245,8 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     return join(dshHome !== '' ? dshHome : join(homedir(), '.dsh'), 'AGENTS.md')
   })()
   // Guardian runtime: a standard-mode DSH agent (no custom preset). The state
-  // file is the identity; the title is display-only. `ctx.agentLoop` is the real
-  // AgentFactory in this release (`ctx.agents` only carries the registry).
+  // file is the identity; the title is display-only. `ctx.agents.create/resume`
+  // reach the loop's registered factory with ownership bound to this context.
   interface GuardianRuntimeAgent extends GuardianAgentRef {
     readonly id: string
     readonly status?: 'idle' | 'running'
@@ -8258,21 +8258,19 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     model: string
     reasoningEffort?: string
   }
-  const guardianLoop = (ctx as unknown as {
-    agentLoop?: {
-      createAgent(ownerCtx: unknown, options: {
+  const guardianAgents = (ctx as unknown as {
+    agents?: {
+      create(options: {
         sessionId: string
-        meta?: { cwd?: string }
+        meta?: { cwd?: string; agentPreset?: string }
         agentOptions?: GuardianAgentOptions
-        agentPreset?: string
       }): Promise<{ agent: GuardianRuntimeAgent }>
-      resume(ownerCtx: unknown, options: {
+      resume(options: {
         resumeSessionId: string
         agentOptions?: GuardianAgentOptions
-        agentPreset?: string
       }): Promise<{ agent: GuardianRuntimeAgent }>
     }
-  }).agentLoop
+  }).agents
   const guardianAgentPresets = (ctx as unknown as {
     agentPresets?: { composedPreset(ownerCtx: unknown): string | undefined }
   }).agentPresets
@@ -8360,14 +8358,13 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     getAgent: sessionId => guardianRegistry?.get(sessionId),
     composedPreset: () => guardianAgentPresets?.composedPreset(ctx),
     createAgent: async ({ sessionId, title, agentPreset }) => {
-      if (guardianLoop === undefined) throw new Error('the DSH agent loop is not available')
+      if (guardianAgents === undefined) throw new Error('the DSH agent registry is not available')
       const cwd = await resolveGuardianCwd()
-      const handle = await guardianLoop.createAgent(ctx, {
+      const handle = await guardianAgents.create({
         sessionId,
-        meta: { cwd },
         // Join the host preset composition (standard) so the guardian mounts the
         // core tools, the same selection a spawned subagent inherits.
-        ...(agentPreset === undefined ? {} : { agentPreset }),
+        meta: { cwd, ...(agentPreset === undefined ? {} : { agentPreset }) },
         ...(guardianAgentOptions === undefined ? {} : { agentOptions: guardianAgentOptions }),
       })
       try {
@@ -8379,16 +8376,17 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       await attachGuardianToWorkspace(handle.agent)
       return handle.agent
     },
-    resumeAgent: async ({ sessionId, agentPreset }) => {
-      if (guardianLoop === undefined) throw new Error('the DSH agent loop is not available')
+    resumeAgent: async ({ sessionId }) => {
+      if (guardianAgents === undefined) throw new Error('the DSH agent registry is not available')
       // The guardian's durable identity is its sessionId, not its cwd. Resume by
       // id regardless of the persisted cwd: cwd is grouping-only and
       // attachGuardianToWorkspace re-homes it best-effort. Rejecting a resume on
       // a cwd-anchor mismatch would fork the guardian into a new session and
       // overwrite the binding, so it is never done here.
-      const handle = await guardianLoop.resume(ctx, {
+      // Resume follows the Session's recorded preset; the registry composes it
+      // (composeFallback) without a caller-supplied selection.
+      const handle = await guardianAgents.resume({
         resumeSessionId: sessionId,
-        ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(guardianAgentOptions === undefined ? {} : { agentOptions: guardianAgentOptions }),
       })
       await attachGuardianToWorkspace(handle.agent)

@@ -1,0 +1,38 @@
+diff --git a/packages/experimental/hook-protocol/README.i18n.yaml b/packages/experimental/hook-protocol/README.i18n.yaml
+--- a/packages/experimental/hook-protocol/README.i18n.yaml
++++ b/packages/experimental/hook-protocol/README.i18n.yaml
+@@ -42,8 +42,8 @@
+   en: 60f13bbc4bd35669
+   zh: a523f557a26dfade
+ /deepseek-ai-dsh-hook-protocol/further-exploration:
+-  en: 8b585ce73c2be2cc
+-  zh: c0270fd001e1352b
++  en: 100bd509b4b30ac8
++  zh: 439e1af6005f81f2
+ /deepseek-ai-dsh-hook-protocol/model-experience:
+   en: 53d2f59435a4a88f
+   zh: 79c8fc2849b20718
+diff --git a/packages/experimental/hook-protocol/README.md b/packages/experimental/hook-protocol/README.md
+--- a/packages/experimental/hook-protocol/README.md
++++ b/packages/experimental/hook-protocol/README.md
+@@ -105,7 +105,7 @@ Read these pages when the package-level contract is not enough. They move from t
+ - [Hooks group map](../README.md) — the sibling group page and its package table.
+ - [Hook protocol library Agent Note](../../../.agents/notes/archived/feature/2026-06-30-hook-protocol-lib.md) — why the protocol core is shared and what each bridge owns.
+ - [Hook bridges Agent Note](../../../.agents/notes/archived/feature/2026-06-30-hook-bridges.md) — how the two bridges use these primitives.
+-- [Interception extension-points reference](../../../docs/tool-execution-pipeline.md) — the typed-Decision surface the bridges map onto.
++- [Interception extension-points reference](../../../docs/subsystems/tools.md#execution-extensible-waterfalls-plus-monotonic-policy) — the typed-Decision surface the bridges map onto.
+ - [Generated persistence log event catalog](../../../docs/persistence-catalog.md) — the `hook/*` event payloads and per-event JSDoc.
+ 
+ -----
+diff --git a/packages/experimental/hook-protocol/README.zh.md b/packages/experimental/hook-protocol/README.zh.md
+--- a/packages/experimental/hook-protocol/README.zh.md
++++ b/packages/experimental/hook-protocol/README.zh.md
+@@ -105,7 +105,7 @@ kind: "package-library"
+ - [hooks 组地图](../README.zh.md)——同级组页面及其包表。
+ - [hook-protocol-lib Agent Note](../../../.agents/notes/archived/feature/2026-06-30-hook-protocol-lib.md)——协议核心为何共享、各桥接负责什么。
+ - [钩子桥接 Agent Note](../../../.agents/notes/archived/feature/2026-06-30-hook-bridges.md)——两个桥接如何使用这些原语。
+-- [拦截扩展点 参考](../../../docs/tool-execution-pipeline.zh.md)——桥接所映射的类型化 Decision 接口面。
++- [拦截扩展点 参考](../../../docs/subsystems/tools.zh.md#execution-extensible-waterfalls-plus-monotonic-policy)——桥接所映射的类型化 Decision 接口面。
+ - [生成的持久化日志事件目录](../../../docs/persistence-catalog.zh.md)——`hook/*` 事件载荷与逐事件 JSDoc。
+ 
+ -----

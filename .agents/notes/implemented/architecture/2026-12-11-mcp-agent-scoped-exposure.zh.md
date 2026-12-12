@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-- `packages/mcp/mcp-server` 在工作区 web server 上以有状态 Streamable HTTP 提供 `/agent-tools-mcp`：session id 寻址一个以默认 preset 新建的 Agent。DataOps 中继（`ai/agent-tools-mcp`）保持无状态——鉴权调用者（认证中心 token 代验或用户绑定 MCP API Key）、服务端解析调用者本人的工作区、以 managed 路由凭据转发帧。KB 与问数 server 保持无状态仅 POST 合同。
+- `packages/plus/mcp-server` 在工作区 web server 上以有状态 Streamable HTTP 提供 `/agent-tools-mcp`：session id 寻址一个以默认 preset 新建的 Agent。DataOps 中继（`ai/agent-tools-mcp`）保持无状态——鉴权调用者（认证中心 token 代验或用户绑定 MCP API Key）、服务端解析调用者本人的工作区、以 managed 路由凭据转发帧。KB 与问数 server 保持无状态仅 POST 合同。
 - 列表经内部模型面同一 `projectToolSchema` 读 `ctx.tools.getAll(agent)`；插件绝不复制披露状态。硬调被遮或不存在的名字在执行前拒绝。`tools/change` 以去抖后的 `notifications/tools/list_changed` 到达客户端；无通知流的客户端保持 initialize 时快照。
 - 每次调用作为 Agent 的 maintenance activity 走 `ctx.tools.execute`，并以一个 turn 落日志（`turn/start`、`tool/call`、`tool/result`、`turn/end`），外部活动可从会话日志重建。DELETE、idle 期限与插件卸载 dispose Agent；披露掩码经其 scope effect 释放。
 - 审批走既有 interaction 链：具备 elicitation 能力的客户端收到审批表单；否则由 owner 的 Web/移动链决定，超时保持 fail-closed。
@@ -32,4 +32,4 @@ Status: implemented
 
 ## Verification
 
-`packages/mcp/mcp-server/tests/composition.spec.ts` 启动真实 Loader 组合并以真 MCP client 经 Streamable HTTP 驱动：投影单源、被遮工具拒绝、真 skill 链与 `list_changed`（含引用门控组）、审批 elicitation 批准/拒绝、DELETE 与 idle 释放、连接上限、allowlist 收窄、卸载释放、无凭据拒绝。后端测试覆盖守卫外部路径、mock SSO 映射链（`DATAOPS_SSO_USERINFO_BASE_URL`）、key 生命周期与中继头/流/隔离行为。
+`packages/plus/mcp-server/tests/composition.spec.ts` 启动真实 Loader 组合并以真 MCP client 经 Streamable HTTP 驱动：投影单源、被遮工具拒绝、真 skill 链与 `list_changed`（含引用门控组）、审批 elicitation 批准/拒绝、DELETE 与 idle 释放、连接上限、allowlist 收窄、卸载释放、无凭据拒绝。后端测试覆盖守卫外部路径、mock SSO 映射链（`DATAOPS_SSO_USERINFO_BASE_URL`）、key 生命周期与中继头/流/隔离行为。

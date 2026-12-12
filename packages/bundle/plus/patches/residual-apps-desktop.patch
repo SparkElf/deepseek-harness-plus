@@ -1,0 +1,2066 @@
+diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
+--- a/apps/desktop/.env.macos.example
++++ b/apps/desktop/.env.macos.example
+@@ -4,6 +4,16 @@
+ DSH_DESKTOP_APP_ID=com.deepseek.dsh
+ DSH_DESKTOP_AUTO_UPDATE_ENV=test
+ DOWNLOAD_TEST_ORIGIN=
++# Plus self-hosted distribution: select the plus deployment, the Plus brand preset, and the
++# operator-owned HTTPS download origin. The plus deployment rejects official DeepSeek hosts,
++# publishes the stable channel only, and stages files with scripts/stage-plus-feed.ts instead
++# of a COS upload. See plus-distribution/README.md.
++# DSH_DESKTOP_AUTO_UPDATE_ENV=plus
++# DSH_DESKTOP_BRAND=plus
++# DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus
++# DOWNLOAD_PLUS_ORIGIN=https://desktop-updates.example.com
++# Optional self-hosted mandatory-update policy origin; absent disables the policy for plus builds.
++# DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN=https://policy.example.com
+ # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
+ # Generate once per release batch; retain it for retries and versions testing upgrades within that batch.
+ DOWNLOAD_TEST_RELEASE_ID=
+diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
+--- a/apps/desktop/.env.windows.example
++++ b/apps/desktop/.env.windows.example
+@@ -3,6 +3,16 @@
+ DSH_DESKTOP_APP_ID=com.deepseek.dsh
+ DSH_DESKTOP_AUTO_UPDATE_ENV=test
+ DOWNLOAD_TEST_ORIGIN=
++# Plus self-hosted distribution: select the plus deployment, the Plus brand preset, and the
++# operator-owned HTTPS download origin. The plus deployment rejects official DeepSeek hosts,
++# publishes the stable channel only, and stages files with scripts/stage-plus-feed.ts instead
++# of a COS upload. See plus-distribution/README.md.
++# DSH_DESKTOP_AUTO_UPDATE_ENV=plus
++# DSH_DESKTOP_BRAND=plus
++# DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus
++# DOWNLOAD_PLUS_ORIGIN=https://desktop-updates.example.com
++# Optional self-hosted mandatory-update policy origin; absent disables the policy for plus builds.
++# DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN=https://policy.example.com
+ # Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
+ # Generate once per release batch; retain it for retries and versions testing upgrades within that batch.
+ DOWNLOAD_TEST_RELEASE_ID=
+diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
+--- a/apps/desktop/README.i18n.yaml
++++ b/apps/desktop/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: 127ea90553cb6af7
+   zh: 7b1c5aec8558c684
+ /deepseek-harness-desktop/application-overview:
+-  en: 65a4d4f8fcfeaa63
+-  zh: 57d228c1d812430e
++  en: 74773b0bb2257cb1
++  zh: c96a0024bf6e17c1
+ /deepseek-harness-desktop/terminal-command:
+   en: 988bf8bb84cf7c9a
+   zh: 28cefc949c7f52ce
+@@ -24,11 +24,11 @@
+   en: bb35a022c37955c9
+   zh: ab2ef22d398d83a0
+ /deepseek-harness-desktop/key-technical-decisions:
+-  en: 19642526da04f108
+-  zh: 506ea427d46bb38f
++  en: c4352414bfb711ae
++  zh: 7ecdc0cf2a308505
+ /deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
+-  en: 2a78ce533d2a9a2b
+-  zh: b8d94edf93bbd089
++  en: f16a1c8e15670037
++  zh: 34adf8dc81606c7b
+ /deepseek-harness-desktop/bundled-command-runtime:
+   en: 372297005b57a08b
+   zh: 074a635ac17e4362
+@@ -36,8 +36,8 @@
+   en: b9eff63ca25bb96d
+   zh: 50feb6af9cb8c54d
+ /deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
+-  en: 4951cd3ee659eb33
+-  zh: 96bdd6358dad587a
++  en: 895b2e6940cb831d
++  zh: 4815e709be9edd1b
+ /deepseek-harness-desktop/installation-ownership/host-environment:
+   en: 98cf848762482d48
+   zh: 74f9100a39ec8c2f
+@@ -48,8 +48,8 @@
+   en: 67dc7ef3e293236a
+   zh: 1b224db684a2d1d7
+ /deepseek-harness-desktop/develop/welcome-window-appearance:
+-  en: 617a89aeb28131b9
+-  zh: 4d84bd5d86501c86
++  en: 33f9a804c5b58f5b
++  zh: e07ad738d58b53d3
+ /deepseek-harness-desktop/package:
+   en: 7200a35dbed997c3
+   zh: 511d6961530757f1
+@@ -60,14 +60,14 @@
+   en: 67f615edb169c8c9
+   zh: a03f706c65005486
+ /deepseek-harness-desktop/updates/local-desktop-settings:
+-  en: 4309fec655fed1a7
+-  zh: 776a10e90a9ce5da
++  en: 7a1ab889d6705b81
++  zh: 2942fa4c4f4e8e1e
+ /deepseek-harness-desktop/updates/mandatory-update-policy:
+   en: 27992faa0c2fc30b
+   zh: d0fcf60a3c776553
+ /deepseek-harness-desktop/updates/local-updater-qualification:
+-  en: 46e16d14db4d3382
+-  zh: 661c49dda2706a8b
++  en: b577fbf5819f94b2
++  zh: 62c42fb057258bad
+ /deepseek-harness-desktop/low-level-development-overrides:
+   en: 8264b135871e8978
+   zh: 0939aafb1b2961fc
+@@ -75,5 +75,5 @@
+   en: b1eeadfefb338056
+   zh: 28683fbdf1e98685
+ /deepseek-harness-desktop/dev-note:
+-  en: 8e26b460ba31f21b
+-  zh: fbcd0307b3867125
++  en: b75c8458928b72b9
++  zh: 003ba4e17b4b5269
+diff --git a/apps/desktop/README.md b/apps/desktop/README.md
+--- a/apps/desktop/README.md
++++ b/apps/desktop/README.md
+@@ -49,7 +49,7 @@ Desktop’s local native directory flow opens an Electron folder dialog attached
+ 
+ Desktop ships one pnpm distribution at `resources/runtime/primary-runtime/dependencies/pnpm`, without the native packages of other targets. Build-time production installation, the installed `dsh` CLI, Creator and the Web Plugin Manager execute its `bin/pnpm.mjs` with Electron Node mode; package operations do not require pnpm on PATH. The private Node launcher environment applies only to package operations. Agent workspace dependencies copy the same self-contained primary-runtime payload into the Harness home and execute pnpm with its standalone Node.
+ 
+-Embedded Platform documents use a persistent WebContentsView partition keyed by a hash of the Platform origin and stable account ID. localStorage preferences, including dismissed notices, survive view closure and application restart; different accounts and origins use separate storage. The Host supplies the account ID from its latest successful profile read; while no ID is known, the document opens in a disposable partition that keeps no preference across opens. Opening a persistent partition clears cookies, filesystem, IndexedDB, Cache Storage, the HTTP and shader caches, service workers, and HTTP authentication before the document loads; a disposable partition clears all of its storage. Closing a view destroys the document, removes its request interceptors, and schedules the same cleanup, so authentication left by an unclean exit is cleared before the next document loads. The next open and application shutdown await that cleanup, and an update install waits for it before the installer takes over the exit. A failed cleanup rejects that open and blocks the same account until a later cleanup succeeds; other accounts keep opening. Sign-out destroys the document but retains account-scoped preferences for the next sign-in. A document already open in a disposable partition stays mounted when the account ID arrives for the same credential; the next open uses the account-scoped partition. The [storage decision](../../.agents/notes/implemented/architecture/2026-09-22-platform-browser-storage.md) describes the retention policy. Host sends account credentials through private Node IPC; account RPC and the Harness renderer receive no token. Before page scripts execute, the Platform preload performs one synchronous IPC to read the prepared main-process credential. It exposes displayMode, synchronous getAuthToken() and getLocale() getters, and onLocaleChange(listener), which returns an unsubscribe function. Both getters read preload memory without further IPC. The bootstrap includes the resolved Desktop language (`zh_CN` or `en_US`); Settings language changes update the preload cache and notify the open Platform document without reloading. Platform applies this language before its first render and does not persist it as a browser preference. The main-process handler performs only sender validation and an in-memory read; it never waits for Host, disk, or network. Trusted-page initialization failures retain embedded mode and make the getter throw, preventing browser-credential fallback. Only the owned Platform main frame on the configured issuer origin can initialize. Sign-out, credential replacement, Host shutdown, and view closure destroy the document. Cross-origin document navigation is blocked. HTTPS links requesting a new window open in the system browser without the embedded session or token; other schemes and URL credentials are rejected. Native views occupy the viewport below the Account feature’s return bar.
++Embedded Platform documents use a persistent WebContentsView partition keyed by a hash of the Platform origin and stable account ID. localStorage preferences, including dismissed notices, survive view closure and application restart; different accounts and origins use separate storage. The Host supplies the account ID from its latest successful profile read; while no ID is known, the document opens in a disposable partition that keeps no preference across opens. Opening a persistent partition clears cookies, filesystem, IndexedDB, Cache Storage, the HTTP and shader caches, service workers, and HTTP authentication before the document loads; a disposable partition clears all of its storage. Closing a view destroys the document, removes its request interceptors, and schedules the same cleanup, so authentication left by an unclean exit is cleared before the next document loads. The next open and application shutdown await that cleanup, and an update install waits for it before the installer takes over the exit. A failed cleanup rejects that open and blocks the same account until a later cleanup succeeds; other accounts keep opening. Sign-out destroys the document but retains account-scoped preferences for the next sign-in. A document already open in a disposable partition stays mounted when the account ID arrives for the same credential; the next open uses the account-scoped partition. Host sends account credentials through private Node IPC; account RPC and the Harness renderer receive no token. Before page scripts execute, the Platform preload performs one synchronous IPC to read the prepared main-process credential. It exposes displayMode, synchronous getAuthToken() and getLocale() getters, and onLocaleChange(listener), which returns an unsubscribe function. Both getters read preload memory without further IPC. The bootstrap includes the resolved Desktop language (`zh_CN` or `en_US`); Settings language changes update the preload cache and notify the open Platform document without reloading. Platform applies this language before its first render and does not persist it as a browser preference. The main-process handler performs only sender validation and an in-memory read; it never waits for Host, disk, or network. Trusted-page initialization failures retain embedded mode and make the getter throw, preventing browser-credential fallback. Only the owned Platform main frame on the configured issuer origin can initialize. Sign-out, credential replacement, Host shutdown, and view closure destroy the document. Cross-origin document navigation is blocked. HTTPS links requesting a new window open in the system browser without the embedded session or token; other schemes and URL credentials are rejected. Native views occupy the viewport below the Account feature’s return bar.
+ 
+ Desktop Host Platform API requests and update-policy requests identify the installed client with the same Platform client headers: platform, client version, locale, timezone offset in seconds, and a bundle id that is intentionally empty. Account operations take the calling UI's identity per call; the account provider owns [API-only header configuration](../../packages/account/deepseek-account/README.md#use-this-package). Update policy additionally reports architecture, update channel, and bundled runtime version. The native account-state decoder accepts `no-response` sign-in failures and preserves the error code in the UI-safe projection.
+ 
+@@ -93,7 +93,7 @@ The original artwork lives in `resources/icon.png` and `resources/icon.svg`; pla
+ 
+ Shortcut overrides are stored in `app.getPath('userData')/keybindings.json`, separately from `DSH_HOME`. The main process validates and serializes changes before publishing accepted bindings. Failed reads retain the last accepted bindings and block edits, including Restore All; unreadable and future-version files remain unchanged. Development can isolate these preferences with `DSH_DESKTOP_USER_DATA_DIR`; the launcher prints its resolved path. See the [shortcut service](../../packages/client/shortcuts/README.md) for format and conflict semantics.
+ 
+-The application menu's **Settings…** command toggles Settings in the active workspace and displays the accepted single-key binding; it stays disabled before the workspace opens and during mandatory updates, and restores a hidden or minimized workspace window first. The macOS File menu displays the accepted single-key binding, including arrow keys, and routes Close Page or Window through the client page owner. On Windows and macOS, all complete accepted bindings are intercepted before main-document, embedded-frame, and browser-guest input, including editing and terminal input. Recording and input-method composition remain protected. Update overlays block product shortcuts and editing-key delivery to the parent window and its browser guests from creation until the last overlay closes. Every overlay opening or closing invalidates pending chord state. The main process shares one overlay owner between update dialogs and shortcut input through explicit creation and input-state capabilities. Two-key chords leave the first key’s initial press available to the page and do not intercept its release; complete chords and their repeats are consumed. The renderer leaves configurable binding dispatch to the native adapter. Chords have no native menu accelerator. Accepted commands are forwarded once through the trusted preload. Linux dispatches main-document shortcuts through the DOM and forwards accepted embedded-frame bindings to the client resolver. Closing the last window preserves macOS application lifetime; Windows exits the desktop instance and stops its tasks. The [close decision](../../.agents/notes/implemented/architecture/2026-09-21-desktop-page-close-shortcuts.md) records this lifecycle choice.
++The application menu's **Settings…** command toggles Settings in the active workspace and displays the accepted single-key binding; it stays disabled before the workspace opens and during mandatory updates, and restores a hidden or minimized workspace window first. The macOS File menu displays the accepted single-key binding, including arrow keys, and routes Close Page or Window through the client page owner. On Windows and macOS, all complete accepted bindings are intercepted before main-document, embedded-frame, and browser-guest input, including editing and terminal input. Recording and input-method composition remain protected. Update overlays block product shortcuts and editing-key delivery to the parent window and its browser guests from creation until the last overlay closes. Every overlay opening or closing invalidates pending chord state. The main process shares one overlay owner between update dialogs and shortcut input through explicit creation and input-state capabilities. Two-key chords leave the first key’s initial press available to the page and do not intercept its release; complete chords and their repeats are consumed. The renderer leaves configurable binding dispatch to the native adapter. Chords have no native menu accelerator. Accepted commands are forwarded once through the trusted preload. Linux dispatches main-document shortcuts through the DOM and forwards accepted embedded-frame bindings to the client resolver. Closing the last window preserves macOS application lifetime; Windows exits the desktop instance and stops its tasks.
+ 
+ The macOS PNG uses an inset rounded background for legacy ICNS packaging, with representations up to 1024 pixels. It is a flattened icon, not an Icon Composer document. Apple's [app icon guidance](https://developer.apple.com/design/human-interface-guidelines/app-icons) describes unmasked layers for Icon Composer; those inputs require a separate macOS export and must not reuse the rounded ICNS artwork. Verify Finder and Dock appearance on supported macOS versions before release.
+ 
+@@ -101,7 +101,7 @@ The macOS PNG uses an inset rounded background for legacy ICNS packaging, with r
+ 
+ ### Bundled workspace dependencies
+ 
+-electron-builder copies only the manifest's `dependencies` into `app.asar/node_modules`, so the Electron main bundle `lib/main.js` inlines its workspace devDependencies and leaves `electron`, Node builtins, and those `dependencies` as its only bare imports; a sandboxed preload may leave only `electron`, `events`, `timers`, and `url`, the modules its `require` polyfill resolves. The main bundle resolves the inlined packages from their `lib/` output, so the root `build:lib:host` bundles `apps/desktop` after the concurrent workspace tsdown pass, and [`desktop-bundle-imports`](scripts/desktop-bundle-imports.mjs) fails any Desktop bundle whose static, dynamic, or `require()` import the packaged application cannot resolve. Without that check an import rolldown could not resolve ships as an external specifier and fails at launch with `ERR_MODULE_NOT_FOUND`. The [archived bundle-order decision](../../.agents/notes/archived/process/2026-09-22-desktop-main-bundle-after-workspace-tsdown.md) records the alternatives.
++electron-builder copies only the manifest's `dependencies` into `app.asar/node_modules`, so the Electron main bundle `lib/main.js` inlines its workspace devDependencies and leaves `electron`, Node builtins, and those `dependencies` as its only bare imports; a sandboxed preload may leave only `electron`, `events`, `timers`, and `url`, the modules its `require` polyfill resolves. The main bundle resolves the inlined packages from their `lib/` output, so the root `build:lib:host` bundles `apps/desktop` after the concurrent workspace tsdown pass, and [`desktop-bundle-imports`](scripts/desktop-bundle-imports.mjs) fails any Desktop bundle whose static, dynamic, or `require()` import the packaged application cannot resolve. Without that check an import rolldown could not resolve ships as an external specifier and fails at launch with `ERR_MODULE_NOT_FOUND`.
+ 
+ Desktop's [shared-texture service](../../packages/shared-texture/shared-texture/src/index.ts) accepts an exclusive Host claim from [frame forwarding](../../packages/experimental/frame-forwarding/README.md#security-semantics) and transfers GPU-backed frames to the product main document. On macOS and Windows, a pair of [Node-API addons](native/shared-texture/) opens a native two-way channel between the Host and Main; the Host's IPC channel carries only capability and adapter queries. On macOS the channel carries IOSurfaces; on Windows Main duplicates the Host's NT handle into its own process. A native addon in the Host submits frames through the entry that `nativeSink` returns; each frame's submission, delivery reply, and settlement travel on that channel without passing through the Host's JavaScript event loop, and a refused submission tells whether only that frame was refused or the channel is gone. At most 32 frames wait for Main's JavaScript thread; Main refuses a frame beyond them, and the Host can reuse that frame at once. The Host admits up to 128 unsettled frames; a delivery timeout keeps its slot until settlement. Main imports each texture once per ingress and transfers that import, with the Host's metadata text, to the document via `dshDesktop.textures` for every frame of the texture; the preload parses the metadata. An import is dropped 3 s after its last frame settled, when 32 imports are kept and another texture arrives, and at every cleanup. A frame whose metadata is not JSON, or that arrives while the document has no consumer, is refused before the renderer imports it, and the Host can reuse it at once. The Host can reuse a frame after the renderer releases its reference and GPU work completes; Main's import does not hold it. Loss of the document, GPU process, or channel invalidates unsettled frames, and the next frame opens a new channel; a `nativeSink` object belongs to one channel. If Electron cannot synchronize a frame's GPU release, that frame is also invalidated. On Windows, Main identifies the adapter of Chromium's compositor itself: it reads the adapter LUID of one compositor texture it exports and releases at once, and reuses that answer until Chromium's GPU process exits, so no probe texture enters the Host. Main resolves the preinstalled receiver alongside the other runtime resources and sets its absolute path when constructing each Desktop Host. Starting that Host passes the path as `--frame-receiver-path`. Host plugins read it from `desktopFrameReceiver.path`.
+ 
+@@ -115,7 +115,7 @@ Desktop reads the [Office skills](../../packages/skill/skill-office/README.md) f
+ 
+ The payload follows the Desktop release. `runtime.json` records the Desktop version, target, top-level interpreter/package-manager versions and the Python distribution map, and a digest of the selected target’s locked payload inputs and assembly format. Distribution names use PEP 503 normalization; duplicate normalized names reject the manifest. Legacy `components` manifests remain readable through normalization, with their existing library-version consistency checks. Matching installations are reused; a dependency or archive change replaces the directory after a complete staged copy even when the Desktop version stays unchanged. Older manifests without a digest are replaced on their next installation. User-added Python packages remain only while the payload identity matches. A failed directory replacement retains the previous installation; Windows may refuse replacement while an interpreter is still running.
+ 
+-The private Desktop `runtime/bin` directory is added only to package-installation processes, not the Host PATH inherited by PTC and agent shells. This tool does not change PATH, environment variables or user package-manager configuration. pnpm retains its own defaults and user settings for global packages, executable entries and its store, including native errors when the environment does not support global installation. There is no separate dependency updater. [The primary-runtime decision](../../.agents/notes/implemented/feature/2026-09-14-desktop-primary-runtime.md) records these choices.
++The private Desktop `runtime/bin` directory is added only to package-installation processes, not the Host PATH inherited by PTC and agent shells. This tool does not change PATH, environment variables or user package-manager configuration. pnpm retains its own defaults and user settings for global packages, executable entries and its store, including native errors when the environment does not support global installation. There is no separate dependency updater.
+ 
+ Node prepares the bundled interpreters and Python libraries without a system Python or pip. [The download lock](../../scripts/primary-runtime/lock.json) pins interpreter archives, Python distribution versions and target-specific wheel URLs and hashes; the shared builder resolves pnpm from the root development dependency pin. The root package-manager version and the Desktop pin are checked for agreement. Wheel filenames and distribution versions must agree for every target. Preserve key order within the selected target, wheel records and distribution map, plus wheel-entry order; these affect payload identity, while top-level lock key order does not. Library wheels unpack into site-packages, retaining auxiliary files under each wheel's `.data/scripts` directory without generating command wrappers. Other installation schemes are rejected. macOS signs the versioned Python executable once, retaining the [two interpreter aliases](../../packages/skill/tool-workspace-dependencies/README.md) in external resources and installed copies. POSIX native-target checks require relative interpreter aliases. All native-target checks exercise command names, child execution and a pip-enabled venv, verify the locked wheel set and versions, permit the interpreter's bundled pip, and check the Python version, Office document read/write operations and dependency completeness without writing bytecode after staging cleanup and again after macOS signing. The standalone Node executable receives the JIT entitlement required by V8; the x64 target also receives `com.apple.security.cs.allow-unsigned-executable-memory` for executable code pages, including under Rosetta. ARM64 Node and Office helpers retain JIT-only permissions. Cross-target execution and signed installation require the target release host. Both `dev:desktop` and `start:desktop` prepare `.desktop-build/targets/<target>/runtime/primary-runtime` before launching Electron; first use may download locked dependencies. An unfinished preparation cannot report a successful launcher exit.
+ 
+@@ -131,7 +131,7 @@ The shared Desktop/SDK runtime builder omits directories named `tests` beneath N
+ | Plugin changes | Desktop and Web need the same installation and activation behavior. | The main application uses the shared Web Plugin Manager and bundled pnpm. |
+ | Updates | Independent shell and dsh updates would recreate version splits, while unchanged shell blocks should not require a complete transfer. | The Electron shell, matching dsh runtime and pnpm form one signed update unit. Platform update artifacts may reuse unchanged blocks, but runtime version selection never splits from the Desktop release. |
+ 
+-The [thin-wrapper decision](../../.agents/notes/implemented/architecture/2026-09-10-desktop-web-wrapper.md) owns shared Web behavior and Desktop adapters. The [Electron packaging and update decision](../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.md) owns release identity, signing, and update qualification.
++The [Electron packaging and update decision](../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.md) owns release identity, signing, and update qualification.
+ 
+ Welcome loads the shared Toast palette and shadow tokens, with system typography for body-mounted notifications.
+ 
+@@ -176,7 +176,7 @@ On macOS the custom menu retains Electron's standard Window menu and application
+ The signed `resources/app.asar/dsh/desktop-runtime.json` binds the shell version, Electron's Node version, platform, architecture, shared package versions, and final file inventory. Startup reads the metadata and checks shared package records. Release schema, shell version, target compatibility, and file integrity are verified during packaging. Reintroducing startup release comparisons requires a concrete installation failure that packaging validation and actual Host diagnostics cannot adequately explain. Core packages are never copied into profile storage or installed by pnpm at first launch.
+ 
+ 1. The main window loads the shared Web loading page offscreen from packaged static assets before profile preparation or backend startup. Shared profile initialization creates missing manifest, empty user patch, and pnpm workspace files without overwriting existing files.
+-2. Before Host startup, Desktop validates the runtime descriptor and prepares the profile without modifying installed packages, declarations, or the lockfile; it removes only the `.dsh-module-fallback` projections earlier link-backend launches wrote, and startup never runs pnpm. Packages inside the profile keep native precedence, and installation package names resolve through the runtime resolution ([lookup order](../../.agents/notes/implemented/architecture/2026-09-19-profile-resolution-lookup-order.md); [cleanup removal](../../.agents/notes/implemented/simplification/2026-09-19-remove-desktop-profile-core-cleanup.md)).
++2. Before Host startup, Desktop validates the runtime descriptor and prepares the profile without modifying installed packages, declarations, or the lockfile; it removes only the `.dsh-module-fallback` projections earlier link-backend launches wrote, and startup never runs pnpm. Packages inside the profile keep native precedence, and installation package names resolve through the runtime resolution.
+ 3. Changes to Electron's Node version, platform, or architecture preserve installed plugins. Native incompatibilities surface during loading and can be repaired through pnpm.
+ 4. The main application’s Plugins page uses the shared [plugin manager](../../packages/boot/plugin-manager/README.md) against the Desktop profile. Package operations use bundled pnpm with normal user and profile configuration.
+ 5. The shared manager owns installation errors, activation, and restart requirements. Native recovery can disable third-party bundles even when the Host cannot start.
+@@ -231,7 +231,7 @@ The browser-login waiting page offers a copy-link action for the current pending
+ 
+ ### Welcome window appearance
+ 
+-The welcome window follows system appearance with the design’s Platform light/dark colors and shows the 600 × 700 entry layout and the API-key form, with native window controls, a draggable title area, a local brand SVG, system sans-serif fallbacks, and locally bundled Montserrat Light for non-button text. The window uses macOS menu vibrancy or Windows acrylic with the onboarding window tint: 40% white in light mode and 50% rgb(24 25 28) in dark mode. The local React welcome entry bundles React and the shared `StateDot` loading indicator with its CSS; it uses the isolated preload without loading the main Web application. The entry, sign-in status and API-key pages share a fixed bottom action row; the back-to-sign-in link sits below it. Buttons share the platform motion timings, and Reduce Motion disables their transitions. The OS owns blur strength and outer corners. macOS Reduce Transparency suppresses translucency, and Increase Contrast forces that setting on. Save and continue writes to the development credential store; Set up later opens the real workspace without saving a key or completion flag. The generated project links the declared workspace dependency closure as well as pnpm’s hoisted packages, so unhoisted configured plugins remain resolvable. [The window note](../../.agents/notes/implemented/architecture/2026-09-08-desktop-welcome-window-material.md) owns the material and onboarding decisions.
++The welcome window follows system appearance with the design’s Platform light/dark colors and shows the 600 × 700 entry layout and the API-key form, with native window controls, a draggable title area, a local brand SVG, system sans-serif fallbacks, and locally bundled Montserrat Light for non-button text. The window uses macOS menu vibrancy or Windows acrylic with the onboarding window tint: 40% white in light mode and 50% rgb(24 25 28) in dark mode. The local React welcome entry bundles React and the shared `StateDot` loading indicator with its CSS; it uses the isolated preload without loading the main Web application. The entry, sign-in status and API-key pages share a fixed bottom action row; the back-to-sign-in link sits below it. Buttons share the platform motion timings, and Reduce Motion disables their transitions. The OS owns blur strength and outer corners. macOS Reduce Transparency suppresses translucency, and Increase Contrast forces that setting on. Save and continue writes to the development credential store; Set up later opens the real workspace without saving a key or completion flag. The generated project links the declared workspace dependency closure as well as pnpm’s hoisted packages, so unhoisted configured plugins remain resolvable.
+ 
+ <a id="package"></a>
+ 
+@@ -299,7 +299,7 @@ Confirmed Host exit without successful task teardown displays localized recovery
+ 
+ ### Local desktop settings
+ 
+-The [shell configuration decision](../../.agents/notes/implemented/architecture/2026-10-08-desktop-shell-configuration.md) defines Host-independent ownership and the criteria for evaluating existing settings for migration.
++
+ 
+ The Electron main process reads `app.getPath('userData')/desktop/settings.json` once at startup, independently of Host and Cordis configuration. The default packaged paths are `%APPDATA%\@deepseek-ai\dsh-desktop\desktop\settings.json` on Windows and `~/Library/Application Support/@deepseek-ai/dsh-desktop/desktop/settings.json` on macOS. Development uses the `userData` path printed by its launcher. `DSH_HOME` does not relocate this file.
+ 
+@@ -373,7 +373,7 @@ node apps/desktop/node_modules/pnpm/bin/pnpm.mjs --dir apps/desktop run test:upd
+ 
+ The command builds the Desktop shell and runs its coordinator with real Electron HTTP requests and `NsisUpdater` against a private loopback server. It checks user-authorized full downloads, SHA-512 rejection, explicit retry, concurrent request coalescing, feed replacement, and installation handoff. It also opens the real mandatory-update renderer with its sandboxed preload and checks button actions, close/Esc prevention, text-only content, a stalled policy request, and policy clearance. Success prints `LOCAL_UPDATER_RESULT` and exits with code zero; functional failure exits nonzero. Each invocation owns a random port and temporary user-data/cache directory, closes the listener, waits for Electron exit, and removes its temporary files. Reports and available screenshots remain in a unique `.desktop-build/qualification/local-updater-*` directory. Screenshot failure is recorded separately, never reported as visual acceptance. No COS or signing credentials are required.
+ 
+-The downloaded bytes are inert, and the installation call is recorded rather than executed. The test substitutes browser opening and clipboard writing to avoid external navigation and clipboard changes. It does not boot the full product workspace, qualify a real installer or restart, verify publisher signatures, or exercise differential updates or macOS. Stalled policy requests, feed requests, and payload transfers exercise real deadlines and recovery. The actual ordinary dialog verifies isolated preload loading, card geometry, an unfiltered parent page, cancellation, task-warning choices, and explicit installation approval; account-row component tests provide separate evidence. The [local qualification decision](../../.agents/notes/implemented/testing/2026-09-10-desktop-local-updater-qualification.md) and [verification record](tests/README.md) preserve these limits; use the [manual installed-upgrade walkthrough](tests/README.md#verification-installed) for changes requiring real installation and restart checks. Production release requirements remain unchanged.
++The downloaded bytes are inert, and the installation call is recorded rather than executed. The test substitutes browser opening and clipboard writing to avoid external navigation and clipboard changes. It does not boot the full product workspace, qualify a real installer or restart, verify publisher signatures, or exercise differential updates or macOS. Stalled policy requests, feed requests, and payload transfers exercise real deadlines and recovery. The actual ordinary dialog verifies isolated preload loading, card geometry, an unfiltered parent page, cancellation, task-warning choices, and explicit installation approval; account-row component tests provide separate evidence. The [verification record](tests/README.md) preserves these limits; use the [manual installed-upgrade walkthrough](tests/README.md#verification-installed) for changes requiring real installation and restart checks. Production release requirements remain unchanged.
+ 
+ Native original-file operations accept only the trusted application frame. Completion returns the destination path to that frame; revealing it uses the existing Host path-opening API without a separate reveal IPC or saved-file history. Downloads use Chromium’s URL download and native save-dialog APIs; `DSH_DESKTOP_FILE_DOWNLOAD_TIMEOUT_MS` bounds startup until Chromium creates the download (300000 ms); the native save dialog has no application deadline. Clipboard-only remote image reads omit credentials, validate every redirect, reject the application Host and its loopback aliases, stop on main-frame navigation, and use `DSH_DESKTOP_IMAGE_READ_TIMEOUT_MS` (30000 ms) and `DSH_DESKTOP_IMAGE_READ_MAX_BYTES` (67108864 bytes). Image copying uses the renderer Clipboard API after PNG conversion. Other reachable HTTP(S) destinations follow deployment network isolation. [File actions](../../packages/client/ui-file-actions/README.md) defines saving and clipboard behavior.
+ 
+@@ -412,4 +412,4 @@ The account provider’s `embeddedPageDist` configuration adds a `dist` query pa
+ 
+ ## Dev Note
+ 
+-Pre-launch CDN and capacity decisions are tracked in the [Desktop update proposal](../../.agents/notes/proposed/feature/2026-09-08-desktop-update-policy-and-installation.md#cdn-and-capacity-qualification).
++None.
+diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
+--- a/apps/desktop/README.zh.md
++++ b/apps/desktop/README.zh.md
+@@ -49,7 +49,7 @@ Desktop 的本地原生目录流程打开绑定应用窗口的 Electron 文件
+ 
+ Desktop 在 `resources/runtime/primary-runtime/dependencies/pnpm` 中携带一份 pnpm 分发包，不含其他目标平台的原生包。构建时的生产依赖安装、安装版 `dsh` CLI、Creator 和 Web 插件管理器通过 Electron Node 模式执行其中的 `bin/pnpm.mjs`；包操作不要求 PATH 上存在 pnpm。私有 Node 启动器环境仅用于包操作。agent（智能体）的工作区依赖将同一份完整 primary-runtime 复制到 Harness 主目录，并使用其中的独立 Node 执行 pnpm。
+ 
+-Platform 内嵌文档使用持久化 WebContentsView 分区，分区名由 Platform 来源和稳定账号 ID 的哈希决定。localStorage 中的页面偏好（包括已关闭的通知）在关闭视图和重启应用后保留；不同账号和来源使用独立存储。账号 ID 来自 Host 最近一次成功的资料读取；尚无该 ID 时，文档在一次性分区中打开，该分区不跨次保留偏好。打开持久分区会先清理 Cookie、文件系统、IndexedDB、Cache Storage、HTTP 与着色器缓存、Service Worker 及 HTTP 认证状态；一次性分区则清理其全部存储。关闭视图会销毁文档、移除请求拦截器并安排相同的清理，因此异常退出遗留的认证会在下一个文档加载前被清除。下次打开和应用退出都会等待该清理完成，更新安装也会在安装器接管退出前等待。清理失败会使该次打开失败，并在后续清理成功前阻止同一账号打开；其他账号不受影响。退出登录会销毁文档，但保留账号偏好供下次登录使用。同一凭证下账号 ID 迟到时，已以一次性分区打开的文档保持挂载；下次打开使用账号分区。[存储决策](../../.agents/notes/implemented/architecture/2026-09-22-platform-browser-storage.zh.md)说明保留策略。Host 通过私有 Node IPC 发送账号凭证；账号 RPC 和 Harness 渲染进程不接收 token。Platform preload 在页面脚本执行前通过一次同步 IPC 读取主进程中已准备的凭证。它暴露 displayMode、同步的 getAuthToken() 和 getLocale() getter，以及返回取消订阅函数的 onLocaleChange(listener)。两个 getter 都只读取 preload 内存，不再调用 IPC。bootstrap 包含 Desktop 已解析的语言（`zh_CN` 或 `en_US`）；Settings 语言变更会更新 preload 缓存并通知已打开的 Platform 文档，无需重载。Platform 在首屏渲染前应用该语言，且不将其持久化为浏览器偏好。主进程处理器仅校验调用来源并读取内存，不等待 Host、磁盘或网络。可信页面初始化失败时保留内嵌模式，由 getter 抛错，避免回退到浏览器凭证。只有受控 Platform 页面中、位于所配置签发来源的主 frame 能完成初始化。退登、凭证替换、Host 关闭及视图关闭都会销毁文档。跨来源文档导航被阻止。请求新窗口的 HTTPS 链接在系统浏览器中打开，不携带内嵌会话或 token；其他协议及带 URL 凭证的链接被拒绝。原生视图占据 Account 功能返回栏下方的视口。
++Platform 内嵌文档使用持久化 WebContentsView 分区，分区名由 Platform 来源和稳定账号 ID 的哈希决定。localStorage 中的页面偏好（包括已关闭的通知）在关闭视图和重启应用后保留；不同账号和来源使用独立存储。账号 ID 来自 Host 最近一次成功的资料读取；尚无该 ID 时，文档在一次性分区中打开，该分区不跨次保留偏好。打开持久分区会先清理 Cookie、文件系统、IndexedDB、Cache Storage、HTTP 与着色器缓存、Service Worker 及 HTTP 认证状态；一次性分区则清理其全部存储。关闭视图会销毁文档、移除请求拦截器并安排相同的清理，因此异常退出遗留的认证会在下一个文档加载前被清除。下次打开和应用退出都会等待该清理完成，更新安装也会在安装器接管退出前等待。清理失败会使该次打开失败，并在后续清理成功前阻止同一账号打开；其他账号不受影响。退出登录会销毁文档，但保留账号偏好供下次登录使用。同一凭证下账号 ID 迟到时，已以一次性分区打开的文档保持挂载；下次打开使用账号分区。Host 通过私有 Node IPC 发送账号凭证；账号 RPC 和 Harness 渲染进程不接收 token。Platform preload 在页面脚本执行前通过一次同步 IPC 读取主进程中已准备的凭证。它暴露 displayMode、同步的 getAuthToken() 和 getLocale() getter，以及返回取消订阅函数的 onLocaleChange(listener)。两个 getter 都只读取 preload 内存，不再调用 IPC。bootstrap 包含 Desktop 已解析的语言（`zh_CN` 或 `en_US`）；Settings 语言变更会更新 preload 缓存并通知已打开的 Platform 文档，无需重载。Platform 在首屏渲染前应用该语言，且不将其持久化为浏览器偏好。主进程处理器仅校验调用来源并读取内存，不等待 Host、磁盘或网络。可信页面初始化失败时保留内嵌模式，由 getter 抛错，避免回退到浏览器凭证。只有受控 Platform 页面中、位于所配置签发来源的主 frame 能完成初始化。退登、凭证替换、Host 关闭及视图关闭都会销毁文档。跨来源文档导航被阻止。请求新窗口的 HTTPS 链接在系统浏览器中打开，不携带内嵌会话或 token；其他协议及带 URL 凭证的链接被拒绝。原生视图占据 Account 功能返回栏下方的视口。
+ 
+ Desktop Host 的 Platform API 请求与更新策略请求用相同的 Platform 客户端请求头标识已安装客户端：平台、客户端版本、语言、以秒为单位的时区偏移，以及有意保持为空的 bundle id。账号操作按调用逐次传入调用界面的身份；账号 provider 管理[仅 API 使用的请求头配置](../../packages/account/deepseek-account/README.zh.md#use-this-package)。更新策略额外上报架构、更新通道和内置运行时版本。 原生账号状态解析器接受 `no-response` 登录失败，并在供 UI 使用的安全投影中保留该错误码。
+ 
+@@ -93,7 +93,7 @@ Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单
+ 
+ 快捷键覆盖保存在 `app.getPath('userData')/keybindings.json`，与 `DSH_HOME` 分离。主进程校验并串行保存修改后才发布已接受键位。读取失败保留上次接受的键位并阻止编辑，包括全部恢复；不可读和未来版本的文件保持不变。开发时可通过 `DSH_DESKTOP_USER_DATA_DIR` 隔离这些偏好，启动器会输出解析后的路径。格式和冲突语义见[快捷键服务](../../packages/client/shortcuts/README.zh.md)。
+ 
+-应用菜单中的**设置…**在已打开的工作区中切换设置面板并显示已接受的单键绑定；工作区打开前和强制更新期间保持禁用，窗口隐藏或最小化时先恢复窗口。macOS“文件”菜单显示已接受的单键绑定（包括方向键），并通过 Client 页面 owner 路由“关闭页面或窗口”。Windows 和 macOS 在主文档、内嵌 frame 和浏览器 guest 输入之前拦截所有已接受的完整绑定，包括编辑和终端输入。录制和输入法组合状态仍受保护。更新蒙层从创建到最后一个蒙层关闭期间阻挡父窗口及其浏览器 guest 的产品快捷键和编辑按键递送。每次打开或关闭蒙层都会作废待完成的组合键状态。主进程通过显式的创建能力和输入状态读取能力，让更新对话框与快捷键输入共享同一个蒙层管理实例。双键组合会将首键的初次按下事件交给页面，且不拦截其松开事件；完整组合及其重复事件会被消费。渲染进程将可配置绑定的分发交给原生适配器。双键组合不注册原生菜单快捷键。已接受的命令通过可信 preload 转发一次。Linux 通过 DOM 分发主文档快捷键，并将已接受的内嵌 frame 绑定转发给 Client 解析器。关闭最后一个窗口后 macOS 保留应用生命周期；Windows 退出桌面实例并停止其任务。[关窗决策](../../.agents/notes/implemented/architecture/2026-09-21-desktop-page-close-shortcuts.zh.md)记录了这一生命周期选择。
++应用菜单中的**设置…**在已打开的工作区中切换设置面板并显示已接受的单键绑定；工作区打开前和强制更新期间保持禁用，窗口隐藏或最小化时先恢复窗口。macOS“文件”菜单显示已接受的单键绑定（包括方向键），并通过 Client 页面 owner 路由“关闭页面或窗口”。Windows 和 macOS 在主文档、内嵌 frame 和浏览器 guest 输入之前拦截所有已接受的完整绑定，包括编辑和终端输入。录制和输入法组合状态仍受保护。更新蒙层从创建到最后一个蒙层关闭期间阻挡父窗口及其浏览器 guest 的产品快捷键和编辑按键递送。每次打开或关闭蒙层都会作废待完成的组合键状态。主进程通过显式的创建能力和输入状态读取能力，让更新对话框与快捷键输入共享同一个蒙层管理实例。双键组合会将首键的初次按下事件交给页面，且不拦截其松开事件；完整组合及其重复事件会被消费。渲染进程将可配置绑定的分发交给原生适配器。双键组合不注册原生菜单快捷键。已接受的命令通过可信 preload 转发一次。Linux 通过 DOM 分发主文档快捷键，并将已接受的内嵌 frame 绑定转发给 Client 解析器。关闭最后一个窗口后 macOS 保留应用生命周期；Windows 退出桌面实例并停止其任务。
+ 
+ macOS PNG 使用带留白的圆角底板，供传统 ICNS 打包使用，包含最高 1024 像素的表示。它是扁平图标，并非 Icon Composer 文档。Apple 的[应用图标指南](https://developer.apple.com/design/human-interface-guidelines/app-icons)要求向 Icon Composer 提供未遮罩的图层；这些输入需要在 macOS 上单独导出，不能复用已做圆角的 ICNS 图案。发布前须在支持的 macOS 版本中验收 Finder 和 Dock 的显示效果。
+ 
+@@ -101,7 +101,7 @@ macOS PNG 使用带留白的圆角底板，供传统 ICNS 打包使用，包含
+ 
+ ### 内置工作区依赖
+ 
+-electron-builder 只把清单中的 `dependencies` 复制进 `app.asar/node_modules`，因此 Electron 主进程 bundle `lib/main.js` 内联其工作区 devDependencies，裸导入只剩 `electron`、Node 内置模块与这些 `dependencies`；沙箱 preload 只能留下 `electron`、`events`、`timers` 与 `url`，即其 `require` polyfill 能解析的模块。主进程 bundle 从被内联包的 `lib/` 产物解析它们，所以根 `build:lib:host` 在并发的工作区 tsdown 阶段之后才为 `apps/desktop` 打 bundle，并由 [`desktop-bundle-imports`](scripts/desktop-bundle-imports.mjs) 让任何静态、动态或 `require()` 导入无法在打包应用内解析的 Desktop bundle 直接失败。没有这项检查时，rolldown 无法解析的导入会作为外部说明符进入产物，并在启动时以 `ERR_MODULE_NOT_FOUND` 失败。[已归档的bundle 顺序决策](../../.agents/notes/archived/process/2026-09-22-desktop-main-bundle-after-workspace-tsdown.md)记录了备选方案。
++electron-builder 只把清单中的 `dependencies` 复制进 `app.asar/node_modules`，因此 Electron 主进程 bundle `lib/main.js` 内联其工作区 devDependencies，裸导入只剩 `electron`、Node 内置模块与这些 `dependencies`；沙箱 preload 只能留下 `electron`、`events`、`timers` 与 `url`，即其 `require` polyfill 能解析的模块。主进程 bundle 从被内联包的 `lib/` 产物解析它们，所以根 `build:lib:host` 在并发的工作区 tsdown 阶段之后才为 `apps/desktop` 打 bundle，并由 [`desktop-bundle-imports`](scripts/desktop-bundle-imports.mjs) 让任何静态、动态或 `require()` 导入无法在打包应用内解析的 Desktop bundle 直接失败。没有这项检查时，rolldown 无法解析的导入会作为外部说明符进入产物，并在启动时以 `ERR_MODULE_NOT_FOUND` 失败。
+ 
+ Desktop 的[共享纹理服务](../../packages/shared-texture/shared-texture/src/index.ts)由 Host 上的[帧转发](../../packages/experimental/frame-forwarding/README.zh.md#security-semantics)独占认领，向产品主文档传递 GPU 帧。macOS 与 Windows 都由一对 [Node-API addon](native/shared-texture/) 在 Host 与 Main 之间建立原生双向通道；Host 的 IPC 通道只承载能力查询与适配器查询。macOS 上通道传递 IOSurface；Windows 上由 Main 把 Host 的 NT 句柄复制进自己的进程。Host 中的原生 addon 经 `nativeSink` 返回的入口提交帧；每一帧的提交、交付回执与结算都经这条通道传递，不经过 Host 的 JavaScript 事件循环；提交被拒时，结果会区分只是该帧被拒还是通道已断开。最多 32 帧等待 Main 的 JavaScript 线程处理；超出的帧由 Main 拒绝，Host 可以立即复用该帧。Host 最多接受 128 个尚未结算的帧；交付超时的帧会继续占用名额，直到结算。Main 对每个 ingress 上的每个纹理只导入一次，该纹理的每一帧都把这份导入连同 Host 的元数据文本经 `dshDesktop.textures` 转移给文档，由 preload 解析元数据。导入在最后一帧结算 3 秒后、在已保留 32 份导入又到达新纹理时、以及每次清理时被丢弃。元数据不是 JSON 的帧，或在文档没有消费者时到达的帧，会在渲染进程导入前被拒绝，Host 可以立即复用该帧。渲染进程释放引用且 GPU 工作完成后，Host 即可复用该帧；Main 的导入不占用该帧。文档、GPU 进程或通道丢失会使尚未结算的帧失效，下一帧会建立新通道；`nativeSink` 对象只属于一条通道。若 Electron 无法同步某帧的 GPU 释放操作，该帧也会失效。Windows 上，Main 自行识别 Chromium 合成器所用的适配器：它导出一张合成器纹理，读取其适配器 LUID 后立即释放，并在 Chromium 的 GPU 进程退出前复用这一结果，因此探测纹理不会进入 Host。主进程在定位运行时资源时确定预装接收器的绝对路径，创建每个 Desktop Host 时把它写入启动配置。启动 Host 时通过 `--frame-receiver-path` 传入该路径，Host 插件从 `desktopFrameReceiver.path` 读取。
+ 
+@@ -115,7 +115,7 @@ Desktop 从 ASAR 内技能包的 assets 读取 [Office 技能](../../packages/sk
+ 
+ 该产物随 Desktop 版本发布。`runtime.json` 记录 Desktop 版本、目标平台、顶层解释器和包管理器版本及 Python 分发包版本表，以及所选目标的锁定产物输入与组装格式的摘要。分发包名称按 PEP 503 归一化；名称归一化后重复时，清单会被拒绝。旧 `components` 清单通过归一化继续可读，并保留其原有库版本一致性校验。匹配的安装会被复用；依赖或压缩包变化后，即使 Desktop 版本不变，也会在完整暂存副本完成后替换目录。不含摘要的旧清单会在下次安装时被替换。用户自行添加的 Python 包仅在产物身份一致时保留。目录替换失败时保留之前的安装；解释器仍在运行时，Windows 可能拒绝替换。
+ 
+-Desktop 私有的 `runtime/bin` 目录仅添加到包安装进程，不进入 PTC 和 agent shell 从 Host 继承的 PATH。该工具不修改 PATH、环境变量或用户包管理器配置。pnpm 的全局包、命令入口和 store 保留自身默认值及用户设置，包括环境不支持全局安装时的原生错误。不提供独立依赖更新器。[第一方 Runtime 决策](../../.agents/notes/implemented/feature/2026-09-14-desktop-primary-runtime.zh.md)记录这些选择。
++Desktop 私有的 `runtime/bin` 目录仅添加到包安装进程，不进入 PTC 和 agent shell 从 Host 继承的 PATH。该工具不修改 PATH、环境变量或用户包管理器配置。pnpm 的全局包、命令入口和 store 保留自身默认值及用户设置，包括环境不支持全局安装时的原生错误。不提供独立依赖更新器。
+ 
+ Node 准备内置解释器和 Python 库，无需系统 Python 或 pip。[下载锁](../../scripts/primary-runtime/lock.json)固定解释器压缩包、Python 分发包版本及目标平台 wheel 的 URL 和哈希；共享构建器从根开发依赖中解析 pnpm 固定版本。测试检查根 package-manager 版本和 Desktop 固定版本保持一致。每个目标的 wheel 文件名必须与分发包版本一致。所选目标、wheel 记录及分发包映射内部的键顺序，以及 wheel 条目顺序都会影响产物身份，编辑时须保留；锁文件顶层键的顺序不影响该身份。库 wheel 解压到 site-packages，各 wheel 的 `.data/scripts` 目录保留辅助文件，不生成命令行包装器。其他安装方案会被拒绝。macOS 只对版本化 Python 可执行文件签名一次，在外部资源及安装副本中保留[两个解释器别名](../../packages/skill/tool-workspace-dependencies/README.zh.md)。POSIX 本机目标检查要求解释器别名为相对链接。所有本机目标检查验证命令名、子进程执行及包含 pip 的 venv，并在清理暂存目录后以及 macOS 签名后验证锁定 wheel 的集合与版本，允许解释器自带的 pip，并检查 Python 版本、Office 文档读写和依赖完整性，不写入字节码。独立 Node 可执行文件获得 V8 所需的 JIT 权限；x64 目标还获得 `com.apple.security.cs.allow-unsigned-executable-memory`，允许可执行代码页，包括在 Rosetta 下运行时。ARM64 Node 和 Office 辅助程序保留仅 JIT 权限。跨目标执行和签名安装需要对应的发布主机。`dev:desktop` 和 `start:desktop` 都会在启动 Electron 前准备 `.desktop-build/targets/<target>/runtime/primary-runtime`；首次准备可能需要下载锁定的依赖。准备未完成时，启动命令不能报告成功退出。
+ 
+@@ -131,7 +131,7 @@ Desktop/SDK 共享运行时构建器在复制或签名产物前，裁剪 NumPy 
+ | 插件变更 | Desktop 与 Web 需要一致的安装和激活行为。 | 主应用使用共享 Web 插件管理器和内置 pnpm。 |
+ | 更新 | 桌面壳与 dsh 独立更新会重新产生版本分裂，而桌面壳未变化的数据块不应强制完整传输。 | Electron 壳、匹配的 dsh 运行时与 pnpm 组成一个已签名更新单元。平台更新产物可以复用未变化的数据块，但运行时版本选择绝不脱离 Desktop 发布。 |
+ 
+-[薄壳决策](../../.agents/notes/implemented/architecture/2026-09-10-desktop-web-wrapper.zh.md)负责共享 Web 行为与 Desktop 适配。[Electron 打包与更新决策](../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.zh.md)负责发布身份、签名及更新验收。
++[Electron 打包与更新决策](../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.zh.md)负责发布身份、签名及更新验收。
+ 
+ Welcome 加载共享 Toast 的配色和阴影变量，挂载在 body 下的通知使用系统字体。
+ 
+@@ -176,7 +176,7 @@ macOS 上自定义菜单保留 Electron 的标准 Window 菜单及应用隐藏
+ 签名资源中的 `resources/app.asar/dsh/desktop-runtime.json` 绑定 shell 版本、Electron 的 Node 版本、平台、架构、共享包版本和最终文件清单。启动读取元数据，并检查共享包记录。发布 schema、shell 版本、目标兼容性和文件完整性在打包时验证。只有出现打包校验与实际 Host 诊断无法充分解释的具体安装故障，才重新引入启动时的发布信息比较。首次启动不会把核心包复制到 profile 存储或通过 pnpm 安装核心包。
+ 
+ 1. 主窗口在 profile 准备或后端启动前，从打包静态资源于屏幕外加载共享 Web 加载页。共享 profile 初始化创建缺失的 manifest、空用户 patch 与 pnpm workspace 文件，不覆盖现有文件。
+-2. 启动 Host 前，Desktop 校验运行时描述符并准备 profile，不改动已安装的包、依赖声明与锁文件；只删除早期 Link 后端启动写下的 `.dsh-module-fallback` 投影，启动从不运行 pnpm。profile 内的包保持原生优先级，本体包名通过 runtime resolution 解析（[查找顺序](../../.agents/notes/implemented/architecture/2026-09-19-profile-resolution-lookup-order.zh.md)；[清理移除](../../.agents/notes/implemented/simplification/2026-09-19-remove-desktop-profile-core-cleanup.zh.md)）。
++2. 启动 Host 前，Desktop 校验运行时描述符并准备 profile，不改动已安装的包、依赖声明与锁文件；只删除早期 Link 后端启动写下的 `.dsh-module-fallback` 投影，启动从不运行 pnpm。profile 内的包保持原生优先级，本体包名通过 runtime resolution 解析。
+ 3. Electron 的 Node 版本、平台或架构变化时保留已安装插件。原生兼容性问题在加载时报错，可通过 pnpm 修复。
+ 4. 主应用的“插件”页面通过共享[插件管理器](../../packages/boot/plugin-manager/README.zh.md)操作 Desktop profile。包操作使用内置 pnpm 及正常的用户和 profile 配置。
+ 5. 共享管理器负责安装错误、激活和重启要求。即使 Host 无法启动，原生恢复仍可禁用第三方 bundle。
+@@ -231,7 +231,7 @@ Desktop 在 Host 启动后、打开工作区前检查模型 API Key 引用是否
+ 
+ ### 欢迎窗口外观
+ 
+-欢迎窗口使用设计稿的 Platform light/dark 颜色跟随系统外观，展示 600 × 700 的入口布局和 API Key 表单，包含原生窗口控件、可拖动标题区域、本地品牌 SVG、系统无衬线字体回退，以及非按钮文字使用的本地 Montserrat Light 字体。窗口使用 macOS menu vibrancy 或 Windows acrylic，叠加 onboarding 的窗口背景色：浅色模式为 40% 白色，深色模式为 50% rgb(24 25 28)。本地 React 欢迎入口将 React、公共 `StateDot` 加载指示器及其 CSS 一起打包；它通过隔离 preload 工作，不加载主 Web 应用。入口、登录状态和 API Key 页面共用固定的底部操作行；“返回登录”链接位于操作行下方。按钮共用平台的过渡时序，开启“减少动态效果”会禁用过渡。操作系统控制模糊强度和外部圆角。macOS 的“降低透明度”会抑制半透明效果，“增强对比度”会强制开启该设置。“保存并继续”写入开发环境的凭证存储；“稍后配置”打开真实工作区，不保存密钥或完成标记。生成的开发项目同时链接已声明的 workspace 依赖闭包和 pnpm 提升的包，因此未提升的配置插件仍能解析。[窗口记录](../../.agents/notes/implemented/architecture/2026-09-08-desktop-welcome-window-material.zh.md)负责材质与引导决策。
++欢迎窗口使用设计稿的 Platform light/dark 颜色跟随系统外观，展示 600 × 700 的入口布局和 API Key 表单，包含原生窗口控件、可拖动标题区域、本地品牌 SVG、系统无衬线字体回退，以及非按钮文字使用的本地 Montserrat Light 字体。窗口使用 macOS menu vibrancy 或 Windows acrylic，叠加 onboarding 的窗口背景色：浅色模式为 40% 白色，深色模式为 50% rgb(24 25 28)。本地 React 欢迎入口将 React、公共 `StateDot` 加载指示器及其 CSS 一起打包；它通过隔离 preload 工作，不加载主 Web 应用。入口、登录状态和 API Key 页面共用固定的底部操作行；“返回登录”链接位于操作行下方。按钮共用平台的过渡时序，开启“减少动态效果”会禁用过渡。操作系统控制模糊强度和外部圆角。macOS 的“降低透明度”会抑制半透明效果，“增强对比度”会强制开启该设置。“保存并继续”写入开发环境的凭证存储；“稍后配置”打开真实工作区，不保存密钥或完成标记。生成的开发项目同时链接已声明的 workspace 依赖闭包和 pnpm 提升的包，因此未提升的配置插件仍能解析。
+ 
+ <a id="package"></a>
+ 
+@@ -299,7 +299,7 @@ macOS 在安装准备阶段等待产品主窗口退出全屏，再显示重启
+ 
+ ### 本地桌面设置
+ 
+-[壳层配置决策](../../.agents/notes/implemented/architecture/2026-10-08-desktop-shell-configuration.zh.md)说明独立于 Host 的配置归属，以及评估现有设置迁移的标准。
++
+ 
+ Electron 主进程在启动时读取一次 `app.getPath('userData')/desktop/settings.json`，独立于 Host 和 Cordis 配置。打包应用默认路径为 Windows 的 `%APPDATA%\@deepseek-ai\dsh-desktop\desktop\settings.json` 和 macOS 的 `~/Library/Application Support/@deepseek-ai/dsh-desktop/desktop/settings.json`。开发模式使用启动器打印的 `userData` 路径。`DSH_HOME` 不改变此文件的位置。
+ 
+@@ -373,7 +373,7 @@ node apps/desktop/node_modules/pnpm/bin/pnpm.mjs --dir apps/desktop run test:upd
+ 
+ 此命令构建 Desktop 壳，让其协调器通过真实 Electron HTTP 请求和 `NsisUpdater` 访问私有回环服务器。它验证用户授权的完整下载、SHA-512 拒绝、显式重试、并发请求合并、清单替换和安装交接。它还打开使用沙箱预加载的真实强更页面，检查按钮操作、关闭／Esc 拦截、纯文本内容、策略请求停滞和策略解除。成功时打印 `LOCAL_UPDATER_RESULT` 并以零退出码结束；功能失败时返回非零退出码。每次调用独占随机端口和临时用户数据／缓存目录，关闭监听器、等待 Electron 退出，并移除临时文件。报告和可用截图保存在唯一的 `.desktop-build/qualification/local-updater-*` 目录中。截图失败单独记录，绝不当作视觉验收通过。不需要 COS 或签名凭据。
+ 
+-下载内容是不可执行的测试字节，安装调用仅记录而不执行。测试替换浏览器打开与剪贴板写入，避免外部导航和剪贴板修改。它不启动完整产品工作区，不验证真实安装器或重启，不验证发布者签名，也不覆盖差分更新或 macOS。停滞的策略请求、清单请求和负载传输会执行真实截止时间及恢复。真实常规弹窗验证隔离预加载、卡片尺寸、未施加模糊的父页面、取消、任务警告选项与显式安装批准；账户行组件测试另行提供证据。[本地验证决策](../../.agents/notes/implemented/testing/2026-09-10-desktop-local-updater-qualification.zh.md)和[验证记录](tests/README.zh.md)保留这些限制；需要检查真实安装和重启的改动使用[安装升级专项手测指南](tests/README.zh.md#verification-installed)。生产发布要求保持不变。
++下载内容是不可执行的测试字节，安装调用仅记录而不执行。测试替换浏览器打开与剪贴板写入，避免外部导航和剪贴板修改。它不启动完整产品工作区，不验证真实安装器或重启，不验证发布者签名，也不覆盖差分更新或 macOS。停滞的策略请求、清单请求和负载传输会执行真实截止时间及恢复。真实常规弹窗验证隔离预加载、卡片尺寸、未施加模糊的父页面、取消、任务警告选项与显式安装批准；账户行组件测试另行提供证据。[验证记录](tests/README.zh.md)保留这些限制；需要检查真实安装和重启的改动使用[安装升级专项手测指南](tests/README.zh.md#verification-installed)。生产发布要求保持不变。
+ 
+ 原生原始文件操作仅接受可信应用页面。完成后向该页面返回目标路径；显示位置复用现有 Host 路径打开 API，不提供独立 reveal IPC，也不保留已保存文件历史。下载使用 Chromium URL 下载和原生保存对话框 API；`DSH_DESKTOP_FILE_DOWNLOAD_TIMEOUT_MS` 限定 Chromium 创建下载前的启动期限（300000 毫秒），不限制原生保存对话框的停留时间。仅剪贴板使用的远程图片读取不携带凭据，逐次校验重定向，拒绝应用 Host 及其回环别名，在主框架导航时终止，并使用 `DSH_DESKTOP_IMAGE_READ_TIMEOUT_MS`（30000 毫秒）与 `DSH_DESKTOP_IMAGE_READ_MAX_BYTES`（67108864 字节）。图片复制在转换为 PNG 后使用渲染进程的 Clipboard API。其他可达的 HTTP(S) 目标遵循部署侧网络隔离。[文件操作](../../packages/client/ui-file-actions/README.zh.md) 定义保存和剪贴板行为。
+ 
+@@ -412,4 +412,4 @@ node apps/desktop/node_modules/pnpm/bin/pnpm.mjs --dir apps/desktop run test:upd
+ 
+ ## 开发备注
+ 
+-上线前 CDN 与容量决策见[桌面更新提案](../../.agents/notes/proposed/feature/2026-09-08-desktop-update-policy-and-installation.zh.md#cdn-and-capacity-qualification)。
++无。
+diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
+--- a/apps/desktop/electron-builder.config.d.mts
++++ b/apps/desktop/electron-builder.config.d.mts
+@@ -1,19 +1,31 @@
+ import type { AfterPackContext, BeforePackContext } from 'app-builder-lib'
++import type { DesktopPolicyEnvironment } from './scripts/desktop-policy-environment.mjs'
+ 
+ /** Electron-builder fields asserted by the Desktop release tests. */
+ export interface DesktopElectronBuilderConfig {
+   readonly appId: string
++  readonly productName: string
+   readonly copyright: string
+   readonly artifactName: string
+-  readonly protocols: readonly [{ readonly name: 'DeepSeek Harness'; readonly schemes: readonly ['dsh'] }]
++  readonly protocols: readonly [{ readonly name: string; readonly schemes: readonly ['dsh'] }]
+   readonly directories: {
+     readonly output: string
+   }
+   readonly files: readonly [...string[], { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] }, { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] }]
+-  readonly extraMetadata: { readonly dshDesktopAppId: string }
++  readonly extraMetadata: {
++    readonly dshDesktopAppId: string
++    readonly dshDesktopUpdateChannel?: 'nightly' | 'stable' | 'develop'
++    readonly dshDesktopBrand?: string
++    readonly dshMandatoryUpdatePolicy?: DesktopPolicyEnvironment
++    readonly version?: string
++    readonly dshBuildCommit?: string
++    readonly dshBuildDirty?: boolean
++  }
++
+   readonly asarUnpack: readonly string[]
+   readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' }[]
+   readonly mac: {
++    readonly icon: string
+     readonly extendInfo: {
+       readonly CFBundleLocalizations: readonly string[]
+       readonly NSMicrophoneUsageDescription: string
+@@ -31,6 +43,7 @@ export interface DesktopElectronBuilderConfig {
+     readonly writeUpdateInfo: boolean
+   }
+   readonly win: {
++    readonly icon: string
+     readonly forceCodeSigning: boolean
+     readonly signtoolOptions: {
+       readonly publisherName: string | undefined
+@@ -52,7 +65,7 @@ export interface DesktopElectronBuilderConfig {
+   readonly afterPack: (context: AfterPackContext) => Promise<void>
+   readonly afterSign: (context: AfterPackContext) => Promise<void>
+   readonly artifactBuildCompleted: (artifact: { readonly file: string }) => Promise<void> | undefined
+-  readonly publish: readonly [{ readonly provider: 'generic', readonly url: string }] | null
++  readonly publish: readonly [{ readonly provider: 'generic', readonly url: string, readonly channel: 'nightly' | 'stable' | 'develop' }] | null
+ }
+ 
+ /**
+diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+--- a/apps/desktop/package.json
++++ b/apps/desktop/package.json
+@@ -20,6 +20,8 @@
+     "test:updates:local": "pnpm run build && node scripts/test-local-updater.mjs",
+     "prepare:runtime": "tsx scripts/prepare-runtime.ts",
+     "render:tray-icon": "tsx scripts/render-tray-icon.ts",
++    "render:plus-brand": "tsx scripts/render-plus-brand-assets.ts",
++    "stage:plus-feed": "tsx scripts/stage-plus-feed.ts",
+     "prepare:primary-runtime": "tsx scripts/prepare-primary-runtime.ts",
+     "sign:primary-runtime": "tsx scripts/sign-primary-runtime.ts",
+     "cache:windows-signatures": "node scripts/manage-windows-signature-cache.mjs",
+diff --git a/apps/desktop/packaging/README.i18n.yaml b/apps/desktop/packaging/README.i18n.yaml
+--- a/apps/desktop/packaging/README.i18n.yaml
++++ b/apps/desktop/packaging/README.i18n.yaml
+@@ -27,14 +27,14 @@
+   en: 7e46eb98e5a1a8a6
+   zh: 5db278b0e061a739
+ /desktop-packaging/windows-actions-packaging:
+-  en: e8969b7a33e8723d
+-  zh: 68c20b6fc3ad5997
++  en: d2ac74f4536dc919
++  zh: 41903c11e47247eb
+ /desktop-packaging/linux-packaging-vm-recovery:
+   en: bbe78ea4637658da
+   zh: f30d263b000749c5
+ /desktop-packaging/macos-self-hosted-packaging:
+-  en: b7c6668f451d2e16
+-  zh: d3125c2bb6cf8e7b
++  en: c7a020ebbd4d1381
++  zh: 5197877f9441b574
+ /desktop-packaging/unsigned-windows-test-installer:
+   en: 3d216777aef494c6
+   zh: 99d1e39bbd05ebf9
+@@ -42,8 +42,8 @@
+   en: 1146bbc11be43960
+   zh: 7c13543a0513c059
+ /desktop-packaging/macos-release-signing-and-diagnostics:
+-  en: a0b4aa1080ecf6fb
+-  zh: 37d4b8934f89bee8
++  en: 5f0a24b34e5e0e77
++  zh: ff5f1b3c832ee187
+ /desktop-packaging/directory-builds-and-preparation:
+   en: 5860c306375ddd63
+   zh: a76e3cdbbe25c79e
+diff --git a/apps/desktop/packaging/README.md b/apps/desktop/packaging/README.md
+--- a/apps/desktop/packaging/README.md
++++ b/apps/desktop/packaging/README.md
+@@ -127,7 +127,7 @@ As the guest user `runner`, check `systemctl --user status dsh-actions-runner` a
+ 
+ For supervised runner startup and recovery, follow [Windows runner machine setup](../windows-signing/README.md#machine-setup).
+ 
+-The `Package Desktop · Windows · x64` [manual workflow](../../../.github/workflows/windows-package.yml) selects the dedicated Windows x64 runner label `dsh-win-package-trial` and the machine preset `test` or `production`. Choose `signed` (default) or `unsigned`; signed mode uses the existing EV token preflight, signature cache and failure interlock. It does not publish or upload a release. `version_mode` defaults to `default` (`follow-dsh` for production, `build-number` for test); `build-number` uses the CI identifier in [Release versions](#release-versions). `build_version` is required for `manual` and ignored by the other modes; its value may be the checkout's product version or an extended build version such as `0.2.1-alpha.1.20261009.1` for product `0.2.1-alpha.1`. The version prefix must match the selected checkout; validation errors show its current example. Manifests remain unchanged.
++The `Package Desktop · Windows · x64` manual workflow selects the dedicated Windows x64 runner label `dsh-win-package-trial` and the machine preset `test` or `production`. Choose `signed` (default) or `unsigned`; signed mode uses the existing EV token preflight, signature cache and failure interlock. It does not publish or upload a release. `version_mode` defaults to `default` (`follow-dsh` for production, `build-number` for test); `build-number` uses the CI identifier in [Release versions](#release-versions). `build_version` is required for `manual` and ignored by the other modes; its value may be the checkout's product version or an extended build version such as `0.2.1-alpha.1.20261009.1` for product `0.2.1-alpha.1`. The version prefix must match the selected checkout; validation errors show its current example. Manifests remain unchanged.
+ 
+ Select the workflow in Actions, choose the source branch, preset, signing mode and version, then click Run workflow. Before merging input changes, test the pushed branch with `gh workflow run windows-package.yml --ref <branch> -f source_ref=<branch> -f preset=test -f signing=unsigned -f version_mode=build-number`; verify the web form after merging. There is no push or PR trigger. Logs and successful EXEs are retained for 14 days. Inspect the retained logs and installer before relying on packaging; installation is separate. Before checkout, Node removes the runner-owned source directory without following dependency junctions; the workflow validates its location and rejects linked ancestors. Never point it at a development checkout. Leave the test release ID empty when manually dispatching the [Linux runner check](../../../.github/workflows/linux-package.yml) to report the hostname, architecture and memory on the runner labeled `dsh-linux-package`. Windows packaging and this check share the job-level `ci4web-package` queue. Pending jobs wait with `queue: max`. Diagnostics upload requires a successful clean checkout. Machine settings stay outside the checkout and are never uploaded as artifacts.
+ 
+@@ -163,7 +163,7 @@ For a host-loopback-only egress service, use [Start-RunnerEgress.ps1](linux-runn
+ 
+ ## macOS self-hosted packaging
+ 
+-The [Apple Silicon workflow](../../../.github/workflows/macos-package.yml) and [Intel workflow](../../../.github/workflows/macos-intel-package.yml) produce separate arm64 and x64 packages on the Apple Silicon runner labeled `dsh-mac-package-trial`. Both share one concurrency group. The Intel workflow checks Rosetta execution before dependency installation; its selected source must include the target-aware macOS CI adapter. Both select `test` or `production` and use the existing signing, notarization and packaged-runtime checks. When the selected source's dsh ships the Computer Use bundle, each workflow builds, notarizes and stages the helper for both architectures with `scripts/cua-helper/package.ts` and `stage.ts` after the configuration check, the steps npm publication uses; `skip_notarization` does not skip the helper's notarization. A source that predates helper packaging only emits a warning, and Computer Use cannot prepare its helper in that package. DMG, update ZIP, metadata ZIP and diagnostic logs are independently downloadable and retained for 14 days without publishing a release. The three package artifacts share the prefix `macos-<arch>-<mode>-<version>-<run_id>-<package_run_attempt>` (`arch` is `arm64` or `x64`), followed by `.dmg`, `-update.zip` or `-metadata.zip`. Download only the DMG for installation. The DMG and update ZIP are byte-identical copies with download names carrying the original build identity; no additional ZIP wraps them, and local download modification times are not preserved. The metadata ZIP contains the unchanged manifest and, when present, blockmap, update YAML and release record; its manifest names refer to the original retained files. COS publication and rollout continue to use those original files on the packaging machine. The operator must verify a complete Actions run and installation on the target architecture before release qualification. The `compression_level` dropdown defaults to `3` and also offers `7`; it overrides the machine preset for this run and affects only ZIP and automatic-update downloads, not DMG.
++The Apple Silicon workflow and Intel workflow produce separate arm64 and x64 packages on the Apple Silicon runner labeled `dsh-mac-package-trial`. Both share one concurrency group. The Intel workflow checks Rosetta execution before dependency installation; its selected source must include the target-aware macOS CI adapter. Both select `test` or `production` and use the existing signing, notarization and packaged-runtime checks. When the selected source's dsh ships the Computer Use bundle, each workflow builds, notarizes and stages the helper for both architectures with `scripts/cua-helper/package.ts` and `stage.ts` after the configuration check, the steps npm publication uses; `skip_notarization` does not skip the helper's notarization. A source that predates helper packaging only emits a warning, and Computer Use cannot prepare its helper in that package. DMG, update ZIP, metadata ZIP and diagnostic logs are independently downloadable and retained for 14 days without publishing a release. The three package artifacts share the prefix `macos-<arch>-<mode>-<version>-<run_id>-<package_run_attempt>` (`arch` is `arm64` or `x64`), followed by `.dmg`, `-update.zip` or `-metadata.zip`. Download only the DMG for installation. The DMG and update ZIP are byte-identical copies with download names carrying the original build identity; no additional ZIP wraps them, and local download modification times are not preserved. The metadata ZIP contains the unchanged manifest and, when present, blockmap, update YAML and release record; its manifest names refer to the original retained files. COS publication and rollout continue to use those original files on the packaging machine. The operator must verify a complete Actions run and installation on the target architecture before release qualification. The `compression_level` dropdown defaults to `3` and also offers `7`; it overrides the machine preset for this run and affects only ZIP and automatic-update downloads, not DMG.
+ 
+ Both macOS workflows require the repository variable `DESKTOP_PUBLISH_RUNNERS`, including test and unnotarized modes. Their independent `upload-artifact` job retains installer names with the original build attempt. After preparation succeeds, it uploads the DMG first; failure of one upload does not skip the others unless the job is cancelled. If archival fails after packaging succeeds, rerun only that job to replace the same artifacts. See [original-machine routing and recovery](../publishing/ci/README.md#recovery-and-records).
+ 
+@@ -218,7 +218,7 @@ These commands ignore `.env.macos` and inherited release settings, use `com.deep
+ 
+ ## macOS release signing and diagnostics
+ 
+-The signed macOS configuration uses the required release environment instead of accepting whichever certificate appears first in a keychain. It rejects empty values, a malformed Team ID, a signing identity that includes electron-builder's unsupported `Developer ID Application:` prefix, and incomplete notarization credentials. Signed macOS packaging requires the configured identity and its private key. Runtime preparation applies that identity, a secure timestamp, and hardened runtime to every embedded Mach-O file outside the notarized Computer Use helper bundles; for those bundles it verifies the deep signature, release identity, stapled ticket, and Gatekeeper acceptance without re-signing their files. A signed local build of a source that ships Computer Use therefore needs the notarized helper staged first with `scripts/cua-helper/package.ts` and `stage.ts`; an ad-hoc `build:native` output under `native/bin` fails this verification; after signing the application, a deep strict check rejects any other leaf authority or Team ID before artifact creation. The signed fixed-target macOS installer commands create separate copies of the signed application and run two artifact lanes concurrently. One lane notarizes and staples the App before generating the ZIP and its update metadata. The other encloses its signed App copy in a signed DMG, then notarizes, staples, and verifies the DMG; its inner App has no individually stapled ticket. Both lanes must finish successfully before their artifacts reach the final directory and the release completion record is written. Signed directory-only commands also require notarization credentials and wait for Apple notarization and App stapling. The [parallel notarization decision](../../../.agents/notes/implemented/process/2026-09-09-parallel-macos-notarization.md) owns copy isolation and container ticket semantics. `CSC_LINK` must name a local p12 containing the Developer ID Application certificate and private key; URLs and Base64 inputs are not supported. `CSC_KEY_PASSWORD` is its export password, not an Apple account or login password; an explicitly empty value supports an unencrypted p12. Before building, packaging creates and unlocks a private temporary keychain, imports the p12, authorizes signing, and signs a small probe. Runtime and App signing use this keychain explicitly; existing login keychains require no setup or manual unlocking. Child processes receive its path without the p12 password. The keychain is deleted after success or ordinary failure; CI must clean temporary credentials after forced termination. Ephemeral CI writes the certificate and `.env.macos` from its secret store, restricts file access, and deletes both after the job; self-hosted machine presets retain private files outside the checkout. Ambient `CSC_NAME` and certificate discovery order do not select the release owner. Notary credentials may instead use electron-builder's complete Apple ID or keychain-profile strategy. The two macOS identity variables are also required when repeating the application check manually with `pnpm --dir apps/desktop run verify:mac-signature -- <path-to-app>`.
++The signed macOS configuration uses the required release environment instead of accepting whichever certificate appears first in a keychain. It rejects empty values, a malformed Team ID, a signing identity that includes electron-builder's unsupported `Developer ID Application:` prefix, and incomplete notarization credentials. Signed macOS packaging requires the configured identity and its private key. Runtime preparation applies that identity, a secure timestamp, and hardened runtime to every embedded Mach-O file outside the notarized Computer Use helper bundles; for those bundles it verifies the deep signature, release identity, stapled ticket, and Gatekeeper acceptance without re-signing their files. A signed local build of a source that ships Computer Use therefore needs the notarized helper staged first with `scripts/cua-helper/package.ts` and `stage.ts`; an ad-hoc `build:native` output under `native/bin` fails this verification; after signing the application, a deep strict check rejects any other leaf authority or Team ID before artifact creation. The signed fixed-target macOS installer commands create separate copies of the signed application and run two artifact lanes concurrently. One lane notarizes and staples the App before generating the ZIP and its update metadata. The other encloses its signed App copy in a signed DMG, then notarizes, staples, and verifies the DMG; its inner App has no individually stapled ticket. Both lanes must finish successfully before their artifacts reach the final directory and the release completion record is written. Signed directory-only commands also require notarization credentials and wait for Apple notarization and App stapling. `CSC_LINK` must name a local p12 containing the Developer ID Application certificate and private key; URLs and Base64 inputs are not supported. `CSC_KEY_PASSWORD` is its export password, not an Apple account or login password; an explicitly empty value supports an unencrypted p12. Before building, packaging creates and unlocks a private temporary keychain, imports the p12, authorizes signing, and signs a small probe. Runtime and App signing use this keychain explicitly; existing login keychains require no setup or manual unlocking. Child processes receive its path without the p12 password. The keychain is deleted after success or ordinary failure; CI must clean temporary credentials after forced termination. Ephemeral CI writes the certificate and `.env.macos` from its secret store, restricts file access, and deletes both after the job; self-hosted machine presets retain private files outside the checkout. Ambient `CSC_NAME` and certificate discovery order do not select the release owner. Notary credentials may instead use electron-builder's complete Apple ID or keychain-profile strategy. The two macOS identity variables are also required when repeating the application check manually with `pnpm --dir apps/desktop run verify:mac-signature -- <path-to-app>`.
+ 
+ macOS signing visits real files without following Framework symlink aliases. PAK resources retain all shipped languages and are sealed by the enclosing Framework or application signature instead of receiving individual signatures. The [release policy](../../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.md) owns the dependency patch and verification requirements.
+ 
+diff --git a/apps/desktop/packaging/README.zh.md b/apps/desktop/packaging/README.zh.md
+--- a/apps/desktop/packaging/README.zh.md
++++ b/apps/desktop/packaging/README.zh.md
+@@ -127,7 +127,7 @@ Windows 打包宿主 CI4web 上的 Ubuntu x64 Hyper-V 虚拟机名为 `dsh-ci-li
+ 
+ runner 的受监督启动和恢复见 [Windows runner 机器准备](../windows-signing/README.zh.md#machine-setup)。
+ 
+-`Package Desktop · Windows · x64` [手动工作流](../../../.github/workflows/windows-package.yml) 选择专用 Windows x64 runner 标签 `dsh-win-package-trial`，并使用机器 preset `test` 或 `production`。选择 `signed`（默认）或 `unsigned`；签名模式复用现有 EV token 预检、签名缓存与失败 interlock，不发布或上传 release。`version_mode` 默认为 `default`（production 使用 `follow-dsh`，test 使用 `build-number`）；`build-number` 使用[发布版本](#release-versions)中的 CI 标识。`manual` 模式必须填写 `build_version`，其他模式忽略该字段；其值可以是源码产品版本，或扩展构建版本，例如产品 `0.2.1-alpha.1` 对应 `0.2.1-alpha.1.20261009.1`。版本前缀必须匹配所选源码；校验错误显示其当前示例。manifest 保持不变。
++`Package Desktop · Windows · x64` 手动工作流 选择专用 Windows x64 runner 标签 `dsh-win-package-trial`，并使用机器 preset `test` 或 `production`。选择 `signed`（默认）或 `unsigned`；签名模式复用现有 EV token 预检、签名缓存与失败 interlock，不发布或上传 release。`version_mode` 默认为 `default`（production 使用 `follow-dsh`，test 使用 `build-number`）；`build-number` 使用[发布版本](#release-versions)中的 CI 标识。`manual` 模式必须填写 `build_version`，其他模式忽略该字段；其值可以是源码产品版本，或扩展构建版本，例如产品 `0.2.1-alpha.1` 对应 `0.2.1-alpha.1.20261009.1`。版本前缀必须匹配所选源码；校验错误显示其当前示例。manifest 保持不变。
+ 
+ 在 Actions 选择工作流、源码分支、preset、签名模式和版本，再点击 Run workflow。输入变更合并前，用 `gh workflow run windows-package.yml --ref <branch> -f source_ref=<branch> -f preset=test -f signing=unsigned -f version_mode=build-number` 测试已推送分支；合并后验证网页表单。它不监听 push 或 PR。日志和成功生成的 EXE 保留 14 天。依赖打包流程前检查日志和安装包；安装是独立操作。检出前，Node 删除 runner 专用源码目录，不跟随依赖 junction；工作流校验目标位置并拒绝链接祖先目录。不得指向日常开发目录。在 Actions 中将测试 release ID 留空并手动触发 [Linux runner 检查](../../../.github/workflows/linux-package.yml)，可查看带有 `dsh-linux-package` 标签的 runner 的主机名、架构和内存。Windows 打包与该检查共用 job 级并发组 `ci4web-package`，通过 `queue: max` 保留待执行任务。仅在成功完成干净检出后上传诊断。机器配置位于 checkout 之外，不作为产物上传。
+ 
+@@ -163,7 +163,7 @@ Hyper-V 宿主使用离线、独立的 Ubuntu Server 24.04 LTS amd64 第二代
+ 
+ ## macOS 自托管打包
+ 
+-[Apple Silicon 工作流](../../../.github/workflows/macos-package.yml)与 [Intel 工作流](../../../.github/workflows/macos-intel-package.yml)在带有 `dsh-mac-package-trial` 标签的 Apple Silicon runner 上分别生成 arm64 和 x64 安装包，两者共用一个并发组。Intel 工作流在安装依赖前检查 Rosetta 能否执行；所选源码必须包含按目标架构校验的 macOS CI 适配脚本。两者均选择 `test` 或 `production`，并复用现有签名、公证和打包运行时检查。所选源码的 dsh 随附 Computer Use 组合包时，两者都在配置检查之后用 `scripts/cua-helper/package.ts` 和 `stage.ts` 构建、公证并放入两种架构的 helper，与 npm 发布的步骤相同；`skip_notarization` 不会跳过 helper 的公证。源码早于 helper 打包支持时只输出警告，该安装包中的 Computer Use 无法准备 helper。DMG、更新 ZIP、元数据 ZIP 和诊断日志可独立下载，保留 14 天，不发布 release。三个安装包相关产物共用前缀 `macos-<arch>-<mode>-<version>-<run_id>-<package_run_attempt>`（`arch` 为 `arm64` 或 `x64`），分别追加 `.dmg`、`-update.zip` 或 `-metadata.zip`。安装时只需下载 DMG。DMG 和更新 ZIP 的字节与原件一致，下载名包含原构建身份，不再套额外 ZIP，不保留下载副本的本地修改时间。元数据 ZIP 包含未修改的 manifest，以及当前模式生成的 blockmap、更新 YAML 和发布记录；manifest 中的名称指向原始留存文件。COS 发布和 rollout 继续使用打包机器上的这些原始文件。操作人员须验收完整 Actions 运行及目标架构上的安装，才能确认可交付。`compression_level` 下拉选项默认为 `3`，也可选择 `7`；本次运行以该选项覆盖机器预设，只影响 ZIP 和自动升级下载，不影响 DMG。
++Apple Silicon 工作流与 Intel 工作流在带有 `dsh-mac-package-trial` 标签的 Apple Silicon runner 上分别生成 arm64 和 x64 安装包，两者共用一个并发组。Intel 工作流在安装依赖前检查 Rosetta 能否执行；所选源码必须包含按目标架构校验的 macOS CI 适配脚本。两者均选择 `test` 或 `production`，并复用现有签名、公证和打包运行时检查。所选源码的 dsh 随附 Computer Use 组合包时，两者都在配置检查之后用 `scripts/cua-helper/package.ts` 和 `stage.ts` 构建、公证并放入两种架构的 helper，与 npm 发布的步骤相同；`skip_notarization` 不会跳过 helper 的公证。源码早于 helper 打包支持时只输出警告，该安装包中的 Computer Use 无法准备 helper。DMG、更新 ZIP、元数据 ZIP 和诊断日志可独立下载，保留 14 天，不发布 release。三个安装包相关产物共用前缀 `macos-<arch>-<mode>-<version>-<run_id>-<package_run_attempt>`（`arch` 为 `arm64` 或 `x64`），分别追加 `.dmg`、`-update.zip` 或 `-metadata.zip`。安装时只需下载 DMG。DMG 和更新 ZIP 的字节与原件一致，下载名包含原构建身份，不再套额外 ZIP，不保留下载副本的本地修改时间。元数据 ZIP 包含未修改的 manifest，以及当前模式生成的 blockmap、更新 YAML 和发布记录；manifest 中的名称指向原始留存文件。COS 发布和 rollout 继续使用打包机器上的这些原始文件。操作人员须验收完整 Actions 运行及目标架构上的安装，才能确认可交付。`compression_level` 下拉选项默认为 `3`，也可选择 `7`；本次运行以该选项覆盖机器预设，只影响 ZIP 和自动升级下载，不影响 DMG。
+ 
+ 两个 macOS 工作流都要求仓库变量 `DESKTOP_PUBLISH_RUNNERS`，包括 test 和未公证模式。独立 `upload-artifact` job 的安装包名称保留原构建 attempt。准备成功后优先上传 DMG；除非 job 被取消，单个上传失败不会跳过其他上传。打包成功但归档失败时，仅重跑该 job，以相同名称覆盖产物。参见[原机器路由与恢复](../publishing/ci/README.zh.md#recovery-and-records)。
+ 
+@@ -218,7 +218,7 @@ pnpm run package:desktop:mac:x64:unsigned
+ 
+ ## macOS 发布签名与诊断
+ 
+-macOS 签名配置使用必填发布环境，不会接受钥匙串中最先发现的证书。空值、格式错误的 Team ID、包含 electron-builder 不支持的 `Developer ID Application:` 前缀的签名身份，以及不完整的公证凭据都会被拒绝。macOS 签名打包要求已配置的身份及其私钥可用。运行时准备会把该身份、安全时间戳与 hardened runtime 应用到已公证 Computer Use helper 应用包之外的每个内嵌 Mach-O 文件；对这些应用包，则校验深度签名、发布身份、钉票和 Gatekeeper 评估结果，不重签其中的文件。因此，打包会随附 Computer Use 的源码时，本地签名构建需要先用 `scripts/cua-helper/package.ts` 和 `stage.ts` 放入已公证的 helper；`native/bin` 下由 `build:native` 生成的临时签名产物无法通过此校验；应用签名完成后，深度严格检查会拒绝其他叶证书 Authority 或 Team ID，验证通过才生成发布产物。macOS 签名固定目标安装包命令为已签名应用创建独立副本，并发执行两条产物流。一路先公证 App 并钉票，再生成 ZIP 及其更新元数据。另一路把已签名 App 副本封装进签名 DMG，再公证 DMG、钉票并验证；其中的 App 不单独附加票据。只有两路均成功结束，产物才会移入最终目录并写入发布完成记录。签名的仅目录命令同样需要公证凭据，并等待 Apple 公证和 App 钉票完成。[并行公证决策](../../../.agents/notes/implemented/process/2026-09-09-parallel-macos-notarization.zh.md)负责副本隔离与容器票据语义。`CSC_LINK` 必须指向包含 Developer ID Application 证书及私钥的本地 p12，不支持 URL 或 Base64 输入。`CSC_KEY_PASSWORD` 是其导出密码，不是 Apple 账号或登录密码；未加密的 p12 可显式填写空值。构建前，打包流程自动创建并解锁私有临时钥匙串、导入 p12、授权签名并签署小型探针。运行时与 App 签名显式使用该钥匙串，无需预先配置或手动解锁登录钥匙串。子进程只接收钥匙串路径，不接收 p12 密码。成功或普通失败后删除临时钥匙串；强制终止后由 CI 清理临时凭据。临时 CI 从密钥存储生成证书文件和 `.env.macos`，限制文件访问权限，并在作业结束后删除二者；自托管机器 preset 在 checkout 外保留私有文件。环境中的 `CSC_NAME` 与证书发现顺序都不能选择发布所有者。公证凭据也可以使用 electron-builder 支持的完整 Apple ID 或钥匙串 profile 方式。手动执行 `pnpm --dir apps/desktop run verify:mac-signature -- <path-to-app>` 重复应用检查时，也必须提供两个 macOS 身份变量。
++macOS 签名配置使用必填发布环境，不会接受钥匙串中最先发现的证书。空值、格式错误的 Team ID、包含 electron-builder 不支持的 `Developer ID Application:` 前缀的签名身份，以及不完整的公证凭据都会被拒绝。macOS 签名打包要求已配置的身份及其私钥可用。运行时准备会把该身份、安全时间戳与 hardened runtime 应用到已公证 Computer Use helper 应用包之外的每个内嵌 Mach-O 文件；对这些应用包，则校验深度签名、发布身份、钉票和 Gatekeeper 评估结果，不重签其中的文件。因此，打包会随附 Computer Use 的源码时，本地签名构建需要先用 `scripts/cua-helper/package.ts` 和 `stage.ts` 放入已公证的 helper；`native/bin` 下由 `build:native` 生成的临时签名产物无法通过此校验；应用签名完成后，深度严格检查会拒绝其他叶证书 Authority 或 Team ID，验证通过才生成发布产物。macOS 签名固定目标安装包命令为已签名应用创建独立副本，并发执行两条产物流。一路先公证 App 并钉票，再生成 ZIP 及其更新元数据。另一路把已签名 App 副本封装进签名 DMG，再公证 DMG、钉票并验证；其中的 App 不单独附加票据。只有两路均成功结束，产物才会移入最终目录并写入发布完成记录。签名的仅目录命令同样需要公证凭据，并等待 Apple 公证和 App 钉票完成。`CSC_LINK` 必须指向包含 Developer ID Application 证书及私钥的本地 p12，不支持 URL 或 Base64 输入。`CSC_KEY_PASSWORD` 是其导出密码，不是 Apple 账号或登录密码；未加密的 p12 可显式填写空值。构建前，打包流程自动创建并解锁私有临时钥匙串、导入 p12、授权签名并签署小型探针。运行时与 App 签名显式使用该钥匙串，无需预先配置或手动解锁登录钥匙串。子进程只接收钥匙串路径，不接收 p12 密码。成功或普通失败后删除临时钥匙串；强制终止后由 CI 清理临时凭据。临时 CI 从密钥存储生成证书文件和 `.env.macos`，限制文件访问权限，并在作业结束后删除二者；自托管机器 preset 在 checkout 外保留私有文件。环境中的 `CSC_NAME` 与证书发现顺序都不能选择发布所有者。公证凭据也可以使用 electron-builder 支持的完整 Apple ID 或钥匙串 profile 方式。手动执行 `pnpm --dir apps/desktop run verify:mac-signature -- <path-to-app>` 重复应用检查时，也必须提供两个 macOS 身份变量。
+ 
+ macOS 签名遍历真实文件，不跟随 Framework 的软链接别名。PAK 资源保留全部随附语言，由外层 Framework 或应用签名记录完整性，不逐个签名。[发布策略](../../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.zh.md)负责依赖补丁和验证要求。
+ 
+diff --git a/apps/desktop/plus-distribution/README.i18n.yaml b/apps/desktop/plus-distribution/README.i18n.yaml
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/plus-distribution/README.i18n.yaml
+@@ -0,0 +1,34 @@
++# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write apps/desktop/plus-distribution/README.md
++/:
++  en: 8181f676675b1031
++  zh: 6402b1c1823b2433
++/dsh-plus-desktop-distribution:
++  en: 526252e1a512d1e4
++  zh: daa343222729ef63
++/dsh-plus-desktop-distribution/summary:
++  en: a425999f1d75cc30
++  zh: 83b09ab43f9317af
++/dsh-plus-desktop-distribution/table-of-contents:
++  en: ae8b1e89de4bbbdd
++  zh: 2c63880abac43e0e
++/dsh-plus-desktop-distribution/branding:
++  en: 685aafb0c6fc135f
++  zh: 3f92afc033f49f5c
++/dsh-plus-desktop-distribution/build-the-dev-installer:
++  en: 084f46e51f7d5ecc
++  zh: 3d0ba8dbd47ac6d1
++/dsh-plus-desktop-distribution/signing-and-notarization:
++  en: 2e127b5e214f29de
++  zh: 6e54e7777c0529e5
++/dsh-plus-desktop-distribution/self-hosted-stable-update-feed:
++  en: ce878d84d9f325d6
++  zh: ef94594ed1a318c8
++/dsh-plus-desktop-distribution/mandatory-update-policy:
++  en: 80a5e457c4f36df2
++  zh: 74153540f08a278c
++/dsh-plus-desktop-distribution/known-limitations:
++  en: d7a4b4570108338d
++  zh: a75f1bba0cffd1d9
+diff --git a/apps/desktop/plus-distribution/README.md b/apps/desktop/plus-distribution/README.md
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/plus-distribution/README.md
+@@ -0,0 +1,82 @@
++---
++description: "Build, brand, sign, and publish the DSH Plus Desktop installer with a self-hosted stable update feed, keeping unsigned builds an explicit dev channel."
++---
++
++# DSH Plus Desktop Distribution
++
++English | [中文](README.zh.md)
++
++## Summary
++
++DSH Plus Desktop repackages the official Electron shell under the Plus brand with a self-hosted stable update feed. Unsigned builds are the dev channel and carry no feed. Signing certificates are operator purchases; this path never reuses official signing assets, the official COS upload, or the official download origin.
++
++## Table of Contents
++
++- [Branding](#branding)
++- [Build the dev installer](#dev-installer)
++- [Signing and notarization](#signing)
++- [Self-hosted stable update feed](#feed)
++- [Mandatory update policy](#policy)
++- [Known limitations](#limitations)
++
++<a id="branding"></a>
++
++## Branding
++
++`DSH_DESKTOP_BRAND=plus` selects `branding/plus/brand.json`: product name `DSH Plus`, artifact prefix `dsh-plus`, protocol display name, original app/tray/installer artwork, installer copy overrides for all eight installer languages, the welcome wordmark, and the macOS microphone usage text. The packaged manifest records `dshDesktopBrand`, and the shell replaces the official product name across every runtime dictionary. Raster assets are committed outputs of `pnpm run render:plus-brand`; the wordmark paths were drawn from the repository-bundled Montserrat Medium (SIL OFL). The application identifier stays an explicit `DSH_DESKTOP_APP_ID` setting; Plus templates use `com.sparkelf.dsh-plus`. Follow [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.md): the DSH abbreviation is permitted, official whale artwork and the full trademark are not. The `dsh://` scheme, the `Software\DeepSeekHarness\Command` registry key, the development launcher, and the native C++ restart-banner title keep their official values. Account Sign in stays disabled because the official account service is not connected.
++
++<a id="dev-installer"></a>
++
++## Build the dev installer
++
++Unsigned Windows builds need no signing credentials and no download origin. From the repository root after `pnpm install` and `pnpm run build`:
++
++```sh
++DSH_DESKTOP_BRAND=plus DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus \
++DSH_DESKTOP_AUTO_UPDATE_ENV=plus DSH_DESKTOP_UPDATE_CHANNEL=develop \
++pnpm --dir apps/desktop run package:win:x64:unsigned
++```
++
++The artifact lands in `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/` with the `-unsigned` suffix and the `develop` channel marker; `publish` is null, so the installed dev build checks no feed. The manual workflow [Package Plus Desktop](../../../.github/workflows/plus-desktop-package.yml) runs the same build on `windows-latest` and retains the installer as an artifact. Unsigned installers trigger SmartScreen and Gatekeeper warnings; distribute them only as explicitly labeled dev builds.
++
++<a id="signing"></a>
++
++## Signing and notarization
++
++Windows release signing uses the existing SafeNet-compatible token seam: `DSH_DESKTOP_WINDOWS_CER_FILE` (public leaf certificate), `DSH_DESKTOP_WINDOWS_SIGNTOOL`, `DSH_DESKTOP_WINDOWS_KEY_CONTAINER`, and `DSH_DESKTOP_WINDOWS_TOKEN_PIN` in `.env.windows` or the machine preset's `secrets/windows-signing.env`. Purchase an EV token or a SafeNet-compatible cloud HSM certificate; an OV `.pfx` through electron-builder's `CSC_LINK` path is not supported. macOS requires an Apple Developer Program membership (USD 99/year) and a Developer ID Application certificate: set `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` (without the `Developer ID Application:` prefix), `DSH_DESKTOP_MACOS_TEAM_ID`, `CSC_LINK` (the `.p12` export), `CSC_KEY_PASSWORD`, and exactly one notarization strategy (App Store Connect API key, app-specific password, or keychain profile). The signed CI job in the Plus workflow is a template: it requires the self-hosted runner label `plus-win-sign` and the `PLUS_WINDOWS_SIGNING_ENV` secret holding the signing file lines. Never present an unsigned or ad-hoc-signed build as a release.
++
++<a id="feed"></a>
++
++## Self-hosted stable update feed
++
++Select the plus deployment with `DSH_DESKTOP_AUTO_UPDATE_ENV=plus` and `DOWNLOAD_PLUS_ORIGIN=https://<your-host>`; official `deepseek.com` hosts are rejected, and only the `stable` channel publishes. Package a signed stable build, then stage it:
++
++```sh
++pnpm --dir apps/desktop run stage:plus-feed win-x64 --output /srv/dsh-plus-feed
++```
++
++The script verifies the completion record, the update metadata version, and each artifact's size and base64 SHA-512, requires the blockmap used for differential downloads, and writes `dsh-desk/feeds/<target>/stable.yml` (or `stable-mac.yml`) with the payload URL rewritten to `<origin>/dsh-desk/bin/<target>/stable/<file>`, the binaries and blockmaps beside it, a fixed-name `desktop/dsh-plus-latest-<os>-<arch>` installer for website links, and `plus-feed-manifest.json`. Re-staging identical bytes is idempotent; replacing published bytes fails. Serve the output directory at the origin root over HTTPS; the packaged updater reads `<origin>/dsh-desk/feeds/<target>/stable.yml`. Minimal nginx shape:
++
++```nginx
++server {
++  listen 443 ssl;
++  server_name desktop-updates.example.com;
++  root /srv/dsh-plus-feed;
++  location ~ \.yml$ { default_type application/yaml; }
++  location / { default_type application/octet-stream; }
++}
++```
++
++Caddy serves the same tree with `file_server` and a `Content-Type: application/yaml` header for `*.yml`. Keep published objects immutable and rotate the origin certificate before expiry; installed clients keep the origin embedded at packaging time.
++
++<a id="policy"></a>
++
++## Mandatory update policy
++
++`DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN` optionally points the mandatory-update policy at a self-hosted HTTPS service with anonymous requests. Absent or empty disables the policy: the packaged manifest omits `dshMandatoryUpdatePolicy`. Official DeepSeek origins are rejected, and `allowedAuthOrigins` is not accepted for plus builds. Shared polling and fallback-page options stay in `DSH_DESKTOP_MANDATORY_UPDATE_CONFIG`.
++
++<a id="limitations"></a>
++
++## Known limitations
++
++The bundled runtime installs the official `@deepseek-ai/dsh` package set from npm at the bound version; the Plus profile is not integrated, so the shell ships the official runtime with Plus branding and channels. Linux is not a release target. macOS packaging requires a macOS host with the signing credentials above. The native C++ restart-banner title and uninstall report filenames keep official text. The official retain/publish/EdgeOne chain is COS-specific and is not used by the plus deployment.
+diff --git a/apps/desktop/plus-distribution/README.zh.md b/apps/desktop/plus-distribution/README.zh.md
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/plus-distribution/README.zh.md
+@@ -0,0 +1,82 @@
++---
++description: "构建、品牌化、签名并发布 DSH Plus 桌面安装包，使用自托管 stable 更新 feed，未签名构建明示为 dev 渠道。"
++---
++
++# DSH Plus 桌面分发
++
++[English](README.md) | 中文
++
++## 摘要
++
++DSH Plus 桌面端把官方 Electron 壳以 Plus 品牌重新打包，并配自托管 stable 更新 feed。未签名构建是 dev 渠道，不带 feed。签名证书由运营者自购；此路径不复用官方签名资产、官方 COS 上传或官方下载 origin。
++
++## 目录
++
++- [品牌化](#branding)
++- [构建 dev 安装包](#dev-installer)
++- [签名与公证](#signing)
++- [自托管 stable 更新 feed](#feed)
++- [强制更新策略](#policy)
++- [已知限制](#limitations)
++
++<a id="branding"></a>
++
++## 品牌化
++
++`DSH_DESKTOP_BRAND=plus` 选择 `branding/plus/brand.json`：产品名 `DSH Plus`、产物前缀 `dsh-plus`、协议显示名、原创应用/托盘/安装器图稿、全部八种安装器语言的文案覆盖、欢迎页字标与 macOS 麦克风用途文案。打包清单记录 `dshDesktopBrand`，壳在全部运行时词典中替换官方产品名。栅格资产是 `pnpm run render:plus-brand` 的提交产物；字标路径取自仓库自带的 Montserrat Medium（SIL OFL）。应用标识符仍是显式的 `DSH_DESKTOP_APP_ID` 配置；Plus 模板使用 `com.sparkelf.dsh-plus`。遵循 [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.zh.md)：允许 DSH 缩写，不允许官方鲸鱼图稿与完整商标。`dsh://` scheme、`Software\DeepSeekHarness\Command` 注册表键、开发启动器与原生 C++ 重启横幅标题保留官方值。账号 Sign in 保持禁用，因为官方账号服务未接通。
++
++<a id="dev-installer"></a>
++
++## 构建 dev 安装包
++
++未签名 Windows 构建不需要签名凭据，也不需要下载 origin。在仓库根目录完成 `pnpm install` 与 `pnpm run build` 后：
++
++```sh
++DSH_DESKTOP_BRAND=plus DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus \
++DSH_DESKTOP_AUTO_UPDATE_ENV=plus DSH_DESKTOP_UPDATE_CHANNEL=develop \
++pnpm --dir apps/desktop run package:win:x64:unsigned
++```
++
++产物落在 `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`，带 `-unsigned` 后缀与 `develop` 渠道标记；`publish` 为 null，安装的 dev 构建不检查任何 feed。手动工作流 [Package Plus Desktop](../../../.github/workflows/plus-desktop-package.yml) 在 `windows-latest` 上执行同一构建并把安装包保留为 artifact。未签名安装包会触发 SmartScreen 与 Gatekeeper 警告；只能作为明确标注的 dev 构建分发。
++
++<a id="signing"></a>
++
++## 签名与公证
++
++Windows 发布签名使用现有 SafeNet 兼容 token 接缝：`.env.windows` 或机器预设 `secrets/windows-signing.env` 中的 `DSH_DESKTOP_WINDOWS_CER_FILE`（公开叶子证书）、`DSH_DESKTOP_WINDOWS_SIGNTOOL`、`DSH_DESKTOP_WINDOWS_KEY_CONTAINER`、`DSH_DESKTOP_WINDOWS_TOKEN_PIN`。购买 EV token 或 SafeNet 兼容云 HSM 证书；OV `.pfx` 走 electron-builder `CSC_LINK` 路径不受支持。macOS 需要 Apple Developer Program 会员（99 美元/年）与 Developer ID Application 证书：设置 `DSH_DESKTOP_MACOS_SIGNING_IDENTITY`（不带 `Developer ID Application:` 前缀）、`DSH_DESKTOP_MACOS_TEAM_ID`、`CSC_LINK`（`.p12` 导出）、`CSC_KEY_PASSWORD`，以及恰好一种公证策略（App Store Connect API key、应用专用密码或 keychain profile）。Plus 工作流中的签名 CI job 是模板：需要自托管 runner 标签 `plus-win-sign` 与保存签名文件行的 `PLUS_WINDOWS_SIGNING_ENV` secret。绝不把未签名或 ad-hoc 签名构建当作发布版。
++
++<a id="feed"></a>
++
++## 自托管 stable 更新 feed
++
++用 `DSH_DESKTOP_AUTO_UPDATE_ENV=plus` 与 `DOWNLOAD_PLUS_ORIGIN=https://<你的域名>` 选择 plus 部署；官方 `deepseek.com` 域名被拒绝，且只发布 `stable` 渠道。打包签名 stable 构建后暂存：
++
++```sh
++pnpm --dir apps/desktop run stage:plus-feed win-x64 --output /srv/dsh-plus-feed
++```
++
++脚本校验完成记录、更新元数据版本、每个产物的体积与 base64 SHA-512，要求差量下载所需的 blockmap，写出 `dsh-desk/feeds/<target>/stable.yml`（或 `stable-mac.yml`）并把载荷 URL 重写为 `<origin>/dsh-desk/bin/<target>/stable/<文件>`，二进制与 blockmap 并列存放，另写官网链接用的固定名 `desktop/dsh-plus-latest-<os>-<arch>` 安装包与 `plus-feed-manifest.json`。重复暂存相同字节是幂等的；替换已发布字节会失败。把输出目录以 HTTPS 服务于 origin 根路径；打包的更新器读取 `<origin>/dsh-desk/feeds/<target>/stable.yml`。最小 nginx 形态：
++
++```nginx
++server {
++  listen 443 ssl;
++  server_name desktop-updates.example.com;
++  root /srv/dsh-plus-feed;
++  location ~ \.yml$ { default_type application/yaml; }
++  location / { default_type application/octet-stream; }
++}
++```
++
++Caddy 用 `file_server` 服务同一目录，并为 `*.yml` 加 `Content-Type: application/yaml` 头。保持已发布对象不可变，并在到期前轮换 origin 证书；已安装客户端保留打包时嵌入的 origin。
++
++<a id="policy"></a>
++
++## 强制更新策略
++
++`DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN` 可选地把强制更新策略指向自托管 HTTPS 服务，请求为匿名。缺省或为空即禁用策略：打包清单不写 `dshMandatoryUpdatePolicy`。官方 DeepSeek origin 被拒绝，plus 构建不接受 `allowedAuthOrigins`。共享的轮询与兜底页选项仍在 `DSH_DESKTOP_MANDATORY_UPDATE_CONFIG`。
++
++<a id="limitations"></a>
++
++## 已知限制
++
++内置运行时按绑定版本从 npm 安装官方 `@deepseek-ai/dsh` 包集；Plus profile 未接入，因此壳交付官方运行时加 Plus 品牌与渠道。Linux 不是发布目标。macOS 打包需要 macOS 主机与上述签名凭据。原生 C++ 重启横幅标题与卸载报告文件名保留官方文本。官方 retain/publish/EdgeOne 链是 COS 专用，plus 部署不使用。
+diff --git a/apps/desktop/scripts/desktop-brand.d.mts b/apps/desktop/scripts/desktop-brand.d.mts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/scripts/desktop-brand.d.mts
+@@ -0,0 +1,41 @@
++import type { InstallerLocale } from './installer-locales.mjs'
++
++/** Environment variable that selects a shipped brand preset; absent keeps official branding. */
++export const DESKTOP_BRAND_ENV: 'DSH_DESKTOP_BRAND'
++
++/** Official product name the runtime dictionaries and default packaging identity carry. */
++export const OFFICIAL_PRODUCT_NAME: 'DeepSeek Harness'
++
++/** Validated brand preset with absolute asset paths. */
++export interface DesktopBrand {
++  id: 'plus'
++  /** Brand directory holding brand.json and the asset files. */
++  directory: string
++  productName: string
++  /** Lowercase artifact filename prefix replacing `deepseek-harness`. */
++  artifactPrefix: string
++  protocolName: string
++  microphoneUsageDescription: string
++  icons: { icon: string, windows: string, macos: string, trayWindows: string }
++  installerAssets: { brand: string, brand2x: string, brandDark: string, brandDark2x: string, uninstallerSidebar: string }
++  /** SVG wordmark replacing renderer/assets/welcome-brand.svg in the packaged app. */
++  welcomeBrand: string
++  /** Per-locale overrides of official INSTALLER_* strings. */
++  installerStrings: Record<string, Record<string, string>>
++}
++
++/**
++ * Load and validate one shipped brand preset, or keep official branding when unselected.
++ * @param env - Packaging environment naming the preset.
++ * @param appRoot - Desktop application directory holding `branding/`.
++ * @returns Validated brand with absolute asset paths, or undefined for official branding.
++ */
++export function resolveDesktopBrand(env: NodeJS.ProcessEnv, appRoot?: string): DesktopBrand | undefined
++
++/**
++ * Merge brand installer copy over the validated official locales.
++ * @param locales - Official installer resources.
++ * @param brand - Resolved brand, or undefined for official copy.
++ * @returns Locales with brand overrides applied; unknown keys or locales fail loud.
++ */
++export function applyBrandInstallerStrings(locales: InstallerLocale[], brand: DesktopBrand | undefined): InstallerLocale[]
+diff --git a/apps/desktop/scripts/desktop-brand.mjs b/apps/desktop/scripts/desktop-brand.mjs
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/scripts/desktop-brand.mjs
+@@ -0,0 +1,128 @@
++/** Resolve the packaging brand preset that replaces official product identity and artwork. */
++
++import { readFileSync, statSync } from 'node:fs'
++import { isAbsolute, join } from 'node:path'
++import { fileURLToPath } from 'node:url'
++
++const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
++
++/** Environment variable that selects a shipped brand preset; absent keeps official branding. */
++export const DESKTOP_BRAND_ENV = 'DSH_DESKTOP_BRAND'
++
++/** Official product name the runtime dictionaries and default packaging identity carry. */
++export const OFFICIAL_PRODUCT_NAME = 'DeepSeek Harness'
++
++const ARTIFACT_PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
++
++function text(value, field) {
++  if (typeof value !== 'string' || value.trim() === '') {
++    throw new Error(`desktop brand: ${field} must be nonempty text`)
++  }
++  return value
++}
++
++function asset(directory, value, field) {
++  const relative = text(value, field)
++  if (isAbsolute(relative) || relative.split(/[\\/]/u).includes('..')) {
++    throw new Error(`desktop brand: ${field} must stay inside the brand directory`)
++  }
++  const path = join(directory, relative)
++  try {
++    if (!statSync(path).isFile()) throw new Error('not a file')
++  }
++  catch {
++    throw new Error(`desktop brand: ${field} must identify a readable file (${path})`)
++  }
++  return path
++}
++
++function assetGroup(directory, value, fields, field) {
++  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
++    throw new Error(`desktop brand: ${field} must be an object`)
++  }
++  const group = {}
++  for (const name of fields) {
++    group[name] = asset(directory, value[name], `${field}.${name}`)
++  }
++  return group
++}
++
++/**
++ * Load and validate one shipped brand preset, or keep official branding when unselected.
++ * @param {NodeJS.ProcessEnv} env - Packaging environment naming the preset.
++ * @param {string} appRoot - Desktop application directory holding `branding/`.
++ * @returns {object | undefined} Validated brand with absolute asset paths, or undefined for official branding.
++ */
++export function resolveDesktopBrand(env, appRoot = APP_ROOT) {
++  const selected = env[DESKTOP_BRAND_ENV]?.trim()
++  if (selected === undefined || selected === '') return undefined
++  if (selected !== 'plus') throw new Error(`desktop brand: unknown preset ${JSON.stringify(selected)}; shipped presets: plus`)
++  const directory = join(appRoot, 'branding', selected)
++  let manifest
++  try {
++    manifest = JSON.parse(readFileSync(join(directory, 'brand.json'), 'utf8'))
++  }
++  catch (error) {
++    throw new Error(`desktop brand: cannot read branding/${selected}/brand.json: ${error instanceof Error ? error.message : String(error)}`)
++  }
++  if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
++    throw new Error('desktop brand: brand.json must be an object')
++  }
++  if (manifest.id !== selected) throw new Error(`desktop brand: brand.json id must be ${JSON.stringify(selected)}`)
++  const productName = text(manifest.productName, 'productName')
++  const artifactPrefix = text(manifest.artifactPrefix, 'artifactPrefix')
++  if (!ARTIFACT_PREFIX.test(artifactPrefix)) {
++    throw new Error('desktop brand: artifactPrefix must be lowercase letters, digits, and single hyphens')
++  }
++  const installerStrings = manifest.installerStrings
++  if (typeof installerStrings !== 'object' || installerStrings === null || Array.isArray(installerStrings)) {
++    throw new Error('desktop brand: installerStrings must be an object keyed by installer locale')
++  }
++  for (const [locale, overrides] of Object.entries(installerStrings)) {
++    if (!/^[a-z]{2}_[A-Z]{2}$/u.test(locale)) throw new Error(`desktop brand: invalid installer locale ${locale}`)
++    if (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides)) {
++      throw new Error(`desktop brand: installerStrings.${locale} must be an object`)
++    }
++    for (const [key, value] of Object.entries(overrides)) {
++      if (!/^INSTALLER_[A-Z_]+$/u.test(key)) throw new Error(`desktop brand: invalid installer string key ${key}`)
++      text(value, `installerStrings.${locale}.${key}`)
++    }
++  }
++  return {
++    id: selected,
++    directory,
++    productName,
++    artifactPrefix,
++    protocolName: text(manifest.protocolName, 'protocolName'),
++    microphoneUsageDescription: text(manifest.microphoneUsageDescription, 'microphoneUsageDescription'),
++    icons: assetGroup(directory, manifest.icons, ['icon', 'windows', 'macos', 'trayWindows'], 'icons'),
++    installerAssets: assetGroup(directory, manifest.installerAssets,
++      ['brand', 'brand2x', 'brandDark', 'brandDark2x', 'uninstallerSidebar'], 'installerAssets'),
++    welcomeBrand: asset(directory, manifest.welcomeBrand, 'welcomeBrand'),
++    installerStrings,
++  }
++}
++
++/**
++ * Merge brand installer copy over the validated official locales.
++ * @param {ReturnType<typeof import('./installer-locales.mjs').readInstallerLocales>} locales - Official installer resources.
++ * @param {{ installerStrings: Record<string, Record<string, string>> } | undefined} brand - Resolved brand, or undefined for official copy.
++ * @returns {typeof locales} Locales with brand overrides applied; unknown keys or locales fail loud.
++ */
++export function applyBrandInstallerStrings(locales, brand) {
++  if (brand === undefined) return locales
++  const ids = new Set(locales.map(locale => locale.id))
++  for (const locale of Object.keys(brand.installerStrings)) {
++    if (!ids.has(locale)) throw new Error(`desktop brand: installerStrings names unknown installer locale ${locale}`)
++  }
++  return locales.map(locale => {
++    const overrides = brand.installerStrings[locale.id]
++    if (overrides === undefined) return locale
++    for (const key of Object.keys(overrides)) {
++      if (!Object.hasOwn(locale.strings, key)) {
++        throw new Error(`desktop brand: ${locale.id} override names unknown installer string ${key}`)
++      }
++    }
++    return { ...locale, strings: { ...locale.strings, ...overrides } }
++  })
++}
+diff --git a/apps/desktop/scripts/desktop-build-version-discovery.ts b/apps/desktop/scripts/desktop-build-version-discovery.ts
+--- a/apps/desktop/scripts/desktop-build-version-discovery.ts
++++ b/apps/desktop/scripts/desktop-build-version-discovery.ts
+@@ -20,7 +20,7 @@
+ import { readdir } from 'node:fs/promises'
+ import { parse } from 'semver'
+ import { desktopBuildVersionPrefix, validateDesktopBuildVersion } from './desktop-build-version.mjs'
+-import { DESKTOP_AUTO_UPDATE_ENV, resolveDesktopUploadConfig } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
++import { DESKTOP_AUTO_UPDATE_ENV, resolveDesktopAutoUpdateEnvironment, resolveDesktopUploadConfig } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+ import { createDesktopCos, DESKTOP_COS_REGION } from '@deepseek-ai/dsh-desktop-publisher/desktop-cos.ts'
+ import type { DesktopPackageTargetName } from './package-target.ts'
+ 
+@@ -30,8 +30,8 @@ const LISTING_DEADLINE_MS = 8_000
+ /** Objects one listing page may return. */
+ const LISTING_PAGE_SIZE = 1000
+ 
+-/** Artifact name electron-builder writes for one build, on either platform; unsigned and unnotarized builds add a suffix. */
+-const ARTIFACT = /(?:^|\/)deepseek-harness-(?<version>.+)-(?:mac|win)-(?:arm64|x64)(?:-unsigned|-unnotarized)?\.(?:exe|dmg|zip)$/u
++/** Artifact name electron-builder writes for one build, on either platform; the product prefix is brand-owned, unsigned and unnotarized builds add a suffix. */
++const ARTIFACT = /(?:^|\/)(?<product>[a-z0-9]+(?:-[a-z0-9]+)*)-(?<version>\d.+)-(?:mac|win)-(?:arm64|x64)(?:-unsigned|-unnotarized)?\.(?:exe|dmg|zip)$/u
+ 
+ /** Inputs that decide which versions are already taken. */
+ export interface DesktopBuildVersionSuggestionOptions {
+@@ -89,6 +89,8 @@ async function localVersions(artifactsRoot: string): Promise<string[]> {
+ async function remoteVersions(options: DesktopBuildVersionSuggestionOptions): Promise<string[] | undefined> {
+   const platform = options.target === 'win-x64' ? 'win32' as const : 'darwin' as const
+   const arch = options.target === 'mac-arm64' ? 'arm64' : 'x64'
++  // The plus deployment stages files for static hosting and has no COS bucket to list.
++  if (resolveDesktopAutoUpdateEnvironment(options.environment) === 'plus') return undefined
+   // An unconfigured destination has nothing to be unique against; an invalid one must not be mistaken for it.
+   if (options.environment[DESKTOP_AUTO_UPDATE_ENV] === undefined
+     && options.environment.DOWNLOAD_TEST_ORIGIN === undefined) return undefined
+diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
+--- a/apps/desktop/scripts/desktop-package-environment.mjs
++++ b/apps/desktop/scripts/desktop-package-environment.mjs
+@@ -15,11 +15,12 @@ import { resolveWindowsPackageSettings } from './windows-package-settings.mjs'
+ import { resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
+ 
+ const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
+-const SHARED_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
++const SHARED_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|BRAND|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD|PLUS)_ORIGIN))|DOWNLOAD_TEST_RELEASE_ID|DOWNLOAD_PROD_EO_ZONE_ID|DOWNLOAD_PLUS_ORIGIN|DOWNLOAD_(?:TEST|PROD)_(?:ORIGIN|COS_BUCKET|COS_SECRET_ID|COS_SECRET_KEY))$/u
+ const PUBLIC_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID))$/u
++
+ const WINDOWS_SETTING = /^DSH_DESKTOP_WINDOWS_(?:CER_FILE|SIGNTOOL|KEY_CONTAINER|TOKEN_PIN|SIGNATURE_CACHE_DIR|SIGNATURE_CACHE_CONCURRENCY|PACK_CONCURRENCY|COMPRESSION_LEVEL)$/u
+ const MACOS_SETTING = /^(?:DSH_DESKTOP_MACOS_(?:SIGNING_IDENTITY|TEAM_ID|SIGNATURE_CACHE_DIR|PACK_CONCURRENCY|ZIP_COMPRESSION_LEVEL|DOWNLOAD_PROXY|NOTARIZATION_PROXY)|APPLE_(?:API_KEY|API_KEY_ID|API_ISSUER|ID|APP_SPECIFIC_PASSWORD|TEAM_ID|KEYCHAIN|KEYCHAIN_PROFILE)|CSC_(?:LINK|KEY_PASSWORD))$/u
+-const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD)_.*)$/iu
++const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|BRAND|MANDATORY_UPDATE_.*|WINDOWS_.*|MACOS_.*)|APPLE_.*|(?:WIN_)?CSC_.*|DOWNLOAD_(?:TEST|PROD|PLUS)_.*)$/iu
+ 
+ /**
+  * Select local unsigned build defaults without reading dotenv files or inheriting release settings.
+@@ -75,8 +76,9 @@ export function loadDesktopPackageEnvironment(platform, environment = process.en
+   const settings = readSettings(path, name => {
+     if (platform === 'linux') return PUBLIC_SETTING.test(name)
+     if (preset === undefined) return SHARED_SETTING.test(name) || platformSetting.test(name)
+-    return PUBLIC_SETTING.test(name) || publicPlatformSetting.test(name)
++    return /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|BRAND|NPM_REGISTRY|MANDATORY_UPDATE_(?:CONFIG|(?:TEST|PROD|PLUS)_ORIGIN))|DOWNLOAD_TEST_(?:ORIGIN|RELEASE_ID)|DOWNLOAD_PLUS_ORIGIN)$/u.test(name) || publicPlatformSetting.test(name)
+   })
++
+   if (preset !== undefined) {
+     if (settings.DSH_DESKTOP_AUTO_UPDATE_ENV !== preset) throw new Error('desktop package: preset deployment must match its name')
+     if (platform !== 'linux' && !options.unsigned && (platform === 'darwin' || !options.prepareOnly)) {
+diff --git a/apps/desktop/scripts/desktop-policy-environment.d.mts b/apps/desktop/scripts/desktop-policy-environment.d.mts
+--- a/apps/desktop/scripts/desktop-policy-environment.d.mts
++++ b/apps/desktop/scripts/desktop-policy-environment.d.mts
+@@ -9,7 +9,9 @@ export interface DesktopPolicyEnvironment {
+ 
+ /**
+  * Resolve policy settings before artifact preparation or signing.
++ * The plus deployment disables the policy when its origin setting is absent, and otherwise
++ * requires a self-hosted HTTPS origin that is not an official DeepSeek download host.
+  * @param environment File-owned release settings; only the selected origin is required.
+- * @returns Policy metadata with deployment-selected origin and authentication.
++ * @returns Policy metadata with deployment-selected origin and authentication, or undefined when the plus deployment disables it.
+  */
+-export function resolveDesktopPolicyEnvironment(environment: NodeJS.ProcessEnv): DesktopPolicyEnvironment
++export function resolveDesktopPolicyEnvironment(environment: NodeJS.ProcessEnv): DesktopPolicyEnvironment | undefined
+diff --git a/apps/desktop/scripts/desktop-policy-environment.mjs b/apps/desktop/scripts/desktop-policy-environment.mjs
+--- a/apps/desktop/scripts/desktop-policy-environment.mjs
++++ b/apps/desktop/scripts/desktop-policy-environment.mjs
+@@ -10,15 +10,8 @@ function origin(value, name) {
+   return url.origin
+ }
+ 
+-/**
+- * Resolve mandatory policy metadata before preparing artifacts or accessing signing hardware.
+- * @param {NodeJS.ProcessEnv} environment File-owned release settings; the unselected origin is not required.
+- * @returns {{ origin: string, allowedPageOrigins: string[], authentication: 'anonymous' | 'feishu-test', [key: string]: unknown }} Selected policy.
+- */
+-export function resolveDesktopPolicyEnvironment(environment) {
+-  const deployment = resolveDesktopAutoUpdateEnvironment(environment)
+-  const name = deployment === 'test' ? 'DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN' : 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN'
+-  const selected = origin(environment[name], name)
++/** Parse the shared optional policy options JSON, rejecting deployment-owned fields. */
++function policyOptions(environment) {
+   let settings = {}
+   if (environment.DSH_DESKTOP_MANDATORY_UPDATE_CONFIG !== undefined) {
+     try { settings = JSON.parse(environment.DSH_DESKTOP_MANDATORY_UPDATE_CONFIG) }
+@@ -28,6 +21,40 @@ export function resolveDesktopPolicyEnvironment(environment) {
+     || 'origin' in settings || 'authentication' in settings) {
+     throw new Error('desktop package: policy options must be an object without origin or authentication; use the deployment origin settings')
+   }
++  return settings
++}
++
++/**
++ * Resolve mandatory policy metadata before preparing artifacts or accessing signing hardware.
++ * The plus deployment disables the policy when its origin setting is absent, and otherwise
++ * requires a self-hosted HTTPS origin that is not an official DeepSeek download host.
++ * @param {NodeJS.ProcessEnv} environment File-owned release settings; the unselected origin is not required.
++ * @returns {{ origin: string, allowedPageOrigins: string[], authentication: 'anonymous' | 'feishu-test', [key: string]: unknown } | undefined} Selected policy, or undefined when the plus deployment disables it.
++ */
++export function resolveDesktopPolicyEnvironment(environment) {
++  const deployment = resolveDesktopAutoUpdateEnvironment(environment)
++  if (deployment === 'plus') {
++    const name = 'DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN'
++    const value = environment[name]?.trim()
++    if (value === undefined || value === '') return undefined
++    const selected = origin(value, name)
++    const hostname = new URL(selected).hostname
++    if (hostname === 'deepseek.com' || hostname.endsWith('.deepseek.com')) {
++      throw new Error(`desktop package: ${name} must not point at the official DeepSeek download host (${selected})`)
++    }
++    const settings = policyOptions(environment)
++    if (settings.allowedAuthOrigins !== undefined) {
++      throw new Error('desktop package: plus policy must not configure allowedAuthOrigins')
++    }
++    const pages = settings.allowedPageOrigins ?? [selected]
++    if (!Array.isArray(pages) || pages.length === 0) throw new Error('desktop package: allowedPageOrigins must be a nonempty array')
++    return { ...settings, origin: selected,
++      allowedPageOrigins: pages.map(value => origin(value, 'allowedPageOrigins')),
++      authentication: 'anonymous' }
++  }
++  const name = deployment === 'test' ? 'DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN' : 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN'
++  const selected = origin(environment[name], name)
++  const settings = policyOptions(environment)
+   const pages = settings.allowedPageOrigins ?? [selected]
+   if (!Array.isArray(pages) || pages.length === 0) throw new Error('desktop package: allowedPageOrigins must be a nonempty array')
+   const authOrigins = settings.allowedAuthOrigins
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -1,4 +1,5 @@
+ import { readInstallerLocales, renderInstallerStrings } from './installer-locales.mjs'
++import { applyBrandInstallerStrings, resolveDesktopBrand } from './desktop-brand.mjs'
+ import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
+ import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
+ import { X509Certificate } from 'node:crypto'
+@@ -54,6 +55,7 @@ export function createElectronBuilderConfig(
+   preparedRuntime = undefined,
+ ) {
+   const appId = resolveDesktopAppId(env)
++  const brand = resolveDesktopBrand(env)
+   const targetPlatform = env.DSH_DESKTOP_TARGET_PLATFORM
+   const resolvedPlatform = targetPlatform ?? hostPlatform
+   const resolvedArch = env.DSH_DESKTOP_TARGET_ARCH ?? hostArch
+@@ -117,19 +119,20 @@ export function createElectronBuilderConfig(
+   const packaged = resolveDesktopBuildCommit(env)
+   return {
+     appId,
+-    protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
++    protocols: [{ name: brand?.protocolName ?? 'DeepSeek Harness', schemes: ['dsh'] }],
+     extraMetadata: {
+       dshDesktopAppId: appId,
+       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
++      ...(brand === undefined ? {} : { dshDesktopBrand: brand.productName }),
+       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
+       ...buildVersion === productVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
+     },
+-    productName: 'DeepSeek Harness',
++    productName: brand?.productName ?? 'DeepSeek Harness',
+     // The default copyright uses author.name; this line names the product instead.
+     copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
+-    artifactName: `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
++    artifactName: `${brand?.artifactPrefix ?? 'deepseek-harness'}-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
+     directories: { output: output.directory },
+     asar: true,
+     electronDist: buildPaths.electron,
+@@ -138,10 +141,12 @@ export function createElectronBuilderConfig(
+       if (resolvedPlatform !== 'win32') return true
+       await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+         fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
+-        '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
++        '-OutputDirectory', join(buildPaths.root, 'installer-ui'),
++        ...(brand === undefined ? [] : ['-BrandAssetDirectory', brand.directory])], {
+         env: scrubWindowsSigningEnvironment(env), windowsHide: true,
+       })
+-      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'), renderInstallerStrings(readInstallerLocales()), 'utf8')
++      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'),
++        renderInstallerStrings(applyBrandInstallerStrings(readInstallerLocales(), brand)), 'utf8')
+       if (windowsSigner !== undefined) {
+         await windowsSigner({ path: join(buildPaths.root, 'installer-ui', 'window-frame.dll'), hash: 'sha256', isNest: false })
+       }
+@@ -162,6 +167,8 @@ export function createElectronBuilderConfig(
+       'native/shared-texture/win-delay-load.LICENSE',
+       'renderer/**/*',
+       'package.json',
++      // The branded wordmark replaces the official welcome asset inside the packaged renderer.
++      ...(brand === undefined ? [] : [{ from: brand.welcomeBrand, to: 'renderer/assets/welcome-brand.svg' }]),
+       '!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map',
+       '!node_modules/**/*.tsbuildinfo',
+       { from: buildPaths.dsh, to: 'dsh', filter: ['**/*'] },
+@@ -171,17 +178,18 @@ export function createElectronBuilderConfig(
+     asarUnpack: unpack,
+     extraResources: [
+       { from: buildPaths.runtime, to: 'runtime' },
+-      { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
++      { from: brand?.icons.icon ?? fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+-      ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      ...(packagesWindows ? [{ from: brand?.icons.trayWindows ?? fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
+     ],
+     mac: {
+-      icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
++      icon: brand?.icons.macos ?? fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+       category: 'public.app-category.developer-tools',
+       // macOS matches the application locale against this bundle, not Electron Framework resources.
+       extendInfo: {
+         CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
+-        NSMicrophoneUsageDescription: 'DeepSeek Harness uses your microphone to transcribe speech into message drafts.',
++        NSMicrophoneUsageDescription: brand?.microphoneUsageDescription
++          ?? 'DeepSeek Harness uses your microphone to transcribe speech into message drafts.',
+       },
+       // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
+       identity: unsigned ? '-' : macOSSigning?.signingIdentity,
+@@ -255,7 +263,7 @@ export function createElectronBuilderConfig(
+       )
+     },
+     win: {
+-      icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
++      icon: brand?.icons.windows ?? fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
+       forceCodeSigning: !unsigned,
+       signtoolOptions: {
+         sign: windowsSigner,
+diff --git a/apps/desktop/scripts/package-macos.ts b/apps/desktop/scripts/package-macos.ts
+--- a/apps/desktop/scripts/package-macos.ts
++++ b/apps/desktop/scripts/package-macos.ts
+@@ -6,6 +6,7 @@ import { basename, dirname, join } from 'node:path'
+ import { promisify } from 'node:util'
+ import { notarizeMacOS } from './notarize-macos.mjs'
+ import { packagingStep } from './packaging-step.mjs'
++import { resolveDesktopBrand } from './desktop-brand.mjs'
+ import {
+   resolveMacOSNotarizationEnvironment,
+   resolveMacOSSigningEnvironment,
+@@ -74,11 +75,12 @@ export async function packageMacOSArtifacts(
+   apple: MacOSArtifactOperations = operations,
+ ): Promise<void> {
+   const { arch, version, artifactsRoot, environment } = request
++  const brand = resolveDesktopBrand(environment)
+   const secrets = Object.entries(environment).filter(([name]) => /KEY|SECRET|TOKEN|PASSWORD|APPLE_ID/iu.test(name)).map(([, value]) => value ?? '')
+   const expected = resolveMacOSSigningEnvironment(environment)
+   const credentials = resolveMacOSNotarizationEnvironment(environment)
+   const update = resolveDesktopAutoUpdateConfig(environment, 'darwin', arch)
+-  const appPath = join(artifactsRoot, arch === 'arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app')
++  const appPath = join(artifactsRoot, arch === 'arm64' ? 'mac-arm64' : 'mac', `${brand?.productName ?? 'DeepSeek Harness'}.app`)
+   const root = await mkdtemp(join(dirname(artifactsRoot), 'notarization-'))
+   const zipApp = join(root, 'zip', basename(appPath))
+   const dmgApp = join(root, 'dmg', basename(appPath))
+@@ -110,7 +112,7 @@ export async function packageMacOSArtifacts(
+     await verifyMacOSAppUpdateConfig(dmgApp, update)
+     apple.verifySignature(zipApp, expected)
+     apple.verifySignature(dmgApp, expected)
+-    const base = `deepseek-harness-${version}-mac-${arch}`
++    const base = `${brand?.artifactPrefix ?? 'deepseek-harness'}-${version}-mac-${arch}`
+     const artifacts = [
+       [dmgOutput, `${base}.dmg`],
+       [zipOutput, `${base}.zip`],
+diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
+--- a/apps/desktop/scripts/package-target.ts
++++ b/apps/desktop/scripts/package-target.ts
+@@ -9,6 +9,7 @@ import {
+   resolveDesktopAutoUpdateConfig,
+ } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+ import { desktopArtifactOutput, desktopTargetBuildPaths, type DesktopBuildTarget } from './desktop-build-paths.mjs'
++import { resolveDesktopBrand } from './desktop-brand.mjs'
+ import { packageMacOSArtifacts, type DesktopPrepackagedArtifact } from './package-macos.ts'
+ import { loadDesktopPackageEnvironment, localUnsignedPackageEnvironment, validateDesktopPackageEnvironment } from './desktop-package-environment.mjs'
+ import { createPackagingRun, recordPackagingEvent } from './packaging-run.mjs'
+@@ -408,7 +409,8 @@ async function main(): Promise<void> {
+   if (success && target.platform === 'darwin' && !invocation.directory && !invocation.prepareOnly) {
+     const paths = desktopTargetBuildPaths(target.name, environment)
+     const output = desktopArtifactOutput(paths, invocation)
+-    const filename = `deepseek-harness-${buildVersion}-mac-${target.arch}${output.suffix}.dmg`
++    const brand = resolveDesktopBrand(environment)
++    const filename = `${brand?.artifactPrefix ?? 'deepseek-harness'}-${buildVersion}-mac-${target.arch}${output.suffix}.dmg`
+     console.log(`DMG: ${join(output.directory, filename)}`)
+   }
+ }
+@@ -574,13 +576,15 @@ export async function packageTarget(
+   } else if (target.platform === 'darwin' && !invocation.unsigned && !invocation.skipNotarization) {
+     await execute([...desktopElectronBuilderArguments(target, true), '--config.mac.notarize=false'], electronBuilderEnv)
+     await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts'], targetEnv)
+-    const appPath = join(buildPaths.artifacts, target.arch === 'arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app')
++    const appPath = join(buildPaths.artifacts, target.arch === 'arm64' ? 'mac-arm64' : 'mac',
++      `${resolveDesktopBrand(environment)?.productName ?? 'DeepSeek Harness'}.app`)
+     await withMacOSNotarizationProxy(mac?.notarizationProxy,
+       () => notarizeMacOS({ appPath, ...resolveMacOSNotarizationEnvironment(environment) }), undefined, undefined, proxyEvent)
+   } else {
+     if (target.platform === 'darwin' && invocation.skipNotarization && !invocation.directory) {
+       await execute(desktopElectronBuilderArguments(target, true), electronBuilderEnv)
+-      const appPath = join(artifactsRoot, target.arch === 'arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app')
++      const appPath = join(artifactsRoot, target.arch === 'arm64' ? 'mac-arm64' : 'mac',
++        `${resolveDesktopBrand(environment)?.productName ?? 'DeepSeek Harness'}.app`)
+       for (const format of ['dmg', 'zip'] as const) {
+         await buildMacArtifact({ format, appPath, output: artifactsRoot })
+       }
+diff --git a/apps/desktop/scripts/prepare-windows-installer.ps1 b/apps/desktop/scripts/prepare-windows-installer.ps1
+--- a/apps/desktop/scripts/prepare-windows-installer.ps1
++++ b/apps/desktop/scripts/prepare-windows-installer.ps1
+@@ -1,6 +1,6 @@
+-﻿<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
++<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
+ [CmdletBinding()]
+-param([string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
++param([string]$OutputDirectory, [string]$BrandAssetDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
+ $ErrorActionPreference = 'Stop'
+ $installerRoot = Join-Path $PSScriptRoot '../installer'
+ if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../.desktop-build/targets/win-x64/installer-ui' }
+@@ -68,8 +68,17 @@ if ($TestProgress -or $CompileProgressOnly) {
+     }
+ }
+ Add-Type -AssemblyName System.Drawing
++$assetRoot = Join-Path $installerRoot 'assets'
++if ($BrandAssetDirectory) {
++    $assetRoot = Join-Path $BrandAssetDirectory 'installer-assets'
++    foreach ($required in @('brand.png', 'brand-2x.png', 'brand-dark.png', 'brand-dark-2x.png', 'uninstaller-sidebar.png')) {
++        if (-not (Test-Path -LiteralPath (Join-Path $assetRoot $required))) {
++            throw "Brand asset directory is missing installer-assets/$required."
++        }
++    }
++}
+ foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninstaller-sidebar')) {
+-    $image = [Drawing.Image]::FromFile((Join-Path $installerRoot "assets/$asset.png"))
++    $image = [Drawing.Image]::FromFile((Join-Path $assetRoot "$asset.png"))
+     try {
+         $bitmap = [Drawing.Bitmap]::new($image.Width, $image.Height, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
+         try {
+diff --git a/apps/desktop/scripts/render-plus-brand-assets.ts b/apps/desktop/scripts/render-plus-brand-assets.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/scripts/render-plus-brand-assets.ts
+@@ -0,0 +1,61 @@
++/**
++ * Render the committed Plus brand raster assets from `branding/plus/src/` vector sources.
++ *
++ * The committed PNG and ICO files under `branding/plus/` are the output; rerun
++ * `pnpm run render:plus-brand` in `apps/desktop` after changing a vector source.
++ * The wordmark paths in `welcome-brand.svg` and the installer lockups were drawn
++ * from the repository-bundled Montserrat Medium (SIL OFL, packages/client/ui-theme).
++ */
++
++import { readFile, writeFile } from 'node:fs/promises'
++import { join } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import sharp from 'sharp'
++import { packIco, TRAY_ICON_SIZES } from './render-tray-icon.ts'
++
++const BRAND_ROOT = fileURLToPath(new URL('../branding/plus/', import.meta.url))
++
++/** Raster outputs and their vector sources, rendered at the declared pixel edge. */
++const OUTPUTS = [
++  { source: 'src/icon.svg', output: 'icons/icon.png', edge: 1104 },
++  { source: 'src/icon.svg', output: 'icons/icon-windows.png', edge: 1024 },
++  { source: 'src/icon.svg', output: 'icons/icon-macos.png', edge: 1024 },
++  { source: 'src/installer-brand.svg', output: 'installer-assets/brand.png', width: 600, height: 196 },
++  { source: 'src/installer-brand.svg', output: 'installer-assets/brand-2x.png', width: 1200, height: 392 },
++  { source: 'src/installer-brand-dark.svg', output: 'installer-assets/brand-dark.png', width: 600, height: 196 },
++  { source: 'src/installer-brand-dark.svg', output: 'installer-assets/brand-dark-2x.png', width: 1200, height: 392 },
++  { source: 'src/uninstaller-sidebar.svg', output: 'installer-assets/uninstaller-sidebar.png', width: 164, height: 314 },
++] as const
++
++/**
++ * Rasterize one vector source at the output's exact pixel size.
++ * @param source - SVG document with its own width/height viewBox.
++ * @param width - Output pixel width.
++ * @param height - Output pixel height.
++ * @returns PNG bytes at the declared size.
++ */
++async function renderPng(source: Buffer, width: number, height: number): Promise<Buffer> {
++  const viewBox = /viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/u.exec(source.toString('utf8'))
++  if (viewBox === null) throw new Error('plus brand: SVG source requires a numeric viewBox')
++  const density = 72 * width / Number(viewBox[1])
++  return sharp(source, { density }).resize(width, height).png().toBuffer()
++}
++
++async function main(): Promise<void> {
++  for (const output of OUTPUTS) {
++    const source = await readFile(join(BRAND_ROOT, output.source))
++    const width = 'edge' in output ? output.edge : output.width
++    const height = 'edge' in output ? output.edge : output.height
++    await writeFile(join(BRAND_ROOT, output.output), await renderPng(source, width, height))
++    console.info(`plus brand: wrote ${output.output} (${String(width)}x${String(height)})`)
++  }
++  const tray = await readFile(join(BRAND_ROOT, 'src/tray.svg'))
++  const entries = await Promise.all(TRAY_ICON_SIZES.map(async size => ({
++    size,
++    png: await renderPng(tray, size, size),
++  })))
++  await writeFile(join(BRAND_ROOT, 'icons/tray-windows.ico'), packIco(entries))
++  console.info(`plus brand: wrote icons/tray-windows.ico with ${entries.map(entry => String(entry.size)).join(', ')} px bitmaps`)
++}
++
++await main()
+diff --git a/apps/desktop/scripts/retain-desktop-ci.ts b/apps/desktop/scripts/retain-desktop-ci.ts
+--- a/apps/desktop/scripts/retain-desktop-ci.ts
++++ b/apps/desktop/scripts/retain-desktop-ci.ts
+@@ -6,6 +6,7 @@ import { desktopTargetPlatform, desktopTargetBuildPaths, resolveDesktopBuildTarg
+ import { desktopReleasesRoot } from '@deepseek-ai/dsh-desktop-publisher/desktop-releases-root.ts'
+ import { desktopBuildRecordFilename, desktopUpdateMetadataFilename, resolveDesktopUpdateChannel } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+ import { loadDesktopPackageEnvironment } from './desktop-package-environment.mjs'
++import { resolveDesktopBrand } from './desktop-brand.mjs'
+ import { retainDesktopRelease, type DesktopRetainedSource } from '@deepseek-ai/dsh-desktop-publisher/desktop-release-store.ts'
+ import { validateDesktopBuildVersion } from './desktop-build-version.mjs'
+ import { desktopPublishRunnersSchema } from '@deepseek-ai/dsh-desktop-publisher/desktop-publish-targets.ts'
+@@ -72,7 +73,7 @@ export async function retainDesktopCi(env: NodeJS.ProcessEnv, appRoot = resolve(
+   const mode = qualification === 'unsigned' ? 'unsigned-artifacts' : qualification === 'unnotarized' ? 'unnotarized-artifacts' : 'artifacts'
+   const artifacts = appRoot === resolve(import.meta.dirname, '..')
+     ? join(paths.root, mode) : join(appRoot, '.desktop-build', 'targets', target, mode)
+-  const base = `deepseek-harness-${version}-${windows ? 'win-x64' : target}`
++  const base = `${resolveDesktopBrand(settings)?.artifactPrefix ?? 'deepseek-harness'}-${version}-${windows ? 'win-x64' : target}`
+   const debugSuffix = qualification === 'unnotarized' ? '-unnotarized' : qualification === 'unsigned' ? '-unsigned' : ''
+   let names: string[]
+   let verifyCopies: ((directory: string) => Promise<void>) | undefined
+diff --git a/apps/desktop/scripts/smoke-packaged-runtime.ts b/apps/desktop/scripts/smoke-packaged-runtime.ts
+--- a/apps/desktop/scripts/smoke-packaged-runtime.ts
++++ b/apps/desktop/scripts/smoke-packaged-runtime.ts
+@@ -1,7 +1,8 @@
+ /** Validate the assembled application, including native Office conversion outside ASAR. */
+ import { dirname, join } from 'node:path'
+ import { parseArgs } from 'node:util'
+-import { desktopArtifactOutput, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths, unpackedDesktopPaths } from './desktop-build-paths.mjs'
++import { desktopArtifactOutput, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
++import { resolveDesktopBrand } from './desktop-brand.mjs'
+ import { readDesktopRuntime, verifyDesktopRuntime } from '../src/runtime-tree.ts'
+ import { verifyWindowsCode } from './windows-runtime-signature.mjs'
+ import { smokePreparedRuntime } from './smoke-prepared-runtime.ts'
+@@ -11,8 +12,16 @@ const paths = resolveDesktopTargetBuildPaths()
+ const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: false }, 'skip-notarization': { type: 'boolean', default: false } }, allowPositionals: false })
+ const target = resolveDesktopBuildTarget()
+ const windows = target === 'win-x64'
++const productName = resolveDesktopBrand(process.env)?.productName ?? 'DeepSeek Harness'
+ const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
+-const { executable, resources } = unpackedDesktopPaths(artifacts, target)
++const application = windows ? join(artifacts, 'win-unpacked')
++  : target === 'linux-x64' ? join(artifacts, 'linux-unpacked')
++  : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', `${productName}.app`, 'Contents')
++const resources = join(application, windows || target === 'linux-x64' ? 'resources' : 'Resources')
++const executable = windows ? join(application, `${productName}.exe`)
++  : target === 'linux-x64' ? join(application, 'deepseek-harness')
++  : join(application, 'MacOS', productName)
++
+ const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
+   resolveDesktopPackageTarget(target))
+ if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))
+diff --git a/apps/desktop/scripts/stage-plus-feed.ts b/apps/desktop/scripts/stage-plus-feed.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/scripts/stage-plus-feed.ts
+@@ -0,0 +1,207 @@
++/** Stage one packaged Plus release into a static-hosting feed directory with verified checksums. */
++
++import { createHash } from 'node:crypto'
++import { createReadStream } from 'node:fs'
++import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
++import { basename, join, resolve } from 'node:path'
++import { parseArgs } from 'node:util'
++import { dump, load } from 'js-yaml'
++import {
++  desktopBuildRecordFilename,
++  desktopUpdateMetadataFilename,
++  resolveDesktopAutoUpdateConfig,
++} from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
++import { resolveDesktopBrand } from './desktop-brand.mjs'
++import { desktopTargetBuildPaths } from './desktop-build-paths.mjs'
++import { validateDesktopBuildVersion } from './desktop-build-version.mjs'
++import type { DesktopPackageTargetName } from './package-target.ts'
++
++const APP_ROOT = resolve(import.meta.dirname, '..')
++const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
++
++const TARGETS = {
++  'mac-arm64': { platform: 'darwin', arch: 'arm64', os: 'mac' },
++  'mac-x64': { platform: 'darwin', arch: 'x64', os: 'mac' },
++  'win-x64': { platform: 'win32', arch: 'x64', os: 'win' },
++  'linux-x64': { platform: 'linux', arch: 'x64', os: 'linux' },
++} as const satisfies Record<DesktopPackageTargetName, {
++  readonly platform: NodeJS.Platform
++  readonly arch: string
++  readonly os: string
++}>
++
++/** One staged file with its verified digest. */
++interface StagedFile {
++  readonly path: string
++  readonly size: number
++  readonly sha512: string
++}
++
++function object(value: unknown, label: string): Record<string, unknown> {
++  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
++    throw new Error(`plus feed: ${label} must be an object`)
++  }
++  return value as Record<string, unknown>
++}
++
++function stringField(value: unknown, label: string): string {
++  if (typeof value !== 'string' || value === '') throw new Error(`plus feed: ${label} must be a non-empty string`)
++  return value
++}
++
++function numberField(value: unknown, label: string): number {
++  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
++    throw new Error(`plus feed: ${label} must be a positive integer`)
++  }
++  return value
++}
++
++async function sha512(path: string): Promise<string> {
++  const hash = createHash('sha512')
++  for await (const chunk of createReadStream(path)) hash.update(chunk)
++  return hash.digest('base64')
++}
++
++async function verifiedArtifact(artifactsRoot: string, filename: string, expected?: { size: number, sha512: string }): Promise<StagedFile> {
++  const path = join(artifactsRoot, filename)
++  const details = await stat(path).catch(() => undefined)
++  if (details === undefined || !details.isFile() || details.size === 0) {
++    throw new Error(`plus feed: missing or empty artifact ${path}`)
++  }
++  const digest = await sha512(path)
++  if (expected !== undefined && (details.size !== expected.size || digest !== expected.sha512)) {
++    throw new Error(`plus feed: ${filename} does not match the update metadata size or SHA-512`)
++  }
++  return { path, size: details.size, sha512: digest }
++}
++
++/** Copy one artifact into the feed, refusing to replace different bytes at an existing path. */
++async function stageFile(file: StagedFile, destination: string): Promise<void> {
++  await mkdir(join(destination, '..'), { recursive: true })
++  const existing = await stat(destination).catch(() => undefined)
++  if (existing !== undefined) {
++    if (existing.size !== file.size || await sha512(destination) !== file.sha512) {
++      throw new Error(`plus feed: ${destination} already holds different bytes; a published release is immutable`)
++    }
++    return
++  }
++  await copyFile(file.path, destination)
++}
++
++/**
++ * Validate one completed Plus package and stage its binaries, blockmaps, and channel metadata
++ * for static hosting under the configured self-hosted origin.
++ * @param targetName - Packaged platform and architecture.
++ * @param options - Output directory, artifact directory, and environment overrides for tests.
++ * @returns The staged feed manifest written beside the feed tree.
++ */
++export async function stagePlusFeed(
++  targetName: DesktopPackageTargetName,
++  options: { output: string, artifactsRoot?: string, environment?: NodeJS.ProcessEnv },
++): Promise<{ origin: string, target: DesktopPackageTargetName, version: string, feedUrl: string, files: StagedFile[] }> {
++  const target = TARGETS[targetName]
++  if (target === undefined) throw new Error(`plus feed: unsupported target ${String(targetName)}`)
++  const environment = options.environment ?? process.env
++  const update = resolveDesktopAutoUpdateConfig(environment, target.platform, target.arch)
++  if (update.environment !== 'plus') {
++    throw new Error('plus feed: DSH_DESKTOP_AUTO_UPDATE_ENV must select the plus deployment')
++  }
++  const artifactsRoot = options.artifactsRoot ?? desktopTargetBuildPaths(targetName).artifacts
++  const productVersion = stringField(JSON.parse(await readFile(join(REPOSITORY_ROOT, 'package.json'), 'utf8')).version, 'dsh package.version')
++  const record = object(JSON.parse(await readFile(join(artifactsRoot, desktopBuildRecordFilename(targetName)), 'utf8')), 'package completion record')
++  const version = stringField(record.version, 'package completion record.version')
++  validateDesktopBuildVersion(version, productVersion)
++  if (record.schemaVersion !== 1 || record.target !== targetName || record.channel !== 'stable'
++    || record.environment !== 'plus' || record.publicUrl !== update.publicUrl) {
++    throw new Error(`plus feed: ${targetName} package completion record does not match the plus stable update destination`)
++  }
++
++  const prefix = resolveDesktopBrand(environment)?.artifactPrefix ?? 'deepseek-harness'
++  const base = `${prefix}-${version}-${target.os}-${target.arch}`
++  const metadataFilename = desktopUpdateMetadataFilename(version, target.platform, 'stable')
++  const metadata = object(load(await readFile(join(artifactsRoot, metadataFilename), 'utf8')), metadataFilename)
++  if (metadata.version !== version) throw new Error(`plus feed: ${metadataFilename} version does not match the packaged version`)
++  if (!Array.isArray(metadata.files) || metadata.files.length !== 1) {
++    throw new Error(`plus feed: ${metadataFilename}.files must contain exactly one update file`)
++  }
++  const info = object(metadata.files[0], `${metadataFilename}.files[0]`)
++  const updaterExtension = target.platform === 'darwin' ? 'zip' : 'exe'
++  const updaterFilename = `${base}.${updaterExtension}`
++  const url = stringField(info.url ?? info.path, `${metadataFilename}.files[0].url`)
++  if (basename(url) !== updaterFilename) {
++    throw new Error(`plus feed: ${metadataFilename} must reference ${updaterFilename}, received ${url}`)
++  }
++  const expected = {
++    size: numberField(info.size, `${metadataFilename}.files[0].size`),
++    sha512: stringField(info.sha512, `${metadataFilename}.files[0].sha512`),
++  }
++  const updater = await verifiedArtifact(artifactsRoot, updaterFilename, expected)
++  const blockmap = await verifiedArtifact(artifactsRoot, `${base}.${updaterExtension}.blockmap`)
++  const binaries: StagedFile[] = [updater, blockmap]
++  let installer: StagedFile
++  if (target.platform === 'darwin') {
++    installer = await verifiedArtifact(artifactsRoot, `${base}.dmg`)
++    binaries.push(installer)
++  }
++  else {
++    installer = updater
++  }
++
++  const output = resolve(options.output)
++  const binaryPrefix = update.binaryKeyPrefix
++  const staged: StagedFile[] = []
++  for (const file of binaries) {
++    const destination = join(output, binaryPrefix, basename(file.path))
++    await stageFile(file, destination)
++    staged.push({ path: destination, size: file.size, sha512: file.sha512 })
++  }
++  const payloadUrl = `${update.origin}/${binaryPrefix}/${updaterFilename}`
++  const published = {
++    ...metadata,
++    files: [{ ...info, url: payloadUrl }],
++    ...(metadata.path === undefined ? {} : { path: payloadUrl }),
++  }
++  const feedPath = join(output, update.keyPrefix, metadataFilename)
++  await mkdir(join(feedPath, '..'), { recursive: true })
++  await writeFile(feedPath, dump(published), 'utf8')
++  const latestFilename = `${prefix}-latest-${target.platform === 'win32' ? 'windows' : 'macos'}-${target.arch}.${target.platform === 'darwin' ? 'dmg' : 'exe'}`
++  const latestPath = join(output, 'desktop', latestFilename)
++  await stageFile(installer, latestPath)
++  staged.push({ path: latestPath, size: installer.size, sha512: installer.sha512 })
++
++  const manifest = {
++    schemaVersion: 1,
++    origin: update.origin,
++    target: targetName,
++    version,
++    channel: 'stable',
++    feedUrl: `${update.publicUrl}${metadataFilename}`,
++    latestInstaller: latestPath,
++    files: staged.map(file => ({ path: file.path, size: file.size, sha512: file.sha512 })),
++  }
++  await writeFile(join(output, 'plus-feed-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
++  return { origin: update.origin, target: targetName, version, feedUrl: manifest.feedUrl, files: staged }
++}
++
++async function main(): Promise<void> {
++  const { values, positionals } = parseArgs({
++    options: {
++      output: { type: 'string' },
++      artifacts: { type: 'string' },
++    },
++    allowPositionals: true,
++  })
++  const target = positionals[0]
++  if (target === undefined || !(target in TARGETS)) {
++    throw new Error('usage: tsx scripts/stage-plus-feed.ts <win-x64|mac-arm64|mac-x64> --output <feed-directory> [--artifacts <directory>]')
++  }
++  if (values.output === undefined || values.output === '') throw new Error('plus feed: --output must name the feed directory')
++  const staged = await stagePlusFeed(target as DesktopPackageTargetName, {
++    output: values.output,
++    ...values.artifacts === undefined ? {} : { artifactsRoot: values.artifacts },
++  })
++  console.info(`plus feed: staged ${staged.target} ${staged.version} for ${staged.origin}`)
++  console.info(`plus feed: publish the output directory at the origin root; the updater reads ${staged.feedUrl}`)
++}
++
++if (import.meta.main) await main()
+diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
+--- a/apps/desktop/src/locale.ts
++++ b/apps/desktop/src/locale.ts
+@@ -1587,6 +1587,19 @@ export function resolveDesktopStartupLocale(preference: string | null, languages
+   return resolveDesktopLocale('en')
+ }
+ 
++/**
++ * Replace the official product name across one dictionary for a branded release.
++ * @param locale - Resolved official dictionary.
++ * @param productName - Brand product name from the packaged manifest; undefined keeps the official copy.
++ * @returns The locale with branded copy and an unchanged id; an equal name is a no-op.
++ */
++export function brandDesktopLocale(locale: DesktopLocale, productName: string | undefined): DesktopLocale {
++  if (productName === undefined) return locale
++  const messages = Object.fromEntries(Object.entries(locale.messages).map(([key, value]) =>
++    [key, value.replaceAll('DeepSeek Harness', productName)])) as DesktopMessages
++  return { id: locale.id, messages }
++}
++
+ /** Replace named placeholders in one locale-owned message. */
+ export function formatDesktopMessage(
+   message: string,
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -38,7 +38,7 @@ import { installMicrophonePermissions } from './microphone-permissions.ts'
+ import { DesktopBackendController } from './backend-controller.ts'
+ import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+ import { readDeviceInfo } from './device-info.ts'
+-import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
++import { brandDesktopLocale, desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
+ import type { DesktopMessages } from './locale.ts'
+ import { claimDesktopSingleInstance } from './single-instance.ts'
+ import { DesktopUpdateCoordinator } from './update-coordinator.ts'
+@@ -82,6 +82,8 @@ let shuttingDown = false
+  */
+ let skipQuitConfirmation = false
+ let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('userData'))
++/** Brand product name from the packaged manifest; undefined keeps the official dictionaries. */
++let brandedProductName: string | undefined
+ /**
+  * Whether the backend has reached ready: false until the first ready, back to
+  * false when a restart returns it to starting, frozen during shutdown so a
+@@ -96,7 +98,7 @@ const rendererConsole = new RendererConsoleTail()
+ app.setAppLogsPath()
+ 
+ function currentDesktopLocale(): ReturnType<typeof resolveDesktopLocale> {
+-  return resolveDesktopLocale(windowsLanguage ?? app.getLocale())
++  return brandDesktopLocale(resolveDesktopLocale(windowsLanguage ?? app.getLocale()), brandedProductName)
+ }
+ /** Quit without the task confirmation; the caller has already decided the application must stop. */
+ function quitWithoutConfirmation(): void {
+@@ -727,6 +729,10 @@ async function main(): Promise<void> {
+   }
+ 
+   const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
++  brandedProductName = typeof manifest === 'object' && manifest !== null
++    && 'dshDesktopBrand' in manifest && typeof manifest.dshDesktopBrand === 'string'
++    ? manifest.dshDesktopBrand : undefined
++  locale = brandDesktopLocale(locale, brandedProductName)
+   const defaultChannel = typeof manifest === 'object' && manifest !== null
+     && 'dshDesktopUpdateChannel' in manifest && manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
+   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
+@@ -942,7 +948,7 @@ async function main(): Promise<void> {
+     const current = resolveDesktopStartupLocale(next, systemLanguages)
+     writeDesktopLocaleCache(app.getPath('userData'), current.id)
+     if (current.id === locale.id) return
+-    locale = current
++    locale = brandDesktopLocale(current, brandedProductName)
+     platformView.notifyLocaleChanged()
+     windowsLanguage = locale.id
+     refreshApplicationMenu()
+@@ -1244,7 +1250,7 @@ async function main(): Promise<void> {
+   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+     : join(process.resourcesPath, 'icon.png')
+   app.setAboutPanelOptions({
+-    applicationName: 'DeepSeek Harness',
++    applicationName: brandedProductName ?? 'DeepSeek Harness',
+     applicationVersion: app.getVersion(),
+     // The release has no separate build number; omit Electron's bundle version.
+     version: '',
+@@ -1558,7 +1564,7 @@ async function main(): Promise<void> {
+     const state = await readWelcomeState()
+     if (isQuitting() || backend.state.phase !== 'ready') return
+     nativeTheme.themeSource = state.themePreference
+-    locale = resolveDesktopStartupLocale(state.localePreference, systemLanguages)
++    locale = brandDesktopLocale(resolveDesktopStartupLocale(state.localePreference, systemLanguages), brandedProductName)
+     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
+     windowsLanguage = locale.id
+     refreshApplicationMenu()
+diff --git a/apps/desktop/tests/README.i18n.yaml b/apps/desktop/tests/README.i18n.yaml
+--- a/apps/desktop/tests/README.i18n.yaml
++++ b/apps/desktop/tests/README.i18n.yaml
+@@ -6,8 +6,8 @@
+   en: 5056a9b4d24c1880
+   zh: 4d0c9d8e5f69d153
+ /desktop-local-verification/summary:
+-  en: 7a8f8cdbd3fbb68d
+-  zh: ae2b4cb35982abcd
++  en: 326e06f0021f4736
++  zh: ef796378d5bba6d4
+ /desktop-local-verification/table-of-contents:
+   en: c3e2912b8e4bba4c
+   zh: e4165cc2870db381
+diff --git a/apps/desktop/tests/README.md b/apps/desktop/tests/README.md
+--- a/apps/desktop/tests/README.md
++++ b/apps/desktop/tests/README.md
+@@ -6,7 +6,7 @@ English | [中文](README.zh.md)
+ 
+ Local download and mandatory-dialog evidence is separate from production backend integration, visual acceptance, and installed-application upgrades. Run the command in the [Desktop README](../README.md) to produce a fresh isolated report.
+ 
+-Installed qualification can opt into `DSH_DESKTOP_UPDATE_JOURNAL_DIR`, an absolute directory outside the installation tree that both versions retain. Each main process flushes a separate JSONL file with its installed version, state transitions, and manual-operation milestones. Raw diagnostics and request data are excluded; storage errors propagate. The [journal decision](../../../.agents/notes/implemented/testing/2026-09-14-desktop-installed-update-journal.md) defines evidence limits. Unit and main-entry tests cover journal recording; [manual installed-upgrade testing](#verification-installed) establishes the result for a selected version pair.
++Installed qualification can opt into `DSH_DESKTOP_UPDATE_JOURNAL_DIR`, an absolute directory outside the installation tree that both versions retain. Each main process flushes a separate JSONL file with its installed version, state transitions, and manual-operation milestones. Raw diagnostics and request data are excluded; storage errors propagate. Unit and main-entry tests cover journal recording; [manual installed-upgrade testing](#verification-installed) establishes the result for a selected version pair.
+ 
+ ## Table of Contents
+ 
+diff --git a/apps/desktop/tests/README.zh.md b/apps/desktop/tests/README.zh.md
+--- a/apps/desktop/tests/README.zh.md
++++ b/apps/desktop/tests/README.zh.md
+@@ -6,7 +6,7 @@
+ 
+ 本地下载和强更弹窗证据与生产后端联调、视觉验收、已安装应用升级分开记录。运行 [Desktop README](../README.zh.md) 中的命令可生成新的隔离报告。
+ 
+-已安装应用验收可显式启用 `DSH_DESKTOP_UPDATE_JOURNAL_DIR`，使用安装目录树之外、两个版本共同保留的绝对路径。每个主进程将已安装版本、状态转换和人工操作标记刷新到单独的 JSONL 文件。原始诊断和请求数据被排除；存储错误会向上传播。[日志决策](../../../.agents/notes/implemented/testing/2026-09-14-desktop-installed-update-journal.zh.md)定义证据的局限。单元与主入口测试覆盖日志记录；所选版本组合的结果通过[真实安装升级专项手测](#verification-installed)确认。
++已安装应用验收可显式启用 `DSH_DESKTOP_UPDATE_JOURNAL_DIR`，使用安装目录树之外、两个版本共同保留的绝对路径。每个主进程将已安装版本、状态转换和人工操作标记刷新到单独的 JSONL 文件。原始诊断和请求数据被排除；存储错误会向上传播。单元与主入口测试覆盖日志记录；所选版本组合的结果通过[真实安装升级专项手测](#verification-installed)确认。
+ 
+ ## 目录
+ 
+diff --git a/apps/desktop/tests/desktop-brand.spec.ts b/apps/desktop/tests/desktop-brand.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/tests/desktop-brand.spec.ts
+@@ -0,0 +1,120 @@
++import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { describe, expect, it } from 'vitest'
++import { applyBrandInstallerStrings, resolveDesktopBrand } from '../scripts/desktop-brand.mjs'
++import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
++import { readInstallerLocales } from '../scripts/installer-locales.mjs'
++
++const PLUS_ORIGIN = 'https://desktop-updates.sparkelf.example.com'
++
++function plusMacEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
++  return {
++    DSH_DESKTOP_APP_ID: 'com.sparkelf.dsh-plus',
++    DSH_DESKTOP_BRAND: 'plus',
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
++    DOWNLOAD_PLUS_ORIGIN: PLUS_ORIGIN,
++    DSH_DESKTOP_MACOS_SIGNING_IDENTITY: 'SparkElf (TEAMID1234)',
++    DSH_DESKTOP_MACOS_TEAM_ID: 'TEAMID1234',
++    APPLE_KEYCHAIN_PROFILE: 'plus-test',
++    ...overrides,
++  }
++}
++
++describe('desktop brand preset', () => {
++  it('keeps official branding when unselected and rejects unknown presets', () => {
++    expect(resolveDesktopBrand({})).toBeUndefined()
++    expect(resolveDesktopBrand({ DSH_DESKTOP_BRAND: '' })).toBeUndefined()
++    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'other' })).toThrow(/unknown preset/u)
++  })
++
++  it('loads the plus preset with absolute asset paths', () => {
++    const brand = resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'plus' })
++    expect(brand).toMatchObject({ id: 'plus', productName: 'DSH Plus', artifactPrefix: 'dsh-plus', protocolName: 'DSH Plus' })
++    expect(brand?.icons.windows.endsWith(join('branding', 'plus', 'icons', 'icon-windows.png'))).toBe(true)
++    expect(brand?.installerAssets.brand.endsWith(join('branding', 'plus', 'installer-assets', 'brand.png'))).toBe(true)
++    expect(brand?.welcomeBrand.endsWith(join('branding', 'plus', 'src', 'welcome-brand.svg'))).toBe(true)
++    expect(Object.keys(brand?.installerStrings ?? {})).toHaveLength(8)
++  })
++
++  it('fails loud on a missing asset or malformed manifest', () => {
++    const root = mkdtempSync(join(tmpdir(), 'dsh-brand-test-'))
++    const directory = join(root, 'branding', 'plus')
++    mkdirSync(directory, { recursive: true })
++    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'plus' }, root)).toThrow(/brand\.json/u)
++    const manifest = JSON.parse(readFileSync(new URL('../branding/plus/brand.json', import.meta.url), 'utf8')) as Record<string, unknown>
++    writeFileSync(join(directory, 'brand.json'), JSON.stringify(manifest))
++    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'plus' }, root)).toThrow(/readable file/u)
++    writeFileSync(join(directory, 'brand.json'), JSON.stringify({ ...manifest, artifactPrefix: 'Bad_Prefix' }))
++    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'plus' }, root)).toThrow(/artifactPrefix/u)
++  })
++
++  it('merges installer copy over the official locales and rejects unknown keys', () => {
++    const locales = readInstallerLocales()
++    const brand = resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'plus' })
++    const branded = applyBrandInstallerStrings(locales, brand)
++    const english = branded.find(locale => locale.id === 'en_US')
++    expect(english?.strings.INSTALLER_RUNNING).toContain('DSH Plus')
++    expect(english?.strings.INSTALLER_RUNNING).not.toContain('DeepSeek Harness')
++    expect(applyBrandInstallerStrings(locales, undefined)).toEqual(locales)
++    expect(() => applyBrandInstallerStrings(locales, {
++      ...brand!, installerStrings: { en_US: { INSTALLER_UNKNOWN: 'text' } },
++    })).toThrow(/unknown installer string/u)
++    expect(() => applyBrandInstallerStrings(locales, {
++      ...brand!, installerStrings: { xx_YY: { INSTALLER_RUNNING: 'text' } },
++    })).toThrow(/unknown installer locale/u)
++  })
++})
++
++describe('branded electron-builder configuration', () => {
++  it('brands the signed macOS plus release and its self-hosted feed', () => {
++    const config = createElectronBuilderConfig(plusMacEnvironment(), 'darwin', 'arm64')
++    expect(config.productName).toBe('DSH Plus')
++    expect(config.protocols).toEqual([{ name: 'DSH Plus', schemes: ['dsh'] }])
++    expect(config.artifactName.startsWith('dsh-plus-${version}')).toBe(true)
++    expect(config.extraMetadata.dshDesktopBrand).toBe('DSH Plus')
++    expect(config.publish).toEqual([{ provider: 'generic', url: `${PLUS_ORIGIN}/dsh-desk/feeds/mac-arm64/`, channel: 'stable' }])
++    expect(config.mac.icon.endsWith(join('branding', 'plus', 'icons', 'icon-macos.png'))).toBe(true)
++    expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toContain('DSH Plus')
++    expect(config.files).toContainEqual({ from: expect.stringContaining(join('branding', 'plus', 'src', 'welcome-brand.svg')), to: 'renderer/assets/welcome-brand.svg' })
++  })
++
++  it('omits the mandatory policy when the plus origin is unset and embeds it when configured', () => {
++    const disabled = createElectronBuilderConfig(plusMacEnvironment(), 'darwin', 'arm64')
++    expect(disabled.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
++    const enabled = createElectronBuilderConfig(plusMacEnvironment({
++      DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: 'https://policy.sparkelf.example.com',
++    }), 'darwin', 'arm64')
++    expect(enabled.extraMetadata.dshMandatoryUpdatePolicy).toMatchObject({
++      origin: 'https://policy.sparkelf.example.com', authentication: 'anonymous',
++    })
++  })
++
++  it('brands the unsigned Windows dev build without a feed', () => {
++    const config = createElectronBuilderConfig({
++      DSH_DESKTOP_APP_ID: 'com.sparkelf.dsh-plus',
++      DSH_DESKTOP_BRAND: 'plus',
++      DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
++      DSH_DESKTOP_UNSIGNED: '1',
++      DSH_DESKTOP_UPDATE_CHANNEL: 'develop',
++    }, 'win32', 'x64')
++    expect(config.productName).toBe('DSH Plus')
++    expect(config.artifactName).toBe('dsh-plus-${version}-${os}-${arch}-unsigned.${ext}')
++    expect(config.publish).toBeNull()
++    expect(config.extraMetadata.dshDesktopUpdateChannel).toBe('develop')
++    expect(config.win.icon.endsWith(join('branding', 'plus', 'icons', 'icon-windows.png'))).toBe(true)
++    expect(config.extraResources).toContainEqual({ from: expect.stringContaining(join('branding', 'plus', 'icons', 'tray-windows.ico')), to: 'tray.ico' })
++  })
++
++  it('keeps official identity and artifacts when no brand is selected', () => {
++    const config = createElectronBuilderConfig({
++      DSH_DESKTOP_APP_ID: 'com.deepseek.harness',
++      DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
++      DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
++      DSH_DESKTOP_UNSIGNED: '1',
++    }, 'win32', 'x64')
++    expect(config.productName).toBe('DeepSeek Harness')
++    expect(config.artifactName.startsWith('deepseek-harness-${version}')).toBe(true)
++    expect(config.extraMetadata).not.toHaveProperty('dshDesktopBrand')
++  })
++})
+diff --git a/apps/desktop/tests/desktop-policy-environment.spec.ts b/apps/desktop/tests/desktop-policy-environment.spec.ts
+--- a/apps/desktop/tests/desktop-policy-environment.spec.ts
++++ b/apps/desktop/tests/desktop-policy-environment.spec.ts
+@@ -13,7 +13,7 @@ it.each(['test', 'production'] as const)('selects the %s policy and authenticati
+   expect(policy).toEqual({ origin, allowedPageOrigins: [origin],
+     ...(deployment === 'test' ? { allowedAuthOrigins: ['https://login.example.com'] } : {}),
+     authentication: deployment === 'test' ? 'feishu-test' : 'anonymous' })
+-  expect(resolveDesktopPolicyConfig(policy)).toMatchObject(policy)
++  expect(resolveDesktopPolicyConfig(policy!)).toMatchObject(policy!)
+ })
+ 
+ it('requires only the selected origin, defaults to test, and accepts explicit page restrictions', () => {
+@@ -58,3 +58,29 @@ it.each([{ unsigned: true }, { prepareOnly: true }, {}])('requires policy outsid
+       .toThrow('DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN')
+   }
+ })
++
++it('disables the plus policy when its origin is absent and selects anonymous self-hosted policy when configured', () => {
++  expect(resolveDesktopPolicyEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus' })).toBeUndefined()
++  expect(resolveDesktopPolicyEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus', DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: '' })).toBeUndefined()
++  const policy = resolveDesktopPolicyEnvironment({
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
++    DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: 'https://policy.sparkelf.example.com',
++    DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ intervalMs: 5000 }),
++  })
++  expect(policy).toEqual({ origin: 'https://policy.sparkelf.example.com',
++    allowedPageOrigins: ['https://policy.sparkelf.example.com'], intervalMs: 5000, authentication: 'anonymous' })
++  expect(resolveDesktopPolicyConfig(policy)).toMatchObject({ authentication: 'anonymous' })
++})
++
++it.each(['https://download.deepseek.com', 'https://download-test.deepseek.com', 'http://policy.example.com',
++  'https://policy.example.com/path'])('rejects the invalid plus policy origin %s', (origin) => {
++  expect(() => resolveDesktopPolicyEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus', DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: origin })).toThrow()
++})
++
++it('rejects login origins in the plus policy', () => {
++  expect(() => resolveDesktopPolicyEnvironment({
++    DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
++    DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN: 'https://policy.sparkelf.example.com',
++    DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
++  })).toThrow('must not configure allowedAuthOrigins')
++})
+diff --git a/apps/desktop/tests/locale.spec.ts b/apps/desktop/tests/locale.spec.ts
+--- a/apps/desktop/tests/locale.spec.ts
++++ b/apps/desktop/tests/locale.spec.ts
+@@ -1,6 +1,6 @@
+ import { SHIPPED_LOCALE_IDS } from '../../../scripts/shipped-locales.ts'
+ import { describe, expect, it } from 'vitest'
+-import { en, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale, ja, zh, es, fr, de, ru, pt } from '../src/locale.ts'
++import { brandDesktopLocale, en, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale, ja, zh, es, fr, de, ru, pt } from '../src/locale.ts'
+ 
+ describe('desktop locale dictionaries', () => {
+   it('uses the same concise Chinese configuration error in the toast and details', () => {
+@@ -52,4 +52,21 @@ describe('desktop locale dictionaries', () => {
+     expect(resolveDesktopStartupLocale('ja', ['zh-CN']).id).toBe('ja')
+   })
+ 
++  it('brands every dictionary without touching placeholders or the locale id', () => {
++    for (const locale of [resolveDesktopLocale('en'), resolveDesktopLocale('zh-CN'), resolveDesktopLocale('ja')]) {
++      const branded = brandDesktopLocale(locale, 'DSH Plus')
++      expect(branded.id).toBe(locale.id)
++      expect(branded.messages.welcomeBrand).toBe('DSH Plus')
++      expect(branded.messages.aboutMenu).toContain('DSH Plus')
++      expect(branded.messages.aboutMenu).not.toContain('DeepSeek Harness')
++      expect(branded.messages.cliCommandLocation).toBe(locale.messages.cliCommandLocation)
++      for (const key of Object.keys(locale.messages) as (keyof typeof en)[]) {
++        expect(branded.messages[key]).toBe(locale.messages[key].replaceAll('DeepSeek Harness', 'DSH Plus'))
++      }
++    }
++    const locale = resolveDesktopLocale('en')
++    expect(brandDesktopLocale(locale, undefined)).toBe(locale)
++    expect(brandDesktopLocale(locale, 'DeepSeek Harness').messages).toEqual(locale.messages)
++  })
++
+ })
+diff --git a/apps/desktop/tests/plus-feed-staging.spec.ts b/apps/desktop/tests/plus-feed-staging.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/tests/plus-feed-staging.spec.ts
+@@ -0,0 +1,150 @@
++import { createHash } from 'node:crypto'
++import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { afterEach, describe, expect, it } from 'vitest'
++import { dump, load } from 'js-yaml'
++import { stagePlusFeed } from '../scripts/stage-plus-feed.ts'
++import { desktopBuildVersionPrefix } from '../scripts/desktop-build-version.mjs'
++
++const PLUS_ORIGIN = 'https://desktop-updates.sparkelf.example.com'
++const productVersion = (JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { version: string }).version
++const version = `${desktopBuildVersionPrefix(productVersion)}20261210.1`
++const roots: string[] = []
++
++function fixtureRoot(): string {
++  const root = mkdtempSync(join(tmpdir(), 'dsh-plus-feed-'))
++  roots.push(root)
++  return root
++}
++
++afterEach(() => {
++  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
++})
++
++function sha512(bytes: Buffer): string {
++  return createHash('sha512').update(bytes).digest('base64')
++}
++
++interface FixtureOptions {
++  target?: 'win-x64' | 'mac-arm64'
++  prefix?: string
++  corruptChecksum?: boolean
++  omitBlockmap?: boolean
++  recordOverrides?: Record<string, unknown>
++}
++
++function writeFixture(options: FixtureOptions = {}): { artifacts: string, output: string, environment: NodeJS.ProcessEnv } {
++  const target = options.target ?? 'win-x64'
++  const prefix = options.prefix ?? 'dsh-plus'
++  const os = target === 'win-x64' ? 'win' : 'mac'
++  const arch = target === 'mac-arm64' ? 'arm64' : 'x64'
++  const platform = target === 'win-x64' ? 'win32' : 'darwin'
++  const base = `${prefix}-${version}-${os}-${arch}`
++  const artifacts = fixtureRoot()
++  const output = join(fixtureRoot(), 'feed')
++  const updaterExtension = platform === 'darwin' ? 'zip' : 'exe'
++  const updater = Buffer.from(`installer bytes for ${base}`)
++  writeFileSync(join(artifacts, `${base}.${updaterExtension}`), updater)
++  if (!options.omitBlockmap) writeFileSync(join(artifacts, `${base}.${updaterExtension}.blockmap`), Buffer.from('blockmap'))
++  if (platform === 'darwin') writeFileSync(join(artifacts, `${base}.dmg`), Buffer.from('dmg bytes'))
++  const metadata = {
++    version,
++    files: [{
++      url: `${base}.${updaterExtension}`,
++      sha512: options.corruptChecksum ? sha512(Buffer.from('other bytes')) : sha512(updater),
++      size: updater.length,
++    }],
++    path: `${base}.${updaterExtension}`,
++    releaseDate: '2026-12-10T00:00:00.000Z',
++  }
++  writeFileSync(join(artifacts, platform === 'darwin' ? 'stable-mac.yml' : 'stable.yml'), dump(metadata))
++  writeFileSync(join(artifacts, `${target}-release.json`), JSON.stringify({
++    schemaVersion: 1,
++    target,
++    version,
++    environment: 'plus',
++    channel: 'stable',
++    publicUrl: `${PLUS_ORIGIN}/dsh-desk/feeds/${target}/`,
++    ...options.recordOverrides,
++  }))
++  return {
++    artifacts,
++    output,
++    environment: {
++      DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus',
++      DOWNLOAD_PLUS_ORIGIN: PLUS_ORIGIN,
++      ...(prefix === 'dsh-plus' ? { DSH_DESKTOP_BRAND: 'plus' } : {}),
++    },
++  }
++}
++
++describe('plus feed staging', () => {
++  it('stages the Windows stable feed with verified checksums and a rewritten payload URL', async () => {
++    const { artifacts, output, environment } = writeFixture()
++    const staged = await stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment })
++    expect(staged.feedUrl).toBe(`${PLUS_ORIGIN}/dsh-desk/feeds/win-x64/stable.yml`)
++    const exe = join(output, 'dsh-desk', 'bin', 'win-x64', 'stable', `dsh-plus-${version}-win-x64.exe`)
++    const blockmap = `${exe}.blockmap`
++    expect(readFileSync(exe, 'utf8')).toContain('installer bytes')
++    expect(readFileSync(blockmap, 'utf8')).toBe('blockmap')
++    const feed = load(readFileSync(join(output, 'dsh-desk', 'feeds', 'win-x64', 'stable.yml'), 'utf8')) as { files: { url: string }[] }
++    expect(feed.files[0]?.url).toBe(`${PLUS_ORIGIN}/dsh-desk/bin/win-x64/stable/dsh-plus-${version}-win-x64.exe`)
++    const latest = join(output, 'desktop', 'dsh-plus-latest-windows-x64.exe')
++    expect(readFileSync(latest, 'utf8')).toContain('installer bytes')
++    const manifest = JSON.parse(readFileSync(join(output, 'plus-feed-manifest.json'), 'utf8')) as { version: string, files: unknown[] }
++    expect(manifest.version).toBe(version)
++    expect(manifest.files).toHaveLength(3)
++  })
++
++  it('stages the macOS stable feed with DMG, ZIP, and blockmap', async () => {
++    const { artifacts, output, environment } = writeFixture({ target: 'mac-arm64' })
++    await stagePlusFeed('mac-arm64', { output, artifactsRoot: artifacts, environment })
++    const binary = join(output, 'dsh-desk', 'bin', 'mac-arm64', 'stable')
++    expect(readFileSync(join(binary, `dsh-plus-${version}-mac-arm64.zip`), 'utf8')).toContain('installer bytes')
++    expect(readFileSync(join(binary, `dsh-plus-${version}-mac-arm64.dmg`), 'utf8')).toBe('dmg bytes')
++    expect(readFileSync(join(binary, `dsh-plus-${version}-mac-arm64.zip.blockmap`), 'utf8')).toBe('blockmap')
++    const feed = load(readFileSync(join(output, 'dsh-desk', 'feeds', 'mac-arm64', 'stable-mac.yml'), 'utf8')) as { files: { url: string }[] }
++    expect(feed.files[0]?.url).toBe(`${PLUS_ORIGIN}/dsh-desk/bin/mac-arm64/stable/dsh-plus-${version}-mac-arm64.zip`)
++    expect(readFileSync(join(output, 'desktop', 'dsh-plus-latest-macos-arm64.dmg'), 'utf8')).toBe('dmg bytes')
++  })
++
++  it('is idempotent for identical bytes and refuses to replace a published release', async () => {
++    const { artifacts, output, environment } = writeFixture()
++    await stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment })
++    await expect(stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment })).resolves.toBeDefined()
++    const exe = join(output, 'dsh-desk', 'bin', 'win-x64', 'stable', `dsh-plus-${version}-win-x64.exe`)
++    writeFileSync(exe, 'tampered published bytes')
++    await expect(stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment })).rejects.toThrow(/immutable/u)
++  })
++
++  it.each([
++    ['checksum', { corruptChecksum: true }, /SHA-512/u],
++    ['blockmap', { omitBlockmap: true }, /missing or empty artifact/u],
++    ['record', { recordOverrides: { environment: 'test' } }, /does not match/u],
++  ] as const)('rejects a mismatched %s before staging', async (_label, options, message) => {
++    const { artifacts, output, environment } = writeFixture(options)
++    await expect(stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment })).rejects.toThrow(message)
++  })
++
++  it('rejects the official test deployment and an official origin', async () => {
++    const { artifacts, output, environment } = writeFixture()
++    await expect(stagePlusFeed('win-x64', {
++      output, artifactsRoot: artifacts,
++      environment: {
++        ...environment,
++        DSH_DESKTOP_AUTO_UPDATE_ENV: 'test',
++        DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com',
++        DOWNLOAD_TEST_RELEASE_ID: '0123456789abcdef0123456789abcdef',
++      },
++    })).rejects.toThrow(/plus deployment/u)
++    await expect(stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment: { ...environment, DOWNLOAD_PLUS_ORIGIN: 'https://download.deepseek.com' } }))
++      .rejects.toThrow(/official DeepSeek download host/u)
++  })
++
++  it('stages an unbranded plus build with the official artifact prefix', async () => {
++    const { artifacts, output, environment } = writeFixture({ prefix: 'deepseek-harness' })
++    await stagePlusFeed('win-x64', { output, artifactsRoot: artifacts, environment })
++    expect(readFileSync(join(output, 'desktop', 'deepseek-harness-latest-windows-x64.exe'), 'utf8')).toContain('installer bytes')
++  })
++})
+diff --git a/apps/desktop/windows-signing/README.i18n.yaml b/apps/desktop/windows-signing/README.i18n.yaml
+--- a/apps/desktop/windows-signing/README.i18n.yaml
++++ b/apps/desktop/windows-signing/README.i18n.yaml
+@@ -33,14 +33,14 @@
+   en: b38f6fbfcfd73f7a
+   zh: f3afb7053af7480b
+ /windows-signing-and-runner-operations/signing-and-timestamp-completion:
+-  en: a8d23c931cafc236
+-  zh: 28fd4860549cdc7b
++  en: 68bf5f1e9860ad81
++  zh: f491d2d4d8d63cd4
+ /windows-signing-and-runner-operations/failure-records-and-operator-recovery:
+   en: 5401b605a2f3a44e
+   zh: fc1f6ee667bcd20d
+ /windows-signing-and-runner-operations/signature-cache-and-concurrent-stages:
+-  en: 6e8208d19ad510e5
+-  zh: eee42e8938c0f603
++  en: 34813c2512daf3dd
++  zh: bc8a06743eb85460
+ /windows-signing-and-runner-operations/verification-limits:
+   en: 5e559e12805122c1
+   zh: 10a7090cda82ee81
+diff --git a/apps/desktop/windows-signing/README.md b/apps/desktop/windows-signing/README.md
+--- a/apps/desktop/windows-signing/README.md
++++ b/apps/desktop/windows-signing/README.md
+@@ -99,7 +99,7 @@ Public identity queries require PowerShell 7 (`pwsh`) on the build account’s `
+ 
+ Insert and unlock the token before packaging. The electron-builder hook passes each artifact to the CRLF `scripts/windows-sign.cmd`, which invokes the configured SignTool once with `/f`, SafeNet `/kc "[{{PIN}}]=container"`, `/csp "eToken Base Cryptographic Provider"`, a SHA-256 file digest, without a timestamp. The hook then completes a DigiCert SHA-256 RFC 3161 timestamp on isolated copies without signing credentials. The hook never substitutes electron-builder's bundled SignTool and never retries a failed signing request. Windows release packaging fails instead of emitting unsigned artifacts when the SignTool, certificate, container, PIN, token, or signature is unavailable.
+ 
+-Timestamp completion retries only a normally exited timestamp command returning failure or warning, at most three times with one- and two-second delays. Each attempt starts from the same verified primary signature. Launch errors, uncertain termination and verification failures stop immediately. SignTool operates on short private paths; publication copies verified bytes to the target volume before atomic replacement. Final Windows trust, certificate, timestamp and normalized full-file equality are required. Exhaustion stops packaging and preserves evidence without another hardware call. See the [signature completion decision](../../../.agents/notes/implemented/process/2026-09-17-windows-signature-completion.md).
++Timestamp completion retries only a normally exited timestamp command returning failure or warning, at most three times with one- and two-second delays. Each attempt starts from the same verified primary signature. Launch errors, uncertain termination and verification failures stop immediately. SignTool operates on short private paths; publication copies verified bytes to the target volume before atomic replacement. Final Windows trust, certificate, timestamp and normalized full-file equality are required. Exhaustion stops packaging and preserves evidence without another hardware call.
+ 
+ <a id="failure-and-recovery"></a>
+ 
+@@ -115,7 +115,7 @@ Hardware signing requires a supervised run. Before invoking the command interpre
+ 
+ ## Signature cache and concurrent stages
+ 
+-Runtime signing shares complete signed files across the current Windows account's worktrees. `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR` in `.env.windows` selects an absolute fixed-drive directory; the default is `%USERPROFILE%\.dsh-desktop-signing\signature-cache\v1`. Cache directories must belong to the current account and exclude other ordinary accounts from their access permissions; linked paths are rejected. Entries identify the original bytes, public certificate and signing toolchain. Every restoration checks the digest, Windows trust, timestamp and certificate before replacing the unsigned file; invalid entries stop packaging without hardware fallback. Cache age alone does not trigger signing. The cache trusts programs running as the same account and does not defend against administrators. The [runtime signature cache decision](../../../.agents/notes/implemented/process/2026-09-17-windows-runtime-signature-cache.md) owns qualification and design limits.
++Runtime signing shares complete signed files across the current Windows account's worktrees. `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR` in `.env.windows` selects an absolute fixed-drive directory; the default is `%USERPROFILE%\.dsh-desktop-signing\signature-cache\v1`. Cache directories must belong to the current account and exclude other ordinary accounts from their access permissions; linked paths are rejected. Entries identify the original bytes, public certificate and signing toolchain. Every restoration checks the digest, Windows trust, timestamp and certificate before replacing the unsigned file; invalid entries stop packaging without hardware fallback. Cache age alone does not trigger signing. The cache trusts programs running as the same account and does not defend against administrators.
+ 
+ Preflight, primary-runtime signing, application-runtime signing and artifact creation each hold the account's signing-stage lock until their supervised child processes settle. Other builds wait before entering those stages; compilation and preparation do not hold the lock. Runtime signing workers own their locks, so terminating only the outer packaging process does not unlock a surviving cache user. Migration and maintenance acquire the same lock; older or external signing commands do not participate and must be scheduled separately. Stage waiting is outside the preflight deadline. Closing the stage handle releases ordinary contention without removing the separate hardware-attempt interlock; a retained hardware failure still requires operator recovery.
+ 
+diff --git a/apps/desktop/windows-signing/README.zh.md b/apps/desktop/windows-signing/README.zh.md
+--- a/apps/desktop/windows-signing/README.zh.md
++++ b/apps/desktop/windows-signing/README.zh.md
+@@ -99,7 +99,7 @@ Windows 签名构建在编译或准备依赖前执行受监督的签名预检。
+ 
+ 打包前插入并解锁 Token。electron-builder 钩子把每个产物交给采用 CRLF 的 `scripts/windows-sign.cmd`；该 CMD 只调用一次已配置的 SignTool，并指定 `/f`、SafeNet `/kc "[{{PIN}}]=容器"`、`/csp "eToken Base Cryptographic Provider"`和 SHA-256 文件摘要，不请求时间戳。随后钩子在隔离副本上完成 DigiCert SHA-256 RFC 3161 时间戳，不传递签名凭据。钩子不会改用 electron-builder 内置的 SignTool，也不会重试失败的签名请求。SignTool、证书、容器、PIN、Token 或签名不可用时，Windows 发布打包会失败，不会生成未签名产物。
+ 
+-时间戳处理仅对正常退出但返回失败或警告的时间戳命令重试，最多尝试三次，间隔为一秒和两秒。每次均从同一份已验证的主签名开始。启动错误、终止状态不确定或验签失败会立即停止。SignTool 使用短的私有路径；发布时先把已验证字节复制到目标卷，再原子替换。最终必须通过 Windows 信任、证书、时间戳和规范化全文件相等检查。尝试耗尽后停止打包并保留证据，不再次调用硬件。参见[签名完成决策](../../../.agents/notes/implemented/process/2026-09-17-windows-signature-completion.zh.md)。
++时间戳处理仅对正常退出但返回失败或警告的时间戳命令重试，最多尝试三次，间隔为一秒和两秒。每次均从同一份已验证的主签名开始。启动错误、终止状态不确定或验签失败会立即停止。SignTool 使用短的私有路径；发布时先把已验证字节复制到目标卷，再原子替换。最终必须通过 Windows 信任、证书、时间戳和规范化全文件相等检查。尝试耗尽后停止打包并保留证据，不再次调用硬件。
+ 
+ <a id="failure-and-recovery"></a>
+ 
+@@ -115,7 +115,7 @@ Windows 打包命令通过 `DESKTOP_PACKAGING_RECORD` 输出 `.desktop-build/pac
+ 
+ ## 签名缓存与并发阶段
+ 
+-运行时签名在当前 Windows 账户的各 worktree 间共享完整的已签名文件。`.env.windows` 中的 `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR` 指定固定本地磁盘上的绝对目录；默认值为 `%USERPROFILE%\.dsh-desktop-signing\signature-cache\v1`。缓存目录必须属于当前账户，访问权限不得向其他普通账户开放；带链接的路径会被拒绝。缓存项标识原始字节、公钥证书和签名工具链。每次恢复都检查摘要、Windows 信任状态、时间戳和证书，再替换未签名文件；缓存项无效会停止打包，不回退到硬件签名。不会仅因缓存较旧而重新签名。缓存信任同账户运行的程序，不防御管理员。[运行时签名缓存决策](../../../.agents/notes/implemented/process/2026-09-17-windows-runtime-signature-cache.zh.md)定义验收要求和设计限制。
++运行时签名在当前 Windows 账户的各 worktree 间共享完整的已签名文件。`.env.windows` 中的 `DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR` 指定固定本地磁盘上的绝对目录；默认值为 `%USERPROFILE%\.dsh-desktop-signing\signature-cache\v1`。缓存目录必须属于当前账户，访问权限不得向其他普通账户开放；带链接的路径会被拒绝。缓存项标识原始字节、公钥证书和签名工具链。每次恢复都检查摘要、Windows 信任状态、时间戳和证书，再替换未签名文件；缓存项无效会停止打包，不回退到硬件签名。不会仅因缓存较旧而重新签名。缓存信任同账户运行的程序，不防御管理员。
+ 
+ 预检、主要运行时签名、应用运行时签名和产物生成分别持有账户级签名阶段锁，直到受监督的子进程结束。其他构建进入这些阶段前等待；编译和准备步骤不持锁。运行时签名进程自行持锁，因此仅终止外层打包进程不会释放仍在访问缓存的阶段锁。迁移及维护获取同一把锁；旧版或外部签名命令不参与排队，应另行避免并发。阶段等待不计入预检期限。关闭阶段句柄会释放普通竞争锁，不删除独立的硬件尝试互锁；遗留硬件失败仍需操作人员恢复。
+ 

@@ -1,5 +1,4 @@
 diff --git a/packages/llm/llm-pi-ai/src/stream.ts b/packages/llm/llm-pi-ai/src/stream.ts
-index d15a5286f2..ca974eb870 100644
 --- a/packages/llm/llm-pi-ai/src/stream.ts
 +++ b/packages/llm/llm-pi-ai/src/stream.ts
 @@ -55,6 +55,12 @@ function transportCode(message: string): Extract<BuiltinLlmFailureCode, 'TIMEOUT
@@ -16,7 +15,6 @@ index d15a5286f2..ca974eb870 100644
      || /\b(?:other side closed|HTTP2 request did not get a response|WebSocket closed unexpectedly)\b/i.test(message)
      // undici renders a mid-stream socket drop as `terminated`; Node's stream
 diff --git a/packages/llm/llm-pi-ai/tests/convert.spec.ts b/packages/llm/llm-pi-ai/tests/convert.spec.ts
-index 2d9f15006b..3711156fd8 100644
 --- a/packages/llm/llm-pi-ai/tests/convert.spec.ts
 +++ b/packages/llm/llm-pi-ai/tests/convert.spec.ts
 @@ -1115,6 +1115,11 @@ describe('mapStopReason / mapUsage', () => {

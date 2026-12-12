@@ -1,0 +1,38 @@
+diff --git a/packages/storage/storage-domain/README.i18n.yaml b/packages/storage/storage-domain/README.i18n.yaml
+--- a/packages/storage/storage-domain/README.i18n.yaml
++++ b/packages/storage/storage-domain/README.i18n.yaml
+@@ -63,8 +63,8 @@
+   en: 0e7d1c06d17c542f
+   zh: ead94d355f161be1
+ /deepseek-ai-dsh-storage-domain/known-limitations-and-deferred-work:
+-  en: fc50f5990ce953c9
+-  zh: b30fdc41199a9702
++  en: 1b5dcc1344f4ab29
++  zh: bad7cc3d6e24b7ef
+ /deepseek-ai-dsh-storage-domain/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: 3bb0c20c93f16f98
+diff --git a/packages/storage/storage-domain/README.md b/packages/storage/storage-domain/README.md
+--- a/packages/storage/storage-domain/README.md
++++ b/packages/storage/storage-domain/README.md
+@@ -145,7 +145,7 @@ These limits define when the domain layer is a poor fit or needs special operati
+ 
+ - **Single-process change visibility** — `domain/changed` is an in-process event; a second host process or a reconnecting GUI observes no changes until the cross-process revision pattern lands ([Agent Note](../../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.md)).
+ - **No cross-table transactions, secondary indexes, or multi-segment keys** — each write targets one table or the global slot; these extensions are deferred in the Agent Note's out-of-scope list.
+-- **No incompatible-value migration runner** — `compatibleVersions` admits older data for the current decoder; consumers convert values when rewriting selected records. A current stamp can still contain historical rows. See [domain versioning](../../../docs/subsystems/storage.md#domain-versioning) for backend differences, upgrades, downgrade refusal, and retiring old readers.
++- **No incompatible-value migration runner** — `compatibleVersions` admits older data for the current decoder; consumers convert values when rewriting selected records. A current stamp can still contain historical rows. See [domain versioning](../../../docs/subsystems/storage.md#declaring-a-domain) for backend differences, upgrades, downgrade refusal, and retiring old readers.
+ 
+ <a id="dev-note"></a>
+ ### Dev Note
+diff --git a/packages/storage/storage-domain/README.zh.md b/packages/storage/storage-domain/README.zh.md
+--- a/packages/storage/storage-domain/README.zh.md
++++ b/packages/storage/storage-domain/README.zh.md
+@@ -145,7 +145,7 @@ domain.table('workspaces').update(id, (r) => ({ ...r, path: newPath }))
+ 
+ - **变更只在单进程内可见**——`domain/changed` 是进程内事件；在跨进程修订模式落地前，第二个主机进程或重新连接的 GUI 无法观察变更（[Agent Note](../../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)）。
+ - **没有跨表事务、二级索引或多段键**——每次写入针对一张表或全局槽位；这些扩展列在 Agent Note 的范围外清单中。
+-- **没有不兼容值迁移执行器**——`compatibleVersions` 允许当前解码器读取旧数据；消费方在重写选定记录时转换其值。当前版本戳下仍可能包含历史行。后端差异、升级、降级拒绝与移除旧读取器参阅[领域版本](../../../docs/subsystems/storage.zh.md#domain-versioning)。
++- **没有不兼容值迁移执行器**——`compatibleVersions` 允许当前解码器读取旧数据；消费方在重写选定记录时转换其值。当前版本戳下仍可能包含历史行。后端差异、升级、降级拒绝与移除旧读取器参阅[领域版本](../../../docs/subsystems/storage.zh.md#declaring-a-domain)。
+ 
+ <a id="dev-note"></a>
+ ### 开发备注

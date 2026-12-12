@@ -1,253 +1,36 @@
-diff --git a/packages/experimental/client-ui-connectors/README.md b/packages/experimental/client-ui-connectors/README.md
-index 12a878721c..fa9b20bffc 100644
---- a/packages/experimental/client-ui-connectors/README.md
-+++ b/packages/experimental/client-ui-connectors/README.md
-@@ -27,7 +27,7 @@ Enable Connectors to add a Connectors tab beside Installed on the Web or Desktop
- 
- Open **Plugins** and switch on **Connectors** under **Experimental plugins**. Alternatively, add `@deepseek-ai/dsh-client-ui-connectors` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. The Connectors tab then appears beside Installed; switching the bundle off removes the tab.
- 
--Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of the row opens the connector's page, and that page's Back button returns to the tab. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled.
-+Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. Once the Host has answered a connector's state, the rest of its row opens the connector's page, installed or missing: brand icon, name, description, the connect action (Install while missing; the enable switch and the plugin page once installed), and an information card with the package, install version, and state. That page's Back button returns to the tab. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled.
- 
- The custom servers section appears below the official connectors when the profile runs the [MCP manager](../../mcp/mcp-manager/README.md), the [configuration editor](../../boot/config-editor/README.md), the [plugin manager](../../boot/plugin-manager/README.md), and a credentials provider. It lists every MCP server row of the profile's composition, whether the profile patch or another layer, such as a bundle, adds the row, and whether the row is switched on or off. A server that a connector registers has no row and is not listed. Each row shows the default plugin icon, the server's name, URL or command, and switch. A server that is on and uses OAuth also shows its account status, and a server that is switched on but did not start shows the reason. A row the form cannot read shows **Unrecognized entry** and can be neither opened nor switched: its config has no `serverName`, names a transport other than `stdio` and `streamable-http`, or holds a `!!js` expression.
- 
-@@ -47,7 +47,7 @@ A saved server's page shows its account section, with **Connect**, **Sign out**,
- <details>
- <summary>Implementation internals — click to expand</summary>
- 
--The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads `pluginManager.listBundles` when the tab first renders and again on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<DSH_CLIENT_VERSION>`, and an installed connector's name button, stretched over its row, calls `openPackage`. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, under `src/client/assets/`. The connector list and each connector's title, description, and icon live in this package, so the tab shows connectors the profile does not hold.
-+The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads `pluginManager.listBundles` when the tab first renders and again on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<DSH_CLIENT_VERSION>`, and the name button of every connector whose state is known, stretched over its row, opens the connector's own page (`connector:<id>`); that page's Install repeats the row's, and an installed connector's page adds its enable switch and a button that calls `openPackage` for the plugin page where its account is connected. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, under `src/client/assets/`. The connector list and each connector's title, description, and icon live in this package, so the tab shows connectors the profile does not hold.
- 
- The browser entry mounts the generated `connectors` Remote. Once `remote.connectors` and `remote.mcpManager` exist, it registers the custom servers section into the tab's `connectors.custom` child slot and **Add MCP server** into the tab's `connectors.actions` child slot; both read one `CustomServersController`. The tab renders `connectors.actions`, a list slot, at the end of its first heading's row while it shows its lists. The section's view is the list, a new server's form, or one server's page. The form and a server's page are pages of the tab's own on the Plugins page: the tab opens them with the owner's `openPage`, under the key `new` or `server:<row id>`, returns to the list with `closePage`, and derives the view from the `page` key it receives. The Plugins page therefore draws the crumb, which stays even if the section leaves, and the view starts from the list after the person leaves **Plugins**. The tab passes the view with its setter as the section's owner props and the setter as each action's. `CustomServersController` opens the Remote's `watchServers` stream when the section first renders and sends each change as one call that names the revision of the list it was made on: `saveServer(draft, revision, id?)`, `removeServer(id, revision)`, or `setServerEnabled(id, enabled, revision)`. A stream that fails stays closed until **Retry**.
- 
-diff --git a/packages/experimental/client-ui-connectors/README.zh.md b/packages/experimental/client-ui-connectors/README.zh.md
-index 5325d43831..64c91ace10 100644
---- a/packages/experimental/client-ui-connectors/README.zh.md
-+++ b/packages/experimental/client-ui-connectors/README.zh.md
-@@ -27,7 +27,7 @@ kind: "package-bundle"
- 
- 打开**插件**，在**实验性插件**下启用**连接器**。也可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`。之后“已安装”旁会出现“连接器”标签；关闭这个 bundle 会移除标签。
- 
--每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。
-+每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。Host 答复连接器的状态后，点这一行的其余位置会打开连接器的详情页（无论已安装或未安装）：品牌图标、名称、简介、连接操作（未安装时为**安装**，已安装时为启用开关与进入插件页的按钮），以及写明包名、安装版本和状态的信息卡。详情页的返回键会回到本标签。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。
- 
- profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编辑器](../../boot/config-editor/README.zh.md)、[插件管理器](../../boot/plugin-manager/README.zh.md)和凭据服务时，官方连接器下方会出现自定义服务器区块。区块列出 profile 组合中的每一个 MCP 服务器行，无论这一行由 profile 补丁添加，还是由 bundle 等其他组合层添加，也无论它是开启还是关闭。连接器注册的服务器没有对应的行，不在列表中。每一行显示默认插件图标、服务器的名称、URL 或命令和开关。已开启且使用 OAuth 的服务器还显示账号状态，已开启但未能启动的服务器显示原因。表单无法读取的行显示**无法识别的条目**，既不能打开也不能开关：它的配置没有 `serverName`，或者指定了 `stdio` 和 `streamable-http` 之外的传输方式，或者含有 `!!js` 表达式。
- 
-@@ -47,7 +47,7 @@ profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编
- <details>
- <summary>实现细节 — 点击展开</summary>
- 
--bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时读取 `pluginManager.listBundles`，收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<DSH_CLIENT_VERSION>` 调用插件页提供的 `install`；已安装连接器的名称按钮覆盖整行，点击会调用 `openPackage`。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，放在 `src/client/assets/` 下。连接器名单以及每个连接器的名称、简介和图标都放在本包中，所以标签能显示 profile 尚未持有的连接器。
-+bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时读取 `pluginManager.listBundles`，收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<DSH_CLIENT_VERSION>` 调用插件页提供的 `install`；状态已知连接器的名称按钮覆盖整行，点击打开连接器自己的内页（`connector:<id>`）；内页的**安装**与行末一致，已安装连接器的内页另有启用开关和调用 `openPackage` 的按钮，进入连接账号的插件页。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，放在 `src/client/assets/` 下。连接器名单以及每个连接器的名称、简介和图标都放在本包中，所以标签能显示 profile 尚未持有的连接器。
- 
- 浏览器入口挂载生成的 `connectors` Remote。`remote.connectors` 和 `remote.mcpManager` 都存在后，它把自定义服务器区块注册到标签的 `connectors.custom` 子 slot，把**添加 MCP 服务器**注册到标签的 `connectors.actions` 子 slot，两者读取同一个 `CustomServersController`。`connectors.actions` 是 list slot，标签显示列表时把它渲染在第一个标题所在行的末端。区块的视图是列表、新服务器的表单或某个服务器的页面。表单和服务器页面是标签在插件页上自己的页面：标签用插件页提供的 `openPage` 以 `new` 或 `server:<行 id>` 为 key 打开它们，用 `closePage` 回到列表，并从收到的 `page` 得出视图。因此面包屑由插件页绘制，即使区块消失也还在；用户离开**插件**后，视图从列表开始。标签把视图和设置它的函数作为 owner props 传给区块，把设置函数传给每个操作。`CustomServersController` 在区块首次渲染时打开 Remote 的 `watchServers` 流，并把每次修改作为一次调用发出，调用中带上这次修改所依据的列表 revision：`saveServer(draft, revision, id?)`、`removeServer(id, revision)` 或 `setServerEnabled(id, enabled, revision)`。流失败后保持关闭，直到用户点击**重试**。
- 
-diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx
-new file mode 100644
-index 0000000000..8808931455
---- /dev/null
-+++ b/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx
-@@ -0,0 +1,82 @@
-+/**
-+ * One connector's own page on the Connectors tab: its brand icon, name and description, the action that connects it
-+ * (Install while missing, the enable switch and the plugin page once installed), and an information card.
-+ */
-+import type { ReactNode } from 'react'
-+import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
-+import type { Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
-+import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-+import type { Connector } from './connectors.ts'
-+import type { ConnectorsFace, ConnectorStatus } from './connectors-store.ts'
-+import type { ConnectorsLocaleKey } from './locales.ts'
-+import css from './ConnectorsTab.module.css'
-+
-+/**
-+ * Render the connector's page. The Plugins page draws the back row above it, as it does for every page a tab opens.
-+ * @param props - the connector, its Host state, the install version source, the dictionary, and the page's actions.
-+ * @returns the page's content.
-+ */
-+export function ConnectorDetail({ connector, status, busy, version, t, install, openPackage, setEnabled, icon }: {
-+  readonly connector: Connector
-+  readonly status: ConnectorStatus | undefined
-+  readonly busy: boolean
-+  readonly version: string | undefined
-+  readonly t: Translate<ConnectorsLocaleKey>
-+  readonly install: PluginTabProps['install']
-+  readonly openPackage: PluginTabProps['openPackage']
-+  readonly setEnabled: ConnectorsFace['setEnabled']
-+  readonly icon: string
-+}): ReactNode {
-+  const title = t(`${connector.id}.title`)
-+  const installed = status === 'installed' || status === 'enabled'
+diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
+--- a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
++++ b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
+@@ -57,18 +58,20 @@ export function ConnectorPage({ connector, icon, status, version, language, t, i
+ }): ReactNode {
+   const { id, packageName } = connector
+   const title = t(`${id}.title`)
+-  const [english, chinese] = PREVIEWS[id]
++  const preview = PREVIEWS[id]
++  // A connector on its own release cycle pins the version Install offers.
 +  const installVersion = connector.installVersion ?? version
-+  return (
-+    <div className={css.detail} data-connector-detail={connector.id}>
-+      <div className={css.detailHead}>
-+        <span className={css.detailIcon} aria-hidden="true"><img src={icon} width={56} height={56} alt="" /></span>
-+        <div className={css.detailIdentity}>
-+          <h3 className={css.detailTitle}>{title}</h3>
-+          <p className={css.detailDesc}>{t(`${connector.id}.description`)}</p>
-+        </div>
-+        <div className={css.detailActions}>
-+          {installed
-+            ? (
-+              <>
-+                <Switch checked={status === 'enabled'} label={title} disabled={busy}
-+                  onChange={(enabled) => { setEnabled(connector.packageName, enabled) }} />
-+                <Button variant="outline" size="sm" aria-label={t('detail.configureTitle', { name: title })}
-+                  onClick={() => { openPackage(connector.packageName) }}>
-+                  {t('detail.configure')}
-+                </Button>
-+              </>
-+            )
-+            : installVersion === undefined
-+              ? null
-+              : (
-+                <Button variant="primary" size="sm" aria-label={t('installTitle', { name: title })}
-+                  onClick={() => { install({ spec: `${connector.packageName}@${installVersion}`, title, version: installVersion }) }}>
-+                  {t('install')}
-+                </Button>
-+              )}
-+        </div>
-+      </div>
-+      <h4 className={css.infoHeading}>{t('detail.info')}</h4>
-+      <section className={css.infoCard} data-connector-info>
-+        <dl className={css.infoList}>
-+          <div className={css.infoRow}>
-+            <dt>{t('detail.package')}</dt>
-+            <dd><code>{connector.packageName}</code></dd>
-+          </div>
-+          <div className={css.infoRow}>
-+            <dt>{t('detail.version')}</dt>
-+            <dd>{installVersion ?? t('detail.unknownVersion')}</dd>
-+          </div>
-+          <div className={css.infoRow}>
-+            <dt>{t('detail.status')}</dt>
-+            <dd>{t(status === 'enabled' ? 'detail.enabled' : status === 'installed' ? 'detail.installed' : 'detail.missing')}</dd>
-+          </div>
-+        </dl>
-+      </section>
-+    </div>
-+  )
-+}
-diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.module.css b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.module.css
-index f8388513ce..e936d5ea01 100644
---- a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.module.css
-+++ b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.module.css
-@@ -57,8 +57,8 @@
-   border-radius: var(--dsw-radius-xl);
- }
- 
--/* An installed connector's row opens its page as an Installed card does: the name button stretches over the row,
--   and the switch sits above it. */
-+/* A connector whose state is known opens its page as an Installed card does: the name button stretches over the
-+   row, and the switch or Install action sits above it. */
- .link {
-   position: relative;
- }
-@@ -144,3 +144,97 @@
-   flex: none;
-   align-items: center;
- }
-+
-+/* One connector's own page: identity and actions on one row, the information card beneath. */
-+.detail {
-+  display: flex;
-+  flex-direction: column;
-+  gap: 16px;
-+}
-+
-+.detailHead {
-+  display: flex;
-+  align-items: center;
-+  gap: 16px;
-+}
-+
-+.detailIcon {
-+  display: inline-flex;
-+  flex: none;
-+  align-items: center;
-+  justify-content: center;
-+  width: 72px;
-+  height: 72px;
-+  border: 0.5px solid var(--dsw-alias-border-l3);
-+  border-radius: var(--dsw-radius-lg);
-+}
-+
-+.detailIdentity {
-+  display: flex;
-+  flex: 1;
-+  flex-direction: column;
-+  gap: 4px;
-+  min-width: 0;
-+}
-+
-+.detailTitle {
-+  margin: 0;
-+  font-size: 16px;
-+  font-weight: 600;
-+  line-height: 24px;
-+}
-+
-+.detailDesc {
-+  margin: 0;
-+  font-size: 13px;
-+  line-height: 18px;
-+  color: var(--dsw-alias-label-secondary);
-+}
-+
-+.detailActions {
-+  display: inline-flex;
-+  flex: none;
-+  align-items: center;
-+  gap: 12px;
-+}
-+
-+.infoHeading {
-+  margin: 0;
-+  font-size: 14px;
-+  font-weight: 500;
-+  line-height: 20px;
-+  color: var(--dsw-alias-label-secondary);
-+}
-+
-+.infoCard {
-+  padding: 12px 16px;
-+  border: 0.5px solid var(--dsw-alias-border-l3);
-+  border-radius: var(--dsw-radius-xl);
-+  background: var(--dsw-alias-interactive-bg-hover);
-+}
-+
-+.infoList {
-+  display: flex;
-+  flex-direction: column;
-+  gap: 8px;
-+  margin: 0;
-+}
-+
-+.infoRow {
-+  display: flex;
-+  gap: 12px;
-+  font-size: 13px;
-+  line-height: 18px;
-+}
-+
-+.infoRow dt {
-+  flex: none;
-+  width: 72px;
-+  color: var(--dsw-alias-label-tertiary);
-+}
-+
-+.infoRow dd {
-+  margin: 0;
-+  min-width: 0;
-+  overflow-wrap: anywhere;
-+}
+   const installConnector = useCallback((): void => {
+     /* v8 ignore next -- the install button renders only once the connector declares a version */
+-    if (version === undefined) return
+-    install({ spec: `${packageName}@${version}`, title, version })
+-  }, [install, packageName, title, version])
++    if (installVersion === undefined) return
++    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
++  }, [install, packageName, title, installVersion])
+   const open = useCallback((): void => { openPackage(packageName) }, [openPackage, packageName])
+   return (
+     <div data-connector-page={id}>
+       <div className={css.pageHead}>
+         <span className={css.icon} aria-hidden="true"><img src={icon} width={36} height={36} alt="" /></span>
+-        {status === 'missing' && version !== undefined
++        {status === 'missing' && installVersion !== undefined
+           ? (
+             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} onClick={installConnector}>
+               {t('install')}
 diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
-index 4b40525627..42575646a6 100644
 --- a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
 +++ b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
-@@ -8,14 +8,17 @@ import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate
+@@ -9,8 +9,10 @@ import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate
  import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
  import { assertNever } from '@deepseek-ai/dsh-util-values'
  import dingtalk from './assets/dingtalk.svg'
@@ -258,14 +41,7 @@ index 4b40525627..42575646a6 100644
  import notion from './assets/notion.svg'
  import tencentDocs from './assets/tencent-docs.svg'
  import tencentMeeting from './assets/tencent-meeting.svg'
- import wecom from './assets/wecom.svg'
- import { CONNECTORS, type Connector, type ConnectorId } from './connectors.ts'
- import type { ConnectorsFace, ConnectorStatus } from './connectors-store.ts'
-+import { ConnectorDetail } from './ConnectorDetail.tsx'
- import type { CustomServersView } from './CustomServersSection.tsx'
- import type { ConnectorsLocaleKey } from './locales.ts'
- import css from './ConnectorsTab.module.css'
-@@ -23,12 +26,14 @@ import css from './ConnectorsTab.module.css'
+@@ -25,7 +27,7 @@ import css from './ConnectorsTab.module.css'
  /** Each connector's brand icon, the same file its bundle declares. */
  const ICONS: Readonly<Record<ConnectorId, string>> = {
    'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
@@ -273,86 +49,12 @@ index 4b40525627..42575646a6 100644
 +  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge,
  }
  
--/** The tab's own pages as the Plugins page keys them: the form of a new server, and one server's page by its row id. */
-+/** The tab's own pages as the Plugins page keys them: a connector's page by its id, the form of a new server, and one
-+ * server's page by its row id. */
- const NEW_PAGE = 'new'
- const SERVER_PAGE = 'server:'
-+const CONNECTOR_PAGE = 'connector:'
- 
- /** The custom servers view a page key of the Plugins page names; no key is the lists. */
- function viewOf(page: string | undefined): CustomServersView {
-@@ -51,9 +56,10 @@ export type ConnectorsTabProps = PropsRuntime<'plugins.tab'> & PropsRenderSlots<
  /**
-  * List every official connector above the custom servers section, with the tab's actions at the end of the first
-  * heading's row; a missing connector installs at the running release through the page's install dialog, and an
-- * installed one carries its enable switch and opens its page from anywhere else on its row. A server's page is one of
-- * the tab's own pages on the Plugins page: while one is open, the tab shows only the custom servers section, under the
-- * crumb the Plugins page draws.
-+ * every connector whose state the Host answered opens its own page from anywhere on its row, whether installed or
-+ * missing; a missing one keeps its Install action and an installed one its enable switch above that click surface.
-+ * A connector's page and a server's page are pages of the tab on the Plugins page: while one is open, the tab shows
-+ * only that page, under the back row the Plugins page draws.
-  * @param props - the owner's callbacks, the actions' and the section's slots, the dictionary, and the connectors' states.
-  * @returns the tab's content.
-  */
-@@ -61,7 +67,10 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
-   const { t, install, openPackage, page, openPage, closePage, ensure, retry, setEnabled, version } = props
-   const state = props.useConnectors(snapshot => snapshot)
-   useEffect(() => { ensure() }, [ensure])
--  const customView = viewOf(page)
-+  const detail = page !== undefined && page.startsWith(CONNECTOR_PAGE)
-+    ? CONNECTORS.find(connector => connector.id === page.slice(CONNECTOR_PAGE.length))
-+    : undefined
-+  const customView = viewOf(detail === undefined ? page : undefined)
-   const setCustomView = (view: CustomServersView): void => {
-     switch (view.kind) {
-       case 'list': closePage(); return
-@@ -72,6 +81,16 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
-     }
-   }
-   const custom = props.renderSlot('connectors.custom', { view: customView, setView: setCustomView })
-+  // A connector's page replaces the tab's lists, as a custom server's page does.
-+  if (detail !== undefined) {
-+    return (
-+      <section className={css.section} data-connectors>
-+        <ConnectorDetail connector={detail} status={state.connectors[detail.packageName]}
-+          busy={state.busy.includes(detail.packageName)} version={version} t={t} install={install}
-+          openPackage={openPackage} setEnabled={setEnabled} icon={ICONS[detail.id]} />
-+      </section>
-+    )
-+  }
-   // A custom server's page replaces the tab's lists.
-   if (customView.kind !== 'list') return <section className={css.section} data-connectors>{custom}</section>
-   const failed = CONNECTORS.find(connector => connector.packageName === state.failed)
-@@ -96,7 +115,7 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
-         {CONNECTORS.map(connector => (
-           <ConnectorRow key={connector.id} connector={connector} status={state.connectors[connector.packageName]}
-             busy={state.busy.includes(connector.packageName)} version={version} t={t} install={install}
--            openPackage={openPackage} setEnabled={setEnabled} />
-+            openPage={openPage} setEnabled={setEnabled} />
-         ))}
-       </ul>
-       {custom}
-@@ -104,35 +123,36 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
-   )
- }
- 
--function ConnectorRow({ connector, status, busy, version, t, install, openPackage, setEnabled }: {
-+function ConnectorRow({ connector, status, busy, version, t, install, openPage, setEnabled }: {
-   readonly connector: Connector
-   readonly status: ConnectorStatus | undefined
-   readonly busy: boolean
-   readonly version: string | undefined
-   readonly t: Translate<ConnectorsLocaleKey>
-   readonly install: PluginTabProps['install']
--  readonly openPackage: PluginTabProps['openPackage']
-+  readonly openPage: PluginTabProps['openPage']
-   readonly setEnabled: ConnectorsFace['setEnabled']
- }): ReactNode {
-   const { id, packageName } = connector
+@@ -136,12 +138,14 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
    const title = t(`${id}.title`)
    const installed = status === 'installed' || status === 'enabled'
+   const listed = status !== undefined
++  // A connector on its own release cycle pins the version Install offers.
 +  const installVersion = connector.installVersion ?? version
    const onToggle = useCallback((enabled: boolean): void => { setEnabled(packageName, enabled) }, [packageName, setEnabled])
    const installConnector = useCallback((): void => {
@@ -364,25 +66,9 @@ index 4b40525627..42575646a6 100644
 +    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
 +  }, [install, packageName, title, installVersion])
    return (
--    <li className={installed ? `${css.row} ${css.link}` : css.row} data-connector={id}>
-+    <li className={status === undefined ? css.row : `${css.row} ${css.link}`} data-connector={id}>
+     <li className={listed ? `${css.row} ${css.link}` : css.row} data-connector={id}>
        <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
-       <div className={css.main}>
--        {installed
--          ? (
-+        {status === undefined
-+          ? <span className={css.title}>{title}</span>
-+          : (
-             <button type="button" className={`${css.title} ${css.open}`} aria-label={t('openTitle', { name: title })}
--              onClick={() => { openPackage(packageName) }}>{title}</button>
--          )
--          : <span className={css.title}>{title}</span>}
-+              onClick={() => { openPage(`${CONNECTOR_PAGE}${id}`) }}>{title}</button>
-+          )}
-         <span className={css.description}>{t(`${id}.description`)}</span>
-       </div>
-       <div className={css.end}>
-@@ -142,7 +162,7 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
+@@ -164,7 +168,7 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
                onChange={onToggle} />
            )
            : null}
@@ -393,7 +79,6 @@ index 4b40525627..42575646a6 100644
                onClick={installConnector}>
 diff --git a/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg b/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg
 new file mode 100644
-index 0000000000..d7bc92b464
 --- /dev/null
 +++ b/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg
 @@ -0,0 +1,25 @@
@@ -425,7 +110,6 @@ index 0000000000..d7bc92b464
 \ No newline at end of file
 diff --git a/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg b/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg
 new file mode 100644
-index 0000000000..91d0d82c84
 --- /dev/null
 +++ b/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg
 @@ -0,0 +1,9 @@
@@ -439,7 +123,6 @@ index 0000000000..91d0d82c84
 +  </g>
 +</svg>
 diff --git a/packages/experimental/client-ui-connectors/src/client/connectors.ts b/packages/experimental/client-ui-connectors/src/client/connectors.ts
-index a8bd4905b0..7ac0f1b356 100644
 --- a/packages/experimental/client-ui-connectors/src/client/connectors.ts
 +++ b/packages/experimental/client-ui-connectors/src/client/connectors.ts
 @@ -1,7 +1,7 @@
@@ -465,30 +148,12 @@ index a8bd4905b0..7ac0f1b356 100644
    { id: 'tencent-docs', packageName: '@deepseek-ai/dsh-tencent-docs' },
    { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
 +  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
-+  { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.21' },
++  { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.25' },
  ]
 diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/packages/experimental/client-ui-connectors/src/client/locales.ts
-index b218970188..bf65579c1d 100644
 --- a/packages/experimental/client-ui-connectors/src/client/locales.ts
 +++ b/packages/experimental/client-ui-connectors/src/client/locales.ts
-@@ -10,6 +10,16 @@ export const zh = {
-   install: '安装',
-   installTitle: '安装 {name}',
-   openTitle: '打开 {name}',
-+  'detail.info': '信息',
-+  'detail.package': '包名',
-+  'detail.version': '安装版本',
-+  'detail.status': '状态',
-+  'detail.missing': '未安装',
-+  'detail.installed': '已安装',
-+  'detail.enabled': '已启用',
-+  'detail.configure': '配置与账号',
-+  'detail.configureTitle': '打开 {name} 的插件页',
-+  'detail.unknownVersion': '随 DSH 版本',
-   'feishu.title': '飞书',
-   'feishu.description': '在对话中使用飞书文档、消息及其他已授权的功能。',
-   'wecom.title': '企业微信',
-@@ -24,6 +34,10 @@ export const zh = {
+@@ -27,6 +27,10 @@ export const zh = {
    'tencent-docs.description': '在对话中使用你有权限的腾讯文档内容。',
    'linear.title': 'Linear',
    'linear.description': '在对话中使用 Linear 的议题、项目与评论。',
@@ -499,24 +164,7 @@ index b218970188..bf65579c1d 100644
    close: '关闭',
    'custom.title': '自定义 MCP 服务器',
    'custom.add': '添加 MCP 服务器',
-@@ -108,6 +122,16 @@ export const en: Record<ConnectorsLocaleKey, string> = {
-   install: 'Install',
-   installTitle: 'Install {name}',
-   openTitle: 'Open {name}',
-+  'detail.info': 'Information',
-+  'detail.package': 'Package',
-+  'detail.version': 'Install version',
-+  'detail.status': 'Status',
-+  'detail.missing': 'Not installed',
-+  'detail.installed': 'Installed',
-+  'detail.enabled': 'Enabled',
-+  'detail.configure': 'Configuration and account',
-+  'detail.configureTitle': 'Open the plugin page of {name}',
-+  'detail.unknownVersion': 'With the DSH release',
-   'feishu.title': 'Feishu',
-   'feishu.description': 'Use Feishu documents, messages, and other authorized features in conversations.',
-   'wecom.title': 'WeCom',
-@@ -122,6 +146,10 @@ export const en: Record<ConnectorsLocaleKey, string> = {
+@@ -165,6 +169,10 @@ export const en: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Use the Tencent Docs content you can access in conversations.',
    'linear.title': 'Linear',
    'linear.description': 'Use Linear issues, projects, and comments in conversations.',
@@ -527,24 +175,7 @@ index b218970188..bf65579c1d 100644
    close: 'Close',
    'custom.title': 'Custom MCP servers',
    'custom.add': 'Add MCP server',
-@@ -203,6 +231,16 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
-   install: 'インストール',
-   installTitle: '{name} をインストール',
-   openTitle: '{name} を開く',
-+  'detail.info': '情報',
-+  'detail.package': 'パッケージ',
-+  'detail.version': 'インストールバージョン',
-+  'detail.status': '状態',
-+  'detail.missing': '未インストール',
-+  'detail.installed': 'インストール済み',
-+  'detail.enabled': '有効',
-+  'detail.configure': '設定とアカウント',
-+  'detail.configureTitle': '{name} のプラグインページを開く',
-+  'detail.unknownVersion': 'DSH リリースに準じる',
-   'feishu.title': 'Feishu',
-   'feishu.description': '会話の中で Feishu のドキュメント、メッセージ、その他の承認済み機能を使用します。',
-   'wecom.title': 'WeCom',
-@@ -217,6 +255,10 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
+@@ -300,6 +308,10 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': '会話の中で、アクセス権のある Tencent Docs のコンテンツを使用します。',
    'linear.title': 'Linear',
    'linear.description': '会話の中で Linear の Issue、プロジェクト、コメントを使用します。',
@@ -555,24 +186,7 @@ index b218970188..bf65579c1d 100644
    close: '閉じる',
    'custom.title': 'カスタム MCP サーバー',
    'custom.add': 'MCP サーバーを追加',
-@@ -298,6 +340,16 @@ export const es: Record<ConnectorsLocaleKey, string> = {
-   install: 'Instalar',
-   installTitle: 'Instalar {name}',
-   openTitle: 'Abrir {name}',
-+  'detail.info': 'Información',
-+  'detail.package': 'Paquete',
-+  'detail.version': 'Versión de instalación',
-+  'detail.status': 'Estado',
-+  'detail.missing': 'No instalado',
-+  'detail.installed': 'Instalado',
-+  'detail.enabled': 'Activado',
-+  'detail.configure': 'Configuración y cuenta',
-+  'detail.configureTitle': 'Abrir la página del plugin de {name}',
-+  'detail.unknownVersion': 'Con la versión de DSH',
-   'feishu.title': 'Feishu',
-   'feishu.description': 'Use documentos, mensajes y otras funciones autorizadas de Feishu en las conversaciones.',
-   'wecom.title': 'WeCom',
-@@ -312,6 +364,10 @@ export const es: Record<ConnectorsLocaleKey, string> = {
+@@ -435,6 +447,10 @@ export const es: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Use en las conversaciones el contenido de Tencent Docs al que tiene acceso.',
    'linear.title': 'Linear',
    'linear.description': 'Use incidencias, proyectos y comentarios de Linear en las conversaciones.',
@@ -583,24 +197,7 @@ index b218970188..bf65579c1d 100644
    close: 'Cerrar',
    'custom.title': 'Servidores MCP personalizados',
    'custom.add': 'Agregar servidor MCP',
-@@ -393,6 +449,16 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
-   install: 'Installer',
-   installTitle: 'Installer {name}',
-   openTitle: 'Ouvrir {name}',
-+  'detail.info': 'Informations',
-+  'detail.package': 'Paquet',
-+  'detail.version': 'Version d’installation',
-+  'detail.status': 'État',
-+  'detail.missing': 'Non installé',
-+  'detail.installed': 'Installé',
-+  'detail.enabled': 'Activé',
-+  'detail.configure': 'Configuration et compte',
-+  'detail.configureTitle': 'Ouvrir la page du plugin de {name}',
-+  'detail.unknownVersion': 'Avec la version de DSH',
-   'feishu.title': 'Feishu',
-   'feishu.description': 'Utilisez les documents, les messages et les autres fonctionnalités autorisées de Feishu dans les conversations.',
-   'wecom.title': 'WeCom',
-@@ -407,6 +473,10 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
+@@ -570,6 +586,10 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Utilisez dans les conversations le contenu Tencent Docs auquel vous avez accès.',
    'linear.title': 'Linear',
    'linear.description': 'Utilisez les tickets, les projets et les commentaires de Linear dans les conversations.',
@@ -611,24 +208,7 @@ index b218970188..bf65579c1d 100644
    close: 'Fermer',
    'custom.title': 'Serveurs MCP personnalisés',
    'custom.add': 'Ajouter un serveur MCP',
-@@ -488,6 +558,16 @@ export const de: Record<ConnectorsLocaleKey, string> = {
-   install: 'Installieren',
-   installTitle: '{name} installieren',
-   openTitle: '{name} öffnen',
-+  'detail.info': 'Informationen',
-+  'detail.package': 'Paket',
-+  'detail.version': 'Installationsversion',
-+  'detail.status': 'Status',
-+  'detail.missing': 'Nicht installiert',
-+  'detail.installed': 'Installiert',
-+  'detail.enabled': 'Aktiviert',
-+  'detail.configure': 'Konfiguration und Konto',
-+  'detail.configureTitle': 'Plugin-Seite von {name} öffnen',
-+  'detail.unknownVersion': 'Mit der DSH-Version',
-   'feishu.title': 'Feishu',
-   'feishu.description': 'Verwenden Sie Dokumente, Nachrichten und weitere autorisierte Funktionen von Feishu in Unterhaltungen.',
-   'wecom.title': 'WeCom',
-@@ -502,6 +582,10 @@ export const de: Record<ConnectorsLocaleKey, string> = {
+@@ -705,6 +725,10 @@ export const de: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Verwenden Sie Tencent Docs-Inhalte, auf die Sie Zugriff haben, in Unterhaltungen.',
    'linear.title': 'Linear',
    'linear.description': 'Verwenden Sie Issues, Projekte und Kommentare von Linear in Unterhaltungen.',
@@ -639,24 +219,7 @@ index b218970188..bf65579c1d 100644
    close: 'Schließen',
    'custom.title': 'Benutzerdefinierte MCP-Server',
    'custom.add': 'MCP-Server hinzufügen',
-@@ -583,6 +667,16 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
-   install: 'Установить',
-   installTitle: 'Установить {name}',
-   openTitle: 'Открыть {name}',
-+  'detail.info': 'Сведения',
-+  'detail.package': 'Пакет',
-+  'detail.version': 'Версия установки',
-+  'detail.status': 'Состояние',
-+  'detail.missing': 'Не установлен',
-+  'detail.installed': 'Установлен',
-+  'detail.enabled': 'Включён',
-+  'detail.configure': 'Настройка и аккаунт',
-+  'detail.configureTitle': 'Открыть страницу плагина {name}',
-+  'detail.unknownVersion': 'С версией DSH',
-   'feishu.title': 'Feishu',
-   'feishu.description': 'Используйте документы, сообщения и другие разрешённые функции Feishu в беседах.',
-   'wecom.title': 'WeCom',
-@@ -597,6 +691,10 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
+@@ -840,6 +864,10 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Используйте в беседах доступный вам контент Tencent Docs.',
    'linear.title': 'Linear',
    'linear.description': 'Используйте задачи, проекты и комментарии Linear в беседах.',
@@ -667,24 +230,7 @@ index b218970188..bf65579c1d 100644
    close: 'Закрыть',
    'custom.title': 'Пользовательские MCP-серверы',
    'custom.add': 'Добавить MCP-сервер',
-@@ -678,6 +776,16 @@ export const pt: Record<ConnectorsLocaleKey, string> = {
-   install: 'Instalar',
-   installTitle: 'Instalar {name}',
-   openTitle: 'Abrir {name}',
-+  'detail.info': 'Informações',
-+  'detail.package': 'Pacote',
-+  'detail.version': 'Versão de instalação',
-+  'detail.status': 'Estado',
-+  'detail.missing': 'Não instalado',
-+  'detail.installed': 'Instalado',
-+  'detail.enabled': 'Ativado',
-+  'detail.configure': 'Configuração e conta',
-+  'detail.configureTitle': 'Abrir a página do plugin de {name}',
-+  'detail.unknownVersion': 'Com a versão do DSH',
-   'feishu.title': 'Feishu',
-   'feishu.description': 'Use documentos, mensagens e outros recursos autorizados do Feishu nas conversas.',
-   'wecom.title': 'WeCom',
-@@ -692,6 +800,10 @@ export const pt: Record<ConnectorsLocaleKey, string> = {
+@@ -975,6 +1003,10 @@ export const pt: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Use nas conversas o conteúdo do Tencent Docs ao qual você tem acesso.',
    'linear.title': 'Linear',
    'linear.description': 'Use issues, projetos e comentários do Linear nas conversas.',
@@ -696,7 +242,6 @@ index b218970188..bf65579c1d 100644
    'custom.title': 'Servidores MCP personalizados',
    'custom.add': 'Adicionar servidor MCP',
 diff --git a/packages/experimental/client-ui-connectors/src/css-modules.d.ts b/packages/experimental/client-ui-connectors/src/css-modules.d.ts
-index 24a27bda3f..4fcc7ec07b 100644
 --- a/packages/experimental/client-ui-connectors/src/css-modules.d.ts
 +++ b/packages/experimental/client-ui-connectors/src/css-modules.d.ts
 @@ -2,3 +2,13 @@ declare module '*.module.css' {
@@ -714,24 +259,22 @@ index 24a27bda3f..4fcc7ec07b 100644
 +  export default src
 +}
 diff --git a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
-index 2f9491f990..a3aa949f73 100644
 --- a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
 +++ b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
-@@ -53,7 +53,8 @@ it('reads each connector as missing, installed, or on, once, and only after the
-   expect(face.hooks.connectors.getSnapshot().connectors).toEqual({
+@@ -52,7 +52,8 @@ it('reads each connector as missing, installed, or on, once, and only after the
+   const expected = {
      '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
      '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
 -    '@deepseek-ai/dsh-linear': 'missing',
 +    '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-integration': 'missing',
 +    '@sparkelf/dsh-mobile-bridge': 'missing',
-   })
-   face.ensure()
-   expect(listBundles).toHaveBeenCalledOnce()
+   }
+   expect(listBundles).toHaveBeenCalledExactlyOnceWith({ names: Object.keys(expected) })
+   expect(face.hooks.connectors.getSnapshot().connectors).toEqual(expected)
 diff --git a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
-index 7331543c66..cab6c2a5b5 100644
 --- a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
 +++ b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
-@@ -41,8 +41,12 @@ function renderTab(state: TabState, version: string | undefined) {
+@@ -42,8 +42,12 @@ function renderTab(state: TabState, version: string | undefined, language = 'en'
    function PluginsPage(): ReactNode {
      const [page, setPage] = useState<string>()
      return (
@@ -746,7 +289,7 @@ index 7331543c66..cab6c2a5b5 100644
      )
    }
    render(<PluginsPage />)
-@@ -63,28 +67,60 @@ it('lists every official connector with its brand icon before its state is known
+@@ -68,12 +72,12 @@ it('lists every official connector with its brand icon before its state is known
    // The actions share the first heading's row.
    expect(screen.getByRole('heading', { name: en.official }).parentElement?.querySelector('[data-actions-slot]')).not.toBeNull()
    expect([...document.querySelectorAll('[data-connector]')].map(item => item.getAttribute('data-connector')))
@@ -762,35 +305,20 @@ index 7331543c66..cab6c2a5b5 100644
    expect(document.querySelector('[data-connector] button')).toBeNull()
    expect(screen.queryByRole('switch')).toBeNull()
  })
- 
--it('installs a missing connector at the running release, and opens an installed one\'s page from its name', () => {
-+it('installs a missing connector at the running release, and opens any connector whose state is known from its row', () => {
-   const { actions } = renderTab({ status: 'ready', connectors: {
-     '@deepseek-ai/dsh-notion': 'enabled', '@deepseek-ai/dsh-tencent-docs': 'installed', '@deepseek-ai/dsh-linear': 'missing',
-   } }, '1.2.3')
-   fireEvent.click(within(row('linear')).getByRole('button', { name: 'Install Linear' }))
-   expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@deepseek-ai/dsh-linear@1.2.3', title: 'Linear', version: '1.2.3' })
--  expect(within(row('linear')).getAllByRole('button')).toHaveLength(1)
-+  expect(actions.openPage).not.toHaveBeenCalled()
-+  expect(within(row('linear')).getAllByRole('button')).toHaveLength(2)
+@@ -88,9 +92,33 @@ it('installs a missing connector at the running release from its row, and opens
    expect(within(row('linear')).queryByRole('switch')).toBeNull()
+   expect(actions.openPage).not.toHaveBeenCalled()
    expect(within(row('notion')).getByRole('button', { name: 'Open Notion' }).textContent).toBe(en['notion.title'])
 +  // The missing connector's row opens its own page, whose Install repeats the row's action; Back returns to the lists.
 +  fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
 +  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:linear')
-+  const detail = document.querySelector('[data-connector-detail="linear"]') as HTMLElement
++  const detail = ownPage('linear')
 +  expect(within(detail).getByRole('button', { name: 'Install Linear' })).toBeTruthy()
-+  expect(within(detail).getByText('@deepseek-ai/dsh-linear')).toBeTruthy()
 +  fireEvent.click(screen.getByRole('button', { name: 'back' }))
 +  expect(actions.closePage).toHaveBeenCalledOnce()
-+  expect(document.querySelector('[data-connector-detail]')).toBeNull()
-+  // An installed connector's page carries its switch and the way to its plugin page, where its account is connected.
++  expect(document.querySelector('[data-connector-page]')).toBeNull()
++  // An installed connector's name leads straight to its plugin page, where its account is connected.
    fireEvent.click(within(row('tencent-docs')).getByRole('button', { name: 'Open Tencent Docs' }))
-+  const installedDetail = document.querySelector('[data-connector-detail="tencent-docs"]') as HTMLElement
-+  expect(within(installedDetail).getByRole('switch', { name: en['tencent-docs.title'] })).toBeTruthy()
-+  fireEvent.click(within(installedDetail).getByRole('button', {
-+    name: en['detail.configureTitle'].replaceAll('{name}', en['tencent-docs.title']),
-+  }))
    expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-tencent-docs')
 -  expect(within(row('tencent-docs')).getAllByRole('button')).toHaveLength(1)
 +})
@@ -804,32 +332,15 @@ index 7331543c66..cab6c2a5b5 100644
 +it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {
 +  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-mobile-bridge': 'missing' } }, '1.2.3')
 +  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Install Mobile Bridge' }))
-+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.20', title: 'Mobile Bridge', version: '0.2.20' })
++  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.25', title: 'Mobile Bridge', version: '0.2.25' })
 +  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Open Mobile Bridge' }))
 +  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:mobile-bridge')
-+  const detail = document.querySelector('[data-connector-detail="mobile-bridge"]') as HTMLElement
-+  expect(within(detail).getByText('@sparkelf/dsh-mobile-bridge')).toBeTruthy()
-+  expect(within(detail).getByText('0.2.20')).toBeTruthy()
++  const detail = ownPage('mobile-bridge')
++  expect(within(detail).getByRole('heading', { name: en['mobile-bridge.title'] })).toBeTruthy()
  })
  
- it('shows an installed connector\'s switch on or off, switches it without opening its page, and locks it while busy', () => {
-@@ -111,9 +147,13 @@ it('names the connector whose switch did not take effect until the failure clear
-   expect(screen.queryByRole('alert')).toBeNull()
- })
- 
--it('offers no Install when the build carries no version', () => {
-+it('offers no Install when the build carries no version, and still opens the connector\'s page from its row', () => {
-   renderTab({ status: 'ready', connectors: { '@deepseek-ai/dsh-linear': 'missing' } }, undefined)
--  expect(within(row('linear')).queryByRole('button')).toBeNull()
-+  expect(within(row('linear')).queryByRole('button', { name: 'Install Linear' })).toBeNull()
-+  fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
-+  const detail = document.querySelector('[data-connector-detail="linear"]') as HTMLElement
-+  expect(within(detail).queryByRole('button', { name: 'Install Linear' })).toBeNull()
-+  expect(within(detail).getByText(en['detail.unknownVersion'])).toBeTruthy()
- })
- 
- it('reports a failed read with a retry and clears it once the state arrives', () => {
-@@ -135,7 +175,7 @@ it('opens a custom server’s page as a page of its own on the Plugins page, sho
+ it('opens a page of its own for a connector the profile does not hold, with its icon, state, description, preview, and Install, and leads to the connector\'s page once it is installed', () => {
+@@ -182,7 +210,7 @@ it('opens a custom server’s page as a page of its own on the Plugins page, sho
    expect(document.querySelector('[data-actions-slot]')).toBeNull()
    expect(document.querySelector('[data-connectors] [data-custom-servers-slot="server"]')).not.toBeNull()
    // The Plugins page draws the way back; the tab adds no button of its own.

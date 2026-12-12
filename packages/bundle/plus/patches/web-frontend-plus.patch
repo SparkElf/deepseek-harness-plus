@@ -1,6 +1,5 @@
 diff --git a/apps/web/tests/agent-preset-authoring.overlay.yml b/apps/web/tests/agent-preset-authoring.overlay.yml
 new file mode 100644
-index 0000000000..3791809a7e
 --- /dev/null
 +++ b/apps/web/tests/agent-preset-authoring.overlay.yml
 @@ -0,0 +1,13 @@
@@ -18,69 +17,19 @@ index 0000000000..3791809a7e
 +  config:
 +    nativeOpen: false
 diff --git a/apps/web/tests/connectors-tab.e2e.ts b/apps/web/tests/connectors-tab.e2e.ts
-index bf88b7a9f5..c070b25427 100644
 --- a/apps/web/tests/connectors-tab.e2e.ts
 +++ b/apps/web/tests/connectors-tab.e2e.ts
-@@ -1,6 +1,6 @@
- /**
-- * The Connectors tab lists the official connectors, opens and switches an installed one, and installs a missing one in
-- * the page's dialog.
-+ * The Connectors tab lists the official connectors, opens and switches an installed one, opens a missing one's page
-+ * from its row, and installs a missing one in the page's dialog.
-  */
- import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
- import { tmpdir } from 'node:os'
-@@ -26,7 +26,7 @@ const connectorFiles = (name: string, id: string, version: string) => ({
-   'index.js': 'export function apply() {}\n',
- })
- 
--it('lists the official connectors, opens and switches an installed one, and installs a missing one at the running DSH version', async () => {
-+it('lists the official connectors, opens and switches an installed one, opens a missing one from its row, and installs a missing one at the running DSH version', async () => {
-   const root = await mkdtemp(join(tmpdir(), 'connectors-tab-web-'))
-   const owned: { scaffold?: WebScaffold; browser?: Browser } = {}
-   onTestFinished(async () => {
-@@ -80,17 +80,35 @@ it('lists the official connectors, opens and switches an installed one, and inst
-   await feishuSwitch(false).click()
-   await feishuSwitch(true).waitFor()
-   expect(await panel.locator(`[data-plugin-detail="${FEISHU}"]`).count()).toBe(0)
--  // The row opens the page as an Installed card does: a click on its description reaches the name button.
-+  // The row opens the connector's own page: a click on its description reaches the name button.
-   const description = (await feishu.getByText('在对话中使用飞书文档、消息及其他已授权的功能。').boundingBox())!
-   const rowBox = (await feishu.boundingBox())!
-   const position = { x: description.x - rowBox.x + description.width / 2, y: description.y - rowBox.y + description.height / 2 }
-   await feishu.click({ position })
-+  const feishuDetail = panel.locator('[data-connector-detail="feishu"]')
-+  await feishuDetail.waitFor()
-+  // The installed connector's page carries its switch and the way to its plugin page, where its account is connected.
-+  await feishuDetail.getByRole('switch', { name: '飞书', exact: true }).waitFor()
-+  await feishuDetail.getByRole('button', { name: '打开 飞书 的插件页', exact: true }).click()
+@@ -90,7 +90,7 @@ it('lists the official connectors, opens and switches an installed one, shows a
+   }
+   await clickDescription(feishu, '在对话中使用飞书文档、消息及其他已授权的功能。')
    await panel.locator(`[data-plugin-detail="${FEISHU}"]`).waitFor()
 -  await panel.getByRole('button', { name: '返回插件', exact: true }).click()
 +  await panel.getByRole('button', { name: '返回', exact: true }).click()
    await feishu.waitFor()
  
--  // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
-+  // A missing connector's row opens its page too: Install is there, and Back returns to the lists.
-   const wecomRow = panel.locator('[data-connector="wecom"]')
-+  const wecomDescription = (await wecomRow.getByText('在对话中使用企业微信的文档、日程、会议、待办和消息。').boundingBox())!
-+  const wecomBox = (await wecomRow.boundingBox())!
-+  await wecomRow.click({ position: {
-+    x: wecomDescription.x - wecomBox.x + wecomDescription.width / 2,
-+    y: wecomDescription.y - wecomBox.y + wecomDescription.height / 2,
-+  } })
-+  const wecomDetail = panel.locator('[data-connector-detail="wecom"]')
-+  await wecomDetail.waitFor()
-+  await wecomDetail.getByRole('button', { name: '安装 企业微信', exact: true }).waitFor()
-+  await panel.getByRole('button', { name: '返回', exact: true }).click()
-+  await wecomRow.waitFor()
-+
-+  // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
-   await wecomRow.getByRole('button', { name: '安装 企业微信', exact: true }).click()
-   const dialog = page.getByRole('dialog')
-   const enableNow = dialog.getByRole('button', { name: '立即启用', exact: true })
+   // A connector the profile does not hold opens a page of the tab's own the same way. The page shows the feature
 diff --git a/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md b/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md
 new file mode 100644
-index 0000000000..dc4045c5cc
 --- /dev/null
 +++ b/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md
 @@ -0,0 +1,14 @@
@@ -100,7 +49,6 @@ index 0000000000..dc4045c5cc
 +  - button "创建" [disabled]
 diff --git a/apps/web/tests/expected/agent-preset-authoring/created.expected.md b/apps/web/tests/expected/agent-preset-authoring/created.expected.md
 new file mode 100644
-index 0000000000..f9daab0c26
 --- /dev/null
 +++ b/apps/web/tests/expected/agent-preset-authoring/created.expected.md
 @@ -0,0 +1,84 @@
@@ -190,7 +138,6 @@ index 0000000000..f9daab0c26
 +    - text: 用「创造模式」创作自定义预设
 diff --git a/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md b/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md
 new file mode 100644
-index 0000000000..cfae761ba3
 --- /dev/null
 +++ b/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md
 @@ -0,0 +1,96 @@
@@ -291,41 +238,11 @@ index 0000000000..cfae761ba3
 +    - img
 +    - text: 用「创造模式」创作自定义预设
 diff --git a/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md b/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
-index d6996bfcdd..4d4a9ff746 100644
 --- a/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
 +++ b/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
-@@ -6,23 +6,33 @@
-     - text: 在对话中使用飞书文档、消息及其他已授权的功能。
-     - switch "飞书" [checked]
-   - listitem:
--    - text: 企业微信 在对话中使用企业微信的文档、日程、会议、待办和消息。
-+    - button "打开 企业微信": 企业微信
-+    - text: 在对话中使用企业微信的文档、日程、会议、待办和消息。
-     - button "安装 企业微信": 安装
-   - listitem:
--    - text: 钉钉 在对话中使用钉钉的日程、待办、文档、AI 表格、群聊和通讯录。
-+    - button "打开 钉钉": 钉钉
-+    - text: 在对话中使用钉钉的日程、待办、文档、AI 表格、群聊和通讯录。
-     - button "安装 钉钉": 安装
-   - listitem:
--    - text: 腾讯会议 在对话中使用腾讯会议的会议、录制、纪要和会议报告。
-+    - button "打开 腾讯会议": 腾讯会议
-+    - text: 在对话中使用腾讯会议的会议、录制、纪要和会议报告。
-     - button "安装 腾讯会议": 安装
-   - listitem:
--    - text: Notion 在对话中使用 Notion 页面、数据库及其他已授权的内容。
-+    - button "打开 Notion": Notion
-+    - text: 在对话中使用 Notion 页面、数据库及其他已授权的内容。
-     - button "安装 Notion": 安装
-   - listitem:
--    - text: 腾讯文档 在对话中使用你有权限的腾讯文档内容。
-+    - button "打开 腾讯文档": 腾讯文档
-+    - text: 在对话中使用你有权限的腾讯文档内容。
-     - button "安装 腾讯文档": 安装
-   - listitem:
--    - text: Linear 在对话中使用 Linear 的议题、项目与评论。
-+    - button "打开 Linear": Linear
-+    - text: 在对话中使用 Linear 的议题、项目与评论。
+@@ -30,6 +30,10 @@
+     - button "打开 Linear": Linear
+     - text: 在对话中使用 Linear 的议题、项目与评论。
      - button "安装 Linear": 安装
 +  - listitem:
 +    - button "打开 万相": 万相
@@ -336,7 +253,6 @@ index d6996bfcdd..4d4a9ff746 100644
  - list
 diff --git a/apps/web/tests/expected/plugin-config/section.expected.md b/apps/web/tests/expected/plugin-config/section.expected.md
 new file mode 100644
-index 0000000000..08e89d18f8
 --- /dev/null
 +++ b/apps/web/tests/expected/plugin-config/section.expected.md
 @@ -0,0 +1,42 @@
@@ -384,7 +300,6 @@ index 0000000000..08e89d18f8
 +          - img
 diff --git a/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md b/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md
 new file mode 100644
-index 0000000000..cbc7dfaa51
 --- /dev/null
 +++ b/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md
 @@ -0,0 +1,37 @@
@@ -427,7 +342,6 @@ index 0000000000..cbc7dfaa51
 +      - code: tool-subagent-claude-code
 diff --git a/apps/web/tests/expected/settings-chrome/plugins.expected.md b/apps/web/tests/expected/settings-chrome/plugins.expected.md
 new file mode 100644
-index 0000000000..01108aa7bc
 --- /dev/null
 +++ b/apps/web/tests/expected/settings-chrome/plugins.expected.md
 @@ -0,0 +1,6 @@
@@ -439,7 +353,6 @@ index 0000000000..01108aa7bc
 +    - code: tool-subagent
 diff --git a/apps/web/tests/produced-files.e2e.ts b/apps/web/tests/produced-files.e2e.ts
 new file mode 100644
-index 0000000000..f1e5ffbe69
 --- /dev/null
 +++ b/apps/web/tests/produced-files.e2e.ts
 @@ -0,0 +1,223 @@
@@ -668,7 +581,6 @@ index 0000000000..f1e5ffbe69
 +})
 diff --git a/apps/web/tests/produced-files.overlay.yml b/apps/web/tests/produced-files.overlay.yml
 new file mode 100644
-index 0000000000..4267b6d2cf
 --- /dev/null
 +++ b/apps/web/tests/produced-files.overlay.yml
 @@ -0,0 +1,9 @@
@@ -683,7 +595,6 @@ index 0000000000..4267b6d2cf
 +    nativeOpen: true
 diff --git a/apps/web/tests/remote-welcome.e2e.ts b/apps/web/tests/remote-welcome.e2e.ts
 new file mode 100644
-index 0000000000..b7b013dc2d
 --- /dev/null
 +++ b/apps/web/tests/remote-welcome.e2e.ts
 @@ -0,0 +1,60 @@
@@ -748,16 +659,15 @@ index 0000000000..b7b013dc2d
 +  }, 60_000)
 +})
 diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
-index 82360d52b8..24b1b85eab 100644
 --- a/apps/web/tsconfig.json
 +++ b/apps/web/tsconfig.json
-@@ -306,6 +306,9 @@
+@@ -317,6 +317,9 @@
      "tests/tencent-docs-oauth-fixture.ts",
      "tests/feishu-connection.e2e.ts",
      "tests/client-isolation.e2e.ts",
 +    "tests/remote-welcome.e2e.ts",
 +    "tests/produced-files.e2e.ts",
 +    "tests/model-input-layout.ts",
-     "tests/environment-directory-browser.e2e.ts"
+     "tests/exec-host-directory-browser.e2e.ts"
    ],
    "references": [

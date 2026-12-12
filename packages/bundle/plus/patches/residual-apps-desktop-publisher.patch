@@ -1,0 +1,224 @@
+diff --git a/apps/desktop-publisher/src/desktop-auto-update-environment.d.mts b/apps/desktop-publisher/src/desktop-auto-update-environment.d.mts
+--- a/apps/desktop-publisher/src/desktop-auto-update-environment.d.mts
++++ b/apps/desktop-publisher/src/desktop-auto-update-environment.d.mts
+@@ -2,7 +2,7 @@
+ export const DESKTOP_AUTO_UPDATE_ENV: 'DSH_DESKTOP_AUTO_UPDATE_ENV'
+ 
+ /** Supported Desktop update deployment. */
+-export type DesktopAutoUpdateEnvironment = 'test' | 'production'
++export type DesktopAutoUpdateEnvironment = 'test' | 'production' | 'plus'
+ 
+ /** Directory name of one supported Desktop release target. */
+ export type DesktopAutoUpdateTarget = 'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64'
+@@ -85,7 +85,8 @@ export function desktopUpdateMetadataFilename(
+  * @param platform - Target Node.js platform.
+  * @param arch - Target Node.js architecture.
+  * @returns Resolved updater configuration.
+- * @throws When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID.
++ * @throws When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID,
++ * or when the plus deployment lacks a non-official HTTPS origin or selects a channel other than stable.
+  */
+ export function resolveDesktopAutoUpdateConfig(
+   env: NodeJS.ProcessEnv,
+@@ -98,14 +99,16 @@ export function resolveDesktopAutoUpdateConfig(
+  * @param env - Upload environment.
+  * @param platform - Target Node.js platform.
+  * @param arch - Target Node.js architecture.
+- * @returns Resolved upload configuration.
+- * @throws When the selected deployment lacks a bucket or valid updater configuration.
++ * @returns Resolved upload configuration; the plus deployment throws instead of returning, so the
++ * environment is always an official COS deployment.
++ * @throws When the selected deployment lacks a bucket or valid updater configuration, or selects the plus deployment,
++ * which publishes through `apps/desktop/scripts/stage-plus-feed.ts` instead of a COS upload.
+  */
+ export function resolveDesktopUploadConfig(
+   env: NodeJS.ProcessEnv,
+   platform: NodeJS.Platform,
+   arch: string,
+-): DesktopUploadConfig
++): DesktopUploadConfig & { environment: 'test' | 'production' }
+ 
+ /**
+  * Resolve the packaged update channel, defaulting omitted local settings to stable.
+diff --git a/apps/desktop-publisher/src/desktop-auto-update-environment.mjs b/apps/desktop-publisher/src/desktop-auto-update-environment.mjs
+--- a/apps/desktop-publisher/src/desktop-auto-update-environment.mjs
++++ b/apps/desktop-publisher/src/desktop-auto-update-environment.mjs
+@@ -31,10 +31,25 @@ const UPDATE_ENVIRONMENTS = {
+     secretIdEnvName: 'DOWNLOAD_PROD_COS_SECRET_ID',
+     secretKeyEnvName: 'DOWNLOAD_PROD_COS_SECRET_KEY',
+   },
++  // Self-hosted Plus distribution: one operator-owned HTTPS origin, stable channel only,
++  // published by staging files for static hosting instead of the official COS upload.
++  plus: {
++    originEnvName: 'DOWNLOAD_PLUS_ORIGIN',
++    fixedOrigin: undefined,
++    bucketEnvName: undefined,
++    secretIdEnvName: undefined,
++    secretKeyEnvName: undefined,
++  },
+ }
+ 
+ const UPDATE_TARGETS = new Set(['mac-arm64', 'mac-x64', 'win-x64'])
+ 
++/** Official DeepSeek download hosts a Plus release must never point at. */
++function isOfficialDeepSeekOrigin(origin) {
++  const hostname = new URL(origin).hostname
++  return hostname === 'deepseek.com' || hostname.endsWith('.deepseek.com')
++}
++
+ /**
+  * Name the fixed installer object shared by uploading and cache refresh.
+  * @param {'mac-arm64' | 'mac-x64' | 'win-x64'} target Supported Desktop target.
+@@ -58,12 +73,12 @@ export function desktopWebsiteInstallerUrl(target) {
+ /**
+  * Resolve the update deployment, defaulting local release work to test.
+  * @param {NodeJS.ProcessEnv} env - Packaging or upload environment.
+- * @returns {'test' | 'production'} Validated deployment name.
++ * @returns {'test' | 'production' | 'plus'} Validated deployment name.
+  */
+ export function resolveDesktopAutoUpdateEnvironment(env) {
+   const value = env[DESKTOP_AUTO_UPDATE_ENV]?.trim() || 'test'
+-  if (value !== 'test' && value !== 'production') {
+-    throw new Error(`desktop auto-update: ${DESKTOP_AUTO_UPDATE_ENV} must be "test" or "production"`)
++  if (value !== 'test' && value !== 'production' && value !== 'plus') {
++    throw new Error(`desktop auto-update: ${DESKTOP_AUTO_UPDATE_ENV} must be "test", "production", or "plus"`)
+   }
+   return value
+ }
+@@ -157,20 +172,28 @@ function httpsOrigin(value, name) {
+  * @param {NodeJS.ProcessEnv} env - Packaging or upload environment.
+  * @param {NodeJS.Platform} platform - Target Node.js platform.
+  * @param {string} arch - Target Node.js architecture.
+- * @returns {{ environment: 'test' | 'production', channel: 'nightly' | 'stable' | 'develop', target: 'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64', origin: string, publicUrl: string, keyPrefix: string, binaryKeyPrefix: string }} Resolved updater configuration.
+- * @throws {Error} When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID.
++ * @returns {{ environment: 'test' | 'production' | 'plus', channel: 'nightly' | 'stable' | 'develop', target: 'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64', origin: string, publicUrl: string, keyPrefix: string, binaryKeyPrefix: string }} Resolved updater configuration.
++ * @throws {Error} When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID,
++ * or when the plus deployment lacks a non-official HTTPS origin or selects a channel other than stable.
++
+  */
+ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
+   const channel = resolveDesktopUpdateChannel(env)
+   const environment = resolveDesktopAutoUpdateEnvironment(env)
+   const target = resolveDesktopAutoUpdateTarget(platform, arch)
+   const deployment = UPDATE_ENVIRONMENTS[environment]
++  if (environment === 'plus' && channel !== 'stable') {
++    throw new Error('desktop auto-update: the plus deployment publishes the stable channel only')
++  }
+   let origin = deployment.fixedOrigin
+   if (origin === undefined) {
+     const { originEnvName } = deployment
+     if (originEnvName === undefined) throw new Error('desktop auto-update: selected deployment has no origin')
+     origin = httpsOrigin(requiredEnvironmentValue(env, originEnvName), originEnvName)
+   }
++  if (environment === 'plus' && isOfficialDeepSeekOrigin(origin)) {
++    throw new Error(`desktop auto-update: DOWNLOAD_PLUS_ORIGIN must not point at the official DeepSeek download host (${origin})`)
++  }
+   let releasePrefix = 'dsh-desk'
+   if (environment === 'test') {
+     const releaseId = requiredEnvironmentValue(env, 'DOWNLOAD_TEST_RELEASE_ID')
+@@ -197,11 +220,15 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
+  * @param {NodeJS.Platform} platform - Target Node.js platform.
+  * @param {string} arch - Target Node.js architecture.
+  * @returns {{ environment: 'test' | 'production', channel: 'nightly' | 'stable' | 'develop', target: 'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64', origin: string, publicUrl: string, keyPrefix: string, binaryKeyPrefix: string, bucket: string, secretIdEnvName: string, secretKeyEnvName: string }} Resolved upload configuration.
+- * @throws {Error} When the selected deployment lacks a bucket or valid updater configuration.
++ * @throws {Error} When the selected deployment lacks a bucket or valid updater configuration, or selects the plus deployment,
++ * which publishes through `apps/desktop/scripts/stage-plus-feed.ts` instead of a COS upload.
+  */
+ export function resolveDesktopUploadConfig(env, platform, arch) {
+   const update = resolveDesktopAutoUpdateConfig(env, platform, arch)
+-  if (update.target === 'linux-x64' && (update.channel !== 'nightly' || update.environment !== 'test')) throw /* plain-error: The packaging CLI reports invalid publication settings and exits. */ new Error(`desktop upload: unsupported target ${update.target} outside the test nightly feed`)
++  if (update.environment === 'plus') {
++    throw new Error('desktop auto-update: the plus deployment has no COS upload; stage the feed with apps/desktop/scripts/stage-plus-feed.ts')
++  }
++
+   const deployment = UPDATE_ENVIRONMENTS[update.environment]
+   return {
+     ...update,
+diff --git a/apps/desktop-publisher/src/desktop-upload-types.ts b/apps/desktop-publisher/src/desktop-upload-types.ts
+--- a/apps/desktop-publisher/src/desktop-upload-types.ts
++++ b/apps/desktop-publisher/src/desktop-upload-types.ts
+@@ -1,5 +1,5 @@
+ /** Shared upload contracts for Desktop packaging and publication. */
+-import type { DesktopAutoUpdateTarget } from './desktop-auto-update-environment.mjs'
++import type { DesktopAutoUpdateEnvironment, DesktopAutoUpdateTarget } from './desktop-auto-update-environment.mjs'
+ 
+ /** One local file and its final object metadata. */
+ export interface DesktopUploadArtifact {
+@@ -16,7 +16,7 @@ export interface DesktopUploadArtifact {
+ 
+ /** A validated installer or update upload, with any channel metadata ordered last. */
+ export interface DesktopUploadPlan {
+-  readonly environment: 'test' | 'production'
++  readonly environment: DesktopAutoUpdateEnvironment
+   readonly target: DesktopAutoUpdateTarget
+   readonly version: string
+   /** Update feed directory URL, or the single installer URL for a fixed download. */
+diff --git a/apps/desktop-publisher/tests/desktop-auto-update-plus.spec.ts b/apps/desktop-publisher/tests/desktop-auto-update-plus.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop-publisher/tests/desktop-auto-update-plus.spec.ts
+@@ -0,0 +1,64 @@
++import { describe, expect, it } from 'vitest'
++import {
++  resolveDesktopAutoUpdateConfig,
++  resolveDesktopAutoUpdateEnvironment,
++  resolveDesktopUploadConfig,
++} from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
++
++const PLUS_ORIGIN = 'https://desktop-updates.sparkelf.example.com'
++
++function plusEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
++  return { DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus', DOWNLOAD_PLUS_ORIGIN: PLUS_ORIGIN, ...overrides }
++}
++
++describe('desktop auto-update plus deployment', () => {
++  it('resolves the plus deployment name', () => {
++    expect(resolveDesktopAutoUpdateEnvironment({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus' })).toBe('plus')
++  })
++
++  it('requires a self-hosted HTTPS origin', () => {
++    expect(() => resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'plus' }, 'win32', 'x64'))
++      .toThrow(/DOWNLOAD_PLUS_ORIGIN/u)
++    expect(() => resolveDesktopAutoUpdateConfig(plusEnvironment({ DOWNLOAD_PLUS_ORIGIN: 'http://updates.example.com' }), 'win32', 'x64'))
++      .toThrow(/HTTPS origin/u)
++    expect(() => resolveDesktopAutoUpdateConfig(plusEnvironment({ DOWNLOAD_PLUS_ORIGIN: 'https://updates.example.com/path' }), 'win32', 'x64'))
++      .toThrow(/HTTPS origin/u)
++  })
++
++  it.each(['https://download.deepseek.com', 'https://download-test.deepseek.com', 'https://deepseek.com', 'https://anything.deepseek.com'])(
++    'rejects the official DeepSeek download host %s', (origin) => {
++      expect(() => resolveDesktopAutoUpdateConfig(plusEnvironment({ DOWNLOAD_PLUS_ORIGIN: origin }), 'win32', 'x64'))
++        .toThrow(/official DeepSeek download host/u)
++    })
++
++  it.each(['develop', 'nightly'] as const)('rejects the %s channel', (channel) => {
++    expect(() => resolveDesktopAutoUpdateConfig(plusEnvironment({ DSH_DESKTOP_UPDATE_CHANNEL: channel }), 'win32', 'x64'))
++      .toThrow(/stable channel only/u)
++  })
++
++  it.each([['darwin', 'arm64', 'mac-arm64'], ['darwin', 'x64', 'mac-x64'], ['win32', 'x64', 'win-x64']] as const)(
++    'stages %s %s feeds and binaries without a release ID', (platform, arch, target) => {
++      expect(resolveDesktopAutoUpdateConfig(plusEnvironment(), platform, arch)).toEqual({
++        environment: 'plus',
++        channel: 'stable',
++        target,
++        origin: PLUS_ORIGIN,
++        publicUrl: `${PLUS_ORIGIN}/dsh-desk/feeds/${target}/`,
++        keyPrefix: `dsh-desk/feeds/${target}`,
++        binaryKeyPrefix: `dsh-desk/bin/${target}/stable`,
++      })
++    })
++
++  it('has no COS upload and names the staging script instead', () => {
++    expect(() => resolveDesktopUploadConfig(plusEnvironment({
++      DOWNLOAD_PROD_COS_BUCKET: 'bucket', DOWNLOAD_PROD_COS_SECRET_ID: 'id', DOWNLOAD_PROD_COS_SECRET_KEY: 'key',
++    }), 'win32', 'x64')).toThrow(/stage-plus-feed/u)
++  })
++
++  it('leaves the official test and production deployments unchanged', () => {
++    expect(resolveDesktopAutoUpdateConfig({
++      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
++    }, 'win32', 'x64').origin).toBe('https://download.deepseek.com')
++    expect(resolveDesktopAutoUpdateEnvironment({})).toBe('test')
++  })
++})

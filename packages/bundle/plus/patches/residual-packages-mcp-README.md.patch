@@ -1,0 +1,28 @@
+diff --git a/packages/mcp/README.md b/packages/mcp/README.md
+--- a/packages/mcp/README.md
++++ b/packages/mcp/README.md
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
+ 
+ ## Summary
+ 
+-The `mcp/` group lets the model call external Model Context Protocol (MCP) tools and read server resources. Configure `mcp-client` entries directly, or let `mcp-manager` run a settings-driven fleet of them that a management surface edits at runtime; shipped profiles already mount `mcp-resources` once. MCP tools and prompt text appear only for callers with a configured server in scope. Connections also supply server instructions. Package READMEs own configuration and limitations.
++The `mcp/` group lets the model call external Model Context Protocol (MCP) tools and read server resources, and exposes the workspace's own tools to external MCP clients through `mcp-server`. Configure `mcp-client` entries directly, or let `mcp-manager` run a settings-driven fleet of them that a management surface edits at runtime; shipped profiles already mount `mcp-resources` once. MCP tools and prompt text appear only for callers with a configured server in scope. Connections also supply server instructions. Package READMEs own configuration and limitations.
+ 
+ ## Table of Contents
+ 
+@@ -30,6 +30,7 @@ The client owns each configured connection, the manager runs a settings-driven f
+ | [`mcp-client/`](mcp-client/README.md) | Connect one MCP server, expose its tools and instructions, and provide its resource operations |
+ | [`mcp-manager/`](mcp-manager/README.md) | Manage a settings-driven fleet of mcp-client instances: live add/edit/enable/disable/delete, status, restart, probe; a composition can also declare a server as its own row |
+ | [`mcp-resources/`](mcp-resources/README.md) | Discover and read resources through shared tools with explicit server selection |
++| [`mcp-server/`](../plus/mcp-server/README.md) | Expose one connection Agent's disclosed tools to an external MCP client over Streamable HTTP behind the platform's unified entry |
+ 
+ -----
+ 
+@@ -44,6 +45,7 @@ Try the worked example configurations to see the plugin in action, then read the
+ - [Resources and instructions reference](mcp-resources/README.md) — on-demand resource access and scoped server guidance.
+ - [Third-party memory MCP guide](../../docs/user/guide/mcp-memory.md) — runnable overlay rows and setup instructions.
+ - [Tools subsystem reference](../../docs/subsystems/tools.md) — the `ToolRuntime` that receives the registered tools.
++- [External integration guide](../../docs/user/guide/mcp-external-integration.md) — unified URLs, credentials, and client configuration for external AI clients.
+ 
+ <a id="dev-note"></a>
+ ## Dev Note

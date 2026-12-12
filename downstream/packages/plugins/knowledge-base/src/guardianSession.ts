@@ -18,7 +18,7 @@
  *
  * All DSH types live behind {@link GuardianSessionHost}. The plugin package
  * does not depend on `@deepseek-ai/dsh-agent` / `dsh-llm`; the wiring layer
- * implements the seam with the real services (`ctx.agentLoop`,
+ * implements the seam with the real services (`ctx.agents`,
  * `ctx.agents`, `createUserMessage`, `agent.followup`). Keeping the seam
  * structural is what lets the identity/lazy-create/recreate rules be tested
  * without an Agent runtime.
@@ -97,10 +97,10 @@ export interface GuardianSessionHost {
   timeoutMs?: number
   /** `ctx.agents.get(sessionId)`. */
   getAgent(sessionId: string): GuardianAgentRef | undefined
-  /** `ctx.agentLoop.createAgent(ctx, { sessionId, meta: { cwd }, agentPreset })` joining the host composition. */
+  /** `ctx.agents.create({ sessionId, meta: { cwd, agentPreset } })` joining the host composition. */
   createAgent(input: CreateGuardianAgentInput): Promise<GuardianAgentRef>
-  /** `ctx.agentLoop.resume(ctx, { resumeSessionId, agentPreset })`. */
-  resumeAgent(input: { sessionId: string; cwd: string; agentPreset?: string }): Promise<GuardianAgentRef>
+  /** `ctx.agents.resume({ resumeSessionId })`; the Session's recorded preset composes the resume. */
+  resumeAgent(input: { sessionId: string }): Promise<GuardianAgentRef>
   /**
    * The host's current preset composition (`ctx.get('agentPresets')?.composedPreset(ctx)`),
    * the same selection a spawned subagent inherits. The guardian joins it so its
@@ -407,7 +407,7 @@ async function resolveOrCreateGuardianUncached(
     const live = host.getAgent(state.sessionId)
     if (live !== undefined) return { state, agent: live, created: false }
     try {
-      const resumed = await host.resumeAgent({ sessionId: state.sessionId, cwd, ...(agentPreset === undefined ? {} : { agentPreset }) })
+      const resumed = await host.resumeAgent({ sessionId: state.sessionId })
       return { state, agent: resumed, created: false }
     } catch {
       // The session was deleted or its persistence is gone. Fall through and
@@ -420,7 +420,7 @@ async function resolveOrCreateGuardianUncached(
       const live = host.getAgent(found)
       let agent: GuardianAgentRef | undefined = live
       if (agent === undefined) {
-        agent = await host.resumeAgent({ sessionId: found, cwd, ...(agentPreset === undefined ? {} : { agentPreset }) }).catch(() => undefined)
+        agent = await host.resumeAgent({ sessionId: found }).catch(() => undefined)
       }
       if (agent !== undefined) {
         const adopted: GuardianSessionState = {

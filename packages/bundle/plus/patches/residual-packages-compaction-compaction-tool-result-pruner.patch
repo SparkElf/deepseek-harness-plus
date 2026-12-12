@@ -1,0 +1,285 @@
+diff --git a/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml b/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml
+--- a/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml
++++ b/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml
+@@ -27,8 +27,11 @@
+   en: 9a357040ff261f6e
+   zh: 7434bb64ca9bd094
+ /deepseek-ai-dsh-compaction-tool-result-pruner/use-this-package/when-trimming-runs:
+-  en: d72e0074faebe148
+-  zh: dfb484a385a7ebbf
++  en: 8ecf35480de2a589
++  zh: fca63a5adbc5414b
++/deepseek-ai-dsh-compaction-tool-result-pruner/use-this-package/deep-shadow-of-old-results:
++  en: 7fe33d42003da0b2
++  zh: 5291e8c472084473
+ /deepseek-ai-dsh-compaction-tool-result-pruner/understand-the-implementation:
+   en: 57aaa53880042873
+   zh: 667f54624411c37d
+@@ -39,8 +42,8 @@
+   en: 9813749e4f016897
+   zh: f2b2b5d6e5e8977a
+ /deepseek-ai-dsh-compaction-tool-result-pruner/understand-the-implementation/source-map:
+-  en: 4544e91902960a0e
+-  zh: 0b07cb7e3d96267b
++  en: f1a6a316f1373886
++  zh: 4a1a118d42666bd1
+ /deepseek-ai-dsh-compaction-tool-result-pruner/further-exploration:
+   en: 3253e154e7610bbd
+   zh: ba28c7411fd5c8bb
+@@ -53,6 +56,9 @@
+ /deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees:
+   en: 8514b5a6586bd65d
+   zh: 2a0648bea6cb81b6
++/deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees/deep-shadowed-tool-result:
++  en: 04e8112e0f5991b3
++  zh: 821aa92fc885e8bd
+ /deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/token-effect:
+   en: 1b11d405468e8d5d
+   zh: 06dc9aef281c776d
+diff --git a/packages/compaction/compaction-tool-result-pruner/README.md b/packages/compaction/compaction-tool-result-pruner/README.md
+--- a/packages/compaction/compaction-tool-result-pruner/README.md
++++ b/packages/compaction/compaction-tool-result-pruner/README.md
+@@ -59,6 +59,10 @@ Character counts are Unicode code points, so slicing never splits an emoji pair,
+ 
+ Trimming only runs when a compaction trigger qualifies: `dsh-compaction-basic` invokes it after pressure or overflow is confirmed, before it selects what to condense. Below pressure nothing is trimmed, and trimming itself makes no model call.
+ 
++### Deep shadow of old results
++
++`shadowOldResults(session, fromIdx, protectedFromIdx)` is the trim ladder's deeper rung: inside the positional surface window `[fromIdx, protectedFromIdx)` it replaces the complete content of each tool result whose text is larger than `SHADOW_MARKER` with that marker alone. Results at or below the marker size stay untouched, so a second pass over the same window is a no-op. The caller owns the window — the compaction backend passes the hard-floor region that excludes the system head, inherited seed, and retained recent turns. Each replacement follows the same shadow-price protocol as `pruneSession`, and the original events stay in the log.
++
+ -----
+ 
+ <a id="understand-the-implementation"></a>
+@@ -85,8 +89,8 @@ Pruning measures `text` blocks by Unicode code point (non-text blocks cost zero)
+ 
+ | File | Role |
+ |---|---|
+-| [`src/index.ts`](src/index.ts) | Plugin entry: `ToolResultPruner` service, `pruneSession` / `pruneContent` / `measureContent` |
+-| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`, defaults, code-point counting, budget validation |
++| [`src/index.ts`](src/index.ts) | Plugin entry: `ToolResultPruner` service, `pruneSession` / `shadowOldResults` / `pruneContent` / `measureContent` |
++| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`, `SHADOW_MARKER`, defaults, code-point counting, budget validation |
+ | [`src/types.ts`](src/types.ts) | `ToolResultPruneConfig`, `ResolvedConfig`, `PrunedEntry`, `PruneResult` |
+ 
+ </details>
+@@ -115,6 +119,12 @@ Read these pages when the package-level contract is not enough; they move from t
+ 
+ Once a compaction trigger qualifies, future requests see the retained head, `\n\n[... tool result middle pruned ...]\n\n`, and retained tail in place of the removed text. Rich blocks keep their order. The model does not see a second copy of the original.
+ 
++##### Deep-shadowed tool result
++
++```markdown
++[... tool result dropped to fit the context window ...]
++```
++
+ #### Token effect
+ 
+ Each rewritten tool result has at most `thresholdChars` text code points. Pruning itself makes no model call; compaction-basic skips summarization when the remeasured request falls below pressure, otherwise the summarizer reads the pruned surface.
+diff --git a/packages/compaction/compaction-tool-result-pruner/README.zh.md b/packages/compaction/compaction-tool-result-pruner/README.zh.md
+--- a/packages/compaction/compaction-tool-result-pruner/README.zh.md
++++ b/packages/compaction/compaction-tool-result-pruner/README.zh.md
+@@ -59,6 +59,10 @@ kind: "package-reference"
+ 
+ 修剪只在压缩触发条件满足后运行：`dsh-compaction-basic` 在压力或溢出确认后、选择要压缩的内容之前调用它。低于压力时不会修剪任何内容，修剪本身也不发起模型调用。
+ 
++### 旧结果的深度 shadow
++
++`shadowOldResults(session, fromIdx, protectedFromIdx)` 是移出梯的更深一档：在位置窗口 `[fromIdx, protectedFromIdx)` 内，把文本大于 `SHADOW_MARKER` 的每条工具结果的全部内容替换为该标记本身。不大于标记的结果保持不动，因此对同一窗口的第二遍是无操作。窗口由调用方拥有——压缩后端传入排除系统头、继承 seed 与保留近期轮的硬地板区域。每次替换遵循与 `pruneSession` 相同的 shadow-price 协议，原始事件留在日志中。
++
+ -----
+ 
+ <a id="understand-the-implementation"></a>
+@@ -85,8 +89,8 @@ kind: "package-reference"
+ 
+ | 文件 | 职责 |
+ |---|---|
+-| [`src/index.ts`](src/index.ts) | 插件入口：`ToolResultPruner` 服务、`pruneSession` / `pruneContent` / `measureContent` |
+-| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`、默认值、码点计数、预算验证 |
++| [`src/index.ts`](src/index.ts) | 插件入口：`ToolResultPruner` 服务、`pruneSession` / `shadowOldResults` / `pruneContent` / `measureContent` |
++| [`src/config.ts`](src/config.ts) | `PRUNE_MARKER`、`SHADOW_MARKER`、默认值、码点计数、预算验证 |
+ | [`src/types.ts`](src/types.ts) | `ToolResultPruneConfig`、`ResolvedConfig`、`PrunedEntry`、`PruneResult` |
+ 
+ </details>
+@@ -115,6 +119,12 @@ kind: "package-reference"
+ 
+ 一旦满足压缩触发条件，后续请求看到的将是保留的头部、`\n\n[... tool result middle pruned ...]\n\n` 和保留的尾部，而非被移除的文本。富内容块保持原有顺序。模型不会看到原文的第二份副本。
+ 
++##### 深度 shadow 的工具结果
++
++```markdown
++[... tool result dropped to fit the context window ...]
++```
++
+ #### Token 影响
+ 
+ 每个已改写工具结果最多包含 `thresholdChars` 个文本码点。剪枝本身不会发起模型调用；重新测量的请求低于压力阈值时，compaction-basic 会跳过摘要，否则摘要器会读取已剪枝的表层。
+diff --git a/packages/compaction/compaction-tool-result-pruner/src/config.ts b/packages/compaction/compaction-tool-result-pruner/src/config.ts
+--- a/packages/compaction/compaction-tool-result-pruner/src/config.ts
++++ b/packages/compaction/compaction-tool-result-pruner/src/config.ts
+@@ -6,6 +6,9 @@ import type { ResolvedConfig, ToolResultPruneConfig } from './types.ts'
+ /** Fixed marker substituted for every removed middle span. */
+ export const PRUNE_MARKER = '\n\n[... tool result middle pruned ...]\n\n'
+ 
++/** Fixed marker substituted for the entire content of a deeply shadowed old tool result. */
++export const SHADOW_MARKER = '[... tool result dropped to fit the context window ...]'
++
+ /** Low-friction defaults for coding-agent tool output. */
+ export const DEFAULTS: ResolvedConfig = deepFreeze({
+   thresholdChars: 8192,
+diff --git a/packages/compaction/compaction-tool-result-pruner/src/index.ts b/packages/compaction/compaction-tool-result-pruner/src/index.ts
+--- a/packages/compaction/compaction-tool-result-pruner/src/index.ts
++++ b/packages/compaction/compaction-tool-result-pruner/src/index.ts
+@@ -13,7 +13,7 @@ import type { Session, SessionEvent, SessionSeq, ToolResultMessage } from '@deep
+ import type {} from '@deepseek-ai/dsh-compaction'
+ // Type-only: the `ctx.tokenMeter` Context merge for the declared injection.
+ import type {} from '@deepseek-ai/dsh-token-meter'
+-import { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig } from './config.ts'
++import { codePointLength, DEFAULTS, PRUNE_MARKER, SHADOW_MARKER, resolveConfig } from './config.ts'
+ import type {
+   PrunedEntry,
+   PruneResult,
+@@ -21,7 +21,7 @@ import type {
+   ToolResultPruneConfig,
+ } from './types.ts'
+ 
+-export { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig } from './config.ts'
++export { codePointLength, DEFAULTS, PRUNE_MARKER, SHADOW_MARKER, resolveConfig } from './config.ts'
+ export type {
+   PrunedEntry,
+   PruneResult,
+@@ -180,6 +180,64 @@ export class ToolResultPruner extends Service {
+     }
+     return { pruned, charsRemoved }
+   }
++
++  /**
++   * Deep-shadow old tool results inside one positional surface window: replace
++   * the complete content with {@link SHADOW_MARKER} instead of truncating the
++   * middle. Only results whose text is larger than the marker are rewritten, so
++   * a second pass over the same window is a no-op. Each replacement follows the
++   * same shadow-price protocol as {@link pruneSession}: a `compaction/prune`
++   * metering event immediately before the single-node `tool/result` replace.
++   * The caller owns the window: positions below `fromIdx` (system head,
++   * inherited seed) and at or above `protectedFromIdx` (retained recent turns,
++   * open tool-call pairs) are never rewritten. Single-node replaces keep every
++   * surface position stable for the whole pass.
++   * @param session - session whose current surface is rewritten.
++   * @param fromIdx - first surface position eligible for shadowing, inclusive.
++   * @param protectedFromIdx - first protected surface position, exclusive.
++   * @returns landed replacements and aggregate Unicode-code-point savings.
++   * @throws when the session rejects a replacement; replacements committed
++   * earlier in the pass remain durable.
++   */
++  shadowOldResults(session: Session, fromIdx: number, protectedFromIdx: number): PruneResult {
++    const markerChars = codePointLength(SHADOW_MARKER)
++    const pruned: PrunedEntry[] = []
++    let charsRemoved = 0
++    for (const seq of session.surface.nodes.slice(fromIdx, protectedFromIdx)) {
++      // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
++      const event = session.eventAt(seq)
++      /* v8 ignore next -- surface seqs are validated contiguous log references. */
++      if (event?.type !== 'tool/result') continue
++      const original = session.deriveEventMessage(event) as ToolResultMessage
++      const charsBefore = this.measureContent(original.content)
++      if (charsBefore <= markerChars) continue
++      const message = freezeMessage<ToolResultMessage>({
++        ...original,
++        content: [{ type: 'text', text: SHADOW_MARKER }],
++      })
++      session.append('compaction/prune', {
++        shadowedRange: { start: seq, end: seq },
++        shadowedSeqs: [seq],
++        shadowedTokenCount: this.ctx.tokenMeter.estimateMessage(original),
++      })
++      const replacement = session.append('tool/result', {
++        ...event.data,
++        message,
++      }, {
++        surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq },
++        sourceEventSeqs: [seq],
++      })
++      pruned.push({
++        originalSeq: seq,
++        replacementSeq: replacement.seq,
++        callId: event.data.message.source.callId,
++        charsBefore,
++        charsAfter: markerChars,
++      })
++      charsRemoved += charsBefore - markerChars
++    }
++    return { pruned, charsRemoved }
++  }
+ }
+ 
+ export default ToolResultPruner
+diff --git a/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts b/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts
+--- a/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts
++++ b/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts
+@@ -18,6 +18,7 @@ import ToolResultPruner, {
+   codePointLength,
+   DEFAULTS,
+   PRUNE_MARKER,
++  SHADOW_MARKER,
+   resolveConfig,
+ } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+ import type { ToolResultPruneConfig } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+@@ -292,3 +293,60 @@ describe('ToolResultPruner session transaction', () => {
+     expect(replay.surface.replaceGeneration).toBe(session.surface.replaceGeneration)
+   })
+ })
++
++describe('deep shadow of old tool results', () => {
++  it('replaces the complete content inside the positional window and keeps protected positions', async () => {
++    const ctx = serviceContext()
++    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('shadow-window') })
++    appendToolStep(session, 1, 'a', [{ type: 'text', text: 'A'.repeat(200) }])
++    appendToolStep(session, 2, 'b', [{ type: 'text', text: 'B'.repeat(200) }])
++    appendToolStep(session, 3, 'c', [{ type: 'text', text: 'C'.repeat(200) }])
++    const prune = service()
++
++    // Positions: [asst1, result1, asst2, result2, asst3, result3]; protect the last pair.
++    const result = prune.shadowOldResults(session, 0, 4)
++
++    expect(result.pruned.map(entry => entry.callId)).toEqual([brandString<ToolCallId>('a'), brandString<ToolCallId>('b')])
++    expect(result.charsRemoved).toBe(2 * (200 - codePointLength(SHADOW_MARKER)))
++    const messages = session.deriveMessages()
++    const toolTexts = messages.filter(message => message.role === 'tool')
++      .map(message => message.content.map(block => block.type === 'text' ? block.text : '').join(''))
++    expect(toolTexts).toEqual([SHADOW_MARKER, SHADOW_MARKER, 'C'.repeat(200)])
++    // Each replacement follows its adjacent shadow-price record and cites the original.
++    const events = session.snapshotEvents()
++    for (const entry of result.pruned) {
++      const index = events.findIndex(event => event.seq === entry.replacementSeq)
++      const metering = events[index - 1]!
++      expect(metering.type).toBe('compaction/prune')
++      if (metering.type !== 'compaction/prune') throw new Error('expected the adjacent compaction/prune record')
++      expect(metering.data.shadowedSeqs).toEqual([entry.originalSeq])
++      const replacement = events[index]!
++      if (replacement.type !== 'tool/result') throw new Error('expected the tool/result replacement')
++      expect(replacement.sourceEventSeqs).toEqual([entry.originalSeq])
++      expect(replacement.data.message.source.callId).toBe(entry.callId)
++    }
++  })
++
++  it('skips results at or below the marker size and is idempotent', async () => {
++    const ctx = serviceContext()
++    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('shadow-idempotent') })
++    appendToolStep(session, 1, 'a', [{ type: 'text', text: 'A'.repeat(200) }])
++    appendToolStep(session, 2, 'b', [{ type: 'text', text: 'ok' }])
++    const prune = service()
++    const first = prune.shadowOldResults(session, 0, session.surface.nodes.length)
++    expect(first.pruned.map(entry => entry.callId)).toEqual([brandString<ToolCallId>('a')])
++    const second = prune.shadowOldResults(session, 0, session.surface.nodes.length)
++    expect(second).toEqual({ pruned: [], charsRemoved: 0 })
++  })
++
++  it('replays to the identical shadowed model messages', async () => {
++    const ctx = serviceContext()
++    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('shadow-replay') })
++    appendToolStep(session, 1, 'a', [{ type: 'text', text: 'A'.repeat(200) }])
++    session.append('turn/start', { turn: 2 })
++    service().shadowOldResults(session, 0, session.surface.nodes.length)
++    const replay = await createUnpublishedSession(ctx, { id: session.id, seed: session.snapshotEvents() })
++    expect(replay.deriveMessages()).toEqual(session.deriveMessages())
++    expect(replay.surface.replaceGeneration).toBe(session.surface.replaceGeneration)
++  })
++})

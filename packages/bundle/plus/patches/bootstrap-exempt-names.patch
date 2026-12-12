@@ -1,5 +1,4 @@
 diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
-index 3e9df70a85..3f947eda13 100644
 --- a/packages/boot/app-boot/src/index.ts
 +++ b/packages/boot/app-boot/src/index.ts
 @@ -162,6 +162,19 @@ const BOOTSTRAP_NAMES = new Set([

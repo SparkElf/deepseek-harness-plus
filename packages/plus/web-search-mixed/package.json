@@ -35,7 +35,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-web": "workspace:*"
+    "@deepseek-ai/dsh-web": ">=0.2.3-alpha.3"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

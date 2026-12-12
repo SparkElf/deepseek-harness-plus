@@ -1,5 +1,4 @@
 diff --git a/packages/experimental/liveshare/README.i18n.yaml b/packages/experimental/liveshare/README.i18n.yaml
-index b157f3e611..2e54fe5f19 100644
 --- a/packages/experimental/liveshare/README.i18n.yaml
 +++ b/packages/experimental/liveshare/README.i18n.yaml
 @@ -24,11 +24,11 @@
@@ -11,15 +10,14 @@ index b157f3e611..2e54fe5f19 100644
 +  en: c9089a38be678a56
 +  zh: 36fd41b1015ae438
  /deepseek-ai-dsh-experimental-liveshare/use-this-package/sign-in-and-manage-shares:
--  en: 1fe6f26bdb202f25
--  zh: b25c130e4921ff08
-+  en: 70eaa128ea86ba39
-+  zh: ca10e2c54c717152
+-  en: a489236c575b8bf5
+-  zh: 3d480efd5226bea3
++  en: 00318eb12d2561d9
++  zh: f4ed0722a70aef83
  /deepseek-ai-dsh-experimental-liveshare/use-this-package/session-tiers:
    en: bdfbb67470182a4a
    zh: b0a953fff8d760f3
 diff --git a/packages/experimental/liveshare/README.md b/packages/experimental/liveshare/README.md
-index 086d73571e..35c4d133a6 100644
 --- a/packages/experimental/liveshare/README.md
 +++ b/packages/experimental/liveshare/README.md
 @@ -67,7 +67,7 @@ Either route takes effect only on a recomposition. With the profile's HMR row en
@@ -33,7 +31,7 @@ index 086d73571e..35c4d133a6 100644
  
 @@ -77,7 +77,7 @@ On Web and Desktop alike, the dialog polls the Host for status. The Host collect
  
- Share management is the `liveshareShares` Typert Remote: the share list, creation, stopping, tier and fork changes, endpoint selection, the Liveshare server state, the owner identity, the audit trail the Liveshare server holds, and both Liveshare server checks are methods on the mounted namespace. `liveshareShares.addSessions` adds more source Sessions to an existing share, under that share's ACL, tier, lifetime, fork switch, and exposed endpoints; every source must belong to the same Workspace, and an addition the Host cannot place there is refused. The Share dialog does not offer it yet, so callers use the Remote directly. The Share dialog uses same-origin HTTP only to start, check, or cancel sign-in.
+ Share management is the `liveshareShares` Typert Remote: the share list, creation, stopping, tier and fork changes, endpoint selection, the Liveshare server state, the owner identity, the audit trail the Liveshare server holds, and both Liveshare server checks are methods on the mounted namespace. `create` accepts an optional `shareIdPrefix` of 1-32 characters from `A-Za-z0-9_-`; the Host appends its random suffix and regenerates a colliding id. `liveshareShares.addSessions` adds more source Sessions to an existing share, under that share's ACL, tier, lifetime, fork switch, and exposed endpoints; every source must belong to the same Workspace, and an addition the Host cannot place there is refused. `liveshareShares.setPrimarySession` moves an existing source first and re-registers the same share so new viewer pages open it. `liveshareShares.removeSessions` removes sources; it closes that share's open viewer calls and streams, cancels viewer-started turns on the removed Sessions, and reconciles their source access, while the Share id, link, token, ACL, permissions, and deadline stay unchanged. Removing the last source is refused; removing the primary promotes the next source. The Share dialog does not offer these yet, so callers use the Remote directly. The Share dialog uses same-origin HTTP only to start, check, or cancel sign-in.
  
 -The owner admits viewers by organization link; the deployment's `LIVESHARE_ALLOWED_SUBJECTS` gates every share and narrows an organization-link share to the subjects it lists. Stored `selected` or `approval` shares keep their original ACL and access summary, and the dialog no longer creates them; `liveshareShares.create` keeps `accessMode` and `allowedSubjectIds` for those records and direct Remote callers. Manage Shares lists stored links, tiers, availability, and the Liveshare server's audit responses, and it can change a share's tier, turn its fork switch on or off, and stop a share. For an offline share that has not expired, choose **Reconnect now** to restore the same link without changing who can use it. Failed operations remain visible as errors; the UI re-reads the Owner's response rather than treating a click as success. The Share dialog edits an existing share too: its tier, fork switch, and plugin endpoints are picked there and submitted by one save that sits outside the scrolling fields and re-reads the Owner's record; unsaved picks are stated, and closing first warns that they would be discarded.
 +The owner admits viewers by organization link or by picking members: the Share dialog's member picker searches the deployment directory the Relay answers for the owner's credential, keeps the picked members as removable chips across queries, and creates a `selected` share from a non-empty selection — the Relay derives one pending invitation per member, and the dialog's invitation section states each member's latest status with revoke and re-invite. When the directory is unavailable or empty, as on a personal Liveshare server without an organization backend, the picker offers manual entry instead: type a member subject and press Enter to add it as a chip. An empty selection keeps the organization link. The deployment's `LIVESHARE_ALLOWED_SUBJECTS` gates every share and narrows an organization-link share to the subjects it lists. Stored `selected` or `approval` shares keep their original ACL and access summary; `liveshareShares.create` keeps `accessMode` and `allowedSubjectIds` for those records and direct Remote callers. Manage Shares lists stored links, tiers, availability, and the Liveshare server's audit responses, and it can change a share's tier, turn its fork switch on or off, and stop a share. For an offline share that has not expired, choose **Reconnect now** to restore the same link without changing who can use it. Failed operations remain visible as errors; the UI re-reads the Owner's response rather than treating a click as success. The Share dialog edits an existing share too: its tier, fork switch, and plugin endpoints are picked there and submitted by one save that sits outside the scrolling fields and re-reads the Owner's record; unsaved picks are stated, and closing first warns that they would be discarded.
@@ -41,7 +39,6 @@ index 086d73571e..35c4d133a6 100644
  ### Session tiers
  
 diff --git a/packages/experimental/liveshare/README.zh.md b/packages/experimental/liveshare/README.zh.md
-index cdf3e61b5f..7bfc4160c5 100644
 --- a/packages/experimental/liveshare/README.zh.md
 +++ b/packages/experimental/liveshare/README.zh.md
 @@ -67,7 +67,7 @@ profile 也可以改为选中组合包：在 `$DSH_HOME/profiles/<profile>/packa
@@ -55,7 +52,7 @@ index cdf3e61b5f..7bfc4160c5 100644
  
 @@ -77,7 +77,7 @@ Web 和桌面端的对话框都向 Host 轮询登录状态。Host 直接从 Rela
  
- 分享管理本身走 `liveshareShares` Typert Remote：分享列表、创建、停止、档位与分叉开关变更、端点选择、Liveshare 服务端状态、所有者身份、Liveshare 服务端保存的审计以及两项服务端检查都是挂载命名空间上的方法。分享对话框仅在发起登录、查询状态或取消登录时调用同源 HTTP 路由。`liveshareShares.addSessions` 可以向已有分享增加更多源会话，这些源会话沿用该分享的 ACL、档位、有效期、fork 开关与暴露的插件端点；所有源会话必须属于同一个工作区，Host 会拒绝无法放进该工作区的源。分享对话框暂不提供该入口，调用方直接使用 Remote。
+ 分享管理本身走 `liveshareShares` Typert Remote：分享列表、创建、停止、档位与分叉开关变更、端点选择、Liveshare 服务端状态、所有者身份、Liveshare 服务端保存的审计以及两项服务端检查都是挂载命名空间上的方法。`create` 接受可选的 `shareIdPrefix`，长度为 1-32，字符取自 `A-Za-z0-9_-`；Host 在其后追加原有随机后缀，并在生成的 ID 冲突时重新生成。`liveshareShares.addSessions` 可以向已有分享增加更多源会话，这些源会话沿用该分享的 ACL、档位、有效期、fork 开关与暴露的插件端点；所有源会话必须属于同一个工作区，Host 会拒绝无法放进该工作区的源。`liveshareShares.setPrimarySession` 把已有源会话调到第一位，并重新注册同一条分享，使新打开的 viewer 页面指向它。`liveshareShares.removeSessions` 移除源会话：关闭该分享当前的 viewer 调用与查看流，停止被移除源会话上由 viewer 发起的轮次并重算它们的源访问权限；Share ID、链接、token、ACL、权限与有效期均保持不变。移除最后一个源会话会被拒绝，移除 primary 会提升下一个源会话。分享对话框暂不提供这些入口，调用方直接使用 Remote。分享对话框仅在发起登录、查询状态或取消登录时调用同源 HTTP 路由。
  
 -所有者通过组织链接接纳查看者；部署的 `LIVESHARE_ALLOWED_SUBJECTS` 作用于每份分享，把组织链接分享的准入收窄到它列出的主体。已存储的 `selected` 或 `approval` 分享保留原有 ACL 与访问摘要，弹窗不再创建这类分享；`liveshareShares.create` 的 `accessMode` 与 `allowedSubjectIds` 只保留给这些记录与直接 Remote 调用方。管理分享页面列出保存的链接、档位、可用状态及 Liveshare 服务端的审计响应，并可修改分享档位、开关「允许分叉会话」以及停止分享。对于尚未过期的离线分享，选择「立即重连」即可重试原链接，不改变谁可以访问。失败操作显示错误；界面重新读取 Owner 响应，不把点击本身当作成功。分享弹窗也能修改已有分享：档位、分叉开关与插件端点在弹窗里选择，由滚动区之外的一次保存一并提交，并在保存后回读 Owner 的记录；未保存的选择会明确标出，关闭前先提示它们会被丢弃。
 +所有者通过组织链接或选择成员接纳查看者：分享弹窗的成员选择器搜索 Relay 为所有者凭据返回的部署成员目录，已选成员以可移除的标签保留，搜索过滤不会清空选择；非空选择创建 `selected` 分享，只接纳所选成员，Relay 为每位成员派生一条待邀请邀请，弹窗的邀请区展示每位成员的最新状态并可撤销或重邀。目录不可用或为空时（如没有组织后端的个人版 Liveshare 服务端），选择器改为手动输入：输入成员主体后回车添加为标签。不选成员则保持组织链接。部署的 `LIVESHARE_ALLOWED_SUBJECTS` 作用于每份分享，把组织链接分享的准入收窄到它列出的主体。已存储的 `selected` 或 `approval` 分享保留原有 ACL 与访问摘要；`liveshareShares.create` 的 `accessMode` 与 `allowedSubjectIds` 保留给这些记录与直接 Remote 调用方。管理分享页面列出保存的链接、档位、可用状态及 Liveshare 服务端的审计响应，并可修改分享档位、开关「允许分叉会话」以及停止分享。对于尚未过期的离线分享，选择「立即重连」即可重试原链接，不改变谁可以访问。失败操作显示错误；界面重新读取 Owner 响应，不把点击本身当作成功。分享弹窗也能修改已有分享：档位、分叉开关与插件端点在弹窗里选择，由滚动区之外的一次保存一并提交，并在保存后回读 Owner 的记录；未保存的选择会明确标出，关闭前先提示它们会被丢弃。
@@ -63,7 +60,6 @@ index cdf3e61b5f..7bfc4160c5 100644
  ### 会话档位
  
 diff --git a/packages/experimental/liveshare/package.json b/packages/experimental/liveshare/package.json
-index 401f421c27..af74cbb092 100644
 --- a/packages/experimental/liveshare/package.json
 +++ b/packages/experimental/liveshare/package.json
 @@ -76,7 +76,9 @@
@@ -86,7 +82,6 @@ index 401f421c27..af74cbb092 100644
      "@deepseek-ai/dsh-workspace": "workspace:*",
      "mdast-util-from-markdown": "^2.1.0",
 diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b/packages/experimental/liveshare/src/client/ShareAction.module.css
-index b15d7c3da2..8308bceada 100644
 --- a/packages/experimental/liveshare/src/client/ShareAction.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareAction.module.css
 @@ -1,14 +1,13 @@
@@ -118,7 +113,6 @@ index b15d7c3da2..8308bceada 100644
    }
  }
 diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packages/experimental/liveshare/src/client/ShareAction.tsx
-index 1088ceb1ac..17746c2e04 100644
 --- a/packages/experimental/liveshare/src/client/ShareAction.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareAction.tsx
 @@ -1,7 +1,7 @@
@@ -144,7 +138,6 @@ index 1088ceb1ac..17746c2e04 100644
        {view === 'share' && (
          <LiveshareShareDialog
 diff --git a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
-index 33801adcb8..d521f50075 100644
 --- a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
 @@ -14,6 +14,7 @@ import type { OwnerShares } from './owner-shares.ts'
@@ -289,7 +282,6 @@ index 33801adcb8..d521f50075 100644
          <span className={css.rowLabel}>{t('dialog.expiry')}</span>
          <span className={css.description}>{t('dialog.expiry.never')}</span>
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.module.css b/packages/experimental/liveshare/src/client/ShareDialog.module.css
-index 3703eb41ea..0c135bb59e 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.module.css
 @@ -37,7 +37,7 @@
@@ -470,7 +462,6 @@ index 3703eb41ea..0c135bb59e 100644
 +.inviteActive { color: var(--dsw-alias-state-success-primary); }
 +.inviteEnded { color: var(--dsw-alias-label-tertiary); }
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.tsx b/packages/experimental/liveshare/src/client/ShareDialog.tsx
-index ec98d4a586..b3e834f0dd 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.tsx
 @@ -1,6 +1,9 @@
@@ -839,7 +830,6 @@ index ec98d4a586..b3e834f0dd 100644
                </>}
            </footer>
 diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
-index f2e66e9674..13c63168fa 100644
 --- a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
 @@ -451,21 +451,23 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
@@ -881,37 +871,8 @@ index f2e66e9674..13c63168fa 100644
          <div className={css.row}>
            <span className={css.rowLabel}>{t('dialog.expiry')}</span>
            <span className={css.description}>
-@@ -479,27 +481,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
-             </Button>
-           )}
-         </div>
--        <div className={css.field}>
--          <span className={css.label}>{t('dialog.linkSharing')}</span>
--          {edit.access === undefined ? (
--            <p className={css.description}>{t('dialog.accessUnavailable')}</p>
--          ) : (
--            <>
--              <p className={css.description}>
--                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}
--              </p>
--              {edit.access.mode !== 'selected' ? null : (
--                <>
--                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>
--                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>
--                </>
--              )}
--              {edit.access.deploymentCount > 0
--                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>
--                : null}
--            </>
--          )}
--        </div>
-         {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}
-         {edit.saveError === '' ? null : <span className={css.testFail} role="alert">{edit.saveError}</span>}
-       </div>
 diff --git a/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
 new file mode 100644
-index 0000000000..e79efe590f
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
 @@ -0,0 +1,186 @@
@@ -1103,7 +1064,6 @@ index 0000000000..e79efe590f
 +}
 diff --git a/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
 new file mode 100644
-index 0000000000..7873a1be0c
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
 @@ -0,0 +1,221 @@
@@ -1329,7 +1289,6 @@ index 0000000000..7873a1be0c
 +  )
 +}
 diff --git a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
-index 0d8b9f13f5..1357a20a87 100644
 --- a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
 +++ b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
 @@ -6,7 +6,7 @@
@@ -1374,7 +1333,6 @@ index 0d8b9f13f5..1357a20a87 100644
        <div className={css.permissionBlock}>
          {offered.length === 0
 diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/experimental/liveshare/src/client/locales.ts
-index b6ca27fff4..40bafaf55f 100644
 --- a/packages/experimental/liveshare/src/client/locales.ts
 +++ b/packages/experimental/liveshare/src/client/locales.ts
 @@ -16,10 +16,34 @@ export const zh = {
@@ -1924,7 +1882,6 @@ index b6ca27fff4..40bafaf55f 100644
    'dialog.permissionFailed': 'A verificação de permissão não foi concluída (o host não informou o motivo).',
    'dialog.outgoing': 'Compartilhados por mim',
 diff --git a/packages/experimental/liveshare/src/client/owner-shares.ts b/packages/experimental/liveshare/src/client/owner-shares.ts
-index f69829aa3a..4bf5842f3e 100644
 --- a/packages/experimental/liveshare/src/client/owner-shares.ts
 +++ b/packages/experimental/liveshare/src/client/owner-shares.ts
 @@ -13,11 +13,13 @@ import type {
@@ -1940,8 +1897,8 @@ index f69829aa3a..4bf5842f3e 100644
 +  ReinviteMemberRequest,
    RelayConnectivityView,
    RelayPublishView,
-   SetRelayRequest,
-@@ -26,11 +28,15 @@ import type {
+   RemoveShareSessionsRequest,
+@@ -28,11 +30,15 @@ import type {
    ShareAuditRequest,
    ShareCapabilities,
    ShareCapabilityOffers,
@@ -1957,7 +1914,7 @@ index f69829aa3a..4bf5842f3e 100644
    UpdateSharePermissionsRequest,
  } from '../share-api-types.ts'
  
-@@ -129,4 +135,31 @@ export interface OwnerShares {
+@@ -145,4 +151,31 @@ export interface OwnerShares {
     * @returns The Relay's decision about this host's credential.
     */
    testPublish(request: TestPublishRequest): Promise<RemoteResult<RelayPublishView>>
@@ -1990,7 +1947,6 @@ index f69829aa3a..4bf5842f3e 100644
 +  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
  }
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
-index e4fef15de0..8c1d9307d7 100644
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts
 @@ -92,6 +92,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
@@ -2001,7 +1957,7 @@ index e4fef15de0..8c1d9307d7 100644
  
    // ── reader-child-rename ─────────────────────────────────────────────────────────────
    'session/rename': 'reader-child-rename', // the reader renames only its own visible child, never the source
-@@ -271,6 +272,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
+@@ -280,6 +281,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
    'liveshareShares/testPublish': 'owner-only',
    'liveshareShares/testRelay': 'owner-only',
    'liveshareShares/updatePermissions': 'owner-only',
@@ -2015,7 +1971,6 @@ index e4fef15de0..8c1d9307d7 100644
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-import.ts b/packages/experimental/liveshare/src/host/fork-import.ts
 new file mode 100644
-index 0000000000..117577780c
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-import.ts
 @@ -0,0 +1,173 @@
@@ -2193,7 +2148,6 @@ index 0000000000..117577780c
 +  }
 +}
 diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/packages/experimental/liveshare/src/host/fork-registry.ts
-index 2abfe12458..67073c4f59 100644
 --- a/packages/experimental/liveshare/src/host/fork-registry.ts
 +++ b/packages/experimental/liveshare/src/host/fork-registry.ts
 @@ -17,7 +17,7 @@
@@ -2242,7 +2196,6 @@ index 2abfe12458..67073c4f59 100644
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-seed.ts b/packages/experimental/liveshare/src/host/fork-seed.ts
 new file mode 100644
-index 0000000000..c2480454a8
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-seed.ts
 @@ -0,0 +1,135 @@
@@ -2382,10 +2335,9 @@ index 0000000000..c2480454a8
 +  }
 +}
 diff --git a/packages/experimental/liveshare/src/host/owner-share-operations.ts b/packages/experimental/liveshare/src/host/owner-share-operations.ts
-index dbf3c9cbc7..3c701bcbc0 100644
 --- a/packages/experimental/liveshare/src/host/owner-share-operations.ts
 +++ b/packages/experimental/liveshare/src/host/owner-share-operations.ts
-@@ -21,6 +21,7 @@ import type {
+@@ -23,6 +23,7 @@ import type {
    ShareAccess,
    ShareAudit,
    ShareAuditEntryView,
@@ -2393,7 +2345,7 @@ index dbf3c9cbc7..3c701bcbc0 100644
    ShareSessions,
  } from '../share-api-types.ts'
  import type { ForkRegistry } from './fork-registry.ts'
-@@ -265,7 +266,7 @@ export interface OwnerShareOperationDeps {
+@@ -309,7 +310,7 @@ export interface OwnerShareOperationDeps {
   * @param deps - Shares, Relay authority, worker channel, persistence, and lifecycle callbacks.
   * @returns The operations the Remote service calls.
   */
@@ -2402,7 +2354,7 @@ index dbf3c9cbc7..3c701bcbc0 100644
    const fetchRelay = deps.relayFetch ?? relayFetch
    const ownerShares = deps.ownerShares
    const pendingRemovals = deps.pendingRemovals
-@@ -356,7 +357,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
+@@ -416,7 +417,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
     * Each method owns one share-management side effect and its order; the Remote service exposes them
     * without a second implementation.
     */
@@ -2411,7 +2363,7 @@ index dbf3c9cbc7..3c701bcbc0 100644
      /**
       * Order: owner-state gate -> address gate -> credential gate -> id/token/expiry -> waitForShare -> send(add-share) ->
       * settlement -> failure remove-share and 502 -> ownerShares.set(online) -> persist (failure removes
-@@ -984,6 +985,164 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
+@@ -1143,6 +1144,164 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
        const result = await tunnel.probeRelayPublish(relay, share)
        return result
      },
@@ -2577,7 +2529,6 @@ index dbf3c9cbc7..3c701bcbc0 100644
    return operations
  }
 diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/experimental/liveshare/src/host/share-host.ts
-index de34604c02..f638e94db0 100644
 --- a/packages/experimental/liveshare/src/host/share-host.ts
 +++ b/packages/experimental/liveshare/src/host/share-host.ts
 @@ -20,6 +20,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
@@ -2675,7 +2626,7 @@ index de34604c02..f638e94db0 100644
      if (requests.some(origin => !externalTargetAllowed(agent.session.id, origin))) return { kind: 'reject' }
      noteViewerTurn(String(agent.session.id), turn, requests.length > 0)
      return decision
-@@ -654,7 +686,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -655,7 +687,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      cancelChildTurns: (shareId, viewer) => { sourceAccess.cancelChildTurns(shareId, viewer) },
      reconcileSourceAccess: (sessionId) => { sourceAccess.reconcileSessionAccess(sessionId) },
    })
@@ -2699,7 +2650,6 @@ index de34604c02..f638e94db0 100644
      connection,
      relayFetch: relayTransport.fetch,
 diff --git a/packages/experimental/liveshare/src/host/share-operations.ts b/packages/experimental/liveshare/src/host/share-operations.ts
-index febd6f9350..0002957259 100644
 --- a/packages/experimental/liveshare/src/host/share-operations.ts
 +++ b/packages/experimental/liveshare/src/host/share-operations.ts
 @@ -12,11 +12,15 @@ import type {
@@ -2717,8 +2667,8 @@ index febd6f9350..0002957259 100644
 +  ReinviteMemberRequest,
    RelayConnectivityView,
    RelayPublishView,
-   SetRelayRequest,
-@@ -25,11 +29,15 @@ import type {
+   RemoveShareSessionsRequest,
+@@ -27,11 +31,15 @@ import type {
    ShareAuditRequest,
    ShareCapabilities,
    ShareCapabilityOffers,
@@ -2734,7 +2684,7 @@ index febd6f9350..0002957259 100644
    UpdateSharePermissionsRequest,
  } from '../share-api-types.ts'
  
-@@ -133,4 +141,39 @@ export interface OwnerShareOperations {
+@@ -149,4 +157,39 @@ export interface OwnerShareOperations {
     * @returns The Relay's decision about this host's credential.
     */
    testPublish(request: TestPublishRequest): Promise<RelayPublishView>
@@ -2775,7 +2725,6 @@ index febd6f9350..0002957259 100644
 +  importFork(request: ImportForkRequest): Promise<ImportForkValue>
  }
 diff --git a/packages/experimental/liveshare/src/host/share-remote.ts b/packages/experimental/liveshare/src/host/share-remote.ts
-index 6b7dfb7060..9844e21d49 100644
 --- a/packages/experimental/liveshare/src/host/share-remote.ts
 +++ b/packages/experimental/liveshare/src/host/share-remote.ts
 @@ -12,11 +12,15 @@ import type {
@@ -2793,8 +2742,8 @@ index 6b7dfb7060..9844e21d49 100644
 +  ReinviteMemberRequest,
    RelayConnectivityView,
    RelayPublishView,
-   SetRelayRequest,
-@@ -25,11 +29,15 @@ import type {
+   RemoveShareSessionsRequest,
+@@ -27,11 +31,15 @@ import type {
    ShareAuditRequest,
    ShareCapabilities,
    ShareCapabilityOffers,
@@ -2810,7 +2759,7 @@ index 6b7dfb7060..9844e21d49 100644
    UpdateSharePermissionsRequest,
  } from '../share-api-types.ts'
  import type { OwnerShareOperations } from './share-operations.ts'
-@@ -168,4 +176,50 @@ export class LiveshareShares extends TypertRemoteService {
+@@ -190,4 +198,50 @@ export class LiveshareShares extends TypertRemoteService {
    testPublish(request: TestPublishRequest): Promise<RelayPublishView> {
      return this.operations.testPublish(request)
    }
@@ -2862,7 +2811,6 @@ index 6b7dfb7060..9844e21d49 100644
 +  }
  }
 diff --git a/packages/experimental/liveshare/src/host/viewer-access-policy.ts b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
-index c78126b096..fdec7aa163 100644
 --- a/packages/experimental/liveshare/src/host/viewer-access-policy.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
 @@ -184,7 +184,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
@@ -2884,7 +2832,6 @@ index c78126b096..fdec7aa163 100644
        return foreignWriteRefusal(facts, viewer, resource.id)
      }
 diff --git a/packages/experimental/liveshare/src/host/viewer-dispatch.ts b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
-index 0e5d1217e2..821ff2da25 100644
 --- a/packages/experimental/liveshare/src/host/viewer-dispatch.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
 @@ -372,6 +372,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch
@@ -2897,7 +2844,6 @@ index 0e5d1217e2..821ff2da25 100644
        // A request naming one of the share's own source Sessions is decided by the source path whatever the
        // mode, so its refusal names the share's rule rather than the fork registry's "not a fork of a share".
 diff --git a/packages/experimental/liveshare/src/host/viewer-fork.ts b/packages/experimental/liveshare/src/host/viewer-fork.ts
-index 70bb904548..a09e894deb 100644
 --- a/packages/experimental/liveshare/src/host/viewer-fork.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-fork.ts
 @@ -53,6 +53,26 @@ export interface ViewerFork {
@@ -2993,7 +2939,6 @@ index 70bb904548..a09e894deb 100644
      annotateSessionList: (answer, shareId, actor) => annotateSessionList(answer, shareId, actor, deps.forks),
      lineageFor: (shareId, sessionId, actor) => forkLineageFor(shareId, sessionId, actor, deps.forks),
 diff --git a/packages/experimental/liveshare/src/share-api-types.ts b/packages/experimental/liveshare/src/share-api-types.ts
-index d0a52816a7..68807a2a7e 100644
 --- a/packages/experimental/liveshare/src/share-api-types.ts
 +++ b/packages/experimental/liveshare/src/share-api-types.ts
 @@ -98,6 +98,102 @@ export interface ViewerPluginPolicy {
@@ -3099,7 +3044,7 @@ index d0a52816a7..68807a2a7e 100644
  /** One owner-created share as the management panel lists it. */
  export interface OwnerShareView {
    readonly shareId: string
-@@ -363,5 +459,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
+@@ -390,5 +486,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
        readonly contentType?: string
        readonly body?: string
      }
@@ -3110,7 +3055,6 @@ index d0a52816a7..68807a2a7e 100644
    }
  }
 diff --git a/packages/experimental/liveshare/tsconfig.client.json b/packages/experimental/liveshare/tsconfig.client.json
-index d12493ab15..b2f4923e85 100644
 --- a/packages/experimental/liveshare/tsconfig.client.json
 +++ b/packages/experimental/liveshare/tsconfig.client.json
 @@ -16,8 +16,10 @@

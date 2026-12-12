@@ -1,5 +1,4 @@
 diff --git a/packages/util/atomic-write/src/index.ts b/packages/util/atomic-write/src/index.ts
-index dbe627e4f8..61262c11da 100644
 --- a/packages/util/atomic-write/src/index.ts
 +++ b/packages/util/atomic-write/src/index.ts
 @@ -12,6 +12,7 @@

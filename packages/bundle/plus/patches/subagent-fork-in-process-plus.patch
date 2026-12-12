@@ -1,17 +1,7 @@
 diff --git a/packages/subagent/subagent-fork-in-process/README.md b/packages/subagent/subagent-fork-in-process/README.md
-index cafe091c3e..16b4202aad 100644
 --- a/packages/subagent/subagent-fork-in-process/README.md
 +++ b/packages/subagent/subagent-fork-in-process/README.md
-@@ -79,7 +79,7 @@ This backend supplies the balanced completed-turn prefix of the parent log as th
- 
- ### Run flow
- 
--`prepareContinuable()` captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the inherited preset and optional structured output. The provider advertises agent options, output, and depth capabilities; independent preset selection is unsupported.
-+`prepareContinuable()` captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the preset and optional structured output. The provider advertises agent options, output, depth, and preset capabilities: without a selection the child joins the parent’s preset revision, and an explicit `agentPreset` mounts that preset for the child’s forward composition while the seeded history stays the parent’s.
- 
- ### Lifecycle binding
- 
-@@ -109,7 +109,7 @@ Read these pages when the package-level contract is not enough; they move from t
+@@ -109,7 +110,7 @@ Read these pages when the package-level contract is not enough; they move from t
  
  #### What the model sees
  
@@ -21,19 +11,9 @@ index cafe091c3e..16b4202aad 100644
  #### Token effect
  
 diff --git a/packages/subagent/subagent-fork-in-process/README.zh.md b/packages/subagent/subagent-fork-in-process/README.zh.md
-index ee0e16b6c5..bd6eb413d1 100644
 --- a/packages/subagent/subagent-fork-in-process/README.zh.md
 +++ b/packages/subagent/subagent-fork-in-process/README.zh.md
-@@ -79,7 +79,7 @@ kind: "package-reference"
- 
- ### 运行流程
- 
--`prepareContinuable()` 在创建时捕获一次父级已完成轮次前缀。`startActivation()` 以此创建子 agent，由 subagent 服务组装继承的 preset 和可选的结构化输出。提供方声明 agent 选项、输出及深度能力；不支持独立选择 preset。
-+`prepareContinuable()` 在创建时捕获一次父级已完成轮次前缀。`startActivation()` 以此创建子 agent，由 subagent 服务组装 preset 和可选的结构化输出。提供方声明 agent 选项、输出、深度及 preset 能力：省略选择时子级加入父级的 preset 代际；显式 `agentPreset` 则为子级向前的组装挂载该 preset，而初始历史仍来自父级。
- 
- ### 生命周期绑定
- 
-@@ -109,7 +109,7 @@ kind: "package-reference"
+@@ -109,7 +110,7 @@ subagent 管理器在创建时捕获一次父级已完成轮次的前缀。`star
  
  #### 模型看到什么
  
@@ -43,10 +23,9 @@ index ee0e16b6c5..bd6eb413d1 100644
  #### Token 影响
  
 diff --git a/packages/subagent/subagent-fork-in-process/src/index.ts b/packages/subagent/subagent-fork-in-process/src/index.ts
-index 1e6815a0d4..0adde35ef4 100644
 --- a/packages/subagent/subagent-fork-in-process/src/index.ts
 +++ b/packages/subagent/subagent-fork-in-process/src/index.ts
-@@ -54,12 +54,15 @@ async function completedTurnPrefix(parent: Agent): Promise<SessionEvent[]> {
+@@ -29,12 +29,15 @@ export const Config: z<Config> = z.object({
  /**
   * The fork provider. Supports `depthLimit` and `outputSchema` (via the shared
   * in-process structured runtime), `agentOptions` (merged over the parent
@@ -65,10 +44,9 @@ index 1e6815a0d4..0adde35ef4 100644
      depthLimit: true,
    }
 diff --git a/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts b/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
-index 3870e99c81..9c98635056 100644
 --- a/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
 +++ b/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
-@@ -187,7 +187,7 @@ describe('dsh-subagent-fork-in-process', () => {
+@@ -185,7 +185,7 @@ describe('dsh-subagent-fork-in-process', () => {
      const { ctx } = await setup([])
      expect(ctx.subagents.getProvider('fork')!.capabilities).toEqual({
        agentOptions: true,

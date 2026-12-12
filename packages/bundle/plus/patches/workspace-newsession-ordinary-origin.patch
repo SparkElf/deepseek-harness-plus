@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-workspace/src/client/navigation.ts b/packages/client/ui-workspace/src/client/navigation.ts
-index 4a7051e1ce..6efa8caf1f 100644
 --- a/packages/client/ui-workspace/src/client/navigation.ts
 +++ b/packages/client/ui-workspace/src/client/navigation.ts
 @@ -74,9 +74,10 @@ export interface UiWorkspace {

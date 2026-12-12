@@ -1,0 +1,2150 @@
+diff --git a/packages/e2b/fs-e2b/README.i18n.yaml b/packages/e2b/fs-e2b/README.i18n.yaml
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/README.i18n.yaml
+@@ -0,0 +1,67 @@
++# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write packages/e2b/fs-e2b/README.md
++/:
++  en: c7f3a37e35adf796
++  zh: 1e9ebad492f39a6a
++/deepseek-ai-dsh-fs-e2b:
++  en: 6108558600910a54
++  zh: 4125eba0c5c2c771
++/deepseek-ai-dsh-fs-e2b/summary:
++  en: 829dba6d5ce13772
++  zh: 2afb00ddfed57d65
++/deepseek-ai-dsh-fs-e2b/table-of-contents:
++  en: d152484eb41ac6b4
++  zh: 09388d293f9be9cb
++/deepseek-ai-dsh-fs-e2b/use-this-package:
++  en: 4bf6d13067f40b50
++  zh: 532a6a00020ddaba
++/deepseek-ai-dsh-fs-e2b/use-this-package/when-to-choose-it:
++  en: 2c196cc2dc057f3b
++  zh: aa9ecfa244073905
++/deepseek-ai-dsh-fs-e2b/use-this-package/mounting-it:
++  en: 2b2717f46d5eda70
++  zh: 1787ab22b30e9f02
++/deepseek-ai-dsh-fs-e2b/use-this-package/reading-files:
++  en: 07f0ccaa224f5fa9
++  zh: ad5ddae821cffb44
++/deepseek-ai-dsh-fs-e2b/use-this-package/writing-and-editing-files:
++  en: 8a3dfa8ef8244aa0
++  zh: c690d57b5a34cb62
++/deepseek-ai-dsh-fs-e2b/use-this-package/paths-in-the-sandbox:
++  en: 02b797bcab6e67fc
++  zh: 84e350cc500dbc23
++/deepseek-ai-dsh-fs-e2b/understand-the-implementation:
++  en: 538553a9a48e2f93
++  zh: d981c42878e80762
++/deepseek-ai-dsh-fs-e2b/understand-the-implementation/design-philosophy:
++  en: 1f1a543890bf9d28
++  zh: 7a43e8890d9798c4
++/deepseek-ai-dsh-fs-e2b/understand-the-implementation/source-map:
++  en: b74cbc7882e91f22
++  zh: 8d3ef707978c219d
++/deepseek-ai-dsh-fs-e2b/understand-the-implementation/canonical-paths-and-transport-framing:
++  en: c471ad36f4feb588
++  zh: 18a1c381c3c0a9f3
++/deepseek-ai-dsh-fs-e2b/understand-the-implementation/write-path:
++  en: 9e20589cf6ed8155
++  zh: d9208a63b1bf5e99
++/deepseek-ai-dsh-fs-e2b/understand-the-implementation/failure-and-cancellation:
++  en: 989113d72628b027
++  zh: 1f812aa8078195c0
++/deepseek-ai-dsh-fs-e2b/further-exploration:
++  en: ffc4f7c627a68b2e
++  zh: a7767f376f55b92c
++/deepseek-ai-dsh-fs-e2b/model-experience:
++  en: 023440a967870b17
++  zh: b4c6456ff6d64512
++/deepseek-ai-dsh-fs-e2b/model-experience/kv-cache-effect:
++  en: c1876f66a08a599f
++  zh: a6cfa18d845b9fd1
++/deepseek-ai-dsh-fs-e2b/known-limitations-and-deferred-work:
++  en: b4d095f80e70d119
++  zh: 2e5f0647fbc23d09
++/deepseek-ai-dsh-fs-e2b/known-limitations-and-deferred-work/dev-note:
++  en: e67f633dc6fe7773
++  zh: 3bb0c20c93f16f98
+diff --git a/packages/e2b/fs-e2b/README.md b/packages/e2b/fs-e2b/README.md
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/README.md
+@@ -0,0 +1,138 @@
++---
++description: "File operations inside the shared remote sandbox: what the agent can do with files there, when to use it, and what to expect — for deployments and maintainers of the E2B family."
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-fs-e2b
++
++English | [中文](README.zh.md)
++
++## Summary
++
++`dsh-fs-e2b` runs the agent's file operations inside the remote sandbox: the agent can read files, list directories, write new files, overwrite or edit existing ones, and get accurate metadata — all in the same remote world where its commands run. It needs no configuration; mounting it moves file work off the host machine. Use it together with `dsh-e2b` and `dsh-subprocess-e2b` so files and commands share one remote working directory. The host machine's files are never touched, and results look to the model exactly like local file results. Choose the local filesystem package instead when files should live on the host.
++
++## Table of Contents
++
++- [Use this package](#use-this-package)
++- [Understand the implementation](#understand-the-implementation)
++- [Further Exploration](#further-exploration)
++- [Model Experience](#model-experience)
++- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
++- [Dev Note](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## Use this package
++
++Use this package when the agent's file work — reading, writing, editing, listing — should happen inside the remote sandbox rather than on your machine. It is the filesystem half of the E2B family: what the agent writes here is what its commands can read in the same sandbox.
++
++### When to choose it
++
++Choose it when a composition already uses the E2B sandbox and you want file operations to run there. Choose the local filesystem package when files should stay on the host. There is no configuration to tune.
++
++### Mounting it
++
++Load the sandbox owner first, then this package; after that, file features operate on the sandbox:
++
++```yaml
++- name: '@deepseek-ai/dsh-e2b'
++- name: '@deepseek-ai/dsh-fs-e2b'
++```
++
++Mounting it does not copy or mirror your local files — the sandbox's working directory starts empty and fills as the agent works.
++
++### Reading files
++
++The agent can read a file's whole contents, stream large files, or read raw bytes up to a size cap or as one byte window. Binary files and files that are not valid UTF-8 text are refused with a clear message instead of being garbled; reads past the size cap fail with a message naming the limit.
++
++### Writing and editing files
++
++The agent can create files, overwrite them, or edit them by replacing a literal piece of text (optionally every occurrence), and can ask for a file to be created only if it does not exist yet. A write lands completely or not at all — a failed write never leaves a partial file. If the file changed since the agent last read it, the write is refused rather than clobbering the newer content, so two processes cannot overwrite each other's work unseen.
++
++### Paths in the sandbox
++
++Relative paths resolve against the caller's working directory or the sandbox's shared working directory, and are reported as the POSIX paths they are in the sandbox — what the agent reads and writes matches exactly what its commands see.
++
++-----
++
++<a id="understand-the-implementation"></a>
++## Understand the implementation
++
++<details>
++<summary>Implementation internals — click to expand</summary>
++
++This section explains the design decisions behind the provider and points at the code that realizes them; the observable behavior is fully covered in [Use this package](#use-this-package).
++
++### Design philosophy
++
++- **One remote world.** Paths and contents stay in the sandbox; the host workspace is never copied, mounted, or reconciled.
++- **Atomic publication.** Every mutation commits through same-filesystem rename or a guarded link, and the returned version comes from the committed entry, so no fallible metadata request follows the commit point.
++- **Strict transport framing.** Canonical paths and contents cross the SDK as ASCII base64 with NUL framing, so newline and multibyte data survive arbitrary decoding boundaries.
++
++### Source map
++
++| File | Role |
++|---|---|
++| [`src/index.ts`](src/index.ts) | Plugin entry: `E2BFileSystem` provider, canonicalization, reads, atomic writes, error mapping |
++| — | No runtime invariant companion is published; each operation returns the E2B controller's committed result directly, with no independent event or cache to cross-check. |
++
++### Canonical paths and transport framing
++
++Relative paths resolve as POSIX paths against the caller `cwd` or `ctx.e2b.cwd`; GNU `realpath -mz` supplies canonical target identity without requiring the final file to exist, and ASCII base64 plus strict NUL framing preserves newline and multibyte paths across the decoded SDK transport. `stat`, no-follow `lstat`, and stable one-level directory listings project E2B metadata into the seam; canonical targets expose absolute POSIX process paths, percent-encoded `file:` URIs, and provider-owned containment checks.
++
++### Write path
++
++Writes create a random sibling staging directory, set it to mode `0700` before uploading content, and preserve an existing file's POSIX mode; replacements publish through E2B's same-filesystem atomic rename, and a guarded `createIfAbsent` publishes with `ln -T` so the commit is atomically no-replace even when a directory appears at the destination. The `dsh-version` extended attribute plus the committed entry's metadata form the returned version; literal edits LF-normalize for matching and restore the dominant CRLF style, and mutations serialize per canonical target. Staging-cleanup failures after commit never turn a successful write into a failure.
++
++### Failure and cancellation
++
++E2B not-found, permission, abort, and other controller failures map to the existing `FsError` codes (`FS_NOT_FOUND`, `FS_PERMISSION_DENIED`, `FS_ABORTED`, `FS_IO_ERROR`), while text and byte reads add `FS_NOT_TEXT` and `FS_TOO_LARGE`. Cancellation is checked at SDK request boundaries and immediately before publication, but the signal is never forwarded into the rename or guarded-link commit, so cancellation cannot interrupt atomic publication or turn a committed write into a reported failure.
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## Further Exploration
++
++Read these pages when the package-level contract is not enough. They move from the family composition to the filesystem seam surface and the tools that render it.
++
++- [E2B provider family map](../README.md) — the sandbox owner and the three-package composition.
++- [Filesystem subsystem](../../../docs/subsystems/filesystem.md) — the filesystem seam contract and the generated Cordis surface.
++- [Filesystem provider contract](../../fs/fs/README.md) — the `FileSystem` interface this provider implements.
++- [File tools](../../fs/tool-fs/README.md) — the tools that render filesystem results to the model.
++
++-----
++
++<a id="model-experience"></a>
++## Model Experience
++
++Indirectly, through [`dsh-tool-fs`](../../fs/tool-fs/README.md), which renders remote UTF-8 content, directory results, mutation acknowledgements, and provider errors while E2B identity and transport remain internal.
++
++#### KV Cache effect
++
++No direct invalidation: `dsh-tool-fs` owns any request-prefix changes; the E2B transport never reaches a request.
++
++## Known Limitations and Deferred Work
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++These limits define when the provider is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
++
++- **No host synchronization** — an empty E2B cwd stays empty until a tool, command, or external process populates it; local files are neither uploaded nor reflected back.
++- **Mutation coordination is host-process-local** — `createIfAbsent` preserves a remote creator racing publication, but another harness connection or command can still race replacement; version guards detect only metadata changes represented by E2B.
++- **Reads reopen canonical targets by path** — a concurrent remote path replacement between resolution and stream opening is not fenced by a stable file handle; no observed product defect justifies a provider-specific bounded-read protocol in this POC.
++- **Whole-file mutation costs remain** — overwrite diffs and literal edits read complete files into host memory, and every operation incurs E2B controller latency.
++- **The POC targets E2B's default Linux image** — it relies on GNU `realpath`/`base64`/`chmod`, same-filesystem rename, streaming reads, and metadata extended attributes; custom templates are outside this POC.
++
++<a id="dev-note"></a>
++### Dev Note
++
++<details>
++<summary>Working context for maintainers — click to expand</summary>
++
++None.
++
++</details>
+diff --git a/packages/e2b/fs-e2b/README.zh.md b/packages/e2b/fs-e2b/README.zh.md
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/README.zh.md
+@@ -0,0 +1,138 @@
++---
++description: "共享远程沙箱内的文件操作：agent 可以在那里对文件做什么、何时使用，以及可以期待什么——面向 E2B 家族的部署方与维护者。"
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-fs-e2b
++
++[English](README.md) | 中文
++
++## 概述
++
++`dsh-fs-e2b` 让 agent（智能体）的文件操作在远程沙箱内运行：agent 可以读取文件、列出目录、写入新文件、覆盖或编辑现有文件，并获得准确的元数据——全部发生在与它的命令相同的远程世界里。它不需要任何配置；挂载它就把文件工作从宿主机器上移走。请与 `dsh-e2b`、`dsh-subprocess-e2b` 一起使用，让文件与命令共享同一个远程工作目录。宿主机器上的文件永远不会被触及，模型看到的结果与本地文件结果完全一致。当文件应留在宿主上时，请选择本地的文件系统包。
++
++## 目录
++
++- [使用本包](#use-this-package)
++- [理解实现](#understand-the-implementation)
++- [进一步探索](#further-exploration)
++- [模型体验](#model-experience)
++- [已知限制与延期工作](#known-limitations-and-deferred-work)
++- [开发备注](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## 使用本包
++
++当 agent 的文件工作——读取、写入、编辑、列出——应在远程沙箱内而非你的机器上进行时，使用本包。它是 E2B 家族的文件系统半边：agent 在这里写入的内容，正是它的命令能在同一个沙箱中读取的内容。
++
++### 何时选择
++
++当组合已经使用 E2B 沙箱且希望文件操作在其中运行时，选择本包。当文件应留在宿主上时，选择本地文件系统包。这里没有需要调优的配置。
++
++### 挂载
++
++先加载沙箱所有者，再加载本包；之后文件功能就会作用于沙箱：
++
++```yaml
++- name: '@deepseek-ai/dsh-e2b'
++- name: '@deepseek-ai/dsh-fs-e2b'
++```
++
++挂载它不会复制或镜像你的本地文件——沙箱的工作目录从空开始，并随 agent 的工作逐渐被填充。
++
++### 读取文件
++
++agent 可以读取文件的完整内容、流式读取大文件，或在大小上限内或按字节窗口读取原始字节。二进制文件与不是有效 UTF-8 文本的文件会被明确拒绝而不是乱码显示；超过大小上限的读取会以指明上限的消息失败。
++
++### 写入与编辑文件
++
++agent 可以创建文件、覆盖文件，或通过替换一段字面量文本（可选地替换所有出现处）来编辑文件，也可以要求仅在文件尚不存在时创建它。一次写入要么完整落地，要么完全不落地——失败的写入绝不会留下不完整的文件。如果文件在 agent 上次读取之后发生了变化，写入会被拒绝而不是覆盖较新的内容，因此两个进程不会在互不知情的情况下覆盖彼此的工作。
++
++### 沙箱中的路径
++
++相对路径会针对调用方的工作目录或沙箱共享工作目录解析，并按其在沙箱中的 POSIX 路径报告——agent 读写的内容与它的命令看到的内容完全一致。
++
++-----
++
++<a id="understand-the-implementation"></a>
++## 理解实现
++
++<details>
++<summary>实现细节——点击展开</summary>
++
++本节解释提供方背后的设计决策，并指出实现它们的代码位置；可观察行为已在[使用本包](#use-this-package)中完整说明。
++
++### 设计理念
++
++- **一个远程世界。** 路径与内容都留在沙箱内；宿主工作区永远不会被复制、挂载或协调。
++- **原子发布。** 每次变更都通过同一文件系统 rename 或受防护链接提交，返回的版本来自已提交条目，因此提交点之后不会再有可能失败的元数据请求。
++- **严格的传输分帧。** 规范化路径与内容以带 NUL 分帧的 ASCII base64 形式跨越 SDK，因此换行与多字节数据能经受任意解码边界。
++
++### 源码地图
++
++| 文件 | 职责 |
++|---|---|
++| [`src/index.ts`](src/index.ts) | 插件入口：`E2BFileSystem` 提供方、规范化、读取、原子写入、错误映射 |
++| — | 不发布运行时不变式伴生入口；每个操作都直接返回控制器的已提交结果。 |
++
++### 规范化路径与传输分帧
++
++相对路径以调用方 `cwd` 或 `ctx.e2b.cwd` 为基准，按照 POSIX 路径解析；GNU `realpath -mz` 提供规范化目标身份，且不要求最终文件存在；ASCII base64 加严格 NUL 分帧会在已解码的 SDK 传输中保留含换行符和多字节字符的路径。`stat`、不跟随链接的 `lstat` 与稳定的单层目录列表会把 E2B 元数据投影到 seam；规范化目标公开绝对 POSIX 进程路径、百分号编码的 `file:` URI，以及由提供方负责的包含关系检查。
++
++### 写入路径
++
++写入会创建随机的同级暂存目录，在上传内容前将其 mode 设为 `0700`，并保留现有文件的 POSIX mode；替换操作通过 E2B 的同一文件系统原子重命名发布，带防护的 `createIfAbsent` 改用 `ln -T` 发布，即使目标位置出现目录，也能使提交具备原子且不替换的语义。`dsh-version` 扩展属性与已提交条目的元数据共同构成返回的版本；字面量编辑匹配时会规范化为 LF，并恢复占主导的 CRLF 风格，变更按规范化目标串行执行。提交后的暂存清理失败绝不会把一次成功的写入变成失败。
++
++### 失败与取消
++
++E2B 的未找到、权限、中止及其他控制器故障会映射到现有 `FsError` 错误码（`FS_NOT_FOUND`、`FS_PERMISSION_DENIED`、`FS_ABORTED`、`FS_IO_ERROR`），文本与字节读取则增加 `FS_NOT_TEXT` 与 `FS_TOO_LARGE`。取消在 SDK 请求边界与发布前立即检查，但信号永远不会传入 rename 或受防护链接提交，因此取消无法中断原子发布，也不会把已提交的写入报告为失败。
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## 进一步探索
++
++当包级约定不够用时阅读以下页面。它们从家族组合逐步进入文件系统 seam 表面，以及渲染它的工具。
++
++- [E2B 提供方家族地图](../README.zh.md)——沙箱所有者与三包组合。
++- [文件系统子系统](../../../docs/subsystems/filesystem.zh.md)——文件系统 seam 约定与生成的 Cordis 表面。
++- [文件系统提供方约定](../../fs/fs/README.zh.md)——本提供方实现的 `FileSystem` 接口。
++- [文件工具](../../fs/tool-fs/README.zh.md)——向模型渲染文件系统结果的工具。
++
++-----
++
++<a id="model-experience"></a>
++## 模型体验
++
++通过 [`dsh-tool-fs`](../../fs/tool-fs/README.zh.md) 间接影响模型；该工具渲染远程 UTF-8 内容、目录结果、变更确认与提供方错误，而 E2B 身份与传输保持内部实现。
++
++#### KV Cache 影响
++
++不会直接失效：请求前缀变更由 `dsh-tool-fs` 负责；E2B 传输永远不会进入请求。
++
++## 已知限制与延期工作
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++这些限制说明本提供方何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
++
++- **不提供宿主同步**：空的 E2B cwd 会一直为空，直到工具、命令或外部进程填充它；本地文件既不会上传，也不会同步回本地。
++- **变更协调仅限宿主进程内**：`createIfAbsent` 会保留与发布发生竞态的远程创建者所写入的文件，但另一个 harness 连接或命令仍可能与替换操作发生竞态；版本防护只能检测 E2B 元数据所体现的变更。
++- **读取会按路径重新打开规范化目标**：在解析与打开流之间若并发替换远程路径，该操作没有稳定文件句柄提供围栏；在该 POC 中，没有已观察到的产品缺陷能够证明提供方专用的有界读取协议值得引入。
++- **仍需承担完整文件变更成本**：覆盖差异与字面量编辑会把完整文件读入宿主内存，每项操作也都会产生 E2B 控制器延迟。
++- **该 POC 面向 E2B 默认 Linux 镜像**：它依赖 GNU `realpath`／`base64`／`chmod`、同一文件系统内的 rename、流式读取与元数据扩展属性；自定义模板不在该 POC 范围内。
++
++<a id="dev-note"></a>
++### 开发备注
++
++<details>
++<summary>维护者的工作上下文——点击展开</summary>
++
++无。
++
++</details>
+diff --git a/packages/e2b/fs-e2b/locale/de.json b/packages/e2b/fs-e2b/locale/de.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/de.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B-Sandbox-Dateisystem",
++    "description": "Verlagert die Dateioperationen des Agenten in die gemeinsame entfernte E2B-Sandbox, damit Lese-, Schreib- und Bearbeitungsvorgänge sowie Metadaten in derselben entfernten Welt wie die Befehle bleiben und Host-Dateien nie berührt werden."
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/en.json b/packages/e2b/fs-e2b/locale/en.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/en.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B sandbox filesystem",
++    "description": "Moves agent file operations into the shared E2B remote sandbox so reads, writes, edits, and metadata stay in the same remote world as commands, never touching host files."
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/es.json b/packages/e2b/fs-e2b/locale/es.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/es.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Sistema de archivos del sandbox E2B",
++    "description": "Traslada las operaciones de archivos del agente al sandbox remoto E2B compartido para que lecturas, escrituras, ediciones y metadatos permanezcan en el mismo mundo remoto que los comandos, sin tocar nunca los archivos del host."
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/fr.json b/packages/e2b/fs-e2b/locale/fr.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/fr.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Système de fichiers du sandbox E2B",
++    "description": "Déplace les opérations sur les fichiers de l'agent dans le sandbox distant E2B partagé afin que lectures, écritures, modifications et métadonnées restent dans le même monde distant que les commandes, sans jamais toucher aux fichiers de l'hôte."
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/ja.json b/packages/e2b/fs-e2b/locale/ja.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/ja.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B サンドボックスファイルシステム",
++    "description": "エージェントのファイル操作を共有 E2B リモートサンドボックスへ移し、読み取り・書き込み・編集・メタデータをコマンドと同じリモート環境に保ち、ホストのファイルには一切触れません。"
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/pt.json b/packages/e2b/fs-e2b/locale/pt.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/pt.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Sistema de arquivos do sandbox E2B",
++    "description": "Move as operações de arquivos do agente para o sandbox remoto E2B compartilhado para que leituras, gravações, edições e metadados permaneçam no mesmo mundo remoto que os comandos, sem nunca tocar nos arquivos do host."
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/ru.json b/packages/e2b/fs-e2b/locale/ru.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/ru.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Файловая система песочницы E2B",
++    "description": "Переносит файловые операции агента в общую удалённую песочницу E2B, чтобы чтение, запись, правки и метаданные оставались в том же удалённом мире, что и команды, никогда не затрагивая файлы хоста."
++  }
++}
+diff --git a/packages/e2b/fs-e2b/locale/zh.json b/packages/e2b/fs-e2b/locale/zh.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/locale/zh.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "E2B 沙箱文件系统",
++    "description": "把智能体的文件操作移入共享 E2B 远程沙箱，读取、写入、编辑与元数据都与命令处于同一远程环境，绝不触碰宿主机文件。"
++  }
++}
+diff --git a/packages/e2b/fs-e2b/package.json b/packages/e2b/fs-e2b/package.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/package.json
+@@ -0,0 +1,47 @@
++{
++  "name": "@deepseek-ai/dsh-fs-e2b",
++  "description": "E2B filesystem implementation for DeepSeek Harness",
++  "version": "0.3.0-alpha.1",
++  "publishConfig": {
++    "access": "public"
++  },
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
++    "directory": "packages/e2b/fs-e2b"
++  },
++  "type": "module",
++  "main": "lib/index.js",
++  "types": "lib/types/index.d.ts",
++  "exports": {
++    ".": {
++      "types": "./lib/types/index.d.ts",
++      "default": "./lib/index.js"
++    },
++    "./src/*": "./src/*",
++    "./locale/*.json": "./locale/*.json",
++    "./package.json": "./package.json"
++  },
++  "files": [
++    "locale/*.json",
++    "lib/index.js",
++    "lib/types/**/*.d.ts",
++    "lib/types/**/*.d.ts.map",
++    "lib/**/*.js.map",
++    "src"
++  ],
++  "license": "MIT",
++  "peerDependencies": {
++    "@deepseek-ai/dsh-e2b": "workspace:*",
++    "@deepseek-ai/dsh-fs": "workspace:*",
++    "@deepseek-ai/cordis": "workspace:~"
++  },
++  "dependencies": {
++    "@deepseek-ai/dsh-fs-patch": "workspace:*"
++  },
++  "devDependencies": {
++    "@deepseek-ai/dsh-e2b": "workspace:*",
++    "@deepseek-ai/dsh-fs": "workspace:*",
++    "@deepseek-ai/cordis": "workspace:~"
++  }
++}
+diff --git a/packages/e2b/fs-e2b/src/index.ts b/packages/e2b/fs-e2b/src/index.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/src/index.ts
+@@ -0,0 +1,761 @@
++/**
++ * E2B provider for the filesystem capability seam. Paths, contents, and
++ * atomic staging files remain inside the shared remote sandbox.
++ * @module @deepseek-ai/dsh-fs-e2b
++ */
++
++import { createHash, randomUUID } from 'node:crypto'
++import { Buffer } from 'node:buffer'
++import { posix } from 'node:path'
++import { FileSystem, FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
++import type {
++  FsDirEntry,
++  FsDeleteOutcome,
++  FsEditOutcome,
++  FsEditRequest,
++  FsInfo,
++  FsMoveOutcome,
++  FsPathInfo,
++  FsTarget,
++  FsWriteIntent,
++  FsWriteOutcome,
++} from '@deepseek-ai/dsh-fs'
++import { applyHunks } from '@deepseek-ai/dsh-fs-patch'
++import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch'
++import {
++  CommandExitError,
++  e2bControlEnvs,
++  FileNotFoundError,
++  FileType,
++  quoteE2BShellArg,
++} from '@deepseek-ai/dsh-e2b'
++import type { EntryInfo, Sandbox } from '@deepseek-ai/dsh-e2b'
++
++const VERSION_METADATA_KEY = 'dsh-version'
++const BINARY_SAMPLE_BYTES = 8192
++const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
++
++function assertNotAborted(signal: AbortSignal | undefined, operation: string): void {
++  if (signal?.aborted === true) throw new FsError(`${operation} aborted`, 'FS_ABORTED')
++}
++
++function normalizeLineEndings(value: string): string {
++  return value.replaceAll('\r\n', '\n')
++}
++
++function detectsCrlf(value: string): boolean {
++  const sample = value.slice(0, 4096)
++  const crlf = sample.split('\r\n').length - 1
++  const lf = sample.split('\n').length - 1 - crlf
++  return crlf > lf
++}
++
++function restoreLineEndings(value: string, crlf: boolean): string {
++  return crlf ? normalizeLineEndings(value).replaceAll('\n', '\r\n') : value
++}
++
++function decodeText(bytes: Uint8Array, displayPath: string, binarySampleBytes: number): string {
++  if (bytes.subarray(0, binarySampleBytes).includes(0)) {
++    throw new FsError(`cannot read "${displayPath}": binary file`, 'FS_NOT_TEXT')
++  }
++  try {
++    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
++  } catch (error: unknown) {
++    throw new FsError(`cannot read "${displayPath}": invalid UTF-8 text`, 'FS_NOT_TEXT', { cause: error })
++  }
++}
++
++function decodeCanonicalPath(encoded: string): string {
++  if (encoded.length === 0 || !BASE64.test(encoded)) {
++    throw new Error('fs-e2b: canonical path transport returned invalid base64')
++  }
++  const framed = Buffer.from(encoded, 'base64')
++  if (framed.toString('base64') !== encoded
++    || framed.length < 2
++    || framed.at(-1) !== 0
++    || framed.subarray(0, -1).includes(0)) {
++    throw new Error('fs-e2b: canonical path transport returned invalid NUL framing')
++  }
++  let path: string
++  try {
++    path = new TextDecoder('utf-8', { fatal: true }).decode(framed.subarray(0, -1))
++  } catch (error: unknown) {
++    throw new Error('fs-e2b: canonical path is not valid UTF-8', { cause: error })
++  }
++  if (!posix.isAbsolute(path)) throw new Error('fs-e2b: canonical path is not absolute')
++  return path
++}
++
++function signalOpts(signal: AbortSignal | undefined): { signal?: AbortSignal } {
++  return signal === undefined ? {} : { signal }
++}
++
++function commandOpts(signal: AbortSignal | undefined): { envs: Record<string, string>; signal?: AbortSignal } {
++  return { envs: e2bControlEnvs(), ...signalOpts(signal) }
++}
++
++async function openReadStream(
++  sandbox: Sandbox,
++  target: FsTarget,
++  signal: AbortSignal | undefined,
++): Promise<ReadableStream<Uint8Array>> {
++  try {
++    // The pinned SDK's stream overload lies for empty files: content-length 0
++    // returns '' instead of a ReadableStream.
++    const read = await sandbox.files.read(String(target.targetKey), { format: 'stream', ...signalOpts(signal) }) as
++      ReadableStream<Uint8Array> | string
++    return typeof read === 'string'
++      ? new ReadableStream<Uint8Array>({ start(controller) { controller.close() } })
++      : read
++  } catch (error: unknown) {
++    throw mapError(error, 'read', target.displayPath, signal)
++  }
++}
++
++function entryType(entry: EntryInfo): FsInfo['type'] {
++  switch (entry.type) {
++    case FileType.FILE:
++      return 'file'
++    case FileType.DIR:
++      return 'directory'
++    default:
++      return 'other'
++  }
++}
++
++function entryVersion(entry: EntryInfo): ReturnType<typeof FsVersion> {
++  const facts = JSON.stringify([
++    entry.metadata?.[VERSION_METADATA_KEY],
++    entry.path,
++    entry.type,
++    entry.size,
++    entry.mode,
++    entry.modifiedTime?.toISOString(),
++    entry.symlinkTarget,
++  ])
++  return FsVersion(`e2b:${createHash('sha256').update(facts).digest('hex')}`)
++}
++
++function mapError(error: unknown, operation: string, displayPath: string, signal?: AbortSignal): FsError {
++  if (error instanceof FsError) return error
++  if (signal?.aborted === true || (error instanceof DOMException && error.name === 'AbortError')) {
++    return new FsError(`${operation} aborted`, 'FS_ABORTED', { cause: error })
++  }
++  if (error instanceof FileNotFoundError) {
++    return new FsError(`cannot ${operation} "${displayPath}": not found`, 'FS_NOT_FOUND', { cause: error })
++  }
++  if (/permission denied|operation not permitted/i.test(String(error))) {
++    return new FsError(`cannot ${operation} "${displayPath}": permission denied`, 'FS_PERMISSION_DENIED', { cause: error })
++  }
++  return new FsError(`cannot ${operation} "${displayPath}": ${String(error)}`, 'FS_IO_ERROR', { cause: error })
++}
++
++function literalEdit(content: string, request: FsEditRequest, displayPath: string): string {
++  const oldString = normalizeLineEndings(request.oldString)
++  const newString = normalizeLineEndings(request.newString)
++  if (oldString.length === 0) {
++    throw new FsError(`cannot edit "${displayPath}": old_string must be non-empty`, 'FS_EDIT_NOT_FOUND')
++  }
++  let matches = 0
++  let offset = 0
++  while (true) {
++    const found = content.indexOf(oldString, offset)
++    if (found < 0) break
++    matches += 1
++    offset = found + oldString.length
++  }
++  if (matches === 0) throw new FsError(`cannot edit "${displayPath}": old_string was not found`, 'FS_EDIT_NOT_FOUND')
++  if (!request.replaceAll && matches !== 1) {
++    throw new FsError(`cannot edit "${displayPath}": old_string matched ${matches} times`, 'FS_AMBIGUOUS_EDIT')
++  }
++  return request.replaceAll ? content.split(oldString).join(newString) : content.replace(oldString, newString)
++}
++
++/** Remote filesystem backend sharing the sandbox owned by `ctx.e2b`. */
++export class E2BFileSystem extends FileSystem {
++  static inject = ['e2b']
++
++  private readonly locks = new Map<string, Promise<unknown>>()
++
++  override async resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal }): Promise<FsTarget> {
++    assertNotAborted(opts?.signal, 'resolve')
++    if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')
++    const displayPath = posix.resolve(opts?.cwd ?? this.ctx.e2b.cwd, path)
++    try {
++      const sandbox = await this.ctx.e2b.getSandbox()
++      const targetKey = await this.canonicalPath(sandbox, displayPath, opts?.signal)
++      assertNotAborted(opts?.signal, 'resolve')
++      return { targetKey: FsTargetKey(targetKey), displayPath }
++    } catch (error: unknown) {
++      throw mapError(error, 'resolve', displayPath, opts?.signal)
++    }
++  }
++
++  override processPath(target: FsTarget): string {
++    return String(target.targetKey)
++  }
++
++  override fileUrl(target: FsTarget): string {
++    const path = this.processPath(target)
++    if (!posix.isAbsolute(path)) throw new Error(`fs-e2b: expected an absolute process path: ${JSON.stringify(path)}`)
++    return `file://${path.split('/').map(segment => encodeURIComponent(segment)).join('/')}`
++  }
++
++  override contains(parent: FsTarget, child: FsTarget): boolean {
++    const relative = posix.relative(this.processPath(parent), this.processPath(child))
++    return relative === '' || (relative !== '..' && !relative.startsWith('../') && !posix.isAbsolute(relative))
++  }
++
++  override async stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined> {
++    assertNotAborted(signal, 'stat')
++    const entry = await this.probe(String(target.targetKey), target.displayPath, signal)
++    if (entry === undefined) return undefined
++    return {
++      version: entryVersion(entry),
++      type: entryType(entry),
++      ...(entry.type === FileType.FILE ? { size: entry.size } : {}),
++    }
++  }
++
++  override async lstat(path: string, opts?: { cwd?: string }, signal?: AbortSignal): Promise<FsPathInfo | undefined> {
++    assertNotAborted(signal, 'lstat')
++    if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')
++    const displayPath = posix.resolve(opts?.cwd ?? this.ctx.e2b.cwd, path)
++    const entry = await this.probe(displayPath, displayPath, signal)
++    if (entry === undefined) return undefined
++    const type = entry.symlinkTarget !== undefined
++      ? 'symlink' as const
++      : entry.type === FileType.FILE
++        ? 'file' as const
++        : entry.type === FileType.DIR
++          ? 'directory' as const
++          : 'other' as const
++    return {
++      version: entryVersion(entry),
++      type,
++      ...(entry.type === FileType.FILE ? { size: entry.size } : {}),
++    }
++  }
++
++  override async readText(target: FsTarget, signal?: AbortSignal): Promise<string> {
++    const sandbox = await this.ctx.e2b.getSandbox()
++    await this.requireRegular(target, signal)
++    try {
++      const bytes = await sandbox.files.read(String(target.targetKey), { format: 'bytes', ...signalOpts(signal) })
++      assertNotAborted(signal, 'read')
++      return decodeText(bytes, target.displayPath, BINARY_SAMPLE_BYTES)
++    } catch (error: unknown) {
++      throw mapError(error, 'read', target.displayPath, signal)
++    }
++  }
++
++  override async readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array> {
++    const sandbox = await this.ctx.e2b.getSandbox()
++    const info = await this.requireRegular(target, signal)
++    if (info.size !== undefined && info.size > maxBytes) {
++      throw new FsError(`cannot read "${target.displayPath}": ${info.size} bytes exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')
++    }
++    const stream = await openReadStream(sandbox, target, signal)
++    const reader = stream.getReader()
++    const chunks: Uint8Array[] = []
++    let bytes = 0
++    let completed = false
++    try {
++      while (true) {
++        assertNotAborted(signal, 'read')
++        const next = await reader.read()
++        if (next.done) break
++        // The stat preflight covers the at-rest case; this streamed bound stops
++        // a post-stat grower without transferring past the first overflowing chunk.
++        bytes += next.value.byteLength
++        if (bytes > maxBytes) {
++          throw new FsError(`cannot read "${target.displayPath}": content exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')
++        }
++        chunks.push(next.value)
++      }
++      completed = true
++    } catch (error: unknown) {
++      throw mapError(error, 'read', target.displayPath, signal)
++    } finally {
++      if (!completed) {
++        try {
++          await reader.cancel()
++        } catch (_streamCancellationFailure) {
++          // The read already failed; a cancellation failure on the abandoned
++          // remote stream adds nothing actionable for the caller.
++        }
++      }
++      reader.releaseLock()
++    }
++    const whole = new Uint8Array(bytes)
++    let offset = 0
++    for (const chunk of chunks) {
++      whole.set(chunk, offset)
++      offset += chunk.byteLength
++    }
++    return whole
++  }
++
++  override async readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array> {
++    const sandbox = await this.ctx.e2b.getSandbox()
++    await this.requireRegular(target, signal)
++    if (range.length === 0) return new Uint8Array(0)
++    // The SDK streams only from the file's start: skip to `offset`, keep
++    // `length` bytes, and cancel the stream there, so no more than the window
++    // beyond the skipped prefix is ever transferred.
++    const stream = await openReadStream(sandbox, target, signal)
++    const reader = stream.getReader()
++    const window = new Uint8Array(range.length)
++    const end = range.offset + range.length
++    let position = 0
++    let filled = 0
++    let drained = false
++    try {
++      while (filled < range.length) {
++        assertNotAborted(signal, 'read')
++        const next = await reader.read()
++        if (next.done) {
++          drained = true
++          break
++        }
++        const from = Math.max(range.offset, position)
++        const to = Math.min(end, position + next.value.byteLength)
++        if (to > from) {
++          window.set(next.value.subarray(from - position, to - position), filled)
++          filled += to - from
++        }
++        position += next.value.byteLength
++      }
++    } catch (error: unknown) {
++      throw mapError(error, 'read', target.displayPath, signal)
++    } finally {
++      if (!drained) {
++        try {
++          await reader.cancel()
++        } catch (_streamCancellationFailure) {
++          // The window is complete or the read already failed; a cancellation
++          // failure on the abandoned remote stream adds nothing actionable.
++        }
++      }
++      reader.releaseLock()
++    }
++    return filled === range.length ? window : window.subarray(0, filled)
++  }
++
++  override async streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
++    const sandbox = await this.ctx.e2b.getSandbox()
++    await this.requireRegular(target, signal)
++    const stream = await openReadStream(sandbox, target, signal)
++    const displayPath = target.displayPath
++    return {
++      async *[Symbol.asyncIterator](): AsyncGenerator<string> {
++        const reader = stream.getReader()
++        const decoder = new TextDecoder('utf-8', { fatal: true })
++        let sampledBytes = 0
++        let completed = false
++        try {
++          while (true) {
++            assertNotAborted(signal, 'read')
++            const next = await reader.read()
++            if (next.done) break
++            if (sampledBytes < BINARY_SAMPLE_BYTES) {
++              const sample = next.value.subarray(0, BINARY_SAMPLE_BYTES - sampledBytes)
++              if (sample.includes(0)) throw new FsError(`cannot read "${displayPath}": binary file`, 'FS_NOT_TEXT')
++              sampledBytes += sample.length
++            }
++            let text: string
++            try {
++              text = decoder.decode(next.value, { stream: true })
++            } catch (error: unknown) {
++              throw new FsError(`cannot read "${displayPath}": invalid UTF-8 text`, 'FS_NOT_TEXT', { cause: error })
++            }
++            if (text.length > 0) yield text
++          }
++          try {
++            decoder.decode()
++          } catch (error: unknown) {
++            throw new FsError(`cannot read "${displayPath}": invalid UTF-8 text`, 'FS_NOT_TEXT', { cause: error })
++          }
++          completed = true
++        } catch (error: unknown) {
++          throw mapError(error, 'read', displayPath, signal)
++        } finally {
++          if (!completed) {
++            try {
++              await reader.cancel()
++            } catch (_streamCancellationFailure) {
++              // The primary read outcome owns the result; cancellation is best-effort after early stop.
++            }
++          }
++          reader.releaseLock()
++        }
++      },
++    }
++  }
++
++  override async listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]> {
++    const info = await this.stat(target, signal)
++    if (info === undefined) throw new FsError(`cannot list "${target.displayPath}": not found`, 'FS_NOT_FOUND')
++    if (info.type !== 'directory') throw new FsError(`cannot list "${target.displayPath}": not a directory`, 'FS_NOT_DIRECTORY')
++    try {
++      const sandbox = await this.ctx.e2b.getSandbox()
++      const listed = await sandbox.files.list(String(target.targetKey), { depth: 1, ...signalOpts(signal) })
++      const entries: FsDirEntry[] = []
++      for (const entry of listed) {
++        const displayPath = posix.join(target.displayPath, entry.name)
++        const canonical = entry.symlinkTarget === undefined
++          ? entry.path
++          : await this.canonicalPath(sandbox, entry.path, signal)
++        const resolved = entry.symlinkTarget === undefined
++          ? entry
++          : await this.probe(canonical, displayPath, signal)
++        entries.push({
++          name: entry.name,
++          type: resolved === undefined ? 'other' : entryType(resolved),
++          target: { targetKey: FsTargetKey(canonical), displayPath },
++          ...(resolved !== undefined ? { version: entryVersion(resolved) } : {}),
++          ...(resolved?.type === FileType.FILE ? { size: resolved.size } : {}),
++        })
++      }
++      return entries.sort((left, right) => left.name.localeCompare(right.name))
++    } catch (error: unknown) {
++      throw mapError(error, 'list', target.displayPath, signal)
++    }
++  }
++
++  override async writeText(
++    target: FsTarget,
++    content: string,
++    expected?: FsWriteIntent,
++    signal?: AbortSignal,
++  ): Promise<FsWriteOutcome> {
++    return this.withLock(String(target.targetKey), async () => {
++      const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
++      if (existing !== undefined && entryType(existing) !== 'file') {
++        throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
++      }
++      this.checkWriteIntent(existing, expected, target)
++      const before = existing === undefined ? null : await this.readForDiff(target, signal)
++      const version = await this.writeAtomic(
++        target,
++        content,
++        existing,
++        expected?.kind === 'createIfAbsent',
++        signal,
++      )
++      return {
++        operation: existing === undefined ? 'create' : 'update',
++        version,
++        before,
++        after: normalizeLineEndings(content),
++      }
++    })
++  }
++
++  override async editText(
++    target: FsTarget,
++    edit: FsEditRequest,
++    expected?: { version: ReturnType<typeof FsVersion> },
++    signal?: AbortSignal,
++  ): Promise<FsEditOutcome> {
++    return this.withLock(String(target.targetKey), async () => {
++      const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
++      if (existing === undefined) {
++        throw new FsError(`cannot edit "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
++      }
++      if (entryType(existing) !== 'file') {
++        throw new FsError(`cannot edit "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
++      }
++      if (expected !== undefined && entryVersion(existing) !== expected.version) {
++        throw new FsError(`cannot edit "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
++      }
++      const raw = await this.readForEdit(target, signal)
++      const before = normalizeLineEndings(raw)
++      const after = literalEdit(before, edit, target.displayPath)
++      const storage = restoreLineEndings(after, detectsCrlf(raw))
++      const version = await this.writeAtomic(target, storage, existing, false, signal)
++      return { version, before, after }
++    })
++  }
++
++  override async patchText(
++    target: FsTarget,
++    hunks: readonly PatchHunk[],
++    expected?: { version: ReturnType<typeof FsVersion> },
++    signal?: AbortSignal,
++  ): Promise<FsEditOutcome> {
++    return this.withLock(String(target.targetKey), async () => {
++      const existing = await this.requireFile(target, expected, 'patch', signal)
++      const raw = await this.readForEdit(target, signal)
++      const before = normalizeLineEndings(raw)
++      const after = this.patchContent(target, before, hunks)
++      const storage = restoreLineEndings(after, detectsCrlf(raw))
++      const version = await this.writeAtomic(target, storage, existing, false, signal)
++      return { version, before, after }
++    })
++  }
++
++  override async deleteFile(
++    target: FsTarget,
++    expected?: { version: ReturnType<typeof FsVersion> },
++    signal?: AbortSignal,
++  ): Promise<FsDeleteOutcome> {
++    return this.withLock(String(target.targetKey), async () => {
++      await this.requireFile(target, expected, 'delete', signal)
++      const before = await this.readForDiff(target, signal)
++      assertNotAborted(signal, 'delete')
++      await this.removeRemote(target, signal)
++      return { before }
++    })
++  }
++
++  override async moveFile(
++    source: FsTarget,
++    destination: FsTarget,
++    options: {
++      hunks?: readonly PatchHunk[]
++      expectedSource?: { version: ReturnType<typeof FsVersion> }
++      expectedDestination?: FsWriteIntent
++    },
++    signal?: AbortSignal,
++  ): Promise<FsMoveOutcome> {
++    if (String(source.targetKey) === String(destination.targetKey)) {
++      throw new FsError(`cannot move "${source.displayPath}" to itself`, 'FS_SAME_TARGET')
++    }
++    // Lock both targets in canonical order so concurrent moves cannot deadlock.
++    const [first, second] = [String(source.targetKey), String(destination.targetKey)].sort() as [string, string]
++    return this.withLock(first, () => this.withLock(second, async () => {
++      const sourceInfo = await this.requireFile(source, options.expectedSource, 'move', signal)
++      const existing = await this.writeTarget(destination, options.expectedDestination, signal)
++      const raw = await this.readForEdit(source, signal)
++      const before = normalizeLineEndings(raw)
++      const after = options.hunks === undefined ? before : this.patchContent(source, before, options.hunks)
++      const content = restoreLineEndings(after, detectsCrlf(raw))
++      const destinationBefore = existing === undefined ? null : await this.readForDiff(destination, signal)
++      assertNotAborted(signal, 'move')
++      // After this checkpoint both effects complete even if cancellation arrives.
++      const version = await this.writeAtomic(
++        destination, content, existing, options.expectedDestination?.kind === 'createIfAbsent', signal, sourceInfo.mode & 0o777,
++      )
++      const outcome: FsWriteOutcome = {
++        operation: existing === undefined ? 'create' : 'update',
++        version,
++        before: destinationBefore,
++        after,
++      }
++      try {
++        await this.removeRemote(source, signal)
++      } catch (error: unknown) {
++        if (!(error instanceof FsError)) throw error
++        return {
++          sourceBefore: before,
++          destination: outcome,
++          sourceDeleted: false,
++          sourceFailure: { code: error.code, message: error.message },
++        }
++      }
++      return { sourceBefore: before, destination: outcome, sourceDeleted: true }
++    }))
++  }
++
++  private async withLock<T>(targetKey: string, operation: () => Promise<T>): Promise<T> {
++    const prior = this.locks.get(targetKey) ?? Promise.resolve()
++    const run = prior.then(operation, operation)
++    const tail = run.then(() => undefined, () => undefined)
++    this.locks.set(targetKey, tail)
++    try {
++      return await run
++    } finally {
++      if (this.locks.get(targetKey) === tail) this.locks.delete(targetKey)
++    }
++  }
++
++  private async canonicalPath(sandbox: Sandbox, path: string, signal?: AbortSignal): Promise<string> {
++    try {
++      const result = await sandbox.commands.run(
++        `set -o pipefail; realpath -mz -- ${quoteE2BShellArg(path)} | base64 -w0`,
++        commandOpts(signal),
++      )
++      return decodeCanonicalPath(result.stdout)
++    } catch (error: unknown) {
++      if (error instanceof CommandExitError) throw new Error(error.stderr || error.message, { cause: error })
++      throw error
++    }
++  }
++
++  private async probe(path: string, displayPath: string, signal?: AbortSignal): Promise<EntryInfo | undefined> {
++    assertNotAborted(signal, 'stat')
++    try {
++      const sandbox = await this.ctx.e2b.getSandbox()
++      const entry = await sandbox.files.getInfo(path, signalOpts(signal))
++      assertNotAborted(signal, 'stat')
++      return entry
++    } catch (error: unknown) {
++      if (error instanceof FileNotFoundError) return undefined
++      throw mapError(error, 'stat', displayPath, signal)
++    }
++  }
++
++  private async requireRegular(target: FsTarget, signal?: AbortSignal): Promise<FsInfo> {
++    const info = await this.stat(target, signal)
++    if (info === undefined) throw new FsError(`cannot read "${target.displayPath}": not found`, 'FS_NOT_FOUND')
++    if (info.type !== 'file') throw new FsError(`cannot read "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
++    return info
++  }
++
++  private checkWriteIntent(existing: EntryInfo | undefined, expected: FsWriteIntent | undefined, target: FsTarget): void {
++    if (expected?.kind === 'createIfAbsent' && existing !== undefined) {
++      throw new FsError(`cannot overwrite existing "${target.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
++    }
++    if (expected?.kind === 'replaceIfVersion') {
++      if (existing === undefined || entryVersion(existing) !== expected.version) {
++        throw new FsError(`cannot write "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
++      }
++    }
++  }
++
++  private async requireFile(
++    target: FsTarget,
++    expected: { version: ReturnType<typeof FsVersion> } | undefined,
++    verb: string,
++    signal?: AbortSignal,
++  ): Promise<EntryInfo> {
++    const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
++    if (existing === undefined) {
++      throw new FsError(`cannot ${verb} "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
++    }
++    if (entryType(existing) !== 'file') {
++      throw new FsError(`cannot ${verb} "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
++    }
++    if (expected !== undefined && entryVersion(existing) !== expected.version) {
++      throw new FsError(`cannot ${verb} "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
++    }
++    return existing
++  }
++
++  private async writeTarget(target: FsTarget, expected: FsWriteIntent | undefined, signal?: AbortSignal): Promise<EntryInfo | undefined> {
++    const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
++    if (existing !== undefined && entryType(existing) !== 'file') {
++      throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
++    }
++    this.checkWriteIntent(existing, expected, target)
++    return existing
++  }
++
++  private patchContent(target: FsTarget, before: string, hunks: readonly PatchHunk[]): string {
++    const result = applyHunks(before, hunks)
++    if (!result.ok) {
++      throw new FsError(
++        `cannot patch "${target.displayPath}": hunk at patch line ${result.failure.hunkLineNumber} (${result.failure.stage}) does not match`,
++        'FS_PATCH_MISMATCH',
++      )
++    }
++    return result.after
++  }
++
++  private async removeRemote(target: FsTarget, signal?: AbortSignal): Promise<void> {
++    try {
++      const sandbox = await this.ctx.e2b.getSandbox()
++      await sandbox.files.remove(String(target.targetKey), signalOpts(signal))
++    } catch (error: unknown) {
++      throw mapError(error, 'delete', target.displayPath, signal)
++    }
++  }
++
++  private async readForDiff(target: FsTarget, signal?: AbortSignal): Promise<string | null> {
++    try {
++      const sandbox = await this.ctx.e2b.getSandbox()
++      const bytes = await sandbox.files.read(String(target.targetKey), { format: 'bytes', ...signalOpts(signal) })
++      assertNotAborted(signal, 'read')
++      return normalizeLineEndings(decodeText(bytes, target.displayPath, bytes.length))
++    } catch (error: unknown) {
++      if (error instanceof FsError && error.code === 'FS_NOT_TEXT') return null
++      throw mapError(error, 'read', target.displayPath, signal)
++    }
++  }
++
++  private async readForEdit(target: FsTarget, signal?: AbortSignal): Promise<string> {
++    try {
++      const sandbox = await this.ctx.e2b.getSandbox()
++      const bytes = await sandbox.files.read(String(target.targetKey), { format: 'bytes', ...signalOpts(signal) })
++      assertNotAborted(signal, 'edit')
++      return decodeText(bytes, target.displayPath, bytes.length)
++    } catch (error: unknown) {
++      throw mapError(error, 'edit', target.displayPath, signal)
++    }
++  }
++
++  private async writeAtomic(
++    target: FsTarget,
++    content: string,
++    existing: EntryInfo | undefined,
++    createIfAbsent: boolean,
++    signal?: AbortSignal,
++    modeOverride?: number,
++  ): Promise<ReturnType<typeof FsVersion>> {
++    assertNotAborted(signal, 'write')
++    const sandbox = await this.ctx.e2b.getSandbox()
++    const targetPath = String(target.targetKey)
++    const versionId = randomUUID()
++    const stagingDirectory = posix.join(posix.dirname(targetPath), `.dsh-${randomUUID()}.tmp`)
++    const temporary = posix.join(stagingDirectory, 'content')
++    let stagingDirectoryCreated = false
++    try {
++      const created = await sandbox.files.makeDir(stagingDirectory, signalOpts(signal))
++      if (!created) throw new Error('private staging directory already exists')
++      stagingDirectoryCreated = true
++      await sandbox.commands.run(`chmod 700 -- ${quoteE2BShellArg(stagingDirectory)}`, commandOpts(signal))
++      assertNotAborted(signal, 'write')
++      await sandbox.files.write(temporary, content, {
++        metadata: { [VERSION_METADATA_KEY]: versionId },
++        ...signalOpts(signal),
++      })
++      assertNotAborted(signal, 'write')
++      const mode = modeOverride ?? (existing === undefined ? 0o600 : existing.mode & 0o777)
++      await sandbox.commands.run(
++        `chmod ${mode.toString(8)} -- ${quoteE2BShellArg(temporary)}`,
++        commandOpts(signal),
++      )
++      assertNotAborted(signal, 'write')
++      let committed: EntryInfo
++      if (createIfAbsent) {
++        const staged = await sandbox.files.getInfo(temporary, signalOpts(signal))
++        assertNotAborted(signal, 'write')
++        const targetArg = quoteE2BShellArg(targetPath)
++        const publication = await sandbox.commands.run(
++          `if ln -T -- ${quoteE2BShellArg(temporary)} ${targetArg}; then printf created; elif test -e ${targetArg} || test -L ${targetArg}; then printf exists; else exit 1; fi`,
++          commandOpts(undefined),
++        )
++        if (publication.stdout === 'exists') {
++          throw new FsError(
++            `cannot overwrite existing "${target.displayPath}" without reading it first`,
++            'FS_NOT_OBSERVED',
++          )
++        }
++        if (publication.stdout !== 'created') {
++          throw new Error('guarded create returned an invalid publication result')
++        }
++        committed = { ...staged, name: posix.basename(targetPath), path: targetPath }
++      } else {
++        committed = await sandbox.files.rename(temporary, targetPath)
++      }
++      try {
++        await sandbox.files.remove(stagingDirectory)
++      } catch (_committedStagingCleanupFailure) {
++        // The target is already committed; an empty private directory cannot turn that write into a failure.
++      }
++      return entryVersion(committed)
++    } catch (error: unknown) {
++      if (stagingDirectoryCreated) {
++        try {
++          await sandbox.files.remove(stagingDirectory)
++        } catch (_stagingDirectoryAlreadyAbsentOrCleanupFailed) {
++          // Only the private staging directory is swallowed; the original failure owns the operation.
++        }
++      }
++      throw mapError(error, 'write', target.displayPath, signal)
++    }
++  }
++}
++
++export default E2BFileSystem
+diff --git a/packages/e2b/fs-e2b/tests/filesystem.spec.ts b/packages/e2b/fs-e2b/tests/filesystem.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/tests/filesystem.spec.ts
+@@ -0,0 +1,851 @@
++import { Buffer } from 'node:buffer'
++import { dirname, posix } from 'node:path'
++import { Context } from '@deepseek-ai/cordis'
++import {
++  CommandExitError,
++  FileNotFoundError,
++  FileType,
++  type EntryInfo,
++  type Sandbox,
++} from '@deepseek-ai/dsh-e2b'
++import type E2BRuntime from '@deepseek-ai/dsh-e2b'
++import { FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
++import E2BFileSystem from '@deepseek-ai/dsh-fs-e2b'
++import { describe, expect, it, vi } from 'vitest'
++
++interface RemoteNode {
++  type: FileType
++  data: Uint8Array
++  mode: number
++  modified: number
++  metadata?: Record<string, string>
++  symlinkTarget?: string
++}
++
++function bytes(value: string | readonly number[]): Uint8Array {
++  return typeof value === 'string' ? new TextEncoder().encode(value) : Uint8Array.from(value)
++}
++
++function commandError(exitCode: number, stderr = ''): CommandExitError {
++  return new CommandExitError({ exitCode, stdout: '', stderr, error: stderr })
++}
++
++class FakeRemote {
++  readonly nodes = new Map<string, RemoteNode>()
++  readonly writes: Array<{ path: string; data: string; metadata?: Record<string, string> }> = []
++  readonly writeParentModes: number[] = []
++  readonly renames: Array<{ from: string; to: string }> = []
++  readonly links: Array<{ from: string; to: string }> = []
++  readonly removals: string[] = []
++  readonly commands: string[] = []
++  readonly reads: Array<{ path: string; format: 'bytes' | 'stream' }> = []
++  streamChunks: Uint8Array[] | undefined
++  streamKeepOpen = false
++  readonly streamCancel = vi.fn()
++  nextCommandError: unknown
++  nextMakeDirResult: boolean | undefined
++  nextInfoError: unknown
++  nextListError: unknown
++  nextReadError: unknown
++  nextRenameError: unknown
++  nextRemoveError: unknown
++  canonicalOutput: string | undefined
++  abortAfterRename: AbortController | undefined
++  competitorBeforeLink:
++    | { path: string; kind: 'file'; data: string }
++    | { path: string; kind: 'directory' }
++    | undefined
++  guardedLinkOutput: string | undefined
++  disappearOnInfo = new Set<string>()
++  private clock = 1
++
++  constructor() {
++    this.dir('/')
++    this.dir('/workspace')
++  }
++
++  dir(path: string): void {
++    this.nodes.set(path, { type: FileType.DIR, data: bytes(''), mode: 0o755, modified: this.clock++ })
++  }
++
++  file(path: string, data: string | readonly number[], mode = 0o644): void {
++    this.nodes.set(path, { type: FileType.FILE, data: bytes(data), mode, modified: this.clock++ })
++  }
++
++  other(path: string): void {
++    this.nodes.set(path, { type: 'other' as FileType, data: bytes(''), mode: 0o600, modified: this.clock++ })
++  }
++
++  symlink(path: string, target: string): void {
++    this.nodes.set(path, {
++      type: FileType.FILE,
++      data: bytes(''),
++      mode: 0o777,
++      modified: this.clock++,
++      symlinkTarget: target,
++    })
++  }
++
++  mutate(path: string, data: string): void {
++    const node = this.required(path)
++    node.data = bytes(data)
++    node.modified = this.clock++
++  }
++
++  private required(path: string): RemoteNode {
++    const node = this.nodes.get(path)
++    if (node === undefined) throw new FileNotFoundError(`missing: ${path}`)
++    return node
++  }
++
++  private followed(path: string): { path: string; node: RemoteNode; link?: RemoteNode } {
++    const node = this.required(path)
++    if (node.symlinkTarget === undefined) return { path, node }
++    return { path: node.symlinkTarget, node: this.required(node.symlinkTarget), link: node }
++  }
++
++  private info(path: string): EntryInfo {
++    if (this.disappearOnInfo.delete(path)) throw new FileNotFoundError(`missing: ${path}`)
++    return this.rawInfo(path)
++  }
++
++  private rawInfo(path: string): EntryInfo {
++    const followed = this.followed(path)
++    const node = followed.node
++    return {
++      name: posix.basename(path),
++      path,
++      type: node.type,
++      size: node.data.byteLength,
++      mode: node.mode,
++      permissions: 'rw-------',
++      owner: 'user',
++      group: 'user',
++      modifiedTime: new Date(node.modified),
++      ...(node.metadata !== undefined ? { metadata: { ...node.metadata } } : {}),
++      ...(followed.link?.symlinkTarget !== undefined ? { symlinkTarget: followed.link.symlinkTarget } : {}),
++    }
++  }
++
++  private checkAbort(options: { signal?: AbortSignal } | undefined): void {
++    if (options?.signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
++  }
++
++  readonly sandbox = {
++    sandboxId: 'fake',
++    files: {
++      makeDir: async (path: string, options?: { signal?: AbortSignal }): Promise<boolean> => {
++        this.checkAbort(options)
++        if (this.nextMakeDirResult !== undefined) {
++          const result = this.nextMakeDirResult
++          this.nextMakeDirResult = undefined
++          return result
++        }
++        if (this.nodes.has(path)) return false
++        this.dir(path)
++        return true
++      },
++      getInfo: async (path: string, options?: { signal?: AbortSignal }): Promise<EntryInfo> => {
++        this.checkAbort(options)
++        if (this.nextInfoError !== undefined) {
++          const error = this.nextInfoError
++          this.nextInfoError = undefined
++          throw error
++        }
++        return this.info(path)
++      },
++      read: async (path: string, options: { format: 'bytes' | 'stream'; signal?: AbortSignal }): Promise<Uint8Array | ReadableStream<Uint8Array> | string> => {
++        this.checkAbort(options)
++        this.reads.push({ path, format: options.format })
++        if (this.nextReadError !== undefined) {
++          const error = this.nextReadError
++          this.nextReadError = undefined
++          throw error
++        }
++        const data = this.followed(path).node.data
++        if (options.format === 'bytes') return data.slice()
++        // Pinned-SDK fidelity: a content-length-0 response returns '' even in stream format.
++        if (data.length === 0 && this.streamChunks === undefined) return ''
++        const chunks = this.streamChunks ?? [data.slice()]
++        return new ReadableStream<Uint8Array>({
++          start: (controller) => {
++            for (const chunk of chunks) controller.enqueue(chunk)
++            if (!this.streamKeepOpen) controller.close()
++            // SDK fidelity: an abort of the request signal fails the open stream.
++            options.signal?.addEventListener('abort', () => { controller.error(new DOMException('aborted', 'AbortError')) }, { once: true })
++          },
++          cancel: () => { this.streamCancel() },
++        })
++      },
++      list: async (path: string, options?: { depth?: number; signal?: AbortSignal }): Promise<EntryInfo[]> => {
++        this.checkAbort(options)
++        if (this.nextListError !== undefined) {
++          const error = this.nextListError
++          this.nextListError = undefined
++          throw error
++        }
++        this.required(path)
++        return [...this.nodes.keys()]
++          .filter(candidate => candidate !== path && dirname(candidate) === path)
++          .map(candidate => this.rawInfo(candidate))
++      },
++      write: async (path: string, data: string, options?: { metadata?: Record<string, string>; signal?: AbortSignal }): Promise<object> => {
++        this.checkAbort(options)
++        const parent = dirname(path)
++        if (!this.nodes.has(parent)) this.dir(parent)
++        this.writeParentModes.push(this.required(parent).mode)
++        this.nodes.set(path, {
++          type: FileType.FILE,
++          data: bytes(data),
++          mode: 0o644,
++          modified: this.clock++,
++          ...(options?.metadata !== undefined ? { metadata: { ...options.metadata } } : {}),
++        })
++        this.writes.push({ path, data, ...(options?.metadata !== undefined ? { metadata: options.metadata } : {}) })
++        return {}
++      },
++      rename: async (from: string, to: string, options?: { signal?: AbortSignal }): Promise<EntryInfo> => {
++        this.checkAbort(options)
++        if (this.nextRenameError !== undefined) {
++          const error = this.nextRenameError
++          this.nextRenameError = undefined
++          throw error
++        }
++        const node = this.required(from)
++        this.nodes.delete(from)
++        this.nodes.set(to, node)
++        this.renames.push({ from, to })
++        this.abortAfterRename?.abort('after commit')
++        this.checkAbort(options)
++        return this.info(to)
++      },
++      remove: async (path: string): Promise<void> => {
++        this.removals.push(path)
++        if (this.nextRemoveError !== undefined) {
++          const error = this.nextRemoveError
++          this.nextRemoveError = undefined
++          throw error
++        }
++        for (const candidate of this.nodes.keys()) {
++          if (candidate === path || candidate.startsWith(`${path}/`)) this.nodes.delete(candidate)
++        }
++      },
++    },
++    commands: {
++      run: async (
++        command: string,
++        options?: { envs?: Record<string, string>; signal?: AbortSignal },
++      ): Promise<{ exitCode: number; stdout: string; stderr: string }> => {
++        this.checkAbort(options)
++        const home = options?.envs?.HOME
++        expect(home).toMatch(/^\/\.dsh-e2b-control-/)
++        expect(options?.envs).toEqual({ HOME: home })
++        this.commands.push(command)
++        if (this.nextCommandError !== undefined) {
++          const error = this.nextCommandError
++          this.nextCommandError = undefined
++          throw error
++        }
++        const realpathPrefix = 'set -o pipefail; realpath -mz -- '
++        const realpathSuffix = ' | base64 -w0'
++        if (command.startsWith(realpathPrefix) && command.endsWith(realpathSuffix)) {
++          const quoted = command.slice(realpathPrefix.length, -realpathSuffix.length)
++          const input = quoted.slice(1, -1).replaceAll(String.raw`'"'"'`, '\'')
++          const node = this.nodes.get(input)
++          const canonical = `${node?.symlinkTarget ?? input}\0`
++          return {
++            exitCode: 0,
++            stdout: this.canonicalOutput ?? Buffer.from(canonical).toString('base64'),
++            stderr: '',
++          }
++        }
++        const chmod = /^chmod ([0-7]+) -- '([^']+)'$/.exec(command)
++        if (chmod !== null) this.required(chmod[2]!).mode = Number.parseInt(chmod[1]!, 8)
++        const guardedLink = new RegExp(
++          "^if ln -T -- '([^']+)' '([^']+)'; then printf created; "
++          + "elif test -e '[^']+' \\|\\| test -L '[^']+'; then printf exists; else exit 1; fi$",
++        ).exec(command)
++        if (guardedLink !== null) {
++          const from = guardedLink[1]!
++          const to = guardedLink[2]!
++          if (this.guardedLinkOutput !== undefined) {
++            const stdout = this.guardedLinkOutput
++            this.guardedLinkOutput = undefined
++            return { exitCode: 0, stdout, stderr: '' }
++          }
++          if (this.competitorBeforeLink?.path === to) {
++            if (this.competitorBeforeLink.kind === 'directory') this.dir(to)
++            else this.file(to, this.competitorBeforeLink.data)
++            this.competitorBeforeLink = undefined
++          }
++          if (this.nodes.has(to)) return { exitCode: 0, stdout: 'exists', stderr: '' }
++          this.nodes.set(to, this.required(from))
++          this.links.push({ from, to })
++          this.abortAfterRename?.abort('after commit')
++          return { exitCode: 0, stdout: 'created', stderr: '' }
++        }
++        const move = /^mv -f -- '([^']+)' '([^']+)'$/.exec(command)
++        if (move !== null) {
++          if (this.nextRenameError !== undefined) {
++            const error = this.nextRenameError
++            this.nextRenameError = undefined
++            throw error
++          }
++          const node = this.required(move[1]!)
++          this.nodes.delete(move[1]!)
++          this.nodes.set(move[2]!, node)
++          this.renames.push({ from: move[1]!, to: move[2]! })
++          this.abortAfterRename?.abort('after commit')
++        }
++        return { exitCode: 0, stdout: '', stderr: '' }
++      },
++    },
++  } as unknown as Sandbox
++}
++
++async function setup(remote = new FakeRemote()): Promise<{ ctx: Context; fs: E2BFileSystem; remote: FakeRemote }> {
++  const ctx = new Context()
++  const runtime = {
++    cwd: '/workspace',
++    runtimeRoot: '/workspace/.dsh-e2b',
++    getSandbox: async () => remote.sandbox,
++  } as unknown as E2BRuntime
++  ctx.provide('e2b', runtime)
++  await ctx.plugin(E2BFileSystem)
++  return { ctx, fs: ctx.fs as E2BFileSystem, remote }
++}
++
++async function expectCode(promise: Promise<unknown>, code: string): Promise<void> {
++  await expect(promise).rejects.toMatchObject({ code })
++}
++
++describe('E2BFileSystem identity, metadata, and reads', () => {
++  it('resolves remote paths, reports symlinks, and lists direct children in stable order', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/z.txt', 'z')
++    remote.file('/workspace/a.txt', 'a')
++    remote.dir('/workspace/dir')
++    remote.other('/workspace/special')
++    remote.file('/workspace/dir/nested.txt', 'nested')
++    remote.symlink('/workspace/link.txt', '/workspace/a.txt')
++    const { fs } = await setup(remote)
++
++    const link = await fs.resolve('link.txt')
++    expect(link).toEqual({ targetKey: '/workspace/a.txt', displayPath: '/workspace/link.txt' })
++    await expect(fs.lstat('link.txt')).resolves.toMatchObject({ type: 'symlink', size: 1 })
++    await expect(fs.lstat('a.txt')).resolves.toMatchObject({ type: 'file', size: 1 })
++    await expect(fs.lstat('dir')).resolves.toEqual(expect.objectContaining({ type: 'directory' }))
++    await expect(fs.lstat('special')).resolves.toEqual(expect.objectContaining({ type: 'other' }))
++    await expect(fs.lstat('missing')).resolves.toBeUndefined()
++    await expect(fs.stat(link)).resolves.toMatchObject({ type: 'file', size: 1 })
++    const directory = await fs.resolve('.')
++    const listed = await fs.listDir(directory)
++    expect(listed.map(entry => entry.name)).toEqual(['a.txt', 'dir', 'link.txt', 'special', 'z.txt'])
++    expect(listed.find(entry => entry.name === 'dir')).toMatchObject({ type: 'directory' })
++    expect(listed.find(entry => entry.name === 'link.txt')).toMatchObject({
++      type: 'file',
++      target: { targetKey: '/workspace/a.txt', displayPath: '/workspace/link.txt' },
++    })
++    expect(listed.some(entry => entry.name === 'nested.txt')).toBe(false)
++  })
++
++  it('projects canonical process paths, file URLs, and containment', async () => {
++    const remote = new FakeRemote()
++    remote.dir('/workspace/nested')
++    remote.file('/workspace/nested/multibyte # file.ts', 'text')
++    remote.file('/outside.ts', 'outside')
++    const { fs } = await setup(remote)
++    const workspace = await fs.resolve('/workspace')
++    const nested = await fs.resolve('/workspace/nested/multibyte # file.ts')
++    const outside = await fs.resolve('/outside.ts')
++
++    expect(fs.processPath(nested)).toBe('/workspace/nested/multibyte # file.ts')
++    expect(fs.processPathFromHostPath('/Users/alice/.dsh/attachments/object')).toBeUndefined()
++    expect(fs.fileUrl(nested)).toBe('file:///workspace/nested/multibyte%20%23%20file.ts')
++    expect(fs.contains(workspace, workspace)).toBe(true)
++    expect(fs.contains(workspace, nested)).toBe(true)
++    expect(fs.contains(nested, workspace)).toBe(false)
++    expect(fs.contains(workspace, outside)).toBe(false)
++    expect(() => fs.fileUrl({ targetKey: FsTargetKey('relative'), displayPath: 'relative' }))
++      .toThrow('expected an absolute process path')
++  })
++
++  it('preserves newline and multibyte canonical paths through strict ASCII framing', async () => {
++    const remote = new FakeRemote()
++    const path = '/workspace/你好\nfile.ts'
++    remote.file(path, 'text')
++    const { fs } = await setup(remote)
++
++    await expect(fs.resolve(path)).resolves.toEqual({ targetKey: path, displayPath: path })
++  })
++
++  it.each([
++    ['invalid base64', '!!!!'],
++    ['missing terminator', Buffer.from('/workspace/file').toString('base64')],
++    ['multiple records', Buffer.from('/workspace/file\0/other\0').toString('base64')],
++    ['invalid UTF-8', Buffer.from([47, 0xff, 0]).toString('base64')],
++    ['relative path', Buffer.from('workspace/file\0').toString('base64')],
++  ])('rejects %s from canonical path transport', async (_label, output) => {
++    const remote = new FakeRemote()
++    remote.canonicalOutput = output
++    const { fs } = await setup(remote)
++    await expectCode(fs.resolve('file'), 'FS_IO_ERROR')
++  })
++
++  it('reads whole and streamed UTF-8 across chunk boundaries', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/text.txt', 'A€B')
++    remote.streamChunks = [bytes([65, 0xe2]), bytes([0x82, 0xac, 66])]
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('text.txt')
++    await expect(fs.readText(target)).resolves.toBe('A€B')
++    let streamed = ''
++    for await (const chunk of await fs.streamText(target)) streamed += chunk
++    expect(streamed).toBe('A€B')
++
++    remote.streamChunks = [bytes([0xe2]), bytes([0x82, 0xac])]
++    let initiallyBuffered = ''
++    for await (const chunk of await fs.streamText(target)) initiallyBuffered += chunk
++    expect(initiallyBuffered).toBe('€')
++  })
++
++  it('streams an empty file even though the pinned SDK returns a non-stream value', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/empty.txt', '')
++    const { fs } = await setup(remote)
++    let streamed = ''
++    for await (const chunk of await fs.streamText(await fs.resolve('empty.txt'))) streamed += chunk
++    expect(streamed).toBe('')
++  })
++
++  it('cancels a remote stream when its consumer stops early', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/text.txt', 'ab')
++    remote.streamChunks = [bytes('a'), bytes('b')]
++    remote.streamKeepOpen = true
++    const { fs } = await setup(remote)
++    const stream = await fs.streamText(await fs.resolve('text.txt'))
++
++    for await (const chunk of stream) {
++      expect(chunk).toBe('a')
++      break
++    }
++
++    expect(remote.streamCancel).toHaveBeenCalledOnce()
++  })
++
++  it('matches local binary sampling while edits still reject any NUL byte', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/late-nul.txt', `${'a'.repeat(8192)}\0tail`)
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('late-nul.txt')
++    await expect(fs.readText(target)).resolves.toContain('\0tail')
++    remote.streamChunks = [bytes('a'.repeat(8192)), bytes([0, 116])]
++    let streamed = ''
++    for await (const chunk of await fs.streamText(target)) streamed += chunk
++    expect(streamed).toBe(`${'a'.repeat(8192)}\0t`)
++    await expectCode(fs.editText(target, { oldString: 'tail', newString: 'end', replaceAll: false }), 'FS_NOT_TEXT')
++  })
++
++  it('maps binary, invalid UTF-8, missing, and non-regular read failures', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/binary', [0, 1])
++    remote.file('/workspace/invalid', [0xff])
++    remote.dir('/workspace/directory')
++    const { fs } = await setup(remote)
++    await expectCode(fs.readText(await fs.resolve('binary')), 'FS_NOT_TEXT')
++    await expectCode(fs.readText(await fs.resolve('invalid')), 'FS_NOT_TEXT')
++    await expectCode(fs.readText(await fs.resolve('missing')), 'FS_NOT_FOUND')
++    await expectCode(fs.readText(await fs.resolve('directory')), 'FS_NOT_REGULAR_FILE')
++
++    remote.streamChunks = [bytes([0xff])]
++    const invalid = await fs.streamText(await fs.resolve('invalid'))
++    await expect((async () => { for await (const _chunk of invalid) void _chunk })()).rejects.toMatchObject({ code: 'FS_NOT_TEXT' })
++    remote.streamChunks = [bytes([0])]
++    const binary = await fs.streamText(await fs.resolve('binary'))
++    await expect((async () => { for await (const _chunk of binary) void _chunk })()).rejects.toMatchObject({ code: 'FS_NOT_TEXT' })
++
++    remote.streamChunks = [bytes([0xe2])]
++    const incomplete = await fs.streamText(await fs.resolve('invalid'))
++    await expect((async () => { for await (const _chunk of incomplete) void _chunk })()).rejects.toMatchObject({ code: 'FS_NOT_TEXT' })
++
++    const raced = await fs.resolve('invalid')
++    remote.nextReadError = new FileNotFoundError('gone after stat')
++    await expectCode(fs.streamText(raced), 'FS_NOT_FOUND')
++  })
++
++  it('readBytes returns raw content, enforces the byte cap, and maps failures', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/img.bin', [0x89, 0, 0xff, 0x47])
++    remote.dir('/workspace/directory')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('img.bin')
++    expect(Array.from(await fs.readBytes(target, undefined, 4))).toEqual([0x89, 0, 0xff, 0x47])
++    expect(remote.reads).toEqual([{ path: '/workspace/img.bin', format: 'stream' }])
++    remote.reads.length = 0
++    await expectCode(fs.readBytes(target, undefined, 3), 'FS_TOO_LARGE')
++    expect(remote.reads).toEqual([])
++    await expectCode(fs.readBytes(await fs.resolve('missing'), undefined, 4), 'FS_NOT_FOUND')
++    await expectCode(fs.readBytes(await fs.resolve('directory'), undefined, 4), 'FS_NOT_REGULAR_FILE')
++
++    const live = new AbortController()
++    expect((await fs.readBytes(target, live.signal, 4)).byteLength).toBe(4)
++    remote.nextReadError = new DOMException('aborted', 'AbortError')
++    await expectCode(fs.readBytes(target, undefined, 4), 'FS_ABORTED')
++  })
++
++  it('readBytes bounds a post-stat grower mid-stream and reads an empty file through the SDK quirk', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/grow.bin', [1, 1, 1, 1])
++    remote.file('/workspace/empty.bin', '')
++    const { fs } = await setup(remote)
++
++    remote.streamChunks = [bytes([1, 1, 1]), bytes([1, 2, 2])]
++    remote.streamKeepOpen = true
++    await expectCode(fs.readBytes(await fs.resolve('grow.bin'), undefined, 4), 'FS_TOO_LARGE')
++    expect(remote.streamCancel).toHaveBeenCalledOnce()
++
++    remote.streamChunks = undefined
++    remote.streamKeepOpen = false
++    expect((await fs.readBytes(await fs.resolve('empty.bin'), undefined, 4)).byteLength).toBe(0)
++  })
++
++  it('readByteRange skips to the offset, keeps the window, and cancels the stream there', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/ramp.bin', [1, 2, 3, 4, 5, 6, 7, 8, 9])
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('ramp.bin')
++    remote.streamChunks = [bytes([1, 2, 3]), bytes([4, 5, 6]), bytes([7, 8, 9])]
++    remote.streamKeepOpen = true
++    expect(Array.from(await fs.readByteRange(target, { offset: 4, length: 3 }))).toEqual([5, 6, 7])
++    expect(remote.reads).toEqual([{ path: '/workspace/ramp.bin', format: 'stream' }])
++    expect(remote.streamCancel).toHaveBeenCalledOnce()
++  })
++
++  it('readByteRange shortens at the end, empties past it, and skips the read for length 0', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/ramp.bin', [1, 2, 3, 4, 5, 6, 7, 8, 9])
++    remote.dir('/workspace/directory')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('ramp.bin')
++    remote.streamChunks = [bytes([1, 2, 3]), bytes([4, 5, 6]), bytes([7, 8, 9])]
++    expect(Array.from(await fs.readByteRange(target, { offset: 7, length: 10 }))).toEqual([8, 9])
++    expect(remote.streamCancel).not.toHaveBeenCalled()
++    expect((await fs.readByteRange(target, { offset: 9, length: 2 })).byteLength).toBe(0)
++    remote.reads.length = 0
++    expect((await fs.readByteRange(target, { offset: 0, length: 0 })).byteLength).toBe(0)
++    expect(remote.reads).toEqual([])
++    await expectCode(fs.readByteRange(await fs.resolve('missing'), { offset: 0, length: 1 }), 'FS_NOT_FOUND')
++    await expectCode(fs.readByteRange(await fs.resolve('directory'), { offset: 0, length: 1 }), 'FS_NOT_REGULAR_FILE')
++  })
++
++  it('readByteRange maps a failing open, an abort mid-stream, and tolerates a failing cancel', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/ramp.bin', [1, 2, 3, 4])
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('ramp.bin')
++    remote.nextReadError = new DOMException('aborted', 'AbortError')
++    await expectCode(fs.readByteRange(target, { offset: 0, length: 2 }), 'FS_ABORTED')
++
++    // The window wants more than the one chunk delivered; the abort fails the open stream.
++    remote.streamChunks = [bytes([1])]
++    remote.streamKeepOpen = true
++    const controller = new AbortController()
++    const pending = fs.readByteRange(target, { offset: 0, length: 4 }, controller.signal)
++    await new Promise<void>((resolve) => { setTimeout(resolve, 0) })
++    controller.abort()
++    await expectCode(pending, 'FS_ABORTED')
++
++    remote.streamChunks = [bytes([1, 2, 3, 4])]
++    remote.streamCancel.mockRejectedValueOnce(new Error('cancel failed'))
++    expect(Array.from(await fs.readByteRange(target, { offset: 1, length: 2 }))).toEqual([2, 3])
++  })
++
++  it('honors aborts before and during remote reads', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/a', 'a')
++    const { fs } = await setup(remote)
++    await expectCode(fs.resolve('a', { signal: AbortSignal.abort() }), 'FS_ABORTED')
++    await expectCode(fs.lstat('a', undefined, AbortSignal.abort()), 'FS_ABORTED')
++    await expectCode(fs.stat(await fs.resolve('a'), AbortSignal.abort()), 'FS_ABORTED')
++    remote.nextReadError = new DOMException('aborted', 'AbortError')
++    await expectCode(fs.readText(await fs.resolve('a')), 'FS_ABORTED')
++  })
++
++  it('rejects empty paths and directory-listing type errors', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file', 'x')
++    const { fs } = await setup(remote)
++    await expectCode(fs.resolve('   '), 'FS_NOT_FOUND')
++    await expectCode(fs.lstat(''), 'FS_NOT_FOUND')
++    await expectCode(fs.listDir(await fs.resolve('missing')), 'FS_NOT_FOUND')
++    await expectCode(fs.listDir(await fs.resolve('/workspace/file')), 'FS_NOT_DIRECTORY')
++    remote.nextListError = new Error('listing transport failed')
++    await expectCode(fs.listDir(await fs.resolve('/workspace')), 'FS_IO_ERROR')
++  })
++})
++
++describe('E2BFileSystem atomic writes and edits', () => {
++  it('creates owner-only files and returns metadata after the committed move', async () => {
++    const { fs, remote } = await setup()
++    const target = await fs.resolve('new.txt')
++    const outcome = await fs.writeText(target, 'one\r\ntwo\rthree', { kind: 'createIfAbsent' })
++    expect(outcome).toMatchObject({ operation: 'create', before: null, after: 'one\ntwo\rthree' })
++    expect(remote.nodes.get('/workspace/new.txt')?.mode).toBe(0o600)
++    expect(remote.nodes.get('/workspace/new.txt')?.metadata?.['dsh-version']).toBeDefined()
++    expect(remote.writeParentModes).toEqual([0o700])
++    expect(remote.links).toHaveLength(1)
++    const stagingDirectory = posix.dirname(remote.writes[0]!.path)
++    expect(posix.dirname(stagingDirectory)).toBe('/workspace')
++    expect(remote.removals).toContain(stagingDirectory)
++    await expect(fs.stat(target)).resolves.toMatchObject({ version: outcome.version, size: 14 })
++  })
++
++  it('preserves replacement mode, normalizes only CRLF for diffs, and changes version on external writes', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', 'old\r\nline\rlone', 0o640)
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    const before = (await fs.stat(target))!.version
++    const outcome = await fs.writeText(target, 'new', { kind: 'replaceIfVersion', version: before })
++    expect(outcome).toMatchObject({ operation: 'update', before: 'old\nline\rlone', after: 'new' })
++    expect(remote.nodes.get('/workspace/file.txt')?.mode).toBe(0o640)
++    const committed = outcome.version
++    remote.mutate('/workspace/file.txt', 'external')
++    expect((await fs.stat(target))!.version).not.toBe(committed)
++  })
++
++  it('returns null as the overwrite diff basis for binary or invalid prior content', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', [0xff])
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    await expect(fs.writeText(target, 'valid')).resolves.toMatchObject({ before: null, after: 'valid' })
++  })
++
++  it('fails an overwrite when reading its text diff basis fails for another reason', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', 'prior')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    remote.nextReadError = new Error('read transport failed')
++    await expectCode(fs.writeText(target, 'replacement'), 'FS_IO_ERROR')
++    expect(new TextDecoder().decode(remote.nodes.get('/workspace/file.txt')?.data)).toBe('prior')
++  })
++
++  it('enforces create and version intents before publication', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', 'v1')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    const version = (await fs.stat(target))!.version
++    await expectCode(fs.writeText(target, 'blind', { kind: 'createIfAbsent' }), 'FS_NOT_OBSERVED')
++    remote.mutate('/workspace/file.txt', 'v2')
++    await expectCode(fs.writeText(target, 'stale', { kind: 'replaceIfVersion', version }), 'FS_STALE_VERSION')
++    await expectCode(fs.writeText(await fs.resolve('missing'), 'stale', { kind: 'replaceIfVersion', version }), 'FS_STALE_VERSION')
++    remote.dir('/workspace/dir')
++    await expectCode(fs.writeText(await fs.resolve('dir'), 'x'), 'FS_NOT_REGULAR_FILE')
++  })
++
++  it('preserves a competitor created after the guarded-create probe', async () => {
++    const remote = new FakeRemote()
++    remote.competitorBeforeLink = { path: '/workspace/race.txt', kind: 'file', data: 'competitor' }
++    const { fs } = await setup(remote)
++
++    await expectCode(
++      fs.writeText(await fs.resolve('race.txt'), 'ours', { kind: 'createIfAbsent' }),
++      'FS_NOT_OBSERVED',
++    )
++    expect(new TextDecoder().decode(remote.nodes.get('/workspace/race.txt')?.data)).toBe('competitor')
++    expect(remote.links).toHaveLength(0)
++    expect(remote.removals).toHaveLength(1)
++  })
++
++  it('preserves a competing directory during guarded-create publication', async () => {
++    const remote = new FakeRemote()
++    remote.competitorBeforeLink = { path: '/workspace/race-dir', kind: 'directory' }
++    const { fs } = await setup(remote)
++
++    await expectCode(
++      fs.writeText(await fs.resolve('race-dir'), 'ours', { kind: 'createIfAbsent' }),
++      'FS_NOT_OBSERVED',
++    )
++    expect(remote.nodes.get('/workspace/race-dir')?.type).toBe(FileType.DIR)
++    expect(remote.nodes.has('/workspace/race-dir/content')).toBe(false)
++    expect(remote.links).toHaveLength(0)
++    expect(remote.removals).toHaveLength(1)
++  })
++
++  it('rejects an invalid guarded-create publication response before claiming success', async () => {
++    const remote = new FakeRemote()
++    remote.guardedLinkOutput = 'unexpected'
++    const { fs } = await setup(remote)
++
++    await expectCode(
++      fs.writeText(await fs.resolve('invalid.txt'), 'ours', { kind: 'createIfAbsent' }),
++      'FS_IO_ERROR',
++    )
++    expect(remote.nodes.has('/workspace/invalid.txt')).toBe(false)
++    expect(remote.removals).toHaveLength(1)
++  })
++
++  it('does not turn an abort observed after a successful move into a failed write', async () => {
++    const remote = new FakeRemote()
++    const controller = new AbortController()
++    remote.abortAfterRename = controller
++    const { fs } = await setup(remote)
++    await expect(fs.writeText(await fs.resolve('committed'), 'yes', undefined, controller.signal))
++      .resolves.toMatchObject({ operation: 'create' })
++    expect(controller.signal.aborted).toBe(true)
++  })
++
++  it('does not turn an abort observed after a guarded create into a failed write', async () => {
++    const remote = new FakeRemote()
++    const controller = new AbortController()
++    remote.abortAfterRename = controller
++    const { fs } = await setup(remote)
++    await expect(fs.writeText(
++      await fs.resolve('committed-create'),
++      'yes',
++      { kind: 'createIfAbsent' },
++      controller.signal,
++    )).resolves.toMatchObject({ operation: 'create' })
++    expect(controller.signal.aborted).toBe(true)
++  })
++
++  it('does not turn post-commit staging cleanup failure into a failed write', async () => {
++    const remote = new FakeRemote()
++    remote.nextRemoveError = new Error('empty staging cleanup failed')
++    const { fs } = await setup(remote)
++    await expect(fs.writeText(await fs.resolve('committed'), 'yes'))
++      .resolves.toMatchObject({ operation: 'create' })
++    expect(new TextDecoder().decode(remote.nodes.get('/workspace/committed')?.data)).toBe('yes')
++  })
++
++  it('returns committed rename metadata without a fallible post-commit lookup', async () => {
++    const remote = new FakeRemote()
++    const getInfo = vi.spyOn(remote.sandbox.files, 'getInfo')
++    const { fs } = await setup(remote)
++
++    await expect(fs.writeText(await fs.resolve('committed'), 'yes'))
++      .resolves.toMatchObject({ operation: 'create' })
++    expect(getInfo).toHaveBeenCalledTimes(1)
++    expect(remote.renames).toHaveLength(1)
++  })
++
++  it('cleans staging files and maps command, permission, and abort failures', async () => {
++    const remote = new FakeRemote()
++    const { fs } = await setup(remote)
++    const commandTarget = await fs.resolve('command')
++    remote.nextCommandError = commandError(1, 'chmod failed')
++    await expectCode(fs.writeText(commandTarget, 'x'), 'FS_IO_ERROR')
++    expect(remote.removals).toHaveLength(1)
++
++    remote.nextRenameError = new Error('permission denied')
++    await expectCode(fs.writeText(await fs.resolve('permission'), 'x'), 'FS_PERMISSION_DENIED')
++    remote.nextRemoveError = new Error('cleanup also failed')
++    remote.nextRenameError = new DOMException('aborted', 'AbortError')
++    await expectCode(fs.writeText(await fs.resolve('abort'), 'x'), 'FS_ABORTED')
++
++    const removalsBeforeCollision = remote.removals.length
++    remote.nextMakeDirResult = false
++    await expectCode(fs.writeText(await fs.resolve('collision'), 'x'), 'FS_IO_ERROR')
++    expect(remote.removals).toHaveLength(removalsBeforeCollision)
++  })
++
++  it('applies literal edits atomically and restores the detected CRLF style', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', 'one\r\ntwo\r\nthree\n')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    const version = (await fs.stat(target))!.version
++    const outcome = await fs.editText(
++      target,
++      { oldString: 'two\r\n', newString: 'TWO\r\n', replaceAll: false },
++      { version },
++    )
++    expect(outcome).toMatchObject({ before: 'one\ntwo\nthree\n', after: 'one\nTWO\nthree\n' })
++    expect(new TextDecoder().decode(remote.nodes.get('/workspace/file.txt')?.data)).toBe('one\r\nTWO\r\nthree\r\n')
++  })
++
++  it('reports stale and literal-match failures with stable codes', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', 'a a')
++    remote.dir('/workspace/dir')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    await expectCode(fs.editText(target, { oldString: '', newString: 'x', replaceAll: false }), 'FS_EDIT_NOT_FOUND')
++    await expectCode(fs.editText(target, { oldString: 'z', newString: 'x', replaceAll: false }), 'FS_EDIT_NOT_FOUND')
++    await expectCode(fs.editText(target, { oldString: 'a', newString: 'x', replaceAll: false }), 'FS_AMBIGUOUS_EDIT')
++    await expect(fs.editText(target, { oldString: 'a', newString: 'x', replaceAll: true }))
++      .resolves.toMatchObject({ after: 'x x' })
++    await expectCode(fs.editText(target, { oldString: 'x', newString: 'y', replaceAll: false }, { version: FsVersion('stale') }), 'FS_STALE_VERSION')
++    await expectCode(fs.editText(await fs.resolve('missing'), { oldString: 'x', newString: 'y', replaceAll: false }), 'FS_STALE_VERSION')
++    await expectCode(fs.editText(await fs.resolve('dir'), { oldString: 'x', newString: 'y', replaceAll: false }), 'FS_NOT_REGULAR_FILE')
++  })
++
++  it('serializes guarded mutations so only one stale version can win', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/file.txt', 'base')
++    const { fs } = await setup(remote)
++    const target = await fs.resolve('file.txt')
++    const version = (await fs.stat(target))!.version
++    const results = await Promise.allSettled([
++      fs.writeText(target, 'one', { kind: 'replaceIfVersion', version }),
++      fs.editText(target, { oldString: 'base', newString: 'two', replaceAll: false }, { version }),
++    ])
++    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
++    expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
++  })
++})
++
++describe('E2B filesystem adapter integration edges', () => {
++  it('maps canonicalization, permission, and generic provider failures', async () => {
++    const remote = new FakeRemote()
++    const { fs } = await setup(remote)
++    remote.nextCommandError = commandError(1, 'not a directory')
++    await expectCode(fs.resolve('bad'), 'FS_IO_ERROR')
++    remote.nextCommandError = commandError(1)
++    await expectCode(fs.resolve('bad-again'), 'FS_IO_ERROR')
++    remote.nextCommandError = new Error('canonical transport failed')
++    await expectCode(fs.resolve('bad-transport'), 'FS_IO_ERROR')
++    remote.file('/workspace/a', 'a')
++    const target = await fs.resolve('a')
++    remote.nextInfoError = new Error('metadata transport failed')
++    await expectCode(fs.stat(target), 'FS_IO_ERROR')
++    remote.nextReadError = new Error('operation not permitted')
++    await expectCode(fs.readText(target), 'FS_PERMISSION_DENIED')
++    remote.nextReadError = 'transport vanished'
++    await expectCode(fs.readText(target), 'FS_IO_ERROR')
++  })
++
++  it('uses listing metadata directly and canonicalizes only symbolic links', async () => {
++    const remote = new FakeRemote()
++    remote.file('/workspace/a', 'a')
++    remote.file('/workspace/target', 'target')
++    remote.file('/workspace/gone', 'gone')
++    remote.symlink('/workspace/link', '/workspace/target')
++    remote.symlink('/workspace/vanished-link', '/workspace/gone')
++    remote.disappearOnInfo.add('/workspace/gone')
++    const { fs } = await setup(remote)
++    const directory = await fs.resolve('/workspace')
++    const commandsBefore = remote.commands.length
++    const getInfo = vi.spyOn(remote.sandbox.files, 'getInfo')
++
++    const listed = await fs.listDir(directory)
++
++    expect(listed.find(entry => entry.name === 'a')).toMatchObject({
++      type: 'file', target: { targetKey: '/workspace/a' }, size: 1,
++    })
++    expect(listed.find(entry => entry.name === 'link')).toMatchObject({
++      type: 'file', target: { targetKey: '/workspace/target' }, size: 6,
++    })
++    expect(listed.find(entry => entry.name === 'vanished-link')).toEqual({
++      name: 'vanished-link',
++      type: 'other',
++      target: { targetKey: '/workspace/gone', displayPath: '/workspace/vanished-link' },
++    })
++    expect(remote.commands.slice(commandsBefore)).toHaveLength(2)
++    expect(getInfo).toHaveBeenCalledTimes(3)
++  })
++})
+diff --git a/packages/e2b/fs-e2b/tsconfig.json b/packages/e2b/fs-e2b/tsconfig.json
+new file mode 100644
+--- /dev/null
++++ b/packages/e2b/fs-e2b/tsconfig.json
+@@ -0,0 +1,25 @@
++{
++  "extends": "../../../tsconfig.base.json",
++  "compilerOptions": {
++    "rootDir": "src",
++    "outDir": "lib/types"
++  },
++  "include": ["src"],
++  "references": [
++    {
++      "path": "../../../vendor/cosmokit"
++    },
++    {
++      "path": "../../../vendor/cordis"
++    },
++    {
++      "path": "../e2b"
++    },
++    {
++      "path": "../../fs/fs"
++    },
++    {
++      "path": "../../fs/fs-patch"
++    }
++  ]
++}

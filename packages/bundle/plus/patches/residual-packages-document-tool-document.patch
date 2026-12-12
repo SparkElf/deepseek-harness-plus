@@ -1,0 +1,44 @@
+diff --git a/packages/document/tool-document/README.i18n.yaml b/packages/document/tool-document/README.i18n.yaml
+--- a/packages/document/tool-document/README.i18n.yaml
++++ b/packages/document/tool-document/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: d152484eb41ac6b4
+   zh: 09388d293f9be9cb
+ /deepseek-ai-dsh-tool-document/use-this-package:
+-  en: 8691bc7c5561d20a
+-  zh: fc9a27d00d4cdcd6
++  en: 22c7731416e93606
++  zh: a8048d6d78578a31
+ /deepseek-ai-dsh-tool-document/understand-the-implementation:
+   en: 00df3ea88917f549
+   zh: b4d27575c05df671
+diff --git a/packages/document/tool-document/src/index.ts b/packages/document/tool-document/src/index.ts
+--- a/packages/document/tool-document/src/index.ts
++++ b/packages/document/tool-document/src/index.ts
+@@ -89,12 +89,6 @@ const IMAGE_SCHEMA = {
+ const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
+ const RENDERERS = ['libreoffice', 'poppler'] as const satisfies readonly DocumentRenderer[]
+ const DOCUMENT_TOOL_NAMES: readonly string[] = ['document_render', 'document_convert', 'document_recalculate']
+-/**
+- * Tool names whose declaration in a Session's request header adds the tools for a resumed or forked Agent. The
+- * `office_*` names are the earlier names of these tools, so Sessions recorded before the rename get the tools too.
+- */
+-const DECLARED_TOOL_NAMES: readonly string[] = [...DOCUMENT_TOOL_NAMES, 'office_render', 'office_convert', 'office_recalculate']
+-
+ const RENDER_PARAMETERS = {
+   input: { type: 'string', required: true, description: 'Path to doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp, or pdf; not modified.' },
+   pages: {
+diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages/document/tool-document/tests/activation.spec.ts
+--- a/packages/document/tool-document/tests/activation.spec.ts
++++ b/packages/document/tool-document/tests/activation.spec.ts
+@@ -92,10 +89,6 @@ async function turn(agent: Agent, text = 'Continue'): Promise<void> {
+   await agent.whenIdle()
+ }
+ 
+-function names(request: GenerateOptions | undefined): string[] {
+-  return request?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name)) ?? []
+-}
+-
+ /** Office tools the Agent currently sees, as native declarations or PTC bindings. */
+ function admitted(ctx: Context, agent: Agent): string[] {
+   return ctx.tools.getAll(agent).map(tool => tool.name).filter(name => NAMES.includes(name)).sort()

@@ -1,0 +1,12 @@
+diff --git a/packages/ptc-runtime/README.md b/packages/ptc-runtime/README.md
+--- a/packages/ptc-runtime/README.md
++++ b/packages/ptc-runtime/README.md
+@@ -38,7 +38,7 @@ Start with the subsystem reference for the service contract, then the PTC mode d
+ 
+ - [PTC runtime subsystem reference](../../docs/subsystems/ptc-runtime.md) — request/result vocabulary, bindings, and the `ctx.ptcRuntime` Cordis surface.
+ - [PTC mode Agent Note](../../.agents/notes/implemented/feature/2026-06-15-ptc.md) — how the tool registry presents `run_code` to the model.
+-- [Capability seams](../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this family follows.
++- [Capability seams](../../docs/architecture.md#capability-seams) — the Service Definition / Service Provider / Consumer split this family follows.
+ 
+ <a id="dev-note"></a>
+ ## Dev Note

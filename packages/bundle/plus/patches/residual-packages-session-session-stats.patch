@@ -1,0 +1,255 @@
+diff --git a/packages/session/session-stats/README.i18n.yaml b/packages/session/session-stats/README.i18n.yaml
+--- a/packages/session/session-stats/README.i18n.yaml
++++ b/packages/session/session-stats/README.i18n.yaml
+@@ -21,8 +21,8 @@
+   en: 1ff253c3946b4ebe
+   zh: 103f66630a01e5f8
+ /deepseek-ai-dsh-session-stats/use-this-package/what-the-figures-mean:
+-  en: 178378a39ffcb22f
+-  zh: 0143db1591f66f00
++  en: 1fa30972067052f4
++  zh: 8dd6a69e5a8f2b6e
+ /deepseek-ai-dsh-session-stats/use-this-package/failures-and-recovery:
+   en: 7dc55c15b7201cb3
+   zh: da36bf1bd77c5eef
+@@ -39,8 +39,8 @@
+   en: c6ecd89375983aaf
+   zh: e3b95e175b45ccdc
+ /deepseek-ai-dsh-session-stats/understand-the-implementation/fold-rules:
+-  en: 19fa8e3c3a22610c
+-  zh: b538777c3a4b3d17
++  en: d7fb3b01d7e2b928
++  zh: f3dca30c66520e09
+ /deepseek-ai-dsh-session-stats/further-exploration:
+   en: 39e2876d4cea3c71
+   zh: 55916dda642538dc
+diff --git a/packages/session/session-stats/README.md b/packages/session/session-stats/README.md
+--- a/packages/session/session-stats/README.md
++++ b/packages/session/session-stats/README.md
+@@ -45,8 +45,9 @@ Mount the plugin beside the session store and the projection registry when clien
+ | `toolMs` | Summed matched `tool/call` → `tool/result` wall time |
+ | `ttftMs` / `ttftSteps` | Summed first-token latency and the steps carrying it |
+ | `decodeMs` / `decodeTokens` | Summed decode wall time and provider output tokens over usage-reporting steps |
++| `trimmedTurns` | Conversation turns dropped by context-trim replacements; sums the per-round `droppedTurns` deltas of every `context-trim` marker in the log |
+ 
+-Every field is 0 until its first contributing event; the composed registry always serves the key, so clients read the value rather than key presence. Clients render whole-log figures through the projection seam's snapshot and change feed; the reference consumer is the web chat stats strip, whose window fold mirrors these field names as its no-unit fallback.
++Every field is 0 until its first contributing event; the composed registry always serves the key, so clients read the value rather than key presence. Clients render whole-log figures through the projection seam's snapshot and change feed; the reference consumer is the web chat stats strip, whose window fold mirrors the timing and count field names as its no-unit fallback. `trimmedTurns` is projection-only: a paged window cannot reconstruct drops whose markers left the window.
+ 
+ ### Failures and recovery
+ 
+@@ -84,6 +85,7 @@ The fold state holds the eight totals plus in-flight boundaries: `lastTurn` (tur
+ - First-token latency records the first non-empty delta chunk and survives an in-step `llm/retry`.
+ - Decode time and tokens accrue only over steps carrying both a first token and a valid provider usage report; malformed usage is ignored like the window fold guards node usage.
+ - Tool time pairs `tool/call` → `tool/result` by callId; unresolved calls are dropped at `turn/end` because results land within their turn, and a callId colliding with an `Object` prototype name reads as unmatched.
++- `user/message` events whose source kind is `context-trim` add their `droppedTurns` delta; markers replace one another on the surface but every round stays in the log, so the sum is the whole-log dropped-turn count.
+ 
+ </details>
+ 
+diff --git a/packages/session/session-stats/README.zh.md b/packages/session/session-stats/README.zh.md
+--- a/packages/session/session-stats/README.zh.md
++++ b/packages/session/session-stats/README.zh.md
+@@ -45,8 +45,9 @@ kind: "package-reference"
+ | `toolMs` | 匹配的 `tool/call` → `tool/result` 墙钟时间之和 |
+ | `ttftMs` / `ttftSteps` | 首 token 延迟之和及其承载步数 |
+ | `decodeMs` / `decodeTokens` | 上报用量的步的解码墙钟时间与提供方输出 token 之和 |
++| `trimmedTurns` | 上下文移出替换丢弃的对话轮数；对日志中每条 `context-trim` 标记的每轮 `droppedTurns` 增量求和 |
+ 
+-每个字段在首个贡献事件之前均为 0；已装配的注册表恒提供该键，因此客户端读取值本身，而非键的存在性。客户端通过投影 seam 的快照与变更流渲染全日志数字；参考消费者是 Web 聊天统计条，其窗口折叠以相同字段名充当无单元时的回退。
++每个字段在首个贡献事件之前均为 0；已装配的注册表恒提供该键，因此客户端读取值本身，而非键的存在性。客户端通过投影 seam 的快照与变更流渲染全日志数字；参考消费者是 Web 聊天统计条，其窗口折叠以相同的时间与计数字段名充当无单元时的回退。`trimmedTurns` 仅由投影提供：分页窗口无法重建标记已离开窗口的丢弃。
+ 
+ ### 失败与恢复
+ 
+@@ -84,6 +85,7 @@ kind: "package-reference"
+ - 首 token 延迟记录首个非空 delta chunk，并在步内 `llm/retry` 后保留。
+ - 解码时间与 token 只在同时携带首 token 与有效提供方用量报告的步上累加；与窗口折叠守卫节点用量一样忽略畸形用量。
+ - 工具时间按 callId 配对 `tool/call` → `tool/result`；未解决的调用在 `turn/end` 时丢弃，因为结果总在其轮内落地，而撞上 `Object` 原型名的 callId 读作未匹配。
++- source kind 为 `context-trim` 的 `user/message` 事件累加其 `droppedTurns` 增量；标记在 surface 上相互替换，但每轮都留在日志中，因此总和即全日志丢弃轮数。
+ 
+ </details>
+ 
+diff --git a/packages/session/session-stats/package.json b/packages/session/session-stats/package.json
+--- a/packages/session/session-stats/package.json
++++ b/packages/session/session-stats/package.json
+@@ -53,6 +53,7 @@
+     "@deepseek-ai/dsh-brand": "workspace:*",
+     "@deepseek-ai/cordis-plugin-include": "workspace:~",
+     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
++    "@deepseek-ai/dsh-compaction": "workspace:*",
+     "@deepseek-ai/dsh-llm": "workspace:*",
+     "@deepseek-ai/dsh-session": "workspace:*",
+     "@deepseek-ai/dsh-session-store": "workspace:*",
+diff --git a/packages/session/session-stats/src/projection.ts b/packages/session/session-stats/src/projection.ts
+--- a/packages/session/session-stats/src/projection.ts
++++ b/packages/session/session-stats/src/projection.ts
+@@ -26,6 +26,8 @@
+ import { z } from 'zod'
+ import { assistantStreamFirstTokenTime } from '@deepseek-ai/dsh-llm'
+ import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
++// Type-only: the `context-trim` MessageSourceMap merge naming the trim marker.
++import type {} from '@deepseek-ai/dsh-compaction/types'
+ 
+ 
+ /** Accumulated whole-log figures (the view is exactly these totals). */
+@@ -46,6 +48,8 @@ interface SessionStatsTotals {
+   decodeMs: number
+   /** Summed provider output tokens over the same steps. */
+   decodeTokens: number
++  /** Turns dropped by context-trim replacements so far. */
++  trimmedTurns: number
+ }
+ 
+ /**
+@@ -72,6 +76,7 @@ const sessionStatsSchema = z.object({
+   ttftSteps: z.number().int().nonnegative(),
+   decodeMs: z.number().nonnegative(),
+   decodeTokens: z.number().nonnegative(),
++  trimmedTurns: z.number().int().nonnegative(),
+ }).strict()
+ 
+ /**
+@@ -106,7 +111,7 @@ function usageOutputTokens(usage: unknown): number | null {
+ /** The `sessionStats` unit registered on `ctx.sessionProjections` (exported for the unit spec). */
+ export const sessionStatsProjectionDefinition = {
+   key: 'sessionStats',
+-  stateVersion: 1,
++  stateVersion: 2,
+   stateSchema: sessionStatsStateSchema,
+   init: () => ({
+     turns: 0,
+@@ -117,6 +122,7 @@ export const sessionStatsProjectionDefinition = {
+     ttftSteps: 0,
+     decodeMs: 0,
+     decodeTokens: 0,
++    trimmedTurns: 0,
+     lastTurn: null,
+     openStep: null,
+     pendingCalls: {},
+@@ -124,6 +130,13 @@ export const sessionStatsProjectionDefinition = {
+   apply: (state, event) => {
+     // Every uninteresting event returns the same reference (Object.is gates the change feed).
+     switch (event.type) {
++      case 'user/message': {
++        // Each trim marker records its own round's turn delta; markers replace
++        // one another on the surface but every round stays in the log.
++        const source = event.data.source
++        if (source.kind !== 'context-trim') return state
++        return { ...state, trimmedTurns: state.trimmedTurns + source.droppedTurns }
++      }
+       case 'step/start':
+         return {
+           ...state,
+@@ -201,6 +214,7 @@ export const sessionStatsProjectionDefinition = {
+       ttftSteps: state.ttftSteps,
+       decodeMs: state.decodeMs,
+       decodeTokens: state.decodeTokens,
++      trimmedTurns: state.trimmedTurns,
+     }),
+     summary: false,
+   },
+diff --git a/packages/session/session-stats/src/types.ts b/packages/session/session-stats/src/types.ts
+--- a/packages/session/session-stats/src/types.ts
++++ b/packages/session/session-stats/src/types.ts
+@@ -19,7 +19,8 @@ export {}
+  * has paged in. Counts and wall times all fold from the complete durable log;
+  * every field is 0 until its first contributing event lands. Field names
+  * mirror the client window fold so an assembly without this unit can fall
+- * back to it wholesale.
++ * back to it wholesale, except `trimmedTurns`: a paged window cannot
++ * reconstruct drops whose markers left the window.
+  */
+ export interface SessionStatsProjection {
+   /** Distinct turns carrying at least one closed step (`step/end`); rejected or empty turns are uncounted. */
+@@ -38,6 +39,8 @@ export interface SessionStatsProjection {
+   decodeMs: number
+   /** Summed provider output tokens over the same decode-timed steps. */
+   decodeTokens: number
++  /** Conversation turns dropped by context-trim replacements (`context-trim` marker deltas summed over the whole log). */
++  trimmedTurns: number
+ }
+ 
+ declare module '@deepseek-ai/dsh-session-projection/types' {
+diff --git a/packages/session/session-stats/tests/projection.spec.ts b/packages/session/session-stats/tests/projection.spec.ts
+--- a/packages/session/session-stats/tests/projection.spec.ts
++++ b/packages/session/session-stats/tests/projection.spec.ts
+@@ -12,7 +12,7 @@
+ 
+ import { describe, expect, it } from 'vitest'
+ import { Context } from '@deepseek-ai/cordis'
+-import { createMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
++import { createMessage, createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+ import type { StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
+ import { type SessionId } from '@deepseek-ai/dsh-session'
+@@ -58,6 +58,7 @@ function appendEmptyAssistantMessage(session: Session, turn: number, step: numbe
+ function totals(overrides: Partial<SessionStatsProjection> = {}): SessionStatsProjection {
+   return {
+     turns: 0, steps: 0, llmMs: 0, toolMs: 0, ttftMs: 0, ttftSteps: 0, decodeMs: 0, decodeTokens: 0,
++    trimmedTurns: 0,
+     ...overrides,
+   }
+ }
+@@ -152,6 +153,20 @@ describe('sessionStats projection unit (registry drive)', () => {
+     await fiber.dispose()
+     expect('sessionStats' in ctx.sessionProjections.getProjections(session).values).toBe(false)
+   })
++
++  it('counts context-trim marker deltas over the whole log', async () => {
++    const { ctx, session } = await harness(true)
++    session.append('user/message', createUserMessage({
++      content: [{ type: 'text', text: '[context trim: 2 turns dropped]' }],
++      source: { kind: 'context-trim', droppedTurns: 2, form: 'notice', summary: 'dropped 2 turns' },
++    }), { surfaceOp: 'append' })
++    session.append('user/message', createUserMessage({
++      content: [{ type: 'text', text: '[context trim: 3 turns dropped]' }],
++      source: { kind: 'context-trim', droppedTurns: 1 },
++    }), { surfaceOp: 'append' })
++    expect(ctx.sessionProjections.snapshot(session).values.sessionStats)
++      .toMatchObject({ trimmedTurns: 3 })
++  })
+ })
+ 
+ /** Build one synthetic committed event with a controlled timestamp. */
+@@ -188,6 +203,21 @@ describe('sessionStats wall-time fold (controlled timestamps)', () => {
+     source: { kind: 'model', provider: 'mock', model: 'mock' },
+   })
+ 
++  it('sums per-round context-trim turn deltas and ignores other user messages', () => {
++    const marker = (droppedTurns: number) => createUserMessage({
++      content: [{ type: 'text', text: '[context trim]' }],
++      source: { kind: 'context-trim', droppedTurns },
++    })
++    expect(fold([
++      at(1_000, 'user/message', createUserMessage({
++        content: [{ type: 'text', text: 'prompt' }],
++        source: { kind: 'user' },
++      })),
++      at(2_000, 'user/message', marker(2)),
++      at(3_000, 'user/message', marker(1)),
++    ])).toEqual(totals({ trimmedTurns: 3 }))
++  })
++
+   function messageAt(
+     time: number,
+     chunks: readonly { readonly time: number; readonly chunk: StreamChunk }[] = [],
+@@ -356,7 +386,7 @@ describe('sessionStats wall-time fold (controlled timestamps)', () => {
+ 
+   it('accrues nothing for unrelated events and clamps negative clock skew to zero', () => {
+     const state = sessionStatsProjectionDefinition.init()
+-    const untouched = sessionStatsProjectionDefinition.apply(state, at(1, 'user/message', { content: [] }))
++    const untouched = sessionStatsProjectionDefinition.apply(state, at(1, 'user/message', { content: [], source: { kind: 'user' } }))
+     expect(untouched).toBe(state)
+     expect(fold([
+       at(2_000, 'step/start', { turn: 1, step: 1 }),
+diff --git a/packages/session/session-stats/tsconfig.json b/packages/session/session-stats/tsconfig.json
+--- a/packages/session/session-stats/tsconfig.json
++++ b/packages/session/session-stats/tsconfig.json
+@@ -25,6 +25,9 @@
+     },
+     {
+       "path": "../session-projection"
++    },
++    {
++      "path": "../../compaction/compaction"
+     }
+   ]
+ }

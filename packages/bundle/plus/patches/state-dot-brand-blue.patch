@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-primitives/src/client/StateDot.module.css b/packages/client/ui-primitives/src/client/StateDot.module.css
-index bcba459155..3aa3186b94 100644
 --- a/packages/client/ui-primitives/src/client/StateDot.module.css
 +++ b/packages/client/ui-primitives/src/client/StateDot.module.css
 @@ -1,4 +1,12 @@
@@ -189,7 +188,6 @@ index bcba459155..3aa3186b94 100644
 +.step[data-state='warning'] { border-color: var(--dsw-alias-state-warn-primary); }
 \ No newline at end of file
 diff --git a/packages/client/ui-primitives/src/client/StateDot.tsx b/packages/client/ui-primitives/src/client/StateDot.tsx
-index b7fdbebc39..f54ebddf44 100644
 --- a/packages/client/ui-primitives/src/client/StateDot.tsx
 +++ b/packages/client/ui-primitives/src/client/StateDot.tsx
 @@ -1,56 +1,17 @@

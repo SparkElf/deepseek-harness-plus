@@ -274,6 +274,10 @@ describe('context trim ladder', () => {
   beforeEach(async () => {
     fixtureCtx = new Context()
     await fixtureCtx.plugin(MemorySessionDataService)
+    // The upstream session-state-map change reads requestHeader() from the session
+    // state graph; SessionStore registers requestHeaderStateDefinition, matching the
+    // production profile mount so the fixture's sessions fold their committed header.
+    await fixtureCtx.plugin(SessionStore)
   })
   afterEach(async () => {
     await fixtureCtx.fiber.dispose()
@@ -565,6 +569,10 @@ describe('summarizer route fallback chain', () => {
   beforeEach(async () => {
     fixtureCtx = new Context()
     await fixtureCtx.plugin(MemorySessionDataService)
+    // The upstream session-state-map change reads requestHeader() from the session
+    // state graph; SessionStore registers requestHeaderStateDefinition, matching the
+    // production profile mount so the fixture's sessions fold their committed header.
+    await fixtureCtx.plugin(SessionStore)
   })
   afterEach(async () => {
     await fixtureCtx.fiber.dispose()
@@ -651,6 +659,10 @@ describe('default-model change hook', () => {
   beforeEach(async () => {
     fixtureCtx = new Context()
     await fixtureCtx.plugin(MemorySessionDataService)
+    // The upstream session-state-map change reads requestHeader() from the session
+    // state graph; SessionStore registers requestHeaderStateDefinition, matching the
+    // production profile mount so the fixture's sessions fold their committed header.
+    await fixtureCtx.plugin(SessionStore)
   })
   afterEach(async () => {
     await fixtureCtx.fiber.dispose()

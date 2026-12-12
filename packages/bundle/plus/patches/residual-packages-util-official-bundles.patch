@@ -1,0 +1,22 @@
+diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
+--- a/packages/util/official-bundles/src/bundles.ts
++++ b/packages/util/official-bundles/src/bundles.ts
+@@ -42,6 +42,7 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
+   // ([upgrade guide](../../../../docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.md)).
+   '@deepseek-ai/dsh-experimental-schedule-bundle',
+   '@deepseek-ai/dsh-experimental-agent-team-profile',
++  '@deepseek-ai/dsh-experimental-agent-team-web-profile',
+   // The Web composition mounts personalized recommendations itself
+   // ([upgrade guide](../../../../docs/upgrade-guide/v0.2.2-rc.5/personalized-recommendations-bundle-retired/guide.md)).
+   '@deepseek-ai/dsh-personalized-recommendations',
+diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
+--- a/packages/util/official-bundles/src/plugin-manager.ts
++++ b/packages/util/official-bundles/src/plugin-manager.ts
+@@ -34,7 +33,6 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
+   '@deepseek-ai/dsh-sdk-minimal',
+   '@deepseek-ai/dsh-experimental-tool-worktree',
+   '@deepseek-ai/dsh-cua-mcp',
+-  '@deepseek-ai/dsh-client-ui-exec-host',
+ ])
+ 
+ /** Bundles whose plugin manager cards and details require the Desktop renderer. */

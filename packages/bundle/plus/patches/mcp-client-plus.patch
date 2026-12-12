@@ -1,5 +1,4 @@
 diff --git a/packages/mcp/mcp-client/README.i18n.yaml b/packages/mcp/mcp-client/README.i18n.yaml
-index dcb1ea0e60..4bb47d762b 100644
 --- a/packages/mcp/mcp-client/README.i18n.yaml
 +++ b/packages/mcp/mcp-client/README.i18n.yaml
 @@ -18,14 +18,17 @@
@@ -36,7 +35,6 @@ index dcb1ea0e60..4bb47d762b 100644
    en: ca10fdaa3b33d694
    zh: 7a26d39b88d09f1d
 diff --git a/packages/mcp/mcp-client/README.md b/packages/mcp/mcp-client/README.md
-index 38d075e36c..ca290bdf72 100644
 --- a/packages/mcp/mcp-client/README.md
 +++ b/packages/mcp/mcp-client/README.md
 @@ -70,6 +70,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
@@ -69,7 +67,6 @@ index 38d075e36c..ca290bdf72 100644
  #### Token effect
  
 diff --git a/packages/mcp/mcp-client/README.zh.md b/packages/mcp/mcp-client/README.zh.md
-index 275f30a374..78426a0d50 100644
 --- a/packages/mcp/mcp-client/README.zh.md
 +++ b/packages/mcp/mcp-client/README.zh.md
 @@ -70,6 +70,7 @@ kind: "package-reference"
@@ -102,7 +99,6 @@ index 275f30a374..78426a0d50 100644
  #### Token 影响
  
 diff --git a/packages/mcp/mcp-client/package.json b/packages/mcp/mcp-client/package.json
-index 22281d89a0..f547792060 100644
 --- a/packages/mcp/mcp-client/package.json
 +++ b/packages/mcp/mcp-client/package.json
 @@ -59,9 +59,11 @@
@@ -118,7 +114,6 @@ index 22281d89a0..f547792060 100644
      "@deepseek-ai/dsh-attachment": "workspace:*",
      "@deepseek-ai/dsh-attachment-local": "workspace:*",
 diff --git a/packages/mcp/mcp-client/src/config.ts b/packages/mcp/mcp-client/src/config.ts
-index 91750f69a0..61dc615931 100644
 --- a/packages/mcp/mcp-client/src/config.ts
 +++ b/packages/mcp/mcp-client/src/config.ts
 @@ -26,12 +26,12 @@ const DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 160
@@ -155,7 +150,6 @@ index 91750f69a0..61dc615931 100644
  /* jscpd:ignore-end */
  
 diff --git a/packages/mcp/mcp-client/src/connection.ts b/packages/mcp/mcp-client/src/connection.ts
-index 7dfa604be1..8fb37f5e4c 100644
 --- a/packages/mcp/mcp-client/src/connection.ts
 +++ b/packages/mcp/mcp-client/src/connection.ts
 @@ -18,6 +18,7 @@
@@ -185,7 +179,6 @@ index 7dfa604be1..8fb37f5e4c 100644
            registrar: status,
          }, disposers, () => isCurrent(record))
 diff --git a/packages/mcp/mcp-client/src/index.ts b/packages/mcp/mcp-client/src/index.ts
-index 332ee5a3b7..858eab83dc 100644
 --- a/packages/mcp/mcp-client/src/index.ts
 +++ b/packages/mcp/mcp-client/src/index.ts
 @@ -94,6 +94,12 @@ export interface StdioConfig {
@@ -215,7 +208,6 @@ index 332ee5a3b7..858eab83dc 100644
  
  /** Configuration for one stdio or Streamable HTTP MCP server. */
 diff --git a/packages/mcp/mcp-client/src/tools.ts b/packages/mcp/mcp-client/src/tools.ts
-index 3e1b716110..2c11b943be 100644
 --- a/packages/mcp/mcp-client/src/tools.ts
 +++ b/packages/mcp/mcp-client/src/tools.ts
 @@ -43,6 +43,11 @@ export interface ToolBridgeOptions {
@@ -250,7 +242,6 @@ index 3e1b716110..2c11b943be 100644
        throw new Error(
 diff --git a/packages/mcp/mcp-client/tests/exclude-tools.spec.ts b/packages/mcp/mcp-client/tests/exclude-tools.spec.ts
 new file mode 100644
-index 0000000000..8f5ba39759
 --- /dev/null
 +++ b/packages/mcp/mcp-client/tests/exclude-tools.spec.ts
 @@ -0,0 +1,200 @@
@@ -455,7 +446,6 @@ index 0000000000..8f5ba39759
 +  await Promise.all([filtered.dispose(), plain.dispose()])
 +})
 diff --git a/packages/mcp/mcp-client/tests/generation.spec.ts b/packages/mcp/mcp-client/tests/generation.spec.ts
-index de32e3cb05..39b72af205 100644
 --- a/packages/mcp/mcp-client/tests/generation.spec.ts
 +++ b/packages/mcp/mcp-client/tests/generation.spec.ts
 @@ -23,7 +23,7 @@ vi.mock('../src/transport.ts', () => ({ createTransport: mockTransport }))

@@ -1,0 +1,7 @@
+# The agent-scoped MCP server mounted behind the platform's unified entry. One
+# Streamable HTTP connection owns one fresh Agent; the DataOps relay admits the
+# caller and forwards frames to /agent-tools-mcp. Connection policy defaults are
+# documented in the package README; deployments override them here.
+- insert:
+    - id: mcp-server
+      name: '@sparkelf/dsh-mcp-server'
