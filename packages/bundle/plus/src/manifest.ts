@@ -41,6 +41,8 @@ export interface DistributionFacts {
   readonly version: string
   /** Exact runtime the republished builds were cut against. */
   readonly runtimeVersion: string
+  /** Exact version the republished aliases carry (runtimeVersion or a -sparkelf.N generation). */
+  readonly republishVersion: string
   /** Exact spec of the placeholder an omitted capability is substituted with. */
   readonly omissionSpec: string
   readonly bundles: readonly string[]
@@ -204,6 +206,15 @@ export function readDistributionFacts(directory: string): DistributionFacts {
   const runtime = record(plus.runtime, 'dshPlus.runtime')
   const runtimeVersion = text(runtime.version)
   if (valid(runtimeVersion) === null) throw new Error('dshPlus.runtime.version must be an exact version, got: ' + runtimeVersion)
+  // The republished aliases carry their own version line: a `-sparkelf.N` generation marker on
+  // the official runtime version, because npm forbids republishing an identical version and a
+  // corrected republish artifact must not claim the official version it was not published as.
+  // The non-republish official closure still pins runtimeVersion itself.
+  const republishVersion = runtime.republishVersion === undefined ? runtimeVersion : text(runtime.republishVersion)
+  if (valid(republishVersion) === null) throw new Error('dshPlus.runtime.republishVersion must be an exact version, got: ' + republishVersion)
+  if (republishVersion !== runtimeVersion && !republishVersion.startsWith(runtimeVersion + '-sparkelf.')) {
+    throw new Error('dshPlus.runtime.republishVersion must equal runtime.version or carry a -sparkelf.N generation marker on it')
+  }
   const omission = record(plus.omission, 'dshPlus.omission')
   const omissionPackage = text(omission.package)
   const omissionVersion = text(omission.version)
@@ -227,7 +238,7 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     if (typeof target.reason === 'string') Object.assign(targetFacts, { reason: target.reason })
     return { id: text(entry.id), target: targetFacts }
   })
-  const { redirects, ids } = deriveRedirects(entries, runtimeVersion)
+  const { redirects, ids } = deriveRedirects(entries, republishVersion)
   const dependencies = stringMap(profile.dependencies, 'dshPlus.profile.dependencies')
   const compatibilityExemptions = profile.compatibility === undefined
     ? []
@@ -320,6 +331,7 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     name: String(manifest.name),
     version: String(manifest.version),
     runtimeVersion,
+    republishVersion,
     omissionSpec: 'npm:' + omissionPackage + '@' + omissionVersion,
     bundles: stringArray(profile.bundles, 'dshPlus.profile.bundles'),
     dependencies,
