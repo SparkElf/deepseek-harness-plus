@@ -1,22 +1,39 @@
 --- a/packages/boot/app-boot/src/plugin-compatibility.ts
 +++ b/packages/boot/app-boot/src/plugin-compatibility.ts
-@@ -49,7 +49,12 @@
+@@ -48,8 +48,20 @@
+   return runtimeVersionOf(Object.hasOwn(manifest, 'version') ? manifest.version : undefined)
  }
  
++/**
++ * Strip a Plus republish generation suffix (`-sparkelf.N`) to the official base version.
++ * A republish generation is API-identical to its official base, so compatibility and exemption
++ * comparisons normalize to the base; reporting keeps the full spelling. A genuinely different
++ * base (such as 0.3.0-rc.1) carries no generation suffix and is left unchanged.
++ * @param value - exact runtime or exemption version spelling.
++ * @returns the official base version the generation republishes.
++ */
++function baseVersion(value: string): string {
++  return value.replace(/-sparkelf\.\d+$/u, '')
++}
++
  function satisfies(runtimeVersion: string, range: string): boolean {
 -  return range.trim() !== '' && semver.satisfies(runtimeVersion, range, { includePrerelease: true })
-+  // A `-sparkelf.N` suffix marks a Plus republish generation of the same official base: the
-+  // republished build is API-identical to that base, so compatibility compares against the base
-+  // version. Reporting and exemption keys keep the full spelling. A genuinely different base
-+  // (such as 0.3.0-rc.1) carries no generation suffix and still fails a 0.3.0-alpha.1 requirement.
-+  const baseVersion = (value: string) => value.replace(/-sparkelf\.\d+$/u, '')
 +  return range.trim() !== '' && semver.satisfies(baseVersion(runtimeVersion), baseVersion(range), { includePrerelease: true })
  }
  
  function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: string): Record<string, string> {
+@@ -97,7 +109,7 @@
+   const version = identityField(fields, 'version')
+   const key = `${name}@${version}`
+   const exemptedVersions = Object.hasOwn(exemptions, key) ? exemptions[key] : undefined
+-  const exempted = exemptedVersions?.includes(runtimeVersion) === true
++  const exempted = exemptedVersions?.some(version => baseVersion(version) === baseVersion(runtimeVersion)) === true
+   return { name, version, runtimeVersion, requirements, exempted }
+ }
+ 
 --- a/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
 +++ b/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
-@@ -223,3 +223,25 @@
+@@ -223,3 +223,40 @@
      )
    })
  })
@@ -40,5 +57,20 @@
 +  it('reporting keeps the full generation spelling', () => {
 +    const issue = evaluatePluginCompatibility({ ...identity, peerDependencies: { '@deepseek-ai/dsh-tools': '0.3.0-rc.1' } }, {}, '0.3.0-alpha.1-sparkelf.1')
 +    expect(issue?.runtimeVersion).toBe('0.3.0-alpha.1-sparkelf.1')
++  })
++})
++
++describe('Plus republish generation exemption', () => {
++  const market = { name: 'dshmarket', version: '1.85.1', peerDependencies: { '@deepseek-ai/dsh-settings': '^0.2.2-rc.1' } }
++  const exemptions = { 'dshmarket@1.85.1': ['0.3.0-alpha.1'] }
++  it('a sparkelf generation runtime is exempted by an official-base exemption key', () => {
++    // The exemption grants dshmarket on the official base 0.3.0-alpha.1; a sparkelf.2/3 runtime
++    // is API-identical to that base, so the exemption applies (the market stays mounted).
++    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-alpha.1-sparkelf.2')?.exempted).toBe(true)
++    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-alpha.1-sparkelf.3')?.exempted).toBe(true)
++    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-alpha.1')?.exempted).toBe(true)
++  })
++  it('a genuinely different base is not exempted by the base key', () => {
++    expect(evaluatePluginCompatibility(market, exemptions, '0.3.0-rc.1')?.exempted).toBe(false)
 +  })
 +})
