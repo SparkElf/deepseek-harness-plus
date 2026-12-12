@@ -140,8 +140,8 @@ RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VEND
 # The managed plugin is published to npm; this tarball stays as a byte-for-byte mirror for
 # offline inspection. The install pin is the registry version in plugin-pins.json — a
 # `file:` pin would fail the plus edition alias check (pitfalls 23.3).
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.8.tgz
-ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=92ad7ff8cf11c3461471a482c45be53ad715dc4bff36518294925be0a3375cfe
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.11.tgz
+ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=79bb90e660d7384b4f6c052bbdd4b2329e63e131d7348daeaa53f4c588348b6a
 COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
