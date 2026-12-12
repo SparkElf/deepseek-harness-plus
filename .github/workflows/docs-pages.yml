@@ -2,9 +2,8 @@
 # tag directly or through Release publish (dsh). The github-pages environment
 # enforces the deployment tag policy and requires reviewer approval.
 #
-# The build signal does not depend on this workflow. Every pull request builds
-# the production site through `check:ci:static`, and ci-master.yml builds it
-# again on master.
+# The build signal does not depend on this workflow: the pull-request contract
+# suite does not build the site, and this deploy builds it from the released tag.
 name: Deploy documentation
 
 on:

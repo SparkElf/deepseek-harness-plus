@@ -39,7 +39,7 @@ Start with the subsystem reference for the service contract, then the PTC mode d
 
 - [Code runtime subsystem reference](../../docs/subsystems/code-runtime.md) — request/result vocabulary, bindings, and the `ctx.codeRuntime` cordis surface.
 - [PTC mode Agent Note](../../.agents/notes/implemented/feature/2026-06-15-ptc.md) — how the tool registry presents `run_code` to the model.
-- [Capability seams](../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this family follows.
+- [Capability seams](../../docs/architecture.md#capability-seams) — the Service Definition / Service Provider / Consumer split this family follows.
 
 <a id="dev-note"></a>
 ## Dev Note

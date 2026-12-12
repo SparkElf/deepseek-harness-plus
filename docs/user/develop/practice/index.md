@@ -53,7 +53,7 @@ The Service Definition and tool remain unchanged while the provider changes.
 - The Consumer depends on the Service Definition.
 - The Service Provider and Consumer **do not depend on each other**.
 
-The [capability-seam reference](../../../capability-seams.md) owns the current built-in families and package links.
+The [capability-seam overview](../../../architecture.md#capability-seams) defines the three roles; each built-in family's package README owns its current implementations.
 
 ## Tutorial: develop a three-role capability
 

@@ -38,7 +38,7 @@ Start with the subsystem reference for the shared types and the service surface,
 
 - [Terminal subsystem reference](../../docs/subsystems/terminal.md) — ids, backend and session contracts, send readiness, bounded reads, and the generated `ctx.terminals` API.
 - [Persistent PTY Agent Note](../../.agents/notes/implemented/feature/2026-07-16-persistent-pty-sessions.md) — the design decision, alternatives, and deferred work.
-- [Capability seams](../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this family follows.
+- [Capability seams](../../docs/architecture.md#capability-seams) — the Service Definition / Service Provider / Consumer split this family follows.
 
 See [`tool-terminal`](../experimental/tool-terminal/README.md) for the experimental optional capability.
 
