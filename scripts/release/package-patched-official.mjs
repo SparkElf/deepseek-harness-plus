@@ -149,6 +149,30 @@ function ourName(name) {
 }
 
 /**
+ * Rewrite the generated TYPERT manifests' owning package onto the republished name.
+ *
+ * The typert generator stamps `package: '<official name>'` into `lib/typert.host.js` and
+ * `lib/typert.remote-client.js`. The new-base typert-loader validates that the manifest's
+ * owning package equals the package that exports it (the republished `package.json` name);
+ * a manifest still naming the official scope is refused and the contributor never registers,
+ * breaking the RPC gateway. Renaming the package without renaming its TYPERT ownership
+ * publishes an artifact the runtime rejects.
+ *
+ * @param target - republished package directory whose lib was just copied.
+ * @param officialName - the official package name the generator stamped.
+ * @param republishedName - the republished package name that owns the manifest now.
+ */
+export function rewriteTypertOwnership(target, officialName, republishedName) {
+  for (const face of ['typert.host.js', 'typert.remote-client.js']) {
+    const file = join(target, 'lib', face)
+    if (!existsSync(file)) continue
+    const text = readFileSync(file, 'utf8')
+    const rewritten = text.replaceAll(`package: '${officialName}'`, `package: '${republishedName}'`)
+    if (rewritten !== text) writeFileSync(file, rewritten)
+  }
+}
+
+/**
  * Rewrite every workspace specifier in a dependency map onto a real version.
  *
  * Every dependency keeps its official name, including a package this script
@@ -237,6 +261,7 @@ function packageWorkspace(source, out, workspace, versions, version) {
     const candidate = join(from, entry)
     if (existsSync(candidate)) cpSync(candidate, join(target, entry), { recursive: true })
   }
+  rewriteTypertOwnership(target, manifest.name, ourName(manifest.name))
   const published = {
     ...manifest,
     name: ourName(manifest.name),
@@ -279,6 +304,10 @@ function requireSourceVersion(source, version) {
   // the tree; releases.json is the field the rest of the release path reads.
   const declared = sourceVersion(source)
   if (declared === version) return
+  // A `-sparkelf.N` suffix marks a Plus republish generation of the SAME official source:
+  // npm forbids republishing an identical version (E409) and unpublishing is destructive,
+  // so a corrected republish artifact carries the source version plus this generation marker.
+  if (version.startsWith(declared + '-sparkelf.')) return
   throw new Error(
     'republish-patched-official: --version ' + version + ' but the source declares '
     + declared + ' at packages/bundle/web-app; rebase the patches onto the ' + version

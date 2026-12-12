@@ -1,7 +1,8 @@
 // @ts-expect-error The packager is runtime JavaScript without declaration artifacts.
-import { PACKAGED_FILES, PATCHED_WORKSPACES, STRIPPED_FIELDS } from './package-patched-official.mjs'
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { PACKAGED_FILES, PATCHED_WORKSPACES, STRIPPED_FIELDS, rewriteTypertOwnership } from './package-patched-official.mjs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -160,6 +161,33 @@ describe('STRIPPED_FIELDS', () => {
     expect(STRIPPED_FIELDS).not.toContain('dsh')
     for (const field of ['devDependencies', 'scripts', 'private']) {
       expect(STRIPPED_FIELDS).toContain(field)
+    }
+  })
+})
+
+describe('republish TYPERT ownership', () => {
+  it('new-base loader refuses a manifest whose owning package differs from the exporter', async () => {
+    const { validateTypertManifest } = await import('../../packages/typert/loader/src/index.ts')
+    // The republished package exports under @sparkelf; a manifest still naming the official
+    // scope is the defect that broke the RPC gateway. The loader must refuse it.
+    expect(() => validateTypertManifest('@sparkelf/dsh-demo', { package: '@deepseek-ai/dsh-demo', face: 'host', schemas: [] }))
+      .toThrow(/must be owned by the package that exports it/u)
+    // A manifest renamed onto the republished scope registers.
+    // A manifest renamed onto the republished scope passes the ownership check (it may fail
+    // later structural validations, but never the ownership refusal the defect caused).
+    expect(() => validateTypertManifest('@sparkelf/dsh-demo', { package: '@sparkelf/dsh-demo', face: 'host', schemas: [], model: { services: [], events: [], objects: [] } })).not.toThrow(/must be owned by the package that exports it/u)
+  })
+  it('rewriteTypertOwnership renames the manifest package onto the republished scope', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typert-own-'))
+    try {
+      mkdirSync(join(dir, 'lib'), { recursive: true })
+      writeFileSync(join(dir, 'lib', 'typert.host.js'), "export const m = {\n  package: '@deepseek-ai/dsh-demo',\n  face: 'host',\n}\n")
+      writeFileSync(join(dir, 'lib', 'typert.remote-client.js'), "export const m = {\n  package: '@deepseek-ai/dsh-demo',\n}\n")
+      rewriteTypertOwnership(dir, '@deepseek-ai/dsh-demo', '@sparkelf/dsh-demo')
+      expect(readFileSync(join(dir, 'lib', 'typert.host.js'), 'utf8')).toContain("package: '@sparkelf/dsh-demo'")
+      expect(readFileSync(join(dir, 'lib', 'typert.remote-client.js'), 'utf8')).toContain("package: '@sparkelf/dsh-demo'")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 })
