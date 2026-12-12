@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/wechat/README.md
+/sparkelf-dsh-wechat:
+  en: f9ac814c1f743df1
+  zh: 3a29bd4ba25d7f00
+/sparkelf-dsh-wechat/install:
+  en: b3e441a863829317
+  zh: 8a01515e8acf6fa0
+/sparkelf-dsh-wechat/configuration:
+  en: 1cd5d2d7caa40ab4
+  zh: 29f353d0dfe3da1f
+/sparkelf-dsh-wechat/windows-bridge-service:
+  en: d3f40518511d66e6
+  zh: 7a9a6965579437e1
+/sparkelf-dsh-wechat/connect-page:
+  en: af7caf14308f3673
+  zh: ea2b6d4322395c88
+/sparkelf-dsh-wechat/group-routing-and-tools:
+  en: 47103ec729c55d99
+  zh: 8e522bdc054a3f82
+/sparkelf-dsh-wechat/known-limitations:
+  en: dc7516f919c8b337
+  zh: 2f93d5da50a98fc9

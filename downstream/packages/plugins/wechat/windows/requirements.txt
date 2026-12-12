@@ -1,0 +1,3 @@
+# The verified pin: wcferry 39.5.2.0 pairs with WeChat PC 3.9.12.51 (WCF v39.5.2 release notes).
+# Do not upgrade without re-verifying the pairing; upstream is archived.
+wcferry==39.5.2.0

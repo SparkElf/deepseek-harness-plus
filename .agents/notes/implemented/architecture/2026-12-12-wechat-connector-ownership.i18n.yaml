@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-12-wechat-connector-ownership.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-12-wechat-connector-ownership.md
+/agent-note-the-wechat-group-bridge-is-one-plus-connector-package:
+  en: 3c4c79f54e8e4029
+  zh: 20d1e178a41a9434
+/agent-note-the-wechat-group-bridge-is-one-plus-connector-package/problem:
+  en: 331e93faa418b4b7
+  zh: cd61293804486116
+/agent-note-the-wechat-group-bridge-is-one-plus-connector-package/decision:
+  en: d627a7697cffb433
+  zh: 22591c1c96c3aeb5
+/agent-note-the-wechat-group-bridge-is-one-plus-connector-package/alternatives-considered:
+  en: 09288747543736d1
+  zh: 3b89ed34435324f4
+/agent-note-the-wechat-group-bridge-is-one-plus-connector-package/consequences:
+  en: b0bde792d25d7699
+  zh: 887246959541572e

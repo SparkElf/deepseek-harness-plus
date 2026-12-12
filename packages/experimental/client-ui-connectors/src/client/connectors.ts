@@ -1,7 +1,7 @@
 /** The official connectors the Connectors tab offers, in display order. */
 
 /** Dictionary prefix of one connector's title and description: its package name without the scope prefix. */
-export type ConnectorId = 'feishu' | 'wecom' | 'dingtalk' | 'tencent-meeting' | 'notion' | 'tencent-docs' | 'linear' | 'dataops' | 'mobile-bridge'
+export type ConnectorId = 'feishu' | 'wecom' | 'dingtalk' | 'tencent-meeting' | 'notion' | 'tencent-docs' | 'linear' | 'dataops' | 'mobile-bridge' | 'wechat'
 
 /** One official connector bundle. */
 export interface Connector {
@@ -24,4 +24,5 @@ export const CONNECTORS: readonly Connector[] = [
   { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
   { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
   { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.25' },
+  { id: 'wechat', packageName: '@sparkelf/dsh-wechat', installVersion: '0.1.0' },
 ]

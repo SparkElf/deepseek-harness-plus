@@ -373,6 +373,14 @@
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-system-patrol run build",
         "test": "pnpm --filter @sparkelf/dsh-system-patrol run test"
+      },
+      {
+        "name": "@sparkelf/dsh-wechat",
+        "version": "0.1.0",
+        "path": "downstream/packages/plugins/wechat",
+        "status": "migrated",
+        "build": "pnpm --filter @sparkelf/dsh-wechat run build",
+        "test": "pnpm --filter @sparkelf/dsh-wechat run test"
       }
     ],
     "forks": [
@@ -655,6 +663,13 @@
       "version": "0.1.0",
       "profileSpec": "0.1.0",
       "profilePinStatus": "exact",
+      "override": "enabled"
+    },
+    "@sparkelf/dsh-wechat": {
+      "path": "downstream/packages/plugins/wechat",
+      "version": "0.1.0",
+      "profileSpec": null,
+      "profilePinStatus": "not-in-profile",
       "override": "enabled"
     }
   },

@@ -16,6 +16,7 @@ import mobileBridge from './assets/mobile-bridge.svg'
 import notion from './assets/notion.svg'
 import tencentDocs from './assets/tencent-docs.svg'
 import tencentMeeting from './assets/tencent-meeting.svg'
+import wechat from './assets/wechat.svg'
 import wecom from './assets/wecom.svg'
 import { ConnectorPage } from './ConnectorPage.tsx'
 import { CONNECTORS, type Connector, type ConnectorId } from './connectors.ts'
@@ -27,7 +28,7 @@ import css from './ConnectorsTab.module.css'
 /** Each connector's brand icon, the same file its bundle declares. */
 const ICONS: Readonly<Record<ConnectorId, string>> = {
   'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
-  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge,
+  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge, 'wechat': wechat,
 }
 
 /**

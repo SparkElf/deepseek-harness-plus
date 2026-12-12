@@ -1,0 +1,18 @@
+- insert:
+    - id: wechat
+      name: '@sparkelf/dsh-wechat'
+      config:
+        endpoint: ''
+        token: ''
+        enabled: false
+        fallback: 'off'
+        pinnedWechatVersion: '3.9.12.51'
+        pinnedWcfVersion: '39.5.2'
+        pollTimeoutMs: 25000
+        replyTimeoutMs: 300000
+        sendMinIntervalMs: 3000
+        sendJitterMs: 1500
+        atSender: true
+        sessionCwd: ''
+        sessionPreset: ''
+        messageCachePerRoom: 200

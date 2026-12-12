@@ -1,0 +1,381 @@
+/**
+ * T2/T3/T6/T8 plus the end-to-end inbound loop over a real cordis composition:
+ * the plugin boots with stub host services and a mock WeChatFerry service at
+ * the fetch boundary, exactly where a transient network failure would appear.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Context, Service } from '@deepseek-ai/cordis'
+import * as Wechat from '../src/index.ts'
+import type { GroupRecord, StoredMessage } from '../src/storage.ts'
+
+/** WebServer stub: captures the plugin's route registration. */
+class WebServerStub extends Service {
+  routes: Array<{ path: string; handler: (req: unknown, res: unknown) => void }> = []
+  constructor(ctx: Context) {
+    super(ctx, 'webServer')
+  }
+  register(route: { path: string; handler: (req: unknown, res: unknown) => void }) {
+    this.routes.push(route)
+    return () => {}
+  }
+}
+
+/** In-memory domain handle with the KvTable face the store adapter uses. */
+function memoryDomain() {
+  const tables: Record<string, Map<string, unknown>> = { groups: new Map(), messages: new Map(), state: new Map() }
+  const handle = {
+    table(name: string) {
+      const map = tables[name]
+      return {
+        get: (key: string) => map.get(key),
+        put: async (key: string, value: unknown) => { map.set(key, value) },
+        delete: async (key: string) => map.delete(key),
+        deleteMany: async (keys: readonly string[]) => { for (const key of keys) map.delete(key) },
+        entries: () => map.entries(),
+      }
+    },
+    close: async () => {},
+  }
+  return { handle, tables }
+}
+
+/** StorageDomain stub serving the in-memory domain. */
+class StorageDomainStub extends Service {
+  domain = memoryDomain()
+  constructor(ctx: Context) {
+    super(ctx, 'storageDomain')
+  }
+  async open() {
+    return this.domain.handle
+  }
+}
+
+/** SessionController stub: create mints ids; resolveAgent serves known sessions with a replaying agent. */
+class SessionControllerStub extends Service {
+  known = new Map<string, boolean>()
+  created: Array<{ cwd?: string; agentPreset?: string }> = []
+  followups: Array<{ sessionId: string; text: string; deliveryId: string }> = []
+  behavior: 'reply' | 'silent' = 'reply'
+  private nextId = 0
+  constructor(ctx: Context) {
+    super(ctx, 'sessionController')
+  }
+  async create(request: { cwd?: string; agentPreset?: string }) {
+    this.created.push(request)
+    this.nextId += 1
+    const sessionId = `sess-${String(this.nextId)}`
+    this.known.set(sessionId, true)
+    return { sessionId }
+  }
+  async resolveAgent(sessionId: string) {
+    if (!this.known.has(sessionId)) return { error: { code: 'session/not-found' } }
+    const controller = this
+    const ctx = this.ctx
+    return {
+      agent: {
+        status: 'idle',
+        session: { id: sessionId },
+        followup(message: unknown) {
+          const typed = message as { content: Array<{ text: string }>; source: { deliveryId: string } }
+          controller.followups.push({ sessionId, text: typed.content[0].text, deliveryId: typed.source.deliveryId })
+          if (controller.behavior === 'silent') return
+          queueMicrotask(() => {
+            // The test injects structural session/event stand-ins at the real feed boundary.
+            ctx.emit('session/event', { id: sessionId } as never, { type: 'user/message', data: { source: { deliveryId: typed.source.deliveryId } } } as never)
+            ctx.emit('session/event', { id: sessionId } as never, { type: 'turn/start', data: { turn: 1 } } as never)
+            ctx.emit('session/event', { id: sessionId } as never, { type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: '群回复' }] } } } as never)
+            ctx.emit('session/event', { id: sessionId } as never, { type: 'turn/end', data: { turn: 1, reason: { kind: 'complete' } } } as never)
+          })
+        },
+      },
+    }
+  }
+}
+
+/** Agents stub: no initiator scope in the test composition. */
+class AgentsStub extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'agents')
+  }
+  withoutInitiator<T>(operation: () => T): T {
+    return operation()
+  }
+}
+
+/** Sessions stub: flush always succeeds. */
+class SessionsStub extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'sessions')
+  }
+  async flush() {
+    return true
+  }
+}
+
+/** Tools stub: captures definitions and their disposers. */
+class ToolsStub extends Service {
+  tools = new Map<string, { execute: (args: never) => Promise<unknown> }>()
+  constructor(ctx: Context) {
+    super(ctx, 'tools')
+  }
+  register(definition: { name: string; execute: (args: never) => Promise<unknown> }) {
+    this.tools.set(definition.name, definition)
+    return () => { this.tools.delete(definition.name) }
+  }
+}
+
+/** ConnectorAccounts stub: captures registrations. */
+class ConnectorAccountsStub extends Service {
+  registrations: Array<{ key: string; packageName?: string }> = []
+  constructor(ctx: Context) {
+    super(ctx, 'connectorAccounts')
+  }
+  register(registration: { key: string; packageName?: string }) {
+    this.registrations.push(registration)
+    return () => {}
+  }
+}
+
+/** The mock WeChatFerry service state, mutable per test. */
+function mockService() {
+  return {
+    status: {
+      service: 'wechat-bridge', mode: 'wcf' as const, wechatVersion: '3.9.12.51', wcfVersion: '39.5.2',
+      loggedIn: true, wxid: 'wxid_bot', nickname: '牺牲号', killSwitch: false,
+    },
+    groups: [{ roomId: 'r1@chatroom', name: '测试群', memberCount: 3 }],
+    events: [] as Array<Record<string, unknown>>,
+    sent: [] as Array<{ roomId: string; text: string; atWxids?: string[] }>,
+    killed: [] as boolean[],
+    eventCalls: 0,
+    qrBase64: 'cXI=',
+  }
+}
+
+const TOKEN = 'secret-token-value'
+
+function installFetchMock(service: ReturnType<typeof mockService>) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input))
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    const json = (value: unknown, status = 200): Response => new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } })
+    if (headers.authorization !== `Bearer ${TOKEN}`) return json({ error: 'unauthorized' }, 401)
+    switch (url.pathname) {
+      case '/status':
+        return json(service.status)
+      case '/groups':
+        return json(service.groups)
+      case '/login/qr':
+        return json({ qrBase64: service.qrBase64 })
+      case '/events': {
+        service.eventCalls += 1
+        // Hold briefly like the real long-poll so the loop does not spin.
+        await new Promise(resolve => setTimeout(resolve, 15))
+        const cursor = Number(url.searchParams.get('cursor') ?? '0')
+        const events = service.events.slice(cursor)
+        return json({ events, nextCursor: String(service.events.length) })
+      }
+      case '/send': {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { roomId: string; text: string; atWxids?: string[] }
+        service.sent.push(body)
+        return json({ ok: true, msgId: `out-${String(service.sent.length)}` })
+      }
+      case '/kill': {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { enabled: boolean }
+        service.killed.push(body.enabled)
+        service.status.killSwitch = body.enabled
+        return json({ ok: true })
+      }
+      default:
+        return json({ error: 'unknown route' }, 404)
+    }
+  })
+}
+
+const cleanup: Array<() => void | Promise<void>> = []
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close()
+  vi.restoreAllMocks()
+})
+
+async function boot(service: ReturnType<typeof mockService>, config: Record<string, unknown> = {}) {
+  installFetchMock(service)
+  const ctx = new Context()
+  await ctx.plugin(WebServerStub)
+  await ctx.plugin(StorageDomainStub)
+  await ctx.plugin(SessionControllerStub)
+  await ctx.plugin(AgentsStub)
+  await ctx.plugin(SessionsStub)
+  await ctx.plugin(ToolsStub)
+  await ctx.plugin(ConnectorAccountsStub)
+  await ctx.plugin(Wechat, { endpoint: 'http://127.0.0.1:8765', token: TOKEN, enabled: false, ...config })
+  cleanup.push(async () => { await ctx.fiber.dispose() })
+  const web = ctx.get('webServer') as WebServerStub
+  const storage = ctx.get('storageDomain') as unknown as StorageDomainStub
+  const controller = ctx.get('sessionController') as unknown as SessionControllerStub
+  const tools = ctx.get('tools') as unknown as ToolsStub
+  const accounts = ctx.get('connectorAccounts') as unknown as ConnectorAccountsStub
+  const handler = web.routes.find(route => route.path === '/api/wechat')!.handler
+  const call = (method: string, url: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> => {
+    let status = 0
+    let payload = ''
+    const req = {
+      method, url, headers: {},
+      on(event: string, listener: (chunk?: Buffer | string) => void) {
+        if (event === 'data' && body !== undefined) listener(Buffer.from(JSON.stringify(body)))
+        if (event === 'end') queueMicrotask(() => { listener() })
+      },
+    }
+    const res = {
+      writeHead(value: number) { status = value },
+      end(chunk?: string) { payload = chunk ?? '' },
+    }
+    handler(req, res)
+    return new Promise(resolve => setImmediate(() => { resolve({ status, json: JSON.parse(payload) as Record<string, unknown> }) }))
+  }
+  const waitFor = async (what: string, predicate: () => boolean | Promise<boolean>, budgetMs = 4000): Promise<void> => {
+    const deadline = Date.now() + budgetMs
+    while (Date.now() < deadline) {
+      if (await predicate()) return
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
+    throw new Error(`timed out waiting for ${what}`)
+  }
+  const status = async () => (await call('GET', '/api/wechat/status')).json
+  return { ctx, call, waitFor, status, storage, controller, tools, accounts, service }
+}
+
+const atEvent = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id, ts: 1700000000, roomId: 'r1@chatroom', senderWxid: 'wxid_sender', senderName: '张三',
+  type: 'text', text: '你好', atList: ['wxid_bot'], isAtSelf: true, ...overrides,
+})
+
+describe('T2 kill switch', () => {
+  it('boots stopped: no polling, tools refused', async () => {
+    const h = await boot(mockService())
+    const { service, tools } = h
+    await new Promise(resolve => setTimeout(resolve, 80))
+    expect(service.eventCalls).toBe(0)
+    expect((await h.status()).phase).toBe('stopped')
+    await expect(tools.tools.get('wechat_send_group_message')!.execute({ room_id: 'r1@chatroom', text: 'x' } as never)).rejects.toThrow('disabled')
+  })
+  it('the master switch starts and stops the bridge and kills the service side', async () => {
+    const service = mockService()
+    const h = await boot(service)
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.call('POST', '/api/wechat/config', { enabled: true })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    expect((await h.status()).phase).toBe('running')
+    await h.call('POST', '/api/wechat/config', { enabled: false })
+    await h.waitFor('the service kill', () => service.killed.includes(true))
+    expect((await h.status()).phase).toBe('stopped')
+    await expect(h.tools.tools.get('wechat_send_group_message')!.execute({ room_id: 'r1@chatroom', text: 'x' } as never)).rejects.toThrow('disabled')
+  })
+  it('the emergency kill route stops the loop and sets the service switch', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    await h.call('POST', '/api/wechat/kill', { enabled: true })
+    expect(service.killed).toContain(true)
+    await h.waitFor('stopped', async () => (await h.status()).phase === 'stopped')
+  })
+})
+
+describe('T3 version pin wiring', () => {
+  it('refuses bridging on a mismatched WeChat version and never polls events', async () => {
+    const service = mockService()
+    service.status.wechatVersion = '4.0.0'
+    const h = await boot(service, { enabled: true })
+    await h.waitFor('version-mismatch', async () => (await h.status()).phase === 'version-mismatch')
+    expect(service.eventCalls).toBe(0)
+    const status = await h.status()
+    expect(String(status.reason)).toContain('3.9.12.51')
+  })
+})
+
+describe('T6 credentials and cleanup', () => {
+  it('never echoes the token over the config route', async () => {
+    const h = await boot(mockService())
+    const config = await h.call('GET', '/api/wechat/config')
+    expect(JSON.stringify(config.json)).not.toContain(TOKEN)
+    expect(config.json.tokenSet).toBe(true)
+    const saved = await h.call('POST', '/api/wechat/config', { endpoint: 'http://127.0.0.1:9999' })
+    expect(JSON.stringify(saved.json)).not.toContain(TOKEN)
+  })
+  it('purge removes every durable record but keeps group sessions', async () => {
+    const h = await boot(mockService())
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    expect(h.storage.domain.tables.groups.size).toBe(1)
+    await h.call('POST', '/api/wechat/purge')
+    expect(h.storage.domain.tables.groups.size).toBe(0)
+    expect(h.storage.domain.tables.messages.size).toBe(0)
+    expect(h.storage.domain.tables.state.size).toBe(0)
+  })
+  it('dispose sets the service kill switch best-effort', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    await h.ctx.fiber.dispose()
+    cleanup.pop()
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(service.killed).toContain(true)
+  })
+})
+
+describe('T8 tool contracts', () => {
+  it('registers exactly the four wechat_ tools and the account', async () => {
+    const h = await boot(mockService())
+    expect([...h.tools.tools.keys()].sort()).toEqual([
+      'wechat_get_login_status', 'wechat_list_groups', 'wechat_read_group_messages', 'wechat_send_group_message',
+    ])
+    expect(h.accounts.registrations.some(entry => entry.packageName === '@sparkelf/dsh-wechat')).toBe(true)
+    const status = await h.tools.tools.get('wechat_get_login_status')!.execute({} as never) as { status: { phase: string } }
+    expect(status.status.phase).toBe('stopped')
+    await expect(h.tools.tools.get('wechat_read_group_messages')!.execute({ room_id: 'unknown@chatroom' } as never)).rejects.toThrow('whitelist')
+  })
+  it('list_groups merges the service list with whitelist state', async () => {
+    const h = await boot(mockService())
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    const result = await h.tools.tools.get('wechat_list_groups')!.execute({} as never) as { groups: Array<{ roomId: string; whitelisted: boolean }> }
+    expect(result.groups[0]).toMatchObject({ roomId: 'r1@chatroom', whitelisted: true })
+  })
+})
+
+describe('T1 end-to-end inbound loop', () => {
+  it('admits a whitelisted @ message, creates the group session, and sends the reply', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('m1'))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    expect(service.sent[0]).toEqual({ roomId: 'r1@chatroom', text: '群回复', atWxids: ['wxid_sender'] })
+    expect(h.controller.created.length).toBe(1)
+    expect(h.controller.followups[0].text).toBe('[微信群 测试群] 张三: 你好')
+    const cached = await h.call('GET', '/api/wechat/messages?room_id=r1@chatroom')
+    expect((cached.json.messages as StoredMessage[]).map(message => message.direction)).toEqual(['in', 'out'])
+    const groups = await h.call('GET', '/api/wechat/groups')
+    expect((groups.json.groups as Array<GroupRecord & { sessionId: string }>)[0].sessionId).toBe('sess-1')
+  })
+  it('ignores a non-whitelisted group and a message without an @', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('m1', { roomId: 'other@chatroom' }), atEvent('m2', { isAtSelf: false, atList: [] }))
+    await new Promise(resolve => setTimeout(resolve, 120))
+    expect(service.sent.length).toBe(0)
+    expect(h.controller.followups.length).toBe(0)
+  })
+  it('does not redeliver after a cursor resume (dedup across polls)', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('m1'))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    // Re-queue the same id: the cursor already passed it, and dedup guards replays.
+    service.events.push(atEvent('m1'))
+    await new Promise(resolve => setTimeout(resolve, 120))
+    expect(service.sent.length).toBe(1)
+  })
+})

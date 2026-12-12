@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/wechat/windows/README.md
+/windows-bridge-service-runbook:
+  en: 836399571a2a1ba8
+  zh: ce2a8059cb092c5d
+/windows-bridge-service-runbook/1-version-pins-the-verified-pair-never-upgrade-one-side-alone:
+  en: efd4dee411b57e14
+  zh: 4d9be26c94f6724f
+/windows-bridge-service-runbook/2-install-and-start:
+  en: 328d222da7ebecb3
+  zh: abcb4566674c9988
+/windows-bridge-service-runbook/3-http-contract-plugin-service-every-route-requires-authorization-bearer-token:
+  en: 5827c859693fd863
+  zh: 2d0efecb0e0f500c
+/windows-bridge-service-runbook/4-kill-switch-three-layers:
+  en: 9c9d167a75d15c6f
+  zh: e580336ab7eece3f
+/windows-bridge-service-runbook/5-ban-emergency-plan:
+  en: 5528f036a683662d
+  zh: 91359b8faae20f69
+/windows-bridge-service-runbook/6-version-failure-plan:
+  en: e5df42df65ea6132
+  zh: 37e5643d583ef5fa
+/windows-bridge-service-runbook/7-credentials-and-data-boundary:
+  en: 29df700e82d48ceb
+  zh: b723268e9e517d2b
+/windows-bridge-service-runbook/8-supply-chain-trust-disclosure:
+  en: 189dffa556319bfa
+  zh: 5749dafd1020a9ce
