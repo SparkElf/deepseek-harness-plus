@@ -2,7 +2,10 @@
 # vendor/, each on its own version line. This sequence releases independently of
 # dsh and of the native packages.
 #
-# Pack runs without credentials on every pull request and master push.
+# Pack runs without credentials on every pull request and master push, except a
+# bump-only change set (manifest/pin/lock/Note paths only): a plus bump does not
+# touch the vendored sources, and Dependency layout still verifies the lockfile
+# install.
 # Publication is a manual workflow_dispatch of release-vendor-publish.yml from a
 # vendor-* tag; a vendor release can carry several versions, so each package has
 # its own tag.
@@ -29,8 +32,40 @@ env:
   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 
 jobs:
+  # Same classifier as ci.yml; job outputs cannot cross workflows. On master
+  # pushes and manual dispatches this job skips and pack runs unconditionally.
+  pr-scope:
+    name: PR scope
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      bump-only: ${{ steps.scope.outputs.bump-only }}
+      pack-skippable: ${{ steps.scope.outputs.pack-skippable }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Classify the pull-request change set
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          git fetch --depth=1 origin "$BASE_SHA"
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
+          node scripts/ci-pr-scope.mjs "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_OUTPUT"
+
   pack:
     name: Pack npm tarballs
+    needs: pr-scope
+    # Fail open: a skipped (non-PR event) or failed classifier runs pack. The
+    # pack-skippable output is the mechanical whitelist without the label, so a
+    # source change keeps pack verification even under a bump-only label.
+    if: ${{ !cancelled() && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.pack-skippable != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       # Complete history: the release scripts read tags.
