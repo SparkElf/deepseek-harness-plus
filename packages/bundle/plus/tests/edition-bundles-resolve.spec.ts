@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { assertEditionBundlesResolve, projectEdition, readDistributionFacts } from '../src/manifest.ts'
 
@@ -173,5 +173,23 @@ describe('police file-source edition', () => {
     const personal = projectEdition(facts, 'personal')
     expect(personal.dependencies['@sparkelf/dsh-cert-login']).toBeUndefined()
     expect(personal.bundles).not.toContain('@sparkelf/dsh-cert-login')
+  })
+})
+
+describe('official runtime closure override', () => {
+  const realDistribution = resolve(import.meta.dirname, '..')
+  it('pins a nested official package that would drift to a newer prerelease', () => {
+    // Upstream publishes 0.3.0-rc.1 after 0.3.0-alpha.1; dsh-base's ^0.3.0-alpha.1 range
+    // admits it, so a registry install drifts nested tool-bash/spill-policy to rc.1 and mixes
+    // the tree. The closure override pins every official runtime package to runtimeVersion,
+    // intercepting the drift; the republish aliases still win for patched packages.
+    const facts = readDistributionFacts(realDistribution)
+    const projection = projectEdition(facts, 'personal')
+    expect(projection.overrides['@deepseek-ai/dsh-tool-bash']).toBe(facts.runtimeVersion)
+    expect(projection.overrides['@deepseek-ai/dsh-spill-policy']).toBe(facts.runtimeVersion)
+    expect(projection.overrides['@deepseek-ai/dsh-plan-mode']).toBe(facts.runtimeVersion)
+    // A republished package keeps its npm alias override, not the plain official pin.
+    const aliased = Object.entries(projection.overrides).filter(([, v]) => v.startsWith('npm:@sparkelf/'))
+    expect(aliased.length).toBeGreaterThan(0)
   })
 })
