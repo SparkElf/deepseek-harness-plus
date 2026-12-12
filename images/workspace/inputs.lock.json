@@ -436,22 +436,22 @@
       }
     },
     {
-      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.5.tgz",
-      "bytes": 340722,
-      "sha256": "31c75ac5fd34f41d8428341dda519bfdc815e0e3b95167a0d74e806d87d8ae19",
+      "path": "context/vendor/sparkelf-dsh-dataops-managed-0.4.11.tgz",
+      "bytes": 393249,
+      "sha256": "79bb90e660d7384b4f6c052bbdd4b2329e63e131d7348daeaa53f4c588348b6a",
       "required": true,
       "requiredBy": "Dockerfile.plus-cli-src and Dockerfile.runtime-cli (byte mirror of the registry pin)",
       "source": {
         "kind": "npm",
         "package": "@sparkelf/dsh-dataops-managed",
-        "version": "0.4.5",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.5.tgz"
+        "version": "0.4.11",
+        "url": "https://registry.npmjs.org/@sparkelf/dsh-dataops-managed/-/dsh-dataops-managed-0.4.11.tgz"
       }
     },
     {
       "path": "context/vendor/sparkelf-dsh-better-sidebar-0.33.0-sparkelf.1.tgz",
-      "bytes": 5671886,
-      "sha256": "3ff330e5359277098fc9ee700558bce550d2d92d987853941a2b58a0e42f50d4",
+      "bytes": 5875199,
+      "sha256": "8c9a4bae3d0a087d5c465c86b1ccd2a9ed1c48e9b288efd1171757aa3e983214",
       "required": true,
       "requiredBy": "Dockerfile.plus-cli-src:121-125 and Dockerfile.runtime-cli:22-26",
       "source": {
