@@ -25,6 +25,10 @@ jobs:
   # manifests, lockfiles, and Agent Notes only, or the explicit `bump-only`
   # label — skips the contract suite and the declarations contract. The
   # classifier fails open: when this job fails, the gated jobs run the full CI.
+  # The checkout is the merge ref, not the head: pull_request workflows come
+  # from the merge commit, so a head branch cut before the filters landed has
+  # no classifier script in its own tree; the merge tree carries it from the
+  # base. The head sha is fetched only for the diff.
   pr-scope:
     name: PR scope
     runs-on: ubuntu-latest
@@ -35,7 +39,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
           persist-credentials: false
       - name: Classify the pull-request change set
@@ -45,7 +48,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         run: |
-          git fetch --depth=1 origin "$BASE_SHA"
+          git fetch --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
           # Two-dot tree diff: base-side drift only adds unrelated paths, which
           # keeps the classification conservative. --no-renames keeps both sides
           # of a rename so a source file renamed into a note path cannot pass.
@@ -69,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     name: contract gates
     needs: pr-scope
-    if: ${{ !cancelled() && needs.pr-scope.outputs.bump-only != 'true' }}
+    if: ${{ !cancelled() && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
     steps:
       # Full history so the repository-references gate can read the commit set and
       # the persistence gates can read schema history from a trusted checkout.
@@ -125,7 +128,7 @@ jobs:
   declarations-base:
     name: declarations base
     needs: pr-scope
-    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.pr-scope.outputs.bump-only != 'true' }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -147,12 +150,13 @@ jobs:
           fi
   declarations:
     name: declarations
-    needs: declarations-base
-    if: ${{ !github.event.pull_request.draft }}
+    needs: [declarations-base, pr-scope]
+    # The explicit pr-scope clause is the fail-open: a job whose if carries no
+    # status function is skipped transitively when any needed ancestor fails,
+    # so the matrix must name the classifier result itself.
+    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # A bump-only pull request skips declarations-base, and the skip propagates
-    # here through needs; the verdict reads pr-scope directly.
     strategy:
       fail-fast: false
       matrix:
@@ -203,7 +207,7 @@ jobs:
   declarations-verdict:
     name: declarations verdict
     needs: [declarations, pr-scope]
-    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.pr-scope.outputs.bump-only != 'true' }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
