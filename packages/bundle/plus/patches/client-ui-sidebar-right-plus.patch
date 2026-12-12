@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts b/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
-index 536e183bc5..a15d140120 100644
 --- a/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
 +++ b/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
 @@ -16,7 +16,13 @@ describe('SidebarRight.module.css', () => {

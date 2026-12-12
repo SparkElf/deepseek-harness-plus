@@ -167,14 +167,16 @@ export function deriveRedirects(
   for (const entry of entries) {
     if (entry.target.kind !== 'dsh-source') continue
     const packages = entry.target.packages ?? []
-    if (packages.length === 0) throw new Error('patch entry ' + entry.id + ' declares no target packages')
     const republish = entry.target.republish !== false
     if (!republish) {
       if (entry.target.reason === undefined || entry.target.reason.trim() === '') {
         throw new Error('patch entry ' + entry.id + ' sets republish:false without a reason')
       }
+      // A source-carried entry redirects nothing; its packages are informational
+      // (group prose and build-config patches name no workspace package).
       continue
     }
+    if (packages.length === 0) throw new Error('patch entry ' + entry.id + ' declares no target packages')
     for (const official of packages) {
       const spec = 'npm:' + republishedName(official) + '@' + runtimeVersion
       if (redirects[official] !== undefined && redirects[official] !== spec) {

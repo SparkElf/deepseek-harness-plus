@@ -1,0 +1,91 @@
+diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-operations/src/index.ts
+--- a/packages/util/file-operations/src/index.ts
++++ b/packages/util/file-operations/src/index.ts
+@@ -255,6 +255,11 @@ export async function fileOperation(
+ 
+   const versionOf = (info: BigIntStats): string => `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`
+   /** The entry type one metadata read reports, most specific classification first. */
++  // The SEA virtual filesystem returns a number `mode` even when `bigint: true`
++  // is requested, so masking with a BigInt literal mixes types and throws.
++  // Normalize the mode to a number first; this keeps the normal BigIntStats
++  // path identical and admits the SEA number-mode stat at the same boundary.
++  const modeBits = (mode: bigint | number): number => Number(mode) & 0o777
+   const typeOfEntry = (info: BigIntStats): FileOperationInfo['type'] => {
+     if (info.isSymbolicLink()) return 'symlink'
+     if (info.isFile()) return 'file'
+@@ -265,7 +270,7 @@ export async function fileOperation(
+     version: versionOf(info),
+     type: typeOfEntry(info),
+     size: Number(info.size),
+-    mode: Number(info.mode & 0o777n),
++    mode: modeBits(info.mode),
+   })
+   // Absent (ENOENT, or ENOTDIR for a file-valued parent segment) is null; another failure is a metadata fault.
+   const probe = async (path: string, follow = true): Promise<BigIntStats | null> => {
+@@ -736,7 +741,7 @@ export async function fileOperation(
+       const before = existing !== null && typeof content === 'string' && Buffer.byteLength(content, 'utf8') < basisMaxBytes
+         ? await basis(path, basisMaxBytes)
+         : null
+-      await publish(path, display, content, existing === null ? undefined : Number(existing.mode & 0o777n), {
++      await publish(path, display, content, existing === null ? undefined : modeBits(existing.mode), {
+         createIfAbsent: expected?.kind === 'createIfAbsent',
+       })
+       return result('write', { operation: existing === null ? 'create' : 'update', version: await versionAfter(path), before })
+@@ -749,7 +754,7 @@ export async function fileOperation(
+       const { content: before, crlf } = await readForEdit(path, display)
+       const after = literalEdit(before, edit, display)
+       if (!fits(before.length + after.length)) throw tooLarge('edit', display)
+-      await publish(path, display, restore(after, crlf), Number(existing.mode & 0o777n))
++      await publish(path, display, restore(after, crlf), modeBits(existing.mode))
+       return result('edit', { version: await versionAfter(path), before, after })
+     }
+     case 'load': {
+@@ -762,7 +767,7 @@ export async function fileOperation(
+     case 'store': {
+       const { path, display, verb, content, crlf, version } = request
+       const existing = await requireFile(path, display, verb, version)
+-      await publish(path, display, restore(content, crlf), Number(existing.mode & 0o777n))
++      await publish(path, display, restore(content, crlf), modeBits(existing.mode))
+       return result('store', { version: await versionAfter(path) })
+     }
+     case 'delete': {
+@@ -788,7 +793,7 @@ export async function fileOperation(
+       await hooks.inspectBeforeMutation?.(source)
+       checkAborted('move')
+       // After this checkpoint both effects complete and are reported, even if cancellation arrives.
+-      await publish(destination, destinationDisplay, stored, Number(sourceInfo.mode & 0o777n), {
++      await publish(destination, destinationDisplay, stored, modeBits(sourceInfo.mode), {
+         createIfAbsent: expected?.kind === 'createIfAbsent', existingDestination: existing !== null, cancellable: false,
+       })
+       const operation = existing === null ? 'create' : 'update'
+diff --git a/packages/util/file-operations/tests/file-operations.spec.ts b/packages/util/file-operations/tests/file-operations.spec.ts
+--- a/packages/util/file-operations/tests/file-operations.spec.ts
++++ b/packages/util/file-operations/tests/file-operations.spec.ts
+@@ -48,6 +48,27 @@ describe('fileOperation', () => {
+     })
+   })
+ 
++  it('admits a SEA number-mode stat at the mode boundary without mixing BigInt', async (context) => {
++    const dir = await testDirectory(context)
++    const file = path.join(dir, 'sea.txt')
++    await writeFile(file, 'x')
++    await fs.chmod(file, 0o640)
++    // The SEA virtual filesystem returns number fields even for `bigint: true`;
++    // before the boundary fix `mode & 0o777n` mixed number with BigInt and threw.
++    const seaStat = {
++      mode: 0o100640, dev: 1, ino: 2, size: 1, mtimeNs: 0n, ctimeNs: 0n,
++      isFile: () => true, isDirectory: () => false, isSymbolicLink: () => false,
++    }
++    const seaFs = Object.assign({ ...fs }, { stat: async () => seaStat, lstat: async () => seaStat })
++    const sea = await fileOperation({ op: 'stat', path: file, display: file }, { ...machine(dir), fs: seaFs as unknown as typeof fs })
++    expect(sea?.mode).toBe(0o640)
++    expect(sea?.type).toBe('file')
++    // Negative control: the normal BigIntStats path keeps the same mode bits.
++    const normal = await fileOperation({ op: 'stat', path: file, display: file }, machine(dir))
++    expect(normal?.mode).toBe(0o640)
++    expect(normal?.type).toBe('file')
++  })
++
+   it('fails a byte read cancelled while its last read reaches the end of the file', async (context) => {
+     const dir = await testDirectory(context)
+     const file = path.join(dir, 'a.bin')

@@ -1,5 +1,4 @@
 diff --git a/packages/host/open-in-app/src/icons.ts b/packages/host/open-in-app/src/icons.ts
-index 4dcc223a6b..ad1bfafde2 100644
 --- a/packages/host/open-in-app/src/icons.ts
 +++ b/packages/host/open-in-app/src/icons.ts
 @@ -99,6 +99,41 @@ const EXTRACT_ICON_PS1 = [
@@ -73,7 +72,6 @@ index 4dcc223a6b..ad1bfafde2 100644
      return desktopId === undefined ? null : extractLinuxIcon(desktopId, completed)
    }
 diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-app/src/resolver.ts
-index 6abc706bad..643e08f59e 100644
 --- a/packages/host/open-in-app/src/resolver.ts
 +++ b/packages/host/open-in-app/src/resolver.ts
 @@ -14,10 +14,11 @@
@@ -165,7 +163,6 @@ index 6abc706bad..643e08f59e 100644
        return found === null
          ? null
 diff --git a/packages/util/native-command/src/index.ts b/packages/util/native-command/src/index.ts
-index 0aa0125dac..3890e4451b 100644
 --- a/packages/util/native-command/src/index.ts
 +++ b/packages/util/native-command/src/index.ts
 @@ -8,6 +8,7 @@ export { isWsl } from './host-environment.ts'
@@ -177,7 +174,6 @@ index 0aa0125dac..3890e4451b 100644
    nativeFileManager,
    revealNativePath,
 diff --git a/packages/util/native-command/src/path-opener.ts b/packages/util/native-command/src/path-opener.ts
-index abd9bcba42..4ddb2a1328 100644
 --- a/packages/util/native-command/src/path-opener.ts
 +++ b/packages/util/native-command/src/path-opener.ts
 @@ -144,8 +144,55 @@ async function runExplorer(args: readonly string[], signal: AbortSignal, run: Pa

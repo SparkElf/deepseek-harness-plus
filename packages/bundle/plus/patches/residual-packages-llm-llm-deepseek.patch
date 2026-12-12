@@ -1,0 +1,129 @@
+diff --git a/packages/llm/llm-deepseek/README.i18n.yaml b/packages/llm/llm-deepseek/README.i18n.yaml
+--- a/packages/llm/llm-deepseek/README.i18n.yaml
++++ b/packages/llm/llm-deepseek/README.i18n.yaml
+@@ -30,8 +30,8 @@
+   en: e5f0437561aec485
+   zh: 48780fd6d66a71fb
+ /deepseek-ai-dsh-llm-deepseek/use-this-package/streaming-with-thinking-and-images:
+-  en: baab62ea4b39b382
+-  zh: d00aca9dde9383bb
++  en: 97bc8f60c6a59704
++  zh: be03f38d155311e7
+ /deepseek-ai-dsh-llm-deepseek/use-this-package/dynamic-configuration:
+   en: 49290fc5647136b4
+   zh: 96fa9ce0f9e83c13
+diff --git a/packages/llm/llm-deepseek/README.md b/packages/llm/llm-deepseek/README.md
+--- a/packages/llm/llm-deepseek/README.md
++++ b/packages/llm/llm-deepseek/README.md
+@@ -108,7 +108,7 @@ Cached ids are scoped by endpoint and credential, refreshed before expiry, inval
+ 
+ Files mode bounds retained request versions by `maxRequestFilesBytes` and `maxImagesPerRequest`; inline fallback has its own base64 budget. Both remove an oldest prefix in configured byte or count quanta. Each omitted image gets its own model-visible placeholder with its display name or attachment id and, when available, normalized dimensions, media type, and current read-only path. The stepped high-watermark policy avoids rewriting an old request prefix after every new image.
+ 
+-`reasoningEffort` selects the advertised default. Exact-model metadata lists `off`, `low`, `high`, and `max` in increasing effort order with selection guidance when deployment policy permits thinking. `low`, `high`, and `max` enable thinking and serialize as `output_config.effort`, while adapter-owned `off` sends `thinking.type: disabled` instead. An unsupported value fails with `UNSUPPORTED_REASONING_EFFORT` before network I/O, and `thinking: disabled` rejects any non-`off` effort at plugin load. The adapter forwards an explicit `temperature`; DeepSeek accepts it with thinking enabled but ignores its value in that mode.
++`reasoningEffort` selects the advertised default. Exact-model metadata lists `off`, `low`, `high`, and `max` in increasing effort order with selection guidance when deployment policy permits thinking. `low`, `high`, and `max` enable thinking and serialize as `output_config.effort`, while adapter-owned `off` sends `thinking.type: disabled` instead. An unsupported value fails with `UNSUPPORTED_REASONING_EFFORT` before network I/O, and `thinking: disabled` rejects any non-`off` effort at plugin load. The adapter forwards an explicit `temperature`; DeepSeek accepts it with thinking enabled but ignores its value in that mode. `GenerateOptions.responseFormat: 'json_object'` is ignored because the Messages wire has no JSON-mode request field; the adapter reports the drop through `onResponseFormatIgnored` and the reply stays prose.
+ 
+ ### Dynamic configuration
+ 
+diff --git a/packages/llm/llm-deepseek/README.zh.md b/packages/llm/llm-deepseek/README.zh.md
+--- a/packages/llm/llm-deepseek/README.zh.md
++++ b/packages/llm/llm-deepseek/README.zh.md
+@@ -108,7 +108,7 @@ Messages 和 Files 通过 `x-dsh-auth-token` 发送 DSH 账号 token，不加 Be
+ 
+ Files 模式通过 `maxRequestFilesBytes` 与 `maxImagesPerRequest` 限制保留请求版本；内联回退有独立 base64 预算。两种模式都按配置的字节或数量量子移除最旧前缀。每张省略图片都有自己的模型可见占位符，包含显示名或附件 id，以及可用时的规范化尺寸、媒体类型与当前只读路径。分阶高水位策略避免每新增一张图片都改写旧请求前缀。
+ 
+-`reasoningEffort` 选择公布的默认值。当部署策略允许 thinking 时，确切模型元数据会按强度递增顺序公开 `off`、`low`、`high` 与 `max` 及选择指引。`low`、`high` 与 `max` 启用 thinking，并以 `output_config.effort` 序列化，适配器自有的 `off` 则发送 `thinking.type: disabled`。不支持的取值会在网络 I/O 前以 `UNSUPPORTED_REASONING_EFFORT` 失败；`thinking: disabled` 会在插件加载时拒绝任何非 `off` 强度。适配器转发显式 `temperature`；DeepSeek 在启用 thinking 时接受该参数，但忽略其值。
++`reasoningEffort` 选择公布的默认值。当部署策略允许 thinking 时，确切模型元数据会按强度递增顺序公开 `off`、`low`、`high` 与 `max` 及选择指引。`low`、`high` 与 `max` 启用 thinking，并以 `output_config.effort` 序列化，适配器自有的 `off` 则发送 `thinking.type: disabled`。不支持的取值会在网络 I/O 前以 `UNSUPPORTED_REASONING_EFFORT` 失败；`thinking: disabled` 会在插件加载时拒绝任何非 `off` 强度。适配器转发显式 `temperature`；DeepSeek 在启用 thinking 时接受该参数，但忽略其值。`GenerateOptions.responseFormat: 'json_object'` 会被忽略，因为 Messages 线没有 JSON 模式请求字段；适配器经 `onResponseFormatIgnored` 报告丢弃，回复保持散文。
+ 
+ ### 动态配置
+ 
+diff --git a/packages/llm/llm-deepseek/src/adapter.ts b/packages/llm/llm-deepseek/src/adapter.ts
+--- a/packages/llm/llm-deepseek/src/adapter.ts
++++ b/packages/llm/llm-deepseek/src/adapter.ts
+@@ -68,6 +68,10 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
+   }
+ 
+   private async * generate(options: GenerateOptions<string>, connection: C): AsyncGenerator<StreamChunk> {
++    // The Messages wire has no JSON-mode request field; serialize never reads responseFormat.
++    if (options.responseFormat === 'json_object') {
++      this.dependencies.onResponseFormatIgnored?.({ provider: options.provider, model: options.model })
++    }
+     const consumer = new AbortController()
+     const signal = options.signal === undefined ? consumer.signal : AbortSignal.any([consumer.signal, options.signal])
+     using watchdog = idleWatchdog(signal, connection.streamIdleTimeoutMs, 'MESSAGES_IDLE')
+diff --git a/packages/llm/llm-deepseek/src/host.ts b/packages/llm/llm-deepseek/src/host.ts
+--- a/packages/llm/llm-deepseek/src/host.ts
++++ b/packages/llm/llm-deepseek/src/host.ts
+@@ -52,6 +52,7 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
+   const degradedReplays = new Set<string>()
+   const omittedRoutes = new Set<string>()
+   const unacceptedRoutes = new Set<string>()
++  const jsonModeRoutes = new Set<string>()
+   const adapter = new DeepSeekAdapter({
+     ...dependencies,
+     resolveUserId: () => userId ??= getOrCreateAnonymousUserId(),
+@@ -61,6 +62,12 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
+       degradedReplays.add(key)
+       ctx.logger.warn(`llm-deepseek: unusable Messages replay state on assistant history for route "${provider}/${model}"; sending provider-neutral content (${reason})`)
+     },
++    onResponseFormatIgnored: ({ provider, model }) => {
++      const route = `${provider}/${model}`
++      if (jsonModeRoutes.has(route)) return
++      jsonModeRoutes.add(route)
++      ctx.logger.warn(`llm-deepseek: dropped JSON-mode response format for route "${route}": the Messages wire has no JSON-mode field; the reply stays prose`)
++    },
+     onExtensionsOmitted: ({ provider, model, fields, error }) => {
+       const route = `${provider}/${model}`
+       if (omittedRoutes.has(route)) return
+diff --git a/packages/llm/llm-deepseek/src/types.ts b/packages/llm/llm-deepseek/src/types.ts
+--- a/packages/llm/llm-deepseek/src/types.ts
++++ b/packages/llm/llm-deepseek/src/types.ts
+@@ -112,6 +112,8 @@ export interface DeepSeekRequestAuth {
+ export interface DeepSeekAdapterOptions<Connection extends DeepSeekConnectionOptions = DeepSeekConnectionOptions> {
+   /** Report unusable native Messages replay metadata without exposing content or signatures. */
+   onReplayDegrade?: (detail: { provider: string; model: string; reason: string }) => void
++  /** Report a JSON-mode response format the Messages wire cannot carry; the request proceeds and the reply stays prose. */
++  onResponseFormatIgnored?: (detail: { provider: string; model: string }) => void
+   /** Report extension fields omitted from one request because the merged request failed to serialize. */
+   onExtensionsOmitted?: (detail: { provider: string; model: string; fields: readonly string[]; error: unknown }) => void
+   /** Report an extension acceptance failure after HTTP 2xx; the request continues. */
+diff --git a/packages/llm/llm-deepseek/tests/response-format.spec.ts b/packages/llm/llm-deepseek/tests/response-format.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/llm/llm-deepseek/tests/response-format.spec.ts
+@@ -0,0 +1,36 @@
++/** JSON-mode response format degrade: the Messages wire carries no JSON-mode field. */
++import { afterEach, describe, expect, it } from 'vitest'
++import { adapter, chunks, MODEL, options, server } from './helpers.ts'
++
++const cleanup: (() => Promise<unknown>)[] = []
++afterEach(async () => {
++  while (cleanup.length) await cleanup.pop()!()
++})
++
++async function endpoint() {
++  const instance = await server()
++  cleanup.push(() => instance.close())
++  return instance
++}
++
++describe('GenerateOptions.responseFormat', () => {
++  it('proceeds as prose and reports the dropped JSON mode on every call', async () => {
++    const http = await endpoint()
++    const ignored: { provider: string; model: string }[] = []
++    const llm = adapter({ baseURL: http.url }, { onResponseFormatIgnored: detail => ignored.push(detail) })
++    await chunks(llm.stream(options({ responseFormat: 'json_object' })))
++    await chunks(llm.stream(options({ responseFormat: 'json_object' })))
++    expect(http.requests[0]!.body).not.toHaveProperty('response_format')
++    expect(http.requests[1]!.body).not.toHaveProperty('response_format')
++    expect(ignored).toEqual([{ provider: 'deepseek-official', model: MODEL }, { provider: 'deepseek-official', model: MODEL }])
++  })
++
++  it('sends no JSON-mode field and reports nothing without responseFormat', async () => {
++    const http = await endpoint()
++    const ignored: unknown[] = []
++    const llm = adapter({ baseURL: http.url }, { onResponseFormatIgnored: detail => ignored.push(detail) })
++    await chunks(llm.stream(options()))
++    expect(http.requests[0]!.body).not.toHaveProperty('response_format')
++    expect(ignored).toEqual([])
++  })
++})

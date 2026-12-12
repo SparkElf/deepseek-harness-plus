@@ -1,0 +1,14 @@
+diff --git a/packages/client/ui-sidebar-documentpreview/README.i18n.yaml b/packages/client/ui-sidebar-documentpreview/README.i18n.yaml
+--- a/packages/client/ui-sidebar-documentpreview/README.i18n.yaml
++++ b/packages/client/ui-sidebar-documentpreview/README.i18n.yaml
+@@ -27,8 +27,8 @@
+   en: 5421a057a9d27718
+   zh: 72f9045340de5129
+ /deepseek-ai-dsh-client-ui-sidebar-documentpreview/office-preview:
+-  en: 9651a8a7fa55a48c
+-  zh: 65786591c796e3dc
++  en: 59838957cf8cee87
++  zh: f3b2259c76dd7771
+ /deepseek-ai-dsh-client-ui-sidebar-documentpreview/navigation:
+   en: 36bb2e4b3fd62a60
+   zh: c9ea26a6df668b34

@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-workspace/src/client/tree.ts b/packages/client/ui-workspace/src/client/tree.ts
-index 6c97fc4a4c..f990a157cb 100644
 --- a/packages/client/ui-workspace/src/client/tree.ts
 +++ b/packages/client/ui-workspace/src/client/tree.ts
 @@ -19,6 +19,17 @@ import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'

@@ -1,0 +1,89 @@
+diff --git a/packages/client/ui-schedule/README.i18n.yaml b/packages/client/ui-schedule/README.i18n.yaml
+--- a/packages/client/ui-schedule/README.i18n.yaml
++++ b/packages/client/ui-schedule/README.i18n.yaml
+@@ -9,14 +9,14 @@
+   en: 862120984d5392eb
+   zh: eb3e5d5a802da592
+ /deepseek-ai-dsh-client-ui-schedule/summary:
+-  en: 9a690c99b0562de5
+-  zh: 77a7464316afb3ed
++  en: 1a8e94267f55ca35
++  zh: eac318032cc670a8
+ /deepseek-ai-dsh-client-ui-schedule/table-of-contents:
+   en: d152484eb41ac6b4
+   zh: 405b30feaf48c087
+ /deepseek-ai-dsh-client-ui-schedule/use-this-package:
+-  en: dcae1793d89a2976
+-  zh: 9c66f7f4a1120023
++  en: 04c18ed52feb6324
++  zh: cf7249a06205de48
+ /deepseek-ai-dsh-client-ui-schedule/use-this-package/time-zone-data-source:
+   en: 4005b800e930f581
+   zh: ccb9318dad7f7e8f
+diff --git a/packages/client/ui-schedule/README.md b/packages/client/ui-schedule/README.md
+--- a/packages/client/ui-schedule/README.md
++++ b/packages/client/ui-schedule/README.md
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
+ 
+ ## Summary
+ 
+-The Automation tasks page and right Sidebar task tab use the same editor for task rules, saved delivery records, deletion, and conversation navigation. Manual creation and target selection use the Host Schedule service; conversation cards, header clocks, and Session row marks retain their existing locations.
++The Automation tasks page and right Sidebar task tab use the same editor for task rules, saved delivery records, deletion, and conversation navigation. Manual creation and target selection use the Host Schedule service; conversation cards and header clocks retain their existing locations. Session row marks keep the leading cell on rows without an avatar and join the avatar's bottom-right badge corner on rows with one.
+ 
+ ## Table of Contents
+ 
+@@ -43,7 +43,7 @@ The list, detail, header, and Session hover show the later of the scheduled occu
+ 
+ Records lazily requests 20 saved deliveries, supports newest-first pagination, retains loaded records after failure, and ignores superseded or unmounted requests. Each record shows its occurrence and saved prompt, with Expand / Collapse for long prompts; legacy records without prompt text never substitute the current instruction. A receipt's actual destination has a conversation link when the Session is available. Confirmed pruning is stated only after the final saved page and offers the current retention explanation. These records acknowledge inbox delivery, not model execution success.
+ 
+-The conversation header shows a clock after the first successful catalog read if the conversation is the fixed delivery target of an active task. One task opens its right Sidebar tab. Several open the existing popover. Idle, unarchived Session rows with those tasks show a clock mark and hover list. `schedule_create` continues to render a Turn-level card with a task title, repeat description, and Open action. Persisted legacy and current tool results both render; an authoritative read newer than the card resolves later edits or deletion.
++The conversation header shows a clock after the first successful catalog read if the conversation is the fixed delivery target of an active task. One task opens its right Sidebar tab. Several open the existing popover. Idle, unarchived Session rows with those tasks show a clock mark and hover list; on rows with an avatar the mark is the avatar's bottom-right badge, sharing the live-status badge corner. `schedule_create` continues to render a Turn-level card with a task title, repeat description, and Open action. Persisted legacy and current tool results both render; an authoritative read newer than the card resolves later edits or deletion.
+ 
+ ### Time-zone data source
+ 
+diff --git a/packages/client/ui-schedule/README.zh.md b/packages/client/ui-schedule/README.zh.md
+--- a/packages/client/ui-schedule/README.zh.md
++++ b/packages/client/ui-schedule/README.zh.md
+@@ -9,7 +9,7 @@ kind: "package-reference"
+ 
+ ## 概述
+ 
+-自动化任务页和右侧栏任务页签使用同一编辑器处理任务规则、已保存的投递记录、删除及会话导航。手动创建和执行目标选择使用宿主的 Schedule 服务；会话卡片、页头时钟和会话行标记保留现有位置。
++自动化任务页和右侧栏任务页签使用同一编辑器处理任务规则、已保存的投递记录、删除及会话导航。手动创建和执行目标选择使用宿主的 Schedule 服务；会话卡片和页头时钟保留现有位置。会话行标记在无头像行保留行首格，在有头像行加入头像右下角的徽标角。
+ 
+ ## 目录
+ 
+@@ -43,7 +43,7 @@ kind: "package-reference"
+ 
+ “任务运行记录”按需请求 20 条已保存投递，支持从新到旧分页，失败时保留已加载记录，并忽略被刷新替代或卸载后的请求。每条记录显示投递发生时间与已保存指令，长指令可展开、收起；缺少指令的旧记录不使用当前指令替代。回执的实际执行会话可用时提供入口。仅在最后一页且确认裁剪后显示清理提示，并提供当前保留规则说明。这些记录确认收件箱投递，不表示模型执行成功。
+ 
+-目录首次读取成功后，如果会话是活动任务的固定投递目标，页头会显示时钟。只有一个任务时打开右侧栏页签，有多个任务时打开弹层。空闲且未归档的会话行有此类任务时显示时钟标记和悬浮列表。`schedule_create` 继续在轮次末尾渲染任务卡片，显示标题、重复描述和“打开”操作。持久化的旧工具结果与当前结果均可渲染；比卡片更新的权威读取同步后续修改或删除。
++目录首次读取成功后，如果会话是活动任务的固定投递目标，页头会显示时钟。只有一个任务时打开右侧栏页签，有多个任务时打开弹层。空闲且未归档的会话行有此类任务时显示时钟标记和悬浮列表；有头像的行上，标记为头像右下角的徽标，与实时状态徽标同角。`schedule_create` 继续在轮次末尾渲染任务卡片，显示标题、重复描述和“打开”操作。持久化的旧工具结果与当前结果均可渲染；比卡片更新的权威读取同步后续修改或删除。
+ 
+ ### 时区数据来源
+ 
+diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css b/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css
+--- a/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css
++++ b/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css
+@@ -1,5 +1,7 @@
+ /* Session-row clock mark: the row's leading decoration seat, sized like the
+- * status dot's own 16px cell so the title keeps its alignment either way. */
++ * status dot's own 16px cell so the title keeps its alignment either way.
++ * On avatar rows the row's badge wrapper overrides this box to the
++ * status-badge corner (8px glyph in a 10px badge). */
+ .mark {
+   flex: none;
+   display: inline-flex;
+diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx b/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx
+--- a/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx
++++ b/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx
+@@ -1,6 +1,8 @@
+ /**
+  * Sidebar Session-row clock mark: one Session's active scheduled-task
+- * indicator, seated in the row's leading 16px cell before the title.
++ * indicator, seated in the row's leading seat: centered in the 16px cell
++ * before the title on rows without an avatar, and rendered by the row as the
++ * avatar's bottom-right badge on rows with one.
+  *
+  * The row offers that cell to this seat only while its own primary state is
+  * idle, so an approval request, a new message, or live activity keeps the

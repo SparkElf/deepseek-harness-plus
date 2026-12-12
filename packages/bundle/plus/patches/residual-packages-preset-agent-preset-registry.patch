@@ -1,0 +1,152 @@
+diff --git a/packages/preset/agent-preset-registry/README.i18n.yaml b/packages/preset/agent-preset-registry/README.i18n.yaml
+--- a/packages/preset/agent-preset-registry/README.i18n.yaml
++++ b/packages/preset/agent-preset-registry/README.i18n.yaml
+@@ -21,8 +21,8 @@
+   en: f66339fb00c753f9
+   zh: f160444bf5c18c61
+ /deepseek-ai-dsh-agent-preset-registry/understand-the-implementation:
+-  en: 53ab206ee6566235
+-  zh: ac9b87793e133c61
++  en: 9b50ee62a775a6e8
++  zh: 2262bc4cb813fbe4
+ /deepseek-ai-dsh-agent-preset-registry/further-exploration:
+   en: bbae8d79844bc481
+   zh: 4302107fd1f460e6
+diff --git a/packages/preset/agent-preset-registry/README.md b/packages/preset/agent-preset-registry/README.md
+--- a/packages/preset/agent-preset-registry/README.md
++++ b/packages/preset/agent-preset-registry/README.md
+@@ -57,10 +57,11 @@ Each declaration eagerly creates a registry-owned scope and an in-memory Loader
+ 
+ A preset service provider and its consumers must share one `cordis:group` isolation realm. Entry-local isolation does not propagate through the Agent registration scope: ordinary Context lookup outside the group, including `agent.ctx`, still selects the Host realm. `agentPresets.serviceFor()` explicitly inspects the retained composition; it does not change ordinary service lookup.
+ 
+-Activation auditing checks imports, missing services and globally leaked services. Import failures, activation failures and leaks reject the mount. A row waiting for a Host service stays mounted, and every read and binding re-audits it after the Host Loader tree settles, so startup order does not decide the outcome. Failure prevents new bindings to that definition. `presetForSession(session)` synchronously reads the latest recorded preset ID, or null when none is recorded. Session logs retain the preset ID and later selections; recovery after restart uses the current definition of that ID and rejects a missing definition. `select` leaves a Session that records the requested preset and already runs its current revision unchanged, without another selection record or `tools/change`.
++Activation auditing checks imports, missing services and globally leaked services. Import failures, activation failures and leaks reject the mount. A row waiting for a Host service stays mounted, and every read and binding re-audits it after the Host Loader tree settles, so startup order does not decide the outcome. Failure prevents new bindings to that definition. `presetForSession(session)` synchronously reads the latest recorded preset ID, or null when none is recorded. Session logs retain the preset ID and later selections; recovery after restart uses the current definition of that ID and rejects a missing definition. `select` leaves a Session that records the requested preset and already runs its current revision unchanged, without another selection record or `tools/change`. `composeFallback(ctx, session)` binds an Agent whose creation setup bound no preset to the Session's recorded preset or the deployment default, and appends `agent-preset/selected` when the bound preset differs from the projection; the agent factory calls it before publication. An Agent that already joined a revision, or a deployment with neither a recorded selection nor a default, is left unchanged.
+ 
+ A Session's preset can change while no turn is running and none has started under its recorded preset: `select` recomposes the Agent and appends `agent-preset/selected`, and otherwise refuses with `agent-preset/locked`. A Session whose log records no preset, such as one an importer or a profile without a roster wrote, stays selectable whatever turns its log holds. When its Agent enters `running` under a preset, the registry appends the selection record before that turn's `turn/start`, so the first turn it runs under a roster fixes the preset. The `agentPresetSelectable` projection carries this state to clients, and the `composed` Remote reads the preset a live Agent is composed under while its log records none.
+ 
++
+ `inspectCompositions()` reads all revisions retained by this registry; passing an Agent context selects its exact revision, or returns an empty list when it has no binding here. Each `AgentPresetInspection` contains a preset ID, detached active-module references with their resolution bases, and leaked-service names. Inspectors query the runtime service rather than a module-local mount table; the results contain no Loader trees or fibers. [composition-inventory.ts](src/composition-inventory.ts) defines these records.
+ 
+ | File | Responsibility |
+diff --git a/packages/preset/agent-preset-registry/README.zh.md b/packages/preset/agent-preset-registry/README.zh.md
+--- a/packages/preset/agent-preset-registry/README.zh.md
++++ b/packages/preset/agent-preset-registry/README.zh.md
+@@ -57,10 +57,12 @@ Web 内置定义来自 `dsh-web-app` bundle，[`sdk-preset` profile](../../bundl
+ 
+ preset 的服务提供方及其消费方必须共享同一个 `cordis:group` 隔离 realm。条目局部隔离不会沿 Agent 注册 scope 传播：组外的普通 Context 查找（包括 `agent.ctx`）仍选择 Host realm。`agentPresets.serviceFor()` 显式检查保留的组合，不改变普通服务查找。
+ 
+-激活审计检查导入失败、缺失服务和向全局泄漏的服务。导入失败、激活失败和泄漏会拒绝挂载。等待 Host 服务的行保持挂载，每次读取和绑定都在 Host Loader 树结算后重新审计，因此启动顺序不决定结果。失败只禁用该定义的新绑定。`presetForSession(session)` 同步读取最新记录的预设 ID，未记录时返回 null。会话日志保存 preset ID 和之后的切换记录；重启恢复使用该 ID 的当前定义，缺失时拒绝恢复。若会话已记录所请求的 preset 且正运行其当前版本，`select` 不做任何改动，也不追加切换记录或触发 `tools/change`。
++激活审计检查导入失败、缺失服务和向全局泄漏的服务。导入失败、激活失败和泄漏会拒绝挂载。等待 Host 服务的行保持挂载，每次读取和绑定都在 Host Loader 树结算后重新审计，因此启动顺序不决定结果。失败只禁用该定义的新绑定。`presetForSession(session)` 同步读取最新记录的预设 ID，未记录时返回 null。会话日志保存 preset ID 和之后的切换记录；重启恢复使用该 ID 的当前定义，缺失时拒绝恢复。若会话已记录所请求的 preset 且正运行其当前版本，`select` 不做任何改动，也不追加切换记录或触发 `tools/change`。`composeFallback(ctx, session)` 将创建 setup 未绑定预设的 Agent 绑定到会话记录的预设或部署默认预设，绑定结果与投影不同时追加 `agent-preset/selected`；agent 工厂在发布前调用它。已加入某一版本的 Agent，或既无记录选择也无默认预设的部署，保持不变。
++
+ 
+ 会话在没有轮次运行、且没有轮次在已记录的 preset 之下开始过时可以换 preset：`select` 重新装配 Agent 并追加 `agent-preset/selected`，否则以 `agent-preset/locked` 拒绝。日志里没有 preset 记录的会话（例如由导入器或不带 preset 名单的 profile 写入的）不论已有多少轮次都可以选择。它的 Agent 在某个 preset 之下进入 `running` 时，注册表在该轮的 `turn/start` 之前追加选择记录，因此它在 preset 名单之下运行的第一轮就固定了 preset。`agentPresetSelectable` 投影把这一状态带给客户端；日志没有记录时，`composed` Remote 读取运行中的 Agent 当前装配的 preset。
+ 
++
+ `inspectCompositions()` 读取本注册表仍保留的全部代际；传入 Agent 上下文时只选择它绑定的精确代际，在此没有绑定时返回空列表。每个 `AgentPresetInspection` 包含 preset ID、纯数据形式的活动模块引用及解析基址，以及泄漏的服务名。检查器查询运行中的服务，而不是模块级挂载表；结果不包含 Loader 树或 fiber。这些记录定义在 [composition-inventory.ts](src/composition-inventory.ts) 中。
+ 
+ | 文件 | 职责 |
+diff --git a/packages/preset/agent-preset-registry/src/index.ts b/packages/preset/agent-preset-registry/src/index.ts
+--- a/packages/preset/agent-preset-registry/src/index.ts
++++ b/packages/preset/agent-preset-registry/src/index.ts
+@@ -359,6 +359,33 @@ export class AgentPresetRegistry extends TypertRemoteService {
+    */
+   composedPreset(ctx: Context): string | undefined { return this.generationFor(ctx)?.mount.presetId }
+ 
++  /**
++   * Bind an Agent whose creation setup bound no preset to the Session's
++   * recorded preset, or the deployment default when none is recorded. The
++   * agent factory calls this before publication so a caller that composes no
++   * setup still runs the deployment's preset composition; a deployment with
++   * no recorded selection and no default keeps host composition. A bound
++   * preset that differs from the Session projection is appended as
++   * `agent-preset/selected`, keeping the composition reconstructable from the
++   * log.
++   * @param ctx - Agent context from its creation window; must carry a scope.
++   * @param session - Session whose recorded preset selection is preferred.
++   * @returns the bound preset, or undefined when the Agent already joined a
++   *   revision or no preset is recorded or configured.
++   * @throws RemoteError `agent-preset/not-found` or `agent-preset/invalid`
++   *   when the resolved preset is unavailable.
++   */
++  async composeFallback(ctx: Context, session: Session): Promise<AgentPreset | undefined> {
++    if (this.generationFor(ctx) !== undefined) return undefined
++    const target = this.presetForSession(session) ?? this.defaultId
++    if (target === undefined) return undefined
++    const preset = await this.mount(ctx, target)
++    if (this.presetForSession(session) !== preset.id) {
++      session.append('agent-preset/selected', { agentPreset: preset.id })
++    }
++    return preset
++  }
++
+   /** Read the preset a Session's live Agent is composed under, which its log may not record yet.
+    * @param agent Target Agent.
+    * @returns Its preset id, or null when no preset composes it.
+diff --git a/packages/preset/agent-preset-registry/tests/registry.spec.ts b/packages/preset/agent-preset-registry/tests/registry.spec.ts
+--- a/packages/preset/agent-preset-registry/tests/registry.spec.ts
++++ b/packages/preset/agent-preset-registry/tests/registry.spec.ts
+@@ -502,3 +502,64 @@ it('reports every process-global service published by a preset', async () => {
+   await declare(ctx, { id: 'leaks', plugins: [{ name: 'cordis:leaks' }] })
+   expect((await ctx.agentPresets.resolve('leaks')).broken).toContain('presetAlpha, presetZulu')
+ })
++
++describe('composeFallback', () => {
++  it('binds an unbound scope to the default and logs the selection the projection lacks', async () => {
++    const ctx = await setup()
++    await declare(ctx, contribution('standard'))
++    const agent = await agentOn(ctx, 'fallback-host')
++    const scope = createScope(ctx, {})
++    expect(await ctx.agentPresets.composeFallback(scope.ctx, agent.session)).toEqual({ id: 'standard' })
++    expect(ctx.agentPresets.composedPreset(scope.ctx)).toBe('standard')
++    expect(agent.session.snapshotEvents()
++      .filter(event => event.type === 'agent-preset/selected')
++      .map(event => event.data.agentPreset)).toEqual(['standard'])
++    await scope.dispose()
++  })
++
++  it('leaves an Agent that already joined a revision unbound and unlogged', async () => {
++    const ctx = await setup()
++    await declare(ctx, contribution('standard'))
++    const agent = await agentOn(ctx, 'fallback-bound')
++    expect(await ctx.agentPresets.composeFallback(agent.ctx, agent.session)).toBeUndefined()
++    expect(agent.session.snapshotEvents().some(event => event.type === 'agent-preset/selected')).toBe(false)
++  })
++
++  it('prefers the recorded selection over the default without duplicating its event', async () => {
++    const ctx = await setup()
++    await declare(ctx, contribution('standard'))
++    await declare(ctx, contribution('minimal'))
++    const agent = await agentOn(ctx, 'fallback-recorded')
++    agent.session.append('agent-preset/selected', { agentPreset: 'minimal' })
++    const scope = createScope(ctx, {})
++    expect(await ctx.agentPresets.composeFallback(scope.ctx, agent.session)).toEqual({ id: 'minimal' })
++    expect(agent.session.snapshotEvents().filter(event => event.type === 'agent-preset/selected')).toHaveLength(1)
++    await scope.dispose()
++  })
++
++  it('returns undefined without a recorded selection or a configured default', async () => {
++    const ctx = new Context()
++    contexts.push(ctx)
++    await ctx.plugin(Loader)
++    await ctx.plugin(PersistedSessionDataService)
++    await ctx.plugin(SessionProjectionRegistry)
++    await ctx.plugin(SessionStore)
++    await ctx.plugin(AgentRegistry)
++    await ctx.plugin(AgentPresets, {})
++    const session = await createLiveSession(ctx, { id: brandString<SessionId>('fallback-none') })
++    const scope = createScope(ctx, {})
++    expect(await ctx.agentPresets.composeFallback(scope.ctx, session)).toBeUndefined()
++    await scope.dispose()
++  })
++
++  it('rejects when the resolved preset is unavailable', async () => {
++    const ctx = await setup()
++    await declare(ctx, contribution('standard'))
++    await declare(ctx, { id: 'broken', plugins: [{ name: 'missing-preset-plugin-for-test' }] })
++    const agent = await agentOn(ctx, 'fallback-broken')
++    agent.session.append('agent-preset/selected', { agentPreset: 'broken' })
++    const scope = createScope(ctx, {})
++    await expect(ctx.agentPresets.composeFallback(scope.ctx, agent.session)).rejects.toMatchObject({ code: 'agent-preset/invalid' })
++    await scope.dispose()
++  })
++})

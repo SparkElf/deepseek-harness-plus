@@ -24,6 +24,29 @@ interface FileInventory {
 export type DeclarationInventory = ReadonlyMap<string, FileInventory>
 
 /**
+ * Collect every identifier bound by an exported variable declaration's name.
+ * A compiler may emit `export declare const { a, b }` as one destructured
+ * declaration (tsrs) or as separate `export declare const a` / `b` declarations
+ * (typescript6); both carry the same public names, so the inventory reads through
+ * object and array binding patterns instead of only plain identifiers.
+ * @param name - the declaration's binding name.
+ * @param into - the set receiving each bound public identifier.
+ */
+function bindingNames(name: ts.BindingName, into: Set<string>): void {
+  if (ts.isIdentifier(name)) {
+    into.add(name.text)
+    return
+  }
+  if (ts.isObjectBindingPattern(name)) {
+    for (const element of name.elements) bindingNames(element.name, into)
+    return
+  }
+  for (const element of name.elements) {
+    if (!ts.isOmittedExpression(element)) bindingNames(element.name, into)
+  }
+}
+
+/**
  * Collect the exported public names of one declaration source file.
  * @param content - the `.d.ts` text.
  * @param path - repository-relative path used only for diagnostics.
@@ -48,7 +71,7 @@ export function declarationExports(content: string, path: string): FileInventory
     if (!exported) continue
     if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
-        if (ts.isIdentifier(declaration.name)) names.add(declaration.name.text)
+        bindingNames(declaration.name, names)
       }
     } else if (
       ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)

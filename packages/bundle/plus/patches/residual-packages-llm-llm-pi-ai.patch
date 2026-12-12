@@ -1,0 +1,416 @@
+diff --git a/packages/llm/llm-pi-ai/README.i18n.yaml b/packages/llm/llm-pi-ai/README.i18n.yaml
+--- a/packages/llm/llm-pi-ai/README.i18n.yaml
++++ b/packages/llm/llm-pi-ai/README.i18n.yaml
+@@ -96,8 +96,8 @@
+   en: b6bd570c0159ba08
+   zh: 7d2d91eea6a8d830
+ /deepseek-ai-dsh-llm-pi-ai/known-limitations-and-deferred-work:
+-  en: 9ef828f0586a9b71
+-  zh: 76ab9c09b1c13fe0
++  en: 3559167272ed8159
++  zh: 22bea4a5127561c9
+ /deepseek-ai-dsh-llm-pi-ai/known-limitations-and-deferred-work/dev-note:
+   en: 3678dd0f6642c2a5
+   zh: 75cbdd064cc64282
+diff --git a/packages/llm/llm-pi-ai/README.md b/packages/llm/llm-pi-ai/README.md
+--- a/packages/llm/llm-pi-ai/README.md
++++ b/packages/llm/llm-pi-ai/README.md
+@@ -309,6 +309,7 @@ These limits define where the adapter stops and future work begins. They are cur
+ - **An unauthenticated route depends on its protocol** — a route naming no credential resolves as configured-but-keyless, but pi-ai's OpenAI-compatible implementation still requires an API key or an `Authorization` header, so a keyless local server needs a placeholder credential referenced by `apiKeyEnv` or an `Authorization` entry in `headers`. pi-ai's Gemini implementation refuses a request without an API key, so a `google-generative-ai` route always needs `apiKeyEnv`, whose value it sends as `x-goog-api-key`.
+ - **Gemini accepts five reasoning levels** — on `google-generative-ai`, pi-ai's Gemini implementation sends only `minimal`, `low`, `medium`, `high`, or `xhigh`, compared without case, and fails a request whose `reasoningEfforts` value names anything else; the [Models page](../../client/ui-settings-models/README.md) offers only these levels for a route whose `api` names this protocol. A model that takes a token budget instead of a level receives the `high` budget for `xhigh`. A request without a level, including `off`, sends pi-ai's disabled-thinking configuration, which models that cannot disable thinking, such as Gemini 2.5 Pro, may reject.
+ - **`GenerateOptions.stop` is unsupported** — pi-ai's common stream options cannot guarantee stop-sequence behavior across providers.
++- **`GenerateOptions.responseFormat: 'json_object'` reaches only OpenAI-compatible protocols** — the adapter sends it as `response_format` through pi-ai's `samplingParams` on `openai-completions`, `openai-responses`, and `azure-openai-responses`; every other protocol drops the constraint, reports it through `onResponseFormatIgnored`, and replies in prose.
+ - **Conversation update support comes only from the installed pi-ai catalog** — native system and tool updates require the catalog model’s mid-conversation compat flags, which profiles cannot set. Hand-declared routes and unflagged models receive later system text as user-role reminders and the complete current tool list at the start of each request.
+ - **Images are accepted only in user and tool-result messages** — images in system, developer, or assistant history fail with `UNSUPPORTED_CONTENT` on both conversion paths.
+ - **Failure facts come from the last response pi-ai reports** — the adapter classifies a failure by the HTTP status of the last response pi-ai reported for the call through `onResponse`, and copies that response's status, its `retry-after-ms` or `retry-after` delay, and its `request-id`, `x-request-id`, or `x-amzn-requestid` header into the failure. pi-ai's Gemini implementation reports an error status without headers and does not report a successful response, so its failures carry no retry delay or request identifier. A failure without a reported error response, such as a refused connection, a timeout, or a stream cut after a successful response, is classified from pi-ai's error text and keeps only the successful response's request identifier. So is a transport or timeout wording that does not name the reported status, because pi-ai can send the request again within one call after an error response. In text, the status rules read only a leading 4xx or 5xx status when the message has one and otherwise match a status quoted anywhere. The quota, rate-limit, and invalid-request wording rules read the whole message in either case, so a gateway 5xx that relays an upstream `insufficient_quota` or `invalid_request_error` becomes a non-retryable `QUOTA` or `INVALID_REQUEST` failure. pi-ai's context-overflow detection is consulted first and treats an error text that states 413 as the response's own status as overflow, so that failure is `CONTEXT_WINDOW_EXCEEDED`. Four failures without a reported error response have their own rules, each with a code the default retry policy retries: a native Gemini `MALFORMED_RESPONSE` stop is `SERVER`; the `returned an empty response` wording, which pi-ai gives the same stop when OpenRouter relays it, is `EMPTY_RESPONSE`; Bedrock's `Throttling error:` prefix is `RATE_LIMIT`; and a gateway's `upstream SSE stream failed` wording is `TRANSPORT`. A Gemini `MALFORMED_FUNCTION_CALL` stop stays `PI_AI_ERROR`.
+diff --git a/packages/llm/llm-pi-ai/README.zh.md b/packages/llm/llm-pi-ai/README.zh.md
+--- a/packages/llm/llm-pi-ai/README.zh.md
++++ b/packages/llm/llm-pi-ai/README.zh.md
+@@ -309,6 +309,7 @@ pi-ai 事件变成 harness 的推理、文本、工具调用、用量与 finish
+ - **未认证路由取决于其协议**——不点名凭据的路由解析为已配置但无密钥，但 pi-ai 的 OpenAI 兼容实现仍要求 API 密钥或 `Authorization` 标头，因此无密钥本地服务器需要由 `apiKeyEnv` 引用或 `headers` 中的 `Authorization` 条目提供的占位凭据。pi-ai 的 Gemini 实现会拒绝没有 API 密钥的请求，因此 `google-generative-ai` 路由始终需要 `apiKeyEnv`，其值以 `x-goog-api-key` 发送。
+ - **Gemini 只接受五个推理等级**——在 `google-generative-ai` 上，pi-ai 的 Gemini 实现只发送 `minimal`、`low`、`medium`、`high` 或 `xhigh`（不区分大小写），`reasoningEfforts` 的值为其他名称时请求失败；[模型页](../../client/ui-settings-models/README.zh.md)只为 `api` 指定该协议的路由提供这些档位。按 token 预算而非等级控制思考的模型，`xhigh` 使用 `high` 的预算。不带等级的请求（包括 `off`）会发送 pi-ai 的关闭思考配置，无法关闭思考的模型（例如 Gemini 2.5 Pro）可能拒绝该请求。
+ - **不支持 `GenerateOptions.stop`**——pi-ai 的通用流式选项无法跨提供方保证停止序列行为。
++- **`GenerateOptions.responseFormat: 'json_object'` 只到达 OpenAI 兼容协议**——适配器在 `openai-completions`、`openai-responses` 与 `azure-openai-responses` 上经 pi-ai 的 `samplingParams` 以 `response_format` 发送；其余协议丢弃该约束、经 `onResponseFormatIgnored` 报告，并以散文回复。
+ - **对话更新支持只来自已安装的 pi-ai 目录**——原生系统与工具更新需要目录模型的对话中 compat 标志，profile 不能设置这些标志。手工声明的路由与未标记的模型会以用户角色提醒接收后续系统文本，并在每次请求开头接收完整的当前工具列表。
+ - **图片只在 user 与工具结果消息中被接受**——system、developer 或 assistant 历史中的图片在两条转换路径上都会以 `UNSUPPORTED_CONTENT` 失败。
+ - **失败信息取自 pi-ai 报告的最后一次响应**——适配器按 pi-ai 经 `onResponse` 为本次调用报告的最后一次响应的 HTTP 状态码对失败分类，并把该响应的状态码、`retry-after-ms` 或 `retry-after` 给出的等待时间，以及 `request-id`、`x-request-id` 或 `x-amzn-requestid` 响应头写入失败。pi-ai 的 Gemini 实现报告错误状态码时不带响应头，也不报告成功的响应，因此其失败不带等待时间与请求标识。没有被报告错误响应的失败（如连接被拒绝、超时、成功响应之后流被切断）按 pi-ai 的错误文本分类，只保留成功响应的请求标识。错误文本是传输或超时措辞且未提及已报告的状态码时同样按文本分类，因为 pi-ai 在一次调用内收到错误响应后可能重新发送请求。按文本分类时，信息以 4xx 或 5xx 状态码开头则状态码规则只读取该状态码，否则匹配信息中任意位置引用的状态码。两种情况下，配额、限流与无效请求的措辞规则都读取整条信息，因此网关在 5xx 响应体中转述上游的 `insufficient_quota` 或 `invalid_request_error` 时，会分类为不重试的 `QUOTA` 或 `INVALID_REQUEST`。分类前先查询 pi-ai 的上下文溢出检测，它把以 413 为响应自身状态码的错误文本视为溢出，这类失败为 `CONTEXT_WINDOW_EXCEEDED`。没有被报告错误响应时，有四种失败各有规则，对应的码都由默认重试策略重试：Gemini 原生的 `MALFORMED_RESPONSE` 停止原因为 `SERVER`；`returned an empty response` 措辞为 `EMPTY_RESPONSE`，OpenRouter 转发同一停止原因时 pi-ai 使用这一措辞；Bedrock 的 `Throttling error:` 前缀为 `RATE_LIMIT`；网关的 `upstream SSE stream failed` 措辞为 `TRANSPORT`。Gemini 的 `MALFORMED_FUNCTION_CALL` 停止原因仍为 `PI_AI_ERROR`。
+diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/adapter.ts
+--- a/packages/llm/llm-pi-ai/src/adapter.ts
++++ b/packages/llm/llm-pi-ai/src/adapter.ts
+@@ -64,7 +64,7 @@ import type {
+ import type { AttachmentStore, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+ import { idleWatchdog, timeoutOf } from '@deepseek-ai/dsh-timeout'
+-import type { ResolvedPiAiProviderProfile } from './config.ts'
++import type { PiAiReasoningSummary, ResolvedPiAiProviderProfile } from './config.ts'
+ import { requestImageTarget, toPiContext } from './context.ts'
+ import { resolveImageRequestBudget } from './image-policy.ts'
+ import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
+@@ -83,6 +83,13 @@ const ANTHROPIC_TOOL_UPDATE_PLACEHOLDER: ToolSchema = {
+   parameters: { type: 'object', properties: {} },
+ }
+ 
++/**
++ * Wire protocols whose pi-ai implementation merges `samplingParams` into the
++ * request body, which is how a JSON-mode `response_format` field reaches an
++ * OpenAI-compatible endpoint. Every other protocol ignores the field.
++ */
++const JSON_MODE_APIS: ReadonlySet<string> = new Set(['openai-completions', 'openai-responses', 'azure-openai-responses'])
++
+ /** One resolution's frozen view: the profiles and the collection built from them. */
+ interface PiAiSnapshot {
+   /** The resolved profiles this collection was built from, used as its identity. */
+@@ -142,6 +149,12 @@ export interface PiAiAdapterOptions {
+    * conversation report them again.
+    */
+   onThinkingOmitted?: (detail: { provider: string; model: string; count: number }) => void
++  /**
++   * Observe one request whose JSON-mode response format was dropped because
++   * the route's wire protocol has no JSON-mode request field; the request
++   * proceeds and the reply stays prose.
++   */
++  onResponseFormatIgnored?: (detail: { provider: string; model: string; api: Api }) => void
+ }
+ 
+ /** The two auth injectables a pi-ai collection is built with. */
+@@ -152,9 +165,76 @@ export interface PiAiAuthInjection {
+   authContext: AuthContext
+ }
+ 
++/** Whether one Responses input item is replayed reasoning with response status metadata. */
++function hasReasoningInputStatus(item: unknown): boolean {
++  const inputItem = item as Record<string, unknown>
++  return inputItem.type === 'reasoning' && Object.hasOwn(inputItem, 'status')
++}
++
++/** Remove response-only status metadata from replayed reasoning input items. */
++function omitReasoningInputStatus(payload: unknown): unknown {
++  const request = payload as Record<string, unknown> & { input: unknown[] }
++  if (!request.input.some(hasReasoningInputStatus)) return undefined
++  const input = request.input.map((item) => {
++    if (!hasReasoningInputStatus(item)) return item
++    const { status: _status, ...withoutStatus } = item as Record<string, unknown>
++    return withoutStatus
++  })
++  return { ...request, input }
++}
++
++/**
++ * Force one model's `reasoning.summary` to a chosen spelling, or drop it.
++ * @param payload - the request body pi-ai built.
++ * @param summary - the configured spelling, or `omit` to drop the field.
++ * @returns the adjusted body, or undefined to leave the request untouched.
++ */
++function applyReasoningSummary(payload: unknown, summary: PiAiReasoningSummary): unknown {
++  const request = payload as Record<string, unknown> & { reasoning?: Record<string, unknown> }
++  if (request.reasoning === undefined) return undefined
++  if (summary === 'omit') {
++    const { summary: _summary, ...reasoning } = request.reasoning
++    return { ...request, reasoning }
++  }
++  return { ...request, reasoning: { ...request.reasoning, summary } }
++}
++
++/**
++ * The payload hook a model needs, if any.
++ * @param profile - the resolved route profile.
++ * @param model - the model being called, which may pin its own summary.
++ * @returns the `onPayload` option for this call, or an empty object.
++ */
++function payloadOptions(
++  profile: ResolvedPiAiProviderProfile,
++  model: Model<Api>,
++): { onPayload?: (payload: unknown, model: Model<Api>) => unknown } {
++  const hooks: ((payload: unknown) => unknown)[] = []
++  if (profile.responsesCompatibility?.omitReasoningInputStatus === true) hooks.push(omitReasoningInputStatus)
++  const summary = (model as { reasoningSummary?: PiAiReasoningSummary }).reasoningSummary
++  if (summary !== undefined) hooks.push(payload => applyReasoningSummary(payload, summary))
++  const [first, ...rest] = hooks
++  if (first === undefined) return {}
++  if (rest.length === 0) return { onPayload: first }
++  return {
++    onPayload: (payload: unknown): unknown => {
++      let current = payload
++      let changed = false
++      for (const hook of hooks) {
++        const next = hook(current)
++        if (next === undefined) continue
++        current = next
++        changed = true
++      }
++      return changed ? current : undefined
++    },
++  }
++}
++
+ /** Copy profile stream knobs into pi-ai's common option vocabulary. */
+ function profileOptions(
+   profile: ResolvedPiAiProviderProfile,
++  model: Model<Api>,
+   reasoning: ModelThinkingLevel | undefined,
+   apiKey: string | undefined,
+ ): SimpleStreamOptions {
+@@ -167,6 +247,7 @@ function profileOptions(
+     ...profile.transport === undefined ? {} : { transport: profile.transport },
+     ...profile.timeoutMs === undefined ? {} : { timeoutMs: profile.timeoutMs },
+     ...profile.websocketConnectTimeoutMs === undefined ? {} : { websocketConnectTimeoutMs: profile.websocketConnectTimeoutMs },
++    ...payloadOptions(profile, model),
+     // The agent recovery layer owns visible attempts; one adapter call is one SDK attempt.
+     maxRetries: 0,
+   }
+@@ -465,6 +546,11 @@ export class PiAiAdapter extends LlmAdapter {
+     const profile = this.profileOf(snapshot, options.provider)
+     const model = this.modelOf(snapshot, options.provider, options.model)
+     const updates = conversationUpdates(model)
++    const jsonMode = options.responseFormat === 'json_object'
++    const carriesJsonMode = jsonMode && JSON_MODE_APIS.has(model.api)
++    if (jsonMode && !carriesJsonMode) {
++      this.config.onResponseFormatIgnored?.({ provider: options.provider, model: options.model, api: model.api })
++    }
+     // pi-ai collapses Anthropic tool updates without an initially active declaration.
+     const tools = options.tools ?? []
+     const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history'
+@@ -519,10 +605,11 @@ export class PiAiAdapter extends LlmAdapter {
+       // resends ends on the response to the request it sent last.
+       let lastResponse: ProviderResponse | undefined
+       const events = snapshot.models.streamSimple(model, context, {
+-        ...profileOptions(profile, reasoning, apiKey),
++        ...profileOptions(profile, model, reasoning, apiKey),
+         onResponse: (response) => { lastResponse = response },
+         ...options.temperature === undefined ? {} : { temperature: options.temperature },
+         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
++        ...carriesJsonMode ? { samplingParams: { response_format: { type: 'json_object' } } } : {},
+         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
+         signal: watchdog.signal,
+         headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
+diff --git a/packages/llm/llm-pi-ai/src/catalog.ts b/packages/llm/llm-pi-ai/src/catalog.ts
+--- a/packages/llm/llm-pi-ai/src/catalog.ts
++++ b/packages/llm/llm-pi-ai/src/catalog.ts
+@@ -717,6 +717,29 @@ function assertOfferedCompatFields(
+   }
+ }
+ 
++/**
++ * How one model's `reasoning.summary` leaves for an OpenAI Responses upstream.
++ *
++ * `auto`, `concise`, and `detailed` are the values the OpenAI Responses schema
++ * accepts, so naming one pins the field. `omit` drops it instead.
++ */
++export type PiAiReasoningSummary = 'auto' | 'concise' | 'detailed' | 'omit'
++
++/**
++ * The `reasoning.summary` spellings a profile may declare. A drift gate like
++ * the modality and thinking-level ones, so a new upstream spelling fails
++ * compilation here until it is classified.
++ */
++const REASONING_SUMMARY_GATE: Record<PiAiReasoningSummary, true> = {
++  auto: true,
++  concise: true,
++  detailed: true,
++  omit: true,
++}
++
++/** Every `reasoning.summary` spelling a profile may declare. */
++export const REASONING_SUMMARIES = Object.keys(REASONING_SUMMARY_GATE) as readonly PiAiReasoningSummary[]
++
+ /** One configured model entry: an id plus the catalog fields it overrides. */
+ export interface PiAiModelProfile {
+   /** Model id sent to the provider and accepted by {@link GenerateOptions.model}. */
+@@ -754,6 +777,16 @@ export interface PiAiModelProfile {
+   reasoningEfforts?: false | PiAiReasoningEfforts
+   /** pi-ai wire-compatibility switches for this model, winning over the route's per field; one its protocol does not declare is refused. */
+   compat?: PiAiCompatProfile
++  /**
++   * How this model's `reasoning.summary` leaves for an OpenAI Responses
++   * upstream. Absent keeps pi-ai's own default (`auto`).
++   *
++   * `omit` is for a gateway that refuses the field outright: pi-ai writes
++   * `summary: options?.reasoningSummary || 'auto'` whenever a Responses model
++   * reasons, so without this knob such a gateway fails every reply from that
++   * model rather than merely losing a summary.
++   */
++  reasoningSummary?: PiAiReasoningSummary
+ }
+ 
+ /**
+@@ -1082,6 +1115,7 @@ export function resolveRouteModels(
+       maxTokens,
+       ...resolveModelReasoning(provider, entry, base),
+       ...resolveModelCompat(provider, entry, request.compat, base, api),
++      ...entry.reasoningSummary === undefined ? {} : { reasoningSummary: entry.reasoningSummary },
+     }
+   }
+   const models: Model<Api>[] = []
+diff --git a/packages/llm/llm-pi-ai/src/config.ts b/packages/llm/llm-pi-ai/src/config.ts
+--- a/packages/llm/llm-pi-ai/src/config.ts
++++ b/packages/llm/llm-pi-ai/src/config.ts
+@@ -32,6 +32,7 @@ import {
+   PiAiCatalogError,
+   PROMPT_CACHE_KEY_MODES,
+   resolveRouteModels,
++  REASONING_SUMMARIES,
+   SUPPORTED_THINKING_FORMATS,
+   THINKING_LEVELS,
+   THINKING_TOKEN_BUDGET_FIELDS,
+@@ -101,9 +102,16 @@ export type {
+   PiAiModelOverride,
+   PiAiModelProfile,
+   PiAiReasoningEfforts,
++  PiAiReasoningSummary,
+   PiAiThinkingFormat,
+ } from './catalog.ts'
+ 
++/** OpenAI Responses input-item adjustments for compatible gateways. */
++export interface PiAiResponsesCompatibility {
++  /** Omit response-only status metadata from replayed reasoning input items. */
++  omitReasoningInputStatus?: boolean
++}
++
+ /** Configuration for one pi-ai provider route; the `providers` dict key IS the route. */
+ export interface PiAiProviderProfile {
+   /** Credential reference (environment-variable name) resolved per request through `ctx.credentials`. */
+@@ -141,6 +149,8 @@ export interface PiAiProviderProfile {
+    * refused rather than left looking applied.
+    */
+   compat?: PiAiCompatProfile
++  /** OpenAI Responses input-item adjustments for compatible gateways. */
++  responsesCompatibility?: PiAiResponsesCompatibility
+   /**
+    * Context capacity for a model this route lists that neither the entry nor
+    * the installed catalog sizes (default 1,000,000). A guess by construction, so
+@@ -368,6 +378,7 @@ const modelFields = {
+   // installed catalog's capability", while `false` disables reasoning.
+   reasoningEfforts: z.union([z.const(false), reasoningEfforts]),
+   compat: compatProfile,
++  reasoningSummary: z.union(REASONING_SUMMARIES),
+ }
+ 
+ const modelProfile: z<PiAiModelProfile> = z.object({
+@@ -378,6 +389,10 @@ const modelProfile: z<PiAiModelProfile> = z.object({
+ /** A {@link modelProfile} whose id lives in the `modelOverrides` dict key. */
+ const modelOverride: z<PiAiModelOverride> = z.object(modelFields)
+ 
++const responsesCompatibility: z<PiAiResponsesCompatibility> = z.object({
++  omitReasoningInputStatus: z.boolean(),
++})
++
+ const profile = z.object({
+   apiKeyEnv: z.string().role('credential-ref'),
+   displayName: z.string(),
+@@ -386,6 +401,7 @@ const profile = z.object({
+   models: z.array(modelProfile),
+   modelOverrides: z.dict(modelOverride),
+   compat: compatProfile,
++  responsesCompatibility,
+   defaultContextWindow: z.number().step(1).min(1).default(DEFAULT_CONTEXT_WINDOW),
+   defaultMaxTokens: z.number().step(1).min(1).default(DEFAULT_MAX_TOKENS),
+   defaultInput: z.array(z.union(MODALITIES)).default([...DEFAULT_INPUT]),
+@@ -517,6 +533,11 @@ export function resolveProfiles(
+       throw new Error(`llm-pi-ai: provider "${provider}" has an empty displayName`)
+     }
+     assertValidHeaders(provider, source.headers)
++    if (source.responsesCompatibility?.omitReasoningInputStatus === true && source.api !== 'openai-responses') {
++      throw new Error(
++        `llm-pi-ai: provider "${provider}" responsesCompatibility.omitReasoningInputStatus requires api "openai-responses"`,
++      )
++    }
+     const streamIdleTimeoutMs = source.streamIdleTimeoutMs ?? DEFAULT_STREAM_IDLE_TIMEOUT_MS
+     if (!Number.isFinite(streamIdleTimeoutMs)
+       || streamIdleTimeoutMs <= 0
+diff --git a/packages/llm/llm-pi-ai/src/index.ts b/packages/llm/llm-pi-ai/src/index.ts
+--- a/packages/llm/llm-pi-ai/src/index.ts
++++ b/packages/llm/llm-pi-ai/src/index.ts
+@@ -313,6 +313,12 @@ export function apply(ctx: Context, config: Config): void {
+     onThinkingOmitted: ({ provider, model, count }) => {
+       ctx.logger.debug(`llm-pi-ai: omitted stale thinking from ${count} assistant message(s) for route "${provider}/${model}"`)
+     },
++    onResponseFormatIgnored: ({ provider, model, api }) => {
++      ctx.logger.warn(
++        `llm-pi-ai: dropped JSON-mode response format for route "${provider}/${model}":`
++        + ` protocol "${api}" has no JSON-mode request field; the reply stays prose`,
++      )
++    },
+   })
+   // Independent of the route set: signing in is what makes a route worth
+   // adding, so the flows are offered before any profile names their provider.
+diff --git a/packages/llm/llm-pi-ai/tests/response-format.spec.ts b/packages/llm/llm-pi-ai/tests/response-format.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/llm/llm-pi-ai/tests/response-format.spec.ts
+@@ -0,0 +1,76 @@
++/** JSON-mode response format: OpenAI-compatible wire passthrough and protocol degrade. */
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import LlmRuntime, { createUserMessage } from '@deepseek-ai/dsh-llm'
++import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
++import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
++import { resolveProfiles } from '../src/config.ts'
++import { memoryAuth } from './auth-double.ts'
++import { assemble } from './assemble.ts'
++import { anthropicTextEvents, closeMockServers, mockServer, textEvents } from './mock-server.ts'
++
++afterEach(async () => {
++  vi.unstubAllEnvs()
++  await closeMockServers()
++})
++
++const user = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] })
++
++async function harness(baseURL: string, overrides: Record<string, unknown> = {}): Promise<Context> {
++  vi.stubEnv('PI_TEST_KEY', 'test-key')
++  const ctx = new Context()
++  await ctx.plugin(LlmRuntime)
++  await ctx.plugin(LlmPiAi, {
++    providers: { deepseek: { apiKeyEnv: 'PI_TEST_KEY', baseURL, ...overrides } },
++  })
++  return ctx
++}
++
++describe('GenerateOptions.responseFormat', () => {
++  it('sends response_format json_object on an openai-completions route', async () => {
++    const server = await mockServer([{ events: textEvents }])
++    const ctx = await harness(server.url)
++    await assemble(ctx, { model: 'deepseek-flash', messages: [user], responseFormat: 'json_object' })
++    expect(server.requests[0]).toMatchObject({ response_format: { type: 'json_object' } })
++  })
++
++  it.each([undefined, 'text'] as const)('leaves the request body untouched for responseFormat %s', async (responseFormat) => {
++    const server = await mockServer([{ events: textEvents }])
++    const ctx = await harness(server.url)
++    await assemble(ctx, { model: 'deepseek-flash', messages: [user], ...responseFormat === undefined ? {} : { responseFormat } })
++    expect(server.requests[0]).not.toHaveProperty('response_format')
++  })
++
++  it('drops JSON mode on an anthropic-messages route, keeps the request, and warns', async () => {
++    vi.stubEnv('PI_TEST_KEY', 'test-key')
++    const server = await mockServer([{ events: anthropicTextEvents }])
++    const ctx = new Context()
++    await ctx.plugin(LlmRuntime)
++    await ctx.plugin(LlmPiAi, {
++      providers: { gateway: { apiKeyEnv: 'PI_TEST_KEY', api: 'anthropic-messages', baseURL: server.url, models: [{ id: 'gateway-model' }] } },
++    })
++    const warn = vi.spyOn(ctx.logger, 'warn')
++    const result = await assemble(ctx, { provider: 'gateway', model: 'gateway-model', messages: [user], responseFormat: 'json_object' })
++    expect(result.finish).toEqual({ kind: 'stop' })
++    expect(server.requests[0]).not.toHaveProperty('response_format')
++    expect(warn).toHaveBeenCalledWith(expect.stringContaining('dropped JSON-mode response format'))
++  })
++
++  it('reports the ignored protocol through the adapter hook', async () => {
++    vi.stubEnv('PI_TEST_KEY', 'test-key')
++    const server = await mockServer([{ events: anthropicTextEvents }])
++    const ignored: unknown[] = []
++    const adapter = new PiAiAdapter({
++      profiles: () => resolveProfiles({
++        gateway: { apiKeyEnv: 'PI_TEST_KEY', api: 'anthropic-messages', baseURL: server.url, models: [{ id: 'gateway-model' }] },
++      }),
++      resolveApiKey: () => Promise.resolve('test-key'),
++      auth: memoryAuth(),
++      onResponseFormatIgnored: detail => ignored.push(detail),
++    })
++    const chunks: unknown[] = []
++    for await (const chunk of adapter.stream({ provider: 'gateway', model: 'gateway-model', messages: [user], responseFormat: 'json_object' })) chunks.push(chunk)
++    expect(chunks.length).toBeGreaterThan(0)
++    expect(ignored).toEqual([{ provider: 'gateway', model: 'gateway-model', api: 'anthropic-messages' }])
++  })
++})

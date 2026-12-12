@@ -1,5 +1,4 @@
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml b/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml
-index 37615a0cba..303df0d506 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml
 +++ b/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml
 @@ -18,11 +18,11 @@
@@ -30,7 +29,6 @@ index 37615a0cba..303df0d506 100644
    en: fd697825fdf78c9b
    zh: 973cf9a0caaaa558
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.md b/packages/experimental/computer-use-cua-driver-mcp/README.md
-index cb31a5d490..74389ab0f3 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/README.md
 +++ b/packages/experimental/computer-use-cua-driver-mcp/README.md
 @@ -45,6 +45,7 @@ Add these rows to a composition that already provides tools and system-prompt se
@@ -60,7 +58,6 @@ index cb31a5d490..74389ab0f3 100644
  #### Token effect
  
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md b/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
-index 8ccdbb6212..199da25a6b 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
 +++ b/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
 @@ -45,6 +45,7 @@ kind: "package-reference"
@@ -90,7 +87,6 @@ index 8ccdbb6212..199da25a6b 100644
  #### Token 影响
  
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
-index 54b6cf3369..3c4e246a1b 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
 @@ -27,6 +27,12 @@ export interface Config {
@@ -123,7 +119,6 @@ index 54b6cf3369..3c4e246a1b 100644
      serverName: 'cua-driver-mcp',
      failOnStartupError: true,
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
-index 5d601fc5b1..3e881ca6f0 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 @@ -60,7 +60,10 @@ class ScreenshotModel extends LlmAdapter {
@@ -138,15 +133,15 @@ index 5d601fc5b1..3e881ca6f0 100644
    const root = await mkdtemp(join(tmpdir(), 'dsh-computer-use-mcp-'))
    roots.push(root)
    const model = new ScreenshotModel()
-@@ -89,6 +92,7 @@ async function load(mode?: string): Promise<{ ctx: Context; root: string; model:
+@@ -86,6 +89,7 @@ async function load(mode?: string): Promise<{ ctx: Context; root: string; model:
          command: process.execPath,
          args: [fixture, root, ...(mode === undefined ? [] : [mode])],
          reconnect: { initialDelayMs: 20, maxDelayMs: 40, maxAttempts: 2 },
 +        ...providerConfig,
        }
-       : name === '@deepseek-ai/dsh-attachment-local'
-         ? { dshHome: root }
-@@ -201,4 +205,41 @@ describe('installed Cua Driver Loader composition', () => {
+     }
+     if (name === '@deepseek-ai/dsh-attachment-local') return { dshHome: root }
+@@ -204,4 +208,41 @@ describe('installed Cua Driver Loader composition', () => {
      expect(events.filter(event => event.event === 'start')).toHaveLength(2)
      for (const event of events.filter(event => event.event === 'start')) expectProcessExited(event.pid)
    })
@@ -189,7 +184,6 @@ index 5d601fc5b1..3e881ca6f0 100644
 +  })
  })
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs b/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
-index 571b2c5bd2..ef9951c39b 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
 @@ -32,13 +32,19 @@ lines.on('line', (line) => {
@@ -216,7 +210,6 @@ index 571b2c5bd2..ef9951c39b 100644
      default:
        throw new Error(`Unexpected fixture method ${request.method}`)
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
-index 3c3137120b..79b2d709af 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
 @@ -70,7 +70,7 @@ describe('installed Cua Driver ownership', () => {

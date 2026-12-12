@@ -1,5 +1,4 @@
 diff --git a/apps/web/tests/access-confirmation.e2e.ts b/apps/web/tests/access-confirmation.e2e.ts
-index bb9b3d2065..450a69d2bc 100644
 --- a/apps/web/tests/access-confirmation.e2e.ts
 +++ b/apps/web/tests/access-confirmation.e2e.ts
 @@ -151,6 +151,12 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
@@ -16,7 +15,6 @@ index bb9b3d2065..450a69d2bc 100644
      const dialog = page.getByRole('dialog', { name: '确认启用完全权限？' })
      await dialog.waitFor({ timeout: 10_000 })
 diff --git a/apps/web/tests/default-model.e2e.ts b/apps/web/tests/default-model.e2e.ts
-index ed8a2443f3..e94d04536b 100644
 --- a/apps/web/tests/default-model.e2e.ts
 +++ b/apps/web/tests/default-model.e2e.ts
 @@ -490,6 +490,13 @@ describe('web e2e: the composer model switch is the default for later sessions',
@@ -33,59 +31,7 @@ index ed8a2443f3..e94d04536b 100644
      const modelMenuBounds = await page.getByRole('menu', { name: '模型与推理等级', exact: true }).boundingBox()
      const composerBounds = await page.locator('[data-composer-card]').first().boundingBox()
      expect(modelMenuBounds!.width).toBeLessThan(composerBounds!.width)
-diff --git a/packages/client/ui-layout/README.md b/packages/client/ui-layout/README.md
-index 175952c7d0..6d8c82c23e 100644
---- a/packages/client/ui-layout/README.md
-+++ b/packages/client/ui-layout/README.md
-@@ -62,7 +62,7 @@ The root registration supplies folded-landscape posture through an injected obse
- 
- `selectPanel(id)` checks the live `main` registry before changing selection; an absent key throws and leaves the current panel intact. `beginNavigation()` returns an abort signal for an asynchronous UI navigation. A later call, a valid panel selection (including repeated selection), or layout disposal aborts that signal without cancelling underlying Session creation. Consumers check the signal before committing navigation or moving drafts.
- 
--One registration declares the frame slots and binds `ctx.layout` methods `selectPanel`, `toggleSidebar`, `openRightbar(track, fullscreen)`, and `closeRightbar`. One root store separates `panelInfo` selection from `layoutInfo` measurements, width preferences, and presentation reports. `ctx.layout.panelInfo` and the standard `usePanelInfo` hook share the same selection source; AppFrame subscribes to the stable layout object. The `rightbar` owner supplies actual `width`, `viewportWidth`, and normal-presentation eligibility `canShow`; insufficient room causes a deterministic close, never automatic reopening on widening. Fullscreen hides the width handle without releasing a track the occupant retains. AppFrame keeps the column containers mounted. The right column's root controller renders `rightbar.session` through `SessionProvider` only while the Conversation is selected; its unmount report releases the track. The independent title component uses the selected Session title only while the Conversation is visible, with the build-configured product title or localized `common.brand.localBuild` as its fallback; locale revisions update that fallback. The theme presenter is a second effect: pure DOM writes from resolved snapshots — initial state through the getter once, then event-driven only, with no React path. It applies palette, font-size, font-list, and token variables before measuring the rendered background as the single color authority. Fullscreen presentation suppresses grid and handle transitions; its occupant reports the new columns only after covering the frame. Fullscreen exit keeps transitions suppressed while the frame installs its destination geometry: close removes the right track, and restore retains it. Subsequent normal geometry actions restore ordinary transitions.
-+One registration declares the frame slots and binds `ctx.layout` methods `selectPanel`, `toggleSidebar`, `openRightbar(track, fullscreen)`, and `closeRightbar`. One root store separates `panelInfo` selection from `layoutInfo` measurements, width preferences, and presentation reports. `ctx.layout.panelInfo` and the standard `usePanelInfo` hook share the same selection source; AppFrame subscribes to the stable layout object. The `rightbar` owner supplies actual `width`, `viewportWidth`, and normal-presentation eligibility `canShow`; insufficient room causes a deterministic close, never automatic reopening on widening. Fullscreen hides the width handle without releasing a track the occupant retains. AppFrame keeps the column containers mounted. The center column marks its DOM owner so portaled composer menus can stay inside its horizontal bounds. The right column's root controller renders `rightbar.session` through `SessionProvider` only while the Conversation is selected; its unmount report releases the track. The independent title component uses the selected Session title only while the Conversation is visible, with the build-configured product title or localized `common.brand.localBuild` as its fallback; locale revisions update that fallback. The theme presenter is a second effect: pure DOM writes from resolved snapshots — initial state through the getter once, then event-driven only, with no React path. It applies palette, font-size, font-list, and token variables before measuring the rendered background as the single color authority. Fullscreen presentation suppresses grid and handle transitions; its occupant reports the new columns only after covering the frame. Fullscreen exit keeps transitions suppressed while the frame installs its destination geometry: close removes the right track, and restore retains it. Subsequent normal geometry actions restore ordinary transitions.
- 
- </details>
- 
-diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index f4af01d60f..3207b9cc92 100644
---- a/packages/client/ui-layout/src/client/AppFrame.tsx
-+++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -15,7 +15,7 @@
-  * shares — zero cordis or framework imports, zero self-made hooks.
-  */
- import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
--import type { ReactNode } from 'react'
-+import type { CSSProperties, ReactNode } from 'react'
- import type {
-   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
- } from '@deepseek-ai/dsh-client-ui-slots/client'
-@@ -52,7 +52,7 @@ function inertProps(inert: boolean): object {
- 
- /** Center column grid item (session-body building block). */
- function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
--  return <div className={css.centerCol} {...inertProps(props.inert)}>{props.children}</div>
-+  return <div className={css.centerCol} data-dsh-center-col {...inertProps(props.inert)}>{props.children}</div>
- }
- 
- /** Subscribe to the main key without subscribing the column frame to each panel id. */
-@@ -309,9 +309,12 @@ export function AppFrame({
-       style={{
-         ...(windowsTitlebar
-           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
--        gridTemplateColumns:
--          `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
--      }}
-+        // The track template lives in AppFrame.module.css so a published
-+        // reader-handoff rule can replace it; the solve supplies its inputs.
-+        '--dsh-frame-sidebar-track': `${cols.sidebar}px`,
-+        '--dsh-frame-center-min': `${cols.rightbar === 0 ? 0 : CENTER_MIN}px`,
-+        '--dsh-frame-rightbar-max': `${rightbarMax}px`,
-+      } as CSSProperties}
-       data-sidebar-collapsed={sidebarCollapsed || undefined}
-       data-sidebar-drawer={drawer || undefined}
-       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-index 3cb84c2e13..0cff22b826 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 @@ -101,11 +101,19 @@ export function ModelSelect(

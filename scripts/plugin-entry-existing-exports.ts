@@ -9,10 +9,18 @@
 export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-acp-app': ['ACP_APP_STARTUP_SERVICE'],
   '@deepseek-ai/dsh-action-cards': ['isPluginStopping'],
-  '@deepseek-ai/dsh-agent': ['AgentModel', 'agentCarrier', 'agentEvents', 'assembleContextFor', 'emitAgentEvent', 'foldConsumedWork', 'foldConsumedWorkForEvent', 'installModelSelection', 'modelSelectionProjectionDefinition'],
-  '@deepseek-ai/dsh-agent-instructions': ['discoverBaselineInstructionFiles', 'loadBaselineInstructions', 'renderAgentInstructions'],
-  '@deepseek-ai/dsh-agent-loop': ['CONFIGURED_AGENT_IDENTITIES_KEY', 'DEFAULT_MAX_PARALLEL_TOOL_CALLS'],
-  '@deepseek-ai/dsh-agent-preset-registry': ['agentPresetProjectionDefinition', 'auditRows', 'entryListProblem', 'leakedServices'],
+  '@deepseek-ai/dsh-agent': [
+    'AgentModel', 'agentCarrier', 'agentEvents', 'assembleContextFor', 'emitAgentEvent', 'foldConsumedWork',
+    'foldConsumedWorkForEvent', 'installModelSelection', 'modelSelectionProjectionDefinition',
+  ],
+  '@deepseek-ai/dsh-agent-instructions': [
+    'discoverBaselineInstructionFiles', 'loadBaselineInstructions', 'renderAgentInstructions',
+  ],
+  '@deepseek-ai/dsh-agent-loop': ['DEFAULT_MAX_PARALLEL_TOOL_CALLS'],
+  '@deepseek-ai/dsh-agent-preset-registry': [
+    'agentPresetProjectionDefinition', 'auditRows', 'entryListProblem', 'leakedServices',
+  ],
+
   '@deepseek-ai/dsh-agent-team': ['TeamId', 'TeamMessageId', 'TeamTaskId'],
   '@deepseek-ai/dsh-api-remote-access': ['REMOTE_ACCESS_SNAPSHOT_KEY'],
   '@deepseek-ai/dsh-api-remotes': ['API_REMOTE_FORWARDED_EVENTS'],
@@ -32,9 +40,14 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-cua': ['CuaConfig', 'installCua'],
   '@deepseek-ai/dsh-cua-macos': ['GUIDANCE'],
   '@deepseek-ai/dsh-e2b': ['FileType', 'Sandbox', 'e2bControlEnvs', 'quoteE2BShellArg'],
-  '@deepseek-ai/dsh-environment': ['ENVIRONMENT_DAEMON_UPGRADE_REQUIRED', 'SANDBOX_DENIED', 'SANDBOX_UNAVAILABLE'],
-  '@deepseek-ai/dsh-experimental-claude-code-mods': ['DEFAULT_TOOL_ALIASES', 'KNOWN_EVENTS', 'MODS_API_VERSION', 'SERVED_EVENTS', 'defineMod'],
   '@deepseek-ai/dsh-experimental-code-runtime-python': ['checkDoneValue', 'detachResidual', 'encodeJsonPlain', 'hasNonLosslessNumber', 'hasUnsafeIntegerToken', 'hostFrameParseCeiling', 'logTruncationMarker', 'readProcessStart', 'resolvePythonBin', 'validateChildFrame'],
+  '@deepseek-ai/dsh-exec-host': [
+    'EXEC_HOST_DAEMON_UPGRADE_REQUIRED', 'SANDBOX_DENIED', 'SANDBOX_UNAVAILABLE',
+  ],
+  '@deepseek-ai/dsh-experimental-claude-code-mods': [
+    'DEFAULT_TOOL_ALIASES', 'KNOWN_EVENTS', 'MODS_API_VERSION', 'SERVED_EVENTS', 'defineMod',
+  ],
+
   '@deepseek-ai/dsh-experimental-forge': ['changeRequestKey'],
   '@deepseek-ai/dsh-experimental-inspector': ['resolveInspectorOptions', 'startInspector'],
   '@deepseek-ai/dsh-experimental-worktree': ['CREATED_RECORD', 'createdWorktreeSchema', 'generatedWorktreeName', 'worktreeProjection'],
@@ -53,7 +66,7 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-llm-retry': ['RetryId'],
   '@deepseek-ai/dsh-lsp': ['LspProviderId', 'finalExtension'],
   '@deepseek-ai/dsh-mcp-client': ['createMcpToolDefinition'],
-  '@deepseek-ai/dsh-mcp-server': ['AGENT_TOOLS_MCP_PATH'],
+  '@sparkelf/dsh-mcp-server': ['AGENT_TOOLS_MCP_PATH'],
   '@deepseek-ai/dsh-office-kit': ['Config', 'OfficeKitGeneration', 'OfficeKitKey', 'OfficeSourceKey'],
   '@deepseek-ai/dsh-permission-presets': ['AUTO_PRESET', 'CUSTOM_PRESET'],
   '@deepseek-ai/dsh-persona': ['PERSONA_PREFIX_SECTION', 'PERSONA_SUFFIX_SECTION'],
@@ -67,12 +80,31 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-session-log-deepseek': ['acceptedThrough'],
   '@deepseek-ai/dsh-session-log-export': ['DEFAULT_SESSION_LOG_COMPRESSION_LEVEL', 'DEFAULT_SESSION_LOG_EXPORT_MODE', 'SESSION_LOG_EXPORT_PATH', 'SESSION_LOG_FILENAME', 'briefSessionEvents', 'flushLiveSessionLog', 'formatSessionMarkdown', 'readSessionLogText', 'serializeSessionLog', 'sessionLogExportDeps', 'sessionLogZipEntries', 'sessionLogZipFilename', 'streamSessionLogZip'],
   '@deepseek-ai/dsh-session-persistence-jsonl': ['JsonlCompressionSchema'],
-  '@deepseek-ai/dsh-session-projection-cache': ['Config', 'checkpointIdentity', 'checkpointRecord', 'checkpointRow', 'projectionCacheDomainSpec'],
-  '@deepseek-ai/dsh-session-query-sqlite': ['SESSION_QUERY_SQLITE_APPLICATION_ID', 'SESSION_QUERY_SQLITE_DEFAULT_LIMIT', 'SESSION_QUERY_SQLITE_MAX_LIMIT', 'SESSION_QUERY_SQLITE_PATH_KEY', 'SESSION_QUERY_SQLITE_SCHEMA_VERSION', 'SESSION_QUERY_SQLITE_SNIPPET_CHARS'],
-  '@deepseek-ai/dsh-session-reference': ['DEFAULT_CANDIDATE_LIMIT', 'DEFAULT_MAX_REFERENCE_BYTES', 'MAX_REFERENCES', 'SESSION_REFERENCE_SCHEME', 'decodeSessionReferenceUri', 'encodeSessionReferenceUri', 'formatSessionReferenceMention', 'parseSessionReferenceText'],
-  '@deepseek-ai/dsh-session-store': ['Session', 'SessionPreparation', 'appendPluginRecord', 'canonicalHeader', 'foldSurface', 'headerEquals', 'pluginRecordOf', 'validateSessionLog'],
-  '@deepseek-ai/dsh-session-telemetry-otel': ['Config', 'DEFAULT_SHUTDOWN_TIMEOUT_MILLIS', 'DEFAULT_TELEMETRY_MODE', 'SessionTelemetryMode'],
-  '@deepseek-ai/dsh-session-title': ['SessionTitleProviderId', 'fallbackSessionTitle', 'foldSessionTitle', 'normalizeSessionTitle', 'titleProjectionDefinition', 'truncateTitleUtf8'],
+  '@deepseek-ai/dsh-session-projection-cache': [
+    'Config', 'checkpointIdentity', 'checkpointRecord', 'projectionCacheDomainSpec',
+  ],
+  '@deepseek-ai/dsh-session-query-sqlite': [
+    'SESSION_QUERY_SQLITE_APPLICATION_ID', 'SESSION_QUERY_SQLITE_DEFAULT_LIMIT', 'SESSION_QUERY_SQLITE_MAX_LIMIT',
+    'SESSION_QUERY_SQLITE_PATH_KEY', 'SESSION_QUERY_SQLITE_SCHEMA_VERSION', 'SESSION_QUERY_SQLITE_SNIPPET_CHARS',
+  ],
+  '@deepseek-ai/dsh-session-reference': [
+    'DEFAULT_CANDIDATE_LIMIT', 'DEFAULT_MAX_REFERENCE_BYTES', 'MAX_REFERENCES', 'SESSION_REFERENCE_SCHEME',
+    'decodeSessionReferenceUri', 'encodeSessionReferenceUri', 'formatSessionReferenceMention',
+    'parseSessionReferenceText',
+  ],
+  // Moved with the plugin entry from @deepseek-ai/dsh-session; the same exports the entry had before the split.
+  '@deepseek-ai/dsh-session-store': [
+    'Session', 'SessionPreparation', 'appendPluginRecord', 'canonicalHeader', 'foldSurface', 'headerEquals', 'pluginRecordOf',
+    'validateSessionLog',
+  ],
+  '@deepseek-ai/dsh-session-telemetry-otel': [
+    'Config', 'DEFAULT_SHUTDOWN_TIMEOUT_MILLIS', 'DEFAULT_TELEMETRY_MODE', 'SessionTelemetryMode',
+  ],
+  '@deepseek-ai/dsh-session-title': [
+    'SessionTitleProviderId', 'fallbackSessionTitle', 'foldSessionTitle', 'normalizeSessionTitle',
+    'titleProjectionDefinition', 'truncateTitleUtf8',
+  ],
+
   '@deepseek-ai/dsh-settings': ['redactSecrets'],
   '@deepseek-ai/dsh-skill': ['BUNDLED_SKILL_RANK', 'escapeText', 'isModelInvocable', 'isSkillName', 'isUserInvocable', 'renderSkillContent'],
   '@deepseek-ai/dsh-skill-filesystem': ['FileSystemSkillProvider'],

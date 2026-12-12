@@ -35,9 +35,9 @@
 /deepseek-ai-dsh-tools/use-this-package/enforce-policy-on-calls:
   en: cbfe8317565ac62d
   zh: 1e71c66941e50881
-/deepseek-ai-dsh-tools/use-this-package/run-tools-in-execution-environments:
-  en: 9a4948ac3744ee37
-  zh: c42e3aca4008912b
+/deepseek-ai-dsh-tools/use-this-package/run-tools-on-execution-hosts:
+  en: 76dcad073d6ac455
+  zh: 74af2647f4794b98
 /deepseek-ai-dsh-tools/use-this-package/host-presentation-descriptors:
   en: 258e16bb367229e5
   zh: 7c1eb91062b4e4ad
@@ -45,8 +45,8 @@
   en: ce7e776e9d516bdb
   zh: 59d2751743db7795
 /deepseek-ai-dsh-tools/understand-the-implementation/design-concept:
-  en: 1c3563993bf232ce
-  zh: 46ef87fe929c6481
+  en: d75ac0c42e1f0d98
+  zh: c035967e01699a99
 /deepseek-ai-dsh-tools/understand-the-implementation/source-map:
   en: 87f35d1ab0bb8763
   zh: 85eddab255b707ee

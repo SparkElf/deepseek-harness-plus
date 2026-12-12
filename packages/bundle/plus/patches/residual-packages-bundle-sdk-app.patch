@@ -1,0 +1,62 @@
+diff --git a/packages/bundle/sdk-app/src/index.ts b/packages/bundle/sdk-app/src/index.ts
+--- a/packages/bundle/sdk-app/src/index.ts
++++ b/packages/bundle/sdk-app/src/index.ts
+@@ -6,6 +6,7 @@
+  */
+ 
+ import { Command } from 'commander'
++import { format } from 'node:util'
+ import type { Context } from '@deepseek-ai/cordis'
+ import z from '@deepseek-ai/schemastery'
+ import { exitOnStdinEnd, parseCmdline } from '@deepseek-ai/dsh-cmdline'
+@@ -53,6 +54,17 @@ Example:
+  * @param config - selected profile identity for command help.
+  */
+ export function apply(ctx: Context, config: Config = {}): void {
++  // The SDK runtime face surfaces runtime warnings to stderr so the Python SDK
++  // stderr tail and the authoring smoke can observe discovery diagnostics
++  // (skill-filesystem root skips). Product web/desktop profiles deliberately
++  // mount no console exporter and stay silent; this exporter is scoped to the
++  // SDK stdio profile only. WARN(1) admits warn/error and drops info/debug.
++  ctx.logger.exporter({
++    levels: { default: 1 },
++    export: ({ type, args }) => {
++      if (type === 'warn' || type === 'error') process.stderr.write(`dsh: ${format(...args)}\n`)
++    },
++  })
+   const program = sdkCommand(config.profile ?? 'sdk')
+   program.action(() => {
+     exitOnStdinEnd(ctx, 'sdk-app.stdin')
+diff --git a/packages/bundle/sdk-app/tests/startup.spec.ts b/packages/bundle/sdk-app/tests/startup.spec.ts
+--- a/packages/bundle/sdk-app/tests/startup.spec.ts
++++ b/packages/bundle/sdk-app/tests/startup.spec.ts
+@@ -2,7 +2,7 @@
+ 
+ import { EventEmitter } from 'node:events'
+ import { Context } from '@deepseek-ai/cordis'
+-import { afterEach, describe, expect, it } from 'vitest'
++import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { internals, provideCmdline } from '@deepseek-ai/dsh-cmdline'
+ import { apply, type Config, SDK_APP_STARTUP_SERVICE } from '../src/index.ts'
+ 
+@@ -46,6 +46,20 @@ function start(args: string[], config: Config = {}): { ctx: Context; exits: numb
+ }
+ 
+ describe('SDK app startup', () => {
++  it('surfaces runtime warnings to stderr for SDK-face observability', () => {
++    const writes: string[] = []
++    const spy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk: Parameters<typeof process.stderr.write>[0]) => {
++      writes.push(String(chunk))
++      return true
++    })
++    try {
++      const { ctx } = start([])
++      ctx.logger.warn('skill root "%s" skipped: %s. Discovery retries on the next lookup.', '/snapshot/skills', 'ENOENT')
++      expect(writes.join('')).toContain('skill root "/snapshot/skills" skipped: ENOENT')
++      expect(writes.join('')).toContain('Discovery retries on the next lookup')
++    } finally { spy.mockRestore() }
++  })
++
+   it('publishes readiness and requests bounded exit on client EOF', async () => {
+     const { ctx, exits, stdin } = start([])
+     expect(ctx.get(SDK_APP_STARTUP_SERVICE)).toEqual({ accepted: true })

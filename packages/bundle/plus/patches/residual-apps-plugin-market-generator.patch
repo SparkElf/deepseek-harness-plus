@@ -1,0 +1,38 @@
+diff --git a/apps/plugin-market-generator/README.i18n.yaml b/apps/plugin-market-generator/README.i18n.yaml
+--- a/apps/plugin-market-generator/README.i18n.yaml
++++ b/apps/plugin-market-generator/README.i18n.yaml
+@@ -3,8 +3,8 @@
+ # After editing either side, bring the other along and re-record with:
+ #   pnpm run verify-translation-pairing --write apps/plugin-market-generator/README.md
+ /plugin-market-index-generator:
+-  en: 531349889ccc3124
+-  zh: 08769a2d9fc586fd
++  en: 7ce01da6185ca2a5
++  zh: 0d505532ef9e15e4
+ /plugin-market-index-generator/usage:
+   en: b354d10e2463e99e
+   zh: 1f83a96f164864fc
+diff --git a/apps/plugin-market-generator/README.md b/apps/plugin-market-generator/README.md
+--- a/apps/plugin-market-generator/README.md
++++ b/apps/plugin-market-generator/README.md
+@@ -2,7 +2,7 @@
+ 
+ English | [中文](README.zh.md)
+ 
+-A reference generator for [plugin market index](../../.agents/notes/implemented/feature/2026-10-02-plugin-market-index-format.md) files. It reads a plain list of npm package names and Git repository URLs and writes one `index.json` that the DSH **Discover** page can show without further requests. It is a standalone Node program, not a Cordis application, and it never installs or runs the code of the packages it describes.
++A reference generator for plugin market index files. It reads a plain list of npm package names and Git repository URLs and writes one `index.json` that the DSH **Discover** page can show without further requests. It is a standalone Node program, not a Cordis application, and it never installs or runs the code of the packages it describes.
+ 
+ ## Usage
+ 
+diff --git a/apps/plugin-market-generator/README.zh.md b/apps/plugin-market-generator/README.zh.md
+--- a/apps/plugin-market-generator/README.zh.md
++++ b/apps/plugin-market-generator/README.zh.md
+@@ -2,7 +2,7 @@
+ 
+ [English](README.md) | 中文
+ 
+-[插件市场索引](../../.agents/notes/implemented/feature/2026-10-02-plugin-market-index-format.zh.md)文件的参考生成器。它读取一份由 npm 包名和 Git 仓库 URL 组成的纯文本列表，写出一个 `index.json`，DSH 的 **发现** 页面无需额外请求即可展示该文件。它是独立的 Node 程序，不是 Cordis 应用，也从不安装或运行其所描述包的代码。
++插件市场索引文件的参考生成器。它读取一份由 npm 包名和 Git 仓库 URL 组成的纯文本列表，写出一个 `index.json`，DSH 的 **发现** 页面无需额外请求即可展示该文件。它是独立的 Node 程序，不是 Cordis 应用，也从不安装或运行其所描述包的代码。
+ 
+ ## 用法
+ 

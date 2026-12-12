@@ -1,0 +1,38 @@
+diff --git a/packages/experimental/claude-code-mods/README.i18n.yaml b/packages/experimental/claude-code-mods/README.i18n.yaml
+--- a/packages/experimental/claude-code-mods/README.i18n.yaml
++++ b/packages/experimental/claude-code-mods/README.i18n.yaml
+@@ -45,8 +45,8 @@
+   en: a141066b146cef7c
+   zh: fe91851f05c008c4
+ /deepseek-ai-dsh-experimental-claude-code-mods/further-exploration:
+-  en: bf439c5f325ef30a
+-  zh: e089b043d9701180
++  en: 4ff968453b3cd18c
++  zh: 009a4bc4d99ea66c
+ /deepseek-ai-dsh-experimental-claude-code-mods/model-experience:
+   en: 215e7ba838619b7b
+   zh: a311da3843709f90
+diff --git a/packages/experimental/claude-code-mods/README.md b/packages/experimental/claude-code-mods/README.md
+--- a/packages/experimental/claude-code-mods/README.md
++++ b/packages/experimental/claude-code-mods/README.md
+@@ -151,7 +151,7 @@ The bridge cancels detached calls when its fiber begins unloading, before depend
+ - [The Web band](../client-ui-claude-code-mods/README.md) — the Client package that draws `ui.render` trees in the input dock.
+ - [Experimental packages](../README.md) — publication policy and dependency isolation.
+ - [Claude Code hook bridge](../hooks-claude-code/README.md) — the settings-hook bridge; a plugin's `hooks.json` settings hooks need `dsh-hooks-claude-code`.
+-- [Tool execution pipeline](../../../docs/tool-execution-pipeline.md) — the waterfalls `tool.call` runs around.
++- [Tool execution pipeline](../../../docs/subsystems/tools.md#execution-extensible-waterfalls-plus-monotonic-policy) — the waterfalls `tool.call` runs around.
+ - [Human commands](../../interaction/commands/README.md) — the registry `$.command.register` lands on.
+ 
+ -----
+diff --git a/packages/experimental/claude-code-mods/README.zh.md b/packages/experimental/claude-code-mods/README.zh.md
+--- a/packages/experimental/claude-code-mods/README.zh.md
++++ b/packages/experimental/claude-code-mods/README.zh.md
+@@ -151,7 +151,7 @@ Blast Radius 的 DSH 包装使用当前运行的可执行文件提供 Node 计
+ - [Web 横幅](../client-ui-claude-code-mods/README.zh.md) — 在输入停靠区绘制 `ui.render` 树的 Client 包。
+ - [实验性包](../README.zh.md) — 发布策略与依赖隔离。
+ - [Claude Code 钩子桥接](../hooks-claude-code/README.zh.md) — 设置钩子桥接；插件 `hooks.json` 中的设置钩子需要 `dsh-hooks-claude-code`。
+-- [工具执行流水线](../../../docs/tool-execution-pipeline.zh.md) — `tool.call` 所包裹的瀑布流。
++- [工具执行流水线](../../../docs/subsystems/tools.zh.md#execution-extensible-waterfalls-plus-monotonic-policy) — `tool.call` 所包裹的瀑布流。
+ - [人类命令](../../interaction/commands/README.zh.md) — `$.command.register` 落到的注册表。
+ 
+ -----

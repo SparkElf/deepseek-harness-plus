@@ -1,5 +1,4 @@
 diff --git a/packages/session-query/session-query-sqlite/README.i18n.yaml b/packages/session-query/session-query-sqlite/README.i18n.yaml
-index 6538176..093d306 100644
 --- a/packages/session-query/session-query-sqlite/README.i18n.yaml
 +++ b/packages/session-query/session-query-sqlite/README.i18n.yaml
 @@ -21,17 +21,17 @@
@@ -29,7 +28,6 @@ index 6538176..093d306 100644
    en: 1b4ba96f994a361d
    zh: 50148b7af190aa0c
 diff --git a/packages/session-query/session-query-sqlite/README.md b/packages/session-query/session-query-sqlite/README.md
-index 54642b0..efc713e 100644
 --- a/packages/session-query/session-query-sqlite/README.md
 +++ b/packages/session-query/session-query-sqlite/README.md
 @@ -51,6 +51,7 @@ Choose it when you want full-text recall over prior sessions with ranking and pa
@@ -63,7 +61,6 @@ index 54642b0..efc713e 100644
  -----
  
 diff --git a/packages/session-query/session-query-sqlite/README.zh.md b/packages/session-query/session-query-sqlite/README.zh.md
-index 36d0a1f..5ba1485 100644
 --- a/packages/session-query/session-query-sqlite/README.zh.md
 +++ b/packages/session-query/session-query-sqlite/README.zh.md
 @@ -51,6 +51,7 @@ kind: "package-reference"
@@ -97,10 +94,9 @@ index 36d0a1f..5ba1485 100644
  -----
  
 diff --git a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-index c6248cc..2ff7dd7 100644
 --- a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 +++ b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-@@ -1125,6 +1125,160 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1153,6 +1153,160 @@ describe('SQLite reconciliation and source lifecycle', () => {
      expect(lists).toBe(4)
    })
  

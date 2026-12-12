@@ -1,5 +1,4 @@
 diff --git a/packages/skill/skill-office/assets/office/SKILL.md b/packages/skill/skill-office/assets/office/SKILL.md
-index 258fc64808..d65628b27d 100644
 --- a/packages/skill/skill-office/assets/office/SKILL.md
 +++ b/packages/skill/skill-office/assets/office/SKILL.md
 @@ -1,6 +1,7 @@
@@ -11,7 +10,6 @@ index 258fc64808..d65628b27d 100644
  
  # Office tasks
 diff --git a/packages/skill/skill-office/src/index.ts b/packages/skill/skill-office/src/index.ts
-index 9bdd18cb20..a6ab16b4a2 100644
 --- a/packages/skill/skill-office/src/index.ts
 +++ b/packages/skill/skill-office/src/index.ts
 @@ -46,19 +46,26 @@ export const name = 'skill-office'
@@ -62,7 +60,6 @@ index 9bdd18cb20..a6ab16b4a2 100644
            provider: 'dsh-office', source: 'bundled', rank: BUNDLED_SKILL_RANK,
            resourceBase: { kind: 'directory', path: directory.split(sep).join('/') }, locator: join(directory, 'SKILL.md'),
 diff --git a/packages/skill/skill-office/tests/skill-office.spec.ts b/packages/skill/skill-office/tests/skill-office.spec.ts
-index 1a1b92b6ef..76892749b0 100644
 --- a/packages/skill/skill-office/tests/skill-office.spec.ts
 +++ b/packages/skill/skill-office/tests/skill-office.spec.ts
 @@ -168,6 +168,34 @@ describe('bundled Office skills', () => {

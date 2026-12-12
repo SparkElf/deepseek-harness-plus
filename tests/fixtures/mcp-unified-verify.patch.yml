@@ -1,6 +1,6 @@
 # Local acceptance overlay: point dataops-managed at the local dev backend and portal.
 # The isolated web profile mounts @sparkelf/dsh-dataops-managed and
-# @deepseek-ai/dsh-mcp-server through its dsh.profile.bundles rows (one-time
+# @sparkelf/dsh-mcp-server through its dsh.profile.bundles rows (one-time
 # setup, keepHome preserves them); this overlay only retargets the portal origin.
 - id: dataops-managed
   config:

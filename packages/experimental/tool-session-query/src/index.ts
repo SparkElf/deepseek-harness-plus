@@ -68,7 +68,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'session_search',
-    environment: 'independent',
+    host: 'independent',
     description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session, or omit query to list the most recent sessions by creation time (default last 7 days, limit default 20). With a query, use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.',
     parameters: toolInput.sessionSearchParameters,
     output: TEXT_OUTPUT,
@@ -79,7 +79,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'session_event_search',
-    environment: 'independent',
+    host: 'independent',
     description: 'Search prior events in one authorized session; the current session excludes the step performing this call.',
     parameters: toolInput.eventSearchParameters,
     output: TEXT_OUTPUT,
@@ -90,7 +90,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'session_trace',
-    environment: 'independent',
+    host: 'independent',
     description: 'Read the authorized session lineage around one session, including complete visible ancestor and descendant relationships.',
     parameters: toolInput.targetSessionParameter,
     output: TEXT_OUTPUT,
@@ -101,7 +101,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'session_event_trace',
-    environment: 'independent',
+    host: 'independent',
     description: 'Read every direct replacement and relationship to a cited source event for one event in an authorized session.',
     parameters: {
       ...toolInput.targetSessionParameter,
@@ -115,7 +115,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'session_event_read',
-    environment: 'independent',
+    host: 'independent',
     description: 'Read one full unabridged event and optional neighboring raw-event summaries from an authorized session.',
     parameters: {
       ...toolInput.targetSessionParameter,

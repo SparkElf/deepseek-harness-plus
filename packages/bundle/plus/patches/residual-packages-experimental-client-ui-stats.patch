@@ -1,0 +1,22 @@
+diff --git a/packages/experimental/client-ui-stats/tests/stats-totals.client.spec.ts b/packages/experimental/client-ui-stats/tests/stats-totals.client.spec.ts
+--- a/packages/experimental/client-ui-stats/tests/stats-totals.client.spec.ts
++++ b/packages/experimental/client-ui-stats/tests/stats-totals.client.spec.ts
+@@ -12,6 +12,7 @@ const STATS: SessionStatsProjection = {
+   ttftSteps: 8,
+   decodeMs: 300_000,
+   decodeTokens: 60_000,
++  trimmedTurns: 0,
+ }
+ 
+ const USAGE: TokenUsageProjection = {
+diff --git a/packages/experimental/client-ui-stats/tests/stats-view.client.spec.tsx b/packages/experimental/client-ui-stats/tests/stats-view.client.spec.tsx
+--- a/packages/experimental/client-ui-stats/tests/stats-view.client.spec.tsx
++++ b/packages/experimental/client-ui-stats/tests/stats-view.client.spec.tsx
+@@ -1261,6 +1261,7 @@ describe('turn rows', () => {
+       ? {
+         turns: 10, steps: 80, llmMs: 400_000, toolMs: 200_000,
+         ttftMs: 1_200, ttftSteps: 8, decodeMs: 300_000, decodeTokens: 60_000,
++        trimmedTurns: 0,
+       }
+       : key === 'tokenUsage'
+         ? {

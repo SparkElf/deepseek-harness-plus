@@ -19,9 +19,10 @@ function translator(dictionary: Record<ConnectorsLocaleKey, string>): Connectors
 
 type TabState = Pick<ConnectorsState, 'status' | 'connectors'> & Partial<ConnectorsState>
 
-function renderTab(state: TabState, version: string | undefined) {
+function renderTab(state: TabState, version: string | undefined, language = 'en') {
   const full = (next: TabState): ConnectorsState => ({ busy: [], failed: null, ...next })
   const store = createSnapshotStore<ConnectorsState>(full(state))
+  const locale = createSnapshotStore({ active: language })
   // The custom servers section, reduced to a button that asks the tab for one server's page from its list and for the
   // list from a page, and the tab's actions, reduced to a button that asks for the form of a new server.
   const renderSlot = vi.fn((_name: string, owner: ConnectorsActionOwnerProps | CustomServersOwnerProps) => {
@@ -35,7 +36,7 @@ function renderTab(state: TabState, version: string | undefined) {
     openPage: vi.fn<PluginTabProps['openPage']>(), closePage: vi.fn<PluginTabProps['closePage']>(),
   }
   const props = {
-    t: translator(en), version, ...actions, useConnectors: bindSnapshotSelector(store),
+    t: translator(en), version, ...actions, useConnectors: bindSnapshotSelector(store), useLocale: bindSnapshotSelector(locale),
   } as ConnectorsTabProps
   // The Plugins page, reduced to the key of the tab's own page: it passes back the key the tab opened until the tab closes it.
   function PluginsPage(): ReactNode {
@@ -51,10 +52,14 @@ function renderTab(state: TabState, version: string | undefined) {
   }
   render(<PluginsPage />)
   const set = (next: TabState): void => { act(() => { store.set(full(next)) }) }
-  return { actions, set }
+  const setLanguage = (active: string): void => { act(() => { locale.set({ active }) }) }
+  return { actions, set, setLanguage }
 }
 
 const row = (id: string): HTMLElement => document.querySelector(`[data-connector="${id}"]`) as HTMLElement
+const ownPage = (id: string): HTMLElement => document.querySelector(`[data-connectors] [data-connector-page="${id}"]`) as HTMLElement
+/** Accessible names of the buttons inside one row or page, in document order. */
+const labels = (scope: HTMLElement): Array<string | null> => [...scope.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))
 /** The tab's view setter, whichever function it is. */
 const setView = expect.any(Function) as ConnectorsActionOwnerProps['setView']
 
@@ -77,32 +82,26 @@ it('lists every official connector with its brand icon before its state is known
   expect(screen.queryByRole('switch')).toBeNull()
 })
 
-it('installs a missing connector at the running release, and opens any connector whose state is known from its row', () => {
+it('installs a missing connector at the running release from its row, and opens an installed one\'s page from its name', () => {
   const { actions } = renderTab({ status: 'ready', connectors: {
     '@deepseek-ai/dsh-notion': 'enabled', '@deepseek-ai/dsh-tencent-docs': 'installed', '@deepseek-ai/dsh-linear': 'missing',
   } }, '1.2.3')
   fireEvent.click(within(row('linear')).getByRole('button', { name: 'Install Linear' }))
   expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@deepseek-ai/dsh-linear@1.2.3', title: 'Linear', version: '1.2.3' })
-  expect(actions.openPage).not.toHaveBeenCalled()
-  expect(within(row('linear')).getAllByRole('button')).toHaveLength(2)
+  expect(labels(row('linear'))).toEqual(['Open Linear', 'Install Linear'])
   expect(within(row('linear')).queryByRole('switch')).toBeNull()
+  expect(actions.openPage).not.toHaveBeenCalled()
   expect(within(row('notion')).getByRole('button', { name: 'Open Notion' }).textContent).toBe(en['notion.title'])
   // The missing connector's row opens its own page, whose Install repeats the row's action; Back returns to the lists.
   fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
   expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:linear')
-  const detail = document.querySelector('[data-connector-detail="linear"]') as HTMLElement
+  const detail = ownPage('linear')
   expect(within(detail).getByRole('button', { name: 'Install Linear' })).toBeTruthy()
-  expect(within(detail).getByText('@deepseek-ai/dsh-linear')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'back' }))
   expect(actions.closePage).toHaveBeenCalledOnce()
-  expect(document.querySelector('[data-connector-detail]')).toBeNull()
-  // An installed connector's page carries its switch and the way to its plugin page, where its account is connected.
+  expect(document.querySelector('[data-connector-page]')).toBeNull()
+  // An installed connector's name leads straight to its plugin page, where its account is connected.
   fireEvent.click(within(row('tencent-docs')).getByRole('button', { name: 'Open Tencent Docs' }))
-  const installedDetail = document.querySelector('[data-connector-detail="tencent-docs"]') as HTMLElement
-  expect(within(installedDetail).getByRole('switch', { name: en['tencent-docs.title'] })).toBeTruthy()
-  fireEvent.click(within(installedDetail).getByRole('button', {
-    name: en['detail.configureTitle'].replaceAll('{name}', en['tencent-docs.title']),
-  }))
   expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-tencent-docs')
 })
 
@@ -115,12 +114,49 @@ it('installs a connector on its own release cycle at its pinned version, not the
 it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {
   const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-mobile-bridge': 'missing' } }, '1.2.3')
   fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Install Mobile Bridge' }))
-  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.20', title: 'Mobile Bridge', version: '0.2.20' })
+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.25', title: 'Mobile Bridge', version: '0.2.25' })
   fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Open Mobile Bridge' }))
   expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:mobile-bridge')
-  const detail = document.querySelector('[data-connector-detail="mobile-bridge"]') as HTMLElement
-  expect(within(detail).getByText('@sparkelf/dsh-mobile-bridge')).toBeTruthy()
-  expect(within(detail).getByText('0.2.20')).toBeTruthy()
+  const detail = ownPage('mobile-bridge')
+  expect(within(detail).getByRole('heading', { name: en['mobile-bridge.title'] })).toBeTruthy()
+})
+
+it('opens a page of its own for a connector the profile does not hold, with its icon, state, description, preview, and Install, and leads to the connector\'s page once it is installed', () => {
+  const connectors = { '@deepseek-ai/dsh-notion': 'installed', '@deepseek-ai/dsh-linear': 'missing' } as const
+  const { actions, set } = renderTab({ status: 'ready', connectors }, '1.2.3')
+  const icon = row('linear').querySelector('img')?.getAttribute('src')
+  fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
+  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:linear')
+  expect(actions.openPackage).not.toHaveBeenCalled()
+  // The page replaces the tab's lists, actions, and custom servers section; the Plugins page draws the way back.
+  const page = ownPage('linear')
+  expect(document.querySelectorAll('[data-connector]')).toHaveLength(0)
+  expect(document.querySelector('[data-actions-slot], [data-custom-servers-slot]')).toBeNull()
+  expect(within(page).getByRole('heading', { name: en['linear.title'] })).toBeTruthy()
+  expect(within(page).getByText(en.notInstalled)).toBeTruthy()
+  expect(within(page).getByText(en['linear.description'])).toBeTruthy()
+  expect(page.querySelector('[aria-hidden="true"] img')?.getAttribute('src')).toBe(icon)
+  expect(within(page).getByRole('img', { name: 'Preview of Linear' }).getAttribute('src')).toMatch(/previews\/linear\.svg/)
+  expect(labels(page)).toEqual(['Install Linear'])
+  fireEvent.click(within(page).getByRole('button', { name: 'Install Linear' }))
+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@deepseek-ai/dsh-linear@1.2.3', title: 'Linear', version: '1.2.3' })
+  for (const status of ['installed', 'enabled'] as const) {
+    set({ status: 'ready', connectors: { ...connectors, '@deepseek-ai/dsh-linear': status } })
+    expect(within(page).queryByText(en.notInstalled)).toBeNull()
+    expect(labels(page)).toEqual(['Open Linear'])
+    expect(within(page).getByRole('button', { name: 'Open Linear' }).textContent).toBe(en.installed)
+  }
+  fireEvent.click(within(page).getByRole('button', { name: 'Open Linear' }))
+  expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-linear')
+})
+
+it('shows a connector\'s Chinese preview in Chinese and its English preview in every other language', () => {
+  const { setLanguage } = renderTab({ status: 'ready', connectors: { '@deepseek-ai/dsh-feishu': 'missing' } }, '1.2.3', 'ja')
+  fireEvent.click(within(row('feishu')).getByRole('button', { name: 'Open Feishu' }))
+  const preview = screen.getByRole('img', { name: 'Preview of Feishu' })
+  expect(preview.getAttribute('src')).toMatch(/previews\/feishu\.svg/)
+  setLanguage('zh')
+  expect(preview.getAttribute('src')).toMatch(/previews\/feishu\.zh\.svg/)
 })
 
 it('shows an installed connector\'s switch on or off, switches it without opening its page, and locks it while busy', () => {
@@ -147,13 +183,12 @@ it('names the connector whose switch did not take effect until the failure clear
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('offers no Install when the build carries no version, and still opens the connector\'s page from its row', () => {
+it('offers no Install on a row or on a connector\'s own page when the build carries no version', () => {
   renderTab({ status: 'ready', connectors: { '@deepseek-ai/dsh-linear': 'missing' } }, undefined)
-  expect(within(row('linear')).queryByRole('button', { name: 'Install Linear' })).toBeNull()
+  expect(labels(row('linear'))).toEqual(['Open Linear'])
   fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
-  const detail = document.querySelector('[data-connector-detail="linear"]') as HTMLElement
-  expect(within(detail).queryByRole('button', { name: 'Install Linear' })).toBeNull()
-  expect(within(detail).getByText(en['detail.unknownVersion'])).toBeTruthy()
+  expect(within(ownPage('linear')).getByText(en.notInstalled)).toBeTruthy()
+  expect(labels(ownPage('linear'))).toEqual([])
 })
 
 it('reports a failed read with a retry and clears it once the state arrives', () => {

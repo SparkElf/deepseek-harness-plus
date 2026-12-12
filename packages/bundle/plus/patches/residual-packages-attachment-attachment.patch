@@ -1,0 +1,38 @@
+diff --git a/packages/attachment/attachment/README.i18n.yaml b/packages/attachment/attachment/README.i18n.yaml
+--- a/packages/attachment/attachment/README.i18n.yaml
++++ b/packages/attachment/attachment/README.i18n.yaml
+@@ -45,8 +45,8 @@
+   en: 4fb4c96184c38169
+   zh: 015b06e4bfff4fcd
+ /deepseek-ai-dsh-attachment/further-exploration:
+-  en: 0f179d9ab84a962a
+-  zh: 4a1d0722a3309f4a
++  en: e2211fba923789ce
++  zh: 48b94e29502ae888
+ /deepseek-ai-dsh-attachment/model-experience:
+   en: 3a9fc2cc8896a2db
+   zh: 256ffa52315cb597
+diff --git a/packages/attachment/attachment/README.md b/packages/attachment/attachment/README.md
+--- a/packages/attachment/attachment/README.md
++++ b/packages/attachment/attachment/README.md
+@@ -97,7 +97,7 @@ For the full service contract and payload types, read the subsystem reference; f
+ 
+ - [Attachment subsystem reference](../../../docs/subsystems/attachment.md) — service contract, payload types, and the `ctx.attachments` Cordis surface.
+ - [Local filesystem backend](../attachment-local/README.md) — where your attached images are stored on this machine.
+-- [Capability seams](../../../docs/capability-seams.md) — how this capability family is split into roles.
++- [Capability seams](../../../docs/architecture.md#capability-seams) — how this capability family is split into roles.
+ 
+ -----
+ 
+diff --git a/packages/attachment/attachment/README.zh.md b/packages/attachment/attachment/README.zh.md
+--- a/packages/attachment/attachment/README.zh.md
++++ b/packages/attachment/attachment/README.zh.md
+@@ -97,7 +97,7 @@ kind: "package-reference"
+ 
+ - [附件子系统参考](../../../docs/subsystems/attachment.zh.md)——服务约定、载荷类型与 `ctx.attachments` 的 Cordis 接口面。
+ - [本地文件系统后端](../attachment-local/README.zh.md)——你的附加图片在本机上的存储位置。
+-- [能力 seam](../../../docs/capability-seams.zh.md)——本能力家族如何拆分为多个角色。
++- [能力 seam](../../../docs/architecture.zh.md#capability-seams)——本能力家族如何拆分为多个角色。
+ 
+ -----
+ 

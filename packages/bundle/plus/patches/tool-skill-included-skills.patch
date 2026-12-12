@@ -1,10 +1,9 @@
 diff --git a/packages/skill/tool-skill/src/index.ts b/packages/skill/tool-skill/src/index.ts
-index 47a0a53607..a42ccdb570 100644
 --- a/packages/skill/tool-skill/src/index.ts
 +++ b/packages/skill/tool-skill/src/index.ts
-@@ -6,10 +6,12 @@
- 
+@@ -7,10 +7,12 @@
  import type {} from '@deepseek-ai/dsh-working-directory'
+ import type {} from '@deepseek-ai/dsh-tool-exec-host'
  import { createHash } from 'node:crypto'
 +import { readFile, realpath } from 'node:fs/promises'
 +import { resolve, sep } from 'node:path'
@@ -16,15 +15,15 @@ index 47a0a53607..a42ccdb570 100644
  import { createUserMessage } from '@deepseek-ai/dsh-llm'
  import { SessionSeq, type UserMessage } from '@deepseek-ai/dsh-session'
  import {
-@@ -19,6 +21,7 @@ import {
+@@ -20,6 +22,7 @@ import {
    isUserInvocable,
    renderSkillContent,
    SkillError,
 +  type SkillDefinition,
    type SkillInvocationSource,
+   type SkillResourceBase,
    type SkillSummary,
-   type SkillViewOptions,
-@@ -68,12 +71,19 @@ export interface Config {
+@@ -70,12 +73,19 @@ export interface Config {
    catalogDescriptionMaxLength?: number
    /** Exact skill names omitted from this tool's catalog, named loads and user invocations. */
    excludedSkills?: string[]
@@ -44,7 +43,7 @@ index 47a0a53607..a42ccdb570 100644
  })
  
  /**
-@@ -90,6 +100,16 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -92,6 +102,16 @@ export function apply(ctx: Context, config: Config = {}): void {
    for (const name of excludedSkills) {
      if (!isSkillName(name)) throw new RangeError(`invalid excluded skill name "${name}"`)
    }
@@ -61,10 +60,10 @@ index 47a0a53607..a42ccdb570 100644
  
    // Project skills come from the checkout the agent's tool calls target. The agent is its own scope
    // key, so the lookup resolves the layered registry exactly as this agent's composition sees it.
-@@ -103,9 +123,10 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -122,9 +142,10 @@ export function apply(ctx: Context, config: Config = {}): void {
    const skillTool = defineTool({
      name: 'skill',
-     environment: 'independent',
+     host: 'independent',
 -    description: 'Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.',
 +    description: 'Load the full instructions for a skill, or one reference file inside it with `ref`. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.',
      parameters: {
@@ -73,7 +72,7 @@ index 47a0a53607..a42ccdb570 100644
      },
      output: {
        schema: {
-@@ -142,18 +163,19 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -162,18 +183,19 @@ export function apply(ctx: Context, config: Config = {}): void {
                },
              ],
            },
@@ -90,18 +89,18 @@ index 47a0a53607..a42ccdb570 100644
        }
 -      const lookup = exec.agent === undefined ? { signal: exec.signal } : await lookupFor(exec.agent, exec.signal)
 +      const lookup: SkillViewOptions = exec.agent === undefined ? { signal: exec.signal } : await lookupFor(exec.agent, exec.signal)
-       const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name)
+       const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name && usable(lookup, skill))
 -      if (!summary || excludedSkills.has(args.name)) {
 +      if (!summary || !admitsSkill(args.name)) {
          throw new SkillError(`skill "${args.name}" is unknown or no longer available`, 'SKILL_NOT_FOUND')
        }
        if (!isModelInvocable(summary)) {
-@@ -166,6 +188,20 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -186,6 +208,20 @@ export function apply(ctx: Context, config: Config = {}): void {
        if (!isModelInvocable(skill)) {
          throw new SkillError(`skill "${args.name}" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')
        }
 +      if (args.ref !== undefined) {
-+        const content = await readSkillReference(skill, args.ref, lookup.environment, exec.signal)
++        const content = await readSkillReference(skill, args.ref, lookup.host, exec.signal)
 +        exec.agent?.session.append('skill/reference-read', { name: skill.name, ref: args.ref })
 +        return {
 +          name: skill.name,
@@ -117,7 +116,7 @@ index 47a0a53607..a42ccdb570 100644
        return {
          name: skill.name,
          provider: skill.provider,
-@@ -176,6 +212,9 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -194,6 +230,9 @@ export function apply(ctx: Context, config: Config = {}): void {
        }
      },
      presentCall(args) {
@@ -127,7 +126,7 @@ index 47a0a53607..a42ccdb570 100644
        return { card: 'generic', title: `Load skill ${args.name}`, kind: 'read', rawInput: args.name }
      },
    })
-@@ -201,7 +240,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -219,7 +258,7 @@ export function apply(ctx: Context, config: Config = {}): void {
    ): Promise<PreStepDecision> => {
      const decision = await next()
      if (decision.kind === 'reject') return decision
@@ -136,47 +135,38 @@ index 47a0a53607..a42ccdb570 100644
      if (names.length === 0) return decision
      signal.throwIfAborted()
      const lookup = await lookupFor(agent, signal)
-@@ -214,6 +253,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -232,6 +271,7 @@ export function apply(ctx: Context, config: Config = {}): void {
        // on the loaded definition — the single lookup that produces what is
        // actually injected.
-       if (skill === undefined || !isUserInvocable(skill)) continue
+       if (skill === undefined || !isUserInvocable(skill) || !usable(lookup, skill)) continue
 +      agent.session.append('skill/invocation', { name, via: 'user' })
        const source: SkillInvocationSource = { kind: 'skill-invocation', name, form: 'instructions' }
        injections.push(createUserMessage({
-         content: [{ type: 'text', text: renderSkillContent(skill) }],
-@@ -236,7 +276,7 @@ export function apply(ctx: Context, config: Config = {}): void {
-     signal.throwIfAborted()
-     const snapshot = await ctx.skills.snapshot(await lookupFor(agent, signal))
-     signal.throwIfAborted()
--    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && !excludedSkills.has(skill.name))
-+    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && admitsSkill(skill.name))
-     const entries = catalogSourceEntries(skills, catalogDescriptionMaxLength)
-     const incomplete = !snapshot.complete
-     const digest = digestCatalogEntries(entries, incomplete)
-@@ -265,6 +305,50 @@ export function apply(ctx: Context, config: Config = {}): void {
+         content: [{ type: 'text', text: renderSkillContent({ ...skill, ...located(skill.resourceBase) }) }],
+@@ -284,6 +324,50 @@ export function apply(ctx: Context, config: Config = {}): void {
    })
  }
  
 +/**
 + * Read one skill reference file inside the skill's directory resource base.
 + * The path must stay within the base after symlink resolution; a non-local
-+ * environment or a non-directory base has no readable reference files.
++ * execution host or a non-directory base has no readable reference files.
 + * @param skill - the loaded skill whose resource base holds the reference.
 + * @param ref - skill-relative reference path from the model's arguments.
-+ * @param environment - non-local tool environment holding the skill, when any.
++ * @param host - non-local execution host holding the skill, when any.
 + * @param signal - cancellation for the read.
 + * @returns the reference file's text.
 + * @throws ToolArgsError when the reference path is not skill-relative.
 + * @throws SkillError when the base cannot hold references or the read fails.
 + */
 +async function readSkillReference(
-+  skill: SkillDefinition, ref: string, environment: string | undefined, signal: AbortSignal,
++  skill: SkillDefinition, ref: string, host: string | undefined, signal: AbortSignal,
 +): Promise<string> {
 +  if (!isSkillRelativeRefPath(ref)) {
 +    throw new ToolArgsError([`ref "${ref}" must be a skill-relative path without empty, ".", or ".." segments`])
 +  }
-+  if (environment !== undefined) {
-+    throw new SkillError(`skill "${skill.name}" lives in a non-local environment; reference loading is unavailable there`, 'SKILL_READ_FAILED')
++  if (host !== undefined) {
++    throw new SkillError(`skill "${skill.name}" lives on a non-local execution host; reference loading is unavailable there`, 'SKILL_READ_FAILED')
 +  }
 +  const base = skill.resourceBase
 +  if (base?.kind !== 'directory') {

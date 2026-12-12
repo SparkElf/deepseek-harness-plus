@@ -1,0 +1,38 @@
+diff --git a/packages/jobs/jobs/README.i18n.yaml b/packages/jobs/jobs/README.i18n.yaml
+--- a/packages/jobs/jobs/README.i18n.yaml
++++ b/packages/jobs/jobs/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: 1246c880d1c61927
+   zh: 157c703fd2da6b9c
+ /deepseek-ai-dsh-jobs/use-this-package/what-a-background-job-gives-you:
+-  en: 3df0e02f9928afb2
+-  zh: 63cae8da533ec266
++  en: 10f717108e532c91
++  zh: a109388c5ab24118
+ /deepseek-ai-dsh-jobs/use-this-package/the-ownership-boundary:
+   en: 167ab1eab8fad704
+   zh: 7da554826fb483c1
+diff --git a/packages/jobs/jobs/README.md b/packages/jobs/jobs/README.md
+--- a/packages/jobs/jobs/README.md
++++ b/packages/jobs/jobs/README.md
+@@ -33,7 +33,7 @@ A producer registers work with a kind and a one-line label; the registry returns
+ 
+ A producer streams output by naming pull sources on its spec — non-consuming offset readers the registry pumps at its own cadence — or by pushing chunks through the `JobHandle` its starter receives; both land in the job's bounded ring, where `stdout` and `stderr` chunks reach the model and `log` chunks reach observers only. Observers read retained chunks at absolute byte offsets and are signaled on advancement; the settlement that ends the job also ends the stream, and `updateProgress` publishes a live progress line into every projection until then. Observation is invisible to the model: `readAt` consumes nothing and never touches notice state.
+ 
+-The shipped provider also records owned-job lifecycle metadata in the Session. Producers attach `JobSpec.toolCall` when a tool creates the job, preserving nested and root call identity. See the [durable event fields](../../../docs/subsystems/jobs.md#session-lifecycle-records) for timing and restart semantics.
++The shipped provider also records owned-job lifecycle metadata in the Session. Producers attach `JobSpec.toolCall` when a tool creates the job, preserving nested and root call identity. See the [durable event fields](../../../docs/subsystems/jobs.md#service-behavior) for timing and restart semantics.
+ 
+ ### The ownership boundary
+ 
+diff --git a/packages/jobs/jobs/README.zh.md b/packages/jobs/jobs/README.zh.md
+--- a/packages/jobs/jobs/README.zh.md
++++ b/packages/jobs/jobs/README.zh.md
+@@ -33,7 +33,7 @@ kind: "package-reference"
+ 
+ 生产方通过在 spec 上声明拉取源——由注册表按自己的节奏泵送的非消耗偏移读取器——或经 starter 收到的 `JobHandle` 推送块来流式输出；二者都落入该 job 的有界环，其中 `stdout` 与 `stderr` 块到达模型，`log` 块只到达观察者。观察者按绝对字节偏移读取保留块并在推进时收到信号；结束 job 的结算同时封流，在此之前 `updateProgress` 把实时进度行发布进每个投影。观测对模型不可见：`readAt` 不消耗任何东西，也从不触碰通知状态。
+ 
+-随附提供方还会在 Session 中记录有所有者 job 的生命周期元数据。工具创建 job 时，生产方附加 `JobSpec.toolCall`，保留嵌套调用与根调用标识。时间与重启语义见[持久化事件字段](../../../docs/subsystems/jobs.zh.md#session-lifecycle-records)。
++随附提供方还会在 Session 中记录有所有者 job 的生命周期元数据。工具创建 job 时，生产方附加 `JobSpec.toolCall`，保留嵌套调用与根调用标识。时间与重启语义见[持久化事件字段](../../../docs/subsystems/jobs.zh.md#service-behavior)。
+ 
+ ### 归属边界
+ 

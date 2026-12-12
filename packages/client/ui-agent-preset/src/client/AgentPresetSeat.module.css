@@ -120,34 +120,3 @@
   flex: none;
   color: var(--dsw-alias-label-caption);
 }
-
-/* Menu rows carry the name over its description: the id alone never said what
-   a preset does, which is why the metadata exists. The avatar seat sits left
-   of the text column; an unowned entry renders no avatar box, so the row keeps
-   its text-only look. */
-.item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 280px;
-}
-
-.itemText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.itemName {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
-}
-
-.itemDesc {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--dsw-alias-label-caption);
-  white-space: normal;
-}

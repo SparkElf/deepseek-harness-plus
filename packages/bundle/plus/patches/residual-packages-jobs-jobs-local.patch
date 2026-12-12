@@ -1,0 +1,38 @@
+diff --git a/packages/jobs/jobs-local/README.i18n.yaml b/packages/jobs/jobs-local/README.i18n.yaml
+--- a/packages/jobs/jobs-local/README.i18n.yaml
++++ b/packages/jobs/jobs-local/README.i18n.yaml
+@@ -30,8 +30,8 @@
+   en: 91dd372f742dcdb8
+   zh: 58eeee0254d33cd1
+ /deepseek-ai-dsh-jobs-local/use-this-package/session-timing-records:
+-  en: ae926795d8aaa88f
+-  zh: 0e6ec0265eefccf7
++  en: 7add4d914db7a8c9
++  zh: 4d527adfbf5ab5e5
+ /deepseek-ai-dsh-jobs-local/use-this-package/what-can-go-wrong:
+   en: 5600eb21a76970ee
+   zh: 66bf8fab3f380115
+diff --git a/packages/jobs/jobs-local/README.md b/packages/jobs/jobs-local/README.md
+--- a/packages/jobs/jobs-local/README.md
++++ b/packages/jobs/jobs-local/README.md
+@@ -58,7 +58,7 @@ Jobs belong to their owner and backend, not to the producer tool, so producer or
+ 
+ ### Session timing records
+ 
+-Owned jobs record registration and settlement in their original Session, independently of model output collection. SDK consumers receive the same events through `session.event`; the [jobs reference](../../../docs/subsystems/jobs.md#session-lifecycle-records) defines identities, timestamps, and producer settlement reports. Events already persisted remain available after process exit; live jobs and output rings are not resumed.
++Owned jobs record registration and settlement in their original Session, independently of model output collection. SDK consumers receive the same events through `session.event`; the [jobs reference](../../../docs/subsystems/jobs.md#service-behavior) defines identities, timestamps, and producer settlement reports. Events already persisted remain available after process exit; live jobs and output rings are not resumed.
+ 
+ Lifecycle facts are appended synchronously at the registration or settlement commit, before live hub subscribers and completion waiters react. Append failures warn without abandoning execution or blocking cleanup; consumers must retain incomplete histories as incomplete.
+ 
+diff --git a/packages/jobs/jobs-local/README.zh.md b/packages/jobs/jobs-local/README.zh.md
+--- a/packages/jobs/jobs-local/README.zh.md
++++ b/packages/jobs/jobs-local/README.zh.md
+@@ -58,7 +58,7 @@ kind: "package-reference"
+ 
+ ### Session 时间记录
+ 
+-有所有者的 job 在原始 Session 中记录注册与结算，不依赖模型收集输出。SDK 消费方通过 `session.event` 收到同样的事件；[jobs 参考](../../../docs/subsystems/jobs.zh.md#session-lifecycle-records)定义标识、时间戳和生产方结算报告。已持久化的事件在进程退出后仍可读取；运行中的 job 和输出环不会被恢复。
++有所有者的 job 在原始 Session 中记录注册与结算，不依赖模型收集输出。SDK 消费方通过 `session.event` 收到同样的事件；[jobs 参考](../../../docs/subsystems/jobs.zh.md#service-behavior)定义标识、时间戳和生产方结算报告。已持久化的事件在进程退出后仍可读取；运行中的 job 和输出环不会被恢复。
+ 
+ 生命周期事实在注册或结算提交时同步追加，先于运行期 hub 订阅者和完成等待方的反应。追加失败会记录警告，不放弃执行或阻塞清理；消费方必须将不完整历史保留为不完整。
+ 

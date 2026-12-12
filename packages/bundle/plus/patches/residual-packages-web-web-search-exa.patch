@@ -1,0 +1,1163 @@
+diff --git a/packages/web/web-search-exa/README.i18n.yaml b/packages/web/web-search-exa/README.i18n.yaml
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/README.i18n.yaml
+@@ -0,0 +1,61 @@
++# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write packages/web/web-search-exa/README.md
++/:
++  en: 4b8ba0a939fdf9d4
++  zh: 8b8ddab7cef0f022
++/deepseek-ai-dsh-web-search-exa:
++  en: 1e59112a8781b6f5
++  zh: 858672d6f86534b5
++/deepseek-ai-dsh-web-search-exa/summary:
++  en: 0cd54ea674cbf9ff
++  zh: 62214ad882ff0e44
++/deepseek-ai-dsh-web-search-exa/table-of-contents:
++  en: d152484eb41ac6b4
++  zh: 09388d293f9be9cb
++/deepseek-ai-dsh-web-search-exa/use-this-package:
++  en: 44ecd69ae3a9e8d3
++  zh: b5f26aa1580f90fc
++/deepseek-ai-dsh-web-search-exa/use-this-package/when-to-choose-it:
++  en: d33f61122c271792
++  zh: 0135475e34330b9e
++/deepseek-ai-dsh-web-search-exa/use-this-package/minimal-configuration:
++  en: ad7cd85845b5d927
++  zh: 6d8f75b5c8f8dd54
++/deepseek-ai-dsh-web-search-exa/use-this-package/what-a-search-returns:
++  en: 72c9eb8a1563bfd6
++  zh: 26f7069376a74090
++/deepseek-ai-dsh-web-search-exa/use-this-package/failures-and-recovery:
++  en: 5740595fa2cebf20
++  zh: 0f2ad6e7c75fd6f8
++/deepseek-ai-dsh-web-search-exa/understand-the-implementation:
++  en: 9842c69ad3636bb3
++  zh: 3cdc3f816cbdd0cb
++/deepseek-ai-dsh-web-search-exa/understand-the-implementation/design-philosophy:
++  en: 341f17a367eca5b0
++  zh: ca3a4e4b4956892d
++/deepseek-ai-dsh-web-search-exa/understand-the-implementation/source-map:
++  en: 58dfdd4423914f34
++  zh: 099536beaa0ea001
++/deepseek-ai-dsh-web-search-exa/understand-the-implementation/request-and-mapping-flow:
++  en: 1fe92c2ad0408273
++  zh: cc8c573e0accc8dc
++/deepseek-ai-dsh-web-search-exa/further-exploration:
++  en: 8af13afefa8112d9
++  zh: 14a10d8556d1cd49
++/deepseek-ai-dsh-web-search-exa/model-experience:
++  en: b1b5d9c71a0b07b4
++  zh: 465ab36cd0efa7ef
++/deepseek-ai-dsh-web-search-exa/model-experience/kv-cache-effect:
++  en: 40294c1c31b74824
++  zh: d75d48f485447a74
++/deepseek-ai-dsh-web-search-exa/known-limitations-and-deferred-work:
++  en: 24860838d1b7462e
++  zh: 4eb921101d89c877
++/deepseek-ai-dsh-web-search-exa/known-limitations-and-deferred-work/dev-note:
++  en: 7f775cc79dbce94b
++  zh: 12b8f68f9e7c48ca
++/deepseek-ai-dsh-web-search-exa/known-limitations-and-deferred-work/dev-note/future-wider-exa-control-surface:
++  en: 7a6c72d34be40225
++  zh: b525946646a9f856
+diff --git a/packages/web/web-search-exa/README.md b/packages/web/web-search-exa/README.md
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/README.md
+@@ -0,0 +1,143 @@
++---
++description: "The Exa-backed search provider for ctx.web: how deployments mount vendor-native web search with portable snippets and publication dates."
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-web-search-exa
++
++English | [中文](README.zh.md)
++
++## Summary
++
++With `dsh-web-search-exa`, the harness searches the web through Exa and gets vendor-native results with portable snippets and publication dates. Choose it when a deployment has an Exa API key and wants Exa's keyword or neural search. Exa returns no generated answer, so results carry no `content` — only citeable sources. A result with no non-blank highlight is dropped, so a call can return fewer sources than requested. The model-facing `web_search` tool lives in `dsh-tool-web`.
++
++## Table of Contents
++
++- [Use this package](#use-this-package)
++- [Understand the implementation](#understand-the-implementation)
++- [Further Exploration](#further-exploration)
++- [Model Experience](#model-experience)
++- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
++- [Dev Note](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## Use this package
++
++Mount the provider in a composition that already loads the web service; it registers as the `exa` search provider, so `ctx.web.search()` resolves it automatically when it is the only usable search backend — or pin it with `searchProvider: exa`.
++
++### When to choose it
++
++Choose this backend when a deployment holds an Exa API key and wants Exa's keyword or neural search with per-result highlight snippets and publication dates. The provider is unavailable — and every search call fails with a structured error — when the key is empty or the endpoint base does not parse.
++
++### Minimal configuration
++
++Load the web service and the provider; the API key falls back to `$EXA_API_KEY` from the launch environment, and all other settings have safe defaults.
++
++```yaml
++- name: '@deepseek-ai/dsh-web'
++- name: '@deepseek-ai/dsh-web-search-exa'
++  config:
++    apiKey: !!js process.env.EXA_API_KEY
++```
++
++| Field | Default | Meaning |
++|---|---|---|
++| `apiKey` | `$EXA_API_KEY` | Exa API key; empty or absent makes the provider unavailable |
++| `baseURL` | `https://api.exa.ai` | Endpoint base; `/search` is appended. An unparseable value makes the provider unavailable |
++| `searchType` | `auto` | Retrieval mode sent as Exa's `type`: `auto`, `keyword`, or `neural` |
++| `numResults` | (unset) | Default result count when a request carries no `maxResults`; must be a positive integer |
++| `highlightsPerResult` | `1` | Highlight sentences requested per result (Exa's `highlightsPerUrl`); must be a positive integer |
++
++The generated [configuration catalog](README.md#minimal-configuration) is the exhaustive source for every accepted field and its JSDoc.
++
++### What a search returns
++
++Each Exa result maps to a `WebSearchSource`: `url`, `title`, the first non-blank highlight as `snippet`, and `publishedDate` as `publishedAt`; a result with no highlight has no portable snippet and is dropped. A request's `maxResults` wins over the configured `numResults` default and is sent to Exa as a cost and latency optimization — the final bound is enforced by the service, which truncates and flags. Exa returns no generated answer, so the result carries no `content`.
++
++### Failures and recovery
++
++Provider failures — HTTP errors, network failures, unparseable or wrong-shape bodies — surface as `WebError` `WEB_PROVIDER_ERROR`; an aborted request surfaces as `WEB_ABORTED`. HTTP redirects are rejected before the `Location` target is contacted and surface as `WEB_PROVIDER_ERROR`. Callers route on the code; the model-facing `web_search` tool surfaces failures to the model under its own error wrapper.
++
++-----
++
++<a id="understand-the-implementation"></a>
++## Understand the implementation
++
++<details>
++<summary>Implementation internals — click to expand</summary>
++
++This section explains the design decisions behind the provider; the observable behavior is fully covered in [Use this package](#use-this-package).
++
++### Design philosophy
++
++The provider is a thin adapter over Exa's API with two deliberate rules:
++
++- **Portable snippets only.** A source gains a `snippet` only from a real highlight; inventing one from other fields would make the seam lie, so snippet-less results are dropped entirely.
++- **No invented answers.** Exa returns no generated answer, so `content` is omitted rather than fabricating provider prose the model might trust.
++
++### Source map
++
++| File | Role |
++|---|---|
++| [`src/index.ts`](src/index.ts) | Plugin entry: config schema, environment fallback, provider registration |
++| [`src/provider.ts`](src/provider.ts) | The `ExaSearchProvider`: request dispatch, abort classification, result mapping |
++| [`src/types.ts`](src/types.ts) | Exa wire types: `ExaSearchResponse`, `ExaResult`, `ExaError` |
++| — | No runtime invariant companion is published; this package exposes no independent event sequence or mutable data relation beyond contracts enforced at its owning seam. |
++
++### Request and mapping flow
++
++`search()` posts the query, retrieval mode, highlight request, and optional result count to `{baseURL}/search` with `redirect: 'error'`, so a redirect fails the request without contacting the target. The parsed `results[]` are mapped one by one, snippet-less entries dropped, and the service applies the final `maxResults` bound on the way back. An abort — a `DOMException` named `AbortError` — becomes `WEB_ABORTED`; anything else becomes `WEB_PROVIDER_ERROR`.
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## Further Exploration
++
++Read these pages when the package-level contract is not enough. They move from the shared vocabulary to the service, the model-facing tools, and the design rationale.
++
++- [Web subsystem](../../../docs/subsystems/web.md) — the exhaustive search request/result vocabulary and error codes.
++- [Web package map](../README.md) — the six-package family and each role.
++- [dsh-web](../web/README.md) — the web service this provider registers into.
++- [dsh-tool-web](../tool-web/README.md) — the model-facing `web_search` tool that renders this provider's sources.
++- [Generated configuration catalog](README.md#minimal-configuration) — every accepted config field and its source declaration.
++- [Web capability seam decision](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) — why search and fetch share one provider-selection service.
++
++-----
++
++<a id="model-experience"></a>
++## Model Experience
++
++Indirectly, through `dsh-tool-web`, which retains this provider's `maxResults`-bounded URLs, titles, first highlights, and publication dates or its exact `Exa search aborted`, `Exa search request failed: <error>`, and `Exa returned an unprocessable response body: <error>` failures under the consumer's error wrapper.
++
++#### KV Cache effect
++
++No direct invalidation; the named consumer owns any request-prefix changes.
++
++## Known Limitations and Deferred Work
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++These limits define when the provider is a poor fit. They are current package constraints.
++
++- **A result with no non-blank highlight is dropped entirely** — there is no portable snippet to map, so fewer sources than requested can return.
++- **Only `searchType`/`numResults`/`highlightsPerResult` are exposed** — Exa's other controls (livecrawl, category, domain/date filters, full-text contents) wait on provider-neutral service fields ([seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md)).
++- **Abort classification is error-shape-based** — only a `DOMException` named `AbortError` maps to `WEB_ABORTED`; an abort carrying a custom reason (such as `dsh-timeout`'s `TimeoutReason`) surfaces as `WEB_PROVIDER_ERROR`.
++
++<a id="dev-note"></a>
++### Dev Note
++
++<details>
++<summary>Working context for maintainers — click to expand</summary>
++
++This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and rationale live in the sections above and the linked Agent Notes.
++
++#### Future: wider Exa control surface
++
++Exa's livecrawl, category, domain and date filters, and full-text contents stay unexposed. Exposing them needs provider-neutral service fields first, so the family adds one coordinated control rather than a vendor-specific argument.
++
++</details>
+diff --git a/packages/web/web-search-exa/README.zh.md b/packages/web/web-search-exa/README.zh.md
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/README.zh.md
+@@ -0,0 +1,144 @@
++---
++description: "ctx.web 的 Exa 搜索提供方：部署方如何挂载厂商原生 web 搜索，获得可移植 snippet 与发布日期。"
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-web-search-exa
++
++[English](README.md) | 中文
++
++## 概述
++
++有了 `dsh-web-search-exa`，harness 可以通过 Exa 搜索 web，获得带可移植 snippet 与发布日期的厂商原生结果。当部署持有 Exa API 密钥、并希望使用 Exa 的关键词或神经搜索时选择它。Exa 不返回生成答案，因此结果不携带 `content`——只产出可引用的来源。没有非空白高亮的来源会被丢弃，因此一次调用返回的来源可能少于请求数量。面向模型的 `web_search` 工具位于 `dsh-tool-web`。
++
++## 目录
++
++- [使用本包](#use-this-package)
++- [理解实现](#understand-the-implementation)
++- [进一步探索](#further-exploration)
++- [模型体验](#model-experience)
++- [已知限制与延期工作](#known-limitations-and-deferred-work)
++- [开发备注](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## 使用本包
++
++在已加载 web 服务的组合中挂载本提供方；它以 `exa` 搜索提供方身份注册，因此当它是唯一可用的搜索后端时，`ctx.web.search()` 会自动解析到它——也可以用 `searchProvider: exa` 固定。
++
++### 何时选择
++
++当部署持有 Exa API 密钥、并希望使用 Exa 的关键词或神经搜索、获得带每结果高亮 snippet 与发布日期时选择此后端。密钥为空或端点基址无法解析时，提供方不可用——每次搜索调用都会以结构化错误失败。
++
++<a id="minimal-configuration"></a>
++### 最小配置
++
++加载 web 服务与本提供方；API 密钥回退到启动环境中的 `$EXA_API_KEY`，其余设置都有安全默认值。
++
++```yaml
++- name: '@deepseek-ai/dsh-web'
++- name: '@deepseek-ai/dsh-web-search-exa'
++  config:
++    apiKey: !!js process.env.EXA_API_KEY
++```
++
++| 字段 | 默认值 | 含义 |
++|---|---|---|
++| `apiKey` | `$EXA_API_KEY` | Exa API 密钥；为空或缺失时提供方不可用 |
++| `baseURL` | `https://api.exa.ai` | 端点基址；追加 `/search`。无法解析时提供方不可用 |
++| `searchType` | `auto` | 以 Exa `type` 发送的检索模式：`auto`、`keyword` 或 `neural` |
++| `numResults` | （未设置） | 请求不含 `maxResults` 时使用的默认结果数；必须是正整数 |
++| `highlightsPerResult` | `1` | 每个结果请求的 highlight 句子数（Exa `highlightsPerUrl`）；必须是正整数 |
++
++生成的[配置目录](README.zh.md#minimal-configuration)是每个受支持字段及其 JSDoc 的穷尽式真源。
++
++### 搜索返回什么
++
++每项 Exa 结果映射为 `WebSearchSource`：`url`、`title`、以首个非空白高亮作为 `snippet`、`publishedDate` 作为 `publishedAt`；没有高亮的来源缺少可移植的 snippet，会被丢弃。请求的 `maxResults` 优先于已配置的默认 `numResults`，并作为成本与延迟优化发送给 Exa——最终上限由服务强制执行：截断并标记。Exa 不返回生成答案，因此结果不携带 `content`。
++
++### 失败与恢复
++
++提供方失败——HTTP 错误、网络失败、响应体无法解析或结构不符——以 `WebError` `WEB_PROVIDER_ERROR` 呈现；中止请求以 `WEB_ABORTED` 呈现。HTTP 重定向会在访问 `Location` 指向的目标之前被拒绝，并以 `WEB_PROVIDER_ERROR` 呈现。调用方按 code 路由；面向模型的 `web_search` 工具会在自己的错误包装层内把失败呈现给模型。
++
++-----
++
++<a id="understand-the-implementation"></a>
++## 理解实现
++
++<details>
++<summary>实现细节——点击展开</summary>
++
++本节解释提供方背后的设计决策；可观察行为已在[使用本包](#use-this-package)中完整说明。
++
++### 设计理念
++
++该提供方是 Exa API 之上的薄适配器，遵循两条刻意的规则：
++
++- **只取可移植的 snippet。** 来源只有在真实高亮存在时才获得 `snippet`；用其他字段捏造会让 seam 说谎，因此没有 snippet 的结果被整个丢弃。
++- **不虚构答案。** Exa 不返回生成答案，因此省略 `content`，而不是编造模型可能信任的提供方文本。
++
++### 源码地图
++
++| 文件 | 职责 |
++|---|---|
++| [`src/index.ts`](src/index.ts) | 插件入口：配置 schema、环境变量回退、提供方注册 |
++| [`src/provider.ts`](src/provider.ts) | `ExaSearchProvider`：请求分发、中止分类、结果映射 |
++| [`src/types.ts`](src/types.ts) | Exa 协议类型：`ExaSearchResponse`、`ExaResult`、`ExaError` |
++| — | 不发布运行时不变式伴生入口；约定在服务处强制执行。 |
++
++### 请求与映射流程
++
++`search()` 以 `redirect: 'error'` 把查询、检索模式、高亮请求与可选结果数 POST 到 `{baseURL}/search`，因此重定向会在不接触目标的情况下使请求失败。解析后的 `results[]` 逐项映射，没有 snippet 的条目被丢弃，服务在返回路径上应用最终的 `maxResults` 上限。中止——名为 `AbortError` 的 `DOMException`——变为 `WEB_ABORTED`；其余情况变为 `WEB_PROVIDER_ERROR`。
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## 进一步探索
++
++当包级约定不够用时阅读以下页面。它们从共享词汇逐步进入服务、面向模型的工具与设计依据。
++
++- [web 子系统](../../../docs/subsystems/web.zh.md)——穷尽式的搜索请求／结果词汇与错误码。
++- [web 包映射](../README.zh.md)——六包家族与各角色。
++- [dsh-web](../web/README.zh.md)——本提供方注册进入的 web 服务。
++- [dsh-tool-web](../tool-web/README.zh.md)——渲染本提供方来源的面向模型 `web_search` 工具。
++- [生成配置目录](README.zh.md#minimal-configuration)——每个受支持配置字段及其源声明。
++- [web 能力 seam 决策](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)——搜索与抓取为何共用一项提供方选择服务。
++
++-----
++
++<a id="model-experience"></a>
++## 模型体验
++
++间接地，通过 `dsh-tool-web`：该工具把本提供方经 `maxResults` 限制的 URL、标题、首条高亮与发布日期，或将确切的错误消息 `Exa search aborted`、`Exa search request failed: <error>` 和 `Exa returned an unprocessable response body: <error>` 保留在消费方的错误包装层内。
++
++#### KV Cache 影响
++
++不会直接导致 KV Cache 失效；请求前缀变更由上述消费方负责。
++
++## 已知限制与延期工作
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++这些限制说明提供方在哪些情况下不合适。它们是当前包约束。
++
++- **没有非空白高亮的来源会被整个丢弃**——没有可映射的可移植 snippet，因此返回来源可能少于请求数量。
++- **只公开 `searchType`／`numResults`／`highlightsPerResult`**——Exa 的其他控制项（livecrawl、category、域名／日期过滤条件、全文内容）等待提供方无关的服务字段（见 [seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)）。
++- **按错误形状分类中止**——只有名为 `AbortError` 的 `DOMException` 才映射为 `WEB_ABORTED`；携带自定义原因的中止（例如 `dsh-timeout` 的 `TimeoutReason`）呈现为 `WEB_PROVIDER_ERROR`。
++
++<a id="dev-note"></a>
++### 开发备注
++
++<details>
++<summary>维护者的工作上下文——点击展开</summary>
++
++本开发备注是维护者的工作上下文：开放问题与尚未决定的探索方向。它明确不具权威性——已交付的行为、限制与既定理由以上文和相关 Agent Note 为准。
++
++#### 未来：更宽的 Exa 控制面
++
++Exa 的 livecrawl、category、域名与日期过滤条件以及全文内容仍未公开。公开它们需要先有提供方无关的服务字段，让家族以一个协调一致的控制项、而非厂商专有参数的方式新增。
++
++</details>
+diff --git a/packages/web/web-search-exa/locale/de.json b/packages/web/web-search-exa/locale/de.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/de.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Exa-Websuche",
++    "description": "Durchsucht das Web über Exa mit anbieterseitig nativen Ergebnissen, portablen Ausschnitten und Veröffentlichungsdaten und liefert zitierfähige Quellen ohne generierte Antwort."
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/en.json b/packages/web/web-search-exa/locale/en.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/en.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Exa web search",
++    "description": "Searches the web through Exa with vendor-native results, portable snippets, and publication dates, returning citeable sources without a generated answer."
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/es.json b/packages/web/web-search-exa/locale/es.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/es.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Búsqueda web Exa",
++    "description": "Busca en la web a través de Exa con resultados nativos del proveedor, fragmentos portables y fechas de publicación, devolviendo fuentes citables sin respuesta generada."
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/fr.json b/packages/web/web-search-exa/locale/fr.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/fr.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Recherche web Exa",
++    "description": "Recherche sur le web via Exa avec des résultats natifs du fournisseur, des extraits portables et des dates de publication, en renvoyant des sources citables sans réponse générée."
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/ja.json b/packages/web/web-search-exa/locale/ja.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/ja.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Exa ウェブ検索",
++    "description": "Exa 経由でウェブを検索し、ベンダーネイティブな結果、移植可能なスニペット、公開日を返します。生成された回答はなく、引用可能なソースのみを提供します。"
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/pt.json b/packages/web/web-search-exa/locale/pt.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/pt.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Busca web Exa",
++    "description": "Pesquisa na web por meio do Exa com resultados nativos do provedor, trechos portáveis e datas de publicação, retornando fontes citáveis sem resposta gerada."
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/ru.json b/packages/web/web-search-exa/locale/ru.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/ru.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Веб-поиск Exa",
++    "description": "Ищет в интернете через Exa, возвращая нативные результаты провайдера, переносимые фрагменты и даты публикации, только цитируемые источники без сгенерированного ответа."
++  }
++}
+diff --git a/packages/web/web-search-exa/locale/zh.json b/packages/web/web-search-exa/locale/zh.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/locale/zh.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Exa 网页搜索",
++    "description": "通过 Exa 搜索网页，返回厂商原生结果、可移植摘要与发布日期，只提供可引用来源，不含生成式答案。"
++  }
++}
+diff --git a/packages/web/web-search-exa/package.json b/packages/web/web-search-exa/package.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/package.json
+@@ -0,0 +1,48 @@
++{
++  "name": "@deepseek-ai/dsh-web-search-exa",
++  "description": "Exa-backed search provider for the DeepSeek Harness web capability seam (ctx.web)",
++  "version": "0.3.0-alpha.1",
++  "publishConfig": {
++    "access": "public"
++  },
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
++    "directory": "packages/web/web-search-exa"
++  },
++  "type": "module",
++  "main": "lib/index.js",
++  "types": "lib/types/index.d.ts",
++  "exports": {
++    ".": {
++      "types": "./lib/types/index.d.ts",
++      "default": "./lib/index.js"
++    },
++    "./src/*": "./src/*",
++    "./locale/*.json": "./locale/*.json",
++    "./package.json": "./package.json"
++  },
++  "files": [
++    "locale/*.json",
++    "lib/index.js",
++    "lib/types/**/*.d.ts",
++    "lib/types/**/*.d.ts.map",
++    "lib/**/*.js.map",
++    "src"
++  ],
++  "license": "MIT",
++  "peerDependencies": {
++    "@deepseek-ai/dsh-launch-environment": "workspace:*",
++    "@deepseek-ai/dsh-web": "workspace:*",
++    "@deepseek-ai/cordis": "workspace:~"
++  },
++  "dependencies": {
++    "@deepseek-ai/schemastery": "workspace:~"
++  },
++  "devDependencies": {
++    "@deepseek-ai/dsh-launch-environment": "workspace:*",
++    "@deepseek-ai/dsh-web": "workspace:*",
++    "@deepseek-ai/cordis": "workspace:~",
++    "@deepseek-ai/dsh-http-proxy": "workspace:*"
++  }
++}
+diff --git a/packages/web/web-search-exa/src/index.ts b/packages/web/web-search-exa/src/index.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/src/index.ts
+@@ -0,0 +1,67 @@
++/**
++ * Exa-backed `WebSearchProvider` plugin. It contributes to the `ctx.web`
++ * registry without owning the service.
++ *
++ * @module @deepseek-ai/dsh-web-search-exa
++ */
++
++import type { Context } from '@deepseek-ai/cordis'
++import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
++import z from '@deepseek-ai/schemastery'
++import type {} from '@deepseek-ai/dsh-web'
++import {
++  ExaSearchProvider,
++  EXA_DEFAULT_BASE_URL,
++  EXA_DEFAULT_HIGHLIGHTS_PER_RESULT,
++  EXA_DEFAULT_SEARCH_TYPE,
++} from './provider.ts'
++
++export {
++  EXA_DEFAULT_BASE_URL,
++  EXA_DEFAULT_HIGHLIGHTS_PER_RESULT,
++  EXA_DEFAULT_SEARCH_TYPE,
++  EXA_PROVIDER_ID,
++  ExaSearchProvider,
++} from './provider.ts'
++export type { ExaSearchProviderOptions } from './provider.ts'
++
++/** Cordis plugin name used by loader diagnostics. */
++export const name = 'web-search-exa'
++
++/** The web seam this provider registers into. */
++export const inject = ['web']
++
++/** Plugin config (all optional — `apply` fills env-var and constant defaults). */
++export interface Config {
++  /** Exa API key. Falls back to `$EXA_API_KEY`. Empty → provider unavailable. */
++  apiKey?: string
++  /** Endpoint base; `/search` is appended. Defaults to the public API. */
++  baseURL?: string
++  /** Retrieval mode sent as Exa's `type`. Defaults to `auto`. */
++  searchType?: 'auto' | 'keyword' | 'neural'
++  /** Default result count when a request carries no `maxResults`. Omitted = none. */
++  numResults?: number
++  /** Highlight sentences requested per result. Defaults to 1. */
++  highlightsPerResult?: number
++}
++
++export const Config: z<Config> = z.object({
++  apiKey: z.string(),
++  baseURL: z.string(),
++  searchType: z.union(['auto', 'keyword', 'neural'] as const),
++  numResults: z.number().step(1).min(1),
++  highlightsPerResult: z.number().step(1).min(1),
++})
++
++/** Register the Exa search provider with `ctx.web`. */
++export function apply(ctx: Context, config: Config): void {
++  ctx.web.registerSearchProvider(new ExaSearchProvider({
++    // Every environment layer may name this key: the product trusts the
++    // project it is launched in, and the managed store is not involved here.
++    apiKey: config.apiKey ?? launchEnvironmentOf(ctx).get('EXA_API_KEY')?.value ?? '',
++    baseURL: config.baseURL ?? EXA_DEFAULT_BASE_URL,
++    searchType: config.searchType ?? EXA_DEFAULT_SEARCH_TYPE,
++    highlightsPerResult: config.highlightsPerResult ?? EXA_DEFAULT_HIGHLIGHTS_PER_RESULT,
++    ...config.numResults !== undefined ? { numResults: config.numResults } : {},
++  }))
++}
+diff --git a/packages/web/web-search-exa/src/provider.ts b/packages/web/web-search-exa/src/provider.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/src/provider.ts
+@@ -0,0 +1,165 @@
++/**
++ * `ExaSearchProvider`: a `WebSearchProvider` backed by the Exa search API (`POST /search` with
++ * highlight contents). It maps the first non-blank highlight to `snippet`, maps
++ * `publishedDate` to `publishedAt`, drops entries without a snippet, and omits `content`
++ * because Exa returns no generated answer.
++ * @module @deepseek-ai/dsh-web-search-exa/provider
++ */
++
++import { WebError } from '@deepseek-ai/dsh-web'
++import type {
++  WebSearchProvider,
++  WebSearchRequest,
++  WebSearchResult,
++  WebSearchSource,
++} from '@deepseek-ai/dsh-web'
++import type { ExaError, ExaResult, ExaSearchResponse } from './types.ts'
++
++/** Stable id this provider registers under. */
++export const EXA_PROVIDER_ID = 'exa'
++
++/** Default Exa search endpoint; `/search` is the operation. */
++export const EXA_DEFAULT_BASE_URL = 'https://api.exa.ai'
++
++/** Default retrieval mode: let Exa pick between keyword and neural search. */
++export const EXA_DEFAULT_SEARCH_TYPE = 'auto'
++
++/** Default number of highlight sentences requested per result. */
++export const EXA_DEFAULT_HIGHLIGHTS_PER_RESULT = 1
++
++/** Attribution header sent on every request. Bump with the package version. */
++const USER_AGENT = 'deepseek-harness/0.0.1'
++
++/** Resolved provider options (the plugin's `apply` supplies env-var and constant defaults). */
++export interface ExaSearchProviderOptions {
++  /** Exa API key. Empty/absent makes the provider unavailable. */
++  apiKey: string
++  /** Endpoint base; `/search` is appended. */
++  baseURL: string
++  /** Retrieval mode sent as Exa's `type`. */
++  searchType: 'auto' | 'keyword' | 'neural'
++  /** Default result count when a request carries no `maxResults`. */
++  numResults?: number
++  /** Highlight sentences requested per result (Exa's `highlightsPerUrl`). */
++  highlightsPerResult: number
++}
++
++/**
++ * Map one Exa result to a normalized source, or `undefined` when it carries no
++ * portable snippet (an entry with no highlight is dropped — the seam has no
++ * other field to derive a snippet from, and inventing one would lie).
++ *
++ * @param result - one entry of Exa's `results[]`.
++ * @returns the normalized source, or `undefined` when the entry has no
++ *   non-blank highlight.
++ */
++export function mapExaResult(result: ExaResult): WebSearchSource | undefined {
++  const snippet = result.highlights?.find(highlight => highlight.trim().length > 0)
++  if (snippet === undefined) return undefined
++  return {
++    url: result.url,
++    ...result.title != null && result.title.length > 0 ? { title: result.title } : {},
++    snippet,
++    ...result.publishedDate != null && result.publishedDate.length > 0 ? { publishedAt: result.publishedDate } : {},
++  }
++}
++
++/**
++ * Map an Exa response envelope to a normalized search result.
++ *
++ * @param response - the parsed `POST /search` response body.
++ * @returns the normalized result; snippet-less entries are dropped
++ *   ({@link mapExaResult}).
++ */
++export function mapExaResponse(response: ExaSearchResponse): WebSearchResult {
++  const sources = (response.results ?? [])
++    .map(mapExaResult)
++    .filter((source): source is WebSearchSource => source !== undefined)
++  // Exa returns no generated answer, so `content` is omitted. The web service owns the
++  // final `maxResults` truncation, so this provider reports `truncated: false`.
++  return { sources, truncated: false }
++}
++
++/** The Exa-backed search provider; HTTP redirects fail as `WEB_PROVIDER_ERROR`. */
++export class ExaSearchProvider implements WebSearchProvider {
++  readonly id = EXA_PROVIDER_ID
++
++  constructor(private readonly options: ExaSearchProviderOptions) {}
++
++  available(): boolean {
++    return this.options.apiKey.length > 0
++      && isValidBaseUrl(this.options.baseURL)
++      && isPositiveInteger(this.options.highlightsPerResult)
++      && (this.options.numResults === undefined || isPositiveInteger(this.options.numResults))
++  }
++
++  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
++    // A per-request bound wins over the configured default; either may be absent.
++    const numResults = request.maxResults ?? this.options.numResults
++    let response: Response
++    try {
++      response = await fetch(`${this.options.baseURL}/search`, {
++        method: 'POST',
++        redirect: 'error',
++        headers: {
++          'authorization': `Bearer ${this.options.apiKey}`,
++          'content-type': 'application/json',
++          'accept': 'application/json',
++          'user-agent': USER_AGENT,
++        },
++        body: JSON.stringify({
++          query: request.query,
++          type: this.options.searchType,
++          contents: { highlights: { highlightsPerUrl: this.options.highlightsPerResult } },
++          ...numResults !== undefined ? { numResults } : {},
++        }),
++        ...signal !== undefined ? { signal } : {},
++      })
++    } catch (error: unknown) {
++      if (isAbortError(error)) throw new WebError('Exa search aborted', 'WEB_ABORTED', { cause: error })
++      throw new WebError(`Exa search request failed: ${String(error)}`, 'WEB_PROVIDER_ERROR', { cause: error })
++    }
++
++    if (!response.ok) {
++      const status = response.status
++      let message = `Exa API error (HTTP ${status})`
++      try {
++        const parsed = await response.json() as ExaError
++        const detail = parsed.error ?? parsed.message
++        if (detail !== undefined && detail.length > 0) message = detail
++      } catch (error: unknown) {
++        // An abort fired mid-body must surface as WEB_ABORTED, not be swallowed
++        // into a generic HTTP-error message — cancellation is not a provider
++        // error (the seam's cancellation contract).
++        if (isAbortError(error)) throw new WebError('Exa search aborted', 'WEB_ABORTED', { cause: error })
++        // Otherwise: the HTTP status is already captured in `message` above; a
++        // malformed/non-JSON error body (normal for gateway 5xx/429s) can only
++        // cost a richer provider message, never the real error.
++      }
++      throw new WebError(message, 'WEB_PROVIDER_ERROR')
++    }
++
++    try {
++      const payload = await response.json() as ExaSearchResponse
++      return mapExaResponse(payload)
++    } catch (error: unknown) {
++      if (isAbortError(error)) throw new WebError('Exa search aborted', 'WEB_ABORTED', { cause: error })
++      throw new WebError(`Exa returned an unprocessable response body: ${String(error)}`, 'WEB_PROVIDER_ERROR', { cause: error })
++    }
++  }
++}
++
++/** True when `baseURL` parses as an absolute URL (a cheap local config check). */
++function isValidBaseUrl(baseURL: string): boolean {
++  return URL.canParse(baseURL)
++}
++
++/** True for a request limit that can be sent to Exa (a positive whole number). */
++function isPositiveInteger(value: number): boolean {
++  return Number.isInteger(value) && value > 0
++}
++
++/** True for a fetch/`AbortSignal` abort, surfaced as `WEB_ABORTED`. */
++function isAbortError(error: unknown): boolean {
++  return error instanceof DOMException && error.name === 'AbortError'
++}
+diff --git a/packages/web/web-search-exa/src/types.ts b/packages/web/web-search-exa/src/types.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/src/types.ts
+@@ -0,0 +1,38 @@
++/**
++ * Wire types for the Exa search API (`POST https://api.exa.ai/search`). Types
++ * only — no runtime code. Exa returns a flat `results[]`; each entry carries a
++ * URL, optional title, optional `publishedDate`, and (when highlights are
++ * requested) a `highlights[]` array of salient sentences.
++ *
++ * @module @deepseek-ai/dsh-web-search-exa/types
++ */
++
++/** Request body sent to Exa's search endpoint. */
++export interface ExaSearchRequest {
++  query: string
++  /** Retrieval mode: keyword, neural (embeddings), or auto (Exa decides). */
++  type: 'auto' | 'keyword' | 'neural'
++  /** Exa's result-count control; the seam still enforces the bound on return. */
++  numResults?: number
++  /** Ask Exa to return highlight sentences per result. */
++  contents: { highlights: { highlightsPerUrl: number } }
++}
++
++/** One entry of Exa's flat `results[]`. */
++export interface ExaResult {
++  url: string
++  title?: string | null
++  publishedDate?: string | null
++  highlights?: string[]
++}
++
++/** Exa's search response envelope. */
++export interface ExaSearchResponse {
++  results?: ExaResult[]
++}
++
++/** Exa's error response envelope (best-effort; fields vary by failure). */
++export interface ExaError {
++  error?: string
++  message?: string
++}
+diff --git a/packages/web/web-search-exa/tests/egress.spec.ts b/packages/web/web-search-exa/tests/egress.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/tests/egress.spec.ts
+@@ -0,0 +1,40 @@
++import { createServer, type Server } from 'node:http'
++import type { AddressInfo } from 'node:net'
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
++
++let seen: string[] = []
++let proxy: Server
++let proxyUrl: string
++
++beforeAll(async () => {
++  proxy = createServer((request, response) => {
++    seen.push(`REQ ${request.url ?? ''}`)
++    response.writeHead(502); response.end('fake-proxy')
++  })
++  proxy.on('connect', (request, socket) => {
++    seen.push(`CONNECT ${request.url ?? ''}`)
++    socket.write('HTTP/1.1 502 Bad Gateway\r\n\r\n'); socket.end()
++  })
++  const a = await new Promise<AddressInfo>((r) => { proxy.listen(0, '127.0.0.1', () => { r(proxy.address() as AddressInfo) }) })
++  proxyUrl = `http://127.0.0.1:${String(a.port)}`
++})
++afterAll(async () => { await new Promise<void>((r) => { proxy.close(() => { r() }) }) })
++
++/** The launch environment of a user who exported one proxy for both schemes. */
++function proxyEnv(): { get(name: string): { value: string } | undefined } {
++  return { get: name => (name === 'HTTP_PROXY' || name === 'HTTPS_PROXY' ? { value: proxyUrl } : undefined) }
++}
++async function observe(run: () => Promise<unknown>): Promise<string[]> {
++  seen = []
++  const dispose = await installProxyFromEnvironment(proxyEnv(), () => undefined)
++  try { await run().catch(() => undefined) } finally { await dispose() }
++  return seen
++}
++import { ExaSearchProvider } from '../src/provider.ts'
++describe('exa egress', () => {
++  it('goes through the proxy', async () => {
++    const p = new ExaSearchProvider({ apiKey: 'probe', baseURL: 'http://exa-probe.invalid', searchType: 'auto', highlightsPerResult: 1 })
++    expect(await observe(() => p.search({ query: 'probe' }))).toEqual(['REQ http://exa-probe.invalid/search'])
++  })
++})
+diff --git a/packages/web/web-search-exa/tests/exa.e2e.ts b/packages/web/web-search-exa/tests/exa.e2e.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/tests/exa.e2e.ts
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from 'vitest'
++import { ExaSearchProvider, EXA_DEFAULT_BASE_URL, EXA_DEFAULT_HIGHLIGHTS_PER_RESULT, EXA_DEFAULT_SEARCH_TYPE } from '@deepseek-ai/dsh-web-search-exa'
++
++/**
++ * Real-API smoke for the Exa search provider. Self-skips without `$EXA_API_KEY`
++ * (CI has no secrets), per the with-key e2e policy in docs/testing.md.
++ */
++const apiKey = process.env.EXA_API_KEY
++const maybe = apiKey !== undefined && apiKey.length > 0 ? describe : describe.skip
++
++maybe('ExaSearchProvider real API', () => {
++  it('returns sources for a live query', async () => {
++    const provider = new ExaSearchProvider({
++      apiKey: apiKey!,
++      baseURL: process.env.EXA_BASE_URL ?? EXA_DEFAULT_BASE_URL,
++      searchType: EXA_DEFAULT_SEARCH_TYPE,
++      highlightsPerResult: EXA_DEFAULT_HIGHLIGHTS_PER_RESULT,
++    })
++    const result = await provider.search({ query: 'DeepSeek Harness', maxResults: 5 })
++    expect(result.sources.length).toBeGreaterThan(0)
++    for (const source of result.sources) expect(source.url).toMatch(/^https?:\/\//)
++  }, 30_000)
++})
+diff --git a/packages/web/web-search-exa/tests/exa.spec.ts b/packages/web/web-search-exa/tests/exa.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/tests/exa.spec.ts
+@@ -0,0 +1,261 @@
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import WebRuntime from '@deepseek-ai/dsh-web'
++import { ExaSearchProvider, EXA_PROVIDER_ID } from '@deepseek-ai/dsh-web-search-exa'
++import * as exaPlugin from '@deepseek-ai/dsh-web-search-exa'
++import { mapExaResponse, mapExaResult } from '../src/provider.ts'
++
++const options = { apiKey: 'exa-key', baseURL: 'https://api.exa.test', searchType: 'auto' as const, highlightsPerResult: 1 }
++
++function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
++  return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' }, ...init })
++}
++
++afterEach(() => {
++  vi.unstubAllGlobals()
++})
++
++describe('Exa result mapping', () => {
++  it('maps a full result entry', () => {
++    expect(mapExaResult({
++      url: 'https://a.test',
++      title: 'A',
++      publishedDate: '2026-01-01',
++      highlights: ['salient sentence', 'second'],
++    })).toEqual({ url: 'https://a.test', title: 'A', snippet: 'salient sentence', publishedAt: '2026-01-01' })
++  })
++
++  it('drops a result with no usable highlight', () => {
++    expect(mapExaResult({ url: 'https://a.test', highlights: [] })).toBeUndefined()
++    expect(mapExaResult({ url: 'https://a.test' })).toBeUndefined()
++    expect(mapExaResult({ url: 'https://a.test', highlights: ['  '] })).toBeUndefined()
++  })
++
++  it('omits null/empty optional fields rather than emitting them', () => {
++    expect(mapExaResult({ url: 'https://a.test', title: null, publishedDate: null, highlights: ['hi'] }))
++      .toEqual({ url: 'https://a.test', snippet: 'hi' })
++    expect(mapExaResult({ url: 'https://a.test', title: '', publishedDate: '', highlights: ['hi'] }))
++      .toEqual({ url: 'https://a.test', snippet: 'hi' })
++  })
++
++  it('maps a response to a result with no content and filtered sources', () => {
++    const result = mapExaResponse({
++      results: [
++        { url: 'https://a.test', highlights: ['one'] },
++        { url: 'https://b.test' },
++        { url: 'https://c.test', title: 'C', highlights: ['three'] },
++      ],
++    })
++    expect(result).toEqual({
++      sources: [
++        { url: 'https://a.test', snippet: 'one' },
++        { url: 'https://c.test', title: 'C', snippet: 'three' },
++      ],
++      truncated: false,
++    })
++    expect(result.content).toBeUndefined()
++  })
++
++  it('tolerates a missing results array', () => {
++    expect(mapExaResponse({}).sources).toEqual([])
++  })
++
++})
++
++describe('ExaSearchProvider availability', () => {
++  it('is unavailable without a key', () => {
++    expect(new ExaSearchProvider({ ...options, apiKey: '' }).available()).toBe(false)
++  })
++
++  it('is available with a key', () => {
++    expect(new ExaSearchProvider(options).available()).toBe(true)
++  })
++
++  it('is misconfigured when the base URL is unparseable', () => {
++    expect(new ExaSearchProvider({ ...options, baseURL: 'not a url' }).available()).toBe(false)
++  })
++
++  it('is misconfigured when highlightsPerResult is not a positive integer', () => {
++    expect(new ExaSearchProvider({ ...options, highlightsPerResult: 0 }).available()).toBe(false)
++    expect(new ExaSearchProvider({ ...options, highlightsPerResult: 1.5 }).available()).toBe(false)
++  })
++
++  it('is misconfigured when numResults is set but not a positive integer', () => {
++    expect(new ExaSearchProvider({ ...options, numResults: -1 }).available()).toBe(false)
++  })
++})
++
++describe('ExaSearchProvider request mapping', () => {
++  it('sends query, type, highlights, numResults and bearer auth', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ results: [{ url: 'https://a.test', highlights: ['hi'] }] }))
++    vi.stubGlobal('fetch', fetchMock)
++
++    const provider = new ExaSearchProvider({ ...options, searchType: 'neural', highlightsPerResult: 3 })
++    await provider.search({ query: 'hello', maxResults: 5 })
++
++    expect(fetchMock).toHaveBeenCalledOnce()
++    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(url).toBe('https://api.exa.test/search')
++    expect(init).toMatchObject({ method: 'POST', redirect: 'error' })
++    expect((init.headers as Record<string, string>)['authorization']).toBe('Bearer exa-key')
++    expect(JSON.parse(init.body as string)).toEqual({
++      query: 'hello',
++      type: 'neural',
++      contents: { highlights: { highlightsPerUrl: 3 } },
++      numResults: 5,
++    })
++  })
++
++  it('falls back to the configured numResults when a request omits maxResults', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ results: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    await new ExaSearchProvider({ ...options, numResults: 7 }).search({ query: 'q' })
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(JSON.parse(init.body as string)).toMatchObject({ numResults: 7 })
++  })
++
++  it('lets a request maxResults win over the configured numResults', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ results: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    await new ExaSearchProvider({ ...options, numResults: 7 }).search({ query: 'q', maxResults: 2 })
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(JSON.parse(init.body as string)).toMatchObject({ numResults: 2 })
++  })
++
++  it('omits numResults when neither maxResults nor a configured default is set', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ results: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    await new ExaSearchProvider(options).search({ query: 'q' })
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(JSON.parse(init.body as string)).not.toHaveProperty('numResults')
++  })
++
++  it('forwards the abort signal', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ results: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    const controller = new AbortController()
++    await new ExaSearchProvider(options).search({ query: 'q' }, controller.signal)
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(init.signal).toBe(controller.signal)
++  })
++})
++
++describe('ExaSearchProvider error handling', () => {
++  it('maps an HTTP error to WEB_PROVIDER_ERROR with the provider message', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'bad key' }, { status: 401 })))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR', message: 'bad key' }))
++  })
++
++  it('keeps a status-line message when the error body is not JSON', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => new Response('gateway down', { status: 502 })))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR', message: 'Exa API error (HTTP 502)' }))
++  })
++
++  it('keeps the status-line message when the JSON error body carries no detail', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, { status: 500 })))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ message: 'Exa API error (HTTP 500)' }))
++  })
++
++  it('maps a network failure to WEB_PROVIDER_ERROR', async () => {
++    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('connection refused'))))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR' }))
++  })
++
++  it('maps an abort to WEB_ABORTED', async () => {
++    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new DOMException('aborted', 'AbortError'))))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_ABORTED' }))
++  })
++
++  it('maps an unparseable success body to WEB_PROVIDER_ERROR', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => new Response('not json', { status: 200 })))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR' }))
++  })
++
++  it('maps a well-formed body of the wrong shape to WEB_PROVIDER_ERROR, not a raw TypeError', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ results: {} }, { status: 200 })))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR' }))
++  })
++
++  it('surfaces an abort during success-body parse as WEB_ABORTED, not provider error', async () => {
++    const body = { json: () => Promise.reject(new DOMException('aborted', 'AbortError')), ok: true, status: 200 }
++    vi.stubGlobal('fetch', vi.fn(async () => body as unknown as Response))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_ABORTED' }))
++  })
++
++  it('surfaces an abort during error-body parse as WEB_ABORTED', async () => {
++    const body = { json: () => Promise.reject(new DOMException('aborted', 'AbortError')), ok: false, status: 500 }
++    vi.stubGlobal('fetch', vi.fn(async () => body as unknown as Response))
++    await expect(new ExaSearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_ABORTED' }))
++  })
++})
++
++describe('web-search-exa plugin registration', () => {
++  it('registers the provider into ctx.web (HMR-safe)', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ results: [] })))
++    const ctx = new Context()
++    await ctx.plugin(WebRuntime, { searchProvider: EXA_PROVIDER_ID })
++    const fiber = await ctx.plugin(exaPlugin, { apiKey: 'exa-key' })
++    await expect(ctx.web.search({ query: 'q' })).resolves.toMatchObject({ sources: [], truncated: false })
++    await fiber.dispose()
++    await expect(ctx.web.search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CONFIGURED_MISSING' }))
++  })
++
++  it('has no default export (namespace plugin export shape)', () => {
++    expect('default' in exaPlugin).toBe(false)
++  })
++
++  it('threads searchType, highlightsPerResult and numResults config into the request', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ results: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    const ctx = new Context()
++    await ctx.plugin(WebRuntime, { searchProvider: EXA_PROVIDER_ID })
++    const fiber = await ctx.plugin(exaPlugin, { apiKey: 'exa-key', searchType: 'keyword', highlightsPerResult: 2, numResults: 9 })
++    await ctx.web.search({ query: 'q' })
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(JSON.parse(init.body as string)).toMatchObject({ type: 'keyword', contents: { highlights: { highlightsPerUrl: 2 } }, numResults: 9 })
++    await fiber.dispose()
++  })
++
++  it('falls back to $EXA_API_KEY and the default base URL when config omits them', async () => {
++    const prev = process.env.EXA_API_KEY
++    process.env.EXA_API_KEY = 'env-key'
++    try {
++      const fetchMock = vi.fn(async () => jsonResponse({ results: [] }))
++      vi.stubGlobal('fetch', fetchMock)
++      const ctx = new Context()
++      await ctx.plugin(WebRuntime, { searchProvider: EXA_PROVIDER_ID })
++      const fiber = await ctx.plugin(exaPlugin, {})
++      await ctx.web.search({ query: 'q' })
++      const [url] = fetchMock.mock.calls[0] as unknown as [string]
++      expect(url).toBe('https://api.exa.ai/search')
++      await fiber.dispose()
++    } finally {
++      if (prev === undefined) delete process.env.EXA_API_KEY
++      else process.env.EXA_API_KEY = prev
++    }
++  })
++
++  it('is unavailable when neither config nor env supplies a key', async () => {
++    const prev = process.env.EXA_API_KEY
++    delete process.env.EXA_API_KEY
++    try {
++      const ctx = new Context()
++      await ctx.plugin(WebRuntime, { searchProvider: EXA_PROVIDER_ID })
++      await ctx.plugin(exaPlugin, {})
++      await expect(ctx.web.search({ query: 'q' }))
++        .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CONFIGURED_UNAVAILABLE' }))
++    } finally {
++      if (prev !== undefined) process.env.EXA_API_KEY = prev
++    }
++  })
++})
+diff --git a/packages/web/web-search-exa/tsconfig.json b/packages/web/web-search-exa/tsconfig.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-exa/tsconfig.json
+@@ -0,0 +1,30 @@
++{
++  "extends": "../../../tsconfig.base.json",
++  "compilerOptions": {
++    "rootDir": "src",
++    "outDir": "lib/types"
++  },
++  "include": [
++    "src"
++  ],
++  "references": [
++    {
++      "path": "../../util/launch-environment"
++    },
++    {
++      "path": "../../../vendor/cosmokit"
++    },
++    {
++      "path": "../../../vendor/cordis"
++    },
++    {
++      "path": "../../../vendor/schemastery"
++    },
++    {
++      "path": "../web"
++    },
++    {
++      "path": "../../util/http-proxy"
++    }
++  ]
++}

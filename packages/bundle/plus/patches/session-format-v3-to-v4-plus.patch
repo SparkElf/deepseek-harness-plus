@@ -1,5 +1,4 @@
 diff --git a/packages/session/session-format-v3-to-v4/src/validation.ts b/packages/session/session-format-v3-to-v4/src/validation.ts
-index b881abefb9..f7ed37b1bc 100644
 --- a/packages/session/session-format-v3-to-v4/src/validation.ts
 +++ b/packages/session/session-format-v3-to-v4/src/validation.ts
 @@ -136,20 +136,22 @@ export function assertReleasedV4Relationships(artifact: SessionFormatArtifact, k
@@ -30,7 +29,6 @@ index b881abefb9..f7ed37b1bc 100644
    }
    sessionFormatCount(value['childCreatedAt'], 'catalog child creation time')
 diff --git a/packages/session/session-format-v3-to-v4/tests/validation.spec.ts b/packages/session/session-format-v3-to-v4/tests/validation.spec.ts
-index 7142c6ab45..04546bf713 100644
 --- a/packages/session/session-format-v3-to-v4/tests/validation.spec.ts
 +++ b/packages/session/session-format-v3-to-v4/tests/validation.spec.ts
 @@ -129,6 +129,21 @@ describe('restoreReleasedV4Artifact', () => {

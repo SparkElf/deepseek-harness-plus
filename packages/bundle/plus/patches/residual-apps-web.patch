@@ -1,0 +1,287 @@
+diff --git a/apps/web/package.json b/apps/web/package.json
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -23,6 +23,8 @@
+   ],
+   "scripts": {
+     "build": "vite build",
++    "build:legacy": "vite build --config vite.config.legacy.ts",
++    "verify:legacy": "tsx scripts/verify-legacy-bundle.ts",
+     "dev": "vite",
+     "watch": "vite build --watch --no-emptyOutDir",
+     "build:preview": "pnpm --filter @deepseek-ai/dsh-experimental-webworker-runtime exec tsdown && pnpm --filter @deepseek-ai/dsh-experimental-webworker-packer exec tsdown && vite build && dsh-pack-vfs-image --out dist/preview/vfs-image.tar.gz",
+@@ -56,12 +58,19 @@
+     "@deepseek-ai/dsh-util-values": "workspace:*",
+     "@types/node": "^22.20.1",
+     "@types/ws": "8.18.1",
++    "@juggle/resize-observer": "^3.3.1",
++    "@vitejs/plugin-legacy": "^6.0.0",
++    "acorn": "^8.18.0",
++    "abortcontroller-polyfill": "^1.7.5",
++    "core-js": "^3.41.0",
++    "esbuild": "^0.25.12",
+     "http-server": "^14.1.1",
+     "fflate": "^0.8.2",
+     "playwright": "^1.49.0",
+     "react": "^19.3.1",
+     "react-dom": "^19.3.1",
+     "sharp": "0.35.5",
++    "terser": "^5.16.0",
+     "typescript": "^6.0.3",
+     "vite": "^6.4.3",
+     "vitest": "^4.1.11",
+diff --git a/apps/web/scripts/verify-legacy-bundle.ts b/apps/web/scripts/verify-legacy-bundle.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/web/scripts/verify-legacy-bundle.ts
+@@ -0,0 +1,128 @@
++/**
++ * Artifact gate for the chrome60 fallback bundle (dist-legacy). Every emitted
++ * script must survive an esbuild chrome60 syntax pass; every legacy chunk must
++ * be a SystemJS module free of post-chrome60 syntax; the top-level-await
++ * preview surface must be absent; and the polyfill chunk must carry the
++ * design's initial API list. Run after `pnpm run build:legacy`.
++ */
++
++import { existsSync, readdirSync, readFileSync } from 'node:fs'
++import { join, relative } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import * as acorn from 'acorn'
++import { transformSync } from 'esbuild'
++
++const appRoot = fileURLToPath(new URL('..', import.meta.url))
++const dist = join(appRoot, 'dist-legacy')
++
++const failures: string[] = []
++
++function fail(message: string): void {
++  failures.push(message)
++}
++
++function collectScripts(directory: string): string[] {
++  const found: string[] = []
++  for (const entry of readdirSync(directory, { withFileTypes: true })) {
++    const path = join(directory, entry.name)
++    if (entry.isDirectory()) found.push(...collectScripts(path))
++    else if (entry.name.endsWith('.js')) found.push(path)
++  }
++  return found
++}
++
++/** Syntax chrome60 lacks; babel lowers these for the legacy target, so any survivor is a build drift. */
++const FORBIDDEN_NODES = new Set([
++  'ImportExpression', // dynamic import: chrome63
++  'ChainExpression', // optional chaining: chrome80
++  'StaticBlock', // class static block: chrome94
++  'PropertyDefinition', // class fields: chrome72
++  'PrivateIdentifier', // private names: chrome74
++])
++
++function walk(node: unknown, visit: (record: Record<string, unknown>) => void): void {
++  if (Array.isArray(node)) {
++    for (const item of node) walk(item, visit)
++    return
++  }
++  if (typeof node !== 'object' || node === null) return
++  const record = node as Record<string, unknown>
++  if (typeof record.type === 'string') visit(record)
++  for (const value of Object.values(record)) walk(value, visit)
++}
++
++function chrome60SyntaxViolations(code: string): string[] {
++  const violations: string[] = []
++  const ast = acorn.parse(code, { ecmaVersion: 2022, sourceType: 'script' })
++  walk(ast, node => {
++    const type = node.type as string
++    if (FORBIDDEN_NODES.has(type)) violations.push(type)
++    if (type === 'LogicalExpression' && node.operator === '??') violations.push('nullish coalescing (chrome80)')
++    if (type === 'ForOfStatement' && node.await === true) violations.push('for-await (chrome63)')
++    if ((type === 'FunctionDeclaration' || type === 'FunctionExpression') && node.async === true && node.generator === true) violations.push('async generator (chrome63)')
++    if (type === 'CatchClause' && node.param === null) violations.push('optional catch binding (chrome66)')
++    if (type === 'Literal') {
++      if (typeof node.bigint === 'string') violations.push('BigInt literal (chrome67)')
++      const regex = node.regex as { pattern: string } | undefined
++      if (regex !== undefined && /\(\?</u.test(regex.pattern)) violations.push('regex lookbehind/named group (chrome62/64)')
++      const raw = typeof node.raw === 'string' ? node.raw : ''
++      if (typeof node.value === 'number' && raw.includes('_')) violations.push('numeric separator (chrome75)')
++    }
++  })
++  return violations
++}
++
++if (!existsSync(dist)) {
++  console.error('verify-legacy-bundle: dist-legacy missing; run pnpm run build:legacy first')
++  process.exit(1)
++}
++
++if (!existsSync(join(dist, 'index.html'))) fail('dist-legacy/index.html missing')
++if (existsSync(join(dist, 'preview.html'))) fail('preview.html must stay excluded from the legacy bundle (top-level await)')
++if (existsSync(join(dist, 'preview'))) fail('preview/ must stay excluded from the legacy bundle (top-level await)')
++
++const scripts = collectScripts(dist)
++if (scripts.length === 0) fail('no scripts emitted')
++
++let legacyChunks = 0
++let polyfillChunk = ''
++for (const path of scripts) {
++  const name = relative(dist, path)
++  const code = readFileSync(path, 'utf8')
++  try {
++    transformSync(code, { target: 'chrome60', format: 'esm', loader: 'js' })
++  } catch (error) {
++    fail(`${name}: esbuild chrome60 syntax pass failed: ${error instanceof Error ? error.message : String(error)}`)
++  }
++  if (!name.includes('-legacy')) continue
++  legacyChunks += 1
++  // The polyfill chunk is an IIFE by plugin-legacy design; app chunks are SystemJS modules.
++  if (!name.includes('polyfills-legacy') && !/System\.register/u.test(code)) fail(`${name}: legacy chunk is not SystemJS-wrapped`)
++  let violations: string[]
++  try {
++    violations = chrome60SyntaxViolations(code)
++  } catch (error) {
++    fail(`${name}: legacy chunk does not parse as a script: ${error instanceof Error ? error.message : String(error)}`)
++    continue
++  }
++  for (const violation of violations) fail(`${name}: post-chrome60 syntax survived: ${violation}`)
++  if (name.includes('polyfills-legacy')) polyfillChunk = code
++}
++
++if (legacyChunks === 0) fail('no legacy chunks emitted; plugin-legacy is not active')
++if (polyfillChunk === '') fail('polyfills-legacy chunk missing')
++else {
++  for (const marker of ['ResizeObserver', 'structuredClone', 'AbortController', 'replaceAll', 'hasOwn']) {
++    if (!polyfillChunk.includes(marker)) fail(`polyfills-legacy chunk lacks the ${marker} polyfill`)
++  }
++}
++
++const html = existsSync(join(dist, 'index.html')) ? readFileSync(join(dist, 'index.html'), 'utf8') : ''
++if (/type="module"/u.test(html)) fail('index.html still carries a module entry; dist-legacy must be SystemJS-only')
++if (!/System/u.test(html)) fail('index.html lacks the SystemJS loader')
++
++if (failures.length > 0) {
++  console.error('verify-legacy-bundle: chrome60 artifact gate failed:\n' + failures.map(line => '  - ' + line).join('\n'))
++  process.exit(1)
++}
++console.info(`verify-legacy-bundle: PASS (${scripts.length} scripts, ${legacyChunks} legacy chunks, chrome60 syntax clean, preview excluded)`)
+diff --git a/apps/web/src/legacy-polyfills.js b/apps/web/src/legacy-polyfills.js
+new file mode 100644
+--- /dev/null
++++ b/apps/web/src/legacy-polyfills.js
+@@ -0,0 +1,11 @@
++/**
++ * DOM polyfills for the chrome60 fallback bundle that core-js does not cover.
++ * Loaded only through vite.config.legacy.ts's additionalLegacyPolyfills, which
++ * feeds rollup without the TypeScript transform; this module stays plain JS.
++ */
++
++import { ResizeObserver } from '@juggle/resize-observer'
++
++if (typeof globalThis.ResizeObserver === 'undefined') {
++  globalThis.ResizeObserver = ResizeObserver
++}
+diff --git a/apps/web/tests/README.i18n.yaml b/apps/web/tests/README.i18n.yaml
+--- a/apps/web/tests/README.i18n.yaml
++++ b/apps/web/tests/README.i18n.yaml
+@@ -3,8 +3,8 @@
+ # After editing either side, bring the other along and re-record with:
+ #   pnpm run verify-translation-pairing --write apps/web/tests/README.md
+ /apps-web-browser-e2e:
+-  en: fd3ede3a63fb99ed
+-  zh: 8844aa66217eed95
++  en: c021c0f813f12819
++  zh: 1ccb43d5c3f83a12
+ /apps-web-browser-e2e/completion-observations:
+   en: 8c139966983959cc
+   zh: 54f09f9b7ac84cda
+diff --git a/apps/web/tests/README.md b/apps/web/tests/README.md
+--- a/apps/web/tests/README.md
++++ b/apps/web/tests/README.md
+@@ -10,7 +10,7 @@ After installing workspace dependencies, install the browsers and their system d
+ pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps chromium webkit
+ ```
+ 
+-On Linux, `--with-deps` installs dependencies through the system package manager. The persistent CI VM must provide these dependencies through image maintenance; CI installs only the browser binaries, as required by the [failover runbook](../../../.agents/notes/implemented/process/2026-07-26-ci-failover-runbook.md).
++On Linux, `--with-deps` installs dependencies through the system package manager. A persistent host must provide these dependencies through image maintenance; a disposable runner installs the browser binaries with `--with-deps`.
+ 
+ Ordinary scenarios begin with no registered Workspace or Session and a durable marker recording a removed default Workspace, so explicit folder-selection scenarios retain control of their cwd. `launchWebScaffold({ firstUse: true })` leaves initialization eligible for startup scenarios.
+ 
+diff --git a/apps/web/tests/README.zh.md b/apps/web/tests/README.zh.md
+--- a/apps/web/tests/README.zh.md
++++ b/apps/web/tests/README.zh.md
+@@ -10,7 +10,7 @@
+ pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps chromium webkit
+ ```
+ 
+-在 Linux 上，`--with-deps` 会通过系统包管理器安装依赖。持久化 CI VM 必须通过镜像维护提供这些依赖，CI 只安装浏览器程序，遵循[故障切换手册](../../../.agents/notes/implemented/process/2026-07-26-ci-failover-runbook.zh.md)的要求。
++在 Linux 上，`--with-deps` 会通过系统包管理器安装依赖。持久化主机必须通过镜像维护提供这些依赖；一次性运行器用 `--with-deps` 安装浏览器程序。
+ 
+ 普通场景以没有已登记 Workspace 或 Session、但持久化标记记录默认 Workspace 已被删除的状态启动，使显式文件夹选择场景自行决定 cwd。`launchWebScaffold({ firstUse: true })` 保留初始化资格，供启动场景使用。
+ 
+diff --git a/apps/web/vite.config.legacy.ts b/apps/web/vite.config.legacy.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/web/vite.config.legacy.ts
+@@ -0,0 +1,63 @@
++/**
++ * chrome60 fallback build of the same apps/web source: esbuild lowers syntax
++ * to chrome60, @vitejs/plugin-legacy adds core-js polyfills and SystemJS
++ * wrappers for dynamic import, and the top-level-await preview/bootstrap
++ * entry stays excluded. The output serves old devices through the desktop
++ * plugin's legacy asset route; the phone page's feature probe is the single
++ * owner of the modern/legacy choice.
++ */
++
++import { fileURLToPath } from 'node:url'
++import { defineConfig, type Plugin } from 'vite'
++import legacy from '@vitejs/plugin-legacy'
++import baseConfig from './vite.config.ts'
++
++const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url))
++
++const basePlugins = (baseConfig.plugins ?? []) as Plugin[]
++
++export default defineConfig({
++  ...baseConfig,
++  plugins: [
++    // The preview page splices the bootstrap entry; that entry holds its page
++    // at top-level await, which no chrome60 polyfill can lower.
++    ...basePlugins.filter(plugin => plugin.name !== 'dsh-emit-preview-page'),
++    legacy({
++      targets: ['chrome >= 60'],
++      // plugin-legacy re-derives build.target from modernTargets; keeping both
++      // at chrome60 preserves the esbuild syntax gate (top-level await fails).
++      modernTargets: ['chrome >= 60'],
++      // dist-legacy serves only probe-failed devices, so every consumer takes
++      // the SystemJS path — including chrome61/62, which parse module scripts
++      // but lack dynamic import. One system output also keeps index.html for
++      // the product-isolation gate (plugin-legacy deletes assets only when a
++      // modern output exists).
++      renderModernChunks: false,
++      // The design's initial polyfill list rides the polyfill chunk explicitly:
++      // usage-based detection only sees this build's graph, while the client
++      // module system loads further bundles at runtime against the same globals.
++      additionalLegacyPolyfills: [
++        src('./src/legacy-polyfills.js'),
++        'core-js/modules/es.array.at.js',
++        'core-js/modules/es.string.replace-all.js',
++        'core-js/modules/es.object.has-own.js',
++        'core-js/modules/es.promise.any.js',
++        'core-js/modules/es.promise.finally.js',
++        'core-js/modules/web.structured-clone.js',
++        'core-js/modules/es.global-this.js',
++        'core-js/modules/web.queue-microtask.js',
++        'abortcontroller-polyfill/dist/polyfill-patch-fetch.js',
++      ],
++    }),
++  ],
++  build: {
++    ...baseConfig.build,
++    target: 'chrome60',
++    outDir: 'dist-legacy',
++    sourcemap: false,
++    rollupOptions: {
++      ...baseConfig.build?.rollupOptions,
++      input: { index: src('./index.html') },
++    },
++  },
++})

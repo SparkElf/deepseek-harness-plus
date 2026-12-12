@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-12-mcp-server-sparkelf-scope.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-12-mcp-server-sparkelf-scope.md
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope:
+  en: d3b03d4cb8f1a391
+  zh: b592fea1a4a638e8
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope/problem:
+  en: 3006dd2ac79ad8b6
+  zh: 897a9424684bcded
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope/decision:
+  en: d742c70bc22d204b
+  zh: 5efaccdc57c35ced
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope/alternatives-considered:
+  en: 5fed1529b82e9f00
+  zh: a37140005b2a4ef9
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope/consequences:
+  en: 79f32452e3b5da77
+  zh: 4acf7b7bfb1c5a5e
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope/verification:
+  en: 1a63fc98d5085b9b
+  zh: 4f757845c495d94f
+/agent-note-move-the-plus-owned-mcp-server-package-to-the-sparkelf-scope/related:
+  en: c7970e7af14a019f
+  zh: 89368520cb1f56da

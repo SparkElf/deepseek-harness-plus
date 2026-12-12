@@ -1,0 +1,63 @@
+diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
+--- a/packages/skill/tool-skill/README.i18n.yaml
++++ b/packages/skill/tool-skill/README.i18n.yaml
+@@ -90,8 +93,8 @@
+   en: f8ffc2b983f05ffc
+   zh: 8573891441963be4
+ /deepseek-ai-dsh-tool-skill/model-experience/tool-result/what-the-model-sees:
+-  en: cdfcde6f1d35e834
+-  zh: cc7c3cb92a351d7d
++  en: 10747eadce4bfec8
++  zh: e61f1fb7c0934e23
+ /deepseek-ai-dsh-tool-skill/model-experience/tool-result/what-the-model-sees/skill-result-template:
+   en: 66220f8d7628e5cc
+   zh: d8469e173485a5ca
+@@ -138,8 +141,8 @@
+   en: 127c0139472bfaab
+   zh: 805dc2f730c47f40
+ /deepseek-ai-dsh-tool-skill/known-limitations-and-deferred-work:
+-  en: f7bc871760730d9a
+-  zh: cc5b2e201250568e
++  en: 3ae4bcc74669f256
++  zh: 88649fb73cbc31e2
+ /deepseek-ai-dsh-tool-skill/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: 3bb0c20c93f16f98
+diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/README.md
+--- a/packages/skill/tool-skill/README.md
++++ b/packages/skill/tool-skill/README.md
+@@ -174,7 +179,8 @@ Prefix-stable while the tool definition and visibility are unchanged. Shadowing,
+ 
+ #### What the model sees
+ 
+-A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below. While the model can switch hosts, the first line of the directory guidance ends with `on host "<host>"`, and the result value's `resourceBase.host` holds that host name.
++A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below. While the model can switch hosts, the first line of the directory guidance ends with `on host "<host>"`, and the result value's `resourceBase.host` holds that host name. A successful `ref` call returns the reference file's text verbatim, without the skill wrapper.
++
+ 
+ ##### Skill result template
+ 
+diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/README.zh.md
+--- a/packages/skill/tool-skill/README.zh.md
++++ b/packages/skill/tool-skill/README.zh.md
+@@ -174,7 +179,8 @@ A user may also invoke a skill directly; its <skill_content> block then appears
+ 
+ #### 模型看到什么
+ 
+-成功调用使用下方结果模板，以及提供方管理的资源指引、目录资源指引、URL 资源指引或不透明资源指引。模型可以切换宿主时，目录资源指引的第一行以 `on host "<host>"` 结尾，结果值的 `resourceBase.host` 保存该宿主名称。
++成功调用使用下方结果模板，以及提供方管理的资源指引、目录资源指引、URL 资源指引或不透明资源指引。模型可以切换宿主时，目录资源指引的第一行以 `on host "<host>"` 结尾，结果值的 `resourceBase.host` 保存该宿主名称。成功的 `ref` 调用逐字返回 reference 文件文本，不带技能包装层。
++
+ 
+ ##### Skill 结果模板
+ 
+diff --git a/packages/skill/tool-skill/src/index.ts b/packages/skill/tool-skill/src/index.ts
+--- a/packages/skill/tool-skill/src/index.ts
++++ b/packages/skill/tool-skill/src/index.ts
+@@ -255,7 +295,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+     const lookup = await lookupFor(agent, signal)
+     const snapshot = await ctx.skills.snapshot(lookup)
+     signal.throwIfAborted()
+-    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && !excludedSkills.has(skill.name) && usable(lookup, skill))
++    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && admitsSkill(skill.name) && usable(lookup, skill))
+     const entries = catalogSourceEntries(skills, catalogDescriptionMaxLength)
+     const incomplete = !snapshot.complete
+     const digest = digestCatalogEntries(entries, incomplete)

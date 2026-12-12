@@ -1,5 +1,4 @@
 diff --git a/packages/subagent/tool-subagent/README.md b/packages/subagent/tool-subagent/README.md
-index 8928ce038d..221a5c0eb9 100644
 --- a/packages/subagent/tool-subagent/README.md
 +++ b/packages/subagent/tool-subagent/README.md
 @@ -49,7 +49,7 @@ Load the subagent service, an in-process or remote backend, and this tool; then
@@ -26,7 +25,6 @@ index 8928ce038d..221a5c0eb9 100644
  
  ### Selecting a child LLM
 diff --git a/packages/subagent/tool-subagent/README.zh.md b/packages/subagent/tool-subagent/README.zh.md
-index c037063733..dcc05061af 100644
 --- a/packages/subagent/tool-subagent/README.zh.md
 +++ b/packages/subagent/tool-subagent/README.zh.md
 @@ -49,7 +49,7 @@ kind: "package-reference"
@@ -53,7 +51,6 @@ index c037063733..dcc05061af 100644
  
  ### 选择子级 LLM
 diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/tool-subagent/src/index.ts
-index 6e68b51f56..64f292e519 100644
 --- a/packages/subagent/tool-subagent/src/index.ts
 +++ b/packages/subagent/tool-subagent/src/index.ts
 @@ -38,6 +38,29 @@ import type {} from './model-selection-settings.ts'
@@ -119,7 +116,6 @@ index 6e68b51f56..64f292e519 100644
            delivery: 'parent',
          })
 diff --git a/packages/subagent/tool-subagent/src/preset-selection.ts b/packages/subagent/tool-subagent/src/preset-selection.ts
-index 58da4a00e4..2e2b5ef27a 100644
 --- a/packages/subagent/tool-subagent/src/preset-selection.ts
 +++ b/packages/subagent/tool-subagent/src/preset-selection.ts
 @@ -47,11 +47,11 @@ export class SubagentPresetSelection {
@@ -137,7 +133,6 @@ index 58da4a00e4..2e2b5ef27a 100644
      }
    }
 diff --git a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts b/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
-index 2180110cf6..0758afc89e 100644
 --- a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
 +++ b/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
 @@ -110,6 +110,26 @@ describe('spawn preset selection', () => {
@@ -187,10 +182,9 @@ index 2180110cf6..0758afc89e 100644
      const selection = new SubagentPresetSelection({ allowedAgentPresets: ['writer'] })
      for (const agent_preset of ['unlisted', 1]) {
 diff --git a/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts b/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
-index 80e4695305..9c3837ec38 100644
 --- a/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
 +++ b/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
-@@ -922,6 +922,21 @@ describe('dsh-tool-subagent local activation', () => {
+@@ -920,6 +920,21 @@ describe('dsh-tool-subagent local activation', () => {
      expect(loaded.events.some(event => event.type === 'assistant/message')).toBe(true)
    })
  

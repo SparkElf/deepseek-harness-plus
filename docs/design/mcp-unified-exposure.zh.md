@@ -77,7 +77,7 @@
 - **统一入口是第一版形态**：外部 AI 按能力各配一个后端 URL；废案「每工作区 endpoint 起步」推荐撤回。中心 gateway 不是 M3 评估项。
 - **L1 检索层（已实现，不重做）**：KB 与问数留在后端统一 server（§1.4）。它们已以调用者 principal 读共享 KB 索引与 DataOps 资源；搬进工作区会重新制造案 C 成本。
 - **L2 agent-scoped 层（本设计的新工作）**：后端中继入口（拟议路由 `ai/agent-tools-mcp`，仅设计未实现）鉴权调用者、路由到该人的工作区（ai-dsh-route 绑定先例），把 MCP 帧中继到工作区 agent-scoped server（mobile-bridge relay 模式：marker 担保请求、流感知转发）。
-- **工作区侧 server 落点（推荐不变）**：新包 `packages/mcp/mcp-server`（@deepseek-ai/dsh-mcp-server，base 能力，与 mcp-client 对偶：client=消费外部 server，server=对外暴露自身），或先落 `packages/experimental/agent-mcp`（cua-mcp 同区，private by default）孵化后提升——两路径协议实现相同。server 挂在中继之后，绝不做公开的每工作区 endpoint。**stdio 本地开发态保留为 M1 可选**（同一协议实现，进程启动信任）。
+- **工作区侧 server 落点（推荐不变）**：新包 `packages/plus/mcp-server`（@sparkelf/dsh-mcp-server，base 能力，与 mcp-client 对偶：client=消费外部 server，server=对外暴露自身），或先落 `packages/experimental/agent-mcp`（cua-mcp 同区，private by default）孵化后提升——两路径协议实现相同。server 挂在中继之后，绝不做公开的每工作区 endpoint。**stdio 本地开发态保留为 M1 可选**（同一协议实现，进程启动信任）。
 - 能力缝三角色不变：Service Definition=暴露策略 Config（exposure 模式/传输/鉴权/超时）；Provider=协议 server+Agent 绑定+投影；Consumer=外部 MCP 客户端（Claude Code/Codex/Cursor/自有平台）经统一入口接入。挂载=独立 profile bundle（cua-mcp 先例）或 plus bundle 按 edition 投影（team/police 按需，personal 默认不挂）。
 
 ### 2.2 连接生命周期（fresh agent per connection，增加中继一跳）
@@ -182,7 +182,7 @@
 
 | 期 | 模块 | 内容 | 文件范围 |
 |---|---|---|---|
-| M1 | 统一入口 + 中继 + 静态投影 | 后端中继入口（拟议 `ai/agent-tools-mcp`）+ AuthGuard external-token 扩展（每请求代验 + 内部短 JWT 用完即弃）+ 工作区路由 + 工作区通用 server（§2.1 落点）：fresh agent per connection、initialize 静态投影、tools/call 走 execute 路径、会话日志、idle dispose；stdio 本地开发态可选；KB/问数不动 | 后端中继 controller/service + AuthGuard external-token 路径 + packages/mcp/mcp-server（或 experimental/agent-mcp）+ bundle 行 |
+| M1 | 统一入口 + 中继 + 静态投影 | 后端中继入口（拟议 `ai/agent-tools-mcp`）+ AuthGuard external-token 扩展（每请求代验 + 内部短 JWT 用完即弃）+ 工作区路由 + 工作区通用 server（§2.1 落点）：fresh agent per connection、initialize 静态投影、tools/call 走 execute 路径、会话日志、idle dispose；stdio 本地开发态可选；KB/问数不动 | 后端中继 controller/service + AuthGuard external-token 路径 + packages/plus/mcp-server（或 experimental/agent-mcp）+ bundle 行 |
 | M2 | 动态披露 + 审批协同 + 设置面板 | tools/change→list_changed 中继转发（去抖）；elicitation + 移动推送审批协同（P1 推送链已落地）；设置面板（统一 URL + token 指引 + 撤销管理）；连接审计事件 | 同上 + interaction 接线 + DataOps 设置面板 |
 | M3 | 评估项 | attach/老会话评估（独立威胁模型）；OAuth 2.1 完整流程 + 自动刷新评估（MCP spec 鉴权框架）；police mTLS 传输加固（可选） | 评估报告；本稿不做实现断言 |
 
@@ -230,7 +230,7 @@
 **修订记录（2026-12-11 用户裁定；取代 #796，废案经 #821 撤回）**：① 部署形态改后端统一 MCP 入口（ai/*-mcp controller 族），废「每工作区 endpoint 起步」（stdio 保留 M1 本地开发态可选）；② 鉴权改统一认证中心 token→身份映射（certLogin 链；bearer 非自签）；③ 分层：KB/问数留已实现的后端统一 server，agent-scoped 会话工具/技能=后端→工作区中继（mobile-bridge 模式）；④ 中心 gateway 为第一版形态，M3 改 attach/老会话+OAuth 评估；⑤ 接入 snippet=统一 URL+token 获取指引+设置页面板；⑥ scope 参数/fail-closed 闸门与 ai-knowledge-mcp/kb-scope-policy 对齐，不另造；⑦ 令牌过期追问裁定：MCP 入口直收认证中心 token 每请求代验（内部短 JWT 用完即弃、零手动交换），API Key 长期选项（现成 x-api-key 面），OAuth 2.1 自动刷新留 M3，换得 JWT 仅调试用。
 
 **送审决策点**（需 lead/用户拍板）：
-- **A. 包落点**：推荐 packages/mcp/mcp-server（base 能力，与 client 对偶）；备选 experimental/agent-mcp 孵化后提升。需显式批准公开面（安全 opt-in 仓规）。
+- **A. 包落点**：推荐 packages/plus/mcp-server（base 能力，与 client 对偶）；备选 experimental/agent-mcp 孵化后提升。需显式批准公开面（安全 opt-in 仓规）。
 - **B. fresh-only vs attach**：已裁定 M1/M2 只做 fresh agent；attach/老会话留 M3 独立威胁模型评估（两会话 owner 问题）。
 - **C. HTTP 鉴权起步**：已裁定=统一认证中心 token 直收（每请求代验）；API Key 长期选项；换得 JWT 仅调试用；废案的 owner 自签 bearer 撤回；OAuth 2.1 自动刷新留 M3 评估。
 - **D. 默认暴露策略**：推荐 disclosure-projection（B' 投影）；full 仅显式 Config（自动化场景），allowlist 供警官/团队白名单部署。

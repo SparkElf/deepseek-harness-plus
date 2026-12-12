@@ -1,5 +1,4 @@
 diff --git a/packages/workspace/workspace/src/index.ts b/packages/workspace/workspace/src/index.ts
-index cfd67d66f5..866cc00c4e 100644
 --- a/packages/workspace/workspace/src/index.ts
 +++ b/packages/workspace/workspace/src/index.ts
 @@ -13,7 +13,7 @@ import z from '@deepseek-ai/schemastery'
@@ -11,7 +10,7 @@ index cfd67d66f5..866cc00c4e 100644
  import { WorkspaceEntity } from './entity.ts'
  import type { WorkspaceEntityHost } from './entity.ts'
  
-@@ -254,6 +254,7 @@ const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
+@@ -254,6 +269,7 @@ const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
  export class WorkspaceRegistry extends Service {
    static inject = ['storageDomain', 'sessionPersistence']
  
@@ -19,7 +18,7 @@ index cfd67d66f5..866cc00c4e 100644
    static Config: z<Config, Required<Config>> = z.object({
      indexConcurrency: z.natural().min(1).default(DEFAULT_INDEX_CONCURRENCY),
    })
-@@ -300,8 +301,53 @@ export class WorkspaceRegistry extends Service {
+@@ -300,8 +316,53 @@ export class WorkspaceRegistry extends Service {
  
    /** Open the domain, finish bootstrap when required, and rebuild the ordered cache. */
    protected async [Service.init](): Promise<void> {
@@ -74,7 +73,7 @@ index cfd67d66f5..866cc00c4e 100644
      this.table = domain.table('workspaces')
      this.global = domain.global
      this.state = domain.global.get()
-@@ -806,6 +852,10 @@ export class WorkspaceRegistry extends Service {
+@@ -806,6 +887,10 @@ export class WorkspaceRegistry extends Service {
      const state = this.requireState()
      const groupsByPath = new Map<string, SessionHeader[]>()
      for (const header of headers) {

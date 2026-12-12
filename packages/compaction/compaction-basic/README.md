@@ -252,9 +252,10 @@ The replayed system prompt, tools, and shadowed-region messages match the conver
 
 These limits define when automatic condensation is a poor fit or needs special care; they are the current package constraints.
 
-- **Meter accuracy follows the fixed heuristic** — missing reusable provider usage falls back to character count plus structural overhead rather than exact tokenization; image occurrences carry provider-exact visual tokens only on routes whose adapter declares request-image pricing.
+- **Meter accuracy follows the fixed heuristic** — missing reusable provider usage falls back to character count plus structural overhead rather than exact tokenization; image occurrences carry the route adapter's visual-token estimate only on routes whose adapter declares request-image pricing.
 - **An unavailable answering model escalates** — the summary first goes to the model that produced the latest assistant message; when it can no longer serve requests, the fallback chain tries the selected target (only when the region fits its declared window) and the configured summarizer. With no answering route, `/compact` fails, and pressure or switch triggers escalate to the trim ladder or fail loud with the original cause.
 - **The summarizer fallback chain needs a declared window** — the selected-target fallback only runs when the replayed region fits that route's adapter-declared capacity; an undeclared window skips it.
+
 - **A summary request is not split** — when the summarizing model cannot hold the selected range plus the instruction, for example after its own history overflowed, the summary request fails and no checkpoint is written; configure a larger `summarizationModel`.
 - **Overflow classification is adapter-maintained** — provider wording can change; both DeepSeek adapters normalize recognized context-limit failures to `CONTEXT_WINDOW_EXCEEDED`.
 - **Some indivisible-unit and envelope-only overflow remains outside surface compaction** — recovery cannot shrink system/tools/prefix, split an indivisible non-tool node, or repair a tool unit whose non-prunable remainder still exceeds the window. The optional pruner can shrink text-bearing tool-result bulk inside an otherwise indivisible pair.

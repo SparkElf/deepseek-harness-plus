@@ -33,7 +33,6 @@ class FakeGuardianHost implements GuardianSessionHost {
   nextSessionId = 'session-guardian-1'
   findByTitleResult: string | undefined
   composedPresetResult: string | undefined
-  readonly resumedPresets: Array<string | undefined> = []
 
   constructor(usersRoot: string) {
     this.usersRoot = usersRoot
@@ -55,9 +54,8 @@ class FakeGuardianHost implements GuardianSessionHost {
     return agent
   }
 
-  async resumeAgent(input: { sessionId: string; cwd?: string; agentPreset?: string }): Promise<GuardianAgentRef> {
+  async resumeAgent(input: { sessionId: string }): Promise<GuardianAgentRef> {
     this.resumed.push(input.sessionId)
-    this.resumedPresets.push(input.agentPreset)
     if (this.resumeFails) throw new Error('session persistence was deleted')
     const agent: GuardianAgentRef = { id: input.sessionId, status: 'idle' }
     this.agents.set(input.sessionId, agent)
@@ -230,19 +228,20 @@ describe('resolveOrCreateGuardian / sendToGuardian', () => {
     expect(host.created[0]?.agentPreset).toBe('standard')
   })
 
-  it('joins the host preset composition when resuming a persisted guardian', async () => {
+  it('resumes a persisted guardian under its recorded preset', async () => {
     await new GuardianSessionStore(root).write(state('u1', 'session-existing'))
     host.composedPresetResult = 'standard'
     await sendToGuardian(host, 'u1', { reason: 'manual' })
+    // Resume follows the Session's recorded preset through the registry's
+    // composeFallback; the caller no longer passes a preset argument.
     expect(host.resumed).toEqual(['session-existing'])
-    expect(host.resumedPresets).toEqual(['standard'])
   })
 
-  it('joins the host preset composition when adopting a title match', async () => {
+  it('adopts a title match under its recorded preset', async () => {
     host.findByTitleResult = 'session-titled'
     host.composedPresetResult = 'standard'
     await sendToGuardian(host, 'u1', { reason: 'compaction', sessionId: 'session-a' })
-    expect(host.resumedPresets).toEqual(['standard'])
+    expect(host.resumed).toEqual(['session-titled'])
   })
 
   it('omits agentPreset when the host publishes no composition', async () => {

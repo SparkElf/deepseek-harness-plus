@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/guide/schedule.md
 /schedule-session-local-reminders:
-  en: 758fff68dae2823c
-  zh: eda1d8a529a97b5d
+  en: 36de575e3a5ec058
+  zh: 5871a6ac9563171a

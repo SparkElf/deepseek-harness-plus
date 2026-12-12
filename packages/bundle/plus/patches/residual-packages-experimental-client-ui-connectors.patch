@@ -1,0 +1,124 @@
+diff --git a/packages/experimental/client-ui-connectors/README.i18n.yaml b/packages/experimental/client-ui-connectors/README.i18n.yaml
+--- a/packages/experimental/client-ui-connectors/README.i18n.yaml
++++ b/packages/experimental/client-ui-connectors/README.i18n.yaml
+@@ -15,11 +15,11 @@
+   en: d152484eb41ac6b4
+   zh: b00dddf4c88f0a45
+ /deepseek-ai-dsh-client-ui-connectors/use-this-package:
+-  en: 3dda0e94cb8fe60e
+-  zh: cb78a856b875aa9f
++  en: 4de132e119b48289
++  zh: d9d342dbc7664464
+ /deepseek-ai-dsh-client-ui-connectors/understand-the-implementation:
+-  en: ee62950bab9bd4fe
+-  zh: cae06c0a7e39d61c
++  en: 4bfd39d0d451e326
++  zh: 481dadaaf8299fbf
+ /deepseek-ai-dsh-client-ui-connectors/further-exploration:
+   en: 1f3f4e418f936c67
+   zh: e91e9fda9ca13e9f
+diff --git a/packages/experimental/client-ui-connectors/README.md b/packages/experimental/client-ui-connectors/README.md
+--- a/packages/experimental/client-ui-connectors/README.md
++++ b/packages/experimental/client-ui-connectors/README.md
+@@ -27,7 +27,7 @@ Enable Connectors to add a Connectors tab beside Installed on the Web or Desktop
+ 
+ Open **Plugins** and switch on **Connectors** under **Experimental plugins**. Alternatively, add `@deepseek-ai/dsh-client-ui-connectors` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. The Connectors tab then appears beside Installed; switching the bundle off removes the tab.
+ 
+-Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of an installed connector's row opens the connector's page, and that page's Back button returns to the tab. The rest of the row of a connector the profile does not hold opens a page of the tab's own under the **Connectors** crumb, with the connector's icon, title, **Not installed**, description, feature preview, and the same **Install**; once the connector is installed, **Installed** on that page opens the connector's page. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled.
++Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of an installed connector's row opens the connector's page, and that page's Back button returns to the tab. The rest of the row of a connector the profile does not hold opens a page of the tab's own under the **Connectors** crumb, with the connector's icon, title, **Not installed**, description, feature preview, and the same **Install**; once the connector is installed, **Installed** on that page opens the connector's page. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled. The list also carries the Plus connectors, DataOps integration (`@sparkelf/dsh-dataops-integration`) and Mobile Bridge (`@sparkelf/dsh-mobile-bridge`); a connector on its own release cycle pins the version Install offers (`installVersion`), and a connector whose bundle ships no preview art shows no feature preview on its page.
+ 
+ The custom servers section appears below the official connectors when the profile runs the [MCP manager](../../mcp/mcp-manager/README.md), the [configuration editor](../../boot/config-editor/README.md), the [plugin manager](../../boot/plugin-manager/README.md), and a credentials provider. It lists every MCP server row of the profile's composition, whether the profile patch or another layer, such as a bundle, adds the row, and whether the row is switched on or off. A server that a connector registers has no row and is not listed. Each row shows the default plugin icon, the server's name, URL or command, and switch. A server that is on and uses OAuth also shows its account status, and a server that is switched on but did not start shows the reason. A row the form cannot read shows **Unrecognized entry** and can be neither opened nor switched: its config has no `serverName`, names a transport other than `stdio` and `streamable-http`, or holds a `!!js` expression.
+ 
+@@ -53,7 +53,7 @@ The dialog closes once every picked server is imported, and the section lists th
+ <details>
+ <summary>Implementation internals — click to expand</summary>
+ 
+-The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads only the official connector bundles in one `pluginManager.listBundles({ names })` call when the tab first renders and refreshes them on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<DSH_CLIENT_VERSION>`. Once the states are read, a connector's name button, stretched over its row, calls `openPackage` for an installed connector and otherwise `openPage` with `connector:<id>`, for which the tab renders `ConnectorPage` instead of its lists. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, and its two feature previews are copies of the bundle's `docs/preview.svg` and `docs/preview.zh.svg`, under `src/client/assets/`; `connector-assets.client.spec.ts` compares the bytes. The page shows the Chinese preview in the Chinese interface and the English one in every other language, as each bundle's locale files choose its detail document. The connector list and each connector's title, description, icon, and previews live in this package, so the tab shows connectors the profile does not hold without reading their packages.
++The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads only the official connector bundles in one `pluginManager.listBundles({ names })` call when the tab first renders and refreshes them on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<version>`, where the version is the connector's `installVersion` when it declares one and `DSH_CLIENT_VERSION` otherwise. Once the states are read, a connector's name button, stretched over its row, calls `openPackage` for an installed connector and otherwise `openPage` with `connector:<id>`, for which the tab renders `ConnectorPage` instead of its lists. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, and its two feature previews are copies of the bundle's `docs/preview.svg` and `docs/preview.zh.svg`, under `src/client/assets/`; `connector-assets.client.spec.ts` compares the bytes. The page shows the Chinese preview in the Chinese interface and the English one in every other language, as each bundle's locale files choose its detail document. The connector list and each connector's title, description, icon, and previews live in this package, so the tab shows connectors the profile does not hold without reading their packages.
+ 
+ The browser entry mounts the generated `connectors` Remote. Once `remote.connectors` and `remote.mcpManager` exist, it registers the custom servers section into the tab's `connectors.custom` child slot, and **Import MCP servers** and **Add MCP server**, in that order, into the tab's `connectors.actions` child slot. The section and **Add MCP server** read one `CustomServersController`. **Import MCP servers** has its own `ImportServersController` and reads the other's state only to render nothing while the profile cannot keep custom servers. The tab renders `connectors.actions`, a list slot, at the end of its first heading's row while it shows its lists. The section's view is the list, a new server's form, or one server's page. The form and a server's page are pages of the tab's own on the Plugins page: the tab opens them with the owner's `openPage`, under the key `new` or `server:<row id>`, returns to the list with `closePage`, and derives the view from the `page` key it receives. The Plugins page therefore draws the crumb, which stays even if the section leaves, and the view starts from the list after the person leaves **Plugins**. The tab passes the view with its setter as the section's owner props and the setter as each action's. `CustomServersController` opens the Remote's `watchServers` stream when the section first renders and sends each change as one call that names the revision of the list it was made on: `saveServer(draft, revision, id?)`, `removeServer(id, revision)`, or `setServerEnabled(id, enabled, revision)`. A stream that fails stays closed until **Retry**.
+ 
+diff --git a/packages/experimental/client-ui-connectors/README.zh.md b/packages/experimental/client-ui-connectors/README.zh.md
+--- a/packages/experimental/client-ui-connectors/README.zh.md
++++ b/packages/experimental/client-ui-connectors/README.zh.md
+@@ -27,7 +27,7 @@ kind: "package-bundle"
+ 
+ 打开**插件**，在**实验性插件**下启用**连接器**。也可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`。之后“已安装”旁会出现“连接器”标签；关闭这个 bundle 会移除标签。
+ 
+-每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点已安装连接器这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。点 profile 未持有的连接器这一行的其余位置，会在“连接器”面包屑下打开本标签自己的页面，显示该连接器的图标、名称、**未安装**、简介、功能预览和同样的**安装**；连接器安装之后，这个页面上的**已安装**会打开连接器的详情页。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。
++每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点已安装连接器这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。点 profile 未持有的连接器这一行的其余位置，会在“连接器”面包屑下打开本标签自己的页面，显示该连接器的图标、名称、**未安装**、简介、功能预览和同样的**安装**；连接器安装之后，这个页面上的**已安装**会打开连接器的详情页。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。列表还包含 Plus 连接器：DataOps 集成（`@sparkelf/dsh-dataops-integration`）与手机桥接（`@sparkelf/dsh-mobile-bridge`）；按自有版本周期发布的连接器会固定 Install 提供的版本（`installVersion`），其包未附带预览图时，详情页不显示功能预览。
+ 
+ profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编辑器](../../boot/config-editor/README.zh.md)、[插件管理器](../../boot/plugin-manager/README.zh.md)和凭据服务时，官方连接器下方会出现自定义服务器区块。区块列出 profile 组合中的每一个 MCP 服务器行，无论这一行由 profile 补丁添加，还是由 bundle 等其他组合层添加，也无论它是开启还是关闭。连接器注册的服务器没有对应的行，不在列表中。每一行显示默认插件图标、服务器的名称、URL 或命令和开关。已开启且使用 OAuth 的服务器还显示账号状态，已开启但未能启动的服务器显示原因。表单无法读取的行显示**无法识别的条目**，既不能打开也不能开关：它的配置没有 `serverName`，或者指定了 `stdio` 和 `streamable-http` 之外的传输方式，或者含有 `!!js` 表达式。
+ 
+@@ -53,7 +53,7 @@ profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编
+ <details>
+ <summary>实现细节 — 点击展开</summary>
+ 
+-bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时调用一次 `pluginManager.listBundles({ names })`，只读取官方连接器的 bundle；收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<DSH_CLIENT_VERSION>` 调用插件页提供的 `install`。读到状态之后，连接器的名称按钮覆盖整行：已安装的连接器调用 `openPackage`，其余的以 `connector:<id>` 调用 `openPage`，这时标签渲染 `ConnectorPage`，不再渲染各个列表。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，两张功能预览是该 bundle 的 `docs/preview.svg` 和 `docs/preview.zh.svg` 的副本，都放在 `src/client/assets/` 下；`connector-assets.client.spec.ts` 逐字节比对。页面在中文界面显示中文预览，在其他语言显示英文预览，与各 bundle 的 locale 文件对详情文档的选择一致。连接器名单以及每个连接器的名称、简介、图标和预览都放在本包中，所以标签不读取连接器的包也能显示 profile 尚未持有的连接器。
++bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时调用一次 `pluginManager.listBundles({ names })`，只读取官方连接器的 bundle；收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<版本>` 调用插件页提供的 `install`；版本取连接器声明的 `installVersion`，未声明时取 `DSH_CLIENT_VERSION`。读到状态之后，连接器的名称按钮覆盖整行：已安装的连接器调用 `openPackage`，其余的以 `connector:<id>` 调用 `openPage`，这时标签渲染 `ConnectorPage`，不再渲染各个列表。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，两张功能预览是该 bundle 的 `docs/preview.svg` 和 `docs/preview.zh.svg` 的副本，都放在 `src/client/assets/` 下；`connector-assets.client.spec.ts` 逐字节比对。页面在中文界面显示中文预览，在其他语言显示英文预览，与各 bundle 的 locale 文件对详情文档的选择一致。连接器名单以及每个连接器的名称、简介、图标和预览都放在本包中，所以标签不读取连接器的包也能显示 profile 尚未持有的连接器。
+ 
+ 浏览器入口挂载生成的 `connectors` Remote。`remote.connectors` 和 `remote.mcpManager` 都存在后，它把自定义服务器区块注册到标签的 `connectors.custom` 子 slot，把**导入 MCP 服务器**和**添加 MCP 服务器**按这个顺序注册到标签的 `connectors.actions` 子 slot。区块和**添加 MCP 服务器**读取同一个 `CustomServersController`。**导入 MCP 服务器**有自己的 `ImportServersController`，它读取前者的状态，只是为了在 profile 无法保存自定义服务器期间不渲染任何内容。`connectors.actions` 是 list slot，标签显示列表时把它渲染在第一个标题所在行的末端。区块的视图是列表、新服务器的表单或某个服务器的页面。表单和服务器页面是标签在插件页上自己的页面：标签用插件页提供的 `openPage` 以 `new` 或 `server:<行 id>` 为 key 打开它们，用 `closePage` 回到列表，并从收到的 `page` 得出视图。因此面包屑由插件页绘制，即使区块消失也还在；用户离开**插件**后，视图从列表开始。标签把视图和设置它的函数作为 owner props 传给区块，把设置函数传给每个操作。`CustomServersController` 在区块首次渲染时打开 Remote 的 `watchServers` 流，并把每次修改作为一次调用发出，调用中带上这次修改所依据的列表 revision：`saveServer(draft, revision, id?)`、`removeServer(id, revision)` 或 `setServerEnabled(id, enabled, revision)`。流失败后保持关闭，直到用户点击**重试**。
+ 
+diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
+--- a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
++++ b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
+@@ -27,9 +27,10 @@ import css from './ConnectorsTab.module.css'
+ 
+ /**
+  * Each connector's feature preview in English and in Chinese, copied from its bundle, whose detail document shows the
+- * Chinese one in Chinese and the English one in every other language.
++ * Chinese one in Chinese and the English one in every other language. A connector whose bundle ships no preview art
++ * (the Plus connectors) has no entry and its page omits the preview.
+  */
+-const PREVIEWS: Readonly<Record<ConnectorId, readonly [english: string, chinese: string]>> = {
++const PREVIEWS: Readonly<Partial<Record<ConnectorId, readonly [english: string, chinese: string]>>> = {
+   'feishu': [feishu, feishuZh], 'wecom': [wecom, wecomZh], 'dingtalk': [dingtalk, dingtalkZh],
+   'tencent-meeting': [tencentMeeting, tencentMeetingZh], 'notion': [notion, notionZh],
+   'tencent-docs': [tencentDocs, tencentDocsZh], 'linear': [linear, linearZh],
+@@ -86,8 +89,12 @@ export function ConnectorPage({ connector, icon, status, version, language, t, i
+         </div>
+         <p className={css.pageDescription}>{t(`${id}.description`)}</p>
+       </div>
+-      <img className={css.preview} src={language === 'zh' ? chinese : english} width={640} height={300}
+-        alt={t('previewTitle', { name: title })} />
++      {preview !== undefined
++        ? (
++          <img className={css.preview} src={language === 'zh' ? preview[1] : preview[0]} width={640} height={300}
++            alt={t('previewTitle', { name: title })} />
++        )
++        : null}
+     </div>
+   )
+ }
+diff --git a/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts b/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
+--- a/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
++++ b/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
+@@ -1,13 +1,25 @@
+ /** The icon and feature previews the tab packs for each connector are the files that connector's own package publishes. */
+-import { readFileSync } from 'node:fs'
++import { existsSync, readFileSync } from 'node:fs'
+ import { expect, it } from 'vitest'
+ import { CONNECTORS } from '../src/client/connectors.ts'
+ 
+ const packed = (path: string): Buffer => readFileSync(new URL(`../src/client/assets/${path}`, import.meta.url))
+-const published = (id: string, path: string): Buffer => readFileSync(new URL(`../../../connector/${id}/${path}`, import.meta.url))
++const packedExists = (path: string): boolean => existsSync(new URL(`../src/client/assets/${path}`, import.meta.url))
++/** Official connector bundles live beside this package; the Plus connectors live in the downstream plugin tree. */
++const published = (id: string, path: string): Buffer => {
++  const downstream: Readonly<Record<string, string>> = {
++    'dataops': 'dataops-integration', 'mobile-bridge': 'mobile-bridge',
++  }
++  const url = downstream[id] !== undefined
++    ? new URL(`../../../../downstream/packages/plugins/${downstream[id]}/${path}`, import.meta.url)
++    : new URL(`../../../connector/${id}/${path}`, import.meta.url)
++  return readFileSync(url)
++}
+ 
+-it.each(CONNECTORS.map(connector => connector.id))('packs the icon and both feature previews of %s byte for byte', (id) => {
++it.each(CONNECTORS.map(connector => connector.id))('packs the icon and any feature previews of %s byte for byte', (id) => {
+   expect(packed(`${id}.svg`).equals(published(id, 'icon.svg'))).toBe(true)
++  // A connector whose bundle ships no preview art has no packed preview to compare.
++  if (!packedExists(`previews/${id}.svg`)) return
+   expect(packed(`previews/${id}.svg`).equals(published(id, 'docs/preview.svg'))).toBe(true)
+   expect(packed(`previews/${id}.zh.svg`).equals(published(id, 'docs/preview.zh.svg'))).toBe(true)
+ })

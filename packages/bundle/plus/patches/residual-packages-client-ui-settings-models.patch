@@ -1,0 +1,193 @@
+diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.module.css b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
+--- a/packages/client/ui-settings-models/src/client/ModelsSection.module.css
++++ b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
+@@ -482,6 +482,31 @@
+   border-radius: var(--dsw-radius-xl);
+ }
+ 
++.settingToggle {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  min-height: 32px;
++  width: fit-content;
++  color: var(--dsw-alias-label-primary);
++  font-size: 12px;
++  line-height: 18px;
++  cursor: pointer;
++}
++
++.settingCheckbox {
++  flex: none;
++  width: 16px;
++  height: 16px;
++  margin: 0;
++  accent-color: var(--dsw-alias-state-business-primary);
++  cursor: pointer;
++}
++
++.settingCheckbox:disabled {
++  cursor: not-allowed;
++}
++
+ /* The add card's mode switch with the one-line purpose of the chosen mode
+    beneath it; the switch hugs its labels rather than spanning the card. */
+ .addModes {
+diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
+--- a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
++++ b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
+@@ -66,6 +66,9 @@ interface SaveFailure {
+ 
+ 
+ 
++/** Leaf path of the curated OpenAI Responses compatibility setting. */
++const OMIT_REASONING_INPUT_STATUS_PATH = ['responsesCompatibility', 'omitReasoningInputStatus'] as const
++
+ /** Props of {@link ProviderEditor}. */
+ export interface ProviderEditorProps {
+   /** Provider route id. */
+@@ -243,6 +246,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+   const root = useMemo(() => schema.rehydrate(namespace.schema), [namespace.schema, schema])
+   const node = useMemo(() => schema.nodeAtPath(root, settingsPath), [root, schema, settingsPath])
+   const fallback = schema.getPath(namespace.value, settingsPath)
++  const inheritedOmitReasoningInputStatus = schema.getPath(
++    namespace.base,
++    [...settingsPath, ...OMIT_REASONING_INPUT_STATUS_PATH],
++  ) === true
+   const disabled = props.readOnly || busy
+   const adapterNs = props.adapterNs ?? namespace.ns
+   const layout = layoutOf(adapterNs)
+@@ -260,6 +267,11 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+     const value = schema.getPath(source, [key])
+     return typeof value === 'string' && value.trim().length > 0 ? value : undefined
+   }
++  const disableOmitReasoningInputStatus = (current: Record<string, unknown>): Record<string, unknown> => {
++    return inheritedOmitReasoningInputStatus
++      ? schema.setPath(current, OMIT_REASONING_INPUT_STATUS_PATH, false)
++      : schema.deletePath(current, OMIT_REASONING_INPUT_STATUS_PATH)
++  }
+   const setField = (key: string, next: string | undefined): void => {
+     // A value of nothing but whitespace is cleared, not stored: `stringAt`
+     // already reports it as absent, so the field would otherwise render empty
+@@ -320,7 +332,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+     : undefined
+   const shownKeyFailure = credentialRequiredFailure ?? keyFailure
+   const keyRequirementQuiet = protocolKeyMissing && !refused.keyMissing
+-  // An edited-but-unsaved endpoint, and a key typed but not yet stored.
++  const omitReasoningInputStatus = schema.hasPath(draft, OMIT_REASONING_INPUT_STATUS_PATH)
++    ? schema.getPath(draft, OMIT_REASONING_INPUT_STATUS_PATH) === true
++    : schema.getPath(fallback, OMIT_REASONING_INPUT_STATUS_PATH) === true
+   const probeBaseURL = stringAt(draft, 'baseURL') ?? stringAt(fallback, 'baseURL')
+   const probe = {
+     settingsNs: adapterNs,
+@@ -652,7 +666,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+                         value={probeApi ?? ''}
+                         aria-label={t('customApi')}
+                         disabled={disabled}
+-                        onChange={(event) => { setField('api', event.target.value) }}
++                        onChange={(event) => {
++                          const selectedApi = event.target.value
++                          setDraft((current) => {
++                            const next = schema.setPath(current, ['api'], selectedApi)
++                            return selectedApi === 'openai-responses'
++                              ? next
++                              : disableOmitReasoningInputStatus(next)
++                          })
++                        }}
+                       >
+                         {/* A profile naming no protocol — hand-written into
+                             cordis.patch.yml with no model to need one — selects
+@@ -661,6 +683,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+                             reader announces it either way, and an empty one is
+                             announced as a choice with no identity. */}
+                         {probeApi === undefined ? <option value="">{t('customApiUnset')}</option> : null}
++                        {family === 'pi-ai' && probeApi === 'openai-responses'
++                          ? (
++                            <label className={styles['settingToggle']}>
++                              <input
++                                className={styles['settingCheckbox']}
++                                type="checkbox"
++                                checked={omitReasoningInputStatus}
++                                disabled={disabled}
++                                onChange={(event) => {
++                                  setDraft(current => event.target.checked
++                                    ? schema.setPath(current, OMIT_REASONING_INPUT_STATUS_PATH, true)
++                                    : disableOmitReasoningInputStatus(current))
++                                }}
++                              />
++                              <span>{t('omitReasoningInputStatus')}</span>
++                            </label>
++                          )
++                          : null}
+                         {protocols.map(choice => <option key={choice} value={choice}>{protocolLabel(t, choice)}</option>)}
+                       </select>
+                     </div>
+diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
+--- a/packages/client/ui-settings-models/src/client/locales.ts
++++ b/packages/client/ui-settings-models/src/client/locales.ts
+@@ -157,6 +157,7 @@ export const en = {
+   protocolOpenAiResponses: 'OpenAI Responses',
+   protocolAnthropicMessages: 'Anthropic Messages',
+   protocolGemini: 'Gemini API',
++  omitReasoningInputStatus: 'Gateway compatibility mode',
+   customNeedsBaseUrl: 'A custom provider needs a base URL.',
+   customBaseUrlInvalid: 'Enter a valid HTTP or HTTPS URL.',
+   customNeedsModels: 'A custom provider needs at least one model.',
+@@ -338,7 +339,8 @@ export const zh: { [Key in keyof typeof en]: string } = {
+   protocolOpenAiResponses: 'OpenAI Responses',
+   protocolAnthropicMessages: 'Anthropic Messages',
+   protocolGemini: 'Gemini API',
+-  customNeedsBaseUrl: '自定义模型 API 需要填写 API 地址。',
++  omitReasoningInputStatus: '中转站兼容模式',
++  customNeedsBaseUrl: '自定义提供方需要填写 API 地址。',
+   customBaseUrlInvalid: '请输入有效的 HTTP 或 HTTPS 地址。',
+   customNeedsModels: '自定义模型 API 至少需要一个模型。',
+   customBaseUrlPlaceholder: 'https://gateway.example/v1',
+@@ -516,6 +518,7 @@ export const ja = {
+   'protocolOpenAiResponses': 'OpenAI Responses',
+   'protocolAnthropicMessages': 'Anthropic Messages',
+   'protocolGemini': 'Gemini API',
++  'omitReasoningInputStatus': 'ゲートウェイ互換モード',
+   'customNeedsBaseUrl': 'カスタムプロバイダーにはベースURLが必要です。',
+   'customBaseUrlInvalid': '有効なHTTPまたはHTTPSのURLを入力してください。',
+   'customNeedsModels': 'カスタムプロバイダーには少なくとも1つのモデルが必要です。',
+@@ -694,6 +697,7 @@ export const es = {
+   protocolOpenAiResponses: 'Respuestas de OpenAI',
+   protocolAnthropicMessages: 'Mensajes antrópicos',
+   protocolGemini: 'Gemini API',
++  omitReasoningInputStatus: 'Modo de compatibilidad de la puerta de enlace',
+   customNeedsBaseUrl: 'Un proveedor personalizado necesita una URL base.',
+   customBaseUrlInvalid: 'Ingrese una URL HTTP o HTTPS válida.',
+   customNeedsModels: 'Un proveedor personalizado necesita al menos un modelo.',
+@@ -872,6 +876,7 @@ export const fr = {
+   protocolOpenAiResponses: 'Réponses OpenAI',
+   protocolAnthropicMessages: 'Messages anthropiques',
+   protocolGemini: 'Gemini API',
++  omitReasoningInputStatus: 'Mode de compatibilité de la passerelle',
+   customNeedsBaseUrl: "Un fournisseur personnalisé a besoin d'une URL de base.",
+   customBaseUrlInvalid: 'Saisissez une URL HTTP ou HTTPS valide.',
+   customNeedsModels: "Un fournisseur personnalisé a besoin d'au moins un modèle.",
+@@ -1050,6 +1055,7 @@ export const de = {
+   protocolOpenAiResponses: 'OpenAI-Antworten',
+   protocolAnthropicMessages: 'Anthropische Botschaften',
+   protocolGemini: 'Gemini API',
++  omitReasoningInputStatus: 'Gateway-Kompatibilitätsmodus',
+   customNeedsBaseUrl: 'Ein benutzerdefinierter Anbieter benötigt eine Basis-URL.',
+   customBaseUrlInvalid: 'Geben Sie eine gültige HTTP- oder HTTPS-URL ein.',
+   customNeedsModels: 'Ein benutzerdefinierter Anbieter benötigt mindestens ein Modell.',
+@@ -1228,6 +1234,7 @@ export const ru = {
+   protocolOpenAiResponses: 'Ответы OpenAI',
+   protocolAnthropicMessages: 'Антропные сообщения',
+   protocolGemini: 'Gemini API',
++  omitReasoningInputStatus: 'Режим совместимости со шлюзом',
+   customNeedsBaseUrl: 'Пользовательскому поставщику нужен базовый URL-адрес.',
+   customBaseUrlInvalid: 'Введите действительный URL-адрес HTTP или HTTPS.',
+   customNeedsModels: 'Пользовательскому поставщику нужна хотя бы одна модель.',
+@@ -1406,6 +1413,7 @@ export const pt = {
+   protocolOpenAiResponses: 'Respostas OpenAI',
+   protocolAnthropicMessages: 'Mensagens Antrópicas',
+   protocolGemini: 'Gemini API',
++  omitReasoningInputStatus: 'Modo de compatibilidade do gateway',
+   customNeedsBaseUrl: 'Um provedor personalizado precisa de um URL base.',
+   customBaseUrlInvalid: 'Insira um URL HTTP ou HTTPS válido.',
+   customNeedsModels: 'Um provedor personalizado precisa de pelo menos um modelo.',

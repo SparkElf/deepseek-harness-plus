@@ -1,5 +1,4 @@
 diff --git a/packages/ssh/ssh-helper-runtime/package.json b/packages/ssh/ssh-helper-runtime/package.json
-index 48b7b950e3..e04679623d 100644
 --- a/packages/ssh/ssh-helper-runtime/package.json
 +++ b/packages/ssh/ssh-helper-runtime/package.json
 @@ -29,7 +29,8 @@

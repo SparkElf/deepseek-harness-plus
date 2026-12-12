@@ -1,5 +1,4 @@
 diff --git a/packages/document/tool-document/README.md b/packages/document/tool-document/README.md
-index 99068377ae..2f5f77a392 100644
 --- a/packages/document/tool-document/README.md
 +++ b/packages/document/tool-document/README.md
 @@ -25,9 +25,9 @@ After an Office skill loads, the model gains three tools. `document_render` retu
@@ -24,7 +23,6 @@ index 99068377ae..2f5f77a392 100644
  | `maxImagePixels` | `8388608` | Maximum pixels of each image |
  | `maxImageDimension` | `8192` | Maximum width and height of each image |
 diff --git a/packages/document/tool-document/README.zh.md b/packages/document/tool-document/README.zh.md
-index 8c386a4e63..60db1a2fee 100644
 --- a/packages/document/tool-document/README.zh.md
 +++ b/packages/document/tool-document/README.zh.md
 @@ -25,9 +25,9 @@ kind: "package-reference"
@@ -49,22 +47,8 @@ index 8c386a4e63..60db1a2fee 100644
  | `maxImagePixels` | `8388608` | 每张图片的最大像素数 |
  | `maxImageDimension` | `8192` | 每张图片的最大宽度和高度 |
 diff --git a/packages/document/tool-document/src/index.ts b/packages/document/tool-document/src/index.ts
-index a69f109a31..d925b8a40a 100644
 --- a/packages/document/tool-document/src/index.ts
 +++ b/packages/document/tool-document/src/index.ts
-@@ -89,12 +89,6 @@ const IMAGE_SCHEMA = {
- const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
- const RENDERERS = ['libreoffice', 'poppler'] as const satisfies readonly DocumentRenderer[]
- const DOCUMENT_TOOL_NAMES: readonly string[] = ['document_render', 'document_convert', 'document_recalculate']
--/**
-- * Tool names whose declaration in a Session's request header adds the tools for a resumed or forked Agent. The
-- * `office_*` names are the earlier names of these tools, so Sessions recorded before the rename get the tools too.
-- */
--const DECLARED_TOOL_NAMES: readonly string[] = [...DOCUMENT_TOOL_NAMES, 'office_render', 'office_convert', 'office_recalculate']
--
- const RENDER_PARAMETERS = {
-   input: { type: 'string', required: true, description: 'Path to doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp, or pdf; not modified.' },
-   pages: {
 @@ -156,30 +150,12 @@ function fileOutput<const Operation extends 'convert' | 'recalculate', const For
   * @param config - validated activation skills and render bounds.
   */
@@ -110,7 +94,6 @@ index a69f109a31..d925b8a40a 100644
  
  /**
 diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages/document/tool-document/tests/activation.spec.ts
-index 67133cef49..168e8053c9 100644
 --- a/packages/document/tool-document/tests/activation.spec.ts
 +++ b/packages/document/tool-document/tests/activation.spec.ts
 @@ -4,24 +4,21 @@ import { randomUUID } from 'node:crypto'
@@ -141,17 +124,6 @@ index 67133cef49..168e8053c9 100644
  
  function response(name?: string, args: object = {}): StreamChunk[] {
    if (name === undefined) return [
-@@ -92,10 +89,6 @@ async function turn(agent: Agent, text = 'Continue'): Promise<void> {
-   await agent.whenIdle()
- }
- 
--function names(request: GenerateOptions | undefined): string[] {
--  return request?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name)) ?? []
--}
--
- /** Office tools the Agent currently sees, as native declarations or PTC bindings. */
- function admitted(ctx: Context, agent: Agent): string[] {
-   return ctx.tools.getAll(agent).map(tool => tool.name).filter(name => NAMES.includes(name)).sort()
 @@ -108,155 +101,49 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
    return NAMES.filter(name => assembly.tools.some(tool => tool.name === name) || new RegExp(`^ {2}${name}: `, 'mu').test(sdk)).sort()
  }

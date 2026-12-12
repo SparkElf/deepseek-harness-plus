@@ -1,0 +1,63 @@
+diff --git a/packages/client/tsdown.client.ts b/packages/client/tsdown.client.ts
+--- a/packages/client/tsdown.client.ts
++++ b/packages/client/tsdown.client.ts
+@@ -372,6 +372,12 @@ function staticLinkedConfig(
+         handler(source: string, importer: string | undefined) {
+           // An entry arrives without an importer and must stay internal.
+           if (importer === undefined) return null
++          // Inline-safe wire layers inline in the static assembly too: leaving one
++          // as a bare external require strands it whenever the runtime module table
++          // does not provide that row for this package (the require then throws and
++          // the whole plugin fails to activate). The purity gate below already inlines
++          // these; the static path must match it.
++          if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source)) return null
+           return isBareSpecifier(source) ? { id: source, external: true } : null
+         },
+       },
+@@ -1304,7 +1310,12 @@ function clientConfig(
+   // A provided id is bundled into the chunk of the file that re-exports it; every other request keeps its rule.
+   const providedIds = new Set(provided?.map(module => module.id))
+   const isRequested = (specifier: string): boolean =>
+-    !providedIds.has(specifier) && coversRequest(requested ??= clientExternals(manifest), specifier)
++    !providedIds.has(specifier)
++    // Inline-safe wire layers never stay a module-table require: the runtime table
++    // does not provide them for every package, so an external require would throw
++    // and strand the plugin. They inline here just as the purity gate inlines them.
++    && !INLINE_SAFE.test(specifier)
++    && coversRequest(requested ??= clientExternals(manifest), specifier)
+   const isolation = clientInputIsolation(id)
+   const assets = packageAssets(manifest, packageDir)
+   const styles = new Map<string, CompiledClientStyle>()
+@@ -1398,6 +1409,32 @@ function clientConfig(
+       'import.meta.env': JSON.stringify({ MODE: process.env.NODE_ENV ?? 'production' }),
+     },
+     plugins: [{
++      // Inline-safe artifact gate (negative build gate): an INLINE_SAFE wire layer
++      // must inline in the browser artifact. When its host bundle is absent at this
++      // pass rolldown cannot resolve it and silently leaves a bare external require
++      // the runtime module table does not answer for this package — the require then
++      // throws at boot and strands the whole plugin (the skill-center alpha.139 nav
++      // regression). Red the build instead of shipping that bundle.
++      name: 'dsh-client-inline-safe-gate',
++      // writeBundle (not generateBundle) so the gate reds real artifact writes only:
++      // the browser-notices/externals introspection builds in memory via generate()
++      // and must not be stranded by an unrelated package's unresolved wire layer.
++      writeBundle(_options: unknown, bundle: Record<string, { type: string; fileName: string; code?: string }>) {
++        for (const file of Object.values(bundle)) {
++          if (file.type !== 'chunk' || typeof file.code !== 'string') continue
++          for (const match of file.code.matchAll(/require\(["'](@deepseek-ai\/dsh-[^"']+)["']\)/gu)) {
++            const spec = match[1]
++            if (spec !== undefined && INLINE_SAFE.test(spec)) {
++              throw new Error(
++                `client inline-safe gate: ${id} artifact ${file.fileName} keeps INLINE_SAFE module "${spec}" as an external require; `
++                + 'it must inline. Build its host bundle before this client pass (or resolve it to source) — an external require the runtime '
++                + 'module table cannot answer throws at boot and strands the plugin.',
++              )
++            }
++          }
++        }
++      },
++    }, {
+       // Bundle purity gate (build-time mirror of the module-edge rules): the
+       // baseline and package-specific requests stay external, inline-safe wire layers
+       // inline, and every other @deepseek-ai value import is a build error — a

@@ -5,7 +5,7 @@ import { inject } from '../src/index.js'
 // 致 apply 构造失败、整插件卸载）。apply 路径直读的服务必须全部在 inject 内。
 describe('kb inject contract', () => {
   it('declares every service the apply path reads directly', () => {
-    for (const service of ['credentials', 'webServer', 'tools', 'systemPrompt', 'agentLoop', 'agents', 'sessionTitle', 'agentDefaultModel', 'agentPresets']) {
+    for (const service of ['credentials', 'webServer', 'tools', 'systemPrompt', 'agents', 'sessionTitle', 'agentDefaultModel', 'agentPresets']) {
       expect(inject).toContain(service)
     }
   })

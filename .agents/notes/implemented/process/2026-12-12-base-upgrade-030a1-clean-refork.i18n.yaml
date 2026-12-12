@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-12-base-upgrade-030a1-clean-refork.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-12-base-upgrade-030a1-clean-refork.md
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork:
+  en: 86f311d758387b96
+  zh: 42f4c7c068adfe1f
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/context:
+  en: 0d50da152aebbac8
+  zh: 570416a88399b631
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/decision:
+  en: c321031273a8460c
+  zh: 69c00c4a2ca0ca4d
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/rationale:
+  en: dda4bcaa4b8792ce
+  zh: b207abb6bc0327dd
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/consequences:
+  en: c80cd99821ec8095
+  zh: 2a19a7d84c99651e

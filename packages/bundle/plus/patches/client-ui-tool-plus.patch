@@ -1,18 +1,6 @@
 diff --git a/packages/client/ui-tool/README.i18n.yaml b/packages/client/ui-tool/README.i18n.yaml
-index 83f36525ee..8e5b970d1a 100644
 --- a/packages/client/ui-tool/README.i18n.yaml
 +++ b/packages/client/ui-tool/README.i18n.yaml
-@@ -15,8 +15,8 @@
-   en: d152484eb41ac6b4
-   zh: 09388d293f9be9cb
- /deepseek-ai-dsh-client-ui-tool/use-this-package:
--  en: aead58beab48b301
--  zh: 838035c14b994c01
-+  en: 8da1fefc1ba42fc9
-+  zh: ace2239af6dcacb3
- /deepseek-ai-dsh-client-ui-tool/use-this-package/registering-a-business-tool-view:
-   en: 3dd6bd71dfc5527d
-   zh: 9fe3c2135014bb7b
 @@ -45,8 +45,8 @@
    en: ca75c51c89c2c9b0
    zh: de54f3467ef3b9be
@@ -25,7 +13,6 @@ index 83f36525ee..8e5b970d1a 100644
    en: e67f633dc6fe7773
    zh: 3bb0c20c93f16f98
 diff --git a/packages/client/ui-tool/README.md b/packages/client/ui-tool/README.md
-index 78b8679d15..294eb031a7 100644
 --- a/packages/client/ui-tool/README.md
 +++ b/packages/client/ui-tool/README.md
 @@ -25,7 +25,7 @@ English | [中文](README.zh.md)
@@ -46,7 +33,6 @@ index 78b8679d15..294eb031a7 100644
  <a id="dev-note"></a>
  ### Dev Note
 diff --git a/packages/client/ui-tool/README.zh.md b/packages/client/ui-tool/README.zh.md
-index bbcbdfbfdd..2c3440e875 100644
 --- a/packages/client/ui-tool/README.zh.md
 +++ b/packages/client/ui-tool/README.zh.md
 @@ -25,7 +25,7 @@ kind: "package-reference"
@@ -68,7 +54,6 @@ index bbcbdfbfdd..2c3440e875 100644
  ### 开发备注
 diff --git a/packages/client/ui-tool/src/client/tool/models/tool-failure-copy.ts b/packages/client/ui-tool/src/client/tool/models/tool-failure-copy.ts
 new file mode 100644
-index 0000000000..09f3b9ae78
 --- /dev/null
 +++ b/packages/client/ui-tool/src/client/tool/models/tool-failure-copy.ts
 @@ -0,0 +1,78 @@
@@ -151,7 +136,6 @@ index 0000000000..09f3b9ae78
 +  return SESSION_QUERY_TOOLS.has(toolName) ? keyOf(SESSION_QUERY_FAILURE_KEYS, code) : undefined
 +}
 diff --git a/packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx b/packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
-index a74f06d4e5..908a222088 100644
 --- a/packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
 +++ b/packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
 @@ -13,6 +13,7 @@ import { ToolRow } from '../components/ToolRow.tsx'
@@ -162,7 +146,7 @@ index a74f06d4e5..908a222088 100644
  
  type DetailsRowProps = ToolCallViewProps & PropsLocale<'conversation'>
  
-@@ -54,6 +55,8 @@ function subagentSummary(block: ToolCallViewProps['block']): string {
+@@ -55,6 +56,8 @@ function subagentSummary(block: ToolCallViewProps['block']): string {
  export function DetailsRow({ toolName, block, cwd, home, openFile, inspect, useDisclosure, t }: DetailsRowProps) {
    const model = toolRowModel(toolName, block, cwd, home)
    const locale = document.documentElement.lang
@@ -171,7 +155,7 @@ index a74f06d4e5..908a222088 100644
    const taskSummary = toolName === 'subagent' || toolName === 'subagent_fork' ? subagentSummary(block) : undefined
    const details = useMemo(() => {
      const result = detailsCardModel(block, t, locale)
-@@ -80,7 +83,7 @@ export function DetailsRow({ toolName, block, cwd, home, openFile, inspect, useD
+@@ -81,7 +84,7 @@ export function DetailsRow({ toolName, block, cwd, home, openFile, inspect, useD
        details={details}
        bodyRaw={model.bodyRaw}
        output={model.output}
@@ -181,7 +165,6 @@ index a74f06d4e5..908a222088 100644
        inspect={inspect}
        onOpenFile={openFile}
 diff --git a/packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx b/packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx
-index 436e0b47ae..aec1c35c40 100644
 --- a/packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx
 +++ b/packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx
 @@ -4,6 +4,7 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -212,7 +195,6 @@ index 436e0b47ae..aec1c35c40 100644
        inspect={inspect}
 diff --git a/packages/client/ui-tool/tests/tool-failure-copy.client.spec.tsx b/packages/client/ui-tool/tests/tool-failure-copy.client.spec.tsx
 new file mode 100644
-index 0000000000..c239d9d03b
 --- /dev/null
 +++ b/packages/client/ui-tool/tests/tool-failure-copy.client.spec.tsx
 @@ -0,0 +1,193 @@

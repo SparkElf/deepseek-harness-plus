@@ -64,7 +64,7 @@ async function harness(options: HarnessOptions = {}): Promise<{ ctx: Context; ro
   await ctx.plugin(AgentRegistry)
   // The backend mounts BEFORE the loop so root teardown unwinds the loop first.
   await ctx.plugin(JsonlSessionPersistence, { root })
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.plugin(AgentLoop, {})
   if (options.registry !== false) {
     await ctx.plugin(AgentPresets, options.default === undefined ? {} : { default: options.default })
     for (const id of ['standard', 'minimal']) {

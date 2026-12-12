@@ -16,6 +16,10 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [todo.md](todo.md) | the todo package's whole-list item type, durable event ownership, projection, and open-turn invariant |
 | [commands.md](commands.md) | the human-command registry service: definitions, adapter discovery, direct invocation, results, and parsing views |
 | [session.md](session.md) | the full `SessionEventMap` variant catalog, `TurnEndReason`, `deriveMessages()`, execution enclosure, and standalone events |
+| [working-directory.md](working-directory.md) | Session execution directories, durable changes, recovery, and user context |
+| [worktrees.md](worktrees.md) | Experimental Git branch and checkout creation under existing permissions |
+| [exec-host.md](exec-host.md) | Tool functions run in a daemon on another machine, with host handler calls |
+| [forge.md](forge.md) | Experimental code host change requests: provider contract, shared status polling, and Session bindings |
 | [persistence.md](persistence.md) | the durability seam: `SessionPersistence`, the JSONL provider, `session/flush`, crash recovery, `SessionHeader` |
 | [settings.md](settings.md) | the user-settings seam: `SettingsNamespace` registration, layered resolution (defaults → composition `base` → user document), owner scopes, hot commits |
 | [credentials.md](credentials.md) | the credential seam: `CredentialRef` references (never values) in configuration, per-operation resolution, UI-safe `CredentialInfo`, provider source layers |
@@ -65,8 +69,6 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [claude-code-mods.md](claude-code-mods.md) | Claude Code mod compatibility through the bridge: per-behavior differences from the Claude Code reference, packaging and loading, and the served `$` call table |
 | [computer-use.md](computer-use.md) | the computer-use seam: desktop observation and operation through a configured provider (Cua Driver), and the optional experimental macOS/Windows bundle |
 | [deliverables.md](deliverables.md) | what a turn hands to the user: `present`-declared files and git-snapshot working-tree changes, their log-only events, the Host service, and turn-start/turn-end comparisons |
-| [environment.md](environment.md) | the execution-environment registry `ctx.environments`: provider-contributed environments running defined functions |
-| [forge.md](forge.md) | the forge seam: change requests (pull and merge requests) from code hosts, `ctx.forge`/`forgeSession`/`forgePanel`, GitHub/GitLab providers, and the default-disabled bundle |
 | [im.md](im.md) | IM automation: admission-rule message storage, the `im/message` waterfall, dispatcher sessions, outbound publication with durable receipts, and per-turn activity |
 | [liveshare.md](liveshare.md) | the opt-in LiveShare bundle: owner-shared Sessions served to external viewers under one Workspace ACL, the `share-viewer` principal, and the remote-access policy |
 | [mcp.md](mcp.md) | the MCP package group: external-server tools with cancellation, permission checks and recorded results, scope-bound resource discovery, logged server instructions, and protocol-revision negotiation |
@@ -79,7 +81,5 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [ssh.md](ssh.md) | the SSH provider family: one remote filesystem/process world over a deployment-owned OpenSSH connection, implementing the existing filesystem/subprocess/sandbox APIs |
 | [translation.md](translation.md) | the experimental translator: text translation through anonymous browser endpoints or paid native Flash routes, consumer-owned display/scheduling, and Session-bound reusable results |
 | [voice-input.md](voice-input.md) | experimental speech recognition: the speech-to-text Service Definition, the SenseVoice local-inference provider, and the Remote browser consumer |
-| [working-directory.md](working-directory.md) | a Session's active directory: the immutable header's original project, `workspace-root/change` moves, and directory selection |
-| [worktrees.md](worktrees.md) | the experimental worktree service `ctx.worktrees`: `enter_worktree`/`exit_worktree` checkout selection through the working-directory service, branch creation, and retention |
 
 > Type declarations and their JSDoc on these pages are source-equivalent and drift-checked by `pnpm run verify-type-equiv` (see [development.md](../development.md#documenting-types-verbatim-ts-type-equiv)). Ordinary blocks preserve complete declarations; `public-api` blocks preserve body-stripped public class declarations. Cordis services and events use each page's generated **Cordis API** section.

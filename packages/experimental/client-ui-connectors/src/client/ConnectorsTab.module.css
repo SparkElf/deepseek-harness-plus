@@ -4,7 +4,8 @@
   gap: 12px;
 }
 
-/* The heading wraps its text beside the actions; they move below it once its longest word no longer fits beside them. */
+/* The actions move below the heading once both no longer fit on one line, and wrap among themselves once they exceed
+   the row. */
 .headingRow {
   display: flex;
   flex-wrap: wrap;
@@ -13,7 +14,6 @@
 }
 
 .heading {
-  flex: 1;
   margin: 0;
   font-size: 14px;
   font-weight: 500;
@@ -22,10 +22,12 @@
 }
 
 .actions {
-  display: inline-flex;
-  flex: none;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
   margin-inline-start: auto;
 }
 
@@ -57,8 +59,8 @@
   border-radius: var(--dsw-radius-xl);
 }
 
-/* A connector whose state is known opens its page as an Installed card does: the name button stretches over the
-   row, and the switch or Install action sits above it. */
+/* A row whose state is read opens the connector's page as an Installed card does: the name button stretches over the
+   row, and the switch or Install sits above it. */
 .link {
   position: relative;
 }
@@ -145,96 +147,50 @@
   align-items: center;
 }
 
-/* One connector's own page: identity and actions on one row, the information card beneath. */
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.detailHead {
+/* A connector's own page follows a bundle's page: the icon with the action at its end, the title with its state, the
+   description, then the preview at its drawn size or the page's width, whichever is smaller, with the corners a
+   detail document's image has. */
+.pageHead {
   display: flex;
   align-items: center;
-  gap: 16px;
-}
-
-.detailIcon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-lg);
-}
-
-.detailIdentity {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.detailTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.detailDesc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.detailActions {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.infoHeading {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.infoCard {
-  padding: 12px 16px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-xl);
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.infoList {
+.pageMain {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0;
-}
-
-.infoRow {
-  display: flex;
-  gap: 12px;
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.infoRow dt {
-  flex: none;
-  width: 72px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.infoRow dd {
-  margin: 0;
   min-width: 0;
-  overflow-wrap: anywhere;
+  margin-top: 20px;
+}
+
+.pageTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.pageDescription {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.preview {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 32px;
+  border-radius: var(--dsw-radius-md);
 }

@@ -1,0 +1,138 @@
+diff --git a/packages/client/ui-layout/README.i18n.yaml b/packages/client/ui-layout/README.i18n.yaml
+--- a/packages/client/ui-layout/README.i18n.yaml
++++ b/packages/client/ui-layout/README.i18n.yaml
+@@ -24,7 +24,7 @@
+   en: f0f27f4819ef4853
+   zh: 15fced516382b973
+ /deepseek-ai-dsh-client-ui-layout/understand-the-implementation:
+-  en: 7678f7dcf983b67e
++  en: f115e3334d136c36
+   zh: fd38482e3fdcaab7
+ /deepseek-ai-dsh-client-ui-layout/further-exploration:
+   en: 74de780b4592e28e
+diff --git a/packages/client/ui-layout/README.md b/packages/client/ui-layout/README.md
+--- a/packages/client/ui-layout/README.md
++++ b/packages/client/ui-layout/README.md
+@@ -62,7 +62,8 @@ The root registration supplies folded-landscape posture through an injected obse
+ 
+ `selectPanel(id)` checks the live `main` registry before changing selection; an absent key throws and leaves the current panel intact. `beginNavigation()` returns an abort signal for an asynchronous UI navigation. A later call, a valid panel selection (including repeated selection), or layout disposal aborts that signal without cancelling underlying Session creation. Consumers check the signal before committing navigation or moving drafts.
+ 
+-One registration declares the frame slots and binds `ctx.layout` methods `selectPanel`, `toggleSidebar`, `openRightbar(track, fullscreen)`, and `closeRightbar`. One root store separates `panelInfo` selection from `layoutInfo` measurements, width preferences, and presentation reports. The registration restores the width preferences from the `dsh.layout.widths` localStorage entry: a missing or invalid member keeps its default, the sidebar is clamped into its drag range, and the right panel keeps its 300px floor while the frame applies the 70% ceiling at render time. It saves both widths whenever either changes, including on each drag frame, except the right panel's first-open default. A handle press that never moves changes no width. `ctx.layout.panelInfo` and the standard `usePanelInfo` hook share the same selection source; AppFrame subscribes to the stable layout object. The `rightbar` owner supplies actual `width`, `viewportWidth`, and normal-presentation eligibility `canShow`; insufficient room causes a deterministic close, never automatic reopening on widening. Fullscreen hides the width handle without releasing a track the occupant retains. AppFrame keeps the column containers mounted. The right column's root controller renders `rightbar.session` through `SessionProvider` only while the Conversation is selected; its unmount report releases the track. The independent title component uses the selected Session title only while the Conversation is visible, with the build-configured product title or localized `common.brand.localBuild` as its fallback; locale revisions update that fallback. The theme presenter is a second effect: pure DOM writes from resolved snapshots — initial state through the getter once, then event-driven only, with no React path. It applies palette, font-size, font-list, and token variables before measuring the rendered background as the single color authority. Fullscreen presentation suppresses grid and handle transitions; its occupant reports the new columns only after covering the frame. Fullscreen exit keeps transitions suppressed while the frame installs its destination geometry: close removes the right track, and restore retains it. Subsequent normal geometry actions restore ordinary transitions.
++One registration declares the frame slots and binds `ctx.layout` methods `selectPanel`, `toggleSidebar`, `openRightbar(track, fullscreen)`, and `closeRightbar`. One root store separates `panelInfo` selection from `layoutInfo` measurements, width preferences, and presentation reports. The registration restores the width preferences from the `dsh.layout.widths` localStorage entry: a missing or invalid member keeps its default, the sidebar is clamped into its drag range, and the right panel keeps its 300px floor while the frame applies the 70% ceiling at render time. It saves both widths whenever either changes, including on each drag frame, except the right panel's first-open default. A handle press that never moves changes no width. `ctx.layout.panelInfo` and the standard `usePanelInfo` hook share the same selection source; AppFrame subscribes to the stable layout object. The `rightbar` owner supplies actual `width`, `viewportWidth`, and normal-presentation eligibility `canShow`; insufficient room causes a deterministic close, never automatic reopening on widening. Fullscreen hides the width handle without releasing a track the occupant retains. AppFrame keeps the column containers mounted. The center column marks its DOM owner so portaled composer menus can stay inside its horizontal bounds. The right column's root controller renders `rightbar.session` through `SessionProvider` only while the Conversation is selected; its unmount report releases the track. The independent title component uses the selected Session title only while the Conversation is visible, with the build-configured product title or localized `common.brand.localBuild` as its fallback; locale revisions update that fallback. The theme presenter is a second effect: pure DOM writes from resolved snapshots — initial state through the getter once, then event-driven only, with no React path. It applies palette, font-size, font-list, and token variables before measuring the rendered background as the single color authority. Fullscreen presentation suppresses grid and handle transitions; its occupant reports the new columns only after covering the frame. Fullscreen exit keeps transitions suppressed while the frame installs its destination geometry: close removes the right track, and restore retains it. Subsequent normal geometry actions restore ordinary transitions.
++
+ 
+ </details>
+ 
+diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
+--- a/packages/client/ui-layout/src/client/AppFrame.module.css
++++ b/packages/client/ui-layout/src/client/AppFrame.module.css
+@@ -362,6 +386,43 @@
+   left: 12px;
+ }
+ 
++/* Narrow-frame return control: a global panel owns the main view, and this
++   chrome button returns to the conversation. It shares the leading seat's band
++   and 28px rhythm; the drawer opener shifts beside it while a panel is active. */
++.panelBack {
++  position: absolute;
++  top: 11px;
++  left: 12px;
++  z-index: 15;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 28px;
++  height: 28px;
++  padding: 0;
++  border: none;
++  border-radius: var(--dsw-radius-sm);
++  background: transparent;
++  color: var(--dsw-alias-label-secondary);
++  cursor: pointer;
++  -webkit-app-region: no-drag;
++}
++
++@media (hover: hover) {
++  .panelBack:hover {
++    background: var(--dsw-alias-interactive-bg-hover);
++  }
++}
++
++.frame[data-sidebar-drawer]:has([data-panel-back]) .leadingSeat {
++  left: 48px;
++}
++
++.frame[data-sidebar-drawer]:has([data-panel-back]) {
++  /* 12px seat offset + 28px return + 8px gap + 28px opener + 8px gap. */
++  --dsh-frame-leading-clearance: 84px;
++}
++
+ :global([data-platform='darwin']) .frame[data-sidebar-drawer] {
+   --dsh-frame-leading-clearance: 160px;
+ }
+diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
+--- a/packages/client/ui-layout/src/client/AppFrame.tsx
++++ b/packages/client/ui-layout/src/client/AppFrame.tsx
+@@ -63,6 +63,30 @@ function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'use
+   </div>
+ }
+ 
++/**
++ * Narrow-frame return control: while a global panel owns the main view, one
++ * gesture returns to the conversation. It subscribes to the panel selection
++ * itself so the column frame does not re-render its other slots on a panel
++ * switch; the stylesheet shifts the drawer opener beside it via `:has`.
++ */
++function PanelBack({ usePanelInfo, actions, t }: Pick<AppFrameProps, 'usePanelInfo' | 'actions' | 't'>) {
++  const panelActive = usePanelInfo(info => info.activePanelId !== null)
++  if (!panelActive) return null
++  return (
++    <button
++      type="button"
++      className={css.panelBack}
++      data-panel-back
++      aria-label={t('back')}
++      onClick={() => { actions.selectPanel(null) }}
++    >
++      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++        <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++      </svg>
++    </button>
++  )
++}
++
+ /**
+  * Right column grid item. Zero-width unless the occupant asked for a track; the
+  * occupant's panel is positioned against the column's right edge, which never
+@@ -356,6 +383,7 @@ export function AppFrame({
+           {leading}
+         </div>
+       )}
++      {drawer && <PanelBack usePanelInfo={usePanelInfo} actions={actions} t={t} />}
+       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
+       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
+       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
+diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
+--- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
++++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
+@@ -315,6 +320,20 @@ describe('AppFrame', () => {
+       expect(document.title).toBe(panelId === null ? 'Session title — DSH Local Build' : 'DSH Local Build')
+     }
+   })
++
++  it('offers a return control on a narrow drawer while a global panel owns the main view', () => {
++    resize(390)
++    const { instance, frame } = mountFrame()
++    expect(frame.hasAttribute('data-sidebar-drawer')).toBe(true)
++    expect(frame.querySelector('[data-panel-back]')).toBeNull()
++    act(() => { instance.actions.selectPanel('panel-a' as MainPanelId) })
++    const back = frame.querySelector('[data-panel-back]') as HTMLButtonElement
++    expect(back).not.toBeNull()
++    expect(back.getAttribute('aria-label')).toBe('back')
++    fireEvent.click(back)
++    expect(instance.getSnapshot().panelInfo.activePanelId).toBeNull()
++    expect(frame.querySelector('[data-panel-back]')).toBeNull()
++  })
+ })
+ 
+ describe('AppFrame normal width concessions', () => {

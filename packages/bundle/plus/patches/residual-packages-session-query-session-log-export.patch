@@ -1,0 +1,2296 @@
+diff --git a/packages/session-query/session-log-export/README.i18n.yaml b/packages/session-query/session-log-export/README.i18n.yaml
+--- a/packages/session-query/session-log-export/README.i18n.yaml
++++ b/packages/session-query/session-log-export/README.i18n.yaml
+@@ -9,17 +9,20 @@
+   en: eea87f5da57ff494
+   zh: db388203522b840f
+ /deepseek-ai-dsh-session-log-export/summary:
+-  en: 161fee5ed2f45eac
+-  zh: 68a4b4e2401d14ee
++  en: 9b24806d38109fcd
++  zh: a629732ac3f9d185
+ /deepseek-ai-dsh-session-log-export/table-of-contents:
+   en: d152484eb41ac6b4
+   zh: 09388d293f9be9cb
+ /deepseek-ai-dsh-session-log-export/use-this-package:
+-  en: bb12bdeafa8571b5
+-  zh: e7df75c03478f7ed
++  en: d67db2eac24500bc
++  zh: a3109c9ecd8ccc4b
+ /deepseek-ai-dsh-session-log-export/use-this-package/copy-session-as-markdown:
+   en: 259be867138d8d92
+   zh: 984959dd966168bf
++/deepseek-ai-dsh-session-log-export/use-this-package/download-session-log:
++  en: da69bbdfbbafac88
++  zh: a7919e7ae0a4c78b
+ /deepseek-ai-dsh-session-log-export/use-this-package/when-to-choose-it:
+   en: 4011f686afd24f09
+   zh: 2710b9995c80ba1f
+@@ -33,11 +36,11 @@
+   en: 377a0d8860c46f63
+   zh: 9eb7698f813b2fa3
+ /deepseek-ai-dsh-session-log-export/use-this-package/command-contract:
+-  en: 26329688b9a924a7
+-  zh: 94e21c10fdcfc1ac
++  en: f6d5feac551320d2
++  zh: 2c1e7604c551ffe7
+ /deepseek-ai-dsh-session-log-export/use-this-package/what-to-expect:
+-  en: 737aadb8946182da
+-  zh: 1e4a1c16b6f8b18a
++  en: 8fadd122e33e6384
++  zh: e171722d2c39984d
+ /deepseek-ai-dsh-session-log-export/use-this-package/failures:
+   en: 355facfc072eb15d
+   zh: bd7686d16d933eae
+@@ -48,8 +51,8 @@
+   en: a1a931677dabc1aa
+   zh: d4bd10bde23c14e9
+ /deepseek-ai-dsh-session-log-export/understand-the-implementation/download-flow:
+-  en: 00002fe0448b1654
+-  zh: 9d8f88e42d88fd15
++  en: e68c6fbdd53f9b13
++  zh: 24e7abf3c4e91eac
+ /deepseek-ai-dsh-session-log-export/understand-the-implementation/markdown-copy-flow:
+   en: d4e02b56ffb8ee8a
+   zh: 0a329039788a13ee
+@@ -72,8 +75,8 @@
+   en: 61e7dbf79010d071
+   zh: 29294355598c0476
+ /deepseek-ai-dsh-session-log-export/known-limitations-and-deferred-work:
+-  en: 961c206403204080
+-  zh: c0cea2c965cc0b1b
++  en: ae822f924bb5b5e7
++  zh: 7437bc0543c38633
+ /deepseek-ai-dsh-session-log-export/known-limitations-and-deferred-work/dev-note:
+   en: 4ee4d24c26c127bf
+   zh: 1facdfbfa3ccefbc
+diff --git a/packages/session-query/session-log-export/README.md b/packages/session-query/session-log-export/README.md
+--- a/packages/session-query/session-log-export/README.md
++++ b/packages/session-query/session-log-export/README.md
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
+ 
+ ## Summary
+ 
+-`dsh-session-log-export` lets the Web interface export a session's complete history. The Session Header's more-actions menu offers `Copy Session as Markdown` and `Download session log`; an `/export` slash command also starts the ZIP download. The ZIP contains the session, its subagents (`origin: 'subagent'`), and attachments; side conversations and ordinary forks that retained a parent id are separate conversations and are not included. The package owns both authenticated Host routes, the Markdown transcript formatter, and the browser controls and feedback. The browser chooses the download destination and owns the clipboard. Setup and usage come first; implementation details follow.
++`dsh-session-log-export` lets the Web interface export a session's history. The Session Header menu offers `Copy Session as Markdown` and `Download session log`; `/export` also downloads. Both download entries first open a picker: Full (default) keeps the complete archive; Brief keeps user messages and AI replies and retains sub-sessions, attachments, timeline, agent coordination, and schedule summaries, without tool calls or thinking. The ZIP holds the session, its subagents (`origin: 'subagent'`), and attachments; side conversations and ordinary forks are excluded. The package owns both Host routes, the Markdown formatter, and the browser controls and feedback. The browser chooses the destination and owns the clipboard.
+ 
+ ## Table of Contents
+ 
+@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
+ <a id="use-this-package"></a>
+ ## Use this package
+ 
+-Use this package when the Web bundle should let users export a session log. It requires Connection, the command registry, Session query and persistence, and attachments. Mount the plugin, then choose `Copy Session as Markdown` or `Download session log` from the Session Header's more-actions menu, or type `/export`; the browser copies the transcript or downloads `dsh-session-<id>.zip`.
++Use this package when the Web bundle should let users export a session log. It requires Connection, the command registry, Session query and persistence, and attachments. Mount the plugin, then choose `Copy Session as Markdown` or `Download session log` from the Session Header's more-actions menu, or type `/export`; the browser copies the transcript, or asks for the export mode and then downloads `dsh-session-<id>.zip`.
+ 
+ ### Copy Session as Markdown
+ 
+@@ -37,6 +37,16 @@ The clipboard is one browser-wide destination, so this plugin instance runs one
+ 
+ When `ui-message-feedback` is mounted, the same menu also offers `Feedback`, which opens its existing Session feedback dialog. Opening or dismissing that form does not export the Session or submit feedback. The feedback row follows the feedback plugin’s availability; both export actions remain independently available. [`ui-open-in-app`](../../client/ui-open-in-app/README.md) contributes its application submenu in a separated group after download and before feedback.
+ 
++### Download session log
++
++`Download session log` and `/export` open one export-mode picker before any request starts. The picker offers two radio options and starts on Full; the download begins only after `Confirm export`, while `Cancel`, Escape, and the close button dismiss it without exporting. The choice is local to each Session's picker, and pickers appear one at a time in initiation order like the progress dialogs.
++
++Full is the original export, unchanged: every log keeps its canonical header line and every committed event, with descendants and attachments included. An omitted `mode` query parameter resolves to Full, and the default download URL stays `api/session.export?sessionId=<id>&includeDescendants=true`.
++
++Brief keeps the same ZIP layout but filters every included log — root and descendants alike — to five retained categories: `user/message` events verbatim (human input, agent-message relay, subagent settlement notices, and schedule deliveries); `assistant/message` events limited to their `text`, `image`, and `file` content blocks; `agent/inbox/spliced` semantic inbox events; `schedule/change` events; and ignorable `plugin:timeline/*` records, whose captured model request is stripped from `plugin:timeline/request`. Reasoning and tool-call blocks are removed, the embedded provider stream is emptied, the assistant source is reduced to its route identity (the provider replay state is a second carrier of reasoning summaries), and an assistant message left with no content block is dropped; tool calls and results, attempts, boundaries, and runtime records are omitted, so no tool-call payload reaches a brief log. Each filtered log keeps the unchanged canonical header line followed by one `{"exportMode":"brief"}` marker line, so a brief artifact is auditable and distinguishable from a complete log. Attachment references are collected from the retained events only, so images and files named by kept events still land under `media/` and `files/`, while objects referenced only by omitted events are not read. Brief also writes two reading summaries when they have content: `timeline-summary.json` (the terminal task trees folded from the retained Timeline records, reduced to task status, note, and progress) and `schedule-tasks.json` (the Host schedule tasks involving the exported sessions, summarized as id, title, rule, target, active flag, and prompt; read through the optional schedule service and omitted when the deployment mounts none). The brief request adds `mode=brief` to the same route; any other `mode` value answers 400.
++
++A brief artifact is a reading export, not a resumable session log. Live-session flushes, canonical filenames, bounded streaming, and `attachments-missing.txt` behave identically in both modes.
++
+ ### When to choose it
+ 
+ Choose it for a Web deployment that needs user-facing session export: a readable Markdown transcript for copying and a ZIP archive for downloading, or for a backend caller that already holds a complete committed logical event snapshot and needs the same Markdown conversion. Avoid it when a Host path write is needed: the browser operations keep their result in the browser, and the conversion utility performs no IO. The logs are serialized from persistence read handles, so any mounted backend is supported.
+@@ -73,12 +83,12 @@ The Web bundle mounts the package with Connection, `dsh-commands`, `dsh-client-u
+ 
+ | Input | Result |
+ |---|---|
+-| `/export` | Records a human-command lifecycle; the submitting browser downloads the document-relative `api/session.export?sessionId=<id>&includeDescendants=true` (Host route `/api/session.export`) |
++| `/export` | Records a human-command lifecycle; the submitting browser opens the export-mode picker, and confirming downloads the document-relative `api/session.export?sessionId=<id>&includeDescendants=true` (Host route `/api/session.export`); a Brief confirmation adds `mode=brief` |
+ | `/export <path>` | An error; browser downloads choose their destination through the browser's ordinary download behavior |
+ 
+ ### What to expect
+ 
+-The root dialog identifies the exported Session by ID and reports preparing, download started, or failed. Switching conversations keeps it visible. Different Sessions download concurrently, while their dialogs appear one at a time in initiation order; closing one reveals the next open dialog. Closing does not cancel the download or reopen its dialog on settlement. Repeated requests for the same in-flight Session share its operation and keep its original position; a new request after settlement takes a new position. The export includes the live session's newest events: the host endpoint flushes a live root session before reading, so a slash-triggered ZIP includes the `command/run` and `command/done` pair that started the download; cold persisted sessions need no flush. Each logical log uses the current generation's canonical filename inside the archive (`session.jsonl` for v0, otherwise `session.vN.jsonl`), including beneath each sub-session directory. Images use `media/<attachmentId>.<ext>`, and generic files use `files/<digest-prefix>/<digest>/<name>`. Generic-file bytes are read and compressed as bounded chunks, so exporting a large upload does not buffer it in full. A reference the backend cannot read — its object was deleted, a Session names a file card whose bytes never existed, or the backend rejects the reference as invalid — is left out and listed in `attachments-missing.txt` with its archive path and the reason; the rest of the archive still downloads.
++The root dialog first asks for the export mode, then identifies the exported Session by ID and reports preparing, download started, or failed. Switching conversations keeps it visible. Different Sessions download concurrently, while their dialogs appear one at a time in initiation order; closing one reveals the next open dialog. Closing does not cancel the download or reopen its dialog on settlement. Repeated requests for the same in-flight Session share its operation and keep its original position; a repeated request while the picker is open keeps that picker; a new request after settlement takes a new position. The export includes the live session's newest events: the host endpoint flushes a live root session before reading, so a slash-triggered ZIP includes the `command/run` and `command/done` pair that started the download; cold persisted sessions need no flush. Each logical log uses the current generation's canonical filename inside the archive (`session.jsonl` for v0, otherwise `session.vN.jsonl`), including beneath each sub-session directory. Images use `media/<attachmentId>.<ext>`, and generic files use `files/<digest-prefix>/<digest>/<name>`. Generic-file bytes are read and compressed as bounded chunks, so exporting a large upload does not buffer it in full. A reference the backend cannot read — its object was deleted, a Session names a file card whose bytes never existed, or the backend rejects the reference as invalid — is left out and listed in `attachments-missing.txt` with its archive path and the reason; the rest of the archive still downloads.
+ 
+ Attachment collection reads declared content fields of built-in Session events and completed assistant stream blocks, including flat V4 tool-role messages. Unknown event payloads and unrelated fields remain unchanged in the exported log but do not cause attachment reads.
+ 
+@@ -104,7 +114,7 @@ The shared context-menu package declares the captured `sessionHeader` target, in
+ 
+ ### Download flow
+ 
+-Both entry paths issue a `HEAD` preflight to the document-relative `api/session.export?...`, then hand the GET route to the browser download manager without buffering the ZIP in JavaScript. One controller owns one in-flight download per session, collapses concurrent gestures into that operation, and cancels the preflight on plugin disposal. The root component selects the earliest open entry from the controller’s Session-keyed snapshot using each operation’s initiation order; no separate dialog queue is maintained. Disposal waits for all preflights to settle and prevents a late response from starting a browser save; a download already handed to the browser remains browser-owned.
++Both entry paths open the export-mode picker; confirming issues a `HEAD` preflight to the document-relative `api/session.export?...` (adding `mode=brief` only for a Brief export), then hands the GET route to the browser download manager without buffering the ZIP in JavaScript. One controller owns one in-flight download per session, collapses concurrent gestures into that operation, and cancels the preflight on plugin disposal. An open picker is a `selecting` entry in the same Session-keyed snapshot, and confirming reuses its FIFO position. The root component selects the earliest open entry from the controller’s Session-keyed snapshot using each operation’s initiation order; no separate dialog queue is maintained. Disposal waits for all preflights to settle and prevents a late response from starting a browser save; a download already handed to the browser remains browser-owned.
+ 
+ The Host route is a feature-owned exact Fetch contribution. Connection applies its Host/Origin and browser-session checks and bridges the streaming `Response`; this package owns query validation, live-session flushes, handle-based log reads and attachment reads, ZIP generation, and HTTP status semantics.
+ 
+@@ -155,6 +165,8 @@ None. The log-only command lifecycle, browser download, and clipboard write do n
+ These limits define when this package is a poor fit or needs special operational care. They are current package constraints, not a task backlog.
+ 
+ - **Browser download, not a Host-path writer** — the browser chooses the local destination; no Host path or native folder action is returned.
++- **Brief is a reading artifact, not a resumable log** — the filtered JSONL omits required events and empties assistant streams, and its `{"exportMode":"brief"}` marker line is not a session event; no backend can reconstruct a session from it.
++- **The schedule summary is current Host state** — `schedule-tasks.json` reads the live schedule catalog at export time and lists tasks involving the exported sessions as they are now, not as they were during the session; a deployment that mounts no schedule service omits the file.
+ - **Preflight reports only pre-stream failures** — a descendant or attachment failure after the browser accepts the GET is reported by the browser download manager, not by the dialog.
+ - **Markdown contains committed history only** — an unsettled live token chunk has no committed text, so it is absent from the copied transcript. Compaction and fork inheritance follow the raw log rather than the current model context.
+ - **Markdown copy is the selected Session only** — descendant Session logs are exported by the ZIP download, not by the Markdown copy.
+diff --git a/packages/session-query/session-log-export/README.zh.md b/packages/session-query/session-log-export/README.zh.md
+--- a/packages/session-query/session-log-export/README.zh.md
++++ b/packages/session-query/session-log-export/README.zh.md
+@@ -9,7 +9,7 @@ kind: "package-reference"
+ 
+ ## 概述
+ 
+-`dsh-session-log-export` 让 Web 界面导出会话的完整历史。Session Header 的更多操作菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 斜杠命令也会启动 ZIP 下载。ZIP 包含会话本身、其 subagent（`origin: 'subagent'`）与附件；侧栏对话和保留了父 id 的普通 fork 是独立的对话，不包含在内。本包拥有两条经过认证的 Host 路由、Markdown 记录格式化器以及浏览器控件和反馈。下载目标位置由浏览器选择，剪贴板由浏览器持有。设置与用法在前，随后说明实现细节。
++`dsh-session-log-export` 让 Web 界面导出会话历史。Session Header 菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 也会下载。两个下载入口都先打开选择弹窗：完整（默认）保持完整归档；精简保留用户消息与 AI 回复，并保留子会话、附件、时间线、代理协调与定时任务摘要，不含工具调用与思考。ZIP 包含会话本身、其 subagent（`origin: 'subagent'`）与附件；侧栏对话和普通 fork 不包含在内。本包拥有两条 Host 路由、Markdown 格式化器以及浏览器控件和反馈。下载目标由浏览器选择，剪贴板由浏览器持有。
+ 
+ ## 目录
+ 
+@@ -25,7 +25,7 @@ kind: "package-reference"
+ <a id="use-this-package"></a>
+ ## 使用本包
+ 
+-当 Web bundle 需要让用户导出会话日志时使用本包。它需要 Connection、命令注册表、Session 查询与持久化以及附件服务。挂载插件，然后在 Session Header 的更多操作菜单中选择 `复制会话为 Markdown` 或 `下载 Session 日志`，或输入 `/export`；浏览器会复制记录或下载 `dsh-session-<id>.zip`。
++当 Web bundle 需要让用户导出会话日志时使用本包。它需要 Connection、命令注册表、Session 查询与持久化以及附件服务。挂载插件，然后在 Session Header 的更多操作菜单中选择 `复制会话为 Markdown` 或 `下载 Session 日志`，或输入 `/export`；浏览器会复制记录，或先询问导出模式再下载 `dsh-session-<id>.zip`。
+ 
+ ### 复制会话为 Markdown
+ 
+@@ -37,6 +37,16 @@ kind: "package-reference"
+ 
+ 挂载 `ui-message-feedback` 时，同一菜单还提供“反馈”，打开已有的 Session 反馈弹窗。打开或关闭该弹窗不会导出 Session 或提交反馈。反馈入口随反馈插件的可用状态显示；两个导出操作保持独立可用。[`ui-open-in-app`](../../client/ui-open-in-app/README.zh.md) 在下载之后、反馈之前的独立分隔组中贡献应用子菜单。
+ 
++### 下载会话日志
++
++`下载 Session 日志` 与 `/export` 在发出任何请求之前先打开一个导出模式选择弹窗。弹窗提供两个单选项，默认停在完整；只有点击 `确认导出` 才开始下载，`取消`、Escape 与关闭按钮都只关闭弹窗、不导出。选择只属于每个 Session 自己的弹窗实例，弹窗与进度弹窗一样按发起顺序一次显示一个。
++
++完整就是原有导出，保持不变：每份日志保留规范 header 行与全部已提交事件，包含子会话与附件。省略 `mode` 查询参数解析为完整，默认下载 URL 仍是 `api/session.export?sessionId=<id>&includeDescendants=true`。
++
++精简保持相同的 ZIP 布局，但对每份被包含的日志——根会话与子会话同样——过滤为五类保留内容：原样的 `user/message` 事件（人类输入、agent-message 转发、subagent 结束通知与定时任务投递）；仅保留 `text`、`image`、`file` 内容块的 `assistant/message` 事件；`agent/inbox/spliced` 语义收件箱事件；`schedule/change` 事件；以及可忽略的 `plugin:timeline/*` 记录（其中 `plugin:timeline/request` 捕获的模型请求被剥离）。推理块与工具调用块被移除，内嵌的 provider 流被置空，assistant 源收敛为路由身份（provider replay state 是思考摘要的第二条载体），过滤后没有任何内容块的 assistant 消息整条丢弃；工具调用与结果、attempt、边界与运行时记录都被省略，因此任何工具调用 payload 都不会进入精简日志。每份过滤后的日志保留不变的规范 header 行，其后跟一行 `{"exportMode":"brief"}` 标记，因此精简产物可审计、可与完整日志区分。附件引用只从保留的事件收集，因此保留事件引用的图片与文件仍落在 `media/` 与 `files/` 下，仅被省略事件引用的对象不会被读取。精简还在有内容时写出两份阅读摘要：`timeline-summary.json`（由保留的 Timeline 记录折叠出的终态任务树，收敛为任务 status、note 与 progress）与 `schedule-tasks.json`（涉及被导出会话的 Host 定时任务，摘要为 id、title、规则、target、active 标志与 prompt；经可选 schedule 服务读取，部署未挂载该服务时省略）。精简请求在同一路由上追加 `mode=brief`；其他任何 `mode` 值返回 400。
++
++精简产物是供阅读的导出，不是可恢复的会话日志。活动会话 flush、规范文件名、有界流式传输与 `attachments-missing.txt` 在两种模式下行为一致。
++
+ ### 何时选择
+ 
+ 为需要面向用户的会话导出——复制可读的 Markdown 记录与下载 ZIP 归档——的 Web 部署选择它，也适用于已经持有完整已提交逻辑事件快照并需要相同 Markdown 转换的后端调用方。仅需 Host 路径写入时避免使用：浏览器操作把结果留在浏览器中，转换工具不执行 IO。日志从持久化读句柄序列化而来，因此任何已挂载后端都受支持。
+@@ -73,12 +83,12 @@ Web bundle 将本包与 Connection、`dsh-commands`、`dsh-client-ui-commands`
+ 
+ | 输入 | 结果 |
+ |---|---|
+-| `/export` | 记录用户命令的生命周期；提交命令的浏览器下载文档相对的 `api/session.export?sessionId=<id>&includeDescendants=true`（Host 路由 `/api/session.export`） |
++| `/export` | 记录用户命令的生命周期；提交命令的浏览器打开导出模式选择弹窗，确认后下载文档相对的 `api/session.export?sessionId=<id>&includeDescendants=true`（Host 路由 `/api/session.export`）；确认精简时追加 `mode=brief` |
+ | `/export <path>` | 错误；浏览器下载通过浏览器的普通下载行为选择目标位置 |
+ 
+ ### 预期行为
+ 
+-根级弹窗通过 ID 标识导出的 Session，并报告准备中、开始下载或失败。切换会话后弹窗仍然保留。不同 Session 可以并行下载，弹窗按发起顺序一次显示一个；关闭后显示下一个未关闭的弹窗。关闭不会取消下载，也不会在操作结束时重新打开弹窗。同一 Session 下载进行中的重复请求共用该操作并保留原位置；操作结束后的新请求取得新的位置。导出包含实时会话的最新事件：Host 端点在读取前会 flush 活动的根会话，因此斜杠命令触发的 ZIP 会包含启动下载的 `command/run` 与 `command/done` 事件对；非活动的持久化会话不需要 flush。每份逻辑日志在归档中使用当前 generation 的规范文件名（v0 为 `session.jsonl`，其他版本为 `session.vN.jsonl`），每个子会话目录下也遵循同一规则。图片使用 `media/<attachmentId>.<ext>`，通用文件使用 `files/<digest-prefix>/<digest>/<name>`。通用文件以有界分块读取并压缩，因此导出大型上传文件时不会把它完整缓冲进内存。若某个引用无法读取（对象被删除、会话里的文件卡片本来就没有字节，或后端判定该引用无效），该条目会被略过并记进 `attachments-missing.txt`，写明归档内路径与原因，其余条目照常下载。
++根级弹窗先询问导出模式，再通过 ID 标识导出的 Session，并报告准备中、开始下载或失败。切换会话后弹窗仍然保留。不同 Session 可以并行下载，弹窗按发起顺序一次显示一个；关闭后显示下一个未关闭的弹窗。关闭不会取消下载，也不会在操作结束时重新打开弹窗。同一 Session 下载进行中的重复请求共用该操作并保留原位置；选择弹窗打开时的重复请求保持该弹窗；操作结束后的新请求取得新的位置。导出包含实时会话的最新事件：Host 端点在读取前会 flush 活动的根会话，因此斜杠命令触发的 ZIP 会包含启动下载的 `command/run` 与 `command/done` 事件对；非活动的持久化会话不需要 flush。每份逻辑日志在归档中使用当前 generation 的规范文件名（v0 为 `session.jsonl`，其他版本为 `session.vN.jsonl`），每个子会话目录下也遵循同一规则。图片使用 `media/<attachmentId>.<ext>`，通用文件使用 `files/<digest-prefix>/<digest>/<name>`。通用文件以有界分块读取并压缩，因此导出大型上传文件时不会把它完整缓冲进内存。若某个引用无法读取（对象被删除、会话里的文件卡片本来就没有字节，或后端判定该引用无效），该条目会被略过并记进 `attachments-missing.txt`，写明归档内路径与原因，其余条目照常下载。
+ 
+ 附件收集读取内置 Session 事件声明的内容字段与已完成的 assistant 流块，包括扁平的 V4 tool 角色消息。未知事件载荷与无关字段在导出日志中保持不变，但不会触发附件读取。
+ 
+@@ -104,7 +114,7 @@ Web bundle 将本包与 Connection、`dsh-commands`、`dsh-client-ui-commands`
+ 
+ ### 下载流程
+ 
+-两条入口都会先向文档相对的 `api/session.export?...` 发出 `HEAD` 预检请求，然后把 GET 路由交给浏览器下载管理器，JavaScript 不缓冲 ZIP。一个控制器按会话持有一项进行中的下载，把并发操作折叠进该任务，并在插件释放时取消预检。根组件依据每次操作的发起顺序，从控制器按 Session 键控的快照中选择最早的未关闭条目，不维护独立弹窗队列。释放会等待所有预检结束，防止迟到响应启动浏览器保存；已经交给浏览器的下载仍由浏览器管理。
++两条入口都先打开导出模式选择弹窗；确认后向文档相对的 `api/session.export?...` 发出 `HEAD` 预检请求（仅精简导出追加 `mode=brief`），然后把 GET 路由交给浏览器下载管理器，JavaScript 不缓冲 ZIP。一个控制器按会话持有一项进行中的下载，把并发操作折叠进该任务，并在插件释放时取消预检。打开的选择弹窗是同一按 Session 键控快照中的 `selecting` 条目，确认时复用其 FIFO 位置。根组件依据每次操作的发起顺序，从控制器按 Session 键控的快照中选择最早的未关闭条目，不维护独立弹窗队列。释放会等待所有预检结束，防止迟到响应启动浏览器保存；已经交给浏览器的下载仍由浏览器管理。
+ 
+ Host 路由是由该功能拥有的精确 Fetch 路由贡献。Connection 应用 Host/Origin 与浏览器会话检查并桥接流式 `Response`；本包拥有查询校验、活动会话 flush、基于句柄的日志读取与附件读取、ZIP 生成和 HTTP 状态语义。
+ 
+@@ -155,6 +165,8 @@ Header 向 Markdown 复制控制器请求被点击的 Session。点击期间，
+ 这些限制说明本包何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
+ 
+ - **浏览器下载，而非 Host 路径写入**——目标位置由浏览器选择；不会返回 Host 路径或原生文件夹操作。
++- **精简是阅读产物，不是可恢复日志**——过滤后的 JSONL 省略了必需事件并置空 assistant 流，其 `{"exportMode":"brief"}` 标记行不是会话事件；任何后端都无法从它重建会话。
++- **定时任务摘要是当前 Host 状态**——`schedule-tasks.json` 在导出时读取活动 schedule 目录，列出涉及被导出会话的任务的当前状态，而非会话期间的历史状态；未挂载 schedule 服务的部署省略该文件。
+ - **预检只报告流式传输前的失败**——浏览器接受 GET 后发生的子会话或附件读取失败由浏览器下载管理器报告，不通过弹窗报告。
+ - **Markdown 只包含已提交历史**——未稳定的实时 token 分块没有已提交文本，因此不会出现在复制的记录中。压缩与 fork 继承遵循原始日志，而非当前模型上下文。
+ - **Markdown 复制仅限选中的 Session**——子会话日志由 ZIP 下载导出，而不是 Markdown 复制。
+diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages/session-query/session-log-export/src/archive.ts
+--- a/packages/session-query/session-log-export/src/archive.ts
++++ b/packages/session-query/session-log-export/src/archive.ts
+@@ -9,7 +9,9 @@
+  * under `media/<attachmentId>.<ext>` (content-addressed, so one archive never
+  * duplicates a shared image); each generic file sits under
+  * `files/<prefix>/<digest>/<name>` and streams from the attachment store. No
+- * manifest is written. Before each live session's log read, the SessionStore
++ * manifest is written; brief mode adds two reading summaries,
++ * `timeline-summary.json` (terminal task trees) and `schedule-tasks.json`
++ * (Host tasks involving the exported sessions), when they have content. Before each live session's log read, the SessionStore
+  * flush barrier makes the current in-memory log durable; cold sessions need no
+  * barrier. Request abort and response-consumer cancellation share one producer
+  * signal and terminate the active compressor.
+@@ -32,6 +34,7 @@ import { sessionFormatLogFilename } from '@deepseek-ai/dsh-session-format'
+ import type { SessionEvent, SessionHeader, SessionId, SessionStore } from '@deepseek-ai/dsh-session'
+ import type { SessionHandle, SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
+ import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
++import { DEFAULT_SESSION_LOG_EXPORT_MODE, type SessionLogExportMode } from './routes.ts'
+ 
+ /** Valid fflate DEFLATE levels accepted by session-log export. */
+ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+@@ -39,12 +42,13 @@ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+ /** Balanced default used when Session export configuration omits a compression level. */
+ export const DEFAULT_SESSION_LOG_COMPRESSION_LEVEL: SessionLogCompressionLevel = 6
+ 
+-/** The services a session-log export needs (the live-session store is optional). */
++/** The services a session-log export needs (the live-session store and schedule catalog are optional). */
+ export interface SessionLogExportDeps {
+   readonly sessionQuery: SessionQueryEngine | undefined
+   readonly sessionPersistence: SessionPersistence | undefined
+   readonly attachments: AttachmentStore | undefined
+   readonly sessions: SessionStore | undefined
++  readonly schedule: ScheduleCatalogReader | undefined
+ }
+ 
+ /** The export services narrowed to the mounted ones streaming actually reads. */
+@@ -53,10 +57,11 @@ export interface SessionLogExportReady {
+   readonly sessionPersistence: SessionPersistence
+   readonly attachments: AttachmentStore
+   readonly sessions: SessionStore | undefined
++  readonly schedule: ScheduleCatalogReader | undefined
+ }
+ 
+ /**
+- * Resolve the persistence, session-query, and attachment services a log export needs.
++ * Resolve the persistence, session-query, attachment, and optional schedule services a log export needs.
+  * @param ctx - the composed host context.
+  * @returns the export services (absent when the deployment does not mount them).
+  */
+@@ -66,6 +71,9 @@ export function sessionLogExportDeps(ctx: Context): SessionLogExportDeps {
+     sessionPersistence: ctx.get('sessionPersistence'),
+     attachments: ctx.get('attachments'),
+     sessions: ctx.get('sessions'),
++    // The schedule service is optional and undeclared here; read it through the
++    // global service store and narrow to the catalog-only consumer surface.
++    schedule: ctx.get('schedule') as ScheduleCatalogReader | undefined,
+   }
+ }
+ 
+@@ -100,16 +108,105 @@ export type SessionLogZipEntry =
+ /** The current generation's canonical base filename for every exported session log. */
+ export const SESSION_LOG_FILENAME = sessionFormatLogFilename(SESSION_FORMAT_VERSION)
+ 
++/** Assistant content blocks a brief export keeps: visible text and durable attachment references. */
++const BRIEF_ASSISTANT_BLOCKS: ReadonlySet<string> = new Set(['text', 'image', 'file'])
++
++/**
++ * Reduce one log to its brief export events. Kept verbatim: every `user/message`
++ * (human input, agent-message relay, subagent settlement notices, and schedule
++ * deliveries), every `agent/inbox/spliced` semantic inbox event, and every
++ * `schedule/change` event. Kept as ignorable Timeline plugin records: every
++ * `plugin:timeline/*` record, with the captured model request stripped from
++ * `plugin:timeline/request`. Each `assistant/message` is limited to its text,
++ * image, and file blocks. The embedded provider stream — reasoning and tool-call
++ * deltas — is emptied, and an assistant message left with no content block is
++ * dropped. Every other event (tool calls and results, attempts, boundaries,
++ * runtime records) is omitted, so no tool-call payload reaches a brief log.
++ * The assistant source is reduced to its route identity: the provider replay
++ * state is a second carrier of reasoning summaries and adapter-private
++ * envelopes, so spreading the original source would leak thinking content the
++ * brief mode promises to omit.
++ * @param events - the validated committed events in seq order.
++ * @returns the brief export events in their original order; the input is not mutated.
++ */
++export function briefSessionEvents(events: readonly SessionEvent[]): SessionEvent[] {
++  const kept: SessionEvent[] = []
++  for (const event of events) {
++    // `schedule/change` is declared by the schedule package, which this package
++    // does not import, so the retained-type check reads the tag as a string.
++    const type: string = event.type
++    if (type === 'user/message' || type === 'agent/inbox/spliced' || type === 'schedule/change') {
++      kept.push(event)
++      continue
++    }
++    if (isTimelinePluginRecord(event)) {
++      kept.push(briefTimelineRecord(event))
++      continue
++    }
++    if (event.type !== 'assistant/message') continue
++    const content = event.data.message.content.filter(block => BRIEF_ASSISTANT_BLOCKS.has(block.type))
++    if (content.length === 0) continue
++    const source = event.data.message.source
++    kept.push({
++      ...event,
++      data: {
++        ...event.data,
++        message: {
++          ...event.data.message,
++          content,
++          source: { kind: 'model' as const, provider: source.provider, model: source.model },
++        },
++        stream: [],
++      },
++    })
++  }
++  return kept
++}
++
++/**
++ * Whether one committed event is an ignorable Timeline plugin record. Timeline
++ * records live outside `SessionEventMap`; the export reads them generically and
++ * never imports the experimental Timeline package.
++ * @param event - one committed event.
++ * @returns whether the event is a `plugin:timeline/*` record.
++ */
++function isTimelinePluginRecord(event: SessionEvent): boolean {
++  return event.ignorable === true && event.type.startsWith('plugin:timeline/')
++}
++
++/**
++ * Keep one Timeline record for brief export. The report-request record carries a
++ * captured model request (`request`) whose messages hold reasoning and tool-call
++ * payloads, so brief strips that field and keeps the record's identity
++ * (`id`, `contextSeq`, `prefixLength`). Every other Timeline record is kept
++ * verbatim; none carries a provider stream or replay state.
++ * @param event - one `plugin:timeline/*` record.
++ * @returns the brief record; the input is not mutated.
++ */
++function briefTimelineRecord(event: SessionEvent): SessionEvent {
++  const type: string = event.type
++  if (type !== 'plugin:timeline/request') return event
++  const data = event.data as { request?: unknown }
++  if (data.request === undefined) return event
++  const rest = { ...data }
++  delete rest.request
++  return { ...event, data: rest } as SessionEvent
++}
++
+ /**
+  * Serialize one session's logical log as canonical JSONL text: the header
+  * line, then one line per event, with a trailing newline.
+  * @param header - the session's immutable header.
+  * @param events - the validated committed events in seq order.
++ * @param mode - `full` writes the complete log unchanged; `brief` adds one
++ * `{"exportMode":"brief"}` marker line after the unchanged header and writes
++ * only {@link briefSessionEvents}.
+  * @returns the JSONL text.
+  */
+ export function serializeSessionLog(
+   header: SessionHeader,
+   events: readonly SessionEvent[],
++  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
+ ): string {
+   // Match the current v2 physical header. The inherited cut is already
+   // represented by the tagged session/end-seed event in `events`;
+@@ -131,7 +228,8 @@ export function serializeSessionLog(
+     ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
+   })]
+   /* jscpd:ignore-end */
+-  for (const event of events) lines.push(JSON.stringify(event))
++  if (mode === 'brief') lines.push(JSON.stringify({ exportMode: 'brief' }))
++  for (const event of mode === 'brief' ? briefSessionEvents(events) : events) lines.push(JSON.stringify(event))
+   return `${lines.join('\n')}\n`
+ }
+ 
+@@ -143,12 +241,14 @@ export function serializeSessionLog(
+  * @param persistence - the mounted persistence backend.
+  * @param id - the session to read.
+  * @param signal - optional cancellation forwarded to the open and read.
++ * @param mode - export mode forwarded to {@link serializeSessionLog}; omitted reads the complete log.
+  * @returns the serialized JSONL text, or `undefined` when the session does not exist.
+  */
+ export async function readSessionLogText(
+   persistence: SessionPersistence,
+   id: SessionId,
+   signal?: AbortSignal,
++  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
+ ): Promise<string | undefined> {
+   const options = signal === undefined ? {} : { signal }
+   let handle: SessionHandle
+@@ -162,7 +262,7 @@ export async function readSessionLogText(
+   }
+   try {
+     const { events } = await handle.read(0, undefined, options)
+-    return serializeSessionLog(handle.header, events)
++    return serializeSessionLog(handle.header, events, mode)
+   } finally {
+     await handle.close()
+   }
+@@ -306,6 +406,289 @@ function attachmentRefsInArtifact(content: string): {
+   return { images, files }
+ }
+ 
++/** One task in a terminal Timeline tree summary. */
++export interface BriefTimelineTask {
++  readonly id: string
++  readonly parent: string | null
++  readonly title: string
++  readonly status: string
++  readonly note: string
++  readonly progress: number
++}
++
++/** One terminal Timeline task tree summarized from the retained records of one session. */
++export interface BriefTimelineTree {
++  readonly sessionId: string
++  readonly id: string
++  readonly title: string
++  readonly tasks: readonly BriefTimelineTask[]
++}
++
++/** A narrowed terminal task snapshot read from a Timeline tree record. */
++interface TimelineTaskSnapshot {
++  readonly id: string
++  readonly parent: string | null
++  readonly title: string
++  readonly status: string
++  readonly note: string
++  readonly done: readonly [number, number]
++  readonly timeShare: number
++}
++
++/** A narrowed terminal tree snapshot read from a Timeline tree or import record. */
++interface TimelineTreeSnapshot {
++  readonly id: string
++  readonly title: string
++  readonly tasks: readonly TimelineTaskSnapshot[]
++}
++
++/**
++ * Narrow one restored task record. Timeline records are durable plugin-owned
++ * JSON, so the export guards the fields it summarizes and skips a malformed task
++ * rather than trusting the shape; the log itself is exported verbatim regardless.
++ * @param value - one parsed task record.
++ * @returns the snapshot, or undefined when the record cannot contribute a task.
++ */
++function narrowTimelineTask(value: unknown): TimelineTaskSnapshot | undefined {
++  if (typeof value !== 'object' || value === null) return undefined
++  const task = value as Record<string, unknown>
++  if (typeof task.id !== 'string' || typeof task.title !== 'string' || typeof task.status !== 'string') return undefined
++  const done: readonly [number, number] = Array.isArray(task.done)
++    && typeof task.done[0] === 'number' && typeof task.done[1] === 'number' && task.done[1] > 0
++    ? [task.done[0], task.done[1]]
++    : [0, 1]
++  return {
++    id: task.id,
++    parent: typeof task.parent === 'string' ? task.parent : null,
++    title: task.title,
++    status: task.status,
++    note: typeof task.note === 'string' ? task.note : '',
++    done,
++    timeShare: typeof task.timeShare === 'number' && task.timeShare > 0 ? task.timeShare : 1,
++  }
++}
++
++/**
++ * Narrow one restored tree record to its id, title, and tasks.
++ * @param value - the parsed `tree` field of a Timeline tree or import record.
++ * @returns the snapshot, or undefined when the record cannot contribute a tree.
++ */
++function narrowTimelineTree(value: unknown): TimelineTreeSnapshot | undefined {
++  if (typeof value !== 'object' || value === null) return undefined
++  const tree = value as Record<string, unknown>
++  if (typeof tree.id !== 'string' || typeof tree.title !== 'string' || !Array.isArray(tree.tasks)) return undefined
++  const tasks = tree.tasks.map(narrowTimelineTask).filter((task): task is TimelineTaskSnapshot => task !== undefined)
++  return { id: tree.id, title: tree.title, tasks }
++}
++
++/**
++ * Measure terminal task progress and group status, mirroring the Timeline
++ * plugin's task measure: a leaf is `done` when complete else its done fraction;
++ * a group derives status from its children and progress as their timeShare-weighted
++ * mean. The Timeline package owns the live measure; this reproduces only the
++ * progress and status the reading summary reports.
++ * @param tasks - the terminal tree's task snapshots.
++ * @returns progress and status by task id.
++ */
++function measureTimelineTasks(tasks: readonly TimelineTaskSnapshot[]): Map<string, { progress: number; status: string }> {
++  const children = new Map<string | null, TimelineTaskSnapshot[]>()
++  for (const task of tasks) {
++    if (task.status === 'retired') continue
++    const siblings = children.get(task.parent)
++    if (siblings === undefined) children.set(task.parent, [task])
++    else siblings.push(task)
++  }
++  const result = new Map<string, { progress: number; status: string }>()
++  const visit = (id: string | null): { progress: number; status: string } | undefined => {
++    const rows = children.get(id)
++    if (rows === undefined) return undefined
++    const values = rows.map((task) => {
++      const value = visit(task.id) ?? {
++        progress: task.status === 'done' ? 1 : task.done[0] / task.done[1],
++        status: task.status,
++      }
++      result.set(task.id, value)
++      return { task, value }
++    })
++    const largest = Math.max(...rows.map(task => task.timeShare))
++    const total = values.reduce((sum, { task }) => sum + task.timeShare / largest, 0)
++    const states = values.map(({ value }) => value.status)
++    const status = states.every(state => state === 'done') ? 'done'
++      : states.includes('active') ? 'active'
++        : states.includes('blocked') ? 'blocked'
++          : states.includes('paused') ? 'paused'
++            : 'pending'
++    const progress = status === 'done' ? 1
++      : Math.min(0.9999, values.reduce((sum, { task, value }) => sum + (task.timeShare / largest) * value.progress, 0) / total)
++    const value = { progress, status }
++    if (id !== null) result.set(id, value)
++    return value
++  }
++  visit(null)
++  return result
++}
++
++/**
++ * Accumulate the terminal Timeline task trees across the included brief logs.
++ * Each tree or import record carries a full tree snapshot, so the last snapshot
++ * per tree is its terminal state and a remove record deletes that tree. Only
++ * terminal trees are retained, never whole logs, preserving the export's bound
++ * of one descendant log in memory at a time.
++ */
++class TimelineTerminalFold {
++  private readonly bySession = new Map<string, Map<string, TimelineTreeSnapshot>>()
++
++  /**
++   * Fold one included brief log's Timeline records.
++   * @param artifact - the serialized brief JSONL text.
++   */
++  absorb(artifact: string): void {
++    for (const line of artifact.split('\n')) {
++      if (line === '') continue
++      let event: unknown
++      try {
++        event = JSON.parse(line)
++      } catch {
++        continue
++      }
++      if (typeof event !== 'object' || event === null) continue
++      const row = event as { type?: unknown; ignorable?: unknown; data?: unknown }
++      if (row.ignorable !== true || typeof row.type !== 'string' || !row.type.startsWith('plugin:timeline/')) continue
++      const data = row.data
++      if (typeof data !== 'object' || data === null) continue
++      const record = data as { sessionId?: unknown; tree?: unknown; treeId?: unknown }
++      if (typeof record.sessionId !== 'string') continue
++      const sessionId = record.sessionId
++      if (row.type === 'plugin:timeline/tree' || row.type === 'plugin:timeline/import') {
++        const tree = narrowTimelineTree(record.tree)
++        if (tree === undefined) continue
++        let trees = this.bySession.get(sessionId)
++        if (trees === undefined) {
++          trees = new Map()
++          this.bySession.set(sessionId, trees)
++        }
++        trees.set(tree.id, tree)
++      } else if (row.type === 'plugin:timeline/remove' && typeof record.treeId === 'string') {
++        this.bySession.get(sessionId)?.delete(record.treeId)
++      }
++    }
++  }
++
++  /**
++   * Project the terminal trees, excluding internal bookkeeping (call ids,
++   * revision history, task details, and receipts).
++   * @returns the terminal trees per session with tasks reduced to status, note, and progress.
++   */
++  summary(): BriefTimelineTree[] {
++    const result: BriefTimelineTree[] = []
++    for (const [sessionId, trees] of this.bySession) {
++      for (const tree of trees.values()) {
++        const measures = measureTimelineTasks(tree.tasks)
++        result.push({
++          sessionId,
++          id: tree.id,
++          title: tree.title,
++          tasks: tree.tasks.map((task) => {
++            const measure = measures.get(task.id)
++            return {
++              id: task.id,
++              parent: task.parent,
++              title: task.title,
++              status: measure?.status ?? task.status,
++              note: task.note,
++              progress: measure?.progress ?? (task.status === 'done' ? 1 : task.done[0] / task.done[1]),
++            }
++          }),
++        })
++      }
++    }
++    return result
++  }
++}
++
++/** One Host schedule catalog entry as the brief export reads it; the schedule package owns the service. */
++interface ScheduleCatalogEntryLike {
++  readonly id: string
++  readonly title: string
++  readonly prompt: string
++  readonly kind: string
++  readonly status: string
++  readonly scheduledAt: string
++  readonly target: {
++    readonly kind: string
++    readonly sessionId?: string
++    readonly create?: { readonly cwd?: string; readonly agentPreset?: string }
++  }
++  readonly involvedSessionIds: readonly string[]
++  readonly rrule?: string
++  readonly everySeconds?: number
++  readonly afterSeconds?: number
++  readonly time?: string
++  readonly timeZone?: string
++  readonly weekdays?: readonly number[]
++  readonly expression?: string
++}
++
++/** The optional Host schedule surface the brief export reads: the task catalog only. */
++interface ScheduleCatalogReader {
++  catalog(): Promise<readonly ScheduleCatalogEntryLike[]>
++}
++
++/** One Host schedule task summarized for a brief export. */
++export interface BriefScheduleTask {
++  readonly id: string
++  readonly title: string
++  readonly active: boolean
++  readonly status: string
++  readonly kind: string
++  readonly rrule: string | null
++  readonly scheduledAt: string
++  readonly target: ScheduleCatalogEntryLike['target']
++  readonly prompt: string
++  readonly everySeconds?: number
++  readonly afterSeconds?: number
++  readonly time?: string
++  readonly timeZone?: string
++  readonly weekdays?: readonly number[]
++  readonly expression?: string
++}
++
++/**
++ * Summarize the Host schedule tasks that involve one of the exported sessions.
++ * The raw `schedule_create` tool payload never enters a brief log; this catalog
++ * projection is the task summary that replaces it.
++ * @param entries - the Host schedule catalog.
++ * @param includedSessionIds - the root and included descendant session ids.
++ * @returns the trimmed task summaries; tasks touching no exported session are omitted.
++ */
++function briefScheduleTasks(
++  entries: readonly ScheduleCatalogEntryLike[],
++  includedSessionIds: ReadonlySet<string>,
++): BriefScheduleTask[] {
++  const tasks: BriefScheduleTask[] = []
++  for (const entry of entries) {
++    if (!entry.involvedSessionIds.some(id => includedSessionIds.has(id))) continue
++    tasks.push({
++      id: entry.id,
++      title: entry.title,
++      active: entry.status === 'active',
++      status: entry.status,
++      kind: entry.kind,
++      rrule: entry.kind === 'rrule' ? entry.rrule ?? null : null,
++      scheduledAt: entry.scheduledAt,
++      target: entry.target,
++      prompt: entry.prompt,
++      ...entry.everySeconds === undefined ? {} : { everySeconds: entry.everySeconds },
++      ...entry.afterSeconds === undefined ? {} : { afterSeconds: entry.afterSeconds },
++      ...entry.time === undefined ? {} : { time: entry.time },
++      ...entry.timeZone === undefined ? {} : { timeZone: entry.timeZone },
++      ...entry.weekdays === undefined ? {} : { weekdays: entry.weekdays },
++      ...entry.expression === undefined ? {} : { expression: entry.expression },
++    })
++  }
++  return tasks
++}
++
+ /**
+  * One safe zip path segment from an untrusted session id. Session ids are
+  * host-controlled, but the brand allows any non-empty string, so `../`, dot
+@@ -333,7 +716,8 @@ export function sessionLogZipFilename(sessionId: string): string {
+  * every subagent descendant in lineage order (each flushed when live, read
+  * through a persistence read handle right before it is yielded, and dropped
+  * after the consumer moves on), then every distinct attachment referenced by
+- * the included logs. Images are read and verified as bounded stored objects;
++ * the included logs. Brief mode also yields `timeline-summary.json` and
++ * `schedule-tasks.json` reading summaries when they have content. Images are read and verified as bounded stored objects;
+  * generic files remain streamed through the ZIP writer. The host holds at most
+  * one descendant log, one image, and one file chunk beyond the root.
+  * @param deps - the mounted export services (the caller answered 500 before this runs).
+@@ -342,6 +726,8 @@ export function sessionLogZipFilename(sessionId: string): string {
+  * @param sessionId - the root session id.
+  * @param includeDescendants - whether to include every subagent descendant.
+  * @param signal - optional cancellation forwarded to lineage, persistence, and attachment reads.
++ * @param mode - export mode applied to each descendant log; the caller already
++ * serialized the root log with the same mode.
+  * @returns the export entries in zip order.
+  */
+ export async function* sessionLogZipEntries(
+@@ -350,6 +736,7 @@ export async function* sessionLogZipEntries(
+   sessionId: SessionId,
+   includeDescendants: boolean,
+   signal?: AbortSignal,
++  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
+ ): AsyncGenerator<SessionLogZipEntry> {
+   const media = new Map<string, ImageAttachmentRef>()
+   const files = new Map<string, FileAttachmentRef>()
+@@ -359,6 +746,10 @@ export async function* sessionLogZipEntries(
+     for (const [id, ref] of refs.files) files.set(id, ref)
+   }
+   rememberAttachments(rootContent)
++  const brief = mode === 'brief'
++  const includedSessionIds = new Set<string>([String(sessionId)])
++  const timelineFold = brief ? new TimelineTerminalFold() : undefined
++  timelineFold?.absorb(rootContent)
+   yield { path: SESSION_LOG_FILENAME, content: rootContent }
+   if (includeDescendants) {
+     const seen = new Set<SessionId>([sessionId])
+@@ -373,12 +764,14 @@ export async function* sessionLogZipEntries(
+         if (node.session.header.origin !== 'subagent' || seen.has(id)) continue
+         seen.add(id)
+         await flushLiveSessionLog(deps, id, signal)
+-        const content = await readSessionLogText(deps.sessionPersistence, id, signal)
++        const content = await readSessionLogText(deps.sessionPersistence, id, signal, mode)
+         signal?.throwIfAborted()
+         if (content === undefined) {
+           throw new Error(`subagent "${id}" has no stored log`)
+         }
+         rememberAttachments(content)
++        includedSessionIds.add(String(id))
++        timelineFold?.absorb(content)
+         yield {
+           path: `subagents/${safeSessionIdSegment(id)}/${SESSION_LOG_FILENAME}`,
+           content,
+@@ -390,6 +783,21 @@ export async function* sessionLogZipEntries(
+     signal?.throwIfAborted()
+     yield* collect(lineage.descendants)
+   }
++  if (brief) {
++    const trees = timelineFold?.summary() ?? []
++    if (trees.length > 0) {
++      yield { path: TIMELINE_SUMMARY_FILENAME, content: `${JSON.stringify(trees, null, 2)}\n` }
++    }
++    if (deps.schedule !== undefined) {
++      signal?.throwIfAborted()
++      const entries = await deps.schedule.catalog()
++      signal?.throwIfAborted()
++      const tasks = briefScheduleTasks(entries, includedSessionIds)
++      if (tasks.length > 0) {
++        yield { path: SCHEDULE_TASKS_FILENAME, content: `${JSON.stringify(tasks, null, 2)}\n` }
++      }
++    }
++  }
+   const missing: string[] = []
+   const openStreams = new Set<() => Promise<void>>()
+   try {
+@@ -429,6 +837,12 @@ export async function* sessionLogZipEntries(
+ /** Zip entry naming the attachment objects this export could not include. */
+ const MISSING_ATTACHMENTS_FILENAME = 'attachments-missing.txt'
+ 
++/** Zip entry naming the brief export's terminal Timeline task-tree summary. */
++const TIMELINE_SUMMARY_FILENAME = 'timeline-summary.json'
++
++/** Zip entry naming the brief export's Host schedule task summary. */
++const SCHEDULE_TASKS_FILENAME = 'schedule-tasks.json'
++
+ /**
+  * Attachment codes that leave the reference nothing to read: the object was
+  * deleted or never stored, or the backend rejects the reference outright. Such
+@@ -632,6 +1046,8 @@ async function pushArtifactChunks(
+  * @param includeDescendants - whether to include every subagent descendant.
+  * @param compressionLevel - validated fflate DEFLATE level for every ZIP entry.
+  * @param signal - request cancellation combined with response-consumer cancellation.
++ * @param mode - export mode applied to each descendant log; the caller already
++ * serialized the root log with the same mode.
+  * @returns the zip byte stream.
+  */
+ export function streamSessionLogZip(
+@@ -641,6 +1057,7 @@ export function streamSessionLogZip(
+   includeDescendants: boolean,
+   compressionLevel: SessionLogCompressionLevel,
+   signal: AbortSignal,
++  mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE,
+ ): ReadableStream<Uint8Array> {
+   const consumerAbort = new AbortController()
+   const producerSignal = AbortSignal.any([signal, consumerAbort.signal])
+@@ -671,7 +1088,7 @@ export function streamSessionLogZip(
+       zip = archive
+       void (async () => {
+         try {
+-          for await (const entry of sessionLogZipEntries(deps, rootContent, sessionId, includeDescendants, producerSignal)) {
++          for await (const entry of sessionLogZipEntries(deps, rootContent, sessionId, includeDescendants, producerSignal, mode)) {
+             const deflate = new ZipDeflate(entry.path, { level: compressionLevel })
+             archive.add(deflate)
+             if ('content' in entry) {
+diff --git a/packages/session-query/session-log-export/src/client/Dialog.module.css b/packages/session-query/session-log-export/src/client/Dialog.module.css
+new file mode 100644
+--- /dev/null
++++ b/packages/session-query/session-log-export/src/client/Dialog.module.css
+@@ -0,0 +1,51 @@
++/* Export-mode picker options: one radio row per mode, title over description. */
++.modeGroup {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++}
++
++.modeOption {
++  display: flex;
++  flex-direction: row;
++  align-items: flex-start;
++  gap: 10px;
++  padding: 8px 10px;
++  border-radius: var(--dsw-radius-md);
++  cursor: pointer;
++}
++
++@media (hover: hover) {
++  .modeOption:hover {
++    background: var(--dsw-alias-interactive-bg-hover);
++  }
++}
++
++.modeOption input[type='radio'] {
++  flex: none;
++  width: 16px;
++  height: 16px;
++  margin: 2px 0 0;
++  accent-color: var(--dsw-alias-brand-primary);
++}
++
++.modeText {
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++  min-width: 0;
++}
++
++.modeTitle {
++  font-size: 13px;
++  line-height: 20px;
++  font-weight: 500;
++  color: var(--dsw-alias-label-primary);
++}
++
++.modeDescription {
++  font-size: 12px;
++  line-height: 18px;
++  font-weight: 400;
++  color: var(--dsw-alias-label-secondary);
++}
+diff --git a/packages/session-query/session-log-export/src/client/Dialog.tsx b/packages/session-query/session-log-export/src/client/Dialog.tsx
+--- a/packages/session-query/session-log-export/src/client/Dialog.tsx
++++ b/packages/session-query/session-log-export/src/client/Dialog.tsx
+@@ -1,17 +1,20 @@
+ /** Root overlay showing one Session export at a time in initiation order. */
+-import { useCallback } from 'react'
++import { useCallback, useId, useState } from 'react'
+ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
++import { DEFAULT_SESSION_LOG_EXPORT_MODE, type SessionLogExportMode } from '../routes.ts'
+ import type { SessionLogDownloadState } from './controller.ts'
++import css from './Dialog.module.css'
+ import { NS } from './locales.ts'
+ 
+ /** Download state and dismissal bound into the root overlay entry. */
+ export interface SessionLogDownloadDialogInjected {
+   hooks: { sessionLogDownload: ObservableSnapshot<SessionLogDownloadState> }
+   dismiss: (sessionId: SessionId) => void
++  confirm: (sessionId: SessionId, mode: SessionLogExportMode) => void
+ }
+ 
+ /** Root runtime, localized copy, and injected download state and actions. */
+@@ -45,13 +48,68 @@ function DownloadDialog({ sessionId, title, description, dismiss, t }: {
+   )
+ }
+ 
++/** The export modes offered by the picker, in display order. */
++const PICKER_MODES = ['full', 'brief'] as const
++
++/**
++ * Ask which export mode to download before any request starts. The selection
++ * is local to one picker instance and starts at the default full mode;
++ * confirming hands the chosen mode to the owner, cancelling only dismisses.
++ * @param props - the exporting session, owner actions, and localized copy.
++ * @returns the mode-picker modal.
++ */
++function PickerDialog({ sessionId, dismiss, confirm, t }: {
++  readonly sessionId: SessionId
++  readonly dismiss: SessionLogDownloadDialogInjected['dismiss']
++  readonly confirm: SessionLogDownloadDialogInjected['confirm']
++  readonly t: SessionLogDownloadDialogProps['t']
++}) {
++  const [mode, setMode] = useState<SessionLogExportMode>(DEFAULT_SESSION_LOG_EXPORT_MODE)
++  const groupName = useId()
++  const cancel = useCallback((): void => { dismiss(sessionId) }, [dismiss, sessionId])
++  return (
++    <Modal
++      open
++      onClose={cancel}
++      title={t('dialog.pickerTitle')}
++      description={`${t('dialog.session', { sessionId })} ${t('dialog.pickerDescription')}`}
++      closeLabel={t('dialog.close')}
++      footer={(
++        <>
++          <Button variant="outline" onClick={cancel}>{t('dialog.cancel')}</Button>
++          <Button variant="primary" onClick={() => { confirm(sessionId, mode) }}>{t('dialog.confirm')}</Button>
++        </>
++      )}
++    >
++      <div className={css.modeGroup} role="radiogroup" aria-label={t('dialog.pickerTitle')}>
++        {PICKER_MODES.map(value => (
++          <label key={value} className={css.modeOption}>
++            <input
++              type="radio"
++              name={groupName}
++              value={value}
++              checked={mode === value}
++              data-modal-autofocus={mode === value ? true : undefined}
++              onChange={() => { setMode(value) }}
++            />
++            <span className={css.modeText}>
++              <span className={css.modeTitle}>{t(`dialog.mode.${value}`)}</span>
++              <span className={css.modeDescription}>{t(`dialog.mode.${value}.description`)}</span>
++            </span>
++          </label>
++        ))}
++      </div>
++    </Modal>
++  )
++}
++
+ /**
+  * Show the earliest open export independently of the displayed conversation.
+  * @param props - root runtime, bound controller state, dismissal, and localized copy.
+  * @returns one modal, or null when all exports are dismissed.
+  */
+ export function SessionLogDownloadDialog({
+-  useSessionLogDownload, dismiss, t,
++  useSessionLogDownload, dismiss, confirm, t,
+ }: SessionLogDownloadDialogProps) {
+   const bySession = useSessionLogDownload(state => state.bySession)
+   const pending = Object.entries(bySession)
+@@ -61,6 +119,9 @@ export function SessionLogDownloadDialog({
+   const [id, entry] = pending
+   const sessionId = id as SessionId
+   const { status } = entry
++  if (status === 'selecting') {
++    return <PickerDialog key={sessionId} sessionId={sessionId} dismiss={dismiss} confirm={confirm} t={t} />
++  }
+   const title = status === 'downloading'
+     ? t('dialog.preparingTitle')
+     : status === 'success' ? t('dialog.successTitle') : t('dialog.errorTitle')
+diff --git a/packages/session-query/session-log-export/src/client/controller.ts b/packages/session-query/session-log-export/src/client/controller.ts
+--- a/packages/session-query/session-log-export/src/client/controller.ts
++++ b/packages/session-query/session-log-export/src/client/controller.ts
+@@ -2,10 +2,14 @@
+ 
+ import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+-import { SESSION_LOG_EXPORT_ROUTE } from '../routes.ts'
++import {
++  DEFAULT_SESSION_LOG_EXPORT_MODE,
++  SESSION_LOG_EXPORT_ROUTE,
++  type SessionLogExportMode,
++} from '../routes.ts'
+ 
+ /** Download phases presented by the shared modal. */
+-export type SessionLogDownloadStatus = 'downloading' | 'success' | 'error'
++export type SessionLogDownloadStatus = 'selecting' | 'downloading' | 'success' | 'error'
+ 
+ /** One Session's current download-dialog state. */
+ export interface SessionLogDownloadEntry {
+@@ -53,7 +57,7 @@ function messageOf(error: unknown): string {
+   return error instanceof Error ? error.message : String(error)
+ }
+ 
+-/** Owns one in-flight browser download per Session and publishes modal state. */
++/** Owns one export operation per Session — mode picker, then in-flight download — and publishes modal state. */
+ export class SessionLogDownloadController {
+   /** Stable snapshot source for the root modal and menu availability. */
+   readonly store: SnapshotStore<SessionLogDownloadState> = createSnapshotStore(INITIAL)
+@@ -72,17 +76,35 @@ export class SessionLogDownloadController {
+   ) {}
+ 
+   /**
+-   * Download one Session tree; concurrent gestures for the same Session share one operation.
+-   * Different Sessions run concurrently; each new operation joins the modal FIFO.
++   * Open the export-mode picker for one Session without starting a download.
++   * A Session whose picker or progress dialog is already open keeps its entry.
++   * @param sessionId - root Session whose export mode the user will choose.
++   */
++  requestDownload(sessionId: SessionId): void {
++    if (this.disposed) return
++    const current = this.store.getSnapshot().bySession[String(sessionId)]
++    if (current?.open === true) return
++    this.publish(sessionId, { order: this.nextOrder++, open: true, status: 'selecting', error: null })
++  }
++
++  /**
++   * Download one Session tree in the chosen export mode; concurrent gestures
++   * for the same Session share one operation. Different Sessions run
++   * concurrently; each new operation joins the modal FIFO. Confirming an open
++   * picker keeps its position.
+    * @param sessionId - root Session whose ZIP includes descendants and attachments.
++   * @param mode - `full` (the default) requests the unchanged complete-log URL;
++   * `brief` adds `mode=brief` so the Host filters user and assistant messages.
+    * @returns after the browser save starts, an error state is published, or a late post-disposal request is ignored.
+    */
+-  download(sessionId: SessionId): Promise<void> {
++  download(sessionId: SessionId, mode: SessionLogExportMode = DEFAULT_SESSION_LOG_EXPORT_MODE): Promise<void> {
+     const existing = this.active.get(sessionId)
+     if (existing !== undefined) return existing.done
+     if (this.disposed) return Promise.resolve()
+     const abort = new AbortController()
+-    const done = this.run(sessionId, abort.signal, this.nextOrder++).finally(() => {
++    const prior = this.store.getSnapshot().bySession[String(sessionId)]
++    const order = prior?.open === true ? prior.order : this.nextOrder++
++    const done = this.run(sessionId, abort.signal, order, mode).finally(() => {
+       this.active.delete(sessionId)
+     })
+     this.active.set(sessionId, { abort, done })
+@@ -110,10 +132,18 @@ export class SessionLogDownloadController {
+     await Promise.allSettled(active.map(operation => operation.done))
+   }
+ 
+-  private async run(sessionId: SessionId, signal: AbortSignal, order: number): Promise<void> {
++  private async run(
++    sessionId: SessionId,
++    signal: AbortSignal,
++    order: number,
++    mode: SessionLogExportMode,
++  ): Promise<void> {
+     this.publish(sessionId, { order, open: true, status: 'downloading', error: null })
+     try {
+       const query = new URLSearchParams({ sessionId, includeDescendants: 'true' })
++      // The default full mode keeps the original URL byte-for-byte; the Host
++      // resolves an omitted mode to the same complete-log export.
++      if (mode === 'brief') query.set('mode', 'brief')
+       const route = `${SESSION_LOG_EXPORT_ROUTE}?${query.toString()}`
+       const response = await this.fetcher(route, { method: 'HEAD', signal })
+       if (!response.ok) {
+diff --git a/packages/session-query/session-log-export/src/client/css-modules.d.ts b/packages/session-query/session-log-export/src/client/css-modules.d.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/session-query/session-log-export/src/client/css-modules.d.ts
+@@ -0,0 +1,5 @@
++/** CSS Modules resolve to a class-name map at build time. */
++declare module '*.module.css' {
++  const classes: Record<string, string>
++  export default classes
++}
+diff --git a/packages/session-query/session-log-export/src/client/index.ts b/packages/session-query/session-log-export/src/client/index.ts
+--- a/packages/session-query/session-log-export/src/client/index.ts
++++ b/packages/session-query/session-log-export/src/client/index.ts
+@@ -62,13 +62,19 @@ export function apply(ctx: ClientContext): void {
+   ctx.effect(() => ctx.contextMenus.register({
+     id: 'session-log-download.export', target: 'sessionHeader', order: 100,
+     observe: () => [controller.store, copyController.store, ctx.locale],
+-    resolve: ({ sessionId }) => [
+-      { id: 'copy', label: t('menu.copyMarkdown'), icon: { key: 'session-log-download.copy' },
+-        disabled: copyController.store.getSnapshot().copying, run: () => copyController.copy(sessionId) },
+-      { id: 'download', label: t('menu.download'), icon: { key: 'session-log-download.download' },
+-        disabled: controller.store.getSnapshot().bySession[sessionId]?.status === 'downloading',
+-        run: () => controller.download(sessionId) },
+-    ],
++    resolve: ({ sessionId }) => {
++      const download = controller.store.getSnapshot().bySession[sessionId]
++      // Occupied while a download is in flight (even if its dialog was dismissed)
++      // or its picker is open; a cancelled picker (selecting, closed) re-enables.
++      const downloadBusy = download?.status === 'downloading'
++        || (download?.status === 'selecting' && download.open)
++      return [
++        { id: 'copy', label: t('menu.copyMarkdown'), icon: { key: 'session-log-download.copy' },
++          disabled: copyController.store.getSnapshot().copying, run: () => copyController.copy(sessionId) },
++        { id: 'download', label: t('menu.download'), icon: { key: 'session-log-download.download' },
++          disabled: downloadBusy, run: () => controller.requestDownload(sessionId) },
++      ]
++    },
+   }), 'session-log-download: Header exports')
+   ctx.effect(() => ctx.contextMenus.register({
+     id: 'session-log-download.feedback', target: 'sessionHeader', order: 600,
+@@ -80,7 +86,7 @@ export function apply(ctx: ClientContext): void {
+     }] : [],
+   }), 'session-log-download: Header feedback')
+   ctx.on('command/executed', (sessionId, commandName, result) => {
+-    if (commandName === 'export' && result.kind === 'success') void controller.download(sessionId)
++    if (commandName === 'export' && result.kind === 'success') controller.requestDownload(sessionId)
+   })
+   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+     name: 'shell.overlay',
+@@ -98,6 +104,7 @@ export function apply(ctx: ClientContext): void {
+     inject: (): SessionLogDownloadDialogInjected => ({
+       hooks: { sessionLogDownload: controller.store },
+       dismiss: (sessionId: SessionId) => { controller.dismiss(sessionId) },
++      confirm: (sessionId: SessionId, mode) => { void controller.download(sessionId, mode) },
+     }),
+   }, SessionLogDownloadDialog))
+ }
+diff --git a/packages/session-query/session-log-export/src/client/locales.ts b/packages/session-query/session-log-export/src/client/locales.ts
+--- a/packages/session-query/session-log-export/src/client/locales.ts
++++ b/packages/session-query/session-log-export/src/client/locales.ts
+@@ -3,24 +3,34 @@ export const NS = 'session-log-download'
+ 
+ /** Simplified-Chinese Session export strings. */
+ export const zh = {
++  'header.action': '会话日志',
+   'menu.copyMarkdown': '复制会话为 Markdown',
+-  'menu.download': '下载 Session 日志',
++  'menu.download': '下载会话日志',
+   'menu.feedback': '反馈',
+   'toast.copied': 'Session 已复制为 Markdown',
+   'toast.preparationFailed': '无法读取 Session 进行复制，请重试',
+   'toast.clipboardFailed': '无法写入剪贴板，请检查剪贴板权限后重试',
+   'dialog.session': 'Session：{sessionId}',
+-  'dialog.preparingTitle': '正在导出 Session',
+-  'dialog.preparingDescription': '正在准备包含指定 Session、子 Session 和附件的 ZIP 文件',
+-  'dialog.successTitle': 'Session 导出已开始下载',
+-  'dialog.successDescription': '浏览器正在下载 Session ZIP 文件。',
++  'dialog.pickerTitle': '导出会话日志',
++  'dialog.pickerDescription': '选择导出内容，确认后开始下载。',
++  'dialog.mode.full': '完整',
++  'dialog.mode.full.description': '原样导出完整日志：全部事件、子会话与附件。',
++  'dialog.mode.brief': '精简',
++  'dialog.mode.brief.description': '用户消息与 AI 回复，并保留子会话、附件、时间线、代理协调与定时任务摘要；不含工具调用与思考',
++  'dialog.confirm': '确认导出',
++  'dialog.cancel': '取消',
++  'dialog.preparingTitle': '正在导出会话',
++  'dialog.preparingDescription': '正在准备包含当前会话、子会话和附件的 ZIP 文件。',
++  'dialog.successTitle': '会话导出已开始下载',
++  'dialog.successDescription': '浏览器正在下载会话 ZIP 文件。',
+   'dialog.errorTitle': 'Session 导出失败',
+   'dialog.close': '关闭',
+-  'dialog.commandFailed': '无法启动 Session 导出。',
++  'dialog.commandFailed': '无法启动会话导出。',
+ } as const
+ 
+ /** English Session export strings. */
+ export const en: Record<keyof typeof zh, string> = {
++  'header.action': 'Session log',
+   'menu.copyMarkdown': 'Copy Session as Markdown',
+   'menu.download': 'Download session log',
+   'menu.feedback': 'Feedback',
+@@ -28,6 +38,14 @@ export const en: Record<keyof typeof zh, string> = {
+   'toast.preparationFailed': 'Could not read the Session for copying. Try again.',
+   'toast.clipboardFailed': 'Could not write to the clipboard. Check clipboard permission and try again.',
+   'dialog.session': 'Session: {sessionId}',
++  'dialog.pickerTitle': 'Export session log',
++  'dialog.pickerDescription': 'Choose what to export; the download starts after you confirm.',
++  'dialog.mode.full': 'Full',
++  'dialog.mode.full.description': 'The complete log unchanged: every event, sub-session, and attachment.',
++  'dialog.mode.brief': 'Brief',
++  'dialog.mode.brief.description': 'User messages and AI replies, retaining sub-sessions, attachments, timeline, agent coordination, and schedule summaries; without tool calls or thinking.',
++  'dialog.confirm': 'Confirm export',
++  'dialog.cancel': 'Cancel',
+   'dialog.preparingTitle': 'Exporting Session',
+   'dialog.preparingDescription': 'Preparing a ZIP containing the selected Session, its sub-Sessions, and attachments.',
+   'dialog.successTitle': 'Session download started',
+@@ -42,6 +60,7 @@ export type SessionLogDownloadKey = keyof typeof zh
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
++  'header.action': 'セッションログ',
+   'menu.copyMarkdown': 'セッションを Markdown としてコピー',
+   'menu.download': 'セッションログをダウンロード',
+   'menu.feedback': 'フィードバック',
+@@ -49,6 +68,14 @@ export const ja = {
+   'toast.preparationFailed': 'コピーするセッションを読み取れませんでした。再試行してください。',
+   'toast.clipboardFailed': 'クリップボードに書き込めませんでした。クリップボードの権限を確認して再試行してください。',
+   'dialog.session': 'セッション: {sessionId}',
++  'dialog.pickerTitle': 'セッションログをエクスポート',
++  'dialog.pickerDescription': 'エクスポート内容を選択すると、確認後にダウンロードが始まります。',
++  'dialog.mode.full': '完全',
++  'dialog.mode.full.description': '完全なログをそのままエクスポート：すべてのイベント、サブセッション、添付ファイル。',
++  'dialog.mode.brief': '簡易',
++  'dialog.mode.brief.description': 'ユーザーメッセージと AI の返信に加え、サブセッション・添付ファイル・タイムライン・エージェント連携・スケジュールの要約を保持。ツール呼び出しと思考は含みません',
++  'dialog.confirm': 'エクスポートを確認',
++  'dialog.cancel': 'キャンセル',
+   'dialog.preparingTitle': 'セッションをエクスポート中',
+   'dialog.preparingDescription': '指定のセッション、そのサブセッション、添付ファイルを含むZIPを準備しています。',
+   'dialog.successTitle': 'セッションのダウンロードを開始しました',
+@@ -60,6 +87,7 @@ export const ja = {
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
++  'header.action': 'Registro de sesión',
+   'menu.copyMarkdown': 'Copiar sesión como Markdown',
+   'menu.download': 'Descargar registro de sesión',
+   'menu.feedback': 'Comentarios',
+@@ -67,6 +95,14 @@ export const es = {
+   'toast.preparationFailed': 'No se pudo leer la sesión para copiarla. Intentar otra vez.',
+   'toast.clipboardFailed': 'No se pudo escribir en el portapapeles. Verifique los permisos del portapapeles e inténtelo nuevamente.',
+   'dialog.session': 'Sesión: {sessionId}',
++  'dialog.pickerTitle': 'Exportar registro de sesión',
++  'dialog.pickerDescription': 'Elija qué exportar; la descarga comienza tras confirmar.',
++  'dialog.mode.full': 'Completo',
++  'dialog.mode.full.description': 'El registro completo sin cambios: todos los eventos, subsesiones y archivos adjuntos.',
++  'dialog.mode.brief': 'Breve',
++  'dialog.mode.brief.description': 'Mensajes del usuario y respuestas de la IA, conservando subsesiones, adjuntos, línea de tiempo, coordinación de agentes y resúmenes de programación; sin llamadas a herramientas ni razonamiento.',
++  'dialog.confirm': 'Confirmar exportación',
++  'dialog.cancel': 'Cancelar',
+   'dialog.preparingTitle': 'Sesión de exportación',
+   'dialog.preparingDescription': 'Preparar un ZIP que contenga la sesión seleccionada, sus subsesiones y archivos adjuntos.',
+   'dialog.successTitle': 'Descarga de sesión iniciada',
+@@ -78,6 +114,7 @@ export const es = {
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
++  'header.action': 'Journal de session',
+   'menu.copyMarkdown': 'Copier la session sous Markdown',
+   'menu.download': 'Télécharger le journal de session',
+   'menu.feedback': 'Commentaires',
+@@ -85,6 +122,14 @@ export const fr = {
+   'toast.preparationFailed': 'Impossible de lire la session pour la copier. Essayer à nouveau.',
+   'toast.clipboardFailed': "Impossible d'écrire dans le presse-papiers. Vérifiez l'autorisation du presse-papiers et réessayez.",
+   'dialog.session': 'Session : {sessionId}',
++  'dialog.pickerTitle': 'Exporter le journal de session',
++  'dialog.pickerDescription': 'Choisissez le contenu à exporter ; le téléchargement démarre après confirmation.',
++  'dialog.mode.full': 'Complet',
++  'dialog.mode.full.description': 'Le journal complet inchangé : tous les événements, sous-sessions et pièces jointes.',
++  'dialog.mode.brief': 'Bref',
++  'dialog.mode.brief.description': "Messages utilisateur et réponses de l'IA, conservant sous-sessions, pièces jointes, chronologie, coordination des agents et résumés de planification ; sans appels d'outils ni raisonnement.",
++  'dialog.confirm': "Confirmer l'export",
++  'dialog.cancel': 'Annuler',
+   'dialog.preparingTitle': "Session d'exportation",
+   'dialog.preparingDescription': "Préparation d'un ZIP contenant la session sélectionnée, ses sous-sessions et les pièces jointes.",
+   'dialog.successTitle': 'Le téléchargement de la session a commencé',
+@@ -96,6 +141,7 @@ export const fr = {
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
++  'header.action': 'Sitzungsprotokoll',
+   'menu.copyMarkdown': 'Kopieren Sie die Sitzung als Markdown',
+   'menu.download': 'Sitzungsprotokoll herunterladen',
+   'menu.feedback': 'Rückmeldung',
+@@ -103,6 +149,14 @@ export const de = {
+   'toast.preparationFailed': 'Die Sitzung zum Kopieren konnte nicht gelesen werden. Versuchen Sie es erneut.',
+   'toast.clipboardFailed': 'Es konnte nicht in die Zwischenablage geschrieben werden. Überprüfen Sie die Berechtigung für die Zwischenablage und versuchen Sie es erneut.',
+   'dialog.session': 'Sitzung: {sessionId}',
++  'dialog.pickerTitle': 'Sitzungsprotokoll exportieren',
++  'dialog.pickerDescription': 'Wählen Sie den Exportumfang; der Download startet nach der Bestätigung.',
++  'dialog.mode.full': 'Vollständig',
++  'dialog.mode.full.description': 'Das vollständige Protokoll unverändert: alle Ereignisse, Untersitzungen und Anhänge.',
++  'dialog.mode.brief': 'Kurzfassung',
++  'dialog.mode.brief.description': 'Nutzernachrichten und KI-Antworten, mit Untersitzungen, Anhängen, Timeline, Agentenkoordination und Zeitplan-Zusammenfassungen; ohne Tool-Aufrufe und Denkprozesse.',
++  'dialog.confirm': 'Export bestätigen',
++  'dialog.cancel': 'Abbrechen',
+   'dialog.preparingTitle': 'Sitzung exportieren',
+   'dialog.preparingDescription': 'Vorbereiten einer ZIP-Datei mit der ausgewählten Sitzung, ihren Untersitzungen und Anhängen.',
+   'dialog.successTitle': 'Sitzungsdownload gestartet',
+@@ -114,6 +168,7 @@ export const de = {
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
++  'header.action': 'Журнал сеанса',
+   'menu.copyMarkdown': 'Скопировать сеанс как Markdown',
+   'menu.download': 'Скачать журнал сеанса',
+   'menu.feedback': 'Обратная связь',
+@@ -121,6 +176,14 @@ export const ru = {
+   'toast.preparationFailed': 'Не удалось прочитать сеанс для копирования. Попробуйте еще раз.',
+   'toast.clipboardFailed': 'Не удалось записать в буфер обмена. Проверьте разрешение буфера обмена и повторите попытку.',
+   'dialog.session': 'Сеанс: {sessionId}',
++  'dialog.pickerTitle': 'Экспорт журнала сеанса',
++  'dialog.pickerDescription': 'Выберите содержимое экспорта; загрузка начнётся после подтверждения.',
++  'dialog.mode.full': 'Полный',
++  'dialog.mode.full.description': 'Полный журнал без изменений: все события, подсеансы и вложения.',
++  'dialog.mode.brief': 'Краткий',
++  'dialog.mode.brief.description': 'Сообщения пользователя и ответы ИИ с сохранением подсеансов, вложений, хронологии, координации агентов и сводок расписания; без вызовов инструментов и размышлений.',
++  'dialog.confirm': 'Подтвердить экспорт',
++  'dialog.cancel': 'Отмена',
+   'dialog.preparingTitle': 'Экспорт сеанса',
+   'dialog.preparingDescription': 'Подготовка ZIP-файла, содержащего выбранный сеанс, его подсеансы и вложения.',
+   'dialog.successTitle': 'Загрузка сеанса началась',
+@@ -132,6 +195,7 @@ export const ru = {
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
++  'header.action': 'Registro da sessão',
+   'menu.copyMarkdown': 'Copiar sessão como Markdown',
+   'menu.download': 'Baixar registro da sessão',
+   'menu.feedback': 'Comentários',
+@@ -139,6 +203,14 @@ export const pt = {
+   'toast.preparationFailed': 'Não foi possível ler a sessão para cópia. Tente novamente.',
+   'toast.clipboardFailed': 'Não foi possível gravar na área de transferência. Verifique a permissão da área de transferência e tente novamente.',
+   'dialog.session': 'Sessão: {sessionId}',
++  'dialog.pickerTitle': 'Exportar registro da sessão',
++  'dialog.pickerDescription': 'Escolha o que exportar; o download começa após a confirmação.',
++  'dialog.mode.full': 'Completo',
++  'dialog.mode.full.description': 'O registro completo sem alterações: todos os eventos, subsessões e anexos.',
++  'dialog.mode.brief': 'Breve',
++  'dialog.mode.brief.description': 'Mensagens do usuário e respostas da IA, mantendo subsessões, anexos, linha do tempo, coordenação de agentes e resumos de agendamento; sem chamadas de ferramentas ou raciocínio.',
++  'dialog.confirm': 'Confirmar exportação',
++  'dialog.cancel': 'Cancelar',
+   'dialog.preparingTitle': 'Exportando Sessão',
+   'dialog.preparingDescription': 'Preparando um ZIP contendo a sessão selecionada, suas subsessões e anexos.',
+   'dialog.successTitle': 'Download da sessão iniciado',
+diff --git a/packages/session-query/session-log-export/src/index.ts b/packages/session-query/session-log-export/src/index.ts
+--- a/packages/session-query/session-log-export/src/index.ts
++++ b/packages/session-query/session-log-export/src/index.ts
+@@ -18,10 +18,16 @@ import {
+   type SessionLogExportReady,
+ } from './archive.ts'
+ import { formatSessionMarkdown } from './markdown.ts'
+-import { SESSION_LOG_EXPORT_PATH, SESSION_MARKDOWN_EXPORT_PATH } from './routes.ts'
++import {
++  DEFAULT_SESSION_LOG_EXPORT_MODE,
++  SESSION_LOG_EXPORT_PATH,
++  SESSION_MARKDOWN_EXPORT_PATH,
++  type SessionLogExportMode,
++} from './routes.ts'
+ 
+ export {
+   DEFAULT_SESSION_LOG_COMPRESSION_LEVEL,
++  briefSessionEvents,
+   flushLiveSessionLog,
+   readSessionLogText,
+   serializeSessionLog,
+@@ -36,8 +42,13 @@ export type {
+   SessionLogExportDeps,
+   SessionLogExportReady,
+   SessionLogZipEntry,
++  BriefScheduleTask,
++  BriefTimelineTask,
++  BriefTimelineTree,
+ } from './archive.ts'
+ export { formatSessionMarkdown } from './markdown.ts'
++export { DEFAULT_SESSION_LOG_EXPORT_MODE } from './routes.ts'
++export type { SessionLogExportMode } from './routes.ts'
+ 
+ export const name = 'session-log-download'
+ export const inject = ['commands', 'connection']
+@@ -179,10 +190,15 @@ async function sessionLogExportResponse(
+   const query = Object.fromEntries(url.searchParams)
+   const sessionIdValue = query['sessionId']
+   const descendantsValue = query['includeDescendants']
++  const modeValue = query['mode']
+   if (sessionIdValue === undefined || sessionIdValue.length === 0
+-    || (descendantsValue !== undefined && descendantsValue !== 'true' && descendantsValue !== 'false')) {
++    || (descendantsValue !== undefined && descendantsValue !== 'true' && descendantsValue !== 'false')
++    || (modeValue !== undefined && modeValue !== 'full' && modeValue !== 'brief')) {
+     return new Response('missing or invalid sessionId query parameter', { status: 400 })
+   }
++  // An omitted mode keeps the original complete-log export; only an explicit
++  // `brief` filters. Every other value was rejected above.
++  const mode: SessionLogExportMode = modeValue === 'brief' ? 'brief' : DEFAULT_SESSION_LOG_EXPORT_MODE
+   const sessionId = brandString<SessionId>(sessionIdValue)
+   const deps = sessionLogExportDeps(ctx)
+   if (deps.sessionQuery === undefined
+@@ -198,11 +214,12 @@ async function sessionLogExportResponse(
+     sessionPersistence: deps.sessionPersistence,
+     attachments: deps.attachments,
+     sessions: deps.sessions,
++    schedule: deps.schedule,
+   }
+   let rootContent: string | undefined
+   try {
+     await flushLiveSessionLog(deps, sessionId, request.signal)
+-    rootContent = await readSessionLogText(deps.sessionPersistence, sessionId, request.signal)
++    rootContent = await readSessionLogText(deps.sessionPersistence, sessionId, request.signal, mode)
+     request.signal.throwIfAborted()
+   } catch {
+     request.signal.throwIfAborted()
+@@ -222,6 +239,7 @@ async function sessionLogExportResponse(
+       descendantsValue === 'true',
+       compressionLevel,
+       request.signal,
++      mode,
+     ),
+     {
+       headers: {
+diff --git a/packages/session-query/session-log-export/src/routes.ts b/packages/session-query/session-log-export/src/routes.ts
+--- a/packages/session-query/session-log-export/src/routes.ts
++++ b/packages/session-query/session-log-export/src/routes.ts
+@@ -1,6 +1,7 @@
+ /**
+- * The absolute pathnames the Host registers the export routes under and the
+- * document-relative forms the browser addresses; see
++ * The absolute pathnames the Host registers the export routes under, the
++ * document-relative forms the browser addresses, and the export-mode request
++ * vocabulary shared by the Host route and the browser controller; see
+  * .agents/notes/implemented/architecture/2026-09-14-web-document-relative-app-routes.md.
+  */
+ 
+@@ -15,3 +16,9 @@ export const SESSION_MARKDOWN_EXPORT_PATH = '/api/session.markdown'
+ 
+ /** Browser-relative form of {@link SESSION_MARKDOWN_EXPORT_PATH}. */
+ export const SESSION_MARKDOWN_EXPORT_ROUTE = SESSION_MARKDOWN_EXPORT_PATH.slice(1)
++
++/** Which events one ZIP export includes: the complete log, or user and assistant messages only. */
++export type SessionLogExportMode = 'full' | 'brief'
++
++/** Export mode resolved when the request omits `mode`; keeps the original complete-log export. */
++export const DEFAULT_SESSION_LOG_EXPORT_MODE: SessionLogExportMode = 'full'
+diff --git a/packages/session-query/session-log-export/tests/archive.host.spec.ts b/packages/session-query/session-log-export/tests/archive.host.spec.ts
+--- a/packages/session-query/session-log-export/tests/archive.host.spec.ts
++++ b/packages/session-query/session-log-export/tests/archive.host.spec.ts
+@@ -13,6 +13,9 @@ import { Context } from '@deepseek-ai/cordis'
+ import { unzipSync, strFromU8 } from 'fflate'
+ import { AttachmentError } from '@deepseek-ai/dsh-attachment'
+ import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
++import type { AttachmentId } from '@deepseek-ai/dsh-attachment'
++import { createAssistantMessage, createToolResultMessage, createUserMessage, type ContentBlock, type ToolCallId } from '@deepseek-ai/dsh-llm'
++import { brandString } from '@deepseek-ai/dsh-brand'
+ import type { SessionEvent, SessionHeader, SessionId, ToolResultMessage, UserMessage } from '@deepseek-ai/dsh-session'
+ import type { SessionLineageNode } from '@deepseek-ai/dsh-session-query'
+ import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
+@@ -114,6 +117,7 @@ async function buildApi(
+       get(id: SessionId): { readonly id: SessionId } | undefined
+       flush(session: { readonly id: SessionId }): Promise<boolean>
+     }
++    schedule?: { catalog: () => Promise<readonly unknown[]> }
+     open?: (id: SessionId, access: SessionAccess, options?: { signal?: AbortSignal }) => Promise<SessionHandle>
+     traceSession?: (id: SessionId, signal?: AbortSignal) => Promise<{
+       target: { header: SessionHeader; live: boolean; persisted: boolean }
+@@ -171,6 +175,7 @@ async function buildApi(
+     } as never)
+   }
+   if (services.sessions !== undefined) ctx.provide('sessions', services.sessions as never)
++  if (services.schedule !== undefined) ctx.provide('schedule', services.schedule as never)
+   new ConnectionAuthentication(ctx)
+   const connection = new HostConnectionService(ctx, [])
+   const fiber = ctx.plugin(SessionLogExport, {
+@@ -211,6 +216,7 @@ function directReady(): SessionLogExport.SessionLogExportReady {
+     sessionPersistence: { open: async () => { throw new Error('unused') } } as never,
+     attachments: { readImage: async () => { throw new Error('no media') } } as never,
+     sessions: undefined,
++    schedule: undefined,
+   }
+ }
+ 
+@@ -1140,3 +1146,509 @@ describe('session.export download endpoint', () => {
+     expect(await response.text()).toContain('attachments')
+   })
+ })
++
++describe('brief export mode', () => {
++  const userTextEvent: SessionEvent = {
++    type: 'user/message', seq: SessionSeq(1), time: 1000, surfaceOp: 'append',
++    data: createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }),
++  }
++
++  /** One assistant/message whose settled blocks and embedded stream carry reasoning and tool calls. */
++  function assistantEvent(blocks: readonly ContentBlock[], seq = SessionSeq(2)): SessionEvent {
++    return {
++      type: 'assistant/message', seq, time: 1001, surfaceOp: 'append',
++      data: {
++        turn: 1, step: 1,
++        message: createAssistantMessage({ content: blocks, source: { provider: 'mock', model: 'mock' } }),
++        stream: [
++          { type: 'reasoning-chunks', time0: 0, index: 0, dt: [1], texts: ['hidden reasoning'] },
++          { type: 'tool-call-chunks', time0: 1, index: 1, dt: [1], id: brandString<ToolCallId>('call-1'), name: 'bash', args: ['{"command":"ls"}'] },
++        ],
++      },
++    }
++  }
++
++  const toolCallEvent: SessionEvent = {
++    type: 'tool/call', seq: SessionSeq(3), time: 1002,
++    data: { turn: 1, step: 1, callId: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{"command":"ls"}' },
++  }
++
++  const toolResultEvent: SessionEvent = {
++    type: 'tool/result', seq: SessionSeq(4), time: 1003, surfaceOp: 'append',
++    data: {
++      turn: 1, step: 1,
++      message: createToolResultMessage({ callId: brandString<ToolCallId>('call-1'), content: [{ type: 'text', text: 'file list' }], isError: false }),
++    },
++  }
++
++  const mixedEvents: readonly SessionEvent[] = [
++    turnStart,
++    userTextEvent,
++    assistantEvent([
++      { type: 'reasoning', text: 'hidden reasoning' },
++      { type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{"command":"ls"}' },
++      { type: 'text', text: 'visible reply' },
++    ]),
++    toolCallEvent,
++    toolResultEvent,
++    assistantEvent([{ type: 'tool-call', id: brandString<ToolCallId>('call-2'), name: 'bash', arguments: '{}' }], SessionSeq(5)),
++    { type: 'turn/end', seq: SessionSeq(6), time: 1004, data: { turn: 1, reason: { kind: 'completed' } } },
++  ]
++
++  /** The canonical header line the full export writes for the fixture root log. */
++  const rootHeaderLine = JSON.stringify({
++    type: 'session', version: SESSION_FORMAT_VERSION, id: sid('session-root'), createdAt: 1000,
++    cwd: '/proj', isSeeded: false, delegationDepth: 0,
++  })
++
++  it('keeps the header unchanged, adds one exportMode marker line, and filters to user and assistant text', () => {
++    const stored = log('session-root', undefined, mixedEvents)
++    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
++    const lines = text.split('\n')
++    expect(lines[0]).toBe(rootHeaderLine)
++    expect(lines[1]).toBe('{"exportMode":"brief"}')
++    const events = lines.slice(2).filter(line => line !== '').map(line => JSON.parse(line) as { type: string })
++    expect(events.map(event => event.type)).toEqual(['user/message', 'assistant/message'])
++    expect(text).not.toContain('reasoning')
++    expect(text).not.toContain('tool-call')
++    expect(text).not.toContain('tool/call')
++    expect(text).not.toContain('tool/result')
++    expect(text).not.toContain('hidden reasoning')
++    expect(text).not.toContain('turn/start')
++    expect(text.endsWith('\n')).toBe(true)
++  })
++
++  it('keeps the settled assistant text, empties the provider stream, and preserves the surface marker', () => {
++    const stored = log('session-root', undefined, mixedEvents)
++    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
++    const assistant = text.split('\n').slice(2).filter(line => line !== '').map(line => JSON.parse(line) as {
++      type: string
++      surfaceOp?: string
++      data?: { message?: { content?: unknown[] }; stream?: unknown[] }
++    }).find(event => event.type === 'assistant/message')
++    expect(assistant?.data?.message?.content).toEqual([{ type: 'text', text: 'visible reply' }])
++    expect(assistant?.data?.stream).toEqual([])
++    expect(assistant?.surfaceOp).toBe('append')
++  })
++
++  it('strips the provider replay state from brief assistant sources and keeps it in full', () => {
++    const replayState = {
++      stopReason: 'stop',
++      blocks: [{ type: 'reasoning', thinkingSignature: '{"summary":[{"type":"summary_text","text":"hidden thinking summary"}],"id":"rs_replay"}' }],
++    }
++    const withReplay: SessionEvent = {
++      type: 'assistant/message', seq: SessionSeq(2), time: 1001, surfaceOp: 'append',
++      data: {
++        turn: 1, step: 1,
++        message: createAssistantMessage({ content: [{ type: 'text', text: 'visible reply' }], source: { provider: 'mock', model: 'mock', replayState } }),
++        stream: [],
++      },
++    }
++    const events: readonly SessionEvent[] = [userTextEvent, withReplay]
++    const before = structuredClone(events)
++    const brief = SessionLogExport.briefSessionEvents(events)
++    const assistant = brief[1]
++    if (assistant?.type !== 'assistant/message') throw new Error('expected the assistant message to survive')
++    expect(assistant.data.message.source).toEqual({ kind: 'model', provider: 'mock', model: 'mock' })
++    const stored = log('session-root', undefined, events)
++    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
++    expect(text).not.toContain('replayState')
++    expect(text).not.toContain('thinkingSignature')
++    expect(text).not.toContain('hidden thinking summary')
++    expect(SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')).toBe(logText(stored))
++    expect(events).toEqual(before)
++  })
++
++  it('keeps full and omitted modes byte-identical to the original serialization', () => {
++    const stored = log('session-root', undefined, mixedEvents)
++    expect(SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')).toBe(logText(stored))
++    expect(SessionLogExport.serializeSessionLog(stored.header, stored.events)).toBe(logText(stored))
++  })
++
++  it('drops assistant messages left without content and never mutates the input events', () => {
++    const events: readonly SessionEvent[] = [
++      assistantEvent([{ type: 'reasoning', text: 'only thinking' }]),
++      userTextEvent,
++      assistantEvent([]),
++    ]
++    const before = structuredClone(events)
++    expect(SessionLogExport.briefSessionEvents(events)).toEqual([userTextEvent])
++    expect(events).toEqual(before)
++  })
++
++  it('keeps user messages verbatim and assistant image and file references', () => {
++    const image: ContentBlock = { type: 'image', attachment: { attachmentId: brandString<AttachmentId>('assistant-img'), mediaType: 'image/png', bytes: 4, width: 2, height: 2 } }
++    const file: ContentBlock = { type: 'file', attachment: { attachmentId: brandString<AttachmentId>('assistant-file'), name: 'out.txt', bytes: 5 } }
++    const events: readonly SessionEvent[] = [
++      imageEvent('user-img'),
++      assistantEvent([image, file, { type: 'text', text: 'look' }]),
++    ]
++    const brief = SessionLogExport.briefSessionEvents(events)
++    expect(brief[0]).toBe(events[0])
++    const assistant = brief[1]
++    if (assistant?.type !== 'assistant/message') throw new Error('expected the assistant message to survive')
++    expect(assistant.data.message.content).toEqual([image, file, { type: 'text', text: 'look' }])
++    expect(assistant.data.stream).toEqual([])
++  })
++
++  it('filters root and descendant logs, marks each log, and keeps only referenced media', async () => {
++    const toolResultImage: SessionEvent = {
++      type: 'tool/result', seq: SessionSeq(5), time: 1004, surfaceOp: 'append',
++      data: {
++        turn: 1, step: 1,
++        message: createToolResultMessage({
++          callId: brandString<ToolCallId>('call-1'),
++          content: [{ type: 'image', attachment: { attachmentId: brandString<AttachmentId>('tool-img'), mediaType: 'image/png', bytes: 4, width: 2, height: 2 } }],
++          isError: false,
++        }),
++      },
++    }
++    const root = log('session-root', undefined, [
++      turnStart, userTextEvent, imageEvent('user-img'),
++      assistantEvent([{ type: 'reasoning', text: 'hidden reasoning' }, { type: 'text', text: 'visible reply' }]),
++      toolCallEvent, toolResultImage,
++    ])
++    const child = log('child-a', sid('session-root'), [
++      turnStart, userTextEvent,
++      assistantEvent([{ type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{}' }, { type: 'text', text: 'child reply' }]),
++      toolResultEvent,
++    ])
++    const api = await buildApi({ 'session-root': root, 'child-a': child }, [node('child-a')])
++    const response = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief'),
++    )
++    expect(response.status).toBe(200)
++    const files = unzipSync(await responseBytes(response))
++    expect(Object.keys(files)).toEqual([exportLogName, subagentLogName('child-a'), 'media/user-img.png'])
++    for (const name of [exportLogName, subagentLogName('child-a')]) {
++      const text = strFromU8(files[name] as Uint8Array)
++      const lines = text.split('\n')
++      expect(lines[1]).toBe('{"exportMode":"brief"}')
++      expect(text).not.toContain('reasoning')
++      expect(text).not.toContain('tool-call')
++      expect(text).not.toContain('tool/call')
++      expect(text).not.toContain('tool/result')
++      const events = lines.slice(2).filter(line => line !== '').map(line => JSON.parse(line) as { type: string })
++      expect(events.every(event => event.type === 'user/message' || event.type === 'assistant/message')).toBe(true)
++    }
++    expect(strFromU8(files[exportLogName] as Uint8Array)).toContain('visible reply')
++    expect(strFromU8(files[subagentLogName('child-a')] as Uint8Array)).toContain('child reply')
++    expect(files['media/user-img.png']).toEqual(storedImage('user-img').data)
++
++    const head = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief', { method: 'HEAD' }),
++    )
++    expect(head.status).toBe(200)
++    expect(head.body).toBeNull()
++  })
++
++  it('defaults an omitted mode to the unchanged full export', async () => {
++    const stored = log('session-root', undefined, mixedEvents)
++    const api = await buildApi({ 'session-root': stored })
++    const omitted = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true'),
++    )
++    const explicit = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=full'),
++    )
++    const omittedFiles = unzipSync(await responseBytes(omitted))
++    const explicitFiles = unzipSync(await responseBytes(explicit))
++    // ZIP entry timestamps embed the wall clock, so compare the unpacked artifact bytes.
++    expect(Object.keys(omittedFiles)).toEqual(Object.keys(explicitFiles))
++    expect(strFromU8(omittedFiles[exportLogName] as Uint8Array)).toBe(logText(stored))
++    expect(strFromU8(explicitFiles[exportLogName] as Uint8Array)).toBe(logText(stored))
++  })
++
++  it('answers 400 for a mode value other than full or brief', async () => {
++    const api = await buildApi({ 'session-root': log('session-root') })
++    for (const mode of ['BRIEF', 'partial', '']) {
++      const response = await toFetchHandler(api).fetch(
++        new Request(`http://host/api/session.export?sessionId=session-root&mode=${mode}`),
++      )
++      expect(response.status).toBe(400)
++    }
++  })
++})
++
++describe('brief export retains coordination, plan, and schedule categories', () => {
++  const userText: SessionEvent = {
++    type: 'user/message', seq: SessionSeq(1), time: 1000, surfaceOp: 'append',
++    data: createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }),
++  }
++
++  /** One assistant/message with a reasoning block, a tool-call block, and visible text. */
++  function assistantText(seq = SessionSeq(2)): SessionEvent {
++    return {
++      type: 'assistant/message', seq, time: 1001, surfaceOp: 'append',
++      data: {
++        turn: 1, step: 1,
++        message: createAssistantMessage({
++          content: [
++            { type: 'reasoning', text: 'hidden reasoning' },
++            { type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'bash', arguments: '{"command":"ls"}' },
++            { type: 'text', text: 'visible reply' },
++          ],
++          source: { provider: 'mock', model: 'mock' },
++        }),
++        stream: [{ type: 'reasoning-chunks', time0: 0, index: 0, dt: [1], texts: ['hidden reasoning'] }],
++      },
++    }
++  }
++
++  /** One agent-message relay user/message (parent-child coordination text). */
++  function relayMessage(seq: number, sender: string, text: string): SessionEvent {
++    return {
++      type: 'user/message', seq: SessionSeq(seq), time: 2000 + seq, surfaceOp: 'append',
++      data: {
++        id: `relay-${seq}`, role: 'user',
++        source: { kind: 'agent-message', form: 'relay', senderSessionId: sid(sender) },
++        content: [{ type: 'text', text: `Agent worker sent a message: ${text}` }],
++      },
++    } as unknown as SessionEvent
++  }
++
++  /** One subagent settlement notice user/message (finish/failed lifecycle). */
++  function settledMessage(seq: number, child: string, stopReason: string): SessionEvent {
++    return {
++      type: 'user/message', seq: SessionSeq(seq), time: 2000 + seq, surfaceOp: 'append',
++      data: {
++        id: `settled-${seq}`, role: 'user',
++        source: { kind: 'subagent-settled', form: 'notice', summary: `Background subagent worker ${stopReason}.`, stopReason, senderSessionId: sid(child) },
++        content: [{ type: 'text', text: `Background subagent worker ${stopReason}.` }],
++      },
++    } as unknown as SessionEvent
++  }
++
++  /** One agent/inbox/spliced semantic event carrying coordination text and an optional image. */
++  function inboxSplice(seq: number, text: string, imageId?: string): SessionEvent {
++    const content: unknown[] = [{ type: 'text', text }]
++    if (imageId !== undefined) content.push({ type: 'image', attachment: { attachmentId: imageId, mediaType: 'image/png', bytes: 4, width: 2, height: 2 } })
++    return {
++      type: 'agent/inbox/spliced', seq: SessionSeq(seq), time: 2000 + seq,
++      data: { target: 'next-turn', start: 0, inserted: [{ id: `inbox-${seq}`, role: 'user', source: { kind: 'user' }, content }] },
++    } as unknown as SessionEvent
++  }
++
++  /** One historical schedule/change event. */
++  function scheduleChange(seq: number): SessionEvent {
++    return {
++      type: 'schedule/change', seq: SessionSeq(seq), time: 2000 + seq,
++      data: { version: 1, operation: 'create', schedule: { id: 'sched-1', kind: 'at', title: 'Reminder', prompt: 'do the thing', scheduledAt: '2026-12-11T00:00:00.000Z' } },
++    } as unknown as SessionEvent
++  }
++
++  /** One task record for a Timeline tree snapshot. */
++  function task(id: string, status: string, done: [number, number], parent: string | null = null, note = ''): unknown {
++    return { id, parent, title: `Task ${id}`, description: '', status, done, timeShare: 1, remaining: null, mode: 'serial', note, details: 'internal details /nas/kb/index/path', priority: null, createdAt: 1000, updatedAt: 1000, history: [] }
++  }
++
++  /** One ignorable plugin:timeline/tree record carrying a full tree snapshot. */
++  function timelineTree(sessionId: string, treeId: string, tasks: unknown[], seq: number): SessionEvent {
++    return {
++      type: 'plugin:timeline/tree', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
++      data: { version: 1, sessionId, callId: `call-${seq}`, tree: { id: treeId, title: 'Goal', description: '', tasks, createdAt: 1000 } },
++    } as unknown as SessionEvent
++  }
++
++  /** One ignorable plugin:timeline/request record whose captured model request carries reasoning. */
++  function timelineRequest(sessionId: string, seq: number): SessionEvent {
++    return {
++      type: 'plugin:timeline/request', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
++      data: {
++        version: 1, sessionId, id: 'report-1', contextSeq: 5, prefixLength: 3,
++        request: { messages: [{ role: 'user', content: [{ type: 'reasoning', text: 'hidden report reasoning' }] }], tools: [{ name: 'bash' }] },
++      },
++    } as unknown as SessionEvent
++  }
++
++  /** One ignorable plugin:timeline/annotation record. */
++  function timelineAnnotation(sessionId: string, seq: number): SessionEvent {
++    return {
++      type: 'plugin:timeline/annotation', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
++      data: { version: 1, sessionId, annotation: { id: 'note-1', target: { kind: 'tree', tree: 'tree-1' }, text: 'user discussion', createdAt: 1000, reply: null } },
++    } as unknown as SessionEvent
++  }
++
++  /** One ignorable plugin:timeline/remove record. */
++  function timelineRemove(sessionId: string, treeId: string, seq: number): SessionEvent {
++    return {
++      type: 'plugin:timeline/remove', ignorable: true, seq: SessionSeq(seq), time: 2000 + seq,
++      data: { version: 1, sessionId, treeId },
++    } as unknown as SessionEvent
++  }
++
++  /** One send_message tool call and result; brief must omit both. */
++  const sendMessageCall: SessionEvent = {
++    type: 'tool/call', seq: SessionSeq(20), time: 3000,
++    data: { turn: 1, step: 1, callId: brandString<ToolCallId>('call-sm'), name: 'send_message', arguments: '{"agent":"worker","message":"coordination payload"}' },
++  }
++  const sendMessageResult: SessionEvent = {
++    type: 'tool/result', seq: SessionSeq(21), time: 3001, surfaceOp: 'append',
++    data: { turn: 1, step: 1, message: createToolResultMessage({ callId: brandString<ToolCallId>('call-sm'), content: [{ type: 'text', text: 'delivered' }], isError: false }) },
++  }
++  /** One schedule_create tool call; brief must omit it. */
++  const scheduleCreateCall: SessionEvent = {
++    type: 'tool/call', seq: SessionSeq(22), time: 3002,
++    data: { turn: 1, step: 1, callId: brandString<ToolCallId>('call-sc'), name: 'schedule_create', arguments: '{"title":"Reminder","prompt":"do the thing","rrule":"FREQ=DAILY"}' },
++  }
++
++  /** The full set of category-bearing events used by the serializer-level assertions. */
++  const categoryEvents: readonly SessionEvent[] = [
++    turnStart, userText, relayMessage(3, 'child-a', 'coordination text'),
++    settledMessage(4, 'child-a', 'finished'), inboxSplice(5, 'inbox coordination'),
++    scheduleChange(6), timelineTree('session-root', 'tree-1', [task('t1', 'done', [1, 1])], 7),
++    timelineAnnotation('session-root', 8), timelineRequest('session-root', 9),
++    assistantText(), sendMessageCall, sendMessageResult, scheduleCreateCall,
++  ]
++
++  it('keeps the five categories and strips reasoning and tool payloads from the brief log', () => {
++    const stored = log('session-root', undefined, categoryEvents)
++    const text = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'brief')
++    for (const type of ['agent/inbox/spliced', 'schedule/change', 'plugin:timeline/tree', 'plugin:timeline/annotation', 'plugin:timeline/request']) {
++      expect(text).toContain(type)
++    }
++    expect(text).toContain('Agent worker sent a message: coordination text')
++    expect(text).toContain('Background subagent worker finished.')
++    expect(text).toContain('inbox coordination')
++    expect(text).toContain('visible reply')
++    // Reasoning, replay/stream carriers, and tool payloads never reach a brief log.
++    expect(text).not.toContain('reasoning')
++    expect(text).not.toContain('hidden report reasoning')
++    expect(text).not.toContain('tool/call')
++    expect(text).not.toContain('tool/result')
++    expect(text).not.toContain('send_message')
++    expect(text).not.toContain('schedule_create')
++    expect(text).not.toContain('coordination payload')
++    // The report-request record keeps its identity but loses the captured model request.
++    const requestLine = text.split('\n').find(line => line.includes('"plugin:timeline/request"'))
++    expect(requestLine).toBeDefined()
++    const request = JSON.parse(requestLine as string) as { data: { id?: string; contextSeq?: number; request?: unknown } }
++    expect(request.data.id).toBe('report-1')
++    expect(request.data.contextSeq).toBe(5)
++    expect(request.data.request).toBeUndefined()
++  })
++
++  it('keeps the full export byte-identical, including the captured report request and tool calls', () => {
++    const stored = log('session-root', undefined, categoryEvents)
++    const full = SessionLogExport.serializeSessionLog(stored.header, stored.events, 'full')
++    expect(full).toBe(logText(stored))
++    expect(full).toContain('hidden report reasoning')
++    expect(full).toContain('send_message')
++    expect(full).toContain('schedule_create')
++    expect(full).not.toContain('exportMode')
++  })
++
++  it('emits terminal timeline and involved schedule summaries in the brief ZIP only', async () => {
++    const root = log('session-root', undefined, [
++      userText, timelineTree('session-root', 'tree-1', [task('t1', 'active', [0, 1], null, 'working')], 7),
++      timelineRequest('session-root', 9), inboxSplice(5, 'inbox coordination', 'inbox-img'),
++    ])
++    const child = log('child-a', sid('session-root'), [
++      userText, timelineTree('child-a', 'tree-c', [task('c1', 'done', [1, 1])], 7),
++    ])
++    const catalog = [
++      { id: 'sched-own', title: 'Own task', prompt: 'do own', kind: 'rrule', status: 'active', scheduledAt: '2026-12-12T00:00:00.000Z', rrule: 'DTSTART:20261211T000000Z\nRRULE:FREQ=DAILY', target: { kind: 'session', sessionId: 'session-root' }, involvedSessionIds: ['session-root'] },
++      { id: 'sched-other', title: 'Other task', prompt: 'do other', kind: 'at', status: 'active', scheduledAt: '2026-12-12T00:00:00.000Z', target: { kind: 'session', sessionId: 'unrelated' }, involvedSessionIds: ['unrelated'] },
++    ]
++    const api = await buildApi({ 'session-root': root, 'child-a': child }, [node('child-a')], {
++      schedule: { catalog: async () => catalog },
++    })
++    const response = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief'),
++    )
++    expect(response.status).toBe(200)
++    const files = unzipSync(await responseBytes(response))
++    expect(Object.keys(files).sort()).toEqual([
++      exportLogName, subagentLogName('child-a'), 'media/inbox-img.png', 'schedule-tasks.json', 'timeline-summary.json',
++    ].sort())
++    const trees = JSON.parse(strFromU8(files['timeline-summary.json'] as Uint8Array)) as Array<{ sessionId: string; id: string; tasks: Array<{ id: string; status: string; note: string; progress: number }> }>
++    expect(trees.map(tree => tree.sessionId).sort()).toEqual(['child-a', 'session-root'])
++    const rootTree = trees.find(tree => tree.sessionId === 'session-root')
++    expect(rootTree?.tasks[0]).toMatchObject({ id: 't1', status: 'active', note: 'working', progress: 0 })
++    // Internal bookkeeping (details with index paths, call ids) never enters the summary.
++    expect(strFromU8(files['timeline-summary.json'] as Uint8Array)).not.toContain('/nas/kb/index')
++    expect(strFromU8(files['timeline-summary.json'] as Uint8Array)).not.toContain('callId')
++    const tasks = JSON.parse(strFromU8(files['schedule-tasks.json'] as Uint8Array)) as Array<{ id: string; title: string; active: boolean; rrule: string | null; prompt: string }>
++    expect(tasks.map(task => task.id)).toEqual(['sched-own'])
++    expect(tasks[0]).toMatchObject({ title: 'Own task', active: true, prompt: 'do own' })
++    expect(tasks[0]?.rrule).toContain('RRULE:FREQ=DAILY')
++    // The captured report request payload stays out of the brief root log.
++    expect(strFromU8(files[exportLogName] as Uint8Array)).not.toContain('hidden report reasoning')
++
++    const full = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=full'),
++    )
++    const fullFiles = unzipSync(await responseBytes(full))
++    expect(Object.keys(fullFiles)).not.toContain('timeline-summary.json')
++    expect(Object.keys(fullFiles)).not.toContain('schedule-tasks.json')
++  })
++
++  it('omits the schedule summary when no schedule service is mounted and the timeline summary when no trees exist', async () => {
++    const api = await buildApi({ 'session-root': log('session-root', undefined, [userText, assistantText()]) })
++    const response = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&mode=brief'),
++    )
++    const files = unzipSync(await responseBytes(response))
++    expect(Object.keys(files)).toEqual([exportLogName])
++  })
++
++  it('recursively brief-filters descendants and closes attachment references over retained events only', async () => {
++    const toolOnlyImage: SessionEvent = {
++      type: 'tool/result', seq: SessionSeq(30), time: 4000, surfaceOp: 'append',
++      data: { turn: 1, step: 1, message: createToolResultMessage({ callId: brandString<ToolCallId>('call-1'), content: [{ type: 'image', attachment: { attachmentId: brandString<AttachmentId>('tool-only-img'), mediaType: 'image/png', bytes: 4, width: 2, height: 2 } }], isError: false }) },
++    }
++    const root = log('session-root', undefined, [userText, inboxSplice(5, 'root inbox', 'root-img'), toolOnlyImage])
++    const child = log('child-a', sid('session-root'), [userText, inboxSplice(5, 'child inbox', 'child-img'), timelineTree('child-a', 'tree-c', [task('c1', 'done', [1, 1])], 7)])
++    const grandchild = log('grandchild-b', sid('child-a'), [userText, inboxSplice(5, 'grandchild inbox', 'grand-img'), timelineTree('grandchild-b', 'tree-g', [task('g1', 'active', [0, 1])], 7)])
++    const api = await buildApi(
++      { 'session-root': root, 'child-a': child, 'grandchild-b': grandchild },
++      [node('child-a', node('grandchild-b'))],
++    )
++    const response = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&includeDescendants=true&mode=brief'),
++    )
++    const files = unzipSync(await responseBytes(response))
++    expect(Object.keys(files).sort()).toEqual([
++      exportLogName, subagentLogName('child-a'), subagentLogName('grandchild-b'),
++      'media/root-img.png', 'media/child-img.png', 'media/grand-img.png', 'timeline-summary.json',
++    ].sort())
++    // The image named only by an omitted tool/result is not read.
++    expect(Object.keys(files)).not.toContain('media/tool-only-img.png')
++    for (const name of [exportLogName, subagentLogName('child-a'), subagentLogName('grandchild-b')]) {
++      const text = strFromU8(files[name] as Uint8Array)
++      expect(text.split('\n')[1]).toBe('{"exportMode":"brief"}')
++      expect(text).not.toContain('tool/result')
++      expect(text).toContain('agent/inbox/spliced')
++    }
++    const trees = JSON.parse(strFromU8(files['timeline-summary.json'] as Uint8Array)) as Array<{ sessionId: string }>
++    expect(trees.map(tree => tree.sessionId).sort()).toEqual(['child-a', 'grandchild-b'])
++  })
++
++  it('folds the terminal tree state: last snapshot wins, remove deletes, and group progress derives from leaves', async () => {
++    const root = log('session-root', undefined, [
++      userText,
++      timelineTree('session-root', 'tree-1', [task('t1', 'active', [0, 1])], 7),
++      timelineTree('session-root', 'tree-1', [task('t1', 'done', [1, 1], null, 'finished')], 8),
++      timelineTree('session-root', 'tree-gone', [task('x1', 'active', [0, 1])], 9),
++      timelineRemove('session-root', 'tree-gone', 10),
++      timelineTree('session-root', 'tree-group', [
++        task('group', 'pending', [0, 1]),
++        task('leaf-a', 'done', [1, 1], 'group'),
++        task('leaf-b', 'active', [0, 1], 'group'),
++      ], 11),
++    ])
++    const api = await buildApi({ 'session-root': root })
++    const response = await toFetchHandler(api).fetch(
++      new Request('http://host/api/session.export?sessionId=session-root&mode=brief'),
++    )
++    const files = unzipSync(await responseBytes(response))
++    const trees = JSON.parse(strFromU8(files['timeline-summary.json'] as Uint8Array)) as Array<{ id: string; tasks: Array<{ id: string; status: string; note: string; progress: number }> }>
++    expect(trees.map(tree => tree.id).sort()).toEqual(['tree-1', 'tree-group'])
++    const tree1 = trees.find(tree => tree.id === 'tree-1')
++    expect(tree1?.tasks[0]).toMatchObject({ id: 't1', status: 'done', note: 'finished', progress: 1 })
++    const group = trees.find(tree => tree.id === 'tree-group')
++    const groupTask = group?.tasks.find(task => task.id === 'group')
++    expect(groupTask?.status).toBe('active')
++    expect(groupTask?.progress).toBeCloseTo(0.5, 4)
++  })
++})
+diff --git a/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx b/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx
+--- a/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx
++++ b/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx
+@@ -122,11 +122,18 @@ describe('session-log-download browser plugin', () => {
+     await feedback.await()
+     const menu = b.menu()
+     b.menu().select('session-log-download.export/download')
++    // The picker occupies the download row without starting a request.
+     expect(menu.source.getSnapshot().map(row => [row.label, row.disabled === true])).toEqual([
+       ['Copy Session as Markdown', false], ['Download session log', true], ['Feedback', false],
+     ])
+     b.menu().select('session-log-download.export/download')
+-    expect(fetcher).toHaveBeenCalledOnce()
++    expect(fetcher).not.toHaveBeenCalled()
++    const face = injectedOf(
++      b.slots.entries('shell.overlay').find(row => row.options.id === 'session-log-download'),
++    ) as SessionLogDownloadDialogInjected
++    face.confirm(SID, 'brief')
++    await vi.waitFor(() => { expect(fetcher).toHaveBeenCalledOnce() })
++    expect(String(fetcher.mock.calls[0]?.[0])).toContain('mode=brief')
+     b.menu().select('session-log-download.export/copy')
+     expect(menu.source.getSnapshot().map(row => row.disabled === true)).toEqual([true, true, false])
+     b.menu().select('session-log-download.export/copy')
+@@ -135,14 +142,34 @@ describe('session-log-download browser plugin', () => {
+     copy.resolve(new Response('', { status: 500 }))
+     await vi.waitFor(() => { expect(menu.source.getSnapshot().every(row => !row.disabled)).toBe(true) })
+     expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: true, status: 'error' })
+-    const face = injectedOf(b.slots.entries('shell.overlay')[0]) as SessionMarkdownCopyToastInjected
+-    expect(face.hooks.sessionMarkdownCopy.getSnapshot().notice?.kind).toBe('preparationFailed')
++    const toastFace = injectedOf(b.slots.entries('shell.overlay')[0]) as SessionMarkdownCopyToastInjected
++    expect(toastFace.hooks.sessionMarkdownCopy.getSnapshot().notice?.kind).toBe('preparationFailed')
+     expect(b.failed).not.toHaveBeenCalled()
+     b.ctx.locale.setLocale('zh')
+     expect(menu.source.getSnapshot()[0]?.label).not.toBe('Copy Session as Markdown')
+   })
+ 
+-  it('downloads only for an export execution acknowledged by this browser client', async () => {
++  it('re-enables the download row after the picker is cancelled and reopens it', async () => {
++    const fetcher = vi.fn(async () => new Response('zip'))
++    vi.stubGlobal('fetch', fetcher)
++    const b = await bench()
++    const downloadRow = () => b.menu().source.getSnapshot().find(row => row.id === 'session-log-download.export/download')
++    b.menu().select('session-log-download.export/download')
++    expect(downloadRow()?.disabled).toBe(true)
++    expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: true, status: 'selecting' })
++    const face = injectedOf(
++      b.slots.entries('shell.overlay').find(row => row.options.id === 'session-log-download'),
++    ) as SessionLogDownloadDialogInjected
++    face.dismiss(SID)
++    expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: false, status: 'selecting' })
++    expect(downloadRow()?.disabled).toBe(false)
++    expect(fetcher).not.toHaveBeenCalled()
++    b.menu().select('session-log-download.export/download')
++    expect(b.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toMatchObject({ open: true, status: 'selecting' })
++    expect(fetcher).not.toHaveBeenCalled()
++  })
++
++  it('opens the picker only in the submitting browser for an acknowledged export execution', async () => {
+     const fetcher = vi.fn(async () => new Response('', { status: 500 }))
+     vi.stubGlobal('fetch', fetcher)
+     const first = await bench()
+@@ -153,11 +180,20 @@ describe('session-log-download browser plugin', () => {
+     first.ctx.emit('command/executed', SID, 'export', { kind: 'error', text: 'bad path' })
+     expect(fetcher).not.toHaveBeenCalled()
+     first.ctx.emit('command/executed', SID, 'export', { kind: 'success' })
++    await vi.waitFor(() => {
++      expect(first.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]?.status).toBe('selecting')
++    })
++    expect(fetcher).not.toHaveBeenCalled()
++    expect(second.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toBeUndefined()
++
++    const face = injectedOf(
++      first.slots.entries('shell.overlay').find(row => row.options.id === 'session-log-download'),
++    ) as SessionLogDownloadDialogInjected
++    face.confirm(SID, 'full')
+     await vi.waitFor(() => {
+       expect(fetcher).toHaveBeenCalledOnce()
+       expect(first.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]?.status).toBe('error')
+     })
+-    expect(second.ctx.sessionLogDownload.store.getSnapshot().bySession[SID]).toBeUndefined()
+ 
+     await first.fiber.dispose()
+     await second.fiber.dispose()
+diff --git a/packages/session-query/session-log-export/tests/controller.client.spec.ts b/packages/session-query/session-log-export/tests/controller.client.spec.ts
+--- a/packages/session-query/session-log-export/tests/controller.client.spec.ts
++++ b/packages/session-query/session-log-export/tests/controller.client.spec.ts
+@@ -191,3 +191,60 @@ describe('browser download helpers', () => {
+     expect(anchor.download).toBe('archive.zip')
+   })
+ })
++
++describe('export-mode picker', () => {
++  it('opens a selecting entry without any request and keeps it on repeated requests', () => {
++    const fetcher = vi.fn()
++    const save = vi.fn()
++    const controller = new SessionLogDownloadController(fetcher, save)
++    controller.requestDownload(SID)
++    expect(controller.store.getSnapshot().bySession[SID]).toEqual({
++      order: 0, open: true, status: 'selecting', error: null,
++    })
++    controller.requestDownload(SID)
++    expect(controller.store.getSnapshot().bySession[SID]?.order).toBe(0)
++    expect(fetcher).not.toHaveBeenCalled()
++    expect(save).not.toHaveBeenCalled()
++  })
++
++  it('cancelling the picker closes it without exporting', () => {
++    const fetcher = vi.fn()
++    const save = vi.fn()
++    const controller = new SessionLogDownloadController(fetcher, save)
++    controller.requestDownload(SID)
++    controller.dismiss(SID)
++    expect(controller.store.getSnapshot().bySession[SID]).toMatchObject({ open: false, status: 'selecting' })
++    expect(fetcher).not.toHaveBeenCalled()
++    expect(save).not.toHaveBeenCalled()
++  })
++
++  it('confirming keeps the picker FIFO position and adds mode=brief only for a brief export', async () => {
++    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
++    const save = vi.fn()
++    const controller = new SessionLogDownloadController(fetcher, save)
++    controller.requestDownload(SID)
++    controller.requestDownload('another' as SessionId)
++    await controller.download(SID, 'brief')
++    expect(controller.store.getSnapshot().bySession[SID]).toMatchObject({ order: 0, status: 'success' })
++    expect(controller.store.getSnapshot().bySession.another).toMatchObject({ order: 1, status: 'selecting' })
++    const briefRoute = `api/session.export?sessionId=${SID}&includeDescendants=true&mode=brief`
++    expect(fetcher.mock.calls[0]?.[0]).toBe(briefRoute)
++    expect(save).toHaveBeenCalledWith(briefRoute, 'dsh-session-session-export-controller.zip')
++    await controller.dispose()
++  })
++
++  it('keeps the original URL for an explicit full mode', async () => {
++    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
++    const controller = new SessionLogDownloadController(fetcher, vi.fn())
++    await controller.download(SID, 'full')
++    expect(fetcher.mock.calls[0]?.[0]).toBe(`api/session.export?sessionId=${SID}&includeDescendants=true`)
++    await controller.dispose()
++  })
++
++  it('ignores picker requests after disposal', async () => {
++    const controller = new SessionLogDownloadController(vi.fn(), vi.fn())
++    await controller.dispose()
++    controller.requestDownload(SID)
++    expect(controller.store.getSnapshot().bySession[SID]).toBeUndefined()
++  })
++})
+diff --git a/packages/session-query/session-log-export/tests/dialog.client.spec.tsx b/packages/session-query/session-log-export/tests/dialog.client.spec.tsx
+--- a/packages/session-query/session-log-export/tests/dialog.client.spec.tsx
++++ b/packages/session-query/session-log-export/tests/dialog.client.spec.tsx
+@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
+ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+ import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
++import type { SessionLogExportMode } from '../src/routes.ts'
+ import { SessionLogDownloadController } from '../src/client/controller.ts'
+ import { SessionLogDownloadDialog } from '../src/client/Dialog.tsx'
+ import type { SessionLogDownloadDialogProps } from '../src/client/Dialog.tsx'
+@@ -25,11 +26,12 @@ function bench(
+ ) {
+   onTestFinished(async () => { releasePending(); await controller.dispose() })
+   const dismiss = vi.fn((sessionId: SessionId) => { controller.dismiss(sessionId) })
++  const confirm = vi.fn((sessionId: SessionId, mode: SessionLogExportMode) => controller.download(sessionId, mode))
+   const props: SessionLogDownloadDialogProps = {
+-    ...standard, useSessionLogDownload: bindSnapshotSelector(controller.store), dismiss, t: makeTranslate(en),
++    ...standard, useSessionLogDownload: bindSnapshotSelector(controller.store), dismiss, confirm, t: makeTranslate(en),
+   }
+   const view = render(<SessionLogDownloadDialog {...props} />)
+-  return { controller, dismiss, props, view }
++  return { controller, dismiss, confirm, props, view }
+ }
+ 
+ function close(view: ReturnType<typeof render>) {
+@@ -132,4 +134,75 @@ describe('SessionLogDownloadDialog', () => {
+     expect(b.view.getByRole('dialog').textContent).toContain(`Session：${SID}`)
+     expect(b.view.getByRole('dialog').textContent).toContain(zh['dialog.commandFailed'])
+   })
++
++  it('shows the mode picker with full selected by default and exports only after confirm', async () => {
++    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
++    const save = vi.fn()
++    const b = bench(new SessionLogDownloadController(fetcher, save))
++    act(() => { b.controller.requestDownload(SID) })
++    const dialog = b.view.getByRole('dialog', { name: 'Export session log' })
++    expect(dialog.textContent).toContain(`Session: ${SID}`)
++    const radios = b.view.getAllByRole('radio') as HTMLInputElement[]
++    expect(radios.map(radio => radio.value)).toEqual(['full', 'brief'])
++    expect(radios[0]?.checked).toBe(true)
++    expect(radios[1]?.checked).toBe(false)
++    expect(dialog.textContent).toContain('User messages and AI replies, retaining sub-sessions, attachments, timeline, agent coordination, and schedule summaries; without tool calls or thinking.')
++    expect(fetcher).not.toHaveBeenCalled()
++    expect(save).not.toHaveBeenCalled()
++    await act(async () => { fireEvent.click(b.view.getByRole('button', { name: 'Confirm export' })) })
++    expect(b.confirm).toHaveBeenCalledWith(SID, 'full')
++    expect(fetcher.mock.calls[0]?.[0]).toBe(`api/session.export?sessionId=${SID}&includeDescendants=true`)
++    expect(save).toHaveBeenCalledOnce()
++    expect(b.view.getByRole('dialog', { name: 'Session download started' })).toBeDefined()
++  })
++
++  it('exports brief when the brief radio is chosen before confirm', async () => {
++    const fetcher = vi.fn((_input: string | URL, _init?: RequestInit) => Promise.resolve(new Response('zip')))
++    const b = bench(new SessionLogDownloadController(fetcher, vi.fn()))
++    act(() => { b.controller.requestDownload(SID) })
++    fireEvent.click(b.view.getAllByRole('radio')[1]!)
++    expect((b.view.getAllByRole('radio')[1] as HTMLInputElement).checked).toBe(true)
++    await act(async () => { fireEvent.click(b.view.getByRole('button', { name: 'Confirm export' })) })
++    expect(b.confirm).toHaveBeenCalledWith(SID, 'brief')
++    expect(fetcher.mock.calls[0]?.[0]).toBe(`api/session.export?sessionId=${SID}&includeDescendants=true&mode=brief`)
++  })
++
++  it('cancel and Escape close the picker without exporting', () => {
++    const fetcher = vi.fn()
++    const save = vi.fn()
++    const b = bench(new SessionLogDownloadController(fetcher, save))
++    act(() => { b.controller.requestDownload(SID) })
++    fireEvent.click(b.view.getByRole('button', { name: 'Cancel' }))
++    expect(b.dismiss).toHaveBeenCalledWith(SID)
++    expect(b.view.queryByRole('dialog')).toBeNull()
++    act(() => { b.controller.requestDownload(SID) })
++    fireEvent.keyDown(document, { key: 'Escape' })
++    expect(b.view.queryByRole('dialog')).toBeNull()
++    expect(fetcher).not.toHaveBeenCalled()
++    expect(save).not.toHaveBeenCalled()
++  })
++
++  it('keeps each Session picker selection local and shows pickers in FIFO order', () => {
++    const b = bench()
++    act(() => {
++      b.controller.requestDownload(SID)
++      b.controller.requestDownload(OTHER)
++    })
++    expect(b.view.getByRole('dialog').textContent).toContain(SID)
++    fireEvent.click(b.view.getAllByRole('radio')[1]!)
++    fireEvent.click(b.view.getByRole('button', { name: 'Cancel' }))
++    const next = b.view.getByRole('dialog', { name: 'Export session log' })
++    expect(next.textContent).toContain(OTHER)
++    expect((b.view.getAllByRole('radio')[0] as HTMLInputElement).checked).toBe(true)
++  })
++
++  it('localizes the picker copy', () => {
++    const b = bench()
++    act(() => { b.controller.requestDownload(SID) })
++    b.view.rerender(<SessionLogDownloadDialog {...b.props} t={makeTranslate(zh)} />)
++    const dialog = b.view.getByRole('dialog', { name: zh['dialog.pickerTitle'] })
++    expect(dialog.textContent).toContain('用户消息与 AI 回复，并保留子会话、附件、时间线、代理协调与定时任务摘要；不含工具调用与思考')
++    expect(b.view.getByRole('button', { name: '确认导出' })).toBeDefined()
++    expect(b.view.getByRole('button', { name: '取消' })).toBeDefined()
++  })
+ })
+diff --git a/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx b/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx
+--- a/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx
++++ b/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx
+@@ -65,17 +65,26 @@ it('keeps the export overlay across real Session rebinding and removes it when i
+   const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+   const menu = registry.resolve({ kind: 'sessionHeader', value: { sessionId: firstId } })
+   act(() => { menu.select('session-log-download.export/download') })
+-  const modal = screen.getByRole('dialog', { name: 'Exporting Session' })
+-  expect(modal.textContent).toContain(firstId)
++  // The menu opens the mode picker first; confirming starts the preflight.
++  const picker = screen.getByRole('dialog', { name: 'Export session log' })
++  expect(picker.textContent).toContain(firstId)
+   session.update({}, { session: second })
+   expect(screen.getByRole('article').textContent).toBe(secondId)
+-  expect(screen.getByRole('dialog')).toBe(modal)
+-  expect(modal.textContent).not.toContain(secondId)
++  expect(screen.getByRole('dialog')).toBe(picker)
++  expect(picker.textContent).not.toContain(secondId)
++  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Confirm export' })) })
++  const modal = screen.getByRole('dialog', { name: 'Exporting Session' })
++  expect(modal.textContent).toContain(firstId)
+   act(() => { ctx.emit('command/executed', secondId, 'export', { kind: 'success' }) })
+-  expect(signals).toHaveLength(2)
++  // The second Session's picker joins the FIFO behind the first download.
++  expect(signals).toHaveLength(1)
+   expect(screen.getAllByRole('dialog')).toHaveLength(1)
+   fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!)
+   expect(signals[0]?.aborted).toBe(false)
++  const secondPicker = screen.getByRole('dialog', { name: 'Export session log' })
++  expect(secondPicker.textContent).toContain(secondId)
++  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Confirm export' })) })
++  expect(signals).toHaveLength(2)
+   expect(screen.getByRole('dialog').textContent).toContain(secondId)
+   const pendingFirst = ctx.sessionLogDownload.download(firstId)
+   await act(async () => { gates[0]!.resolve(new Response('zip')); await pendingFirst })
+diff --git a/packages/session-query/session-log-export/tests/route.host.spec.ts b/packages/session-query/session-log-export/tests/route.host.spec.ts
+--- a/packages/session-query/session-log-export/tests/route.host.spec.ts
++++ b/packages/session-query/session-log-export/tests/route.host.spec.ts
+@@ -90,12 +90,36 @@ describe('Session log export Fetch route', () => {
+     expect((await shared.fetch(new Request(
+       `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&includeDescendants=1`,
+     ), connection.browserPeer)).status).toBe(400)
++    expect((await shared.fetch(new Request(
++      `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&mode=partial`,
++    ), connection.browserPeer)).status).toBe(400)
+     expect((await shared.fetch(new Request(
+       `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1`,
+     ), connection.browserPeer)).status).toBe(500)
+     await dispose()
+   })
+ 
++  it('marks a brief export and keeps an explicit full export unmarked', async () => {
++    const { connection, dispose } = await mounted(true)
++    const shared = connection.createSharedFetchHandler('/api')
++    const brief = await shared.fetch(new Request(
++      `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&mode=brief`,
++    ), connection.browserPeer)
++    expect(brief.status).toBe(200)
++    const briefFiles = unzipSync(new Uint8Array(await brief.arrayBuffer()))
++    const briefLines = strFromU8(briefFiles[SESSION_LOG_FILENAME] as Uint8Array).split('\n')
++    expect(briefLines[0]).toContain('"id":"session-1"')
++    expect(briefLines[1]).toBe('{"exportMode":"brief"}')
++
++    const full = await shared.fetch(new Request(
++      `http://host${SESSION_LOG_EXPORT_PATH}?sessionId=session-1&mode=full`,
++    ), connection.browserPeer)
++    expect(full.status).toBe(200)
++    const fullFiles = unzipSync(new Uint8Array(await full.arrayBuffer()))
++    expect(strFromU8(fullFiles[SESSION_LOG_FILENAME] as Uint8Array)).not.toContain('exportMode')
++    await dispose()
++  })
++
+   it('validates the compression level', () => {
+     expect(Config({})).toEqual({ compressionLevel: 6 })
+     expect(Config({ compressionLevel: 0 })).toEqual({ compressionLevel: 0 })
+diff --git a/packages/session-query/session-log-export/tsconfig.client.json b/packages/session-query/session-log-export/tsconfig.client.json
+--- a/packages/session-query/session-log-export/tsconfig.client.json
++++ b/packages/session-query/session-log-export/tsconfig.client.json
+@@ -10,6 +10,7 @@
+     "src/client/Dialog.tsx",
+     "src/client/controller.ts",
+     "src/client/copy-controller.ts",
++    "src/client/css-modules.d.ts",
+     "src/client/index.ts",
+     "src/client/locales.ts",
+     "src/routes.ts"

@@ -1,0 +1,630 @@
+diff --git a/packages/client/ui-workspace/README.i18n.yaml b/packages/client/ui-workspace/README.i18n.yaml
+--- a/packages/client/ui-workspace/README.i18n.yaml
++++ b/packages/client/ui-workspace/README.i18n.yaml
+@@ -33,8 +33,8 @@
+   en: 27089341ac2cbcc4
+   zh: 63d818a53a7c20e9
+ /deepseek-ai-dsh-client-ui-workspace/use-this-package/active-schedule-markers:
+-  en: 525140f677235ede
+-  zh: 07fbe0fbcce1463c
++  en: 127bc860fc8c5122
++  zh: 5b36653c3ad01040
+ /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation:
+   en: 18f6701195fef078
+   zh: d784134dcd21302b
+@@ -60,8 +60,8 @@
+   en: 8bcb7bd90d7c5773
+   zh: 17663be926a099d2
+ /deepseek-ai-dsh-client-ui-workspace/further-exploration:
+-  en: 501db8436d33c980
+-  zh: 61424b3e6d6ba84f
++  en: cec8186d6a2fcdb6
++  zh: 56c78a111c24c6a4
+ /deepseek-ai-dsh-client-ui-workspace/model-experience:
+   en: 3120df665299c634
+   zh: 1d9f365d091d0d2a
+diff --git a/packages/client/ui-workspace/README.md b/packages/client/ui-workspace/README.md
+--- a/packages/client/ui-workspace/README.md
++++ b/packages/client/ui-workspace/README.md
+@@ -83,7 +83,7 @@ Session rows render the runtime's live `pendingInteraction` classification: appr
+ 
+ ### Active Schedule markers
+ 
+-Grouped and flat Session rows show a clock mark when the Session has active scheduled tasks. It is an occupant of the row's `sidebar.session.row.leading` seat, so it renders only on a row whose primary status is idle and never beside the row's own status dot; an archived row keeps that cell blank, and a search result has no leading seat and shows no mark. It is not a button, has no tab stop, and a press on its area does not open the row. The mark's own read and the meaning of its active-task condition belong to [ui-schedule](../ui-schedule/README.md).
++Grouped and flat Session rows show a clock mark when the Session has active scheduled tasks. It is an occupant of the row's `sidebar.session.row.leading` seat, so it renders only on a row whose primary status is idle and never beside the row's own status dot; an archived row keeps that cell blank, and a search result has no leading seat and shows no mark. On a row whose avatar seat rendered content, the row renders the seat as a bottom-right badge over the avatar, sharing the live-status badge's corner offsets and sidebar-fill backing; without an avatar the seat stays centered in the leading 16px cell. It is not a button, has no tab stop, and a press on its area does not open the row. The mark's own read and the meaning of its active-task condition belong to [ui-schedule](../ui-schedule/README.md).
+ 
+ Workspace headers share one `workspace` context-menu target, declared by this package, between right-click and the ellipsis. Rename and Delete use the existing confirmation dialogs and recheck Workspace existence and access before opening; native directory reveal is contributed by [ui-open-in-app](../ui-open-in-app/README.md). The menu remains available for native and plugin actions when mutation permissions are absent. Opening it changes neither expansion nor Session selection.
+ 
+@@ -274,7 +274,7 @@ These pages cover the sidebar host, the hero surface, and the picking backends.
+ 
+ -----
+ 
+-The client `workspace/archive-notice` waterfall supplies localized follow-up text and tone for the existing archive notice. `workspace/archive-followup-failed` replaces that notice after an admitted background operation fails, and `workspace/archive-followup-settled` returns to the plain notice when an announced follow-up ended without acting; both preserve undo and the archive filter action. Archive all sessions shows only its count and then emits `workspace/sessions-archived` with the archived ids; a listener reports per-Session follow-up failures through `workspace/archive-followup-failed`.
++The client `workspace/archive-notice` waterfall supplies localized follow-up text and tone for the existing archive notice. `workspace/archive-followup-failed` replaces that notice after an admitted background operation fails, and `workspace/archive-followup-settled` returns to the plain notice when an announced follow-up ended without acting; both preserve undo and the archive filter action. Archive all sessions shows only its count and then emits `workspace/sessions-archived` with the archived ids; a listener reports per-Session follow-up failures through `workspace/archive-followup-failed`. A Host refusal other than running work emits `workspace/archive-rejected` with the refused Session (undefined for a whole-Workspace refusal) and the failure as the Workspace Controller client raised it; listeners own any business recovery surface, such as bot-agent's super-session protection dialog, while the action keeps its console diagnostic and generic notice.
+ 
+ <a id="model-experience"></a>
+ ## Model Experience
+diff --git a/packages/client/ui-workspace/README.zh.md b/packages/client/ui-workspace/README.zh.md
+--- a/packages/client/ui-workspace/README.zh.md
++++ b/packages/client/ui-workspace/README.zh.md
+@@ -83,7 +83,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
+ 
+ ### 活动 Schedule 标识
+ 
+-当成组的与平铺的 Session 行所对应的 Session 存在活动定时任务时，该行显示时钟标记。它是行首 `sidebar.session.row.leading` seat 的占用方，因此仅在该行主状态为 idle 时渲染，绝不与行自身的状态点同时出现；归档行该格同样留空，搜索结果没有该 seat，也不显示标记。它不是按钮，没有 Tab stop，点击其所在区域不会打开整行。标记自身的读取及其「活动」条件的确切含义由 [ui-schedule](../ui-schedule/README.zh.md) 负责。
++当成组的与平铺的 Session 行所对应的 Session 存在活动定时任务时，该行显示时钟标记。它是行首 `sidebar.session.row.leading` seat 的占用方，因此仅在该行主状态为 idle 时渲染，绝不与行自身的状态点同时出现；归档行该格同样留空，搜索结果没有该 seat，也不显示标记。在头像 seat 已渲染内容的行上，行将该 seat 渲染为头像右下角的徽标，与实时状态徽标共用角偏移和 sidebar-fill 底色；没有头像时该 seat 仍居中于行首 16px 格。它不是按钮，没有 Tab stop，点击其所在区域不会打开整行。标记自身的读取及其「活动」条件的确切含义由 [ui-schedule](../ui-schedule/README.zh.md) 负责。
+ 
+ 工作区标题的右键和省略号共用本包声明的 `workspace` 右键操作对象。重命名和删除沿用现有确认对话框，打开前再次检查工作区是否存在及操作权限；本机目录显示由 [ui-open-in-app](../ui-open-in-app/README.zh.md) 提供。没有修改权限时仍可使用本机和插件菜单操作。打开菜单不改变展开状态或选中的会话。
+ 
+@@ -275,7 +275,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
+ 
+ -----
+ 
+-客户端 `workspace/archive-notice` 瀑布为现有归档提示提供本地化的后续文本与色调。已接纳的后台操作失败时，`workspace/archive-followup-failed` 替换该提示；已宣告的后续工作未执行即结束时，`workspace/archive-followup-settled` 恢复普通提示；两者都保留撤销和归档筛选操作。「归档所有会话」只提示归档数量，随后以本次归档的 id 发出 `workspace/sessions-archived`；监听方通过 `workspace/archive-followup-failed` 按会话报告后续失败。
++客户端 `workspace/archive-notice` 瀑布为现有归档提示提供本地化的后续文本与色调。已接纳的后台操作失败时，`workspace/archive-followup-failed` 替换该提示；已宣告的后续工作未执行即结束时，`workspace/archive-followup-settled` 恢复普通提示；两者都保留撤销和归档筛选操作。「归档所有会话」只提示归档数量，随后以本次归档的 id 发出 `workspace/sessions-archived`；监听方通过 `workspace/archive-followup-failed` 按会话报告后续失败。运行中工作以外的宿主拒绝发出 `workspace/archive-rejected`，携带被拒绝的会话（整工作区拒绝时为 undefined）与 Workspace Controller 客户端抛出的失败；监听方拥有任何业务恢复界面（如 bot-agent 的超级助手保护弹窗），动作本身保留控制台诊断与通用提示。
+ 
+ <a id="model-experience"></a>
+ ## 模型体验
+diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
+--- a/packages/client/ui-workspace/src/client/contract/slots.ts
++++ b/packages/client/ui-workspace/src/client/contract/slots.ts
+@@ -141,6 +141,18 @@ export interface SessionRowTrailingOwnerProps {
+   readonly sessionId: SessionId
+ }
+ 
++/**
++ * Owner share of the Session-row avatar seat. The occupant draws the agent
++ * avatar the Session's recorded preset names, or nothing for a preset it does
++ * not own; rendering does not bind or retain the Session.
++ */
++export interface SessionRowAvatarOwnerProps {
++  /** Session this row shows. */
++  readonly sessionId: SessionId
++  /** Preset the Session runs (summary projection), or undefined when unknown. */
++  readonly agentPreset?: string | undefined
++}
++
+ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+   interface SlotMap {
+     /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
+@@ -163,8 +175,21 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+      * a status dot and is mounted only by a row whose primary state is idle.
+      * An archived row keeps that cell blank — neither its status dot nor this
+      * seat renders there, and its live status appears on the hover card only.
++     * On a row whose avatar seat rendered content, the row renders this seat in
++     * the same bottom-right badge corner over the avatar as the live-status
++     * badge, sharing its offsets and backing; without an avatar the seat stays
++     * centered in the 16px cell.
+      */
+     'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowScheduleOwnerProps }
++    /**
++     * Agent avatar of one Session row, in the leading cell before the title. An
++     * occupant draws the avatar of the agent the Session's recorded preset names,
++     * or nothing when it does not own that preset. While an avatar is present the
++     * row's live status renders as a bottom-right badge over it rather than
++     * replacing the cell, so the avatar stays visible during activity. Rendering
++     * does not bind or retain the Session.
++     */
++    'sidebar.session.row.avatar': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowAvatarOwnerProps }
+     /**
+      * Non-interactive icons after the row's time label, before its pin marker,
+      * in ascending `order`. On hover-capable devices, hidden while the row is
+diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
+--- a/packages/client/ui-workspace/src/client/index.ts
++++ b/packages/client/ui-workspace/src/client/index.ts
+@@ -110,6 +110,18 @@ declare module '@deepseek-ai/cordis' {
+      * @mode emit
+      */
+     'workspace/sessions-archived'(sessionIds: readonly SessionId[]): void
++    /**
++     * A Host archive refusal other than running work reached the shared archive
++     * action. Listeners own any business recovery surface (a protection dialog,
++     * for example); the action itself logs the refusal and keeps its generic
++     * notice. The reason is the failure as the Workspace Controller client
++     * raised it; class identity does not cross client plugin bundles, so
++     * discrimination goes by error name and Remote code.
++     * @param sessionId - the refused Session; undefined for a whole-Workspace archive refusal.
++     * @param reason - the archive failure.
++     * @mode emit
++     */
++    'workspace/archive-rejected'(sessionId: SessionId | undefined, reason: unknown): void
+   }
+ }
+ 
+@@ -271,6 +283,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         const activity = activeSessionRefusal(reason)
+         if (activity === undefined) {
+           console.warn('session archive rejected:', reason)
++          ctx.emit('workspace/archive-rejected', sessionId, reason)
+           return
+         }
+         const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
+@@ -370,6 +383,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
+         return
+       }
++      ctx.emit('workspace/archive-rejected', undefined, reason)
+       console.warn('workspace sessions archive rejected:', reason)
+       notify({ kind: 'workspaceSessionsArchiveFailed' })
+     })
+@@ -423,6 +437,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+         'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
+         'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
++        'sidebar.session.row.avatar': { kind: 'list', scope: 'root', inline: true },
+         'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
+         'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
+       },
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+--- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
++++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+@@ -125,6 +125,15 @@
+   gap: 0;
+ }
+ 
++/* Touch rows reach the shared hit-target floor; the hover:none block below
++   keeps row actions visible without hover. */
++@media (pointer: coarse) {
++  .projectRow,
++  .sessionRow {
++    height: var(--dsw-touch-target-min);
++  }
++}
++
+ .sessionRow .title {
+   margin: 0 12px 0 var(--dsh-sidebar-label-gap);
+ }
+@@ -137,6 +146,103 @@
+   align-items: center;
+   justify-content: center;
+   color: var(--dsw-alias-label-tertiary);
++  position: relative;
++}
++
++/* Live status wrapper: a centered dot by default, matching the legacy cell. */
++.rowStatus {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++}
++
++/* While the avatar seat rendered content, the cell grows to the avatar and the
++   status becomes a bottom-right badge over it instead of replacing the avatar.
++   The selector reads the renderer's stable addressable seam (data-slot /
++   data-slot-item), so it never depends on an occupant's own class names. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) {
++  width: 20px;
++  height: 20px;
++}
++
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus {
++  position: absolute;
++  right: -2px;
++  bottom: -1px;
++  width: 9px;
++  height: 9px;
++  border-radius: 50%;
++  background: var(--dsw-specific-sidebar-fill);
++  box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
++}
++
++/* Leading-seat wrapper: centered in the legacy 16px cell by default. */
++.rowLeading {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++}
++
++/* On avatar rows the leading decoration joins the status badge's bottom-right
++   corner over the avatar: the same offsets, sidebar-fill backing, and 1px inner
++   padding rule (7px ring in a 9px box; 8px glyph in a 10px box), so an idle
++   schedule clock reads as an avatar badge instead of an inline glyph between
++   avatar and title. Occupant content is sized through the renderer's stable
++   seat seam (data-slot / data-slot-item), never an occupant class name. */
++/* css-selector-gate: avatar presence is observable only through the renderer's
++   populated-seat seam after render; the row keys the leading badge corner off
++   it exactly as the baselined .rowStatus rules above do. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowLeading {
++  position: absolute;
++  right: -2px;
++  bottom: -1px;
++  width: 10px;
++  height: 10px;
++  border-radius: 50%;
++  background: var(--dsw-specific-sidebar-fill);
++  box-shadow: 0 0 0 1px var(--dsw-specific-sidebar-fill);
++}
++
++/* css-selector-gate: same populated-avatar seam as the badge corner above; the
++   occupant root box is sized through the renderer seam, never a class name. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowLeading [data-slot='sidebar.session.row.leading'] [data-slot-item] > * {
++  width: 8px;
++  height: 8px;
++}
++
++/* css-selector-gate: same populated-avatar seam; the occupant glyph scales to
++   the badge box the row owns. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowLeading svg {
++  width: 8px;
++  height: 8px;
++}
++
++/* Ongoing activity on an avatar row keeps the shared bottom-right badge and
++   spins a small ring inside it rather than wrapping the whole avatar: the ring
++   is 7px (35% of the 20px avatar) so the avatar mark stays clear, on the same
++   sidebar-fill backing the other status badges use. The ongoing blue has no
++   alias token (same precedent as StateDot), so the ring rides the static scale
++   step; the transparent top border leaves a gap that rotates, the FileCard
++   spinner precedent. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
++  content: '';
++  box-sizing: border-box;
++  width: 7px;
++  height: 7px;
++  border-radius: 50%;
++  border: 1.5px solid var(--dsw-static-deepseek-450);
++  border-top-color: transparent;
++  animation: avatarRingSpin 1s linear infinite;
++}
++
++/* The pixel-chase matrix stays hidden while the badge's ring carries ongoing
++   activity; the screen-reader labels beside it stay. */
++.slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing'] svg[data-state='ongoing'] {
++  display: none;
++}
++
++@keyframes avatarRingSpin {
++  to { transform: rotate(360deg); }
+ }
+ 
+ .visuallyHidden {
+@@ -486,4 +592,10 @@
+     animation: none;
+     transition: none;
+   }
++  /* Reduced motion settles the spinning ring into a solid ongoing dot. */
++  .slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty)) .rowStatus[data-status='ongoing']::after {
++    animation: none;
++    border-color: var(--dsw-static-deepseek-450);
++    background: var(--dsw-static-deepseek-450);
++  }
+ }
+diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+--- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
++++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+@@ -50,6 +50,7 @@ type RowRenderSlots = PropsRenderSlots<
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ >['renderSlot']
+ 
+@@ -490,12 +491,15 @@ export function SearchResultItem({
+ }
+ 
+ /**
+- * One top-level 32px session row: leading 16px cell (status dot, or the
+- * leading seat while the row's primary state is idle), title, relative time or
+- * compact pending label, and the row actions menu. A row that owns a state dot
+- * keeps that cell and renders no seat, so an ambient automation mark never
+- * appears beside the row's own state dot. An archived row keeps the cell blank:
+- * neither marker renders there, and its live status stays on the hover card.
++ * One top-level 32px session row: leading cell (agent avatar seat, status dot,
++ * or the leading seat while the row's primary state is idle), title, relative
++ * time or compact pending label, and the row actions menu. While the avatar seat
++ * renders an agent avatar the live status becomes a bottom-right badge over it
++ * and the idle leading seat joins that same badge corner; otherwise a row that
++ * owns a state dot keeps that cell and renders no leading
++ * seat, so an ambient automation mark never appears beside the row's own state
++ * dot. An archived row keeps the cell blank: neither marker renders there, and
++ * its live status stays on the hover card.
+  * The row accepts Tab focus and opens with unmodified Enter or Space; descendant controls
+  * handle their own activation without opening the row.
+  * @param props.node - derived session node.
+@@ -540,6 +544,7 @@ export function SessionNodeItem({
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ >) {
+   const { getTriggerProps } = useContextMenu()
+@@ -638,15 +643,28 @@ export function SessionNodeItem({
+           drag.drop(rowHalf(e))
+         }}
+     >
+-      {/* Pending interaction and own or descendant activity outrank the
+-          unread reminder, which returns after activity stops
+-          and clears after the visible content is acknowledged. Archived rows keep the slot
+-          blank — the grayed row carries the archived look — and their live
+-          status stays on the hover card only. */}
++      {/* The avatar seat draws the row's agent avatar when an occupant owns the
++          Session's preset. Pending interaction and own or descendant activity
++          outrank the unread reminder, which returns after activity stops and
++          clears after the visible content is acknowledged. While an avatar is
++          present the status renders as a bottom-right badge over it (CSS selects
++          the populated avatar seat): ongoing activity spins a small ring inside
++          that badge, other states show their dot; without an avatar the centered
++          dot stays. Archived rows keep the slot blank — the grayed row carries
++          the archived look — and their live status stays on the hover card only.
++          On avatar rows the idle leading seat shares that badge corner: its
++          wrapper carries the same bottom-right offsets and backing as the status
++          badge, so a schedule clock reads as an avatar badge; without an avatar
++          the wrapper stays centered in the 16px cell. */}
+       <span className={css.slot}>
+-        {!row.archived && !row.blank && (showStatus
+-          ? <SessionStatusDots statuses={statuses} />
+-          : renderSlot('sidebar.session.row.leading', { sessionId: node.id }))}
++        {!row.archived && !row.blank && (
++          <>
++            {renderSlot('sidebar.session.row.avatar', { sessionId: node.id, agentPreset: node.agentPreset })}
++            {showStatus
++              ? <span className={css.rowStatus} data-status={primaryStatus.state}><SessionStatusDots statuses={statuses} /></span>
++              : <span className={css.rowLeading}>{renderSlot('sidebar.session.row.leading', { sessionId: node.id })}</span>}
++          </>
++        )}
+       </span>
+       <MarqueeText
+         ref={titleRef}
+diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+--- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
++++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+@@ -263,6 +263,7 @@ type SessionTreeProps = Pick<
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ > & {
+   shortcuts: readonly import('@deepseek-ai/dsh-client-shortcuts/client').ShortcutCatalogEntry[]
+diff --git a/packages/client/ui-workspace/tests/apply.client.spec.ts b/packages/client/ui-workspace/tests/apply.client.spec.ts
+--- a/packages/client/ui-workspace/tests/apply.client.spec.ts
++++ b/packages/client/ui-workspace/tests/apply.client.spec.ts
+@@ -630,6 +630,49 @@ describe('ui-workspace apply', () => {
+     }
+   })
+ 
++  it('emits archive-rejected for refusals other than running work, from the single and the whole-Workspace action', async () => {
++    const b = await bench()
++    b.setWorkspaces(workspaceState([workspace('alpha', ['one', 'two'])]))
++    declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
++    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
++    const rejected = vi.fn()
++    b.ctx.on('workspace/archive-rejected', rejected)
++    const refusal = Object.assign(new Error('workspace session archive failed: session/not-found'), {
++      name: 'WorkspaceArchiveError',
++      rpcError: new RemoteError('session/not-found', 'gone', { sessionId: sid('ghost') }),
++    })
++    const archiveSession = vi.spyOn(b.ctx.uiWorkspace, 'archiveSession').mockRejectedValueOnce(refusal)
++    const archive = faceOf(entry(b.slots, ROW_ACTION, 'archive')) as ArchiveSessionInjected
++    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
++    try {
++      archive.archiveSession(sid('ghost'))
++      await vi.waitFor(() => { expect(rejected).toHaveBeenCalledWith(sid('ghost'), refusal) })
++
++      // A running-work refusal is the stop-and-archive question, not a rejection event.
++      const activity = [{ kind: 'turn' as const }]
++      const active = Object.assign(new Error('workspace session archive failed: workspace/session-active'), {
++        name: 'WorkspaceArchiveError',
++        rpcError: new RemoteError('workspace/session-active', 'active', { sessionId: sid('one'), activity }),
++      })
++      archiveSession.mockRejectedValueOnce(active)
++      archive.archiveSession(sid('one'))
++      const confirm = faceOf(entry(b.slots, 'shell.overlay', 'workspace.session-archive')) as SessionArchiveConfirmInjected
++      await vi.waitFor(() => { expect(confirm.hooks.archiveRequest.getSnapshot()).toMatchObject({ sessionId: 'one' }) })
++      expect(rejected).toHaveBeenCalledTimes(1)
++      confirm.settleSessionArchive()
++
++      // The whole-Workspace action emits the same seam with no single session.
++      const archiveAll = vi.spyOn(b.ctx.uiWorkspace, 'archiveAllSessions').mockRejectedValueOnce(refusal)
++      const menu = b.ctx.contextMenus.resolve({ kind: 'workspace', value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } })
++      await menu.ready
++      menu.select('workspace.archiveAllSessions/archiveAllSessions')
++      await vi.waitFor(() => { expect(rejected).toHaveBeenCalledWith(undefined, refusal) })
++      expect(archiveAll).toHaveBeenCalledWith('alpha')
++    } finally {
++      warn.mockRestore()
++    }
++  })
++
+   it('the notice share takes the notice down, undoes an archive, and shows the archived rows', async () => {
+     const b = await bench()
+     declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
+diff --git a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+--- a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
++++ b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+@@ -195,4 +195,28 @@ describe('WorkspaceBrowser.module.css list', () => {
+     expect(declarations('.rail .iconButton')?.get('width')).toBe('36px')
+     expect(declarations('.rail .search')?.get('width')).toBe('36px')
+   })
++
++  it('spins ongoing avatar activity as a small corner-badge ring, not a full wrap', () => {
++    const seat = ".slot:has([data-slot='sidebar.session.row.avatar'] [data-slot-item]:not(:empty))"
++    const ongoing = `${seat} .rowStatus[data-status='ongoing']`
++    const [ordinary = '', reduced = ''] = rowsCss.split('@media (prefers-reduced-motion: reduce)')
++    // Every live state keeps the shared 9px bottom-right badge box.
++    const badge = declarationsFrom(ordinary, `${seat} .rowStatus`)
++    expect(badge?.get('width')).toBe('9px')
++    expect(badge?.get('right')).toBe('-2px')
++    expect(badge?.get('bottom')).toBe('-1px')
++    // Ongoing no longer stretches the badge past the avatar; it spins a 7px ring inside it.
++    expect(declarationsFrom(ordinary, ongoing)).toBeUndefined()
++    const ring = declarationsFrom(ordinary, `${ongoing}::after`)
++    expect(ring?.get('width')).toBe('7px')
++    expect(ring?.get('height')).toBe('7px')
++    expect(ring?.get('border-radius')).toBe('50%')
++    expect(ring?.get('border-top-color')).toBe('transparent')
++    expect(ring?.get('animation')).toContain('avatarRingSpin')
++    expect(declarationsFrom(ordinary, `${ongoing} svg[data-state='ongoing']`)?.get('display')).toBe('none')
++    // Reduced motion settles the spinning ring into a solid ongoing dot.
++    const still = declarationsFrom(reduced, `${ongoing}::after`)
++    expect(still?.get('animation')).toBe('none')
++    expect(still?.get('background')).toBe('var(--dsw-static-deepseek-450)')
++  })
+ })
+diff --git a/packages/client/ui-workspace/tests/rows.client.spec.tsx b/packages/client/ui-workspace/tests/rows.client.spec.tsx
+--- a/packages/client/ui-workspace/tests/rows.client.spec.tsx
++++ b/packages/client/ui-workspace/tests/rows.client.spec.tsx
+@@ -35,6 +35,7 @@ type RowSlotName =
+   | 'sidebar.workspaces.session.row.action'
+   | 'sidebar.session.row.trailing'
+   | 'sidebar.session.row.leading'
++  | 'sidebar.session.row.avatar'
+   | 'sidebar.session.row.hover'
+ type RowRenderSlot = PropsRenderSlots<RowSlotName>['renderSlot']
+ type SessionNodeItemProps = ComponentProps<typeof SessionNodeItemComponent>
+@@ -273,11 +274,14 @@ describe('workspace browser rows', () => {
+       runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0, pinned: false, archived: false,
+     }
+     const view = render(<SessionNodeItem node={idle} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+-    // The cell is the row's first element and holds nothing while the row is
+-    // idle without an occupant; the title, whose text sits in an inner span, follows it.
++    // The cell is the row's first element and holds only the empty leading
++    // wrapper while the row is idle without an occupant; the title, whose text
++    // sits in an inner span, follows it.
+     const cell = screen.getByText('Flat Session').parentElement?.previousElementSibling
+     expect(cell?.className).toMatch(/slot/)
+-    expect(cell?.children).toHaveLength(0)
++    expect(cell?.children).toHaveLength(1)
++    expect(cell?.firstElementChild?.className).toContain(rowCss.rowLeading as string)
++    expect(cell?.firstElementChild?.children).toHaveLength(0)
+ 
+     view.rerender(<SessionNodeItem node={{ ...idle, running: true }} currentId={undefined} now={0}
+       onOpen={vi.fn()} t={t} />)
+@@ -1429,11 +1433,14 @@ describe('session row decoration seats', () => {
+     expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.leading', { sessionId: idle.id })
+     // Priority replacement: the idle row shows the clock seat INSTEAD of a dot.
+     expect(row.querySelector('[data-state]')).toBeNull()
+-    // The seat sits in the leading 16px cell, before the clipped title: the
+-    // cell is the row's first element, and the title follows the cell.
++    // The seat sits in the row-owned leading wrapper inside the leading 16px
++    // cell, before the clipped title: the cell is the row's first element, and
++    // the title follows the cell.
+     const assertPlacement = (): void => {
+-      const cell = screen.getByRole('treeitem')
++      const wrapper = screen.getByRole('treeitem')
+         .querySelector('[data-seat="sidebar.session.row.leading"]')?.parentElement
++      expect(wrapper?.className).toContain(rowCss.rowLeading as string)
++      const cell = wrapper?.parentElement
+       expect(cell?.previousElementSibling ?? null).toBeNull()
+       expect(cell?.nextElementSibling?.textContent).toBe('Idle Session')
+       expect(cell?.nextElementSibling?.nextElementSibling?.textContent).toBe('刚刚')
+@@ -1483,6 +1490,56 @@ describe('session row decoration seats', () => {
+     expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.leading', expect.anything())
+   })
+ 
++  it('offers the avatar seat with the row preset, and keeps it beside the live status', () => {
++    const renderSlot = seatSpy()
++    const node: SessionNode = { ...idle, agentPreset: 'bot-super' }
++    const view = renderRow(node, renderSlot)
++    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: 'bot-super' })
++    expect(view.container.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
++    // An active row keeps the avatar seat AND renders the status in the leading
++    // cell (the badge wrapper), so activity never replaces the avatar.
++    view.rerender(<SessionNodeItem node={{ ...node, running: true }} currentId={undefined} now={0}
++      onOpen={vi.fn()} renderSlot={renderSlot} t={t} />)
++    const row = screen.getByRole('treeitem')
++    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: 'bot-super' })
++    expect(row.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
++    const dot = row.firstElementChild?.querySelector('[data-state="ongoing"]')
++    expect(dot).toBeTruthy()
++    expect(dot?.parentElement?.className).toContain(rowCss.rowStatus as string)
++    // The wrapper carries the primary status so CSS can spin a small ring inside
++    // the bottom-right badge over the populated avatar seat.
++    expect(dot?.parentElement?.getAttribute('data-status')).toBe('ongoing')
++    // The idle leading seat is still absent while a status owns the cell.
++    expect(row.querySelector('[data-seat="sidebar.session.row.leading"]')).toBeNull()
++  })
++
++  it('seats the idle leading decoration in the avatar-badge wrapper on avatar rows', () => {
++    const renderSlot = seatSpy()
++    renderRow({ ...idle, agentPreset: 'bot-super' }, renderSlot)
++    const row = screen.getByRole('treeitem')
++    const wrapper = row.querySelector('[data-seat="sidebar.session.row.leading"]')?.parentElement
++    expect(wrapper?.className).toContain(rowCss.rowLeading as string)
++    // The avatar stays in the same leading cell; the badge corner over it is
++    // CSS :has geometry, verified on the rendered page.
++    expect(row.querySelector('[data-seat="sidebar.session.row.avatar"]')).toBeTruthy()
++    expect(row.firstElementChild?.contains(wrapper as Node)).toBe(true)
++  })
++
++  it('offers the avatar seat with an undefined preset when the row records none', () => {
++    const renderSlot = seatSpy()
++    renderRow(idle, renderSlot)
++    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: undefined })
++  })
++
++  it.each<[string, SessionNode]>([
++    ['an archived row', { ...idle, archived: true, agentPreset: 'bot-super' }],
++    ['a provisional blank row', { ...idle, blank: true, agentPreset: 'bot-super' }],
++  ])('never offers the avatar seat on %s', (_label, node) => {
++    const renderSlot = seatSpy()
++    renderRow(node, renderSlot)
++    expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.avatar', expect.anything())
++  })
++
+   it('renders the schedule section between the relative time and the trailing status line', () => {
+     vi.useFakeTimers()
+     try {
+diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/client/ui-workspace/tests/tree.client.spec.ts
+--- a/packages/client/ui-workspace/tests/tree.client.spec.ts
++++ b/packages/client/ui-workspace/tests/tree.client.spec.ts
+@@ -306,6 +306,22 @@ describe('deriveGroups', () => {
+       .toMatchObject({ pendingInteraction: 'plan-review', running: true })
+   })
+ 
++  it('projects the recorded agent preset into grouped and flat rows', () => {
++    const bound: SessionSummary = { ...summary('bound', 10), projectionValues: projectionValues({ agentPreset: 'bot-super' }) }
++    const plain = summary('plain', 20)
++    const sessions = list(bound, plain)
++    const grouped = deriveGroups(sessions, [workspace('project', ['bound', 'plain'])], noRows, noAttention, view(['project']))
++    expect(grouped[0]!.sessions.find(session => session.id === bound.id)).toMatchObject({ agentPreset: 'bot-super' })
++    expect(grouped[0]!.sessions.find(session => session.id === plain.id)?.agentPreset).toBeUndefined()
++    const flat = deriveFlat(sessions, visibleSessionIds(sessions, noArchive, 'default'), noRows, noAttention)
++    expect(flat.find(session => session.id === bound.id)).toMatchObject({ agentPreset: 'bot-super' })
++  })
++
++  it('omits the agent preset when the projection reports null', () => {
++    const nullPreset: SessionSummary = { ...summary('null', 10), projectionValues: projectionValues({ agentPreset: null }) }
++    expect(deriveFlat(list(nullPreset), [nullPreset.id], noRows, noAttention)[0]?.agentPreset).toBeUndefined()
++  })
++
+   it.each(['approval', 'question'] as const)(
+     'projects the %s pending-interaction kind',
+     (kind) => {
+diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+--- a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
++++ b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+@@ -910,6 +910,31 @@ describe('UiWorkspaceService', () => {
+     expect(b.sessions.retain).not.toHaveBeenCalled()
+   })
+ 
++  it('skips subagent and side children when choosing a reusable blank', async () => {
++    const b = bench({
++      sessions: sessionState([
++        summary('child', { blank: true, cwd: '/w/a', origin: 'subagent', parentId: sid('parent') }),
++        summary('side', { blank: true, cwd: '/w/a', origin: 'side', parentId: sid('parent') }),
++        summary('ordinary', { blank: true, cwd: '/w/a' }),
++      ], 'pending'),
++      workspaces: workspaceState([workspace('a', [sid('child'), sid('side'), sid('ordinary')])]),
++    })
++    await expect(b.uiWorkspace.connectWorkspace(wid('a'))).resolves.toBe(sid('ordinary'))
++    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a'), sessionId: sid('ordinary') })
++  })
++
++  it('mints a new Session when the only blank members are subagent or side children', async () => {
++    const b = bench({
++      sessions: sessionState([
++        summary('child', { blank: true, cwd: '/w/a', origin: 'subagent', parentId: sid('parent') }),
++        summary('side', { blank: true, cwd: '/w/a', origin: 'side', parentId: sid('parent') }),
++      ], 'pending'),
++      workspaces: workspaceState([workspace('a', [sid('child'), sid('side')])]),
++    })
++    await expect(b.uiWorkspace.connectWorkspace(wid('a'))).resolves.toBe(sid('created-a'))
++    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a') })
++  })
++
+   it('returns New Session to the Workspace blank that holds its unsent draft', async () => {
+     const b = bench({
+       sessions: sessionState([summary('blank', { blank: true, cwd: '/w/a' })], 'pending'),

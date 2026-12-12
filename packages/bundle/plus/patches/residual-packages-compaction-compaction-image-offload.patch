@@ -1,0 +1,170 @@
+diff --git a/packages/compaction/compaction-image-offload/src/project-message.ts b/packages/compaction/compaction-image-offload/src/project-message.ts
+--- a/packages/compaction/compaction-image-offload/src/project-message.ts
++++ b/packages/compaction/compaction-image-offload/src/project-message.ts
+@@ -5,23 +5,51 @@ import { deepFreeze } from '@deepseek-ai/dsh-util-values'
+ 
+ /**
+  * Project selected image occurrences to immutable offloaded blocks.
++ *
++ * Occurrence indexes are recorded against the message the deciding request saw,
++ * which is the *projected* message. Two things make a durable message's image
++ * list differ from that one:
++ *
++ * - `image/hoist` moves tool-result images onto an earlier user carrier, so a
++ *   reader that does not mount that projection sees the images at their original
++ *   positions; the recorded indexes then resolve to different images or to none.
++ * - The same projection may run again and move images further.
++ *
++ * `positionsAreAuthoritative` therefore separates the two situations. A log with
++ * no hoist decision is folded identically everywhere, and a selection that does
++ * not resolve there is a writer bug that must fail loudly. A log that does carry
++ * hoist decisions has projection-dependent positions, and refusing to replay it
++ * would make the session permanently unreadable to every host that does not mount
++ * the plugin that wrote those rows — strictly worse than leaving an image
++ * unsuppressed, and the reason those rows are recorded as `ignorable`.
+  * @param message - message projected before this decision.
+  * @param indexes - nonempty, strictly increasing depth-first image indexes.
+- * @returns an immutable message with the same identity and selected images marked.
+- * @throws when a selected occurrence is missing or already offloaded.
++ * @param positionsAreAuthoritative - whether every recorded index must resolve.
++ * @returns an immutable message with the same identity and every resolvable selected image marked.
++ * @throws when positions are authoritative and a selected occurrence is missing or already offloaded.
+  */
+-export function offloadMessageImages(message: Message, indexes: readonly number[]): Message {
++export function offloadMessageImages(
++  message: Message,
++  indexes: readonly number[],
++  positionsAreAuthoritative = true,
++): Message {
++  const selected = new Set(indexes)
+   let imageIndex = 0
+-  let selected = 0
++  let applied = 0
+   const visit = (blocks: readonly ContentBlock[]): ContentBlock[] => {
+     let next: ContentBlock[] | undefined
+     for (const [index, block] of blocks.entries()) {
+       let projected = block
+       if (block.type === 'image') {
+-        if (imageIndex === indexes[selected]) {
+-          if (block.offloaded === true) throw new Error(`image/offload: image index ${imageIndex} is already offloaded`)
+-          projected = { ...block, offloaded: true }
+-          selected += 1
++        if (selected.has(imageIndex)) {
++          if (block.offloaded === true) {
++            if (positionsAreAuthoritative) {
++              throw new Error(`image/offload: image index ${imageIndex} is already offloaded`)
++            }
++          } else {
++            projected = { ...block, offloaded: true }
++          }
++          applied += 1
+         }
+         imageIndex += 1
+       }
+@@ -31,6 +59,9 @@ export function offloadMessageImages(message: Message, indexes: readonly number[
+     return next ?? blocks as ContentBlock[]
+   }
+   const content = visit(message.content)
+-  if (selected !== indexes.length) throw new Error(`image/offload: image index ${indexes[selected]} does not exist`)
++  if (positionsAreAuthoritative && applied !== indexes.length) {
++    throw new Error(`image/offload: image index ${indexes[applied]} does not exist`)
++  }
++  if (applied === 0) return message
+   return deepFreeze({ ...message, content })
+ }
+diff --git a/packages/compaction/compaction-image-offload/src/projection.ts b/packages/compaction/compaction-image-offload/src/projection.ts
+--- a/packages/compaction/compaction-image-offload/src/projection.ts
++++ b/packages/compaction/compaction-image-offload/src/projection.ts
+@@ -36,6 +36,22 @@ function isIndex(value: unknown): value is SessionSeq {
+   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && !Object.is(value, -0)
+ }
+ 
++/**
++ * Whether this log carries `image/hoist` decisions.
++ *
++ * Those decisions move tool-result images onto an earlier user carrier at request
++ * time without rewriting the durable message, so a recorded `image/offload`
++ * selection counts occurrences in a shape that only exists while that projection
++ * is mounted. Reading such a log without it must skip unresolvable positions
++ * instead of refusing the session; a log with no hoist decision folds identically
++ * everywhere, and there an unresolvable selection stays a hard error.
++ * @param events - contiguous event window supplied to the fold.
++ * @returns whether any event in the window is an image/hoist decision.
++ */
++function carriesHoistDecisions(events: readonly { type: string }[]): boolean {
++  return events.some(event => event.type === 'image/hoist')
++}
++
+ /** Atomic validation and reconstruction shared by live sessions and detached replay. */
+ export const imageOffloadProjection: SessionMessageProjection<'image/offload'> = {
+   type: 'image/offload',
+@@ -46,6 +62,7 @@ export const imageOffloadProjection: SessionMessageProjection<'image/offload'> =
+     }
+     const messages = new Map<SessionSeq, Message>()
+     const nodes = new Set(context.nodes)
++    const positionsAreAuthoritative = !carriesHoistDecisions(context.events)
+     for (const target of data['targets'] as unknown[]) {
+       if (!isRecord(target) || Object.keys(target).length !== 2 || !isIndex(target['seq'])
+         || !Array.isArray(target['imageIndexes']) || target['imageIndexes'].length === 0) {
+@@ -67,7 +84,7 @@ export const imageOffloadProjection: SessionMessageProjection<'image/offload'> =
+       }
+       const message = context.messages.get(seq)
+         ?? (source.type === 'user/message' ? source.data : source.data.message)
+-      messages.set(seq, offloadMessageImages(message, target['imageIndexes'] as number[]))
++      messages.set(seq, offloadMessageImages(message, target['imageIndexes'] as number[], positionsAreAuthoritative))
+     }
+     return messages
+   },
+diff --git a/packages/compaction/compaction-image-offload/tests/projection.spec.ts b/packages/compaction/compaction-image-offload/tests/projection.spec.ts
+--- a/packages/compaction/compaction-image-offload/tests/projection.spec.ts
++++ b/packages/compaction/compaction-image-offload/tests/projection.spec.ts
+@@ -164,4 +164,49 @@ describe('durable image selections', () => {
+     }, { surfaceOp: 'append' })
+     expect(() => session.append('image/offload', { targets: [{ seq: assistant.seq, imageIndexes: [0] }] })).toThrow(/must be user\/message/)
+   })
++
++  // A hoist decision moves tool-result images onto an earlier user carrier at request time
++  // without rewriting the durable message, so the positions a later offload counted only
++  // exist while that projection is mounted. A reader without it must still open the log.
++  const hoistRow = (seq: number): SessionEvent => ({
++    type: 'image/hoist',
++    seq: SessionSeq(seq),
++    time: 0,
++    data: { targets: [{ targetSeq: 0, userSeq: 0 }] },
++    ignorable: true,
++  } as unknown as SessionEvent)
++
++  it('skips unresolvable positions when the log carries hoist decisions', async () => {
++    const session = await createSession(ctx, brandString<SessionId>('hoisted'))
++    const source = input(session)
++    const events = session.snapshotEvents()
++    // The recorded selection indexes the hoisted shape: the durable message has two
++    // images and the selection names only index 0, which still resolves, while index 5
++    // (the shape the hoisted carrier had) does not.
++    const recorded = {
++      type: 'image/offload',
++      seq: SessionSeq(events.length + 1),
++      time: 0,
++      data: { targets: [{ seq: source.seq, imageIndexes: [0, 5] }] },
++    } as unknown as SessionEvent
++    const withHoist = [...events, hoistRow(events.length), recorded]
++    // Catalog-only fold: index 5 is unresolvable, so it is skipped rather than fatal.
++    const fold = foldSurface(withHoist, [imageOffloadProjection])
++    const projected = deriveEventMessage(source, fold.projectedMessages)
++    expect(projected?.content.filter(block => block.type === 'image').map(block => block.type === 'image' && block.offloaded === true))
++      .toEqual([true, false])
++  })
++
++  it('keeps an unresolvable selection fatal without hoist decisions', async () => {
++    const session = await createSession(ctx, brandString<SessionId>('no-hoist'))
++    input(session)
++    const events = session.snapshotEvents()
++    const recorded = {
++      type: 'image/offload',
++      seq: SessionSeq(events.length),
++      time: 0,
++      data: { targets: [{ seq: SessionSeq(0), imageIndexes: [0, 5] }] },
++    } as unknown as SessionEvent
++    expect(() => foldSurface([...events, recorded], [imageOffloadProjection])).toThrow(/does not exist/)
++  })
+ })

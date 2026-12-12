@@ -1,0 +1,36 @@
+diff --git a/packages/experimental/client-ui-exec-host/README.i18n.yaml b/packages/experimental/client-ui-exec-host/README.i18n.yaml
+--- a/packages/experimental/client-ui-exec-host/README.i18n.yaml
++++ b/packages/experimental/client-ui-exec-host/README.i18n.yaml
+@@ -30,8 +30,8 @@
+   en: 4b12c5971e2f2f5d
+   zh: 9e8f95dda703e93d
+ /deepseek-ai-dsh-client-ui-exec-host/known-limitations-and-deferred-work:
+-  en: 046fae1f3f74130a
+-  zh: e9811fcda6240dff
++  en: 87b4d8d461bc2b6f
++  zh: 71fe751f4457057a
+ /deepseek-ai-dsh-client-ui-exec-host/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: e88aeb617ffb74ea
+diff --git a/packages/experimental/client-ui-exec-host/README.md b/packages/experimental/client-ui-exec-host/README.md
+--- a/packages/experimental/client-ui-exec-host/README.md
++++ b/packages/experimental/client-ui-exec-host/README.md
+@@ -104,6 +104,7 @@ The option itself sends no model request.
+ - **No host-key confirmation** — nothing in this composition asks a person to trust an unknown host key, so reading the directories of a host whose key is in neither `known_hosts` nor `ssh.hostKeys` fails with a localized notice that the key is untrusted. Connecting once with `ssh` records the key.
+ - **Shell commands need a sandbox runner on the host** — under **Workspace Write** or **Read Only**, a `bash` command on an execution host without a usable sandbox runner, such as `bwrap` on Linux, fails instead of running unconfined; **Full access** runs it. File tools run under the host's own file guard. The [tool-exec-host limitations](../tool-exec-host/README.md#known-limitations-and-deferred-work) state the rule.
+ - **Every concrete alias is listed** — discovery registers each concrete `Host` alias of `~/.ssh/config`, including hosts that cannot run the daemon; such a host fails when the option reads its directories. The `hosts` allowlist of the `exec-host-ssh-config` row narrows the list.
++- **The right panel stays local** — the right sidebar's Files tree and Terminal show the local workspace while the Session's tool calls run on the selected execution host; they do not follow the Session's host. Making those surfaces follow the selection is deferred work.
+ 
+ -----
+ 
+diff --git a/packages/experimental/client-ui-exec-host/README.zh.md b/packages/experimental/client-ui-exec-host/README.zh.md
+--- a/packages/experimental/client-ui-exec-host/README.zh.md
++++ b/packages/experimental/client-ui-exec-host/README.zh.md
+@@ -104,6 +104,7 @@ Host 侧注册一个名为 `execHostOption` 的 Typert Remote 服务，共四个
+ - **不确认主机密钥** —— 这个组合中没有任何环节请人信任未知的主机密钥，所以读取一台密钥既不在 `known_hosts` 中、也不在 `ssh.hostKeys` 中的主机的目录时，会失败并显示主机密钥不受信任的本地化提示。先用 `ssh` 连接一次即可记录该密钥。
+ - **shell 命令需要主机上的沙箱运行器** —— 在**工作区内修改**或**仅可查看**模式下，执行主机上没有可用沙箱运行器（例如 Linux 上的 `bwrap`）时，`bash` 命令会失败，而不是在无约束的情况下运行；**完全权限**下它会运行。文件工具在执行主机自身的文件防护下运行。[tool-exec-host 的限制](../tool-exec-host/README.zh.md#known-limitations-and-deferred-work)说明了这条规则。
+ - **列出每个具体别名** —— 发现过程会为 `~/.ssh/config` 中每个具体 `Host` 别名注册执行主机，包括无法运行守护进程的主机；这类主机在选项读取其目录时失败。`exec-host-ssh-config` 行的 `hosts` 允许列表可以缩小这个列表。
++- **右栏保持本机** —— 会话工具调用在所选执行主机上运行时，右栏的文件树与终端仍显示本机工作区，不跟随会话的执行主机。让这些表面跟随选择是延期工作。
+ 
+ -----
+ 

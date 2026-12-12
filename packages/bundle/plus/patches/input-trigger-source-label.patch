@@ -1,5 +1,4 @@
 diff --git a/packages/client/ui-input-trigger/src/client/MenuView.tsx b/packages/client/ui-input-trigger/src/client/MenuView.tsx
-index d2533d5bed..2b0971a91e 100644
 --- a/packages/client/ui-input-trigger/src/client/MenuView.tsx
 +++ b/packages/client/ui-input-trigger/src/client/MenuView.tsx
 @@ -143,7 +143,7 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
@@ -12,7 +11,6 @@ index d2533d5bed..2b0971a91e 100644
                  ? (
                    <div role="status" aria-label={t('loading')} data-source={group.source}>
 diff --git a/packages/client/ui-input-trigger/src/core/contract.ts b/packages/client/ui-input-trigger/src/core/contract.ts
-index eab79f1066..856555ca0d 100644
 --- a/packages/client/ui-input-trigger/src/core/contract.ts
 +++ b/packages/client/ui-input-trigger/src/core/contract.ts
 @@ -37,6 +37,8 @@ export interface MenuState {
@@ -25,7 +23,6 @@ index eab79f1066..856555ca0d 100644
      readonly showGroupTitle?: boolean
      readonly status: 'pending' | 'ready'
 diff --git a/packages/client/ui-input-trigger/src/core/menu.ts b/packages/client/ui-input-trigger/src/core/menu.ts
-index 80cbc197d3..d7ed0d7380 100644
 --- a/packages/client/ui-input-trigger/src/core/menu.ts
 +++ b/packages/client/ui-input-trigger/src/core/menu.ts
 @@ -29,12 +29,13 @@ export const MENU_CLOSED: MenuState = { open: false, hit: null, generation: 0, g
@@ -44,7 +41,6 @@ index 80cbc197d3..d7ed0d7380 100644
        status: 'pending',
        items: [],
 diff --git a/packages/client/ui-input-trigger/src/types.ts b/packages/client/ui-input-trigger/src/types.ts
-index f295855cf3..ad93a30caf 100644
 --- a/packages/client/ui-input-trigger/src/types.ts
 +++ b/packages/client/ui-input-trigger/src/types.ts
 @@ -161,6 +161,13 @@ export interface InputTriggerSource {

@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { GlobalStandardProps, InjectFace, PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { GlobalStandardProps, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { NS } from './locales.ts'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import {
@@ -15,6 +15,7 @@ export type { SubagentCatalogInjected } from './SubagentCatalog.tsx'
 /** Full props for the session-header lineage renderer. */
 export type SubagentHeaderLineageProps =
   PropsRuntime<'conversation.session.header.lineage'> & InjectFace<SubagentCatalogInjected> & PropsLocale<typeof NS>
+  & PropsRenderSlots<'subagent.catalog.row.avatar'>
 
 function SubagentSwitcherIcon() {
   return (
@@ -52,6 +53,8 @@ interface SwitcherProps extends InjectFace<SubagentCatalogInjected> {
   useSessions: SubagentHeaderLineageProps['useSessions']
   useSessionStatus: SubagentHeaderLineageProps['useSessionStatus']
   t: TranslateNS<typeof NS>
+  /** Renders the declared catalog-row avatar seat; bot-agent occupies it for bot presets. */
+  renderSlot: SubagentHeaderLineageProps['renderSlot']
   /** Portal that places the tree in the application document's body. */
   Portal: ReturnType<GlobalStandardProps['useDocumentPortal']>
 }
@@ -67,7 +70,7 @@ interface SwitcherProps extends InjectFace<SubagentCatalogInjected> {
  */
 function Switcher({
   rootSessionId, currentSessionId, displayTitle, openTitle,
-  useSessions, useSessionStatus, openChild, openChildAside, prepareCatalog, t, Portal,
+  useSessions, useSessionStatus, openChild, openChildAside, prepareCatalog, renderSlot, t, Portal,
 }: SwitcherProps) {
   const projections = useSessions(state => state.projectionsBySession)
   const summaries = useSessions(state => state.byId)
@@ -202,6 +205,7 @@ function Switcher({
               prepareLevel={prepareLevel}
               onOpened={handleOpened}
               focusFirst={open === 'keyboard'}
+              renderSlot={renderSlot}
               t={t}
             />
           </div>
@@ -213,13 +217,13 @@ function Switcher({
 
 /**
  * Render one breadcrumb title together with its sibling switcher. The
- * Session's own subagents are listed by the Session panel section.
+ * Session's own subagents are listed by the Session panel's activity items.
  * @param props - Breadcrumb title, session standard props, and catalog actions.
  * @returns A title-and-chevron sibling switcher, or nothing on a root session.
  */
 export function SubagentHeaderLineage({
   lineageSessionId, displayTitle, openTitle,
-  useSessions, useSession, useSessionStatus, openChild, openChildAside, refreshProjection, prepareCatalog, t, useDocumentPortal,
+  useSessions, useSession, useSessionStatus, openChild, openChildAside, refreshProjection, prepareCatalog, renderSlot, t, useDocumentPortal,
 }: SubagentHeaderLineageProps) {
   const Portal = useDocumentPortal()
   const address = useSession(session => session.subagent?.address)
@@ -245,6 +249,7 @@ export function SubagentHeaderLineage({
       openChildAside={openChildAside}
       refreshProjection={refreshProjection}
       prepareCatalog={prepareCatalog}
+      renderSlot={renderSlot}
       t={t}
       Portal={Portal}
     />

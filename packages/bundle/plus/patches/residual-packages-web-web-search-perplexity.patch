@@ -1,0 +1,1206 @@
+diff --git a/packages/web/web-search-perplexity/README.i18n.yaml b/packages/web/web-search-perplexity/README.i18n.yaml
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/README.i18n.yaml
+@@ -0,0 +1,82 @@
++# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write packages/web/web-search-perplexity/README.md
++/:
++  en: 526b58d952111706
++  zh: 463049f0091c6fa3
++/deepseek-ai-dsh-web-search-perplexity:
++  en: 81fab27010167b07
++  zh: 673d38ae33bd95c0
++/deepseek-ai-dsh-web-search-perplexity/summary:
++  en: 355bf2550d1655df
++  zh: c659fa3e25a02d91
++/deepseek-ai-dsh-web-search-perplexity/table-of-contents:
++  en: d152484eb41ac6b4
++  zh: 09388d293f9be9cb
++/deepseek-ai-dsh-web-search-perplexity/use-this-package:
++  en: 1b854e582c65f3b4
++  zh: 0e5dd9657ac6a721
++/deepseek-ai-dsh-web-search-perplexity/use-this-package/when-to-choose-it:
++  en: 194e1c83cf5a3281
++  zh: f46f464f360edcf3
++/deepseek-ai-dsh-web-search-perplexity/use-this-package/minimal-configuration:
++  en: b5f43ebb9a7bfcec
++  zh: 1f149a0514bff969
++/deepseek-ai-dsh-web-search-perplexity/use-this-package/what-a-search-returns:
++  en: 99d01f74dcf5aed9
++  zh: 3c7bdaa3bd35847f
++/deepseek-ai-dsh-web-search-perplexity/use-this-package/failures-and-recovery:
++  en: 5740595fa2cebf20
++  zh: 0f2ad6e7c75fd6f8
++/deepseek-ai-dsh-web-search-perplexity/understand-the-implementation:
++  en: 9842c69ad3636bb3
++  zh: 3cdc3f816cbdd0cb
++/deepseek-ai-dsh-web-search-perplexity/understand-the-implementation/design-philosophy:
++  en: aee86ee45c4635c0
++  zh: c4ea8914c62f6e9f
++/deepseek-ai-dsh-web-search-perplexity/understand-the-implementation/source-map:
++  en: f481a8541f09f1cf
++  zh: f2003c93c9422b68
++/deepseek-ai-dsh-web-search-perplexity/understand-the-implementation/request-and-mapping-flow:
++  en: ff5efa9c7b1a9cda
++  zh: ca1e246eb8e7eaee
++/deepseek-ai-dsh-web-search-perplexity/further-exploration:
++  en: 85fd7f5a22da1f4a
++  zh: e0d276fe51fcd038
++/deepseek-ai-dsh-web-search-perplexity/model-experience:
++  en: 215e7ba838619b7b
++  zh: a311da3843709f90
++/deepseek-ai-dsh-web-search-perplexity/model-experience/auxiliary-perplexity-request:
++  en: 9d564a5863828a46
++  zh: 143112cfc85fe3f3
++/deepseek-ai-dsh-web-search-perplexity/model-experience/auxiliary-perplexity-request/what-the-model-sees:
++  en: eacb10a5e907e796
++  zh: 74fbd30db7c983a1
++/deepseek-ai-dsh-web-search-perplexity/model-experience/auxiliary-perplexity-request/token-effect:
++  en: 5f5b2bf40168d371
++  zh: 25bc3b50bc74ff20
++/deepseek-ai-dsh-web-search-perplexity/model-experience/auxiliary-perplexity-request/kv-cache-effect:
++  en: ca308291b52b8028
++  zh: 12e8f89f79a2756c
++/deepseek-ai-dsh-web-search-perplexity/model-experience/conversation-tool-result-indirectly:
++  en: 666f5753c99783ab
++  zh: b44328e99bcc45c9
++/deepseek-ai-dsh-web-search-perplexity/model-experience/conversation-tool-result-indirectly/what-the-model-sees:
++  en: 1bab9dad335b62eb
++  zh: 1d64c077b88c316e
++/deepseek-ai-dsh-web-search-perplexity/model-experience/conversation-tool-result-indirectly/token-effect:
++  en: 8c5d9983ba129daf
++  zh: 3e7889629bed353d
++/deepseek-ai-dsh-web-search-perplexity/model-experience/conversation-tool-result-indirectly/kv-cache-effect:
++  en: f5d5f97a153f7c70
++  zh: f681f89596f500f5
++/deepseek-ai-dsh-web-search-perplexity/known-limitations-and-deferred-work:
++  en: db86c590e6ffb159
++  zh: 35c4cfa9f4b6a1fa
++/deepseek-ai-dsh-web-search-perplexity/known-limitations-and-deferred-work/dev-note:
++  en: 7f775cc79dbce94b
++  zh: 12b8f68f9e7c48ca
++/deepseek-ai-dsh-web-search-perplexity/known-limitations-and-deferred-work/dev-note/future-wider-perplexity-control-surface:
++  en: 86cd7f67c96e6b0e
++  zh: ab991807ddf2f470
+diff --git a/packages/web/web-search-perplexity/README.md b/packages/web/web-search-perplexity/README.md
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/README.md
+@@ -0,0 +1,166 @@
++---
++description: "The Perplexity-backed search provider for ctx.web: how deployments mount OpenAI-compatible Perplexity search with generated answers and citations."
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-web-search-perplexity
++
++English | [中文](README.zh.md)
++
++## Summary
++
++With `dsh-web-search-perplexity`, the harness searches the web through Perplexity and gets a model-generated answer plus citeable sources in one call. Choose it when a deployment has a Perplexity API key and wants a generated answer. Perplexity has no result-count control, so the returned sources are truncated to the requested bound after the fact. When Perplexity omits structured result metadata, sources fall back to URL-only citations. The model-facing `web_search` tool lives in `dsh-tool-web`.
++
++## Table of Contents
++
++- [Use this package](#use-this-package)
++- [Understand the implementation](#understand-the-implementation)
++- [Further Exploration](#further-exploration)
++- [Model Experience](#model-experience)
++- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
++- [Dev Note](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## Use this package
++
++Mount the provider in a composition that already loads the web service; it registers as the `perplexity` search provider, so `ctx.web.search()` resolves it automatically when it is the only usable search backend — or pin it with `searchProvider: perplexity`.
++
++### When to choose it
++
++Choose this backend when a deployment holds a Perplexity API key and wants a model-generated answer plus citeable sources in one search. The provider is unavailable — and every search call fails with a structured error — when the key is empty or the endpoint base does not parse.
++
++### Minimal configuration
++
++Load the web service and the provider; the API key falls back to `$PERPLEXITY_API_KEY` from the launch environment, and all other settings have safe defaults.
++
++```yaml
++- name: '@deepseek-ai/dsh-web'
++- name: '@deepseek-ai/dsh-web-search-perplexity'
++  config:
++    apiKey: !!js process.env.PERPLEXITY_API_KEY
++```
++
++| Field | Default | Meaning |
++|---|---|---|
++| `apiKey` | `$PERPLEXITY_API_KEY` | Perplexity API key; empty or absent makes the provider unavailable |
++| `baseURL` | `https://api.perplexity.ai` | Endpoint base; `/chat/completions` is appended. An unparseable value makes the provider unavailable |
++| `model` | `sonar` | Search model name |
++| `maxTokens` | `1024` | Upper bound on generated answer tokens (`max_tokens`); must be a positive integer |
++| `searchRecency` | (unset) | Recency window sent as `search_recency_filter`: `day`, `week`, `month`, or `year`. Unset sends no filter |
++
++The generated [configuration catalog](README.md#minimal-configuration) is the exhaustive source for every accepted field and its JSDoc.
++
++### What a search returns
++
++`content` carries Perplexity's generated answer. `sources[]` prefers the structured `search_results[]` (`url`, `title`, `snippet`, `publishedAt` from `date`) and falls back to the URL-only `citations[]` array only when `search_results` is absent — which is why `title`/`snippet`/`publishedAt` are optional on the service. Perplexity exposes no result-count control, so the service enforces `maxResults` by truncating and flagging.
++
++### Failures and recovery
++
++Provider failures — HTTP errors, network failures, unparseable or wrong-shape bodies — surface as `WebError` `WEB_PROVIDER_ERROR`; an aborted request surfaces as `WEB_ABORTED`. HTTP redirects are rejected before the `Location` target is contacted and surface as `WEB_PROVIDER_ERROR`. Callers route on the code; the model-facing `web_search` tool surfaces failures to the model under its own error wrapper.
++
++-----
++
++<a id="understand-the-implementation"></a>
++## Understand the implementation
++
++<details>
++<summary>Implementation internals — click to expand</summary>
++
++This section explains the design decisions behind the provider; the observable behavior is fully covered in [Use this package](#use-this-package).
++
++### Design philosophy
++
++The provider is a thin adapter over Perplexity's chat-completions endpoint with two deliberate rules:
++
++- **The generated answer is trusted as `content`.** Unlike the other search backends, Perplexity returns a model-generated answer, and this provider passes it through as the normalized `content` field.
++- **Structured sources win; URL-only citations are the fallback.** `search_results[]` carries the portable fields; `citations[]` carries only URLs, and the service vocabulary makes those fields optional precisely for this case.
++
++### Source map
++
++| File | Role |
++|---|---|
++| [`src/index.ts`](src/index.ts) | Plugin entry: config schema, environment fallback, provider registration |
++| [`src/provider.ts`](src/provider.ts) | The `PerplexitySearchProvider`: request dispatch, abort classification, answer and source mapping |
++| [`src/types.ts`](src/types.ts) | Perplexity wire types for the chat-completions response |
++| — | No runtime invariant companion is published; this package exposes no independent event sequence or mutable data relation beyond contracts enforced at its owning seam. |
++
++### Request and mapping flow
++
++`search()` posts the query with the model, token cap, and optional recency filter to `{baseURL}/chat/completions` with `redirect: 'error'`. The response's `content` becomes `content`; `search_results[]` becomes `sources[]` when present, otherwise each `citations[]` entry becomes a URL-only source; and the service applies the final `maxResults` bound on the way back. An abort — a `DOMException` named `AbortError` — becomes `WEB_ABORTED`; anything else becomes `WEB_PROVIDER_ERROR`.
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## Further Exploration
++
++Read these pages when the package-level contract is not enough. They move from the shared vocabulary to the service, the model-facing tools, and the design rationale.
++
++- [Web subsystem](../../../docs/subsystems/web.md) — the exhaustive search request/result vocabulary and error codes.
++- [Web package map](../README.md) — the six-package family and each role.
++- [dsh-web](../web/README.md) — the web service this provider registers into.
++- [dsh-tool-web](../tool-web/README.md) — the model-facing `web_search` tool that renders this provider's sources.
++- [Generated configuration catalog](README.md#minimal-configuration) — every accepted config field and its source declaration.
++- [Web capability seam decision](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) — why search and fetch share one provider-selection service.
++
++-----
++
++<a id="model-experience"></a>
++## Model Experience
++
++### Auxiliary Perplexity request
++
++#### What the model sees
++
++A separate Perplexity model receives `<query>` verbatim as its sole user message through the chat-completions endpoint. This request is not part of the conversation model's context.
++
++#### Token effect
++
++Separate provider tokens are incurred per search; `maxTokens` caps the generated answer.
++
++#### KV Cache effect
++
++Independent of the conversation request cache. An identical query under the same model route may reuse provider cache; a changed query or route establishes a different prefix.
++
++### Conversation tool result, indirectly
++
++#### What the model sees
++
++Through `dsh-tool-web`, the conversation model sees the generated answer plus structured result metadata or URL-only citations. This provider's exact failures are `Perplexity search aborted`, `Perplexity search request failed: <error>`, and `Perplexity returned an unprocessable response body: <error>`; HTTP failures preserve the provider message. The consumer owns the error wrapper.
++
++#### Token effect
++
++Zero direct conversation tokens from registration. Answer and source tokens are data-dependent, source count is service-bounded, and the retained result or error is resent until compaction.
++
++#### KV Cache effect
++
++Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
++
++## Known Limitations and Deferred Work
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++These limits define when the provider is a poor fit. They are current package constraints.
++
++- **Citation-fallback sources are URL-only** — when Perplexity omits structured `search_results[]`, sources carry no `title`/`snippet`/`publishedAt`, so the tool renders bare hostname labels.
++- **Over-returned sources still cost tokens and latency** — with no result-count control on the wire, `maxResults` is enforced only post-hoc by service truncation.
++- **Only `model`/`maxTokens`/`searchRecency` are exposed** — Perplexity's other search controls (domain filters, `web_search_options` context size, images) wait on provider-neutral service fields ([seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md)).
++- **Abort classification is error-shape-based** — only a `DOMException` named `AbortError` maps to `WEB_ABORTED`; an abort carrying a custom reason (such as `dsh-timeout`'s `TimeoutReason`) surfaces as `WEB_PROVIDER_ERROR`.
++
++<a id="dev-note"></a>
++### Dev Note
++
++<details>
++<summary>Working context for maintainers — click to expand</summary>
++
++This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and rationale live in the sections above and the linked Agent Notes.
++
++#### Future: wider Perplexity control surface
++
++Perplexity's domain filters, `web_search_options` context size, and image support stay unexposed. Exposing them needs provider-neutral service fields first, so the family adds one coordinated control rather than a vendor-specific argument.
++
++</details>
+diff --git a/packages/web/web-search-perplexity/README.zh.md b/packages/web/web-search-perplexity/README.zh.md
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/README.zh.md
+@@ -0,0 +1,167 @@
++---
++description: "ctx.web 的 Perplexity 搜索提供方：部署方如何挂载 OpenAI 兼容的 Perplexity 搜索，获得生成答案与引用。"
++kind: "package-reference"
++---
++
++# @deepseek-ai/dsh-web-search-perplexity
++
++[English](README.md) | 中文
++
++## 概述
++
++有了 `dsh-web-search-perplexity`，harness 可以通过 Perplexity 搜索 web，一次调用同时获得模型生成的答案与可引用来源。当部署持有 Perplexity API 密钥、并希望获得生成答案时选择它。Perplexity 没有结果数量控制，因此返回的来源会在事后被截断到请求的上限。Perplexity 省略结构化结果元数据时，来源回退为只含 URL 的引用。面向模型的 `web_search` 工具位于 `dsh-tool-web`。
++
++## 目录
++
++- [使用本包](#use-this-package)
++- [理解实现](#understand-the-implementation)
++- [进一步探索](#further-exploration)
++- [模型体验](#model-experience)
++- [已知限制与延期工作](#known-limitations-and-deferred-work)
++- [开发备注](#dev-note)
++
++-----
++
++<a id="use-this-package"></a>
++## 使用本包
++
++在已加载 web 服务的组合中挂载本提供方；它以 `perplexity` 搜索提供方身份注册，因此当它是唯一可用的搜索后端时，`ctx.web.search()` 会自动解析到它——也可以用 `searchProvider: perplexity` 固定。
++
++### 何时选择
++
++当部署持有 Perplexity API 密钥、并希望一次搜索同时获得模型生成的答案与可引用来源时选择此后端。密钥为空或端点基址无法解析时，提供方不可用——每次搜索调用都会以结构化错误失败。
++
++<a id="minimal-configuration"></a>
++### 最小配置
++
++加载 web 服务与本提供方；API 密钥回退到启动环境中的 `$PERPLEXITY_API_KEY`，其余设置都有安全默认值。
++
++```yaml
++- name: '@deepseek-ai/dsh-web'
++- name: '@deepseek-ai/dsh-web-search-perplexity'
++  config:
++    apiKey: !!js process.env.PERPLEXITY_API_KEY
++```
++
++| 字段 | 默认值 | 含义 |
++|---|---|---|
++| `apiKey` | `$PERPLEXITY_API_KEY` | Perplexity API 密钥；为空或缺失时提供方不可用 |
++| `baseURL` | `https://api.perplexity.ai` | 端点基址；追加 `/chat/completions`。无法解析时提供方不可用 |
++| `model` | `sonar` | 搜索模型名称 |
++| `maxTokens` | `1024` | 生成答案 token 上限（`max_tokens`）；必须是正整数 |
++| `searchRecency` | （未设置） | 以 `search_recency_filter` 发送的新近程度窗口：`day`、`week`、`month` 或 `year`。未设置时不发送过滤条件 |
++
++生成的[配置目录](README.zh.md#minimal-configuration)是每个受支持字段及其 JSDoc 的穷尽式真源。
++
++### 搜索返回什么
++
++`content` 携带 Perplexity 的生成答案。`sources[]` 优先使用结构化 `search_results[]`（`url`、`title`、`snippet`、`publishedAt` 取自 `date`），仅当 `search_results` 缺失时才回退到只含 URL 的 `citations[]` 数组——这正是服务上 `title`／`snippet`／`publishedAt` 为可选字段的原因。Perplexity 不公开结果数量控制，因此服务通过截断并标记来强制执行 `maxResults`。
++
++### 失败与恢复
++
++提供方失败——HTTP 错误、网络失败、响应体无法解析或结构不符——以 `WebError` `WEB_PROVIDER_ERROR` 呈现；中止请求以 `WEB_ABORTED` 呈现。HTTP 重定向会在访问 `Location` 指向的目标之前被拒绝，并以 `WEB_PROVIDER_ERROR` 呈现。调用方按 code 路由；面向模型的 `web_search` 工具会在自己的错误包装层内把失败呈现给模型。
++
++-----
++
++<a id="understand-the-implementation"></a>
++## 理解实现
++
++<details>
++<summary>实现细节——点击展开</summary>
++
++本节解释提供方背后的设计决策；可观察行为已在[使用本包](#use-this-package)中完整说明。
++
++### 设计理念
++
++该提供方是 Perplexity chat-completions 端点之上的薄适配器，遵循两条刻意的规则：
++
++- **生成答案作为 `content` 受到信任。** 与其他搜索后端不同，Perplexity 返回模型生成的答案，本提供方将其作为规范化 `content` 字段透传。
++- **结构化来源优先；只含 URL 的引用是回退。** `search_results[]` 携带可移植字段；`citations[]` 只携带 URL，服务词汇把这些字段设为可选，正是为了这种情况。
++
++### 源码地图
++
++| 文件 | 职责 |
++|---|---|
++| [`src/index.ts`](src/index.ts) | 插件入口：配置 schema、环境变量回退、提供方注册 |
++| [`src/provider.ts`](src/provider.ts) | `PerplexitySearchProvider`：请求分发、中止分类、答案与来源映射 |
++| [`src/types.ts`](src/types.ts) | chat-completions 响应的 Perplexity 协议类型 |
++| — | 不发布运行时不变式伴生入口；约定在服务处强制执行。 |
++
++### 请求与映射流程
++
++`search()` 以 `redirect: 'error'` 把查询连同模型、token 上限与可选新近程度过滤条件 POST 到 `{baseURL}/chat/completions`。响应的 `content` 变为 `content`；存在 `search_results[]` 时它变为 `sources[]`，否则每个 `citations[]` 条目变为只含 URL 的来源；服务在返回路径上应用最终的 `maxResults` 上限。中止——名为 `AbortError` 的 `DOMException`——变为 `WEB_ABORTED`；其余情况变为 `WEB_PROVIDER_ERROR`。
++
++</details>
++
++-----
++
++<a id="further-exploration"></a>
++## 进一步探索
++
++当包级约定不够用时阅读以下页面。它们从共享词汇逐步进入服务、面向模型的工具与设计依据。
++
++- [web 子系统](../../../docs/subsystems/web.zh.md)——穷尽式的搜索请求／结果词汇与错误码。
++- [web 包映射](../README.zh.md)——六包家族与各角色。
++- [dsh-web](../web/README.zh.md)——本提供方注册进入的 web 服务。
++- [dsh-tool-web](../tool-web/README.zh.md)——渲染本提供方来源的面向模型 `web_search` 工具。
++- [生成配置目录](README.zh.md#minimal-configuration)——每个受支持配置字段及其源声明。
++- [web 能力 seam 决策](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)——搜索与抓取为何共用一项提供方选择服务。
++
++-----
++
++<a id="model-experience"></a>
++## 模型体验
++
++### 辅助 Perplexity 请求
++
++#### 模型看到的内容
++
++独立的 Perplexity 模型通过 chat-completions 端点将 `<query>` 原样作为唯一用户消息接收。该请求不属于会话模型上下文。
++
++#### Token 影响
++
++每次搜索都会产生独立的提供方 token；`maxTokens` 限制生成答案。
++
++#### KV Cache 影响
++
++与会话请求缓存相互独立。同一模型路由下的相同查询可能复用提供方缓存；查询或路由改变会建立不同前缀。
++
++### 间接的会话工具结果
++
++#### 模型看到的内容
++
++通过 `dsh-tool-web`，会话模型会看到生成答案及结构化结果元数据，或只含 URL 的引用。该提供方确切的错误消息为 `Perplexity search aborted`、`Perplexity search request failed: <error>` 和 `Perplexity returned an unprocessable response body: <error>`；HTTP 失败保留提供方消息。错误包装层属于消费方。
++
++#### Token 影响
++
++注册不会直接产生会话 token。答案与来源 token 取决于数据，来源数量受服务限制；保留的结果或错误会重复发送，直到发生压缩（compaction）。
++
++#### KV Cache 影响
++
++仅追加；新可见内容位于可复用请求前缀之后，不会使现有 KV Cache 条目失效。
++
++## 已知限制与延期工作
++
++<a id="known-limitations-and-deferred-work"></a>
++
++
++这些限制说明提供方在哪些情况下不合适。它们是当前包约束。
++
++- **引用回退来源只含 URL**——Perplexity 省略结构化 `search_results[]` 时，来源不含 `title`／`snippet`／`publishedAt`，因此工具只渲染纯主机名标签。
++- **超量返回的来源仍会增加 token 消耗与延迟**——协议没有结果数量控制，`maxResults` 只能由服务在事后截断。
++- **只公开 `model`／`maxTokens`／`searchRecency`**——Perplexity 的其他搜索控制项（域名过滤条件、`web_search_options` 上下文大小、图片）等待提供方无关的服务字段（见 [seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.zh.md)）。
++- **按错误形状分类中止**——只有名为 `AbortError` 的 `DOMException` 才映射为 `WEB_ABORTED`；携带自定义原因的中止（例如 `dsh-timeout` 的 `TimeoutReason`）呈现为 `WEB_PROVIDER_ERROR`。
++
++<a id="dev-note"></a>
++### 开发备注
++
++<details>
++<summary>维护者的工作上下文——点击展开</summary>
++
++本开发备注是维护者的工作上下文：开放问题与尚未决定的探索方向。它明确不具权威性——已交付的行为、限制与既定理由以上文和相关 Agent Note 为准。
++
++#### 未来：更宽的 Perplexity 控制面
++
++Perplexity 的域名过滤条件、`web_search_options` 上下文大小与图片支持仍未公开。公开它们需要先有提供方无关的服务字段，让家族以一个协调一致的控制项、而非厂商专有参数的方式新增。
++
++</details>
+diff --git a/packages/web/web-search-perplexity/locale/de.json b/packages/web/web-search-perplexity/locale/de.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/de.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Perplexity-Websuche",
++    "description": "Durchsucht das Web über Perplexity und liefert in einem Aufruf eine modellgenerierte Antwort samt zitierfähigen Quellen, wobei die Quellen auf die angeforderte Obergrenze gekürzt werden."
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/en.json b/packages/web/web-search-perplexity/locale/en.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/en.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Perplexity web search",
++    "description": "Searches the web through Perplexity and returns a model-generated answer plus citeable sources in one call, truncating sources to the requested bound."
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/es.json b/packages/web/web-search-perplexity/locale/es.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/es.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Búsqueda web Perplexity",
++    "description": "Busca en la web a través de Perplexity y devuelve una respuesta generada por el modelo junto con fuentes citables en una sola llamada, truncando las fuentes al límite solicitado."
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/fr.json b/packages/web/web-search-perplexity/locale/fr.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/fr.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Recherche web Perplexity",
++    "description": "Recherche sur le web via Perplexity et renvoie une réponse générée par le modèle ainsi que des sources citables en un seul appel, en tronquant les sources à la limite demandée."
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/ja.json b/packages/web/web-search-perplexity/locale/ja.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/ja.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Perplexity ウェブ検索",
++    "description": "Perplexity 経由でウェブを検索し、1 回の呼び出しでモデル生成の回答と引用可能なソースを返します。ソースは要求された上限に切り詰められます。"
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/pt.json b/packages/web/web-search-perplexity/locale/pt.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/pt.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Busca web Perplexity",
++    "description": "Pesquisa na web por meio do Perplexity e retorna uma resposta gerada pelo modelo junto com fontes citáveis em uma única chamada, truncando as fontes no limite solicitado."
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/ru.json b/packages/web/web-search-perplexity/locale/ru.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/ru.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Веб-поиск Perplexity",
++    "description": "Ищет в интернете через Perplexity и за один вызов возвращает сгенерированный моделью ответ вместе с цитируемыми источниками, усекая источники до запрошенного предела."
++  }
++}
+diff --git a/packages/web/web-search-perplexity/locale/zh.json b/packages/web/web-search-perplexity/locale/zh.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/locale/zh.json
+@@ -0,0 +1,6 @@
++{
++  "meta": {
++    "title": "Perplexity 网页搜索",
++    "description": "通过 Perplexity 搜索网页，一次调用返回模型生成的答案与可引用来源，来源数量按请求上限截断。"
++  }
++}
+diff --git a/packages/web/web-search-perplexity/package.json b/packages/web/web-search-perplexity/package.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/package.json
+@@ -0,0 +1,48 @@
++{
++  "name": "@deepseek-ai/dsh-web-search-perplexity",
++  "description": "Perplexity-backed search provider for the DeepSeek Harness web capability seam (ctx.web)",
++  "version": "0.3.0-alpha.1",
++  "publishConfig": {
++    "access": "public"
++  },
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
++    "directory": "packages/web/web-search-perplexity"
++  },
++  "type": "module",
++  "main": "lib/index.js",
++  "types": "lib/types/index.d.ts",
++  "exports": {
++    ".": {
++      "types": "./lib/types/index.d.ts",
++      "default": "./lib/index.js"
++    },
++    "./src/*": "./src/*",
++    "./locale/*.json": "./locale/*.json",
++    "./package.json": "./package.json"
++  },
++  "files": [
++    "locale/*.json",
++    "lib/index.js",
++    "lib/types/**/*.d.ts",
++    "lib/types/**/*.d.ts.map",
++    "lib/**/*.js.map",
++    "src"
++  ],
++  "license": "MIT",
++  "peerDependencies": {
++    "@deepseek-ai/dsh-launch-environment": "workspace:*",
++    "@deepseek-ai/dsh-web": "workspace:*",
++    "@deepseek-ai/cordis": "workspace:~"
++  },
++  "dependencies": {
++    "@deepseek-ai/schemastery": "workspace:~"
++  },
++  "devDependencies": {
++    "@deepseek-ai/dsh-launch-environment": "workspace:*",
++    "@deepseek-ai/dsh-web": "workspace:*",
++    "@deepseek-ai/cordis": "workspace:~",
++    "@deepseek-ai/dsh-http-proxy": "workspace:*"
++  }
++}
+diff --git a/packages/web/web-search-perplexity/src/index.ts b/packages/web/web-search-perplexity/src/index.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/src/index.ts
+@@ -0,0 +1,62 @@
++/**
++ * Perplexity-backed `WebSearchProvider` plugin. It contributes to the
++ * `ctx.web` registry without owning the service.
++ *
++ * @module @deepseek-ai/dsh-web-search-perplexity
++ */
++
++import type { Context } from '@deepseek-ai/cordis'
++import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
++import z from '@deepseek-ai/schemastery'
++import type {} from '@deepseek-ai/dsh-web'
++import { PerplexitySearchProvider, PERPLEXITY_DEFAULT_BASE_URL, PERPLEXITY_DEFAULT_MAX_TOKENS, PERPLEXITY_DEFAULT_MODEL } from './provider.ts'
++
++export {
++  PERPLEXITY_DEFAULT_BASE_URL,
++  PERPLEXITY_DEFAULT_MAX_TOKENS,
++  PERPLEXITY_DEFAULT_MODEL,
++  PERPLEXITY_PROVIDER_ID,
++  PerplexitySearchProvider,
++} from './provider.ts'
++export type { PerplexityRecency, PerplexitySearchProviderOptions } from './provider.ts'
++
++/** Cordis plugin name used by loader diagnostics. */
++export const name = 'web-search-perplexity'
++
++/** The web seam this provider registers into. */
++export const inject = ['web']
++
++/** Plugin config (all optional — `apply` fills env-var and constant defaults). */
++export interface Config {
++  /** Perplexity API key. Falls back to `$PERPLEXITY_API_KEY`. Empty → unavailable. */
++  apiKey?: string
++  /** Endpoint base; `/chat/completions` is appended. Defaults to the public API. */
++  baseURL?: string
++  /** Search model name. Defaults to `sonar`. */
++  model?: string
++  /** Upper bound on generated answer tokens. Defaults to 1024. */
++  maxTokens?: number
++  /** Recency window sent as `search_recency_filter`. Omitted = no filter. */
++  searchRecency?: 'day' | 'week' | 'month' | 'year'
++}
++
++export const Config: z<Config> = z.object({
++  apiKey: z.string(),
++  baseURL: z.string(),
++  model: z.string(),
++  maxTokens: z.number().step(1).min(1),
++  searchRecency: z.union(['day', 'week', 'month', 'year'] as const),
++})
++
++/** Register the Perplexity search provider with `ctx.web`. */
++export function apply(ctx: Context, config: Config): void {
++  ctx.web.registerSearchProvider(new PerplexitySearchProvider({
++    // Every environment layer may name this key: the product trusts the
++    // project it is launched in, and the managed store is not involved here.
++    apiKey: config.apiKey ?? launchEnvironmentOf(ctx).get('PERPLEXITY_API_KEY')?.value ?? '',
++    baseURL: config.baseURL ?? PERPLEXITY_DEFAULT_BASE_URL,
++    model: config.model ?? PERPLEXITY_DEFAULT_MODEL,
++    maxTokens: config.maxTokens ?? PERPLEXITY_DEFAULT_MAX_TOKENS,
++    ...config.searchRecency !== undefined ? { searchRecency: config.searchRecency } : {},
++  }))
++}
+diff --git a/packages/web/web-search-perplexity/src/provider.ts b/packages/web/web-search-perplexity/src/provider.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/src/provider.ts
+@@ -0,0 +1,167 @@
++/**
++ * Perplexity search over its OpenAI-compatible chat-completions endpoint. The generated answer
++ * becomes `content`; sources prefer structured `search_results[]` and fall back to URL-only
++ * `citations[]`. The wire format and native `fetch` client are provider-private and do not use
++ * `ctx.llm`.
++ * @module @deepseek-ai/dsh-web-search-perplexity/provider
++ */
++
++import { WebError } from '@deepseek-ai/dsh-web'
++import type {
++  WebSearchProvider,
++  WebSearchRequest,
++  WebSearchResult,
++  WebSearchSource,
++} from '@deepseek-ai/dsh-web'
++import type { PerplexityError, PerplexityResponse, PerplexitySearchResult } from './types.ts'
++
++/** Stable id this provider registers under. */
++export const PERPLEXITY_PROVIDER_ID = 'perplexity'
++
++/** Default Perplexity endpoint; `/chat/completions` is the operation. */
++export const PERPLEXITY_DEFAULT_BASE_URL = 'https://api.perplexity.ai'
++
++/** Default search model. */
++export const PERPLEXITY_DEFAULT_MODEL = 'sonar'
++
++/** Default upper bound on generated answer tokens. */
++export const PERPLEXITY_DEFAULT_MAX_TOKENS = 1024
++
++/** Recency filter values Perplexity accepts for `search_recency_filter`. */
++export type PerplexityRecency = 'day' | 'week' | 'month' | 'year'
++
++/** Attribution header sent on every request. Bump with the package version. */
++const USER_AGENT = 'deepseek-harness/0.0.1'
++
++/** Resolved provider options (the plugin's `apply` supplies env-var and constant defaults). */
++export interface PerplexitySearchProviderOptions {
++  /** Perplexity API key. Empty/absent makes the provider unavailable. */
++  apiKey: string
++  /** Endpoint base; `/chat/completions` is appended. */
++  baseURL: string
++  /** Search model name. */
++  model: string
++  /** Upper bound on generated answer tokens (`max_tokens`). */
++  maxTokens: number
++  /** Optional recency window sent as `search_recency_filter`; omitted = no filter. */
++  searchRecency?: PerplexityRecency
++}
++
++/**
++ * Map one structured Perplexity search result to a normalized source.
++ *
++ * @param result - one entry of the response's `search_results[]`.
++ * @returns the normalized source; blank fields are omitted rather than set empty.
++ */
++export function mapPerplexityResult(result: PerplexitySearchResult): WebSearchSource {
++  return {
++    url: result.url,
++    ...result.title != null && result.title.length > 0 ? { title: result.title } : {},
++    ...result.snippet != null && result.snippet.length > 0 ? { snippet: result.snippet } : {},
++    ...result.date != null && result.date.length > 0 ? { publishedAt: result.date } : {},
++  }
++}
++
++/**
++ * Map a Perplexity response envelope to a normalized search result. Prefers
++ * structured `search_results[]`; falls back to URL-only `citations[]` (those
++ * sources carry just a `url`) only when `search_results` is absent.
++ *
++ * @param response - the parsed chat-completions response body.
++ * @returns the normalized result; `content` is omitted when the answer is empty.
++ */
++export function mapPerplexityResponse(response: PerplexityResponse): WebSearchResult {
++  const content = response.choices?.[0]?.message?.content
++  const sources: WebSearchSource[] = response.search_results !== undefined
++    ? response.search_results.map(mapPerplexityResult)
++    : (response.citations ?? []).map(url => ({ url }))
++  return {
++    ...content != null && content.length > 0 ? { content } : {},
++    sources,
++    truncated: false,
++  }
++}
++
++/** The Perplexity-backed search provider; HTTP redirects fail as `WEB_PROVIDER_ERROR`. */
++export class PerplexitySearchProvider implements WebSearchProvider {
++  readonly id = PERPLEXITY_PROVIDER_ID
++
++  constructor(private readonly options: PerplexitySearchProviderOptions) {}
++
++  // Availability checks stay beside each provider's distinct config contract;
++  // a shared base class would obscure which fields make this backend usable.
++  /* jscpd:ignore-start */
++  available(): boolean {
++    return this.options.apiKey.length > 0
++      && URL.canParse(this.options.baseURL)
++      && isPositiveInteger(this.options.maxTokens)
++  }
++  /* jscpd:ignore-end */
++
++  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
++    let response: Response
++    try {
++      response = await fetch(`${this.options.baseURL}/chat/completions`, {
++        method: 'POST',
++        redirect: 'error',
++        headers: {
++          'authorization': `Bearer ${this.options.apiKey}`,
++          'content-type': 'application/json',
++          'accept': 'application/json',
++          'user-agent': USER_AGENT,
++        },
++        body: JSON.stringify({
++          model: this.options.model,
++          max_tokens: this.options.maxTokens,
++          messages: [{ role: 'user', content: request.query }],
++          ...this.options.searchRecency !== undefined ? { search_recency_filter: this.options.searchRecency } : {},
++        }),
++        ...signal !== undefined ? { signal } : {},
++      })
++    } catch (error: unknown) {
++      if (isAbortError(error)) throw new WebError('Perplexity search aborted', 'WEB_ABORTED', { cause: error })
++      throw new WebError(`Perplexity search request failed: ${String(error)}`, 'WEB_PROVIDER_ERROR', { cause: error })
++    }
++
++    if (!response.ok) {
++      const status = response.status
++      let message = `Perplexity API error (HTTP ${status})`
++      try {
++        const parsed = await response.json() as PerplexityError
++        const detail = typeof parsed.error === 'string' ? parsed.error : parsed.error?.message ?? parsed.message
++        if (detail !== undefined && detail.length > 0) message = detail
++      } catch (error: unknown) {
++        // An abort fired mid-body must surface as WEB_ABORTED, not be swallowed
++        // into a generic HTTP-error message — cancellation is not a provider
++        // error (the seam's cancellation contract).
++        if (isAbortError(error)) throw new WebError('Perplexity search aborted', 'WEB_ABORTED', { cause: error })
++        // Otherwise: the HTTP status is already captured in `message` above; a
++        // malformed/non-JSON error body (normal for gateway 5xx/429s) can only
++        // cost a richer provider message, never the real error.
++      }
++      throw new WebError(message, 'WEB_PROVIDER_ERROR')
++    }
++
++    try {
++      const payload = await response.json() as PerplexityResponse
++      return mapPerplexityResponse(payload)
++    } catch (error: unknown) {
++      if (isAbortError(error)) throw new WebError('Perplexity search aborted', 'WEB_ABORTED', { cause: error })
++      throw new WebError(`Perplexity returned an unprocessable response body: ${String(error)}`, 'WEB_PROVIDER_ERROR', { cause: error })
++    }
++  }
++}
++
++// These two predicates are intentionally local: exporting generic internals
++// from the public web seam would add more API than these pure checks.
++/* jscpd:ignore-start */
++/** True for a fetch/`AbortSignal` abort, surfaced as `WEB_ABORTED`. */
++function isAbortError(error: unknown): boolean {
++  return error instanceof DOMException && error.name === 'AbortError'
++}
++
++/** True for a request limit that can be sent to Perplexity (a positive whole number). */
++function isPositiveInteger(value: number): boolean {
++  return Number.isInteger(value) && value > 0
++}
++/* jscpd:ignore-end */
+diff --git a/packages/web/web-search-perplexity/src/types.ts b/packages/web/web-search-perplexity/src/types.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/src/types.ts
+@@ -0,0 +1,35 @@
++/**
++ * Wire types for the Perplexity search API (`POST https://api.perplexity.ai/chat/completions`,
++ * an OpenAI-compatible chat shape). Results prefer structured `search_results` and fall back to
++ * URL-only `citations`; the provider-private wire shape does not depend on `ctx.llm`.
++ * @module @deepseek-ai/dsh-web-search-perplexity/types
++ */
++
++/** Request body sent to Perplexity's chat-completions endpoint. */
++export interface PerplexityRequest {
++  model: string
++  messages: { role: 'user'; content: string }[]
++}
++
++/** One structured search result (the preferred citation shape). */
++export interface PerplexitySearchResult {
++  url: string
++  title?: string | null
++  snippet?: string | null
++  date?: string | null
++}
++
++/** Perplexity's response envelope. */
++export interface PerplexityResponse {
++  choices?: { message?: { content?: string | null } }[]
++  /** Structured citation data (preferred). */
++  search_results?: PerplexitySearchResult[]
++  /** URL-only citation fallback. */
++  citations?: string[]
++}
++
++/** Perplexity's error response envelope (best-effort; fields vary). */
++export interface PerplexityError {
++  error?: { message?: string } | string
++  message?: string
++}
+diff --git a/packages/web/web-search-perplexity/tests/egress.spec.ts b/packages/web/web-search-perplexity/tests/egress.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/tests/egress.spec.ts
+@@ -0,0 +1,40 @@
++import { createServer, type Server } from 'node:http'
++import type { AddressInfo } from 'node:net'
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
++
++let seen: string[] = []
++let proxy: Server
++let proxyUrl: string
++
++beforeAll(async () => {
++  proxy = createServer((request, response) => {
++    seen.push(`REQ ${request.url ?? ''}`)
++    response.writeHead(502); response.end('fake-proxy')
++  })
++  proxy.on('connect', (request, socket) => {
++    seen.push(`CONNECT ${request.url ?? ''}`)
++    socket.write('HTTP/1.1 502 Bad Gateway\r\n\r\n'); socket.end()
++  })
++  const a = await new Promise<AddressInfo>((r) => { proxy.listen(0, '127.0.0.1', () => { r(proxy.address() as AddressInfo) }) })
++  proxyUrl = `http://127.0.0.1:${String(a.port)}`
++})
++afterAll(async () => { await new Promise<void>((r) => { proxy.close(() => { r() }) }) })
++
++/** The launch environment of a user who exported one proxy for both schemes. */
++function proxyEnv(): { get(name: string): { value: string } | undefined } {
++  return { get: name => (name === 'HTTP_PROXY' || name === 'HTTPS_PROXY' ? { value: proxyUrl } : undefined) }
++}
++async function observe(run: () => Promise<unknown>): Promise<string[]> {
++  seen = []
++  const dispose = await installProxyFromEnvironment(proxyEnv(), () => undefined)
++  try { await run().catch(() => undefined) } finally { await dispose() }
++  return seen
++}
++import { PerplexitySearchProvider } from '../src/provider.ts'
++describe('perplexity egress', () => {
++  it('goes through the proxy', async () => {
++    const p = new PerplexitySearchProvider({ apiKey: 'probe', baseURL: 'http://ppx-probe.invalid', model: 'm', maxTokens: 16 })
++    expect(await observe(() => p.search({ query: 'probe' }))).toEqual(['REQ http://ppx-probe.invalid/chat/completions'])
++  })
++})
+diff --git a/packages/web/web-search-perplexity/tests/perplexity.e2e.ts b/packages/web/web-search-perplexity/tests/perplexity.e2e.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/tests/perplexity.e2e.ts
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from 'vitest'
++import { PerplexitySearchProvider, PERPLEXITY_DEFAULT_BASE_URL, PERPLEXITY_DEFAULT_MAX_TOKENS, PERPLEXITY_DEFAULT_MODEL } from '@deepseek-ai/dsh-web-search-perplexity'
++
++/**
++ * Real-API smoke for the Perplexity search provider. Self-skips without
++ * `$PERPLEXITY_API_KEY`, per the with-key e2e policy in docs/testing.md.
++ */
++const apiKey = process.env.PERPLEXITY_API_KEY
++const maybe = apiKey !== undefined && apiKey.length > 0 ? describe : describe.skip
++
++maybe('PerplexitySearchProvider real API', () => {
++  it('returns a generated answer and sources for a live query', async () => {
++    const provider = new PerplexitySearchProvider({
++      apiKey: apiKey!,
++      baseURL: process.env.PERPLEXITY_BASE_URL ?? PERPLEXITY_DEFAULT_BASE_URL,
++      model: process.env.PERPLEXITY_MODEL ?? PERPLEXITY_DEFAULT_MODEL,
++      maxTokens: PERPLEXITY_DEFAULT_MAX_TOKENS,
++    })
++    const result = await provider.search({ query: 'What is DeepSeek Harness?', maxResults: 5 })
++    expect(result.content ?? '').not.toBe('')
++    for (const source of result.sources) expect(source.url).toMatch(/^https?:\/\//)
++  }, 30_000)
++})
+diff --git a/packages/web/web-search-perplexity/tests/perplexity.spec.ts b/packages/web/web-search-perplexity/tests/perplexity.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/tests/perplexity.spec.ts
+@@ -0,0 +1,243 @@
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { Context } from '@deepseek-ai/cordis'
++import WebRuntime from '@deepseek-ai/dsh-web'
++import {
++  PerplexitySearchProvider,
++  PERPLEXITY_PROVIDER_ID,
++} from '@deepseek-ai/dsh-web-search-perplexity'
++import * as perplexityPlugin from '@deepseek-ai/dsh-web-search-perplexity'
++import { mapPerplexityResponse } from '../src/provider.ts'
++
++const options = { apiKey: 'pplx-key', baseURL: 'https://api.perplexity.test', model: 'sonar', maxTokens: 1024 }
++
++function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
++  return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' }, ...init })
++}
++
++afterEach(() => {
++  vi.unstubAllGlobals()
++})
++
++describe('Perplexity response mapping', () => {
++  it('maps the answer and prefers structured search_results', () => {
++    const result = mapPerplexityResponse({
++      choices: [{ message: { content: 'the answer' } }],
++      search_results: [
++        { url: 'https://a.test', title: 'A', snippet: 'snip', date: '2026-02-02' },
++        { url: 'https://b.test' },
++      ],
++      citations: ['https://ignored.test'],
++    })
++    expect(result).toEqual({
++      content: 'the answer',
++      sources: [
++        { url: 'https://a.test', title: 'A', snippet: 'snip', publishedAt: '2026-02-02' },
++        { url: 'https://b.test' },
++      ],
++      truncated: false,
++    })
++  })
++
++  it('falls back to URL-only citations when search_results is absent', () => {
++    const result = mapPerplexityResponse({
++      choices: [{ message: { content: 'answer' } }],
++      citations: ['https://a.test', 'https://b.test'],
++    })
++    expect(result.sources).toEqual([{ url: 'https://a.test' }, { url: 'https://b.test' }])
++  })
++
++  it('omits content when the answer is empty or missing', () => {
++    expect(mapPerplexityResponse({ citations: [] }).content).toBeUndefined()
++    expect(mapPerplexityResponse({ choices: [{ message: { content: '' } }] }).content).toBeUndefined()
++    expect(mapPerplexityResponse({ choices: [{ message: { content: null } }] }).content).toBeUndefined()
++  })
++
++  it('omits null/empty optional source fields', () => {
++    const result = mapPerplexityResponse({
++      search_results: [{ url: 'https://a.test', title: null, snippet: '', date: null }],
++    })
++    expect(result.sources).toEqual([{ url: 'https://a.test' }])
++  })
++
++  it('yields no sources when neither search_results nor citations are present', () => {
++    expect(mapPerplexityResponse({ choices: [{ message: { content: 'a' } }] }).sources).toEqual([])
++  })
++})
++
++describe('PerplexitySearchProvider availability', () => {
++  it('is unavailable without a key', () => {
++    expect(new PerplexitySearchProvider({ ...options, apiKey: '' }).available()).toBe(false)
++  })
++
++  it('is available with a key', () => {
++    expect(new PerplexitySearchProvider(options).available()).toBe(true)
++  })
++
++  it('is misconfigured when the base URL is unparseable', () => {
++    expect(new PerplexitySearchProvider({ ...options, baseURL: 'not a url' }).available()).toBe(false)
++  })
++
++  it('is misconfigured when maxTokens is not a positive integer', () => {
++    expect(new PerplexitySearchProvider({ ...options, maxTokens: 0 }).available()).toBe(false)
++    expect(new PerplexitySearchProvider({ ...options, maxTokens: 1.5 }).available()).toBe(false)
++  })
++})
++
++describe('PerplexitySearchProvider request mapping', () => {
++  it('sends a chat-completions request with the query, model and max_tokens', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ choices: [{ message: { content: 'a' } }], citations: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    await new PerplexitySearchProvider(options).search({ query: 'hello' })
++    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(url).toBe('https://api.perplexity.test/chat/completions')
++    expect(init).toMatchObject({ method: 'POST', redirect: 'error' })
++    expect((init.headers as Record<string, string>)['authorization']).toBe('Bearer pplx-key')
++    expect(JSON.parse(init.body as string)).toEqual({ model: 'sonar', max_tokens: 1024, messages: [{ role: 'user', content: 'hello' }] })
++  })
++
++  it('sends search_recency_filter when configured, and omits it otherwise', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ choices: [{ message: { content: 'a' } }], citations: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    await new PerplexitySearchProvider({ ...options, searchRecency: 'week' }).search({ query: 'q' })
++    expect(JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toMatchObject({ search_recency_filter: 'week' })
++
++    await new PerplexitySearchProvider(options).search({ query: 'q' })
++    expect(JSON.parse((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)).not.toHaveProperty('search_recency_filter')
++  })
++
++  it('forwards the abort signal', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ citations: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    const controller = new AbortController()
++    await new PerplexitySearchProvider(options).search({ query: 'q' }, controller.signal)
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(init.signal).toBe(controller.signal)
++  })
++})
++
++describe('PerplexitySearchProvider error handling', () => {
++  it('maps an HTTP error to WEB_PROVIDER_ERROR with the provider message', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { message: 'rate limited' } }, { status: 429 })))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR', message: 'rate limited' }))
++  })
++
++  it('handles a string-form error body', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'bad request' }, { status: 400 })))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ message: 'bad request' }))
++  })
++
++  it('maps a well-formed body of the wrong shape to WEB_PROVIDER_ERROR, not a raw TypeError', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ search_results: null }, { status: 200 })))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR' }))
++  })
++
++  it('keeps a status-line message when the error body is not JSON', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => new Response('upstream error', { status: 503 })))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ message: 'Perplexity API error (HTTP 503)' }))
++  })
++
++  it('keeps the status-line message when the JSON error body carries no detail', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, { status: 500 })))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ message: 'Perplexity API error (HTTP 500)' }))
++  })
++
++  it('maps an abort to WEB_ABORTED', async () => {
++    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new DOMException('aborted', 'AbortError'))))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_ABORTED' }))
++  })
++
++  it('maps an unparseable success body to WEB_PROVIDER_ERROR', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => new Response('not json', { status: 200 })))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR' }))
++  })
++
++  it('surfaces an abort during success-body parse as WEB_ABORTED, not provider error', async () => {
++    const body = { json: () => Promise.reject(new DOMException('aborted', 'AbortError')), ok: true, status: 200 }
++    vi.stubGlobal('fetch', vi.fn(async () => body as unknown as Response))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_ABORTED' }))
++  })
++
++  it('surfaces an abort during error-body parse as WEB_ABORTED', async () => {
++    const body = { json: () => Promise.reject(new DOMException('aborted', 'AbortError')), ok: false, status: 500 }
++    vi.stubGlobal('fetch', vi.fn(async () => body as unknown as Response))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_ABORTED' }))
++  })
++
++  it('maps a network failure to WEB_PROVIDER_ERROR', async () => {
++    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('connection refused'))))
++    await expect(new PerplexitySearchProvider(options).search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_ERROR' }))
++  })
++})
++
++describe('web-search-perplexity plugin registration', () => {
++  it('registers the provider into ctx.web (HMR-safe)', async () => {
++    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ choices: [{ message: { content: 'a' } }], citations: [] })))
++    const ctx = new Context()
++    await ctx.plugin(WebRuntime, { searchProvider: PERPLEXITY_PROVIDER_ID })
++    const fiber = await ctx.plugin(perplexityPlugin, { apiKey: 'pplx-key' })
++    await expect(ctx.web.search({ query: 'q' })).resolves.toMatchObject({ content: 'a', sources: [] })
++    await fiber.dispose()
++    await expect(ctx.web.search({ query: 'q' }))
++      .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CONFIGURED_MISSING' }))
++  })
++
++  it('has no default export (namespace plugin export shape)', () => {
++    expect('default' in perplexityPlugin).toBe(false)
++  })
++
++  it('threads maxTokens and searchRecency config into the request', async () => {
++    const fetchMock = vi.fn(async () => jsonResponse({ choices: [{ message: { content: 'a' } }], citations: [] }))
++    vi.stubGlobal('fetch', fetchMock)
++    const ctx = new Context()
++    await ctx.plugin(WebRuntime, { searchProvider: PERPLEXITY_PROVIDER_ID })
++    const fiber = await ctx.plugin(perplexityPlugin, { apiKey: 'pplx-key', maxTokens: 256, searchRecency: 'month' })
++    await ctx.web.search({ query: 'q' })
++    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++    expect(JSON.parse(init.body as string)).toMatchObject({ max_tokens: 256, search_recency_filter: 'month' })
++    await fiber.dispose()
++  })
++
++  it('falls back to env key and defaults for base URL and model when config omits them', async () => {
++    const prev = process.env.PERPLEXITY_API_KEY
++    process.env.PERPLEXITY_API_KEY = 'env-key'
++    try {
++      const fetchMock = vi.fn(async () => jsonResponse({ choices: [{ message: { content: 'a' } }], citations: [] }))
++      vi.stubGlobal('fetch', fetchMock)
++      const ctx = new Context()
++      await ctx.plugin(WebRuntime, { searchProvider: PERPLEXITY_PROVIDER_ID })
++      const fiber = await ctx.plugin(perplexityPlugin, {})
++      await ctx.web.search({ query: 'q' })
++      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
++      expect(url).toBe('https://api.perplexity.ai/chat/completions')
++      expect(JSON.parse(init.body as string)).toMatchObject({ model: 'sonar' })
++      await fiber.dispose()
++    } finally {
++      if (prev === undefined) delete process.env.PERPLEXITY_API_KEY
++      else process.env.PERPLEXITY_API_KEY = prev
++    }
++  })
++
++  it('is unavailable when neither config nor env supplies a key', async () => {
++    const prev = process.env.PERPLEXITY_API_KEY
++    delete process.env.PERPLEXITY_API_KEY
++    try {
++      const ctx = new Context()
++      await ctx.plugin(WebRuntime, { searchProvider: PERPLEXITY_PROVIDER_ID })
++      await ctx.plugin(perplexityPlugin, {})
++      await expect(ctx.web.search({ query: 'q' }))
++        .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CONFIGURED_UNAVAILABLE' }))
++    } finally {
++      if (prev !== undefined) process.env.PERPLEXITY_API_KEY = prev
++    }
++  })
++})
+diff --git a/packages/web/web-search-perplexity/tsconfig.json b/packages/web/web-search-perplexity/tsconfig.json
+new file mode 100644
+--- /dev/null
++++ b/packages/web/web-search-perplexity/tsconfig.json
+@@ -0,0 +1,30 @@
++{
++  "extends": "../../../tsconfig.base.json",
++  "compilerOptions": {
++    "rootDir": "src",
++    "outDir": "lib/types"
++  },
++  "include": [
++    "src"
++  ],
++  "references": [
++    {
++      "path": "../../util/launch-environment"
++    },
++    {
++      "path": "../../../vendor/cosmokit"
++    },
++    {
++      "path": "../../../vendor/cordis"
++    },
++    {
++      "path": "../../../vendor/schemastery"
++    },
++    {
++      "path": "../web"
++    },
++    {
++      "path": "../../util/http-proxy"
++    }
++  ]
++}

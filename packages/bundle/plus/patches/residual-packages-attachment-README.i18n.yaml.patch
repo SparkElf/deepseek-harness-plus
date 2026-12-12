@@ -1,0 +1,14 @@
+diff --git a/packages/attachment/README.i18n.yaml b/packages/attachment/README.i18n.yaml
+--- a/packages/attachment/README.i18n.yaml
++++ b/packages/attachment/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: ad42a47e03cfe15e
+   zh: 29757f523d316c4c
+ /attachment-durable-attachment-capability-family/related-documentation:
+-  en: 266c2248482f594e
+-  zh: ad5a2668505373a0
++  en: 0ff97f2e43bcfb8c
++  zh: 74e291f5cbe614e9
+ /attachment-durable-attachment-capability-family/dev-note:
+   en: 5de1d6304e00c58f
+   zh: 8d8225361cfa29e5

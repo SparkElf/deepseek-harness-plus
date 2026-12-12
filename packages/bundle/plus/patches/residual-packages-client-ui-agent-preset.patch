@@ -1,0 +1,58 @@
+diff --git a/packages/client/ui-agent-preset/README.i18n.yaml b/packages/client/ui-agent-preset/README.i18n.yaml
+--- a/packages/client/ui-agent-preset/README.i18n.yaml
++++ b/packages/client/ui-agent-preset/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: ccbc84ea133df394
+   zh: 50bb056b463b5f30
+ /deepseek-ai-dsh-client-ui-agent-preset/understand-the-implementation:
+-  en: a5a72109f1e3d9f0
+-  zh: a0cbe7b6b0c311b6
++  en: 75ae842f77d264c2
++  zh: 3704a25e850de1ff
+ /deepseek-ai-dsh-client-ui-agent-preset/further-exploration:
+   en: bbae8d79844bc481
+   zh: 4302107fd1f460e6
+diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
+--- a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
++++ b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
+@@ -150,6 +158,7 @@ export function AgentPresetSeat({
+         chevron: css.chevron,
+       }}
+       label={shownLabel}
++      renderSlot={renderSlot}
+       t={t}
+     />
+   )
+diff --git a/packages/client/ui-agent-preset/src/client/PresetPicker.tsx b/packages/client/ui-agent-preset/src/client/PresetPicker.tsx
+--- a/packages/client/ui-agent-preset/src/client/PresetPicker.tsx
++++ b/packages/client/ui-agent-preset/src/client/PresetPicker.tsx
+@@ -6,7 +6,7 @@
+  */
+ 
+ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { PropsLocale, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import {
+   IconAgentPresetOutlineRegular, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, Toast,
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
+@@ -53,6 +53,11 @@ export interface PresetPickerProps extends PropsLocale<'settings.agentPreset'> {
+   readonly classes: PresetPickerClasses
+   /** Content of the label span; the caller owns any animation of it. */
+   readonly label: ReactNode
++  /**
++   * Renders the declared menu-item avatar seat when the chip's registration declares it; an occupant
++   * (bot-agent) marks the entries it owns, and an unowned entry renders no avatar box.
++   */
++  readonly renderSlot?: PropsRenderSlots<'agentPreset.seat.item.avatar'>['renderSlot'] | undefined
+   /**
+    * Copy and dismissal of the notice above the trigger; omit for a chip without one. The notice renders with the
+    * trigger and leaves while the menu is open, since the menu opens over the same place.
+@@ -66,7 +71,7 @@ export interface PresetPickerProps extends PropsLocale<'settings.agentPreset'> {
+  * @returns the trigger with its menu once the roster and the shown preset are known, and any pending refusal Toast.
+  */
+ export function PresetPicker({
+-  state, developerTools, select, dismissRefusal, hint, triggerLabel, side, classes, label, notice, t,
++  state, developerTools, select, dismissRefusal, hint, triggerLabel, side, classes, label, notice, renderSlot, t,
+ }: PresetPickerProps) {
+   const [open, setOpen] = useState(false)
+   // The seq keys the banner, so picking the same broken preset twice replays

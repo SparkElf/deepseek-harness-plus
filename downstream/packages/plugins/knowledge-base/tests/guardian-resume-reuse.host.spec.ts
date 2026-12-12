@@ -84,18 +84,18 @@ const boot = async (usersRoot, { live = false, resumeFails = false } = {}) => {
     },
     tools: { register(definition) { tools.push(definition); return () => undefined } },
     logger: { warn() {}, info() {} },
-    agents: { get: id => liveAgents.get(id) },
-    sessionTitle: { rename() {} },
-    agentPresets: { composedPreset: () => 'standard' },
-    agentDefaultModel: { currentSelection: () => ({ provider: 'p', model: 'm' }) },
-    agentLoop: {
-      createAgent: async (_owner, input) => { created.push(input.sessionId); return { agent: fakeAgent(input.sessionId) } },
-      resume: async (_owner, input) => {
+    agents: {
+      get: id => liveAgents.get(id),
+      create: async (input) => { created.push(input.sessionId); return { agent: fakeAgent(input.sessionId) } },
+      resume: async (input) => {
         resumed.push(input.resumeSessionId)
         if (resumeFails) throw new Error('session persistence was deleted')
         return { agent: fakeAgent(input.resumeSessionId) }
       },
     },
+    sessionTitle: { rename() {} },
+    agentPresets: { composedPreset: () => 'standard' },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'p', model: 'm' }) },
   }
   apply(ctx, { ...BASE, actualRoot: usersRoot, memoryUsersRoot: usersRoot })
   const tool = tools.find(item => item.name === 'memory_guardian_send')

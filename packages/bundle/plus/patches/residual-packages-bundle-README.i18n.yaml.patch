@@ -1,0 +1,14 @@
+diff --git a/packages/bundle/README.i18n.yaml b/packages/bundle/README.i18n.yaml
+--- a/packages/bundle/README.i18n.yaml
++++ b/packages/bundle/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: 2064d4671e5f4b4e
+   zh: 4897d646d97adb40
+ /bundle-profile-plugin-bundles/related-documentation:
+-  en: 29a969a46018d862
+-  zh: bb0be22dd0273886
++  en: ef7fab39ca611fe6
++  zh: eede880e411998ab
+ /bundle-profile-plugin-bundles/dev-note:
+   en: b75c8458928b72b9
+   zh: 003ba4e17b4b5269

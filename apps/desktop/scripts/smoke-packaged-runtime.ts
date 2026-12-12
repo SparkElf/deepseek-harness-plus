@@ -1,5 +1,5 @@
 /** Validate the assembled application, including native Office conversion outside ASAR. */
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { desktopArtifactOutput, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 import { resolveDesktopBrand } from './desktop-brand.mjs'
@@ -15,10 +15,14 @@ const windows = target === 'win-x64'
 const productName = resolveDesktopBrand(process.env)?.productName ?? 'DeepSeek Harness'
 const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
 const application = windows ? join(artifacts, 'win-unpacked')
+  : target === 'linux-x64' ? join(artifacts, 'linux-unpacked')
   : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', `${productName}.app`, 'Contents')
-const resources = join(application, windows ? 'resources' : 'Resources')
-const executable = windows ? join(application, `${productName}.exe`) : join(application, 'MacOS', productName)
+const resources = join(application, windows || target === 'linux-x64' ? 'resources' : 'Resources')
+const executable = windows ? join(application, `${productName}.exe`)
+  : target === 'linux-x64' ? join(application, 'deepseek-harness')
+  : join(application, 'MacOS', productName)
+
 const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
   resolveDesktopPackageTarget(target))
-if (windows && !values.unsigned) await verifyWindowsCode(application)
+if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))
 await smokePreparedRuntime(join(resources, 'app.asar', 'dsh'), executable, join(resources, 'runtime'), descriptor)

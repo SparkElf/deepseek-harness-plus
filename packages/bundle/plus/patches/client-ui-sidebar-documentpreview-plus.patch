@@ -1,8 +1,7 @@
 diff --git a/packages/client/ui-sidebar-documentpreview/README.md b/packages/client/ui-sidebar-documentpreview/README.md
-index 38d872a1e2..5c60cc3487 100644
 --- a/packages/client/ui-sidebar-documentpreview/README.md
 +++ b/packages/client/ui-sidebar-documentpreview/README.md
-@@ -106,8 +106,9 @@ The [Web bundle](../../bundle/web-app/README.md) mounts this package as `ui-side
+@@ -110,8 +110,9 @@ The [Web bundle](../../bundle/web-app/README.md) mounts this package as `ui-side
  | `office.maxCachedEntries` | `8` | Maximum retained completed PDFs |
  | `office.maxCachedBytes` | `67108864` (64 MiB) | Maximum retained binary PDF bytes, counted by buffer `byteLength` |
  | `office.maxPending` / `office.maxReaders` | `8` / `32` | Unsettled conversion RPCs / readers including metadata lookups |
@@ -14,10 +13,9 @@ index 38d872a1e2..5c60cc3487 100644
  Background requests leave the final pending-request and reader slots available for foreground work; setting either limit to one rejects background reads. Renderer replacement restarts generation discovery and authorization once. Another replacement during that retry reports the localized busy message.
  
 diff --git a/packages/client/ui-sidebar-documentpreview/README.zh.md b/packages/client/ui-sidebar-documentpreview/README.zh.md
-index 5032a58ac4..011cf7a336 100644
 --- a/packages/client/ui-sidebar-documentpreview/README.zh.md
 +++ b/packages/client/ui-sidebar-documentpreview/README.zh.md
-@@ -106,8 +106,9 @@ CSV 和 TSV 默认使用表格查看器，也可选择纯文本；CSV 还提供
+@@ -110,8 +110,9 @@ CSV 和 TSV 默认使用表格查看器，也可选择纯文本；CSV 还提供
  | `office.maxCachedEntries` | `8` | 最多保留的已完成 PDF 数量 |
  | `office.maxCachedBytes` | `67108864`（64 MiB） | 最多保留的二进制 PDF 字节数，按缓冲区 `byteLength` 计算 |
  | `office.maxPending` / `office.maxReaders` | `8` / `32` | 未完成转换 RPC 数量 / 含元数据查询的读取方数量 |
@@ -30,7 +28,6 @@ index 5032a58ac4..011cf7a336 100644
  
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/diagram/DiagramBody.module.css b/packages/client/ui-sidebar-documentpreview/src/client/diagram/DiagramBody.module.css
 new file mode 100644
-index 0000000000..977969f6bf
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/diagram/DiagramBody.module.css
 @@ -0,0 +1,53 @@
@@ -89,7 +86,6 @@ index 0000000000..977969f6bf
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/diagram/DiagramBody.tsx b/packages/client/ui-sidebar-documentpreview/src/client/diagram/DiagramBody.tsx
 new file mode 100644
-index 0000000000..f4a4a4c3b8
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/diagram/DiagramBody.tsx
 @@ -0,0 +1,116 @@
@@ -211,7 +207,6 @@ index 0000000000..f4a4a4c3b8
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/diagram/index.ts b/packages/client/ui-sidebar-documentpreview/src/client/diagram/index.ts
 new file mode 100644
-index 0000000000..9daef7dad2
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/diagram/index.ts
 @@ -0,0 +1,52 @@
@@ -269,7 +264,6 @@ index 0000000000..9daef7dad2
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/diagram/layout.ts b/packages/client/ui-sidebar-documentpreview/src/client/diagram/layout.ts
 new file mode 100644
-index 0000000000..98cad9f3a8
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/diagram/layout.ts
 @@ -0,0 +1,123 @@
@@ -398,7 +392,6 @@ index 0000000000..98cad9f3a8
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/diagram/locales.ts b/packages/client/ui-sidebar-documentpreview/src/client/diagram/locales.ts
 new file mode 100644
-index 0000000000..7c34e0a905
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/diagram/locales.ts
 @@ -0,0 +1,25 @@
@@ -429,7 +422,6 @@ index 0000000000..7c34e0a905
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/diagram/parse.ts b/packages/client/ui-sidebar-documentpreview/src/client/diagram/parse.ts
 new file mode 100644
-index 0000000000..768b9a16e5
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/diagram/parse.ts
 @@ -0,0 +1,139 @@
@@ -573,7 +565,6 @@ index 0000000000..768b9a16e5
 +  return { nodes, edges }
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts b/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts
-index 2e774f15c0..1d5cc25c57 100644
 --- a/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts
 @@ -114,11 +114,22 @@ export function apply(ctx: Context, config: OfficeLimits): void {
@@ -604,7 +595,6 @@ index 2e774f15c0..1d5cc25c57 100644
      scope.on('connection/reset', () => {
        const previous = cache
 diff --git a/packages/client/ui-sidebar-documentpreview/src/defaults.ts b/packages/client/ui-sidebar-documentpreview/src/defaults.ts
-index f6109cf745..8bf206b52f 100644
 --- a/packages/client/ui-sidebar-documentpreview/src/defaults.ts
 +++ b/packages/client/ui-sidebar-documentpreview/src/defaults.ts
 @@ -7,6 +7,7 @@ export const OFFICE_DEFAULTS: Readonly<OfficeLimits> = Object.freeze({
@@ -616,7 +606,6 @@ index f6109cf745..8bf206b52f 100644
  
  /** Spreadsheet parser limits a Config without `excel` keys resolves to. */
 diff --git a/packages/client/ui-sidebar-documentpreview/src/index.ts b/packages/client/ui-sidebar-documentpreview/src/index.ts
-index ea51ade359..b3ea30e72b 100644
 --- a/packages/client/ui-sidebar-documentpreview/src/index.ts
 +++ b/packages/client/ui-sidebar-documentpreview/src/index.ts
 @@ -14,6 +14,7 @@ export const Config: z<{ office?: Partial<OfficeLimits>; excel?: Partial<ExcelLi
@@ -628,7 +617,6 @@ index ea51ade359..b3ea30e72b 100644
    excel: z.object({
      maxBytes: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(EXCEL_DEFAULTS.maxBytes),
 diff --git a/packages/client/ui-sidebar-documentpreview/src/types.ts b/packages/client/ui-sidebar-documentpreview/src/types.ts
-index 33dc533cad..d64dbae3e9 100644
 --- a/packages/client/ui-sidebar-documentpreview/src/types.ts
 +++ b/packages/client/ui-sidebar-documentpreview/src/types.ts
 @@ -11,6 +11,9 @@ export interface OfficeLimits {
@@ -642,7 +630,6 @@ index 33dc533cad..d64dbae3e9 100644
  
  /** Browser spreadsheet parser and dense cell allocation limits. */
 diff --git a/packages/client/ui-sidebar-documentpreview/tests/config.host.spec.ts b/packages/client/ui-sidebar-documentpreview/tests/config.host.spec.ts
-index 0362edce7c..adf6947f00 100644
 --- a/packages/client/ui-sidebar-documentpreview/tests/config.host.spec.ts
 +++ b/packages/client/ui-sidebar-documentpreview/tests/config.host.spec.ts
 @@ -8,11 +8,12 @@ it('resolves each limit object to the shared defaults and rejects out-of-range l
@@ -662,7 +649,6 @@ index 0362edce7c..adf6947f00 100644
  
 diff --git a/packages/client/ui-sidebar-documentpreview/tests/diagram.client.spec.ts b/packages/client/ui-sidebar-documentpreview/tests/diagram.client.spec.ts
 new file mode 100644
-index 0000000000..9d03ee1377
 --- /dev/null
 +++ b/packages/client/ui-sidebar-documentpreview/tests/diagram.client.spec.ts
 @@ -0,0 +1,72 @@
@@ -739,7 +725,6 @@ index 0000000000..9d03ee1377
 +  })
 +})
 diff --git a/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts b/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts
-index 87362792ba..422ee572ea 100644
 --- a/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts
 +++ b/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts
 @@ -252,6 +252,37 @@ it('cancels the Host request on disposal and waits for its completion', async ()

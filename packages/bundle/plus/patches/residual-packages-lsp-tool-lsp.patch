@@ -1,0 +1,38 @@
+diff --git a/packages/lsp/tool-lsp/README.i18n.yaml b/packages/lsp/tool-lsp/README.i18n.yaml
+--- a/packages/lsp/tool-lsp/README.i18n.yaml
++++ b/packages/lsp/tool-lsp/README.i18n.yaml
+@@ -27,8 +27,8 @@
+   en: c6ca5869a35edefa
+   zh: 65378aff80dfc93c
+ /deepseek-ai-dsh-tool-lsp/use-this-package/failures-and-recovery:
+-  en: 93aff7952acc564a
+-  zh: f27835dfeeb726b7
++  en: 6e59f7003a61d5b0
++  zh: 704ebb946af9b921
+ /deepseek-ai-dsh-tool-lsp/understand-the-implementation:
+   en: 6574e484bce0e60b
+   zh: 75688d1f9dde8f48
+diff --git a/packages/lsp/tool-lsp/README.md b/packages/lsp/tool-lsp/README.md
+--- a/packages/lsp/tool-lsp/README.md
++++ b/packages/lsp/tool-lsp/README.md
+@@ -49,7 +49,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
+ 
+ ### Failures and recovery
+ 
+-An unknown operation, a blank `file_path`, or a coordinate that is not a positive integer fails with `ToolArgsError` `INVALID_ARGS` before any query. The tool requires an Agent Session; a non-agent call fails with `LSP_WORKSPACE_REQUIRED` before any query. The working-directory service supplies and validates its current root. When no provider handles the file's extension, the query fails with `LSP_UNAVAILABLE`; malformed provider payloads remain structured `LSP_MALFORMED_RESPONSE` errors. These and every provider failure surface to the model as error tool results that keep the failure's `name` and `code`; the [LSP navigation subsystem](../../../docs/subsystems/lsp.md#failures) lists the codes.
++An unknown operation, a blank `file_path`, or a coordinate that is not a positive integer fails with `ToolArgsError` `INVALID_ARGS` before any query. The tool requires an Agent Session; a non-agent call fails with `LSP_WORKSPACE_REQUIRED` before any query. The working-directory service supplies and validates its current root. When no provider handles the file's extension, the query fails with `LSP_UNAVAILABLE`; malformed provider payloads remain structured `LSP_MALFORMED_RESPONSE` errors. These and every provider failure surface to the model as error tool results that keep the failure's `name` and `code`; the [LSP navigation subsystem](../../../docs/subsystems/lsp.md#provider-and-service) lists the codes.
+ 
+ -----
+ 
+diff --git a/packages/lsp/tool-lsp/README.zh.md b/packages/lsp/tool-lsp/README.zh.md
+--- a/packages/lsp/tool-lsp/README.zh.md
++++ b/packages/lsp/tool-lsp/README.zh.md
+@@ -49,7 +49,7 @@ kind: "package-reference"
+ 
+ ### 失败与恢复
+ 
+-未知操作、空白 `file_path` 或不是正整数的坐标会在任何查询前以 `ToolArgsError` `INVALID_ARGS` 失败。该工具要求 Agent Session；非 Agent 调用会在任何查询前以 `LSP_WORKSPACE_REQUIRED` 失败。工作目录服务提供并校验当前根目录。当没有提供方处理该文件扩展名时，查询以 `LSP_UNAVAILABLE` 失败；格式错误的提供方载荷仍保持为结构化 `LSP_MALFORMED_RESPONSE` 错误。这些失败以及所有提供方失败都会呈现为保留失败 `name` 与 `code` 的错误工具结果；[LSP 导航子系统](../../../docs/subsystems/lsp.zh.md#failures)列出了这些错误码。
++未知操作、空白 `file_path` 或不是正整数的坐标会在任何查询前以 `ToolArgsError` `INVALID_ARGS` 失败。该工具要求 Agent Session；非 Agent 调用会在任何查询前以 `LSP_WORKSPACE_REQUIRED` 失败。工作目录服务提供并校验当前根目录。当没有提供方处理该文件扩展名时，查询以 `LSP_UNAVAILABLE` 失败；格式错误的提供方载荷仍保持为结构化 `LSP_MALFORMED_RESPONSE` 错误。这些失败以及所有提供方失败都会呈现为保留失败 `name` 与 `code` 的错误工具结果；[LSP 导航子系统](../../../docs/subsystems/lsp.zh.md#provider-and-service)列出了这些错误码。
+ 
+ -----
+ 

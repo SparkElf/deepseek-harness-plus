@@ -1,0 +1,12 @@
+diff --git a/packages/core/session/src/known-event-types.ts b/packages/core/session/src/known-event-types.ts
+--- a/packages/core/session/src/known-event-types.ts
++++ b/packages/core/session/src/known-event-types.ts
+@@ -58,6 +58,8 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
+   'session/end-seed',
+   'session/title',
+   'session/title-llm-request',
++  'skill/invocation',
++  'skill/reference-read',
+   'step/end',
+   'step/start',
+   'subagent/catalog',

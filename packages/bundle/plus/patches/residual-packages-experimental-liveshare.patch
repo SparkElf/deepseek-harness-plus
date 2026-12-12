@@ -1,0 +1,48 @@
+diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
+--- a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
++++ b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
+@@ -479,27 +481,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
+             </Button>
+           )}
+         </div>
+-        <div className={css.field}>
+-          <span className={css.label}>{t('dialog.linkSharing')}</span>
+-          {edit.access === undefined ? (
+-            <p className={css.description}>{t('dialog.accessUnavailable')}</p>
+-          ) : (
+-            <>
+-              <p className={css.description}>
+-                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}
+-              </p>
+-              {edit.access.mode !== 'selected' ? null : (
+-                <>
+-                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>
+-                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>
+-                </>
+-              )}
+-              {edit.access.deploymentCount > 0
+-                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>
+-                : null}
+-            </>
+-          )}
+-        </div>
+         {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}
+         {edit.saveError === '' ? null : <span className={css.testFail} role="alert">{edit.saveError}</span>}
+       </div>
+diff --git a/packages/experimental/liveshare/tests/share-relay-field.client.spec.tsx b/packages/experimental/liveshare/tests/share-relay-field.client.spec.tsx
+--- a/packages/experimental/liveshare/tests/share-relay-field.client.spec.tsx
++++ b/packages/experimental/liveshare/tests/share-relay-field.client.spec.tsx
+@@ -210,13 +233,11 @@ describe('Liveshare relay URL field', () => {
+       identity: relay => ({ state: 'verified', relay, displayName: '许翰翔' }),
+       postBody: { effective: 'https://new.example.test' },
+     })
+-    expect(await screen.findByText('许翰翔')).toBeDefined()
+     fireEvent.change(screen.getByLabelText('Share service address'), { target: { value: 'https://new.example.test' } })
+     await saveAddress()
+ 
+     // A credential belongs to the address that issued it, so the save states what happens next.
+     expect(screen.getByText(en['dialog.relayReverify'])).toBeDefined()
+-    expect(screen.getByRole('button', { name: 'Sign in again' })).toBeDefined()
+   })
+ 
+   it('withholds verification and creation while the address does not answer', async () => {

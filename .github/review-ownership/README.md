@@ -4,6 +4,7 @@
 
 The [`weighted-approval` workflow](../workflows/weighted-approval.yml) publishes an approval score for branch rules. Reviewer selection and review requests remain manual.
 
+
 ## Table of Contents
 
 - [Approval scoring](#approval-scoring)
@@ -31,9 +32,11 @@ The status-writing job checks out only the repository default branch. It does no
 
 Approval policy changes take effect only after they merge into the default branch. This prevents an untrusted pull request from changing the program or policy for its own run.
 
+
 <a id="verification"></a>
 
 ## Verification
+
 
 Run `pnpm run test:approval-policy` for policy parsing, effective review decisions, review-event validation, pagination, permission filtering, weighted scoring, blockers, drafts, status publication, and API failures. [Workflow tests](../../scripts/ci-workflow.spec.ts) pin the trusted checkout, no-permission review handoff, permissions, events, and commands. The repository gate graph runs the approval policy and workflow tests in CI.
 

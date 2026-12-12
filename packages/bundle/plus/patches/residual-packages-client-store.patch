@@ -1,0 +1,328 @@
+diff --git a/packages/client/store/README.i18n.yaml b/packages/client/store/README.i18n.yaml
+--- a/packages/client/store/README.i18n.yaml
++++ b/packages/client/store/README.i18n.yaml
+@@ -21,8 +21,8 @@
+   en: ed7581186c5b5a33
+   zh: a0efffb2631c1eec
+ /deepseek-ai-dsh-client-store/known-limitations-and-deferred-work:
+-  en: 313598f4a7a9911e
+-  zh: c183d275b1207d5b
++  en: 6ea35968182619ca
++  zh: 8f14b10e8d09900c
+ /deepseek-ai-dsh-client-store/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: e88aeb617ffb74ea
+diff --git a/packages/client/store/README.md b/packages/client/store/README.md
+--- a/packages/client/store/README.md
++++ b/packages/client/store/README.md
+@@ -31,7 +31,7 @@ None; the stores neither assemble nor send model requests.
+ 
+ <a id="known-limitations-and-deferred-work"></a>
+ 
+-- **Persistence is browser-local** — persisted stores use JSON in `localStorage`; non-browser runtimes disable persistence, and the package provides no cross-device synchronization.
++- **Persistence is browser-local and debounced** — persisted stores use JSON in `localStorage`, written once per trailing 300ms window of edits rather than per mutation; `pagehide` and tab-hide flush the pending write, so only a hard crash inside that window can drop the last edits. Non-browser runtimes disable persistence, and the package provides no cross-device synchronization.
+ - **Web-shell build input** — the static ESM retains third-party imports for Vite; independent consumers supply its development dependencies ([dependency rules](../AGENTS.md#dependency-declaration)). The build defaults to production; `NODE_ENV=development` enables development checks. Wholesale `set()` freezes snapshots only outside production; `update()` retains Immer's automatic freezing.
+ 
+ 
+diff --git a/packages/client/store/README.zh.md b/packages/client/store/README.zh.md
+--- a/packages/client/store/README.zh.md
++++ b/packages/client/store/README.zh.md
+@@ -31,7 +31,7 @@ kind: "package-library"
+ 
+ <a id="known-limitations-and-deferred-work"></a>
+ 
+-- **持久化仅限浏览器本地**——持久化存储使用 `localStorage` 中的 JSON；非浏览器运行时会禁用持久化，本包也不提供跨设备同步。
++- **持久化仅限浏览器本地且防抖**——持久化存储使用 `localStorage` 中的 JSON，每个 300ms 尾随窗口内的多次编辑只写一次，而不是每次变更都写；`pagehide` 与标签页隐藏会立即落盘待写内容，因此只有窗口内的硬崩溃才可能丢失最后几次编辑。非浏览器运行时会禁用持久化，本包也不提供跨设备同步。
+ - **Web 壳构建输入**——静态 ESM 为 Vite 保留第三方导入；独立消费方自行提供开发依赖（[依赖规则](../AGENTS.md#dependency-declaration)）。构建默认为生产模式；`NODE_ENV=development` 启用开发检查。整份替换的 `set()` 仅在非生产模式冻结快照；`update()` 保留 Immer 的自动冻结。
+ 
+ 
+diff --git a/packages/client/store/src/client/index.ts b/packages/client/store/src/client/index.ts
+--- a/packages/client/store/src/client/index.ts
++++ b/packages/client/store/src/client/index.ts
+@@ -34,6 +34,12 @@ export interface SnapshotStore<T> extends ObservableSnapshot<T> {
+    * @param next - next state.
+    */
+   set(next: T): void
++  /**
++   * Persistence control, present only when the store persists. `flush` writes
++   * the current state immediately; `cancel` drops a pending debounced write
++   * (used before removing the storage entry so it cannot resurrect).
++   */
++  readonly persistence?: { flush(): void; cancel(): void }
+ }
+ 
+ /**
+@@ -135,7 +141,7 @@ export function createSnapshotStore<T>(
+   // the immer middleware without its setState-signature mutator generics).
+   const withSelector = subscribeWithSelector(() => init)
+   const api: StoreApi<T> = createStore<T>()(withSelector)
+-  if (opts?.persist) attachPersistence(api, opts.persist.name)
++  const persistence = opts?.persist ? attachPersistence(api, opts.persist.name) : undefined
+ 
+   let subscribe = (fn: () => void) => api.subscribe(() => {
+     notifySubscribers([fn], '[client-store]')
+@@ -161,22 +167,27 @@ export function createSnapshotStore<T>(
+     set: (next) => {
+       api.setState(devFreeze(next), true)
+     },
++    ...(persistence === undefined ? {} : { persistence }),
+   }
+ }
+ 
+ /**
+- * Whole-value JSON persistence to localStorage. Hand-rolled instead of the
+- * zustand persist middleware: its write path spreads state into an object
+- * (`partialize({ ...get() })`), exploding primitive state (a persisted string
+- * draft becomes {0:'h',1:'e',...}) — not fixable via merge/deserialize options
+- * because the corruption happens before serialization. Storage failures
++ * Whole-value JSON persistence to localStorage, debounced: a burst of edits
++ * (typing in a draft field) coalesces into one trailing write instead of one
++ * synchronous serialize+setItem per keystroke. `pagehide` and tab-hide flush
++ * the pending write so refresh/close/navigation never lose the last edits;
++ * only a hard crash inside the debounce window can drop them. Hand-rolled
++ * instead of the zustand persist middleware: its write path spreads state into
++ * an object (`partialize({ ...get() })`), exploding primitive state (a persisted
++ * string draft becomes {0:'h',1:'e',...}) — not fixable via merge/deserialize
++ * options because the corruption happens before serialization. Storage failures
+  * (quota, private mode) only disable persistence, never break the store.
+  */
+-function attachPersistence<T>(api: StoreApi<T>, name: string): void {
++function attachPersistence<T>(api: StoreApi<T>, name: string): { flush(): void; cancel(): void } {
+   // Non-browser runs (node e2e booting the client tree) have no localStorage:
+   // persistence silently disables — same contract as a storage failure, minus
+   // the per-store console noise a ReferenceError would produce.
+-  if (typeof localStorage === 'undefined') return
++  if (typeof localStorage === 'undefined') return { flush: () => {}, cancel: () => {} }
+   try {
+     const raw = localStorage.getItem(name)
+     if (raw !== null) {
+@@ -185,15 +196,46 @@ function attachPersistence<T>(api: StoreApi<T>, name: string): void {
+   } catch (error) {
+     console.error(`snapshot store '${name}' rehydration failed:`, error)
+   }
+-  api.subscribe((state) => {
++  const write = (state: T): void => {
+     try {
+       localStorage.setItem(name, JSON.stringify(state))
+     } catch (error) {
+       console.error(`snapshot store '${name}' persistence failed:`, error)
+     }
++  }
++  let timer: ReturnType<typeof setTimeout> | undefined
++  const flush = (): void => {
++    if (timer === undefined) return
++    clearTimeout(timer)
++    timer = undefined
++    write(api.getState())
++  }
++  const cancel = (): void => {
++    if (timer === undefined) return
++    clearTimeout(timer)
++    timer = undefined
++  }
++  api.subscribe(() => {
++    if (timer !== undefined) clearTimeout(timer)
++    timer = setTimeout(() => {
++      timer = undefined
++      write(api.getState())
++    }, PERSIST_DEBOUNCE_MS)
+   })
++  // The listeners live as long as the store instance, like the persistence
++  // subscription itself; session-scoped instances are cached for the app life.
++  if (typeof window !== 'undefined') {
++    window.addEventListener('pagehide', flush)
++    document.addEventListener('visibilitychange', () => {
++      if (document.visibilityState === 'hidden') flush()
++    })
++  }
++  return { flush, cancel }
+ }
+ 
++/** Trailing debounce for persisted writes; matches the genui interaction-store window. */
++const PERSIST_DEBOUNCE_MS = 300
++
+ /** Deep-freeze draftable wholesale-set state outside production: set() bypasses immer's freeze. */
+ function devFreeze<T>(value: T): T {
+   if (process.env.NODE_ENV === 'production') return value
+@@ -264,11 +306,12 @@ export function defineStore<T, A extends ActionsDecl<T>>(
+         getSnapshot: () => store.getSnapshot(),
+         subscribe: fn => store.subscribe(fn),
+         store,
+-        clearPersisted: () => {
+-          if (persistKey === undefined || typeof localStorage === 'undefined') return
+-          try {
+-            localStorage.removeItem(persistKey)
+-          } catch (_storageUnavailable) {
++      clearPersisted: () => {
++        if (persistKey === undefined || typeof localStorage === 'undefined') return
++        store.persistence?.cancel()
++        try {
++          localStorage.removeItem(persistKey)
++        } catch (_storageUnavailable) {
+             // Storage failures (private mode, quota teardown races) only skip
+             // cleanup — the same non-fatal contract as attachPersistence.
+           }
+diff --git a/packages/client/store/tests/store.client.spec.ts b/packages/client/store/tests/store.client.spec.ts
+--- a/packages/client/store/tests/store.client.spec.ts
++++ b/packages/client/store/tests/store.client.spec.ts
+@@ -131,10 +131,13 @@ describe('createSnapshotStore', () => {
+       setItem: (k: string, v: string) => { backing.set(k, v) },
+       removeItem: (k: string) => { backing.delete(k) },
+     })
++    vi.useFakeTimers()
+     const store = createSnapshotStore<string>('', { persist: { name: 'spec-draft' } })
+     store.set('hello')
++    vi.advanceTimersByTime(300)
+     const revived = createSnapshotStore<string>('', { persist: { name: 'spec-draft' } })
+     expect(revived.getSnapshot()).toBe('hello')
++    vi.useRealTimers()
+   })
+ 
+   it('persists to localStorage under the given name and rehydrates', () => {
+@@ -144,11 +147,16 @@ describe('createSnapshotStore', () => {
+       setItem: (k: string, v: string) => { backing.set(k, v) },
+       removeItem: (k: string) => { backing.delete(k) },
+     })
++    vi.useFakeTimers()
+     const store = createSnapshotStore(init(), { persist: { name: 'spec-store' } })
+     store.update((d) => { d.a.n = 42 })
++    // Persisted writes are debounced: the entry lands after the trailing window.
++    expect(backing.has('spec-store')).toBe(false)
++    vi.advanceTimersByTime(300)
+     expect(backing.has('spec-store')).toBe(true)
+     const revived = createSnapshotStore(init(), { persist: { name: 'spec-store' } })
+     expect(revived.getSnapshot().a.n).toBe(42)
++    vi.useRealTimers()
+   })
+ 
+   it('reports rehydration failures without preventing store creation', () => {
+@@ -177,14 +185,84 @@ describe('createSnapshotStore', () => {
+       removeItem: () => {},
+     })
+     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
++    vi.useFakeTimers()
+     const store = createSnapshotStore(init(), { persist: { name: 'spec-broken-write' } })
+ 
+     expect(() => { store.update((draft) => { draft.a.n = 7 }) }).not.toThrow()
+     expect(store.getSnapshot().a.n).toBe(7)
++    vi.advanceTimersByTime(300)
+     expect(report).toHaveBeenCalledWith(
+       "snapshot store 'spec-broken-write' persistence failed:",
+       failure,
+     )
++    vi.useRealTimers()
++  })
++
++  it('coalesces a burst of edits into one trailing write of the latest state', () => {
++    const backing = new Map<string, string>()
++    const setItem = vi.fn((k: string, v: string) => { backing.set(k, v) })
++    vi.stubGlobal('localStorage', {
++      getItem: (k: string) => backing.get(k) ?? null,
++      setItem,
++      removeItem: (k: string) => { backing.delete(k) },
++    })
++    vi.useFakeTimers()
++    const store = createSnapshotStore<string>('', { persist: { name: 'spec-burst' } })
++    for (const text of ['h', 'he', 'hel', 'hell', 'hello']) {
++      store.set(text)
++      vi.advanceTimersByTime(50)
++    }
++    expect(setItem).not.toHaveBeenCalled()
++    vi.advanceTimersByTime(300)
++    expect(setItem).toHaveBeenCalledTimes(1)
++    expect(backing.get('spec-burst')).toBe(JSON.stringify('hello'))
++    vi.useRealTimers()
++  })
++
++  it('flush writes the pending state immediately and cancel drops it', () => {
++    const backing = new Map<string, string>()
++    vi.stubGlobal('localStorage', {
++      getItem: (k: string) => backing.get(k) ?? null,
++      setItem: (k: string, v: string) => { backing.set(k, v) },
++      removeItem: (k: string) => { backing.delete(k) },
++    })
++    vi.useFakeTimers()
++    const store = createSnapshotStore<string>('', { persist: { name: 'spec-flush' } })
++    store.set('draft')
++    store.persistence!.flush()
++    expect(backing.get('spec-flush')).toBe(JSON.stringify('draft'))
++    store.set('discarded')
++    store.persistence!.cancel()
++    vi.advanceTimersByTime(600)
++    expect(backing.get('spec-flush')).toBe(JSON.stringify('draft'))
++    vi.useRealTimers()
++  })
++
++  it('pagehide and tab-hide flush the pending write before the page goes away', () => {
++    const backing = new Map<string, string>()
++    const handlers: Record<string, () => void> = {}
++    vi.stubGlobal('localStorage', {
++      getItem: (k: string) => backing.get(k) ?? null,
++      setItem: (k: string, v: string) => { backing.set(k, v) },
++      removeItem: (k: string) => { backing.delete(k) },
++    })
++    vi.stubGlobal('window', { addEventListener: (type: string, fn: () => void) => { handlers[type] = fn } })
++    const documentStub = {
++      visibilityState: 'visible',
++      addEventListener: (type: string, fn: () => void) => { handlers[type] = fn },
++    }
++    vi.stubGlobal('document', documentStub)
++    vi.useFakeTimers()
++    const store = createSnapshotStore<string>('', { persist: { name: 'spec-pagehide' } })
++    store.set('last words')
++    expect(backing.has('spec-pagehide')).toBe(false)
++    handlers['pagehide']!()
++    expect(backing.get('spec-pagehide')).toBe(JSON.stringify('last words'))
++    store.set('hidden tab')
++    documentStub.visibilityState = 'hidden'
++    handlers['visibilitychange']!()
++    expect(backing.get('spec-pagehide')).toBe(JSON.stringify('hidden tab'))
++    vi.useRealTimers()
+   })
+ })
+ 
+@@ -237,6 +315,7 @@ describe('defineStore', () => {
+       setItem: (k: string, v: string) => { backing.set(k, v) },
+       removeItem: (k: string) => { backing.delete(k) },
+     })
++    vi.useFakeTimers()
+     const handle = defineStore({
+       init: () => ({ draft: '' }),
+       persist: 'spec.chat',
+@@ -245,6 +324,7 @@ describe('defineStore', () => {
+     handle.create('s1').actions.setDraft('one')
+     handle.create('s2').actions.setDraft('two')
+     handle.create().actions.setDraft('root')
++    vi.advanceTimersByTime(300)
+     expect(JSON.parse(backing.get('spec.chat.s1')!)).toEqual({ draft: 'one' })
+     expect(JSON.parse(backing.get('spec.chat.s2')!)).toEqual({ draft: 'two' })
+     expect(JSON.parse(backing.get('spec.chat')!)).toEqual({ draft: 'root' })
+@@ -255,6 +335,28 @@ describe('defineStore', () => {
+     expect(backing.has('spec.chat.s1')).toBe(false)
+     expect(backing.has('spec.chat.s2')).toBe(true)
+     expect(backing.has('spec.chat')).toBe(true)
++    vi.useRealTimers()
++  })
++
++  it('clearPersisted cancels a pending debounced write so the entry cannot resurrect', () => {
++    const backing = new Map<string, string>()
++    vi.stubGlobal('localStorage', {
++      getItem: (k: string) => backing.get(k) ?? null,
++      setItem: (k: string, v: string) => { backing.set(k, v) },
++      removeItem: (k: string) => { backing.delete(k) },
++    })
++    vi.useFakeTimers()
++    const handle = defineStore({
++      init: () => ({ draft: '' }),
++      persist: 'spec.cancel',
++      actions: { setDraft: (d, text: string) => { d.draft = text } },
++    })
++    const inst = handle.create('s1')
++    inst.actions.setDraft('pending')
++    inst.clearPersisted()
++    vi.advanceTimersByTime(600)
++    expect(backing.has('spec.cancel.s1')).toBe(false)
++    vi.useRealTimers()
+   })
+ 
+   it('clearPersisted is a no-op without a persist declaration or without storage', () => {

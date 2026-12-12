@@ -1,0 +1,15 @@
+diff --git a/packages/client/ui-action-cards/src/client/SettingsRow.module.css b/packages/client/ui-action-cards/src/client/SettingsRow.module.css
+--- a/packages/client/ui-action-cards/src/client/SettingsRow.module.css
++++ b/packages/client/ui-action-cards/src/client/SettingsRow.module.css
+@@ -29,3 +29,11 @@
+   padding: 0;
+   color: var(--dsw-alias-label-caption);
+ }
++
++/* The info affordance keeps its 20px glyph but reaches the touch floor. */
++@media (pointer: coarse) {
++  .infoButton {
++    width: var(--dsw-touch-target-min);
++    height: var(--dsw-touch-target-min);
++  }
++}

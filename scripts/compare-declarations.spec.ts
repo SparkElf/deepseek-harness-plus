@@ -49,6 +49,14 @@ describe('declarationExports', () => {
     expect(entry.names).toEqual(['Box', 'Branded', 'Color', 'Shape', 'make', 'renamed', 'value'])
     expect(entry.stars).toEqual(['./rest'])
   })
+  it('collects names bound by destructured const exports (tsrs emission form)', () => {
+    const entry = declarationExports([
+      'export declare const { isPromise, isDate, isRegExp, isTypedArray }: { isPromise: (v: unknown) => boolean; isDate: (v: unknown) => boolean; isRegExp: (v: unknown) => boolean; isTypedArray: (v: unknown) => boolean; };',
+      'export declare const { readFile, writeFile }: { readFile: () => void; writeFile: () => void; };',
+      'export declare const [first, , third]: [number, number, number];',
+    ].join('\n'), 'types.d.ts')
+    expect(entry.names).toEqual(['first', 'isDate', 'isPromise', 'isRegExp', 'isTypedArray', 'readFile', 'third', 'writeFile'])
+  })
 })
 
 describe('diffDeclarations', () => {
@@ -71,6 +79,28 @@ describe('diffDeclarations', () => {
     const additive = inventory({ 'pkg/lib/types/index.d.ts': 'export type Keep = string;\nexport declare function gone(): void;\nexport * from "./extra";\nexport type Added = number;' })
     expect(diffDeclarations(before, additive)).toEqual([])
     expect(diffDeclarations(before, before)).toEqual([])
+  })
+  it('base-upgrade: dropping a public export the new upstream baseline carried is a regression', () => {
+    // The before side is the new official tag, not the old fork base: an upstream
+    // export the fork must keep. Plus-only additions pass; dropping upstream reds.
+    const upstream = inventory({ 'pkg/lib/types/index.d.ts': 'export type UpstreamKeep = string;\nexport declare function upstreamFn(): void;' })
+    const plusDrops = inventory({ 'pkg/lib/types/index.d.ts': 'export type UpstreamKeep = string;\nexport type PlusOnly = number;' })
+    expect(diffDeclarations(upstream, plusDrops)).toEqual([{ file: 'pkg/lib/types/index.d.ts', kind: 'name', symbol: 'upstreamFn' }])
+    const plusKeeps = inventory({ 'pkg/lib/types/index.d.ts': 'export type UpstreamKeep = string;\nexport declare function upstreamFn(): void;\nexport type PlusOnly = number;' })
+    expect(diffDeclarations(upstream, plusKeeps)).toEqual([])
+  })
+  it('treats typescript6 individual and tsrs destructured emissions of the same names as compatible', () => {
+    // The before side (official tag, typescript6) emits separate declarations; the
+    // after side (head, tsrs) emits one destructured declaration. Same public names.
+    const individual = inventory({ 'pkg/lib/types/util/types.d.ts': 'export declare const isDate: (v: unknown) => boolean;\nexport declare const isPromise: (v: unknown) => boolean;' })
+    const destructured = inventory({ 'pkg/lib/types/util/types.d.ts': 'export declare const { isDate, isPromise }: { isDate: (v: unknown) => boolean; isPromise: (v: unknown) => boolean; };' })
+    expect(diffDeclarations(individual, destructured)).toEqual([])
+    expect(diffDeclarations(destructured, individual)).toEqual([])
+  })
+  it('still reds when the destructured after side drops a name the before side carried', () => {
+    const before = inventory({ 'pkg/lib/types/util/types.d.ts': 'export declare const isDate: (v: unknown) => boolean;\nexport declare const isPromise: (v: unknown) => boolean;' })
+    const afterDrops = inventory({ 'pkg/lib/types/util/types.d.ts': 'export declare const { isPromise }: { isPromise: (v: unknown) => boolean; };' })
+    expect(diffDeclarations(before, afterDrops)).toEqual([{ file: 'pkg/lib/types/util/types.d.ts', kind: 'name', symbol: 'isDate' }])
   })
 })
 

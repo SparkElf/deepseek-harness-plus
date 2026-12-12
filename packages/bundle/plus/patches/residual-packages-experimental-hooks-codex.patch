@@ -1,0 +1,38 @@
+diff --git a/packages/experimental/hooks-codex/README.i18n.yaml b/packages/experimental/hooks-codex/README.i18n.yaml
+--- a/packages/experimental/hooks-codex/README.i18n.yaml
++++ b/packages/experimental/hooks-codex/README.i18n.yaml
+@@ -51,8 +51,8 @@
+   en: 8f74796cf859a750
+   zh: be4dd22dccba1782
+ /deepseek-ai-dsh-hooks-codex/further-exploration:
+-  en: 2298004b8b8cd0e7
+-  zh: 788909ae6196ca7a
++  en: 41a2e7fd8b96479d
++  zh: 1da011fb41d4ceac
+ /deepseek-ai-dsh-hooks-codex/model-experience:
+   en: 215e7ba838619b7b
+   zh: a311da3843709f90
+diff --git a/packages/experimental/hooks-codex/README.md b/packages/experimental/hooks-codex/README.md
+--- a/packages/experimental/hooks-codex/README.md
++++ b/packages/experimental/hooks-codex/README.md
+@@ -125,7 +125,7 @@ Read these pages when the package-level contract is not enough. They move from t
+ - [Hooks group map](../README.md) — the sibling group page and its package table.
+ - [Hook protocol library](../hook-protocol/README.md) — the shared hook rules this bridge applies.
+ - [Hook bridges Agent Note](../../../.agents/notes/archived/feature/2026-06-30-hook-bridges.md) — the bridge design, decision mapping, and deferred gaps.
+-- [Interception extension-points reference](../../../docs/tool-execution-pipeline.md) — the typed-Decision surface the bridge maps onto.
++- [Interception extension-points reference](../../../docs/subsystems/tools.md#execution-extensible-waterfalls-plus-monotonic-policy) — the typed-Decision surface the bridge maps onto.
+ - [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-hooks-codex) — every accepted config field and its source declaration.
+ 
+ -----
+diff --git a/packages/experimental/hooks-codex/README.zh.md b/packages/experimental/hooks-codex/README.zh.md
+--- a/packages/experimental/hooks-codex/README.zh.md
++++ b/packages/experimental/hooks-codex/README.zh.md
+@@ -125,7 +125,7 @@ matcher subject 是工具名称（`PreToolUse`／`PostToolUse`）或会话源（
+ - [hooks 组地图](../README.zh.md)——同级组页面及其包表。
+ - [hook 协议库](../hook-protocol/README.zh.md)——本桥接应用的共享钩子规则。
+ - [钩子桥接 Agent Note](../../../.agents/notes/archived/feature/2026-06-30-hook-bridges.md)——桥接设计、决策映射与延期缺口。
+-- [拦截扩展点 参考](../../../docs/tool-execution-pipeline.zh.md)——桥接所映射的类型化 Decision 接口面。
++- [拦截扩展点 参考](../../../docs/subsystems/tools.zh.md#execution-extensible-waterfalls-plus-monotonic-policy)——桥接所映射的类型化 Decision 接口面。
+ - [生成的配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-hooks-codex)——每个受支持配置字段及其源声明。
+ 
+ -----
