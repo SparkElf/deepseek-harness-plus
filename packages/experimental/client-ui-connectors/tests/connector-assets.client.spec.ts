@@ -8,7 +8,7 @@ const packedExists = (path: string): boolean => existsSync(new URL(`../src/clien
 /** Official connector bundles live beside this package; the Plus connectors live in the downstream plugin tree. */
 const published = (id: string, path: string): Buffer => {
   const downstream: Readonly<Record<string, string>> = {
-    'dataops': 'dataops-integration', 'mobile-bridge': 'mobile-bridge',
+    'dataops': 'dataops-integration', 'mobile-bridge': 'mobile-bridge', 'wechat': 'wechat',
   }
   const url = downstream[id] !== undefined
     ? new URL(`../../../../downstream/packages/plugins/${downstream[id]}/${path}`, import.meta.url)

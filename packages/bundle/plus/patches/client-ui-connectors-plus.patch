@@ -349,3 +349,182 @@ diff --git a/packages/experimental/client-ui-connectors/tests/connectors-tab.cli
    fireEvent.click(screen.getByRole('button', { name: 'done' }))
    expect(actions.closePage).toHaveBeenCalledOnce()
    expect(screen.getByRole('heading', { name: en.official })).toBeTruthy()
+diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
+index c606df2e0d..d3f8471907 100644
+--- a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
++++ b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
+@@ -16,6 +16,7 @@ import mobileBridge from './assets/mobile-bridge.svg'
+ import notion from './assets/notion.svg'
+ import tencentDocs from './assets/tencent-docs.svg'
+ import tencentMeeting from './assets/tencent-meeting.svg'
++import wechat from './assets/wechat.svg'
+ import wecom from './assets/wecom.svg'
+ import { ConnectorPage } from './ConnectorPage.tsx'
+ import { CONNECTORS, type Connector, type ConnectorId } from './connectors.ts'
+@@ -27,7 +28,7 @@ import css from './ConnectorsTab.module.css'
+ /** Each connector's brand icon, the same file its bundle declares. */
+ const ICONS: Readonly<Record<ConnectorId, string>> = {
+   'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
+-  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge,
++  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge, 'wechat': wechat,
+ }
+ 
+ /**
+diff --git a/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg b/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg
+new file mode 100644
+index 0000000000..35eb1a1b06
+--- /dev/null
++++ b/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg
+@@ -0,0 +1,11 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
++  <rect width="36" height="36" rx="8" fill="#11151C"/>
++  <g>
++    <path d="M15.2 8.2c-4.9 0-8.9 3.3-8.9 7.4 0 2.3 1.3 4.4 3.3 5.7l-.8 2.6 2.9-1.5c.9.3 1.9.4 2.9.4h.5a6.6 6.6 0 0 1-.3-2c0-3.9 3.8-7 8.4-7h.4c-.9-3.2-4.3-5.6-8.4-5.6Z" fill="#07C160"/>
++    <circle cx="12.2" cy="13.6" r="1.1" fill="#11151C"/>
++    <circle cx="18.2" cy="13.6" r="1.1" fill="#11151C"/>
++    <path d="M29.7 20.9c0-3.4-3.4-6.2-7.5-6.2s-7.5 2.8-7.5 6.2 3.4 6.2 7.5 6.2c.8 0 1.6-.1 2.4-.3l2.5 1.3-.7-2.2c1.9-1.2 3.3-3 3.3-5Z" fill="#ffffff"/>
++    <circle cx="19.8" cy="19.4" r="1" fill="#11151C"/>
++    <circle cx="24.6" cy="19.4" r="1" fill="#11151C"/>
++  </g>
++</svg>
+diff --git a/packages/experimental/client-ui-connectors/src/client/connectors.ts b/packages/experimental/client-ui-connectors/src/client/connectors.ts
+index 3c44191652..85cc2b0c99 100644
+--- a/packages/experimental/client-ui-connectors/src/client/connectors.ts
++++ b/packages/experimental/client-ui-connectors/src/client/connectors.ts
+@@ -1,7 +1,7 @@
+ /** The official connectors the Connectors tab offers, in display order. */
+ 
+ /** Dictionary prefix of one connector's title and description: its package name without the scope prefix. */
+-export type ConnectorId = 'feishu' | 'wecom' | 'dingtalk' | 'tencent-meeting' | 'notion' | 'tencent-docs' | 'linear' | 'dataops' | 'mobile-bridge'
++export type ConnectorId = 'feishu' | 'wecom' | 'dingtalk' | 'tencent-meeting' | 'notion' | 'tencent-docs' | 'linear' | 'dataops' | 'mobile-bridge' | 'wechat'
+ 
+ /** One official connector bundle. */
+ export interface Connector {
+@@ -24,4 +24,5 @@ export const CONNECTORS: readonly Connector[] = [
+   { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
+   { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
+   { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.25' },
++  { id: 'wechat', packageName: '@sparkelf/dsh-wechat', installVersion: '0.1.0' },
+ ]
+diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/packages/experimental/client-ui-connectors/src/client/locales.ts
+index 8ad58e468c..bd38969fdf 100644
+--- a/packages/experimental/client-ui-connectors/src/client/locales.ts
++++ b/packages/experimental/client-ui-connectors/src/client/locales.ts
+@@ -31,6 +31,8 @@ export const zh = {
+   'dataops.description': '在对话中使用万相数据平台（DataOps）的工具与数据。',
+   'mobile-bridge.title': '移动桥接',
+   'mobile-bridge.description': '通过端到端加密中继，用手机浏览器访问本机 Harness。',
++  'wechat.title': '微信',
++  'wechat.description': '通过 WeChatFerry 把 Windows 上已登录的微信 PC 客户端接入群聊：白名单群里 @ 机器人即可与 DSH 对话。需专用牺牲账号；自动化违反微信条款，有封号风险，上游已停止维护。',
+   close: '关闭',
+   'custom.title': '自定义 MCP 服务器',
+   'custom.add': '添加 MCP 服务器',
+@@ -173,6 +175,8 @@ export const en: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': 'Use Wanxiang (DataOps) tools and data in conversations.',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'Reach this Harness from a phone browser over an end-to-end encrypted relay.',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'Bridge a logged-in WeChat PC client on Windows into group chats through WeChatFerry: @ the bot in a whitelisted group to talk to DSH. Requires a dedicated sacrificial account; automation violates WeChat terms, carries ban risk, and upstream is no longer maintained.',
+   close: 'Close',
+   'custom.title': 'Custom MCP servers',
+   'custom.add': 'Add MCP server',
+@@ -312,6 +316,8 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': '会話の中で Wanxiang（DataOps）のツールとデータを使用します。',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'エンドツーエンド暗号化のリレー経由で、スマートフォンのブラウザからこの Harness にアクセスします。',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'WeChatFerry で Windows のログイン済み WeChat PC クライアントをグループチャットに橋渡し：ホワイトリストのグループでボットを @ メンションすると DSH と対話できます。専用の捨てアカウント必須。自動化は WeChat 規約違反でアカウント凍結のリスクがあり、アップストリームは保守終了です。',
+   close: '閉じる',
+   'custom.title': 'カスタム MCP サーバー',
+   'custom.add': 'MCP サーバーを追加',
+@@ -451,6 +457,8 @@ export const es: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': 'Use las herramientas y los datos de Wanxiang (DataOps) en las conversaciones.',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'Acceda a este Harness desde el navegador de un teléfono mediante un relé cifrado de extremo a extremo.',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'Conecta un cliente WeChat PC con sesión iniciada en Windows a chats de grupo mediante WeChatFerry: menciona al bot en un grupo autorizado para hablar con DSH. Requiere una cuenta de sacrificio dedicada; la automatización viola los términos de WeChat, conlleva riesgo de bloqueo y el proyecto original ya no se mantiene.',
+   close: 'Cerrar',
+   'custom.title': 'Servidores MCP personalizados',
+   'custom.add': 'Agregar servidor MCP',
+@@ -590,6 +598,8 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': 'Utilisez les outils et les données de Wanxiang (DataOps) dans les conversations.',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'Accédez à ce Harness depuis le navigateur d’un téléphone via un relais chiffré de bout en bout.',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'Relie un client WeChat PC connecté sous Windows aux discussions de groupe via WeChatFerry : mentionnez le bot dans un groupe autorisé pour parler à DSH. Nécessite un compte jetable dédié ; l’automatisation viole les conditions de WeChat, expose à un bannissement et le projet amont n’est plus maintenu.',
+   close: 'Fermer',
+   'custom.title': 'Serveurs MCP personnalisés',
+   'custom.add': 'Ajouter un serveur MCP',
+@@ -729,6 +739,8 @@ export const de: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': 'Verwenden Sie Werkzeuge und Daten von Wanxiang (DataOps) in Unterhaltungen.',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'Greifen Sie mit dem Browser eines Telefons über ein Ende-zu-Ende-verschlüsseltes Relay auf dieses Harness zu.',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'Bindet einen unter Windows angemeldeten WeChat-PC-Client über WeChatFerry in Gruppenchats ein: @ den Bot in einer freigegebenen Gruppe, um mit DSH zu sprechen. Erfordert ein dediziertes Opferkonto; Automatisierung verstößt gegen die WeChat-Bedingungen, birgt Sperrrisiko, und das Upstream-Projekt wird nicht mehr gepflegt.',
+   close: 'Schließen',
+   'custom.title': 'Benutzerdefinierte MCP-Server',
+   'custom.add': 'MCP-Server hinzufügen',
+@@ -868,6 +880,8 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': 'Используйте инструменты и данные Wanxiang (DataOps) в беседах.',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'Открывайте этот Harness в браузере телефона через ретранслятор со сквозным шифрованием.',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'Подключает авторизованный WeChat PC на Windows к групповым чатам через WeChatFerry: упомяните бота в разрешённой группе, чтобы говорить с DSH. Нужен отдельный одноразовый аккаунт; автоматизация нарушает условия WeChat, грозит баном, а апстрем больше не поддерживается.',
+   close: 'Закрыть',
+   'custom.title': 'Пользовательские MCP-серверы',
+   'custom.add': 'Добавить MCP-сервер',
+@@ -1007,6 +1021,8 @@ export const pt: Record<ConnectorsLocaleKey, string> = {
+   'dataops.description': 'Use as ferramentas e os dados do Wanxiang (DataOps) nas conversas.',
+   'mobile-bridge.title': 'Mobile Bridge',
+   'mobile-bridge.description': 'Acesse este Harness pelo navegador de um telefone por meio de um retransmissor com criptografia de ponta a ponta.',
++  'wechat.title': 'WeChat',
++  'wechat.description': 'Conecta um cliente WeChat PC com sessão iniciada no Windows a chats de grupo via WeChatFerry: mencione o bot em um grupo autorizado para falar com o DSH. Requer uma conta de sacrifício dedicada; a automação viola os termos do WeChat, traz risco de banimento e o projeto original não é mais mantido.',
+   close: 'Fechar',
+   'custom.title': 'Servidores MCP personalizados',
+   'custom.add': 'Adicionar servidor MCP',
+diff --git a/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts b/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
+index 7e3375f4a8..279d130e06 100644
+--- a/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
++++ b/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
+@@ -8,7 +8,7 @@ const packedExists = (path: string): boolean => existsSync(new URL(`../src/clien
+ /** Official connector bundles live beside this package; the Plus connectors live in the downstream plugin tree. */
+ const published = (id: string, path: string): Buffer => {
+   const downstream: Readonly<Record<string, string>> = {
+-    'dataops': 'dataops-integration', 'mobile-bridge': 'mobile-bridge',
++    'dataops': 'dataops-integration', 'mobile-bridge': 'mobile-bridge', 'wechat': 'wechat',
+   }
+   const url = downstream[id] !== undefined
+     ? new URL(`../../../../downstream/packages/plugins/${downstream[id]}/${path}`, import.meta.url)
+diff --git a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
+index f669e60c1a..41a61dbf84 100644
+--- a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
++++ b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
+@@ -53,7 +53,7 @@ it('reads each connector as missing, installed, or on, once, and only after the
+     '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
+     '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
+     '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-integration': 'missing',
+-    '@sparkelf/dsh-mobile-bridge': 'missing',
++    '@sparkelf/dsh-mobile-bridge': 'missing', '@sparkelf/dsh-wechat': 'missing',
+   }
+   expect(listBundles).toHaveBeenCalledExactlyOnceWith({ names: Object.keys(expected) })
+   expect(face.hooks.connectors.getSnapshot().connectors).toEqual(expected)
+diff --git a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
+index b5eda55b14..6235141c80 100644
+--- a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
++++ b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
+@@ -72,12 +72,12 @@ it('lists every official connector with its brand icon before its state is known
+   // The actions share the first heading's row.
+   expect(screen.getByRole('heading', { name: en.official }).parentElement?.querySelector('[data-actions-slot]')).not.toBeNull()
+   expect([...document.querySelectorAll('[data-connector]')].map(item => item.getAttribute('data-connector')))
+-    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear', 'dataops', 'mobile-bridge'])
++    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear', 'dataops', 'mobile-bridge', 'wechat'])
+   expect(within(row('feishu')).getByText(en['feishu.title'])).toBeTruthy()
+   expect(within(row('tencent-docs')).getByText(en['tencent-docs.description'])).toBeTruthy()
+   const icons = [...document.querySelectorAll('[data-connector] img')].map(icon => icon.getAttribute('src'))
+-  expect(icons).toHaveLength(9)
+-  expect(new Set(icons).size).toBe(9)
++  expect(icons).toHaveLength(10)
++  expect(new Set(icons).size).toBe(10)
+   expect(document.querySelector('[data-connector] button')).toBeNull()
+   expect(screen.queryByRole('switch')).toBeNull()
+ })

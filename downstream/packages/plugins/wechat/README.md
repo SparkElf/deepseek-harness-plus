@@ -1,0 +1,54 @@
+# @sparkelf/dsh-wechat
+
+English | [中文](README.zh.md)
+
+A WeChat group-chat connector for DeepSeek Harness. A Windows machine runs a pinned WeChat PC client (3.9.12.51) logged in with a dedicated sacrificial account, plus the WeChatFerry hook (v39.5.2) behind a small HTTP service that ships in `windows/`. The plugin dials out to that service, long-polls group messages, and admits only messages that @ the bot in a whitelisted, enabled group while the master switch is on. Each admitted message reaches one persistent DSH session per group through the official auto-resume delivery shape; the turn's reply is sent back to the group, @ the sender by default, under a minimum-interval rate limit with jitter. The Connectors tab lists a 微信 row pinned to this package's own release cycle; the connector page configures the endpoint and token, shows login state and the login QR, manages the group whitelist, and carries the master kill switch plus a service-side emergency stop. **Risk disclosure: this automation violates WeChat terms and can restrict or ban the account; use a sacrificial account only. Upstream WeChatFerry is archived and no longer maintained; a WeChat upgrade can break the hook. Group messages enter DSH sessions on this machine and are sent to your configured model provider.**
+
+### Install
+
+```sh
+dsh plugin --profile web add @sparkelf/dsh-wechat@0.1.0
+```
+
+The Connectors tab's Install button resolves the same pinned spec from npm. The package's `dsh.bundle` mounts the Host plugin and `dsh.client` loads the connect-page section. No shipped profile mounts the bundle by default; installing and enabling are explicit user choices, and the master switch (`enabled`) still defaults to off with an empty whitelist that denies every group. Disabling or removing the bundle withdraws the tools, routes, account, and slot entries together and sets the service-side kill switch best-effort.
+
+### Configuration
+
+| Field | Meaning |
+|---|---|
+| `endpoint` | HTTP base of the Windows bridge service; WSL NAT uses the Windows host IP (default-gateway), mirrored mode uses `127.0.0.1` |
+| `token` | Shared bearer token the service prints once on first start; write-only, never echoed |
+| `enabled` | Master kill switch; off stops polling and sending and refuses the tools; defaults to false |
+| `fallback` | Transport expectation: `off` (WeChatFerry hook) or `wxauto` (manual runbook; the full adapter ships later) |
+| `pinnedWechatVersion` | Required WeChat PC client version; defaults to `3.9.12.51` |
+| `pinnedWcfVersion` | Required WeChatFerry SDK version; defaults to `39.5.2` |
+| `pollTimeoutMs` | Long-poll hold time in ms; defaults to 25000 |
+| `replyTimeoutMs` | Reply wait per message in ms; defaults to 300000; a timeout sends nothing |
+| `sendMinIntervalMs` | Minimum interval between outbound sends in ms; defaults to 3000 |
+| `sendJitterMs` | Random extra delay ceiling per send in ms; defaults to 1500 |
+| `atSender` | Whether group replies @ the sender; defaults to true |
+| `sessionCwd` | Default working directory for new group sessions; empty uses the deployment default |
+| `sessionPreset` | Default agent preset for new group sessions; empty uses the deployment default |
+| `messageCachePerRoom` | Bounded message cache per group; defaults to 200 |
+
+### Windows bridge service
+
+`windows/` ships the service script, a pinned installer (`install.ps1`, sha256-verified release assets), and the runbook (`windows/README.md`): version pins, firewall scoping to the WSL subnet, autostart, the ban emergency plan, the version-failure plan, and the manual wxauto fallback. The service reports the detected WeChat and SDK versions on `/status`; the plugin refuses bridging on any pin mismatch (`version-mismatch`) and keeps the refusal visible on the connector page. The plugin never loads the DLL; only the Windows service process does, through the pinned `wcferry` client. The Windows-side procedure is verified against the upstream client source; real-device acceptance awaits a sacrificial account and a Windows environment.
+
+### Connect page
+
+The connector page opens with the risk disclosure, then the bridge status (phase, account nickname, versions, transport mode, whitelisted group count, failure reason), the endpoint/token form, the master switch, the fallback selector, per-group session defaults, the login QR while logged out, and the group whitelist merged from the service's live group list. The emergency-stop button sets the service-side kill switch directly. The account section registered with the official `connectorAccounts` registry shows the same state on the Plugins and Connectors pages and drives the same connect/disconnect actions.
+
+### Group routing and tools
+
+One persistent DSH session per whitelisted group: the first admitted message creates the session (configurable preset and working directory, per-group overrides), stores the binding in the `wechat_bridge` storage domain, and later messages resume it; a deleted session rebinds a new one. Inbound delivery reuses the webhook source attribution (`provider: 'wechat'`), so no session-format change is involved. Message ids deduplicate across restarts via the persisted poll cursor and a bounded seen-id set. Four tools serve the model: `wechat_send_group_message`, `wechat_list_groups`, `wechat_read_group_messages` (the bounded bridge cache, not the full WeChat history), and `wechat_get_login_status`. Sends refuse while the bridge is disabled or not running, and manual sends share the inbound reply rate limiter.
+
+### Known limitations
+
+- Upstream WeChatFerry is archived (final release v39.5.2, WeChat 3.9.12.51); no upstream fixes exist for newer WeChat versions, and WeChat 4.x is out of scope.
+- The wxauto fallback ships as a configuration switch plus the manual runbook; the full second adapter is deferred to a later release.
+- `wechat_read_group_messages` returns only messages observed while the bridge ran, bounded per room.
+- Every member of a whitelisted group shares that group's session context; the group itself is the privacy boundary.
+- Uninstall cleanup runs through `POST /api/wechat/purge` while installed (or the documented manual path); a plain disable keeps the whitelist and bindings, and group sessions themselves are user data and are never deleted by the plugin.
+- Two processes sharing one `$DSH_HOME` would both poll the service; run one bridge per deployment.
+- Connector-page edits take effect immediately and persist through the settings service; until the assembled config catches up, a session edit takes precedence over the stock settings form's value for the same key.

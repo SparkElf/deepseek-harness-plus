@@ -1,0 +1,11 @@
+# Acceptance overlay: merge the WeChat connector's runtime config over the
+# bundle-provided row (the runner seeds the profile bundles/dependencies so the
+# Connectors tab reads the connector as installed). The token is a fixture value
+# shared with the mock service, not a real credential.
+- id: wechat
+  name: '@sparkelf/dsh-wechat'
+  config:
+    endpoint: 'http://127.0.0.1:8799'
+    token: 'acceptance-token'
+    enabled: false
+    replyTimeoutMs: 15000

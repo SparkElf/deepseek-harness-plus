@@ -1,0 +1,98 @@
+{
+  "name": "@sparkelf/dsh-wechat",
+  "version": "0.1.0",
+  "icon": "./icon.svg",
+  "description": "WeChat connector: bridges a pinned WeChat PC client on Windows through WeChatFerry into whitelisted group chats; @ the bot in a group to talk to a DSH session. Requires a dedicated sacrificial account; automation violates WeChat terms and carries ban risk; upstream WeChatFerry is archived.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/client.js.map",
+    "lib/types/**/*.d.ts",
+    "cordis.patch.yml",
+    "icon.svg",
+    "windows",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
+    "bundle": "tsdown",
+    "typecheck": "tsc-compat --noEmit -p tsconfig.json",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "node ../../../../scripts/release/plugins/prepublish-guard.mjs",
+    "test": "vitest run tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "downstream/packages/plugins/wechat"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "workspace:~",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-connector-account": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-llm": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-package-manifest": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-settings": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-storage-domain": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-tools": ">=0.2.3-alpha.4",
+    "react": ">=18.2.0 <20"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-client-locale": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-connector-account": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
+    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@deepseek-ai/dsh-package-manifest": "workspace:*",
+    "@deepseek-ai/dsh-settings": "workspace:*",
+    "@deepseek-ai/dsh-storage-domain": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@types/react": "~19.3.0",
+    "lightningcss": "^1.32.0",
+    "react": "^18.2.0",
+    "tsdown": "^0.22.2"
+  }
+}

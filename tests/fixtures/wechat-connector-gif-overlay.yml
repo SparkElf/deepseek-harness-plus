@@ -1,0 +1,10 @@
+# GIF recording overlay: merge the WeChat connector's config with an empty
+# endpoint (the runner seeds the profile bundles). The recording demonstrates
+# real UI states only; the bridge dials an unreachable address and shows the
+# real failure path. No mock service.
+- id: wechat
+  name: '@sparkelf/dsh-wechat'
+  config:
+    endpoint: ''
+    token: ''
+    enabled: false
