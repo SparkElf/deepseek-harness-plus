@@ -1,0 +1,61 @@
+# Intranet / Offline Local Fusion Profile (`内网离线融合配置`)
+
+Verified host mappings for installing `cockpit-3d-generator` into the DSH Plus **team / intranet-team** editions and the DataOps (万相) cockpit host. Generated during the Phase-2 fusion install; every entry below was read from host source, not assumed. In team/intranet mode this file is a **mandatory pre-flight load** (SKILL.md Step 0 / Step 3). The personal edition runs the external prototype mode and does not require this profile.
+
+Decision record (lead-approved, conservative; user may veto): D1 three editions personal/team/intranet-team, police deferred · D2 unified vendor-inline self-contained · D3 three@0.128.0 UMD fidelity, 0.165.0 ESM migration is a separate follow-up · D4 team demo copy neutralized to 万相, P1–P4 policing styles stay opt-in skill modules, dark cockpit content is the host's existing layering (portal chrome keeps white/blue) · D5 team default maps only 450100/450000 with source attribution, china/world deferred pending compliance review · D6 8 templates + 6 components builtin seed · D7 original-version vendor inline · D8 gaps deferred.
+
+## 1. Real data integration (`接真实数据规范`)
+
+- **Transport**: REST only. No GraphQL/WebSocket/SSE data surface in the host cockpit contract.
+- **Data calls** (runtime `window.artifactApp`, injected by the host; HTML never hand-writes `Authorization`):
+  - `artifactApp.query({ sources:[{resourceRef,alias}], sql, maxRows, key })` → `POST /api/artifact-apps/:id/query`, `operationRef` fixed `data.query`, returns `rows`. `key` records provenance into `window.__provenance[key]`.
+  - `artifactApp.callApi({ operationRef, args })` → `POST /api/artifact-apps/:id/call-api`; only server-registered operation refs (backend whitelist).
+  - `artifactApp.fetch(path, init)` → gateway paths only; runtime attaches `Bearer` + `x-dataops-token`.
+  - Polling: `artifactApp.every(seconds, fn)` (skips when paused/hidden, catches up on resume). Never hand-roll `setInterval`.
+  - Degradation: `artifactApp.ui.loading/empty/error/noPermission`; 403 → `artifactApp.requestAccess(resourceRef)`; 401 → runtime auto-retries once with a fresh token, then `token:expired` event.
+- **Auth / SSO**: one DataOps JWT principal (ADR `adr-managed-dsh-single-dataops-jwt`). Managed DSH forwards the platform's current JWT; no derived credentials, no replicated permission policy. Token reaches the iframe via `postMessage` config, never in HTML. Workspace signs in once (`dataops-managed`, shared `credentialRef` `DATAOPS_ACCESS_TOKEN`). No SM2/SM4 domestic-crypto surface in the host (recorded: none).
+- **Response envelope**: artifact endpoints return bare payloads (`rows`, `result`, `{id,version,...}`); errors carry `{message|error}` + HTTP status. There is **no `{code,data,message}` unified envelope** — the DataAdapter must not invent one.
+- **Dictionary / coordinates**: administrative codes GB/T 2260 (`adcode` 450100 南宁 / 450000 广西 / 100000 全国). Bundled GeoJSON is DataV-derived **GCJ-02**. Upstream business API docs (`apiss/`, `test-materials/sjzt-*`) label coordinates "WGS84 或 GCJ02" (ambiguous). **Authoritative coordinate system is deferred (D8)**; until confirmed, display boundaries are GCJ-02 and any business coordinate overlay needs a conversion adapter. Do not assume CGCS2000.
+- **DataAdapter rule**: replace every mock array with `query`/`callApi` + `every()` + `ui.*` degradation; attach `data-provenance` lineage to each semantic block (artifact-app-authoring hard rule 10). The shipped reference examples keep neutral 万相 demo data (baked) so they render standalone; production cockpits wire real `resourceRef`/SQL.
+
+## 2. Cross-application & portal linkage (`应用联动规范`)
+
+- **Container**: DataOps portal `/embed/cockpits` (list) and `/embed/cockpit?id` (viewer). The viewer loads HTML into a `srcdoc` iframe (opaque origin) and inlines ECharts + the runtime SDK. DSH-side render route applies CSP (`sandbox allow-scripts allow-same-origin allow-forms`, `default-src 'none'`, `script-src 'unsafe-inline' 'unsafe-eval'`, `connect-src 'self'`, `img-src 'self' data: blob: http: https:`, `font-src data:`, `frame-src 'self'`, no `frame-ancestors` because portal→DSH→cockpit is three-layer nesting). **No qiankun/MicroApp micro-frontend** — the host contract is iframe + postMessage + single-file HTML.
+- **postMessage bridge**:
+  - host→app `{source:'dataops-artifact-host', type:'config'|'pause'|'resume'|'refresh'|'disconnect'}`; config payload `{artifactId, refreshIntervalSeconds, keepConnection, connectionTimeoutSeconds:1800, locale:'zh-CN', theme:'dark', gatewayBaseUrl:'/api/artifact-apps', token}`.
+  - app→host `{source:'dataops-artifact-app', type:'hello'|'ready'|'request-access'}`; hello retries 300ms ≤3; `request-access` opens `/embed/resources`.
+  - Self-driven clocks (Director Tour, 24h Replay) must honor pause/resume/visibility; `every()` already skips when paused/hidden.
+- **Drill-down**: `callApi` registered operations + external-cockpit registry stable links (M1; M2 login not performed) + `requestAccess`. **GB28181 / WebRTC video and 110 dispatch jump protocols: no host fact — deferred (D8)**, record the protocol here when provided.
+- **State / RBAC**: URL query `id`, `refresh` event, `generation` (token epoch). Visibility enforced by backend grants (USER/ROLE/DEPARTMENT, READ/MANAGE); HTML does no permission pre-check.
+
+## 3. Intranet offline dependency hosting (`内网离线托管依赖`)
+
+- **Hard contract**: cockpit HTML forbids ANY external `<script src>`/`<link href>`/`<img src>`/`@import url(http)` — even same-origin `/static/vendor/` is refused by `assertCockpitHtml` + CSP. Dependencies must be **inlined into the single file**. The vendor tree is a byte source, not a runtime external link.
+- **Host vendor mechanism** (`images/workspace/context/provision-vendor-assets.mjs`): build-time `npm pack` from `registry.npmmirror.com` → whitelist extract → immutable `<lib>@<ver>/` → `manifest.json` (bytes/sha256/SRI) → verify after write; runtime never re-fetches. Image carries `/opt/dataops/vendor`; host nginx `/static/vendor/`; backend `GET /api/static/vendor/manifest`. Host pins: echarts 5.5.0, three 0.165.0 (ESM), gsap, marked, katex. **No Nexus/Verdaccio** — intranet = build-time mirror + image-carried assets, zero runtime回源.
+- **This skill's vendor** (`skills/cockpit-3d-generator/vendor/`, committed pinned bytes + manifest sha256, fetched from npmmirror by `scripts/provision-vendor.mjs`): three@0.128.0 UMD (`three.min.js`), echarts@5.5.0, echarts-gl@2.0.9, chart.js@4.4.1 (`chart.umd.js`), deck.gl@8.9.36 (`dist.min.js`), lucide@0.460.0 (`umd/lucide.min.js`). D3 keeps three r128 UMD for visual fidelity; migration to host pin 0.165.0 ESM is a separate follow-up task.
+- **Per-library disposition**: three r128 UMD inline (fidelity); echarts aligned to host 5.5.0; echarts 4.9.0 `china.js` map replaced by `registerMap` from bundled `100000_china_full.geojson` (personal/external only); echarts-gl/chart.js/deck.gl/lucide original-version inline (D7; host precedent `nanning-geo3d` inlines echarts-gl). Tailwind Play CDN removed — examples with no utility just drop it; celadon's real utilities are precompiled to static CSS via tailwind CLI 3.4.17. Google Fonts removed → system font stack (host THEME_RESETS uses Inter/PingFang SC/Microsoft YaHei/system-ui).
+- **GeoJSON**: bundled `assets/geojson/` inline (zero-latency fallback). Online DataV/geojson.cn/github/jsdelivr-gh upgrade paths disabled in fusion; the inline fallback is authoritative.
+- **Tiles**: P4 satellite HUD uses procedural offline textures (no external tile URL). Intranet WMTS/WMS tile server: no host fact — deferred (D8); default offline procedural.
+- **Vendor-internal strings**: pinned library bytes contain immutable license/decoder/default URLs (deck.gl h3-js script string, echarts-gl carto urlTemplate, draco/loaders.gl defaults). These are never triggered by the examples. The h3-js `<script src>` documentation string is neutralized to an inert same-origin path so it cannot trip the host contract regex. The audit's example-code quality plane strips vendor blocks; the runtime resource-timing check is the authority for actual external requests.
+
+## 4. Cockpit SDK & coding standards fusion (`SDK 与代码规范融合`)
+
+- **Host foundation**: the `artifactApp` runtime SDK (vanilla single-file HTML + host-injected ECharts/runtime), NOT a Vue/React component architecture — the portal chrome is Vue 3, the cockpit document is framework-free. Fusion priority: host wins on contract/auth/offline/runtime data/provenance/CSP; this skill wins on visual craft (G1–G3/P1–P4, porcelain PBR lighting/materials, adaptive left/right density, Pure Map collapse/expand, Director Tour, 24h Temporal Replay, 3D Tactical Perimeter Rings, zero-clipping 100vh) re-expressed inside the host contract.
+- **Code quality**: cockpit HTML has no ESLint/Prettier surface (single-file contract). The DSH carrier package follows plus-repo gates (tsc-compat/tsrs, vitest, governance scripts); DataOps follows its own AGENTS.md minimal verification.
+- **Design tokens / brand**: portal chrome uses `--wx-*` (wanxiang-design-system.css, white bg + blue accent only). Cockpit content theme uses `artifact-app-theme` meta + host THEME_RESETS (dark/light); style tokens live in the skill's style modules. **Dark cockpit content is the host's existing layering** (artifact-app `tech-blue` default dark, builtin police deep-navy) and does not violate the portal white/blue rule, which governs chrome. User-visible brand text is 万相 only; team default template demo copy is neutralized (D4). P1–P4 policing presets remain opt-in skill style modules for explicit policing scenarios.
+- **Map compliance**: artifact-app-authoring requires compliant map sources + 审图号 and conformant national boundaries. Team default templates use only 450100/450000 (city/province) with source attribution; `100000_china_full.geojson` and `world_countries.geojson` lack 审图号 and are deferred from team defaults pending compliance review (D5); personal external mode retains them.
+
+## 5. Registration surfaces (`默认模板 / 组件录入`)
+
+- **Templates**: DataOps `artifact_templates` table, `appType=COCKPIT`. Builtin seed path (`backend/src/artifact-template/`), idempotent (`POST /api/artifact-templates/seed`, admin `TEMPLATE_MANAGE`); id once seeded is append-only (`ArtifactApp.templateId` references it). 8 fused hosted templates registered (flagship + G1/G2/G3/P1/P2/P3/P4 representatives), catalog「3D 驾驶舱」. Upgrade via `POST /api/artifact-templates/package` new version; version pointer rollback.
+- **Components**: same table `appType=COMPONENT`, `builtin-components.ts` + raw HTML (copied to dist by `backend/scripts/copy-runtime-assets.mjs`), contract `{kind:'component',tags,capabilities,requires,summary}`; searched via `component_search`/`component_read` (`/api/artifact-templates/components/search`); not instantiable. 6 components extracted; existing `nanning-geo3d` untouched.
+- **Skill center**: bundled provider via the carrier package (`@sparkelf/dsh-cockpit-3d-generator`), `source:'bundled'`; components are surfaced through the component-library tools, not a second skill-center registration. Style presets G1–G3/P1–P4 stay skill `references/styles/` modules (≤1 loaded), not converted to artifact-app style skeletons (avoids dual authority).
+- **Publish contract authority**: `artifact-app-authoring` owns the DataOps publish contract; this skill references it (single authority). `data-dashboard` owns non-spatial metric report pages; `genui` owns inline chat UI. Trigger boundaries are written into each description.
+
+## 6. Deferred gaps (D8 — record specs when provided)
+
+- Authoritative coordinate system (WGS84 / GCJ-02 / CGCS2000) for business overlays.
+- GB28181 / WebRTC video and 110 dispatch drill-down jump protocol.
+- Intranet WMTS/WMS/XYZ tile server endpoint (P4 currently offline procedural).
+- china/world GeoJSON 审图号 compliance review before team-default inclusion.
+- three r128 → host pin 0.165.0 ESM migration (separate follow-up task, visual re-tuning isolated).

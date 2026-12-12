@@ -33,3 +33,5 @@ locales.ts dsh-review-layer=test
 snapshots/** dsh-review-layer=test
 *.i18n.yaml dsh-review-layer=test
 packages/*/*/src/types.ts dsh-review-layer=interface
+# Pinned cockpit vendor bytes preserve exact upstream distributables (sha256 manifest).
+downstream/packages/plugins/cockpit-3d-generator/skills/cockpit-3d-generator/vendor/** -whitespace

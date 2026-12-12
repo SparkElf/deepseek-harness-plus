@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-12T13:25:30.090Z",
+  "registry": "https://registry.npmmirror.com",
+  "libs": {
+    "three": {
+      "version": "0.128.0",
+      "dir": "three@0.128.0",
+      "files": {
+        "three.min.js": {
+          "bytes": 603445,
+          "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+        }
+      }
+    },
+    "echarts": {
+      "version": "5.5.0",
+      "dir": "echarts@5.5.0",
+      "files": {
+        "echarts.min.js": {
+          "bytes": 1029203,
+          "sha256": "42f8329d989b6f6539dd2b15bbdf0d82025762ac112fbb60dc57b27d7bcf3946"
+        }
+      }
+    },
+    "echarts-gl": {
+      "version": "2.0.9",
+      "dir": "echarts-gl@2.0.9",
+      "files": {
+        "echarts-gl.min.js": {
+          "bytes": 640694,
+          "sha256": "bfba1b87b8c3c06e5c7ed7741002586c747b00e4efdaa92077d15c2dc721bda0"
+        }
+      }
+    },
+    "chart.js": {
+      "version": "4.4.1",
+      "dir": "chart.js@4.4.1",
+      "files": {
+        "chart.umd.min.js": {
+          "bytes": 205125,
+          "sha256": "74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3"
+        }
+      }
+    },
+    "deck.gl": {
+      "version": "8.9.36",
+      "dir": "deck.gl@8.9.36",
+      "files": {
+        "deck.gl.min.js": {
+          "bytes": 1623945,
+          "sha256": "651ecd8b84598ca119c280952345c0998a4f03b951d796ab61877f79d546dc60"
+        }
+      }
+    },
+    "lucide": {
+      "version": "0.460.0",
+      "dir": "lucide@0.460.0",
+      "files": {
+        "lucide.min.js": {
+          "bytes": 355975,
+          "sha256": "1b22c6c04a1c69b75a41c64c7ea992657e8f628dabd6324984ffc61c3761a56a"
+        }
+      }
+    }
+  }
+}

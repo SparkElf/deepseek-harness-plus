@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-12-cockpit-3d-generator-skill-carrier.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-12-cockpit-3d-generator-skill-carrier.md
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion:
+  en: e2a1efd7a040e73c
+  zh: 85b12700e4d2c6ef
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion/problem:
+  en: b93970fcd06d919e
+  zh: 2911713e91b15cf0
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion/decision:
+  en: e05bc6d5d3299c81
+  zh: 9efbfe05f29f97fa
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion/alternatives-considered:
+  en: 9f27505a1228ba2e
+  zh: 06c03130ca99b08a
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion/consequences:
+  en: 45c575d954a9b51a
+  zh: ed7fda64f4456cd9
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion/verification:
+  en: cd1c470abb26a329
+  zh: ee923306923b0a8c
+/agent-note-install-the-cockpit-3d-generator-skill-as-a-bundled-carrier-with-intranet-fusion/related:
+  en: 2a80e0f071bc1c2c
+  zh: 3661cb15713c6491

@@ -1,0 +1,5 @@
+# Generated intermediates: the hosted variant is reproduced by scripts/fuse-examples.mjs --hosted
+# and committed as DataOps builtin-cockpit3d raw HTML; the tailwind scratch dir is build-time only.
+skills/cockpit-3d-generator/examples-hosted/
+.tailwind-tmp/
+lib/

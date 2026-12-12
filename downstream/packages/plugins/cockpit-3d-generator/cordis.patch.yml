@@ -1,0 +1,3 @@
+- insert:
+    - id: cockpit-3d-generator
+      name: '@sparkelf/dsh-cockpit-3d-generator'

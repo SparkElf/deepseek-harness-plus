@@ -1,0 +1,121 @@
+---
+name: cockpit-3d-generator
+summary: 生成 3D/2.5D 数字孪生驾驶舱大屏（离线自包含单文件，内网融合就绪）
+description: Design and generate single-file, interactive 100vh 3D and 2.5D digital twin cockpit dashboards (HTML/Three.js/Parallax/ECharts) with scenario-categorized visual styles (General + Policing), offline bundled GeoJSON assets, optional map surface textures, flexible information density, and an Agent intranet/offline fusion protocol. Use when the user asks to create a 3D or 2D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, or data visualization cockpit (驾驶舱, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 指挥中心大屏). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.
+---
+
+# Cockpit Generator (3D & 2.5D)
+
+Generate a self-contained, interactive 100vh digital twin cockpit HTML application using a modular reference & asset architecture. Keep core layout, spatial depth, and visual polish consistent across any industry or theme, while loading specific stage (3D or 2.5D), bundled offline GeoJSON (`assets/geojson/`), and scenario-matched visual style modules on demand.
+
+## When to Use
+
+- The user wants a 3D or 2.5D digital twin dashboard, command center cockpit, or big-screen visualization (驾驶舱 / 数字孪生大屏 / 态势感知大屏).
+- The user wants to apply a scenario-categorized preset visual style (General presets or Policing/Emergency presets) or let the model design a bespoke style matching the business theme.
+- The user wants a single-file HTML deliverable (for external prototyping) or a fused intranet/offline cockpit integrated with real APIs, internal SDKs, and host applications.
+
+## Step 0: Skill Import & Intranet / Offline Fusion Gate (`技能导入与内网离线融合铁律`)
+
+This installed carrier already ships the fused state: `examples/` are vendor-inlined self-contained single files (zero public CDN, offline-ready), `vendor/` holds the pinned library bytes + sha256 manifest, and `references/intranet-local-profile.md` records the verified DSH Plus team / DataOps host mappings. Distinguish the operating mode:
+
+- **External / Public Prototype Mode (`外网原型开发`)**: Works out of the box offline. The fused `examples/` inline every library and the bundled GeoJSON; open one directly in a browser or proceed to Step 1. No network needed.
+- **Intranet / Offline & Real-Data Mode (`内网离线与真实数据接入`)**: **STRICTLY FORBID verbatim public-CDN unpacking (`严禁原样展开`)**. `references/intranet-local-profile.md` is a **mandatory pre-flight load** — read it first; it carries the verified host REST/auth/postMessage contracts, vendor pins, coordinate-system status, registration surfaces, and deferred gaps. Follow the `artifact-app-authoring` publish contract for DataOps cockpits. The **5 mandatory dimensions** it maps:
+  1. **Real Data Integration Specs (`接真实数据规范`)**: host is REST-only; data via `artifactApp.query`/`callApi`/`fetch` + `every()` + `ui.*` degradation; one DataOps JWT principal (token never in HTML); bare payloads (no `{code,data,message}` envelope); GB/T 2260 adcode, GCJ-02 display boundaries, authoritative coordinate system deferred. Replace mock arrays with the runtime DataAdapter and attach `data-provenance`.
+  2. **Cross-Application Linkage (`应用联动规范`)**: portal `/embed/cockpit?id` srcdoc iframe + `postMessage` (`dataops-artifact-host` config/pause/resume/refresh/disconnect ↔ `dataops-artifact-app` hello/ready/request-access); no qiankun micro-frontend; SSO = DataOps JWT passthrough; drill-down via `callApi`/external-cockpit links; GB28181/video protocol deferred.
+  3. **Intranet Offline Dependency Hosting (`内网离线托管依赖`)**: zero public CDN (`cdn.tailwindcss.com`, `cdnjs`, `jsdelivr`, `unpkg`, `geo.datav.aliyun.com`, Google Fonts). Cockpit HTML forbids ANY external script/link/img/@import — dependencies are **inlined** from `vendor/` (pinned, npmmirror-sourced, sha256 manifest); the host vendor tree (`/static/vendor/`) is a byte source, not a runtime link. Tailwind Play precompiled; fonts system stack; GeoJSON bundled inline; tiles offline procedural.
+  4. **Intranet Cockpit SDK & Coding Standards Fusion (`内网驾驶舱 SDK 与代码规范融合`)**: host foundation is the `artifactApp` runtime SDK over framework-free single-file HTML (portal chrome is Vue 3). Host wins on contract/auth/offline/runtime/provenance/CSP; this skill wins on visual craft (G1–G3/P1–P4, porcelain PBR, adaptive density, Pure Map, Director Tour, 24h Replay, Perimeter Rings, 100vh). Portal chrome tokens `--wx-*` (white/blue); cockpit content theme via `artifact-app-theme` meta — dark cockpit content is the host's existing layering. User-visible brand 万相 only; team demo copy neutralized; P1–P4 policing styles opt-in.
+  5. **Local Fusion Profile (`落地融合配置`)**: `references/intranet-local-profile.md` is generated and bundled; verify zero external network requests (extended `scripts/audit_cockpit.py` + runtime resource-timing) before declaring ready. Team default maps only 450100/450000 with attribution; china/world deferred pending 审图号 compliance.
+
+## Step 1: Pre-Flight Confirmation Gate
+
+If the user has not explicitly specified the following dimensions in their prompt, ask a concise, structured set of questions before generating assets or writing code:
+
+1. **Overall Visual Style — Categorized by Scenario (按场景分类的视觉风格)**:
+   - **Default**: Auto-match the best preset for the domain (or free-form design tailored to the business theme).
+   - **General Presets (通用场景风格 · `references/styles/general/`)**:
+     - `G1` **Neo-Chinese Light Ink-Wash (新中式浅色水墨 / 宋瓷风)** -> `references/styles/general/neo-chinese-ink.md`
+     - `G2` **Deep-Space Future Tech / Gemini Aurora (深空未来科技 / 曙光光场风)** -> `references/styles/general/gemini-aurora-dark.md`
+     - `G3` **Celadon Ink Relief Dark (青灰高程浮雕暗调风 / 夜雾天青)** -> `references/styles/general/celadon-ink-relief-dark.md`
+   - **Policing & Emergency Presets (警务与应急专享风格 · `references/styles/policing/`)**:
+     - `P1` **Daylight Tactical (警蓝浅色政务态 · 冰川蓝白)** -> `references/styles/policing/daylight-tactical.md`
+     - `P2` **Palantir Silent Ops (单色极简实战态 · 塔台静音流)** -> `references/styles/policing/palantir-monochrome.md`
+     - `P3` **Tactical Blueprint (硬核战术沙盘风 · 等高线推演)** -> `references/styles/policing/tactical-blueprint.md`
+     - `P4` **Satellite / Air-Ground AR HUD (实景卫星 / 空地 AR 融合 HUD)** -> `references/styles/policing/satellite-ar-hud.md`
+   - **Custom**: Any user-described aesthetic (such as Monument Valley isometric or bespoke corporate brand).
+2. **Center Stage Presentation & Optional Map Surface Texture (中央主舞台形式与可选底图纹理)**:
+   - **3D Real Administrative Boundary Map (3D 真实行政区划地图，默认)**:
+     - Default surface is **Clean Matte / Porcelain White-Clay Solid (纯色哑光素模 / 素瓷白模)** with staggered heights, beveled rims, and studio lighting.
+     - **Optional Map Surface Textures (可选底图纹理)**: Let the user optionally pick or toggle `素模纯色 [默认]` / `等高线网格纹理` / `暗调实景航拍纹理` / `微噪陶瓷肌理`.
+   - **3D Entity Model or Campus Sandbox (3D 实体模型 / 园区沙盘)**.
+   - **3D Global Earth (3D 全球数字地球)**.
+   - **2.5D Part-Rigged Interactive Stage / Isometric / Live2D-Style Multi-Layer Scene (2.5D 部件级骨骼切分交互舞台)**.
+   - **Live Video or AR Real-Scene Fusion (实时监控视频 / AR 实景融合)**.
+3. **Information Density and Layout (信息密度与面板布局)**:
+   - **Standard Balanced (默认 3 + 3)**: 3 cards on the left rail and 3 cards on the right rail flanking the center stage.
+   - **Content-Driven / User-Defined Density (按内容复杂度自适应 / 用户自定密度)**: Do **not** force fixed 2+2 / 4+4 presets or artificial symmetry. Adjust left and right card counts and relative heights freely (symmetric or asymmetric, e.g., 2+3, 3+2, or 2 tall + 3 compact cards) according to actual content complexity, chart height needs, and user preference.
+4. **Main Stage Rendering & Material Craft (主舞台渲染材质工艺)**:
+   - **Default — Smart Match (智能匹配，推荐)**: Automatically selects the best-fit craft for the topic & visual style, with AO + Clearcoat/SSS/Anisotropy polish applied automatically.
+   - **A. Hyper-Realistic PBR (超写实 PBR)**: Photo-grade metal/rock/glass/concrete, Albedo/Normal/Roughness/AO maps, IBL reflections.
+   - **B. Studio CG Product Render (棚拍 CG 质感)**: Softbox lighting, Clearcoat glaze, strong AO contact shadows, Octane/C4D studio feel.
+   - **C. Porcelain Clay Miniature (素瓷粘土 / 白模微缩沙盘)**: Clean satin ceramic/matte clay relying on staggered heights, bevels, and rich AO crevice shadows (never cheap unshaded flat boxes).
+   - **D. Frosted Glass / X-Ray Cutaway (磨砂琉璃 / X-Ray 透视)**: Translucent refractive shell + Fresnel rim glow revealing internal mechanics or energy topology.
+5. **Scope and Optional Details**:
+   - Geographic scope / administrative level (check `assets/geojson/` for bundled offline boundaries) and optional capability extensions (Director Tour `剧本巡航`, 24h Temporal Replay `24h 回放`, 3D Tactical Perimeter Rings `战术封控圈`, HD Snapshot Export `导出快照`).
+
+## Step 2: Universal Design Principles (Theme- and Style-Agnostic)
+
+Apply these baseline standards to every cockpit regardless of industry or visual preset:
+
+- **Full-Bleed Theme Background + Flat High-Detail Style-Matched Cards**: Anchor the entire 100vh viewport with a theme-matched full-screen background. Panels must be flat, translucent, and rich in style-native micro-details (top edge specular rim, subtle 3%–6% CSS micro-dot/grain texture—never SVG `feTurbulence`, gradient-fading hairline dividers, tabular hero typography, and monochrome bespoke SVG icons). **Strictly forbid lazy 4-corner L-brackets, plain unstyled boxes, and colorful system emojis.**
+- **High-Depth Center Stage, Zero Flat Placeholders**: Prefer real 3D geometry or **part-level segmented & rigged 2.5D architecture** in the frameless center stage. For 2D/2.5D stages, **strictly forbid dropping a single flat static cutout PNG as the hero**.
+- **Top Header Support-Only Rule**: Use a strict three-zone header (left org/scope pills, center title, right status/clock + Pure Map toggle). Any title decoration must sit strictly beneath the title to support it; never wrap/box the title or spill across left/right controls.
+- **High-Craft Visual Assets**: Prefer image-generation tools for full-screen theme backgrounds and PBR/scene assets when needed, and use `assets/geojson/` for offline geographic truth.
+- **Single-Screen Integrity**: Lock the viewport to `100vw x 100vh; overflow: hidden` with zero clipping, zero text truncation on ranking axes, and a one-click "Pure Map / Expand Panels" toggle.
+- **Geographic Truth & Offline Assets for Real Cities & Regions (真实地理数据与离线兜底铁律)**: Whenever the user specifies a real city, province, or country 3D map (e.g., 南宁市, 广西), **STRICTLY FORBID** substituting an AI-generated stylized/fictional aerial image as the city shape. Always use **Three.js + real administrative GeoJSON (`ExtrudeGeometry`)**, prioritizing bundled offline files in `assets/geojson/` as the embedded zero-latency fallback (with online DataV / geojson.cn auto-upgrade when available in external mode). Default to clean matte/porcelain white-clay surfaces while offering optional user-selectable top textures.
+
+## Step 3: Progressive Reference & Asset Loading
+
+Load only the reference files and assets needed for the current user selection before writing code:
+
+- **Intranet / Offline Import & Fusion (mandatory pre-flight in team/intranet mode)**:
+  - Read `references/intranet-local-profile.md` FIRST (bundled, verified host mappings), plus `INSTALL.md` and `references/install-and-intranet-fusion.md`. For DataOps publishing follow the `artifact-app-authoring` contract; for non-spatial metric report pages use `data-dashboard` instead.
+- **Center stage module (choose based on presentation mode)**:
+  - For 3D Map / 3D Entity / 3D Earth / AR: Read `references/stage-3d-engine.md`.
+  - For 2D / 2.5D Part-Rigged Parallax / Isometric / Live2D-Style Stage: Read `references/stage-2d-parallax.md`.
+- **Complete standalone reference examples (`examples/`)**:
+  - Read `examples/README.md` to inspect all **11 prompt-annotated reference cockpits** spanning General presets (`G1`–`G3`), Policing presets (`P1`–`P4`), and the all-in-one flagship cockpit (`examples/nanning_police_all_styles_flagship.html` with live 4-style switcher, 4-mode texture switcher, Director Tour, 24h Temporal Replay, 3D Tactical Perimeter Rings, and HD Snapshot Export).
+- **Bundled offline assets (`assets/`)**:
+  - Read `assets/README.md` for offline GeoJSON & optional texture conventions.
+  - Load matching offline boundary files from `assets/geojson/` (`450100_nanning_full.geojson`, `450000_guangxi_full.geojson`, `100000_china_full.geojson`, `world_countries.geojson`, or any `{adcode}_{slug}_full.geojson`) and inline them directly into the standalone HTML (or bundle into the intranet build).
+- **Always load for layout and charts**: Read `references/ui-layout-charts.md` for adaptive density layouts, Pure Map collapse/expand transitions, chart styling, and drawer rules.
+- **Rendering & material craft**: Read `references/rendering-materials.md` to apply the selected (or smart-default) rendering craft and anti-plastic physical polish.
+- **Asset pipeline (choose one based on available tools)**:
+  - If an image generation tool is available: Read `references/assets-image-gen.md`.
+  - If no image generation tool is available (or user requests pure-code SVG): Read `references/assets-svg-fallback.md`.
+- **Scenario-Categorized Visual Style Preset (load at most one)**:
+  - **General (`references/styles/general/`)**:
+    - `references/styles/general/neo-chinese-ink.md`
+    - `references/styles/general/gemini-aurora-dark.md`
+    - `references/styles/general/celadon-ink-relief-dark.md`
+  - **Policing & Emergency (`references/styles/policing/`)**:
+    - `references/styles/policing/daylight-tactical.md`
+    - `references/styles/policing/palantir-monochrome.md`
+    - `references/styles/policing/tactical-blueprint.md`
+    - `references/styles/policing/satellite-ar-hud.md`
+  - **Free-form / custom theme**: Do not load a preset file; synthesize a cohesive 80/15/5 or 70/22/8 palette tailored to the user's business domain.
+
+## Step 4: Single-File Delivery and Automated Self-Audit
+
+- **Quality-First Principle (视觉效果优先，不做降质瘦身)**: Inline all high-craft generated images, full-resolution offline GeoJSON boundaries (`assets/geojson/`), optional textures, and custom SVGs directly into a single self-contained HTML file (or host intranet bundle). Never sacrifice visual richness, boundary precision, or offline completeness to artificially shrink file size.
+- **Automated Engineering Audit (`scripts/audit_cockpit.py`)**: Run `python3 scripts/audit_cockpit.py <output.html>` to verify `100vh` / `overflow: hidden` lock, Pure Map toggle presence, balanced tags, real GeoJSON presence, and zero forbidden traps (`feTurbulence`, `wireframe: true`, `PMREMGenerator`, blocked external tile hosts, system color emojis). In intranet mode, additionally verify zero public CDN leakage.
+- **Visual Screenshot Audit**: Render full-screen screenshots and verify zero console errors, accurate north-up map orientation (for maps), full label visibility (`interval: 0`), zero header overlap, unobstructed clickable stage mechanisms, and clean 100vh fit across `1280x720` and `1920x1080` before presenting.
+
+## Gotchas
+
+- **Blind Verbatim Unpacking in Intranet**: Never drop standalone public-CDN HTML conventions unchanged into an intranet production repository. Always run the 5-point fusion audit (`references/install-and-intranet-fusion.md`) first.
+- **Style vs. Subject Confusion**: A visual style defines the rendering technique, never an irrelevant subject. Depict domain-authentic imagery using the chosen aesthetic.
+- **Forcing Busy Textures on Simple Polygons**: Do not blindly slap noisy satellite or contour textures onto extruded polygons by default—default to clean matte/porcelain white-clay blocks with bevels and staggered heights, and expose surface textures as an optional user choice.
+- **Low-Poly Code-Only NPR Trap**: Never force 3D-to-2D cel/ink shading onto coarse procedural primitive meshes. NPR is archived in `references/archive/npr-3d-to-2d-archived.md` and disabled by default.
+- **Cheap Unshaded White Box vs. Porcelain Clay Render**: Flat unshaded white blocks with zero lighting are forbidden. Pair matte/porcelain clay tones with directional key/rim lights, beveled side walls, and soft AO contact shadows.
+- **WebGL 1px Line Trap**: Native `THREE.Line` clamps to `1px` in most browsers. Always use geometry-based thin tubes or ribbons for visible 3D sub-district boundaries.
+- **Inverted North-South Map**: Applying `rotation.x = -Math.PI / 2` to a `THREE.Shape` already maps `+y` to `-Z` (north/up). Never negate latitude twice.
