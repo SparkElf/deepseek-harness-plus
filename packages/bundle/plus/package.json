@@ -43,11 +43,11 @@
   "dshPlus": {
     "formatVersion": 1,
     "compatibility": {
-      "dsh": ">=0.3.0-alpha.1"
+      "dsh": ">=0.3.0-rc.1"
     },
     "runtime": {
-      "version": "0.3.0-alpha.1",
-      "republishVersion": "0.3.0-alpha.1-sparkelf.4"
+      "version": "0.3.0-rc.1",
+      "republishVersion": "0.3.0-rc.1-sparkelf.1"
     },
     "omission": {
       "package": "@sparkelf/dsh-omitted",
@@ -98,38 +98,38 @@
         "dsh-video-preview": "0.1.4",
         "@sparkelf/dsh-mobile-bridge": "0.2.25",
         "@sparkelf/dsh-task-bus": "0.2.2",
-        "@deepseek-ai/dsh-experimental-auto-review": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-timeline": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-client-ui-connectors": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-experimental-liveshare": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-session-auto-resume": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-client-ui-brand-official": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-experimental-auto-review": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-timeline": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-connectors": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-experimental-liveshare": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-session-auto-resume": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-ui-brand-official": "0.3.0-rc.1",
         "@sparkelf/dsh-genui": "0.18.0-sparkelf.3",
-        "@deepseek-ai/dsh-anonymous-user-id": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-attachment": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-compaction": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-deepseek-account": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-fs": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-jobs": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-llm-deepseek": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-ptc-runtime": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-sandbox": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-session-persistence": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-session-telemetry": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-session-title-llm": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-shell": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-spill": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-anonymous-user-id": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-attachment": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-compaction": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-deepseek-account": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-fs": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-jobs": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-llm-deepseek": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-ptc-runtime": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-sandbox": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-session-persistence": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-session-telemetry": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-session-title-llm": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-shell": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-spill": "0.3.0-rc.1",
         "@anysearch/anysearch-dsh": "0.1.8",
-        "@deepseek-ai/dsh-workflow": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-workflow": "0.3.0-rc.1",
         "@sparkelf/dsh-artifact-app": "0.1.18",
         "@sparkelf/dsh-dataops-managed": "0.4.11",
         "@sparkelf/dsh-data-insight": "0.1.7",
         "@sparkelf/dsh-frontend-dev": "0.1.3",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
         "@sparkelf/dsh-knowledge-base": "0.6.80",
-        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-rc.1",
         "dshmarket": "1.85.1",
         "@sparkelf/dsh-credential-manager": "0.1.6",
         "@sparkelf/dsh-group-chat": "0.5.13",
@@ -138,35 +138,35 @@
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.271",
         "@sparkelf/dsh-bot-agent": "0.2.9-alpha.271",
-        "@deepseek-ai/cordis-plugin-group": "1.2.0-alpha.4",
-        "@deepseek-ai/dsh-home-paths": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-launch-environment": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-agent": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-llm": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-scope": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-system-prompt": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-bash-local": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-client-store": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-sdk-protocol": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-util-workspace-path": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-tool-session-query": "0.3.0-alpha.1",
+        "@deepseek-ai/cordis-plugin-group": "1.2.0",
+        "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-launch-environment": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-scope": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-bash-local": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-sdk-protocol": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-util-workspace-path": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-tool-session-query": "0.3.0-rc.1",
         "@sparkelf/dsh-dataops-im": "0.1.3",
-        "@deepseek-ai/dsh-error": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-error": "0.3.0-rc.1",
         "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.271",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
-        "@deepseek-ai/dsh-client-ui-exec-host": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-exec-host": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-exec-host-ssh": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-exec-host-ssh-config": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-tool-exec-host": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-client-ui-exec-host": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-exec-host": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-exec-host-ssh": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-exec-host-ssh-config": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-tool-exec-host": "0.3.0-rc.1",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.13",
         "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.271",
         "@sparkelf/dsh-mcp-server": "0.2.9-alpha.271",
-        "@deepseek-ai/dsh-session-data": "0.3.0-alpha.1",
-        "@deepseek-ai/dsh-session-query": "0.3.0-alpha.1",
+        "@deepseek-ai/dsh-session-data": "0.3.0-rc.1",
+        "@deepseek-ai/dsh-session-query": "0.3.0-rc.1",
         "@sparkelf/dsh-cockpit-3d-generator": "0.1.0"
       },
       "allowBuilds": {
@@ -189,7 +189,7 @@
       "entries": [
         {
           "id": "approval-allow-policy",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -208,7 +208,7 @@
         },
         {
           "id": "atomic-write-zombie-lock-holder",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -223,7 +223,7 @@
         },
         {
           "id": "bootstrap-exempt-names",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -238,7 +238,7 @@
         },
         {
           "id": "compat-sparkelf-generation",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -253,7 +253,7 @@
         },
         {
           "id": "workspace-newsession-ordinary-origin",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -268,7 +268,7 @@
         },
         {
           "id": "workspace-bootstrap-ordinary-origin",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -283,7 +283,7 @@
         },
         {
           "id": "kb-reader-frame-tracks",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -300,7 +300,7 @@
         },
         {
           "id": "composer-popover-boundaries",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -323,7 +323,7 @@
         },
         {
           "id": "input-trigger-source-label",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -338,7 +338,7 @@
         },
         {
           "id": "legacy-code-preset",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -355,7 +355,7 @@
         },
         {
           "id": "llm-pi-ai-transport-truncation",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -370,7 +370,7 @@
         },
         {
           "id": "mobile-journal-generation",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -385,7 +385,7 @@
         },
         {
           "id": "office-preview-stable-load",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -400,7 +400,7 @@
         },
         {
           "id": "officecli-deliverables",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -415,7 +415,7 @@
         },
         {
           "id": "ptc-mcp-schema-types",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -432,7 +432,7 @@
         },
         {
           "id": "session-controller-image-downgrade-and-tool-visibility",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -447,7 +447,7 @@
         },
         {
           "id": "session-format-legacy-restart",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -462,7 +462,7 @@
         },
         {
           "id": "sidebar-right-tab-menu",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -477,7 +477,7 @@
         },
         {
           "id": "state-dot-brand-blue",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -492,7 +492,7 @@
         },
         {
           "id": "tool-skill-included-skills",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -507,7 +507,7 @@
         },
         {
           "id": "ui-settings-compact-phone",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -522,7 +522,7 @@
         },
         {
           "id": "ui-sidebar-right-global-panel",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -537,7 +537,7 @@
         },
         {
           "id": "web-provider-lookup",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -552,7 +552,7 @@
         },
         {
           "id": "workspace-storage-restore",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -567,7 +567,7 @@
         },
         {
           "id": "wsl-native-open",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -584,7 +584,7 @@
         },
         {
           "id": "workspace-hide-group-rooms",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -601,7 +601,7 @@
         },
         {
           "id": "liveshare-share-ui",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -616,7 +616,7 @@
         },
         {
           "id": "client-ui-agent-preset-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -631,7 +631,7 @@
         },
         {
           "id": "client-ui-brand-official-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -646,7 +646,7 @@
         },
         {
           "id": "client-ui-layout-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -661,7 +661,7 @@
         },
         {
           "id": "client-ui-plugin-manager-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -676,7 +676,7 @@
         },
         {
           "id": "client-ui-settings-account-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -691,7 +691,7 @@
         },
         {
           "id": "client-ui-sidebar-documentpreview-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -706,7 +706,7 @@
         },
         {
           "id": "client-ui-sidebar-files-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -721,7 +721,7 @@
         },
         {
           "id": "client-ui-sidebar-right-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -736,7 +736,7 @@
         },
         {
           "id": "client-ui-subagent-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -751,7 +751,7 @@
         },
         {
           "id": "client-ui-tool-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -768,7 +768,7 @@
         },
         {
           "id": "client-ui-conversation-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -785,7 +785,7 @@
         },
         {
           "id": "client-ui-connectors-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -800,7 +800,7 @@
         },
         {
           "id": "client-ui-office-frame-forwarding-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -815,7 +815,7 @@
         },
         {
           "id": "experimental-computer-use-cua-driver-mcp-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -830,7 +830,7 @@
         },
         {
           "id": "experimental-liveshare-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -845,7 +845,7 @@
         },
         {
           "id": "mcp-client-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -860,7 +860,7 @@
         },
         {
           "id": "schedule-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -875,7 +875,7 @@
         },
         {
           "id": "session-query-sqlite-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -890,7 +890,7 @@
         },
         {
           "id": "session-format-v3-to-v4-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -905,7 +905,7 @@
         },
         {
           "id": "skill-filesystem-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -920,7 +920,7 @@
         },
         {
           "id": "skill-office-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -935,7 +935,7 @@
         },
         {
           "id": "skill-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -950,7 +950,7 @@
         },
         {
           "id": "tool-skill-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -965,7 +965,7 @@
         },
         {
           "id": "subagent-fork-in-process-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -980,7 +980,7 @@
         },
         {
           "id": "subagent-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -995,7 +995,7 @@
         },
         {
           "id": "tool-subagent-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1010,7 +1010,7 @@
         },
         {
           "id": "tool-session-query-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1027,7 +1027,7 @@
         },
         {
           "id": "web-frontend-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1042,7 +1042,7 @@
         },
         {
           "id": "timeline-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1057,7 +1057,7 @@
         },
         {
           "id": "tool-document-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1072,7 +1072,7 @@
         },
         {
           "id": "ssh-helper-runtime-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1089,7 +1089,7 @@
         },
         {
           "id": "creation-recommendations-plus",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1104,7 +1104,7 @@
         },
         {
           "id": "official-bundles-environment-visible",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1121,7 +1121,7 @@
         },
         {
           "id": "residual-apps-cli",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1138,7 +1138,7 @@
         },
         {
           "id": "residual-apps-desktop-host",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1155,7 +1155,7 @@
         },
         {
           "id": "residual-apps-desktop-publisher",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1172,7 +1172,7 @@
         },
         {
           "id": "residual-apps-desktop",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1189,7 +1189,7 @@
         },
         {
           "id": "residual-apps-plugin-market-generator",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1206,7 +1206,7 @@
         },
         {
           "id": "residual-apps-web",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1223,7 +1223,7 @@
         },
         {
           "id": "residual-packages-AGENTS.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1237,7 +1237,7 @@
         },
         {
           "id": "residual-packages-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1251,7 +1251,7 @@
         },
         {
           "id": "residual-packages-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1265,7 +1265,7 @@
         },
         {
           "id": "residual-packages-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1279,7 +1279,7 @@
         },
         {
           "id": "residual-packages-account-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1293,7 +1293,7 @@
         },
         {
           "id": "residual-packages-account-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1307,7 +1307,7 @@
         },
         {
           "id": "residual-packages-account-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1321,7 +1321,7 @@
         },
         {
           "id": "residual-packages-attachment-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1335,7 +1335,7 @@
         },
         {
           "id": "residual-packages-attachment-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1349,7 +1349,7 @@
         },
         {
           "id": "residual-packages-attachment-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1363,7 +1363,7 @@
         },
         {
           "id": "residual-packages-attachment-attachment",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1380,7 +1380,7 @@
         },
         {
           "id": "residual-packages-boot-app-boot",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1397,7 +1397,7 @@
         },
         {
           "id": "residual-packages-bundle-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1411,7 +1411,7 @@
         },
         {
           "id": "residual-packages-bundle-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1425,7 +1425,7 @@
         },
         {
           "id": "residual-packages-bundle-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1439,7 +1439,7 @@
         },
         {
           "id": "residual-packages-bundle-base",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1456,7 +1456,7 @@
         },
         {
           "id": "residual-packages-bundle-headless",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1473,7 +1473,7 @@
         },
         {
           "id": "residual-packages-bundle-sdk-app",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1490,7 +1490,7 @@
         },
         {
           "id": "residual-packages-client-store",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1507,7 +1507,7 @@
         },
         {
           "id": "residual-packages-client-tsdown.client.ts",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1521,7 +1521,7 @@
         },
         {
           "id": "residual-packages-client-ui-action-cards",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1538,7 +1538,7 @@
         },
         {
           "id": "residual-packages-client-ui-agent-preset",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1555,7 +1555,7 @@
         },
         {
           "id": "residual-packages-client-ui-conversation",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1572,7 +1572,7 @@
         },
         {
           "id": "residual-packages-client-ui-input-trigger",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1589,7 +1589,7 @@
         },
         {
           "id": "residual-packages-client-ui-layout",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1606,7 +1606,7 @@
         },
         {
           "id": "residual-packages-client-ui-plugin-manager",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1623,7 +1623,7 @@
         },
         {
           "id": "residual-packages-client-ui-primitives",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1640,7 +1640,7 @@
         },
         {
           "id": "residual-packages-client-ui-schedule",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1657,7 +1657,7 @@
         },
         {
           "id": "residual-packages-client-ui-settings-account",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1674,7 +1674,7 @@
         },
         {
           "id": "residual-packages-client-ui-settings-models",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1691,7 +1691,7 @@
         },
         {
           "id": "residual-packages-client-ui-sidebar-documentpreview",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1708,7 +1708,7 @@
         },
         {
           "id": "residual-packages-client-ui-sidebar-right",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1725,7 +1725,7 @@
         },
         {
           "id": "residual-packages-client-ui-subagent",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1742,7 +1742,7 @@
         },
         {
           "id": "residual-packages-client-ui-theme",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1759,7 +1759,7 @@
         },
         {
           "id": "residual-packages-client-ui-tool",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1776,7 +1776,7 @@
         },
         {
           "id": "residual-packages-client-ui-user-questions",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1793,7 +1793,7 @@
         },
         {
           "id": "residual-packages-client-ui-workspace",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1810,7 +1810,7 @@
         },
         {
           "id": "residual-packages-code-runtime-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1824,7 +1824,7 @@
         },
         {
           "id": "residual-packages-code-runtime-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1838,7 +1838,7 @@
         },
         {
           "id": "residual-packages-code-runtime-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1852,7 +1852,7 @@
         },
         {
           "id": "residual-packages-code-runtime-code-runtime-worker-thread",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1869,7 +1869,7 @@
         },
         {
           "id": "residual-packages-code-runtime-code-runtime",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1886,7 +1886,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction-basic",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1903,7 +1903,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction-image-offload",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1920,7 +1920,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction-tool-result-pruner",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1937,7 +1937,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1954,7 +1954,7 @@
         },
         {
           "id": "residual-packages-connector-dingtalk",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1971,7 +1971,7 @@
         },
         {
           "id": "residual-packages-connector-feishu",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1988,7 +1988,7 @@
         },
         {
           "id": "residual-packages-connector-tencent-meeting",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2005,7 +2005,7 @@
         },
         {
           "id": "residual-packages-connector-wecom",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2022,7 +2022,7 @@
         },
         {
           "id": "residual-packages-core-agent-loop",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2039,7 +2039,7 @@
         },
         {
           "id": "residual-packages-core-session-store",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2056,7 +2056,7 @@
         },
         {
           "id": "residual-packages-core-session",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2073,7 +2073,7 @@
         },
         {
           "id": "residual-packages-core-tools",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2090,7 +2090,7 @@
         },
         {
           "id": "residual-packages-credentials-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2104,7 +2104,7 @@
         },
         {
           "id": "residual-packages-credentials-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2118,7 +2118,7 @@
         },
         {
           "id": "residual-packages-credentials-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2132,7 +2132,7 @@
         },
         {
           "id": "residual-packages-credentials-authorization",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2149,7 +2149,7 @@
         },
         {
           "id": "residual-packages-credentials-credentials",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2166,7 +2166,7 @@
         },
         {
           "id": "residual-packages-document-tool-document",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2183,7 +2183,7 @@
         },
         {
           "id": "residual-packages-e2b-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2197,7 +2197,7 @@
         },
         {
           "id": "residual-packages-e2b-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2211,7 +2211,7 @@
         },
         {
           "id": "residual-packages-e2b-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2225,7 +2225,7 @@
         },
         {
           "id": "residual-packages-e2b-e2b",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2242,7 +2242,7 @@
         },
         {
           "id": "residual-packages-e2b-fs-e2b",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2259,7 +2259,7 @@
         },
         {
           "id": "residual-packages-e2b-subprocess-e2b",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2276,7 +2276,7 @@
         },
         {
           "id": "residual-packages-experimental-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2290,7 +2290,7 @@
         },
         {
           "id": "residual-packages-experimental-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2304,7 +2304,7 @@
         },
         {
           "id": "residual-packages-experimental-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2318,7 +2318,7 @@
         },
         {
           "id": "residual-packages-experimental-claude-code-mods",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2335,7 +2335,7 @@
         },
         {
           "id": "residual-packages-experimental-client-ui-connectors",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2352,7 +2352,7 @@
         },
         {
           "id": "residual-packages-experimental-client-ui-exec-host",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2369,7 +2369,7 @@
         },
         {
           "id": "residual-packages-experimental-client-ui-stats",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2386,7 +2386,7 @@
         },
         {
           "id": "residual-packages-experimental-code-runtime-python",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2403,7 +2403,7 @@
         },
         {
           "id": "residual-packages-experimental-hook-protocol",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2420,7 +2420,7 @@
         },
         {
           "id": "residual-packages-experimental-hooks-claude-code",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2437,7 +2437,7 @@
         },
         {
           "id": "residual-packages-experimental-hooks-codex",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2454,7 +2454,7 @@
         },
         {
           "id": "residual-packages-experimental-liveshare",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2471,7 +2471,7 @@
         },
         {
           "id": "residual-packages-extensions-cordis-client-runner",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2488,7 +2488,7 @@
         },
         {
           "id": "residual-packages-extensions-cordis-host-runner",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2505,7 +2505,7 @@
         },
         {
           "id": "residual-packages-jobs-jobs-local",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2522,7 +2522,7 @@
         },
         {
           "id": "residual-packages-jobs-jobs",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2539,7 +2539,7 @@
         },
         {
           "id": "residual-packages-llm-llm-deepseek",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2556,7 +2556,7 @@
         },
         {
           "id": "residual-packages-llm-llm-pi-ai",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2573,7 +2573,7 @@
         },
         {
           "id": "residual-packages-llm-llm",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2590,7 +2590,7 @@
         },
         {
           "id": "residual-packages-lsp-lsp-stdio",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2607,7 +2607,7 @@
         },
         {
           "id": "residual-packages-lsp-tool-lsp",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2624,7 +2624,7 @@
         },
         {
           "id": "residual-packages-mcp-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2638,7 +2638,7 @@
         },
         {
           "id": "residual-packages-mcp-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2652,7 +2652,7 @@
         },
         {
           "id": "residual-packages-mcp-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2666,7 +2666,7 @@
         },
         {
           "id": "residual-packages-preset-agent-preset-registry",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2683,7 +2683,7 @@
         },
         {
           "id": "residual-packages-preset-agent-preset",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2700,7 +2700,7 @@
         },
         {
           "id": "residual-packages-ptc-runtime-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2714,7 +2714,7 @@
         },
         {
           "id": "residual-packages-ptc-runtime-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2728,7 +2728,7 @@
         },
         {
           "id": "residual-packages-ptc-runtime-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2742,7 +2742,7 @@
         },
         {
           "id": "residual-packages-runtime-diagnostics-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2756,7 +2756,7 @@
         },
         {
           "id": "residual-packages-runtime-diagnostics-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2770,7 +2770,7 @@
         },
         {
           "id": "residual-packages-runtime-diagnostics-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2784,7 +2784,7 @@
         },
         {
           "id": "residual-packages-runtime-diagnostics-invariants",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2801,7 +2801,7 @@
         },
         {
           "id": "residual-packages-sandbox-sandbox-windows-acl",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2818,7 +2818,7 @@
         },
         {
           "id": "residual-packages-schedule-schedule",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2835,7 +2835,7 @@
         },
         {
           "id": "residual-packages-schedule-tool-schedule",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2852,7 +2852,7 @@
         },
         {
           "id": "residual-packages-sdk-server",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2869,7 +2869,7 @@
         },
         {
           "id": "residual-packages-session-query-session-log-export",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2886,7 +2886,7 @@
         },
         {
           "id": "residual-packages-session-query-session-query-sqlite",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2903,7 +2903,7 @@
         },
         {
           "id": "residual-packages-session-query-session-query",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2920,7 +2920,7 @@
         },
         {
           "id": "residual-packages-session-session-format-v3-to-v4",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2937,7 +2937,7 @@
         },
         {
           "id": "residual-packages-session-session-persistence-jsonl",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2954,7 +2954,7 @@
         },
         {
           "id": "residual-packages-session-session-stats",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2971,7 +2971,7 @@
         },
         {
           "id": "residual-packages-skill-skill-filesystem",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2988,7 +2988,7 @@
         },
         {
           "id": "residual-packages-skill-skill",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3005,7 +3005,7 @@
         },
         {
           "id": "residual-packages-skill-tool-skill",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3022,7 +3022,7 @@
         },
         {
           "id": "residual-packages-ssh-ssh-helper-runtime",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3039,7 +3039,7 @@
         },
         {
           "id": "residual-packages-storage-storage-domain",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3056,7 +3056,7 @@
         },
         {
           "id": "residual-packages-storage-storage-json",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3073,7 +3073,7 @@
         },
         {
           "id": "residual-packages-storage-storage-sqlite",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3090,7 +3090,7 @@
         },
         {
           "id": "residual-packages-storage-storage",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3107,7 +3107,7 @@
         },
         {
           "id": "residual-packages-subagent-subagent-fork-in-process",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3124,7 +3124,7 @@
         },
         {
           "id": "residual-packages-subagent-subagent",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3141,7 +3141,7 @@
         },
         {
           "id": "residual-packages-subagent-tool-subagent",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3158,7 +3158,7 @@
         },
         {
           "id": "residual-packages-team-agent-team",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3175,7 +3175,7 @@
         },
         {
           "id": "residual-packages-terminal-README.i18n.yaml",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3189,7 +3189,7 @@
         },
         {
           "id": "residual-packages-terminal-README.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3203,7 +3203,7 @@
         },
         {
           "id": "residual-packages-terminal-README.zh.md",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3217,7 +3217,7 @@
         },
         {
           "id": "residual-packages-util-file-operations",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3234,7 +3234,7 @@
         },
         {
           "id": "residual-packages-util-official-bundles",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3251,7 +3251,7 @@
         },
         {
           "id": "residual-packages-util-time",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3268,7 +3268,7 @@
         },
         {
           "id": "residual-packages-web-web-search-exa",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3285,7 +3285,7 @@
         },
         {
           "id": "residual-packages-web-web-search-perplexity",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3302,7 +3302,7 @@
         },
         {
           "id": "residual-packages-workflow-workflow-ptc",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3319,7 +3319,7 @@
         },
         {
           "id": "desktop-plus-branding-assets",
-          "dsh": ">=0.3.0-alpha.1",
+          "dsh": ">=0.3.0-rc.1",
           "target": {
             "kind": "dsh-source",
             "paths": [

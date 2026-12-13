@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-cockpit-3d-generator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icon": "./icon.svg",
   "description": "Cockpit 3D/2.5D digital-twin dashboard skill pack for DeepSeek Harness: scenario-categorized visual styles, offline bundled GeoJSON, vendor-inlined self-contained single-file examples, and an intranet/offline fusion profile for the DataOps cockpit host.",
   "type": "module",
@@ -63,7 +63,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-skill": "workspace:*"
+    "@deepseek-ai/dsh-skill": ">=0.3.0-alpha.1"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

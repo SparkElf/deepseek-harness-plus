@@ -1,7 +1,7 @@
 diff --git a/packages/experimental/README.md b/packages/experimental/README.md
 --- a/packages/experimental/README.md
 +++ b/packages/experimental/README.md
-@@ -132,7 +132,6 @@ Promotion requires a named product role, documented public behavior and limitati
+@@ -131,7 +131,6 @@ Promotion requires a named product role, documented public behavior and limitati
  - [Forges](../../docs/subsystems/forge.md) — change request providers, status polling, Session bindings, and the panel.
  - [Computer use](../../docs/subsystems/computer-use.md) — desktop provider choices.
  - [Browser use](../../docs/subsystems/browser-use.md) — browser provider choices and Session ownership.

@@ -1,7 +1,7 @@
 diff --git a/packages/experimental/README.zh.md b/packages/experimental/README.zh.md
 --- a/packages/experimental/README.zh.md
 +++ b/packages/experimental/README.zh.md
-@@ -132,7 +132,6 @@ kind: "package-group"
+@@ -131,7 +131,6 @@ kind: "package-group"
  - [Forges](../../docs/subsystems/forge.zh.md)——变更请求提供方、状态轮询、Session 绑定与面板。
  - [计算机操作](../../docs/subsystems/computer-use.zh.md)——桌面提供方选择。
  - [浏览器操作](../../docs/subsystems/browser-use.zh.md)——浏览器提供方选择与 Session 所有权。

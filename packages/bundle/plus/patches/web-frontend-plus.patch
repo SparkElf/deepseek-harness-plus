@@ -661,7 +661,7 @@ new file mode 100644
 diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
 --- a/apps/web/tsconfig.json
 +++ b/apps/web/tsconfig.json
-@@ -317,6 +317,9 @@
+@@ -316,6 +316,9 @@
      "tests/tencent-docs-oauth-fixture.ts",
      "tests/feishu-connection.e2e.ts",
      "tests/client-isolation.e2e.ts",
