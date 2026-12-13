@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-plus-sourcebase-pure-official-tag.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-plus-sourcebase-pure-official-tag.md
+/agent-note-the-plus-sourcebase-is-the-pure-official-release-tag-not-the-re-fork-commit:
+  en: 4fb046daecbd5e96
+  zh: 9ebf201db36afcdf
+/agent-note-the-plus-sourcebase-is-the-pure-official-release-tag-not-the-re-fork-commit/problem:
+  en: 6038dc21ba9473fc
+  zh: a67c57ad14abb288
+/agent-note-the-plus-sourcebase-is-the-pure-official-release-tag-not-the-re-fork-commit/decision:
+  en: ca0f343ef9b45914
+  zh: 34b21cf5f81c4a82
+/agent-note-the-plus-sourcebase-is-the-pure-official-release-tag-not-the-re-fork-commit/alternatives-considered:
+  en: 3f5963eaa8823ef7
+  zh: 3a43111c72b5018e
+/agent-note-the-plus-sourcebase-is-the-pure-official-release-tag-not-the-re-fork-commit/consequences:
+  en: ebdf599a13a9b868
+  zh: 2158a518f89fb9bb
