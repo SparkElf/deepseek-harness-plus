@@ -25,3 +25,7 @@ build 默认 `source_registry` 为 npmmirror、`plus_registry` 为 Tencent 镜�
 ## 4. pnpm store cache-mount sharing=shared 让被杀 build 持 store 锁
 
 Dockerfile.plus-cli-src 以 `sharing=shared` 挂 pnpm store（`dsh-pnpm-store`）与元数据（`dsh-pnpm-meta`）cache。pnpm 内容寻址 store 非并发安全。被杀 build 遗留持 store 锁；其后每次源/profile 安装都等锁无进展。`docker buildx du --verbose` 显示该 mount `Shared:false` 而安装无进展——此卡死的判据。修复：pnpm store 与 meta mount `sharing=locked` 串行化（源安装释放 store 后 profile 安装才获取），与 heavy 单槽语义一致。npm cache mount 保持 `sharing=shared`（npm cache 并发安全）。`build-workspace-image.spec.mjs` 机械钉 store/meta 为 `locked`，拒回退 `shared`。重试前 prune `exec.cachemount` 清遗留锁。
+
+## 5. 验收靶用完即停；「marathon typecheck」实为 memory-gate 饿死
+
+验收后仍留听的 disposable 验收靶（verify-271-personal:3084、verify-271-team:3085、verify-269-gate:3086）把 MemAvailable 压到 serial-heavy `--heavy` 的 `available>=7G` gate 之下。`typecheck-changed`（及 pre-push hook）spawn 的全量 typecheck 遂以 CPU 0 worker 空等该 gate：5.25h「marathon」与后续 solo 均为饿死，非 swap thrash。纪律：验收靶用完即停；任何 `--heavy` 任务前先核 MemAvailable>=7G，不足先清 disposable 靶/页缓存。核 pid 归属（DSH_HOME=verify-*、端口 3084/3085/3086，非生产 3080/3101/3000）后 kill 三靶，MemAvailable 6.49G→7.07G，solo typecheck 191s 绿。镜像 post-build 冻链（VM pnpm metadata 限/丢；frozen-offline 乃至预物化 node_modules 在场仍于 dsh-plus apply 内在线重解析；export buildkit→docker-store 写冻）记于批 REPORT；A2 COPY-only（image 零 pnpm/零 apply）已 wired 但本批不启用，待 node:24-trixie base 重建（host Node24 ABI127 vs base Node26 ABI137 会拒 host 建 native addon）。

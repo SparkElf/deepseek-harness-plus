@@ -20,3 +20,6 @@
 /workspace-image-build-four-stall-drift-root-causes-and-their-fixes/4-pnpm-store-cache-mount-sharing-shared-let-a-killed-build-hold-the-store-lock:
   en: da961e8fddcbf249
   zh: 673a260801d49949
+/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/5-acceptance-targets-must-stop-when-done-the-marathon-typecheck-was-memory-gate-starvation:
+  en: 13888caffd16c949
+  zh: e1090439d880cf86
