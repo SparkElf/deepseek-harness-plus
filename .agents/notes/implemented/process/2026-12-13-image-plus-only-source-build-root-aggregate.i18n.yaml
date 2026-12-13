@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-image-plus-only-source-build-root-aggregate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-image-plus-only-source-build-root-aggregate.md
+/agent-note-the-image-builds-plus-only-packages-from-source-so-the-root-aggregate-carries-their-references:
+  en: 93e876b4007734d4
+  zh: 8b691002e1246ea8
+/agent-note-the-image-builds-plus-only-packages-from-source-so-the-root-aggregate-carries-their-references/problem:
+  en: bb27fc524424e459
+  zh: 5fd64f2e5c81690e
+/agent-note-the-image-builds-plus-only-packages-from-source-so-the-root-aggregate-carries-their-references/decision:
+  en: 9c7c38236906df50
+  zh: 775a6c413df10f4d
+/agent-note-the-image-builds-plus-only-packages-from-source-so-the-root-aggregate-carries-their-references/alternatives-considered:
+  en: 2ca7af175b0c606f
+  zh: dd74b4d0a46a1f53
+/agent-note-the-image-builds-plus-only-packages-from-source-so-the-root-aggregate-carries-their-references/consequences:
+  en: 4f95038f74ca2e58
+  zh: 95ad4e2aebd14306
