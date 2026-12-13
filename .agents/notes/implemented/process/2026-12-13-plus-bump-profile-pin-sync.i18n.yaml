@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-plus-bump-profile-pin-sync.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-plus-bump-profile-pin-sync.md
+/agent-note-a-plus-family-bump-must-move-the-reviewed-profile-pins-not-only-the-member-ranges:
+  en: 967d4887ba82f107
+  zh: e509baf9b40d7cfd
+/agent-note-a-plus-family-bump-must-move-the-reviewed-profile-pins-not-only-the-member-ranges/problem:
+  en: 2324b381c4b7d745
+  zh: 327bb05b5cc348a3
+/agent-note-a-plus-family-bump-must-move-the-reviewed-profile-pins-not-only-the-member-ranges/decision:
+  en: f163be50f08afa82
+  zh: cc3c116818206ad7
+/agent-note-a-plus-family-bump-must-move-the-reviewed-profile-pins-not-only-the-member-ranges/alternatives-considered:
+  en: 717e85277adcb76a
+  zh: 2eaf0e4bfc5af48e
+/agent-note-a-plus-family-bump-must-move-the-reviewed-profile-pins-not-only-the-member-ranges/consequences:
+  en: 00392c0331182469
+  zh: 70028f5e3e3cc2f6

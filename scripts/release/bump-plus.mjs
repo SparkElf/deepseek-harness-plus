@@ -48,6 +48,26 @@ export function plusMemberManifests() {
  * @param dryRun - report the change without writing it.
  * @returns the paths whose version changed.
  */
+/**
+ * Move the reviewed deployment pins on plus-family members to the family version.
+ * A concrete pin left at an older version names a release the registry may not carry, so a
+ * registry install fails NO_MATCHING. Only plus-family members move; downstream plugins on
+ * their own version lines stay untouched.
+ * @param profileDependencies - the reviewed `dshPlus.profile.dependencies` table, mutated in place.
+ * @param memberNames - plus-family member package names.
+ * @param version - the version the whole family takes.
+ * @returns how many pins moved.
+ */
+export function syncProfileMemberPins(profileDependencies, memberNames, version) {
+  let changed = 0
+  for (const name of Object.keys(profileDependencies)) {
+    if (!memberNames.has(name) || profileDependencies[name] === version) continue
+    profileDependencies[name] = version
+    changed += 1
+  }
+  return changed
+}
+
 export function bumpPlus(version, dryRun) {
   const changed = []
   for (const path of plusMemberManifests()) {
@@ -81,11 +101,21 @@ export function bumpPlus(version, dryRun) {
   }
   if (rangesChanged > 0) {
     changed.push({ path: distributionPath, from: 'member ranges', to: String(rangesChanged) + ' -> ' + version })
-    if (!dryRun) {
-      const updated = JSON.parse(readFileSync(resolve(root, distributionPath), 'utf8'))
-      for (const [name, value] of Object.entries(distribution.dependencies)) updated.dependencies[name] = value
-      writeFileSync(resolve(root, distributionPath), JSON.stringify(updated, null, 2) + '\n')
-    }
+  }
+  // The reviewed deployment pins on plus-family members move with the family too. A concrete
+  // profile.dependencies pin left at the old version names a release the registry may not carry
+  // (the old plus-line was only ever staged locally), so a registry install fails NO_MATCHING.
+  // Only plus-family members move; downstream plugins on their own version lines stay untouched.
+  const profileDependencies = distribution.dshPlus?.profile?.dependencies ?? {}
+  const pinsChanged = syncProfileMemberPins(profileDependencies, memberNames, version)
+  if (pinsChanged > 0) {
+    changed.push({ path: distributionPath, from: 'profile member pins', to: String(pinsChanged) + ' -> ' + version })
+  }
+  if ((rangesChanged > 0 || pinsChanged > 0) && !dryRun) {
+    const updated = JSON.parse(readFileSync(resolve(root, distributionPath), 'utf8'))
+    for (const [name, value] of Object.entries(distribution.dependencies)) updated.dependencies[name] = value
+    for (const [name, value] of Object.entries(profileDependencies)) updated.dshPlus.profile.dependencies[name] = value
+    writeFileSync(resolve(root, distributionPath), JSON.stringify(updated, null, 2) + '\n')
   }
   return changed
 }
