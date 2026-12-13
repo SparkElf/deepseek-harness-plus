@@ -45,7 +45,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      key: 'commands',
      summary: 'Human-command registry.',
-@@ -1573,6 +1603,30 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -1579,6 +1609,30 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
        },
      ],
    },
@@ -76,7 +76,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      key: 'execHostOption',
      summary: 'Serves the New Session execution-host option.',
-@@ -3009,6 +3063,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -3015,6 +3069,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
        },
      ],
    },
@@ -96,7 +96,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      key: 'jobController',
      summary: 'Host service backing the generated `ctx.remote.job` namespace.',
-@@ -3200,6 +3267,36 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -3206,6 +3273,36 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
          parameters: [{ name: 'request', description: 'Session the check names.' }],
          returns: 'The Liveshare server\'s decision about this host\'s credential.',
        },
@@ -133,7 +133,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
      ],
    },
    {
-@@ -5349,7 +5446,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -5341,7 +5438,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
          signature: 'capacityOf(caller: Agent): SubagentCapacity',
          description: 'Observe the shared concurrency capacity of the caller\'s subagent tree.',
          parameters: [{ name: 'caller', description: 'exact live root or resident tree member.' }],
@@ -148,7 +148,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
        },
        {
          signature: 'namesOf(agent: Agent): SubagentMemberNames',
-@@ -5842,6 +5945,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -5834,6 +5937,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
          returns: 'landed replacements and aggregate Unicode-code-point savings.',
          throws: ['when the session rejects a replacement; replacements committed earlier in the pass remain durable.'],
        },
@@ -162,7 +162,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
      ],
    },
    {
-@@ -6102,6 +6212,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -6094,6 +6204,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
          parameters: [{ name: 'provider', description: 'the provider; its `id` is the registry key.' }],
          returns: 'the disposer that unregisters the provider.',
        },
@@ -181,7 +181,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
        {
          signature: '@Remote listProviders(): WebProviderList',
          description: 'List every registered search and fetch provider for provider pickers. Availability does not filter the lists.',
-@@ -6434,6 +6556,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -6426,6 +6548,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
      summary: 'Durable workspace registry.',
      description: 'Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.',
      methods: [
@@ -194,7 +194,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
        {
          signature: 'async create(path: string, title?: string): Promise<Workspace>',
          description: 'Create or reuse a workspace for an existing directory. The fully qualified path is canonicalized through `fs.realpath`; a relative, nonexistent, or non-directory path rejects. Repeated calls for the same canonical path return the existing entity without changing its title. A newly created workspace is prepended to the durable registry order. Different canonical paths may share a display title.',
-@@ -6472,13 +6600,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+@@ -6464,13 +6592,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
        },
        {
          signature: 'archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promise<void>',
@@ -210,7 +210,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
          parameters: [{ name: 'workspaceId', description: 'The Workspace whose Sessions are archived.' }],
          returns: 'the newly archived Session ids in Workspace order (empty when none remained), or `undefined` when no Workspace has that id.',
        },
-@@ -7201,6 +7329,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
+@@ -7193,6 +7321,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
      description: 'A published child settled. Scope-filtered dispatch uses the same subagent tree-root carrier as `subagent/start`, so the lifecycle pair reaches the same scoped audience.',
      parameters: [{ name: 'info', description: 'run identity, durable direct creator `parentSessionId`, and terminal outcome.' }],
    },
@@ -225,7 +225,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'subagent/provider-added',
      mode: 'emit',
-@@ -7425,6 +7561,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
+@@ -7417,6 +7553,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
      description: 'Ask the composed providers what still runs for a session before it is archived. A listener prepends its own SessionActivity entries to the result of `next()`; the registry\'s innermost callback returns an empty list, so a composition without providers archives freely. Any non-empty result refuses the archive without a write.',
      parameters: [{ name: 'request', description: 'the session about to be archived.' }, { name: 'next', description: 'delegate to the remaining providers.' }],
    },
@@ -240,7 +240,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'workspace/session-archived',
      mode: 'parallel',
-@@ -7687,7 +7831,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -7679,7 +7823,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'ApprovalPolicy',
@@ -249,7 +249,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'ApprovalRequest',
-@@ -7877,6 +8021,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -7869,6 +8013,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'BindingOrigin',
      declaration: 'export type BindingOrigin = \'created\' | \'referenced\' | \'discovered\' | \'tracked\';',
    },
@@ -260,7 +260,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'BoxProps',
      declaration: 'export interface BoxProps {\n    readonly flexDirection?: \'row\' | \'column\' | undefined;\n    readonly paddingX?: number | undefined;\n    readonly paddingY?: number | undefined;\n    readonly padding?: number | undefined;\n    readonly gap?: number | undefined;\n    readonly border?: boolean | string | undefined;\n    readonly borderColor?: string | undefined;\n    readonly children?: UiNode | undefined;\n}',
-@@ -8105,6 +8253,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -8097,6 +8245,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'CliRunOptions',
      declaration: 'export interface CliRunOptions {\n    readonly awaitsUser?: boolean;\n    readonly onLine?: (stream: \'stdout\' | \'stderr\', line: string) => void;\n}',
    },
@@ -295,7 +295,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'CollectedOutput',
      declaration: 'export interface CollectedOutput {\n    text: string;\n    truncated: boolean;\n    spillPath?: string;\n}',
-@@ -9547,7 +9723,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -9539,7 +9715,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'GenerateOptions',
@@ -304,7 +304,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'GenericCallView',
-@@ -9905,6 +10081,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -9897,6 +10073,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'ImportBlock',
      declaration: 'export type ImportBlock = {\n    readonly kind: \'app-entry\' | \'template\' | \'directory\';\n} | {\n    readonly kind: \'transport\' | \'environment\' | \'entry\' | \'name-taken\';\n    readonly detail: string;\n} | {\n    readonly kind: \'draft\';\n    readonly problems: readonly DraftProblem[];\n};',
    },
@@ -319,7 +319,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'ImportItem',
      declaration: 'export interface ImportItem {\n    readonly id: string;\n    readonly digest: string;\n    readonly name: string;\n    readonly project?: string | undefined;\n    readonly command?: string | undefined;\n    readonly disabled: boolean;\n    readonly blocked?: ImportBlock | undefined;\n}',
-@@ -10089,6 +10273,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -10081,6 +10265,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'InstallSpecKind',
      declaration: 'export type InstallSpecKind = \'registry\' | \'path\' | \'git\' | \'tarball\';',
    },
@@ -334,7 +334,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'InvocationDescriptor',
      declaration: 'export interface InvocationDescriptor {\n    readonly id: string;\n    readonly service: string;\n    readonly namespace: string;\n    readonly method: string;\n    readonly implementation?: string;\n    readonly mode?: \'stream\';\n    readonly invocation: {\n        readonly kind: \'direct\';\n    } | {\n        readonly kind: \'context\';\n        readonly context: string;\n        readonly wire: string;\n        readonly codec: TypertCodec;\n    };\n    readonly scope?: {\n        readonly context: string;\n        readonly wire: string;\n    };\n    readonly parameters: readonly InvocationParameterDescriptor[];\n    readonly uplink?: {\n        readonly codec: TypertCodec;\n    };\n    readonly cancellation?: {\n        readonly parameter: \'signal\';\n    };\n    readonly result: TypertCodec;\n    readonly description?: string;\n    readonly sourceLocation?: InvocationSourceLocation;\n}',
-@@ -10235,7 +10427,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -10227,7 +10419,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'KnownSubagentCatalogFields',
@@ -343,7 +343,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'KvFacet',
-@@ -10585,6 +10777,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -10577,6 +10769,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'McpServerRegistration',
      declaration: 'export type McpServerRegistration = Omit<EntryInput, \'enabled\'>;',
    },
@@ -358,7 +358,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'Mergeability',
      declaration: 'export type Mergeability = \'mergeable\' | \'conflicting\' | \'unknown\';',
-@@ -11007,7 +11207,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -10999,7 +11199,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'PiAiModelProfile',
@@ -367,7 +367,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'PiAiPromptCacheKeyMode',
-@@ -11015,7 +11215,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -11007,7 +11207,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'PiAiProviderProfile',
@@ -376,7 +376,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'PiAiProviderRegistration',
-@@ -11025,10 +11225,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -11017,10 +11217,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'PiAiReasoningEfforts',
      declaration: 'export type PiAiReasoningEfforts = Partial<Record<ModelThinkingLevel, string | null>>;',
    },
@@ -395,7 +395,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'PiAiThinkingFormat',
      declaration: 'export type PiAiThinkingFormat = NonNullable<OpenAICompletionsCompat[\'thinkingFormat\']>;',
-@@ -11425,6 +11633,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -11417,6 +11625,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'RegistryAttempt',
      declaration: 'export interface RegistryAttempt {\n    readonly registry: Registry;\n    readonly problem?: \'not-found\' | \'network\' | \'unknown\';\n    readonly reason?: string;\n}',
    },
@@ -406,7 +406,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'RelayConnectivityView',
      declaration: 'export interface RelayConnectivityView {\n    readonly ok: boolean;\n    readonly httpReachable: boolean;\n    readonly blocking: boolean;\n    readonly error?: string;\n}',
-@@ -12713,6 +12925,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -12697,6 +12909,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'SharedTextureService',
      declaration: 'export interface SharedTextureService {\n    capabilities(timeoutMs: number): Promise<SharedTextureCapabilities>;\n    nativeSink(timeoutMs: number): Promise<SharedTextureNativeSink>;\n    adapterLuid(timeoutMs: number): Promise<string | null>;\n}',
    },
@@ -425,7 +425,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'SharePermissions',
      declaration: 'export interface SharePermissions {\n    readonly shareId: string;\n    readonly sessionMode: \'view\' | \'write\';\n    readonly allowsFork: boolean;\n    readonly expiresAt?: string;\n}',
-@@ -12851,7 +13075,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -12835,7 +13059,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'SkillSummary',
@@ -434,7 +434,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'SkillViewOptions',
-@@ -12995,7 +13219,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -12979,7 +13203,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'StreamableHttpConfig',
@@ -443,7 +443,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'StreamChunk',
-@@ -13045,6 +13269,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -13029,6 +13253,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'SubagentMemberNames',
      declaration: 'export interface SubagentMemberNames {\n    readonly self: string;\n    readonly parent?: string;\n}',
    },
@@ -454,7 +454,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    {
      name: 'SubagentPromptReceipt',
      declaration: 'export interface SubagentPromptReceipt {\n    readonly messageId: MessageId;\n}',
-@@ -13083,7 +13311,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -13067,7 +13295,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'SubagentRuntime',
@@ -463,7 +463,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'SubagentSelectModelReceipt',
-@@ -13099,7 +13327,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -13083,7 +13311,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'SubagentStartRequest',
@@ -472,7 +472,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'SubagentStopReason',
-@@ -13523,7 +13751,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -13507,7 +13735,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'ToolDefinition',
@@ -485,7 +485,7 @@ diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/package
    },
    {
      name: 'ToolDispatchExecution',
-@@ -13885,6 +14117,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -13869,6 +14101,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
      name: 'UpdateBundleOptions',
      declaration: 'export interface UpdateBundleOptions {\n    readonly registry?: Registry;\n    readonly spec?: string;\n    readonly requestId?: PluginInstallRequestId;\n    readonly approvedBuilds?: string[];\n}',
    },

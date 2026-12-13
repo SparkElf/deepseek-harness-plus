@@ -1,6 +1,7 @@
+diff --git a/packages/boot/app-boot/src/plugin-compatibility.ts b/packages/boot/app-boot/src/plugin-compatibility.ts
 --- a/packages/boot/app-boot/src/plugin-compatibility.ts
 +++ b/packages/boot/app-boot/src/plugin-compatibility.ts
-@@ -48,8 +48,20 @@
+@@ -48,8 +48,20 @@ export function getDshRuntimeVersion(): string {
    return runtimeVersionOf(Object.hasOwn(manifest, 'version') ? manifest.version : undefined)
  }
  
@@ -22,7 +23,7 @@
  }
  
  function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: string): Record<string, string> {
-@@ -97,7 +109,7 @@
+@@ -97,7 +109,7 @@ export function evaluatePluginCompatibility(
    const version = identityField(fields, 'version')
    const key = `${name}@${version}`
    const exemptedVersions = Object.hasOwn(exemptions, key) ? exemptions[key] : undefined
@@ -31,9 +32,10 @@
    return { name, version, runtimeVersion, requirements, exempted }
  }
  
+diff --git a/packages/boot/app-boot/tests/plugin-compatibility.spec.ts b/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
 --- a/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
 +++ b/packages/boot/app-boot/tests/plugin-compatibility.spec.ts
-@@ -223,3 +223,40 @@
+@@ -223,3 +223,40 @@ describe('compatibility warning', () => {
      )
    })
  })

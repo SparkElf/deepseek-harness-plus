@@ -127,7 +127,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  }
  
  /**
-@@ -240,7 +265,7 @@ function entryActivityLabel(
+@@ -246,7 +271,7 @@ function entryActivityLabel(
  /** Render one catalog level and recurse only through explicitly expanded rows. */
  function CatalogRows({
    parentSessionId, currentSessionId, catalog, catalogs, summaries, expanded, level,
@@ -136,7 +136,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  }: CatalogRowsProps & { t: TranslateNS<typeof NS> }) {
    const [now, setNow] = useState(() => Date.now())
    const running = catalog.entries.some(entry => entry.activity === 'running')
-@@ -364,7 +389,11 @@ function CatalogRows({
+@@ -370,7 +395,11 @@ function CatalogRows({
                )}
              <div className={css.clickarea}>
                <span className={css.rowActivitySlot}>
@@ -149,7 +149,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
                </span>
                <span className={css.content}>
                  <span className={`${css.label} ${isCurrent ? css.currentLabel : ''}`}>{primaryLabel}</span>
-@@ -434,6 +463,8 @@ function CatalogRows({
+@@ -440,6 +469,8 @@ function CatalogRows({
                    refreshProjection={refreshProjection}
                    toggleBranch={toggleBranch}
                    closeCatalog={closeCatalog}
@@ -158,7 +158,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
                    t={t}
                  />
                </div>
-@@ -606,6 +637,14 @@ export interface CatalogTreeProps {
+@@ -612,6 +643,14 @@ export interface CatalogTreeProps {
    onOpened: () => void
    /** Focus the first row on mount, as a keyboard-opened popover does. */
    focusFirst?: boolean
@@ -173,7 +173,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
    t: TranslateNS<typeof NS>
  }
  
-@@ -618,7 +657,7 @@ export interface CatalogTreeProps {
+@@ -624,7 +663,7 @@ export interface CatalogTreeProps {
   */
  export function CatalogTree({
    rootSessionId, currentSessionId, catalog, catalogs, summaries,
@@ -182,7 +182,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  }: CatalogTreeProps) {
    const [expanded, setExpanded] = useState<ReadonlySet<SessionId>>(() => new Set())
    const treeRef = useRef<HTMLDivElement>(null)
-@@ -675,6 +714,8 @@ export function CatalogTree({
+@@ -681,6 +720,8 @@ export function CatalogTree({
          refreshProjection={prepareLevel}
          toggleBranch={toggleBranch}
          closeCatalog={onOpened}

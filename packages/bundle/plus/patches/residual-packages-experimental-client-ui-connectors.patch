@@ -1,15 +1,96 @@
---- a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
-+++ b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
-@@ -52,7 +52,8 @@
-   const expected = {
-     '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
-     '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
--    '@deepseek-ai/dsh-linear': 'missing',
-+    '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-integration': 'missing',
-+    '@sparkelf/dsh-mobile-bridge': 'missing', '@sparkelf/dsh-wechat': 'missing',
-   }
-   expect(listBundles).toHaveBeenCalledExactlyOnceWith({ names: Object.keys(expected) })
-   expect(face.hooks.connectors.getSnapshot().connectors).toEqual(expected)
+diff --git a/packages/experimental/client-ui-connectors/README.i18n.yaml b/packages/experimental/client-ui-connectors/README.i18n.yaml
+--- a/packages/experimental/client-ui-connectors/README.i18n.yaml
++++ b/packages/experimental/client-ui-connectors/README.i18n.yaml
+@@ -15,11 +15,11 @@
+   en: d152484eb41ac6b4
+   zh: b00dddf4c88f0a45
+ /deepseek-ai-dsh-client-ui-connectors/use-this-package:
+-  en: 3dda0e94cb8fe60e
+-  zh: cb78a856b875aa9f
++  en: 4de132e119b48289
++  zh: d9d342dbc7664464
+ /deepseek-ai-dsh-client-ui-connectors/understand-the-implementation:
+-  en: ee62950bab9bd4fe
+-  zh: cae06c0a7e39d61c
++  en: 4bfd39d0d451e326
++  zh: 481dadaaf8299fbf
+ /deepseek-ai-dsh-client-ui-connectors/further-exploration:
+   en: 1f3f4e418f936c67
+   zh: e91e9fda9ca13e9f
+diff --git a/packages/experimental/client-ui-connectors/README.md b/packages/experimental/client-ui-connectors/README.md
+--- a/packages/experimental/client-ui-connectors/README.md
++++ b/packages/experimental/client-ui-connectors/README.md
+@@ -27,7 +27,7 @@ Enable Connectors to add a Connectors tab beside Installed on the Web or Desktop
+ 
+ Open **Plugins** and switch on **Connectors** under **Experimental plugins**. Alternatively, add `@deepseek-ai/dsh-client-ui-connectors` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. The Connectors tab then appears beside Installed; switching the bundle off removes the tab.
+ 
+-Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of an installed connector's row opens the connector's page, and that page's Back button returns to the tab. The rest of the row of a connector the profile does not hold opens a page of the tab's own under the **Connectors** crumb, with the connector's icon, title, **Not installed**, description, feature preview, and the same **Install**; once the connector is installed, **Installed** on that page opens the connector's page. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled.
++Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of an installed connector's row opens the connector's page, and that page's Back button returns to the tab. The rest of the row of a connector the profile does not hold opens a page of the tab's own under the **Connectors** crumb, with the connector's icon, title, **Not installed**, description, feature preview, and the same **Install**; once the connector is installed, **Installed** on that page opens the connector's page. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled. The list also carries the Plus connectors, DataOps integration (`@sparkelf/dsh-dataops-integration`) and Mobile Bridge (`@sparkelf/dsh-mobile-bridge`); a connector on its own release cycle pins the version Install offers (`installVersion`), and a connector whose bundle ships no preview art shows no feature preview on its page.
+ 
+ The custom servers section appears below the official connectors when the profile runs the [MCP manager](../../mcp/mcp-manager/README.md), the [configuration editor](../../boot/config-editor/README.md), the [plugin manager](../../boot/plugin-manager/README.md), and a credentials provider. It lists every MCP server row of the profile's composition, whether the profile patch or another layer, such as a bundle, adds the row, and whether the row is switched on or off. A server that a connector registers has no row and is not listed. Each row shows the default plugin icon, the server's name, URL or command, and switch. A server that is on and uses OAuth also shows its account status, and a server that is switched on but did not start shows the reason. A row the form cannot read shows **Unrecognized entry** and can be neither opened nor switched: its config has no `serverName`, names a transport other than `stdio` and `streamable-http`, or holds a `!!js` expression.
+ 
+@@ -53,7 +53,7 @@ The dialog closes once every picked server is imported, and the section lists th
+ <details>
+ <summary>Implementation internals — click to expand</summary>
+ 
+-The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads only the official connector bundles in one `pluginManager.listBundles({ names })` call when the tab first renders and refreshes them on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<DSH_CLIENT_VERSION>`. Once the states are read, a connector's name button, stretched over its row, calls `openPackage` for an installed connector and otherwise `openPage` with `connector:<id>`, for which the tab renders `ConnectorPage` instead of its lists. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, and its two feature previews are copies of the bundle's `docs/preview.svg` and `docs/preview.zh.svg`, under `src/client/assets/`; `connector-assets.client.spec.ts` compares the bytes. The page shows the Chinese preview in the Chinese interface and the English one in every other language, as each bundle's locale files choose its detail document. The connector list and each connector's title, description, icon, and previews live in this package, so the tab shows connectors the profile does not hold without reading their packages.
++The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads only the official connector bundles in one `pluginManager.listBundles({ names })` call when the tab first renders and refreshes them on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<version>`, where the version is the connector's `installVersion` when it declares one and `DSH_CLIENT_VERSION` otherwise. Once the states are read, a connector's name button, stretched over its row, calls `openPackage` for an installed connector and otherwise `openPage` with `connector:<id>`, for which the tab renders `ConnectorPage` instead of its lists. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, and its two feature previews are copies of the bundle's `docs/preview.svg` and `docs/preview.zh.svg`, under `src/client/assets/`; `connector-assets.client.spec.ts` compares the bytes. The page shows the Chinese preview in the Chinese interface and the English one in every other language, as each bundle's locale files choose its detail document. The connector list and each connector's title, description, icon, and previews live in this package, so the tab shows connectors the profile does not hold without reading their packages.
+ 
+ The browser entry mounts the generated `connectors` Remote. Once `remote.connectors` and `remote.mcpManager` exist, it registers the custom servers section into the tab's `connectors.custom` child slot, and **Import MCP servers** and **Add MCP server**, in that order, into the tab's `connectors.actions` child slot. The section and **Add MCP server** read one `CustomServersController`. **Import MCP servers** has its own `ImportServersController` and reads the other's state only to render nothing while the profile cannot keep custom servers. The tab renders `connectors.actions`, a list slot, at the end of its first heading's row while it shows its lists. The section's view is the list, a new server's form, or one server's page. The form and a server's page are pages of the tab's own on the Plugins page: the tab opens them with the owner's `openPage`, under the key `new` or `server:<row id>`, returns to the list with `closePage`, and derives the view from the `page` key it receives. The Plugins page therefore draws the crumb, which stays even if the section leaves, and the view starts from the list after the person leaves **Plugins**. The tab passes the view with its setter as the section's owner props and the setter as each action's. `CustomServersController` opens the Remote's `watchServers` stream when the section first renders and sends each change as one call that names the revision of the list it was made on: `saveServer(draft, revision, id?)`, `removeServer(id, revision)`, or `setServerEnabled(id, enabled, revision)`. A stream that fails stays closed until **Retry**.
+ 
+diff --git a/packages/experimental/client-ui-connectors/README.zh.md b/packages/experimental/client-ui-connectors/README.zh.md
+--- a/packages/experimental/client-ui-connectors/README.zh.md
++++ b/packages/experimental/client-ui-connectors/README.zh.md
+@@ -27,7 +27,7 @@ kind: "package-bundle"
+ 
+ 打开**插件**，在**实验性插件**下启用**连接器**。也可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`。之后“已安装”旁会出现“连接器”标签；关闭这个 bundle 会移除标签。
+ 
+-每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点已安装连接器这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。点 profile 未持有的连接器这一行的其余位置，会在“连接器”面包屑下打开本标签自己的页面，显示该连接器的图标、名称、**未安装**、简介、功能预览和同样的**安装**；连接器安装之后，这个页面上的**已安装**会打开连接器的详情页。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。
++每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点已安装连接器这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。点 profile 未持有的连接器这一行的其余位置，会在“连接器”面包屑下打开本标签自己的页面，显示该连接器的图标、名称、**未安装**、简介、功能预览和同样的**安装**；连接器安装之后，这个页面上的**已安装**会打开连接器的详情页。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。列表还包含 Plus 连接器：DataOps 集成（`@sparkelf/dsh-dataops-integration`）与手机桥接（`@sparkelf/dsh-mobile-bridge`）；按自有版本周期发布的连接器会固定 Install 提供的版本（`installVersion`），其包未附带预览图时，详情页不显示功能预览。
+ 
+ profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编辑器](../../boot/config-editor/README.zh.md)、[插件管理器](../../boot/plugin-manager/README.zh.md)和凭据服务时，官方连接器下方会出现自定义服务器区块。区块列出 profile 组合中的每一个 MCP 服务器行，无论这一行由 profile 补丁添加，还是由 bundle 等其他组合层添加，也无论它是开启还是关闭。连接器注册的服务器没有对应的行，不在列表中。每一行显示默认插件图标、服务器的名称、URL 或命令和开关。已开启且使用 OAuth 的服务器还显示账号状态，已开启但未能启动的服务器显示原因。表单无法读取的行显示**无法识别的条目**，既不能打开也不能开关：它的配置没有 `serverName`，或者指定了 `stdio` 和 `streamable-http` 之外的传输方式，或者含有 `!!js` 表达式。
+ 
+@@ -53,7 +53,7 @@ profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编
+ <details>
+ <summary>实现细节 — 点击展开</summary>
+ 
+-bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时调用一次 `pluginManager.listBundles({ names })`，只读取官方连接器的 bundle；收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<DSH_CLIENT_VERSION>` 调用插件页提供的 `install`。读到状态之后，连接器的名称按钮覆盖整行：已安装的连接器调用 `openPackage`，其余的以 `connector:<id>` 调用 `openPage`，这时标签渲染 `ConnectorPage`，不再渲染各个列表。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，两张功能预览是该 bundle 的 `docs/preview.svg` 和 `docs/preview.zh.svg` 的副本，都放在 `src/client/assets/` 下；`connector-assets.client.spec.ts` 逐字节比对。页面在中文界面显示中文预览，在其他语言显示英文预览，与各 bundle 的 locale 文件对详情文档的选择一致。连接器名单以及每个连接器的名称、简介、图标和预览都放在本包中，所以标签不读取连接器的包也能显示 profile 尚未持有的连接器。
++bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时调用一次 `pluginManager.listBundles({ names })`，只读取官方连接器的 bundle；收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<版本>` 调用插件页提供的 `install`；版本取连接器声明的 `installVersion`，未声明时取 `DSH_CLIENT_VERSION`。读到状态之后，连接器的名称按钮覆盖整行：已安装的连接器调用 `openPackage`，其余的以 `connector:<id>` 调用 `openPage`，这时标签渲染 `ConnectorPage`，不再渲染各个列表。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，两张功能预览是该 bundle 的 `docs/preview.svg` 和 `docs/preview.zh.svg` 的副本，都放在 `src/client/assets/` 下；`connector-assets.client.spec.ts` 逐字节比对。页面在中文界面显示中文预览，在其他语言显示英文预览，与各 bundle 的 locale 文件对详情文档的选择一致。连接器名单以及每个连接器的名称、简介、图标和预览都放在本包中，所以标签不读取连接器的包也能显示 profile 尚未持有的连接器。
+ 
+ 浏览器入口挂载生成的 `connectors` Remote。`remote.connectors` 和 `remote.mcpManager` 都存在后，它把自定义服务器区块注册到标签的 `connectors.custom` 子 slot，把**导入 MCP 服务器**和**添加 MCP 服务器**按这个顺序注册到标签的 `connectors.actions` 子 slot。区块和**添加 MCP 服务器**读取同一个 `CustomServersController`。**导入 MCP 服务器**有自己的 `ImportServersController`，它读取前者的状态，只是为了在 profile 无法保存自定义服务器期间不渲染任何内容。`connectors.actions` 是 list slot，标签显示列表时把它渲染在第一个标题所在行的末端。区块的视图是列表、新服务器的表单或某个服务器的页面。表单和服务器页面是标签在插件页上自己的页面：标签用插件页提供的 `openPage` 以 `new` 或 `server:<行 id>` 为 key 打开它们，用 `closePage` 回到列表，并从收到的 `page` 得出视图。因此面包屑由插件页绘制，即使区块消失也还在；用户离开**插件**后，视图从列表开始。标签把视图和设置它的函数作为 owner props 传给区块，把设置函数传给每个操作。`CustomServersController` 在区块首次渲染时打开 Remote 的 `watchServers` 流，并把每次修改作为一次调用发出，调用中带上这次修改所依据的列表 revision：`saveServer(draft, revision, id?)`、`removeServer(id, revision)` 或 `setServerEnabled(id, enabled, revision)`。流失败后保持关闭，直到用户点击**重试**。
+ 
+diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
+--- a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
++++ b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
+@@ -27,9 +27,10 @@ import css from './ConnectorsTab.module.css'
+ 
+ /**
+  * Each connector's feature preview in English and in Chinese, copied from its bundle, whose detail document shows the
+- * Chinese one in Chinese and the English one in every other language.
++ * Chinese one in Chinese and the English one in every other language. A connector whose bundle ships no preview art
++ * (the Plus connectors) has no entry and its page omits the preview.
+  */
+-const PREVIEWS: Readonly<Record<ConnectorId, readonly [english: string, chinese: string]>> = {
++const PREVIEWS: Readonly<Partial<Record<ConnectorId, readonly [english: string, chinese: string]>>> = {
+   'feishu': [feishu, feishuZh], 'wecom': [wecom, wecomZh], 'dingtalk': [dingtalk, dingtalkZh],
+   'tencent-meeting': [tencentMeeting, tencentMeetingZh], 'notion': [notion, notionZh],
+   'tencent-docs': [tencentDocs, tencentDocsZh], 'linear': [linear, linearZh],
+@@ -86,8 +89,12 @@ export function ConnectorPage({ connector, icon, status, version, language, t, i
+         </div>
+         <p className={css.pageDescription}>{t(`${id}.description`)}</p>
+       </div>
+-      <img className={css.preview} src={language === 'zh' ? chinese : english} width={640} height={300}
+-        alt={t('previewTitle', { name: title })} />
++      {preview !== undefined
++        ? (
++          <img className={css.preview} src={language === 'zh' ? preview[1] : preview[0]} width={640} height={300}
++            alt={t('previewTitle', { name: title })} />
++        )
++        : null}
+     </div>
+   )
+ }
+diff --git a/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts b/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
 --- a/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
 +++ b/packages/experimental/client-ui-connectors/tests/connector-assets.client.spec.ts
 @@ -1,13 +1,25 @@
@@ -41,452 +122,3 @@
    expect(packed(`previews/${id}.svg`).equals(published(id, 'docs/preview.svg'))).toBe(true)
    expect(packed(`previews/${id}.zh.svg`).equals(published(id, 'docs/preview.zh.svg'))).toBe(true)
  })
---- a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
-+++ b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
-@@ -42,8 +42,12 @@
-   function PluginsPage(): ReactNode {
-     const [page, setPage] = useState<string>()
-     return (
--      <ConnectorsTab {...props} page={page} openPage={(key) => { actions.openPage(key); setPage(key) }}
--        closePage={() => { actions.closePage(); setPage(undefined) }} />
-+      <>
-+        {/* The Plugins page draws the back row above a tab's own page; the harness stands in for it. */}
-+        {page === undefined ? null : <button type="button" onClick={() => { actions.closePage(); setPage(undefined) }}>back</button>}
-+        <ConnectorsTab {...props} page={page} openPage={(key) => { actions.openPage(key); setPage(key) }}
-+          closePage={() => { actions.closePage(); setPage(undefined) }} />
-+      </>
-     )
-   }
-   render(<PluginsPage />)
-@@ -68,12 +72,12 @@
-   // The actions share the first heading's row.
-   expect(screen.getByRole('heading', { name: en.official }).parentElement?.querySelector('[data-actions-slot]')).not.toBeNull()
-   expect([...document.querySelectorAll('[data-connector]')].map(item => item.getAttribute('data-connector')))
--    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear'])
-+    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear', 'dataops', 'mobile-bridge', 'wechat'])
-   expect(within(row('feishu')).getByText(en['feishu.title'])).toBeTruthy()
-   expect(within(row('tencent-docs')).getByText(en['tencent-docs.description'])).toBeTruthy()
-   const icons = [...document.querySelectorAll('[data-connector] img')].map(icon => icon.getAttribute('src'))
--  expect(icons).toHaveLength(7)
--  expect(new Set(icons).size).toBe(7)
-+  expect(icons).toHaveLength(10)
-+  expect(new Set(icons).size).toBe(10)
-   expect(document.querySelector('[data-connector] button')).toBeNull()
-   expect(screen.queryByRole('switch')).toBeNull()
- })
-@@ -88,9 +92,33 @@
-   expect(within(row('linear')).queryByRole('switch')).toBeNull()
-   expect(actions.openPage).not.toHaveBeenCalled()
-   expect(within(row('notion')).getByRole('button', { name: 'Open Notion' }).textContent).toBe(en['notion.title'])
-+  // The missing connector's row opens its own page, whose Install repeats the row's action; Back returns to the lists.
-+  fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
-+  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:linear')
-+  const detail = ownPage('linear')
-+  expect(within(detail).getByRole('button', { name: 'Install Linear' })).toBeTruthy()
-+  fireEvent.click(screen.getByRole('button', { name: 'back' }))
-+  expect(actions.closePage).toHaveBeenCalledOnce()
-+  expect(document.querySelector('[data-connector-page]')).toBeNull()
-+  // An installed connector's name leads straight to its plugin page, where its account is connected.
-   fireEvent.click(within(row('tencent-docs')).getByRole('button', { name: 'Open Tencent Docs' }))
-   expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-tencent-docs')
--  expect(within(row('tencent-docs')).getAllByRole('button')).toHaveLength(1)
-+})
-+
-+it('installs a connector on its own release cycle at its pinned version, not the running DSH version', () => {
-+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-integration': 'missing' } }, '1.2.3')
-+  fireEvent.click(within(row('dataops')).getByRole('button', { name: 'Install Wanxiang' }))
-+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-integration@0.1.5', title: 'Wanxiang', version: '0.1.5' })
-+})
-+
-+it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {
-+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-mobile-bridge': 'missing' } }, '1.2.3')
-+  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Install Mobile Bridge' }))
-+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.25', title: 'Mobile Bridge', version: '0.2.25' })
-+  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Open Mobile Bridge' }))
-+  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:mobile-bridge')
-+  const detail = ownPage('mobile-bridge')
-+  expect(within(detail).getByRole('heading', { name: en['mobile-bridge.title'] })).toBeTruthy()
- })
- 
- it('opens a page of its own for a connector the profile does not hold, with its icon, state, description, preview, and Install, and leads to the connector\'s page once it is installed', () => {
-@@ -182,7 +210,7 @@
-   expect(document.querySelector('[data-actions-slot]')).toBeNull()
-   expect(document.querySelector('[data-connectors] [data-custom-servers-slot="server"]')).not.toBeNull()
-   // The Plugins page draws the way back; the tab adds no button of its own.
--  expect(screen.getAllByRole('button')).toHaveLength(1)
-+  expect(screen.getAllByRole('button')).toHaveLength(2)
-   fireEvent.click(screen.getByRole('button', { name: 'done' }))
-   expect(actions.closePage).toHaveBeenCalledOnce()
-   expect(screen.getByRole('heading', { name: en.official })).toBeTruthy()
---- a/packages/experimental/client-ui-connectors/README.zh.md
-+++ b/packages/experimental/client-ui-connectors/README.zh.md
-@@ -27,7 +27,7 @@
- 
- 打开**插件**，在**实验性插件**下启用**连接器**。也可在目标 [profile](../../boot/app-boot/README.zh.md#profiles) 的 `package.json` 中，将 `@deepseek-ai/dsh-client-ui-connectors` 加入 `dsh.profile.bundles`。之后“已安装”旁会出现“连接器”标签；关闭这个 bundle 会移除标签。
- 
--每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点已安装连接器这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。点 profile 未持有的连接器这一行的其余位置，会在“连接器”面包屑下打开本标签自己的页面，显示该连接器的图标、名称、**未安装**、简介、功能预览和同样的**安装**；连接器安装之后，这个页面上的**已安装**会打开连接器的详情页。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。
-+每一行以界面语言显示连接器的品牌图标、名称和简介。profile 未持有的连接器显示**安装**，点击后插件页的安装对话框直接进入检查步骤，安装目标是该连接器在当前 DSH 版本的包；安装完成后，对话框提供**立即启用**。构建中没有 DSH 版本时，不显示“安装”。已安装的连接器显示一个开关，连接器已启用时开关为开；这个开关启用或停用该连接器，和它在“已安装”标签中卡片上的开关一样。点已安装连接器这一行的其余位置会打开连接器的详情页，详情页的返回键会回到本标签。点 profile 未持有的连接器这一行的其余位置，会在“连接器”面包屑下打开本标签自己的页面，显示该连接器的图标、名称、**未安装**、简介、功能预览和同样的**安装**；连接器安装之后，这个页面上的**已安装**会打开连接器的详情页。Host 未能应用更改时，标题下方会有一行文字指出是哪个连接器，开关显示 Host 报告的状态。已安装的连接器在“已安装”标签中保留自己的卡片和开关，无论这个 bundle 是否开启都会运行。列表还包含 Plus 连接器：DataOps 集成（`@sparkelf/dsh-dataops-integration`）与手机桥接（`@sparkelf/dsh-mobile-bridge`）；按自有版本周期发布的连接器会固定 Install 提供的版本（`installVersion`），其包未附带预览图时，详情页不显示功能预览。
- 
- profile 运行 [MCP 管理器](../../mcp/mcp-manager/README.zh.md)、[配置编辑器](../../boot/config-editor/README.zh.md)、[插件管理器](../../boot/plugin-manager/README.zh.md)和凭据服务时，官方连接器下方会出现自定义服务器区块。区块列出 profile 组合中的每一个 MCP 服务器行，无论这一行由 profile 补丁添加，还是由 bundle 等其他组合层添加，也无论它是开启还是关闭。连接器注册的服务器没有对应的行，不在列表中。每一行显示默认插件图标、服务器的名称、URL 或命令和开关。已开启且使用 OAuth 的服务器还显示账号状态，已开启但未能启动的服务器显示原因。表单无法读取的行显示**无法识别的条目**，既不能打开也不能开关：它的配置没有 `serverName`，或者指定了 `stdio` 和 `streamable-http` 之外的传输方式，或者含有 `!!js` 表达式。
- 
-@@ -53,7 +53,7 @@
- <details>
- <summary>实现细节 — 点击展开</summary>
- 
--bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时调用一次 `pluginManager.listBundles({ names })`，只读取官方连接器的 bundle；收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<DSH_CLIENT_VERSION>` 调用插件页提供的 `install`。读到状态之后，连接器的名称按钮覆盖整行：已安装的连接器调用 `openPackage`，其余的以 `connector:<id>` 调用 `openPage`，这时标签渲染 `ConnectorPage`，不再渲染各个列表。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，两张功能预览是该 bundle 的 `docs/preview.svg` 和 `docs/preview.zh.svg` 的副本，都放在 `src/client/assets/` 下；`connector-assets.client.spec.ts` 逐字节比对。页面在中文界面显示中文预览，在其他语言显示英文预览，与各 bundle 的 locale 文件对详情文档的选择一致。连接器名单以及每个连接器的名称、简介、图标和预览都放在本包中，所以标签不读取连接器的包也能显示 profile 尚未持有的连接器。
-+bundle 补丁插入本包自己的一行。Host 入口提供 `connectors` 服务，浏览器入口把标签注册到 `plugins.tab`。`ConnectorsController` 在标签首次渲染时调用一次 `pluginManager.listBundles({ names })`，只读取官方连接器的 bundle；收到 `plugin-manager/changed` 和 `connection/reset` 时再次读取，只采用最新一次读取的结果。已安装连接器的开关调用 `pluginManager.setBundleEnabled`，在写入之后的那次读取结束前保持禁用；调用被拒绝或应用结果为 `failed` 时，失败提示会指出该连接器，直到下一次切换开始。**安装**以 `<包名>@<版本>` 调用插件页提供的 `install`；版本取连接器声明的 `installVersion`，未声明时取 `DSH_CLIENT_VERSION`。读到状态之后，连接器的名称按钮覆盖整行：已安装的连接器调用 `openPackage`，其余的以 `connector:<id>` 调用 `openPage`，这时标签渲染 `ConnectorPage`，不再渲染各个列表。每个连接器的品牌图标是其 bundle 所声明 `icon.svg` 的副本，两张功能预览是该 bundle 的 `docs/preview.svg` 和 `docs/preview.zh.svg` 的副本，都放在 `src/client/assets/` 下；`connector-assets.client.spec.ts` 逐字节比对。页面在中文界面显示中文预览，在其他语言显示英文预览，与各 bundle 的 locale 文件对详情文档的选择一致。连接器名单以及每个连接器的名称、简介、图标和预览都放在本包中，所以标签不读取连接器的包也能显示 profile 尚未持有的连接器。
- 
- 浏览器入口挂载生成的 `connectors` Remote。`remote.connectors` 和 `remote.mcpManager` 都存在后，它把自定义服务器区块注册到标签的 `connectors.custom` 子 slot，把**导入 MCP 服务器**和**添加 MCP 服务器**按这个顺序注册到标签的 `connectors.actions` 子 slot。区块和**添加 MCP 服务器**读取同一个 `CustomServersController`。**导入 MCP 服务器**有自己的 `ImportServersController`，它读取前者的状态，只是为了在 profile 无法保存自定义服务器期间不渲染任何内容。`connectors.actions` 是 list slot，标签显示列表时把它渲染在第一个标题所在行的末端。区块的视图是列表、新服务器的表单或某个服务器的页面。表单和服务器页面是标签在插件页上自己的页面：标签用插件页提供的 `openPage` 以 `new` 或 `server:<行 id>` 为 key 打开它们，用 `closePage` 回到列表，并从收到的 `page` 得出视图。因此面包屑由插件页绘制，即使区块消失也还在；用户离开**插件**后，视图从列表开始。标签把视图和设置它的函数作为 owner props 传给区块，把设置函数传给每个操作。`CustomServersController` 在区块首次渲染时打开 Remote 的 `watchServers` 流，并把每次修改作为一次调用发出，调用中带上这次修改所依据的列表 revision：`saveServer(draft, revision, id?)`、`removeServer(id, revision)` 或 `setServerEnabled(id, enabled, revision)`。流失败后保持关闭，直到用户点击**重试**。
- 
---- a/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg
-+++ b/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg
-@@ -0,0 +1,25 @@
-+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-+  <rect width="36" height="36" rx="8" fill="#11151C"/>
-+  <g transform="translate(6 5) scale(0.444)" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round" fill="none">
-+    <g transform="translate(15 0)">
-+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
-+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
-+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
-+    </g>
-+    <g transform="translate(0 16)">
-+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
-+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
-+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
-+    </g>
-+    <g transform="translate(30 16)">
-+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
-+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
-+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
-+    </g>
-+    <g transform="translate(15 27)">
-+      <path d="M12 0 24 7 12 14 0 7 12 0Z"/>
-+      <path d="M0 7 12 14v16L0 23V7Z" fill="#ffffff"/>
-+      <path d="M12 14 24 7v16L12 30V14Z" fill="#ffffff" fill-opacity=".18"/>
-+    </g>
-+  </g>
-+</svg>
-\ No newline at end of file
---- a/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg
-+++ b/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg
-@@ -0,0 +1,11 @@
-+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-+  <rect width="36" height="36" rx="8" fill="#11151C"/>
-+  <g>
-+    <path d="M15.2 8.2c-4.9 0-8.9 3.3-8.9 7.4 0 2.3 1.3 4.4 3.3 5.7l-.8 2.6 2.9-1.5c.9.3 1.9.4 2.9.4h.5a6.6 6.6 0 0 1-.3-2c0-3.9 3.8-7 8.4-7h.4c-.9-3.2-4.3-5.6-8.4-5.6Z" fill="#07C160"/>
-+    <circle cx="12.2" cy="13.6" r="1.1" fill="#11151C"/>
-+    <circle cx="18.2" cy="13.6" r="1.1" fill="#11151C"/>
-+    <path d="M29.7 20.9c0-3.4-3.4-6.2-7.5-6.2s-7.5 2.8-7.5 6.2 3.4 6.2 7.5 6.2c.8 0 1.6-.1 2.4-.3l2.5 1.3-.7-2.2c1.9-1.2 3.3-3 3.3-5Z" fill="#ffffff"/>
-+    <circle cx="19.8" cy="19.4" r="1" fill="#11151C"/>
-+    <circle cx="24.6" cy="19.4" r="1" fill="#11151C"/>
-+  </g>
-+</svg>
---- a/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg
-+++ b/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg
-@@ -0,0 +1,9 @@
-+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-+  <rect width="36" height="36" rx="8" fill="#11151C"/>
-+  <g stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none">
-+    <rect x="7.5" y="7" width="11" height="22" rx="2.5"/>
-+    <path d="M11 25.5h4"/>
-+    <path d="M22 13.5a6 6 0 0 1 0 9"/>
-+    <path d="M25.5 10a10 10 0 0 1 0 16"/>
-+  </g>
-+</svg>
---- a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
-+++ b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
-@@ -27,9 +27,10 @@
- 
- /**
-  * Each connector's feature preview in English and in Chinese, copied from its bundle, whose detail document shows the
-- * Chinese one in Chinese and the English one in every other language.
-+ * Chinese one in Chinese and the English one in every other language. A connector whose bundle ships no preview art
-+ * (the Plus connectors) has no entry and its page omits the preview.
-  */
--const PREVIEWS: Readonly<Record<ConnectorId, readonly [english: string, chinese: string]>> = {
-+const PREVIEWS: Readonly<Partial<Record<ConnectorId, readonly [english: string, chinese: string]>>> = {
-   'feishu': [feishu, feishuZh], 'wecom': [wecom, wecomZh], 'dingtalk': [dingtalk, dingtalkZh],
-   'tencent-meeting': [tencentMeeting, tencentMeetingZh], 'notion': [notion, notionZh],
-   'tencent-docs': [tencentDocs, tencentDocsZh], 'linear': [linear, linearZh],
-@@ -57,18 +58,20 @@
- }): ReactNode {
-   const { id, packageName } = connector
-   const title = t(`${id}.title`)
--  const [english, chinese] = PREVIEWS[id]
-+  const preview = PREVIEWS[id]
-+  // A connector on its own release cycle pins the version Install offers.
-+  const installVersion = connector.installVersion ?? version
-   const installConnector = useCallback((): void => {
-     /* v8 ignore next -- the install button renders only once the connector declares a version */
--    if (version === undefined) return
--    install({ spec: `${packageName}@${version}`, title, version })
--  }, [install, packageName, title, version])
-+    if (installVersion === undefined) return
-+    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
-+  }, [install, packageName, title, installVersion])
-   const open = useCallback((): void => { openPackage(packageName) }, [openPackage, packageName])
-   return (
-     <div data-connector-page={id}>
-       <div className={css.pageHead}>
-         <span className={css.icon} aria-hidden="true"><img src={icon} width={36} height={36} alt="" /></span>
--        {status === 'missing' && version !== undefined
-+        {status === 'missing' && installVersion !== undefined
-           ? (
-             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} onClick={installConnector}>
-               {t('install')}
-@@ -86,8 +89,12 @@
-         </div>
-         <p className={css.pageDescription}>{t(`${id}.description`)}</p>
-       </div>
--      <img className={css.preview} src={language === 'zh' ? chinese : english} width={640} height={300}
--        alt={t('previewTitle', { name: title })} />
-+      {preview !== undefined
-+        ? (
-+          <img className={css.preview} src={language === 'zh' ? preview[1] : preview[0]} width={640} height={300}
-+            alt={t('previewTitle', { name: title })} />
-+        )
-+        : null}
-     </div>
-   )
- }
---- a/packages/experimental/client-ui-connectors/src/client/locales.ts
-+++ b/packages/experimental/client-ui-connectors/src/client/locales.ts
-@@ -27,6 +27,12 @@
-   'tencent-docs.description': '在对话中使用你有权限的腾讯文档内容。',
-   'linear.title': 'Linear',
-   'linear.description': '在对话中使用 Linear 的议题、项目与评论。',
-+  'dataops.title': '万相',
-+  'dataops.description': '在对话中使用万相数据平台（DataOps）的工具与数据。',
-+  'mobile-bridge.title': '移动桥接',
-+  'mobile-bridge.description': '通过端到端加密中继，用手机浏览器访问本机 Harness。',
-+  'wechat.title': '微信',
-+  'wechat.description': '通过 WeChatFerry 把 Windows 上已登录的微信 PC 客户端接入群聊：白名单群里 @ 机器人即可与 DSH 对话。需专用牺牲账号；自动化违反微信条款，有封号风险，上游已停止维护。',
-   close: '关闭',
-   'custom.title': '自定义 MCP 服务器',
-   'custom.add': '添加 MCP 服务器',
-@@ -165,6 +171,12 @@
-   'tencent-docs.description': 'Use the Tencent Docs content you can access in conversations.',
-   'linear.title': 'Linear',
-   'linear.description': 'Use Linear issues, projects, and comments in conversations.',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': 'Use Wanxiang (DataOps) tools and data in conversations.',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'Reach this Harness from a phone browser over an end-to-end encrypted relay.',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'Bridge a logged-in WeChat PC client on Windows into group chats through WeChatFerry: @ the bot in a whitelisted group to talk to DSH. Requires a dedicated sacrificial account; automation violates WeChat terms, carries ban risk, and upstream is no longer maintained.',
-   close: 'Close',
-   'custom.title': 'Custom MCP servers',
-   'custom.add': 'Add MCP server',
-@@ -300,6 +312,12 @@
-   'tencent-docs.description': '会話の中で、アクセス権のある Tencent Docs のコンテンツを使用します。',
-   'linear.title': 'Linear',
-   'linear.description': '会話の中で Linear の Issue、プロジェクト、コメントを使用します。',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': '会話の中で Wanxiang（DataOps）のツールとデータを使用します。',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'エンドツーエンド暗号化のリレー経由で、スマートフォンのブラウザからこの Harness にアクセスします。',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'WeChatFerry で Windows のログイン済み WeChat PC クライアントをグループチャットに橋渡し：ホワイトリストのグループでボットを @ メンションすると DSH と対話できます。専用の捨てアカウント必須。自動化は WeChat 規約違反でアカウント凍結のリスクがあり、アップストリームは保守終了です。',
-   close: '閉じる',
-   'custom.title': 'カスタム MCP サーバー',
-   'custom.add': 'MCP サーバーを追加',
-@@ -435,6 +453,12 @@
-   'tencent-docs.description': 'Use en las conversaciones el contenido de Tencent Docs al que tiene acceso.',
-   'linear.title': 'Linear',
-   'linear.description': 'Use incidencias, proyectos y comentarios de Linear en las conversaciones.',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': 'Use las herramientas y los datos de Wanxiang (DataOps) en las conversaciones.',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'Acceda a este Harness desde el navegador de un teléfono mediante un relé cifrado de extremo a extremo.',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'Conecta un cliente WeChat PC con sesión iniciada en Windows a chats de grupo mediante WeChatFerry: menciona al bot en un grupo autorizado para hablar con DSH. Requiere una cuenta de sacrificio dedicada; la automatización viola los términos de WeChat, conlleva riesgo de bloqueo y el proyecto original ya no se mantiene.',
-   close: 'Cerrar',
-   'custom.title': 'Servidores MCP personalizados',
-   'custom.add': 'Agregar servidor MCP',
-@@ -570,6 +594,12 @@
-   'tencent-docs.description': 'Utilisez dans les conversations le contenu Tencent Docs auquel vous avez accès.',
-   'linear.title': 'Linear',
-   'linear.description': 'Utilisez les tickets, les projets et les commentaires de Linear dans les conversations.',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': 'Utilisez les outils et les données de Wanxiang (DataOps) dans les conversations.',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'Accédez à ce Harness depuis le navigateur d’un téléphone via un relais chiffré de bout en bout.',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'Relie un client WeChat PC connecté sous Windows aux discussions de groupe via WeChatFerry : mentionnez le bot dans un groupe autorisé pour parler à DSH. Nécessite un compte jetable dédié ; l’automatisation viole les conditions de WeChat, expose à un bannissement et le projet amont n’est plus maintenu.',
-   close: 'Fermer',
-   'custom.title': 'Serveurs MCP personnalisés',
-   'custom.add': 'Ajouter un serveur MCP',
-@@ -705,6 +735,12 @@
-   'tencent-docs.description': 'Verwenden Sie Tencent Docs-Inhalte, auf die Sie Zugriff haben, in Unterhaltungen.',
-   'linear.title': 'Linear',
-   'linear.description': 'Verwenden Sie Issues, Projekte und Kommentare von Linear in Unterhaltungen.',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': 'Verwenden Sie Werkzeuge und Daten von Wanxiang (DataOps) in Unterhaltungen.',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'Greifen Sie mit dem Browser eines Telefons über ein Ende-zu-Ende-verschlüsseltes Relay auf dieses Harness zu.',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'Bindet einen unter Windows angemeldeten WeChat-PC-Client über WeChatFerry in Gruppenchats ein: @ den Bot in einer freigegebenen Gruppe, um mit DSH zu sprechen. Erfordert ein dediziertes Opferkonto; Automatisierung verstößt gegen die WeChat-Bedingungen, birgt Sperrrisiko, und das Upstream-Projekt wird nicht mehr gepflegt.',
-   close: 'Schließen',
-   'custom.title': 'Benutzerdefinierte MCP-Server',
-   'custom.add': 'MCP-Server hinzufügen',
-@@ -840,6 +876,12 @@
-   'tencent-docs.description': 'Используйте в беседах доступный вам контент Tencent Docs.',
-   'linear.title': 'Linear',
-   'linear.description': 'Используйте задачи, проекты и комментарии Linear в беседах.',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': 'Используйте инструменты и данные Wanxiang (DataOps) в беседах.',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'Открывайте этот Harness в браузере телефона через ретранслятор со сквозным шифрованием.',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'Подключает авторизованный WeChat PC на Windows к групповым чатам через WeChatFerry: упомяните бота в разрешённой группе, чтобы говорить с DSH. Нужен отдельный одноразовый аккаунт; автоматизация нарушает условия WeChat, грозит баном, а апстрем больше не поддерживается.',
-   close: 'Закрыть',
-   'custom.title': 'Пользовательские MCP-серверы',
-   'custom.add': 'Добавить MCP-сервер',
-@@ -975,6 +1017,12 @@
-   'tencent-docs.description': 'Use nas conversas o conteúdo do Tencent Docs ao qual você tem acesso.',
-   'linear.title': 'Linear',
-   'linear.description': 'Use issues, projetos e comentários do Linear nas conversas.',
-+  'dataops.title': 'Wanxiang',
-+  'dataops.description': 'Use as ferramentas e os dados do Wanxiang (DataOps) nas conversas.',
-+  'mobile-bridge.title': 'Mobile Bridge',
-+  'mobile-bridge.description': 'Acesse este Harness pelo navegador de um telefone por meio de um retransmissor com criptografia de ponta a ponta.',
-+  'wechat.title': 'WeChat',
-+  'wechat.description': 'Conecta um cliente WeChat PC com sessão iniciada no Windows a chats de grupo via WeChatFerry: mencione o bot em um grupo autorizado para falar com o DSH. Requer uma conta de sacrifício dedicada; a automação viola os termos do WeChat, traz risco de banimento e o projeto original não é mais mantido.',
-   close: 'Fechar',
-   'custom.title': 'Servidores MCP personalizados',
-   'custom.add': 'Adicionar servidor MCP',
---- a/packages/experimental/client-ui-connectors/src/client/connectors.ts
-+++ b/packages/experimental/client-ui-connectors/src/client/connectors.ts
-@@ -1,7 +1,7 @@
- /** The official connectors the Connectors tab offers, in display order. */
- 
- /** Dictionary prefix of one connector's title and description: its package name without the scope prefix. */
--export type ConnectorId = 'feishu' | 'wecom' | 'dingtalk' | 'tencent-meeting' | 'notion' | 'tencent-docs' | 'linear'
-+export type ConnectorId = 'feishu' | 'wecom' | 'dingtalk' | 'tencent-meeting' | 'notion' | 'tencent-docs' | 'linear' | 'dataops' | 'mobile-bridge' | 'wechat'
- 
- /** One official connector bundle. */
- export interface Connector {
-@@ -9,6 +9,8 @@
-   readonly id: ConnectorId
-   /** npm package name of its bundle, released with DSH at the same version. */
-   readonly packageName: string
-+  /** Version Install offers; omitted installs at the running DSH version. A connector on its own release cycle pins it. */
-+  readonly installVersion?: string
- }
- 
- /** Every official connector, in display order. */
-@@ -20,4 +22,7 @@
-   { id: 'notion', packageName: '@deepseek-ai/dsh-notion' },
-   { id: 'tencent-docs', packageName: '@deepseek-ai/dsh-tencent-docs' },
-   { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
-+  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
-+  { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.25' },
-+  { id: 'wechat', packageName: '@sparkelf/dsh-wechat', installVersion: '0.1.0' },
- ]
---- a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
-+++ b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
-@@ -9,11 +9,14 @@
- import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
- import { assertNever } from '@deepseek-ai/dsh-util-values'
- import dingtalk from './assets/dingtalk.svg'
-+import dataops from './assets/dataops.svg'
- import feishu from './assets/feishu.svg'
- import linear from './assets/linear.svg'
-+import mobileBridge from './assets/mobile-bridge.svg'
- import notion from './assets/notion.svg'
- import tencentDocs from './assets/tencent-docs.svg'
- import tencentMeeting from './assets/tencent-meeting.svg'
-+import wechat from './assets/wechat.svg'
- import wecom from './assets/wecom.svg'
- import { ConnectorPage } from './ConnectorPage.tsx'
- import { CONNECTORS, type Connector, type ConnectorId } from './connectors.ts'
-@@ -25,7 +28,7 @@
- /** Each connector's brand icon, the same file its bundle declares. */
- const ICONS: Readonly<Record<ConnectorId, string>> = {
-   'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
--  'tencent-docs': tencentDocs, 'linear': linear,
-+  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge, 'wechat': wechat,
- }
- 
- /**
-@@ -136,12 +139,14 @@
-   const title = t(`${id}.title`)
-   const installed = status === 'installed' || status === 'enabled'
-   const listed = status !== undefined
-+  // A connector on its own release cycle pins the version Install offers.
-+  const installVersion = connector.installVersion ?? version
-   const onToggle = useCallback((enabled: boolean): void => { setEnabled(packageName, enabled) }, [packageName, setEnabled])
-   const installConnector = useCallback((): void => {
-     /* v8 ignore next -- the install button renders only once the connector declares a version */
--    if (version === undefined) return
--    install({ spec: `${packageName}@${version}`, title, version })
--  }, [install, packageName, title, version])
-+    if (installVersion === undefined) return
-+    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
-+  }, [install, packageName, title, installVersion])
-   return (
-     <li className={listed ? `${css.row} ${css.link}` : css.row} data-connector={id}>
-       <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
-@@ -164,7 +169,7 @@
-               onChange={onToggle} />
-           )
-           : null}
--        {status === 'missing' && version !== undefined
-+        {status === 'missing' && installVersion !== undefined
-           ? (
-             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })}
-               onClick={installConnector}>
---- a/packages/experimental/client-ui-connectors/src/css-modules.d.ts
-+++ b/packages/experimental/client-ui-connectors/src/css-modules.d.ts
-@@ -2,3 +2,13 @@
-   const classes: Readonly<Record<string, string>>
-   export default classes
- }
-+
-+declare module '*.svg' {
-+  const src: string
-+  export default src
-+}
-+
-+declare module '*.webp' {
-+  const src: string
-+  export default src
-+}
---- a/packages/experimental/client-ui-connectors/README.md
-+++ b/packages/experimental/client-ui-connectors/README.md
-@@ -27,7 +27,7 @@
- 
- Open **Plugins** and switch on **Connectors** under **Experimental plugins**. Alternatively, add `@deepseek-ai/dsh-client-ui-connectors` to `dsh.profile.bundles` in the target [profile](../../boot/app-boot/README.md#profiles)'s `package.json`. The Connectors tab then appears beside Installed; switching the bundle off removes the tab.
- 
--Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of an installed connector's row opens the connector's page, and that page's Back button returns to the tab. The rest of the row of a connector the profile does not hold opens a page of the tab's own under the **Connectors** crumb, with the connector's icon, title, **Not installed**, description, feature preview, and the same **Install**; once the connector is installed, **Installed** on that page opens the connector's page. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled.
-+Each row shows the connector's brand icon, title, and description in the interface language. A connector the profile does not hold shows **Install**, which opens the Plugins install dialog at its check screen with the connector's package at the running DSH version; the dialog offers **Enable now** once the installation finishes. A build that carries no DSH version shows no Install. An installed connector shows a switch that is on while the connector is enabled; the switch enables or disables the connector, as the switch on its Installed card does. The rest of an installed connector's row opens the connector's page, and that page's Back button returns to the tab. The rest of the row of a connector the profile does not hold opens a page of the tab's own under the **Connectors** crumb, with the connector's icon, title, **Not installed**, description, feature preview, and the same **Install**; once the connector is installed, **Installed** on that page opens the connector's page. When the Host does not apply a change, a line under the heading names the connector, and the switch shows the state the Host reports. Installed connectors keep their cards and switches on the Installed tab and run whether or not this bundle is enabled. The list also carries the Plus connectors, DataOps integration (`@sparkelf/dsh-dataops-integration`) and Mobile Bridge (`@sparkelf/dsh-mobile-bridge`); a connector on its own release cycle pins the version Install offers (`installVersion`), and a connector whose bundle ships no preview art shows no feature preview on its page.
- 
- The custom servers section appears below the official connectors when the profile runs the [MCP manager](../../mcp/mcp-manager/README.md), the [configuration editor](../../boot/config-editor/README.md), the [plugin manager](../../boot/plugin-manager/README.md), and a credentials provider. It lists every MCP server row of the profile's composition, whether the profile patch or another layer, such as a bundle, adds the row, and whether the row is switched on or off. A server that a connector registers has no row and is not listed. Each row shows the default plugin icon, the server's name, URL or command, and switch. A server that is on and uses OAuth also shows its account status, and a server that is switched on but did not start shows the reason. A row the form cannot read shows **Unrecognized entry** and can be neither opened nor switched: its config has no `serverName`, names a transport other than `stdio` and `streamable-http`, or holds a `!!js` expression.
- 
-@@ -53,7 +53,7 @@
- <details>
- <summary>Implementation internals — click to expand</summary>
- 
--The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads only the official connector bundles in one `pluginManager.listBundles({ names })` call when the tab first renders and refreshes them on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<DSH_CLIENT_VERSION>`. Once the states are read, a connector's name button, stretched over its row, calls `openPackage` for an installed connector and otherwise `openPage` with `connector:<id>`, for which the tab renders `ConnectorPage` instead of its lists. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, and its two feature previews are copies of the bundle's `docs/preview.svg` and `docs/preview.zh.svg`, under `src/client/assets/`; `connector-assets.client.spec.ts` compares the bytes. The page shows the Chinese preview in the Chinese interface and the English one in every other language, as each bundle's locale files choose its detail document. The connector list and each connector's title, description, icon, and previews live in this package, so the tab shows connectors the profile does not hold without reading their packages.
-+The bundle patch inserts this package's own row. The Host entry provides the `connectors` service, and the browser entry registers the tab into `plugins.tab`. `ConnectorsController` reads only the official connector bundles in one `pluginManager.listBundles({ names })` call when the tab first renders and refreshes them on `plugin-manager/changed` and `connection/reset`; only the latest read publishes. An installed connector's switch calls `pluginManager.setBundleEnabled` and stays disabled through the read that follows the write; a refused answer or a `failed` application names the connector in the failure line until another switch starts. **Install** calls the owner's `install` with the spec `<package>@<version>`, where the version is the connector's `installVersion` when it declares one and `DSH_CLIENT_VERSION` otherwise. Once the states are read, a connector's name button, stretched over its row, calls `openPackage` for an installed connector and otherwise `openPage` with `connector:<id>`, for which the tab renders `ConnectorPage` instead of its lists. Each connector's brand icon is a copy of the `icon.svg` its bundle declares, and its two feature previews are copies of the bundle's `docs/preview.svg` and `docs/preview.zh.svg`, under `src/client/assets/`; `connector-assets.client.spec.ts` compares the bytes. The page shows the Chinese preview in the Chinese interface and the English one in every other language, as each bundle's locale files choose its detail document. The connector list and each connector's title, description, icon, and previews live in this package, so the tab shows connectors the profile does not hold without reading their packages.
- 
- The browser entry mounts the generated `connectors` Remote. Once `remote.connectors` and `remote.mcpManager` exist, it registers the custom servers section into the tab's `connectors.custom` child slot, and **Import MCP servers** and **Add MCP server**, in that order, into the tab's `connectors.actions` child slot. The section and **Add MCP server** read one `CustomServersController`. **Import MCP servers** has its own `ImportServersController` and reads the other's state only to render nothing while the profile cannot keep custom servers. The tab renders `connectors.actions`, a list slot, at the end of its first heading's row while it shows its lists. The section's view is the list, a new server's form, or one server's page. The form and a server's page are pages of the tab's own on the Plugins page: the tab opens them with the owner's `openPage`, under the key `new` or `server:<row id>`, returns to the list with `closePage`, and derives the view from the `page` key it receives. The Plugins page therefore draws the crumb, which stays even if the section leaves, and the view starts from the list after the person leaves **Plugins**. The tab passes the view with its setter as the section's owner props and the setter as each action's. `CustomServersController` opens the Remote's `watchServers` stream when the section first renders and sends each change as one call that names the revision of the list it was made on: `saveServer(draft, revision, id?)`, `removeServer(id, revision)`, or `setServerEnabled(id, enabled, revision)`. A stream that fails stays closed until **Retry**.
- 
---- a/packages/experimental/client-ui-connectors/README.i18n.yaml
-+++ b/packages/experimental/client-ui-connectors/README.i18n.yaml
-@@ -15,11 +15,11 @@
-   en: d152484eb41ac6b4
-   zh: b00dddf4c88f0a45
- /deepseek-ai-dsh-client-ui-connectors/use-this-package:
--  en: 3dda0e94cb8fe60e
--  zh: cb78a856b875aa9f
-+  en: 4de132e119b48289
-+  zh: d9d342dbc7664464
- /deepseek-ai-dsh-client-ui-connectors/understand-the-implementation:
--  en: ee62950bab9bd4fe
--  zh: cae06c0a7e39d61c
-+  en: 4bfd39d0d451e326
-+  zh: 481dadaaf8299fbf
- /deepseek-ai-dsh-client-ui-connectors/further-exploration:
-   en: 1f3f4e418f936c67
-   zh: e91e9fda9ca13e9f

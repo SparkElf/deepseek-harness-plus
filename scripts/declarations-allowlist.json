@@ -1,0 +1,37 @@
+[
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/client/index.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证（生产 profile/四 edition/全部 plus-only 插件 grep 0）。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/client/locales.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/client/mount.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/client/RetractAction.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/fork.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/index.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/experimental/client-ui-rewind/lib/types/types.d.ts",
+    "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
+    "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  }
+]

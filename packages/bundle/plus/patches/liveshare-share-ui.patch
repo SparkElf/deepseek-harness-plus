@@ -1957,7 +1957,7 @@ diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/pa
  
    // ── reader-child-rename ─────────────────────────────────────────────────────────────
    'session/rename': 'reader-child-rename', // the reader renames only its own visible child, never the source
-@@ -280,6 +281,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
+@@ -281,6 +282,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
    'liveshareShares/testPublish': 'owner-only',
    'liveshareShares/testRelay': 'owner-only',
    'liveshareShares/updatePermissions': 'owner-only',
