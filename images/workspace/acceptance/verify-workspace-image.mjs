@@ -18,6 +18,42 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readRequiredPlugins } from './dataops-required-plugins.mjs'
+import { INTENTIONAL_PEER_OMISSIONS } from './peer-omissions.mjs'
+
+/**
+ * Build the in-container peer sweep source, injecting the intentional-omission allowlist so the
+ * sweep tolerates the hard peer the cua driver packages declare on the deliberately-omitted
+ * computer-use capability. A MISSING peer outside the allowlist still fails the gate.
+ * @returns {string} the peer sweep module source.
+ */
+function peerSweepSource() {
+  return `import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+const R = '/opt/dataops-dsh-profile-template'
+const root = R + '/node_modules'
+const req = createRequire(R + '/noop.js')
+const ALLOW = ${JSON.stringify(INTENTIONAL_PEER_OMISSIONS)}
+const miss = []
+const seen = new Set()
+for (const scope of readdirSync(root)) {
+  const names = scope.startsWith('@') ? readdirSync(join(root, scope)).map(d => scope + '/' + d) : [scope]
+  for (const name of names) {
+    if (seen.has(name)) continue
+    seen.add(name)
+    let pj
+    try { pj = JSON.parse(readFileSync(join(root, name, 'package.json'), 'utf8')) } catch { continue }
+    for (const peer of Object.keys(pj.peerDependencies || {})) {
+      if (!peer.startsWith('@deepseek-ai/') && !peer.startsWith('@sparkelf/')) continue
+      if (pj.peerDependenciesMeta?.[peer]?.optional === true) continue
+      if (ALLOW.some(a => a.peer === peer && a.declaredBy.includes(name))) continue
+      try { req(peer + '/package.json') } catch { miss.push(peer + ' <- ' + name) }
+    }
+  }
+}
+console.log(miss.length === 0 ? 'complete' : 'MISSING(' + miss.length + '): ' + miss.slice(0, 12).join(' | '))
+`
+}
 
 /** Capabilities the image must not run, and must carry only as placeholders. */
 const OMITTED = [
@@ -328,7 +364,7 @@ try {
   // requires each official or SparkElf peer to resolve, so the class fails the build rather than
   // one instance of it.
   expectInContainer('every peer any installed package declares resolves',
-    'printf %s aW1wb3J0IHsgcmVhZGRpclN5bmMsIHJlYWRGaWxlU3luYyB9IGZyb20gJ25vZGU6ZnMnCmltcG9ydCB7IGNyZWF0ZVJlcXVpcmUgfSBmcm9tICdub2RlOm1vZHVsZScKaW1wb3J0IHsgam9pbiB9IGZyb20gJ25vZGU6cGF0aCcKCmNvbnN0IFIgPSAnL29wdC9kYXRhb3BzLWRzaC1wcm9maWxlLXRlbXBsYXRlJwpjb25zdCByb290ID0gUiArICcvbm9kZV9tb2R1bGVzJwpjb25zdCByZXEgPSBjcmVhdGVSZXF1aXJlKFIgKyAnL25vb3AuanMnKQpjb25zdCBtaXNzID0gW10KY29uc3Qgc2VlbiA9IG5ldyBTZXQoKQpmb3IgKGNvbnN0IHNjb3BlIG9mIHJlYWRkaXJTeW5jKHJvb3QpKSB7CiAgY29uc3QgbmFtZXMgPSBzY29wZS5zdGFydHNXaXRoKCdAJykKICAgID8gcmVhZGRpclN5bmMoam9pbihyb290LCBzY29wZSkpLm1hcChkID0+IHNjb3BlICsgJy8nICsgZCkKICAgIDogW3Njb3BlXQogIGZvciAoY29uc3QgbmFtZSBvZiBuYW1lcykgewogICAgaWYgKHNlZW4uaGFzKG5hbWUpKSBjb250aW51ZQogICAgc2Vlbi5hZGQobmFtZSkKICAgIGxldCBwagogICAgdHJ5IHsgcGogPSBKU09OLnBhcnNlKHJlYWRGaWxlU3luYyhqb2luKHJvb3QsIG5hbWUsICdwYWNrYWdlLmpzb24nKSwgJ3V0ZjgnKSkgfSBjYXRjaCB7IGNvbnRpbnVlIH0KICAgIGZvciAoY29uc3QgcGVlciBvZiBPYmplY3Qua2V5cyhwai5wZWVyRGVwZW5kZW5jaWVzIHx8IHt9KSkgewogICAgICBpZiAoIXBlZXIuc3RhcnRzV2l0aCgnQGRlZXBzZWVrLWFpLycpICYmICFwZWVyLnN0YXJ0c1dpdGgoJ0BzcGFya2VsZi8nKSkgY29udGludWUKICAgICAgLy8g5aOw5piO5Li6IG9wdGlvbmFsIOeahCBwZWVyIOWFgeiuuOe8uuW4re+8iHBlZXJEZXBlbmRlbmNpZXNNZXRhLm9wdGlvbmFsID09PSB0cnVl77yJ77yaCiAgICAgIC8vIOi/meexuyBwZWVyIOWPquaPkOS+m+WPr+mAieacjeWKoe+8jOe8uuS6huS4jeivpeiuqemXqOemgeWksei0peOAguS+i++8mnN1cGVydmlzb3Ig55qECiAgICAgIC8vIEBkZWVwc2Vlay1haS9kc2gtaW52YXJpYW50c++8iOWug+eahCBpbnZhcmlhbnQg5Ly055Sf57uE5Lu25piv5Y+v6YCJ55qE77yM5Luj56CB6YeM5Lmf5rKh5pyJIGltcG9ydO+8ieOAggogICAgICBpZiAocGoucGVlckRlcGVuZGVuY2llc01ldGE/LltwZWVyXT8ub3B0aW9uYWwgPT09IHRydWUpIGNvbnRpbnVlCiAgICAgIHRyeSB7IHJlcShwZWVyICsgJy9wYWNrYWdlLmpzb24nKSB9IGNhdGNoIHsgbWlzcy5wdXNoKHBlZXIgKyAnIDwtICcgKyBuYW1lKSB9CiAgICB9CiAgfQp9CmNvbnNvbGUubG9nKG1pc3MubGVuZ3RoID09PSAwID8gJ2NvbXBsZXRlJyA6ICdNSVNTSU5HKCcgKyBtaXNzLmxlbmd0aCArICcpOiAnICsgbWlzcy5zbGljZSgwLCAxMikuam9pbignIHwgJykpCg== | base64 -d > /tmp/peer-sweep.mjs && node /tmp/peer-sweep.mjs',
+    `printf %s ${Buffer.from(peerSweepSource()).toString('base64')} | base64 -d > /tmp/peer-sweep.mjs && node /tmp/peer-sweep.mjs`,
     'complete')
   // The runtime tree is the one the launcher boots: DSH resolves its own packages from
   // /opt/dsh-plus, so a defect confined to that copy is invisible to a check that reads the
