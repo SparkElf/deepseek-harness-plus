@@ -146,11 +146,17 @@ DSH_HOME="$M" "$NODE" "$CLI_BIN" install --edition "$EDITION" --dry-run
 
 P="$M/profiles/plus"
 echo "== rewrite workspace redirects to official base versions =="
-"$NODE" - "$P" <<'NODE'
+"$NODE" - "$P" "$M" <<'NODE'
 const fs = require('node:fs')
 const p = process.argv[2]
+const mirror = process.argv[3]
 const q = String.fromCharCode(34)
 const nl = String.fromCharCode(10)
+// The official base version the republished aliases were cut against. A republish alias may
+// carry a -sparkelf.N generation version that differs from the official base; the initial
+// install resolves official packages, so strip aliases to the official base version (the
+// overrides redirect to the republished alias at its own generation version).
+const officialVersion = JSON.parse(fs.readFileSync(mirror + '/packages/bundle/web-app/package.json', 'utf8')).version
 const wpath = p + '/pnpm-workspace.yaml'
 const lines = fs.readFileSync(wpath, 'utf8').split(nl)
 const kept = lines.filter((line) => {
@@ -165,11 +171,11 @@ for (const [name, spec] of Object.entries(m.dependencies || {})) {
   if (!name.startsWith('@deepseek-ai/')) continue
   const s = String(spec)
   if (!s.startsWith('npm:@sparkelf/')) continue
-  m.dependencies[name] = s.slice(s.lastIndexOf('@') + 1)
+  m.dependencies[name] = officialVersion
   n += 1
 }
 fs.writeFileSync(mpath, JSON.stringify(m, null, 2) + nl)
-console.log('rewrote ' + String(n) + ' dependency aliases; stripped ' + String(lines.length - kept.length) + ' workspace redirects')
+console.log('rewrote ' + String(n) + ' dependency aliases to official ' + officialVersion + '; stripped ' + String(lines.length - kept.length) + ' workspace redirects')
 NODE
 
 if [ "$DIST_SOURCE" != "registry" ]; then
@@ -213,10 +219,11 @@ echo "== project edition offline via dsh-plus manifest =="
 EDSRC_DIR="$(mktemp -d)"
 "$NODE" "$CLI_BIN" manifest --distribution "$DIST_MANIFEST_DIR" --edition "$EDITION" --out "$EDSRC_DIR" >/dev/null
 cp "$EDSRC_DIR/compatibility.json" "$P/compatibility.json"
-"$NODE" - "$P" "$EDSRC_DIR" <<'NODE'
+"$NODE" - "$P" "$EDSRC_DIR" "$M" <<'NODE'
 const fs = require('node:fs')
 const path = require('node:path')
-const [profile, edDir] = process.argv.slice(2)
+const [profile, edDir, mirror] = process.argv.slice(2)
+const officialVersion = JSON.parse(fs.readFileSync(mirror + '/packages/bundle/web-app/package.json', 'utf8')).version
 const targetPath = path.join(profile, 'package.json')
 const target = JSON.parse(fs.readFileSync(targetPath, 'utf8'))
 const edition = JSON.parse(fs.readFileSync(path.join(edDir, 'package.json'), 'utf8'))
@@ -226,14 +233,14 @@ for (const [name, spec] of Object.entries(deps)) {
   if (!name.startsWith('@deepseek-ai/')) continue
   const s = String(spec)
   if (!s.startsWith('npm:@sparkelf/')) continue
-  deps[name] = s.slice(s.lastIndexOf('@') + 1)
+  deps[name] = officialVersion
   stripped += 1
 }
 deps['@sparkelf/dsh-plus'] = target.dependencies['@sparkelf/dsh-plus']
 target.dependencies = deps
 target.dsh.profile.bundles = edition.dsh.profile.bundles
 fs.writeFileSync(targetPath, JSON.stringify(target, null, 2) + '\n')
-console.log('applied offline edition manifest: ' + String(edition.dsh.profile.bundles.length) + ' bundle(s); stripped ' + String(stripped) + ' workspace redirect(s)')
+console.log('applied offline edition manifest: ' + String(edition.dsh.profile.bundles.length) + ' bundle(s); stripped ' + String(stripped) + ' workspace redirect(s) to official ' + officialVersion)
 NODE
 rm -rf "$EDSRC_DIR"
 

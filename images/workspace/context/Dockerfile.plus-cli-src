@@ -108,8 +108,8 @@ RUN test "$(md5sum /opt/dsh-vendor/xlsx-0.20.3.tgz | cut -d' ' -f1)" = 5ab9436a1
 # metadata round trips; on this host it fails the whole install (measured
 # 2026-11-01: UND_ERR_INVALID_ARG on every URL). The check is skipped and the
 # registry is parameterised so a slow mirror can be swapped without editing here.
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=shared \
-    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=shared \
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
+    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
     pnpm install --frozen-lockfile \
       --config.minimumReleaseAge=0 \
       --config.fetch-retries=6 \
@@ -226,7 +226,7 @@ RUN set -eux; \
     rm -rf /tmp/dsh-plus-pkg /tmp/sparkelf-dsh-plus.tgz /tmp/sparkelf-dsh-plus-repacked.tgz; \
     dsh-plus --version
 
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=shared \
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
     npm_config_ignore_scripts=true DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
       dsh-plus install --edition intranet-team --dry-run
 
@@ -259,8 +259,8 @@ COPY runtime-prune.sh /usr/local/bin/runtime-prune.sh
 # source-only rebuild can stop at `--target source-build`; a profile-only rebuild starts there.
 FROM plus-inputs AS source-build
 ARG RUNTIME_PRUNE=0
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=shared \
-    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=shared \
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
+    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
     --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
     RUNTIME_PRUNE="${RUNTIME_PRUNE}" \
     bash /usr/local/bin/apply-plus.sh --phase source
@@ -268,8 +268,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sh
 FROM source-build AS plus-build
 ARG DSH_PLUS_VERSION=0.2.9-alpha.172
 ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=shared \
-    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=shared \
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
+    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
     --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
     bash /usr/local/bin/apply-plus.sh --phase profile
 

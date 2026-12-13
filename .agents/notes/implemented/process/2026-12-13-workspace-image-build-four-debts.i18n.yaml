@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-13-workspace-image-build-four-debts.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-workspace-image-build-four-debts.md
+/:
+  en: 12ee9c3c11da14c7
+  zh: 12ee9c3c11da14c7
+/workspace-image-build-four-stall-drift-root-causes-and-their-fixes:
+  en: 7d035490c02bd10a
+  zh: cdccbeb926fb5568
+/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/1-dataops-plugin-pins-never-reached-the-plus-build-context:
+  en: 0ec211329e8bf7b3
+  zh: 209f31ff03d6b709
+/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/2-alias-strip-used-the-alias-version-instead-of-the-official-base:
+  en: c5b13aaa005b6c0f
+  zh: 6726ee40936f698c
+/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/3-domestic-mirror-registries-are-far-slower-than-npmjs-from-this-vm:
+  en: cfaf722fc5b8bd66
+  zh: 14c04522ed93ad71
+/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/4-pnpm-store-cache-mount-sharing-shared-let-a-killed-build-hold-the-store-lock:
+  en: da961e8fddcbf249
+  zh: 673a260801d49949

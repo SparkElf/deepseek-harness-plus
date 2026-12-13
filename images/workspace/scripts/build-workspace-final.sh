@@ -53,8 +53,8 @@ if [ -n "$source_base_revision" ] && [ -n "$lock_source_revision" ] && [ "$sourc
 fi
 pinned_source_revision="${source_base_revision:-$lock_source_revision}"
 source_revision="${DSH_SOURCE_REVISION:-$pinned_source_revision}"
-source_registry="${DSH_SOURCE_REGISTRY:-https://registry.npmmirror.com}"
-plus_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://mirrors.cloud.tencent.com/npm}"
+source_registry="${DSH_SOURCE_REGISTRY:-https://registry.npmjs.org}"
+plus_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}"
 
 tarball="${DSH_PLUS_TARBALL:-$ctx/sparkelf-dsh-plus-${plus_version}.tgz}"
 dest="$ctx/sparkelf-dsh-plus-${plus_version}.tgz"
