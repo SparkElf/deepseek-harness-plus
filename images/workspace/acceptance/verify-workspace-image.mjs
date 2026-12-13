@@ -353,7 +353,10 @@ try {
   // Read the image's own marker (version+digest) and feed it back, so the contract is asserted against
   // what the image actually carries rather than a hardcoded expectation that drifts each release.
   const profileSourceRef = inContainer('cat /opt/dataops-dsh-profile-template/.dataops-source-ref').trim()
-  const serviceEnv = { DATAOPS_DSH_PROFILE_SOURCE_REF: profileSourceRef }
+  // ensure_contract compares profile_release_version (the marker's version half, before '+') against
+  // DATAOPS_DSH_PROFILE_SOURCE_REF, which is fixed at build time and cannot know the digest. Feed the
+  // version half, not the full marker, or every service call mismatches.
+  const serviceEnv = { DATAOPS_DSH_PROFILE_SOURCE_REF: profileSourceRef.split('+')[0] }
   // A variant's omitted capability must be absent from the profile, not merely unlisted by the
   // standalone manifest: the profile's dependency list is assembled from the distribution too, and a
   // name the variant excludes came back through that second list. The capability then mounted, so
