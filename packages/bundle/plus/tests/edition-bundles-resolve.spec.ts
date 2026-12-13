@@ -38,7 +38,7 @@ function distribution(row: string): string {
       profile: {
         bundles,
         compatibility: [],
-        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1' },
+        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1', '@deepseek-ai/dsh-web-app': '0.2.2-alpha.2' },
         allowBuilds: {},
       },
       patchSet: {
@@ -56,10 +56,22 @@ function distribution(row: string): string {
 }
 
 describe('assertEditionBundlesResolve', () => {
-  it('passes when the bundle row uses the alias directory and exempts runtime-closure rows', () => {
-    // dsh-web-app (official runtime closure) and @sparkelf/dsh-plus (the profile anchor)
-    // are not edition dependency keys, yet resolve; the alias row matches its key.
+  it('passes when the bundle row uses the alias directory and the runtime-closure row is a reviewed dependency', () => {
+    // dsh-web-app (official runtime closure) is a reviewed profile dependency so the registry
+    // install actually installs it; @sparkelf/dsh-plus (the profile anchor) is exempt; the alias
+    // row matches its key.
     expect(() => assertEditionBundlesResolve(distribution('dsh-better-sidebar'))).not.toThrow()
+  })
+
+  it('refuses an official runtime-closure bundle mounted without a reviewed dependency', () => {
+    // The pre-existing blind spot: a blanket exemption for @deepseek-ai/dsh rows let dsh-web-app
+    // mount while no dependency installed it, so a registry install asserted a missing bundle.
+    // Removing dsh-web-app from the reviewed dependencies must now red the projection.
+    const directory = distribution('dsh-better-sidebar')
+    const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as { dshPlus: { profile: { dependencies: Record<string, string> } } }
+    delete manifest.dshPlus.profile.dependencies['@deepseek-ai/dsh-web-app']
+    writeFileSync(join(directory, 'package.json'), JSON.stringify(manifest))
+    expect(() => assertEditionBundlesResolve(directory)).toThrow(/mounts bundle @deepseek-ai\/dsh-web-app/u)
   })
 
   it('normalizes a scoped build row to its alias install key', () => {
@@ -99,7 +111,7 @@ function policeDistribution(source: string, options: { publicSources?: boolean }
       profile: {
         bundles,
         compatibility: [],
-        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1' },
+        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1', '@deepseek-ai/dsh-web-app': '0.2.2-alpha.2' },
         allowBuilds: {},
       },
       patchSet: {

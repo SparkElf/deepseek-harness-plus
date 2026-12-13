@@ -277,6 +277,20 @@ function servedVersions(names: readonly string[], version: string, registry: str
  * @param registry - registry the profile installs from.
  * @returns how many services were realigned.
  */
+/**
+ * Decide the override version for one official package being realigned to the runtime.
+ * A republish alias (`npm:@sparkelf/…`) keeps the republishVersion it was published as;
+ * realigning it to runtimeVersion would name an unpublished official version. The plain
+ * official family realigns to runtimeVersion.
+ * @param current - the override value currently declared.
+ * @param runtimeVersion - exact runtime the profile boots.
+ * @returns the replacement version, or undefined to leave a republish alias untouched.
+ */
+export function realignedOverride(current: unknown, runtimeVersion: string): string | undefined {
+  if (typeof current === 'string' && current.startsWith('npm:@sparkelf/')) return undefined
+  return runtimeVersion
+}
+
 export function alignOfficialVersions(profileDirectory: string, runtimeVersion: string, registry: string): number {
   const wanted = [...officialPeers(profileDirectory)]
   const served = servedVersions(wanted, runtimeVersion, registry)
@@ -285,14 +299,12 @@ export function alignOfficialVersions(profileDirectory: string, runtimeVersion: 
   const document = parseDocument(readFileSync(workspacePath, 'utf8'))
   let changed = 0
   for (const name of served) {
-    // A patched package must keep its @sparkelf replacement. Writing the plain official
-    // version here discards the redirect and installs the unpatched build, which then
-    // misses the exports the patch added.
+    // A patched package keeps its @sparkelf replacement at the republishVersion (-sparkelf.N
+    // generation) it was published as. Realigning it to runtimeVersion names the unpublished
+    // official version and pnpm fails NO_MATCHING; the plain official family still realigns.
     const current = document.getIn(['overrides', name])
-    const replacement = typeof current === 'string' && current.startsWith('npm:@sparkelf/')
-      ? 'npm:@sparkelf/' + name.slice('@deepseek-ai/'.length) + '@' + runtimeVersion
-      : runtimeVersion
-    if (current === replacement) continue
+    const replacement = realignedOverride(current, runtimeVersion)
+    if (replacement === undefined || current === replacement) continue
     document.setIn(['overrides', name], replacement)
     changed += 1
   }
@@ -382,6 +394,16 @@ export function alignReplacedPackageNames(profileModules: string, omitted: Reado
     const temporary = manifestPath + '.dsh-name'
     writeFileSync(temporary, JSON.stringify({ ...declared, name: expected }, null, 2) + '\n')
     renameSync(temporary, manifestPath)
+    // typert-loader 要求 typert manifest 的 owner package 名等于导出它的包名；client loader
+    // 要求包名等于目录名。改包名对齐目录时同步重写 typert owner，两 loader 名才一致。
+    const packageDirectory = dirname(manifestPath)
+    for (const face of ['typert.host.js', 'typert.remote-client.js']) {
+      const file = join(packageDirectory, 'lib', face)
+      if (!existsSync(file)) continue
+      const text = readFileSync(file, 'utf8')
+      const rewritten = text.replaceAll(`package: '${String(declared.name)}'`, `package: '${expected}'`)
+      if (rewritten !== text) writeFileSync(file, rewritten)
+    }
   }
   for (const entry of readdirSync(profileModules)) {
     if (entry.startsWith('.')) continue

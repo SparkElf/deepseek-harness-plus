@@ -519,7 +519,7 @@ export function assertEditionBundlesResolve(distributionDirectory: string): void
         }
         continue
       }
-      if (keys.has(row) || row === facts.name || row.startsWith('@deepseek-ai/dsh')) continue
+      if (keys.has(row) || row === facts.name) continue
       const alias = Object.entries(projection.dependencies).find(([, spec]) => spec.startsWith('npm:' + row + '@'))
       failures.push(label + ' mounts bundle ' + row + ', which is not a projected dependency key'
         + (alias === undefined ? '' : '; the alias directory is ' + alias[0]))

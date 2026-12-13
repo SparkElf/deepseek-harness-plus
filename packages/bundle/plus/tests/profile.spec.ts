@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join, win32 } from 'node:path'
+import { dirname, join, win32 } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { alignReplacedPackageNames, ensureProfile, isWithin, pnpmAvailable, pnpmInstallCommand, pnpmInstallCommands, registryOrder, resolveDistributionDirectory } from '../src/profile.ts'
+import { alignReplacedPackageNames, assertProfileBundles, ensureProfile, isWithin, pnpmAvailable, pnpmInstallCommand, pnpmInstallCommands, realignedOverride, registryOrder, resolveDistributionDirectory } from '../src/profile.ts'
 
 const roots: string[] = []
 const require = createRequire(import.meta.url)
@@ -143,6 +143,64 @@ describe('alignReplacedPackageNames', () => {
     const before = statSync(manifest)
     alignReplacedPackageNames(modules)
     expect(statSync(manifest).ino).toBe(before.ino)
+  })
+
+  it('aligns the typert manifest owner with the renamed package (dual-loader consistency)', () => {
+    // typert-loader requires the manifest owner package to equal the exporting package name;
+    // the client loader requires the package name to equal its directory. Renaming the package
+    // without rewriting the typert owner leaves the two loaders disagreeing, so the rewrite
+    // must move both together.
+    const root = join(tmpdir(), 'dsh-plus-names-' + String(Math.random()).slice(2))
+    roots.push(root)
+    const modules = join(root, 'node_modules')
+    const manifest = replaced(modules, 'dsh-permission-presets')
+    const lib = join(dirname(manifest), 'lib')
+    mkdirSync(lib, { recursive: true })
+    writeFileSync(join(lib, 'typert.host.js'), "export default { package: '@sparkelf/dsh-permission-presets', types: {} }\n")
+    writeFileSync(join(lib, 'typert.remote-client.js'), "export default { package: '@sparkelf/dsh-permission-presets' }\n")
+    alignReplacedPackageNames(modules)
+    expect((JSON.parse(readFileSync(manifest, 'utf8')) as { name: string }).name).toBe('@deepseek-ai/dsh-permission-presets')
+    for (const face of ['typert.host.js', 'typert.remote-client.js']) {
+      const text = readFileSync(join(lib, face), 'utf8')
+      expect(text).toContain("package: '@deepseek-ai/dsh-permission-presets'")
+      expect(text).not.toContain("package: '@sparkelf/dsh-permission-presets'")
+    }
+  })
+})
+
+describe('realignedOverride', () => {
+  it('preserves a republish alias at its republishVersion (negative control: not realigned to runtimeVersion)', () => {
+    // Realigning a published -sparkelf.N alias to the unpublished runtimeVersion names a
+    // version the registry does not serve and pnpm fails NO_MATCHING; the alias is left alone.
+    expect(realignedOverride('npm:@sparkelf/dsh-tools@0.3.0-rc.1-sparkelf.1', '0.3.0-rc.1')).toBeUndefined()
+    expect(realignedOverride('npm:@sparkelf/dsh-tools@0.3.0-rc.1', '0.3.0-rc.1')).toBeUndefined()
+  })
+  it('realigns the plain official family to the runtime version', () => {
+    expect(realignedOverride('0.3.0-alpha.1', '0.3.0-rc.1')).toBe('0.3.0-rc.1')
+    expect(realignedOverride(undefined, '0.3.0-rc.1')).toBe('0.3.0-rc.1')
+  })
+})
+
+describe('assertProfileBundles', () => {
+  function profileWith(bundles: string[], installed: string[]): string {
+    const root = join(tmpdir(), 'dsh-plus-assert-bundles-' + String(Math.random()).slice(2))
+    roots.push(root)
+    mkdirSync(root, { recursive: true })
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ dsh: { profile: { bundles } } }) + '\n')
+    for (const name of installed) {
+      const dir = join(root, 'node_modules', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version: '1.0.0' }) + '\n')
+    }
+    return root
+  }
+  it('refuses a mounted bundle the profile did not install', () => {
+    const root = profileWith(['@deepseek-ai/dsh-web-app'], [])
+    expect(() => assertProfileBundles(root)).toThrow(/mounts bundles it did not install: @deepseek-ai\/dsh-web-app/u)
+  })
+  it('passes when every mounted bundle is installed', () => {
+    const root = profileWith(['@deepseek-ai/dsh-web-app'], ['@deepseek-ai/dsh-web-app'])
+    expect(() => assertProfileBundles(root)).not.toThrow()
   })
 })
 
