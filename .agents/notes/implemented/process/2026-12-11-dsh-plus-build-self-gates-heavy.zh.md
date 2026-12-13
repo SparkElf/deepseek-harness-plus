@@ -22,7 +22,7 @@ Status: implemented
 
 ## Consequences
 
-- 每次 release 构建无论从哪个入口进来都持有 heavy 独占槽（内核 `flock`、`MemAvailable >= 7G`、cgroup 上限）；嵌套的 `serial-heavy.sh` 调用经 `DSH_SERIAL_HEAVY_ACTIVE_TIER` 跳过锁，`DSH_HEAVY_GATED` 防 re-exec 递归。
+- 每次 release 构建无论从哪个入口进来都持有 heavy 独占槽（内核 `flock`、内存先于锁准入，见[swap-aware 阈值](2026-12-14-serial-heavy-swap-aware-threshold.zh.md)、cgroup 上限）；嵌套的 `serial-heavy.sh` 调用经 `DSH_SERIAL_HEAVY_ACTIVE_TIER` 跳过锁，`DSH_HEAVY_GATED` 防 re-exec 递归。
 - CI 运行不设闸（`CI=true` 豁免），与 `serial-heavy.sh` 自身的 CI 策略一致。
 - 合并并经 `install-deploy-tools.sh` 安装后，host 副本与仓库脚本一致：heavy 闸加链接完整性闸。
 

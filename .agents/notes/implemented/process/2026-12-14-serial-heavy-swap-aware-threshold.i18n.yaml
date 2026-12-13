@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-serial-heavy-swap-aware-threshold.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-serial-heavy-swap-aware-threshold.md
+/agent-note-serial-heavy-swap-aware-heavy-admission:
+  en: ad035d3596c88152
+  zh: b3722621df939b80
+/agent-note-serial-heavy-swap-aware-heavy-admission/problem:
+  en: 9f24169a64649c89
+  zh: c7b3c8243d9e0db8
+/agent-note-serial-heavy-swap-aware-heavy-admission/decision:
+  en: fe6a0a6739d4dded
+  zh: f8e965005cd452b1
+/agent-note-serial-heavy-swap-aware-heavy-admission/alternatives-considered:
+  en: 4f97395a27e757bf
+  zh: d82be4431dfd9b57
+/agent-note-serial-heavy-swap-aware-heavy-admission/consequences:
+  en: b88e983c37a8a175
+  zh: a19d64b3941dd129

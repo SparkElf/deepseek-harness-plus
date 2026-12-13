@@ -12,8 +12,10 @@
 #   --medium            : up to DSH_MEDIUM_SLOTS (default 2) concurrent flock slots,
 #                         MemAvailable >= 4.0G, NODE_OPTIONS --max-old-space-size=3072,
 #                         cgroup v2 MemoryHigh=3500M MemoryMax=4500M MemorySwapMax=512M CPUQuota=300%
-#   --heavy             : 1 exclusive flock slot ($DSH_HOME/heavy.lock),
-#                         MemAvailable >= 7.0G, NODE_OPTIONS --max-old-space-size=4096,
+#   --heavy             : 1 exclusive flock slot ($DSH_HOME/heavy.lock), memory admitted
+#                         before locking: MemAvailable >= 6.0G or (SwapFree >= 512M and
+#                         avail+SwapFree >= 8.0G); interruptible wait (DSH_WAIT_POLL, 5s),
+#                         NODE_OPTIONS --max-old-space-size=4096,
 #                         cgroup v2 MemoryHigh=8G MemoryMax=10G MemorySwapMax=1G CPUQuota=400%
 #   --auto (default)    : fail-closed classifier; single-project compiles, vitest, and pairing
 #                         route to light, pnpm install/tsdown/multi-project compiles route to medium,
@@ -28,9 +30,10 @@
 # ci-contracts aggregates additionally default DSH_GATE_CONCURRENCY to 1 (an explicit caller
 # value wins): the default 3-worker TS-program fan-out measured ~8.7G, above heavy memory.high.
 #
-# Teardown: the wrapper traps TERM/INT/HUP/EXIT and kills only its own child process tree
-# (the systemd-run scope payload included), so a killed wrapper never leaves an orphan scope
-# holding a flock slot. Other sessions' scopes are never touched.
+# Teardown: the wrapper traps TERM/INT/HUP/EXIT, interrupts its own wait sleep, and kills
+# only its own child process tree (the systemd-run scope payload included), so a killed
+# wrapper never leaves an orphan scope holding a flock slot. Other sessions' scopes are
+# never touched.
 #
 # Local policy (CI=true exempts both guards in this wrapper; whole-repo CI lint also requires DSH_ALLOW_TYPE_AWARE_LINT=1):
 #   - Lint never runs locally: oxlint, run-oxlint.ts, tsrs-lint, and `pnpm run lint*` are refused.
@@ -52,13 +55,36 @@ LIGHT_SLOTS="${DSH_LIGHT_SLOTS:-3}"
 MEDIUM_SLOTS="${DSH_MEDIUM_SLOTS:-2}"
 LIGHT_MIN_AVAIL_KB="${DSH_LIGHT_MIN_AVAIL_KB:-2621440}"    # 2.5 GiB
 MEDIUM_MIN_AVAIL_KB="${DSH_MEDIUM_MIN_AVAIL_KB:-4194304}"  # 4.0 GiB
-HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-7340032}"    # 7.0 GiB
+HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-6291456}"    # 6.0 GiB
+# Swap rescue: at or above the guardian's SwapFree floor, combined avail+swap headroom
+# at the rescue total also admits heavy; below the floor only the MemAvailable clause
+# counts, because a nearly exhausted swap is not reclaimable headroom.
+HEAVY_SWAP_GUARD_MIN_FREE_KB="${DSH_HEAVY_SWAP_GUARD_MIN_FREE_KB:-524288}"   # 512 MiB
+HEAVY_SWAP_RESCUE_TOTAL_KB="${DSH_HEAVY_SWAP_RESCUE_TOTAL_KB:-8388608}"      # 8.0 GiB
 
 LOCK_FILE_HELD=""
 CHILD_PID=""
+WAIT_PID=""
 
 mem_available_kb() {
   awk '/MemAvailable/{print $2; exit}' /proc/meminfo
+}
+
+mem_swap_free_kb() {
+  awk '/SwapFree/{print $2; exit}' /proc/meminfo
+}
+
+# Heavy admission: MemAvailable at the tier threshold, or — only while the swap guardian
+# holds — combined avail+SwapFree headroom at the rescue total. WSL2 kernel overhead keeps
+# MemAvailable structurally below the old 7G floor on this host even when the working set
+# fits the tier's cgroup caps; swap headroom is reclaimable memory the old floor ignored.
+heavy_mem_ok() {
+  local avail_kb swap_free_kb
+  avail_kb=$(mem_available_kb)
+  [ "$avail_kb" -ge "$HEAVY_MIN_AVAIL_KB" ] && return 0
+  swap_free_kb=$(mem_swap_free_kb)
+  [ "$swap_free_kb" -ge "$HEAVY_SWAP_GUARD_MIN_FREE_KB" ] || return 1
+  [ $(( avail_kb + swap_free_kb )) -ge "$HEAVY_SWAP_RESCUE_TOTAL_KB" ]
 }
 
 show_status() {
@@ -262,14 +288,35 @@ acquire_slot_flock() {
   done
 }
 
-wait_mem_kb() {
-  local min_kb="$1"
-  local sleep_secs="$2"
-  local avail_kb
+# Interruptible wait sleep: TERM/INT/HUP traps kill WAIT_PID so teardown never waits out
+# the poll interval. Host hotfix of 2026-12-13 (heavy-gate starvation incident).
+sleep_interruptible() {
+  local sleep_secs="$1"
+  sleep "$sleep_secs" &
+  WAIT_PID=$!
+  wait "$WAIT_PID" 2>/dev/null || true
+  WAIT_PID=""
+}
+
+# Heavy admission waits for memory BEFORE taking the exclusive lock: a memory-starved
+# waiter must never hold heavy.lock against another heavy caller that would fit. The
+# admission predicate is swap-aware (heavy_mem_ok); the wait never holds the lock.
+acquire_heavy_lock() {
+  local avail_kb swap_free_kb
   while :; do
-    avail_kb=$(mem_available_kb)
-    [ "$avail_kb" -ge "$min_kb" ] && return 0
-    sleep "$sleep_secs"
+    if heavy_mem_ok; then
+      exec 9>"$HEAVY_LOCK"
+      if flock -n 9; then
+        LOCK_FILE_HELD="$HEAVY_LOCK"
+        return 0
+      fi
+      exec 9>&-
+    else
+      avail_kb="$(mem_available_kb)"
+      swap_free_kb="$(mem_swap_free_kb)"
+      echo "[serial-heavy] waiting on memory (avail=${avail_kb}K swapfree=${swap_free_kb}K, need ${HEAVY_MIN_AVAIL_KB}K or swap rescue) before heavy lock" >&2
+    fi
+    sleep_interruptible "${DSH_WAIT_POLL:-5}"
   done
 }
 
@@ -362,7 +409,7 @@ main() {
       --)
         shift; break ;;
       -h|--help)
-        sed -n '2,42p' "$0"; exit 0 ;;
+        sed -n '2,45p' "$0"; exit 0 ;;
       *)
         break ;;
     esac
@@ -376,9 +423,10 @@ main() {
   guard_local_full_lint "$*"
   guard_local_compiler_fallback "$*"
 
-  trap 'cleanup_own_job; exit 143' TERM
-  trap 'cleanup_own_job; exit 130' INT
-  trap 'cleanup_own_job; exit 129' HUP
+  WAIT_PID=""
+  trap '[ -n "${WAIT_PID:-}" ] && kill "$WAIT_PID" 2>/dev/null || true; cleanup_own_job; exit 143' TERM
+  trap '[ -n "${WAIT_PID:-}" ] && kill "$WAIT_PID" 2>/dev/null || true; cleanup_own_job; exit 130' INT
+  trap '[ -n "${WAIT_PID:-}" ] && kill "$WAIT_PID" 2>/dev/null || true; cleanup_own_job; exit 129' HUP
   trap 'cleanup_own_job' EXIT
 
   mkdir -p "$LOCK_DIR" "$COMPILE_CACHE_DIR"
@@ -484,10 +532,7 @@ main() {
         acquire_slot_flock "medium" "$MEDIUM_SLOTS" "$MIN_AVAIL_KB" 2
         ;;
       heavy)
-        LOCK_FILE_HELD="$HEAVY_LOCK"
-        exec 9>"$HEAVY_LOCK"
-        flock 9
-        wait_mem_kb "$MIN_AVAIL_KB" 5
+        acquire_heavy_lock
         ;;
     esac
   fi
