@@ -179,6 +179,9 @@ RUN set -eux; \
 # exactly like the Exa pin above.
 COPY profile-defaults/plugin-pins.json /tmp/dataops-plugin-pins.json
 COPY pin-plus-plugins.mjs /usr/local/lib/pin-plus-plugins.mjs
+# Host-generated profile lockfile (exact edition pins): the in-image profile install fetches
+# tarballs from it and installs --frozen-lockfile --offline, avoiding the VM metadata stall.
+COPY profile-lockfile/ /opt/profile-lockfile/
 RUN node /usr/local/lib/pin-plus-plugins.mjs \
       --tarball /tmp/sparkelf-dsh-plus.tgz \
       --pins /tmp/dataops-plugin-pins.json
@@ -259,6 +262,13 @@ COPY runtime-prune.sh /usr/local/bin/runtime-prune.sh
 # source-only rebuild can stop at `--target source-build`; a profile-only rebuild starts there.
 FROM plus-inputs AS source-build
 ARG RUNTIME_PRUNE=0
+# A2 — follow-up-batch enable-state, NOT enabled this batch (B-now): COPY the host-pre-materialized
+# official-caliber profile (node_modules + rewritten deps + lockfile + cordis patch) so the image
+# runs zero pnpm / zero apply. Precondition: rebuild the base on node:24-trixie so the host-built
+# native addon ABI (v24 / 127) matches the image; the current base is node:26 (ABI 137) and would
+# reject host-built addons. Enable together with the COPY-only plus-cli-src stage in the follow-up
+# batch (node24 base rebuild + A2 COPY-only + HOST materialization + dest=tar + verify).
+# COPY profile-materialized/ /opt/dsh-home/profiles/dataops-web/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
     --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
     --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
