@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.272",
+  "version": "0.2.9-alpha.273",
   "publishConfig": {
     "access": "public"
   },
@@ -167,7 +167,8 @@
         "@sparkelf/dsh-mcp-server": "0.2.9-alpha.272",
         "@deepseek-ai/dsh-session-data": "0.3.0-rc.1",
         "@deepseek-ai/dsh-session-query": "0.3.0-rc.1",
-        "@sparkelf/dsh-cockpit-3d-generator": "0.1.1"
+        "@sparkelf/dsh-cockpit-3d-generator": "0.1.1",
+        "@deepseek-ai/dsh-web-app": "0.3.0-rc.1"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -3687,9 +3688,9 @@
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "workspace:*",
     "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.272",
-    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.272",
-    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.272",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.273",
+    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.273",
+    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.273",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },

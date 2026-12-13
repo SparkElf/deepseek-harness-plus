@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-plus-registry-install-reconciliation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-plus-registry-install-reconciliation.md
+/agent-note-reconcile-the-plus-registry-install-path-for-republished-bases:
+  en: 00284559f03ae873
+  zh: e601cd9d2a860f98
+/agent-note-reconcile-the-plus-registry-install-path-for-republished-bases/problem:
+  en: 26a16eea9caf80c2
+  zh: 2ddab4669270ef77
+/agent-note-reconcile-the-plus-registry-install-path-for-republished-bases/decision:
+  en: 37425f9939c3e783
+  zh: 9a93f7b9d9f10b42
+/agent-note-reconcile-the-plus-registry-install-path-for-republished-bases/alternatives-considered:
+  en: 8460429d6b02eef0
+  zh: 88ec1aafb550eeda
+/agent-note-reconcile-the-plus-registry-install-path-for-republished-bases/consequences:
+  en: cb2a883595904123
+  zh: 027a704e40e7c9aa
