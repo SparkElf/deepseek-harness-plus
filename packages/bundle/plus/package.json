@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.271",
+  "version": "0.2.9-alpha.272",
   "publishConfig": {
     "access": "public"
   },
@@ -136,8 +136,8 @@
         "@sparkelf/dsh-kb-citation": "0.1.7",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
-        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.271",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.271",
+        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.272",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.272",
         "@deepseek-ai/cordis-plugin-group": "1.2.0",
         "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
         "@deepseek-ai/dsh-launch-environment": "0.3.0-rc.1",
@@ -152,7 +152,7 @@
         "@deepseek-ai/dsh-tool-session-query": "0.3.0-rc.1",
         "@sparkelf/dsh-dataops-im": "0.1.3",
         "@deepseek-ai/dsh-error": "0.3.0-rc.1",
-        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.271",
+        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.272",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
@@ -163,8 +163,8 @@
         "@deepseek-ai/dsh-tool-exec-host": "0.3.0-rc.1",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.13",
-        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.271",
-        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.271",
+        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.272",
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.272",
         "@deepseek-ai/dsh-session-data": "0.3.0-rc.1",
         "@deepseek-ai/dsh-session-query": "0.3.0-rc.1",
         "@sparkelf/dsh-cockpit-3d-generator": "0.1.0"
@@ -182,7 +182,7 @@
       }
     },
     "sourceBase": {
-      "revision": "9945118094b715add5a06f4cc0644fd0fffdd1d5"
+      "revision": "aea7d9d930d1bd30a31ed81af562384093aa6fe4"
     },
     "patchSet": {
       "formatVersion": 1,
@@ -3687,9 +3687,9 @@
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "workspace:*",
     "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.271",
-    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.271",
-    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.271",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.272",
+    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.272",
+    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.272",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },
