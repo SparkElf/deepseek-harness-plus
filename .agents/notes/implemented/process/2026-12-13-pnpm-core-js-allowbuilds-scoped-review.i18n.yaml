@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-pnpm-core-js-allowbuilds-scoped-review.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-pnpm-core-js-allowbuilds-scoped-review.md
+/agent-note-review-core-js-as-a-denied-build-do-not-disable-the-pnpm-strictdepbuilds-guard:
+  en: 6e159f1a72b66a95
+  zh: 575690d2fde0cf79
+/agent-note-review-core-js-as-a-denied-build-do-not-disable-the-pnpm-strictdepbuilds-guard/problem:
+  en: 62fd91c9d18aecc2
+  zh: 9ccf170cb061aef2
+/agent-note-review-core-js-as-a-denied-build-do-not-disable-the-pnpm-strictdepbuilds-guard/decision:
+  en: 26a17f0a59020fab
+  zh: 7fa94eb1ed6e44d0
+/agent-note-review-core-js-as-a-denied-build-do-not-disable-the-pnpm-strictdepbuilds-guard/alternatives-considered:
+  en: 7fde882096ada75e
+  zh: 0a9e4de83b9bebfb
+/agent-note-review-core-js-as-a-denied-build-do-not-disable-the-pnpm-strictdepbuilds-guard/consequences:
+  en: 52ba2e5ced95c31f
+  zh: 09744c212fa8a8a0
