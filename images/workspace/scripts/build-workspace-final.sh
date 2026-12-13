@@ -116,11 +116,13 @@ for vendor_tarball in \
   test -f "$ctx/vendor/$vendor_tarball" || missing+=("vendor tarball: $ctx/vendor/$vendor_tarball (run scripts/prepare-inputs.sh)")
 done
 
-debian_suite="${DEBIAN_SUITE:-bookworm}"
-base_ref="$image_repo:base-py312"
-# A non-default suite is a different OS base; keep its tag separate so SKIP_BASE
-# and rollback never confuse a trixie base with the bookworm one.
-if [ "$debian_suite" != "bookworm" ]; then
+# The native engines (knowledge-base librelate_ffi) require GLIBC >= 2.39, so trixie (2.41) is
+# the default OS base. bookworm (2.36) stays available only as an explicit DEBIAN_SUITE override
+# for legacy rollback; its tag is kept separate so SKIP_BASE and rollback never confuse the two.
+debian_suite="${DEBIAN_SUITE:-trixie}"
+if [ "$debian_suite" = "bookworm" ]; then
+  base_ref="$image_repo:base-py312"
+else
   base_ref="$image_repo:base-py312-$debian_suite"
 fi
 plus_ref="$image_repo:plus-cli-py312-${plus_version}"

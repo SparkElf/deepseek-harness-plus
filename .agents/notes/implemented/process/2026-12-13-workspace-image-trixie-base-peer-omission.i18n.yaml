@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-workspace-image-trixie-base-peer-omission.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-workspace-image-trixie-base-peer-omission.md
+/agent-note-the-workspace-image-defaults-to-trixie-and-tolerates-intentional-peer-omissions:
+  en: d77e0642072d107b
+  zh: 5f734e6a00b321e6
+/agent-note-the-workspace-image-defaults-to-trixie-and-tolerates-intentional-peer-omissions/problem:
+  en: b1a0c7f2235a5908
+  zh: 127a4a645bafa5b9
+/agent-note-the-workspace-image-defaults-to-trixie-and-tolerates-intentional-peer-omissions/decision:
+  en: 082bd59989e75146
+  zh: 512794784689723c
+/agent-note-the-workspace-image-defaults-to-trixie-and-tolerates-intentional-peer-omissions/alternatives-considered:
+  en: edfc6d6f24e6a7f5
+  zh: c43aa5c985c7cfb3
+/agent-note-the-workspace-image-defaults-to-trixie-and-tolerates-intentional-peer-omissions/consequences:
+  en: 024140efa7a40a36
+  zh: 8f9b9138eba55b24
