@@ -358,3 +358,103 @@ describe('serial-heavy ci-contracts concurrency', () => {
     expect(result.stdout).toBe(value)
   })
 })
+
+/** Source the gate with fixed memory readings and evaluate the heavy admission predicate. */
+function heavyMemOk(availKb: number, swapFreeKb: number, env: NodeJS.ProcessEnv = {}) {
+  return sourceAndCall(
+    `mem_available_kb() { echo ${availKb}; }; mem_swap_free_kb() { echo ${swapFreeKb}; }; heavy_mem_ok`,
+    env,
+  )
+}
+
+describe('serial-heavy swap-aware heavy admission', () => {
+  it.each([
+    // The four lead-specified controls: avail clause, empty swap, swap rescue, guardian.
+    [6606029, 1992294, 0], // 6.3G avail + 1.9G swap: avail clause admits
+    [3145728, 0, 1], // 3G avail + no swap: blocked
+    [5242880, 4194304, 0], // 5G avail + 4G swap: rescue total 9G admits
+    [5242880, 262144, 1], // 5G avail + 256M swap: guardian below 512M blocks rescue
+    // Boundaries of the avail clause.
+    [6291456, 0, 0], // exactly 6G
+    [6291455, 0, 1], // 6G - 1K
+    // Boundaries of the rescue total; the guardian boundary is isolated under the override below.
+    [5242880, 3145728, 0], // total exactly 8G, swap above guardian
+    [5242880, 3145727, 1], // total 8G - 1K
+    [6186598, 524288, 1], // 5.9G avail + 512M swap: total below the 8G rescue floor
+  ])('heavy_mem_ok avail=%iK swapfree=%iK -> %i', (avail, swap, status) => {
+    const result = heavyMemOk(avail, swap)
+    expect(result.status, result.stderr).toBe(status)
+  })
+
+  it('keeps the DSH_HEAVY_MIN_AVAIL_KB override for the avail clause', () => {
+    expect(heavyMemOk(7340032, 0, { DSH_HEAVY_MIN_AVAIL_KB: '7340032' }).status).toBe(0)
+    expect(heavyMemOk(6815744, 0, { DSH_HEAVY_MIN_AVAIL_KB: '7340032' }).status).toBe(1)
+  })
+
+  it('lets the guardian block the rescue alone when the avail override is higher', () => {
+    const env = { DSH_HEAVY_MIN_AVAIL_KB: '8388608' }
+    // 8G - 1K avail + 512M swap: rescue total clears 8G, guardian intact -> admits.
+    expect(heavyMemOk(8388607, 524288, env).status).toBe(0)
+    // Same avail, guardian broken: only the avail clause counts, and it is 1K short.
+    expect(heavyMemOk(8388607, 524287, env).status).toBe(1)
+  })
+
+  it('keeps light and medium admission on pure MemAvailable', () => {
+    const defaults = sourceAndCall('printf "%s %s" "$LIGHT_MIN_AVAIL_KB" "$MEDIUM_MIN_AVAIL_KB"')
+    expect(defaults.status, defaults.stderr).toBe(0)
+    expect(defaults.stdout).toBe('2621440 4194304')
+    const body = sourceAndCall('type acquire_slot_flock')
+    expect(body.status, body.stderr).toBe(0)
+    expect(body.stdout).toContain('min_avail_kb')
+    expect(body.stdout).not.toContain('heavy_mem_ok')
+    expect(body.stdout).not.toContain('swap_free')
+  })
+})
+
+describe('serial-heavy heavy lock acquisition', () => {
+  it.runIf(process.platform === 'linux')('never holds heavy.lock while waiting on memory and tears down interruptibly', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'dsh-serial-heavy-spec-'))
+    const child = spawn(bash, [script, '--heavy', '--', 'echo', 'ok'], {
+      env: policyEnv({
+        DSH_HOME: home,
+        DSH_DISABLE_CGROUP: '1',
+        DSH_HEAVY_MIN_AVAIL_KB: '999999999',
+        DSH_HEAVY_SWAP_RESCUE_TOTAL_KB: '999999999',
+        DSH_WAIT_POLL: '30',
+      }),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr.on('data', chunk => { stderr += String(chunk) })
+    onTestFinished(() => {
+      if (child.exitCode === null) child.kill('SIGKILL')
+      removeFixtureSafely(home)
+    })
+    await waitFor(() => stderr.includes('waiting on memory'))
+    expect(stderr).toContain('before heavy lock')
+    // The starvation form must not recur: a memory-starved waiter holds no lock,
+    // so another heavy caller that fits can take the slot.
+    const probe = spawnSync('flock', ['-n', join(home, 'heavy.lock'), '-c', 'true'], { encoding: 'utf8' })
+    expect(probe.status, probe.stderr).toBe(0)
+    const killedAt = Date.now()
+    child.kill('SIGTERM')
+    const code = await new Promise<number | null>(resolveExit => child.on('exit', resolveExit))
+    expect(code).toBe(143)
+    // Interruptible wait: teardown must not wait out the 30s poll interval.
+    expect(Date.now() - killedAt).toBeLessThan(10_000)
+  }, 30_000)
+
+  it.runIf(process.platform === 'linux')('admits a heavy command at the threshold and releases the lock after exit', () => {
+    const home = mkdtempSync(join(tmpdir(), 'dsh-serial-heavy-spec-'))
+    onTestFinished(() => { removeFixtureSafely(home) })
+    const result = spawnSync(bash, [script, '--heavy', '--', 'echo', 'ok'], {
+      encoding: 'utf8',
+      env: policyEnv({ DSH_HOME: home, DSH_DISABLE_CGROUP: '1', DSH_HEAVY_MIN_AVAIL_KB: '0' }),
+    })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toBe('ok\n')
+    expect(result.stderr).toContain('[serial-heavy] tier=heavy')
+    const probe = spawnSync('flock', ['-n', join(home, 'heavy.lock'), '-c', 'true'], { encoding: 'utf8' })
+    expect(probe.status, probe.stderr).toBe(0)
+  }, 30_000)
+})

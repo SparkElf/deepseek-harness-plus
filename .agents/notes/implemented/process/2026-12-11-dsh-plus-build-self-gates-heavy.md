@@ -22,7 +22,7 @@ On 2026-12-08 two worktrees ran oxlint/tsrs and an 8GB-heap `tsc -b` concurrentl
 
 ## Consequences
 
-- Every release build holds the exclusive heavy slot (kernel `flock`, `MemAvailable >= 7G`, cgroup caps) regardless of entry point; nested `serial-heavy.sh` invocations skip the lock through `DSH_SERIAL_HEAVY_ACTIVE_TIER`, and `DSH_HEAVY_GATED` prevents re-exec recursion.
+- Every release build holds the exclusive heavy slot (kernel `flock`, memory admitted before locking per the [swap-aware threshold](2026-12-14-serial-heavy-swap-aware-threshold.md), cgroup caps) regardless of entry point; nested `serial-heavy.sh` invocations skip the lock through `DSH_SERIAL_HEAVY_ACTIVE_TIER`, and `DSH_HEAVY_GATED` prevents re-exec recursion.
 - CI runs remain ungated (`CI=true` exemption), matching `serial-heavy.sh`'s own CI policy.
 - After merge and `install-deploy-tools.sh`, the host copy and the repository script agree: heavy gate plus link integrity gate.
 
