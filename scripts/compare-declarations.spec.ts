@@ -10,7 +10,9 @@ import {
   declarationExports,
   diffDeclarations,
   inventoryDeclarations,
+  loadAllowlist,
   main,
+  partitionRegressions,
   type DeclarationInventory,
 } from './compare-declarations.ts'
 
@@ -123,5 +125,67 @@ describe('main', () => {
     const compatible = tree({ 'pkg/lib/types/index.d.ts': 'export declare function gone(): void;\nexport type Added = number;' })
     expect(main([before, regressed])).toBe(1)
     expect(main([before, compatible])).toBe(0)
+  })
+  it('still fails an unlisted drop even though the allowlist exists (negative control)', () => {
+    // The shipped allowlist only names client-ui-rewind files; a drop in any other
+    // file is unlisted and must still red the verdict.
+    const before = tree({ 'pkg/lib/types/index.d.ts': 'export declare function gone(): void;' })
+    const regressed = tree({ 'pkg/lib/types/index.d.ts': 'export type Other = string;' })
+    expect(main([before, regressed])).toBe(1)
+  })
+})
+
+describe('loadAllowlist', () => {
+  function rootWithGuide(): string {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-declarations-allow-'))
+    roots.push(root)
+    mkdirSync(join(root, 'docs/upgrade-guide/v/item'), { recursive: true })
+    writeFileSync(join(root, 'docs/upgrade-guide/v/item/guide.md'), '# guide\n')
+    return root
+  }
+  function allowlistFile(root: string, content: string): string {
+    const path = join(root, 'allowlist.json')
+    writeFileSync(path, content)
+    return path
+  }
+  it('returns no allowances when the file is absent (original fail-on-any-drop behavior)', () => {
+    const root = rootWithGuide()
+    expect(loadAllowlist(join(root, 'missing.json'), root)).toEqual([])
+  })
+  it('loads a valid entry whose guide exists', () => {
+    const root = rootWithGuide()
+    const path = allowlistFile(root, JSON.stringify([{ file: 'pkg/index.d.ts', reason: 'upstream removal', guide: 'docs/upgrade-guide/v/item/guide.md' }]))
+    expect(loadAllowlist(path, root)).toEqual([{ file: 'pkg/index.d.ts', reason: 'upstream removal', guide: 'docs/upgrade-guide/v/item/guide.md' }])
+  })
+  it('rejects an entry whose guide does not exist', () => {
+    const root = rootWithGuide()
+    const path = allowlistFile(root, JSON.stringify([{ file: 'pkg/index.d.ts', reason: 'r', guide: 'docs/upgrade-guide/v/absent/guide.md' }]))
+    expect(() => loadAllowlist(path, root)).toThrow(/does not exist/)
+  })
+  it('rejects an entry missing file, reason, or guide', () => {
+    const root = rootWithGuide()
+    const guide = 'docs/upgrade-guide/v/item/guide.md'
+    expect(() => loadAllowlist(allowlistFile(root, JSON.stringify([{ reason: 'r', guide }])), root)).toThrow(/non-empty file/)
+    expect(() => loadAllowlist(allowlistFile(root, JSON.stringify([{ file: 'p', guide }])), root)).toThrow(/needs a reason/)
+    expect(() => loadAllowlist(allowlistFile(root, JSON.stringify([{ file: 'p', reason: 'r' }])), root)).toThrow(/needs a guide/)
+  })
+  it('rejects a non-array allowlist', () => {
+    const root = rootWithGuide()
+    expect(() => loadAllowlist(allowlistFile(root, '{"file":"p"}'), root)).toThrow(/must be a JSON array/)
+  })
+})
+
+describe('partitionRegressions', () => {
+  const drop = { file: 'pkg/lib/types/index.d.ts', kind: 'file' as const, symbol: 'pkg/lib/types/index.d.ts' }
+  const other = { file: 'other/lib/types/index.d.ts', kind: 'name' as const, symbol: 'gone' }
+  it('allows a listed file drop and keeps an unlisted drop failing', () => {
+    const { allowed, remaining } = partitionRegressions([drop, other], [{ file: drop.file, reason: 'r', guide: 'g' }])
+    expect(allowed).toEqual([drop])
+    expect(remaining).toEqual([other])
+  })
+  it('with an empty allowlist every drop remains failing (original behavior)', () => {
+    const { allowed, remaining } = partitionRegressions([drop, other], [])
+    expect(allowed).toEqual([])
+    expect(remaining).toEqual([drop, other])
   })
 })

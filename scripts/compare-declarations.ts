@@ -8,7 +8,7 @@
  * removed exported name is a regression. The command only reads the two trees, so it
  * runs from the head checkout against artifacts downloaded for both sides.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
@@ -116,6 +116,61 @@ export interface DeclarationRegression {
   readonly symbol: string
 }
 
+/** One allowed declaration drop, justified by an existing upgrade guide. */
+export interface AllowlistEntry {
+  /** Repository-relative declaration path whose drops are allowed. */
+  readonly file: string
+  /** Why this drop is intentional, stated for a reviewer. */
+  readonly reason: string
+  /** Repository-relative path to an existing upgrade guide that records the breaking change. */
+  readonly guide: string
+}
+
+/**
+ * Load and validate the declarations allowlist. An absent file means no allowances,
+ * preserving the original fail-on-any-drop behavior.
+ * @param allowlistPath - the JSON allowlist file path.
+ * @param rootDir - repository root the guide paths resolve against.
+ * @returns validated entries.
+ * @throws when the JSON is not an array, an entry is malformed, or its guide is absent.
+ */
+export function loadAllowlist(allowlistPath: string, rootDir: string): AllowlistEntry[] {
+  if (!existsSync(allowlistPath)) return []
+  const parsed = JSON.parse(readFileSync(allowlistPath, 'utf8')) as unknown
+  if (!Array.isArray(parsed)) throw new Error('compare-declarations: allowlist must be a JSON array')
+  const entries: AllowlistEntry[] = []
+  for (const item of parsed) {
+    if (typeof item !== 'object' || item === null) throw new Error('compare-declarations: allowlist entry must be an object')
+    const { file, reason, guide } = item as Record<string, unknown>
+    if (typeof file !== 'string' || file === '') throw new Error('compare-declarations: allowlist entry needs a non-empty file')
+    if (typeof reason !== 'string' || reason.trim() === '') throw new Error(`compare-declarations: allowlist entry ${file} needs a reason`)
+    if (typeof guide !== 'string' || guide === '') throw new Error(`compare-declarations: allowlist entry ${file} needs a guide`)
+    if (!existsSync(resolve(rootDir, guide))) throw new Error(`compare-declarations: allowlist guide for ${file} does not exist: ${guide}`)
+    entries.push({ file, reason, guide })
+  }
+  return entries
+}
+
+/**
+ * Partition regressions into allowed (file listed in the allowlist) and remaining.
+ * @param regressions - every dropped public export.
+ * @param allowlist - validated allowance entries.
+ * @returns allowed drops justified by a guide, and remaining regressions that still fail.
+ */
+export function partitionRegressions(
+  regressions: readonly DeclarationRegression[],
+  allowlist: readonly AllowlistEntry[],
+): { allowed: DeclarationRegression[]; remaining: DeclarationRegression[] } {
+  const allowedFiles = new Set(allowlist.map(entry => entry.file))
+  const allowed: DeclarationRegression[] = []
+  const remaining: DeclarationRegression[] = []
+  for (const regression of regressions) {
+    if (allowedFiles.has(regression.file)) allowed.push(regression)
+    else remaining.push(regression)
+  }
+  return { allowed, remaining }
+}
+
 /**
  * Diff two inventories and return every dropped public export.
  * @param before - the base side inventory.
@@ -162,14 +217,29 @@ export function main(args: readonly string[]): number {
     console.error(`compare-declarations: ${error instanceof Error ? error.message : String(error)}`)
     return 2
   }
+  const rootDir = resolve(import.meta.dirname, '..')
+  let allowlist: AllowlistEntry[]
+  try {
+    allowlist = loadAllowlist(join(rootDir, 'scripts', 'declarations-allowlist.json'), rootDir)
+  } catch (error) {
+    console.error(`compare-declarations: ${error instanceof Error ? error.message : String(error)}`)
+    return 2
+  }
   const regressions = diffDeclarations(before, after)
+  const { allowed, remaining } = partitionRegressions(regressions, allowlist)
   console.log(`compare-declarations: before ${String(before.size)} file(s), after ${String(after.size)} file(s).`)
-  if (regressions.length === 0) {
+  if (allowed.length > 0) {
+    console.log(`compare-declarations: ${String(allowed.length)} allowed drop(s) justified by an upgrade guide:`)
+    for (const regression of allowed) {
+      console.log(`  ${regression.file}: allowed ${regression.kind} ${regression.symbol}`)
+    }
+  }
+  if (remaining.length === 0) {
     console.log('compare-declarations: no public declaration regression.')
     return 0
   }
-  console.error(`compare-declarations: ${String(regressions.length)} public declaration regression(s):`)
-  for (const regression of regressions) {
+  console.error(`compare-declarations: ${String(remaining.length)} public declaration regression(s):`)
+  for (const regression of remaining) {
     console.error(`  ${regression.file}: dropped ${regression.kind} ${regression.symbol}`)
   }
   return 1
