@@ -242,7 +242,17 @@ echo "==> runtime-files"
 docker tag "$src_id" "$runtime_files_ref"
 
 echo "==> runtime"
-final_id=$("${build_runtime[@]}")
+# buildx -q prints the image id to stdout only on some exporters; capture it through --iidfile so
+# the tag step never receives an empty reference (measured: docker build -q stdout empty under
+# buildx docker-container driver, "Error parsing reference: \"\"").
+runtime_iidfile="$(mktemp)"
+final_id=$("${build_runtime[@]}" --iidfile "$runtime_iidfile")
+if [ ! -s "$runtime_iidfile" ]; then
+  echo "error: runtime build wrote no image id to iidfile" >&2
+  exit 1
+fi
+final_id="$(cat "$runtime_iidfile")"
+rm -f "$runtime_iidfile"
 
 docker tag "$final_id" "$image_repo:final-${stamp}"
 docker tag "$final_id" "$image_repo:final"

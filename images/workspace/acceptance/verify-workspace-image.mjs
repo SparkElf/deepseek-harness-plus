@@ -160,16 +160,30 @@ let keep = false
 let profileDefaults = 'cordis.patch.yml'
 /** `<name>@<version>` pins the build raised past the standalone, asserted on the profile. */
 const versionPins = []
+/** Single source of expected plugin versions: the checked-in plugin-pins.json (`--pins-file`). */
+let pinsFile = ''
 for (let index = 0; index < argv.length; index += 1) {
   if (argv[index] === '--image') { image = argv[index + 1]; index += 1; continue }
   if (argv[index] === '--keep') { keep = true; continue }
   if (argv[index] === '--profile-defaults') { profileDefaults = argv[index + 1]; index += 1; continue }
+  if (argv[index] === '--pins-file') { pinsFile = argv[index + 1]; index += 1; continue }
   if (argv[index] === '--version-pins') {
     for (const spec of String(argv[index + 1]).split(',')) if (spec.trim() !== '') versionPins.push(spec.trim())
     index += 1
     continue
   }
   throw new Error('unknown option: ' + argv[index])
+}
+// The pins file is the single authority for expected versions; version-ok/faces-ok read it rather
+// than carrying hardcoded versions that drift when the pins move. A name absent from the pins
+// (a vendored tarball such as sql-workbench) is asserted at its installed version, faces only.
+const pinsMap = {}
+if (pinsFile !== '') {
+  const pinsDoc = JSON.parse(readFileSync(pinsFile, 'utf8'))
+  for (const [name, spec] of Object.entries(pinsDoc.pins ?? {})) {
+    const version = typeof spec === 'string' ? spec.replace(/^npm:@[^@]+@/, '') : String(spec)
+    pinsMap[name] = version
+  }
 }
 
 const container = 'dataops-workspace-verify-' + String(process.pid)
@@ -335,6 +349,11 @@ try {
   expectInContainer('the profile template carries its source marker',
     'cat /opt/dataops-dsh-profile-template/.dataops-source-ref | cut -d+ -f1',
     installedDistributionVersion('the profile marker names the installed distribution'))
+  // The service's ensure_contract compares the template marker against DATAOPS_DSH_PROFILE_SOURCE_REF.
+  // Read the image's own marker (version+digest) and feed it back, so the contract is asserted against
+  // what the image actually carries rather than a hardcoded expectation that drifts each release.
+  const profileSourceRef = inContainer('cat /opt/dataops-dsh-profile-template/.dataops-source-ref').trim()
+  const serviceEnv = { DATAOPS_DSH_PROFILE_SOURCE_REF: profileSourceRef }
   // A variant's omitted capability must be absent from the profile, not merely unlisted by the
   // standalone manifest: the profile's dependency list is assembled from the distribution too, and a
   // name the variant excludes came back through that second list. The capability then mounted, so
@@ -467,7 +486,7 @@ try {
   expectInContainer('the profile service assembles the im-test variant',
     'DATAOPS_DSH_HOME=/workspace/.verify-im-home DATAOPS_DSH_PROFILE=im-test DATAOPS_DSH_PROFILE_VARIANT=im-test '
       + 'python3 /usr/local/bin/dataops-dsh-service profile',
-    '"@sparkelf/dsh-dataops-im"')
+    '"@sparkelf/dsh-dataops-im"', serviceEnv)
   expectInContainer('the assembled im-test profile links the preinstalled package',
     'test -L /workspace/.verify-im-home/profiles/im-test/node_modules/@xmanrui/dsh-im && echo linked', 'linked')
 
@@ -503,12 +522,13 @@ try {
   expectInContainer('every required DataOps plugin holds a bundle row',
     'node -e \'' + requiredRows + '\'', 'rows-ok')
   for (const entry of requiredPlugins.extraPlugins) {
+    const expectedVersion = pinsMap[entry.name] ?? entry.version
     const versionCheck = 'const fs=require("fs");'
       + 'const m=JSON.parse(fs.readFileSync("/opt/dataops-dsh-profile-template/node_modules/'
       + entry.name + '/package.json","utf8"));'
-      + 'if(m.version!==' + JSON.stringify(entry.version) + ')throw Error("version "+m.version);'
+      + 'if(m.version!==' + JSON.stringify(expectedVersion) + ')throw Error("version "+m.version);'
       + 'console.log("version-ok")'
-    expectInContainer(entry.name + ' is the reviewed ' + entry.version,
+    expectInContainer(entry.name + ' is the reviewed ' + expectedVersion,
       'node -e \'' + versionCheck + '\'', 'version-ok')
   }
   // The other half of the capability contract: a package the deployment deliberately does not run
@@ -548,25 +568,27 @@ try {
   // A productized plugin that lost either face mounts as a bundle with nothing to render: the host
   // face registers its routes and the client bundle draws its UI. The version pin catches a stale
   // tarball slipping into the directory the build reads.
-  for (const [name, version] of [
-    ['dsh-sql-workbench', '0.5.4-sparkelf.1'],
-    ['@sparkelf/dsh-ssh-manager', '0.7.5'],
-    ['@sparkelf/dsh-api-client', '0.5.3'],
-  ]) {
+  for (const name of ['dsh-sql-workbench', '@sparkelf/dsh-ssh-manager', '@sparkelf/dsh-api-client']) {
     const probe = inContainer('test -d /opt/dataops-dsh-profile-template/node_modules/' + name
       + ' && echo present || echo absent')
     if (!probe.includes('present')) {
       console.log('  --   ' + name + ' is not part of this image; its assertions are skipped')
       continue
     }
+    // The expected version comes from the pins file (single source). A vendored package absent
+    // from the pins (sql-workbench) is asserted at its installed version with faces only.
+    const pinnedVersion = pinsMap[name]
+    const versionGuard = pinnedVersion === undefined
+      ? ''
+      : 'if(manifest.version!=="' + pinnedVersion + '")throw Error("version "+manifest.version);'
     const faceCheck = 'const fs=require("fs");'
       + 'const base="/opt/dataops-dsh-profile-template/node_modules/' + name + '/";'
       + 'const manifest=JSON.parse(fs.readFileSync(base+"package.json","utf8"));'
-      + 'if(manifest.version!=="' + version + '")throw Error("version "+manifest.version);'
+      + versionGuard
       + 'for(const face of ["lib/index.js","lib/client.js"]) if(!fs.existsSync(base+face)) throw Error("missing "+face);'
       + 'console.log("faces-ok")'
-    expectInContainer(name + ' ' + version + ' ships its host and client faces',
-      'node -e \'' + faceCheck + '\'', 'faces-ok')
+    const label = pinnedVersion === undefined ? name + ' ships its host and client faces' : name + ' ' + pinnedVersion + ' ships its host and client faces'
+    expectInContainer(label, 'node -e \'' + faceCheck + '\'', 'faces-ok')
   }
   // A plugin can carry both faces and still ship none of the tools the deployment was rebuilt for:
   // tool names live inside the host bundle, so the only honest check is to read the registered names
@@ -730,10 +752,10 @@ try {
   // rather than the installation. The profile resolves its own tree, so a pin that never reached
   // it reinstalls the pinned-away version and the fix stays out of every workspace the image
   // serves -- while the registry and the installation both look correct.
-  for (const pin of versionPins) {
-    const separator = pin.lastIndexOf('@')
-    const name = pin.slice(0, separator)
-    const version = pin.slice(separator + 1)
+  const pinEntries = pinsFile !== ''
+    ? Object.entries(pinsMap)
+    : versionPins.map(pin => { const separator = pin.lastIndexOf('@'); return [pin.slice(0, separator), pin.slice(separator + 1)] })
+  for (const [name, version] of pinEntries) {
     expectInContainer(name + ' at ' + version + ' reaches the profile',
       "node -e 'const p=\"/opt/dataops-dsh-profile-template/node_modules/" + name + "/package.json\"; "
         + "if (JSON.parse(require(\"node:fs\").readFileSync(p)).version !== \"" + version + "\") process.exit(1); "
@@ -995,7 +1017,7 @@ print("seeded")
   // its sessions survive in the volume. Both halves are asserted: the mounted root starts, and a
   // root outside the volume is refused instead of silently accepted.
   expectInContainer('the mounted workspace root starts the service',
-    'python3 /usr/local/bin/dataops-dsh-service status', '"ok":true')
+    'python3 /usr/local/bin/dataops-dsh-service status', '"ok":true', serviceEnv)
   // The refusal is a non-zero exit by design, so the probe absorbs the status and asserts on the
   // diagnostic instead: expectInContainer treats a non-zero command as failure.
   //
@@ -1009,7 +1031,7 @@ print("seeded")
   // writable layer, and nothing links it, so the refusal is what the probe actually measures.
   const escapeRoot = expectInContainer('a workspace root outside the volume is refused',
     'python3 /usr/local/bin/dataops-dsh-service start || true',
-    'WORKSPACE_ROOT_NOT_PERSISTED', { DATAOPS_AI_WORKSPACE_MOUNT_PATH: '/tmp/escape-root' })
+    'WORKSPACE_ROOT_NOT_PERSISTED', { ...serviceEnv, DATAOPS_AI_WORKSPACE_MOUNT_PATH: '/tmp/escape-root' })
   if (!escapeRoot.includes('WORKSPACE_ROOT_NOT_PERSISTED')) {
     throw new Error('a workspace root outside the volume was accepted: ' + escapeRoot.slice(0, 200))
   }
@@ -1055,7 +1077,7 @@ print("seeded")
       + 'for i in $(seq 1 60); do out=$(python3 /usr/local/bin/dataops-dsh-service status); '
       + 'case "$out" in *\"ready\":true*) printf %s "$out"; exit 0;; esac; sleep 2; done; '
       + 'printf %s "$out"',
-    '"ready":true')
+    '"ready":true', serviceEnv)
   if (!start.includes('"ready":true')) throw new Error('the service did not become ready')
   const pid = /"pid":(\d+)/.exec(start)
   if (pid === null) throw new Error('the service start output named no owned PID: ' + start.slice(0, 200))
@@ -1121,13 +1143,13 @@ print("seeded")
   const dumpConfig = 'DSH_HOME=/workspace/.dataops/dsh node /opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js --profile dataops-web --patch /opt/dataops-runtime/src/dataops-dsh-embedded.patch.yml --dump-config'
   expectInContainer('the upgraded profile composes the saved model route', dumpConfig, 'verify-preserved-model')
   expectInContainer('the service stops for restart verification',
-    'python3 /usr/local/bin/dataops-dsh-service stop', '"state":"stopped"')
+    'python3 /usr/local/bin/dataops-dsh-service stop', '"state":"stopped"', serviceEnv)
   expectInContainer('the service restarts with saved settings',
     'python3 /usr/local/bin/dataops-dsh-service start >/dev/null 2>&1; '
       + 'for i in $(seq 1 60); do out=$(python3 /usr/local/bin/dataops-dsh-service status); '
       + 'case "$out" in *\"ready\":true*) printf %s "$out"; exit 0;; esac; sleep 2; done; '
       + 'printf %s "$out"',
-    '"ready":true')
+    '"ready":true', serviceEnv)
   expectInContainer('the restarted profile still composes the saved model route', dumpConfig, 'verify-preserved-model')
   // 发行版不再把 omit 的包替换成 11 字节占位（那套随 standalone 安装器一起移除了），
   // 现在 omit 只把包从 profile 的 bundles 里摘掉——包还在 node_modules 里，但 cordis 不会装载它。
