@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+// Mechanical pin: the pnpm store and metadata cache mounts in the Plus workspace image MUST use
+// sharing=locked. pnpm's content-addressable store is not concurrent-safe; sharing=shared let a
+// killed build leave a held store lock that stalled every later source/profile install (buildx du
+// showed the mount Shared:false while the install made no progress). locked serializes the mounts
+// so the source install releases the store before the profile install acquires it, matching the
+// single-slot heavy build semantics. The npm cache mount stays shared (npm's cache is concurrent-
+// safe). This spec refuses a regression to sharing=shared on the pnpm store/meta mounts.
+const dockerfile = readFileSync(
+  join(import.meta.dirname, '..', '..', 'images', 'workspace', 'context', 'Dockerfile.plus-cli-src'),
+  'utf8',
+)
+
+describe('workspace image pnpm cache-mount sharing', () => {
+  it('pins every pnpm store mount to sharing=locked', () => {
+    const storeMounts = dockerfile.match(/id=dsh-pnpm-store,sharing=\w+/g) ?? []
+    expect(storeMounts.length).toBeGreaterThan(0)
+    for (const mount of storeMounts) expect(mount).toBe('id=dsh-pnpm-store,sharing=locked')
+  })
+
+  it('pins every pnpm meta mount to sharing=locked', () => {
+    const metaMounts = dockerfile.match(/id=dsh-pnpm-meta,sharing=\w+/g) ?? []
+    expect(metaMounts.length).toBeGreaterThan(0)
+    for (const mount of metaMounts) expect(mount).toBe('id=dsh-pnpm-meta,sharing=locked')
+  })
+
+  it('keeps the npm cache mount shared (npm cache is concurrent-safe)', () => {
+    const npmMounts = dockerfile.match(/id=dsh-npm-cache,sharing=\w+/g) ?? []
+    expect(npmMounts.length).toBeGreaterThan(0)
+    for (const mount of npmMounts) expect(mount).toBe('id=dsh-npm-cache,sharing=shared')
+  })
+
+  it('never uses sharing=shared on a pnpm store or meta mount', () => {
+    expect(dockerfile).not.toMatch(/id=dsh-pnpm-store,sharing=shared/)
+    expect(dockerfile).not.toMatch(/id=dsh-pnpm-meta,sharing=shared/)
+  })
+})

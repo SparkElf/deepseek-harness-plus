@@ -53,8 +53,8 @@ if [ -n "$source_base_revision" ] && [ -n "$lock_source_revision" ] && [ "$sourc
 fi
 pinned_source_revision="${source_base_revision:-$lock_source_revision}"
 source_revision="${DSH_SOURCE_REVISION:-$pinned_source_revision}"
-source_registry="${DSH_SOURCE_REGISTRY:-https://registry.npmmirror.com}"
-plus_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://mirrors.cloud.tencent.com/npm}"
+source_registry="${DSH_SOURCE_REGISTRY:-https://registry.npmjs.org}"
+plus_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}"
 
 tarball="${DSH_PLUS_TARBALL:-$ctx/sparkelf-dsh-plus-${plus_version}.tgz}"
 dest="$ctx/sparkelf-dsh-plus-${plus_version}.tgz"
@@ -146,6 +146,7 @@ fi
 
 build_base=(docker build --network host -f "$ctx/Dockerfile" --target workspace-base
   "${gateway_context_args[@]}" "${base_image_args[@]}" -q "$ctx")
+plus_tar="$(mktemp -d)/plus-cli.tar"
 build_plus=(docker build --network host -f "$ctx/Dockerfile.plus-cli-src"
   "${gateway_context_args[@]}"
   --build-arg "BASE_IMAGE=$base_ref"
@@ -156,7 +157,7 @@ build_plus=(docker build --network host -f "$ctx/Dockerfile.plus-cli-src"
   --build-arg "DSH_PLUS_INSTALL_REGISTRY=${plus_registry}"
   --build-arg "HTTP_PROXY=${HTTP_PROXY:-}" --build-arg "HTTPS_PROXY=${HTTPS_PROXY:-}"
   --build-arg "NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,registry.npmmirror.com}"
-  -q "$ctx")
+  --output type=docker,dest="$plus_tar" "$ctx")
 build_runtime=(docker build --network host -f "$ctx/Dockerfile.runtime-cli"
   --build-arg "DSH_LAYER_IMAGE=$plus_ref"
   # The Dockerfile defaults this to the production repository. Passing the tag this build just
@@ -225,7 +226,12 @@ else
 fi
 
 echo "==> plus-cli-src ($plus_version)"
-src_id=$("${build_plus[@]}")
+# Export to a tar then docker load: the buildkit->docker-store image write path stalls on this
+# VM for the multi-GB plus layer (both gzip and zstd freeze mid-export); streaming to a file and
+# loading avoids that path.
+"${build_plus[@]}" >&2
+src_id=$(docker load -i "$plus_tar" | sed -n 's/^Loaded image: //p' | head -1)
+rm -f "$plus_tar"
 docker tag "$src_id" "$plus_ref"
 
 echo "==> runtime-files"

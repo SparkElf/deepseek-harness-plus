@@ -172,13 +172,34 @@ NODE
 }
 
 apply_distribution() {
+  echo "[post-build] profile rewrite (dsh-plus apply) START $(date +%H:%M:%S)"
+  # Scoped B: the profile pnpm-lock.yaml is generated on the HOST (host registry metadata
+  # resolution proven feasible) and shipped at /opt/profile-lockfile. The Docker VM's metadata
+  # path stalls the in-image profile rewrite, so fetch tarballs from the lockfile (VM tarball
+  # bandwidth proven OK), copy lockfile+package.json into the profile dir, and run the profile
+  # install --frozen-lockfile --offline (zero online metadata resolution).
+  echo "[post-build] profile fetch START $(date +%H:%M:%S)"
+  npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
+    pnpm fetch --dir /opt/profile-lockfile --config.minimumReleaseAge=0
+  cp /opt/profile-lockfile/pnpm-lock.yaml /opt/profile-lockfile/package.json \
+    /opt/dsh-home/profiles/dataops-web/
+  echo "[post-build] profile fetch DONE $(date +%H:%M:%S)"
   if [ "$skip_build" = "1" ]; then
-    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmmirror.com}" \
+    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
+      npm_config_store_dir=/opt/pnpm-store-profile \
+      npm_config_frozen_lockfile=true \
+      npm_config_offline=true \
+      npm_config_minimum_release_age=0 \
       dsh-plus apply --dsh-root /opt/dsh-source --skip-build
   else
-    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmmirror.com}" \
+    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
+      npm_config_store_dir=/opt/pnpm-store-profile \
+      npm_config_frozen_lockfile=true \
+      npm_config_offline=true \
+      npm_config_minimum_release_age=0 \
       dsh-plus apply --dsh-root /opt/dsh-source
   fi
+  echo "[post-build] profile rewrite (dsh-plus apply) DONE $(date +%H:%M:%S)"
 }
 
 marker_revision() {
