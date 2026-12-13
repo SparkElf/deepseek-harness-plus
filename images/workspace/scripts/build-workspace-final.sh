@@ -160,13 +160,14 @@ build_plus=(docker build --network host -f "$ctx/Dockerfile.plus-cli-src"
   --build-arg "HTTP_PROXY=${HTTP_PROXY:-}" --build-arg "HTTPS_PROXY=${HTTPS_PROXY:-}"
   --build-arg "NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,registry.npmmirror.com}"
   --output type=docker,dest="$plus_tar" "$ctx")
+runtime_tar="$(mktemp -d)/runtime-cli.tar"
 build_runtime=(docker build --network host -f "$ctx/Dockerfile.runtime-cli"
   --build-arg "DSH_LAYER_IMAGE=$plus_ref"
   # The Dockerfile defaults this to the production repository. Passing the tag this build just
   # created keeps a candidate runtime layer from copying the production runtime-files image.
   --build-arg "DATAOPS_RUNTIME_FILES_IMAGE=$runtime_files_ref"
   --build-arg "DSH_PLUS_VERSION=${plus_version}"
-  --build-arg "DATAOPS_PROFILE_DEFAULTS=${profile_defaults}" -q "$ctx")
+  --build-arg "DATAOPS_PROFILE_DEFAULTS=${profile_defaults}" --no-cache --progress=plain --output type=docker,dest="$runtime_tar" "$ctx")
 
 if [ "$print_only" = "1" ]; then
   echo "==> plan (no build)"
@@ -232,7 +233,7 @@ echo "==> plus-cli-src ($plus_version)"
 # VM for the multi-GB plus layer (both gzip and zstd freeze mid-export); streaming to a file and
 # loading avoids that path.
 "${build_plus[@]}" >&2
-src_id=$(docker load -i "$plus_tar" | sed -n 's/^Loaded image: //p' | head -1)
+src_id=$(docker load -i "$plus_tar" | sed -n 's/^Loaded image ID: //p' | head -1)
 rm -f "$plus_tar"
 docker tag "$src_id" "$plus_ref"
 
@@ -242,17 +243,18 @@ echo "==> runtime-files"
 docker tag "$src_id" "$runtime_files_ref"
 
 echo "==> runtime"
-# buildx -q prints the image id to stdout only on some exporters; capture it through --iidfile so
-# the tag step never receives an empty reference (measured: docker build -q stdout empty under
-# buildx docker-container driver, "Error parsing reference: \"\"").
-runtime_iidfile="$(mktemp)"
-final_id=$("${build_runtime[@]}" --iidfile "$runtime_iidfile")
-if [ ! -s "$runtime_iidfile" ]; then
-  echo "error: runtime build wrote no image id to iidfile" >&2
+# Export to a tar then docker load: under the buildx docker-container driver, -q, --iidfile and
+# --load all fail to yield a reliable image id (measured: -q stdout empty, --iidfile empty, --load
+# stalls the buildkit->docker-store write path). docker load -i reports "Loaded image ID: sha256:…"
+# for an untagged image; extract that. --no-cache forces the IM/variant steps to re-run (a cached
+# runtime layer silently skipped them); --progress=plain keeps their logs visible as direct evidence.
+"${build_runtime[@]}"
+final_id=$(docker load -i "$runtime_tar" | sed -n 's/^Loaded image ID: //p' | head -1)
+rm -f "$runtime_tar"
+if [ -z "$final_id" ]; then
+  echo "error: runtime build load reported no image id" >&2
   exit 1
 fi
-final_id="$(cat "$runtime_iidfile")"
-rm -f "$runtime_iidfile"
 
 docker tag "$final_id" "$image_repo:final-${stamp}"
 docker tag "$final_id" "$image_repo:final"

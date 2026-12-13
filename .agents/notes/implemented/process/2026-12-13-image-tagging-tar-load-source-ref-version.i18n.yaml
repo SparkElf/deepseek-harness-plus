@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-13-image-tagging-tar-load-source-ref-version.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-image-tagging-tar-load-source-ref-version.md
+/agent-note-export-the-runtime-image-to-a-tar-and-load-it-feed-the-service-the-marker-s-version-half:
+  en: c3fdd8006f1f1297
+  zh: c68042b9c9db63b0
+/agent-note-export-the-runtime-image-to-a-tar-and-load-it-feed-the-service-the-marker-s-version-half/problem:
+  en: d9ec1c7b1480f427
+  zh: 899690509949ed8d
+/agent-note-export-the-runtime-image-to-a-tar-and-load-it-feed-the-service-the-marker-s-version-half/decision:
+  en: 05057beffe14443e
+  zh: 165e02311939495e
+/agent-note-export-the-runtime-image-to-a-tar-and-load-it-feed-the-service-the-marker-s-version-half/alternatives-considered:
+  en: 0f8ea2f37c556329
+  zh: 9eb213a02c641a6b
+/agent-note-export-the-runtime-image-to-a-tar-and-load-it-feed-the-service-the-marker-s-version-half/consequences:
+  en: 6fcf8ce60498f171
+  zh: 8f13a6cb43acea15
