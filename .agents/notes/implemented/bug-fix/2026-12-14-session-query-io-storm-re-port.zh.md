@@ -24,7 +24,7 @@ Status: implemented
 
 **保留、不重加：** 优雅 `reconcileBudgetMs` 预算与陈旧游标续搜（由现存 residual patch 携带）、退化查询拒绝、无 query 的 recent-sessions 模式在 rc.1 已存活。审计判定 `_reconcileBestEffort` 与存活的 `_observeStable` ＋ `reconcileBudgetMs` 机制语义等价，故未重引旧名；`SESSION_QUERY_STALE_CURSOR` 属上游，未重加。reconcile 的 persisted-change 遍仅适配异步索引签名，未删除。
 
-**登记才是治本。** 三个新 patch-set 条目以 master HEAD 上的精确 delta 携带 rewrite，排在现存 graceful/residual 补丁之后，使 materialized 树逐字节复现源：`session-query-worker-cold-read-offload`（persistence ＋ jsonl）、`session-query-async-document-build`（session-query）、`session-query-sqlite-cjk-async-title`（sqlite 源 ＋ 测试）。一个新 inventory spec 把每个优化标记钉在提交源与其登记 patch 载荷两处，并以负对照证明丢标记会使守卫红。
+**登记才是治本。** 三个 patch-set 条目以对官方 `sourceBase` 的零 fuzz delta 携带 rewrite，各自独占其文件，使重放全部条目逐字节复现源：`session-query-worker-cold-read-offload`（persistence ＋ jsonl）、`session-query-async-document-build`（session-query 源 ＋ 测试）、`session-query-sqlite-cjk-async-title`（sqlite 源 ＋ 测试 ＋ README）。后两者吸收重叠的 graceful residual/plus 条目（退役），使无文件被双重打补丁；优雅预算与 stale-cursor 行为原样随其内携带。每个补丁对纯官方源 `git apply --check` 必过。一个新 inventory spec 把每个优化标记钉在提交源与其登记 patch 载荷两处，并以负对照证明丢标记会使守卫红。
 
 ## 备选方案
 

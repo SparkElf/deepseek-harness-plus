@@ -82,7 +82,7 @@ const inventory: readonly InventoryItem[] = [
     name: 'graceful reconcile budget (surviving best-effort reconcile)',
     marker: 'reconcileBudgetMs',
     source: 'packages/session-query/session-query-sqlite/src/index.ts',
-    patchId: 'residual-packages-session-query-session-query-sqlite',
+    patchId: 'session-query-sqlite-cjk-async-title',
   },
 ]
 
