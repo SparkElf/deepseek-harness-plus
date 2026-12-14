@@ -1,0 +1,116 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { profileInstallArgs } from '../src/apply.ts'
+import { writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
+
+const nodeRequire = createRequire(import.meta.url)
+
+// The install-merge knives: (b) official packages are source-linked and stripped from the profile
+// install graph, (c) a present profile lockfile freezes the install offline through CLI flags.
+// Each case owns its temporary directory and removes it afterward (scripts/AGENTS.md execution model).
+const fixtures: string[] = []
+afterEach(() => {
+  for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true })
+  vi.restoreAllMocks()
+})
+
+function fixture(): string {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-plus-install-merge-'))
+  fixtures.push(root)
+  return root
+}
+
+describe('(c) profile install mode follows the profile lockfile', () => {
+  it('passes frozen and offline on the CLI when a profile lockfile exists', () => {
+    const profile = fixture()
+    writeFileSync(join(profile, 'pnpm-lock.yaml'), 'lockfileVersion: \'9.0\'\n')
+    expect(profileInstallArgs(profile)).toEqual(['install', '--frozen-lockfile', '--offline'])
+  })
+
+  it('falls back to a non-frozen online install and warns when no lockfile exists', () => {
+    const profile = fixture()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(profileInstallArgs(profile)).toEqual(['install', '--no-frozen-lockfile'])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no pnpm-lock.yaml'))
+  })
+
+  it('negative control: a mismatched lockfile under the frozen flags is refused, not silently updated', () => {
+    const profile = fixture()
+    // The manifest declares a dependency the lockfile does not carry, so a frozen install must
+    // refuse with ERR_PNPM_OUTDATED_LOCKFILE rather than re-resolve. This is the assertion that
+    // proves the CLI flags actually enforce frozen (pnpm 11 ignores npm_config_* and a CLI
+    // --no-frozen-lockfile would override PNPM_CONFIG_FROZEN_LOCKFILE).
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'frozen-proof', private: true, version: '0.0.0', dependencies: { semver: '7.7.3' },
+    }, null, 2) + '\n')
+    writeFileSync(join(profile, 'pnpm-lock.yaml'), 'lockfileVersion: \'9.0\'\nsettings:\n  autoInstallPeers: true\nimporters:\n  .:\n    dependencies: {}\n')
+    const result = spawnSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: profile, encoding: 'utf8' })
+    expect(result.status).not.toBe(0)
+    expect(result.stdout + result.stderr).toContain('ERR_PNPM_OUTDATED_LOCKFILE')
+  }, 60_000)
+})
+
+describe('(b) the profile pnpmfile strips source-linked official packages', () => {
+  it('writes an OMITTED_OFFICIAL hook that removes official edges from third-party manifests', () => {
+    const profile = fixture()
+    const officials = ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-session']
+    expect(writeProfilePnpmfile(profile, undefined, officials)).toBe(true)
+    const pnpmfile = join(profile, '.pnpmfile.cjs')
+    expect(existsSync(pnpmfile)).toBe(true)
+    const content = readFileSync(pnpmfile, 'utf8')
+    expect(content).toContain('OMITTED_OFFICIAL')
+    for (const name of officials) expect(content).toContain(name)
+
+    // Load the generated hook and prove readPackage deletes the official dependency edges while
+    // leaving third-party dependencies intact, so pnpm never fetches a duplicate registry copy.
+    const module = { exports: {} as { hooks: { readPackage: (pkg: Record<string, unknown>) => Record<string, unknown> } } }
+    const loader = new Function('module', 'exports', 'require', content)
+    loader(module, module.exports, nodeRequire)
+    const pkg = {
+      name: '@sparkelf/dsh-example',
+      dependencies: { '@deepseek-ai/dsh-tools': '0.3.0-rc.1', yaml: '2.9.0' },
+      optionalDependencies: { '@deepseek-ai/dsh-session': '0.3.0-rc.1' },
+      peerDependencies: { '@deepseek-ai/dsh-tools': '0.3.0-rc.1' },
+    }
+    const read = module.exports.hooks.readPackage(pkg)
+    expect(read.dependencies).toEqual({ yaml: '2.9.0' })
+    expect(read.optionalDependencies).toEqual({})
+    // peerDependencies are not stripped: the source-linked official package still satisfies them.
+    expect(read.peerDependencies).toEqual({ '@deepseek-ai/dsh-tools': '0.3.0-rc.1' })
+  })
+
+  it('writes no pnpmfile when there is neither a vendored xlsx nor an official exclusion', () => {
+    const profile = fixture()
+    expect(writeProfilePnpmfile(profile, join(profile, 'absent-xlsx.tgz'), [])).toBe(false)
+    expect(existsSync(join(profile, '.pnpmfile.cjs'))).toBe(false)
+  })
+})
+
+// (a) Install-count reduction guards. The measured host flow (plus-201 build log) runs three
+// installs — pre-install, profile install, source install — plus a post-apply reuse that skips the
+// duplicate dsh-plus-build install/build; the image runs three (source-deps, apply source, apply
+// profile). These pins keep the three conditional guards that produced the reduction from ~4-5
+// host installs. The remaining step to two (move composition before the pre-install and pre-resolve
+// range dependencies so the pre-install is skipped) is tracked in the Agent Note and lands with the
+// install-merge rebase; this spec does not claim two.
+describe('(a) install-count reduction guards', () => {
+  const applySource = readFileSync(fileURLToPath(new URL('../src/apply.ts', import.meta.url)), 'utf8')
+
+  it('runs the source install only when patches are pending or the source tree has no node_modules', () => {
+    expect(applySource).toContain("if (sourceFiles.length > 0 || !existsSync(resolve(dshRoot, 'node_modules')))")
+  })
+
+  it('skips the pre-install when every dependency and npm patch target resolves without it', () => {
+    expect(applySource).toContain('if (!canResolveWithoutPreinstall)')
+    expect(applySource).toContain('needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled)')
+  })
+
+  it('runs the profile install only when composition or patch configuration changed', () => {
+    expect(applySource).toContain('if (profileChanged || workspace.changed)')
+  })
+})

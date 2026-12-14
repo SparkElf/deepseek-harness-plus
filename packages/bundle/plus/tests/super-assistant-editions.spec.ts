@@ -57,10 +57,15 @@ describe('super-assistant edition projection', () => {
   })
 
   it('materializes the pinned carriers for every edition', () => {
+    const profileDeps = readDistributionProfile(DISTRIBUTION).dependencies
+    const expectedBot = profileDeps[BOT]
+    const expectedSkillCenter = profileDeps[SKILL_CENTER]
+    expect(expectedBot).toBeTruthy()
+    expect(expectedSkillCenter).toBeTruthy()
     for (const id of ['personal', 'team', 'intranet-team']) {
       const { dependencies, bundles } = project(id)
-      expect(dependencies[BOT], id).toBe('0.2.9-alpha.150')
-      expect(dependencies[SKILL_CENTER], id).toBe('0.2.9-alpha.138')
+      expect(dependencies[BOT], id).toBe(expectedBot)
+      expect(dependencies[SKILL_CENTER], id).toBe(expectedSkillCenter)
       expect(bundles, id).not.toContain(BOT)
       expect(bundles, id).not.toContain(SKILL_CENTER)
     }

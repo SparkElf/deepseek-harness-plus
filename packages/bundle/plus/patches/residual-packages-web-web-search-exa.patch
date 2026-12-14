@@ -457,7 +457,7 @@ new file mode 100644
 +{
 +  "name": "@deepseek-ai/dsh-web-search-exa",
 +  "description": "Exa-backed search provider for the DeepSeek Harness web capability seam (ctx.web)",
-+  "version": "0.3.0-alpha.1",
++  "version": "0.3.0-rc.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

@@ -234,7 +234,6 @@
     "release:sync-mirror": "tsx scripts/release/sync-plus-mirror.ts",
     "release:verify-published": "tsx scripts/release/verify-published.ts",
     "release:local": "tsx scripts/release/local-publish.ts",
-    "release:republish-patched": "node scripts/release/republish-patched-official.mjs",
     "release:boot-smoke": "node scripts/deploy/registry-boot-smoke.mjs",
     "release:ship": "tsx scripts/release/ship.ts",
     "release:promote-runtime": "tsx scripts/release/promote-runtime.ts",
@@ -242,9 +241,7 @@
     "test:bot-self-profile-web": "playwright test --config tests/bot-self-profile-web/playwright.config.mjs",
     "test:focused": "vitest run --changed origin/master --maxWorkers=1",
     "test:stage-package": "vitest run --maxWorkers=1",
-    "publish:plugin": "node scripts/release/plugins/publish-package.mjs",
-    "gen-official-closure": "tsx scripts/gen-official-closure.ts",
-    "verify-official-closure": "tsx scripts/gen-official-closure.ts --check"
+    "publish:plugin": "node scripts/release/plugins/publish-package.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-hooks-claude-code": "workspace:*",

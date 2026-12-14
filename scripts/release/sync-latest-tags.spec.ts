@@ -2,8 +2,6 @@
 
 // @ts-expect-error The sync module is runtime JavaScript without declaration artifacts.
 import { BUNDLE_FROZEN_LATEST, BUNDLE_NAME, LATEST_TAG_EXEMPT, newestVersion, planLatestMoves, plusLineNames, repairedOfficialNames } from './sync-latest-tags.mjs'
-// @ts-expect-error The packaging module is runtime JavaScript without declaration artifacts.
-import { PATCHED_WORKSPACES } from './package-patched-official.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -96,12 +94,21 @@ describe('population discovery', () => {
     expect(names).not.toContain(BUNDLE_NAME)
   })
 
-  it('derives one scope-rewritten name per patched official workspace', () => {
+  it('derives one scope-rewritten name per patched official package in the patchSet', () => {
     const names = repairedOfficialNames(root)
-    expect(names).toHaveLength(PATCHED_WORKSPACES.length)
+    const manifest = JSON.parse(readFileSync(join(root, 'packages/bundle/plus/package.json'), 'utf8')) as {
+      dshPlus: { patchSet: { entries: { target: { kind: string, packages?: string[] } }[] } }
+    }
+    const expected = new Set<string>()
+    for (const entry of manifest.dshPlus.patchSet.entries) {
+      if (entry.target.kind !== 'dsh-source') continue
+      for (const pkg of entry.target.packages ?? []) {
+        if (pkg.startsWith('@deepseek-ai/')) expected.add(pkg.replace(/^@deepseek-ai\//, '@sparkelf/'))
+      }
+    }
+    expect(names).toEqual([...expected].sort())
     for (const name of names) expect(name.startsWith('@sparkelf/')).toBe(true)
     expect(names).toContain('@sparkelf/dsh-base')
-    expect(names).toContain('@sparkelf/dsh-web-frontend')
     expect(names).not.toContain(BUNDLE_NAME)
   })
 })

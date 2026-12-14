@@ -334,11 +334,6 @@
       "sha256": "2306d1b7d5eef57fa4d1964e704fbc231654e0c5db4d5db8bfb9379c602a2b16"
     },
     {
-      "path": "context/rewrite-profile-deps.mjs",
-      "bytes": 4484,
-      "sha256": "cb348725474a32b6189c1cc5bf519277e93d61805d5ebe1293282e432bdc0c41"
-    },
-    {
       "path": "context/vendor/README.md",
       "bytes": 1603,
       "sha256": "69ddf15378b7a7f9d017bb59a1d429c3a264731ef67de53ceaf518f1e30fc7ac"

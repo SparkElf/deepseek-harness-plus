@@ -58,13 +58,13 @@ describe('market edition composition', () => {
   })
 
   it('mounts the client-only Office preview through the Plus layer beside the restored market', () => {
-    // Office native preview declares dsh.client and no dsh.bundle, so no bundle row carries it
-    // and the Plus layer inserts it explicitly. The restored market's client-only shim skips
-    // packages the bundle layer already mounts (#1137), so the insert and the market coexist
-    // without a second fiber over the same package.
+    // Office native preview declares dsh.client and no dsh.bundle; source apply links it from
+    // the patched checkout, so it stays out of npm profile dependencies and bundles while the
+    // Plus cordis.patch.yml layer mounts it explicitly.
     expect(plusInsertNames()).toContain('@deepseek-ai/dsh-client-ui-office-frame-forwarding')
     const projection = projectEdition(facts, 'personal')
-    expect(projection.dependencies['@deepseek-ai/dsh-client-ui-office-frame-forwarding']).toBeDefined()
+    expect(projection.dependencies['@deepseek-ai/dsh-client-ui-office-frame-forwarding']).toBeUndefined()
+    expect(projection.bundles).not.toContain('@deepseek-ai/dsh-client-ui-office-frame-forwarding')
   })
 
   it('does not insert the market bundle into the Plus patch layer', () => {

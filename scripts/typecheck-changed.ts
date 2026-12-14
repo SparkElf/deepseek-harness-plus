@@ -30,6 +30,7 @@ export interface TypecheckScope {
 const DOCUMENTATION_DIRECTORY = /^(?:docs|website|snapshots|\.agents|\.github)\//u
 const DOCUMENTATION_FILE = /\.(?:md|i18n\.yaml|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|txt|pdf)$/iu
 const INFRASTRUCTURE_DIRECTORY = /^(?:scripts|vendor|native|python|benchmarks)\//u
+const NON_TS_ASSET_DIRECTORY = /^(?:images|\.github|patches|snapshots|scripts\/deploy)\//u
 const PACKAGE_PROJECT = /^(packages\/[^/]+\/[^/]+)\//u
 const APP_PROJECT = /^(apps\/[^/]+)\//u
 
@@ -42,6 +43,7 @@ const APP_PROJECT = /^(apps\/[^/]+)\//u
 function classifyPath(path: string): string {
   if (DOCUMENTATION_DIRECTORY.test(path) || DOCUMENTATION_FILE.test(path)) return 'doc'
   if (!path.includes('/')) return 'infra'
+  if (NON_TS_ASSET_DIRECTORY.test(path) && !/\.(?:[cm]?ts|tsx)$/u.test(path)) return 'doc'
   if (INFRASTRUCTURE_DIRECTORY.test(path)) return 'infra'
   const packageMatch = PACKAGE_PROJECT.exec(path)
   if (packageMatch !== null) return packageMatch[1] as string

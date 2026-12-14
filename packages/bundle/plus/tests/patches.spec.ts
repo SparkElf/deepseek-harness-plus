@@ -154,18 +154,18 @@ describe('readPatchSet source target packages', () => {
     return { distribution, manifest }
   }
 
-  it('accepts a source-carried (republish:false) entry that names no workspace package', () => {
+  it('accepts a source patch entry that names no workspace package', () => {
     const { distribution, manifest } = distributionWithSourceEntry({
-      kind: 'dsh-source', paths: ['packages/'], republish: false, reason: 'group prose names no workspace package',
+      kind: 'dsh-source', paths: ['packages/'],
     })
     const patchSet = readPatchSet(distribution, manifest)
     expect(patchSet.entries[0]!.target.kind).toBe('dsh-source')
   })
 
-  it('rejects a republishing entry with empty packages', () => {
+  it('rejects a source patch entry whose packages field is not an array', () => {
     const { distribution, manifest } = distributionWithSourceEntry({
-      kind: 'dsh-source', paths: ['packages/demo/'], packages: [],
+      kind: 'dsh-source', paths: ['packages/demo/'], packages: '@deepseek-ai/dsh-base',
     })
-    expect(() => readPatchSet(distribution, manifest)).toThrow(/packages must be a non-empty array/)
+    expect(() => readPatchSet(distribution, manifest)).toThrow(/packages must be an array/)
   })
 })

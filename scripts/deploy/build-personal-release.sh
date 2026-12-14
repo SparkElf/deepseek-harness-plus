@@ -9,13 +9,21 @@
 #   --release <dir>        Target directory under $DSH_HOME/releases/plus/ (required)
 #   --repo <dir>           Plus repo checkout (default: /root/projects/deepseek-harness-plus)
 #   --edition <name>       Edition id: personal | team | intranet-team (default: personal)
-#   --tag <git-tag>        Official tag to build upon (default: dsh-v<dshPlus.runtime.version>)
+#   --tag <git-tag>        Official tag to build upon (default: upstream lock tag or dsh-v<runtime.version> if it matches --base)
 #   --base <sha>           Expected commit SHA for --tag (default: dshPlus.sourceBase.revision)
 #   --dist-source <src>    "registry" (default) or path to local packages/bundle/plus dir
 #   --layer-source <dir>   Source profile carrying cordis.patch.yml (default: $DSH_HOME/profiles/plus)
 #   --allow-unmerged       Skip verifying --repo HEAD is clean and aligned with origin/master
 #   --rebuild-cli          Force rebuild of $REPO/packages/bundle/plus before building
 #   --dry-run              Validate arguments and print resolved plan without modifying disk
+#
+# Note (provenance): absorbed verbatim from the host hotfix at /root/.dsh/build-personal-release.sh
+# (2026-12-13 21:24). Two host-ahead behaviors are kept: --tag defaults to the downstream
+# upstream.lock tag when it resolves to --base (else dsh-v<runtime.version> only if it matches, else
+# a bare commit fetch), and the build runs `dsh-plus apply --edition` (source patches, single
+# install, build:official, profile install, official symlinks) then `dsh-plus-build --post-apply`
+# to reuse those artifacts instead of a duplicate install/build. The repo is the authority;
+# install-deploy-tools.sh syncs it to the host.
 set -euo pipefail
 
 export PATH="/root/.nvm/versions/node/v24.22.3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -71,11 +79,19 @@ esac
 
 [ -d "$REPO/packages/bundle/plus" ] || { echo "refusing: --repo $REPO lacks packages/bundle/plus" >&2; exit 2; }
 
-if [ -z "$TAG" ]; then
-  TAG="dsh-v$("$NODE" -p "require('$REPO/packages/bundle/plus/package.json').dshPlus.runtime.version")"
-fi
 if [ -z "$BASE" ]; then
   BASE="$("$NODE" -p "require('$REPO/packages/bundle/plus/package.json').dshPlus.sourceBase.revision")"
+fi
+if [ -z "$TAG" ]; then
+  LOCK_TAG="$("$NODE" -p "try{require('$REPO/downstream/upstream.lock.json').tag??''}catch{''}" 2>/dev/null || true)"
+  if [ -n "$LOCK_TAG" ] && [ "$(git -C "$REPO" rev-parse --verify "${LOCK_TAG}^{commit}" 2>/dev/null || true)" = "$BASE" ]; then
+    TAG="$LOCK_TAG"
+  else
+    RUNTIME_TAG="dsh-v$("$NODE" -p "require('$REPO/packages/bundle/plus/package.json').dshPlus.runtime.version")"
+    if [ "$(git -C "$REPO" rev-parse --verify "${RUNTIME_TAG}^{commit}" 2>/dev/null || true)" = "$BASE" ]; then
+      TAG="$RUNTIME_TAG"
+    fi
+  fi
 fi
 
 if [ "$ALLOW_UNMERGED" != "1" ]; then
@@ -111,7 +127,7 @@ if [ "$DRY_RUN" = "1" ]; then
   echo "  release:     $M"
   echo "  repo:        $REPO"
   echo "  edition:     $EDITION"
-  echo "  tag/base:    $TAG ($BASE)"
+  echo "  tag/base:    ${TAG:-<commit>} ($BASE)"
   echo "  distSource:  $DIST_SOURCE"
   echo "  layerSource: $LAYER_SOURCE"
   echo "  registry:    $DSH_PLUS_REGISTRY"
@@ -133,119 +149,80 @@ NAME="$(basename "$M")"
 LOG="$DSH_HOME/logs/plus-build-${NAME}.log"
 mkdir -p "$DSH_HOME/logs"
 exec >>"$LOG" 2>&1
-echo "== $(date -Is) start target=$M edition=$EDITION tag=$TAG base=$BASE dist=$DIST_SOURCE =="
+echo "== $(date -Is) start target=$M edition=$EDITION tag=${TAG:-<commit>} base=$BASE dist=$DIST_SOURCE =="
 
 rm -rf "$M"
-git clone --depth 1 --branch "$TAG" "file://$REPO" "$M"
+if [ -n "$TAG" ] && { git -C "$REPO" show-ref --verify --quiet "refs/tags/$TAG" || git -C "$REPO" show-ref --verify --quiet "refs/heads/$TAG"; }; then
+  git clone --depth 1 --branch "$TAG" "file://$REPO" "$M"
+else
+  git init -q "$M"
+  TARGET_REV="$BASE"
+  [ -n "$TAG" ] && TARGET_REV="$TAG"
+  git -C "$M" remote add origin "file://$REPO"
+  git -C "$M" fetch --depth 1 --upload-pack="git -c uploadpack.allowAnySHA1InWant=true upload-pack" origin "$TARGET_REV"
+  git -C "$M" checkout -q FETCH_HEAD
+fi
 ACTUAL_HEAD="$(git -C "$M" rev-parse HEAD)"
 echo "HEAD=$ACTUAL_HEAD"
-[ "$ACTUAL_HEAD" = "$BASE" ] || { echo "tag $TAG resolved to $ACTUAL_HEAD, expected $BASE"; exit 4; }
+[ "$ACTUAL_HEAD" = "$BASE" ] || { echo "tag ${TAG:-<commit>} resolved to $ACTUAL_HEAD, expected $BASE"; exit 4; }
 
-echo "== create skeleton profile =="
+echo "== create minimal skeleton profile =="
 DSH_HOME="$M" "$NODE" "$CLI_BIN" install --edition "$EDITION" --dry-run
 
 P="$M/profiles/plus"
-echo "== rewrite workspace redirects to official base versions =="
-"$NODE" - "$P" "$M" <<'NODE'
-const fs = require('node:fs')
-const p = process.argv[2]
-const mirror = process.argv[3]
-const q = String.fromCharCode(34)
-const nl = String.fromCharCode(10)
-// The official base version the republished aliases were cut against. A republish alias may
-// carry a -sparkelf.N generation version that differs from the official base; the initial
-// install resolves official packages, so strip aliases to the official base version (the
-// overrides redirect to the republished alias at its own generation version).
-const officialVersion = JSON.parse(fs.readFileSync(mirror + '/packages/bundle/web-app/package.json', 'utf8')).version
-const wpath = p + '/pnpm-workspace.yaml'
-const lines = fs.readFileSync(wpath, 'utf8').split(nl)
-const kept = lines.filter((line) => {
-  const t = line.trim()
-  return !(t.startsWith(q + '@deepseek-ai/') && t.includes(q + ': npm:@sparkelf/'))
-})
-fs.writeFileSync(wpath, kept.join(nl))
-const mpath = p + '/package.json'
-const m = JSON.parse(fs.readFileSync(mpath, 'utf8'))
-let n = 0
-for (const [name, spec] of Object.entries(m.dependencies || {})) {
-  if (!name.startsWith('@deepseek-ai/')) continue
-  const s = String(spec)
-  if (!s.startsWith('npm:@sparkelf/')) continue
-  m.dependencies[name] = officialVersion
-  n += 1
-}
-fs.writeFileSync(mpath, JSON.stringify(m, null, 2) + nl)
-console.log('rewrote ' + String(n) + ' dependency aliases to official ' + officialVersion + '; stripped ' + String(lines.length - kept.length) + ' workspace redirects')
-NODE
-
-if [ "$DIST_SOURCE" != "registry" ]; then
-  PUBLISHED="$("$NPM_BIN" view @sparkelf/dsh-plus version --registry "$DSH_PLUS_REGISTRY" 2>/dev/null || true)"
-  [ -n "$PUBLISHED" ] || { echo "could not read published @sparkelf/dsh-plus version" >&2; exit 7; }
-  "$NODE" - "$P" "$PUBLISHED" <<'NODE'
-const fs = require('node:fs')
-const path = require('node:path')
-const [profile, version] = process.argv.slice(2)
-const mpath = path.join(profile, 'package.json')
-const manifest = JSON.parse(fs.readFileSync(mpath, 'utf8'))
-manifest.dependencies['@sparkelf/dsh-plus'] = version
-fs.writeFileSync(mpath, JSON.stringify(manifest, null, 2) + '\n')
-console.log('temporarily pinned published @sparkelf/dsh-plus ' + version + ' for initial install')
-NODE
-fi
-
-echo "== install profile dependencies =="
-( cd "$P" && pnpm install --no-frozen-lockfile < /dev/null )
-
 DIST_MANIFEST_DIR="$P/node_modules/@sparkelf/dsh-plus"
 if [ "$DIST_SOURCE" != "registry" ]; then
-  echo "== swap in local @sparkelf/dsh-plus from $DIST_SOURCE =="
+  echo "== stage local @sparkelf/dsh-plus tarball from $DIST_SOURCE =="
   [ -f "$DIST_SOURCE/lib/bin.js" ] || { echo "missing built distribution at $DIST_SOURCE" >&2; exit 6; }
-  DIST_VERSION="$("$NODE" -p "require('$DIST_SOURCE/package.json').version")"
-  rm -rf "$DIST_MANIFEST_DIR"
-  cp -a "$DIST_SOURCE" "$DIST_MANIFEST_DIR"
-  "$NODE" - "$P" "$DIST_VERSION" <<'NODE'
+  [ -f "$REPO/scripts/release/publish-plus.mjs" ] || { echo "missing workspace rewrite helper at $REPO/scripts/release/publish-plus.mjs" >&2; exit 6; }
+  STAGE_DIR="$M/.dist-plus-stage"
+  rm -rf "$STAGE_DIR" "$M/.dist-plus.tgz"
+  mkdir -p "$STAGE_DIR"
+  cp -a "$DIST_SOURCE/package.json" "$DIST_SOURCE/cordis.patch.yml" "$DIST_SOURCE/lib" "$STAGE_DIR/"
+  for extra in README.md README.zh.md README.i18n.yaml patches; do
+    [ -e "$DIST_SOURCE/$extra" ] && cp -a "$DIST_SOURCE/$extra" "$STAGE_DIR/"
+  done
+  REWRITE_SCRIPT="$M/.dist-plus-rewrite.mjs"
+  cat >"$REWRITE_SCRIPT" <<'NODE'
+import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const [repoDir, pkgPath] = process.argv.slice(2)
+const { rewrite } = await import(pathToFileURL(path.join(repoDir, 'scripts/release/publish-plus.mjs')).href)
+const manifest = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+rewrite(manifest.dependencies)
+rewrite(manifest.optionalDependencies)
+rewrite(manifest.peerDependencies)
+delete manifest.devDependencies
+fs.writeFileSync(pkgPath, JSON.stringify(manifest, null, 2) + '\n')
+NODE
+  "$NODE" "$REWRITE_SCRIPT" "$REPO" "$STAGE_DIR/package.json"
+  rm -f "$REWRITE_SCRIPT"
+  PACK_OUT="$(cd "$STAGE_DIR" && "$NPM_BIN" pack --json --pack-destination "$M")"
+  PACK_FILE="$("$NODE" -e "const d=JSON.parse(process.argv[1]); process.stdout.write(d[0].filename)" "$PACK_OUT")"
+  mv "$M/$PACK_FILE" "$M/.dist-plus.tgz"
+  rm -rf "$STAGE_DIR"
+  mkdir -p "$DIST_MANIFEST_DIR"
+  rm -rf "$DIST_MANIFEST_DIR"/*
+  tar -xzf "$M/.dist-plus.tgz" --strip-components=1 -C "$DIST_MANIFEST_DIR"
+  "$NODE" - "$P" <<'NODE'
 const fs = require('node:fs')
 const path = require('node:path')
-const [profile, version] = process.argv.slice(2)
+const profile = process.argv[2]
 const mpath = path.join(profile, 'package.json')
 const manifest = JSON.parse(fs.readFileSync(mpath, 'utf8'))
-manifest.dependencies['@sparkelf/dsh-plus'] = version
+manifest.dependencies['@sparkelf/dsh-plus'] = 'file:../../.dist-plus.tgz'
 fs.writeFileSync(mpath, JSON.stringify(manifest, null, 2) + '\n')
-console.log('pinned local @sparkelf/dsh-plus ' + version)
+console.log('staged local @sparkelf/dsh-plus as file:../../.dist-plus.tgz')
 NODE
+else
+  echo "== install published @sparkelf/dsh-plus from $DSH_PLUS_REGISTRY =="
+  ( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy pnpm install --no-frozen-lockfile --ignore-scripts )
 fi
 
-echo "== project edition offline via dsh-plus manifest =="
-EDSRC_DIR="$(mktemp -d)"
-"$NODE" "$CLI_BIN" manifest --distribution "$DIST_MANIFEST_DIR" --edition "$EDITION" --out "$EDSRC_DIR" >/dev/null
-cp "$EDSRC_DIR/compatibility.json" "$P/compatibility.json"
-"$NODE" - "$P" "$EDSRC_DIR" "$M" <<'NODE'
-const fs = require('node:fs')
-const path = require('node:path')
-const [profile, edDir, mirror] = process.argv.slice(2)
-const officialVersion = JSON.parse(fs.readFileSync(mirror + '/packages/bundle/web-app/package.json', 'utf8')).version
-const targetPath = path.join(profile, 'package.json')
-const target = JSON.parse(fs.readFileSync(targetPath, 'utf8'))
-const edition = JSON.parse(fs.readFileSync(path.join(edDir, 'package.json'), 'utf8'))
-const deps = { ...edition.dependencies }
-let stripped = 0
-for (const [name, spec] of Object.entries(deps)) {
-  if (!name.startsWith('@deepseek-ai/')) continue
-  const s = String(spec)
-  if (!s.startsWith('npm:@sparkelf/')) continue
-  deps[name] = officialVersion
-  stripped += 1
-}
-deps['@sparkelf/dsh-plus'] = target.dependencies['@sparkelf/dsh-plus']
-target.dependencies = deps
-target.dsh.profile.bundles = edition.dsh.profile.bundles
-fs.writeFileSync(targetPath, JSON.stringify(target, null, 2) + '\n')
-console.log('applied offline edition manifest: ' + String(edition.dsh.profile.bundles.length) + ' bundle(s); stripped ' + String(stripped) + ' workspace redirect(s) to official ' + officialVersion)
-NODE
-rm -rf "$EDSRC_DIR"
-
-echo "== dsh-plus apply =="
-( cd "$P" && "$NODE" "$CLI_BIN" apply --dsh-root "$M" )
+echo "== dsh-plus apply (source patches, source build, profile install, official symlinks) =="
+( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy "$NODE" "$CLI_BIN" apply --dsh-root "$M" --edition "$EDITION" )
 
 echo "== write cordis.yml and copy user layer =="
 "$NODE" - "$P" "$LAYER_SOURCE" <<'NODE'
@@ -268,8 +245,8 @@ fs.copyFileSync(layerPath, path.join(profile, 'cordis.patch.yml'))
 console.log('profile root written; user layer copied from ' + layerPath)
 NODE
 
-echo "== dsh-plus-build =="
-"$DSH_HOME/dsh-plus-build" "$M"
+echo "== verify release links and official client build =="
+"$DSH_HOME/dsh-plus-build" --post-apply "$M"
 
 echo "== check target and deploy pins =="
 "$NODE" "$DSH_HOME/supervisor/check-target.mjs" --mirror "$M"

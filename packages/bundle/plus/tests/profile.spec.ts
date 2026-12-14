@@ -3,7 +3,8 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, win32 } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { alignReplacedPackageNames, assertProfileBundles, ensureProfile, isWithin, pnpmAvailable, pnpmInstallCommand, pnpmInstallCommands, realignedOverride, registryOrder, resolveDistributionDirectory } from '../src/profile.ts'
+import { alignReplacedPackageNames, assertProfileBundles, ensureProfile, isWithin, pnpmAvailable, pnpmInstallCommand, pnpmInstallCommands, registryOrder, resolveDistributionDirectory } from '../src/profile.ts'
+import { writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
 
 const roots: string[] = []
 const require = createRequire(import.meta.url)
@@ -168,16 +169,31 @@ describe('alignReplacedPackageNames', () => {
   })
 })
 
-describe('realignedOverride', () => {
-  it('preserves a republish alias at its republishVersion (negative control: not realigned to runtimeVersion)', () => {
-    // Realigning a published -sparkelf.N alias to the unpublished runtimeVersion names a
-    // version the registry does not serve and pnpm fails NO_MATCHING; the alias is left alone.
-    expect(realignedOverride('npm:@sparkelf/dsh-tools@0.3.0-rc.1-sparkelf.1', '0.3.0-rc.1')).toBeUndefined()
-    expect(realignedOverride('npm:@sparkelf/dsh-tools@0.3.0-rc.1', '0.3.0-rc.1')).toBeUndefined()
-  })
-  it('realigns the plain official family to the runtime version', () => {
-    expect(realignedOverride('0.3.0-alpha.1', '0.3.0-rc.1')).toBe('0.3.0-rc.1')
-    expect(realignedOverride(undefined, '0.3.0-rc.1')).toBe('0.3.0-rc.1')
+describe('writeProfilePnpmfile source-linked official stripping', () => {
+  it('strips source-linked @deepseek-ai/* edges from dependencies while keeping peers intact', () => {
+    const root = join(tmpdir(), 'dsh-plus-pnpmfile-official-' + String(Math.random()).slice(2))
+    roots.push(root)
+    mkdirSync(root, { recursive: true })
+    const missingXlsx = join(root, 'missing-xlsx.tgz')
+    const written = writeProfilePnpmfile(root, missingXlsx, ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/schemastery'])
+    expect(written).toBe(true)
+    const loaded = require(join(root, '.pnpmfile.cjs')) as {
+      hooks: {
+        readPackage: (pkg: {
+          dependencies?: Record<string, string>
+          peerDependencies?: Record<string, string>
+        }) => {
+          dependencies?: Record<string, string>
+          peerDependencies?: Record<string, string>
+        }
+      }
+    }
+    const rewritten = loaded.hooks.readPackage({
+      dependencies: { '@deepseek-ai/dsh-home-paths': '0.3.0-alpha.1', '@deepseek-ai/schemastery': '^3.18.2', yaml: '^2.9.0' },
+      peerDependencies: { '@deepseek-ai/dsh-home-paths': '0.3.0-alpha.1' },
+    })
+    expect(rewritten.dependencies).toEqual({ yaml: '^2.9.0' })
+    expect(rewritten.peerDependencies).toEqual({ '@deepseek-ai/dsh-home-paths': '0.3.0-alpha.1' })
   })
 })
 
@@ -451,17 +467,17 @@ describe('ensureProfile', () => {
       profileDirectory,
       distributionDirectory,
     }
-    // The fresh path writes the launcher pin and the runtime range the distribution declares.
+    // The fresh path writes only the Plus distribution pin (official packages come from source apply).
     expect(ensureProfile(paths, undefined, [], true)).toBe(true)
     const fresh = JSON.parse(readFileSync(join(profileDirectory, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>
     }
     expect(fresh.dependencies['@sparkelf/dsh-plus']).toBe('0.2.9-alpha.174')
-    expect(fresh.dependencies['@deepseek-ai/dsh']).toBe('>=0.2.3-alpha.4')
-    // An older profile carries a stale launcher pin, no runtime range, and a workspace extra.
+    expect(fresh.dependencies['@deepseek-ai/dsh']).toBeUndefined()
+    // An older profile carries a stale launcher pin, an official republish pin, and a workspace extra.
     writeFileSync(join(profileDirectory, 'package.json'), JSON.stringify({
       ...fresh,
-      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.100', 'user-extra': '1.0.0' },
+      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.100', '@deepseek-ai/dsh': '0.2.3-alpha.4', 'user-extra': '1.0.0' },
     }, null, 2) + '\n')
     expect(ensureProfile(paths, undefined, [], true)).toBe(false)
     const upgraded = JSON.parse(readFileSync(join(profileDirectory, 'package.json'), 'utf8')) as {

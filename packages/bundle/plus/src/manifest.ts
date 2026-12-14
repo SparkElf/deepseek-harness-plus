@@ -14,24 +14,19 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { valid, validRange } from 'semver'
-import { OFFICIAL_RUNTIME_CLOSURE } from './official-closure.generated.ts'
 
-/** npm scope every patched official package is republished under. */
+/** npm scope of official DSH monorepo packages supplied by source apply. */
 const OFFICIAL_PREFIX = '@deepseek-ai/'
-/** npm scope the distribution publishes its republished builds under. */
-const REPUBLISHED_PREFIX = '@sparkelf/'
 
 /** Independent profile metadata the app-boot preflight reads before importing plugins. */
 export const PROFILE_COMPATIBILITY_FILENAME = 'compatibility.json'
 
-/** One entry of the distribution's patch set, as far as override derivation reads it. */
+/** One entry of the distribution's patch set. */
 export interface PatchEntryFacts {
   readonly id: string
   readonly target: {
     readonly kind: string
     readonly packages?: readonly string[]
-    readonly republish?: boolean
-    readonly reason?: string
   }
 }
 
@@ -39,10 +34,8 @@ export interface PatchEntryFacts {
 export interface DistributionFacts {
   readonly name: string
   readonly version: string
-  /** Exact runtime the republished builds were cut against. */
+  /** Exact official runtime version the distribution's source patches target. */
   readonly runtimeVersion: string
-  /** Exact version the republished aliases carry (runtimeVersion or a -sparkelf.N generation). */
-  readonly republishVersion: string
   /** Exact spec of the placeholder an omitted capability is substituted with. */
   readonly omissionSpec: string
   readonly bundles: readonly string[]
@@ -57,10 +50,6 @@ export interface DistributionFacts {
    */
   readonly compatibilityExemptions: readonly string[]
   readonly allowBuilds: Readonly<Record<string, boolean>>
-  /** Official package name to republished build spec. */
-  readonly redirects: Readonly<Record<string, string>>
-  /** Patch entries whose payload reaches the registry through a redirect. */
-  readonly redirectIds: Readonly<Record<string, string>>
   /** Product editions: the only axis that selects a package and bundle set. */
   readonly editions: Readonly<Record<string, ProfileEdition>>
 }
@@ -138,83 +127,17 @@ function stringMap(value: unknown, label: string): Record<string, string> {
   return result
 }
 
-/**
- * The republished scope name for one official package.
- *
- * @param official - an `@deepseek-ai/dsh-*` name.
- * @returns the `@sparkelf/dsh-*` name the distribution publishes it as.
- */
-export function republishedName(official: string): string {
-  if (!official.startsWith(OFFICIAL_PREFIX)) throw new Error(official + ' is not an official package name')
-  return REPUBLISHED_PREFIX + official.slice(OFFICIAL_PREFIX.length)
-}
-
-/**
- * Derive the redirect table from the patch set.
- *
- * Every `dsh-source` entry republishes the packages its payload modifies, because a registry
- * installation has no source tree to patch. An entry that changes only types sets
- * `target.republish: false` and must say why; anything else would look like a redirect that
- * silently never happens.
- *
- * @param entries - the distribution's patch entries.
- * @param runtimeVersion - exact version the republished builds carry.
- * @returns official name to `npm:` alias spec.
- */
-export function deriveRedirects(
-  entries: readonly PatchEntryFacts[],
-  runtimeVersion: string,
-): { redirects: Record<string, string>; ids: Record<string, string> } {
-  const redirects: Record<string, string> = {}
-  const ids: Record<string, string> = {}
-  for (const entry of entries) {
-    if (entry.target.kind !== 'dsh-source') continue
-    const packages = entry.target.packages ?? []
-    const republish = entry.target.republish !== false
-    if (!republish) {
-      if (entry.target.reason === undefined || entry.target.reason.trim() === '') {
-        throw new Error('patch entry ' + entry.id + ' sets republish:false without a reason')
-      }
-      // A source-carried entry redirects nothing; its packages are informational
-      // (group prose and build-config patches name no workspace package).
-      continue
-    }
-    if (packages.length === 0) throw new Error('patch entry ' + entry.id + ' declares no target packages')
-    for (const official of packages) {
-      const spec = 'npm:' + republishedName(official) + '@' + runtimeVersion
-      if (redirects[official] !== undefined && redirects[official] !== spec) {
-        throw new Error('patch entries ' + (ids[official] ?? '?') + ' and ' + entry.id + ' redirect ' + official + ' to different targets')
-      }
-      redirects[official] = spec
-      ids[official] = entry.id
-    }
-  }
-  if (Object.keys(redirects).length === 0) throw new Error('the patch set declares no republishable target')
-  return { redirects, ids }
-}
-
 /** Read and validate the facts one installed distribution declares. */
 export function readDistributionFacts(directory: string): DistributionFacts {
   const manifest = record(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as unknown, 'distribution manifest')
   const plus = record(manifest.dshPlus, 'dshPlus')
   const profile = record(plus.profile, 'dshPlus.profile')
   if (profile.overrides !== undefined) {
-    // The table this module replaces. Keeping both is exactly the drift that shipped a bare
-    // version no patch produced, so a manifest that still carries one is rejected.
-    throw new Error('dshPlus.profile.overrides is retired; overrides are derived from dshPlus.patchSet')
+    throw new Error('dshPlus.profile.overrides is retired')
   }
   const runtime = record(plus.runtime, 'dshPlus.runtime')
   const runtimeVersion = text(runtime.version)
   if (valid(runtimeVersion) === null) throw new Error('dshPlus.runtime.version must be an exact version, got: ' + runtimeVersion)
-  // The republished aliases carry their own version line: a `-sparkelf.N` generation marker on
-  // the official runtime version, because npm forbids republishing an identical version and a
-  // corrected republish artifact must not claim the official version it was not published as.
-  // The non-republish official closure still pins runtimeVersion itself.
-  const republishVersion = runtime.republishVersion === undefined ? runtimeVersion : text(runtime.republishVersion)
-  if (valid(republishVersion) === null) throw new Error('dshPlus.runtime.republishVersion must be an exact version, got: ' + republishVersion)
-  if (republishVersion !== runtimeVersion && !republishVersion.startsWith(runtimeVersion + '-sparkelf.')) {
-    throw new Error('dshPlus.runtime.republishVersion must equal runtime.version or carry a -sparkelf.N generation marker on it')
-  }
   const omission = record(plus.omission, 'dshPlus.omission')
   const omissionPackage = text(omission.package)
   const omissionVersion = text(omission.version)
@@ -227,18 +150,6 @@ export function readDistributionFacts(directory: string): DistributionFacts {
   const patchSet = record(plus.patchSet, 'dshPlus.patchSet')
   const rawEntries = patchSet.entries
   if (!Array.isArray(rawEntries) || rawEntries.length === 0) throw new Error('dshPlus.patchSet.entries must be a non-empty array')
-  const entries: PatchEntryFacts[] = rawEntries.map((value, index) => {
-    const entry = record(value, 'patchSet.entries[' + String(index) + ']')
-    const target = record(entry.target, 'patchSet.entries[' + String(index) + '].target')
-    const targetFacts: PatchEntryFacts['target'] = { kind: text(target.kind) }
-    if (target.packages !== undefined) {
-      Object.assign(targetFacts, { packages: stringArray(target.packages, 'target.packages') })
-    }
-    if (target.republish === false) Object.assign(targetFacts, { republish: false })
-    if (typeof target.reason === 'string') Object.assign(targetFacts, { reason: target.reason })
-    return { id: text(entry.id), target: targetFacts }
-  })
-  const { redirects, ids } = deriveRedirects(entries, republishVersion)
   const dependencies = stringMap(profile.dependencies, 'dshPlus.profile.dependencies')
   const compatibilityExemptions = profile.compatibility === undefined
     ? []
@@ -271,19 +182,21 @@ export function readDistributionFacts(directory: string): DistributionFacts {
       ? stringArray(rawPackages, 'dshPlus.editions.' + id + '.packages')
       : Object.keys(record(rawPackages, 'dshPlus.editions.' + id + '.packages'))
     for (const name of names) {
+      if (name.startsWith(OFFICIAL_PREFIX)) continue
       if (dependencyKey(dependencies, name) === undefined) {
         throw new Error('edition "' + id + '" installs ' + name + ', which dshPlus.profile.dependencies does not pin')
       }
     }
     const omit = stringArray(edition.omit ?? [], 'dshPlus.editions.' + id + '.omit')
     for (const name of omit) {
+      if (name.startsWith(OFFICIAL_PREFIX)) continue
       if (dependencies[name] === undefined && (manifest.dependencies as Record<string, string> | undefined)?.[name] === undefined) {
         throw new Error('edition "' + id + '" omits ' + name + ', which the distribution does not declare')
       }
     }
     const excludePackages = stringArray(edition.excludePackages ?? [], 'dshPlus.editions.' + id + '.excludePackages')
     for (const name of excludePackages) {
-      if (dependencies[name] === undefined && !stringArray(edition.bundles ?? [], 'x').includes(name)) {
+      if (dependencies[name] === undefined && !names.includes(name) && !stringArray(edition.bundles ?? [], 'x').includes(name)) {
         throw new Error('edition "' + id + '" excludes ' + name + ', which it does not install or mount')
       }
       if (omit.includes(name)) throw new Error('edition "' + id + '" both excludes and omits ' + name)
@@ -331,14 +244,11 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     name: String(manifest.name),
     version: String(manifest.version),
     runtimeVersion,
-    republishVersion,
     omissionSpec: 'npm:' + omissionPackage + '@' + omissionVersion,
     bundles: stringArray(profile.bundles, 'dshPlus.profile.bundles'),
     dependencies,
     compatibilityExemptions,
     allowBuilds,
-    redirects,
-    redirectIds: ids,
     editions,
   }
 }
@@ -389,7 +299,9 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
   }
   const excludedNames = new Set([...(edition?.excludePackages ?? []), ...extraExcludes])
   for (const name of excludedNames) {
-    const declared = facts.dependencies[name] !== undefined || facts.bundles.includes(name)
+    const declared = facts.dependencies[name] !== undefined
+      || facts.bundles.includes(name)
+      || Object.values(facts.editions).some(ed => ed.packages.includes(name) || ed.bundles.includes(name))
     if (!declared) throw new Error('exclude names ' + name + ', which the distribution does not install or mount')
   }
   const omittedNames = new Set(edition?.omit ?? [])
@@ -398,25 +310,18 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
   // stated once in `dshPlus.omission` rather than derived from a version that moves elsewhere.
   for (const name of omittedNames) omitted[name] = facts.omissionSpec
   const dependencies: Record<string, string> = {}
-  // Official services are shared infrastructure rather than edition members: every edition
-  // installs the ones the distribution reviewed, which is what keeps one version of each service
-  // in the tree. An edition lists only the product packages it owns.
-  const sharedOfficials = Object.keys(facts.dependencies).filter(name => name.startsWith('@deepseek-ai/dsh'))
+  // Official @deepseek-ai/* packages come from the patched + built DSH checkout linked during
+  // `dsh-plus apply`; the profile installs only the downstream @sparkelf/* and third-party plugins.
   const packageNames = edition === undefined
-    ? [...new Set([...Object.keys(facts.dependencies), ...sharedOfficials])]
-    : [...new Set([...edition.packages, ...sharedOfficials])]
+    ? Object.keys(facts.dependencies)
+    : edition.packages
   for (const name of packageNames) {
     if (omittedNames.has(name) || excludedNames.has(name)) continue
+    if (name.startsWith(OFFICIAL_PREFIX)) continue
     const key = dependencyKey(facts.dependencies, name) ?? name
     const spec = facts.dependencies[key]
     if (spec === undefined) throw new Error(name + ' is not a reviewed package')
     dependencies[key] = spec
-  }
-  // A redirect is how a registry installation receives a patched build; the profile has to
-  // declare it under the official name it imports as well as override it.
-  for (const [name, spec] of Object.entries(facts.redirects)) {
-    if (omittedNames.has(name) || excludedNames.has(name)) continue
-    dependencies[name] = spec
   }
   const namedBundles = (edition === undefined
     ? [...facts.bundles]
@@ -439,26 +344,8 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
     if (omittedNames.has(name) || excludedNames.has(name)) continue
     dependencies[name] = spec
   }
-  const overrides: Record<string, string> = {}
-  for (const [name, spec] of Object.entries(facts.redirects)) {
-    if (omittedNames.has(name) || excludedNames.has(name)) continue
-    overrides[name] = spec
-  }
-  // Pin the whole official runtime closure to the runtime version. An official package's
-  // floating prerelease range (^0.3.0-alpha.1) admits a later sibling prerelease (0.3.0-rc.1),
-  // which a registry install resolves into nested positions and mixes the tree. The republish
-  // aliases above already pin the patched packages; every other closure package pins to the
-  // exact official runtime version so no nested official package drifts to a newer prerelease.
-  for (const name of OFFICIAL_RUNTIME_CLOSURE) {
-    if (omittedNames.has(name) || excludedNames.has(name)) continue
-    if (facts.redirects[name] !== undefined) continue
-    overrides[name] = facts.runtimeVersion
-  }
-  // The launcher is the runtime the republished builds were cut against. A dependency can lose
-  // to hoisting when a sibling range admits a newer prerelease, and a mixed tree is what makes
-  // DSH refuse rows; the override is derived from the same one fact, not a second list.
-  overrides['@deepseek-ai/dsh'] = facts.runtimeVersion
-  Object.assign(overrides, omitted)
+  // Overrides stay empty unless the edition explicitly omits an optional capability.
+  const overrides: Record<string, string> = { ...omitted }
   return {
     profileName: edition?.profile ?? 'plus',
     dependencies,
@@ -519,7 +406,7 @@ export function assertEditionBundlesResolve(distributionDirectory: string): void
         }
         continue
       }
-      if (keys.has(row) || row === facts.name) continue
+      if (keys.has(row) || row === facts.name || row.startsWith(OFFICIAL_PREFIX)) continue
       const alias = Object.entries(projection.dependencies).find(([, spec]) => spec.startsWith('npm:' + row + '@'))
       failures.push(label + ' mounts bundle ' + row + ', which is not a projected dependency key'
         + (alias === undefined ? '' : '; the alias directory is ' + alias[0]))
@@ -527,31 +414,6 @@ export function assertEditionBundlesResolve(distributionDirectory: string): void
   }
   if (failures.length > 0) {
     throw new Error('edition bundle rows do not resolve in the projected dependencies:\n  ' + failures.join('\n  '))
-  }
-}
-
-/**
- * Assert every redirect target is served by a registry.
- *
- * A redirect names a published build; one that names a version the registry does not serve
- * installs nothing at all, and the failure surfaces as a resolver error that reads like a
- * packaging defect rather than a release that never happened.
- *
- * @param redirects - official name to `npm:` alias spec.
- * @param registry - npm registry base URL.
- * @returns nothing; throws on the first unavailable target.
- */
-export async function assertRedirectsPublished(
-  redirects: Readonly<Record<string, string>>,
-  registry = 'https://registry.npmjs.org',
-): Promise<void> {
-  for (const spec of Object.values(redirects)) {
-    const match = /^npm:(@[^/]+\/[^@]+)@(.+)$/u.exec(spec)
-    if (match === null) throw new Error('redirect ' + spec + ' is not an npm alias')
-    const [, name, version] = match
-    if (name === undefined || version === undefined) throw new Error('redirect ' + spec + ' is not an npm alias')
-    const response = await fetch(registry.replace(/\/$/u, '') + '/' + name.replace('/', '%2f') + '/' + version)
-    if (!response.ok) throw new Error('redirect target ' + name + '@' + version + ' is not served by ' + registry)
   }
 }
 
@@ -615,10 +477,6 @@ export function writeProfileProjection(
   mkdirSync(directory, { recursive: true })
   const dependencies: Record<string, string> = {
     '@sparkelf/dsh-plus': facts.version,
-    // Exact: the republished builds were cut against this runtime, and DSH refuses a row whose
-    // exact peer pins disagree with the process it shares. A range admits the next prerelease and
-    // reintroduces the skew the redirects exist to avoid.
-    '@deepseek-ai/dsh': facts.runtimeVersion,
     ...projection.dependencies,
   }
   writeFileSync(join(directory, 'package.json'), JSON.stringify({
@@ -632,13 +490,14 @@ export function writeProfileProjection(
     'packages:',
     '  - .',
     'nodeLinker: hoisted',
-    // Official peers come from the exact runtime this profile declares. Installing them from
-    // their own ranges lets a newer prerelease in beside the republished builds, and DSH then
-    // disables every row whose exact peers disagree with the runtime it boots.
     'autoInstallPeers: false',
     '',
-    'overrides:',
-    ...Object.keys(projection.overrides).sort().map(name => '  ' + JSON.stringify(name) + ': ' + (projection.overrides[name] ?? '')),
+    ...(Object.keys(projection.overrides).length === 0
+      ? ['overrides: {}']
+      : [
+          'overrides:',
+          ...Object.keys(projection.overrides).sort().map(name => '  ' + JSON.stringify(name) + ': ' + (projection.overrides[name] ?? '')),
+        ]),
     '',
     'allowBuilds:',
     ...Object.keys(projection.allowBuilds).sort().map(name => '  ' + JSON.stringify(name) + ': ' + String(projection.allowBuilds[name])),

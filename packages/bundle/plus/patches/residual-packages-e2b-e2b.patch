@@ -464,7 +464,7 @@ new file mode 100644
 +{
 +  "name": "@deepseek-ai/dsh-e2b",
 +  "description": "Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters",
-+  "version": "0.3.0-alpha.1",
++  "version": "0.3.0-rc.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

@@ -63,6 +63,7 @@ SOURCE="$REPO/scripts/deploy"
 
 # Explicit lists: a file added to the directory is not installed by accident, and a file removed
 # from it is reported as drift rather than left installed.
+TARGET_LEFTHOOK="${DSH_LEFTHOOK_BIN:-/usr/local/bin/lefthook}"
 COMMANDS="build-personal-release.sh check-deploy-pins.mjs dsh-3080-restart dsh-lefthook-wrapper dsh-plus-allow-builds dsh-plus-build dsh-plus-cua dsh-plus-exemptions dsh-plus-mirror dsh-plus-refresh dsh-plus-scope dsh-plus-status dsh-plus-switch dsh-upload-screenshot dsh-verify-3091 dsh-wt-setup serial-heavy.sh verify-client.mjs ws-check.mjs"
 SUPERVISOR="carry-profile-state.mjs check-plugin-imports.mjs check-profile-scope.mjs check-target.mjs preflight-start.mjs profile-guard.mjs release-in-use.mjs relink-release.mjs repair-cli-links.mjs repair-release-links.mjs repair-shadowed-scope.mjs verify-profile-bundles.mjs materialize-npm-patches.mjs"
 
@@ -93,6 +94,7 @@ if [ "$CHECK" = "1" ]; then
   drift=0
   for f in $COMMANDS; do audit_one "$f" "$HOME_DIR/$f" || drift=$((drift + 1)); done
   for f in $SUPERVISOR; do audit_one "supervisor/$f" "$HOME_DIR/supervisor/$f" || drift=$((drift + 1)); done
+  audit_one "dsh-lefthook-wrapper" "$TARGET_LEFTHOOK" || drift=$((drift + 1))
   if [ "$drift" -gt 0 ]; then
     echo "install-deploy-tools: $drift file(s) do not match the repository" >&2
     echo "run install-deploy-tools.sh --mode $MODE to install the repository files" >&2
@@ -120,6 +122,7 @@ echo "install-deploy-tools: installing from $SOURCE"
 echo "install-deploy-tools: into $HOME_DIR ($MODE)"
 for f in $COMMANDS; do place_one "$f" "$HOME_DIR/$f"; done
 for f in $SUPERVISOR; do place_one "supervisor/$f" "$HOME_DIR/supervisor/$f"; done
+place_one "dsh-lefthook-wrapper" "$TARGET_LEFTHOOK"
 
 echo "install-deploy-tools: installed $(echo $COMMANDS | wc -w) command(s) and $(echo $SUPERVISOR | wc -w) supervisor file(s)"
 echo "install-deploy-tools: verify with --check"

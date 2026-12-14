@@ -364,9 +364,13 @@ materialize_public_dsh_src() {
   note "fetching $source_repository at $source_revision (depth 1)"
   git init -q "$work/src"
   git -C "$work/src" remote add origin "$source_repository"
-  if ! GIT_TERMINAL_PROMPT=0 git -C "$work/src" fetch --depth=1 --no-tags --progress origin "$source_revision"; then
+  local fetch_args=(--depth=1 --no-tags --progress)
+  if [[ "$source_repository" == file://* || "$source_repository" == /* ]]; then
+    fetch_args+=(--upload-pack="git -c uploadpack.allowAnySHA1InWant=true upload-pack")
+  fi
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$work/src" fetch "${fetch_args[@]}" origin "$source_revision"; then
     note "fetch by revision was refused; retrying through tag $source_tag"
-    GIT_TERMINAL_PROMPT=0 git -C "$work/src" fetch --depth=1 --no-tags --progress origin "refs/tags/$source_tag:refs/tags/$source_tag" \
+    GIT_TERMINAL_PROMPT=0 git -C "$work/src" fetch "${fetch_args[@]}" origin "refs/tags/$source_tag:refs/tags/$source_tag" \
       || die "cannot fetch $source_revision or tag $source_tag from $source_repository"
     git -C "$work/src" checkout -q --detach "refs/tags/$source_tag"
   else

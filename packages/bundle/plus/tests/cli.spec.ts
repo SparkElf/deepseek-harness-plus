@@ -79,11 +79,34 @@ describe.skipIf(!built)('unattended capability selection', () => {
       })
       expect(result.status).toBe(0)
       const profile = JSON.parse(readFileSync(join(home, 'profiles', 'dataops-web', 'package.json'), 'utf8')) as {
+        dependencies: Record<string, string>
         dsh: { profile: { bundles: string[] } }
       }
       expect(profile.dsh.profile.bundles.length).toBeGreaterThan(20)
+      expect(Object.keys(profile.dependencies).filter(name => name.startsWith('@deepseek-ai/'))).toEqual([])
+      expect(profile.dependencies['@sparkelf/dsh-plus']).toBeDefined()
     } finally {
       rmSync(home, { recursive: true, force: true })
     }
+  })
+
+  it('rejects a nonexistent --dsh-root on install and advertises source apply in help', () => {
+    const help = runFrom('/', ['install', '--help'])
+    expect(help.status).toBe(0)
+    expect(help.stdout).toContain('--dsh-root')
+    expect(help.stdout).toContain('--edition')
+
+    const missing = runFrom('/', ['install', '--dsh-root', '/tmp/dsh-plus-definitely-missing-checkout'])
+    expect(missing.status).not.toBe(0)
+    expect(missing.stdout + missing.stderr).toContain('dsh-root does not exist')
+  })
+
+  it('prints minimal inspect metadata without republish redirects', () => {
+    const result = runFrom('/', ['inspect'])
+    expect(result.status).toBe(0)
+    const parsed = JSON.parse(result.stdout) as Record<string, unknown>
+    expect(parsed.redirects).toBeUndefined()
+    expect(parsed.redirectPatch).toBeUndefined()
+    expect(typeof parsed.runtime).toBe('string')
   })
 })

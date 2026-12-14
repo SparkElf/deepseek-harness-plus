@@ -45,27 +45,36 @@ function project(editionId: string): { dependencies: Record<string, string>; bun
 }
 
 describe('data-insight edition projection', () => {
+  const profileDeps = readDistributionProfile(DISTRIBUTION).dependencies
+  const expectedInsight = profileDeps[INSIGHT]
+  const expectedManaged = profileDeps[MANAGED]
+
   it('personal installs the analysis carrier without the managed integration', () => {
+    expect(expectedInsight).toBeTruthy()
     const { dependencies, bundles } = project('personal')
-    expect(dependencies[INSIGHT]).toBe('0.1.2')
+    expect(dependencies[INSIGHT]).toBe(expectedInsight)
     expect(bundles).toContain(INSIGHT)
     expect(dependencies[MANAGED]).toBeUndefined()
     expect(bundles).not.toContain(MANAGED)
   })
 
   it('team installs both the carrier and the managed integration', () => {
+    expect(expectedInsight).toBeTruthy()
+    expect(expectedManaged).toBeTruthy()
     const { dependencies, bundles } = project('team')
-    expect(dependencies[INSIGHT]).toBe('0.1.2')
+    expect(dependencies[INSIGHT]).toBe(expectedInsight)
     expect(bundles).toContain(INSIGHT)
-    expect(dependencies[MANAGED]).toBe('0.4.5')
+    expect(dependencies[MANAGED]).toBe(expectedManaged)
     expect(bundles).toContain(MANAGED)
   })
 
   it('intranet-team installs both the carrier and the managed integration', () => {
+    expect(expectedInsight).toBeTruthy()
+    expect(expectedManaged).toBeTruthy()
     const { dependencies, bundles } = project('intranet-team')
-    expect(dependencies[INSIGHT]).toBe('0.1.2')
+    expect(dependencies[INSIGHT]).toBe(expectedInsight)
     expect(bundles).toContain(INSIGHT)
-    expect(dependencies[MANAGED]).toBe('0.4.5')
+    expect(dependencies[MANAGED]).toBe(expectedManaged)
     expect(bundles).toContain(MANAGED)
   })
 
@@ -79,19 +88,16 @@ describe('data-insight edition projection', () => {
     expect(editions.personal?.bundles).not.toContain(MANAGED)
   })
 
-  it('installs brand-official in every edition without composing it as a bundle', () => {
-    // brand-official declares only dsh.client (no dsh.bundle); the web-app patch layer
-    // mounts its ui-brand-official row. A bundles entry would be skipped by the loader
-    // ("declares no dsh.bundle"), so the package belongs in packages + dependencies —
-    // installed and resolvable by the mirror source-build — but not in bundles. The patch
-    // set republishes the official brand package, so the projected spec is the redirect alias.
+  it('declares brand-official in every edition without pinning or composing it as a bundle', () => {
+    // brand-official declares only dsh.client (no dsh.bundle); source apply links it directly
+    // from the patched DSH checkout rather than pinning an npm republish alias.
     const brand = '@deepseek-ai/dsh-client-ui-brand-official'
     const editions = readDistributionProfile(DISTRIBUTION).editions
     for (const id of ['personal', 'team', 'intranet-team']) {
       expect(editions[id]?.packages, id).toContain(brand)
       expect(editions[id]?.bundles, id).not.toContain(brand)
       const { dependencies, bundles } = project(id)
-      expect(dependencies[brand], id).toBe('npm:@sparkelf/dsh-client-ui-brand-official@0.2.3-alpha.4')
+      expect(dependencies[brand], id).toBeUndefined()
       expect(bundles, id).not.toContain(brand)
     }
   })

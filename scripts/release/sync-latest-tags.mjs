@@ -25,7 +25,6 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import semver from 'semver'
-import { PATCHED_WORKSPACES } from './package-patched-official.mjs'
 
 /** Registry every tag move targets unless a caller overrides it. */
 export const DEFAULT_REGISTRY = 'https://registry.npmjs.org'
@@ -110,16 +109,30 @@ export function plusLineNames(rootDir) {
 }
 
 /**
- * The republished patched-official package names, derived from the patched workspace list.
+ * The patched-official package names, derived from the distribution patchSet.
  *
- * @param rootDir - monorepo root whose workspace manifests carry the official names.
- * @returns the scope-rewritten names in PATCHED_WORKSPACES order.
+ * The republish layer is retired: official packages are source-linked by `dsh-plus apply` rather
+ * than republished, so the patched workspace roster lives in `dshPlus.patchSet` (the `dsh-source`
+ * entries' `target.packages`), not in a separate republish list. The scope-rewritten `@sparkelf/`
+ * names identify the historical republished builds whose `latest` this policy still tracks; a name
+ * with no published version is skipped at fetch time.
+ *
+ * @param rootDir - monorepo root whose Plus manifest carries the patchSet.
+ * @returns the scope-rewritten names, deduplicated and sorted.
  */
 export function repairedOfficialNames(rootDir) {
-  return PATCHED_WORKSPACES.map((workspace) => {
-    const manifest = JSON.parse(readFileSync(join(rootDir, workspace, 'package.json'), 'utf8'))
-    return manifest.name.replace(/^@deepseek-ai\//, '@sparkelf/')
-  })
+  const manifest = JSON.parse(readFileSync(join(rootDir, 'packages/bundle/plus/package.json'), 'utf8'))
+  const entries = manifest.dshPlus?.patchSet?.entries ?? []
+  const names = new Set()
+  for (const entry of entries) {
+    if (entry.target?.kind !== 'dsh-source') continue
+    for (const pkg of entry.target.packages ?? []) {
+      if (typeof pkg === 'string' && pkg.startsWith('@deepseek-ai/')) {
+        names.add(pkg.replace(/^@deepseek-ai\//, '@sparkelf/'))
+      }
+    }
+  }
+  return [...names].sort()
 }
 
 /**

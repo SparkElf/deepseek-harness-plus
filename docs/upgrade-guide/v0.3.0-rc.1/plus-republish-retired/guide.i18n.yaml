@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/plus-republish-retired/guide.md
+/:
+  en: 3d629f11c8179ff1
+  zh: 3b6bdfb850cc0cc0
+/sparkelf-dsh-plus-republish-layer-retired:
+  en: 1bc40fddf927c80d
+  zh: e4e9c689b389f0a6
+/sparkelf-dsh-plus-republish-layer-retired/change:
+  en: 1fd7381839a4bd44
+  zh: c935aa4b7c3d40d8
+/sparkelf-dsh-plus-republish-layer-retired/migration:
+  en: aaf319f62e2371e3
+  zh: 743197b50946b30f
