@@ -184,10 +184,60 @@ export function installProfilePackages(
     linkNestedBundles(paths, profileModules)
     return
   }
+  // Pre-publish rehearsal: when DSH_PLUS_PACKS_DIR names a candidate tarball set, repoint the
+  // unpublished candidate declarations at local file: tarballs BEFORE pnpm resolves them, so an
+  // unpublished version installs from the packs instead of failing NO_MATCHING_VERSION.
+  const packsDir = process.env.DSH_PLUS_PACKS_DIR
+  if (packsDir !== undefined && packsDir !== '') repointCandidatesToPacks(paths.profileDirectory, packsDir)
   installWithRegistryFallback(paths.profileDirectory)
   alignReplacedPackageNames(profileModules, omitted)
   linkNestedBundles(paths, profileModules)
   assertProfileBundles(paths.profileDirectory)
+}
+
+/**
+ * Repoint a profile's unpublished candidate packages at local file: tarballs.
+ *
+ * Both declaration forms are handled: `npm:<name>@...` alias overrides in `pnpm-workspace.yaml`
+ * (the republish form) and plain `<name>: <version>` dependencies in `package.json` (the
+ * post-retirement form, where plus-only members are ordinary dependencies). A plain dependency is
+ * repointed only when its declared version exactly matches the packed candidate's version, so a
+ * published candidate at another version is left untouched. This runs before the profile install
+ * resolves dependencies, never after.
+ *
+ * @param profileDir - the installed profile directory whose declarations are repointed.
+ * @param packsDir - directory holding the candidate `.tgz` set.
+ */
+export function repointCandidatesToPacks(profileDir: string, packsDir: string): void {
+  const byName = new Map<string, { tarball: string, version: string }>()
+  for (const file of readdirSync(packsDir).filter(entry => entry.endsWith('.tgz'))) {
+    const tarball = join(packsDir, file)
+    const result = spawnSync('tar', ['-xOf', tarball, 'package/package.json'], { encoding: 'utf8' })
+    if (result.status !== 0) throw new Error('repointCandidatesToPacks: cannot read ' + tarball)
+    const manifest = JSON.parse(result.stdout) as { name: string, version: string }
+    byName.set(manifest.name, { tarball, version: manifest.version })
+  }
+  const workspacePath = join(profileDir, 'pnpm-workspace.yaml')
+  if (existsSync(workspacePath)) {
+    let text = readFileSync(workspacePath, 'utf8')
+    for (const [name, { tarball }] of byName) {
+      text = text.replace(new RegExp(`(npm:${name.replace('/', '\\/')}@)[^\\s]+`, 'gu'), `file:${tarball}`)
+    }
+    writeFileSync(workspacePath, text)
+  }
+  const manifestPath = join(profileDir, 'package.json')
+  if (!existsSync(manifestPath)) return
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies?: Record<string, string> }
+  const dependencies = manifest.dependencies
+  if (dependencies === undefined) return
+  let changed = false
+  for (const [name, { tarball, version }] of byName) {
+    if (dependencies[name] === version) {
+      dependencies[name] = `file:${tarball}`
+      changed = true
+    }
+  }
+  if (changed) writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
 /**

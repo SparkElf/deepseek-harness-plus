@@ -297,11 +297,15 @@ async function main() {
     run('npm', ['init', '-y'], { cwd: home })
     run('npm', ['install', '--registry', args.registry, '--no-audit', '--no-fund', '--ignore-scripts', base, args.tarball], { cwd: home })
     const plusBin = join(home, 'node_modules/@sparkelf/dsh-plus/lib/bin.js')
+    // --packs repoints unpublished candidates (npm:alias overrides and plain version-matched
+    // dependencies) at local file: tarballs INSIDE the install path, before pnpm resolves them.
+    // Repointing after `dsh-plus install` would be too late: the install already failed on the
+    // unpublished version. DSH_PLUS_PACKS_DIR carries the packs dir into installProfilePackages.
     run(process.execPath, [plusBin, 'install', '--edition', args.edition], {
       cwd: home,
-      env: { ...process.env, DSH_HOME: home, npm_config_registry: args.registry },
+      env: { ...process.env, DSH_HOME: home, npm_config_registry: args.registry,
+        ...(args.packs !== undefined ? { DSH_PLUS_PACKS_DIR: args.packs } : {}) },
     })
-    if (args.packs !== undefined) repointOverridesToFile(join(home, 'profiles', profile), args.packs)
 
     // Phase 3 — boot and read the health.
     console.log('== phase 3: boot carrier port=' + port)
@@ -374,28 +378,6 @@ async function main() {
     }
   }
   process.exit(exitCode)
-}
-
-/**
- * Pre-publish only: repoint the profile's npm:alias overrides at local file: tarballs, so an
- * unpublished candidate version resolves. A published candidate needs no repoint.
- * @param profileDir - the installed profile directory.
- * @param packsDir - directory holding the candidate `.tgz` set.
- */
-function repointOverridesToFile(profileDir, packsDir) {
-  const workspacePath = join(profileDir, 'pnpm-workspace.yaml')
-  if (!existsSync(workspacePath)) return
-  const tarballs = readdirSync(packsDir).filter(f => f.endsWith('.tgz'))
-  const byName = new Map()
-  for (const file of tarballs) {
-    const manifest = JSON.parse(execFileSync('tar', ['-xOf', join(packsDir, file), 'package/package.json'], { encoding: 'utf8' }))
-    byName.set(manifest.name, join(packsDir, file))
-  }
-  let text = readFileSync(workspacePath, 'utf8')
-  for (const [name, tarball] of byName) {
-    text = text.replace(new RegExp(`(npm:${name.replace('/', '\\/')}@)[^\\s]+`, 'gu'), `file:${tarball}`)
-  }
-  writeFileSync(workspacePath, text)
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
