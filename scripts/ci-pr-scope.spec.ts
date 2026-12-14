@@ -141,52 +141,29 @@ describe('ci.yml skip filters', () => {
     expect(step.env!.PR_LABELS).toBe('${{ toJson(github.event.pull_request.labels.*.name) }}')
   })
 
-  it('gates the contract suite on bump-only with an explicit fail-open clause', () => {
-    expect(jobs.contracts!.needs).toBe('pr-scope')
-    expect(jobs.contracts!.if).toBe("${{ !cancelled() && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}")
-    expect(jobs.contracts!.steps!.some(step => step.run === 'pnpm run check:ci:contracts')).toBe(true)
-  })
-
-  it('gates the declarations chain on bump-only and keeps the draft condition', () => {
-    expect(jobs['declarations-base']!.needs).toBe('pr-scope')
-    expect(jobs['declarations-base']!.if).toBe("${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}")
-    expect(jobs.declarations!.needs).toEqual(['declarations-base', 'pr-scope'])
-    expect(jobs.declarations!.if).toBe("${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}")
-    expect(jobs['declarations-verdict']!.needs).toEqual(['declarations', 'pr-scope'])
-    expect(jobs['declarations-verdict']!.if).toBe("${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}")
+  it('gates the checks job on bump-only with an explicit fail-open clause', () => {
+    expect(jobs.checks!.needs).toBe('pr-scope')
+    expect(jobs.checks!.if).toBe("${{ !cancelled() && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}")
+    expect(jobs.checks!.steps!.some(step => step.run === 'pnpm run verify:plus-governance')).toBe(true)
+    expect(jobs.checks!.steps!.some(step => step.run === 'pnpm run verify-package-dependencies')).toBe(true)
+    expect(jobs.checks!.steps!.some(step => step.run?.includes('scripts/typecheck-changed.ts') === true)).toBe(true)
   })
 })
 
-describe.each(['release.yml', 'release-vendor.yml'])('%s pack skip filter', name => {
-  const jobs = loadWorkflow(name)
-
-  it('runs the classifier only on pull requests and fails pack open otherwise', () => {
-    const scope = jobs['pr-scope']!
-    expect(scope.if).toBe("${{ github.event_name == 'pull_request' }}")
-    expect(scope.outputs).toEqual({
-      'bump-only': '${{ steps.scope.outputs.bump-only }}',
-      'pack-skippable': '${{ steps.scope.outputs.pack-skippable }}',
-    })
-    const step = scope.steps!.find(entry => entry.id === 'scope')!
-    expect(step.run).toContain('git fetch --depth=1 origin "$BASE_SHA" "$HEAD_SHA"')
-    expect(step.run).toContain('git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA"')
-    expect(step.run).toContain(SCOPE_RUN)
-    expect(jobs.pack!.needs).toBe('pr-scope')
-    expect(jobs.pack!.if).toBe("${{ !cancelled() && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.pack-skippable != 'true') }}")
+describe.each(['release.yml', 'release-vendor.yml'])('%s manual trigger posture', name => {
+  it('triggers on workflow_dispatch only (no pull_request or push)', () => {
+    const parsed = yaml.load(readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8')) as {
+      on: Record<string, unknown>
+    }
+    expect(Object.keys(parsed.on)).toEqual(['workflow_dispatch'])
   })
-})
-
-it('keeps Dependency layout on every pull request', () => {
-  const jobs = loadWorkflow('release.yml')
-  expect(jobs.dependencies!.if).toBeUndefined()
-  expect(jobs.dependencies!.needs).toBeUndefined()
 })
 
 // A head branch cut before the filters landed carries no classifier script in
 // its own tree; the merge-ref checkout finds it from the base. Pinning the
 // checkout away from head.sha keeps that regression closed.
-describe.each(['ci.yml', 'release.yml', 'release-vendor.yml'])('%s pre-filter head survival', name => {
-  const jobs = loadWorkflow(name)
+describe('ci.yml pre-filter head survival', () => {
+  const jobs = loadWorkflow('ci.yml')
 
   it('runs the classifier from the merge ref, never from a head-only checkout', () => {
     const checkout = jobs['pr-scope']!.steps!.find(step => step.uses?.startsWith('actions/checkout@'))!
@@ -197,16 +174,15 @@ describe.each(['ci.yml', 'release.yml', 'release-vendor.yml'])('%s pre-filter he
 
 // GitHub skips a job transitively when any needed ancestor fails unless the
 // job's own if carries a status function. Every gated job must therefore name
-// the classifier result explicitly: a failed pr-scope runs the full CI.
-describe.each(['ci.yml', 'release.yml', 'release-vendor.yml'])('%s fail-open coverage', name => {
-  const jobs = loadWorkflow(name)
-  const gated = name === 'ci.yml' ? ['contracts', 'declarations-base', 'declarations', 'declarations-verdict'] : ['pack']
+// the classifier result explicitly: a failed pr-scope runs checks.
+describe('ci.yml fail-open coverage', () => {
+  const jobs = loadWorkflow('ci.yml')
 
-  it.each(gated)('%s runs when pr-scope does not succeed', job => {
-    const condition = jobs[job]!.if!
+  it('checks runs when pr-scope does not succeed', () => {
+    const condition = jobs.checks!.if!
     expect(condition).toContain('!cancelled()')
     expect(condition).toContain("needs.pr-scope.result != 'success'")
-    const needs = jobs[job]!.needs
+    const needs = jobs.checks!.needs
     const list = Array.isArray(needs) ? needs : [needs]
     expect(list).toContain('pr-scope')
   })
