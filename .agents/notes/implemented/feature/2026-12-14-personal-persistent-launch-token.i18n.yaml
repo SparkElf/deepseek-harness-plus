@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-personal-persistent-launch-token.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-14-personal-persistent-launch-token.md
+/agent-note-personal-edition-supports-a-persistent-launch-token-across-restarts-without-disabling-authentication:
+  en: c57cd2b67bd473ad
+  zh: 7fd1e758ab6470b8
+/agent-note-personal-edition-supports-a-persistent-launch-token-across-restarts-without-disabling-authentication/problem:
+  en: 101c3fe460d7a0f1
+  zh: c5fd8a79aeff3102
+/agent-note-personal-edition-supports-a-persistent-launch-token-across-restarts-without-disabling-authentication/decision:
+  en: bc98ae8a71d828a0
+  zh: f7910ee2d085c81e
+/agent-note-personal-edition-supports-a-persistent-launch-token-across-restarts-without-disabling-authentication/alternatives-considered:
+  en: 027bdbf9704e335a
+  zh: 0104ec6f48036172
+/agent-note-personal-edition-supports-a-persistent-launch-token-across-restarts-without-disabling-authentication/consequences:
+  en: 0d173a284c5e6113
+  zh: 9d2b0dc56c27e59a
+/agent-note-personal-edition-supports-a-persistent-launch-token-across-restarts-without-disabling-authentication/verification:
+  en: f029720553e45f79
+  zh: d0fa1d3742bb8726

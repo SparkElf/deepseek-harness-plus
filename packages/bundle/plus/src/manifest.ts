@@ -54,6 +54,14 @@ export interface DistributionFacts {
   readonly editions: Readonly<Record<string, ProfileEdition>>
 }
 
+/** Edition-seeded authentication policy written to the profile patch layer when absent. */
+export interface EditionAuthenticationToken {
+  /** Signed browser and API Cookie lifetime in days. */
+  readonly cookieMaxAgeDays: number
+  /** Launch-token lifetime across restarts ('ephemeral' | 'persistent'). */
+  readonly launchTokenMode: 'ephemeral' | 'persistent'
+}
+
 /** One product edition of the distribution. */
 export interface ProfileEdition {
   readonly label: string
@@ -80,6 +88,11 @@ export interface ProfileEdition {
    * answer always outranks the seed. Only meaningful for an edition that installs dshmarket.
    */
   readonly marketSidebarEntry?: boolean
+  /**
+   * Edition-default authentication-token configuration seeded into the profile layer when no
+   * explicit `authentication-token` row exists yet.
+   */
+  readonly authenticationToken?: EditionAuthenticationToken
   /**
    * File-source packages the edition mounts from a private checkout (police only).
    *
@@ -219,6 +232,24 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     if (marketSidebarEntry !== undefined && typeof marketSidebarEntry !== 'boolean') {
       throw new Error('dshPlus.editions.' + id + '.marketSidebarEntry must be a boolean')
     }
+    let authenticationToken: EditionAuthenticationToken | undefined
+    if (edition.authenticationToken !== undefined) {
+      const tokenConfig = record(edition.authenticationToken, 'dshPlus.editions.' + id + '.authenticationToken')
+      if (
+        typeof tokenConfig.cookieMaxAgeDays !== 'number'
+        || !Number.isSafeInteger(tokenConfig.cookieMaxAgeDays)
+        || tokenConfig.cookieMaxAgeDays < 1
+      ) {
+        throw new Error('dshPlus.editions.' + id + '.authenticationToken.cookieMaxAgeDays must be a positive integer')
+      }
+      if (tokenConfig.launchTokenMode !== 'ephemeral' && tokenConfig.launchTokenMode !== 'persistent') {
+        throw new Error('dshPlus.editions.' + id + ".authenticationToken.launchTokenMode must be 'ephemeral' or 'persistent'")
+      }
+      authenticationToken = {
+        cookieMaxAgeDays: tokenConfig.cookieMaxAgeDays,
+        launchTokenMode: tokenConfig.launchTokenMode,
+      }
+    }
     const sources: Record<string, string> = {}
     if (edition.sources !== undefined) {
       for (const [name, spec] of Object.entries(record(edition.sources, 'dshPlus.editions.' + id + '.sources'))) {
@@ -237,6 +268,7 @@ export function readDistributionFacts(directory: string): DistributionFacts {
       omit,
       excludePackages,
       ...(marketSidebarEntry === undefined ? {} : { marketSidebarEntry }),
+      ...(authenticationToken === undefined ? {} : { authenticationToken }),
       ...(Object.keys(sources).length === 0 ? {} : { sources }),
     }
   }

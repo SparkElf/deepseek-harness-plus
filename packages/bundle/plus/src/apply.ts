@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
-import { projectEdition, readDistributionFacts, writeProfileCompatibility } from './manifest.ts'
-import { alignReplacedPackageNames, repointCandidatesToPacks } from './profile.ts'
+import { projectEdition, readDistributionFacts, writeProfileCompatibility, type ProfileEdition } from './manifest.ts'
+import { alignReplacedPackageNames, repointCandidatesToPacks, seedEditionAuthenticationToken } from './profile.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -556,9 +556,11 @@ function prepareSelection(
   let allowBuilds: Record<string, boolean>
   let omittedPackages: Record<string, string> = {}
   let compatibilityExemptions: readonly string[]
+  let selectedEdition: ProfileEdition | undefined
   if (plus.patchPackages === undefined) {
     const facts = readDistributionFacts(distributionDirectory)
     const projection = projectEdition(facts, editionId, extraExcludes)
+    selectedEdition = editionId === undefined ? undefined : facts.editions[editionId]
     bundles = [...projection.bundles]
     profileDependencySpecs = { ...projection.dependencies }
     allowBuilds = { ...projection.allowBuilds }
@@ -634,6 +636,7 @@ function prepareSelection(
     officialNames,
   )
   writeProfileCompatibility(profileDirectory, compatibilityExemptions, dshVersion)
+  seedEditionAuthenticationToken(profileDirectory, selectedEdition)
 
   const runtimeDependencySpecs = Object.entries(dependencies)
     .filter(([name]) => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/'))

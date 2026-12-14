@@ -3026,6 +3026,21 @@
           },
           "file": "./patches/residual-root-tsdown-entry-align.patch",
           "retireWhen": "官方 root aggregate 原生含 plus-only references 后退役"
+        },
+        {
+          "id": "host-authentication-token-persistent-launch-token",
+          "dsh": ">=0.3.0-rc.1",
+          "target": {
+            "kind": "dsh-source",
+            "packages": [
+              "@deepseek-ai/dsh-host-authentication-token"
+            ],
+            "paths": [
+              "packages/host/authentication-token/"
+            ]
+          },
+          "file": "./patches/host-authentication-token-persistent-launch-token.patch",
+          "retireWhen": "官方 @deepseek-ai/dsh-host-authentication-token 原生支持 launchTokenMode: persistent 后退役"
         }
       ]
     },
@@ -3113,7 +3128,11 @@
           "@sparkelf/dsh-proactive-agent"
         ],
         "omit": [],
-        "marketSidebarEntry": false
+        "marketSidebarEntry": false,
+        "authenticationToken": {
+          "cookieMaxAgeDays": 36500,
+          "launchTokenMode": "persistent"
+        }
       },
       "team": {
         "label": "团队版",
