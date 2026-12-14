@@ -193,7 +193,7 @@ describe('apply-path packs repoint before profile install', () => {
   it('repoints packs before both apply-path profile installs', () => {
     const applyBlock = applySource.slice(applySource.indexOf('function applySelectedPatches'))
     const repointAt = applyBlock.indexOf('repointProfilePacks(profileDirectory)')
-    const installAt = applyBlock.indexOf("runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install in Plus profile')")
+    const installAt = applyBlock.indexOf("runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')")
     expect(repointAt).toBeGreaterThan(-1)
     expect(repointAt).toBeLessThan(installAt)
     const preinstallBlock = applySource.slice(applySource.indexOf('let ranPreinstall = false'))
@@ -223,4 +223,35 @@ describe('apply-path packs repoint before profile install', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+})
+
+describe('(d) frozen install fetch runs after npm-patch materialization', () => {
+  const applySource = readFileSync(fileURLToPath(new URL('../src/apply.ts', import.meta.url)), 'utf8')
+
+  it('apply fetches the store after materializing patches and before the frozen install', () => {
+    const materialize = applySource.indexOf('const materialized = materializePatchFiles(profileDirectory, patches)')
+    const fetch = applySource.indexOf("runPnpm(profileDirectory, ['fetch', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')")
+    const install = applySource.indexOf("runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')")
+    expect(materialize).toBeGreaterThan(-1)
+    expect(fetch).toBeGreaterThan(materialize)
+    expect(install).toBeGreaterThan(fetch)
+  })
+
+  it('negative control: pnpm fetch refuses a lockfile whose patchedDependencies payload is absent', () => {
+    const profile = fixture()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'fetch-proof', private: true, version: '0.0.0', dependencies: { '@anysearch/anysearch-dsh': '0.1.8' },
+    }, null, 2) + '\n')
+    // The skeleton workspace declares no patchedDependencies while the shipped lockfile does:
+    // the fetch cannot resolve the patch payload path and refuses, exactly as the host build did.
+    writeFileSync(join(profile, 'pnpm-workspace.yaml'), "autoInstallPeers: false\n")
+    writeFileSync(join(profile, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\nsettings:\n  autoInstallPeers: false\n  excludeLinksFromLockfile: false\npatchedDependencies:\n  '@anysearch/anysearch-dsh@0.1.8': 0000000000000000000000000000000000000000000000000000000000000000\nimporters:\n  .:\n    dependencies:\n      '@anysearch/anysearch-dsh':\n        specifier: 0.1.8\n        version: 0.1.8\n")
+    // The patch payload is deliberately not materialized: a fetch before apply materializes it
+    // must refuse, which is why the fetch belongs inside apply after materializePatchFiles.
+    const result = spawnSync('pnpm', ['fetch', '--config.minimumReleaseAge=0'], { cwd: profile, encoding: 'utf8' })
+    expect(result.status).not.toBe(0)
+    // With the payload absent pnpm refuses on the patch configuration (the exact code depends on
+    // lockfile completeness: PATCH_FILE_PATH_MISSING for a full lockfile, UNUSED_PATCH for a bare one).
+    expect(result.stdout + result.stderr).toMatch(/ERR_PNPM_(PATCH_FILE_PATH_MISSING|UNUSED_PATCH)/u)
+  }, 60_000)
 })

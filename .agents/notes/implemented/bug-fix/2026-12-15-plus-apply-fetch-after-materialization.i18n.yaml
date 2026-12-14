@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-plus-apply-fetch-after-materialization.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-15-plus-apply-fetch-after-materialization.md
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches:
+  en: 463ca6f8668f082e
+  zh: 949973c436af3c8d
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches/problem:
+  en: 50d6b50473d4e8a3
+  zh: 2617b541e8598687
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches/decision:
+  en: 0f840ff82f973881
+  zh: 075250668f0e3c27
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches/alternatives-considered:
+  en: 2cac14ad1b600cc8
+  zh: 15617ab7ef519e2b
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches/consequences:
+  en: a06f61fc1ea49d28
+  zh: 4e1f6c0054f63998
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches/testing:
+  en: e3df76366ad66867
+  zh: f3c14d043fbb37b4
+/agent-note-plus-apply-fetches-the-profile-store-after-materializing-npm-patches/related:
+  en: d037f767bc9d5421
+  zh: e7ec2079bc804a9b

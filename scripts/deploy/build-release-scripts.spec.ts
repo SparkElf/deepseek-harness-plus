@@ -154,9 +154,12 @@ describe('workspace image profile-lockfile reconciliation', () => {
     expect(dockerfile).not.toMatch(/^COPY rewrite-profile-deps\.mjs/m)
   })
 
-  it('apply-plus.sh delegates source phase to --source-only and fetches lockfile once in profile phase', () => {
+  it('apply-plus.sh delegates source phase to --source-only and leaves the fetch to apply', () => {
     expect(applyPlus).toContain('if [ -f /opt/profile-lockfile/pnpm-lock.yaml ]; then')
-    expect(applyPlus).toContain('pnpm fetch --dir "$lockdir"')
+    // apply owns the fetch after it materializes the npm patches; a premature fetch here would
+    // refuse on the shipped lockfile's patchedDependencies before the patch payload exists.
+    expect(applyPlus).not.toMatch(/pnpm fetch/)
+    expect(applyPlus).toContain('cp "$lockdir/pnpm-lock.yaml" "$lockdir/package.json"')
     expect(applyPlus).toContain('apply_args+=(--source-only)')
     // The online fallback branch runs apply without the fetch/frozen copy.
     expect(applyPlus).toMatch(/else\s*\n\s*PNPM_CONFIG_REGISTRY/)
@@ -166,9 +169,10 @@ describe('workspace image profile-lockfile reconciliation', () => {
     expect(applyPlus).toContain('PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile')
   })
 
-  it('build-personal-release.sh stages @sparkelf/dsh-plus in registry mode without a duplicate profile pnpm install', () => {
+  it('build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply', () => {
     expect(buildPersonal).not.toMatch(/pnpm install --no-frozen-lockfile --ignore-scripts/)
     expect(buildPersonal).toContain('"$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}"')
-    expect(buildPersonal).toContain('pnpm fetch --dir "$P"')
+    expect(buildPersonal).not.toMatch(/pnpm fetch/)
+    expect(buildPersonal).toContain('cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"')
   })
 })

@@ -1227,7 +1227,14 @@ function applySelectedPatches(
   if (workspace.changed) writeFileSync(workspacePath, workspace.text)
   if (profileChanged || workspace.changed) {
     repointProfilePacks(profileDirectory)
-    runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install in Plus profile')
+    const installArgs = profileInstallArgs(profileDirectory)
+    // A frozen/offline install reads the store, so populate it first. The fetch must run after the
+    // npm patches are materialized: the shipped lockfile records patchedDependencies, and pnpm
+    // refuses the fetch when the patch payload they name is not yet on disk.
+    if (installArgs.includes('--frozen-lockfile')) {
+      runPnpm(profileDirectory, ['fetch', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')
+    }
+    runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')
   }
   const sourceFiles = pendingSourcePatchFiles(materialized.patches)
   if (skipBuild) {

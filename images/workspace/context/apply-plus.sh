@@ -6,8 +6,8 @@
 #            post-apply repairs, build-only cleanup. Default when no phase is given.
 #   source   the source half only: source patches, one official build + marker, and the
 #            compiled-bundle repair (`--source-only`). Neither fetches nor installs the profile,
-#            leaving the profile phase to run pnpm fetch + frozen/offline install once.
-#   profile  the profile half only: `pnpm fetch` + `dsh-plus apply --skip-build` verifies the marker
+#            leaving the profile phase to run apply's fetch + frozen/offline install once.
+#   profile  the profile half only: `dsh-plus apply --skip-build` verifies the marker
 #            from the source phase, then installs, relinks and repairs the profile in one pass.
 #            It never runs pnpm install in the source tree or build:official.
 #
@@ -203,12 +203,8 @@ apply_distribution() {
     fi
   fi
   if [ -n "$lockdir" ]; then
-    echo "[post-build] profile fetch START $(date +%H:%M:%S) (lockfile: $lockdir)"
-    PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-      pnpm fetch --dir "$lockdir" --config.minimumReleaseAge=0
     cp "$lockdir/pnpm-lock.yaml" "$lockdir/package.json" \
       /opt/dsh-home/profiles/dataops-web/
-    echo "[post-build] profile fetch DONE $(date +%H:%M:%S)"
     PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
       PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile \
       PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
