@@ -38,3 +38,13 @@ describe('workspace image pnpm cache-mount sharing', () => {
     expect(dockerfile).not.toMatch(/id=dsh-pnpm-meta,sharing=shared/)
   })
 })
+
+describe('workspace image carrier delivery', () => {
+  it('extracts the carrier into node_modules without declaring it a frozen profile dependency', () => {
+    // The shipped edition lockfile resolves only plugins and third-party packages; the distribution
+    // is the carrier, not a registry-resolved dependency. Declaring it in the profile manifest would
+    // put it in the frozen-offline install set and mismatch the carrier-free lockfile.
+    expect(dockerfile).not.toMatch(/m\.dependencies\['@sparkelf\/dsh-plus'\]\s*=\s*'file:/)
+    expect(dockerfile).toMatch(/tar -xzf \/opt\/sparkelf-dsh-plus\.tgz --strip-components=1 -C \/opt\/dsh-home\/profiles\/dataops-web\/node_modules\/@sparkelf\/dsh-plus/)
+  })
+})

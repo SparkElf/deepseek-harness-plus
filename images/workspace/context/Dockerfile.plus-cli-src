@@ -226,10 +226,13 @@ RUN set -eux; \
     rm -rf /tmp/dsh-plus-pkg /tmp/sparkelf-dsh-plus.tgz /tmp/sparkelf-dsh-plus-repacked.tgz; \
     dsh-plus --version
 
+# The carrier is extracted straight into the profile's node_modules, not declared as a profile
+# manifest dependency: the shipped edition lockfile resolves only plugins and third-party packages
+# (the distribution is the carrier, not a registry-resolved dependency), so a frozen-offline profile
+# install must not list it. The dry-run projects the edition; the tar below delivers the carrier bytes.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
     npm_config_ignore_scripts=true DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
       dsh-plus install --edition intranet-team --dry-run \
- && node -e "const fs=require('fs'),p='/opt/dsh-home/profiles/dataops-web/package.json',m=JSON.parse(fs.readFileSync(p,'utf8'));m.dependencies['@sparkelf/dsh-plus']='file:/opt/sparkelf-dsh-plus.tgz';fs.writeFileSync(p,JSON.stringify(m,null,2)+'\n');" \
  && mkdir -p /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus \
  && tar -xzf /opt/sparkelf-dsh-plus.tgz --strip-components=1 -C /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus
 
