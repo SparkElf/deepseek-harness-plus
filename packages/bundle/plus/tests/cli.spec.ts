@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
 
 /**
  * The built executable, not the TypeScript source.
@@ -109,4 +110,67 @@ describe.skipIf(!built)('unattended capability selection', () => {
     expect(parsed.redirectPatch).toBeUndefined()
     expect(typeof parsed.runtime).toBe('string')
   })
+})
+
+/** A bare official source tree whose workspace roster `pnpm -r list` enumerates without install. */
+function officialCheckoutFixture(): string {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-plus-official-roster-'))
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'official-fixture', private: true }) + '\n')
+  writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*/*\n')
+  for (const [dir, name] of [['packages/core/tools', '@deepseek-ai/dsh-tools'], ['packages/core/session', '@deepseek-ai/dsh-session']] as const) {
+    mkdirSync(join(root, dir), { recursive: true })
+    writeFileSync(join(root, dir, 'package.json'), JSON.stringify({ name, version: '0.3.0-rc.1' }) + '\n')
+  }
+  return root
+}
+
+describe.skipIf(!built)('official-roster pnpmfile materialization', () => {
+  const dist = fileURLToPath(new URL('..', import.meta.url))
+
+  it('manifest --official-roster-from writes the pnpmfile apply writes and reports the roster count', () => {
+    const official = officialCheckoutFixture()
+    const out = mkdtempSync(join(tmpdir(), 'dsh-plus-manifest-roster-'))
+    const applySide = mkdtempSync(join(tmpdir(), 'dsh-plus-manifest-apply-'))
+    try {
+      const result = runFrom('/', ['manifest', '--distribution', dist, '--edition', 'personal', '--out', out, '--official-roster-from', official])
+      expect(result.status).toBe(0)
+      const parsed = JSON.parse(result.stdout) as { officialRoster?: number }
+      expect(parsed.officialRoster).toBe(2)
+      writeProfilePnpmfile(applySide, ['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-tools'])
+      expect(readFileSync(join(out, '.pnpmfile.cjs'), 'utf8')).toBe(readFileSync(join(applySide, '.pnpmfile.cjs'), 'utf8'))
+    } finally {
+      for (const d of [official, out, applySide]) rmSync(d, { recursive: true, force: true })
+    }
+  }, 60_000)
+
+  it('manifest --check refuses the roster flag instead of silently ignoring it', () => {
+    const official = officialCheckoutFixture()
+    const out = mkdtempSync(join(tmpdir(), 'dsh-plus-manifest-check-'))
+    try {
+      const result = runFrom('/', ['manifest', '--distribution', dist, '--edition', 'personal', '--out', out, '--check', '--official-roster-from', official])
+      expect(result.status).not.toBe(0)
+      expect(result.stdout + result.stderr).toContain('cannot be combined with --check')
+    } finally {
+      for (const d of [official, out]) rmSync(d, { recursive: true, force: true })
+    }
+  }, 60_000)
+
+  it('install --dry-run --dsh-root seeds the skeleton pnpmfile with the checkout roster', () => {
+    const official = officialCheckoutFixture()
+    const home = mkdtempSync(join(tmpdir(), 'dsh-plus-skeleton-roster-'))
+    try {
+      const result = spawnSync(process.execPath, [bin, 'install', '--edition', 'personal', '--dry-run', '--dsh-root', official], {
+        cwd: '/',
+        encoding: 'utf8',
+        timeout: 60_000,
+        env: { ...process.env, DSH_HOME: home },
+      })
+      expect(result.status).toBe(0)
+      const content = readFileSync(join(home, 'profiles', 'plus', '.pnpmfile.cjs'), 'utf8')
+      expect(content).toContain('@deepseek-ai/dsh-tools')
+      expect(content).toContain('@deepseek-ai/dsh-session')
+    } finally {
+      for (const d of [official, home]) rmSync(d, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

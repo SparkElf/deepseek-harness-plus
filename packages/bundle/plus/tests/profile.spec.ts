@@ -176,8 +176,7 @@ describe('writeProfilePnpmfile source-linked official stripping', () => {
     const root = join(tmpdir(), 'dsh-plus-pnpmfile-official-' + String(Math.random()).slice(2))
     roots.push(root)
     mkdirSync(root, { recursive: true })
-    const missingXlsx = join(root, 'missing-xlsx.tgz')
-    const written = writeProfilePnpmfile(root, missingXlsx, ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/schemastery'])
+    const written = writeProfilePnpmfile(root, ['@deepseek-ai/dsh-home-paths', '@deepseek-ai/schemastery'])
     expect(written).toBe(true)
     const loaded = require(join(root, '.pnpmfile.cjs')) as {
       hooks: {
@@ -441,7 +440,7 @@ describe('ensureProfile', () => {
     })
   })
 
-  it('skips .pnpmfile.cjs when vendored xlsx tarball does not exist', () => {
+  it('writes the pnpmfile even when the vendored xlsx tarball does not exist; the hook leaves CDN xlsx untouched', () => {
     const { root, distributionDirectory, profileDirectory, vendoredXlsx } = distributionFixture()
     withEnv({ DSH_PLUS_VENDORED_XLSX: vendoredXlsx }, () => {
       ensureProfile(
@@ -456,7 +455,17 @@ describe('ensureProfile', () => {
         [],
         true,
       )
-      expect(existsSync(join(profileDirectory, '.pnpmfile.cjs'))).toBe(false)
+      // The written bytes are roster-deterministic: the tarball's presence is evaluated by the
+      // hook at pnpm runtime, so an absent tarball changes the hook's effect, not the file.
+      const pnpmfilePath = join(profileDirectory, '.pnpmfile.cjs')
+      expect(existsSync(pnpmfilePath)).toBe(true)
+      const loaded = require(pnpmfilePath) as {
+        hooks: { readPackage: (pkg: { dependencies?: Record<string, string> }) => { dependencies?: Record<string, string> } }
+      }
+      const rewritten = loaded.hooks.readPackage({
+        dependencies: { xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz' },
+      })
+      expect(rewritten.dependencies?.xlsx).toBe('https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz')
     })
   })
 

@@ -15,7 +15,7 @@ Status: implemented
 
 ## Decision
 
-- 抽离共享的 [`.pnpmfile.cjs` 生成 helper](../../../../packages/bundle/plus/src/profile-pnpmfile.ts) 供 `ensureProfile` 与 `apply.ts` 复用（仅当本地存在 vendor `xlsx` 包时写出并在 hook 内做 `existsSync` 防护）；更新 `registryOrder` 以优先识别 `npm_config_registry` / `NPM_CONFIG_REGISTRY` 及中国大陆时区（如 `Asia/Shanghai`、`PRC`）。
+- 抽离共享的 [`.pnpmfile.cjs` 生成 helper](../../../../packages/bundle/plus/src/profile-pnpmfile.ts) 供 `ensureProfile` 与 `apply.ts` 复用（总是按 official roster 写出确定性的 `.pnpmfile.cjs` 字节；vendor `xlsx` 路径在 pnpm 运行时于 hook 内解析并做 `existsSync` 防护）；更新 `registryOrder` 以优先识别 `npm_config_registry` / `NPM_CONFIG_REGISTRY` 及中国大陆时区（如 `Asia/Shanghai`、`PRC`）。
 - patched-official 集合以 `dshPlus.patchSet.entries`（`dsh-source`）为唯一真源，并校验每个 `.patch` 的 `diff --git` workspace 头都声明在其 entry 的 `target.packages` 中。[install-merge 与 republish 退役](2026-12-14-plus-install-merge-return-apply.zh.md) 拥有已退役的 republish 打包模块（`package-patched-official.mjs` 及其 spec）并沿用这一唯一真源。
 - 为 [`publish-plus.mjs`](../../../../scripts/release/publish-plus.mjs) 补齐 `--dry-run`、`--skip-build`、`tsc-compat` + `tsdown` 构建、`npm pack` 解包校验（必需载荷文件、全部补丁文件、`lib/**/*.js` 的 `node --check`、禁止 `workspace:` 残留）；修复 `bump-plus.mjs` 与 `verify-plus-mirror-promotion.ts` 路径并在根 `package.json` 补齐 `verify:plus-mirror-promotion`。
 - 同步更新 `.agents/skills/{dsh-repo-release-pr,dsh-base-upgrade,dsh-promote-deployment,dsh-supervisor-restart}/SKILL.md`、[`scripts/PLUS_PROFILE_PROMOTION.md`](../../../../scripts/PLUS_PROFILE_PROMOTION.md)、[`BUILD.md`](../../../../BUILD.md) 与 `downstream/README.md`，清理重复章节、移除 `--family plus` 与 `--unit` 误导并明确工作区容器镜像与宿主 3080 release 的边界。

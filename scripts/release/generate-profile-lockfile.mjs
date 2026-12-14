@@ -8,26 +8,27 @@
  * `--frozen-lockfile --offline` without re-resolving metadata, instead of depending on a separate
  * build-context input one repo has to remember to produce.
  *
- * Caliber (single source with `dsh-plus apply`, #931): the edition projection already excludes the
+ * Caliber (single source with `dsh-plus apply`): the edition projection already excludes the
  * source-linked `@deepseek-ai/*` officials — `projectEdition` skips the official prefix, so the
  * profile installs only `@sparkelf/*` and third-party plugins. The one remaining edge is that a
- * third-party plugin may itself declare an official dependency; `apply` writes the OMITTED_OFFICIAL
- * pnpmfile hook to strip those edges so pnpm never fetches a duplicate registry copy of a
- * source-linked official. This generator writes the same hook before `pnpm install --lockfile-only`,
- * so the shipped lockfile matches the install set `apply` frozen-installs. A mismatch is refused by
- * `ERR_PNPM_OUTDATED_LOCKFILE`, not silently re-resolved.
+ * third-party plugin may itself declare an official dependency; the CLI's `manifest
+ * --official-roster-from` writes the same `.pnpmfile.cjs` `apply` writes, from the same official
+ * roster of the pinned `sourceBase` revision, so the shipped lockfile's `pnpmfileChecksum` matches
+ * the bytes every frozen consumer installs with. A mismatch is refused by
+ * `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` / `ERR_PNPM_OUTDATED_LOCKFILE`, not silently re-resolved.
  *
  * Recipe per edition:
  *   1. `dsh-plus manifest --distribution <plus> --edition <id> --out <tmp>` projects the edition
  *      profile (officials already excluded) through the product CLI — the projection is the
  *      product's own, not a second copy that drifts.
- *   2. Write the OMITTED_OFFICIAL `.pnpmfile.cjs` for the source-linked official roster.
+ *   2. The same CLI call writes `.pnpmfile.cjs` from the official roster of a bare archive of the
+ *      pinned `sourceBase` revision (`git archive` from the fork repository, read-only).
  *   3. `pnpm install --lockfile-only` resolves the closure on the host registry (metadata only).
  *   4. Copy package.json + pnpm-lock.yaml to <out>/<edition>/.
  *
  * Usage:
  *   node scripts/release/generate-profile-lockfile.mjs [--distribution <plus-dir>] [--editions a,b]
- *     [--out <dir>] [--registry <url>] [--root <source-checkout>] [--dry-run]
+ *     [--out <dir>] [--registry <url>] [--root <fork-repo>] [--dry-run]
  */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -51,54 +52,30 @@ export function run(command, args, opts = {}) {
 }
 
 /**
- * The source-linked official roster: every `@deepseek-ai/*` workspace of the source checkout.
- * Mirrors `listOfficialWorkspacePackages` in apply.ts so the OMITTED_OFFICIAL set matches the
- * officials `apply` symlinks and strips from third-party manifests.
- * @param {string} root - source checkout (the plus monorepo at publish time).
- * @param {function} [runPnpm] - injected pnpm runner for specs.
- * @returns {string[]} sorted official package names.
+ * Materialize the pinned official revision as a bare source tree for roster enumeration.
+ *
+ * `git archive` reads the revision from the fork repository without touching its working tree or
+ * worktree metadata; the extracted tree carries the workspace manifests `pnpm -r list` enumerates,
+ * so the roster equals the one `apply` reads from a checkout of the same revision.
+ * @param {string} root - fork repository holding the official revision (tag or commit).
+ * @param {string} revision - the distribution's `dshPlus.sourceBase.revision`.
+ * @param {string} dest - empty directory to extract into.
+ * @param {function} [runGit] - injected command runner for specs.
  */
-export function readOfficialRoster(root, runPnpm = run) {
-  const result = runPnpm('pnpm', ['-r', 'list', '--json', '--depth', '-1'], { cwd: root })
-  const parsed = JSON.parse(result.stdout)
-  if (!Array.isArray(parsed)) throw new Error('generate-profile-lockfile: pnpm workspace list must be an array')
-  const names = new Set()
-  for (const entry of parsed) {
-    if (entry && typeof entry.name === 'string' && entry.name.startsWith('@deepseek-ai/')) names.add(entry.name)
+export function materializeOfficialCheckout(root, revision, dest, runGit = run) {
+  let present
+  try {
+    present = runGit('git', ['-C', root, 'cat-file', '-e', revision + '^{commit}'])
+  } catch {
+    // The probe's non-zero exit is the answer; translate it into the actionable message below.
+    present = { status: 1 }
   }
-  return [...names].sort()
-}
-
-/**
- * Write the OMITTED_OFFICIAL pnpmfile hook, mirroring profile-pnpmfile.ts: strip source-linked
- * official edges from third-party dependencies/optionalDependencies (peers are kept; autoInstallPeers
- * is false so they resolve from the symlinked scope). The xlsx CDN hook is unnecessary here because
- * its official carrier is source-linked and absent from the profile install set.
- * @param {string} profileDirectory - projected profile root.
- * @param {string[]} officialNames - source-linked official roster.
- */
-export function writeOmittedOfficialPnpmfile(profileDirectory, officialNames) {
-  const content = `// Generated by generate-profile-lockfile -- mirrors @sparkelf/dsh-plus profile-pnpmfile OMITTED_OFFICIAL.
-const OMITTED_OFFICIAL = new Set(${JSON.stringify([...officialNames].sort())})
-const OMITTED_FIELDS = ['dependencies', 'optionalDependencies']
-module.exports = {
-  hooks: {
-    readPackage(pkg) {
-      if (OMITTED_OFFICIAL.size > 0) {
-        for (const field of OMITTED_FIELDS) {
-          const deps = pkg && pkg[field]
-          if (!deps) continue
-          for (const name of Object.keys(deps)) {
-            if (OMITTED_OFFICIAL.has(name)) delete deps[name]
-          }
-        }
-      }
-      return pkg
-    },
-  },
-}
-`
-  writeFileSync(resolve(profileDirectory, '.pnpmfile.cjs'), content)
+  if (present.status !== 0) {
+    throw new Error('generate-profile-lockfile: sourceBase revision ' + revision + ' is not present in ' + root + '; fetch the official tag first')
+  }
+  const archive = runGit('git', ['-C', root, 'archive', '--format=tar', revision], { encoding: 'buffer', maxBuffer: 512 * 1024 * 1024 })
+  mkdirSync(dest, { recursive: true })
+  runGit('tar', ['-x', '-C', dest], { input: archive.stdout, maxBuffer: 512 * 1024 * 1024 })
 }
 
 function distributionPatchPackageNames(plus) {
@@ -204,20 +181,22 @@ export function absolutizeFileSpecs(profileDirectory, distribution) {
 
 /**
  * Generate one edition's lockfile into outDir/<edition>.
- * @param {object} opts - distribution dir, edition id, out dir, registry, source root, injected runners.
- * @returns {{edition:string, dest:string, officials:number}} the generation result.
+ * @param {object} opts - distribution dir, edition id, out dir, registry, fork root, injected runners.
+ * @returns {{edition:string, dest:string, officials:number, carrierRemoved:boolean}} the generation result.
  */
 export function generateEdition(opts) {
-  const { distribution, edition, outDir, registry = DEFAULT_REGISTRY, root = rootDir, runCli = run, runPnpm = run, log = console.log } = opts
+  const { distribution, edition, outDir, registry = DEFAULT_REGISTRY, root = rootDir, runCli = run, runPnpm = run, runGit = run, log = console.log } = opts
   const bin = resolve(distribution, 'lib/bin.js')
   if (!existsSync(bin)) throw new Error('generate-profile-lockfile: ' + bin + ' is missing; build packages/bundle/plus first')
+  const revision = JSON.parse(readFileSync(resolve(distribution, 'package.json'), 'utf8')).dshPlus?.sourceBase?.revision
+  if (typeof revision !== 'string' || revision === '') throw new Error('generate-profile-lockfile: distribution declares no dshPlus.sourceBase.revision')
   const tmp = mkdtempSync(join(tmpdir(), 'dsh-profile-lockfile-'))
+  const official = mkdtempSync(join(tmpdir(), 'dsh-profile-lockfile-official-'))
   try {
-    runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp])
+    materializeOfficialCheckout(root, revision, official, runGit)
+    const projected = runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp, '--official-roster-from', official])
     const carrierRemoved = excludeCarrierSelfPin(tmp, distribution, root)
     absolutizeFileSpecs(tmp, distribution)
-    const officialNames = readOfficialRoster(root, runPnpm)
-    writeOmittedOfficialPnpmfile(tmp, officialNames)
     runPnpm('pnpm', ['install', '--lockfile-only', '--dir', tmp, '--config.minimumReleaseAge=0'], {
       env: { ...process.env, npm_config_registry: registry, PNPM_CONFIG_REGISTRY: registry },
     })
@@ -228,16 +207,18 @@ export function generateEdition(opts) {
     mkdirSync(dest, { recursive: true })
     copyFileSync(manifestPath, join(dest, 'package.json'))
     copyFileSync(lockPath, join(dest, 'pnpm-lock.yaml'))
-    log('generate-profile-lockfile: ' + edition + ' → ' + dest + ' (carrier self-pin ' + (carrierRemoved ? 'excluded' : 'absent') + ', omitted ' + String(officialNames.length) + ' source-linked official(s))')
-    return { edition, dest, officials: officialNames.length, carrierRemoved }
+    const officials = JSON.parse(projected.stdout).officialRoster
+    log('generate-profile-lockfile: ' + edition + ' → ' + dest + ' (carrier self-pin ' + (carrierRemoved ? 'excluded' : 'absent') + ', omitted ' + String(officials) + ' source-linked official(s))')
+    return { edition, dest, officials, carrierRemoved }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
+    rmSync(official, { recursive: true, force: true })
   }
 }
 
 /** Generate every requested edition (default: all dshPlus.editions keys). */
 export function generateAll(opts) {
-  const { distribution = resolve(rootDir, 'packages/bundle/plus'), outDir, registry, editions, root = rootDir, dryRun = false, log = console.log, runCli, runPnpm } = opts
+  const { distribution = resolve(rootDir, 'packages/bundle/plus'), outDir, registry, editions, root = rootDir, dryRun = false, log = console.log, runCli, runPnpm, runGit } = opts
   const plus = JSON.parse(readFileSync(resolve(distribution, 'package.json'), 'utf8')).dshPlus
   const wanted = editions ?? Object.keys(plus.editions ?? {})
   if (wanted.length === 0) throw new Error('generate-profile-lockfile: the distribution declares no editions')
@@ -247,7 +228,7 @@ export function generateAll(opts) {
     return { dryRun: true, editions: wanted, out }
   }
   mkdirSync(out, { recursive: true })
-  const results = wanted.map(edition => generateEdition({ distribution, edition, outDir: out, registry, root, log, runCli, runPnpm }))
+  const results = wanted.map(edition => generateEdition({ distribution, edition, outDir: out, registry, root, log, runCli, runPnpm, runGit }))
   return { dryRun: false, editions: wanted, out, results }
 }
 
