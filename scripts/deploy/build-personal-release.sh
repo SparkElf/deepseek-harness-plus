@@ -168,7 +168,7 @@ echo "HEAD=$ACTUAL_HEAD"
 
 echo "== create minimal skeleton profile =="
 # --dsh-root seeds the skeleton pnpmfile with the official roster, so the shipped-lockfile
-# `pnpm fetch` below sees the same pnpmfile bytes the lockfile was generated with.
+# fetch inside apply sees the same pnpmfile bytes the lockfile was generated with.
 DSH_HOME="$M" "$NODE" "$CLI_BIN" install --edition "$EDITION" --dry-run --dsh-root "$M"
 
 P="$M/profiles/plus"
@@ -231,7 +231,6 @@ else
   LOCKDIR="$DIST_MANIFEST_DIR/profile-lockfile/$EDITION"
   if [ -f "$LOCKDIR/pnpm-lock.yaml" ] && [ -f "$LOCKDIR/package.json" ]; then
     cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"
-    "$DSH_HOME/serial-heavy.sh" --heavy pnpm fetch --dir "$P" --config.minimumReleaseAge=0
   fi
 fi
 
