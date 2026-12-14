@@ -278,9 +278,7 @@ assert_no_source_build() {
   echo "  official build output untouched (${after})"
 }
 
-if [ "$phase" != "profile" ]; then
-  patch_compiled_chat_bundle
-fi() {
+patch_compiled_chat_bundle() {
   # The profile links `@deepseek-ai/dsh-client-ui-chat` from /opt/dsh-source and serves its client
   # bundle from `lib/client.js`. The source patch above only reaches the browser if the official
   # build recompiles ui-chat; in the image the prebuilt `lib/` is what ships, so a box rebuilt from
