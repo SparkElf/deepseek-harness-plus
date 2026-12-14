@@ -240,7 +240,6 @@
     "release:promote-runtime": "tsx scripts/release/promote-runtime.ts",
     "release:assets": "node scripts/release/publish-assets.mjs",
     "release:assets:provision": "node assets/vendor-assets/scripts/provision-package.mjs",
-    "release:assets:sync": "node assets/vendor-assets/scripts/sync-workspace-provision.mjs",
     "verify-vendor-assets-line": "node scripts/verify-vendor-assets-line.mjs",
     "test:bot-scope-web": "playwright test --config tests/bot-scope-web/playwright.config.mjs",
     "test:bot-self-profile-web": "playwright test --config tests/bot-self-profile-web/playwright.config.mjs",

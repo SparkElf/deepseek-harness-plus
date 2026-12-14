@@ -1,6 +1,6 @@
 ---
 kind: upgrade-guide
-description: "DataOps host vendor sync extracts the npm package @sparkelf/dsh-vendor-assets instead of copying /opt/dataops/vendor out of the workspace image."
+description: "DataOps host vendor sync extracts the npm package @sparkelf/dsh-vendor-assets, and the workspace image no longer carries /opt/dataops/vendor."
 ---
 
 # DataOps vendor sync extracts `@sparkelf/dsh-vendor-assets`, not the workspace image
@@ -9,7 +9,7 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-DataOps source deploy (`deploy/source/install.sh` and `upgrade.sh`) filled `$DATAOPS_HOME/vendor` by `docker create` + `docker cp` of `/opt/dataops/vendor` from the workspace image. The pinned Wanxiang frontend libraries (echarts, marked, katex, gsap, three) now ship as the npm package `@sparkelf/dsh-vendor-assets`: immutable `vendor/<lib>@<ver>/` bytes plus `vendor/manifest.json` (bytes/sha256/SRI and per-library provenance). `sync_vendor_assets` extracts `package/vendor/` from that package — offline from a tarball carried with the deployment bundle, online via `npm pack @sparkelf/dsh-vendor-assets@<pinned version>` from the configured registry — and verifies every file against the manifest before landing. The workspace image still pre-provisions the same assets in its base layer as a fallback. The nginx contract is unchanged: `location ^~ /static/vendor/` with one-year immutable caching, `manifest.json` with `no-cache`, versioned directories kept for rollback via `manifest.json.prev`. Operators of source deployments observe the new asset source and, offline, a new required delivery artifact.
+DataOps source deploy (`deploy/source/install.sh` and `upgrade.sh`) filled `$DATAOPS_HOME/vendor` by `docker create` + `docker cp` of `/opt/dataops/vendor` from the workspace image. The pinned Wanxiang frontend libraries (echarts, marked, katex, gsap, three) now ship as the npm package `@sparkelf/dsh-vendor-assets`: immutable `vendor/<lib>@<ver>/` bytes plus `vendor/manifest.json` (bytes/sha256/SRI and per-library provenance). `sync_vendor_assets` extracts `package/vendor/` from that package — offline from a tarball carried with the deployment bundle, online via `npm pack @sparkelf/dsh-vendor-assets@<pinned version>` from the configured registry — and verifies every file against the manifest before landing. The workspace image no longer carries vendor assets: the base-layer `vendor-assets` stage and `/opt/dataops/vendor` are removed, and the package is the only asset source. The nginx contract is unchanged: `location ^~ /static/vendor/` with one-year immutable caching, `manifest.json` with `no-cache`, versioned directories kept for rollback via `manifest.json.prev`. Operators of source deployments observe the new asset source and, offline, a new required delivery artifact.
 
 ## Migration
 

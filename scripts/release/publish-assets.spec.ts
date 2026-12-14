@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // @ts-expect-error The publisher is runtime JavaScript without declaration artifacts.
 import { orchestrateAssets, inspectAssetsTarball } from './publish-assets.mjs'
 
-/** The live repository root: fixtures copy the real package, context copy, and lock row. */
+/** The live repository root: fixtures copy the real assets package. */
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 
 /** Publisher outcome, mirrored from the publisher's untyped JavaScript. */
@@ -24,17 +24,11 @@ afterEach(() => {
   for (const dir of keptScratches.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-/** Copy the real assets package, the workspace context copy, and inputs.lock.json into a scratch root. */
+/** Copy the real assets package into a scratch root. */
 function fixtureRoot(): string {
   const root = mkdtempSync(join(tmpdir(), 'publish-assets-spec-'))
   roots.push(root)
   cpSync(join(repoRoot, 'assets/vendor-assets'), join(root, 'assets/vendor-assets'), { recursive: true })
-  mkdirSync(join(root, 'images/workspace/context'), { recursive: true })
-  copyFileSync(
-    join(repoRoot, 'images/workspace/context/provision-vendor-assets.mjs'),
-    join(root, 'images/workspace/context/provision-vendor-assets.mjs'),
-  )
-  copyFileSync(join(repoRoot, 'images/workspace/inputs.lock.json'), join(root, 'images/workspace/inputs.lock.json'))
   return root
 }
 
