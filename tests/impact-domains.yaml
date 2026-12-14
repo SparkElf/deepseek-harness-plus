@@ -110,6 +110,8 @@ domains:
       - workspace-recency.e2e.ts
       - exec-host-directory-browser.e2e.ts
       - file-browser.e2e.ts
+    journeys:
+      - workspace-chat.lifecycle
 
   chat:
     paths:
@@ -210,6 +212,9 @@ domains:
       - conversation-view-tabs.e2e.ts
       - session-panel-layout.e2e.ts
       - session-replay-reload.e2e.ts
+    journeys:
+      - workspace-chat.lifecycle
+      - session-export.lifecycle
     subtags:
       stream:
         paths:
@@ -219,6 +224,8 @@ domains:
         replaySpecs:
           - chat-continuous-conversation.e2e.ts
           - submission-echo.e2e.ts
+        journeys:
+          - workspace-chat.lifecycle
       abort:
         paths:
           - packages/core/agent-loop/**
@@ -229,6 +236,8 @@ domains:
           - bash-abort-row.e2e.ts
           - steering.e2e.ts
           - fork-mid-turn.e2e.ts
+        journeys:
+          - workspace-chat.lifecycle
       export:
         paths:
           - packages/session-query/**
@@ -236,6 +245,8 @@ domains:
         replaySpecs:
           - session-log-upload.e2e.ts
           - session-reading.e2e.ts
+        journeys:
+          - session-export.lifecycle
 
   sidebar:
     paths:
@@ -264,6 +275,8 @@ domains:
       - sidebar-fullscreen.e2e.ts
       - anchored-panels.e2e.ts
       - sidebar-alignment.e2e.ts
+    journeys:
+      - sidebar-right.docking-persistence
 
   settings:
     paths:
@@ -314,6 +327,8 @@ domains:
       - schedule-manual.e2e.ts
       - schedule-header.e2e.ts
       - schedule-after.e2e.ts
+    journeys:
+      - settings.proactive-and-resident
 
   skills-plugins:
     paths:
@@ -359,6 +374,8 @@ domains:
       - connectors-custom-servers.e2e.ts
       - client-plugin-live.e2e.ts
       - wecom-connection.e2e.ts
+    journeys:
+      - skills-plaza.browse-and-toggle
 
   knowledge:
     paths:
@@ -375,3 +392,5 @@ domains:
       - document-preview.e2e.ts
       - markdown-file-links.e2e.ts
       - source-preview.e2e.ts
+    journeys:
+      - knowledge.nav-and-smoke
