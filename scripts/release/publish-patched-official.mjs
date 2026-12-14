@@ -13,7 +13,8 @@
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { attempt, attemptEchoed } from './process.ts'
+import { attemptEchoed } from './process.ts'
+import { syncLatestTags } from './sync-latest-tags.mjs'
 
 /**
  * Registry every publication and dist-tag move targets. Mirrors publish.ts: the overwhelming
@@ -52,40 +53,6 @@ function publishOrder(manifests) {
   return order
 }
 
-/**
- * Point `latest` at a version that published under a prerelease tag.
- *
- * Publishing a suffixed version puts it under `next`, so without this step `latest`
- * keeps whichever version was set first. Measured before the fix:
- * @sparkelf/dsh-web-app had `latest` at 0.1.5-rc.2 while `next` named 0.1.6-alpha.2, and a
- * consumer installing it without a tag received the older build.
- *
- * Promotion is deliberately not folded into the publish call above: `npm dist-tag add`
- * is a second write against a package that already exists, so it can fail on its own
- * without the publication having failed.
- *
- * @param name - package whose tag moves.
- * @param version - version the tag should name.
- * @param tag - the tag the version published under; `latest` is skipped for it.
- * @returns true when the tag was moved or already correct.
- */
-function promoteLatest(name, version, tag) {
-  if (tag === 'latest') return false
-  const current = attempt('npm', ['view', name, 'dist-tags.latest', '--json', '--registry', PUBLISH_REGISTRY])
-  const parsed = current.status === 0 ? JSON.parse(current.stdout.trim() || '[]') : undefined
-  const latest = Array.isArray(parsed) ? parsed[0] : parsed
-  if (latest === version) return false
-  const moved = attemptEchoed('npm', ['dist-tag', 'add', name + '@' + version, 'latest', '--registry', PUBLISH_REGISTRY])
-  if (moved.status !== 0) {
-    throw new Error(
-      'published ' + name + '@' + version + " under '" + tag + "' but could not move latest"
-      + ' from ' + (typeof latest === 'string' ? latest : 'an unknown version'),
-    )
-  }
-  console.log('  latest ' + name + ' -> ' + version + ' (was ' + (typeof latest === 'string' ? latest : 'unknown') + ')')
-  return true
-}
-
 const argv = process.argv.slice(2)
 let dir
 let dryRun = false
@@ -118,12 +85,11 @@ for (const manifest of order) {
 
 // Promotion follows the whole publication rather than interleaving with it: the set is
 // complete at this point, so a failure leaves a published release with stale tags —
-// recoverable by re-running — instead of a half-published one.
+// recoverable by re-running — instead of a half-published one. The shared sync moves each
+// `latest` to the registry's newest published version, which is the version just published
+// in the normal case and also repairs a registry that already carries a higher version than
+// the one this run republished.
 if (!dryRun) {
-  let moved = 0
-  for (const manifest of order) {
-    const tag = manifest.version.includes('-') ? 'next' : 'latest'
-    if (promoteLatest(manifest.name, manifest.version, tag)) moved += 1
-  }
-  console.log('publish-patched-official: ' + String(moved) + ' latest tag(s) moved')
+  const { applied } = await syncLatestTags({ names: order.map(manifest => manifest.name), registry: PUBLISH_REGISTRY })
+  console.log('publish-patched-official: ' + String(applied) + ' latest tag(s) moved')
 }
