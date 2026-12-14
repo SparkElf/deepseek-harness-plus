@@ -25,11 +25,11 @@ describe('verify dynamic pin expectations', () => {
   const pins = {
     '@sparkelf/dsh-knowledge-base': '0.6.81',
     '@sparkelf/dsh-ssh-manager': '0.7.6',
-    'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1',
+    'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.2',
   }
   it('resolves an npm alias pin to its version (single source follows the pins)', () => {
     const map = buildPinsMap(pins)
-    expect(map['dsh-better-sidebar']).toBe('0.33.0-sparkelf.1')
+    expect(map['dsh-better-sidebar']).toBe('0.33.0-sparkelf.2')
     expect(map['@sparkelf/dsh-ssh-manager']).toBe('0.7.6')
   })
   it('negative control: a changed pin flows into the guard (no hardcoded version)', () => {

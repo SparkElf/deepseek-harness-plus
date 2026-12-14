@@ -1,16 +1,16 @@
 /**
  * Sandbox-contract tests for the two built-in web surfaces (HTML preview
- * iframe and the browser tab iframe). The iframe sandbox — no
- * top-navigation, and (deliberately) `allow-same-origin` so the sidebar's
- * own fence accepts the frame's requests — is the PRIMARY security boundary
- * of both features; these tests pin the exact attribute so a refactor cannot
- * silently widen it. The HTML preview asks before its first load; the
- * side-card setting can drop the sandbox per feature without asking.
+ * iframe and the browser tab iframe). The iframe sandbox — no top-navigation
+ * and no `allow-same-origin` — is the PRIMARY security boundary of both
+ * features: a sandboxed preview is an opaque inlined blob, so a previewed page
+ * cannot reach the GUI's session APIs. These tests pin the exact attribute so a
+ * refactor cannot silently widen it. The HTML preview asks before its first
+ * load; the side-card setting can drop the sandbox per feature without asking.
  */
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach } from 'vitest'
-import { renderToString } from 'react-dom/server'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
 import { act } from 'react-dom/test-utils'
 import './browser-globals.ts'
 import { renderRoot, setupReactAct } from './test-utils.ts'
@@ -31,6 +31,31 @@ const CTX = {} as Context
 beforeEach(() => {
   Object.defineProperty(globalThis.navigator, 'language', { value: 'zh-CN', configurable: true })
 })
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+/** Resolve after the inlining effect's fetch chain has had a turn. */
+async function flush(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+/** Serve the preview document plus one asset, and stub the blob factory. */
+function stubPreviewFetch(): string[] {
+  const calls: string[] = []
+  vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    calls.push(url)
+    if (url.endsWith('/index.html')) {
+      return { ok: true, status: 200, text: async () => '<!doctype html><h1>hi</h1>', headers: new Headers() } as unknown as Response
+    }
+    return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.from([1]).buffer, headers: new Headers({ 'content-type': 'image/png' }) } as unknown as Response
+  })
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:mock-1' })
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+  return calls
+}
 
 function viewerProps(store: ReturnType<typeof createSidebarStore>, overrides: Partial<FileViewerProps> = {}): FileViewerProps {
   return {
@@ -59,29 +84,28 @@ describe('HTML preview iframe sandbox', () => {
     return button
   }
 
-  it('asks before the first load, then frames the preview with the exact sandbox tokens', () => {
+  it('asks before the first load, then frames an opaque inlined blob with the exact sandbox tokens', async () => {
+    const calls = stubPreviewFetch()
     const store = createSidebarStore()
     const mounted = mountEditor(store)
     try {
       // Nothing is framed while the question is open.
       expect(mounted.container.querySelector('iframe')).toBeNull()
       expect(document.body.textContent).toContain('是否启用沙箱限制？')
-      act(() => { dialogButton('启用沙箱').click() })
+      await act(async () => { dialogButton('启用沙箱').click(); await flush() })
       const iframe = mounted.container.querySelector('iframe')
       expect(iframe).not.toBeNull()
       // The sandbox tokens are exactly the exported constant...
       expect(iframe?.getAttribute('sandbox')).toBe(HTML_IFRAME_SANDBOX)
-      // ...which must never contain the tokens that let a previewed page HIJACK the GUI.
+      // ...which must never contain the tokens that let a previewed page HIJACK the GUI or read its origin.
       expect(HTML_IFRAME_SANDBOX).not.toContain('allow-top-navigation')
-      // `allow-same-origin` IS present, deliberately. Without it the frame is an opaque origin,
-      // its requests carry `Origin: null`, and the sidebar's own fence refuses them: the preview
-      // answered 200 and still rendered as an empty box. The isolation that remains is the
-      // sandbox itself plus the route's own CSP. This is a weaken-the-isolation decision, so it
-      // is asserted rather than left implicit -- see html-preview.ts for the reasoning.
-      expect(HTML_IFRAME_SANDBOX).toContain('allow-same-origin')
-      // Cross-origin framing by construction: route-src (never srcdoc).
-      expect(iframe?.getAttribute('src')).toBe(new URL('/sidebar/html/s1/p/a/index.html', window.location.href).toString())
+      // Opaque by construction: the top frame fetches the bytes same-origin and frames an
+      // inlined blob, so the previewed page never runs in the GUI origin (upstream #1317/#1217).
+      expect(HTML_IFRAME_SANDBOX).not.toContain('allow-same-origin')
+      // The web preview is an inlined blob, never srcdoc and never a cookie-authenticated route-src frame.
+      expect(iframe?.getAttribute('src')).toBe('blob:mock-1')
       expect(mounted.container.innerHTML).not.toContain('srcdoc=')
+      expect(calls[0]).toContain('/sidebar/html/s1/p/a/index.html')
       // Referrer + permissions policy stay locked even when sandboxed.
       expect(iframe?.getAttribute('referrerpolicy')).toBe('no-referrer')
       expect(iframe?.getAttribute('allow')).toBe('')
@@ -90,11 +114,12 @@ describe('HTML preview iframe sandbox', () => {
     }
   })
 
-  it('declining the prompt frames the unsandboxed preview (and offers no restore here)', () => {
+  it('declining the prompt frames the unsandboxed preview (and offers no restore here)', async () => {
+    stubPreviewFetch()
     const store = createSidebarStore()
     const mounted = mountEditor(store)
     try {
-      act(() => { dialogButton('不启用').click() })
+      await act(async () => { dialogButton('不启用').click(); await flush() })
       const iframe = mounted.container.querySelector('iframe')
       expect(iframe).not.toBeNull()
       expect(iframe?.hasAttribute('sandbox')).toBe(false)
@@ -104,12 +129,14 @@ describe('HTML preview iframe sandbox', () => {
     }
   })
 
-  it('drops the sandbox attribute without asking when the global setting is on', () => {
+  it('drops the sandbox attribute without asking when the global setting is on', async () => {
+    stubPreviewFetch()
     const store = createSidebarStore()
     store.setPrefs({ ...store.getPrefs(), htmlViewerNoSandbox: true })
     const mounted = mountEditor(store)
     try {
       expect(document.body.textContent).not.toContain('是否启用沙箱限制？')
+      await act(async () => { await flush() })
       const iframe = mounted.container.querySelector('iframe')
       expect(iframe).not.toBeNull()
       expect(iframe?.hasAttribute('sandbox')).toBe(false)
@@ -153,24 +180,25 @@ describe('changes tab HTML render preview sandbox', () => {
     }
   }
 
-  it('render iframe is ALWAYS sandboxed (no escape hatch) with the route src, never srcdoc', () => {
-    const html = renderToString(createElement(HtmlRenderPreview, { src: '/sidebar/html/s1/p/a/index.html', title: '/p/a/index.html' }))
-    const iframe = /<iframe[^>]*>/.exec(html)?.[0]
-    expect(iframe).toBeDefined()
-    // The sandbox tokens are exactly the shared constant — and unlike the
-    // editor viewer this surface has NO no-sandbox escape hatch.
-    expect(iframe).toContain(`sandbox="${HTML_IFRAME_SANDBOX}"`)
-    // Same deliberate token set as the viewer (see html-preview.ts): the sandbox attribute must
-    // exist on this surface too, and the only withheld token is top-navigation.
-    expect(HTML_IFRAME_SANDBOX).not.toContain('allow-top-navigation')
-    expect(HTML_IFRAME_SANDBOX).not.toContain('allow-top-navigation')
-    // Cross-origin framing by construction: route-src (never srcdoc). The src
-    // here is the caller's literal (DiffPane passes htmlUrl(...)); this surface
-    // only frames what it is given.
-    expect(iframe).toContain('src="/sidebar/html/s1/p/a/index.html"')
-    expect(iframe).not.toContain('srcdoc=')
-    expect(iframe).toContain('referrerPolicy="no-referrer"')
-    expect(iframe).toContain('allow=""')
+  it('render iframe is ALWAYS sandboxed (no escape hatch), an opaque inlined blob, never srcdoc', async () => {
+    stubPreviewFetch()
+    const mounted = renderRoot(createElement(HtmlRenderPreview, { src: '/sidebar/html/s1/p/a/index.html', title: '/p/a/index.html' }))
+    try {
+      await act(async () => { await flush() })
+      const iframe = mounted.container.querySelector('iframe')
+      expect(iframe).not.toBeNull()
+      // The sandbox tokens are exactly the shared constant — and unlike the
+      // editor viewer this surface has NO no-sandbox escape hatch.
+      expect(iframe?.getAttribute('sandbox')).toBe(HTML_IFRAME_SANDBOX)
+      expect(HTML_IFRAME_SANDBOX).not.toContain('allow-top-navigation')
+      expect(HTML_IFRAME_SANDBOX).not.toContain('allow-same-origin')
+      expect(iframe?.getAttribute('src')).toBe('blob:mock-1')
+      expect(mounted.container.innerHTML).not.toContain('srcdoc=')
+      expect(iframe?.getAttribute('referrerpolicy')).toBe('no-referrer')
+      expect(iframe?.getAttribute('allow')).toBe('')
+    } finally {
+      mounted.unmount()
+    }
   })
 
   it('html op targets show the render toggle (off by default, no iframe); non-html and error targets show none', () => {

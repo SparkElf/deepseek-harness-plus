@@ -2,6 +2,11 @@
 
 > 本文档收录 dsh-better-sidebar 的完整发布历史（最新版摘要见 [README](README.zh.md)；同步发布于 [GitHub Releases](https://github.com/omdsh-dev/DSH-better-sidebar/releases)）。
 
+### v0.33.0-sparkelf.2
+
+- 🔒 **HTML 预览沙箱改为自包含 opaque blob，撤回 `allow-same-origin` 削弱**（修上游 [#1317](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1317)、收敛 [#1217](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1217) 类同源口子）：sparkelf.1 为让沙箱预览带上登录 cookie，给预览 iframe 与 `/sidebar/html` 路由 CSP 都加了 `allow-same-origin`——代价是被预览页面与界面同源、可读取会话接口。现在浏览器模式与桌面壳一样走「顶层同源取文档＋内联本地资源＋`blob:` 帧」：沙箱帧保持 opaque（无 `allow-same-origin`、无 `allow-top-navigation`），外链 css/js/img 经内联成 `data:` 正常渲染，不再触发宿主 fence 对 opaque 子资源请求的 403；路由 CSP 同步撤回 `allow-same-origin`，顶层直开/弹窗仍被关进 opaque。关闭沙箱的「不启用」逃生门在浏览器模式也改走 blob（继承界面源、保留完整权限），桌面壳关闭沙箱仍走 route-src。默认渲染＋「预览/编辑」源码切换＋首次打开沙箱询问的 UX 不变。
+  - 🧪 测试：`tests/html-preview-frame.spec.tsx` 改钉「web 沙箱＝opaque 内联 blob／web 不启用＝无 sandbox 属性 blob／桌面不启用＝route-src／取文档失败回退 route-src」；`tests/sandbox-views.spec.tsx` 把沙箱属性断言从「含 allow-same-origin」翻成「不含」、预览与 Changes 渲染面都钉 blob；`tests/file-stream-route.spec.ts` 路由 CSP 断言撤回 allow-same-origin。
+
 ### v0.33.0-sparkelf.1
 
 - ⬆️ **同步上游 v0.31.0 → v0.33.0**（三方合并，merge-base v0.30.1）：侧边对话 PTC 工具树与独立页模式、开始页接管（两列自适应/行数可配/「更多」收纳）、Markdown `data:`/`file://` 图片、桌面壳沙箱 HTML 预览自包含 blob 帧、保存击键保护、超长单行有界预览、WSL Git UNC 重拼、局域网 HTTP `freshId`、设置迟到读取接住、Git 详情关闭按钮常驻页签行、全屏时底部工作台纯 CSS 收起。
