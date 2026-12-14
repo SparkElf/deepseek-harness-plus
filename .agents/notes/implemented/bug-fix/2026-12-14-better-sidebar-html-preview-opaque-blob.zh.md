@@ -22,6 +22,10 @@ Status: implemented
 
 **字面 `inline = sandboxed`（issue 建议）且路由 CSP 不动。** 否决：从路由 CSP 撤回 `allow-same-origin` 却让不启用沙箱的 web 预览留在 route-src，会强制该帧 opaque（CSP `sandbox` 指令与 iframe 属性无关），破坏完整权限逃生门。把不启用沙箱的 web 预览内联成继承 GUI 源的 blob 可保留它。
 
+## Consequences
+
+被预览文档不再运行在界面源：从 iframe 与路由 CSP 同时撤回 `allow-same-origin` 关闭会话接口访问口子（#1217 类），而内联可信取数保持相对资源渲染（修 #1317 无样式/脚本 403）。代价是 fork 先于上游携带此修——`dsh-better-sidebar@0.35.1` 仍把内联门控在桌面壳——故未来上游同步须调和 `sandboxed || !isDesktopShell` 内联规则与单一 `HTML_IFRAME_SANDBOX` 常量，而非回退上游一对常量；不启用沙箱的 web 逃生门现依赖 GUI 源 blob 继承，取文档失败回退 route-src。
+
 ## Verification
 
 `tests/html-preview-frame.spec.tsx` 钉 web 沙箱＝opaque blob、web 不启用＝无 sandbox 属性 blob、桌面不启用＝route-src、取文档失败回退；`tests/sandbox-views.spec.tsx` 在编辑器预览与 Changes 渲染面钉精确 sandbox token（无 `allow-same-origin`/`allow-top-navigation`）；`tests/file-stream-route.spec.ts` 钉路由 CSP 不含 `allow-same-origin`。升级 guide `docs/upgrade-guide/v0.3.0-rc.1/better-sidebar-html-preview-opaque-blob/` 向 profile 消费方说明安全模型变更。

@@ -22,6 +22,10 @@ Consuming `0.3.0-rc.2` (or any newer base) waits for the base-upgrade batch, whi
 
 **Leave the drift and rebuild the lockfile hoping it converges to rc.1.** Rejected: the open ranges admit rc.2, so a fresh resolution re-drifts; only an explicit base-consistent override holds the resolution at the reviewed generation.
 
+## Consequences
+
+Every PR's immutable CI install stays green against the reviewed base without weakening the supply-chain policy: an explicit override holds the resolution at the base runtime version rather than an age-window exemption. The cost is that consuming a newer upstream webserver generation waits for the governance-reviewed base-upgrade batch, which moves `dshPlus.sourceBase`, `dshPlus.runtime.version`, and the override together; `scripts/base-consistent-host-webserver.spec.ts` fails any future drift between the override and the runtime version, or any reappearing npm snapshot of the package.
+
 ## Verification
 
 `scripts/base-consistent-host-webserver.spec.ts` (3 tests) passes; `pnpm install --lockfile-only` reports "Lockfile passes supply-chain policies"; the lockfile has zero `dsh-host-webserver@0.3.0-rc.2` entries and resolves the package to `link:packages/host/webserver`.

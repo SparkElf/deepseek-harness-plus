@@ -22,6 +22,10 @@ Upstream has not adopted this fix: `dsh-better-sidebar@0.35.1` (published 2026-1
 
 **Literal `inline = sandboxed` (the issue's suggestion) with the route CSP unchanged.** Rejected: removing `allow-same-origin` from the route CSP while leaving the unsandboxed web preview on route-src forces that frame opaque (the CSP `sandbox` directive applies regardless of the iframe attribute), breaking the full-privilege escape hatch. Inlining the unsandboxed web preview into a GUI-origin blob preserves it.
 
+## Consequences
+
+The previewed document no longer runs in the GUI origin: removing `allow-same-origin` from both the iframe and the route CSP closes the session-API access hole (the #1217 class) while inlining the trusted fetch keeps relative assets rendering (fixing the #1317 unstyled/scriptless 403). The cost is that the fork carries this fix ahead of upstream — `dsh-better-sidebar@0.35.1` still gates inlining on the desktop shell — so a future upstream sync must reconcile the `sandboxed || !isDesktopShell` inlining rule and the single `HTML_IFRAME_SANDBOX` constant rather than reverting to the upstream pair; the unsandboxed web escape hatch now depends on GUI-origin blob inheritance, and a failed document fetch falls back to route-src.
+
 ## Verification
 
 `tests/html-preview-frame.spec.tsx` pins web-sandboxed opaque blob, web-unsandboxed blob with no sandbox attribute, desktop-unsandboxed route-src, and fetch-failure fallback; `tests/sandbox-views.spec.tsx` pins the exact sandbox tokens (no `allow-same-origin`/`allow-top-navigation`) on the editor preview and the changes-tab render; `tests/file-stream-route.spec.ts` pins the route CSP without `allow-same-origin`. The upgrade guide `docs/upgrade-guide/v0.3.0-rc.1/better-sidebar-html-preview-opaque-blob/` states the security-model change for profile consumers.
