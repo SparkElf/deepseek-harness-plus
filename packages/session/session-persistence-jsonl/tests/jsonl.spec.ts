@@ -3005,3 +3005,82 @@ describe('JsonlSessionPersistence listing concurrency', () => {
     await expect(listingCtx.sessionPersistence.list()).rejects.toBe(earlierSessionFailure)
   })
 })
+
+describe('JsonlSessionPersistence: large cold-read worker offload and yielding freeze', () => {
+  let root: string
+  let ctx: Context
+  beforeEach(async () => {
+    root = await freshRoot()
+    ctx = new Context()
+    await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
+  })
+  afterEach(async () => {
+    await ctx.fiber.dispose()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it('yields while validating and freezing logs exceeding 256 events', async () => {
+    const m = meta('yield-freeze', '/work')
+    const events: SessionEvent[] = Array.from({ length: 300 }, (_, index) => ({
+      type: 'user/message',
+      seq: SessionSeq(index),
+      time: index + 1,
+      data: {
+        id: brandString<MessageId>(`msg-${index}`),
+        role: 'user',
+        content: [{ type: 'text', text: `event-${index}` }],
+        source: { kind: 'user' },
+      },
+      surfaceOp: 'append',
+    }))
+    await writeLog(ctx.sessionPersistence, m, events)
+    const reopened = new Context()
+    await reopened.plugin(JsonlSessionPersistence, { root, compression: 'none' })
+    try {
+      let ticks = 0
+      let reading = true
+      const tick = (): void => { ticks += 1; if (reading) setImmediate(tick) }
+      setImmediate(tick)
+      const handle = await reopened.sessionPersistence.open(m.id, 'read')
+      const result = await handle.read()
+      reading = false
+      await handle.close()
+      expect(result.events).toHaveLength(300)
+      expect(ticks).toBeGreaterThan(0)
+    } finally {
+      await reopened.fiber.dispose()
+    }
+  })
+
+  it('offloads cold reads exceeding 8 MiB to a real decode Worker', async () => {
+    const m = meta('worker-offload', '/work')
+    const bigPayload = 'x'.repeat(20_000)
+    const events: SessionEvent[] = Array.from({ length: 450 }, (_, index) => ({
+      type: 'user/message',
+      seq: SessionSeq(index),
+      time: index + 1,
+      data: {
+        id: brandString<MessageId>(`msg-${index}`),
+        role: 'user',
+        content: [{ type: 'text', text: bigPayload }],
+        source: { kind: 'user' },
+      },
+      surfaceOp: 'append',
+    }))
+    await writeLog(ctx.sessionPersistence, m, events)
+    const logFile = rawLogPath(root, '/work', m.id)
+    expect((await stat(logFile)).size).toBeGreaterThan(8 * 1024 * 1024)
+
+    const reopened = new Context()
+    await reopened.plugin(JsonlSessionPersistence, { root, compression: 'none' })
+    try {
+      const handle = await reopened.sessionPersistence.open(m.id, 'read')
+      const read = await handle.read()
+      await handle.close()
+      expect(read.events).toHaveLength(450)
+      expect(read.eventState).toBe('shared-frozen')
+    } finally {
+      await reopened.fiber.dispose()
+    }
+  })
+})

@@ -403,7 +403,7 @@ export function requestFingerprint(request: NormalizedSessionRequest | Normalize
 
 /**
  * Build a whitespace-normalized excerpt no longer than `maxChars`.
- * @param markedText - document text with FTS5 `highlight()` markers over the tokenized index.
+ * @param markedText - bounded document window with FTS5 `highlight()` markers.
  * @param maxChars - maximum result length in Unicode code points.
  * @returns bounded plain-text snippet centered on the first match.
  */
@@ -412,7 +412,7 @@ export function makeSnippet(markedText: string, maxChars: number): string {
   const characters = Array.from(clean)
   if (characters.length <= maxChars) return clean
   if (maxChars === 1) return '…'
-  const matchedIndex = Math.min(matchStart, characters.length - 1)
+  const matchedIndex = Math.min(Math.max(0, matchStart), characters.length - 1)
   let start = Math.max(0, matchedIndex - Math.floor(maxChars / 3))
   const prefix = start > 0 ? '…' : ''
   let suffix = '…'

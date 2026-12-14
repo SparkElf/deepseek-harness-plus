@@ -1,98 +1,175 @@
 diff --git a/packages/session-query/session-query-sqlite/README.i18n.yaml b/packages/session-query/session-query-sqlite/README.i18n.yaml
-index 093d3062ac..138ef1d059 100644
+index 093d3062ac..6627d719d4 100644
 --- a/packages/session-query/session-query-sqlite/README.i18n.yaml
 +++ b/packages/session-query/session-query-sqlite/README.i18n.yaml
-@@ -24,8 +24,8 @@
-   en: 95839696f252b309
-   zh: 6b7294c50834dd5a
+@@ -21,14 +21,14 @@
+   en: d77054a6e8023089
+   zh: d44f9a5cd54dd43a
+ /deepseek-ai-dsh-session-query-sqlite/use-this-package/minimal-configuration:
+-  en: 95839696f252b309
+-  zh: 6b7294c50834dd5a
++  en: c98520ce78a984b0
++  zh: f4a425ea562d965b
  /deepseek-ai-dsh-session-query-sqlite/use-this-package/search-behavior:
 -  en: 6d60e3f919c6a661
 -  zh: d5d13c1f35a035a9
-+  en: 76a967954593ce69
-+  zh: f9013915b985fdc1
++  en: 82fafead32eee5d8
++  zh: 425c975f12b00f2e
  /deepseek-ai-dsh-session-query-sqlite/use-this-package/when-to-defer-or-disable-search:
-   en: f99a1615bfdfae03
-   zh: edab608000f13781
-@@ -57,11 +57,11 @@
-   en: ca75c51c89c2c9b0
-   zh: f57cc48a1b5cbfa9
- /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work:
--  en: 9be1b4a66f06c413
--  zh: 39b29034f3cc08b1
-+  en: 20e69251554a4f14
-+  zh: 3ff977aa586a5392
- /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work/dev-note:
-   en: d2f0d68fe29fb750
-   zh: 323d21ee73a9e3f6
- /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work/dev-note/future-alternate-tokenizers-and-search-providers:
--  en: 66b67df07594267a
--  zh: 73b6e1fd6362f168
-+  en: f1058e6ed3a071df
-+  zh: 6da4201263ed86aa
+-  en: f99a1615bfdfae03
+-  zh: edab608000f13781
++  en: e02e4f1b00bab674
++  zh: d277bd4b296e291e
+ /deepseek-ai-dsh-session-query-sqlite/use-this-package/failures-and-recovery:
+   en: 72d90dcf792f0bfd
+   zh: 4dca5445b485b88b
+@@ -36,8 +36,8 @@
+   en: 1b4ba96f994a361d
+   zh: 50148b7af190aa0c
+ /deepseek-ai-dsh-session-query-sqlite/understand-the-implementation/design-philosophy:
+-  en: 97d8f71fda5ed9b6
+-  zh: fe1d0bd886dc2437
++  en: 2f4ab82eabe98451
++  zh: d38740815024f58c
+ /deepseek-ai-dsh-session-query-sqlite/understand-the-implementation/source-map:
+   en: b3815ff8f97ba2c2
+   zh: 2955152a8f33b40a
+@@ -45,8 +45,8 @@
+   en: 3a99cf9f8f64ec0e
+   zh: 40585b4764282881
+ /deepseek-ai-dsh-session-query-sqlite/understand-the-implementation/schema-ownership:
+-  en: cb1e6861a47a618c
+-  zh: 18863cdd4986f4b7
++  en: bad3f8d87caf2085
++  zh: 9e30ca07be8dfba2
+ /deepseek-ai-dsh-session-query-sqlite/further-exploration:
+   en: b563921a29050088
+   zh: 9a0b3d365b38bbb8
 diff --git a/packages/session-query/session-query-sqlite/README.md b/packages/session-query/session-query-sqlite/README.md
-index efc713ee29..079ee352a6 100644
+index efc713ee29..7b09581ed2 100644
 --- a/packages/session-query/session-query-sqlite/README.md
 +++ b/packages/session-query/session-query-sqlite/README.md
-@@ -61,7 +61,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
+@@ -51,23 +51,24 @@ Choose it when you want full-text recall over prior sessions with ranking and pa
+ | `readWindowMax` | `50` | Maximum `before`/`after` raw events for the inherited `readEvent()` |
+ | `persistedReadConcurrency` | `4` | Concurrent persisted-log reads for inherited batch reads |
+ | `preparedSessionCacheSize` | `5` | Cold prepared-Session observations the inherited `observeSession` reader retains for reuse |
+-| `reconcileBudgetMs` | unset | Wall-clock budget for one reconciliation observation; setting it opts into graceful search under a continuously changing corpus (below) |
++| `maxIndexSessionBytes` | `0` | Optional compressed-log byte cap above which persisted logs skip FTS indexing (`0` disables; chunked indexing handles large logs) |
++| `reconcileBudgetMs` | unset | Wall-clock budget for one reconciliation observation; setting it opts into graceful search under a continuously changing corpus or slow cold logs (below) |
  
- Ranking is deterministic: more actual FTS5 highlighted-match spans first, then shorter documents, with event time, session id, and seq breaking ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
+ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-session-query-sqlite) is the exhaustive source for every accepted field and its JSDoc.
+ 
+ ### Search behavior
+ 
+-`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Queries are literal phrases: they are trimmed and whitespace-normalized, and FTS5 syntax such as quotes, `OR`, `NEAR`, and `*` is treated as data, never as executable query syntax. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
++`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Caller terms are trimmed, whitespace-normalized, and compiled into ANDed literal FTS5 tokens so query syntax such as quotes, `OR`, `NEAR`, and `*` never executes; CJK runs are indexed as unigram + bigram tokens (`U+200B`-separated) so Chinese and Japanese substrings of any length recall matches inside longer runs. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
+ 
+-Ranking is deterministic: more actual FTS5 highlighted-match spans first, then shorter documents, with event time, session id, and seq breaking ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
++Ranking is deterministic: more actual FTS5 highlighted-match spans first, then newer event time (`time DESC`), then shorter document length, with session id and seq breaking ties. Snippets are bounded directly inside SQLite around the first match (`instr`/`substr`) before decoding CJK runs back cleanly within `snippetChars` Unicode code points. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
  
 -The `unicode61` tokenizer matches tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
-+The `unicode61` tokenizer matches latin tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. CJK (Chinese/Japanese) runs are indexed as unigram then bigram tokens and the query is compiled to the matching bigrams, so a CJK query recalls substrings inside a longer run at any length. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
++The `unicode61` tokenizer (without CJK expansion) matches whole non-CJK words and phrases rather than arbitrary substrings inside Latin identifiers: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when an arbitrary Latin substring scan is required.
  
  ### When to defer or disable search
  
-@@ -145,7 +145,7 @@ These limits define when this package is a poor fit or needs special operational
+ With `openAt: first-search`, the service activates without importing `node:sqlite` or opening the index, deferring SQLite's experimental warning until the first actual search; an invalid database fails that first search instead of service activation. With `openAt: never`, full-text search is off for the deployment: `searchSessions` and `searchEvents` fail with `SESSION_QUERY_SEARCH_DISABLED` before any request normalization, while every inherited exact read, filter, and trace keeps working. Requests that exceed the compiled-predicate budget (14 combined predicates across sessions, 13 within a session) or SQLite's portable 32,766-binding limit fail with `SESSION_QUERY_INVALID_FILTER` before statement preparation.
  
- - **No caller authorization** — this is a trusted context-wide service; a model tool or UI must enforce its own access policy.
- - **Synchronous query execution** — `DatabaseSync` blocks the JavaScript thread during MATCH execution and cannot interrupt a statement already running.
--- **Token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger token; use `filterEvents()` for literal scans.
-+- **Latin token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger latin token; CJK runs recall substrings through their bigram index. Use `filterEvents()` for literal scans.
- - **Single-owner derived index** — one service in one process must own each index path; external writers and multi-process sharing are unsupported.
+-By default an observation is accepted only when two consecutive persistence listings are identical, retrying once and then failing with `SESSION_QUERY_PERSISTENCE_FAILED`; a corpus under continuous write never satisfies that contract. Setting `reconcileBudgetMs` opts into graceful reconciliation: cold reads stop starting once the budget is spent, and an observation that never stabilizes is accepted after its retry (logged as a warning) instead of refused. Each accepted session is read through its pinned handle, and the revision check re-indexes whatever changed on the next search, so results may lag one revision but never block. A flapping persistence binding still refuses. The same budget tolerates a continuation cursor whose corpus generation moved between pages: the page is served from its offset after the incremental reconcile rather than refused with `SESSION_QUERY_STALE_CURSOR`, so an agent paging while its own live session grows keeps answering. See the [graceful-reconcile Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.md).
++By default an observation is accepted only when two consecutive persistence listings are identical (excluding live-owned sessions whose write-behind revisions move dynamically), retrying once and then failing with `SESSION_QUERY_PERSISTENCE_FAILED`. Individual persisted logs that fail with `SessionFormatUnsupportedError` or `SessionPersistenceCorruptionError` (or exceed an opt-in `maxIndexSessionBytes` ceiling) are logged and skipped so one unreadable log never disables workspace search. Setting `reconcileBudgetMs` opts into graceful reconciliation: cold reads stop starting (and an over-budget read or batch insert interrupts cleanly and rolls back only that session) once the budget is spent, answering from the already-indexed corpus with a page `warning`, and an observation that never stabilizes is accepted after its retry (logged as a warning) instead of refused. See the [bounded-observation Agent Note](../../../.agents/notes/implemented/bug-fix/2026-11-30-session-search-bounded-observation.md) and the [graceful-reconcile Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.md).
  
- <a id="dev-note"></a>
-@@ -158,6 +158,6 @@ This Dev Note is working context for maintainers: open design questions and dire
+ ### Failures and recovery
  
- #### Future: alternate tokenizers and search providers
+@@ -88,9 +89,9 @@ This section explains the design decisions behind the backend and points at the
+ The backend is built on one separation and three commitments:
  
--The `unicode61` tokenizer choice trades substring recall for index size and two-character token support; the trigram alternative was measured and rejected. Switching tokenizers or adding another search backend would change indexed recall and require its own reconciliation and generation story.
-+The `unicode61` tokenizer choice trades latin substring recall for index size and two-character token support; the trigram alternative was measured and rejected. CJK runs gain substring recall through a unigram/bigram index twin instead. Switching tokenizers or adding another search backend would change indexed recall and require its own reconciliation and generation story.
+ - **Derived index, never the source store.** The FTS rows live in a dedicated disposable database; the session-persistence database is never opened here.
+-- **Live-preferred observation.** One serialized state machine compares persistence snapshot revisions, reads only new or changed logs through short-lived read handles, and reconciles in one transaction, so a search reflects the newest stable state.
+-- **Generation-bound cursors.** Every corpus change bumps a generation; cursors carry the generation they were created under and fail stale rather than returning a shifted page.
+-- **Literal phrases as data.** Caller query text is quoted into one FTS5 phrase so query syntax stays inert, and reserved highlight markers are stripped from documents before indexing.
++- **Live-preferred observation.** One serialized state machine compares persistence snapshot revisions, streams live fingerprints without cloning event logs, reads only new or changed logs through short-lived read handles, extracts documents (512-event yields) and indexes them in batches (256-doc yields) with per-session commits and folded titles, and keeps live-owned write-behind churn from starving the stability gate.
++- **Generation-bound cursors.** Every corpus change bumps a generation; cursors carry the generation they were created under and fail stale rather than returning a shifted page (unless `reconcileBudgetMs` opts into offset continuation).
++- **Literal tokens and CJK expansion as data.** Caller query terms are compiled into ANDed literal FTS5 tokens with CJK bigram expansion so query syntax stays inert, and reserved markers are stripped before indexing.
+ 
+ The design history lives in the [SQLite FTS5 session search note](../../../.agents/notes/archived/feature/2026-07-10-sqlite-session-query-provider.md) and the [unified service decision](../../../.agents/notes/archived/architecture/2026-07-23-unified-session-query-service.md).
+ 
+@@ -108,7 +109,7 @@ Persisted FTS rows live in a dedicated derived database and survive restarts; li
+ 
+ ### Schema ownership
+ 
+-The database carries an application id and schema version 8. Opening refuses a file owned by another application or a canonical database, rejects unknown user tables, and only a recognized incompatible derived schema resets in place — so an unrelated or session-persistence database is never touched. On POSIX filesystems, missing directories and database files are created owner-only (`0700` and `0600` before the process umask). Exactly one service in one process owns a derived-index path; generations and TEMP shadow state are connection-owned.
++The database carries an application id and schema version 10. Opening refuses a file owned by another application or a canonical database, rejects unknown user tables, migrates schema version 9 to 10 in place (adding the `title` column for lazy backfill without reindexing), and resets earlier incompatible derived schemas (`<= 8` or `> 10`) in place so an unrelated or session-persistence database is never touched. `readTitleSnapshots` serves titles directly from the indexed `title` column (only lazily cold-reading and backfilling rows from pre-title v9 migrations). On POSIX filesystems, missing directories and database files are created owner-only (`0700` and `0600` before the process umask). Exactly one service in one process owns a derived-index path; generations and TEMP shadow state are connection-owned.
  
  </details>
+ 
 diff --git a/packages/session-query/session-query-sqlite/README.zh.md b/packages/session-query/session-query-sqlite/README.zh.md
-index 5ba1485feb..2e36d92596 100644
+index 5ba1485feb..2383d42561 100644
 --- a/packages/session-query/session-query-sqlite/README.zh.md
 +++ b/packages/session-query/session-query-sqlite/README.zh.md
-@@ -61,7 +61,7 @@ kind: "package-reference"
+@@ -51,23 +51,24 @@ kind: "package-reference"
+ | `readWindowMax` | `50` | 继承的 `readEvent()` 的 `before`/`after` 原始事件数上限 |
+ | `persistedReadConcurrency` | `4` | 继承批量读取的并发持久化日志读取数 |
+ | `preparedSessionCacheSize` | `5` | 继承的 `observeSession` 读取器为复用保留的冷 prepared-Session 观察数 |
+-| `reconcileBudgetMs` | 未设 | 单次对账观察的墙钟预算；设置即选择在持续变化语料下优雅搜索（见下） |
++| `maxIndexSessionBytes` | `0` | 可选的压缩日志字节上限；超过则跳过 FTS 索引并告警（`0` 为关闭，分片索引已支持大日志） |
++| `reconcileBudgetMs` | 未设 | 单次对账观察的墙钟预算；设置即选择在持续变化语料或大冷日志下优雅降级搜索（见下） |
  
- 排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，然后文档更短的在前，事件时间、会话 id 与 seq 打破平局。结果携带按 `snippetChars` 个 Unicode 码点截断的纯文本摘录，没有提供方专用数值分数。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
+ 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-session-query-sqlite)是每个受支持字段及其 JSDoc 的穷尽式真源。
+ 
+ ### 搜索行为
+ 
+-`searchSessions` 搜索整个语料库，并按每个会话匹配最强的事件分组结果；`searchEvents` 搜索一个逻辑会话。查询是字面短语：首尾空白会被移除、内部空白会被规范化，引号、`OR`、`NEAR` 和 `*` 等 FTS5 语法被视为数据，绝不作为可执行查询语法。元数据过滤器（会话 id、cwd、创建时间、父级、可用性、事件 seq/时间/类型/表层）在排序前缩小结果。默认搜索全部 `current`、`shadowed` 与 `log-only` 事件；传入表层过滤器可缩小范围。
++`searchSessions` 搜索整个语料库，并按每个会话匹配最强的事件分组结果；`searchEvents` 搜索一个逻辑会话。调用方查询词会被去除首尾空白、规范化内部空白，并编译为 `AND` 连接的字面 FTS5 token，引号、`OR`、`NEAR` 和 `*` 等 syntax 仅作数据处理，绝不执行；CJK 连续文本按 unigram + bigram（以 `U+200B` 分隔）写入索引，使任意长度的中文/日文子串都能在长句中召回。元数据过滤器（会话 id、cwd、创建时间、父级、可用性、事件 seq/时间/类型/表层）在排序前缩小结果。默认搜索全部 `current`、`shadowed` 与 `log-only` 事件；传入表层过滤器可缩小范围。
+ 
+-排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，然后文档更短的在前，事件时间、会话 id 与 seq 打破平局。结果携带按 `snippetChars` 个 Unicode 码点截断的纯文本摘录，没有提供方专用数值分数。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
++排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，随后按事件时间从新到旧（`time DESC`）、文档更短、会话 id 与 seq 打破平局。摘录在 SQLite 内围绕首次命中截窗（`instr`/`substr`）后再还原 CJK 文本，按 `snippetChars` 个 Unicode 码点界定纯文本结果。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
  
 -`unicode61` tokenizer 匹配 token 与短语，而非任意子字符串：`AI` 不匹配 token `BRAID`。需要执行字面、空白灵活的字符串子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
-+`unicode61` tokenizer 匹配拉丁 token 与短语，而非任意子字符串：`AI` 不匹配 token `BRAID`。CJK（中文/日文）串以 unigram 后 bigram 索引，查询被编译为匹配的 bigram，因此 CJK 查询能在任意长度召回更长串中的子串。需要执行字面、空白灵活的字符串子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
++对于非 CJK 字符，`unicode61` tokenizer 匹配整词与短语而非任意子字符串：`AI` 不匹配 token `BRAID`。需要对拉丁标识符执行字面、空白灵活的子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
  
  ### 何时推迟或关闭搜索
  
-@@ -145,7 +145,7 @@ kind: "package-reference"
+ 使用 `openAt: first-search` 时，服务在不导入 `node:sqlite`、不打开索引的情况下激活，把 SQLite 的实验性警告推迟到首次实际搜索；无效数据库让首次搜索失败，而不是服务激活失败。使用 `openAt: never` 时，全文搜索对该部署关闭：`searchSessions` 与 `searchEvents` 在任何请求规范化之前就以 `SESSION_QUERY_SEARCH_DISABLED` 失败，而继承的全部精确读取、过滤与追踪保持可用。请求超过编译谓词预算（跨会话 14 个组合谓词、会话内 13 个）或 SQLite 可移植的 32,766 绑定上限时，会在准备语句前以 `SESSION_QUERY_INVALID_FILTER` 失败。
  
- - **无调用方授权**——这是上下文范围内的可信服务；模型工具或 UI 必须强制执行自己的访问策略。
- - **同步查询执行**——`DatabaseSync` 在 MATCH 执行期间会阻塞 JavaScript 线程，且无法中断已运行的语句。
--- **Token 召回，而非任意子字符串**——`unicode61` tokenizer 不会匹配更大 token 中的子字符串；对字面扫描使用 `filterEvents()`。
-+- **拉丁 token 召回，而非任意子字符串**——`unicode61` tokenizer 不会匹配更大拉丁 token 中的子字符串；CJK 串通过其 bigram 索引召回子串。对字面扫描使用 `filterEvents()`。
- - **单一所有者的派生索引**——每个索引路径必须仅归一个进程中的一个服务所有；不支持外部写入者与多进程共享。
+-默认情况下，只有两次连续持久化列举完全一致才接受观察，重试一次后以 `SESSION_QUERY_PERSISTENCE_FAILED` 失败；持续写入的语料永远满足不了该契约。设置 `reconcileBudgetMs` 即选择优雅对账：预算耗尽即不再开始新的冷读，始终不稳定的观察在重试后被接受（记一条告警）而非拒绝。每个被接受的会话经其钉住的 handle 读取，revision 检查在下次搜索重索引任何变化，因此结果可能滞后一个 revision 但永不阻塞。持久化绑定抖动仍然拒绝。同一预算还容忍分页之间语料库 generation 已移动的延续游标：该页在增量对账后按其 offset 续搜，而非以 `SESSION_QUERY_STALE_CURSOR` 拒绝，因此 agent 在自身 live 会话增长时翻页仍能作答。见 [优雅对账 Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.zh.md)。
++默认情况下，只有两次连续持久化列举完全一致（排除写入刷盘变化中的实时所有权会话）才接受观察，重试一次后以 `SESSION_QUERY_PERSISTENCE_FAILED` 失败。单个抛出 `SessionFormatUnsupportedError` 或 `SessionPersistenceCorruptionError`（或超出可选 `maxIndexSessionBytes` 上限）的持久化日志会记告警并跳过，不会阻塞整库检索。设置 `reconcileBudgetMs` 即选择优雅对账：预算耗尽后停止新冷读，正在进行中的读取或分批写入超出预算时安全中止并回滚当前会话，随后直接基于已索引语料作答并附带页面 `warning`；始终不稳定的观察也在重试后接受（记一条告警）而非拒绝。见[有界观察 Agent Note](../../../.agents/notes/implemented/bug-fix/2026-11-30-session-search-bounded-observation.zh.md)与[优雅对账 Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.zh.md)。
  
- <a id="dev-note"></a>
-@@ -158,6 +158,6 @@ kind: "package-reference"
+ ### 失败与恢复
  
- #### 未来：其他 tokenizer 与搜索提供方
+@@ -88,9 +89,9 @@ kind: "package-reference"
+ 本后端建立在一个分离与三项承诺之上：
  
--`unicode61` tokenizer 的选择牺牲子字符串召回，以换取较小的索引体积与双字符 token 支持；trigram 备选方案经实测后被否决。切换 tokenizer 或增加另一个搜索后端会改变索引召回，并需要各自的对账与世代方案。
-+`unicode61` tokenizer 的选择牺牲拉丁子字符串召回，以换取较小的索引体积与双字符 token 支持；trigram 备选方案经实测后被否决。CJK 串改以 unigram/bigram 索引孪生体获得子串召回。切换 tokenizer 或增加另一个搜索后端会改变索引召回，并需要各自的对账与世代方案。
+ - **派生索引，绝不动源存储。** FTS 行存放在专用可丢弃数据库中；这里的代码从不打开 session-persistence 数据库。
+-- **实时优先的观察。** 一个串行化状态机比较持久化快照修订，只通过短生命周期读取句柄读取新增或已更改日志，并在一个事务中对账，因此搜索反映最新的稳定状态。
+-- **世代绑定的游标。** 每次语料库变化都会递增世代；游标携带其创建时的世代，宁可陈旧失败也不返回偏移后的页面。
+-- **字面短语即数据。** 调用方查询文本被引成一个 FTS5 短语，查询语法保持惰性；保留高亮标记在索引前从文档中剥离。
++- **实时优先的观察。** 一个串行化状态机比较持久化快照修订、不克隆事件日志流式计算实时指纹、只通过短生命周期读取句柄读取新增或已更改日志、按 512 事件分片提取文档并按 256 文档分片写入且逐会话提交并折叠标题，避免实时落盘抖动饿死稳定性检查。
++- **世代绑定的游标。** 每次语料库变化都会递增世代；游标携带其创建时的世代，宁可陈旧失败也不返回偏移后的页面（除非配置 `reconcileBudgetMs` 选择按 offset 续搜）。
++- **字面 token 与 CJK 扩展即数据。** 调用方查询词会被编译为带 CJK bigram 扩展的 `AND` 字面 token，查询语法保持惰性；保留标记在索引前从文档中剥离。
+ 
+ 设计历史记录在 [SQLite FTS5 会话搜索笔记](../../../.agents/notes/archived/feature/2026-07-10-sqlite-session-query-provider.md)与[统一服务决策](../../../.agents/notes/archived/architecture/2026-07-23-unified-session-query-service.md)中。
+ 
+@@ -108,7 +109,7 @@ kind: "package-reference"
+ 
+ ### Schema 归属
+ 
+-数据库携带 application id 与 schema 版本 8。打开时拒绝其他应用程序拥有的文件或规范数据库，拒绝未知用户表；只有已识别的不兼容派生 schema 才会原地重置——因此不相关或 session-persistence 数据库绝不会被触碰。在 POSIX 文件系统上，缺失的目录与数据库文件以仅所有者可访问的方式创建（进程 umask 前为 `0700` 与 `0600`）。每个派生索引路径在一个进程中只能由一个服务拥有；世代与 TEMP 遮蔽状态由连接持有。
++数据库携带 application id 与 schema 版本 10。打开时拒绝其他应用程序拥有的文件或规范数据库，拒绝未知用户表，将 schema 版本 9 原地迁移到 10（补充 `title` 列以便按需懒回填而不重扫全文），并仅原地重置更早不兼容的派生 schema（`<= 8` 或 `> 10`）——因此不相关或 session-persistence 数据库绝不会被触碰。`readTitleSnapshots` 直接从已索引的 `title` 列返回标题（仅对 v9 迁移遗留的空标题行懒冷读一次并回填）。在 POSIX 文件系统上，缺失的目录与数据库文件以仅所有者可访问的方式创建（进程 umask 前为 `0700` 与 `0600`）。每个派生索引路径在一个进程中只能由一个服务拥有；世代与 TEMP 遮蔽状态由连接持有。
  
  </details>
+ 
 diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages/session-query/session-query-sqlite/src/index.ts
-index d98e3897e9..4d2ec8678f 100644
+index d98e3897e9..b5e2d273f2 100644
 --- a/packages/session-query/session-query-sqlite/src/index.ts
 +++ b/packages/session-query/session-query-sqlite/src/index.ts
+@@ -10,7 +10,7 @@ import type { DatabaseSync } from 'node:sqlite'
+ import { Context, Service, type Fiber } from '@deepseek-ai/cordis'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+ import z from '@deepseek-ai/schemastery'
+-import type { Session, SessionEvent, SessionHeader, SessionId, SessionLogOffset, SessionMessageProjection } from '@deepseek-ai/dsh-session'
++import type { Session, SessionHeader, SessionId, SessionLogOffset, SessionMessageProjection } from '@deepseek-ai/dsh-session'
+ import type SessionPersistence from '@deepseek-ai/dsh-session-persistence'
+ import type {
+   SessionPersistenceRevision,
 @@ -22,7 +22,8 @@ import SessionQueryEngine, {
    SESSION_QUERY_READ_WINDOW_MAX,
    SessionQueryError,
@@ -107,8 +184,8 @@ index d98e3897e9..4d2ec8678f 100644
    SessionSearchCursor as SessionSearchCursorValue,
    SessionSearchPage,
    SessionSearchRequest,
-+  SessionTitleSnapshot,
 +  SessionTitleObservationResult,
++  SessionTitleSnapshot,
  } from '@deepseek-ai/dsh-session-query'
  import {
    type JournalMode,
@@ -130,90 +207,536 @@ index d98e3897e9..4d2ec8678f 100644
  } from './query.ts'
  
  export {
-@@ -87,6 +92,9 @@ export const SESSION_QUERY_SQLITE_SNIPPET_CHARS = 240
- // A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
- const STABLE_OBSERVATION_ATTEMPTS = 2
+@@ -83,6 +88,26 @@ export const SESSION_QUERY_SQLITE_MAX_LIMIT = 100
+ /** Default maximum snippet length in Unicode code points. */
+ export const SESSION_QUERY_SQLITE_SNIPPET_CHARS = 240
  
 +/** Documents inserted per batch before yielding to the event loop during indexing. */
 +const SESSION_INDEX_BATCH = 256
 +
- /** SQLite module/handle opening phase; `never` disables full-text search entirely. */
- export type OpenAt = 'startup' | 'first-search' | 'never'
++/**
++ * Default compressed-log ceiling above which a session is left out of the FTS index.
++ * Disabled (0) by default: chunked yielding indexing keeps oversized sessions searchable
++ * without blocking the host thread, so no session is skipped unless an operator opts in.
++ */
++export const SESSION_QUERY_SQLITE_MAX_INDEX_SESSION_BYTES = 0
++
++/** Largest `setTimeout` delay (2^31-1 ms); a larger budget would fire immediately. */
++const MAX_RECONCILE_BUDGET_MS = 2_147_483_647
++
++/**
++ * Projected search-row columns. The full `highlight()` document stays in SQLite;
++ * only a bounded snippet window crosses into JavaScript, so a matched
++ * multi-hundred-MB document never materializes on the heap.
++ */
++const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
++
+ // One transient source change gets a retry; repeated churn fails rather than monopolizing the queue.
+ // A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
+ const STABLE_OBSERVATION_ATTEMPTS = 2
+@@ -118,17 +143,26 @@ export interface Config extends SessionQueryConfig {
+   persistedReadConcurrency?: number
+   /** Maximum cold prepared-Session observations the inherited reader retains for reuse. Defaults to 5. */
+   preparedSessionCacheSize?: number
++  /**
++   * Compressed-log size ceiling for FTS indexing. A persisted session whose stored
++   * log exceeds this is skipped with a warning instead of cold-read and indexed, so
++   * one pathological multi-hundred-MB log cannot block reconciliation for the whole
++   * corpus. `0` disables the guard (the default); chunked indexing handles large logs.
++   */
++  maxIndexSessionBytes?: number
+   /**
+    * Wall-clock budget for one reconciliation observation, in milliseconds.
+    * When set, search degrades gracefully instead of failing under a corpus
+    * that never stops changing: cold reads stop starting once the budget is
+-   * spent, and an observation that never stabilizes is accepted after its
+-   * retry rather than refused. The revision check re-indexes whatever changed
+-   * on the next search, so accepted results may lag one revision but never
+-   * block. A continuation cursor whose corpus generation moved is likewise
+-   * served from its offset against the freshly reconciled index instead of
+-   * refused, so paging survives the caller's own live appends. Unset keeps the
+-   * strict two-attempt stability contract and the stale-cursor refusal.
++   * spent, an in-flight read or batch insert exceeding the budget interrupts
++   * safely and answers from the already-indexed corpus with `warning`, and an
++   * observation that never stabilizes is accepted after its retry rather than
++   * refused. The revision check re-indexes whatever changed on the next search,
++   * so accepted results may lag one revision but never block. A continuation
++   * cursor whose corpus generation moved is likewise served from its offset
++   * against the freshly reconciled index instead of refused, so paging survives
++   * the caller's own live appends. Unset keeps the strict two-attempt
++   * stability contract and the stale-cursor refusal.
+    */
+   reconcileBudgetMs?: number
+ }
+@@ -143,6 +177,7 @@ interface ResolvedConfig {
+   readWindowMax: number
+   persistedReadConcurrency: number
+   preparedSessionCacheSize: number
++  maxIndexSessionBytes: number
+   reconcileBudgetMs?: number
+ }
  
-@@ -151,6 +159,7 @@ interface ObservedSession {
+@@ -151,12 +186,22 @@ interface ObservedSession {
    inheritedEventCount: SessionLogOffset
    documents: SessionEventSearchDocument[]
    fingerprint: string
 +  title: SessionTitleSnapshot | undefined
++}
++
++/** Persisted observation: documents to publish; the durable revision already detects change. */
++interface PersistedObservation {
++  header: SessionHeader
++  inheritedEventCount: SessionLogOffset
++  documents: SessionEventSearchDocument[]
++  title: SessionTitleSnapshot | undefined
  }
  
  interface ObservedPersistedSession {
-@@ -475,7 +484,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
-         for (const entry of persistentChanges) {
-           /* v8 ignore next -- observation loads every entry whose revision differs */
-           if (entry.loaded === undefined) throw new Error(`missing loaded revision for session "${entry.header.id}"`)
+   header: SessionHeader
+   revision: SessionPersistenceRevision
+-  loaded?: ObservedSession
++  sizeBytes?: number | undefined
++  loaded?: PersistedObservation | undefined
+ }
+ 
+ interface PersistenceBinding {
+@@ -168,6 +213,7 @@ interface Observation {
+   persistenceBinding: PersistenceBinding
+   persisted: Map<SessionId, ObservedPersistedSession>
+   live: Map<SessionId, ObservedSession>
++  degraded?: boolean
+ }
+ 
+ interface IndexedPersistedRow {
+@@ -201,7 +247,7 @@ interface SearchRow extends SessionHeaderRow {
+   type: string
+   time: number
+   surface: string
+-  marked_text: string
++  snippet_text: string
+   match_count: number
+   document_length: number
+ }
+@@ -237,7 +283,12 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       .min(1)
+       .max(Number.MAX_SAFE_INTEGER)
+       .default(SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE),
+-    reconcileBudgetMs: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
++    maxIndexSessionBytes: z.number()
++      .step(1)
++      .min(0)
++      .max(Number.MAX_SAFE_INTEGER)
++      .default(SESSION_QUERY_SQLITE_MAX_INDEX_SESSION_BYTES),
++    reconcileBudgetMs: z.number().step(1).min(1).max(MAX_RECONCILE_BUDGET_MS),
+   })
+ 
+   /** Validated and defaulted backend configuration. */
+@@ -292,7 +343,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     const signal = exec?.signal
+     return this._serialized(signal, async () => {
+       await this._ensureReady(signal)
+-      const persistenceBinding = await this._reconcile(signal)
++      const { binding: persistenceBinding, warning } = await this._reconcileBestEffort(signal)
+       assertNotAborted(signal)
+       const generation = String(this._globalGeneration)
+       const fingerprint = requestFingerprint(normalized)
+@@ -300,7 +351,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+         ? 0
+         : this._decodeCursorOffset(normalized.cursor, 'sessions', fingerprint, generation)
+       const rows = this._querySessions(normalized, offset, persistenceBinding)
+-      return page(rows, normalized.limit, row => this._sessionHit(row), cursorOffset => encodeCursor({
++      const result = page(rows, normalized.limit, row => this._sessionHit(row), cursorOffset => encodeCursor({
+         version: 1,
+         instance: this._instance,
+         scope: 'sessions',
+@@ -308,6 +359,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+         generation,
+         offset: cursorOffset,
+       }), offset)
++      return warning === undefined ? result : { ...result, warning }
+     })
+   }
+ 
+@@ -320,7 +372,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     const signal = exec?.signal
+     return this._serialized(signal, async () => {
+       await this._ensureReady(signal)
+-      const persistenceBinding = await this._reconcile(signal)
++      const { binding: persistenceBinding, warning } = await this._reconcileBestEffort(signal)
+       assertNotAborted(signal)
+       const target = this._targetObservation(normalized.sessionId, persistenceBinding)
+       const fingerprint = requestFingerprint(normalized)
+@@ -328,7 +380,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+         ? 0
+         : this._decodeCursorOffset(normalized.cursor, 'events', fingerprint, target.generation)
+       const rows = this._queryEvents(normalized, offset, persistenceBinding)
+-      return {
++      const result = {
+         session: target.header,
+         ...page(rows, normalized.limit, row => this._eventHit(row), cursorOffset => encodeCursor({
+           version: 1,
+@@ -339,9 +391,52 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+           offset: cursorOffset,
+         }), offset),
+       }
++      return warning === undefined ? result : { ...result, warning }
+     })
+   }
+ 
++  /**
++   * Reconcile within `reconcileBudgetMs` when configured. If the budget expires,
++   * answer from the already-indexed corpus with a `warning` instead of failing
++   * the search. Genuine persistence failures and caller aborts keep their
++   * fail-loud propagation.
++   */
++  private async _reconcileBestEffort(
++    signal: AbortSignal | undefined,
++  ): Promise<{ binding: PersistenceBinding; warning?: string }> {
++    const budgetMs = this.config.reconcileBudgetMs
++    if (budgetMs === undefined) {
++      return { binding: await this._reconcile(signal) }
++    }
++    const deadline = Date.now() + budgetMs
++    const budget = new AbortController()
++    const timer = setTimeout(() => { budget.abort() }, budgetMs)
++    const combined = signal === undefined ? budget.signal : AbortSignal.any([signal, budget.signal])
++    try {
++      const { binding, degraded } = await this._reconcileWithDeadline(combined, deadline)
++      return degraded
++        ? {
++          binding,
++          warning: 'Search indexing did not finish in time; these results come from the already-indexed corpus and may omit recently changed sessions.',
++        }
++        : { binding }
++    } catch (error: unknown) {
++      // Degrade gracefully only when our own budget expired and the caller did not abort.
++      if (budget.signal.aborted && !signal?.aborted) {
++        this.ctx.logger.warn(
++          `session-search: answering from the indexed corpus after reconciliation could not finish: ${errorMessage(error)}`,
++        )
++        return {
++          binding: this._persistenceBinding,
++          warning: 'Search indexing did not finish in time; these results come from the already-indexed corpus and may omit recently changed sessions.',
++        }
++      }
++      throw error
++    } finally {
++      clearTimeout(timer)
++    }
++  }
++
+   /** Close the database after every accepted operation reaches quiescence. */
+   close(): Promise<void> {
+     this._closePromise ??= this._close()
+@@ -423,6 +518,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+   }
+ 
+   private async _reconcile(signal: AbortSignal | undefined): Promise<PersistenceBinding> {
++    return (await this._reconcileWithDeadline(signal, undefined)).binding
++  }
++
++  private async _reconcileWithDeadline(
++    signal: AbortSignal | undefined,
++    deadline: number | undefined,
++  ): Promise<{ binding: PersistenceBinding; degraded: boolean }> {
+     assertNotAborted(signal)
+     const db = this._requireDb()
+     const persistedRows = db.prepare(
+@@ -433,11 +535,9 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     ).all() as unknown as IndexedLiveRow[]
+     const persistedById = new Map(persistedRows.map(row => [row.id as SessionId, row]))
+     const liveById = new Map(liveRows.map(row => [row.id as SessionId, row]))
+-    const observation = await this._observeStable(persistedById, signal)
++    const generationBefore = this._mainGeneration()
++    const observation = await this._observeStable(persistedById, signal, deadline)
+     assertNotAborted(signal)
+-    const persistentChanges = observation.persistenceBinding.service === undefined
+-      ? []
+-      : [...observation.persisted.values()].filter(entry => entry.loaded !== undefined)
+     const persistentDeletes = observation.persistenceBinding.service === undefined
+       ? []
+       : persistedRows.filter(row => !observation.persisted.has(row.id as SessionId))
+@@ -449,14 +549,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     const liveDeletes = liveRows.filter(row => !observation.live.has(row.id as SessionId))
+     const pointerChanged = this._lastPersistenceIdentity !== undefined
+       && this._lastPersistenceIdentity !== observation.persistenceBinding.identity
+-    const hasWrites = persistentChanges.length > 0
+-      || persistentDeletes.length > 0
++    const hasWrites = persistentDeletes.length > 0
+       || liveChanges.length > 0
+       || liveDeletes.length > 0
+ 
+     let nextMainGeneration = this._mainGeneration()
+     let nextLocalGeneration = this._localGeneration
+-    if (persistentChanges.length > 0 || persistentDeletes.length > 0) nextMainGeneration += 1
++    if (persistentDeletes.length > 0) nextMainGeneration += 1
+     const liveReplacements = liveChanges.map((entry) => {
+       nextLocalGeneration = Math.max(nextLocalGeneration, nextMainGeneration) + 1
+       return {
+@@ -472,12 +571,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+         db.exec('BEGIN IMMEDIATE')
+         began = true
+         for (const row of persistentDeletes) this._deleteSession('persisted', row.id as SessionId)
+-        for (const entry of persistentChanges) {
+-          /* v8 ignore next -- observation loads every entry whose revision differs */
+-          if (entry.loaded === undefined) throw new Error(`missing loaded revision for session "${entry.header.id}"`)
 -          this._replacePersistedSession(entry.loaded, entry.revision, nextMainGeneration)
-+          await this._replacePersistedSession(entry.loaded, entry.revision, nextMainGeneration, signal)
-         }
-         if (persistentChanges.length > 0 || persistentDeletes.length > 0) {
+-        }
+-        if (persistentChanges.length > 0 || persistentDeletes.length > 0) {
++        if (persistentDeletes.length > 0) {
            db.prepare('UPDATE search_state SET global_generation = ? WHERE singleton = 1').run(nextMainGeneration)
-@@ -561,14 +570,14 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+         }
+         for (const row of liveDeletes) this._deleteSession('live', row.id as SessionId)
+@@ -503,19 +597,28 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       }
+     }
+ 
++    // Per-session persisted commits advanced the durable generation during observation;
++    // sync the in-memory cursor generation strictly forward without moving backward.
++    const mainAfter = this._mainGeneration()
++    if (mainAfter > generationBefore) {
++      this._globalGeneration = Math.max(this._globalGeneration + 1, mainAfter)
++    }
+     if (hasWrites || pointerChanged) this._globalGeneration += 1
+     if (pointerChanged) this._persistenceEpoch += 1
+     this._localGeneration = nextLocalGeneration
+     this._lastPersistenceIdentity = observation.persistenceBinding.identity
+-    return observation.persistenceBinding
++    return {
++      binding: observation.persistenceBinding,
++      degraded: observation.degraded === true,
++    }
+   }
+ 
+   private async _observeStable(
+-    indexed: ReadonlyMap<SessionId, IndexedPersistedRow>,
++    indexed: Map<SessionId, IndexedPersistedRow>,
+     signal: AbortSignal | undefined,
++    deadline: number | undefined,
+   ): Promise<Observation> {
+     const budgetMs = this.config.reconcileBudgetMs
+-    const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs
+     let last: Observation | undefined
+     let bindingChanged = false
+     for (let attempt = 0; attempt < STABLE_OBSERVATION_ATTEMPTS; attempt += 1) {
+@@ -543,39 +646,61 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+             // live-preferred.
+             if (initiallyLive.has(entry.header.id) || this.ctx.sessions.get(entry.header.id) !== undefined) continue
+             if (deadline !== undefined && Date.now() >= deadline) { budgetExhausted = true; break }
++            // A pathological oversized log would block reconciliation for every other
++            // session; leave it out of the index (named in a warning) rather than cold-read it.
++            if (
++              this.config.maxIndexSessionBytes > 0
++              && entry.sizeBytes !== undefined
++              && entry.sizeBytes > this.config.maxIndexSessionBytes
++            ) {
++              this.ctx.logger.warn(
++                `session-search: skipping oversized session "${entry.header.id}" (${entry.sizeBytes} bytes > ${this.config.maxIndexSessionBytes} ceiling)`,
++              )
++              continue
++            }
+             assertNotAborted(signal)
+             let loaded: ColdSessionLog
+             try {
+               loaded = await readColdSessionLog(persistence, entry.header.id, signal)
+             } catch (readError: unknown) {
+-              // A session whose stored log cannot be migrated is not indexable,
+-              // but it must not stop every other session from being indexed: one
+-              // unreadable log would otherwise fail content search on every
+-              // attempt, forever. Leave it out of this pass.
+-              // The persistence peer is optional, so its error class is imported
+-              // lazily here rather than at module scope (verify-optional-dependency-imports).
+-              const { SessionFormatUnsupportedError } = await import('@deepseek-ai/dsh-session-persistence')
+-              if (!(readError instanceof SessionFormatUnsupportedError)) throw readError
+-              continue
++              if (isAbort(readError) || signal?.aborted) throw readError
++              if (isUnreadableSessionLog(readError)) {
++                // One stored log the format layer refuses must not end the pass for
++                // every other session; it stays unindexed and is named in the diagnostic.
++                this.ctx.logger.warn(
++                  `session-search: skipping unreadable session "${entry.header.id}": ${errorMessage(readError)}`,
++                )
++                continue
++              }
++              throw readError
+             }
              assertNotAborted(signal)
              assertSessionHeadersCompatible(entry.header, loaded.header)
              try {
 -              entry.loaded = observeSession(loaded.header, loaded.inheritedEventCount, loaded.events, this.replayMessageProjections)
-+              entry.loaded = await observeSession(loaded.header, loaded.inheritedEventCount, loaded.events, this.replayMessageProjections, signal)
-               // Publish this session before reading the next one. The first pass
-               // over a large history reads every log, so deferring the write until
-               // the whole corpus is observed means an interrupt discards all of it
-               // and the next search repeats the same work forever. Committing per
-               // session keeps earlier progress, and the revision check above skips
-               // whatever is already indexed on the next attempt.
+-              // Publish this session before reading the next one. The first pass
+-              // over a large history reads every log, so deferring the write until
+-              // the whole corpus is observed means an interrupt discards all of it
+-              // and the next search repeats the same work forever. Committing per
+-              // session keeps earlier progress, and the revision check above skips
+-              // whatever is already indexed on the next attempt.
 -              this._persistObservedSession(entry.loaded, entry.revision)
-+              await this._persistObservedSession(entry.loaded, entry.revision, signal)
++              const documents = await buildSessionEventSearchDocumentsAsync(
++                loaded.header.id,
++                loaded.events,
++                this.replayMessageProjections,
++                { signal },
++              )
++              entry.loaded = {
++                header: structuredClone(loaded.header),
++                inheritedEventCount: loaded.inheritedEventCount,
++                documents,
++                title: foldSessionTitle(loaded.events),
++              }
++              await this._commitPersistedSession(entry, indexed, signal)
              } catch (observeError: unknown) {
                if (isAbort(observeError) || signal?.aborted) throw observeError
-               // One session whose observation or indexing fails (for example content
-@@ -604,7 +613,8 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+-              // One session whose observation or indexing fails (for example content
+-              // beyond the engine's string limits) must not abort the whole corpus
+-              // search. Leave it out of this pass; the rest stays searchable.
+-              this.ctx.logger.warn(`session-query: skipping unindexable session "${entry.header.id}": ${errorMessage(observeError)}`)
+-              continue
++              // Keep systemic SQLite/index failures distinct, or let callers skip
++              // single-session extraction/observation faults without losing earlier commits.
++              if (isUnreadableSessionLog(observeError) || !(observeError instanceof SessionQueryError)) {
++                this.ctx.logger.warn(
++                  `session-search: skipping unindexable session "${entry.header.id}": ${errorMessage(observeError)}`,
++                )
++                continue
++              }
++              throw observeError
+             }
+           }
+           assertNotAborted(signal)
+@@ -584,7 +709,8 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+             const afterSnapshots = await persistence.list(listOptions)
+             assertNotAborted(signal)
+             const after = materializePersistenceSnapshots(afterSnapshots)
+-            corpusStable = samePersistenceSnapshots(persisted, after)
++            const liveNow = new Set(this.ctx.sessions.list().map(session => session.id))
++            corpusStable = samePersistenceSnapshots(persisted, after, liveNow)
+           }
+           if (this._persistenceBinding !== persistenceBinding) { bindingChanged = true; continue }
+         } catch (error: unknown) {
+@@ -604,12 +730,18 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        }
        const live = new Map<SessionId, ObservedSession>()
        for (const session of this.ctx.sessions.list()) {
 -        const observed = observeLive(session, this.replayMessageProjections)
 +        assertNotAborted(signal)
-+        const observed = await observeLive(session, this.replayMessageProjections, signal)
++        const observed = await observeLive(session, signal, this.replayMessageProjections)
          const durable = persisted.get(session.id)
          if (durable !== undefined) assertSessionHeadersCompatible(observed.header, durable.header)
          live.set(session.id, observed)
-@@ -678,19 +688,20 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       }
+-      const observation: Observation = { persistenceBinding, persisted, live }
++      const observation: Observation = {
++        persistenceBinding,
++        persisted,
++        live,
++        ...(budgetExhausted ? { degraded: true } : {}),
++      }
+       if (corpusStable && !budgetExhausted && sameSessionIds(initiallyLive, live)) return observation
+       last = observation
+       if (budgetExhausted) break
+@@ -631,6 +763,78 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     )
+   }
+ 
++  /**
++   * Publish one observed persisted session in its own transaction, then release its
++   * log. Each committed session survives an interrupted or failed pass, and the
++   * revision check skips it on the next attempt; peak memory stays at one log.
++   */
++  private async _commitPersistedSession(
++    entry: ObservedPersistedSession,
++    indexed: Map<SessionId, IndexedPersistedRow>,
++    signal: AbortSignal | undefined,
++  ): Promise<void> {
++    const loaded = entry.loaded
++    /* v8 ignore next -- callers commit immediately after a successful observation */
++    if (loaded === undefined) return
++    const db = this._requireDb()
++    const generation = this._mainGeneration() + 1
++    let began = false
++    try {
++      db.exec('BEGIN IMMEDIATE')
++      began = true
++      this._deleteSession('persisted', entry.header.id)
++      db.prepare(`
++        INSERT INTO persisted_sessions
++          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, revision, generation)
++        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++      `).run(
++        ...headerBindings(loaded.header, loaded.inheritedEventCount, loaded.title),
++        entry.revision,
++        generation,
++      )
++      const insert = db.prepare(`
++        INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length)
++        VALUES (?, ?, ?, ?, ?, ?, ?)
++      `)
++      const documents = loaded.documents
++      // Insert in batches and yield between them so a multi-hundred-MB session indexes
++      // without blocking the host thread. The transaction stays open across yields and
++      // commits atomically; an abort rolls the whole session back.
++      for (let start = 0; start < documents.length; start += SESSION_INDEX_BATCH) {
++        const batch = documents.slice(start, start + SESSION_INDEX_BATCH)
++        for (const document of batch) {
++          insertDocumentRow(insert, document)
++        }
++        if (start + SESSION_INDEX_BATCH < documents.length) {
++          await new Promise<void>(resolve => setImmediate(resolve))
++          assertNotAborted(signal)
++        }
++      }
++      db.prepare('UPDATE search_state SET global_generation = ? WHERE singleton = 1').run(generation)
++      db.exec('COMMIT')
++    } catch (error: unknown) {
++      /* v8 ignore next -- a BEGIN failure has no transaction to roll back; the wrapper still reports it. */
++      if (began) {
++        /* v8 ignore next 5 -- ROLLBACK failure requires a SQLite double fault; the original failure remains actionable. */
++        try {
++          db.exec('ROLLBACK')
++        } catch (_rollbackFailed) {
++          // The original SQLite failure remains the actionable cause.
++        }
++      }
++      if (isAbort(error) || signal?.aborted) {
++        throw new SessionQueryError('session-search aborted', 'SESSION_QUERY_ABORTED', { cause: error })
++      }
++      throw new SessionQueryError(
++        `session-search reconciliation failed: ${errorMessage(error)}`,
++        'SESSION_QUERY_INDEX_FAILED',
++        { cause: error },
++      )
++    }
++    indexed.set(entry.header.id, { id: entry.header.id, revision: entry.revision, generation })
++    entry.loaded = undefined
++  }
++
+   private _mainGeneration(): number {
+     const row = this._requireDb().prepare(
+       'SELECT global_generation FROM search_state WHERE singleton = 1',
+@@ -678,77 +882,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      }
    }
  
 -  private _replacePersistedSession(
-+  private async _replacePersistedSession(
-     entry: ObservedSession,
-     revision: SessionPersistenceRevision,
-     generation: number,
+-    entry: ObservedSession,
+-    revision: SessionPersistenceRevision,
+-    generation: number,
 -  ): void {
-+    signal: AbortSignal | undefined,
-+  ): Promise<void> {
-     this._deleteSession('persisted', entry.header.id)
-     const db = this._requireDb()
-     db.prepare(`
-       INSERT INTO persisted_sessions
+-    this._deleteSession('persisted', entry.header.id)
+-    const db = this._requireDb()
+-    db.prepare(`
+-      INSERT INTO persisted_sessions
 -        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, revision, generation)
 -      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-+        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, revision, generation)
-+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     `).run(
+-    `).run(
 -      ...headerBindings(entry.header, entry.inheritedEventCount),
-+      ...headerBindings(entry.header, entry.inheritedEventCount, entry.title),
-       revision,
-       generation,
-     )
-@@ -698,17 +709,28 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
-       INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-     `)
+-      revision,
+-      generation,
+-    )
+-    const insert = db.prepare(`
+-      INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length)
+-      VALUES (?, ?, ?, ?, ?, ?, ?)
+-    `)
 -    for (const document of entry.documents) {
 -      const text = sanitizeFtsText(document.text)
 -      insert.run(
@@ -225,51 +748,39 @@ index d98e3897e9..4d2ec8678f 100644
 -        document.surface,
 -        Array.from(text).length,
 -      )
-+    const documents = entry.documents
-+    // Insert in batches and yield between them so a multi-hundred-MB session indexes
-+    // without blocking the host thread. The surrounding transaction stays open across
-+    // yields and commits atomically; an abort rolls the whole session back.
-+    for (let start = 0; start < documents.length; start += SESSION_INDEX_BATCH) {
-+      const batch = documents.slice(start, start + SESSION_INDEX_BATCH)
-+      for (const document of batch) {
-+        const text = tokenizeSearchText(sanitizeFtsText(document.text))
-+        insert.run(
-+          text,
-+          document.sessionId,
-+          document.seq,
-+          document.type,
-+          document.time,
-+          document.surface,
-+          codepointLength(document.text),
-+        )
-+      }
-+      if (start + SESSION_INDEX_BATCH < documents.length) {
-+        await new Promise<void>(resolve => setImmediate(resolve))
-+        assertNotAborted(signal)
-+      }
-     }
-   }
- 
-@@ -721,12 +743,16 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
-    * @param entry - the observed session and its parsed documents.
-    * @param revision - the persistence revision the entry was read at.
-    */
+-    }
+-  }
+-
+-  /**
+-   * Index one observed session in its own transaction.
+-   *
+-   * Called while the corpus is being read rather than after it, so a first pass
+-   * that is interrupted keeps every session it already indexed. The next pass
+-   * skips those by revision and continues where this one stopped.
+-   * @param entry - the observed session and its parsed documents.
+-   * @param revision - the persistence revision the entry was read at.
+-   */
 -  private _persistObservedSession(entry: ObservedSession, revision: SessionPersistenceRevision): void {
-+  private async _persistObservedSession(
-+    entry: ObservedSession,
-+    revision: SessionPersistenceRevision,
-+    signal: AbortSignal | undefined,
-+  ): Promise<void> {
-     const db = this._requireDb()
-     const generation = this._mainGeneration() + 1
-     db.exec('BEGIN IMMEDIATE')
-     try {
+-    const db = this._requireDb()
+-    const generation = this._mainGeneration() + 1
+-    db.exec('BEGIN IMMEDIATE')
+-    try {
 -      this._replacePersistedSession(entry, revision, generation)
-+      await this._replacePersistedSession(entry, revision, generation, signal)
-       db.prepare('UPDATE search_state SET global_generation = ? WHERE singleton = 1').run(generation)
-       db.exec('COMMIT')
-     } catch (error: unknown) {
-@@ -745,10 +771,10 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+-      db.prepare('UPDATE search_state SET global_generation = ? WHERE singleton = 1').run(generation)
+-      db.exec('COMMIT')
+-    } catch (error: unknown) {
+-      try {
+-        db.exec('ROLLBACK')
+-      } catch {
+-        // The write failure is the actionable cause; a rollback failure on the
+-        // same broken transaction adds nothing.
+-      }
+-      throw error
+-    }
+-  }
+-
+   private _replaceLiveSession(entry: ObservedSession, generation: number, persisted: boolean): void {
+     this._deleteSession('live', entry.header.id)
      const db = this._requireDb()
      db.prepare(`
        INSERT INTO temp.live_sessions
@@ -283,35 +794,76 @@ index d98e3897e9..4d2ec8678f 100644
        entry.fingerprint,
        persisted ? 1 : 0,
        generation,
-@@ -758,7 +784,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -758,16 +900,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        VALUES (?, ?, ?, ?, ?, ?, ?)
      `)
      for (const document of entry.documents) {
 -      const text = sanitizeFtsText(document.text)
-+      const text = tokenizeSearchText(sanitizeFtsText(document.text))
-       insert.run(
-         text,
-         document.sessionId,
-@@ -766,7 +792,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
-         document.type,
-         document.time,
-         document.surface,
+-      insert.run(
+-        text,
+-        document.sessionId,
+-        document.seq,
+-        document.type,
+-        document.time,
+-        document.surface,
 -        Array.from(text).length,
-+        codepointLength(document.text),
-       )
+-      )
++      insertDocumentRow(insert, document)
      }
    }
-@@ -868,6 +894,54 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
-     )
+ 
+@@ -782,7 +915,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     assertFts5OuterPredicateCount(sessionWhere.predicateCount + eventWhere.predicateCount)
+     const where = [sessionWhere.sql, eventWhere.sql].filter(Boolean).join(' AND ')
+     const bindings = [
+-      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined),
++      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined, this.config.snippetChars),
+       ...sessionWhere.params,
+       ...eventWhere.params,
+       request.limit + 1,
+@@ -797,13 +930,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       ranked AS (
+         SELECT *, ROW_NUMBER() OVER (
+           PARTITION BY session_id
+-          ORDER BY match_count DESC, document_length ASC, time DESC, seq DESC
++          ORDER BY match_count DESC, time DESC, document_length ASC, seq DESC
+         ) AS event_rank
+         FROM filtered
+       )
+-      SELECT * FROM ranked
++      SELECT ${SEARCH_ROW_COLUMNS} FROM ranked
+       WHERE event_rank = 1
+-      ORDER BY match_count DESC, document_length ASC, time DESC, session_id ASC, seq DESC
++      ORDER BY match_count DESC, time DESC, document_length ASC, session_id ASC, seq DESC
+       LIMIT ? OFFSET ?
+     `).all(...bindings) as unknown as SearchRow[]
+   }
+@@ -818,7 +951,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     assertFts5OuterPredicateCount(1 + eventWhere.predicateCount)
+     const where = ['session_id = ?', eventWhere.sql].filter(Boolean).join(' AND ')
+     const bindings = [
+-      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined),
++      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined, this.config.snippetChars),
+       request.sessionId,
+       ...eventWhere.params,
+       request.limit + 1,
+@@ -827,13 +960,65 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     assertPortableBindingCount(bindings.length)
+     return this._requireDb().prepare(`
+       ${selected.sql}
+-      SELECT * FROM matched
++      SELECT ${SEARCH_ROW_COLUMNS} FROM matched
+       WHERE ${where}
+-      ORDER BY match_count DESC, document_length ASC, time DESC, seq DESC
++      ORDER BY match_count DESC, time DESC, document_length ASC, seq DESC
+       LIMIT ? OFFSET ?
+     `).all(...bindings) as unknown as SearchRow[]
    }
  
 +  /**
 +   * Serve titles from the indexed session rows (folded at observation time) instead of
 +   * cold-reading each session, so a search's title step does not re-decode large logs.
 +   * Sessions absent from the index fall back to the corpus observation.
-+   * @param sessionIds - live or persisted session ids to observe.
-+   * @param signal - optional cancellation shared by all source reads.
-+   * @returns one fulfilled or rejected result per requested id, in input order.
 +   */
 +  override async readTitleSnapshots(
 +    sessionIds: readonly SessionId[],
@@ -328,15 +880,16 @@ index d98e3897e9..4d2ec8678f 100644
 +    for (const id of sessionIds) {
 +      if (byId.has(id)) continue
 +      const row = (liveStmt.get(id) ?? persistedStmt.get(id)) as (SessionHeaderRow & { title: string | null }) | undefined
-+      // A NULL title means the row predates the title column (additive migration);
-+      // fall back to a corpus read and backfill below.
++      // A SQL NULL means the row predates the title column (additive migration);
++      // `'null'` means observed with no title event.
 +      if (row === undefined || row.title === null) { missing.push(id); continue }
++      const title = JSON.parse(row.title) as SessionTitleSnapshot | null
 +      byId.set(id, {
 +        sessionId: id,
 +        status: 'fulfilled',
 +        value: {
 +          session: rowHeader(row),
-+          title: JSON.parse(row.title) as SessionTitleSnapshot,
++          ...title === null ? {} : { title },
 +        },
 +      })
 +    }
@@ -344,19 +897,53 @@ index d98e3897e9..4d2ec8678f 100644
 +      const backfill = db.prepare('UPDATE persisted_sessions SET title = ? WHERE id = ?')
 +      for (const result of await super.readTitleSnapshots(missing, signal)) {
 +        byId.set(result.sessionId, result)
-+        if (result.status === 'fulfilled' && result.value.title !== undefined) {
-+          backfill.run(JSON.stringify(result.value.title), result.sessionId)
++        if (result.status === 'fulfilled') {
++          backfill.run(result.value.title === undefined ? 'null' : JSON.stringify(result.value.title), result.sessionId)
 +        }
 +      }
 +    }
-+    // Every requested id was resolved from the index or the corpus fallback above.
-+    return sessionIds.map(id => byId.get(id) as SessionTitleObservationResult)
++    return sessionIds.map((id) => {
++      const result = byId.get(id)
++      /* v8 ignore next -- `sessionIds` entries were all inserted via `byId` or `missing` above */
++      if (result === undefined) {
++        throw new SessionQueryError(`title observation missing for session "${id}"`, 'SESSION_QUERY_INDEX_FAILED')
++      }
++      return result
++    })
 +  }
 +
-   private _sessionHit(row: SearchRow): SessionSearchHit {
-     return {
-       header: rowHeader(row),
-@@ -908,6 +982,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+   private _targetObservation(
+     sessionId: SessionId,
+     persistenceBinding: PersistenceBinding,
+@@ -884,7 +1069,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       type: row.type as SessionEventSearchHit['type'],
+       time: row.time,
+       surface: row.surface as SessionEventSearchHit['surface'],
+-      snippet: makeSnippet(row.marked_text, this.config.snippetChars),
++      snippet: makeSnippet(row.snippet_text, this.config.snippetChars),
+     }
+   }
+ 
+@@ -905,9 +1090,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+  * @param header - the session header being written.
+  * @returns one bound value per header column.
+  */
++function insertDocumentRow(
++  insert: ReturnType<DatabaseSync['prepare']>,
++  document: SessionEventSearchDocument,
++): void {
++  const text = tokenizeSearchText(sanitizeFtsText(document.text))
++  insert.run(
++    text,
++    document.sessionId,
++    document.seq,
++    document.type,
++    document.time,
++    document.surface,
++    codepointLength(document.text),
++  )
++}
++
  function headerBindings(
    header: SessionHeader,
    inheritedEventCount: SessionLogOffset,
@@ -364,82 +951,177 @@ index d98e3897e9..4d2ec8678f 100644
  ): (string | number | null)[] {
    return [
      header.id,
-@@ -918,6 +993,7 @@ function headerBindings(
+@@ -918,6 +1120,7 @@ function headerBindings(
      header.isSeeded ? inheritedEventCount : null,
      header.delegationDepth ?? null,
      header.agentPreset ?? null,
-+    title === undefined ? null : JSON.stringify(title),
++    title === undefined ? 'null' : JSON.stringify(title),
    ]
  }
  
-@@ -979,7 +1055,7 @@ function selectedDocumentsSql(): { sql: string } {
+@@ -972,14 +1175,19 @@ function selectedDocumentsSql(): { sql: string } {
+         (
+           length(CAST(marked_text AS BLOB))
+           - length(CAST(replace(marked_text, ?, '') AS BLOB))
+-        ) / ? AS match_count
++        ) / ? AS match_count,
++        substr(marked_text, max(1, instr(marked_text, ?) - ?), ?) AS snippet_text
+       FROM candidates
+     )`,
+   }
  }
  
- function selectedDocumentsParams(query: string, persistenceVisible: boolean): Array<string | number> {
+-function selectedDocumentsParams(query: string, persistenceVisible: boolean): Array<string | number> {
 -  const expression = quoteFtsData(query)
++function selectedDocumentsParams(
++  query: string,
++  persistenceVisible: boolean,
++  snippetChars: number,
++): Array<string | number> {
 +  const expression = buildFtsQuery(query)
    const visible = persistenceVisible ? 1 : 0
    return [
      FTS_HIGHLIGHT_START,
-@@ -995,30 +1071,46 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
+@@ -992,33 +1200,39 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
+     expression,
+     FTS_HIGHLIGHT_START,
+     Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8'),
++    FTS_HIGHLIGHT_START,
++    snippetChars,
++    snippetChars * 4,
    ]
  }
  
 -function observeLive(session: Session, projections: readonly SessionMessageProjection[]): ObservedSession {
+-  // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
+-  return observeSession(session.header, session.inheritedEventCount, session.snapshotEvents(), projections)
+-}
+-
+-function observeSession(
+-  header: SessionHeader,
+-  inheritedEventCount: SessionLogOffset,
+-  events: readonly SessionEvent[],
 +async function observeLive(
 +  session: Session,
-+  projections: readonly SessionMessageProjection[],
 +  signal: AbortSignal | undefined,
-+): Promise<ObservedSession> {
-   // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
--  return observeSession(session.header, session.inheritedEventCount, session.snapshotEvents(), projections)
-+  return observeSession(session.header, session.inheritedEventCount, session.snapshotEvents(), projections, signal)
- }
- 
--function observeSession(
-+async function observeSession(
-   header: SessionHeader,
-   inheritedEventCount: SessionLogOffset,
-   events: readonly SessionEvent[],
    projections: readonly SessionMessageProjection[],
 -): ObservedSession {
-+  signal: AbortSignal | undefined,
-+): Promise<ObservedSession> {
-   const detachedHeader = structuredClone(header)
+-  const detachedHeader = structuredClone(header)
 -  const detachedEvents = events.map(event => structuredClone(event))
 -  // Hash the corpus incrementally: one JSON.stringify over every event builds a
 -  // single string that exceeds the engine's maximum string length on a very large
 -  // session, aborting the whole observation. Per-event updates keep each piece bounded.
-+  // Stream the fingerprint one event at a time: one JSON.stringify over every event
-+  // builds a single string that exceeds the engine's maximum string length on a very
-+  // large session. Borrow the immutable events (live snapshots are deeply frozen;
-+  // cold-read values are observation-owned) instead of cloning the whole log.
-   const hash = createHash('sha256')
-   hash.update(JSON.stringify({ header: detachedHeader, inheritedEventCount }))
+-  const hash = createHash('sha256')
+-  hash.update(JSON.stringify({ header: detachedHeader, inheritedEventCount }))
 -  for (const event of detachedEvents) hash.update(JSON.stringify(event))
-+  let counted = 0
-+  for (const event of events) {
++): Promise<ObservedSession> {
++  // The store deep-freezes every event and replaces the snapshot array on append,
++  // so the observation borrows the immutable cut instead of cloning the whole log.
++  // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
++  const events = session.snapshotEvents()
++  // Yield periodically so a reconciliation budget can interrupt a large live session
++  // and the event loop stays responsive while it is observed.
++  const hash = createHash('sha256').update(JSON.stringify({ header: session.header, inheritedEventCount: session.inheritedEventCount }))
++  for (const [index, event] of events.entries()) {
++    hash.update('\n')
 +    hash.update(JSON.stringify(event))
-+    // Yield periodically so a reconciliation budget can interrupt a large session and
-+    // the event loop stays responsive while it is observed.
-+    if (++counted % 512 === 0) {
++    if ((index + 1) % 512 === 0 && index + 1 < events.length) {
 +      assertNotAborted(signal)
 +      await new Promise<void>(resolve => setImmediate(resolve))
 +    }
 +  }
 +  assertNotAborted(signal)
    return {
-     header: detachedHeader,
-     inheritedEventCount,
+-    header: detachedHeader,
+-    inheritedEventCount,
 -    documents: buildSessionEventSearchDocuments(detachedHeader.id, detachedEvents, projections),
-+    documents: await buildSessionEventSearchDocumentsAsync(detachedHeader.id, events, projections, { signal }),
++    header: session.header,
++    inheritedEventCount: session.inheritedEventCount,
++    documents: await buildSessionEventSearchDocumentsAsync(session.header.id, events, projections, { signal }),
      fingerprint: hash.digest('base64url'),
 +    title: foldSessionTitle(events),
    }
  }
  
+@@ -1035,7 +1249,7 @@ function materializePersistenceSnapshots(
+     if (result.has(header.id)) {
+       throw new Error(`persistence listed duplicate session "${header.id}"`)
+     }
+-    result.set(header.id, { header, revision: snapshot.revision })
++    result.set(header.id, { header, revision: snapshot.revision, sizeBytes: snapshot.sizeBytes })
+   }
+   return result
+ }
+@@ -1043,9 +1257,17 @@ function materializePersistenceSnapshots(
+ function samePersistenceSnapshots(
+   before: ReadonlyMap<SessionId, ObservedPersistedSession>,
+   after: ReadonlyMap<SessionId, ObservedPersistedSession>,
++  liveIds: ReadonlySet<SessionId>,
+ ): boolean {
+-  if (before.size !== after.size) return false
++  // Live owners shadow their persisted rows, and their write-behind flushes change
++  // the durable revision continuously; that churn must not starve the stability gate.
++  let beforeCount = 0
++  for (const id of before.keys()) if (!liveIds.has(id)) beforeCount += 1
++  let afterCount = 0
++  for (const id of after.keys()) if (!liveIds.has(id)) afterCount += 1
++  if (beforeCount !== afterCount) return false
+   for (const [id, first] of before) {
++    if (liveIds.has(id)) continue
+     const second = after.get(id)
+     if (
+       second === undefined
+@@ -1164,6 +1386,8 @@ function resolveConfig(config: Config): ResolvedConfig {
+       ?? SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
+     preparedSessionCacheSize: config.preparedSessionCacheSize
+       ?? SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE,
++    maxIndexSessionBytes: config.maxIndexSessionBytes
++      ?? SESSION_QUERY_SQLITE_MAX_INDEX_SESSION_BYTES,
+     ...config.reconcileBudgetMs === undefined ? {} : { reconcileBudgetMs: config.reconcileBudgetMs },
+   }
+   if (typeof resolved.path !== 'string' || resolved.path.trim().length === 0) {
+@@ -1189,11 +1413,21 @@ function resolveConfig(config: Config): ResolvedConfig {
+   ) {
+     throw invalidConfig('preparedSessionCacheSize must be a positive safe integer')
+   }
++  if (
++    !Number.isSafeInteger(resolved.maxIndexSessionBytes)
++    || resolved.maxIndexSessionBytes < 0
++  ) {
++    throw invalidConfig('maxIndexSessionBytes must be a non-negative safe integer')
++  }
+   if (
+     resolved.reconcileBudgetMs !== undefined
+-     && (!Number.isSafeInteger(resolved.reconcileBudgetMs) || resolved.reconcileBudgetMs < 1)
++    && (
++      !Number.isSafeInteger(resolved.reconcileBudgetMs)
++      || resolved.reconcileBudgetMs < 1
++      || resolved.reconcileBudgetMs > MAX_RECONCILE_BUDGET_MS
++    )
+   ) {
+-    throw invalidConfig('reconcileBudgetMs must be a positive safe integer')
++    throw invalidConfig('reconcileBudgetMs must be a positive safe integer within the timer delay limit')
+   }
+   if (resolved.defaultLimit > resolved.maxLimit) {
+     throw invalidConfig('defaultLimit must be less than or equal to maxLimit')
+@@ -1269,4 +1503,15 @@ function isRuntimeArray(value: unknown): boolean {
+   return Array.isArray(value)
+ }
+ 
++/**
++ * Whether a cold-read failure belongs to one stored log rather than the source.
++ * Name-based like the observation reader's mapping: the format and persistence
++ * packages own these error classes across package boundaries.
++ */
++function isUnreadableSessionLog(error: unknown): boolean {
++  if (!(error instanceof Error)) return false
++  return error.name === 'SessionFormatUnsupportedError'
++    || error.name === 'SessionPersistenceCorruptionError'
++}
++
+ export default SqliteSessionQueryEngine
 diff --git a/packages/session-query/session-query-sqlite/src/query.ts b/packages/session-query/session-query-sqlite/src/query.ts
-index 5a67653911..4bc0ffa426 100644
+index 5a67653911..7a09128713 100644
 --- a/packages/session-query/session-query-sqlite/src/query.ts
 +++ b/packages/session-query/session-query-sqlite/src/query.ts
 @@ -29,6 +29,25 @@ export const SQLITE_PORTABLE_VARIABLE_LIMIT = 32_766
@@ -619,12 +1301,12 @@ index 5a67653911..4bc0ffa426 100644
  }
  
  /**
-@@ -262,12 +403,12 @@ export function requestFingerprint(request: NormalizedSessionRequest | Normalize
+@@ -262,16 +403,16 @@ export function requestFingerprint(request: NormalizedSessionRequest | Normalize
  
  /**
   * Build a whitespace-normalized excerpt no longer than `maxChars`.
 - * @param markedText - complete document with FTS5 `highlight()` markers.
-+ * @param markedText - document text with FTS5 `highlight()` markers over the tokenized index.
++ * @param markedText - bounded document window with FTS5 `highlight()` markers.
   * @param maxChars - maximum result length in Unicode code points.
 - * @returns bounded plain-text snippet.
 + * @returns bounded plain-text snippet centered on the first match.
@@ -635,6 +1317,11 @@ index 5a67653911..4bc0ffa426 100644
    const characters = Array.from(clean)
    if (characters.length <= maxChars) return clean
    if (maxChars === 1) return '…'
+-  const matchedIndex = Math.min(matchStart, characters.length - 1)
++  const matchedIndex = Math.min(Math.max(0, matchStart), characters.length - 1)
+   let start = Math.max(0, matchedIndex - Math.floor(maxChars / 3))
+   const prefix = start > 0 ? '…' : ''
+   let suffix = '…'
 @@ -293,26 +434,155 @@ export function makeSnippet(markedText: string, maxChars: number): string {
    return `${prefix}${characters.slice(start, end).join('')}${suffix}`
  }
@@ -807,7 +1494,7 @@ index 5a67653911..4bc0ffa426 100644
  
  function normalizeQuery(value: string): string {
 diff --git a/packages/session-query/session-query-sqlite/src/schema.ts b/packages/session-query/session-query-sqlite/src/schema.ts
-index 6ad031f77f..6837dff7dd 100644
+index 6ad031f77f..6455988c4e 100644
 --- a/packages/session-query/session-query-sqlite/src/schema.ts
 +++ b/packages/session-query/session-query-sqlite/src/schema.ts
 @@ -5,7 +5,7 @@ import { mkdir, open } from 'node:fs/promises'
@@ -844,7 +1531,7 @@ index 6ad031f77f..6837dff7dd 100644
 +function migrateDerivedSchema(db: DatabaseSync, from: number): boolean {
 +  // 9 -> 10 adds the folded-title column; existing rows keep their docs and backfill
 +  // titles lazily on read, so a schema bump does not re-parse the whole corpus.
-+  if (from === 9 && SESSION_QUERY_SQLITE_SCHEMA_VERSION === 10) {
++  if (from === 9) {
 +    const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
 +    if (!columns.some(column => column.name === 'title')) {
 +      db.exec('ALTER TABLE persisted_sessions ADD COLUMN title TEXT')
@@ -874,10 +1561,10 @@ index 6ad031f77f..6837dff7dd 100644
        persisted      INTEGER NOT NULL CHECK (persisted IN (0, 1)),
        generation     INTEGER NOT NULL
 diff --git a/packages/session-query/session-query-sqlite/tests/query.spec.ts b/packages/session-query/session-query-sqlite/tests/query.spec.ts
-index f6e0fbc15f..6db9fe2f4f 100644
+index f6e0fbc15f..8635053ea7 100644
 --- a/packages/session-query/session-query-sqlite/tests/query.spec.ts
 +++ b/packages/session-query/session-query-sqlite/tests/query.spec.ts
-@@ -4,16 +4,21 @@ import { brandString } from '@deepseek-ai/dsh-brand'
+@@ -4,16 +4,22 @@ import { brandString } from '@deepseek-ai/dsh-brand'
  import type { SessionSearchCursor, SessionQueryErrorCode } from '@deepseek-ai/dsh-session-query'
  import {
    buildEventWhere,
@@ -894,13 +1581,14 @@ index f6e0fbc15f..6db9fe2f4f 100644
    normalizeSessionRequest,
 -  quoteFtsData,
    requestFingerprint,
++  sanitizeFtsText,
    SQLITE_FTS5_OUTER_PREDICATE_LIMIT,
    SQLITE_MAX_PAGE_LIMIT,
 +  tokenizeSearchText,
    type NormalizedEventRequest,
    type NormalizedSessionRequest,
  } from '../src/query.ts'
-@@ -204,8 +209,45 @@ describe('SQLite search predicate compilation', () => {
+@@ -204,8 +210,75 @@ describe('SQLite search predicate compilation', () => {
  })
  
  describe('SQLite query identity and presentation', () => {
@@ -908,7 +1596,7 @@ index f6e0fbc15f..6db9fe2f4f 100644
 -    expect(quoteFtsData('say "needle" OR *')).toBe('"say ""needle"" OR *"')
 +  it('ANDs literal terms and quotes all caller MATCH syntax as data', () => {
 +    expect(buildFtsQuery('say "needle" OR *')).toBe('"say" """needle""" "OR"')
-+    expect(buildFtsQuery('alpha beta')).toBe('"alpha" "beta"')
++    expect(buildFtsQuery('alpha  beta')).toBe('"alpha" "beta"')
 +    // A punctuation-only query keeps one quoted whole-query phrase that matches nothing.
 +    expect(buildFtsQuery('***')).toBe('"***"')
 +  })
@@ -945,67 +1633,159 @@ index f6e0fbc15f..6db9fe2f4f 100644
 +    const decoded = decodeMarkedText(marked)
 +    expect(decoded.text).toBe('会话搜索')
 +    expect(decoded.matchStart).toBe(1)
++    expect(sanitizeFtsText(`记${CJK_SEPARATOR}忆`)).toBe('记忆')
++  })
++
++  it('decodes complete runs and window fragments back to readable text', () => {
++    const encoded = tokenizeSearchText('记忆插件')
++    const markedBigram = encoded.replace(`记忆${CJK_SEPARATOR}`, `${FTS_HIGHLIGHT_START}记忆${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}`)
++    expect(decodeMarkedText(markedBigram)).toEqual({ text: '记忆插件', matchStart: 0 })
++
++    // Unigram highlight on complete run sets matchStart in unigram loop.
++    const markedUnigram = encoded.replace(`插${CJK_SEPARATOR}`, `${FTS_HIGHLIGHT_START}插${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}`)
++    expect(decodeMarkedText(markedUnigram)).toEqual({ text: '记忆插件', matchStart: 2 })
++
++    // Fragment inside unigram zone anchored on marked unigram.
++    const unigramFrag = `记${CJK_SEPARATOR}${FTS_HIGHLIGHT_START}忆${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}插${CJK_SEPARATOR}`
++    expect(decodeMarkedText(unigramFrag)).toEqual({ text: '忆插', matchStart: 0 })
++
++    // Fragment with only unmarked unigrams keeps all unigrams.
++    expect(decodeMarkedText(`记${CJK_SEPARATOR}忆${CJK_SEPARATOR}`)).toEqual({ text: '记忆', matchStart: -1 })
++
++    // Fragment inside bigram zone anchored on marked bigram, with a trailing single-char or bigram token.
++    const bigramFrag = `忆${CJK_SEPARATOR}插${CJK_SEPARATOR}${FTS_HIGHLIGHT_START}插件${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}件末`
++    expect(decodeMarkedText(bigramFrag)).toEqual({ text: '插件末', matchStart: 0 })
++    const singleTailFrag = `忆${CJK_SEPARATOR}插${CJK_SEPARATOR}${FTS_HIGHLIGHT_START}插件${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}末`
++    expect(decodeMarkedText(singleTailFrag)).toEqual({ text: '插件末', matchStart: 0 })
++
++    // Fragment with leading unmarked word + unmarked bigrams + trailing whitespace.
++    expect(decodeMarkedText(`prefix 记忆${CJK_SEPARATOR}忆插${CJK_SEPARATOR}   `)).toEqual({
++      text: 'prefix 记忆插',
++      matchStart: -1,
++    })
    })
  
    it('canonicalizes request and filter ordering in both scopes', () => {
 diff --git a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-index f479602a24..b60cf1465a 100644
+index f479602a24..1198691cf8 100644
 --- a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 +++ b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-@@ -28,8 +28,10 @@ import type {
- } from '@deepseek-ai/dsh-session-persistence'
- import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
- import SqliteSessionQueryEngine, {
-+  SESSION_QUERY_SQLITE_APPLICATION_ID,
-   SESSION_QUERY_SQLITE_SCHEMA_VERSION,
- } from '@deepseek-ai/dsh-session-query-sqlite'
-+import { openSearchDatabase } from '../src/schema.ts'
- import {
-   SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
-   SessionQueryError,
-@@ -565,7 +567,7 @@ describe('SQLite session search', () => {
+@@ -102,6 +102,8 @@ class TestHandle implements SessionHandle {
+     TestPersistence.reads.set(this.id, (TestPersistence.reads.get(this.id) ?? 0) + 1)
+     TestPersistence.readSignals.push(options?.signal)
+     if (TestPersistence.failure !== undefined) throw TestPersistence.failure
++    const readFailure = TestPersistence.readFailures.get(this.id)
++    if (readFailure !== undefined) throw readFailure
+     const entry = TestPersistence.entries.get(this.id)
+     if (entry === undefined) throw new SessionPersistenceNotFoundError(this.id)
+     await TestPersistence.readEffect?.(entry, options?.signal)
+@@ -148,6 +150,8 @@ class TestPersistence extends SessionPersistence {
+   static listEffect: ((signal?: AbortSignal) => void | Promise<void>) | undefined
+   static listOverride: (() => SessionPersistenceSnapshot[]) | undefined
+   static failure: unknown
++  static readFailures = new Map<SessionIdType, unknown>()
++  static sizes = new Map<SessionIdType, number>()
+ 
+   static reset(entries: readonly { meta: SessionHeader; events: SessionEvent[] }[] = []): void {
+     this.entries = new Map()
+@@ -162,6 +166,8 @@ class TestPersistence extends SessionPersistence {
+     this.listEffect = undefined
+     this.listOverride = undefined
+     this.failure = undefined
++    this.readFailures = new Map()
++    this.sizes = new Map()
+   }
+ 
+   static set(entry: { meta: SessionHeader; events: SessionEvent[] }): void {
+@@ -198,10 +204,14 @@ class TestPersistence extends SessionPersistence {
+     await TestPersistence.listGate
+     if (TestPersistence.failure !== undefined) throw TestPersistence.failure
+     const snapshots = TestPersistence.listOverride?.()
+-      ?? [...TestPersistence.entries.values()].map(entry => ({
+-        header: structuredClone(entry.meta),
+-        revision: brandString<SessionPersistenceRevision>(`test:${TestPersistence.revisions.get(entry.meta.id)}`),
+-      }))
++      ?? [...TestPersistence.entries.values()].map((entry) => {
++        const size = TestPersistence.sizes.get(entry.meta.id)
++        return {
++          header: structuredClone(entry.meta),
++          revision: brandString<SessionPersistenceRevision>(`test:${TestPersistence.revisions.get(entry.meta.id)}`),
++          ...size === undefined ? {} : { sizeBytes: size },
++        }
++      })
+     await TestPersistence.listEffect?.(options?.signal)
+     return snapshots
+   }
+@@ -565,7 +575,7 @@ describe('SQLite session search', () => {
      })).rejects.toThrow(expectCode('SESSION_QUERY_INVALID_FILTER'))
    })
  
 -  it('uses literal phrase tokens, stable ties, and bounded Unicode snippets', async () => {
-+  it('ANDs literal term tokens, stable ties, and bounded Unicode snippets', async () => {
++  it('uses ANDed literal tokens, stable ties, and bounded Unicode snippets', async () => {
      const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 10, snippetChars: 5 })
      await createLiveSession(ctx, { id: brandString<SessionId>('a'), seed: messageEvents('😀😀 alpha beta BRAID 😀😀', 10), meta: { createdAt: 1 } })
      await createLiveSession(ctx, { id: brandString<SessionId>('b'), seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
-@@ -575,8 +577,11 @@ describe('SQLite session search', () => {
-     await createLiveSession(ctx, { id: brandString<SessionId>('only'), seed: messageEvents('needle only', 10), meta: { createdAt: 1 } })
+@@ -576,7 +586,13 @@ describe('SQLite session search', () => {
      await createLiveSession(ctx, { id: brandString<SessionId>('quote'), seed: messageEvents('say "needle" exactly', 10), meta: { createdAt: 1 } })
  
-+    // Terms are ANDed literal tokens, not one phrase: a session holding both terms
-+    // apart ('alpha middle beta') matches too. Shorter documents rank first, then
-+    // session id breaks the tie between the two identical 'alpha beta' sessions.
      const phrase = await ctx.sessionQuery.searchSessions({ query: 'alpha beta' })
 -    expect(phrase.items.map(item => item.header.id)).toEqual([brandString<SessionId>('b'), brandString<SessionId>('d'), brandString<SessionId>('a')])
-+    expect(phrase.items.map(item => item.header.id)).toEqual([brandString<SessionId>('b'), brandString<SessionId>('d'), brandString<SessionId>('c'), brandString<SessionId>('a')])
++    // Terms are ANDed, not adjacency-bound: `c` holds both tokens apart and now matches.
++    expect(phrase.items.map(item => item.header.id)).toEqual([
++      brandString<SessionId>('b'),
++      brandString<SessionId>('d'),
++      brandString<SessionId>('c'),
++      brandString<SessionId>('a'),
++    ])
      expect(phrase.items.every(item => Array.from(item.bestMatch.snippet).length <= 5)).toBe(true)
      await expect(ctx.sessionQuery.searchSessions({ query: 'AI' })).resolves.toEqual({ items: [] })
      await expect(ctx.sessionQuery.searchSessions({ query: 'needle OR absent' }))
-@@ -586,6 +591,118 @@ describe('SQLite session search', () => {
+@@ -586,6 +602,30 @@ describe('SQLite session search', () => {
      await expect(ctx.sessionQuery.searchSessions({ query: '*' })).resolves.toEqual({ items: [] })
    })
  
-+  it('recalls CJK substrings at any length through the bigram index twin', async () => {
-+    const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 10 })
-+    await createLiveSession(ctx, { id: brandString<SessionId>('zh'), seed: messageEvents('会话搜索性能优化', 10), meta: { createdAt: 1 } })
-+    await createLiveSession(ctx, { id: brandString<SessionId>('other'), seed: messageEvents('unrelated latin text', 10), meta: { createdAt: 1 } })
-+    // A two-code-point substring inside a longer run recalls the session.
-+    await expect(ctx.sessionQuery.searchSessions({ query: '搜索' }))
-+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('zh') } }] })
-+    // A longer query spanning the run also recalls it.
-+    await expect(ctx.sessionQuery.searchSessions({ query: '会话搜索' }))
-+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('zh') } }] })
-+    // A single code point keeps its unigram and still recalls.
-+    await expect(ctx.sessionQuery.searchSessions({ query: '索' }))
-+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('zh') } }] })
-+    // The snippet shows the exact original characters, not the tokenized stream.
-+    const page = await ctx.sessionQuery.searchSessions({ query: '搜索' })
-+    expect(page.items[0]?.bestMatch.snippet).toContain('搜索')
-+    expect(page.items[0]?.bestMatch.snippet).not.toContain('\u200B')
++  it('recalls CJK substrings inside longer runs and returns readable snippets', async () => {
++    const ctx = await liveContext({ path: ':memory:', snippetChars: 24 })
++    await createLiveSession(ctx, {
++      id: brandString<SessionId>('kb'),
++      seed: messageEvents('这个记忆插件我们是做到知识库插件里面是吗', 10),
++      meta: { createdAt: 1 },
++    })
++    await createLiveSession(ctx, {
++      id: brandString<SessionId>('other'),
++      seed: messageEvents('完全无关的另一段对话内容', 10),
++      meta: { createdAt: 1 },
++    })
++
++    const substring = await ctx.sessionQuery.searchSessions({ query: '记忆插件' })
++    expect(substring.items.map(item => item.header.id)).toEqual([brandString<SessionId>('kb')])
++    expect(substring.items[0]?.bestMatch.snippet).toContain('记忆插件')
++    expect(substring.items[0]?.bestMatch.snippet).not.toContain('\u200B')
++
++    const single = await ctx.sessionQuery.searchSessions({ query: '库' })
++    expect(single.items.map(item => item.header.id)).toEqual([brandString<SessionId>('kb')])
++
++    await expect(ctx.sessionQuery.searchSessions({ query: '不存在词' })).resolves.toEqual({ items: [] })
++  })
++
+   it('ranks live and persisted matches on one source-comparable contract', async () => {
+     const persisted = header('z-persisted')
+     TestPersistence.reset([
+@@ -611,6 +651,80 @@ describe('SQLite session search', () => {
+     await persistence.dispose()
+   })
+ 
++  it('orders sessions by relevance first, then by recency among equal relevance', async () => {
++    const ctx = await liveContext()
++    await createLiveSession(ctx, { id: brandString<SessionId>('old-many'), seed: messageEvents('needle needle needle', 10), meta: { createdAt: 1 } })
++    await createLiveSession(ctx, { id: brandString<SessionId>('new-few'), seed: messageEvents('needle', 50), meta: { createdAt: 2 } })
++    await createLiveSession(ctx, { id: brandString<SessionId>('new-tie'), seed: messageEvents('needle needle needle', 60), meta: { createdAt: 3 } })
++    const result = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    expect(result.items.map(item => item.header.id)).toEqual([
++      brandString<SessionId>('new-tie'),
++      brandString<SessionId>('old-many'),
++      brandString<SessionId>('new-few'),
++    ])
 +  })
 +
 +  it('keeps the event loop responsive while observing a large live session', async () => {
@@ -1038,69 +1818,596 @@ index f479602a24..b60cf1465a 100644
 +    expect(ticks).toBeGreaterThan(0)
 +  })
 +
-+  it('migrates a v9 index additively to the current schema, preserving docs and adding the title column', async () => {
-+    const path = await temporaryPath('migrate-v9.db')
-+    const seeded = new DatabaseSync(path)
-+    seeded.exec(`PRAGMA application_id = ${SESSION_QUERY_SQLITE_APPLICATION_ID}`)
-+    seeded.exec('CREATE TABLE search_state (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), global_generation INTEGER NOT NULL) STRICT')
-+    seeded.exec('INSERT INTO search_state (singleton, global_generation) VALUES (1, 7)')
-+    seeded.exec(`CREATE TABLE persisted_sessions (
-+      id TEXT PRIMARY KEY, version INTEGER NOT NULL, created_at INTEGER NOT NULL, cwd TEXT,
-+      parent_session TEXT, seed_length INTEGER, delegation_depth INTEGER, agent_preset TEXT,
-+      revision TEXT NOT NULL, generation INTEGER NOT NULL
-+    ) STRICT`)
-+    seeded.exec(`CREATE VIRTUAL TABLE persisted_docs USING fts5(
-+      text, session_id UNINDEXED, seq UNINDEXED, type UNINDEXED, time UNINDEXED,
-+      surface UNINDEXED, codepoint_length UNINDEXED, tokenize = 'unicode61'
-+    )`)
-+    seeded.exec(`INSERT INTO persisted_sessions VALUES ('s', ${SESSION_FORMAT_VERSION}, 1, null, null, null, null, null, 'r', 7)`)
-+    seeded.exec(`INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length) VALUES ('needle', 's', 0, 'user/message', 1, 'current', 6)`)
-+    seeded.exec('PRAGMA user_version = 9')
-+    seeded.close()
++  it('serves titles from the index without an extra cold read for titled and untitled sessions', async () => {
++    const titled = header('titled-session')
++    const untitled = header('untitled-session')
++    TestPersistence.reset([
++      {
++        meta: titled,
++        events: [
++          { type: 'user/message', seq: SessionSeq(0), time: 1, data: createUserMessage({ content: [{ type: 'text', text: 'needle' }], source: { kind: 'user' } }), surfaceOp: 'append' },
++          { type: 'session/title', seq: SessionSeq(1), time: 2, data: { title: 'Hello Title', messageSeqs: [SessionSeq(0)], source: { kind: 'user' } } },
++        ],
++      },
++      {
++        meta: untitled,
++        events: messageEvents('needle untitled'),
++      },
++    ])
++    const ctx = await liveContext()
++    await ctx.plugin(TestPersistence)
++    await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    const readsBeforeTitled = TestPersistence.reads.get(titled.id) ?? 0
++    const readsBeforeUntitled = TestPersistence.reads.get(untitled.id) ?? 0
++    const [obsTitled, obsUntitled] = await ctx.sessionQuery.readTitleSnapshots([titled.id, untitled.id, titled.id])
++    expect(obsTitled?.status).toBe('fulfilled')
++    if (obsTitled?.status === 'fulfilled') expect(obsTitled.value.title?.title).toBe('Hello Title')
++    expect(obsUntitled?.status).toBe('fulfilled')
++    if (obsUntitled?.status === 'fulfilled') expect(obsUntitled.value.title).toBeUndefined()
++    // Titles came from indexed rows; no additional cold read for titled OR untitled sessions.
++    expect(TestPersistence.reads.get(titled.id) ?? 0).toBe(readsBeforeTitled)
++    expect(TestPersistence.reads.get(untitled.id) ?? 0).toBe(readsBeforeUntitled)
++  })
 +
-+    const db = await openSearchDatabase(path, 'wal')
+   it('positions snippets from FTS5 matches across diacritics and punctuation', async () => {
+     const ctx = await liveContext({ path: ':memory:', snippetChars: 14 })
+     const session = await createLiveSession(ctx, {
+@@ -1133,7 +1247,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
+ 
+     const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+     expect(page.items.map(item => item.header.id).sort()).toEqual([added.id, first.id].sort())
+-    expect(TestPersistence.reads.get(first.id)).toBe(2)
++    // The first session committed during attempt 1; the retry skips it instead of re-reading.
++    expect(TestPersistence.reads.get(first.id)).toBe(1)
+     expect(TestPersistence.reads.get(added.id)).toBe(1)
+   })
+ 
+@@ -1153,6 +1268,216 @@ describe('SQLite reconciliation and source lifecycle', () => {
+     expect(lists).toBe(4)
+   })
+ 
++  it('keeps indexed sessions committed before a later read fails the pass', async () => {
++    const first = header('committed-before-failure')
++    const second = header('fails-after-first')
++    TestPersistence.reset([
++      { meta: first, events: messageEvents('first needle') },
++      { meta: second, events: messageEvents('second needle') },
++    ])
++    const ctx = await liveContext()
++    await ctx.plugin(TestPersistence)
++    TestPersistence.readEffect = () => {
++      TestPersistence.failure = new Error('second log unreadable')
++    }
++
++    await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
++      .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
++    TestPersistence.failure = undefined
++
++    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    expect(page.items.map(item => item.header.id).sort()).toEqual([first.id, second.id].sort())
++    expect(TestPersistence.reads.get(first.id)).toBe(1)
++    expect(TestPersistence.reads.get(second.id)).toBe(2)
++  })
++
++  it('skips a stored log with SessionFormatUnsupportedError or SessionPersistenceCorruptionError', async () => {
++    const good = header('readable-sibling')
++    const unsupported = header('unsupported-format')
++    const corrupt = header('corrupt-log')
++    TestPersistence.reset([
++      { meta: unsupported, events: messageEvents('unsupported needle') },
++      { meta: corrupt, events: messageEvents('corrupt needle') },
++      { meta: good, events: messageEvents('good needle') },
++    ])
++    const ctx = await liveContext()
++    await ctx.plugin(TestPersistence)
++    TestPersistence.readFailures.set(unsupported.id, Object.assign(
++      new Error('cannot safely transform unclassified message content kind "document"'),
++      { name: 'SessionFormatUnsupportedError' },
++    ))
++    TestPersistence.readFailures.set(corrupt.id, Object.assign(
++      new Error('stored log is corrupt'),
++      { name: 'SessionPersistenceCorruptionError' },
++    ))
++    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
++
++    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    expect(page.items.map(item => item.header.id)).toEqual([good.id])
++    expect(warn).toHaveBeenCalledWith(expect.stringContaining(unsupported.id))
++    expect(warn).toHaveBeenCalledWith(expect.stringContaining(corrupt.id))
++
++    const again = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    expect(again.items.map(item => item.header.id)).toEqual([good.id])
++    expect(TestPersistence.reads.get(good.id)).toBe(1)
++    warn.mockRestore()
++
++    // Non-Error rejection still fails the pass instead of triggering skip+warn.
++    const rawFail = header('raw-failure')
++    TestPersistence.set({ meta: rawFail, events: messageEvents('raw needle') })
++    TestPersistence.readFailures.set(rawFail.id, 'raw string failure')
++    await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
++      .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
++  })
++
++  it('does not starve the stability gate on a live owner whose durable revision keeps changing', async () => {
++    const live = header('live-write-behind')
++    TestPersistence.reset([{ meta: live, events: messageEvents('durable needle') }])
++    const ctx = await liveContext()
++    await ctx.plugin(TestPersistence)
++    const session = await createLiveSession(ctx, {
++      id: live.id,
++      seed: messageEvents('live needle'),
++      meta: { createdAt: live.createdAt },
++    })
++    TestPersistence.listEffect = () => {
++      TestPersistence.revisions.set(live.id, ++TestPersistence.nextRevision)
++    }
++
++    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    expect(page.items.map(item => item.header.id)).toEqual([session.id])
++    expect(page.items[0]?.live).toBe(true)
++  })
++
++  it('never serializes a whole event log into one string while observing', async () => {
++    const durable = header('streamed-fingerprint')
++    const events: SessionEvent[] = Array.from({ length: 600 }, (_, index) => ({
++      type: 'user/message',
++      seq: SessionSeq(index),
++      time: index + 1,
++      data: createUserMessage({
++        content: [{ type: 'text', text: `persisted needle ${index}` }],
++        source: { kind: 'user' },
++      }),
++      surfaceOp: 'append',
++    }))
++    TestPersistence.reset([{ meta: durable, events }])
++    const ctx = await liveContext()
++    await ctx.plugin(TestPersistence)
++    await createLiveSession(ctx, { id: brandString<SessionId>('streamed-live'), seed: messageEvents('live needle') })
++
++    const stringify = JSON.stringify
++    const observed: unknown[] = []
++    const spy = vi.spyOn(JSON, 'stringify').mockImplementation(((value: unknown, ...rest: unknown[]) => {
++      observed.push(value)
++      return (stringify as (...args: unknown[]) => string)(value, ...rest)
++    }) as never)
 +    try {
-+      expect((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
-+        .toBe(SESSION_QUERY_SQLITE_SCHEMA_VERSION)
-+      const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
-+      expect(columns.some(column => column.name === 'title')).toBe(true)
-+      // The additive migration keeps the indexed docs instead of resetting the corpus.
-+      expect(db.prepare('SELECT session_id FROM persisted_docs').all()).toHaveLength(1)
++      await ctx.sessionQuery.searchSessions({ query: 'needle' })
 +    } finally {
-+      db.close()
++      spy.mockRestore()
++    }
++    expect(observed.some(value =>
++      Array.isArray(value)
++      || (typeof value === 'object' && value !== null && 'events' in value),
++    )).toBe(false)
++  })
++
++  it('yields across batches when indexing large persisted and live sessions, and honors maxIndexSessionBytes', async () => {
++    const oversized = header('oversized-skipped')
++    const large = header('large-yielded')
++    const largeEvents: SessionEvent[] = Array.from({ length: 300 }, (_, index) => ({
++      type: 'user/message',
++      seq: SessionSeq(index),
++      time: index + 1,
++      data: createUserMessage({
++        content: [{ type: 'text', text: `batch needle ${index}` }],
++        source: { kind: 'user' },
++      }),
++      surfaceOp: 'append',
++    }))
++    TestPersistence.reset([
++      { meta: oversized, events: messageEvents('oversized needle') },
++      { meta: large, events: largeEvents },
++    ])
++    TestPersistence.sizes.set(oversized.id, 1024)
++    TestPersistence.sizes.set(large.id, 100)
++    const ctx = await liveContext({ path: ':memory:', maxIndexSessionBytes: 500 })
++    await ctx.plugin(TestPersistence)
++    const liveEvents: SessionEvent[] = Array.from({ length: 600 }, (_, index) => ({
++      type: 'user/message',
++      seq: SessionSeq(index),
++      time: index + 1,
++      data: createUserMessage({
++        content: [{ type: 'text', text: `livebatch ${index}` }],
++        source: { kind: 'user' },
++      }),
++      surfaceOp: 'append',
++    }))
++    await createLiveSession(ctx, { id: brandString<SessionId>('live-600'), seed: liveEvents })
++    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
++
++    let ticks = 0
++    let indexing = true
++    const tick = (): void => { ticks += 1; if (indexing) setImmediate(tick) }
++    setImmediate(tick)
++    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    indexing = false
++
++    expect(page.items.map(item => item.header.id)).toEqual([large.id])
++    expect(TestPersistence.reads.get(oversized.id)).toBeUndefined()
++    expect(warn).toHaveBeenCalledWith(expect.stringContaining(oversized.id))
++    expect(ticks).toBeGreaterThan(0)
++    await expect(ctx.sessionQuery.searchSessions({ query: 'livebatch' }))
++      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('live-600') } }] })
++    warn.mockRestore()
++  })
++
++  it('returns a bounded snippet centered on the match for a document far larger than the window', async () => {
++    const durable = header('giant-document')
++    const big = `${'x'.repeat(200_000)} needle ${'y'.repeat(200_000)}`
++    TestPersistence.reset([{ meta: durable, events: messageEvents(big) }])
++    const ctx = await liveContext()
++    await ctx.plugin(TestPersistence)
++
++    const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    const snippet = page.items[0]?.bestMatch.snippet ?? ''
++    expect(Array.from(snippet).length).toBeLessThanOrEqual(240)
++    expect(snippet).toContain('needle')
++  })
++
++  it('rolls back an interrupted per-session commit cleanly when the budget expires mid-batch', async () => {
++    const path = await temporaryPath()
++    const huge = header('huge-interrupted')
++    const hugeEvents: SessionEvent[] = Array.from({ length: 600 }, (_, index) => ({
++      type: 'user/message',
++      seq: SessionSeq(index),
++      time: index + 1,
++      data: createUserMessage({
++        content: [{ type: 'text', text: `slow batch ${index}` }],
++        source: { kind: 'user' },
++      }),
++      surfaceOp: 'append',
++    }))
++    TestPersistence.reset([{ meta: huge, events: hugeEvents }])
++    const ctx = await liveContext({ path, reconcileBudgetMs: 1 })
++    await ctx.plugin(TestPersistence)
++    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
++    const originalSetImmediate = globalThis.setImmediate
++    const setImmediateSpy = vi.spyOn(globalThis, 'setImmediate').mockImplementation((cb: () => void) => {
++      return originalSetImmediate(() => {
++        setTimeout(cb, 15)
++      })
++    })
++    try {
++      const page = await ctx.sessionQuery.searchSessions({ query: 'slow' })
++      expect(page.warning).toBeDefined()
++    } finally {
++      setImmediateSpy.mockRestore()
++      warn.mockRestore()
 +    }
 +  })
 +
-+  it('resets a pre-migration index version that has no additive path', async () => {
-+    const path = await temporaryPath('reset-v8.db')
-+    const seeded = new DatabaseSync(path)
-+    seeded.exec(`PRAGMA application_id = ${SESSION_QUERY_SQLITE_APPLICATION_ID}`)
-+    seeded.exec('CREATE TABLE search_state (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), global_generation INTEGER NOT NULL) STRICT')
-+    seeded.exec('INSERT INTO search_state (singleton, global_generation) VALUES (1, 7)')
-+    seeded.exec(`CREATE TABLE persisted_sessions (
-+      id TEXT PRIMARY KEY, version INTEGER NOT NULL, created_at INTEGER NOT NULL, cwd TEXT,
-+      parent_session TEXT, seed_length INTEGER, delegation_depth INTEGER, agent_preset TEXT,
-+      revision TEXT NOT NULL, generation INTEGER NOT NULL
-+    ) STRICT`)
-+    seeded.exec(`CREATE VIRTUAL TABLE persisted_docs USING fts5(
-+      text, session_id UNINDEXED, seq UNINDEXED, type UNINDEXED, time UNINDEXED,
-+      surface UNINDEXED, codepoint_length UNINDEXED, tokenize = 'unicode61'
-+    )`)
-+    seeded.exec(`INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length) VALUES ('needle', 's', 0, 'user/message', 1, 'current', 6)`)
-+    seeded.exec('PRAGMA user_version = 8')
-+    seeded.close()
+   it('accepts the last observation under continuous mutation when a reconcile budget is configured', async () => {
+     const durable = header('continuous-mutation-graceful')
+     TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])
+@@ -1181,10 +1506,11 @@ describe('SQLite reconciliation and source lifecycle', () => {
+     const deferred = header('budget-deferred')
+     TestPersistence.set({ meta: deferred, events: messageEvents('deferred needle') })
+     // The listing itself spends the small budget, so the new session's cold read
+-    // never starts and the search answers from the existing index.
++    // never starts and the search answers from the existing index with a warning.
+     TestPersistence.listEffect = async () => { await new Promise(resolve => setTimeout(resolve, 120)) }
+     const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+     expect(page.items.map(item => item.header.id)).toEqual([indexed.id])
++    expect(page.warning).toBeDefined()
+     expect(TestPersistence.reads.get(deferred.id)).toBeUndefined()
+   })
+ 
+@@ -1210,32 +1536,214 @@ describe('SQLite reconciliation and source lifecycle', () => {
+   it('skips a session whose observation fails and keeps the rest searchable', async () => {
+     const good = header('observe-good')
+     const bad = header('observe-bad')
+-    const badEvents = messageEvents('bad needle')
+-    // A circular event makes the fingerprint's JSON.stringify throw, the way an
+-    // oversized session exceeds the engine's string limit. The containment must
+-    // skip this one session rather than abort the whole corpus search.
+-    ;(badEvents[0] as unknown as Record<string, unknown>).self = badEvents[0]
+-    TestPersistence.reset([
+-      { meta: good, events: messageEvents('good needle') },
+-      { meta: bad, events: badEvents },
+-    ])
++    const brokenEvent = {
++      type: 'user/message',
++      seq: SessionSeq(0),
++      time: 1,
++      data: { content: null },
++      surfaceOp: 'append',
++    } as unknown as SessionEvent
++    TestPersistence.reset([{ meta: good, events: messageEvents('good needle') }])
+     const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 60_000 })
+     await ctx.plugin(TestPersistence)
++    TestPersistence.entries.set(bad.id, { meta: bad, events: [brokenEvent] })
++    TestPersistence.revisions.set(bad.id, ++TestPersistence.nextRevision)
+ 
+     const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+     expect(page.items.map(item => item.header.id)).toEqual([good.id])
+   })
+ 
+-  it('validates reconcileBudgetMs as an optional positive safe integer', async () => {
+-    for (const reconcileBudgetMs of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
++  it('validates reconcileBudgetMs and maxIndexSessionBytes configuration', async () => {
++    for (const reconcileBudgetMs of [0, -1, 1.5, 2_147_483_648]) {
+       expect(() => new SqliteSessionQueryEngine.Config({ path: ':memory:', reconcileBudgetMs })).toThrow()
+     }
+-    const configured = new SqliteSessionQueryEngine.Config({ path: ':memory:', reconcileBudgetMs: 25_000 })
++    for (const maxIndexSessionBytes of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
++      expect(() => new SqliteSessionQueryEngine.Config({ path: ':memory:', maxIndexSessionBytes })).toThrow()
++    }
++    const configured = new SqliteSessionQueryEngine.Config({ path: ':memory:', reconcileBudgetMs: 25_000, maxIndexSessionBytes: 1024 })
+     expect(configured.reconcileBudgetMs).toBe(25_000)
++    expect(configured.maxIndexSessionBytes).toBe(1024)
+     const ctx = await liveContext(configured)
+     expect((ctx.sessionQuery as SqliteSessionQueryEngine).config.reconcileBudgetMs).toBe(25_000)
++    expect((ctx.sessionQuery as SqliteSessionQueryEngine).config.maxIndexSessionBytes).toBe(1024)
+     const unset = await liveContext()
+     expect((unset.sessionQuery as SqliteSessionQueryEngine).config.reconcileBudgetMs).toBeUndefined()
++    expect((unset.sessionQuery as SqliteSessionQueryEngine).config.maxIndexSessionBytes).toBe(0)
 +
-+    const db = await openSearchDatabase(path, 'wal')
++    const guardCtx = new Context()
++    await guardCtx.plugin(SessionStore)
++    await guardCtx.plugin(PersistedSessionDataService)
++    await guardCtx.plugin(SessionProjectionRegistry)
++    expect(() => new SqliteSessionQueryEngine(guardCtx, { path: ':memory:', maxIndexSessionBytes: -1 })).toThrow()
++    expect(() => new SqliteSessionQueryEngine(guardCtx, { path: ':memory:', reconcileBudgetMs: 0 })).toThrow()
++    await guardCtx.fiber.dispose()
++  })
++
++  it('delegates readTitleSnapshots before opening DB and skips backfill on missing sessions', async () => {
++    const durable = header('preopen-title')
++    TestPersistence.reset([{ meta: durable, events: messageEvents('preopen needle') }])
++    const ctx = await liveContext({ path: ':memory:', openAt: 'first-search' })
++    await ctx.plugin(TestPersistence)
++    const [preOpen] = await ctx.sessionQuery.readTitleSnapshots([durable.id])
++    expect(preOpen?.status).toBe('fulfilled')
++    expect(TestPersistence.reads.get(durable.id)).toBe(1)
++
++    await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    const [missingObs] = await ctx.sessionQuery.readTitleSnapshots([brandString<SessionId>('missing-title-id')])
++    expect(missingObs?.status).toBe('rejected')
++  })
++
++  it('propagates degraded warning from searchEvents and combines caller AbortSignal with reconcileBudgetMs', async () => {
++    const indexed = header('events-warn')
++    TestPersistence.reset([{ meta: indexed, events: messageEvents('event warn needle') }])
++    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 40 })
++    await ctx.plugin(TestPersistence)
++    const okController = new AbortController()
++    const initial = await ctx.sessionQuery.searchSessions({ query: 'needle' }, { signal: okController.signal })
++    expect(initial.warning).toBeUndefined()
++
++    const deferred = header('events-warn-deferred')
++    TestPersistence.set({ meta: deferred, events: messageEvents('other needle') })
++    TestPersistence.listEffect = async () => { await new Promise(resolve => setTimeout(resolve, 100)) }
++    const eventsPage = await ctx.sessionQuery.searchEvents({ sessionId: indexed.id, query: 'warn' })
++    expect(eventsPage.items).toHaveLength(1)
++    expect(eventsPage.warning).toBeDefined()
++
++    TestPersistence.listEffect = undefined
++    const callerController = new AbortController()
++    TestPersistence.readEffect = () => {
++      callerController.abort(new Error('caller cancelled'))
++      throw new Error('caller cancelled during read')
++    }
++    await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }, { signal: callerController.signal }))
++      .rejects.toThrow(expectCode('SESSION_QUERY_ABORTED'))
++  })
++
++  it('marks budgetExhausted after commit and stops attempts when live inspection passes deadline', async () => {
++    const durable = header('deadline-after-read')
++    TestPersistence.reset([{ meta: durable, events: messageEvents('deadline needle') }])
++    const ctx = await liveContext({ path: ':memory:', reconcileBudgetMs: 60_000 })
++    await ctx.plugin(TestPersistence)
++    let fakeNow = 1_000_000
++    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => fakeNow)
 +    try {
-+      expect((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
-+        .toBe(SESSION_QUERY_SQLITE_SCHEMA_VERSION)
-+      // No additive path from v8: the derived index resets and re-indexes on next search.
-+      expect(db.prepare('SELECT session_id FROM persisted_docs').all()).toHaveLength(0)
++      TestPersistence.readEffect = () => {
++        fakeNow += 120_000
++      }
++      const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++      expect(page.items.map(item => item.header.id)).toEqual([durable.id])
++      expect(page.warning).toBeDefined()
++
++      // Expired deadline inside the persistence loop (before starting the cold read) skips reading the next session.
++      const beforeRead = header('deadline-before-read')
++      TestPersistence.set({ meta: beforeRead, events: messageEvents('before read needle') })
++      TestPersistence.listEffect = () => {
++        fakeNow += 120_000
++      }
++      const beforeReadPage = await ctx.sessionQuery.searchSessions({ query: 'before' })
++      expect(beforeReadPage.items).toEqual([])
++      expect(beforeReadPage.warning).toBeDefined()
++      expect(TestPersistence.reads.get(beforeRead.id)).toBeUndefined()
++      TestPersistence.listEffect = undefined
++
++      const live = await createLiveSession(ctx, { id: brandString<SessionId>('live-deadline'), seed: messageEvents('live deadline needle') })
++      const changer = header('changer')
++      TestPersistence.set({ meta: changer, events: messageEvents('changer needle') })
++      let lists = 0
++      TestPersistence.listEffect = () => {
++        lists += 1
++        if (lists === 1) {
++          TestPersistence.set({ meta: changer, events: messageEvents('changer needle v2') })
++        }
++      }
++      const origSnapshot = live.snapshotEvents.bind(live)
++      const snapSpy = vi.spyOn(live, 'snapshotEvents').mockImplementation(() => {
++        fakeNow += 120_000
++        return origSnapshot()
++      })
++      const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
++      try {
++        const livePage = await ctx.sessionQuery.searchSessions({ query: 'deadline' })
++        expect(livePage.items.length).toBeGreaterThanOrEqual(1)
++        expect(warn).toHaveBeenCalledWith(expect.stringContaining('unstable persistence observation'))
++      } finally {
++        snapSpy.mockRestore()
++        warn.mockRestore()
++      }
 +    } finally {
-+      db.close()
++      nowSpy.mockRestore()
 +    }
 +  })
 +
-   it('ranks live and persisted matches on one source-comparable contract', async () => {
-     const persisted = header('z-persisted')
-     TestPersistence.reset([
++  it('rolls back _commitPersistedSession on index errors and aborts cleanly mid-batch', async () => {
++    const path = await temporaryPath('commit-errors.db')
++    const durable = header('commit-fail')
++    TestPersistence.reset([{ meta: durable, events: messageEvents('commit needle') }])
++    const ctx = await liveContext({ path })
++    await ctx.plugin(TestPersistence)
++    const rawDb = (ctx.sessionQuery as unknown as { _db: DatabaseSync })._db
++    const origPrepare = rawDb.prepare.bind(rawDb)
++    const prepareSpy = vi.spyOn(rawDb, 'prepare').mockImplementation((sql: string) => {
++      if (sql.includes('INSERT INTO persisted_docs')) {
++        throw new Error('simulated sqlite write failure')
++      }
++      return origPrepare(sql)
++    })
++    try {
++      await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
++        .rejects.toThrow(expectCode('SESSION_QUERY_INDEX_FAILED'))
++    } finally {
++      prepareSpy.mockRestore()
++    }
++
++    const batchEvents: SessionEvent[] = Array.from({ length: 300 }, (_, index) => ({
++      type: 'user/message',
++      seq: SessionSeq(index),
++      time: index + 1,
++      data: createUserMessage({
++        content: [{ type: 'text', text: `batch abort ${index}` }],
++        source: { kind: 'user' },
++      }),
++      surfaceOp: 'append',
++    }))
++    const batchAbort = header('batch-commit-abort')
++    TestPersistence.set({ meta: batchAbort, events: batchEvents })
++    const abortController = new AbortController()
++    const origExec = rawDb.exec.bind(rawDb)
++    let abortedNonErrorOnce = false
++    const execSpy = vi.spyOn(rawDb, 'exec').mockImplementation((sql: string) => {
++      if (sql === 'COMMIT' && !abortedNonErrorOnce) {
++        abortedNonErrorOnce = true
++        abortController.abort()
++        throw new Error('sqlite interrupted by abort')
++      }
++      origExec(sql)
++    })
++    try {
++      await expect(ctx.sessionQuery.searchSessions({ query: 'batch' }, { signal: abortController.signal }))
++        .rejects.toThrow(expectCode('SESSION_QUERY_ABORTED'))
++    } finally {
++      execSpy.mockRestore()
++    }
++
++    const batchController = new AbortController()
++    const batchSession2 = header('batch-commit-abort-yield')
++    TestPersistence.set({ meta: batchSession2, events: batchEvents })
++    let docsCommitted = false
++    const prepYieldSpy = vi.spyOn(rawDb, 'prepare').mockImplementation((sql: string) => {
++      const stmt = origPrepare(sql)
++      if (sql.includes('INSERT INTO persisted_docs') && !docsCommitted) {
++        docsCommitted = true
++        setImmediate(() => { batchController.abort() })
++      }
++      return stmt
++    })
++    try {
++      await expect(ctx.sessionQuery.searchSessions({ query: 'batch' }, { signal: batchController.signal }))
++        .rejects.toThrow(expectCode('SESSION_QUERY_ABORTED'))
++    } finally {
++      prepYieldSpy.mockRestore()
++    }
+   })
+ 
+   it('continues session paging across a live append when a reconcile budget is configured', async () => {
+@@ -1330,7 +1838,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
+ 
+     await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
+       .resolves.toMatchObject({ items: [{ header: durable }] })
+-    expect(TestPersistence.reads.get(durable.id)).toBe(2)
++    // The durable session committed during attempt 1, so the binding-change retry reuses it.
++    expect(TestPersistence.reads.get(durable.id)).toBe(1)
+     list.mockRestore()
+   })
+ 
+@@ -1578,21 +2087,67 @@ describe('SQLite schema, cancellation, and real persistence integration', () =>
+     expect(ctx.sessionQuery).toBeUndefined()
+   })
+ 
+-  it('resets a recognized incompatible schema but refuses unknown or foreign tables', { timeout: 20_000 }, async () => {
+-    const stalePath = await temporaryPath('stale.db')
+-    const staleOwner = await liveContext({ path: stalePath })
+-    await (staleOwner.sessionQuery as SqliteSessionQueryEngine).close()
+-    const stale = new DatabaseSync(stalePath)
+-    stale.exec(`PRAGMA user_version = ${SESSION_QUERY_SQLITE_SCHEMA_VERSION - 1}`)
+-    stale.close()
+-    const staleCtx = await liveContext({ path: stalePath })
+-    await createLiveSession(staleCtx, { id: brandString<SessionId>('live'), seed: messageEvents('needle') })
+-    await staleCtx.sessionQuery.searchSessions({ query: 'needle' })
+-    await (staleCtx.sessionQuery as SqliteSessionQueryEngine).close()
+-    const rebuilt = new DatabaseSync(stalePath)
+-    expect((rebuilt.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
++  it('resets incompatible schemas and migrates v9 in place with lazy title backfill', { timeout: 20_000 }, async () => {
++    // 1. Version 8 (< 9) resets in place to rebuild CJK tokenization.
++    const v8Path = await temporaryPath('v8.db')
++    const v8Owner = await liveContext({ path: v8Path })
++    await (v8Owner.sessionQuery as SqliteSessionQueryEngine).close()
++    const v8Db = new DatabaseSync(v8Path)
++    v8Db.exec('PRAGMA user_version = 8')
++    v8Db.close()
++    const v8Ctx = await liveContext({ path: v8Path })
++    await createLiveSession(v8Ctx, { id: brandString<SessionId>('v8-live'), seed: messageEvents('needle') })
++    await v8Ctx.sessionQuery.searchSessions({ query: 'needle' })
++    await (v8Ctx.sessionQuery as SqliteSessionQueryEngine).close()
++    const v8Rebuilt = new DatabaseSync(v8Path)
++    expect((v8Rebuilt.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
+       .toBe(SESSION_QUERY_SQLITE_SCHEMA_VERSION)
+-    rebuilt.close()
++    v8Rebuilt.close()
++
++    // 2. Version 9 -> 10 migrates additively, preserves persisted docs, and lazily backfills NULL titles.
++    const v9Path = await temporaryPath('v9.db')
++    const durable = header('v9-titled')
++    TestPersistence.reset([{
++      meta: durable,
++      events: [
++        { type: 'user/message', seq: SessionSeq(0), time: 1, data: createUserMessage({ content: [{ type: 'text', text: 'v9needle' }], source: { kind: 'user' } }), surfaceOp: 'append' },
++        { type: 'session/title', seq: SessionSeq(1), time: 2, data: { title: 'V9 Migrated Title', messageSeqs: [SessionSeq(0)], source: { kind: 'user' } } },
++      ],
++    }])
++    const v9SeedCtx = await liveContext({ path: v9Path })
++    await v9SeedCtx.plugin(TestPersistence)
++    await v9SeedCtx.sessionQuery.searchSessions({ query: 'v9needle' })
++    await (v9SeedCtx.sessionQuery as SqliteSessionQueryEngine).close()
++
++    const v9Db = new DatabaseSync(v9Path)
++    v9Db.exec('ALTER TABLE persisted_sessions DROP COLUMN title')
++    v9Db.exec('PRAGMA user_version = 9')
++    v9Db.close()
++
++    const v9Migrated = await liveContext({ path: v9Path })
++    await v9Migrated.plugin(TestPersistence)
++    // Docs stayed intact, so searching does not re-read the log.
++    await v9Migrated.sessionQuery.searchSessions({ query: 'v9needle' })
++    expect(TestPersistence.reads.get(durable.id)).toBe(1)
++    // First title read sees SQL NULL, falls back once to corpus, and backfills column.
++    const [firstRead] = await v9Migrated.sessionQuery.readTitleSnapshots([durable.id])
++    expect(firstRead?.status === 'fulfilled' ? firstRead.value.title?.title : undefined).toBe('V9 Migrated Title')
++    expect(TestPersistence.reads.get(durable.id)).toBe(2)
++    // Second title read serves from backfilled SQLite row without cold read.
++    const [secondRead] = await v9Migrated.sessionQuery.readTitleSnapshots([durable.id])
++    expect(secondRead?.status === 'fulfilled' ? secondRead.value.title?.title : undefined).toBe('V9 Migrated Title')
++    expect(TestPersistence.reads.get(durable.id)).toBe(2)
++    await (v9Migrated.sessionQuery as SqliteSessionQueryEngine).close()
++
++    // Opening a v9 database where `title` is already present is an idempotent no-op migration.
++    const v9WithTitleDb = new DatabaseSync(v9Path)
++    v9WithTitleDb.exec('PRAGMA user_version = 9')
++    v9WithTitleDb.close()
++    const v9Idempotent = await liveContext({ path: v9Path })
++    await v9Idempotent.plugin(TestPersistence)
++    const [afterIdempotent] = await v9Idempotent.sessionQuery.readTitleSnapshots([durable.id])
++    expect(afterIdempotent?.status === 'fulfilled' ? afterIdempotent.value.title?.title : undefined).toBe('V9 Migrated Title')
++    await (v9Idempotent.sessionQuery as SqliteSessionQueryEngine).close()
+ 
+     const augmentedPath = await temporaryPath('augmented.db')
+     const augmentedOwner = await liveContext({ path: augmentedPath })

@@ -1,4 +1,5 @@
 diff --git a/packages/experimental/tool-session-query/README.i18n.yaml b/packages/experimental/tool-session-query/README.i18n.yaml
+index 50ca25349b..904733f4be 100644
 --- a/packages/experimental/tool-session-query/README.i18n.yaml
 +++ b/packages/experimental/tool-session-query/README.i18n.yaml
 @@ -24,11 +24,11 @@
@@ -17,6 +18,17 @@ diff --git a/packages/experimental/tool-session-query/README.i18n.yaml b/package
  /deepseek-ai-dsh-tool-session-query/understand-the-implementation:
    en: 32a36a3fe388e2c1
    zh: f4bd2866fff6fa8d
+@@ -39,8 +39,8 @@
+   en: 605c35617d9555a6
+   zh: fe0b245ff86505ea
+ /deepseek-ai-dsh-tool-session-query/understand-the-implementation/operation-flow:
+-  en: 906e8fff04552ad3
+-  zh: a5ca1ae0f197186d
++  en: 724d23bd95d17e11
++  zh: cd31adc9197fcf44
+ /deepseek-ai-dsh-tool-session-query/further-exploration:
+   en: 1d4a245fac001783
+   zh: 661d5d7f6e15a229
 @@ -66,8 +66,8 @@
    en: 3039bc5e7a796b21
    zh: 6b7a9eaf69c9ea53
@@ -40,6 +52,7 @@ diff --git a/packages/experimental/tool-session-query/README.i18n.yaml b/package
    en: d2f0d68fe29fb750
    zh: 323d21ee73a9e3f6
 diff --git a/packages/experimental/tool-session-query/README.md b/packages/experimental/tool-session-query/README.md
+index 4463c2fb07..92d2ed5c7f 100644
 --- a/packages/experimental/tool-session-query/README.md
 +++ b/packages/experimental/tool-session-query/README.md
 @@ -44,17 +44,17 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
@@ -63,6 +76,15 @@ diff --git a/packages/experimental/tool-session-query/README.md b/packages/exper
  
  -----
  
+@@ -90,7 +90,7 @@ The design history lives in the [model-facing session query tools note](../../..
+ 
+ ### Operation flow
+ 
+-Each executor derives the caller, normalizes the model's arguments into service filters, authorizes the target (or the requested parent ids) against the caller workspace, and collects results through the service boundary. Both search tools page internally through provider cursors while the observed generation stays valid, stopping at `maxSearchResults`; because one search consumes generation-bound provider cursors, the two search tools execute exclusively with sibling tool calls, while the three exact trace/read tools opt into parallel execution. Lineage output replaces unauthorized ancestor and descendant boundaries with markers containing no hidden session id.
++Each executor derives the caller, normalizes the model's arguments into service filters, authorizes the target (or the requested parent ids) against the caller workspace, and collects results through the service boundary. Both search tools request up to `Math.min(maxSearchResults, 100)` items per page so bounded searches complete in a single reconcile whenever possible, retry `SESSION_QUERY_STALE_CURSOR` from the start up to two extra times when a live session appends mid-walk, surface any partial-corpus `warning` as a `Note:` in the formatted result, and execute exclusively with sibling tool calls while the three exact trace/read tools opt into parallel execution. Lineage output replaces unauthorized ancestor and descendant boundaries with markers containing no hidden session id.
+ 
+ </details>
+ 
 @@ -136,7 +136,7 @@ Prefix-stable while the plugin and guidance text are unchanged.
  
  #### What the model sees
@@ -82,6 +104,7 @@ diff --git a/packages/experimental/tool-session-query/README.md b/packages/exper
  - **Inline payloads without the spill policy** — custom compositions without the generic spill policy accept complete trace and event payloads inline.
  
 diff --git a/packages/experimental/tool-session-query/README.zh.md b/packages/experimental/tool-session-query/README.zh.md
+index 3f54d666ee..a4e936d263 100644
 --- a/packages/experimental/tool-session-query/README.zh.md
 +++ b/packages/experimental/tool-session-query/README.zh.md
 @@ -44,17 +44,17 @@ kind: "package-reference"
@@ -105,6 +128,15 @@ diff --git a/packages/experimental/tool-session-query/README.zh.md b/packages/ex
  
  -----
  
+@@ -90,7 +90,7 @@ kind: "package-reference"
+ 
+ ### 操作流程
+ 
+-每个执行器先派生调用方，把模型的参数规范化为服务过滤器，对照调用方工作区授权目标（或请求的父 id），然后通过服务边界收集结果。两个搜索工具在观察世代仍有效时内部翻页消费提供方游标，停在 `maxSearchResults`；由于一次搜索会消费与世代绑定的提供方游标，两个搜索工具与同级工具调用排他执行，而三个精确追踪/读取工具选择并行执行。血缘输出用不含隐藏会话 id 的标记替换未授权祖先与后代边界。
++每个执行器先派生调用方，把模型的参数规范化为服务过滤器，对照调用方工作区授权目标（或请求的父 id），然后通过服务边界收集结果。两个搜索工具按 `Math.min(maxSearchResults, 100)` 拉取每页以尽量在单次对账内完成有界检索；若翻页期间实时会话追加导致 `SESSION_QUERY_STALE_CURSOR`，最多透明重跑两次；当后端返回部分索引 `warning` 时在文本结果中展示 `Note:` 提示；两个搜索工具与同级工具调用排他执行，而三个精确追踪/读取工具选择并行执行。血缘输出用不含隐藏会话 id 的标记替换未授权祖先与后代边界。
+ 
+ </details>
+ 
 @@ -136,7 +136,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
  
  #### 模型看到什么
@@ -124,6 +156,7 @@ diff --git a/packages/experimental/tool-session-query/README.zh.md b/packages/ex
  - **无 spill 策略时内联载荷**——未挂载通用 spill 策略的自定义组合会以内联方式接收完整追踪与事件载荷。
  
 diff --git a/packages/experimental/tool-session-query/src/index.ts b/packages/experimental/tool-session-query/src/index.ts
+index 825d4e378f..fc764b4137 100644
 --- a/packages/experimental/tool-session-query/src/index.ts
 +++ b/packages/experimental/tool-session-query/src/index.ts
 @@ -50,7 +50,10 @@ const TEXT_OUTPUT = {
@@ -148,6 +181,7 @@ diff --git a/packages/experimental/tool-session-query/src/index.ts b/packages/ex
      output: TEXT_OUTPUT,
      timeoutMs: resolved.searchTimeoutMs,
 diff --git a/packages/experimental/tool-session-query/src/input.ts b/packages/experimental/tool-session-query/src/input.ts
+index f9f5de66f2..b0efeeff62 100644
 --- a/packages/experimental/tool-session-query/src/input.ts
 +++ b/packages/experimental/tool-session-query/src/input.ts
 @@ -18,7 +18,8 @@ import {
@@ -255,6 +289,7 @@ diff --git a/packages/experimental/tool-session-query/src/input.ts b/packages/ex
    from: number | undefined,
    to: number | undefined,
 diff --git a/packages/experimental/tool-session-query/src/operations.ts b/packages/experimental/tool-session-query/src/operations.ts
+index 1d10d0a34b..ef3319408e 100644
 --- a/packages/experimental/tool-session-query/src/operations.ts
 +++ b/packages/experimental/tool-session-query/src/operations.ts
 @@ -13,6 +13,7 @@ import {
@@ -265,7 +300,15 @@ diff --git a/packages/experimental/tool-session-query/src/operations.ts b/packag
    type SessionSearchCursor,
  } from '@deepseek-ai/dsh-session-query'
  import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
-@@ -58,6 +59,7 @@ async function executeSessionSearch(
+@@ -50,6 +51,7 @@ interface EventReadArgs extends EventTargetArgs {
+ interface SearchCollection<T> {
+   readonly items: T[]
+   readonly capped: boolean
++  readonly warning?: string | undefined
+ }
+ 
+ async function executeSessionSearch(
+@@ -58,6 +60,7 @@ async function executeSessionSearch(
    exec: ToolRunContext,
    maxResults: number,
  ): Promise<string> {
@@ -273,7 +316,7 @@ diff --git a/packages/experimental/tool-session-query/src/operations.ts b/packag
    const caller = workspaceAccess.callerOf(exec, ctx)
    const cwd = caller.header.cwd
    if (cwd === undefined) {
-@@ -76,16 +78,8 @@ async function executeSessionSearch(
+@@ -76,19 +79,14 @@ async function executeSessionSearch(
      eventTypes: args.event_types,
      surfaces: args.event_surfaces,
    })
@@ -291,8 +334,25 @@ diff --git a/packages/experimental/tool-session-query/src/operations.ts b/packag
 +    return presentation.formatEmptySessionSearch()
    }
    sessionFilters.push({ kind: 'cwd', values: [cwd] })
-   const collected = await collectPages(
-@@ -114,6 +108,86 @@ async function executeSessionSearch(
+-  const collected = await collectPages(
++  // An active caller or background subagent can bump the corpus generation between
++  // pages while collectPages advances an internal cursor; retry from scratch up to
++  // two extra times before surfacing SESSION_QUERY_STALE_CURSOR.
++  const collected = await collectPagesWithStaleRetry(
+     maxResults,
+     exec.signal,
+     cursor => serviceBoundary.call(ctx, exec.signal, 'session search', () =>
+@@ -96,6 +94,9 @@ async function executeSessionSearch(
+         query,
+         sessionFilters,
+         eventFilters,
++        // Fetch the whole result bound in one reconcile instead of one reconcile per
++        // 20-row page; the provider caps a page at its maxLimit (100).
++        limit: Math.min(maxResults, 100),
+         ...cursor === undefined ? {} : { cursor },
+       }, { signal: exec.signal })),
+     hit => hit.header.id !== caller.id && workspaceAccess.recordAuthorized(hit, caller),
+@@ -114,6 +115,86 @@ async function executeSessionSearch(
    return presentation.formatSessionSearch(collected, titles, authorizedParents)
  }
  
@@ -379,10 +439,94 @@ diff --git a/packages/experimental/tool-session-query/src/operations.ts b/packag
  async function executeEventSearch(
    ctx: Context,
    args: EventSearchArgs,
+@@ -143,7 +224,7 @@ async function executeEventSearch(
+     eventTypes: args.event_types,
+     surfaces: args.surfaces,
+   })
+-  const collected = await collectPages(
++  const collected = await collectPagesWithStaleRetry(
+     maxResults,
+     exec.signal,
+     async (cursor): Promise<SessionEventSearchPage> => {
+@@ -152,6 +233,7 @@ async function executeEventSearch(
+           sessionId,
+           query,
+           filters,
++          limit: Math.min(maxResults, 100),
+           ...cursor === undefined ? {} : { cursor },
+         }, { signal: exec.signal }))
+       workspaceAccess.assertObservedTargetAuthorized(caller, sessionId, page.session)
+@@ -235,30 +317,55 @@ async function executeEventRead(
+   return presentation.formatEventRead(sessionId, title, window)
+ }
+ 
++const MAX_STALE_CURSOR_RETRIES = 2
++
++type SearchPageRequest<T> = (cursor?: SessionSearchCursor) => Promise<{
++  readonly items: readonly T[]
++  readonly nextCursor?: SessionSearchCursor
++  readonly warning?: string | undefined
++}>
++
++async function collectPagesWithStaleRetry<T>(
++  maxResults: number,
++  signal: AbortSignal,
++  request: SearchPageRequest<T>,
++  accept: (item: T) => boolean,
++): Promise<SearchCollection<T>> {
++  for (let attempt = 0; ; attempt += 1) {
++    try {
++      return await collectPages(maxResults, signal, request, accept)
++    } catch (error) {
++      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_STALE_CURSOR' && attempt < MAX_STALE_CURSOR_RETRIES) {
++        continue
++      }
++      throw error
++    }
++  }
++}
++
+ async function collectPages<T>(
+   maxResults: number,
+   signal: AbortSignal,
+-  request: (cursor?: SessionSearchCursor) => Promise<{
+-    readonly items: readonly T[]
+-    readonly nextCursor?: SessionSearchCursor
+-  }>,
++  request: SearchPageRequest<T>,
+   accept: (item: T) => boolean,
+ ): Promise<SearchCollection<T>> {
+   const items: T[] = []
+   const seen = new Set<SessionSearchCursor>()
+   let cursor: SessionSearchCursor | undefined
++  let warning: string | undefined
+   while (true) {
+     signal.throwIfAborted()
+     const page = await request(cursor)
+     signal.throwIfAborted()
++    warning ??= page.warning
+     for (const item of page.items) {
+       if (!accept(item)) continue
+       if (items.length === maxResults) {
+-        return { items, capped: true }
++        return { items, capped: true, warning }
+       }
+       items.push(item)
+     }
+-    if (page.nextCursor === undefined) return { items, capped: false }
++    if (page.nextCursor === undefined) return { items, capped: false, warning }
+     if (seen.has(page.nextCursor)) {
+       throw new SessionQueryError(
+         'session-search provider repeated a continuation cursor',
 diff --git a/packages/experimental/tool-session-query/src/presentation.ts b/packages/experimental/tool-session-query/src/presentation.ts
+index 659a48d17b..1f074031ba 100644
 --- a/packages/experimental/tool-session-query/src/presentation.ts
 +++ b/packages/experimental/tool-session-query/src/presentation.ts
-@@ -30,7 +30,7 @@ interface SearchCollection<T> {
+@@ -27,10 +27,11 @@ type AuthorizedDescendants = ReturnType<typeof workspaceAccess.authorizeDescenda
+ interface SearchCollection<T> {
+   readonly items: T[]
+   readonly capped: boolean
++  readonly warning?: string | undefined
  }
  
  interface SessionSearchCallArgs {
@@ -391,7 +535,22 @@ diff --git a/packages/experimental/tool-session-query/src/presentation.ts b/pack
  }
  
  interface EventSearchCallArgs {
-@@ -82,6 +82,33 @@ function formatEmptySessionSearch(): string {
+@@ -50,8 +51,13 @@ function formatSessionSearch(
+   titles: CompleteTitleMap,
+   authorizedParents: ReadonlySet<SessionId>,
+ ): string {
+-  if (collected.items.length === 0) return formatEmptySessionSearch()
++  if (collected.items.length === 0) {
++    return collected.warning === undefined
++      ? formatEmptySessionSearch()
++      : `${formatEmptySessionSearch()} ${collected.warning}`
++  }
+   const lines = [`Session search results (${collected.items.length}):`]
++  if (collected.warning !== undefined) lines.push('', `Note: ${collected.warning}`)
+   for (const [index, hit] of collected.items.entries()) {
+     const parent = hit.header.parentSession === undefined
+       ? 'root'
+@@ -82,12 +88,40 @@ function formatEmptySessionSearch(): string {
    return 'No prior session matches found.'
  }
  
@@ -425,7 +584,14 @@ diff --git a/packages/experimental/tool-session-query/src/presentation.ts b/pack
  function formatEventSearch(
    sessionId: SessionId,
    title: TitleView,
-@@ -209,7 +236,9 @@ function formatTime(value: number): string {
+   collected: SearchCollection<SessionEventSearchHit>,
+ ): string {
+   const lines = [`Session ${sessionId} — ${workspaceAccess.titleText(title)}`]
++  if (collected.warning !== undefined) lines.push('', `Note: ${collected.warning}`)
+   if (collected.items.length === 0) {
+     lines.push('', 'No prior event matches found.')
+     return lines.join('\n')
+@@ -209,7 +243,9 @@ function formatTime(value: number): string {
  }
  
  function presentSessionSearchCall(args: SessionSearchCallArgs): GenericCallView {
@@ -436,7 +602,7 @@ diff --git a/packages/experimental/tool-session-query/src/presentation.ts b/pack
  }
  
  function presentEventSearchCall(args: EventSearchCallArgs): GenericCallView {
-@@ -244,6 +273,7 @@ function presentEventTargetCall(
+@@ -244,6 +280,7 @@ function presentEventTargetCall(
  export const presentation = {
    formatSessionSearch,
    formatEmptySessionSearch,
@@ -445,6 +611,7 @@ diff --git a/packages/experimental/tool-session-query/src/presentation.ts b/pack
    formatSessionTrace,
    formatEventTrace,
 diff --git a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
+index aee80db861..10b6be395b 100644
 --- a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
 +++ b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
 @@ -274,7 +274,7 @@ describe('registration and schemas', () => {
@@ -468,7 +635,7 @@ diff --git a/packages/experimental/tool-session-query/tests/tool-session-query.s
      [{ query: 'q', session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
      [{ query: 'q', parent_session_ids: [] }, 'SESSION_QUERY_INVALID_FILTER'],
      [{ query: 'q', availability: [] }, 'SESSION_QUERY_INVALID_FILTER'],
-@@ -393,6 +398,80 @@ describe('input validation and translation', () => {
+@@ -393,6 +398,106 @@ describe('input validation and translation', () => {
      expect(errorCode(result)).toBe(code)
    })
  
@@ -546,6 +713,105 @@ diff --git a/packages/experimental/tool-session-query/tests/tool-session-query.s
 +      .not.toBe('SESSION_QUERY_INVALID_LIMIT')
 +  })
 +
++  it('refuses recent-session search when caller has no workspace and prunes unauthorized parent filters', async () => {
++    const withoutCwd = await mount({}, null)
++    expect(errorCode(await withoutCwd.call('session_search', {}))).toBe('SESSION_QUERY_TOOL_UNAUTHORIZED')
++
++    const mounted = await mount()
++    await createSession(mounted.ctx, 'outside-parent', '/elsewhere', Date.now())
++    const empty = text(await mounted.call('session_search', { parent_session_ids: ['outside-parent'] }))
++    expect(empty).toBe('No prior session matches found.')
++  })
++
++  it('renders authorized parent ids and redacts outside-workspace parents in recent-session results', async () => {
++    const mounted = await mount()
++    const now = Date.now()
++    const inWorkspaceParent = await createSession(mounted.ctx, 'parent-in-work', '/work', now - 2000)
++    const outsideParent = await createSession(mounted.ctx, 'parent-outside', '/elsewhere', now - 2000)
++    await createSession(mounted.ctx, 'child-in', '/work', now - 1000, inWorkspaceParent.id)
++    await createSession(mounted.ctx, 'child-out', '/work', now - 500, outsideParent.id)
++
++    const body = text(await mounted.call('session_search', {}))
++    expect(body).toContain('child-in')
++    expect(body).toContain(`Parent: ${inWorkspaceParent.id}`)
++    expect(body).toContain('child-out')
++    expect(body).toContain('Parent: [outside workspace]')
++    expect(body).not.toContain('parent-outside')
++  })
++
    it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {
      const mounted = await mount()
      await createSession(mounted.ctx, 'parent', '/work')
+@@ -414,6 +519,7 @@ describe('input validation and translation', () => {
+     expect(FakeQuery.sessionRequests).toHaveLength(1)
+     expect(FakeQuery.sessionRequests[0]).toEqual({
+       query: 'alpha beta',
++      limit: 100,
+       sessionFilters: [
+         { kind: 'id', values: ['a', 'b'] },
+         {
+@@ -1295,7 +1401,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () =>
+     const result = await mounted.call('session_search', { query: 'needle' })
+     const output = text(result)
+     expect(FakeQuery.sessionRequests).toHaveLength(3)
+-    expect(FakeQuery.sessionRequests.every(request => request.limit === undefined)).toBe(true)
++    expect(FakeQuery.sessionRequests.every(request => request.limit === 2)).toBe(true)
+     expect(FakeQuery.sessionRequests.map(request => request.cursor)).toEqual([undefined, c1, c2])
+     expect(output).toContain('Session a — Alpha')
+     expect(output).toContain('Session b — Beta')
+@@ -1558,7 +1664,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () =>
+     expect(warn).toHaveBeenCalledTimes(1)
+   })
+ 
+-  it('preserves stale-cursor diagnostics without transparently restarting', async () => {
++  it('surfaces stale-cursor diagnostics after a bounded transparent retry', async () => {
+     const mounted = await mount({ maxSearchResults: 2 })
+     const cursor = brandString<SessionSearchCursor>('stale-next')
+     FakeQuery.sessionSearch = request => request.cursor === undefined
+@@ -1567,7 +1673,45 @@ describe('search paging, prior-history bounds, titles, and cancellation', () =>
+     const result = await mounted.call('session_search', { query: 'needle' })
+     expect(errorCode(result)).toBe('SESSION_QUERY_STALE_CURSOR')
+     expect(text(result)).toContain('retry the complete search call')
+-    expect(FakeQuery.sessionRequests).toHaveLength(2)
++    // The collection retries the whole page walk up to two extra times (three
++    // attempts) before surfacing the stale cursor; each attempt issues the
++    // first page plus the stale continuation, so six requests total.
++    expect(FakeQuery.sessionRequests).toHaveLength(6)
++  })
++
++  it('recovers transparently when a stale cursor resolves on retry and surfaces page warnings', async () => {
++    const mounted = await mount({ maxSearchResults: 2 })
++    const cursor = brandString<SessionSearchCursor>('stale-once')
++    let calls = 0
++    FakeQuery.sessionSearch = () => {
++      calls += 1
++      if (calls === 2) {
++        return Promise.reject(new SessionQueryError('stale provider generation', 'SESSION_QUERY_STALE_CURSOR'))
++      }
++      if (calls === 1) return Promise.resolve({ items: [], nextCursor: cursor })
++      return Promise.resolve({
++        items: [sessionHit('a', '/work')],
++        warning: 'Partial index warning.',
++      })
++    }
++    const recovered = text(await mounted.call('session_search', { query: 'needle' }))
++    expect(recovered).toContain('Note: Partial index warning.')
++    expect(recovered).toContain('Session a')
++
++    FakeQuery.sessionSearch = () => Promise.resolve({
++      items: [],
++      warning: 'Partial empty warning.',
++    })
++    expect(text(await mounted.call('session_search', { query: 'needle' })))
++      .toBe('No prior session matches found. Partial empty warning.')
++
++    FakeQuery.eventSearch = () => Promise.resolve({
++      session: header(mounted.caller.id, '/work'),
++      items: [],
++      warning: 'Partial event warning.',
++    })
++    expect(text(await mounted.call('session_event_search', { query: 'needle' })))
++      .toContain('Note: Partial event warning.')
+   })
+ 
+   it('rejects a repeated internal cursor instead of looping', async () => {

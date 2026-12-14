@@ -65,8 +65,21 @@ describe.skipIf(!built)('built migration verifier (plain node)', () => {
         }
         const verified = await verify(0)
         const refused = await verify(1)
+        const decodeWorker = new Worker(workerPath, { workerData: {
+          kind: 'decode', path: currentPath, compression: 'none', expectedId: id,
+        } })
+        const decoded = await new Promise((resolve, reject) => {
+          let response
+          decodeWorker.once('message', value => { response = value })
+          decodeWorker.once('error', reject)
+          decodeWorker.once('exit', code => {
+            if (code === 0 && response !== undefined) resolve(response)
+            else reject(new Error('decoder did not complete: ' + code))
+          })
+        })
         console.log(JSON.stringify({ id: header.id, version: header.version,
-          verified: verified.ok, refused: refused.ok, refusal: refused.message, terminations }))
+          verified: verified.ok, refused: refused.ok, refusal: refused.message,
+          decodedOk: decoded.ok, decodedEvents: decoded.result?.events?.length, terminations }))
       } finally {
         await ctx.fiber.dispose()
         await rm(root, { recursive: true, force: true })
@@ -86,7 +99,8 @@ describe.skipIf(!built)('built migration verifier (plain node)', () => {
     expect(exitCode, `stderr:\n${stderr}`).toBe(0)
     expect(JSON.parse(stdout.trim())).toEqual({
       id: 'built-migration-worker', version: SESSION_FORMAT_VERSION, verified: true, refused: false,
-      refusal: 'current session generation contains 0 events, expected 1', terminations: 0,
+      refusal: 'current session generation contains 0 events, expected 1',
+      decodedOk: true, decodedEvents: 0, terminations: 0,
     })
   })
 })

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setImmediate } from 'node:timers/promises'
-import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
 import { decodeCurrentInWorker, verifyCurrentGenerationInWorker } from '../src/migration-verifier.ts'
+import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
 
 const state = vi.hoisted(() => ({ workers: [] as unknown[] }))
 
@@ -273,50 +273,63 @@ describe('migration verifier Worker lifecycle', () => {
   })
 })
 
-describe('decodeCurrentInWorker cold-read offload', () => {
-  const decoded = {
-    meta: { id: 'session' },
-    inheritedEventCount: 0,
-    events: [],
-    tornTruncateTo: undefined,
-    recoveredTail: [],
-    identity: { dev: 1n, ino: 2n, size: 3n, mtimeNs: 4n, ctimeNs: 5n },
-  }
-
-  it('sends a decode request and retains the decoded log until natural exit', async () => {
-    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
+describe('cold-read decode Worker lifecycle', () => {
+  it('resolves decoded generation data when the Worker exits cleanly', async () => {
+    const decoded = {
+      meta: { version: 4, id: 's', createdAt: 1, isSeeded: false },
+      inheritedEventCount: 0,
+      events: [],
+      tornTruncateTo: undefined,
+      recoveredTail: [],
+      identity: result.identity,
+    }
+    const decoding = decodeCurrentInWorker('/path/session.jsonl', 'zstd', 's')
     const instance = worker()
     expect(instance.options.workerData).toEqual({
-      kind: 'decode', path: '/log', compression: 'zstd', expectedId: 'session',
+      kind: 'decode', path: '/path/session.jsonl', compression: 'zstd', expectedId: 's',
     })
     instance.emit('message', { ok: true, result: decoded })
     instance.emit('exit', 0)
     await expect(decoding).resolves.toEqual(decoded)
-    expect(instance.terminate).not.toHaveBeenCalled()
   })
 
-  it('revives a parse-stage failure as corruption naming the raw log', async () => {
-    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
-    worker().emit('message', { ok: false, message: 'bad frame', name: 'Error', stage: 'parse' })
-    await expect(decoding).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
-    await expect(decoding).rejects.toThrow(/\/log/u)
-  })
+  it('reconstructs stage-specific refusal classes across all cold-decode stages', async () => {
+    const readPending = decodeCurrentInWorker('/missing.jsonl', 'none', 's')
+    worker(0).emit('message', { ok: false, message: 'ENOENT', code: 'ENOENT', stage: 'read', stack: 'fs-stack' })
+    await expect(readPending).rejects.toMatchObject({ message: 'ENOENT', code: 'ENOENT', stack: 'fs-stack' })
 
-  it('revives a validate-stage unsupported refusal unchanged', async () => {
-    const decoding = decodeCurrentInWorker('/log', 'none', 'session')
-    worker().emit('message', { ok: false, message: 'unknown event type', name: 'SessionFormatUnsupportedError', stage: 'validate' })
-    await expect(decoding).rejects.toBeInstanceOf(SessionFormatUnsupportedError)
-  })
+    const readPlainPending = decodeCurrentInWorker('/missing2.jsonl', 'none', 's')
+    worker(1).emit('message', { ok: false, message: 'unclassified fs error', stage: 'read' })
+    await expect(readPlainPending).rejects.toMatchObject({ message: 'unclassified fs error' })
 
-  it('keeps a read-stage filesystem errno for absence handling', async () => {
-    const decoding = decodeCurrentInWorker('/log', 'none', 'session')
-    worker().emit('message', { ok: false, message: 'missing', name: 'Error', stage: 'read', code: 'ENOENT' })
-    await expect(decoding).rejects.toMatchObject({ code: 'ENOENT' })
-  })
+    const validateUnsupportedPending = decodeCurrentInWorker('/u.jsonl', 'none', 's')
+    worker(2).emit('message', {
+      ok: false, message: 'unsupported type', name: 'SessionFormatUnsupportedError', stage: 'validate',
+    })
+    await expect(validateUnsupportedPending).rejects.toBeInstanceOf(SessionFormatUnsupportedError)
 
-  it('fails closed as parse damage when the worker omits the stage marker', async () => {
-    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
-    worker().emit('message', { ok: false, message: 'unclassified', name: 'Error' })
-    await expect(decoding).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
+    const validateCorruptPending = decodeCurrentInWorker('/c.jsonl', 'none', 's')
+    worker(3).emit('message', {
+      ok: false, message: 'bad event', name: 'SessionPersistenceCorruptionError', stage: 'validate',
+    })
+    await expect(validateCorruptPending).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
+
+    const validatePlainPending = decodeCurrentInWorker('/o.jsonl', 'none', 's')
+    worker(4).emit('message', { ok: false, message: 'other validation err', stage: 'validate' })
+    await expect(validatePlainPending).rejects.toMatchObject({ message: 'other validation err' })
+
+    const identityPending = decodeCurrentInWorker('/id.jsonl', 'none', 's')
+    worker(5).emit('message', { ok: false, message: 'id mismatch', stage: 'identity' })
+    await expect(identityPending).rejects.toMatchObject({ message: 'id mismatch' })
+
+    const parseUnsupportedPending = decodeCurrentInWorker('/pu.jsonl', 'none', 's')
+    worker(6).emit('message', {
+      ok: false, message: 'future version', name: 'SessionFormatUnsupportedError', stage: 'parse',
+    })
+    await expect(parseUnsupportedPending).rejects.toBeInstanceOf(SessionFormatUnsupportedError)
+
+    const parseCorruptPending = decodeCurrentInWorker('/pc.jsonl', 'none', 's')
+    worker(7).emit('message', { ok: false, message: 'bad json', stage: 'parse' })
+    await expect(parseCorruptPending).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
   })
 })

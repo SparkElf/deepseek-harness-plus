@@ -4701,7 +4701,7 @@ export interface Config {
 
 - `inject`: `sessions` · `sessionProjections`
 - `refs`: [`SessionQueryConfig`](../packages/session-query/session-query/src/index.ts)
-- `source`: [`packages/session-query/session-query-sqlite/src/index.ts:102`](../packages/session-query/session-query-sqlite/src/index.ts)
+- `source`: [`packages/session-query/session-query-sqlite/src/index.ts:119`](../packages/session-query/session-query-sqlite/src/index.ts)
 
 ```ts config-catalog
 /** Combined session-query configuration backed by SQLite full-text search. */
@@ -4733,16 +4733,25 @@ export interface Config extends SessionQueryConfig {
   /** Maximum cold prepared-Session observations the inherited reader retains for reuse. Defaults to 5. */
   preparedSessionCacheSize?: number
   /**
+   * Compressed-log size ceiling for FTS indexing. A persisted session whose stored
+   * log exceeds this is skipped with a warning instead of cold-read and indexed, so
+   * one pathological multi-hundred-MB log cannot block reconciliation for the whole
+   * corpus. `0` disables the guard (the default); chunked indexing handles large logs.
+   */
+  maxIndexSessionBytes?: number
+  /**
    * Wall-clock budget for one reconciliation observation, in milliseconds.
    * When set, search degrades gracefully instead of failing under a corpus
    * that never stops changing: cold reads stop starting once the budget is
-   * spent, and an observation that never stabilizes is accepted after its
-   * retry rather than refused. The revision check re-indexes whatever changed
-   * on the next search, so accepted results may lag one revision but never
-   * block. A continuation cursor whose corpus generation moved is likewise
-   * served from its offset against the freshly reconciled index instead of
-   * refused, so paging survives the caller's own live appends. Unset keeps the
-   * strict two-attempt stability contract and the stale-cursor refusal.
+   * spent, an in-flight read or batch insert exceeding the budget interrupts
+   * safely and answers from the already-indexed corpus with `warning`, and an
+   * observation that never stabilizes is accepted after its retry rather than
+   * refused. The revision check re-indexes whatever changed on the next search,
+   * so accepted results may lag one revision but never block. A continuation
+   * cursor whose corpus generation moved is likewise served from its offset
+   * against the freshly reconciled index instead of refused, so paging survives
+   * the caller's own live appends. Unset keeps the strict two-attempt
+   * stability contract and the stale-cursor refusal.
    */
   reconcileBudgetMs?: number
 }

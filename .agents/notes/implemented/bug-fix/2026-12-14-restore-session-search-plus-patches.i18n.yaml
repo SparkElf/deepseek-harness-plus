@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-restore-session-search-plus-patches.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-restore-session-search-plus-patches.md
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches:
+  en: 5f5b1d02639ec05e
+  zh: 400c8681ad102718
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches/problem:
+  en: 49f65216fdaadc63
+  zh: eb8a3c19c31cce88
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches/decision:
+  en: eabfbcee7104bffe
+  zh: bb07fbd02711ad7a
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches/alternatives-considered:
+  en: fa2b4c0992a2f477
+  zh: 14a09da02e52d922
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches/consequences:
+  en: 096533fa53cf00d3
+  zh: b16723367d19cf50
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches/testing:
+  en: ab17b8bf8d832906
+  zh: d517c3b1274bf77a
+/agent-note-restore-remaining-session-search-reliability-and-plus-config-optimizations-into-patches/related:
+  en: 4ad500ded810091a
+  zh: eac841a3daa0761d

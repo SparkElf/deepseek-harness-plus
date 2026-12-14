@@ -66,33 +66,34 @@ export function assertVersion(
  * @throws {SessionFormatUnsupportedError} for unknown event types.
  * @throws {SessionPersistenceCorruptionError} for records that fail validation.
  */
-export function validateStoredEvents(
+function assertSupportedStoredEvent(
   meta: SessionHeader,
-  events: SessionEvent[],
-  location?: SessionLocation,
-): SessionEvent[] {
-  for (const event of events) {
-    if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) {
+  event: SessionEvent,
+  location: SessionLocation | undefined,
+): void {
+  if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) {
+    throw unsupported(
+      `session "${meta.id}" contains event type "${event.type}" (seq ${event.seq}) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness`,
+      location,
+    )
+  }
+  // The one retired shape hiding under a known type: the removed delta codec's
+  // full-header "fallback" reason. Everything else retired was a whole type.
+  if (event.type === 'request/header') {
+    const data: unknown = event.data
+    if (typeof data === 'object' && data !== null
+      && (data as Record<string, unknown>)['reason'] === 'fallback') {
       throw unsupported(
-        `session "${meta.id}" contains event type "${event.type}" (seq ${event.seq}) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness`,
+        `session "${meta.id}" contains a request/header event (seq ${event.seq}) with the unsupported legacy reason "fallback"; refusing to interpret the log — it was written by a retired pre-release harness`,
         location,
       )
     }
-    // The one retired shape hiding under a known type: the removed delta codec's
-    // full-header "fallback" reason. Everything else retired was a whole type.
-    if (event.type === 'request/header') {
-      const data: unknown = event.data
-      if (typeof data === 'object' && data !== null
-        && (data as Record<string, unknown>)['reason'] === 'fallback') {
-        throw unsupported(
-          `session "${meta.id}" contains a request/header event (seq ${event.seq}) with the unsupported legacy reason "fallback"; refusing to interpret the log — it was written by a retired pre-release harness`,
-          location,
-        )
-      }
-    }
   }
+}
+
+function adoptStoredEventChecked(meta: SessionHeader, event: SessionEvent): SessionEvent {
   try {
-    for (const [index, event] of events.entries()) events[index] = adoptSessionEvent(event)
+    return adoptSessionEvent(event)
   } catch (error: unknown) {
     if (error instanceof SessionFormatUnsupportedError) throw error
     throw new SessionPersistenceCorruptionError(
@@ -100,17 +101,35 @@ export function validateStoredEvents(
       { cause: error },
     )
   }
+}
+
+/**
+ * Enforce the storage contract over decoded Session events (rejecting unknown types
+ * or unadoptable records) and deep-freeze every event in place.
+ * @param meta - the stored header the events belong to.
+ * @param events - exclusively owned decoded events; validated and frozen in place.
+ * @param location - the backend's artifact location for refusals, when one exists.
+ * @returns the same array, validated and frozen.
+ * @throws {SessionFormatUnsupportedError} for unknown event types.
+ * @throws {SessionPersistenceCorruptionError} for records that fail validation.
+ */
+export function validateStoredEvents(
+  meta: SessionHeader,
+  events: SessionEvent[],
+  location?: SessionLocation,
+): SessionEvent[] {
+  for (const event of events) assertSupportedStoredEvent(meta, event, location)
+  for (const [index, event] of events.entries()) events[index] = adoptStoredEventChecked(meta, event)
   return events
 }
 
 /**
  * Async variant of {@link validateStoredEvents} that yields to the event loop every
- * 256 events, so validating a large log does not block the host thread or a search
- * reconciliation budget. Each event is checked and adopted in one traversal.
+ * 256 events, so validating a large log does not block a search reconciliation budget.
  * @param meta - the stored header the events belong to.
  * @param events - exclusively owned decoded events; validated in place.
  * @param location - the backend's artifact location for refusals, when one exists.
- * @param signal - optional cancellation checked between batches.
+ * @param signal - optional cancellation checked before and between batches.
  * @returns the same array, validated and frozen.
  * @throws {SessionFormatUnsupportedError} for unknown event types.
  * @throws {SessionPersistenceCorruptionError} for records that fail validation.
@@ -121,36 +140,11 @@ export async function validateStoredEventsAsync(
   location?: SessionLocation,
   signal?: AbortSignal,
 ): Promise<SessionEvent[]> {
-  for (let index = 0; index < events.length; index++) {
-    const event = events[index]!
-    if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) {
-      throw unsupported(
-        `session "${meta.id}" contains event type "${event.type}" (seq ${event.seq}) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness`,
-        location,
-      )
-    }
-    // The one retired shape hiding under a known type: the removed delta codec's
-    // full-header "fallback" reason. Everything else retired was a whole type.
-    if (event.type === 'request/header') {
-      const data: unknown = event.data
-      if (typeof data === 'object' && data !== null
-        && (data as Record<string, unknown>)['reason'] === 'fallback') {
-        throw unsupported(
-          `session "${meta.id}" contains a request/header event (seq ${event.seq}) with the unsupported legacy reason "fallback"; refusing to interpret the log — it was written by a retired pre-release harness`,
-          location,
-        )
-      }
-    }
-    try {
-      events[index] = adoptSessionEvent(event)
-    } catch (error: unknown) {
-      if (error instanceof SessionFormatUnsupportedError) throw error
-      throw new SessionPersistenceCorruptionError(
-        `stored session "${meta.id}" failed validation: ${String(error)}`,
-        { cause: error },
-      )
-    }
-    if ((index + 1) % 256 === 0) {
+  signal?.throwIfAborted()
+  for (const [index, event] of events.entries()) {
+    assertSupportedStoredEvent(meta, event, location)
+    events[index] = adoptStoredEventChecked(meta, event)
+    if ((index + 1) % 256 === 0 && index + 1 < events.length) {
       signal?.throwIfAborted()
       await new Promise<void>(resolve => setImmediate(resolve))
     }

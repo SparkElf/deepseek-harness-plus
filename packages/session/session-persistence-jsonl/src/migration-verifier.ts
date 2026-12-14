@@ -22,11 +22,22 @@ interface DecodeRequest {
   readonly expectedId: string
 }
 
-type VerificationResponse =
-  | { readonly ok: true; readonly result: JsonlVerifiedGeneration }
-  | { readonly ok: false; readonly message: string; readonly stack?: string }
+type WorkerRequest = VerificationRequest | DecodeRequest
 
-/** Process-wide memory bound for full-generation worker isolates (verification and cold decode). */
+type WorkerFailure = {
+  readonly ok: false
+  readonly message: string
+  readonly stack?: string
+  readonly name?: string
+  readonly code?: string
+  readonly stage?: JsonlColdDecodeStage
+}
+
+type WorkerResponse<T> =
+  | { readonly ok: true; readonly result: T }
+  | WorkerFailure
+
+/** Process-wide memory bound for full-generation verification isolates. */
 const MAX_CONCURRENT_VERIFIERS = 2
 
 class VerificationScheduler {
@@ -79,7 +90,7 @@ class VerificationScheduler {
 
 const verificationScheduler = new VerificationScheduler()
 
-function workerSpawn(request: VerificationRequest | DecodeRequest): { readonly entry: string | URL; readonly options: WorkerOptions } {
+function workerSpawn(request: WorkerRequest): { readonly entry: string | URL; readonly options: WorkerOptions } {
   // The single-file runtime resolves string Worker entries through its embedded filesystem.
   /* v8 ignore next 3 -- built-worker coverage owns the bundled path. */
   if (!import.meta.url.endsWith('.ts')) {
@@ -105,6 +116,12 @@ function workerSpawn(request: VerificationRequest | DecodeRequest): { readonly e
   }
 }
 
+function reviveVerificationFailure(response: WorkerFailure): Error {
+  const error = new Error(response.message)
+  if (response.stack !== undefined) error.stack = response.stack
+  return error
+}
+
 /**
  * Verify one current generation in a fresh Worker Thread.
  * @param path - staged or competing current-generation path.
@@ -123,88 +140,14 @@ export function verifyCurrentGenerationInWorker(
   expectedPrefix?: JsonlExpectedPrefix,
   signal?: AbortSignal,
 ): Promise<JsonlVerifiedGeneration> {
-  return verificationScheduler.run(() => runVerificationWorker(
-    path,
-    compression,
-    expectedId,
-    expectedEventCount,
-    expectedPrefix,
-    signal,
-  ), signal)
-}
-
-function runVerificationWorker(
-  path: string,
-  compression: JsonlCompression,
-  expectedId: string,
-  expectedEventCount: number,
-  expectedPrefix?: JsonlExpectedPrefix,
-  signal?: AbortSignal,
-): Promise<JsonlVerifiedGeneration> {
-  signal?.throwIfAborted()
   const request: VerificationRequest = {
     path, compression, expectedId, expectedEventCount,
     ...(expectedPrefix === undefined ? {} : { expectedPrefix }),
   }
-  const { entry, options } = workerSpawn(request)
-  const worker = new Worker(entry, options)
-  return new Promise((resolve, reject) => {
-    let settled = false
-    let success: Extract<VerificationResponse, { ok: true }> | undefined
-    const cleanup = (): void => {
-      signal?.removeEventListener('abort', abort)
-    }
-    const fail = (error: Error): void => {
-      /* v8 ignore next -- a late error/exit races only after another terminal callback settled. */
-      if (settled) return
-      settled = true
-      cleanup()
-      void worker.terminate().then(
-        () => { reject(error) },
-        (cleanup: unknown) => {
-          reject(new AggregateError([error, cleanup], 'migration verifier termination failed'))
-        },
-      )
-    }
-    worker.once('message', (value: unknown) => {
-      /* v8 ignore next -- a duplicate message races only after another terminal callback settled. */
-      if (settled) return
-      if (typeof value !== 'object' || value === null || typeof (value as { ok?: unknown }).ok !== 'boolean') {
-        fail(new Error('migration verifier returned an invalid response'))
-        return
-      }
-      const response = value as VerificationResponse
-      if (!response.ok) {
-        const error = new Error(response.message)
-        if (response.stack !== undefined) error.stack = response.stack
-        fail(error)
-        return
-      }
-      success = response
-    })
-    worker.once('error', fail)
-    worker.once('exit', (code) => {
-      if (settled) return
-      settled = true
-      cleanup()
-      if (success === undefined) {
-        reject(new Error(`migration verifier exited before reporting a result (code ${code})`))
-      } else if (code !== 0) {
-        reject(new Error(`migration verifier exited after reporting a result (code ${code})`))
-      } else {
-        resolve(success.result)
-      }
-    })
-    const abort = (): void => { fail(verifierAbortError(signal)) }
-    signal?.addEventListener('abort', abort, { once: true })
-  })
-}
-
-function verifierAbortError(signal?: AbortSignal): Error {
-  const reason: unknown = signal?.reason
-  return reason instanceof Error
-    ? reason
-    : new Error('migration verifier aborted', { cause: reason })
+  return verificationScheduler.run(
+    () => runWorkerTask<JsonlVerifiedGeneration>(request, 'migration verifier', reviveVerificationFailure, signal),
+    signal,
+  )
 }
 
 /**
@@ -222,23 +165,33 @@ export function decodeCurrentInWorker(
   expectedId: string,
   signal?: AbortSignal,
 ): Promise<DecodedJsonlCurrent> {
-  return verificationScheduler.run(() => runDecodeWorker(path, compression, expectedId, signal), signal)
+  const request: DecodeRequest = { kind: 'decode', path, compression, expectedId }
+  return verificationScheduler.run(
+    () => runWorkerTask<DecodedJsonlCurrent>(
+      request,
+      'decode worker',
+      response => reviveDecodeFailure(response, path, expectedId),
+      signal,
+    ),
+    signal,
+  )
 }
 
-function runDecodeWorker(
-  path: string,
-  compression: JsonlCompression,
-  expectedId: string,
+function runWorkerTask<TResult>(
+  request: WorkerRequest,
+  label: string,
+  reviveFailure: (response: WorkerFailure) => Error,
   signal?: AbortSignal,
-): Promise<DecodedJsonlCurrent> {
+): Promise<TResult> {
   signal?.throwIfAborted()
-  const request: DecodeRequest = { kind: 'decode', path, compression, expectedId }
   const { entry, options } = workerSpawn(request)
   const worker = new Worker(entry, options)
   return new Promise((resolve, reject) => {
     let settled = false
-    let success: { ok: true; result: DecodedJsonlCurrent } | undefined
-    const cleanup = (): void => { signal?.removeEventListener('abort', abort) }
+    let success: { readonly ok: true; readonly result: TResult } | undefined
+    const cleanup = (): void => {
+      signal?.removeEventListener('abort', abort)
+    }
     const fail = (error: Error): void => {
       /* v8 ignore next -- a late error/exit races only after another terminal callback settled. */
       if (settled) return
@@ -246,21 +199,21 @@ function runDecodeWorker(
       cleanup()
       void worker.terminate().then(
         () => { reject(error) },
-        (cleanupError: unknown) => { reject(new AggregateError([error, cleanupError], 'decode worker termination failed')) },
+        (cleanupError: unknown) => {
+          reject(new AggregateError([error, cleanupError], `${label} termination failed`))
+        },
       )
     }
     worker.once('message', (value: unknown) => {
       /* v8 ignore next -- a duplicate message races only after another terminal callback settled. */
       if (settled) return
       if (typeof value !== 'object' || value === null || typeof (value as { ok?: unknown }).ok !== 'boolean') {
-        fail(new Error('decode worker returned an invalid response'))
+        fail(new Error(`${label} returned an invalid response`))
         return
       }
-      const response = value as
-        | { ok: true; result: DecodedJsonlCurrent }
-        | { ok: false; message: string; stack?: string; name?: string; code?: string; stage?: JsonlColdDecodeStage }
+      const response = value as WorkerResponse<TResult>
       if (!response.ok) {
-        fail(reviveDecodeFailure(response, path, expectedId))
+        fail(reviveFailure(response))
         return
       }
       success = response
@@ -271,9 +224,9 @@ function runDecodeWorker(
       settled = true
       cleanup()
       if (success === undefined) {
-        reject(new Error(`decode worker exited before reporting a result (code ${code})`))
+        reject(new Error(`${label} exited before reporting a result (code ${code})`))
       } else if (code !== 0) {
-        reject(new Error(`decode worker exited after reporting a result (code ${code})`))
+        reject(new Error(`${label} exited after reporting a result (code ${code})`))
       } else {
         resolve(success.result)
       }
@@ -283,31 +236,32 @@ function runDecodeWorker(
   })
 }
 
+function verifierAbortError(signal?: AbortSignal): Error {
+  const reason: unknown = signal?.reason
+  return reason instanceof Error
+    ? reason
+    : new Error('migration verifier aborted', { cause: reason })
+}
+
 /**
  * Rebuild the exact host refusal for a worker-reported cold-decode failure.
  * The worker tags each failure with its phase, error name, and any filesystem
  * errno; the host's small-file path classifies those same phases identically,
  * so a large-file refusal keeps the seam's stable error vocabulary.
- * @param response - the worker's failure report.
- * @param path - current-generation artifact path the worker read.
- * @param expectedId - Session id the read requested.
- * @returns the refusal the host's in-process path would have thrown.
  */
 function reviveDecodeFailure(
-  response: { message: string; stack?: string; name?: string; code?: string; stage?: JsonlColdDecodeStage },
+  response: WorkerFailure,
   path: string,
   expectedId: string,
 ): Error {
   const plain = new Error(response.message)
   if (response.stack !== undefined) plain.stack = response.stack
   if (response.stage === 'read') {
-    // Filesystem failures keep their errno so absence handling upstream works.
     const errno: NodeJS.ErrnoException = plain
     if (response.code !== undefined) errno.code = response.code
     return errno
   }
   if (response.stage === 'validate') {
-    // Validation refusals already name the raw artifact and propagate unchanged.
     if (response.name === 'SessionFormatUnsupportedError') {
       return new SessionFormatUnsupportedError(response.message, { kind: 'jsonl', path })
     }
@@ -317,8 +271,6 @@ function reviveDecodeFailure(
     return plain
   }
   if (response.stage === 'identity') return plain
-  // Parse stage (the fail-closed default): reproduce decodeStoredLog's
-  // parse-time classification exactly.
   if (response.name === 'SessionFormatUnsupportedError') {
     return new SessionFormatUnsupportedError(`${response.message} (raw log: ${path})`, { kind: 'jsonl', path })
   }
