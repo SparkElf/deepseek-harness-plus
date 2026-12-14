@@ -26,8 +26,11 @@
  * Failure is a marker, not a rollback: npm publication cannot be unpublished, so a wave that
  * fails writes `.release-wave-state.json` naming every member's status and exits non-zero
  * WITHOUT running the readback or the sync (a partial wave must not be synced as if complete).
- * Re-running with the same --state resumes: members already published are skipped, and the
- * registry's E409 staging window is tolerated by the underlying publishers.
+ * Re-running with the same --state resumes: waves already published are skipped, and a member
+ * whose version the registry already holds (npm E409 "Cannot publish over previously
+ * published/staged version") is classified as already published instead of failing the wave.
+ * The readback sweep still proves serving and `latest`; when any member was E409-skipped the
+ * conductor also runs the latest-tag sync an interrupted publish-plus tail never reached.
  *
  * Usage:
  *   node scripts/release/release-wave.mjs [--tag alpha] [--dry-run]
@@ -38,6 +41,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { distributionSyncNames, syncLatestTags } from './sync-latest-tags.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const rootDir = resolve(here, '../..')
@@ -45,6 +49,8 @@ const REGISTRY = process.env.DSH_PUBLISH_REGISTRY ?? 'https://registry.npmjs.org
 const MIRROR_REGISTRY = 'https://registry.npmmirror.com'
 /** The two plugins that form their own wave; plus-line excludes them so the partition is disjoint. */
 export const KB_COCKPIT = ['knowledge-base', 'cockpit-3d-generator']
+/** npm's E409 publish conflict: the registry already holds this version (published or staged). */
+const ALREADY_PUBLISHED_CONFLICT = /Cannot publish over previously (?:published|staged) version/u
 
 /**
  * Run one command, capturing both streams; never throws on non-zero (the conductor decides).
@@ -261,14 +267,14 @@ export async function syncMirror(names, opts = {}) {
 /**
  * Orchestrate the waves: parallel independent waves, plus last, one readback, one sync.
  * Exported for specs; `opts.run` injects the command runner so a spec never publishes.
- * @param {object} opts - source, tag, waves, state path, injected run/readbackOpts/syncOpts.
+ * @param {object} opts - source, tag, waves, state path, injected run/readbackOpts/syncOpts/syncTags.
  * @returns {Promise<{status:string, state?:object, plan?:Array}>} the wave outcome.
  */
 export async function orchestrate(opts) {
   const {
     tag = 'alpha', waves = ['plus-line', 'kb-cockpit', 'plus-members', 'plus'],
     concurrency, state: statePath, dryRun = false, skipSync = false, root = rootDir,
-    run = attempt, registry = REGISTRY, readbackOpts = {}, syncOpts = {}, log = console.log,
+    run = attempt, registry = REGISTRY, readbackOpts = {}, syncOpts = {}, syncTags = syncLatestTags, log = console.log,
   } = opts
   const stateDir = resolve(statePath, '..')
   const plan = computeWaves({ tag, waves, stateDir, root })
@@ -286,9 +292,21 @@ export async function orchestrate(opts) {
     return { status: 'dry-run', plan }
   }
 
+  let anyAlreadyPublished = false
   const runCommand = (command) => {
-    const result = run(command.args[0], command.args.slice(1), { env: { ...process.env, ...(command.env ?? {}) }, stdio: 'inherit' })
-    if (result.status !== 0) throw new Error('command failed exit ' + String(result.status) + ': ' + command.args.join(' '))
+    // Capture the member's output so the conductor can classify npm's E409 conflict; the full
+    // text is echoed when the command completes (classification needs the whole buffer).
+    const result = run(command.args[0], command.args.slice(1), { env: { ...process.env, ...(command.env ?? {}) }, stdio: ['ignore', 'pipe', 'pipe'] })
+    if (result.stdout) process.stdout.write(result.stdout)
+    if (result.stderr) process.stderr.write(result.stderr)
+    if (result.status !== 0) {
+      if (ALREADY_PUBLISHED_CONFLICT.test((result.stdout ?? '') + (result.stderr ?? ''))) {
+        anyAlreadyPublished = true
+        log('release-wave: version already published (E409); idempotent skip: ' + command.args.join(' '))
+        return result
+      }
+      throw new Error('command failed exit ' + String(result.status) + ': ' + command.args.join(' '))
+    }
     return result
   }
   const runWave = async (wave) => {
@@ -325,6 +343,13 @@ export async function orchestrate(opts) {
     saveState(statePath, state)
     log('release-wave: FAILED; marker ' + statePath + '; readback and sync skipped (partial wave)')
     return { status: 'failed', state }
+  }
+
+  if (anyAlreadyPublished) {
+    // An E409-skipped publish-plus never reached its own latest-tag sync; complete it here so
+    // the readback's `latest` assertion sees the tags a finished release would have set.
+    log('release-wave: E409 resume — syncing latest tags the interrupted publish tail may have left stale')
+    await syncTags({ names: distributionSyncNames(root), registry, log })
   }
 
   const members = Object.values(state.members).filter(m => m.status === 'published')

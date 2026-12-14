@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-release-wave-e409-idempotent-resume.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-release-wave-e409-idempotent-resume.md
+/agent-note-release-wave-classifies-npm-e409-as-already-published:
+  en: 1bca97b9abbda1fc
+  zh: a138bba121cb1628
+/agent-note-release-wave-classifies-npm-e409-as-already-published/problem:
+  en: 463a27e91534e995
+  zh: 1e38f70141be3576
+/agent-note-release-wave-classifies-npm-e409-as-already-published/decision:
+  en: e65f71b61c763f57
+  zh: 52718230841e3c07
+/agent-note-release-wave-classifies-npm-e409-as-already-published/alternatives-considered:
+  en: 7854e6aaf9635c65
+  zh: 4365ed09a5c66461
+/agent-note-release-wave-classifies-npm-e409-as-already-published/consequences:
+  en: 4e00bb7f9f70bd29
+  zh: 37bb2ae753f8dcd8

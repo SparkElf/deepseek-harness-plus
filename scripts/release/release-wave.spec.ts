@@ -64,6 +64,21 @@ function mockRun(failSubstring?: string) {
   return { run, calls }
 }
 
+/** A command runner whose matching member fails with npm's E409 already-published conflict. */
+function e409Run(match: string, variant: 'published' | 'staged' = 'published') {
+  const run = (command: string, args: string[]) => {
+    if (args.join(' ').includes(match)) {
+      return {
+        status: 1,
+        stdout: '',
+        stderr: 'npm error code E409\nnpm error 409 Conflict - PUT https://registry.npmjs.org/x - Cannot publish over previously ' + variant + ' version "1.0.0".\n',
+      }
+    }
+    return { status: 0, stdout: '', stderr: '' }
+  }
+  return { run }
+}
+
 /** A readback attempt where every member is served and latest resolves it. */
 function servedAttempt(members: Member[]) {
   return (_command: string, args: string[]) => {
@@ -187,6 +202,87 @@ describe('orchestrate', () => {
     })
     expect(calls.some(c => c.join(' ').includes('knowledge-base'))).toBe(false)
     expect(calls.some(c => c.join(' ').includes('foo-plugin'))).toBe(true)
+  })
+  it('E409 resume: an already-published plugin is skipped, readback and sync still run', async () => {
+    const root = track(fixtureRoot())
+    const state = statePath(root)
+    const { run } = e409Run('foo-plugin')
+    const members: Member[] = [
+      { name: '@sparkelf/dsh-foo-plugin', version: '0.2.0' },
+      { name: '@sparkelf/dsh-knowledge-base', version: '0.6.81' },
+      { name: '@sparkelf/dsh-cockpit-3d-generator', version: '0.1.1' },
+      { name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.279' },
+    ]
+    let syncCalls = 0
+    const tagSyncs: { names: string[] }[] = []
+    const result = await orchestrate({
+      waves: ['plus-line', 'kb-cockpit', 'plus'], state, root, run, concurrency: 2,
+      readbackOpts: { attempt: servedAttempt(members), sleep: async () => {}, timeout: 1000, poll: 1 },
+      syncOpts: { fetch: async () => { syncCalls += 1; return { ok: true, status: 200 } } },
+      syncTags: async (opts: { names: string[] }) => { tagSyncs.push(opts); return { moves: [], applied: 0, missing: [] } },
+      log: () => {},
+    })
+    expect(result.status).toBe('complete')
+    expect(syncCalls).toBe(4)
+    expect(tagSyncs).toHaveLength(1)
+    const saved = JSON.parse(readFileSync(state, 'utf8'))
+    expect(saved.waves['plus-line'].status).toBe('published')
+    expect(saved.members['@sparkelf/dsh-foo-plugin@0.2.0'].status).toBe('published')
+  })
+  it('E409 on the plus distribution still completes and syncs latest tags', async () => {
+    const root = track(fixtureRoot())
+    const state = statePath(root)
+    const { run } = e409Run('publish-plus.mjs')
+    const members: Member[] = [{ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.279' }]
+    const tagSyncs: { names: string[] }[] = []
+    let syncCalls = 0
+    const result = await orchestrate({
+      waves: ['plus'], state, root, run,
+      readbackOpts: { attempt: servedAttempt(members), sleep: async () => {}, timeout: 1000, poll: 1 },
+      syncOpts: { fetch: async () => { syncCalls += 1; return { ok: true, status: 200 } } },
+      syncTags: async (opts: { names: string[] }) => { tagSyncs.push(opts); return { moves: [], applied: 0, missing: [] } },
+      log: () => {},
+    })
+    expect(result.status).toBe('complete')
+    expect(syncCalls).toBe(1)
+    expect(tagSyncs).toHaveLength(1)
+  })
+  it('E409 staged variant is also an already-published skip', async () => {
+    const root = track(fixtureRoot())
+    const state = statePath(root)
+    const { run } = e409Run('foo-plugin', 'staged')
+    const members: Member[] = [
+      { name: '@sparkelf/dsh-foo-plugin', version: '0.2.0' },
+      { name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.279' },
+    ]
+    const result = await orchestrate({
+      waves: ['plus-line', 'plus'], state, root, run, concurrency: 2,
+      readbackOpts: { attempt: servedAttempt(members), sleep: async () => {}, timeout: 1000, poll: 1 },
+      syncOpts: { fetch: async () => ({ ok: true, status: 200 }) },
+      syncTags: async () => ({ moves: [], applied: 0, missing: [] }),
+      log: () => {},
+    })
+    expect(result.status).toBe('complete')
+  })
+  it('a non-E409 conflict still fails the wave (negative control)', async () => {
+    const root = track(fixtureRoot())
+    const state = statePath(root)
+    const run = (_command: string, args: string[]) => args.join(' ').includes('foo-plugin')
+      ? { status: 1, stdout: '', stderr: 'npm error 409 Conflict - PUT https://registry.npmjs.org/x - some other conflict' }
+      : { status: 0, stdout: '', stderr: '' }
+    let syncCalled = false
+    const result = await orchestrate({
+      waves: ['plus-line', 'plus'], state, root, run, concurrency: 2,
+      readbackOpts: { attempt: () => ({ status: 0, stdout: '[]' }), sleep: async () => {}, timeout: 1, poll: 1 },
+      syncOpts: { fetch: async () => { syncCalled = true; return { ok: true, status: 200 } } },
+      syncTags: async () => { throw new Error('syncTags must not run on a failed wave') },
+      log: () => {},
+    })
+    expect(result.status).toBe('failed')
+    expect(syncCalled).toBe(false)
+    const saved = JSON.parse(readFileSync(state, 'utf8'))
+    expect(saved.waves['plus-line'].status).toBe('failed')
+    expect(saved.waves.plus.status).toBe('blocked')
   })
   it('readback failure: pending member stops before sync', async () => {
     const root = track(fixtureRoot())
