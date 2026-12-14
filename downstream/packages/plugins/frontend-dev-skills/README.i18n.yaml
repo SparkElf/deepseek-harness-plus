@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/frontend-dev-skills/README.md
 /sparkelf-dsh-frontend-dev:
-  en: b4a45817776c2496
-  zh: 136332eed85394c4
-/sparkelf-dsh-frontend-dev/the-three-skills:
-  en: b3df06f637ad4783
-  zh: 4e3d42bc166d1121
+  en: afa303392f9504e1
+  zh: 9bdcbf89e790e068
+/sparkelf-dsh-frontend-dev/the-four-skills:
+  en: c517db1bede55293
+  zh: 53e2bee11f4de070
 /sparkelf-dsh-frontend-dev/dependencies-and-script-disclosure:
   en: aba145ab2d191a3a
   zh: d8f0c655afc823c8
 /sparkelf-dsh-frontend-dev/ownership:
-  en: bdeaf159b6f01914
-  zh: 71dea9e57e893358
+  en: 41fbd2c157771882
+  zh: a38985715c98a81d

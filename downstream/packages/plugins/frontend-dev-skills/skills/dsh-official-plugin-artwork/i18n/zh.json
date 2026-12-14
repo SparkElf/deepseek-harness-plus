@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "sourceHash": "1884a61776cbe567e1650180e1a8cad56cc649a7",
+    "model": "authored",
+    "translatedAt": "2026-12-14T10:00:00.000Z"
+  },
+  "title": "官方插件图案",
+  "description": "绘制与评审 DeepSeek Harness 官方插件图标及可选功能预览图（含实验插件）。用于包级 artwork 与 PluginArtwork 字形；涵盖官方参照与配色、功能预览、包元数据门与设计师评审，并指向 dsh-doc 技能随附的共享绘制规则。不用于工具栏或操作图标。",
+  "summary": "绘制与评审 DSH 官方插件图标及功能预览图（含实验插件）"
+}

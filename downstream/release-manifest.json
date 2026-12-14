@@ -89,7 +89,7 @@
     "@sparkelf/dsh-dataops-im": "0.1.3",
     "@sparkelf/dsh-dataops-managed": "0.4.10",
     "@sparkelf/dsh-dolphinscheduler": "0.1.1",
-    "@sparkelf/dsh-frontend-dev": "0.1.3",
+    "@sparkelf/dsh-frontend-dev": "0.1.4",
     "@sparkelf/dsh-genui": "0.18.0-sparkelf.2",
     "@sparkelf/dsh-group-chat": "0.5.13",
     "@sparkelf/dsh-kb-citation": "0.1.7",
@@ -352,7 +352,7 @@
       },
       {
         "name": "@sparkelf/dsh-frontend-dev",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "path": "downstream/packages/plugins/frontend-dev-skills",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-frontend-dev run build",
@@ -646,8 +646,8 @@
     },
     "@sparkelf/dsh-frontend-dev": {
       "path": "downstream/packages/plugins/frontend-dev-skills",
-      "version": "0.1.3",
-      "profileSpec": "0.1.3",
+      "version": "0.1.4",
+      "profileSpec": "0.1.4",
       "profilePinStatus": "exact",
       "override": "enabled"
     },
