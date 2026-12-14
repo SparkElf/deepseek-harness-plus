@@ -1,9 +1,11 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, win32 } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { alignReplacedPackageNames, assertProfileBundles, ensureProfile, isWithin, pnpmAvailable, pnpmInstallCommand, pnpmInstallCommands, registryOrder, resolveDistributionDirectory } from '../src/profile.ts'
+import { alignReplacedPackageNames, assertProfileBundles, ensureProfile, isWithin, pnpmAvailable, pnpmInstallCommand, pnpmInstallCommands, registryOrder, repointCandidatesToPacks, resolveDistributionDirectory } from '../src/profile.ts'
 import { writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
 
 const roots: string[] = []
@@ -484,5 +486,80 @@ describe('ensureProfile', () => {
       dependencies: Record<string, string>
     }
     expect(upgraded.dependencies).toEqual({ ...fresh.dependencies, 'user-extra': '1.0.0' })
+  })
+})
+
+describe('repointCandidatesToPacks (pre-publish rehearsal)', () => {
+  const roots: string[] = []
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+  })
+
+  function scratch(): string {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-plus-repoint-'))
+    roots.push(root)
+    return root
+  }
+
+  /** Pack one candidate tarball carrying package/package.json with the given name and version. */
+  function candidateTarball(packsDir: string, name: string, version: string): string {
+    const staging = scratch()
+    const packageDir = join(staging, 'package')
+    mkdirSync(packageDir, { recursive: true })
+    writeFileSync(join(packageDir, 'package.json'), JSON.stringify({ name, version }, null, 2) + '\n')
+    const filename = `${name.replace('@', '').replace('/', '-')}-${version}.tgz`
+    execFileSync('tar', ['-czf', join(packsDir, filename), '-C', staging, 'package'])
+    return join(packsDir, filename)
+  }
+
+  it('repoints a plain version-matched dependency and an npm:alias override, leaving others untouched', () => {
+    const profile = scratch()
+    const packs = scratch()
+    const matched = candidateTarball(packs, '@sparkelf/dsh-proactive-toggle', '0.2.9-alpha.280')
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'profile', private: true, version: '0.0.0',
+      dependencies: {
+        '@sparkelf/dsh-proactive-toggle': '0.2.9-alpha.280', // matches the pack → repointed
+        '@sparkelf/dsh-bot-agent': '0.2.9-alpha.279', // published version, no pack → untouched
+        yaml: '2.9.0', // third party → untouched
+      },
+    }, null, 2) + '\n')
+    writeFileSync(join(profile, 'pnpm-workspace.yaml'),
+      "overrides:\n  '@deepseek-ai/dsh-tools': npm:@sparkelf/dsh-proactive-toggle@0.2.9-alpha.280\n")
+
+    repointCandidatesToPacks(profile, packs)
+
+    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    expect(manifest.dependencies['@sparkelf/dsh-proactive-toggle']).toBe(`file:${matched}`)
+    expect(manifest.dependencies['@sparkelf/dsh-bot-agent']).toBe('0.2.9-alpha.279')
+    expect(manifest.dependencies.yaml).toBe('2.9.0')
+    const workspace = readFileSync(join(profile, 'pnpm-workspace.yaml'), 'utf8')
+    expect(workspace).toContain(`file:${matched}`)
+    expect(workspace).not.toContain('npm:@sparkelf/dsh-proactive-toggle@0.2.9-alpha.280')
+  })
+
+  it('leaves a published candidate untouched when no pack matches its version', () => {
+    const profile = scratch()
+    const packs = scratch()
+    candidateTarball(packs, '@sparkelf/dsh-bot-agent', '0.2.9-alpha.280')
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'profile', private: true, version: '0.0.0',
+      dependencies: { '@sparkelf/dsh-bot-agent': '0.2.9-alpha.279' },
+    }, null, 2) + '\n')
+    repointCandidatesToPacks(profile, packs)
+    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    expect(manifest.dependencies['@sparkelf/dsh-bot-agent']).toBe('0.2.9-alpha.279')
+  })
+
+  it('timing: installProfilePackages repoints before the profile install resolves dependencies', () => {
+    // The repoint must land before installWithRegistryFallback (the pnpm resolution), never after:
+    // a post-install repoint cannot rescue an install that already failed NO_MATCHING_VERSION.
+    const source = readFileSync(fileURLToPath(new URL('../src/profile.ts', import.meta.url)), 'utf8')
+    const installBody = source.slice(source.indexOf('export function installProfilePackages'))
+    const repointAt = installBody.indexOf('repointCandidatesToPacks(paths.profileDirectory, packsDir)')
+    const installAt = installBody.indexOf('installWithRegistryFallback(paths.profileDirectory)')
+    expect(repointAt).toBeGreaterThan(-1)
+    expect(installAt).toBeGreaterThan(-1)
+    expect(repointAt).toBeLessThan(installAt)
   })
 })

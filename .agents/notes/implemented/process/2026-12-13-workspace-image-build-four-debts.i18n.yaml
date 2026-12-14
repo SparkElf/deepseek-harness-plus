@@ -2,24 +2,18 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-13-workspace-image-build-four-debts.md
-/:
-  en: 12ee9c3c11da14c7
-  zh: 12ee9c3c11da14c7
-/workspace-image-build-four-stall-drift-root-causes-and-their-fixes:
-  en: 7d035490c02bd10a
-  zh: cdccbeb926fb5568
-/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/1-dataops-plugin-pins-never-reached-the-plus-build-context:
-  en: 0ec211329e8bf7b3
-  zh: 209f31ff03d6b709
-/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/2-alias-strip-used-the-alias-version-instead-of-the-official-base:
-  en: c5b13aaa005b6c0f
-  zh: 6726ee40936f698c
-/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/3-domestic-mirror-registries-are-far-slower-than-npmjs-from-this-vm:
-  en: cfaf722fc5b8bd66
-  zh: 14c04522ed93ad71
-/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/4-pnpm-store-cache-mount-sharing-shared-let-a-killed-build-hold-the-store-lock:
-  en: da961e8fddcbf249
-  zh: 673a260801d49949
-/workspace-image-build-four-stall-drift-root-causes-and-their-fixes/5-acceptance-targets-must-stop-when-done-the-marathon-typecheck-was-memory-gate-starvation:
-  en: 916f010358ad28bc
-  zh: 259c02ff0f15c74d
+/agent-note-workspace-image-build-four-stall-drift-root-causes-and-their-fixes:
+  en: 36d5828836bacaa8
+  zh: acb0498529f22d28
+/agent-note-workspace-image-build-four-stall-drift-root-causes-and-their-fixes/problem:
+  en: 0f0f52581541a826
+  zh: 8c21cc52f0db538b
+/agent-note-workspace-image-build-four-stall-drift-root-causes-and-their-fixes/decision:
+  en: bf25e674483d3eb3
+  zh: 758eb8a9d3e46ef2
+/agent-note-workspace-image-build-four-stall-drift-root-causes-and-their-fixes/alternatives-considered:
+  en: 6b0a53793a03a9d7
+  zh: ba8f65c5788eed92
+/agent-note-workspace-image-build-four-stall-drift-root-causes-and-their-fixes/consequences:
+  en: 2ddf61f823dc2d4b
+  zh: 4d9b816426e7515b
