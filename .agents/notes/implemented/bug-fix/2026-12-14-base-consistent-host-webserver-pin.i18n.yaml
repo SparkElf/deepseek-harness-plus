@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-base-consistent-host-webserver-pin.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-base-consistent-host-webserver-pin.md
+/agent-note-dsh-host-webserver-is-pinned-to-the-reviewed-base-not-a-drifted-same-day-upstream-release:
+  en: a4a219b0a0d3a46a
+  zh: 59a1e0434d43294f
+/agent-note-dsh-host-webserver-is-pinned-to-the-reviewed-base-not-a-drifted-same-day-upstream-release/problem:
+  en: 5b37d9025c8df254
+  zh: a87ee8e6311a045f
+/agent-note-dsh-host-webserver-is-pinned-to-the-reviewed-base-not-a-drifted-same-day-upstream-release/decision:
+  en: 5f6fc906c4988cf6
+  zh: fa0a5bdbc4f3d459
+/agent-note-dsh-host-webserver-is-pinned-to-the-reviewed-base-not-a-drifted-same-day-upstream-release/alternatives-considered:
+  en: d878dfddc919731c
+  zh: e0d93acf3d9d0bdd
+/agent-note-dsh-host-webserver-is-pinned-to-the-reviewed-base-not-a-drifted-same-day-upstream-release/verification:
+  en: 5daa8cd0c0a7cbc9
+  zh: d854c099a7aff347
