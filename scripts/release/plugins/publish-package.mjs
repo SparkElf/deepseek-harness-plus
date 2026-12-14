@@ -18,10 +18,13 @@
  *
  * Usage:
  *   node scripts/release/plugins/publish-package.mjs --dir downstream/packages/plugins/dataops-managed [--tag latest]
- *                                   [--access public] [--dry-run]
+ *                                   [--access public] [--dry-run] [--pack-out <tarball-path>]
+ *
+ * --pack-out copies the verified tarball to the given path before cleanup, so a rehearsal can
+ * collect every member's exact packed artifact into one packs dir for registry-boot-smoke --packs.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -134,6 +137,7 @@ function main() {
   const tag = option(argv, '--tag')
   const access = option(argv, '--access') ?? 'public'
   const dryRun = argv.includes('--dry-run')
+  const packOut = option(argv, '--pack-out')
   if (directory === undefined) {
     throw new Error('usage: publish-package.mjs --dir <package directory> [--tag <dist-tag>] [--access public] [--dry-run]')
   }
@@ -170,6 +174,12 @@ function main() {
     // The last check before npm: no manifest in the artifact may carry the monorepo-only protocol.
     assertTarballNoWorkspace(publishTarball)
     console.log('publish-package: verified ' + verified.name + '@' + verified.version + ' -> ' + basename(publishTarball))
+    if (packOut !== undefined) {
+      const destination = resolve(packOut)
+      mkdirSync(dirname(destination), { recursive: true })
+      copyFileSync(publishTarball, destination)
+      console.log('publish-package: retained verified tarball at ' + destination)
+    }
     if (dryRun) {
       console.log('publish-package: --dry-run, not publishing')
       succeeded = true

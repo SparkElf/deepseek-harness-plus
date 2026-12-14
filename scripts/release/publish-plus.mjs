@@ -10,7 +10,10 @@
  *
  * Usage:
  *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build] [--with-plugins]
- *     [--boot-smoke-evidence <evidence.json>]
+ *     [--boot-smoke-evidence <evidence.json>] [--pack-out <tarball-path>]
+ *
+ * --pack-out copies the verified tarball to the given path before cleanup, so a rehearsal can
+ * feed the exact packed artifact to registry-boot-smoke --packs without repacking.
  *
  * --with-plugins first publishes every publishable downstream/packages/plugins/* package
  * through the ported tarball gate (scripts/release/plugins/publish-package.mjs), then the
@@ -27,9 +30,9 @@
  * synced to each package's newest published version through scripts/release/sync-latest-tags.mjs.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
 import { distributionSyncNames, syncLatestTags } from './sync-latest-tags.mjs'
@@ -60,12 +63,22 @@ function parseArgs(argv) {
   let withPlugins = false
   let bootSmokeEvidence
   let skipLockfile = false
+  let packOut
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--dry-run') { dryRun = true; continue }
     if (arg === '--skip-build') { skipBuild = true; continue }
     if (arg === '--with-plugins') { withPlugins = true; continue }
     if (arg === '--skip-lockfile') { skipLockfile = true; continue }
+    if (arg === '--pack-out') {
+      const value = argv[i + 1]
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        throw new Error('publish-plus: --pack-out requires a non-empty path')
+      }
+      packOut = resolve(value)
+      i += 1
+      continue
+    }
     if (arg === '--tag') {
       const value = argv[i + 1]
       if (value === undefined || value === '' || value.startsWith('--')) {
@@ -86,7 +99,7 @@ function parseArgs(argv) {
     }
     throw new Error('publish-plus: unknown option ' + arg)
   }
-  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile }
+  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile, packOut }
 }
 
 /**
@@ -224,7 +237,7 @@ function publishPlugins({ tag, dryRun }) {
 }
 
 async function main() {
-  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile } = parseArgs(process.argv.slice(2))
+  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile, packOut } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
   // Pre-publish governance: includes the edition projection gate that every bundle row
@@ -268,6 +281,11 @@ async function main() {
     }
     const tarballPath = join(stagingDir, filename)
     verifyPackedTarball(tarballPath, stagingDir)
+    if (packOut !== undefined) {
+      mkdirSync(dirname(packOut), { recursive: true })
+      copyFileSync(tarballPath, packOut)
+      console.log('publish-plus: retained verified tarball at ' + packOut)
+    }
 
     // Pre-publish boot gate: a real publication waits on a green registry boot-smoke run for this
     // exact tarball. The payload gate above proves the bytes are well-formed; only an installed,
