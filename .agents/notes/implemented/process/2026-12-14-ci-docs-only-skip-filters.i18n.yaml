@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-ci-docs-only-skip-filters.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-ci-docs-only-skip-filters.md
+/agent-note-ci-docs-only-skip-filters:
+  en: aef22ee35bcc9ab0
+  zh: 952d06d3018ca409
+/agent-note-ci-docs-only-skip-filters/problem:
+  en: da935617ecafe96c
+  zh: 5c2401108d5bd47b
+/agent-note-ci-docs-only-skip-filters/decision:
+  en: e069f16471b4f987
+  zh: 1fb6fbee8aad1a24
+/agent-note-ci-docs-only-skip-filters/alternatives-considered:
+  en: f577ea454da38bdc
+  zh: 7c5d9920c1915d81
+/agent-note-ci-docs-only-skip-filters/consequences:
+  en: cae6e43cf6d35499
+  zh: d4de88d53bc1cc4d

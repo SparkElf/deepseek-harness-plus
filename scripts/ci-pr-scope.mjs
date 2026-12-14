@@ -6,11 +6,15 @@
  * `pr-scope` job in `ci.yml` feeds this classifier the pull request's
  * changed-file list and labels and publishes `bump-only` (and `pack-skippable`
  * for callers that inspect the mechanical bump surface) so pure bump/note PRs
- * skip `checks`.
+ * skip `checks`. A docs-only pull request carries documentation, website, Agent
+ * Note, root Markdown, and spec/test files only; it publishes `docs-only` so the
+ * `checks` job skips its dependency-policy and typecheck steps while governance
+ * still runs.
  *
  * Usage: node scripts/ci-pr-scope.mjs <changed-files.txt>
  * PR_LABELS carries the JSON array of pull-request label names. The script
- * prints GitHub Actions output lines (`bump-only=…`, `pack-skippable=…`).
+ * prints GitHub Actions output lines (`bump-only=…`, `docs-only=…`,
+ * `pack-skippable=…`).
  */
 
 import { readFileSync } from 'node:fs'
@@ -32,6 +36,25 @@ const BUMP_ONLY_PATHS = [
 ]
 
 /**
+ * Documentation, note, root-Markdown, and spec/test paths a docs-only change
+ * set may touch. A docs-only set changes no manifest, so the dependency policy
+ * is unchanged, and needs no compiler.
+ */
+const DOCS_ONLY_PATHS = [
+  /^docs\//u,
+  /^website\//u,
+  /^\.agents\/notes\//u,
+  /^[^/]+\.md$/u,
+  /\.(spec|test)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u,
+]
+
+/**
+ * Prefixes whose spec/test files keep the full checks: vendored sources ride the
+ * vendor sync procedure and downstream plugins ride the plus-line release.
+ */
+const DOCS_ONLY_EXCLUDED_PREFIXES = [/^vendor\//u, /^downstream\//u]
+
+/**
  * Whether the CI skip filters may treat a pull request as bump-only.
  *
  * The `base-upgrade` label always wins: an upgrade rebases the official layer,
@@ -48,6 +71,23 @@ export function isBumpOnlyChangeSet(files, labels) {
   if (labels.includes('base-upgrade')) return false
   if (labels.includes('bump-only')) return true
   return files.length > 0 && files.every(file => BUMP_ONLY_PATHS.some(pattern => pattern.test(file)))
+}
+
+/**
+ * Whether the CI skip filters may treat a pull request as docs-only.
+ *
+ * Mechanical whitelist only: no label asserts it, because a label cannot prove
+ * the diff carries no source. The `base-upgrade` label always wins. An empty
+ * change set classifies as not docs-only so a degenerate diff runs the full checks.
+ * @param files - repository-relative changed paths with `/` separators.
+ * @param labels - pull-request label names.
+ * @returns true when the docs-only gated steps may skip.
+ */
+export function isDocsOnlyChangeSet(files, labels) {
+  if (labels.includes('base-upgrade')) return false
+  return files.length > 0 && files.every(file =>
+    DOCS_ONLY_PATHS.some(pattern => pattern.test(file))
+    && !DOCS_ONLY_EXCLUDED_PREFIXES.some(pattern => pattern.test(file)))
 }
 
 /**
@@ -71,6 +111,7 @@ function main() {
   const labels = JSON.parse(process.env.PR_LABELS ?? '[]')
   if (!Array.isArray(labels)) throw new Error('ci-pr-scope: PR_LABELS must be a JSON array of label names')
   process.stdout.write(`bump-only=${isBumpOnlyChangeSet(files, labels)}\n`)
+  process.stdout.write(`docs-only=${isDocsOnlyChangeSet(files, labels)}\n`)
   process.stdout.write(`pack-skippable=${isPackSkippableChangeSet(files, labels)}\n`)
 }
 
