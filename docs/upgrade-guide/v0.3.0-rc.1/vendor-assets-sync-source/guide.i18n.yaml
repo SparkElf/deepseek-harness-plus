@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/vendor-assets-sync-source/guide.md
+/:
+  en: 637a6ebb687c60ec
+  zh: c854baa53ae8dee4
+/dataops-vendor-sync-extracts-sparkelf-dsh-vendor-assets-not-the-workspace-image:
+  en: 56445f0efd78ce74
+  zh: 337af69d23128707
+/dataops-vendor-sync-extracts-sparkelf-dsh-vendor-assets-not-the-workspace-image/change:
+  en: 7c1b49ca528c1072
+  zh: c2fb53d929bbade5
+/dataops-vendor-sync-extracts-sparkelf-dsh-vendor-assets-not-the-workspace-image/migration:
+  en: 55daf27d61d94ab0
+  zh: 1674411f608f4ba3

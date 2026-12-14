@@ -1,0 +1,21 @@
+{
+  "name": "@sparkelf/dsh-vendor-assets",
+  "version": "0.1.0",
+  "description": "Wanxiang static vendor assets: pinned frontend library bytes with a sha256/SRI manifest and provenance, extracted by DataOps host deploy for nginx /static/vendor/ serving.",
+  "license": "MIT",
+  "files": [
+    "vendor/",
+    "README.md",
+    "README.zh.md",
+    "README.i18n.yaml",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SparkElf/deepseek-harness-plus.git",
+    "directory": "assets/vendor-assets"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
