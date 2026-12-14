@@ -229,6 +229,23 @@ function parseArgs(argv) {
 }
 
 /** Start the isolated carrier and wait for its launch token; returns the child and the log path. */
+/**
+ * Read the authenticated carrier root status, following the launch-token exchange redirect.
+ *
+ * `GET /?token=<launch>` answers 303 See Other (`location: ./`, `Set-Cookie: dsh-auth-...`); the
+ * authenticated root is the 200 reached after following that redirect with the cookie jar. A bare
+ * request stops at the 303, so the jar and `-L` are what make a healthy carrier read 200.
+ *
+ * @param port - carrier loopback port.
+ * @param token - launch token printed by the carrier.
+ * @param authJar - cookie jar path the exchange writes its session cookie into.
+ * @returns the final HTTP status code as a string.
+ */
+export function carrierRootCode(port, token, authJar) {
+  return execFileSync('curl', ['-s', '-L', '-c', authJar, '-b', authJar, '-o', '/dev/null',
+    '-w', '%{http_code}', '--max-time', '30', `http://127.0.0.1:${port}/?token=${token}`], { encoding: 'utf8' }).trim()
+}
+
 function startCarrier({ home, profile, port, logPath }) {
   const bin = join(home, 'profiles', profile, 'node_modules/@deepseek-ai/dsh/lib/bin.js')
   writeFileSync(logPath, '')
@@ -311,8 +328,11 @@ async function main() {
     console.log('== phase 3: boot carrier port=' + port)
     ;({ child } = startCarrier({ home, profile, port, logPath }))
     const token = await waitToken(logPath, 120000)
-    const rootCode = execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '30',
-      `http://127.0.0.1:${port}/?token=${token}`], { encoding: 'utf8' }).trim()
+    // The launch token exchange answers 303 See Other (location ./, Set-Cookie dsh-auth), not 200:
+    // follow the redirect with a cookie jar so the authenticated root reads 200. A bare request
+    // without -L stops at the 303 and would misread a healthy carrier as a failure.
+    const authJar = join(stagingDir, 'auth-jar.txt')
+    const rootCode = carrierRootCode(port, token, authJar)
     if (rootCode !== '200') throw new Error('registry-boot-smoke: carrier root answered ' + rootCode + ', expected 200')
     const health = parseBootHealth(readFileSync(logPath, 'utf8'))
     if (!bootHealthOk(health)) {
