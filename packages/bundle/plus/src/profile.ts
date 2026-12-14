@@ -14,7 +14,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, posix, resolve, win32 } from 'node:path'
-import { parseDocument } from 'yaml'
+import { isMap, isSeq, parseDocument } from 'yaml'
 import { projectEdition, readDistributionFacts, writeProfileCompatibility, type ProfileEdition } from './manifest.ts'
 import { readPatchSet } from './patch-set.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
@@ -557,6 +557,7 @@ export function ensureProfile(
   const selectedEdition = editionId === undefined ? undefined : distribution.editions[editionId]
   seedMarketSidebarEntry(paths.profileDirectory, selectedEdition)
   seedEditionAuthenticationToken(paths.profileDirectory, selectedEdition)
+  retireDelegatedPermissionPreset(paths.profileDirectory)
   if (existsSync(manifestPath)) {
     const existing = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies?: Record<string, string> }
     const dependencies = { ...existing.dependencies }
@@ -713,6 +714,85 @@ export function seedEditionAuthenticationToken(profileDirectory: string, edition
   }
 
   writeTextFileAtomic(patchPath, existing.trimEnd() + '\n\n' + rowLines + '\n')
+}
+
+/** The private delegation preset identity the retirement decision removed from the official table. */
+const RETIRED_PERMISSION_PRESET = 'delegated-full-access'
+
+/**
+ * Remove the retired `delegated-full-access` preset key from a profile loader layer.
+ *
+ * Subagents act under the official preset table; the private identity and its display-only
+ * `selectable` gate were retired together, so a layer written before the retirement now
+ * advertises the entry as a switchable catalog row in every session's permission menu.
+ * Only the retired presets key and the comments attached to it are deleted; every other
+ * row, preset, comment, and blank line stays verbatim. Malformed YAML is returned
+ * unchanged so launcher validation surfaces the operator's error untouched.
+ *
+ * @param existing - the layer's current YAML text.
+ * @returns the remaining text and whether the retired key was actually removed.
+ */
+export function dropRetiredPermissionPreset(existing: string): { text: string; removed: boolean } {
+  let document: ReturnType<typeof parseDocument>
+  try {
+    document = parseDocument(existing)
+  } catch {
+    // Syntax errors arrive as document.errors; a throw here is an internal parser
+    // failure, and the operator's layer must survive it untouched.
+    return { text: existing, removed: false }
+  }
+  if (document.errors.length > 0) return { text: existing, removed: false }
+  let removed = false
+  const visit = (node: unknown): void => {
+    if (isSeq(node)) {
+      for (const item of node.items) visit(item)
+      return
+    }
+    if (!isMap(node)) return
+    if (node.get('id') === 'permission') {
+      const presets = node.getIn(['config', 'presets'])
+      if (isMap(presets) && presets.has(RETIRED_PERMISSION_PRESET)) {
+        presets.delete(RETIRED_PERMISSION_PRESET)
+        removed = true
+      }
+      // A defaultPreset naming the retired identity would throw at service load once
+      // the key is gone; dropping the override falls back to the composed default.
+      if (node.getIn(['config', 'defaultPreset']) === RETIRED_PERMISSION_PRESET) {
+        node.deleteIn(['config', 'defaultPreset'])
+        removed = true
+      }
+    }
+    for (const pair of node.items) visit(pair.value)
+  }
+  visit(document.contents)
+  if (!removed) return { text: existing, removed: false }
+  const text = String(document).replace(/\n+$/u, '')
+  return { text: text === '' ? '\n' : text + '\n', removed: true }
+}
+
+/**
+ * Apply {@link dropRetiredPermissionPreset} to the profile's `cordis.patch.yml` in place.
+ *
+ * Profile materialization and start both call this so a carried or hand-written layer
+ * cannot keep the retired preset alive; an absent or unreadable layer is left alone.
+ *
+ * @param profileDirectory - the standalone profile directory.
+ * @returns whether the layer was rewritten.
+ */
+export function retireDelegatedPermissionPreset(profileDirectory: string): boolean {
+  const patchPath = join(profileDirectory, 'cordis.patch.yml')
+  if (!existsSync(patchPath)) return false
+  let existing: string
+  try {
+    existing = readFileSync(patchPath, 'utf8')
+  } catch {
+    // A layer that cannot be read is left to the launcher's own validation.
+    return false
+  }
+  const retired = dropRetiredPermissionPreset(existing)
+  if (!retired.removed) return false
+  writeTextFileAtomic(patchPath, retired.text)
+  return true
 }
 
 export function seedMarketSidebarEntry(profileDirectory: string, edition: ProfileEdition | undefined): void {

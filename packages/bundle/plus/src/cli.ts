@@ -63,6 +63,7 @@ import {
   resolveDistributionDirectory,
   resolveInvocationAnchor,
   resolvePaths,
+  retireDelegatedPermissionPreset,
   type StandalonePaths,
 } from './profile.ts'
 
@@ -367,6 +368,9 @@ async function start(argv: readonly string[]): Promise<number> {
       writeFileSync(capabilityPatchPath, retired.text)
       console.log('Removed the retired web-search-exa row from ' + CAPABILITY_PATCH_FILE + '.')
     }
+  }
+  if (retireDelegatedPermissionPreset(paths.profileDirectory)) {
+    console.log('Removed the retired delegated-full-access permission preset from ' + CAPABILITY_PATCH_FILE + '.')
   }
   // The capability interview runs once, when the profile is created: a deployment
   // that already answered keeps its answers, and a re-run only reports them. Asking

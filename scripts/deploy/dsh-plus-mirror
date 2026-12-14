@@ -445,6 +445,17 @@ PROFILE
     echo "  no serving profile to carry from; the mirror keeps its own layer" >&2
   fi
 
+  # carry replaces the loader layer whole with the serving profile's, re-introducing any
+  # retired configuration the serving profile still holds after the rematerialization
+  # above. Re-run the distribution's profile materialization so the retirement migrations
+  # reach the carried layer before the launcher reads it.
+  step "rematerializing the profile after carry"
+  DSH_HOME="$mirror" "$NODE_BIN/node" "$PLUS_REPO/packages/bundle/plus/lib/bin.js" \
+    install --edition team --dry-run || {
+      echo "  [mirror] post-carry profile rematerialization failed" >&2
+      exit 1
+    }
+
   # The carried composition writes dependencies the profile did not have when the install above
   # ran, and carry-profile-state reports exactly that ("the profile needs an install for the
   # added dependencies") without installing them. A dependency added by hand -- a file: entry for
