@@ -143,6 +143,34 @@ describe('excludeCarrierSelfPin', () => {
     const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
     expect(manifest.dependencies).toEqual({ semver: '7.7.3' })
   })
+  it('promotes non-official, non-patch runtime dependencies while removing carrier self-pin', () => {
+    const dist = scratch()
+    writeFileSync(join(dist, 'package.json'), JSON.stringify({
+      name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.280',
+      dependencies: {
+        '@sparkelf/dsh-plugin-backup': 'workspace:>=0.2.9-alpha.280',
+        '@deepseek-ai/dsh-tools': 'workspace:*',
+        semver: '>=7.7.3',
+      },
+      dshPlus: {
+        runtime: { version: '0.3.0-rc.1' },
+        patchSet: { entries: [{ target: { kind: 'npm', name: '@sparkelf/dsh-patch-x' } }] },
+        editions: {},
+      },
+    }))
+    const profile = scratch()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-personal', private: true,
+      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-knowledge-base': '0.6.81' },
+    }))
+    expect(excludeCarrierSelfPin(profile, dist)).toBe(true)
+    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
+    expect(manifest.dependencies).toEqual({
+      '@sparkelf/dsh-knowledge-base': '0.6.81',
+      '@sparkelf/dsh-plugin-backup': '>=0.2.9-alpha.280',
+      semver: '>=7.7.3',
+    })
+  })
   it('is a no-op when the projection carries no carrier self-pin', () => {
     const dist = distributionFixture()
     const profile = scratch()

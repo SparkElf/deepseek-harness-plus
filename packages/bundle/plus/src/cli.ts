@@ -1066,6 +1066,7 @@ const USAGE = [
   '  --edition <id>       product edition to materialize',
   '  --exclude <pkg>      drop a package and its bundle row (repeatable)',
   '  --skip-build         skip git apply and build:official, verifying the build marker',
+  '  --source-only        apply source patches and build:official without installing the profile',
   '',
   'manifest options:',
   '  --out <dir>          profile directory to write',

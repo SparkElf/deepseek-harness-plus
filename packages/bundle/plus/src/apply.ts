@@ -14,6 +14,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
@@ -446,6 +447,79 @@ function tryResolveTargetVersion(
   return undefined
 }
 
+function groupPatchVariants(variants: readonly ParsedVariant[]): Map<string, ParsedVariant[]> {
+  const groups = new Map<string, ParsedVariant[]>()
+  for (const variant of variants) {
+    const entries = groups.get(variant.id) ?? []
+    entries.push(variant)
+    groups.set(variant.id, entries)
+  }
+  return groups
+}
+
+function validateDistributionHeader(distributionDirectory: string): {
+  distributionName: string
+  distributionVersion: string
+  plus: Record<string, unknown>
+  dshRange: string
+  baseRevision: string
+  profile: Record<string, unknown>
+  dependencies: Record<string, unknown>
+} {
+  const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
+  const distributionName = requireString(distributionManifest.name, 'Plus distribution name')
+  const distributionVersion = requireVersion(distributionManifest.version, 'Plus distribution version')
+  const plus = requireObject(distributionManifest.dshPlus, 'Plus distribution dshPlus')
+  if (plus.formatVersion !== FORMAT_VERSION) {
+    throw new Error('unsupported dshPlus formatVersion: ' + String(plus.formatVersion))
+  }
+  const compatibility = requireObject(plus.compatibility, 'dshPlus.compatibility')
+  const dshRange = requireRange(compatibility.dsh, 'dshPlus.compatibility.dsh')
+  const sourceBase = requireObject(plus.sourceBase, 'dshPlus.sourceBase')
+  const baseRevision = requireString(sourceBase.revision, 'dshPlus.sourceBase.revision')
+  const profile = requireObject(plus.profile, 'dshPlus.profile')
+  const dependencies = requireObject(distributionManifest.dependencies, 'Plus distribution dependencies')
+  return { distributionName, distributionVersion, plus, dshRange, baseRevision, profile, dependencies }
+}
+
+function validateDshCheckout(
+  dshRoot: string,
+  distributionName: string,
+  distributionVersion: string,
+  dshRange: string,
+  baseRevision: string,
+  skipBuild: boolean,
+): { dshVersion: string; checkoutRevision: string } {
+  const dshManifest = readJsonObject(resolve(dshRoot, 'package.json'), 'DSH source manifest')
+  const dshVersion = requireVersion(dshManifest.version, 'DSH source version')
+  if (!satisfies(dshVersion, dshRange, { includePrerelease: true })) {
+    throw new Error(distributionName + '@' + distributionVersion + ' requires DSH ' + dshRange + ', found ' + dshVersion)
+  }
+  const checkoutRevision = requireSourceBase(dshRoot, baseRevision, skipBuild)
+  return { dshVersion, checkoutRevision }
+}
+
+function preflightPendingSourcePatches(
+  dshRoot: string,
+  orderedGroups: ReadonlyArray<readonly [string, ParsedVariant[]]>,
+  dshVersion: string,
+  baseRevision: string,
+): Map<string, ReturnType<typeof sourcePatchState>> {
+  const sourceStates = new Map<string, ReturnType<typeof sourcePatchState>>()
+  for (const [, groupVariants] of orderedGroups) {
+    for (const variant of groupVariants) {
+      if (variant.target.kind !== 'dsh-source'
+        || variant.target.baseRevision !== baseRevision
+        || !satisfies(dshVersion, variant.dsh, { includePrerelease: true })) continue
+      const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
+      sourceStates.set(file.absoluteFile, sourcePatchState(dshRoot, file.absoluteFile))
+    }
+  }
+  const pendingSourceFiles = [...sourceStates].flatMap(([file, state]) => state === 'pending' ? [file] : [])
+  preflightSourcePatches(dshRoot, pendingSourceFiles)
+  return sourceStates
+}
+
 // 先验证official source，再物化Plus声明的profile依赖，避免source不匹配时改动用户profile。
 function prepareSelection(
   distributionDirectory: string,
@@ -467,18 +541,15 @@ function prepareSelection(
   needsProfileInstall: boolean
   sourceRevision: string
 } {
-  const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
-  const distributionName = requireString(distributionManifest.name, 'Plus distribution name')
-  const distributionVersion = requireVersion(distributionManifest.version, 'Plus distribution version')
-  const plus = requireObject(distributionManifest.dshPlus, 'Plus distribution dshPlus')
-  if (plus.formatVersion !== FORMAT_VERSION) {
-    throw new Error('unsupported dshPlus formatVersion: ' + String(plus.formatVersion))
-  }
-  const compatibility = requireObject(plus.compatibility, 'dshPlus.compatibility')
-  const dshRange = requireRange(compatibility.dsh, 'dshPlus.compatibility.dsh')
-  const sourceBase = requireObject(plus.sourceBase, 'dshPlus.sourceBase')
-  const baseRevision = requireString(sourceBase.revision, 'dshPlus.sourceBase.revision')
-  const profile = requireObject(plus.profile, 'dshPlus.profile')
+  const {
+    distributionName,
+    distributionVersion,
+    plus,
+    dshRange,
+    baseRevision,
+    profile,
+    dependencies,
+  } = validateDistributionHeader(distributionDirectory)
 
   let bundles: string[]
   let profileDependencySpecs: Record<string, string>
@@ -531,13 +602,15 @@ function prepareSelection(
   }
 
   const patchPackageNames = resolvePatchPackageNames(plus)
-  const dependencies = requireObject(distributionManifest.dependencies, 'Plus distribution dependencies')
-  const dshManifest = readJsonObject(resolve(dshRoot, 'package.json'), 'DSH source manifest')
-  const dshVersion = requireVersion(dshManifest.version, 'DSH source version')
-  if (!satisfies(dshVersion, dshRange, { includePrerelease: true })) {
-    throw new Error(distributionName + '@' + distributionVersion + ' requires DSH ' + dshRange + ', found ' + dshVersion)
-  }
-  const checkoutRevision = requireSourceBase(dshRoot, baseRevision, skipBuild)
+  const { dshVersion, checkoutRevision } = validateDshCheckout(
+    dshRoot,
+    distributionName,
+    distributionVersion,
+    dshRange,
+    baseRevision,
+    skipBuild,
+  )
+  const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
   const variants = plus.patchPackages === undefined
     ? patchSetVariants({
       name: distributionName,
@@ -546,28 +619,10 @@ function prepareSelection(
       manifest: distributionManifest,
     })
     : patchPackageVariants(distributionDirectory, patchPackageNames)
-  const groups = new Map<string, ParsedVariant[]>()
-  for (const variant of variants) {
-    const entries = groups.get(variant.id) ?? []
-    entries.push(variant)
-    groups.set(variant.id, entries)
-  }
-
-  const sourceStates = new Map<string, ReturnType<typeof sourcePatchState>>()
-  const orderedGroups = [...groups].sort(([left], [right]) => left.localeCompare(right))
-  if (!skipBuild) {
-    for (const [, groupVariants] of orderedGroups) {
-      for (const variant of groupVariants) {
-        if (variant.target.kind !== 'dsh-source'
-          || variant.target.baseRevision !== baseRevision
-          || !satisfies(dshVersion, variant.dsh, { includePrerelease: true })) continue
-        const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
-        sourceStates.set(file.absoluteFile, sourcePatchState(dshRoot, file.absoluteFile))
-      }
-    }
-    const pendingSourceFiles = [...sourceStates].flatMap(([file, state]) => state === 'pending' ? [file] : [])
-    preflightSourcePatches(dshRoot, pendingSourceFiles)
-  }
+  const orderedGroups = [...groupPatchVariants(variants)].sort(([left], [right]) => left.localeCompare(right))
+  const sourceStates = skipBuild
+    ? new Map<string, ReturnType<typeof sourcePatchState>>()
+    : preflightPendingSourcePatches(dshRoot, orderedGroups, dshVersion, baseRevision)
 
   const officialPackages = listOfficialWorkspacePackages(dshRoot)
   const officialNames = new Set(officialPackages.map(entry => entry.name))
@@ -583,6 +638,7 @@ function prepareSelection(
   const runtimeDependencySpecs = Object.entries(dependencies)
     .filter(([name]) => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/'))
     .map(([name, raw]) => [name, requireString(raw, 'distribution.dependencies.' + name)] as const)
+  const runtimeDependencySpecMap: Record<string, string> = Object.fromEntries(runtimeDependencySpecs)
 
   // Compose the full manifest (runtime deps + bundles) BEFORE any install so the install sees the
   // final graph. Versions resolve from disk, an exact pin, or the shipped lockfile; a range none of
@@ -599,7 +655,12 @@ function prepareSelection(
     ...runtimeDependencySpecs.map(([name, spec]) => ({ name, version: tolerantVersion(name, spec, distributionDirectory) })),
     ...Object.keys(profileDependencySpecs).sort().map(name => ({ name, version: tolerantVersion(name, profileDependencySpecs[name] ?? '', profileDirectory) })),
   ].sort((left, right) => left.name.localeCompare(right.name))
-  const compositionChanged = writeProfileComposition(profileDirectory, bundles, runtimePackagesPre, profileDependencySpecs)
+  const compositionChanged = writeProfileComposition(
+    profileDirectory,
+    bundles,
+    runtimePackagesPre,
+    { ...runtimeDependencySpecMap, ...profileDependencySpecs },
+  )
 
   // Only pre-install before patch selection when an npm patch target or distribution dependency
   // lacks an exact pin and is not yet present on disk; pinned plugins resolve in a single install pass.
@@ -632,7 +693,9 @@ function prepareSelection(
     const installedPath = resolve(profileDirectory, 'node_modules', name, 'package.json')
     const version = existsSync(installedPath)
       ? resolveInstalledPackage(profileDirectory, name).version
-      : (pinnedVersionFromSpec(profileDependencySpecs[name] ?? '') ?? resolveInstalledPackage(profileDirectory, name).version)
+      : (pinnedVersionFromSpec(profileDependencySpecs[name] ?? '')
+        ?? lockfileResolvedVersion(profileDirectory, name)
+        ?? resolveInstalledPackage(profileDirectory, name).version)
     return { name, version }
   })
   const runtimePackages = [
@@ -641,6 +704,7 @@ function prepareSelection(
         || existsSync(resolve(distributionDirectory, '..', '..', name, 'package.json'))
         ? resolveInstalledPackage(distributionDirectory, name).version
         : (pinnedVersionFromSpec(requireString(dependencies[name], 'distribution.dependencies.' + name))
+          ?? lockfileResolvedVersion(profileDirectory, name)
           ?? resolveInstalledPackage(distributionDirectory, name).version)
       return { name, version }
     }),
@@ -1027,6 +1091,42 @@ export function assertPrebuiltSource(
   console.log('[dsh-plus] skip-build verified ' + resolve(dshRoot, BUILD_MARKER) + ' (' + digest + ')')
 }
 
+const MANIFEST_DIFF_HEADER = /^diff --git a\/(?:.*\/)?(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|npm-shrinkwrap\.json) b\//mu
+
+/**
+ * Whether a unified diff modifies any package manifest, workspace config, or lockfile.
+ *
+ * When official `node_modules` already exist (as after `source-deps` in the workspace image)
+ * and none of the newly applied source patches alters a manifest or workspace config, re-running
+ * `pnpm install --no-frozen-lockfile` across the monorepo adds no new edges and is skipped.
+ *
+ * @param patchContent - UTF-8 text of a `dsh-source` patch payload.
+ * @returns `true` when the patch touches a manifest, workspace yaml, or lockfile.
+ */
+export function patchTouchesManifest(patchContent: string): boolean {
+  return MANIFEST_DIFF_HEADER.test(patchContent)
+}
+
+function applySourcePatchesAndBuild(
+  dshRoot: string,
+  patches: readonly SelectedPatch[],
+  sourceRevision: string,
+): void {
+  const sourceFiles = pendingSourcePatchFiles(patches)
+  // Docker/overlay copy会使内容未变的文件stat失效；先刷新clean index项，脏文件仍由git apply判冲突。
+  if (sourceFiles.length > 0) git(dshRoot, ['update-index', '--refresh'], true)
+  for (const file of sourceFiles) git(dshRoot, ['apply', '--3way', file])
+  if (patches.some(patch => patch.target.kind === 'dsh-source')) {
+    const manifestTouched = sourceFiles.some(file => patchTouchesManifest(readFileSync(file, 'utf8')))
+    if (!existsSync(resolve(dshRoot, 'node_modules')) || manifestTouched) {
+      runPnpm(dshRoot, ['install', '--no-frozen-lockfile'], 'pnpm install after source patches')
+    }
+    runPnpm(dshRoot, ['run', 'build:official'], 'official DSH build after source patches')
+    const marker = writeBuildMarker(dshRoot, sourceRevision, patches)
+    console.log('[dsh-plus] wrote build marker ' + marker)
+  }
+}
+
 function applySelectedPatches(
   profileDirectory: string,
   dshRoot: string,
@@ -1050,17 +1150,7 @@ function applySelectedPatches(
     assertPrebuiltSource(dshRoot, materialized.patches, sourceFiles, sourceRevision)
     return
   }
-  // Docker/overlay copy会使内容未变的文件stat失效；先刷新clean index项，脏文件仍由git apply判冲突。
-  if (sourceFiles.length > 0) git(dshRoot, ['update-index', '--refresh'], true)
-  for (const file of sourceFiles) git(dshRoot, ['apply', '--3way', file])
-  if (materialized.patches.some(patch => patch.target.kind === 'dsh-source')) {
-    if (sourceFiles.length > 0 || !existsSync(resolve(dshRoot, 'node_modules'))) {
-      runPnpm(dshRoot, ['install', '--no-frozen-lockfile'], 'pnpm install after source patches')
-    }
-    runPnpm(dshRoot, ['run', 'build:official'], 'official DSH build after source patches')
-    const marker = writeBuildMarker(dshRoot, sourceRevision, materialized.patches)
-    console.log('[dsh-plus] wrote build marker ' + marker)
-  }
+  applySourcePatchesAndBuild(dshRoot, materialized.patches, sourceRevision)
 }
 
 // The profile's official scope unions the CLI's installed tree with the source workspace roster.
@@ -1208,7 +1298,7 @@ function writeLock(profileDirectory: string, lock: Record<string, unknown>): str
   return path
 }
 
-const APPLY_USAGE = 'usage: dsh-plus apply --dsh-root <official-dsh-root> [--profile <dir>] [--edition <id>] [--exclude <pkg>] [--skip-build]'
+const APPLY_USAGE = 'usage: dsh-plus apply --dsh-root <official-dsh-root> [--profile <dir>] [--edition <id>] [--exclude <pkg>] [--skip-build | --source-only]'
 
 function parseApplyArguments(argv: readonly string[]): {
   dshRoot: string
@@ -1216,6 +1306,7 @@ function parseApplyArguments(argv: readonly string[]): {
   edition: string | undefined
   exclude: readonly string[]
   skipBuild: boolean
+  sourceOnly: boolean
 } {
   if (argv[0] !== 'apply') throw new Error(APPLY_USAGE)
   let dshRoot: string | undefined
@@ -1223,10 +1314,15 @@ function parseApplyArguments(argv: readonly string[]): {
   let edition: string | undefined
   const exclude: string[] = []
   let skipBuild = false
+  let sourceOnly = false
   for (let index = 1; index < argv.length; index += 1) {
     const key = argv[index]
     if (key === '--skip-build') {
       skipBuild = true
+      continue
+    }
+    if (key === '--source-only') {
+      sourceOnly = true
       continue
     }
     const value = argv[index + 1]
@@ -1239,27 +1335,98 @@ function parseApplyArguments(argv: readonly string[]): {
     index += 1
   }
   if (dshRoot === undefined) throw new Error(APPLY_USAGE)
-  return { dshRoot, profileDirectory, edition, exclude, skipBuild }
+  if (skipBuild && sourceOnly) {
+    throw new Error('--source-only cannot be combined with --skip-build')
+  }
+  return { dshRoot, profileDirectory, edition, exclude, skipBuild, sourceOnly }
+}
+
+function resolveProfileDistribution(profileDirectory: string): string | undefined {
+  const unpackedManifest = resolve(profileDirectory, 'node_modules', '@sparkelf', 'dsh-plus', 'package.json')
+  if (existsSync(unpackedManifest)) return dirname(unpackedManifest)
+  const manifestPath = resolve(profileDirectory, 'package.json')
+  if (existsSync(manifestPath)) {
+    const profileManifest = readJsonObject(manifestPath, 'DSH profile manifest')
+    const dependencies = requireObject(profileManifest.dependencies, 'DSH profile dependencies')
+    if (dependencies['@sparkelf/dsh-plus'] !== undefined) {
+      return dirname(createRequire(manifestPath).resolve('@sparkelf/dsh-plus/package.json'))
+    }
+  }
+  return undefined
+}
+
+function resolveDistributionFromProfileOrPackage(profileDirectory: string): string {
+  return resolveProfileDistribution(profileDirectory) ?? resolve(dirname(fileURLToPath(import.meta.url)), '..')
+}
+
+function runSourceOnlyApply(distributionDirectory: string, dshRoot: string): void {
+  const { distributionName, distributionVersion, plus, dshRange, baseRevision } = validateDistributionHeader(distributionDirectory)
+  const { dshVersion, checkoutRevision } = validateDshCheckout(
+    dshRoot,
+    distributionName,
+    distributionVersion,
+    dshRange,
+    baseRevision,
+    false,
+  )
+  const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
+  const variants = plus.patchPackages === undefined
+    ? patchSetVariants({
+      name: distributionName,
+      version: distributionVersion,
+      directory: distributionDirectory,
+      manifest: distributionManifest,
+    })
+    : []
+  const orderedGroups = [...groupPatchVariants(variants)].sort(([left], [right]) => left.localeCompare(right))
+  const sourceStates = preflightPendingSourcePatches(dshRoot, orderedGroups, dshVersion, baseRevision)
+  const selected: SelectedSourcePatch[] = []
+  for (const [id, groupVariants] of orderedGroups) {
+    if (!groupVariants.some(variant => variant.target.kind === 'dsh-source')) continue
+    const candidates = groupVariants.flatMap((variant): SelectedSourcePatch[] => {
+      if (variant.target.kind !== 'dsh-source') return []
+      if (!satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return []
+      if (variant.target.baseRevision !== baseRevision) return []
+      const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
+      return [{
+        id,
+        patchPackage: { name: variant.patchPackage.name, version: variant.patchPackage.version },
+        file: file.relativeFile,
+        absoluteFile: file.absoluteFile,
+        target: { kind: 'dsh-source', baseRevision },
+        alreadyApplied: sourceStates.get(file.absoluteFile) === 'applied',
+      }]
+    })
+    const [candidate] = candidates
+    if (candidate === undefined) throw new Error('no compatible patch variant for ' + id + ' on DSH ' + dshVersion)
+    if (candidates.length > 1) throw new Error('multiple compatible patch variants for ' + id + ' on DSH ' + dshVersion)
+    selected.push(candidate)
+  }
+  applySourcePatchesAndBuild(dshRoot, selected, checkoutRevision)
+  process.stdout.write('[dsh-plus] applied ' + String(selected.length) + ' source patch(es) (--source-only)\n')
 }
 
 /**
  * Apply the installed Plus distribution metadata from a DSH profile directory.
  *
  * A full run owns both phases: source patches, the official build and its marker, and the
- * profile install/link. `--skip-build` runs the profile half only and verifies the marker a
- * previous full run left in the checkout.
+ * profile install/link. `--source-only` runs only the source patches, build, and marker without
+ * touching or installing the profile; `--skip-build` runs the profile half only and verifies the
+ * marker an earlier build left in the checkout.
  *
- * @param argv - `apply --dsh-root <path>` plus optional `--profile`, `--edition`, `--exclude`, `--skip-build`.
+ * @param argv - `apply --dsh-root <path>` plus optional `--profile`, `--edition`, `--exclude`, `--skip-build` or `--source-only`.
  */
 export function runApply(argv: readonly string[]): void {
-  const { dshRoot, profileDirectory, edition, exclude, skipBuild } = parseApplyArguments(argv)
-  const profileManifest = readJsonObject(resolve(profileDirectory, 'package.json'), 'DSH profile manifest')
-  const dependencies = requireObject(profileManifest.dependencies, 'DSH profile dependencies')
-  if (dependencies['@sparkelf/dsh-plus'] === undefined) {
+  const { dshRoot, profileDirectory, edition, exclude, skipBuild, sourceOnly } = parseApplyArguments(argv)
+  if (sourceOnly) {
+    const distributionDirectory = resolveDistributionFromProfileOrPackage(profileDirectory)
+    runSourceOnlyApply(distributionDirectory, dshRoot)
+    return
+  }
+  const distributionDirectory = resolveProfileDistribution(profileDirectory)
+  if (distributionDirectory === undefined) {
     throw new Error('current directory is not a DSH profile with @sparkelf/dsh-plus installed')
   }
-  const distributionDirectory = dirname(createRequire(resolve(profileDirectory, 'package.json'))
-    .resolve('@sparkelf/dsh-plus/package.json'))
   const selection = prepareSelection(distributionDirectory, profileDirectory, dshRoot, skipBuild, edition, exclude)
   // Composition already ran inside prepareSelection before the single install pass; the install
   // trigger is needsProfileInstall (requirements/missing/composition) plus any npm-patch workspace change.

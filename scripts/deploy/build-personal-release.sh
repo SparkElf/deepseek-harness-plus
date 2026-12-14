@@ -217,8 +217,20 @@ fs.writeFileSync(mpath, JSON.stringify(manifest, null, 2) + '\n')
 console.log('staged local @sparkelf/dsh-plus as file:../../.dist-plus.tgz')
 NODE
 else
-  echo "== install published @sparkelf/dsh-plus from $DSH_PLUS_REGISTRY =="
-  ( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy pnpm install --no-frozen-lockfile --ignore-scripts )
+  echo "== stage published @sparkelf/dsh-plus from $DSH_PLUS_REGISTRY (single profile install in apply) =="
+  DIST_VERSION="$("$NODE" -p "require('$P/package.json').dependencies['@sparkelf/dsh-plus']")"
+  TMP_PACK="$(mktemp -d)"
+  PACK_OUT="$(cd "$M" && "$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}" --registry "$DSH_PLUS_REGISTRY" --json --pack-destination "$TMP_PACK")"
+  PACK_FILE="$("$NODE" -e "const d=JSON.parse(process.argv[1]); process.stdout.write(d[0].filename)" "$PACK_OUT")"
+  mkdir -p "$DIST_MANIFEST_DIR"
+  rm -rf "$DIST_MANIFEST_DIR"/*
+  tar -xzf "$TMP_PACK/$PACK_FILE" --strip-components=1 -C "$DIST_MANIFEST_DIR"
+  rm -rf "$TMP_PACK"
+  LOCKDIR="$DIST_MANIFEST_DIR/profile-lockfile/$EDITION"
+  if [ -f "$LOCKDIR/pnpm-lock.yaml" ] && [ -f "$LOCKDIR/package.json" ]; then
+    cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"
+    "$DSH_HOME/serial-heavy.sh" --heavy pnpm fetch --dir "$P" --config.minimumReleaseAge=0
+  fi
 fi
 
 echo "== dsh-plus apply (source patches, source build, profile install, official symlinks) =="

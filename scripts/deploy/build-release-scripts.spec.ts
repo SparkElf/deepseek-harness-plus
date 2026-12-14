@@ -147,19 +147,28 @@ describe('dsh-plus-build --post-apply artifact reuse', () => {
 })
 
 describe('workspace image profile-lockfile reconciliation', () => {
+  const buildPersonal = readFileSync(buildRelease, 'utf8')
+
   it('Dockerfile no longer requires a host profile-lockfile context directory', () => {
     expect(dockerfile).not.toMatch(/^COPY profile-lockfile\//m)
     expect(dockerfile).not.toMatch(/^COPY rewrite-profile-deps\.mjs/m)
   })
 
-  it('apply-plus.sh tolerates both lockfile states (frozen+offline when present, online when absent)', () => {
+  it('apply-plus.sh delegates source phase to --source-only and fetches lockfile once in profile phase', () => {
     expect(applyPlus).toContain('if [ -f /opt/profile-lockfile/pnpm-lock.yaml ]; then')
-    expect(applyPlus).toContain('pnpm fetch --dir /opt/profile-lockfile')
+    expect(applyPlus).toContain('pnpm fetch --dir "$lockdir"')
+    expect(applyPlus).toContain('apply_args+=(--source-only)')
     // The online fallback branch runs apply without the fetch/frozen copy.
     expect(applyPlus).toMatch(/else\s*\n\s*PNPM_CONFIG_REGISTRY/)
     // pnpm 11 reads PNPM_CONFIG_*, not npm_config_*; the frozen/offline mode travels on the CLI.
     expect(applyPlus).not.toMatch(/npm_config_frozen_lockfile/)
     expect(applyPlus).not.toMatch(/npm_config_offline/)
     expect(applyPlus).toContain('PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile')
+  })
+
+  it('build-personal-release.sh stages @sparkelf/dsh-plus in registry mode without a duplicate profile pnpm install', () => {
+    expect(buildPersonal).not.toMatch(/pnpm install --no-frozen-lockfile --ignore-scripts/)
+    expect(buildPersonal).toContain('"$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}"')
+    expect(buildPersonal).toContain('pnpm fetch --dir "$P"')
   })
 })

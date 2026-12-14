@@ -34,6 +34,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveWorkspaceSpec, workspaceVersions } from './plugins/workspace-protocol.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const rootDir = resolve(here, '../..')
@@ -100,8 +101,21 @@ module.exports = {
   writeFileSync(resolve(profileDirectory, '.pnpmfile.cjs'), content)
 }
 
+function distributionPatchPackageNames(plus) {
+  if (!plus || typeof plus !== 'object') return new Set()
+  if (Array.isArray(plus.patchPackages)) return new Set(plus.patchPackages)
+  const entries = plus.patchSet?.entries
+  if (!Array.isArray(entries)) return new Set()
+  const names = new Set()
+  for (const entry of entries) {
+    if (entry?.target?.kind === 'npm' && typeof entry.target.name === 'string') names.add(entry.target.name)
+  }
+  return names
+}
+
 /**
- * Remove the distribution's carrier self-pin from the projected profile manifest.
+ * Remove the distribution's carrier self-pin from the projected profile manifest and promote
+ * the carrier's non-official runtime dependencies so the lockfile matches `dsh-plus apply`.
  *
  * The projection pins the carrier (`@sparkelf/dsh-plus`) to the version being published, but that
  * version is not on the registry yet at lockfile-generation time: the lockfile ships inside the dist
@@ -109,22 +123,48 @@ module.exports = {
  * registry would fail with ERR_PNPM_NO_MATCHING_VERSION. The carrier is the distribution being
  * applied — the consumer installs it separately (global install plus node_modules extraction), not
  * as a registry-resolved profile dependency — so it must not enter the frozen profile-install set.
- * Removing it lets `pnpm install --lockfile-only` resolve only the plugins and third-party closure.
- * A `file:` provisional-tarball redirect cannot work here: the published dist tarball contains the
- * lockfile while the provisional must be packed before it, so their bytes (and pnpm's recorded
- * `file:` integrity) can never match.
+ * Because the carrier is no longer in `importers['.'].dependencies`, its non-official runtime
+ * dependencies (e.g. `semver`, `yaml`, `@sparkelf/dsh-plugin-backup`) that `apply` adds to
+ * `profile/package.json` must be promoted into the projected manifest before `--lockfile-only`.
+ * Removing the carrier self-pin lets `pnpm install --lockfile-only` resolve only the plugins and
+ * third-party closure. A `file:` provisional-tarball redirect cannot work here: the published dist
+ * tarball contains the lockfile while the provisional must be packed before it, so their bytes
+ * (and pnpm's recorded `file:` integrity) can never match.
  * @param {string} profileDirectory - projected profile root.
- * @param {string} distribution - distribution package dir whose manifest name is the carrier.
+ * @param {string} distribution - distribution package dir whose manifest declares name and dependencies.
+ * @param {string} [root] - monorepo root used to resolve `workspace:^`/`~`/`*` specs when promoting deps.
  * @returns {boolean} whether a carrier self-pin was removed.
  */
-export function excludeCarrierSelfPin(profileDirectory, distribution) {
-  const carrierName = JSON.parse(readFileSync(resolve(distribution, 'package.json'), 'utf8')).name
+export function excludeCarrierSelfPin(profileDirectory, distribution, root = rootDir) {
+  const carrierManifest = JSON.parse(readFileSync(resolve(distribution, 'package.json'), 'utf8'))
+  const carrierName = carrierManifest.name
   const manifestPath = resolve(profileDirectory, 'package.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  if (manifest.dependencies?.[carrierName] === undefined) return false
-  delete manifest.dependencies[carrierName]
+  const hadCarrier = manifest.dependencies?.[carrierName] !== undefined
+  if (hadCarrier) delete manifest.dependencies[carrierName]
+  const patchNames = distributionPatchPackageNames(carrierManifest.dshPlus)
+  let versions
+  let promoted = false
+  manifest.dependencies = manifest.dependencies ?? {}
+  for (const [name, rawSpec] of Object.entries(carrierManifest.dependencies ?? {})) {
+    if (name === carrierName || name.startsWith('@deepseek-ai/') || patchNames.has(name)) continue
+    if (typeof rawSpec !== 'string' || manifest.dependencies[name] !== undefined) continue
+    let spec = rawSpec
+    if (spec.startsWith('workspace:')) {
+      const range = spec.slice('workspace:'.length)
+      let version = ''
+      if (range === '*' || range === '^' || range === '~') {
+        versions ??= workspaceVersions(root)
+        version = versions.get(name) ?? ''
+      }
+      spec = resolveWorkspaceSpec(spec, version)
+    }
+    manifest.dependencies[name] = spec
+    promoted = true
+  }
+  if (!hadCarrier && !promoted) return false
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
-  return true
+  return hadCarrier
 }
 
 /**
@@ -139,7 +179,7 @@ export function generateEdition(opts) {
   const tmp = mkdtempSync(join(tmpdir(), 'dsh-profile-lockfile-'))
   try {
     runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp])
-    const carrierRemoved = excludeCarrierSelfPin(tmp, distribution)
+    const carrierRemoved = excludeCarrierSelfPin(tmp, distribution, root)
     const officialNames = readOfficialRoster(root, runPnpm)
     writeOmittedOfficialPnpmfile(tmp, officialNames)
     runPnpm('pnpm', ['install', '--lockfile-only', '--dir', tmp, '--config.minimumReleaseAge=0'], {
