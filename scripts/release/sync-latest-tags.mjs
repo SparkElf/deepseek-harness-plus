@@ -4,12 +4,14 @@
  * version, so a tagless `npm install <pkg>` resolves the current compatible build instead of a
  * stale one that a newer baseline rejects.
  *
- * Policy (2026-12-14 lead decision, recorded in
- * .agents/notes/implemented/process/2026-12-14-plus-latest-tag-policy.md):
+ * Policy (2026-12-14, recorded in
+ * .agents/notes/implemented/process/2026-12-14-plus-latest-tag-policy.md and
+ * .agents/notes/implemented/process/2026-12-14-bundle-latest-unfreeze.md):
  * - Deployments (release mirrors, workspace images, profiles) keep explicit version pins; this
  *   module only moves registry dist-tags and never publishes or unpublishes anything.
- * - The distribution bundle `@sparkelf/dsh-plus` is exempt: its `latest` stays frozen at
- *   0.2.9-alpha.253 by product release-channel decision, and the `alpha` tag carries the new line.
+ * - Every package in these populations, the distribution bundle `@sparkelf/dsh-plus` included,
+ *   tracks its newest published version on `latest`. The former bundle freeze at 0.2.9-alpha.253
+ *   was retired by user approval on 2026-12-14 (「移 latest 随发布」).
  * - "Newest compatible version" is the semver-highest published version of the package: every
  *   published version in these populations is a gated build of our release flow, and the highest
  *   one is the line the current baseline ships.
@@ -29,14 +31,8 @@ import semver from 'semver'
 /** Registry every tag move targets unless a caller overrides it. */
 export const DEFAULT_REGISTRY = 'https://registry.npmjs.org'
 
-/** The distribution bundle whose `latest` is a product release-channel decision, not a sync target. */
+/** The distribution bundle; its `latest` tracks the newest published version like every other package. */
 export const BUNDLE_NAME = '@sparkelf/dsh-plus'
-
-/** The version the bundle's `latest` stays frozen at while the `alpha` tag carries the new line. */
-export const BUNDLE_FROZEN_LATEST = '0.2.9-alpha.253'
-
-/** Packages whose `latest` this module must never move. */
-export const LATEST_TAG_EXEMPT = new Set([BUNDLE_NAME])
 
 /**
  * The semver-highest published version, prereleases included.
@@ -54,12 +50,11 @@ export function newestVersion(versions) {
  *
  * @param packuments - rows of { name, distTags, versions } read from the registry.
  * @returns one { name, from, to } row per package whose `latest` is not its newest version;
- *   exempt packages and packages with no published versions never appear.
+ *   packages with no published versions never appear.
  */
 export function planLatestMoves(packuments) {
   const moves = []
   for (const { name, distTags, versions } of packuments) {
-    if (LATEST_TAG_EXEMPT.has(name)) continue
     const to = newestVersion(versions ?? [])
     if (to === undefined) continue
     const from = distTags?.latest ?? null
@@ -106,6 +101,17 @@ export function plusLineNames(rootDir) {
     }
   }
   return [...names].sort()
+}
+
+/**
+ * The names publish-plus syncs after a successful release: the plus-line population and the
+ * distribution bundle itself.
+ *
+ * @param rootDir - monorepo root.
+ * @returns the plus-line names in sorted order followed by the bundle name.
+ */
+export function distributionSyncNames(rootDir) {
+  return [...plusLineNames(rootDir), BUNDLE_NAME]
 }
 
 /**
@@ -216,22 +222,15 @@ function parseArgs(argv) {
 async function main() {
   const { check, dryRun, registry, names } = parseArgs(process.argv.slice(2))
   const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
-  const population = names ?? [...plusLineNames(rootDir), ...repairedOfficialNames(rootDir)]
+  const population = names ?? [...distributionSyncNames(rootDir), ...repairedOfficialNames(rootDir)]
   const { moves, applied, missing } = await syncLatestTags({ names: population, registry, dryRun: dryRun || check })
   for (const name of missing) console.log('sync-latest-tags: unpublished, skipped ' + name)
-  // The bundle is never moved; a drifted frozen value is reported so the release-channel
-  // decision stays visible instead of silently rotting.
-  const bundle = await fetchPackument(BUNDLE_NAME, registry)
-  if (!bundle.missing && bundle.distTags.latest !== BUNDLE_FROZEN_LATEST) {
-    console.error('sync-latest-tags: bundle latest is ' + String(bundle.distTags.latest) + ', expected frozen ' + BUNDLE_FROZEN_LATEST)
-    if (check) process.exitCode = 1
-  }
   if (check) {
     if (moves.length > 0) {
       console.error('sync-latest-tags: ' + String(moves.length) + ' package(s) with stale latest')
       process.exitCode = 1
     } else {
-      console.log('sync-latest-tags: every latest is its newest published version (bundle exempt)')
+      console.log('sync-latest-tags: every latest is its newest published version')
     }
     return
   }
