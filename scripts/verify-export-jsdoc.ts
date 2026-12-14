@@ -7,10 +7,12 @@
  * re-exports keep their docs at the declaring contract. Unknown forms fail closed.
  */
 
+import { spawnSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 import { checkParams, checkReturns, parseJsDoc, parseTags, pointer, rawJsDoc } from './jsdoc.ts'
+import { gatedInvocation, type GatedInvocation } from './resource-gate.ts'
 
 const root = resolve(import.meta.dirname, '..')
 
@@ -590,8 +592,35 @@ export function collectExportJsdocViolations(scanRoot: string = root): string[] 
   return violations
 }
 
+/**
+ * Resolve the CLI invocation. The whole-repo program needs the medium tier's
+ * heap (measured ~1.5G heap / ~1.9G RSS over 3424 source files), above the
+ * light tier's cap; chunking cannot bound it because every chunk's import
+ * closure spans the repository. An already-gated child, CI, and gate-disabled
+ * runs start directly.
+ * @param env - environment selecting the gate and the recursion guard.
+ * @param platform - platform of this process; the gate is a Linux deployment tool.
+ * @returns this script's tsx invocation, behind the medium gate when one applies.
+ */
+export function cliInvocation(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): GatedInvocation {
+  const args = ['--import', 'tsx/esm', resolve(import.meta.dirname, 'verify-export-jsdoc.ts')]
+  if (env.DSH_EXPORT_JSDOC_GATED === '1') return { command: process.execPath, args }
+  return gatedInvocation(process.execPath, args, 'medium', env, platform)
+}
+
 /** CLI entry: list every violation and exit 1, or confirm a documented API. */
 function main(): void {
+  const invocation = cliInvocation()
+  if (invocation.command !== process.execPath) {
+    const result = spawnSync(invocation.command, invocation.args, {
+      stdio: 'inherit',
+      env: { ...process.env, DSH_EXPORT_JSDOC_GATED: '1' },
+    })
+    process.exit(result.status ?? 1)
+  }
   const violations = collectExportJsdocViolations()
   if (violations.length === 0) {
     console.log('verify-export-jsdoc: every exported name in each package API is documented.')
