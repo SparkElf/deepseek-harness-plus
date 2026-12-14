@@ -1,18 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cpSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, appendFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // @ts-expect-error The gate is runtime JavaScript without declaration artifacts.
 import { verifyVendorAssetsLine, EXPECTED_FILES, PACKAGE_NAME } from './verify-vendor-assets-line.mjs'
 
-/** The live repository root: the fixture copies the real package, context copy, and lock row. */
+/** The live repository root: the fixture copies the real assets package. */
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
 /** Gate outcome, mirrored from the gate's untyped JavaScript. */
 interface GateResult { problems: string[]; stats: { files: number; bytes: number; libs: string[] } }
-/** The inputs.lock.json fields this spec edits. */
-interface LockFile { mirrored: Array<{ path: string; bytes: number; sha256: string }> }
 /** The vendor manifest fields this spec edits. */
 interface VendorManifest { libs: Record<string, { version: string; dir: string }>; provenance?: unknown }
 /** The package manifest fields this spec edits. */
@@ -23,17 +21,11 @@ afterEach(() => {
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-/** Copy the real assets package, the workspace context copy, and inputs.lock.json into a scratch root. */
+/** Copy the real assets package into a scratch root. */
 function fixtureRoot(): string {
   const root = mkdtempSync(join(tmpdir(), 'vendor-assets-line-spec-'))
   roots.push(root)
   cpSync(join(repoRoot, 'assets/vendor-assets'), join(root, 'assets/vendor-assets'), { recursive: true })
-  mkdirSync(join(root, 'images/workspace/context'), { recursive: true })
-  copyFileSync(
-    join(repoRoot, 'images/workspace/context/provision-vendor-assets.mjs'),
-    join(root, 'images/workspace/context/provision-vendor-assets.mjs'),
-  )
-  copyFileSync(join(repoRoot, 'images/workspace/inputs.lock.json'), join(root, 'images/workspace/inputs.lock.json'))
   return root
 }
 
@@ -62,33 +54,6 @@ describe('verify-vendor-assets-line', () => {
 
   it('passes on an unmodified fixture', () => {
     expect(gate(fixtureRoot()).problems).toEqual([])
-  })
-
-  it('rejects a drifted workspace context copy (single source)', () => {
-    const root = fixtureRoot()
-    appendFileSync(join(root, 'images/workspace/context/provision-vendor-assets.mjs'), '\n// drift\n')
-    const { problems } = gate(root)
-    expect(problems.some((p) => p.includes('上下文副本与资产线核心不一致'))).toBe(true)
-  })
-
-  it('rejects a stale inputs.lock digest row', () => {
-    const root = fixtureRoot()
-    const lock = readJson<LockFile>(root, 'images/workspace/inputs.lock.json')
-    const row = lock.mirrored.find((entry) => entry.path === 'context/provision-vendor-assets.mjs')
-    expect(row).toBeDefined()
-    row!.sha256 = 'f'.repeat(64)
-    writeJson(root, 'images/workspace/inputs.lock.json', lock)
-    const { problems } = gate(root)
-    expect(problems.some((p) => p.includes('sha256 与副本不一致'))).toBe(true)
-  })
-
-  it('rejects a missing inputs.lock row', () => {
-    const root = fixtureRoot()
-    const lock = readJson<LockFile>(root, 'images/workspace/inputs.lock.json')
-    lock.mirrored = lock.mirrored.filter((entry) => entry.path !== 'context/provision-vendor-assets.mjs')
-    writeJson(root, 'images/workspace/inputs.lock.json', lock)
-    const { problems } = gate(root)
-    expect(problems.some((p) => p.includes('mirrored 缺'))).toBe(true)
   })
 
   it('rejects a tampered vendor byte (manifest sha256 mismatch)', () => {

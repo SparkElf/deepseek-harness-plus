@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-vendor-assets",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Wanxiang static vendor assets: pinned frontend library bytes with a sha256/SRI manifest and provenance, extracted by DataOps host deploy for nginx /static/vendor/ serving.",
   "license": "MIT",
   "files": [

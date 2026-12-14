@@ -27,6 +27,7 @@
     "@sparkelf/dsh-task-bus": "0.2.2",
     "@sparkelf/dsh-dataops-im": "0.1.3",
     "@sparkelf/dsh-group-chat": "0.5.13",
-    "@sparkelf/dsh-proactive-agent": "0.1.13"
+    "@sparkelf/dsh-proactive-agent": "0.1.13",
+    "@sparkelf/dsh-cockpit-3d-generator": "0.1.2"
   }
 }

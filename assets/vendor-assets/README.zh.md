@@ -22,14 +22,13 @@
 
 ## 归属
 
-pins 与预置/校验合同的单一源在 deepseek-harness-plus 仓的 `assets/vendor-assets/scripts/provision-vendor-assets.mjs`。工作区镜像构建上下文携带逐字节一致的派生副本（`images/workspace/context/provision-vendor-assets.mjs`）；`verify-vendor-assets-line` 门断言两处副本与 `inputs.lock.json` 摘要行一致，且提交的字节与 manifest、pins 一致。工作区镜像 base 层同时预置同一份资产，作为宿主 fallback。
+pins 与预置/校验合同的单一源在 deepseek-harness-plus 仓的 `assets/vendor-assets/scripts/provision-vendor-assets.mjs`。`verify-vendor-assets-line` 门断言提交的字节与 manifest、pins 一致，且包白名单与零依赖合同成立；核心行为合同在 `scripts/provision-vendor-assets.spec.ts` 测试。工作区镜像不预置 vendor，宿主资产的唯一来源是本包（nginx 直出与宿主 sync 源合同在 dataops 仓 `infra/docker-workspace/vendor-assets.test.mjs` 测试）。
 
 ## 刷新与发布
 
 1. 改核心脚本的 `VENDOR_LIBS`，然后 `pnpm run release:assets:provision`（拉 pinned tarball，刷新 `vendor/`、带 provenance 的 manifest 与许可声明）。
-2. `pnpm run release:assets:sync`（刷新工作区上下文副本与锁行；`--dataops <dir>` 同时同步 dataops `infra/docker-workspace` 副本）。
-3. bump 本包 `package.json` 的 `version`。
-4. `pnpm run release:assets`——内容门、pack、tarball 复核、publish、registry readback、npmmirror sync。`--dry-run` 停在 publish 前。
+2. bump 本包 `package.json` 的 `version`。
+3. `pnpm run release:assets`——内容门、pack、tarball 复核、publish、registry readback、npmmirror sync。`--dry-run` 停在 publish 前。
 
 ## 宿主提取合同
 

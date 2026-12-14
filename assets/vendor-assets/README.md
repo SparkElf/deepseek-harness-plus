@@ -22,14 +22,13 @@ Pinned Wanxiang static vendor assets as one npm package: the frontend library by
 
 ## Ownership
 
-The pins and the provision/verify contract live in one source: `assets/vendor-assets/scripts/provision-vendor-assets.mjs` in the deepseek-harness-plus repository. The workspace image build context carries a byte-identical derived copy (`images/workspace/context/provision-vendor-assets.mjs`); the `verify-vendor-assets-line` gate asserts the two copies and the `inputs.lock.json` digest row agree, and that the committed bytes match the manifest and the pins. The workspace image base layer also pre-provisions the same assets as a host fallback.
+The pins and the provision/verify contract live in one source: `assets/vendor-assets/scripts/provision-vendor-assets.mjs` in the deepseek-harness-plus repository. The `verify-vendor-assets-line` gate asserts the committed bytes match the manifest and the pins, and that the package whitelist and zero-dependency contract hold; the core behavior contracts are tested in `scripts/provision-vendor-assets.spec.ts`. The workspace image does not pre-provision vendor; this package is the only host asset source (the nginx serving and host sync source contracts are tested in the dataops repository's `infra/docker-workspace/vendor-assets.test.mjs`).
 
 ## Refresh and publish
 
 1. Edit `VENDOR_LIBS` in the core script, then `pnpm run release:assets:provision` (fetches the pinned tarballs, refreshes `vendor/`, the manifest with provenance, and the notices).
-2. `pnpm run release:assets:sync` (refreshes the workspace context copy and the lock row; `--dataops <dir>` also syncs the dataops `infra/docker-workspace` copy).
-3. Bump `version` in this package's `package.json`.
-4. `pnpm run release:assets` — content gate, pack, tarball re-verification, publish, registry readback, npmmirror sync. `--dry-run` stops before publish.
+2. Bump `version` in this package's `package.json`.
+3. `pnpm run release:assets` — content gate, pack, tarball re-verification, publish, registry readback, npmmirror sync. `--dry-run` stops before publish.
 
 ## Host extraction contract
 

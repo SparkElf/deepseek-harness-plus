@@ -7,13 +7,13 @@
  * manifest.json 原子替换，旧版本目录保留供回滚。integrity 即 SRI，供在线态
  * <script integrity=...> 使用。
  *
- * 两个消费方共用本合同：资产包预置（同目录 provision-package.mjs，在其上追加
- * provenance 与许可声明）；工作区镜像构建（images/workspace/context/provision-vendor-assets.mjs
- * 是本脚本的逐字节派生副本，verify-vendor-assets-line 门断言不漂移）。
+ * 消费方：资产包预置（同目录 provision-package.mjs，在其上追加 provenance 与许可声明）；
+ * DataOps 宿主部署 sync_vendor_assets 提取已发布包的 vendor/（工作区镜像不预置 vendor）。
  *
- * 预置：node provision-vendor-assets.mjs --out /opt/dataops/vendor [--pin <lib>=<ver> ...]
- * 校验：node provision-vendor-assets.mjs --verify /opt/dataops/vendor
- * 测试：node --test infra/docker-workspace/vendor-assets.test.mjs（dataops 仓）
+ * 预置：node provision-vendor-assets.mjs --out <vendor-dir> [--pin <lib>=<ver> ...]
+ * 校验：node provision-vendor-assets.mjs --verify <vendor-dir>
+ * 测试：scripts/provision-vendor-assets.spec.ts（核心行为）；宿主 nginx/sync 合同见 dataops 仓
+ * infra/docker-workspace/vendor-assets.test.mjs。
  *
  * registry 沿用 npm 自身配置（NPM_CONFIG_REGISTRY / .npmrc），镜像构建里即内网可达的镜像源。
  */

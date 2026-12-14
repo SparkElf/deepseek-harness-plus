@@ -3,7 +3,7 @@
  * 资产包预置入口（@sparkelf/dsh-vendor-assets 构建线的 provision 步）。
  *
  * pins 与预置/校验合同单一源在 ./provision-vendor-assets.mjs；本入口在其上产出包级产物：
- *   <out>/                  pinned 字节＋manifest.json（schema 与镜像预置一致，out 缺省为本包 vendor/）
+ *   <out>/                  pinned 字节＋manifest.json（schema 与核心预置合同一致，out 缺省为本包 vendor/）
  *   <out>/manifest.json     追加 provenance 段：每库来源 registry、源包 tarball URL、dist.integrity、fetchedAt
  *   <out>/../THIRD_PARTY_NOTICES.md  上游许可全文（vendor 目录的同级，随包发布）
  *

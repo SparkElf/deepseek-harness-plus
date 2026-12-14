@@ -46,6 +46,9 @@ is_owned_here() {
 
 # Artifacts that must NOT be mirrored; each is a documented migration gap.
 absent_expectations=(
+  # 万相静态资产预置脚本已随 vendor 生产从镜像 base 层退役：宿主 sync_vendor_assets 改从
+  # @sparkelf/dsh-vendor-assets 资产包提取，镜像不再预置 /opt/dataops/vendor。
+  "provision-vendor-assets.mjs"
 )
 
 fail=0

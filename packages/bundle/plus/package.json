@@ -122,7 +122,7 @@
         "@sparkelf/dsh-proactive-agent": "0.1.13",
         "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.280",
         "@sparkelf/dsh-mcp-server": "0.2.9-alpha.280",
-        "@sparkelf/dsh-cockpit-3d-generator": "0.1.1"
+        "@sparkelf/dsh-cockpit-3d-generator": "0.1.2"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,

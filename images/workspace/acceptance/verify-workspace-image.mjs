@@ -942,13 +942,6 @@ print("cleaned")
       + ' && test -x /usr/local/bin/officecli-create && echo packs-ok',
     'packs-ok')
 
-  // 万相静态资产（团队版内网代理）：pinned 前端库随镜像预置，宿主 nginx 经 sync_vendor_assets
-  // 提取后以 /static/vendor/ 直出。manifest 与文件必须逐项一致（存在/size/sha256）且五库齐全；
-  // 只装插件不预置资产的 build 会让团队版报告回退/404。复用预置脚本的 --verify 做同一份校验。
-  expectInContainer('the image pre-provisions the Wanxiang vendor assets with a consistent manifest',
-    'node /usr/local/lib/dataops/provision-vendor-assets.mjs --verify /opt/dataops/vendor',
-    'vendor-ok')
-
   // `/opt/dataops-skills` is a translation-only payload now: skill bodies come from the
   // installed plugin providers, while this directory keeps the Chinese card text the skill
   // center reads through translationRoot/<name>/i18n/zh.json. Count the translation bundles,
