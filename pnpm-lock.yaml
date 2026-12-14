@@ -2846,7 +2846,7 @@ importers:
     dependencies:
       '@deepseek-ai/dsh-host-webserver':
         specifier: '>=0.3.0-alpha.1'
-        version: link:../../../../packages/host/webserver
+        version: 0.3.0-rc.2(@deepseek-ai/cordis@vendor+cordis)(supports-color@9.4.0)
       '@deepseek-ai/schemastery':
         specifier: link:../../../../vendor/schemastery
         version: link:../../../../vendor/schemastery
@@ -2901,7 +2901,7 @@ importers:
         version: 2.1.1
       dsh-better-sidebar:
         specifier: 0.33.0
-        version: 0.33.0(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-client-locale@packages+client+locale)(@deepseek-ai/dsh-client-ui-conversation@0.2.2-rc.5(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-client-ui-input-trigger@0.2.2-rc.5(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-client-ui-primitives@packages+client+ui-primitives)(@deepseek-ai/dsh-client-ui-settings@packages+client+ui-settings)(@deepseek-ai/dsh-client-ui-slots@packages+client+ui-slots)(@deepseek-ai/dsh-host-webserver@packages+host+webserver)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-session@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-llm@packages+llm+llm))(@deepseek-ai/dsh-settings@0.2.2-rc.5(bf15bf7b2766b8b7fc7734f6c737c1b3))(@deepseek-ai/dsh-subagent@0.2.2-rc.5(b1f5ca0dd4d68d206a7968f856acb77f))(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/schemastery@vendor+schemastery)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.33.0(21b87209404a758e2094512e57c25ffa)
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0(supports-color@9.4.0)
@@ -5675,13 +5675,13 @@ importers:
   packages/bundle/plus:
     dependencies:
       '@sparkelf/dsh-plugin-backup':
-        specifier: workspace:>=0.2.9-alpha.280
+        specifier: workspace:>=0.2.9-alpha.281
         version: link:../../plus/backup
       '@sparkelf/dsh-plugin-mcp-credentials':
-        specifier: workspace:>=0.2.9-alpha.280
+        specifier: workspace:>=0.2.9-alpha.281
         version: link:../../plus/mcp-credentials
       '@sparkelf/dsh-web-search-mixed':
-        specifier: workspace:>=0.2.9-alpha.280
+        specifier: workspace:>=0.2.9-alpha.281
         version: link:../../plus/web-search-mixed
       semver:
         specifier: '>=7.7.3'
@@ -29642,6 +29642,11 @@ packages:
     peerDependencies:
       '@deepseek-ai/cordis': ~4.2.0-alpha.3
 
+  '@deepseek-ai/dsh-host-webserver@0.3.0-rc.2':
+    resolution: {integrity: sha512-zE9ns5xbo2BlsNFppIXj7lE/OnsLgnzxxyEDxRsMOeiZeVwjqnI/Z0kAn3cnFgG0Ib4wj3DhTFMZe6/qir05Uw==}
+    peerDependencies:
+      '@deepseek-ai/cordis': ~4.2.0
+
   '@deepseek-ai/dsh-launch-environment@0.2.2-rc.5':
     resolution: {integrity: sha512-6oNclqwW4z8x6Z3S+WtoE7n3Nxx9lv86VYtbRRkRersTMqepSx30nvWW1M6BoHEdvSoZsd9G9+iGp/jOoWfs9A==}
     peerDependencies:
@@ -40990,6 +40995,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@deepseek-ai/dsh-host-webserver@0.3.0-rc.2(@deepseek-ai/cordis@vendor+cordis)(supports-color@9.4.0)':
+    dependencies:
+      '@deepseek-ai/cordis': link:vendor/cordis
+      '@deepseek-ai/schemastery': link:vendor/schemastery
+      compression: 1.8.2(supports-color@9.4.0)
+      ipaddr.js: 2.5.0
+      negotiator: 1.1.0
+    transitivePeerDependencies:
+      - supports-color
+
   '@deepseek-ai/dsh-launch-environment@0.2.2-rc.5(@deepseek-ai/cordis@vendor+cordis)':
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
@@ -45775,7 +45790,7 @@ snapshots:
 
   dotenv@16.6.1: {}
 
-  dsh-better-sidebar@0.33.0(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-client-locale@packages+client+locale)(@deepseek-ai/dsh-client-ui-conversation@0.2.2-rc.5(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-client-ui-input-trigger@0.2.2-rc.5(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-client-ui-primitives@packages+client+ui-primitives)(@deepseek-ai/dsh-client-ui-settings@packages+client+ui-settings)(@deepseek-ai/dsh-client-ui-slots@packages+client+ui-slots)(@deepseek-ai/dsh-host-webserver@packages+host+webserver)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-session@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-llm@packages+llm+llm))(@deepseek-ai/dsh-settings@0.2.2-rc.5(bf15bf7b2766b8b7fc7734f6c737c1b3))(@deepseek-ai/dsh-subagent@0.2.2-rc.5(b1f5ca0dd4d68d206a7968f856acb77f))(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/schemastery@vendor+schemastery)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  dsh-better-sidebar@0.33.0(21b87209404a758e2094512e57c25ffa):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/dsh-agent': link:packages/core/agent
@@ -45785,7 +45800,7 @@ snapshots:
       '@deepseek-ai/dsh-client-ui-primitives': link:packages/client/ui-primitives
       '@deepseek-ai/dsh-client-ui-settings': link:packages/client/ui-settings
       '@deepseek-ai/dsh-client-ui-slots': link:packages/client/ui-slots
-      '@deepseek-ai/dsh-host-webserver': link:packages/host/webserver
+      '@deepseek-ai/dsh-host-webserver': 0.3.0-rc.2(@deepseek-ai/cordis@vendor+cordis)(supports-color@9.4.0)
       '@deepseek-ai/dsh-llm': link:packages/llm/llm
       '@deepseek-ai/dsh-session': 0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-llm@packages+llm+llm)
       '@deepseek-ai/dsh-settings': 0.2.2-rc.5(bf15bf7b2766b8b7fc7734f6c737c1b3)
