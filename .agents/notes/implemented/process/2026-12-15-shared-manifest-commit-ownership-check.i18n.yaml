@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-shared-manifest-commit-ownership-check.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-shared-manifest-commit-ownership-check.md
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification:
+  en: a590156caeaeb87a
+  zh: 29bb9c9d8daa93c6
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification/problem:
+  en: 2a9946dc4a49ddee
+  zh: 7fe71315317b92cb
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification/decision:
+  en: 2a278754ced84252
+  zh: 63a8a3493632ad10
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification/alternatives-considered:
+  en: a8b5dec01c1fe281
+  zh: ca3e25ea0376aa03
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification/consequences:
+  en: 4c7849b9ee42a378
+  zh: f38b92372fccad6a
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification/testing:
+  en: faa50d27150c03f9
+  zh: de16f7112cf2d083
+/agent-note-shared-manifest-commits-require-line-by-line-ownership-verification/related:
+  en: 6f35dd5fff0bc934
+  zh: b6e9b5e416cb36d6
