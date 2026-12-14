@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for dsh-unified-test-framework-rfc.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/dsh-unified-test-framework-rfc.md
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier:
+  en: 2c37ff1186e113d7
+  zh: 0e41455ebb24996f
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/revision-record-v3-v3-1:
+  en: 75a6ce3774db3641
+  zh: 4ac480f652d23dc4
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/1-core-architecture-principle-portable-kernel-project-adapter:
+  en: 67b93d09fae79571
+  zh: b853f9e6d357c6ba
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/1-core-architecture-principle-portable-kernel-project-adapter/1-1-repository-placement-and-workspace-gate-avoidance-empirically-corrected:
+  en: 8ca49a00c63d4e3d
+  zh: 4d1d597fcbcab212
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/1-core-architecture-principle-portable-kernel-project-adapter/1-2-overall-architecture-flow:
+  en: c0ee7cbb0c0f56b7
+  zh: ba5ff53b6c964a21
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part:
+  en: 60d0b42f9bf5cfd8
+  zh: 1b472c32d3822f01
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part/2-1-project-adapter-contract-test-kit-config-ts-and-appadapter:
+  en: a7a00d745c58bf02
+  zh: ab092bfeb02fca06
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part/2-2-ultra-thin-carriersession-single-ego-carrier-native-escape-hatch:
+  en: bb50e12c1ec28177
+  zh: 9f367265c9c0e917
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part/2-3-definejourney-closed-loop-contract-and-anti-faking-isolation:
+  en: 2668c163f095d735
+  zh: f631548ed1e62adb
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part/2-4-runtime-error-capture-ego-runtime-capture:
+  en: 4d70843fec716fb5
+  zh: 4b2ca685022b5219
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part/2-5-generic-incremental-routing-and-layered-anti-drift-gates:
+  en: 3ba3222f733a7bf7
+  zh: d4e8dcf562977323
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/2-portable-kernel-design-tools-agent-test-kit-core-the-cross-project-migratable-part/2-6-new-project-cold-start-and-the-unified-cli:
+  en: d1be47828ba71cc8
+  zh: 69820c85e983f666
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/3-agent-interaction-design-and-the-two-layer-skill-system:
+  en: 60946998d06607a7
+  zh: 499bb0d7438e621b
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/4-deepseek-harness-plus-repository-specific-adapter-details:
+  en: cbc5909157130aac
+  zh: 89310300f1959846
+/rfc-v3-1-unified-test-governance-and-closed-loop-framework-design-core-adapter-split-ego-lite-sole-carrier/5-phased-implementation-route-prove-it-in-this-repo-first-extractable-as-a-package-at-any-time:
+  en: 0b205d4124ec3b3d
+  zh: 5b39f51154ce4320

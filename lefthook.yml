@@ -34,6 +34,10 @@ pre-commit:
       glob: '{pnpm-lock.yaml,packages/llm/llm-pi-ai/package.json,packages/llm/llm-pi-ai/scripts/gen-provider-data.ts,packages/llm/llm-pi-ai/src/provider-data.generated.ts}'
       run: node_modules/.bin/tsx packages/llm/llm-pi-ai/scripts/gen-provider-data.ts --check --cached
 
+    - name: verify-verify-kit-usage
+      glob: '{tests/**,scripts/**,tools/agent-test-kit/**}'
+      run: node_modules/.bin/tsx scripts/verify-verify-kit-usage.ts
+
 pre-merge-commit:
   jobs:
     - name: translation pairing (staged records)

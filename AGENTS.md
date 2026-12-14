@@ -84,6 +84,10 @@ Package groups: [packages/README.md](packages/README.md).
 pnpm install
 pnpm run clean
 pnpm run test
+pnpm run test:affected --plan
+pnpm run test:lint
+pnpm run test:gen-catalog
+pnpm run test:new-journey
 pnpm run test:coverage
 pnpm run test:e2e
 pnpm run test:expected
@@ -147,9 +151,9 @@ Real-API tests and demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, 
 - **Tests describe behavior, not correctness.** Change obsolete behavior with its tests; explain why in the PR.
 - **Non-trivial changes MUST include an Agent Note in the same PR;** only mechanical/local edits are exempt ([scope](.agents/notes/README.md#when-to-write-one)). Archived notes are frozen: never edit or treat them as current authority ([archive policy](.agents/notes/README.md#archiving-and-deletion)).
 - **Client UI copy is locale-owned.** Route product text through typed dictionaries and `t` or localized primitive props; `verify-client-ui-i18n` rejects hardcoded copy ([decision](.agents/notes/implemented/architecture/2026-08-23-locale-owned-client-ui-copy.md)).
-- **Testing policy:** follow [docs/testing.md]; non-trivial model- or user-visible changes update the owner-local keyless snapshot ([ownership](snapshots/AGENTS.md)).
-- **Acceptance scripts use the shared verify-kit.** UI acceptance under `tests/` and `scripts/` runs through [scripts/deploy/verify-kit/](scripts/deploy/verify-kit/README.md) (fixtures, login, boot, shot, assert, flows); `verify-verify-kit-usage` rejects new hand-written login, launch-token exchange, browser boot, or screenshot upload. Carrier URLs and ports are parameters, never literals.
-- **Internal screenshots stay local.** Acceptance evidence archives to `/root/.dsh/evidence/` by default; pushing internal screenshots to GitHub (including asset branches) requires explicit `--public-ok` and a private repository (`verify-evidence-upload-policy`).
+- **Testing policy:** follow [docs/testing.md](docs/testing.md) and [test-governance](.agents/skills/test-governance/SKILL.md) (`pnpm run test:affected [--plan]`, `test:lint`, `test:gen-catalog`, `test:new-journey`); non-trivial model- or user-visible changes update the owner-local keyless snapshot ([ownership](snapshots/AGENTS.md)).
+- **UI/E2E enforces `ego-lite` (`ego-browser`); Playwright/Chrome disabled.** Journeys run via `tools/agent-test-kit/`, [verify-kit](scripts/deploy/verify-kit/README.md), and `serial-heavy.sh`; only CI baselines (`tests/plus-web/`, `tests/bot-scope-web/`, `tests/bot-self-profile-web/`, `test:web`) are grandfathered. `verify-verify-kit-usage` and `test:lint` reject Playwright imports, `headless` tier, ad-hoc scripts, and port literals.
+- **Internal screenshots stay local.** Acceptance evidence archives under `/root/.dsh/evidence/` by default (`/root/.dsh/evidence/journeys/` for journeys); pushing internal screenshots to GitHub (including asset branches) requires explicit `--public-ok` and a private repository (`verify-evidence-upload-policy`).
 - **Design each tool's UI presentation up front.** Host presenters stay pure; Web cards derive from raw events and persisted result metadata ([cookbook](docs/cookbook/adding-a-tool.md)).
 - **Plan unit, e2e, and snapshot coverage** for capability seams, lifecycle paths, and transcript output; include missing snapshot-harness support in the same change.
 - **Both SDKs project the loop.** Agent-loop, session-lifecycle, and `SessionEventMap` changes update the TypeScript and Python SDK expected outputs in the same PR; `pnpm run test` covers neither ([surfaces](docs/testing.md#when-a-snapshot-test-is-required)).

@@ -29,9 +29,9 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 
 ## 功能闭环验收
 
-- 正常功能验证只运行项目已有的 Playwright 系统测试。最小单位是一个用户目标闭环：从 UI 入口完成必要操作，走真实前端、后端和当前开发数据库，并看到可见结果、状态刷新及该目标需要的失败恢复。
-- 只接受 Playwright UI 操作产生的用户可见结果和关键业务状态转移作为验收证据。请求次数、请求体快照、直接 API/SQL、内部变量、私有 state、源码字符串、完整 DOM 形状、mock 和截图基线不能证明功能。
-- 不运行或接受 smoke/冒烟测试。服务存活、健康检查、页面可打开或元素存在只可证明环境就绪，不能证明用户目标闭环或作为交付依据。
+- 浏览器载体选择、受影响分层路由（`pnpm run test:affected [--plan]`）与 UI 闭环标准统一遵循 [test-governance](../test-governance/SKILL.md)。最小验收单位是一个用户目标闭环：通过 `defineJourney()`（`setup` -> `act(ui)` -> `assertLive` -> `persistenceCheck` -> `negativeOrRecovery` + `cleanup`）从 UI 入口驱动真实前端、后端和当前开发数据库，验证可见结果、刷新或载体重启后的持久化恢复及必要失败恢复。
+- `act(ui)` 阶段只能通过 `UiFlowSession` 与 `tests/flows/*.flow.ts` 操作真实 UI；`assertLive` 与 `persistenceCheck` 可调用受控只读后端探针 `readBackendState` 核验落盘状态，但请求次数、请求体快照、直接写 API/SQL、内部变量、私有 state、源码字符串、完整 DOM 形状、mock 和截图基线均不能替代闭环结果。
+- 不运行或接受 smoke/冒烟测试，也不得以手写 `curl`/日志片段或 `tests/run-*.mjs` 等一次性脚本代替正式闭环验收。服务存活、健康检查、页面可打开或元素存在只可证明环境就绪，不能证明用户目标闭环或作为交付依据。
 
 ## 复杂度验收与回流
 
@@ -59,12 +59,12 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 ## 功能模块并行
 
 - 集中验证需要并行收集证据时，只按计划中的独立功能模块或纵向业务切片分配；每个验证单元覆盖该模块的真实入口、跨层合同、持久化和用户结果。
-- 禁止按前端/后端、性能/安全等测试任务类型分线程后分别只看局部。每个模块由唯一验证者统一执行并汇总其 Playwright 系统测试。
+- 禁止按前端/后端、性能/安全等测试任务类型分线程后分别只看局部。每个模块由唯一验证者统一执行并汇总其按 [test-governance](../test-governance/SKILL.md) 路由的受影响闭环测试。
 - 跨模块共享链路、公共合同和整阶段回归由一个集成验证 owner 统一收口；有强顺序依赖或共享环境互斥时按依赖顺序执行，不为并行数量牺牲证据一致性。
 
 ## 后端声明式验证
 
-- 声明式后端能力通过触发该能力的 Playwright UI 系统路径验证：真实前端和后端联通后，用户可见结果、权限、校验、事务、序列化、拦截、事件或任务声明符合合同。
+- 声明式后端能力通过触发该能力的 UI 闭环系统路径（按 `test-governance` 选用对应载体）验证：真实前端和后端联通后，用户可见结果、权限、校验、事务、序列化、拦截、事件或任务声明符合合同。
 - 不以源码字符串、`@Decorator` 正则、私有 metadata 读取或完整 discovery mock 链作为运行时证据。AST 只能证明静态依赖/禁用规则，不能证明声明已被容器发现和执行。
 - 扩展能力至少覆盖一个成功发现与执行合同，以及技术方案声明的重复、冲突或缺失配置失败语义；按标准 runner 独立过滤时仍成立，并确认失败路径没有遗留实例、订阅、任务或外部资源。
 - 验证声明是唯一事实源：删除注解或模块声明后能力应不可达，不能由中央列表、命名约定或 fallback 装配继续生效。
@@ -82,7 +82,7 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 ## 计划大阶段集中验证
 
 - verification 只接收计划文档中已全部实现并通过整阶段 code-review 的大阶段。一次实现动作、一个功能点、一个文件、一个小批次或尚未完成的阶段都不得进入正式测试。
-- 一个计划大阶段可以包含多轮 implementation 和多个任务；这些实现过程不分别触发验证。只有阶段完成门禁满足后，才按 architecture-planning 预先定义的矩阵集中运行一次项目 Playwright 系统测试命令。
+- 一个计划大阶段可以包含多轮 implementation 和多个任务；这些实现过程不分别触发验证。只有阶段完成门禁满足后，才按 architecture-planning 预先定义的矩阵集中运行一次 `test-governance` 指定的受影响测试命令（如 `pnpm run test:affected` / `--include-carrier`）。
 - 集中测试按依赖和成本排序执行，但属于同一个 verification 阶段，不在每个功能点之间穿插实现和测试，也不把每条命令拆成独立的“实现 -> 评审 -> 测试”循环。
 - 发现失败时先完成整轮证据收集并按共同根因分组，再把关联问题整批退回 implementation；修复完整批问题并通过整阶段 code-review 复评后，统一重跑受影响矩阵，不每修一个 case 就重跑。
 - 只有为定位已发生的集中测试失败，才可使用最小过滤命令或诊断探针；它用于定位根因，不是新的功能点验收。最终通过证据仍来自整阶段集中矩阵。
@@ -90,7 +90,7 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 ## 开发数据库集中验证
 
 - 涉及数据库的集中测试默认直接使用当前可任意修改的开发数据库；不得为单个测试、case 或集中测试批次创建、启动或销毁临时测试库、数据库容器或替代连接。
-- 系统测试的业务步骤和断言只能经 Playwright UI 操作完成。数据生命周期必须可追踪、可清理，且不得用直接 SQL、API、SDK、mock 或 `page.route` 绕过真实链路；验证记录须说明数据生命周期和清理结果。
+- 系统测试的业务步骤只能经 `tests/flows/*.flow.ts` 与 `act(ui)` UI 交互完成。数据生命周期必须可追踪、可清理，持久化断言可配合只读 `readBackendState` 探针，不得用直接写 SQL/API、SDK、mock 或 `page.route` 绕过真实链路；验证记录须说明数据生命周期和 `cleanup` 清理结果。
 - 只有用户明确要求隔离数据库环境时，才可改用独立数据库，并在验证报告中记录该例外的原因和范围。
 
 ## 响应式更新验证
@@ -130,16 +130,16 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 
 ## React 最佳实践验证清单（引用）
 
-验证 React/Next.js 代码时，遵循 `plugins/build-web-apps/skills/react-best-practices/SKILL.md` 进行实现和评审判断；正常功能的正式验证仍只运行 Playwright 系统测试，不扩展 component、integration、性能或其他测试层级。
+验证 React/Next.js 代码时，遵循 `plugins/build-web-apps/skills/react-best-practices/SKILL.md` 进行实现和评审判断；正式验证矩阵与载体路由统一遵循 [test-governance](../test-governance/SKILL.md)（`test:affected` 命中的单元测试、`dsh-llm-replay` 与 UI 闭环测试），不盲目扩展无关测试层级。
 
 ## 反模式
 
 1. 禁止未经测试即交付
 2. 禁止以"理论可行"交付——改动必须通过实际运行验证
-3. 禁止 API 变更仅靠 mock 或直接 HTTP 验证——正常功能必须由 Playwright UI 驱动真实前后端
+3. 禁止 API 变更仅靠 mock 或直接 HTTP 验证——正常功能必须由遵循 `test-governance` 的 UI 闭环测试驱动真实前后端（持久化断言可配合只读后端探针）
 4. 禁止前端可见文案未确认 i18n 即交付
 5. 禁止排障只留结论不留轨迹——二分/分段/逐层排除须逐点留记录
-6. 禁止纯视觉 UI 修改盲跑其他层级或完全不验证——正常功能仍只做目标页面的 Playwright UI 系统测试与 console/network 健康检查；不得加入视觉 baseline 或小屏检查，除非用户明确要求专项范围
+6. 禁止纯视觉 UI 修改盲跑其他层级或完全不验证——正常功能仍只做目标受影响域的 UI 闭环验证与 console/pageerror/network 健康检查；不得加入视觉 baseline 或小屏检查，除非用户明确要求专项范围
 7. 禁止重复编写稳定技术步骤，也禁止无门槛抽测试 helper——至少两个独立稳定合同重复的环境、认证、隔离数据、清理、协议模拟、诊断采集和通用技术断言才进入共享层；业务步骤和断言留在测试，无第二消费者或只转发的 helper 必须内联或删除
 8. 禁止用新增运行时校验掩盖验证失败——发现确需增加校验时，必须回到 implementation 前请求用户确认；过多运行时校验会增加热路径开销，不能作为默认修复手段
 9. 禁止把 plugin 额外字段当作失败条件——插件只需提供必要字段；验证时不得要求字段集合完全相等，不得因未知额外字段判失败
@@ -154,13 +154,13 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 18. 禁止按功能点、实现动作、文件或小批次反复进入验证——只有计划中的整个大阶段全部实现并通过整阶段 code-review 后，才集中运行测试矩阵；失败按共同根因整批退回，修复和复评完成后再统一重跑
 19. 禁止测试通过后清除困难排障新增的调试/诊断日志——这些日志是后续定位问题的可维护性代码；验证只要求日志有稳定标签、合适级别、关键上下文、敏感信息规避和热路径门控，不以“测试已过”为理由要求删除
 20. 禁止用 fallback 让验证通过——测试不得通过兜底、降级、回退、备用路径或默认替代数据掩盖主路径失败；只有用户明确要求 fallback 时才验证 fallback 行为，否则发现 fallback 必须回到 implementation 删除并修正主路径
-21. 禁止系统测试每次都从零逐步操作——验证必须先查项目 Playwright 命令和 UI 测试 SDK；重复的登录、导航、等待、控制台采集和通用断言不得每次手写。手工浏览器步骤只用于探索或定位假设，不能替代可复用系统测试
+21. 禁止系统测试每次都从零逐步操作——必须先按 `test-governance` 运行 `pnpm run test:affected --plan` 与查阅 `tests/FLOWS-CATALOG.md`；重复交互必须先补 `data-testid` 并下沉到 `tests/flows/*.flow.ts`，再用 `pnpm run test:new-journey` 生成闭环，严禁手写裸脚本。
 22. 禁止为了验证通过而撤回或修改其他线程改动——验证发现失败、快照差异或工作树变化时，不得直接清理、回滚、重写疑似其他线程改动；先在当前工作目录文件夹根目录 `mailbox.md` 协商，转向无冲突验证项，达成一致或收到用户指示后再处理冲突文件；处理完成后立即删除对应消息，不写完成标记
-23. 禁止浏览器端到端测试只看页面结果——Browser/Playwright/Cypress 验证必须同时检查控制台和网络请求；不得忽略相关 console error/warn、request failed、意外 4xx/5xx、CORS、静态资源/API 失败、长时间 pending/stalled 请求。已知第三方噪声必须说明来源和为何不影响目标流
+23. 禁止浏览器端到端测试只看页面结果——浏览器闭环与 E2E 验证（强制 `ego-lite` / `ego-browser`）必须同时检查控制台和网络请求（由 `assertLive` 自动校验 0 `pageerror` / 0 `console.error` / 0 未预期 `5xx`）；不得忽略相关 console error/warn、request failed、意外 4xx/5xx、CORS、静态资源/API 失败、长时间 pending/stalled 请求。已知第三方噪声必须说明来源和为何不影响目标流
 24. 禁止用测试通过掩盖实现过复杂——验证阶段除功能正确外，还要确认本轮没有让心智模型和数据流明显变复杂；若同一需求存在更简单实现，不能只因复杂方案测试通过就交付
 25. 禁止用测试或校验接受对象同义冗余字段——验证阶段要确认本轮新增/修改的对象、payload、state、event、DTO、fixture、mock、配置没有意义完全相同的冗余字段；不得通过新增运行时校验、快照白名单或测试适配来接受双字段并存
 26. 禁止交付包含思维链或隐藏推理的产物——验证 HTML、Markdown、PDF/报告、页面文案、注释、fixture、snapshot、debug 面板、内嵌 JSON、脚本变量、日志和测试输出时，发现 chain-of-thought、scratchpad、内部推理、思考过程、提示词片段、系统/开发者指令或模型分析过程即验证失败；必须回到 implementation 从生成源头删除或改写为结论、决策、假设、证据和必要理由，不得靠运行时扫描、过滤或校验通过
-27. 禁止把脚本能运行当作测试有效——源码字符串、正则、标识符、函数顺序、模板片段、mock 调用和局部 CSS 文本不能证明运行时行为；正常功能只接受 Playwright UI 系统测试证据
+27. 禁止把脚本能运行当作测试有效——源码字符串、正则、标识符、函数顺序、模板片段、mock 调用和局部 CSS 文本不能证明运行时行为；正常功能只接受遵循 `test-governance` 的受影响分层与 UI 闭环系统测试证据
 28. 禁止临时发明永久测试补报告——verification 只执行既定矩阵；发现覆盖缺口时回到 architecture-planning/implementation 决定层级、复用、改造和入口
 29. 禁止接受白盒、mock 自证或孤儿测试——私有访问、完整内部 mock 链、未进入标准 runner 的测试即验证不通过
 30. 禁止把 mock 浏览器用例称为系统测试——route mock、直接 API/SQL 或替代后端链路均不属于系统测试；系统测试必须驱动真实目标链
@@ -169,42 +169,23 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 33. 禁止接受异步注册或兄弟依赖的 case——suite/test 必须同步注册，setup/cleanup 使用 runner hook/fixture；不得在 async suite callback 中执行环境准备后 `await test(...)`，不得让 case 依赖兄弟 case 的执行、创建数据、共享变量修改或顺序。按名称只运行目标 case 时仍须通过其自身合同；不可拆的连续原子事务应合并为一个 case
 34. 禁止把不可达非法值当作边界验收——测试必须证明真实 ingress boundary、唯一 owner 和下游消费合同；上游不可能产生的值不得在下游重复注入、拦截或永久测试
 
-## 测试 SDK
+## 浏览器与 E2E 测试治理（委托 `test-governance`）
 
-通用测试步骤沉淀为项目级测试 SDK，新测试优先复用：
+浏览器、UI 闭环与测试 SDK 复用规则统一由 [test-governance](../test-governance/SKILL.md) 规范：**Playwright 与普通 Chrome 已禁用/退役；全部 UI/E2E 与闭环链路强制使用 `ego-lite`（`ego-browser` 经 `verify-kit` + `tools/agent-test-kit` + `serial-heavy.sh`）！**
 
-- **已有 SDK 则复用**——先查项目中是否已有 test-utils / test-helpers / fixtures / test-sdk 等测试基础设施
-- **稳定重复后再建**——首次且尚未稳定的业务流程留在测试内；登录、数据准备/清理、诊断采集等技术步骤确认稳定重复后再抽成 SDK
-- **系统测试先走项目入口**——先查 `package.json` Playwright 脚本、`playwright.config.*`、系统测试目录、fixture 与 page object；有既有入口时优先运行或扩展它，不改用其他 runner
-- **系统测试必查控制台和网络**——项目 Playwright helper 或临时探索都要采集 console error/warn、requestfailed、意外 `4xx/5xx`、CORS、资源/API 失败和目标交互后的关键请求结果
-- **临时浏览器脚本只作探索**——临时 Playwright/Browser 操作可用于定位、截图、console/network 取证和视觉检查；一旦该流程需要回归保护，必须沉淀为项目测试或测试 SDK，不得把临时脚本当最终验证
-- **SDK 职责**：Playwright 环境准备/清理、通用 UI fixture、console/network 采集、服务复用与认证辅助；不得提供 mock/stub、直接 API/SQL 或业务断言
-- **SDK 不含业务逻辑**——业务特定的断言和数据留在测试文件里，SDK 只管"怎么搭台子"，不管"台上演什么"
-- **抽取门槛**——共享能力必须有至少两个当前独立稳定消费者，输入输出、owner、setup/cleanup 生命周期和失败清理明确；禁止为未来可能复用预建
-- **唯一入口**——同一能力只保留一个权威实现，消费者直接导入；禁止 barrel/re-export、兼容路径、同形 wrapper 和重复 SDK
-- **退役检查**——消费者只剩一个、runner 已原生提供、合同已经分化或共享层出现业务分支时，验证不通过，须回到 implementation 内联、拆回 owner 或删除
+- **先查再写与语义复用**：写或改测试前先执行 `pnpm run test:affected --plan` 并查阅 `tests/FLOWS-CATALOG.md`；通用交互与定位统一沉入 `tests/flows/*.flow.ts` 并配合前端 `data-testid` 锚点，运行 `pnpm run test:gen-catalog` 保持目录新鲜，用 `pnpm run test:new-journey` 生成 `defineJourney()` 五步闭环骨架。
+- **强制载体与历史基线豁免**：全部新增或迁移 UI/E2E 闭环强制走 `ego-lite`（`tests/adapters/dsh.adapter.ts` + `scripts/deploy/verify-kit` + `tools/agent-test-kit`，经 `serial-heavy.sh` 调度 `ego-browser`）；无密钥 LLM 回放快照走 `apps/web/tests/*.e2e.ts`（`dsh-llm-replay`）。仅既有远程 CI 遗留门禁（`tests/plus-web/`、`tests/bot-scope-web/`、`tests/bot-self-profile-web/`、`test:web`）作为只读基线豁免保留；`verify-verify-kit-usage` 与 `test:lint` 拒绝所有新/迁移 UI 测试中的 Playwright 导入或 `headless` tier。
+- **权限与静态门禁**：`act(ui)` 物理剥离写权限与 `fs` 句柄，后端只读探针（`readBackendState`）仅用于 `assertLive` 与 `persistenceCheck`；禁止手写一次性 `tests/run-*.mjs`、`*-verify.mjs`、`tests/*.sh` 或手工 `curl`/日志替代验证，提交前须过 `pnpm run test:lint` 与 `pnpm run verify-verify-kit-usage`。
+- **结构化诊断与证据归档**：失败时依据 `FAILED PHASE`、`DIAGNOSTICS`、`ARTIFACTS`、`NEXT HINT` 定位真因，严禁用 `waitForTimeout` 掩盖状态未落盘；截图与诊断证据本地归档至 `/root/.dsh/evidence/journeys/`（外传须 `--public-ok` 且限私有仓）。
 
-## 验证类型
+## 验证类型与受影响分层
 
-正常功能只有一种正式验证：Playwright UI 系统测试。它通过真实浏览器驱动真实前端、后端和开发数据库，以可见结果、刷新后的状态、失败恢复及 console/network 健康作为证据。不得增加或运行其他测试层级。
-
-下列历史层级说明不适用于正常功能验收；除用户明确要求专项测试外，不得据此增加或运行对应命令。
-
-- **static**：typecheck、lint、AST、结构化配置与依赖边界；不证明运行时行为。
-- **unit**：纯函数、算法、局部状态转移。
-- **component**：真实渲染、交互、store/context 与消费组件。
-- **contract**：HTTP/event/schema 序列化、解析、状态码与错误语义。
-- **integration**：多模块、数据库、队列、浏览器与模拟外部系统。
-- **e2e**：真实前后端、授权数据源和用户路径。
-- **visual**：baseline 或明确响应式、溢出、重叠、可访问性合同。
-- **performance**：固定数据集下的热路径、时延和资源上限。
-
-优先覆盖稳定合同和高风险路径，不追求测试数量或覆盖率数字。一个验收标准可由多个层级共同证明，一个测试也可覆盖同一业务结果下的多个实现细节。
+测试分层与受影响范围选择遵循 [test-governance](../test-governance/SKILL.md) 与 [docs/testing.md](../../../docs/testing.md)：通过 `pnpm run test:affected --plan` 按 `tests/impact-domains.yaml` 选出本轮改动覆盖的最小验证集（Vitest 单元/契约回归、`dsh-llm-replay` 回放快照、`ego-lite` / `ego-browser` 闭环链路，或按需的 `snapshot`），保持 `LOCAL_TEST_PARALLELISM_CAP=8`，并严格区分“环境就绪”与“闭环验收通过”，禁止以 smoke/冒烟或未请求的无关重套件充数。
 
 ## 产出
 
-- 测试报告：每条验收标准的通过/不通过 + 证据（命令输出、截图、日志片段）；若通过调试/诊断日志定位或证明问题，记录相关日志标签、触发条件和关键片段，并确认日志代码已保留
-- 测试治理报告：记录稳定合同、Playwright 系统测试入口、真实前后端边界、开发数据库生命周期、复用/删除的旧测试，以及源码字符串、白盒、mock、自建 API/SQL、孤儿测试和截图即断言的审查结果
+- 测试报告：每条验收标准的通过/不通过 + 证据（命令输出、`/root/.dsh/evidence/journeys/` 截图、诊断日志片段）；若通过调试/诊断日志定位或证明问题，记录相关日志标签、触发条件和关键片段，并确认日志代码已保留
+- 测试治理报告：记录稳定合同、`pnpm run test:affected --plan` 命中的域与层级、闭环载体、真实前后端边界、开发数据库生命周期、复用/删除的旧测试，以及源码字符串、白盒、mock、自建写 API/SQL、孤儿测试和截图即断言的审查结果
 - Runner 现代化报告：记录 runner 来源及 package/lockfile 归属、原生 case/suite 数量、同步注册、hook/timeout/mock/隔离/reporter 使用、按 case 独立过滤证据，以及删除的顶层断言、main 脚本、自建逐文件执行、async suite/兄弟依赖和形式主义包装
 - 测试复用报告：逐项记录共享能力 owner、直接消费者、抽取依据、承担/不承担职责、setup/cleanup 证据、唯一导入路径和退役条件；确认没有把业务断言、源码正则、巨型默认 fixture 或薄 adapter 包装成复用
 - 运行时校验审查：确认本轮未引入未经用户确认的运行时校验；若有已确认校验，记录位置、触发频率和性能影响
@@ -218,13 +199,13 @@ description: 对照验收标准验证功能、性能、边界、回归。工作�
 - DataOps AI 事实源审查：涉及 AI runtime/read-model/工具结果/任务/统计/回放时，确认语义事实只来自 `NormalizedAgentEvent` 显式字段；确认没有 raw payload、metadata、session.jsonl、相邻消息、消息顺序或旧字段 fallback
 - 前端状态流审查：涉及 Vue 跨多组件状态时，确认使用 Pinia 或 provide/inject 管理；涉及 React 跨多组件状态时，确认使用 Zustand 管理；确认没有新增 props/emit/ref 或 props/callback/state 层层转发，并覆盖 store/context 与真实消费组件的交互
 - 重构收敛审查：确认旧路径、旧字段、旧测试、兼容层、fallback、双写和临时开关已删除；所有验证只覆盖目标新合同
-- 大阶段集中测试审查：确认测试对应计划中哪个大阶段，该阶段全部任务和整阶段 code-review 已完成后才统一执行；记录 Playwright 系统测试命令、失败分组和整批修复后的重跑结果，确认未按功能点往返测试
+- 大阶段集中测试审查：确认测试对应计划中哪个大阶段，该阶段全部任务和整阶段 code-review 已完成后才统一执行；记录 `test-governance` 指定的受影响闭环测试命令、失败分组和整批修复后的重跑结果，确认未按功能点往返测试
 - 开发数据库验证记录：确认数据库测试复用当前开发数据库，记录测试数据的创建、迁移、修改和清理结果；确认未为单个测试、case 或测试批次创建、启动或销毁临时测试库
 - 诊断日志审查：遇到难以排除的问题时，确认已增加并保留有信号的调试/诊断日志；检查日志级别、稳定标签、关键上下文、敏感信息规避和热路径性能影响
 - Fallback 审查：确认本轮未新增用户未明确要求的 fallback、兜底、降级、回退、备用路径或默认替代数据；若用户要求 fallback，记录用户要求、触发条件、主路径失败证据、状态收敛和数据流复杂度影响
-- 测试 SDK 审查：涉及浏览器/e2e 验证时，记录复用的项目 e2e 命令、test helper、fixture、page object 或新增的 SDK 位置；若只做临时浏览器探索，说明为什么不需要回归测试沉淀
+- 测试 SDK 与流复用审查：涉及浏览器/E2E 验证时，记录复用的 `tests/FLOWS-CATALOG.md` / `tests/flows/*.flow.ts`、`tools/agent-test-kit`、`scripts/deploy/verify-kit` 及 `pnpm run test:lint` / `verify-verify-kit-usage` 通过情况；禁止留存一次性裸脚本
 - 并发协作审查：确认验证过程中未撤回、覆盖或顺手修改其他线程改动；如发现冲突文件，记录当前未决的 `mailbox.md` 协商信息、已转做的无冲突验证项和恢复处理条件；协作处理完成后确认对应消息已删除
-- 浏览器端到端健康审查：涉及 Browser/Playwright/Cypress 时，记录控制台检查结果和网络请求检查结果；列出相关 console error/warn、失败请求、意外 4xx/5xx、CORS、资源/API 失败、pending/stalled 请求，或说明无相关异常
+- 浏览器端到端健康审查：涉及浏览器闭环与 E2E（强制 `ego-lite` / `ego-browser`）时，记录控制台检查结果和网络请求检查结果；列出相关 console error/warn、失败请求、意外 4xx/5xx、CORS、资源/API 失败、pending/stalled 请求，或说明无相关异常（`assertLive` 0 错误）
 - 简单性审查：确认本轮实现的心智模型和数据流足够简单；记录是否存在更简单实现，若保留复杂方案，说明复杂度必要性和不能简化的原因
 - 对象字段唯一性审查：确认本轮没有新增意义完全相同的对象冗余字段；若做字段收敛，记录唯一权威字段、删除的同义字段，以及类型、调用方、fixture、mock、测试和文档的同步结果
 - 产物泄露审查：确认本轮生成或修改的 HTML、Markdown、报告、页面文案、注释、fixture、snapshot、debug 面板、内嵌数据、日志和测试输出不包含思维链、隐藏推理、scratchpad、提示词片段、系统/开发者指令或模型分析过程；若需要解释，只保留结论、决策、假设、证据和必要理由

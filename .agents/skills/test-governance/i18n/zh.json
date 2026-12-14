@@ -1,10 +1,10 @@
 {
   "_meta": {
-    "sourceHash": "8a2dd9af31ee9f48d836a87df68e1904204b70d2",
+    "sourceHash": "06f9e4d24e69bf65e0a0bc96892756f3e85fca3b",
     "model": "deepseek-v4.1-flash",
-    "translatedAt": "2026-10-15T16:40:42.105Z"
+    "translatedAt": "2026-12-14T09:41:31.942Z"
   },
   "title": "测试治理",
-  "description": "治理正常功能开发后的 Playwright UI 系统测试，以及测试脚本、fixture/SDK、CI 门禁和既有测试清理。系统测试只经 UI 操作完成真实前后端联调。",
-  "summary": "规范系统测试：仅用 Playwright 经真实 UI 验证前后端与开发库；禁 mock、smoke、防御式测试与临时库；定义测试价值门禁、fixture/异常日志合同、并行与集中测试节奏。"
+  "description": "DSH 统一测试治理与闭环验收规范（Overlay）。Playwright 与普通 Chrome 已禁用/退役，全部 UI/E2E 与闭环链路强制使用 ego-lite（ego-browser 经 verify-kit + tools/agent-test-kit + serial-heavy.sh）；覆盖 tests/flows/*.flow.ts 语义复用、defineJourney 五步闭环（tier: ci-ego/real-carrier/both）、test:affected 增量路由（unit / dsh-llm-replay / journeys）、仅既有远程 CI 基线只读豁免、verify-verify-kit-usage 与 test:lint 门禁及 /root/.dsh/evidence/journeys/ 证据归档；本地并发上限 LOCAL_TEST_PARALLELISM_CAP=8。",
+  "summary": "DSH 统一测试治理唯一权威规范：Playwright 与普通 Chrome 已禁用/退役，全部 UI/E2E 与闭环链路强制使用 ego-lite（ego-browser 经 verify-kit + tools/agent-test-kit + serial-heavy.sh）；先查 test:affected --plan 与 FLOWS-CATALOG.md，下沉 data-testid 与 tests/flows/*.flow.ts，用 test:new-journey 落地五步闭环（tier: ci-ego/real-carrier/both）并隔离 act(ui) 写权限；仅既有远程 CI 基线只读豁免，门禁零例外拦截 Playwright 导入、headless tier、裸脚本与硬编码端口路径，证据归档至 /root/.dsh/evidence/journeys/。"
 }

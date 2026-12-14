@@ -1,0 +1,29 @@
+# Agent Note: Unified agent test governance framework and closed-loop journeys
+
+Status: implemented
+
+English | [中文](2026-12-14-unified-agent-test-kit.zh.md)
+
+## Problem
+
+Three recurring testing failures accumulated across repository changes:
+
+1. **Throwaway scripts without semantic reuse.** Agents wrote standalone `tests/*-3091-verify.mjs`, `tests/run-*.mjs`, and `.sh` scripts that duplicated login, navigation, and modal setup while four instructions ([AGENTS.md](../../../../AGENTS.md), [test-governance](../../../../.agents/skills/test-governance/SKILL.md), [verification](../../../../.agents/skills/verification/SKILL.md), and [architecture-planning](../../../../.agents/skills/architecture-planning/SKILL.md)) gave contradictory guidance on Playwright, `ego-browser`, and flow extraction.
+2. **Coarse incremental test selection.** Dynamic Cordis wiring (`packages/bundle/plus/cordis.patch.yml`, optional capability plugins, UI modules) sits outside static TS imports, so bare `vitest related` missed affected browser/integration verification unless contributors ran heavyweight full suites.
+3. **Missing closed-loop persistence contracts.** Many scripts only clicked UI controls without asserting zero runtime errors (`pageerror`, `console.error`, HTTP 5xx), post-reload or post-restart backend/UI persistence, recovery behavior, or idempotent cleanup, and had no mechanism separating project-agnostic framework rules from DSH-specific carrier plumbing.
+
+## Decision
+
+1. **Converge repository test governance into one authority.** [test-governance](../../../../.agents/skills/test-governance/SKILL.md) is the sole test-governance standard; the [AGENTS.md](../../../../AGENTS.md) testing section, [docs/testing.md](../../../../docs/testing.md), [verification](../../../../.agents/skills/verification/SKILL.md), [architecture-planning](../../../../.agents/skills/architecture-planning/SKILL.md) item 23, [dsh-pr-description](../../../../.agents/skills/dsh-pr-description/SKILL.md), and the [PR template](../../../../.github/pull_request_template.md) delegate to it. Playwright and standard Chrome are disabled for all new or migrated UI/E2E and closed-loop tests; ego-lite is the sole carrier. Only the pre-existing remote CI legacy gates (`tests/plus-web/`, `tests/bot-scope-web/`, `tests/bot-self-profile-web/`, `test:web`) remain grandfathered read-only baselines, and the house-level record-browser-gif / online-exam / online-course skill exemptions stay unchanged.
+2. **Extend the acceptance gate to reject new bare scripts and hardcoded literals at commit and CI time.** [verify-verify-kit-usage.ts](../../../../scripts/verify-verify-kit-usage.ts) adds the throwaway-root-script, hardcoded-repo-path, and hardcoded-carrier-port forms, extends its corpus to `tools/agent-test-kit/`, detects Playwright re-exports, and scans string literals syntax-aware; [lefthook.yml](../../../../lefthook.yml) pre-commit and [ci.yml](../../../../.github/workflows/ci.yml) Checks run it. The five living legacy root scripts referenced by verify-kit documentation (box-retry, box-verify, dev3000-verify, env-ssh-acceptance×2) pass the syntax-aware scan and stay governed; a newly added bare script fails immediately (negative control proven).
+3. **Land [RFC v3.1](../../../../docs/design/dsh-unified-test-framework-rfc.md) as the design authority for the unified framework.** The RFC decides the `tools/agent-test-kit/` private kernel outside the `packages/*/*` gates, the single ego carrier with the `egoPage`/`cdp` escape hatch, `JourneyTier = 'ci-ego' | 'real-carrier' | 'both'`, CDP-buffer runtime-error capture, and `tests/impact-domains.yaml` incremental routing. ego lite v2.2.1 exposes no headless mode and no Linux build (probed signature `taskSpace(nameOrId,{profileId?})`); the ci-ego lane therefore targets a Windows self-hosted ego runner whose registration is an infrastructure change awaiting user approval, and until then closed loops run in the local :3091 gate lane while ubuntu CI runs unit/replay plus `affected --plan`. The RFC §5 phase route owns the framework realization; each phase PR updates this note with what shipped.
+
+## Alternatives considered
+
+**Place the framework under `packages/support/*`.** Rejected: workspace gates scan every `packages/*/*` directory for publish-dependency policies, `package.json` export contracts, and 100% per-file V8 source coverage on tooling scripts. Placing it in `tools/agent-test-kit/` follows the repository's existing standalone tooling pattern (`website`, `benchmarks`) while keeping future npm extraction straightforward.
+
+**Retain a dual-carrier Playwright Test runner alongside `ego-browser`.** Rejected by the user's order to fully disable Playwright and mandate ego-lite: keeping a Playwright carrier re-introduces carrier drift and diverges from ego-lite real-carrier acceptance; the zero-exception AST ban keeps one UI carrier, and explicit single-source domain mapping in `tests/impact-domains.yaml` with `escalation` and anti-drift `unmappedModules` checks captures Node-side Cordis assembly without cold-start SourceMap skew.
+
+## Consequences
+
+Every non-trivial UI/system test change follows the single check-before-write workflow (`affected --plan` -> `FLOWS-CATALOG.md` -> `flows/*.flow.ts` -> `defineJourney()` closed loop) that the RFC decides, enforced at pre-commit and PR CI by the extended acceptance gate, with Playwright imports and legacy headless tiers rejected everywhere outside the grandfathered read-only CI suites. Tradeoff: the CI ego lane stays a local stand-in until the Windows self-hosted runner registration is approved, and adding a new package that does not match an existing domain, subtag, or `staticLeafPatterns` intentionally fails the lint gate until mapped in `tests/impact-domains.yaml`.

@@ -85,7 +85,7 @@ description: 技术方案、设计模式优化、模块边界、任务拆解。�
 
 - 技术方案必须先划分“大阶段”：一个阶段应形成可整体评审、可集中验收的完整业务或架构能力，包含相关生产代码、类型、调用方、迁移、fixture、测试代码和文档；不得按单个按钮、接口、函数、文件或零散功能点切成测试批次。
 - 每个大阶段只设置一个集中测试门禁。该阶段全部功能点实现完成、旧路径清理完成、代码评审复评通过后，才从 implementation/code-review 进入 verification，按测试矩阵集中运行。
-- 正常功能开发的测试矩阵固定为系统测试一层：仅使用项目已有的 Playwright，从 UI 操作驱动真实前端、后端和当前开发数据库。不得为同一阶段规划 unit、component、contract、API 直调、mock、visual 或 performance 测试。
+- 正常功能开发的测试矩阵遵循 [test-governance](../test-governance/SKILL.md) 与 [docs/testing.md](../../../docs/testing.md) 的受影响分层：Playwright 与普通 Chrome 已禁用/退役，全部 UI/E2E 与闭环链路强制使用 `ego-lite`（`ego-browser` 经 `verify-kit` + `tools/agent-test-kit` + `serial-heavy.sh`）；按 `pnpm run test:affected --plan` 与 `tests/impact-domains.yaml` 规划所需的 Vitest 单元/契约、`dsh-llm-replay`（`apps/web/tests/*.e2e.ts`）以及 `defineJourney()` `journeys` 闭环测试（tier `ci-ego`/`real-carrier`/`both`；仅既有远程 CI 遗留门禁 `tests/plus-web/`、`tests/bot-scope-web/`、`tests/bot-self-profile-web/`、`test:web` 为只读基线豁免，`verify-verify-kit-usage` 与 `test:lint` 拒绝所有新/迁移测试的 Playwright 导入或 `headless` tier），不盲目扩展无关测试层级。
 - 不得规划、运行或保留 smoke/冒烟测试；页面可打开、进程存活或健康检查只可作为环境就绪条件，不能进入测试矩阵或证明功能通过。
 - 任务清单不得在每个功能点后插入“运行测试”。实现阶段可以同步编写和自查测试代码，但不进入正式 code-review、不执行阶段验收命令，不因小改动反复启动 runner、浏览器、数据库或服务。
 - 实现被阻塞且必须验证根因假设时，只允许一次最小诊断命令或探针；它不算测试阶段、不作为通过证据。定位后继续完成整个大阶段，最终仍由 verification 集中执行完整矩阵。
@@ -105,8 +105,8 @@ description: 技术方案、设计模式优化、模块边界、任务拆解。�
 
 ## 系统测试合同设计
 
-- 系统测试矩阵按用户目标设计，一个 Playwright case 覆盖从 UI 入口到可见结果、状态刷新和必要失败恢复的完整闭环；不要按按钮、HTTP 请求、字段、DOM 节点或实现函数机械拆 case。
-- case 的业务步骤和断言只能通过 Playwright 页面操作完成。必须走真实前端、后端和开发数据库；禁止 `page.route`、直接 HTTP/API/SQL、mock/stub、源码断言和截图基线作为正常功能验收。
+- 系统测试矩阵按用户目标设计，遵循 `test-governance` 的 `defineJourney()` 五步闭环契约（`setup` -> `act(ui)` -> `assertLive` -> `persistenceCheck` -> `negativeOrRecovery` + `cleanup`）覆盖从 UI 入口到可见结果、刷新/重启持久化与必要失败恢复的完整闭环；不要按按钮、HTTP 请求、字段、DOM 节点或实现函数机械拆 case。
+- `act(ui)` 业务步骤只能通过 `tests/flows/*.flow.ts` 页面操作完成，必须走真实前端、后端和开发数据库；禁止 Playwright、绕过 UI 的 `page.route` 伪造、直接写 HTTP/API/SQL、mock/stub、源码断言和截图基线作为正常功能验收（持久化断言可配合只读后端探针 `readBackendState`）。
 
 ## 开发数据库测试环境
 
@@ -161,7 +161,7 @@ description: 技术方案、设计模式优化、模块边界、任务拆解。�
 20. 禁止按功能点、文件或小编辑安排测试——同一大阶段全部代码、类型、调用方、迁移、fixture、测试代码和文档完成并通过代码评审后，才进入 verification 集中运行测试矩阵；中途最小诊断只用于解除阻塞，不算验收
 21. 禁止把难以排除的问题设计成靠猜测定位——对跨模块、异步、并发、性能、状态流或复现成本高的风险点，方案中应规划可长期保留的诊断日志/trace 点；日志应使用项目既有 logger、级别和稳定标签，记录关键 ID、状态转移、耗时或分支原因，避免敏感信息、全量大 payload 和热路径无门控刷屏
 22. 禁止把 fallback 作为默认架构策略——兜底、降级、回退、备用路径会增加心智模型、状态空间和数据流分叉；只有用户明确提出要加 fallback 时才允许规划，且必须说明触发条件、数据来源、状态收敛、删除成本和对主路径复杂度的影响
-23. 禁止把浏览器/e2e 验证设计成每次临时逐步操作，也禁止见到重复就抽 helper——涉及登录、导航、建数据、等待、截图、控制台采集、通用断言等重复步骤时，先按 `test-governance` 确认至少两个独立稳定合同、技术职责边界、资源生命周期和直接消费者，再复用或扩展项目测试 SDK、e2e 脚本、fixture、test helper、page object；业务步骤和业务断言留在测试，一次性手工浏览器步骤只能用于探索、视觉取证或定位假设
+23. 区分业务/运行时抽象克制与测试层语义复用——业务与运行时代码（`packages/`、`apps/`）保持抽象克制，禁止见到重复就过早抽 wrapper/mapper/helper，须先确认至少两个独立稳定消费者、真实变化轴、职责边界与生命周期；而测试层必须严格遵循 `test-governance` 的强制语义复用与闭环契约：写测试前先运行 `pnpm run test:affected --plan` 并查阅 `tests/FLOWS-CATALOG.md`，缺失 UI 交互先补前端 `data-testid` 并下沉到 `tests/flows/*.flow.ts`（一次沉淀即供多用例与双车道复用），闭环用例必须用 `pnpm run test:new-journey` 基于 `defineJourney()` 五步闭环（`setup` -> `act(ui)` -> `assertLive` -> `persistenceCheck` -> `negativeOrRecovery` + `cleanup`）生成，且 `act(ui)` 物理隔离写权限与后端探针，禁止编写一次性裸操作脚本或只含探索步骤的脚本。
 24. 禁止忽略多线程并发修改风险——方案涉及其他线程可能同时修改的文件时，先规划文件归属、编辑顺序和当前工作目录文件夹根目录 `mailbox.md` 协调方式；不得把“覆盖、撤回或顺手改掉其他线程改动”设计成解决冲突的手段；mailbox 只保留未决消息，事项处理后立即删除对应内容，不写完成标记
 25. 禁止只证明当前方案能做而不比较更简单方案——同一需求必须先问心智模型和数据流是否足够简单；优先选择模块更少、状态更少、数据路径更短、字段语义更直接、调用链更浅、测试边界更清楚的实现。若采用更复杂方案，必须说明简单方案为何不能满足需求
 26. 禁止把对象冗余字段当作“方便调用”——同一语义只能有一个权威字段；不要在对象里同时保留 `name/title`、`status/state`、`id/key`、`mode/type` 这类实际含义相同的字段。需要改名时一次性改字段合同和全链路调用方，不做双字段并存
@@ -196,7 +196,7 @@ description: 技术方案、设计模式优化、模块边界、任务拆解。�
 | **产物泄露** | HTML/Markdown/PDF/报告/注释/fixture/snapshot/debug 面板/日志是否只包含可公开结论和必要理由；是否禁止写入思维链、隐藏推理、提示词片段或系统/开发者指令 |
 | **代码质量** | 错误处理、性能热点、边界条件、可测试性 |
 | **可观测性** | 难定位链路是否规划了可保留的诊断日志/trace 点；日志是否有稳定标签、级别门控和关键上下文，且不泄露敏感信息或输出全量大 payload |
-| **测试 SDK 策略** | 是否先查 runner 原生能力和既有 support；每项共享能力是否有至少两个稳定消费者、明确 owner、技术职责、setup/cleanup 生命周期和退役条件；业务步骤与断言是否留在测试 |
+| **测试复用与闭环** | 业务/运行时抽象是否坚持两消费者与职责边界；测试层是否遵循 `test-governance` 先查 `tests/FLOWS-CATALOG.md`、下沉 `data-testid` 与 `tests/flows/*.flow.ts` 并采用 `defineJourney()` 五步闭环 |
 | **测试治理** | 是否列出稳定合同、风险、测试层级、真实/模拟边界、已有测试处置、标准 runner 与删除项；是否避免源码字符串、白盒、mock 自证、孤儿测试和伪 E2E |
 | **Runner 基线** | 是否使用 package 已声明且 lockfile 锁定的现代 runner 或语言标准 runner；是否同步注册独立 case，并使用原生 hook、timeout、mock、隔离、过滤与结构化 reporter；名称过滤时 case 是否不依赖兄弟执行；是否删除顶层断言/main 脚本和自建逐文件调度 |
 | **并发协作** | 是否识别多线程同时改同一文件的风险；是否规划 `mailbox.md` 协商、文件归属和无冲突任务切换；是否禁止撤回或改写其他线程改动；已处理消息是否立即删除 |
@@ -271,7 +271,7 @@ description: 技术方案、设计模式优化、模块边界、任务拆解。�
 - **ADR**：每条架构决策记录——决策内容、背景与动机、可选方案及取舍、后果与风险
 - **任务清单**：拆解与依赖序，每条任务有完成条件
 - **阶段测试门禁**：列出大阶段边界、阶段内全部功能点、统一完成条件、进入 verification 的前置条件，以及只在阶段末集中执行的测试矩阵；不得给每个功能点附测试命令
-- **系统测试矩阵**：正常功能只列项目既有 Playwright 的 UI 用户路径、真实前后端链路、开发数据库数据生命周期和可见断言；不得列其他测试层级或 mock/直调路径
+- **系统测试矩阵**：遵循 `test-governance` 列出 `pnpm run test:affected --plan` 命中的测试分层、`defineJourney()` UI 闭环用户路径（强制 `ego-lite` / `ego-browser` 载体与持久化验证 `persistenceCheck`）、真实前后端链路、开发数据库数据生命周期和可见/只读断言；不得规划 Playwright、mock/直调路径或一次性裸脚本
 - **边界合同**：涉及边界时，附完整 source-to-consumer 链路、非法值可达性证明、唯一校验/解析/拦截 owner、输入/输出合同和下游不重复处理假设；不得为上游已排除的理论状态安排代码或测试
 
 ## React 最佳实践（引用）

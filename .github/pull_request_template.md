@@ -15,6 +15,7 @@
 ## Testing
 
 <!-- 测试结论：一两句话写明验证了什么、哪些没有验证。 -->
+<!-- 代码或配置 PR 需在下方补充 `pnpm run test:affected --plan` 摘要（matchedDomains / selectedTests）。 -->
 
 <details>
 <summary>Test design and entries</summary>

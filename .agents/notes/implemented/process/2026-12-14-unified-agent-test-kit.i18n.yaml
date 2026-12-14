@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-unified-agent-test-kit.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-unified-agent-test-kit.md
+/agent-note-unified-agent-test-governance-framework-and-closed-loop-journeys:
+  en: 7fe83a5bfcb6d2c4
+  zh: 73a1c10adc0b5ad5
+/agent-note-unified-agent-test-governance-framework-and-closed-loop-journeys/problem:
+  en: 6c94fda2de948e9a
+  zh: c5bd62beada3d09d
+/agent-note-unified-agent-test-governance-framework-and-closed-loop-journeys/decision:
+  en: a64f62ea6686257f
+  zh: 65caef727e976080
+/agent-note-unified-agent-test-governance-framework-and-closed-loop-journeys/alternatives-considered:
+  en: a2af0fa28198a720
+  zh: a94ba3f387263119
+/agent-note-unified-agent-test-governance-framework-and-closed-loop-journeys/consequences:
+  en: 0dc87e7100a22433
+  zh: e6c0fc4920c715ee

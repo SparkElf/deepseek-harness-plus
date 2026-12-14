@@ -94,6 +94,9 @@ jobs:
       - name: Verify Plus governance
         run: pnpm run verify:plus-governance
 
+      - name: Verify test governance
+        run: pnpm run verify-verify-kit-usage
+
       - name: Verify dependency policy
         # A docs-only change set touches no manifest, so the policy is unchanged.
         # Fail open: an empty classifier output (failed/skipped pr-scope) runs it.

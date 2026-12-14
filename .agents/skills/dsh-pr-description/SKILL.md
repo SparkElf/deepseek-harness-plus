@@ -82,7 +82,7 @@ await fetch(authorization.endpoint, { headers: authorization.headers, signal }) 
 
 Testing starts with one or two visible sentences that state what the tests verified and what remains unverified, such as a platform or scenario that no test covered. A `<details><summary>Test design and entries</summary>` block follows, collapsed by default, and holds the test design followed by the test entries. Leave a blank line after each `</summary>` and `</details>` line, as the template does; otherwise GitHub shows the Markdown that follows as plain text.
 
-**Test design**: summarize how the tests cover each item in Changes and why that coverage is complete. Choose the form by change type:
+**Test design**: summarize how the tests cover each item in Changes and why that coverage is complete. For code or configuration PRs, include a concise `pnpm run test:affected --plan` summary (`matchedDomains` and `selectedTests`) and note any `nonMutationReason` or skipped heavy carrier tiers. Choose the form by change type:
 
 | Change type | What the test design shows |
 |---|---|
