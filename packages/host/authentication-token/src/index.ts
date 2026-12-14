@@ -7,7 +7,7 @@ import type { LogoutFailure, LogoutMode } from '@deepseek-ai/dsh-device-hub/type
 import { CONNECT_PATH } from '@deepseek-ai/dsh-client-connection'
 import type { ConnectionTrustRequest, PeerScope } from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-host-webserver'
-import { BrowserAuth, browserDeviceIdentity } from './browser-auth.ts'
+import { BrowserAuth, browserDeviceIdentity, type LaunchTokenMode } from './browser-auth.ts'
 import { TokenLogins } from './login-management.ts'
 import { TokenLoginPeers } from './login-peers.ts'
 import { openLoginStore } from './login-store.ts'
@@ -27,16 +27,19 @@ export interface Config {
   logoutRealm?: string
   /** Time to wait for graceful mux closure after Token commits a device revocation. */
   logoutCloseTimeoutMs?: number
+  /** Launch-token persistence across restarts: 'ephemeral' (per process, default) or 'persistent' (stored in credentials). */
+  launchTokenMode?: LaunchTokenMode
 }
 
-type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs'>>
+type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs' | 'launchTokenMode'>>
 
-/** Validate Cookie lifetime, logout policy and transport deadlines. */
+/** Validate Cookie lifetime, logout policy, launch-token persistence, and transport deadlines. */
 export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
   cookieMaxAgeDays: z.natural().min(1).default(30),
   browserLogout: z.union(['none', 'revoke']).default('revoke'),
   logoutRealm: z.string().min(1),
   logoutCloseTimeoutMs: z.natural().min(1).max(2_147_483_647).default(3000),
+  launchTokenMode: z.union(['ephemeral', 'persistent']).default('ephemeral'),
 })
 
 /**
@@ -46,7 +49,12 @@ export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
   const resolved = Config(config)
-  const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, resolved.cookieMaxAgeDays)
+  const auth = await BrowserAuth.create(
+    ctx[Context.root],
+    ctx.credentials,
+    resolved.cookieMaxAgeDays,
+    resolved.launchTokenMode,
+  )
   const apiPeers = new Map<PeerScope['id'], PeerScope>()
   const peers = new TokenLoginPeers(ctx, resolved.logoutCloseTimeoutMs)
   const directory = (): string => {

@@ -34,6 +34,7 @@ Mount this function plugin beside Connection and Credentials. It also injects `c
 | `browserLogout` | `revoke` | Allow remote Token logout for online and offline devices. Set to `none` to disable it. |
 | `logoutRealm` | Listener protocol and port | Credential directory for this listener. Set a stable name to keep the same directory if a reverse proxy moves its listener. |
 | `logoutCloseTimeoutMs` | `3000` | Milliseconds to wait for a login’s WebSockets to close after its credential is revoked, before forcing closure. |
+| `launchTokenMode` | `ephemeral` | Launch-token lifetime across restarts: `ephemeral` issues a fresh random process token per start; `persistent` stores one launch token at `host-authentication-token/launch-token` in Credentials and reuses it across restarts. |
 
 Configure `printUrl` and `openBrowser` on the WebApp runtime, not this plugin. Authentication remains available without startup publication.
 
@@ -47,7 +48,7 @@ Token registers the original login time with Device Hub from the signed Cookie. 
 
 `/connect` declares anonymous route admission: Connection checks the source, then the handler verifies the launch token, creates an API Peer, and signs its ID in a v2 Cookie. A valid v2 Cookie authenticates pages and API requests through the same Provider. The Peer's principal and RemoteAccess determine permissions; there is no page/API purpose level. Token permits one `/api/remote.mux` Socket per API Peer: duplicate attachment returns 409 without revoking the first connection. Closing that Socket revokes the credential synchronously, then disposes the Peer; later requests using that Cookie are refused. Other upgrade routes, including Inspector CDP, neither claim the Peer nor revoke it on closure.
 
-The signing secret remains the `client-connection/browser-session` grant record in Credentials. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies and creates new Peer scopes on demand. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop can mount this Provider alongside its private-credential Provider.
+The signing secret remains the `client-connection/browser-session` grant record in Credentials; when `launchTokenMode` is `persistent`, the launch token is likewise persisted as the `host-authentication-token/launch-token` grant record. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies and creates new Peer scopes on demand. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop can mount this Provider alongside its private-credential Provider.
 
 -----
 

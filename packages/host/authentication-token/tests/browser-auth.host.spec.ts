@@ -2,9 +2,9 @@
 
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
+import { credentialKey, type CredentialProvider } from '@deepseek-ai/dsh-credentials'
 import type { PeerId } from '@deepseek-ai/dsh-typert-protocol'
-import { BrowserAuth, browserDeviceIdentity } from '../src/browser-auth.ts'
+import { BrowserAuth, browserDeviceIdentity, type LaunchTokenMode } from '../src/browser-auth.ts'
 import type { BrowserLoginLedger, BrowserLoginAdmission } from '../src/browser-auth.ts'
 import type { ConnectionIndexRequest, ConnectionIndexResponse } from '../src/types.ts'
 import { RecordCredentials } from './browser-credentials.ts'
@@ -61,8 +61,9 @@ function createAuth(
   store: RecordCredentials,
   maxAgeDays = 30,
   processOwner: object = {},
+  launchTokenMode: LaunchTokenMode = 'ephemeral',
 ): Promise<BrowserAuth> {
-  return BrowserAuth.create(processOwner, credentials(store), maxAgeDays)
+  return BrowserAuth.create(processOwner, credentials(store), maxAgeDays, launchTokenMode)
 }
 
 function request(url: string, authority = '127.0.0.1:3080', init?: {
@@ -752,5 +753,34 @@ describe('BrowserAuth', () => {
 
     await expect(createAuth(new RecordCredentials(), Number.MAX_SAFE_INTEGER))
       .rejects.toThrow('host-authentication-token: cookieMaxAgeDays exceeds the safe timestamp range')
+  })
+
+  it('reuses a persisted launch token across restarts in persistent mode and fails loud on corrupted records', async () => {
+    const store = new RecordCredentials()
+    const first = await createAuth(store, 36500, {})
+    const firstPersistent = await createAuth(store, 36500, {}, 'persistent')
+    const secondPersistent = await createAuth(store, 36500, {}, 'persistent')
+    expect(firstPersistent.authenticatedUrl('http://127.0.0.1:3080/')).not.toBe(first.authenticatedUrl('http://127.0.0.1:3080/'))
+    expect(secondPersistent.authenticatedUrl('http://127.0.0.1:3080/')).toBe(firstPersistent.authenticatedUrl('http://127.0.0.1:3080/'))
+    expect(store).toMatchObject({ reads: 0, modifies: 5 })
+
+    const signed = exchange(secondPersistent)
+    expect(signed.state.status).toBe(303)
+    expect(secondPersistent.authenticateBrowser(request('/', '127.0.0.1:3080', { cookie: signed.cookie }), false)).toBeDefined()
+
+    const launchKey = credentialKey('host-authentication-token', 'launch-token')
+    await store.deleteRecord(launchKey)
+    const rotated = await createAuth(store, 36500, {}, 'persistent')
+    expect(rotated.authenticatedUrl('http://127.0.0.1:3080/')).not.toBe(firstPersistent.authenticatedUrl('http://127.0.0.1:3080/'))
+
+    await store.modifyRecord(launchKey, () => Promise.resolve({ kind: 'api-key', key: 'bad' }))
+    await expect(createAuth(store, 30, {}, 'persistent')).rejects.toThrow('host-authentication-token: launch-token credential record has an unsupported format')
+
+    await store.modifyRecord(launchKey, () => Promise.resolve({ kind: 'grant', payload: { version: 1, token: 'short' } }))
+    await expect(createAuth(store, 30, {}, 'persistent')).rejects.toThrow('host-authentication-token: launch-token credential record has an invalid token')
+
+    const discarded = new RecordCredentials()
+    discarded.discardWrites = true
+    await expect(createAuth(discarded, 30, {}, 'persistent')).rejects.toThrow('host-authentication-token: browser-session credential record was not created')
   })
 })

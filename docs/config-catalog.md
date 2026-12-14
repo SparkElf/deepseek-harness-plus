@@ -2686,7 +2686,15 @@ export interface Config {
   logoutRealm?: string
   /** Time to wait for graceful mux closure after Token commits a device revocation. */
   logoutCloseTimeoutMs?: number
+  /** Launch-token persistence across restarts: 'ephemeral' (per process, default) or 'persistent' (stored in credentials). */
+  launchTokenMode?: LaunchTokenMode
 }
+
+/**
+ * Launch-token lifetime across restarts: `'ephemeral'` mints a new per-process token on
+ * start; `'persistent'` retains a single token in the persistent credential store.
+ */
+export type LaunchTokenMode = 'ephemeral' | 'persistent'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-authentication-token -->
 

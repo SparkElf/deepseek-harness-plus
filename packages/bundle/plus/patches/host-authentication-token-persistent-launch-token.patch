@@ -1,0 +1,404 @@
+diff --git a/packages/host/authentication-token/README.i18n.yaml b/packages/host/authentication-token/README.i18n.yaml
+index d763809abb..41e5ad1b3e 100644
+--- a/packages/host/authentication-token/README.i18n.yaml
++++ b/packages/host/authentication-token/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: d6b16c6ee63096f7
+   zh: 796673cbda8f8324
+ /deepseek-ai-dsh-host-authentication-token/use-this-package:
+-  en: 8bde8aabffc4ac47
+-  zh: 6e9e27a9b3abd26d
++  en: fc0cb16894a92530
++  zh: b63e0f8c2f6a7ba2
+ /deepseek-ai-dsh-host-authentication-token/browser-logouts:
+   en: 04848579f79583a4
+   zh: 6f59ae9d2efa012d
+diff --git a/packages/host/authentication-token/README.md b/packages/host/authentication-token/README.md
+index e396eed570..683e1131fb 100644
+--- a/packages/host/authentication-token/README.md
++++ b/packages/host/authentication-token/README.md
+@@ -34,6 +34,7 @@ Mount this function plugin beside Connection and Credentials. It also injects `c
+ | `browserLogout` | `revoke` | Allow remote Token logout for online and offline devices. Set to `none` to disable it. |
+ | `logoutRealm` | Listener protocol and port | Credential directory for this listener. Set a stable name to keep the same directory if a reverse proxy moves its listener. |
+ | `logoutCloseTimeoutMs` | `3000` | Milliseconds to wait for a login’s WebSockets to close after its credential is revoked, before forcing closure. |
++| `launchTokenMode` | `ephemeral` | Launch-token lifetime across restarts: `ephemeral` issues a fresh random process token per start; `persistent` stores one launch token at `host-authentication-token/launch-token` in Credentials and reuses it across restarts. |
+ 
+ Configure `printUrl` and `openBrowser` on the WebApp runtime, not this plugin. Authentication remains available without startup publication.
+ 
+@@ -47,7 +48,7 @@ Token registers the original login time with Device Hub from the signed Cookie.
+ 
+ `/connect` declares anonymous route admission: Connection checks the source, then the handler verifies the launch token, creates an API Peer, and signs its ID in a v2 Cookie. A valid v2 Cookie authenticates pages and API requests through the same Provider. The Peer's principal and RemoteAccess determine permissions; there is no page/API purpose level. Token permits one `/api/remote.mux` Socket per API Peer: duplicate attachment returns 409 without revoking the first connection. Closing that Socket revokes the credential synchronously, then disposes the Peer; later requests using that Cookie are refused. Other upgrade routes, including Inspector CDP, neither claim the Peer nor revoke it on closure.
+ 
+-The signing secret remains the `client-connection/browser-session` grant record in Credentials. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies and creates new Peer scopes on demand. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop can mount this Provider alongside its private-credential Provider.
++The signing secret remains the `client-connection/browser-session` grant record in Credentials; when `launchTokenMode` is `persistent`, the launch token is likewise persisted as the `host-authentication-token/launch-token` grant record. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies and creates new Peer scopes on demand. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop can mount this Provider alongside its private-credential Provider.
+ 
+ -----
+ 
+diff --git a/packages/host/authentication-token/README.zh.md b/packages/host/authentication-token/README.zh.md
+index c72bcf5822..ad17820674 100644
+--- a/packages/host/authentication-token/README.zh.md
++++ b/packages/host/authentication-token/README.zh.md
+@@ -34,6 +34,7 @@ kind: "package-reference"
+ | `browserLogout` | `revoke` | 允许在线和离线设备远程退出 Token 登录。设为 `none` 可关闭此功能。 |
+ | `logoutRealm` | 监听协议和端口 | 本监听器的凭据目录名。反向代理更换后端端口时，可以配置固定名称以继续使用原目录。 |
+ | `logoutCloseTimeoutMs` | `3000` | 凭据撤销落盘后，等待该登录的 WebSocket 正常关闭的毫秒数，超时后强制关闭。 |
++| `launchTokenMode` | `ephemeral` | 启动 Token 在重启间的生命周期：`ephemeral` 每次启动生成新的随机进程 Token；`persistent` 将启动 Token 持久化在 Credentials 的 `host-authentication-token/launch-token` 记录中，跨重启复用同一 Token。 |
+ 
+ 在 WebApp runtime 上配置 `printUrl` 与 `openBrowser`，而非本插件。不发布启动入口时，认证仍然可用。
+ 
+@@ -47,7 +48,7 @@ Token 从签名 Cookie 读取原始登录时间并登记到 Device Hub。续期
+ 
+ `/connect` 声明匿名路由准入：Connection 检查来源，handler 随后验证启动 Token、创建 API Peer，并在 v2 Cookie 中签入其 ID。有效 v2 Cookie 通过同一 Provider 认证页面与 API 请求。Peer 的 principal 与 RemoteAccess 决定权限，不区分页面/API purpose 等级。Token 限制每个 API Peer 只有一条 `/api/remote.mux` Socket；重复关联返回409，不撤销首条连接。该 Socket 关闭时先同步撤销凭据，再释放 Peer；后续使用该 Cookie 的请求被拒绝。其他升级路由（包括 Inspector CDP）不认领该 Peer，也不在关闭时撤销它。
+ 
+-签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
++签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录；当 `launchTokenMode` 设为 `persistent` 时，启动 Token 同样持久化在 Credentials 的 `host-authentication-token/launch-token` grant 记录中。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
+ 
+ -----
+ 
+diff --git a/packages/host/authentication-token/src/browser-auth.ts b/packages/host/authentication-token/src/browser-auth.ts
+index 08babeabca..b2deb5a08b 100644
+--- a/packages/host/authentication-token/src/browser-auth.ts
++++ b/packages/host/authentication-token/src/browser-auth.ts
+@@ -8,7 +8,7 @@ import { CONNECT_PATH } from '@deepseek-ai/dsh-client-connection'
+ import { HarnessError } from '@deepseek-ai/dsh-error'
+ import type { ConnectionInteractions } from './types.ts'
+ import { credentialKey } from '@deepseek-ai/dsh-credentials'
+-import type { CredentialProvider, CredentialRecord } from '@deepseek-ai/dsh-credentials'
++import type { CredentialKey, CredentialProvider, CredentialRecord } from '@deepseek-ai/dsh-credentials'
+ import type {
+   ConnectionIndexRequest,
+   ConnectionIndexResponse,
+@@ -16,6 +16,7 @@ import type {
+ } from './types.ts'
+ 
+ const AUTH_RECORD_KEY = credentialKey('client-connection', 'browser-session')
++const LAUNCH_TOKEN_RECORD_KEY = credentialKey('host-authentication-token', 'launch-token')
+ const DAY_MILLISECONDS = 24 * 60 * 60 * 1000
+ const SECRET_BYTES = 32
+ const TOKEN_QUERY = 'token'
+@@ -34,9 +35,15 @@ const STORED_SECRET_VERSION = 1
+ const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/
+ const PROCESS_LAUNCH_TOKENS = new WeakMap<object, string>()
+ 
+-interface StoredSecretPayload {
++/**
++ * Launch-token lifetime across restarts: `'ephemeral'` mints a new per-process token on
++ * start; `'persistent'` retains a single token in the persistent credential store.
++ */
++export type LaunchTokenMode = 'ephemeral' | 'persistent'
++
++interface StoredGrantPayload {
+   readonly version: typeof STORED_SECRET_VERSION
+-  readonly secret: string
++  readonly [field: string]: unknown
+ }
+ 
+ interface CookieDates {
+@@ -167,17 +174,22 @@ function canonicalSecret(value: unknown): Buffer | undefined {
+   return decoded
+ }
+ 
+-function storedSecret(record: CredentialRecord | undefined): Buffer | undefined {
++function decodeStoredGrantSecret(
++  record: CredentialRecord | undefined,
++  field: 'secret' | 'token',
++  label: string,
++): { readonly bytes: Buffer; readonly encoded: string } | undefined {
+   if (record === undefined) return undefined
+   if (record.kind !== 'grant' || !isRecord(record.payload)
+     || record.payload.version !== STORED_SECRET_VERSION) {
+-    throw new Error('host-authentication-token: browser-session credential record has an unsupported format')
++    throw new Error(`host-authentication-token: ${label} credential record has an unsupported format`)
+   }
+-  const secret = canonicalSecret(record.payload.secret)
+-  if (secret === undefined) {
+-    throw new Error('host-authentication-token: browser-session credential record has an invalid secret')
++  const raw = (record.payload as StoredGrantPayload)[field]
++  const bytes = canonicalSecret(raw)
++  if (bytes === undefined || typeof raw !== 'string') {
++    throw new Error(`host-authentication-token: ${label} credential record has an invalid ${field}`)
+   }
+-  return secret
++  return { bytes, encoded: raw }
+ }
+ 
+ function tokenMatches(actual: string, expected: string): boolean {
+@@ -305,23 +317,28 @@ function decodeCookie(value: string, secret: Buffer): CookiePayload | undefined
+   return { version: 2, ...payload, id: decoded.id as PeerId }
+ }
+ 
+-async function initializeSecret(credentials: CredentialProvider): Promise<Buffer> {
+-  const generated: StoredSecretPayload = {
++async function initializeGrantSecret(
++  credentials: CredentialProvider,
++  key: CredentialKey,
++  field: 'secret' | 'token',
++  label: string,
++): Promise<{ readonly bytes: Buffer; readonly encoded: string }> {
++  const generated = {
+     version: STORED_SECRET_VERSION,
+-    secret: encodeBase64Url(randomBytes(SECRET_BYTES)),
++    [field]: encodeBase64Url(randomBytes(SECRET_BYTES)),
+   }
+-  const record = await credentials.modifyRecord(AUTH_RECORD_KEY, (current) => {
++  const record = await credentials.modifyRecord(key, (current) => {
+     if (current !== undefined) {
+-      storedSecret(current)
++      decodeStoredGrantSecret(current, field, label)
+       return Promise.resolve(undefined)
+     }
+     return Promise.resolve({ kind: 'grant', payload: generated })
+   })
+-  const secret = storedSecret(record)
+-  if (secret === undefined) {
+-    throw new Error('host-authentication-token: browser-session credential record was not created')
++  const resolved = decodeStoredGrantSecret(record, field, label)
++  if (resolved === undefined) {
++    throw new Error(`host-authentication-token: ${label} credential record was not created`)
+   }
+-  return secret
++  return resolved
+ }
+ 
+ /**
+@@ -330,38 +347,44 @@ async function initializeSecret(credentials: CredentialProvider): Promise<Buffer
+  * and retains it for synchronous request authentication.
+  */
+ export class BrowserAuth {
+-  private readonly launchToken: string
+-  private readonly maxAgeMilliseconds: number
+-
+   private ledger?: BrowserLoginLedger
+ 
+   private constructor(
+-    processOwner: object,
+     private readonly secret: Buffer,
+-    maxAgeDays: number,
+-  ) {
+-    this.launchToken = processLaunchToken(processOwner)
+-    this.maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
+-    if (!Number.isSafeInteger(this.maxAgeMilliseconds)
+-      || !Number.isSafeInteger(Date.now() + this.maxAgeMilliseconds)) {
++    private readonly maxAgeMilliseconds: number,
++    private readonly launchToken: string,
++  ) {}
++
++  private static assertValidMaxAgeDays(maxAgeDays: number): number {
++    const maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
++    if (!Number.isSafeInteger(maxAgeMilliseconds)
++      || !Number.isSafeInteger(Date.now() + maxAgeMilliseconds)) {
+       throw new Error('host-authentication-token: cookieMaxAgeDays exceeds the safe timestamp range')
+     }
++    return maxAgeMilliseconds
+   }
+ 
+   /**
+    * Initialize browser authentication and create its durable signing secret
+-   * when this Harness home has none.
++   * (and launch token when persistent mode is enabled) when this Harness home has none.
+    * @param processOwner - root application context retaining one token across Token plugin reloads.
+    * @param credentials - persistent credential provider for the Web profile.
+    * @param maxAgeDays - positive absolute browser-cookie lifetime in days.
+-   * @returns initialized authentication owner with the process owner's launch token.
++   * @param launchTokenMode - whether to retain an ephemeral per-process token or persist one in credentials.
++   * @returns initialized authentication owner with its active launch token.
+    */
+   static async create(
+     processOwner: object,
+     credentials: CredentialProvider,
+     maxAgeDays: number,
++    launchTokenMode: LaunchTokenMode = 'ephemeral',
+   ): Promise<BrowserAuth> {
+-    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays)
++    const maxAgeMilliseconds = BrowserAuth.assertValidMaxAgeDays(maxAgeDays)
++    const secret = (await initializeGrantSecret(credentials, AUTH_RECORD_KEY, 'secret', 'browser-session')).bytes
++    const launchToken = launchTokenMode === 'persistent'
++      ? (await initializeGrantSecret(credentials, LAUNCH_TOKEN_RECORD_KEY, 'token', 'launch-token')).encoded
++      : processLaunchToken(processOwner)
++    return new BrowserAuth(secret, maxAgeMilliseconds, launchToken)
+   }
+ 
+   /**
+diff --git a/packages/host/authentication-token/src/index.ts b/packages/host/authentication-token/src/index.ts
+index 26e16e24ab..cbfad394d1 100644
+--- a/packages/host/authentication-token/src/index.ts
++++ b/packages/host/authentication-token/src/index.ts
+@@ -7,7 +7,7 @@ import type { LogoutFailure, LogoutMode } from '@deepseek-ai/dsh-device-hub/type
+ import { CONNECT_PATH } from '@deepseek-ai/dsh-client-connection'
+ import type { ConnectionTrustRequest, PeerScope } from '@deepseek-ai/dsh-client-connection'
+ import type {} from '@deepseek-ai/dsh-host-webserver'
+-import { BrowserAuth, browserDeviceIdentity } from './browser-auth.ts'
++import { BrowserAuth, browserDeviceIdentity, type LaunchTokenMode } from './browser-auth.ts'
+ import { TokenLogins } from './login-management.ts'
+ import { TokenLoginPeers } from './login-peers.ts'
+ import { openLoginStore } from './login-store.ts'
+@@ -27,16 +27,19 @@ export interface Config {
+   logoutRealm?: string
+   /** Time to wait for graceful mux closure after Token commits a device revocation. */
+   logoutCloseTimeoutMs?: number
++  /** Launch-token persistence across restarts: 'ephemeral' (per process, default) or 'persistent' (stored in credentials). */
++  launchTokenMode?: LaunchTokenMode
+ }
+ 
+-type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs'>>
++type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs' | 'launchTokenMode'>>
+ 
+-/** Validate Cookie lifetime, logout policy and transport deadlines. */
++/** Validate Cookie lifetime, logout policy, launch-token persistence, and transport deadlines. */
+ export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
+   cookieMaxAgeDays: z.natural().min(1).default(30),
+   browserLogout: z.union(['none', 'revoke']).default('revoke'),
+   logoutRealm: z.string().min(1),
+   logoutCloseTimeoutMs: z.natural().min(1).max(2_147_483_647).default(3000),
++  launchTokenMode: z.union(['ephemeral', 'persistent']).default('ephemeral'),
+ })
+ 
+ /**
+@@ -46,7 +49,12 @@ export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
+  */
+ export async function apply(ctx: Context, config: Config): Promise<void> {
+   const resolved = Config(config)
+-  const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, resolved.cookieMaxAgeDays)
++  const auth = await BrowserAuth.create(
++    ctx[Context.root],
++    ctx.credentials,
++    resolved.cookieMaxAgeDays,
++    resolved.launchTokenMode,
++  )
+   const apiPeers = new Map<PeerScope['id'], PeerScope>()
+   const peers = new TokenLoginPeers(ctx, resolved.logoutCloseTimeoutMs)
+   const directory = (): string => {
+diff --git a/packages/host/authentication-token/tests/browser-auth.host.spec.ts b/packages/host/authentication-token/tests/browser-auth.host.spec.ts
+index 653897e70b..a66211eda0 100644
+--- a/packages/host/authentication-token/tests/browser-auth.host.spec.ts
++++ b/packages/host/authentication-token/tests/browser-auth.host.spec.ts
+@@ -2,9 +2,9 @@
+ 
+ import { createHmac } from 'node:crypto'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+-import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
++import { credentialKey, type CredentialProvider } from '@deepseek-ai/dsh-credentials'
+ import type { PeerId } from '@deepseek-ai/dsh-typert-protocol'
+-import { BrowserAuth, browserDeviceIdentity } from '../src/browser-auth.ts'
++import { BrowserAuth, browserDeviceIdentity, type LaunchTokenMode } from '../src/browser-auth.ts'
+ import type { BrowserLoginLedger, BrowserLoginAdmission } from '../src/browser-auth.ts'
+ import type { ConnectionIndexRequest, ConnectionIndexResponse } from '../src/types.ts'
+ import { RecordCredentials } from './browser-credentials.ts'
+@@ -61,8 +61,9 @@ function createAuth(
+   store: RecordCredentials,
+   maxAgeDays = 30,
+   processOwner: object = {},
++  launchTokenMode: LaunchTokenMode = 'ephemeral',
+ ): Promise<BrowserAuth> {
+-  return BrowserAuth.create(processOwner, credentials(store), maxAgeDays)
++  return BrowserAuth.create(processOwner, credentials(store), maxAgeDays, launchTokenMode)
+ }
+ 
+ function request(url: string, authority = '127.0.0.1:3080', init?: {
+@@ -753,4 +754,33 @@ describe('BrowserAuth', () => {
+     await expect(createAuth(new RecordCredentials(), Number.MAX_SAFE_INTEGER))
+       .rejects.toThrow('host-authentication-token: cookieMaxAgeDays exceeds the safe timestamp range')
+   })
++
++  it('reuses a persisted launch token across restarts in persistent mode and fails loud on corrupted records', async () => {
++    const store = new RecordCredentials()
++    const first = await createAuth(store, 36500, {})
++    const firstPersistent = await createAuth(store, 36500, {}, 'persistent')
++    const secondPersistent = await createAuth(store, 36500, {}, 'persistent')
++    expect(firstPersistent.authenticatedUrl('http://127.0.0.1:3080/')).not.toBe(first.authenticatedUrl('http://127.0.0.1:3080/'))
++    expect(secondPersistent.authenticatedUrl('http://127.0.0.1:3080/')).toBe(firstPersistent.authenticatedUrl('http://127.0.0.1:3080/'))
++    expect(store).toMatchObject({ reads: 0, modifies: 5 })
++
++    const signed = exchange(secondPersistent)
++    expect(signed.state.status).toBe(303)
++    expect(secondPersistent.authenticateBrowser(request('/', '127.0.0.1:3080', { cookie: signed.cookie }), false)).toBeDefined()
++
++    const launchKey = credentialKey('host-authentication-token', 'launch-token')
++    await store.deleteRecord(launchKey)
++    const rotated = await createAuth(store, 36500, {}, 'persistent')
++    expect(rotated.authenticatedUrl('http://127.0.0.1:3080/')).not.toBe(firstPersistent.authenticatedUrl('http://127.0.0.1:3080/'))
++
++    await store.modifyRecord(launchKey, () => Promise.resolve({ kind: 'api-key', key: 'bad' }))
++    await expect(createAuth(store, 30, {}, 'persistent')).rejects.toThrow('host-authentication-token: launch-token credential record has an unsupported format')
++
++    await store.modifyRecord(launchKey, () => Promise.resolve({ kind: 'grant', payload: { version: 1, token: 'short' } }))
++    await expect(createAuth(store, 30, {}, 'persistent')).rejects.toThrow('host-authentication-token: launch-token credential record has an invalid token')
++
++    const discarded = new RecordCredentials()
++    discarded.discardWrites = true
++    await expect(createAuth(discarded, 30, {}, 'persistent')).rejects.toThrow('host-authentication-token: browser-session credential record was not created')
++  })
+ })
+diff --git a/packages/host/authentication-token/tests/loader.host.spec.ts b/packages/host/authentication-token/tests/loader.host.spec.ts
+index d4a3e3328e..1e5108e9a3 100644
+--- a/packages/host/authentication-token/tests/loader.host.spec.ts
++++ b/packages/host/authentication-token/tests/loader.host.spec.ts
+@@ -13,7 +13,7 @@ import Include from '@deepseek-ai/cordis-plugin-include'
+ import * as Connection from '@deepseek-ai/dsh-client-connection'
+ import { credentialKey } from '@deepseek-ai/dsh-credentials'
+ import LocalCredentials from '@deepseek-ai/dsh-credentials-local'
+-import WebServer from '@deepseek-ai/dsh-host-webserver'
++import WebServer, { type WebEntryUrl } from '@deepseek-ai/dsh-host-webserver'
+ import DeviceHub from '@deepseek-ai/dsh-device-hub'
+ import type { PeerScope, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
+ import { expect, it, onTestFinished, vi } from 'vitest'
+@@ -464,3 +464,59 @@ it('answers a sign-in that carries 17 other ports\' Cookies by expiring the earl
+   const headers = { host: new URL(origin).host, cookie: minted?.split(';', 1)[0] }
+   if ('rejection' in ctx.connection.authentication.authenticate({ headers })) throw new Error('minted Cookie was rejected')
+ })
++
++it('retains the launch token across full Loader restarts when launchTokenMode is persistent', async () => {
++  const root = await mkdtemp(join(tmpdir(), 'dsh-token-persistent-'))
++  onTestFinished(async () => { await rm(root, { recursive: true, force: true }) })
++  const boot = async (): Promise<{ ctx: Context; origin: string; entryUrl: string }> => {
++    const ctx = new Context()
++    const path = join(root, 'cordis.yml')
++    await writeFile(path, [
++      { name: 'cordis:credentials', config: { path: join(root, '.credentials.yaml'), watch: false } },
++      { name: 'cordis:webserver', config: { host: '127.0.0.1', port: 0 } },
++      { name: 'cordis:connection' },
++      { id: 'token', name: 'cordis:token', config: { cookieMaxAgeDays: 36500, launchTokenMode: 'persistent' } },
++    ].map(row => `- ${JSON.stringify(row)}`).join('\n') + '\n')
++    ctx.baseUrl = pathToFileURL(root).href + '/'
++    await ctx.plugin(Loader)
++    Object.assign(ctx.loader.builtins, {
++      include: Include, credentials: LocalCredentials, webserver: WebServer, connection: Connection, token: Token,
++    })
++    await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(path).href } })
++    await ctx.loader.await()
++    const origin = `http://127.0.0.1:${ctx.webServer.port}`
++    const entries: WebEntryUrl[] = []
++    ctx.emit(ctx, 'webserver/entry-url', origin + '/', entries)
++    return { ctx, origin, entryUrl: entries[0]!.url }
++  }
++
++  const first = await boot()
++  const firstToken = new URL(first.entryUrl).searchParams.get('token')
++  expect(firstToken).toMatch(/^[A-Za-z0-9_-]{43}$/u)
++  const firstLogin = await fetch(first.entryUrl, { redirect: 'manual' })
++  expect(firstLogin.status).toBe(303)
++  expect(firstLogin.headers.getSetCookie()[0]).toContain(`Max-Age=${String(36500 * 86_400)}`)
++  await first.ctx.fiber.dispose()
++
++  const restarted = await boot()
++  try {
++    expect(new URL(restarted.entryUrl).searchParams.get('token')).toBe(firstToken)
++    const retryLogin = await fetch(restarted.entryUrl, { redirect: 'manual' })
++    expect(retryLogin.status).toBe(303)
++    const rotated = await fetch(`${restarted.origin}/?token=wrong-token`, { redirect: 'manual' })
++    expect(rotated.status).toBe(401)
++
++    await restarted.ctx.credentials.deleteRecord(credentialKey('host-authentication-token', 'launch-token'))
++  } finally {
++    await restarted.ctx.fiber.dispose()
++  }
++
++  const afterDelete = await boot()
++  try {
++    expect(new URL(afterDelete.entryUrl).searchParams.get('token')).not.toBe(firstToken)
++    const oldRejected = await fetch(`${afterDelete.origin}/?token=${firstToken!}`, { redirect: 'manual' })
++    expect(oldRejected.status).toBe(401)
++  } finally {
++    await afterDelete.ctx.fiber.dispose()
++  }
++})

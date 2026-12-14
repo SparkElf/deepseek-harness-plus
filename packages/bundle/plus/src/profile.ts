@@ -554,7 +554,9 @@ export function ensureProfile(
   // The app-boot preflight reads this before importing any plugin, so an upgraded or
   // freshly created profile must carry the distribution's grants on every materialization.
   writeProfileCompatibility(paths.profileDirectory, distribution.compatibilityExemptions, distribution.runtimeVersion)
-  seedMarketSidebarEntry(paths.profileDirectory, editionId === undefined ? undefined : distribution.editions[editionId])
+  const selectedEdition = editionId === undefined ? undefined : distribution.editions[editionId]
+  seedMarketSidebarEntry(paths.profileDirectory, selectedEdition)
+  seedEditionAuthenticationToken(paths.profileDirectory, selectedEdition)
   if (existsSync(manifestPath)) {
     const existing = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies?: Record<string, string> }
     const dependencies = { ...existing.dependencies }
@@ -633,6 +635,86 @@ export function ensureProfile(
  * @param profileDirectory - the standalone profile directory.
  * @param edition - the edition being materialized, or undefined for the full distribution.
  */
+function writeTextFileAtomic(targetPath: string, content: string): void {
+  mkdirSync(dirname(targetPath), { recursive: true })
+  const temporary = targetPath + '.dsh-plus-tmp'
+  writeFileSync(temporary, content)
+  renameSync(temporary, targetPath)
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function hasPatchRowId(entries: readonly unknown[], rowId: string): boolean {
+  for (const entry of entries) {
+    if (!isPlainRecord(entry)) continue
+    if (entry.id === rowId) return true
+    if (Array.isArray(entry.insert) && hasPatchRowId(entry.insert, rowId)) return true
+  }
+  return false
+}
+
+/**
+ * Seed an edition's authentication-token policy into the profile user layer (`cordis.patch.yml`)
+ * when no `authentication-token` row has been configured yet.
+ *
+ * Existing user overrides win unconditionally, and malformed or non-array layers are left alone
+ * so launcher validation surfaces the operator's error untouched.
+ *
+ * @param profileDirectory - the standalone profile directory.
+ * @param edition - the edition being materialized, or undefined for the full distribution.
+ */
+export function seedEditionAuthenticationToken(profileDirectory: string, edition: ProfileEdition | undefined): void {
+  const tokenConfig = edition?.authenticationToken
+  if (tokenConfig === undefined) return
+  const patchPath = join(profileDirectory, 'cordis.patch.yml')
+  const rowLines = [
+    '- id: authentication-token',
+    '  config:',
+    '    cookieMaxAgeDays: ' + String(tokenConfig.cookieMaxAgeDays),
+    '    launchTokenMode: ' + tokenConfig.launchTokenMode,
+  ].join('\n')
+
+  if (!existsSync(patchPath)) {
+    writeTextFileAtomic(patchPath, rowLines + '\n')
+    return
+  }
+
+  let existing: string
+  try {
+    existing = readFileSync(patchPath, 'utf8')
+  } catch {
+    return
+  }
+
+  if (existing.trim() === '') {
+    writeTextFileAtomic(patchPath, rowLines + '\n')
+    return
+  }
+
+  let document: ReturnType<typeof parseDocument>
+  try {
+    document = parseDocument(existing)
+  } catch {
+    return
+  }
+  if (document.errors.length > 0) return
+  const parsed: unknown = document.toJS()
+  if (!Array.isArray(parsed)) return
+  if (hasPatchRowId(parsed, 'authentication-token')) return
+
+  if (parsed.length === 0) {
+    const replaced = /^\[\]\s*$/mu.test(existing)
+      ? existing.replace(/^\[\]\s*$/mu, rowLines)
+      : existing.trimEnd() + '\n\n' + rowLines
+    writeTextFileAtomic(patchPath, replaced.replace(/\n+$/u, '') + '\n')
+    return
+  }
+
+  writeTextFileAtomic(patchPath, existing.trimEnd() + '\n\n' + rowLines + '\n')
+}
+
 export function seedMarketSidebarEntry(profileDirectory: string, edition: ProfileEdition | undefined): void {
   if (edition?.marketSidebarEntry !== false) return
   if (!edition.packages.includes('dshmarket')) return
@@ -652,10 +734,7 @@ export function seedMarketSidebarEntry(profileDirectory: string, edition: Profil
     if (typeof state.sidebarEntry === 'boolean') return
   }
   state.sidebarEntry = false
-  mkdirSync(dirname(statePath), { recursive: true })
-  const temporary = statePath + '.dsh-plus-tmp'
-  writeFileSync(temporary, JSON.stringify(state, null, 2) + '\n')
-  renameSync(temporary, statePath)
+  writeTextFileAtomic(statePath, JSON.stringify(state, null, 2) + '\n')
 }
 
 /**

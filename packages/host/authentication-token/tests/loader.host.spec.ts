@@ -13,7 +13,7 @@ import Include from '@deepseek-ai/cordis-plugin-include'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import LocalCredentials from '@deepseek-ai/dsh-credentials-local'
-import WebServer from '@deepseek-ai/dsh-host-webserver'
+import WebServer, { type WebEntryUrl } from '@deepseek-ai/dsh-host-webserver'
 import DeviceHub from '@deepseek-ai/dsh-device-hub'
 import type { PeerScope, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -463,4 +463,60 @@ it('answers a sign-in that carries 17 other ports\' Cookies by expiring the earl
   ])
   const headers = { host: new URL(origin).host, cookie: minted?.split(';', 1)[0] }
   if ('rejection' in ctx.connection.authentication.authenticate({ headers })) throw new Error('minted Cookie was rejected')
+})
+
+it('retains the launch token across full Loader restarts when launchTokenMode is persistent', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-token-persistent-'))
+  onTestFinished(async () => { await rm(root, { recursive: true, force: true }) })
+  const boot = async (): Promise<{ ctx: Context; origin: string; entryUrl: string }> => {
+    const ctx = new Context()
+    const path = join(root, 'cordis.yml')
+    await writeFile(path, [
+      { name: 'cordis:credentials', config: { path: join(root, '.credentials.yaml'), watch: false } },
+      { name: 'cordis:webserver', config: { host: '127.0.0.1', port: 0 } },
+      { name: 'cordis:connection' },
+      { id: 'token', name: 'cordis:token', config: { cookieMaxAgeDays: 36500, launchTokenMode: 'persistent' } },
+    ].map(row => `- ${JSON.stringify(row)}`).join('\n') + '\n')
+    ctx.baseUrl = pathToFileURL(root).href + '/'
+    await ctx.plugin(Loader)
+    Object.assign(ctx.loader.builtins, {
+      include: Include, credentials: LocalCredentials, webserver: WebServer, connection: Connection, token: Token,
+    })
+    await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(path).href } })
+    await ctx.loader.await()
+    const origin = `http://127.0.0.1:${ctx.webServer.port}`
+    const entries: WebEntryUrl[] = []
+    ctx.emit(ctx, 'webserver/entry-url', origin + '/', entries)
+    return { ctx, origin, entryUrl: entries[0]!.url }
+  }
+
+  const first = await boot()
+  const firstToken = new URL(first.entryUrl).searchParams.get('token')
+  expect(firstToken).toMatch(/^[A-Za-z0-9_-]{43}$/u)
+  const firstLogin = await fetch(first.entryUrl, { redirect: 'manual' })
+  expect(firstLogin.status).toBe(303)
+  expect(firstLogin.headers.getSetCookie()[0]).toContain(`Max-Age=${String(36500 * 86_400)}`)
+  await first.ctx.fiber.dispose()
+
+  const restarted = await boot()
+  try {
+    expect(new URL(restarted.entryUrl).searchParams.get('token')).toBe(firstToken)
+    const retryLogin = await fetch(restarted.entryUrl, { redirect: 'manual' })
+    expect(retryLogin.status).toBe(303)
+    const rotated = await fetch(`${restarted.origin}/?token=wrong-token`, { redirect: 'manual' })
+    expect(rotated.status).toBe(401)
+
+    await restarted.ctx.credentials.deleteRecord(credentialKey('host-authentication-token', 'launch-token'))
+  } finally {
+    await restarted.ctx.fiber.dispose()
+  }
+
+  const afterDelete = await boot()
+  try {
+    expect(new URL(afterDelete.entryUrl).searchParams.get('token')).not.toBe(firstToken)
+    const oldRejected = await fetch(`${afterDelete.origin}/?token=${firstToken!}`, { redirect: 'manual' })
+    expect(oldRejected.status).toBe(401)
+  } finally {
+    await afterDelete.ctx.fiber.dispose()
+  }
 })

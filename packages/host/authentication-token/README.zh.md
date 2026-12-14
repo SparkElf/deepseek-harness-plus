@@ -34,6 +34,7 @@ kind: "package-reference"
 | `browserLogout` | `revoke` | 允许在线和离线设备远程退出 Token 登录。设为 `none` 可关闭此功能。 |
 | `logoutRealm` | 监听协议和端口 | 本监听器的凭据目录名。反向代理更换后端端口时，可以配置固定名称以继续使用原目录。 |
 | `logoutCloseTimeoutMs` | `3000` | 凭据撤销落盘后，等待该登录的 WebSocket 正常关闭的毫秒数，超时后强制关闭。 |
+| `launchTokenMode` | `ephemeral` | 启动 Token 在重启间的生命周期：`ephemeral` 每次启动生成新的随机进程 Token；`persistent` 将启动 Token 持久化在 Credentials 的 `host-authentication-token/launch-token` 记录中，跨重启复用同一 Token。 |
 
 在 WebApp runtime 上配置 `printUrl` 与 `openBrowser`，而非本插件。不发布启动入口时，认证仍然可用。
 
@@ -47,7 +48,7 @@ Token 从签名 Cookie 读取原始登录时间并登记到 Device Hub。续期�
 
 `/connect` 声明匿名路由准入：Connection 检查来源，handler 随后验证启动 Token、创建 API Peer，并在 v2 Cookie 中签入其 ID。有效 v2 Cookie 通过同一 Provider 认证页面与 API 请求。Peer 的 principal 与 RemoteAccess 决定权限，不区分页面/API purpose 等级。Token 限制每个 API Peer 只有一条 `/api/remote.mux` Socket；重复关联返回409，不撤销首条连接。该 Socket 关闭时先同步撤销凭据，再释放 Peer；后续使用该 Cookie 的请求被拒绝。其他升级路由（包括 Inspector CDP）不认领该 Peer，也不在关闭时撤销它。
 
-签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
+签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录；当 `launchTokenMode` 设为 `persistent` 时，启动 Token 同样持久化在 Credentials 的 `host-authentication-token/launch-token` grant 记录中。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
 
 -----
 

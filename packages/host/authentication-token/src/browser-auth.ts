@@ -8,7 +8,7 @@ import { CONNECT_PATH } from '@deepseek-ai/dsh-client-connection'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import type { ConnectionInteractions } from './types.ts'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import type { CredentialProvider, CredentialRecord } from '@deepseek-ai/dsh-credentials'
+import type { CredentialKey, CredentialProvider, CredentialRecord } from '@deepseek-ai/dsh-credentials'
 import type {
   ConnectionIndexRequest,
   ConnectionIndexResponse,
@@ -16,6 +16,7 @@ import type {
 } from './types.ts'
 
 const AUTH_RECORD_KEY = credentialKey('client-connection', 'browser-session')
+const LAUNCH_TOKEN_RECORD_KEY = credentialKey('host-authentication-token', 'launch-token')
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000
 const SECRET_BYTES = 32
 const TOKEN_QUERY = 'token'
@@ -34,9 +35,15 @@ const STORED_SECRET_VERSION = 1
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/
 const PROCESS_LAUNCH_TOKENS = new WeakMap<object, string>()
 
-interface StoredSecretPayload {
+/**
+ * Launch-token lifetime across restarts: `'ephemeral'` mints a new per-process token on
+ * start; `'persistent'` retains a single token in the persistent credential store.
+ */
+export type LaunchTokenMode = 'ephemeral' | 'persistent'
+
+interface StoredGrantPayload {
   readonly version: typeof STORED_SECRET_VERSION
-  readonly secret: string
+  readonly [field: string]: unknown
 }
 
 interface CookieDates {
@@ -167,17 +174,22 @@ function canonicalSecret(value: unknown): Buffer | undefined {
   return decoded
 }
 
-function storedSecret(record: CredentialRecord | undefined): Buffer | undefined {
+function decodeStoredGrantSecret(
+  record: CredentialRecord | undefined,
+  field: 'secret' | 'token',
+  label: string,
+): { readonly bytes: Buffer; readonly encoded: string } | undefined {
   if (record === undefined) return undefined
   if (record.kind !== 'grant' || !isRecord(record.payload)
     || record.payload.version !== STORED_SECRET_VERSION) {
-    throw new Error('host-authentication-token: browser-session credential record has an unsupported format')
+    throw new Error(`host-authentication-token: ${label} credential record has an unsupported format`)
   }
-  const secret = canonicalSecret(record.payload.secret)
-  if (secret === undefined) {
-    throw new Error('host-authentication-token: browser-session credential record has an invalid secret')
+  const raw = (record.payload as StoredGrantPayload)[field]
+  const bytes = canonicalSecret(raw)
+  if (bytes === undefined || typeof raw !== 'string') {
+    throw new Error(`host-authentication-token: ${label} credential record has an invalid ${field}`)
   }
-  return secret
+  return { bytes, encoded: raw }
 }
 
 function tokenMatches(actual: string, expected: string): boolean {
@@ -305,23 +317,28 @@ function decodeCookie(value: string, secret: Buffer): CookiePayload | undefined 
   return { version: 2, ...payload, id: decoded.id as PeerId }
 }
 
-async function initializeSecret(credentials: CredentialProvider): Promise<Buffer> {
-  const generated: StoredSecretPayload = {
+async function initializeGrantSecret(
+  credentials: CredentialProvider,
+  key: CredentialKey,
+  field: 'secret' | 'token',
+  label: string,
+): Promise<{ readonly bytes: Buffer; readonly encoded: string }> {
+  const generated = {
     version: STORED_SECRET_VERSION,
-    secret: encodeBase64Url(randomBytes(SECRET_BYTES)),
+    [field]: encodeBase64Url(randomBytes(SECRET_BYTES)),
   }
-  const record = await credentials.modifyRecord(AUTH_RECORD_KEY, (current) => {
+  const record = await credentials.modifyRecord(key, (current) => {
     if (current !== undefined) {
-      storedSecret(current)
+      decodeStoredGrantSecret(current, field, label)
       return Promise.resolve(undefined)
     }
     return Promise.resolve({ kind: 'grant', payload: generated })
   })
-  const secret = storedSecret(record)
-  if (secret === undefined) {
-    throw new Error('host-authentication-token: browser-session credential record was not created')
+  const resolved = decodeStoredGrantSecret(record, field, label)
+  if (resolved === undefined) {
+    throw new Error(`host-authentication-token: ${label} credential record was not created`)
   }
-  return secret
+  return resolved
 }
 
 /**
@@ -330,38 +347,44 @@ async function initializeSecret(credentials: CredentialProvider): Promise<Buffer
  * and retains it for synchronous request authentication.
  */
 export class BrowserAuth {
-  private readonly launchToken: string
-  private readonly maxAgeMilliseconds: number
-
   private ledger?: BrowserLoginLedger
 
   private constructor(
-    processOwner: object,
     private readonly secret: Buffer,
-    maxAgeDays: number,
-  ) {
-    this.launchToken = processLaunchToken(processOwner)
-    this.maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
-    if (!Number.isSafeInteger(this.maxAgeMilliseconds)
-      || !Number.isSafeInteger(Date.now() + this.maxAgeMilliseconds)) {
+    private readonly maxAgeMilliseconds: number,
+    private readonly launchToken: string,
+  ) {}
+
+  private static assertValidMaxAgeDays(maxAgeDays: number): number {
+    const maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
+    if (!Number.isSafeInteger(maxAgeMilliseconds)
+      || !Number.isSafeInteger(Date.now() + maxAgeMilliseconds)) {
       throw new Error('host-authentication-token: cookieMaxAgeDays exceeds the safe timestamp range')
     }
+    return maxAgeMilliseconds
   }
 
   /**
    * Initialize browser authentication and create its durable signing secret
-   * when this Harness home has none.
+   * (and launch token when persistent mode is enabled) when this Harness home has none.
    * @param processOwner - root application context retaining one token across Token plugin reloads.
    * @param credentials - persistent credential provider for the Web profile.
    * @param maxAgeDays - positive absolute browser-cookie lifetime in days.
-   * @returns initialized authentication owner with the process owner's launch token.
+   * @param launchTokenMode - whether to retain an ephemeral per-process token or persist one in credentials.
+   * @returns initialized authentication owner with its active launch token.
    */
   static async create(
     processOwner: object,
     credentials: CredentialProvider,
     maxAgeDays: number,
+    launchTokenMode: LaunchTokenMode = 'ephemeral',
   ): Promise<BrowserAuth> {
-    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays)
+    const maxAgeMilliseconds = BrowserAuth.assertValidMaxAgeDays(maxAgeDays)
+    const secret = (await initializeGrantSecret(credentials, AUTH_RECORD_KEY, 'secret', 'browser-session')).bytes
+    const launchToken = launchTokenMode === 'persistent'
+      ? (await initializeGrantSecret(credentials, LAUNCH_TOKEN_RECORD_KEY, 'token', 'launch-token')).encoded
+      : processLaunchToken(processOwner)
+    return new BrowserAuth(secret, maxAgeMilliseconds, launchToken)
   }
 
   /**
