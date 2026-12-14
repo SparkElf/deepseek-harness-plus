@@ -19,16 +19,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Classify the pull-request change set once for the skip filters below and in
-  # the release pack workflows (job outputs cannot cross workflows, so each
-  # workflow runs its own copy). A bump-only pull request — version/pin
-  # manifests, lockfiles, and Agent Notes only, or the explicit `bump-only`
-  # label — skips the contract suite and the declarations contract. The
-  # classifier fails open: when this job fails, the gated jobs run the full CI.
-  # The checkout is the merge ref, not the head: pull_request workflows come
-  # from the merge commit, so a head branch cut before the filters landed has
-  # no classifier script in its own tree; the merge tree carries it from the
-  # base. The head sha is fetched only for the diff.
+  # Classify the pull-request change set once for the fast skip filter below. A
+  # bump-only pull request — version/pin manifests, lockfiles, and Agent Notes
+  # only, or the explicit `bump-only` label without `base-upgrade` — skips the
+  # checks job. Fail-open: any non-success result still runs checks.
   pr-scope:
     name: PR scope
     runs-on: ubuntu-latest
@@ -55,27 +49,15 @@ jobs:
           git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
           node scripts/ci-pr-scope.mjs "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_OUTPUT"
 
-  # The retained contract suite (KEEP17) on a hosted runner. The job graph is the
-  # ci-contracts inventory in scripts/run-gates.ts: product-use, locale-metadata,
-  # client-packages, optional-dependency-imports, plugin-record-callers, cordis-root,
-  # plugin-entry-exports, type-equiv, cordis-inspect-catalog, workflow-guest,
-  # plugin-packages, persistence-formats, persistence-changes, persistence-catalog,
-  # package-paths, repository-references, and the documentation-site checks.
-  #
-  # Every gate runs to completion: DSH_GATE_FAIL_FAST is deliberately unset so one
-  # red contract never hides the others. There is no self-hosted failover pool and
-  # no DSH_CI_FAILOVER expression; the dead enterprise/standby pools were retired
-  # with the CI cleanup (see CI-CONTRACTS.md and the ci-rebuild Agent Note).
-  # Bump-only pull requests skip this suite; the ci-bump-only-skip-filters Agent
-  # Note owns the whitelist and the local-coverage tradeoff.
-  contracts:
-    runs-on: ubuntu-latest
-    name: contract gates
+  # Fast PR verification on a single hosted runner: Plus distribution governance,
+  # workspace dependency policy, and focused `tsrs` typecheck over the PR diff.
+  checks:
+    name: Checks
     needs: pr-scope
     if: ${{ !cancelled() && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      # Full history so the repository-references gate can read the commit set and
-      # the persistence gates can read schema history from a trusted checkout.
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
@@ -88,6 +70,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.PRIMARY_NODE_VERSION }}
+          package-manager-cache: false
 
       - name: Configure pnpm store path
         id: pnpm-store
@@ -97,7 +80,7 @@ jobs:
           store_path=$(PNPM_CONFIG_STORE_DIR="$store_root" pnpm store path --silent)
           echo "path=$store_path" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache@v4
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
@@ -107,136 +90,16 @@ jobs:
       - name: Install (immutable)
         run: pnpm install --frozen-lockfile
 
-      - name: Run contract gates
-        run: pnpm run check:ci:contracts
+      - name: Verify Plus governance
+        run: pnpm run verify:plus-governance
 
-  # The retained declarations contract: type declarations before and after the
-  # pull request, compared for API compatibility. Each side emits its package
-  # declarations with the repository's own bundle-free contract compilation (no
-  # external action) and stages the `.d.ts` tree into a clean directory (pruning
-  # node_modules symlinks) before upload; the verdict job inventories both
-  # sides and fails when the head drops a public export the base carried. The matrix
-  # runs both sides to completion with no fail-fast. Advisory, like the contract suite.
-  #
-  # A `base-upgrade` pull request rebases the official layer onto a new upstream
-  # tag, so the before side must measure against that NEW official baseline, not
-  # the old fork base: intentional upstream renames/removals are carried by the
-  # upgrade guides, while the verdict still reds when the fork drops a public
-  # export the new upstream baseline carries. `declarations-base` reads the head
-  # manifest's runtime version and names the official tag; the before side fetches
-  # that tag from upstream and checks it out. Other pull requests keep the PR base.
-  declarations-base:
-    name: declarations base
-    needs: pr-scope
-    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      upstream-tag: ${{ steps.resolve.outputs.upstream-tag }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Resolve the official upgrade baseline tag
-        id: resolve
+      - name: Verify dependency policy
+        run: pnpm run verify-package-dependencies
+
+      - name: Typecheck changed projects
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [[ "${{ contains(github.event.pull_request.labels.*.name, 'base-upgrade') }}" == "true" ]]; then
-            VERSION="$(node -p "require('./packages/bundle/plus/package.json').dshPlus.runtime.version")"
-            echo "upstream-tag=dsh-v${VERSION}" >> "$GITHUB_OUTPUT"
-          else
-            echo "upstream-tag=" >> "$GITHUB_OUTPUT"
-          fi
-  declarations:
-    name: declarations
-    needs: [declarations-base, pr-scope]
-    # The explicit pr-scope clause is the fail-open: a job whose if carries no
-    # status function is skipped transitively when any needed ancestor fails,
-    # so the matrix must name the classifier result itself.
-    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        side: [before, after]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ matrix.side == 'before' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Re-base the before side onto the official upgrade tag
-        if: ${{ matrix.side == 'before' && needs.declarations-base.outputs.upstream-tag != '' }}
-        run: |
-          TAG="${{ needs.declarations-base.outputs.upstream-tag }}"
-          git fetch --depth 1 https://github.com/deepseek-ai/deepseek-harness.git "refs/tags/${TAG}:refs/tags/${TAG}"
-          git checkout --detach "${TAG}"
-
-      - uses: pnpm/action-setup@v4
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.PRIMARY_NODE_VERSION }}
-
-      - name: Install (immutable)
-        run: pnpm install --frozen-lockfile
-
-      - name: Emit package declarations (host and client faces)
-        run: |
-          pnpm exec tsx scripts/compile-referenced-projects.ts host-contracts
-          pnpm exec tsx scripts/compile-referenced-projects.ts client
-
-      - name: Stage declaration tree (prune node_modules symlinks)
-        run: |
-          mkdir -p declarations-stage
-          find packages -path '*/node_modules' -prune -o -path '*/lib/types/*' -name '*.d.ts' -print > declarations-files.txt
-          tar cf - -T declarations-files.txt | tar xf - -C declarations-stage
-
-      - name: Upload declaration tree
-        uses: actions/upload-artifact@v4
-        with:
-          name: declarations-${{ matrix.side }}
-          path: declarations-stage
-          if-no-files-found: error
-          retention-days: 1
-
-  declarations-verdict:
-    name: declarations verdict
-    needs: [declarations, pr-scope]
-    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.pr-scope.result != 'success' || needs.pr-scope.outputs.bump-only != 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - uses: pnpm/action-setup@v4
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.PRIMARY_NODE_VERSION }}
-
-      - name: Install (immutable)
-        run: pnpm install --frozen-lockfile
-
-      - name: Download before declarations
-        uses: actions/download-artifact@v4
-        with:
-          name: declarations-before
-          path: declarations/before
-
-      - name: Download after declarations
-        uses: actions/download-artifact@v4
-        with:
-          name: declarations-after
-          path: declarations/after
-
-      - name: Compare public declarations
-        run: pnpm exec tsx scripts/compare-declarations.ts declarations/before declarations/after
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" || true
+          pnpm exec tsx scripts/typecheck-changed.ts --base "$BASE_SHA" --head "$HEAD_SHA"

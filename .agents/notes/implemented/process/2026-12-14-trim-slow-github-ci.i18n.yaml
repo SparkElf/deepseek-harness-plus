@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-trim-slow-github-ci.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-trim-slow-github-ci.md
+/agent-note-trim-slow-pull-request-ci-workflows:
+  en: c0c40c6e3f44cf90
+  zh: 56074f6f7a564f77
+/agent-note-trim-slow-pull-request-ci-workflows/problem:
+  en: 1cc51676ec667407
+  zh: 470aa1cb6449bd7b
+/agent-note-trim-slow-pull-request-ci-workflows/decision:
+  en: 783244a574e6687b
+  zh: e6ca49434136122e
+/agent-note-trim-slow-pull-request-ci-workflows/alternatives-considered:
+  en: 12e6925a7c32c56b
+  zh: a1dca64a803c764c
+/agent-note-trim-slow-pull-request-ci-workflows/consequences:
+  en: 291a10f115f584e1
+  zh: e93440f438ee728b

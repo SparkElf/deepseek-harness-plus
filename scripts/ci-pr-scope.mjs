@@ -3,11 +3,10 @@
  *
  * A bump-only pull request carries version/pin manifests, lockfiles, and Agent
  * Notes only — no source, build configuration, or documentation changes. The
- * `pr-scope` job in ci.yml, release.yml, and release-vendor.yml feeds this
- * classifier the pull request's changed-file list and labels and publishes two
- * outputs: `bump-only` gates the contract suite and the declarations contract,
- * and `pack-skippable` gates the release pack jobs. Dependency layout, issue
- * policy, and issue lifecycle run on every pull request regardless.
+ * `pr-scope` job in `ci.yml` feeds this classifier the pull request's
+ * changed-file list and labels and publishes `bump-only` (and `pack-skippable`
+ * for callers that inspect the mechanical bump surface) so pure bump/note PRs
+ * skip `checks`.
  *
  * Usage: node scripts/ci-pr-scope.mjs <changed-files.txt>
  * PR_LABELS carries the JSON array of pull-request label names. The script
