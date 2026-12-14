@@ -1,0 +1,403 @@
+#!/usr/bin/env node
+/**
+ * Release pre-gate: prove a candidate Plus bundle installs from a registry into an isolated
+ * DSH_HOME, boots, runs a real turn, recovers its session across a restart, and reports zero
+ * typert ownership errors and zero skipped plugins — before the bundle is published.
+ *
+ * This solidifies the base-rc1 isolated-verify flow (pack -> registry install -> boot -> turn ->
+ * recovery -> typert0/skip0) into one reusable command. A bundle that passes the packed-tarball
+ * payload gate can still boot into nothing: a deferred plugin, a split typert registry, or a
+ * session that does not survive a restart leaves no trace in the tarball. Only an installed,
+ * booted carrier reveals those, so publication waits on this gate.
+ *
+ * Usage:
+ *   node scripts/deploy/registry-boot-smoke.mjs --tarball <plus.tgz> [options]
+ *
+ * Options:
+ *   --registry <url>      registry the isolated install resolves from (default npmjs).
+ *   --base <spec>         official base package spec (default @deepseek-ai/dsh@<sourceBase version>).
+ *   --edition <name>      Plus edition to install (default personal).
+ *   --home <dir>          isolated DSH_HOME (default a fresh temp dir, removed on exit).
+ *   --port <n>            web port (default an atomically allocated loopback port).
+ *   --packs <dir>         pre-publish tarball dir; repoints profile overrides to file: tarballs.
+ *   --turn-task <path>    verify-kit turn task (default the sibling registry-boot-smoke-turn.mjs).
+ *   --skip-turn           skip the real model turn (keyless boot/recovery subset).
+ *   --keep                keep the isolated home and carrier for inspection.
+ *   --evidence-out <path> write the green-run evidence JSON here (consumed by publish-plus).
+ *
+ * The pure helpers (verifyCandidateBundle, parseBootHealth, bootHealthOk, sessionRecoveryVerdict,
+ * verifyBootSmokeEvidence) are exported so the spec can prove each rejection with a negative
+ * control without a registry, a carrier, or a model key.
+ */
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { scanBootLog } from './supervisor/boot-smoke.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const rootDir = resolve(here, '..', '..')
+
+/** Boot-critical payload every candidate bundle must carry, beyond the publish payload gate. */
+const BOOT_REQUIRED_FILES = ['package.json', 'lib/bin.js', 'lib/index.js', 'lib/apply.js', 'cordis.patch.yml']
+
+/**
+ * Lines that mean the typert endpoint registry rejected a contribution: a second registry instance
+ * or an ownership conflict withdraws every strict remote, so the plugin page renders no inventory.
+ */
+const TYPERT_ERROR = /typert.*(ownership|reject|conflict)|cannot register.*typert|definition-unavailable/iu
+
+/**
+ * Skip forms beyond the shared scanner's `skipping profile bundle` / `waiting for activation`:
+ * a disabled row, a missing inject declaration, an entry that did not activate, and a failed import
+ * all leave the filesystem complete. Mirrors images/workspace/acceptance/plugins-not-mounted.sh and
+ * the base-rc1 isolated-verify experience.
+ */
+const EXTRA_PLUGIN_SKIP = /declares no dsh\.bundle|disabling profile plugin row|without inject|did not activate|: failed to import/iu
+
+/**
+ * Verify the candidate tarball carries a bootable payload before anything installs it.
+ *
+ * This is the cheap pre-publish half of the gate: a bundle missing its CLI entry, carrying an
+ * unexpanded `workspace:` range npm cannot install outside the monorepo, or declaring no edition
+ * is refused here rather than after a long isolated install. The full boot/turn/recovery phases
+ * below prove the installed carrier; this proves the bytes are installable at all.
+ *
+ * @param tarballPath - packed candidate `.tgz`.
+ * @param stagingDir - scratch directory the tarball is unpacked into.
+ * @returns the parsed candidate manifest.
+ */
+export function verifyCandidateBundle(tarballPath, stagingDir) {
+  const unpackedDir = join(stagingDir, 'candidate')
+  mkdirSync(unpackedDir, { recursive: true })
+  execFileSync('tar', ['-xzf', tarballPath, '-C', unpackedDir], { stdio: 'inherit' })
+  const pkgRoot = join(unpackedDir, 'package')
+  for (const rel of BOOT_REQUIRED_FILES) {
+    if (!existsSync(join(pkgRoot, rel))) {
+      throw new Error('registry-boot-smoke: candidate missing boot payload file ' + rel)
+    }
+  }
+  const manifest = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'))
+  for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const [name, spec] of Object.entries(manifest[section] ?? {})) {
+      if (typeof spec === 'string' && spec.startsWith('workspace:')) {
+        throw new Error(`registry-boot-smoke: unexpanded workspace range in ${section}.${name}: ${spec}`)
+      }
+    }
+  }
+  const editions = manifest.dshPlus?.editions
+  if (editions === null || typeof editions !== 'object' || Object.keys(editions).length === 0) {
+    throw new Error('registry-boot-smoke: candidate declares no dshPlus.editions to install')
+  }
+  // The boot entry must parse: a syntax error here is the artifact-syntax refusal the supervisor
+  // reports at start, and it is cheaper to catch before the install than after the boot.
+  execFileSync(process.execPath, ['--check', join(pkgRoot, 'lib/bin.js')], { stdio: 'inherit' })
+  return manifest
+}
+
+/**
+ * Read the boot health from one carrier log.
+ *
+ * @param logText - the web log of a single boot.
+ * @returns `{token, typertErrors, pluginSkips, findings}`; token is null when the carrier never
+ *   printed its launch token, and findings lists the matched skip/typert lines for the report.
+ */
+export function parseBootHealth(logText) {
+  const text = String(logText ?? '')
+  const tokenMatch = /token=([A-Za-z0-9_-]+)/u.exec(text)
+  // The shared scanner owns the core skip forms; this gate adds the typert and base-rc1 forms.
+  const skipLines = scanBootLog(text)
+  const findings = skipLines.map(line => line.trim())
+  let typertErrors = 0
+  let pluginSkips = skipLines.length
+  for (const line of text.split('\n')) {
+    if (TYPERT_ERROR.test(line)) { typertErrors += 1; findings.push(line.trim()) }
+    else if (EXTRA_PLUGIN_SKIP.test(line)) { pluginSkips += 1; findings.push(line.trim()) }
+  }
+  return { token: tokenMatch ? tokenMatch[1] : null, typertErrors, pluginSkips, findings }
+}
+
+/**
+ * Whether a boot is healthy: it printed a launch token and reported no typert error and no skip.
+ * @param health - {@link parseBootHealth} result.
+ * @returns true when the carrier booted clean.
+ */
+export function bootHealthOk(health) {
+  return health.token !== null && health.typertErrors === 0 && health.pluginSkips === 0
+}
+
+/**
+ * Compare the session directories captured before and after a restart.
+ *
+ * A session that does not survive the restart is the recovery defect this gate exists to catch:
+ * the carrier boots and answers, but the user's conversation is gone. Every directory present
+ * before must still be present after; a vacuous comparison (no session before) proves nothing, so
+ * the caller captures the list only after the turn created one.
+ *
+ * @param before - session directory names captured before the restart.
+ * @param after - session directory names captured after the restart.
+ * @returns `{ok, lost}`; lost names the sessions that disappeared.
+ */
+export function sessionRecoveryVerdict(before, after) {
+  const afterSet = new Set(after)
+  const lost = before.filter(name => !afterSet.has(name))
+  return { ok: lost.length === 0, lost }
+}
+
+/**
+ * Verify a green-run evidence file authorizes publishing this exact tarball.
+ *
+ * publish-plus calls this before a real publication: the evidence must name the packed tarball's
+ * SHA-256, record a clean boot (token, zero typert, zero skip), an ok recovery, and a turn that
+ * passed or was explicitly skipped. A mismatched digest, a red boot, or a lost session refuses the
+ * publish, so a stale or failed gate run cannot authorize a different bundle.
+ *
+ * @param evidencePath - the JSON file the gate wrote on green.
+ * @param tarballPath - the packed tarball about to be published.
+ * @returns the parsed evidence.
+ */
+export function verifyBootSmokeEvidence(evidencePath, tarballPath) {
+  const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'))
+  const digest = createHash('sha256').update(readFileSync(tarballPath)).digest('hex')
+  if (evidence.tarballSha256 !== digest) {
+    throw new Error('registry-boot-smoke: evidence names a different tarball than the one being published')
+  }
+  if (evidence.bootHealthOk !== true) {
+    throw new Error('registry-boot-smoke: evidence records a boot that was not clean')
+  }
+  if (evidence.recoveryOk !== true) {
+    throw new Error('registry-boot-smoke: evidence records a session recovery that lost a session')
+  }
+  if (evidence.turn !== 'pass' && evidence.turn !== 'skipped') {
+    throw new Error('registry-boot-smoke: evidence records no passing or explicitly skipped turn')
+  }
+  return evidence
+}
+
+/** Allocate a free loopback port by binding once and releasing, for the isolated carrier. */
+function allocatePort() {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const server = createServer()
+    server.once('error', rejectPromise)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      server.close(() => resolvePromise(port))
+    })
+  })
+}
+
+/** Run one command, inheriting stdio, throwing on a non-zero exit. */
+function run(command, args, options = {}) {
+  execFileSync(command, args, { stdio: 'inherit', ...options })
+}
+
+/** Read the session directory names under an isolated home. */
+function sessionDirs(home) {
+  const root = join(home, 'sessions')
+  if (!existsSync(root)) return []
+  return readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name.startsWith('session-'))
+    .map(entry => entry.name)
+}
+
+function parseArgs(argv) {
+  const args = { edition: 'personal', registry: 'https://registry.npmjs.org', skipTurn: false, keep: false }
+  for (let i = 0; i < argv.length; i += 1) {
+    const key = argv[i]
+    if (key === '--skip-turn') { args.skipTurn = true; continue }
+    if (key === '--keep') { args.keep = true; continue }
+    const value = argv[i + 1]
+    if (value === undefined || value.startsWith('--')) throw new Error('registry-boot-smoke: missing value for ' + key)
+    const name = key.slice(2)
+    if (name === 'tarball') args.tarball = resolve(value)
+    else if (name === 'registry') args.registry = value
+    else if (name === 'base') args.base = value
+    else if (name === 'edition') args.edition = value
+    else if (name === 'home') args.home = resolve(value)
+    else if (name === 'port') args.port = Number(value)
+    else if (name === 'packs') args.packs = resolve(value)
+    else if (name === 'turn-task') args.turnTask = resolve(value)
+    else if (name === 'evidence-out') args.evidenceOut = resolve(value)
+    else throw new Error('registry-boot-smoke: unknown option ' + key)
+    i += 1
+  }
+  if (args.tarball === undefined) throw new Error('registry-boot-smoke: --tarball is required')
+  return args
+}
+
+/** Start the isolated carrier and wait for its launch token; returns the child and the log path. */
+function startCarrier({ home, profile, port, logPath }) {
+  const bin = join(home, 'profiles', profile, 'node_modules/@deepseek-ai/dsh/lib/bin.js')
+  writeFileSync(logPath, '')
+  const child = spawn(process.execPath, [bin, '--profile', profile, '--port', String(port), '--no-open'], {
+    cwd: home,
+    env: { ...process.env, DSH_HOME: home },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
+  })
+  const chunks = []
+  child.stdout.on('data', chunk => { chunks.push(chunk); writeFileSync(logPath, Buffer.concat(chunks)) })
+  child.stderr.on('data', chunk => { chunks.push(chunk); writeFileSync(logPath, Buffer.concat(chunks)) })
+  return { child, logPath }
+}
+
+/** Poll the carrier log until it prints a launch token or the budget expires. */
+async function waitToken(logPath, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (existsSync(logPath)) {
+      const health = parseBootHealth(readFileSync(logPath, 'utf8'))
+      if (health.token !== null) return health.token
+    }
+    await new Promise(r => setTimeout(r, 1000))
+  }
+  throw new Error('registry-boot-smoke: carrier printed no launch token within ' + timeoutMs + 'ms')
+}
+
+/** Stop the carrier process group and wait for the port to release. */
+async function stopCarrier(child, port) {
+  if (child && child.pid) {
+    try { process.kill(-child.pid, 'SIGTERM') } catch { /* the group already exited */ }
+    await new Promise(r => setTimeout(r, 2000))
+    try { process.kill(-child.pid, 'SIGKILL') } catch { /* the group already exited */ }
+  }
+  for (let i = 0; i < 15; i += 1) {
+    const busy = await new Promise(resolvePromise => {
+      const probe = createServer()
+      probe.once('error', () => resolvePromise(true))
+      probe.listen(port, '127.0.0.1', () => probe.close(() => resolvePromise(false)))
+    })
+    if (!busy) return
+    await new Promise(r => setTimeout(r, 1000))
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2))
+  const stagingDir = mkdtempSync(join(tmpdir(), 'dsh-registry-boot-smoke-'))
+  const home = args.home ?? mkdtempSync(join(tmpdir(), 'dsh-registry-boot-home-'))
+  const port = args.port ?? await allocatePort()
+  const logPath = join(stagingDir, 'web.log')
+  const profile = 'plus'
+  let child = null
+  let exitCode = 0
+  try {
+    // Phase 1 — the bytes are installable.
+    console.log('== phase 1: verify candidate bundle')
+    const manifest = verifyCandidateBundle(args.tarball, stagingDir)
+    const base = args.base ?? '@deepseek-ai/dsh@' + (manifest.dshPlus?.sourceBase?.version ?? 'latest')
+
+    // Phase 2 — isolated install from the registry (production npm:alias override semantics).
+    console.log('== phase 2: isolated install edition=' + args.edition + ' registry=' + args.registry)
+    mkdirSync(home, { recursive: true })
+    writeFileSync(join(home, '.npmrc'), 'registry=' + args.registry + '\n')
+    run('npm', ['init', '-y'], { cwd: home })
+    run('npm', ['install', '--registry', args.registry, '--no-audit', '--no-fund', '--ignore-scripts', base, args.tarball], { cwd: home })
+    const plusBin = join(home, 'node_modules/@sparkelf/dsh-plus/lib/bin.js')
+    run(process.execPath, [plusBin, 'install', '--edition', args.edition], {
+      cwd: home,
+      env: { ...process.env, DSH_HOME: home, npm_config_registry: args.registry },
+    })
+    if (args.packs !== undefined) repointOverridesToFile(join(home, 'profiles', profile), args.packs)
+
+    // Phase 3 — boot and read the health.
+    console.log('== phase 3: boot carrier port=' + port)
+    ;({ child } = startCarrier({ home, profile, port, logPath }))
+    const token = await waitToken(logPath, 120000)
+    const rootCode = execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '30',
+      `http://127.0.0.1:${port}/?token=${token}`], { encoding: 'utf8' }).trim()
+    if (rootCode !== '200') throw new Error('registry-boot-smoke: carrier root answered ' + rootCode + ', expected 200')
+    const health = parseBootHealth(readFileSync(logPath, 'utf8'))
+    if (!bootHealthOk(health)) {
+      throw new Error('registry-boot-smoke: boot not clean typert=' + health.typertErrors + ' skip=' + health.pluginSkips
+        + '\n' + health.findings.slice(0, 12).join('\n'))
+    }
+    console.log('  boot clean: token present, typert=0, skip=0')
+
+    // Phase 4 — real turn through the shared verify kit (needs a model key and the ego carrier).
+    let turn = 'skipped'
+    if (!args.skipTurn) {
+      console.log('== phase 4: real turn (verify-kit ego)')
+      const task = args.turnTask ?? join(here, 'registry-boot-smoke-turn.mjs')
+      run(process.execPath, [join(here, 'verify-kit', 'run-ego.mjs'), '--task', task,
+        '--url', `http://127.0.0.1:${port}`, '--token', token], {
+        cwd: rootDir,
+        env: { ...process.env, VERIFY_URL: `http://127.0.0.1:${port}`, VERIFY_TOKEN: token, DSH_EVIDENCE_DIR: join(stagingDir, 'turn-frames') },
+      })
+      turn = 'pass'
+    }
+
+    // Phase 5 — session recovery across a restart.
+    console.log('== phase 5: session recovery')
+    const before = sessionDirs(home)
+    await stopCarrier(child, port)
+    child = null
+    ;({ child } = startCarrier({ home, profile, port, logPath }))
+    await waitToken(logPath, 120000)
+    const after = sessionDirs(home)
+    const recovery = sessionRecoveryVerdict(before, after)
+    if (!recovery.ok) throw new Error('registry-boot-smoke: restart lost session(s): ' + recovery.lost.join(', '))
+    console.log('  recovery ok: ' + before.length + ' session(s) survived the restart')
+
+    const evidence = {
+      tarballSha256: createHash('sha256').update(readFileSync(args.tarball)).digest('hex'),
+      edition: args.edition,
+      registry: args.registry,
+      bootHealthOk: true,
+      typertErrors: health.typertErrors,
+      pluginSkips: health.pluginSkips,
+      turn,
+      recoveryOk: true,
+      sessionsBefore: before.length,
+      timestamp: new Date().toISOString(),
+    }
+    if (args.evidenceOut !== undefined) {
+      mkdirSync(dirname(args.evidenceOut), { recursive: true })
+      writeFileSync(args.evidenceOut, JSON.stringify(evidence, null, 2) + '\n')
+      console.log('== evidence written: ' + args.evidenceOut)
+    }
+    console.log('REGISTRY-BOOT-SMOKE-PASS edition=' + args.edition + ' turn=' + turn)
+  } catch (error) {
+    exitCode = 1
+    console.error('REGISTRY-BOOT-SMOKE-FAIL: ' + (error instanceof Error ? error.message : String(error)))
+    if (existsSync(logPath)) console.error(readFileSync(logPath, 'utf8').split('\n').slice(-20).join('\n'))
+  } finally {
+    await stopCarrier(child, port)
+    if (!args.keep) {
+      rmSync(stagingDir, { recursive: true, force: true })
+      if (args.home === undefined) rmSync(home, { recursive: true, force: true })
+    } else {
+      console.log('kept home=' + home + ' staging=' + stagingDir)
+    }
+  }
+  process.exit(exitCode)
+}
+
+/**
+ * Pre-publish only: repoint the profile's npm:alias overrides at local file: tarballs, so an
+ * unpublished candidate version resolves. A published candidate needs no repoint.
+ * @param profileDir - the installed profile directory.
+ * @param packsDir - directory holding the candidate `.tgz` set.
+ */
+function repointOverridesToFile(profileDir, packsDir) {
+  const workspacePath = join(profileDir, 'pnpm-workspace.yaml')
+  if (!existsSync(workspacePath)) return
+  const tarballs = readdirSync(packsDir).filter(f => f.endsWith('.tgz'))
+  const byName = new Map()
+  for (const file of tarballs) {
+    const manifest = JSON.parse(execFileSync('tar', ['-xOf', join(packsDir, file), 'package/package.json'], { encoding: 'utf8' }))
+    byName.set(manifest.name, join(packsDir, file))
+  }
+  let text = readFileSync(workspacePath, 'utf8')
+  for (const [name, tarball] of byName) {
+    text = text.replace(new RegExp(`(npm:${name.replace('/', '\\/')}@)[^\\s]+`, 'gu'), `file:${tarball}`)
+  }
+  writeFileSync(workspacePath, text)
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main()
+}

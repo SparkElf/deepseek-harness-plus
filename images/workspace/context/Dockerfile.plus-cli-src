@@ -116,6 +116,11 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sh
       --config.fetch-retry-mintimeout=5000 \
       --config.fetch-retry-maxtimeout=60000 \
       --config.registry=${DSH_SOURCE_REGISTRY}
+# Shift-left stage gate (source-install): the source tree delivered its compile inputs and a whole
+# dependency tree. A truncated manifest, a missing CLI entry source, or a dangling official-scope
+# link stops this layer instead of surviving the build into the final image acceptance.
+COPY stage-gates.mjs /usr/local/lib/stage-gates.mjs
+RUN node /usr/local/lib/stage-gates.mjs source-install --source /opt/dsh-source
 # No pre-apply build: `dsh-plus apply` patches the source and then runs
 # build:official once. Building here first would compile the unpatched tree
 # and be thrown away.
@@ -274,6 +279,9 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sh
     --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
     RUNTIME_PRUNE="${RUNTIME_PRUNE}" \
     bash /usr/local/bin/apply-plus.sh --phase source
+# Shift-left stage gate (apply): every bundle row the profile declares resolves to an installed
+# package. A row the install never delivered fails activation at boot; stop the source layer here.
+RUN node /usr/local/lib/stage-gates.mjs apply --profile /opt/dsh-home/profiles/dataops-web
 
 FROM source-build AS plus-build
 ARG DSH_PLUS_VERSION=0.2.9-alpha.172
@@ -282,6 +290,10 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sh
     --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
     --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
     bash /usr/local/bin/apply-plus.sh --phase profile
+# Shift-left stage gate (profile-install): the reviewed plugin pins hold (pin-guard) and every mounted
+# plugin ships its host face with resolvable peers (plugin-imports subset). A pin drift or a deferred
+# plugin stops this layer rather than the final image acceptance.
+RUN node /usr/local/lib/stage-gates.mjs profile-install --profile /opt/dsh-home/profiles/dataops-web
 
 # `dsh-plus apply` rebuilds the profile's `@deepseek-ai` scope from the DSH CLI closure
 # (`materializeOfficialPackageScope` removes the directory and links the CLI's packages).

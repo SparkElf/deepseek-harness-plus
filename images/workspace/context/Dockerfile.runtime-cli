@@ -261,3 +261,9 @@ RUN set -eux; \
     plugin_digest="$(sha256sum /opt/dsh-im/node_modules/@xmanrui/dsh-im/package.json | cut -d' ' -f1)"; \
     printf '%s+%s-%s\n' "${DSH_PLUS_VERSION}" "$digests" "$plugin_digest" > "$variant/.dataops-source-ref"; \
     printf '  im-test variant marker %s\n' "$(cat "$variant/.dataops-source-ref")"
+
+# Shift-left stage gate (runtime-boot): the assembled profile boots clean — launch token, zero typert
+# ownership errors, zero skipped plugins — without waiting for the DataOps service acceptance. The
+# carrier is killed and the port released before the layer finishes; a boot defect stops this layer.
+# stage-gates.mjs travels from the plus layer (/usr/local/lib), so no COPY is needed here.
+RUN node /usr/local/lib/stage-gates.mjs runtime-boot
