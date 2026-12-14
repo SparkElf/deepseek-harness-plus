@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.284",
+  "version": "0.2.9-alpha.285",
   "publishConfig": {
     "access": "public"
   },
@@ -111,17 +111,17 @@
         "@sparkelf/dsh-kb-citation": "0.1.7",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
-        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.284",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.284",
+        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.285",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.285",
         "@sparkelf/dsh-dataops-im": "0.1.3",
-        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.284",
+        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.285",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.13",
-        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.284",
-        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.284",
+        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.285",
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.285",
         "@sparkelf/dsh-cockpit-3d-generator": "0.1.2"
       },
       "allowBuilds": {
@@ -3384,9 +3384,9 @@
     }
   },
   "dependencies": {
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.284",
-    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.284",
-    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.284",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.285",
+    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.285",
+    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.285",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },
