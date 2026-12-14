@@ -22,6 +22,10 @@ pnpm 供应链策略（`minimumReleaseAge` 默认 24h，`minimumReleaseAgeExclud
 
 **保留漂移、重建 lockfile 盼其收敛 rc.1。** 否决：开放区间 admit rc.2， 新解析会再漂移；只有显式 base-consistent override 能把解析保持在已评审代。
 
+## Consequences
+
+每个 PR 的 immutable CI install 在已评审 base 上保持绿，且不削弱供应链策略：显式 override 把解析保持在 base runtime 版本，而非靠 age 窗口豁免。代价是消费更新的上游 webserver 代须等待经治理评审的 base 升级批，同步移动 `dshPlus.sourceBase`、`dshPlus.runtime.version` 与本 override；`scripts/base-consistent-host-webserver.spec.ts` 对未来 override 与 runtime 版本间的任何漂移、或包的任何重现 npm 快照判失败。
+
 ## Verification
 
 `scripts/base-consistent-host-webserver.spec.ts`（3 测试）pass；`pnpm install --lockfile-only` 报「Lockfile passes supply-chain policies」；lockfile 零 `dsh-host-webserver@0.3.0-rc.2` 条目，包解析为 `link:packages/host/webserver`。
