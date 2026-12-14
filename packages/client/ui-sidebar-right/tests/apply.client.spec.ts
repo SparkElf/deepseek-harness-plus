@@ -156,13 +156,15 @@ describe('ui-sidebar-right apply', () => {
     expect(seat('conversation.session.header.corner').store).toBe(seat('rightbar.session').store)
   })
 
-  it('names the selected Session as on screen while the Conversation fills the main column', async () => {
+  it('names the selected Session as on screen, including beside a global main panel', async () => {
     const { ctx, layout, current } = await boot()
     expect(ctx.sidebarRight.mounted.getSnapshot()).toBeUndefined()
     current.set({ key: SESSION })
     expect(ctx.sidebarRight.mounted.getSnapshot()).toBe(SESSION)
+    // The right column stays addressable beside a global main panel: the
+    // selected Session stays named while the panel owns the main column.
     layout.panelInfo.set({ activePanelId: 'plugins' })
-    expect(ctx.sidebarRight.mounted.getSnapshot()).toBeUndefined()
+    expect(ctx.sidebarRight.mounted.getSnapshot()).toBe(SESSION)
     layout.panelInfo.set({ activePanelId: null })
     expect(ctx.sidebarRight.mounted.getSnapshot()).toBe(SESSION)
     current.set({ key: undefined })
@@ -222,8 +224,13 @@ describe('ui-sidebar-right apply', () => {
     injected.toggleFullscreen()
     expect(layoutOf()?.expanded).toBe(false)
     expect(layoutOf()?.mode).toBe('push')
-    // A global panel takes the Conversation's place: no Session is on screen.
+    // The right column stays addressable beside a global main panel: the named
+    // Session's surface still takes the toggle. With no Session selected there
+    // is no surface to act on.
     layout.panelInfo.set({ activePanelId: 'plugins' })
+    ctx.sidebarRight.toggleExpanded()
+    expect(layoutOf()?.expanded).toBe(true)
+    current.set({ key: undefined })
     expect(() => { ctx.sidebarRight.toggleExpanded() }).toThrow('no session surface is mounted')
   })
 
@@ -351,7 +358,7 @@ describe('ui-sidebar-right apply', () => {
   })
 })
 
-it('closes captured pane tabs and rechecks tabs moved or closed while their menu was open', async () => {
+it('resolves tab menus from embedder registrations only; the close gesture belongs to the kit', async () => {
   const h = await boot()
   onTestFinished(async () => { await h.ctx.fiber.dispose() })
   vi.stubGlobal('document', { activeElement: null, querySelectorAll: () => [] })
@@ -376,31 +383,28 @@ it('closes captured pane tabs and rechecks tabs moved or closed while their menu
   extended.select('plugin.guide/inspect')
   expect(run).toHaveBeenCalledOnce()
   remove()
+  // The plugin registers no close actions of its own: the docking kit's tab
+  // menu owns the close gesture, and a tab target resolves to embedder items
+  // only. The service's menuTabs/closeIn carry the closeable-set logic.
   const add = (name: string) => {
     instance.actions.openContent(SESSION, { kind: 'text', contentId: `dsh-resource://file/session/s/${name}`, title: name }, () => {})
     return Object.values(instance.getSnapshot().bySession[SESSION]!.layout.tabs).find(tab => tab.title === name)!
   }
-  const first = add('first'), second = add('second'), third = add('third')
+  const first = add('first')
   const paneId = instance.getSnapshot().bySession[SESSION]!.layout.activePaneId
-  const target = (tab: typeof first) => ({ kind: 'tab', value: { sessionId: SESSION, paneId, tab } }) as const
-  const right = h.menus.resolve(target(first))
-  expect(right.source.getSnapshot().map(action => [action.id, action.icon !== undefined])).toEqual([
-    ['sidebar.close/close', true], ['sidebar.close/others', false], ['sidebar.close/right', false],
-  ])
-  h.ctx.sidebarRight.closeIn(SESSION, second.id)
-  right.select('sidebar.close/right')
-  expect(instance.getSnapshot().bySession[SESSION]!.layout.tabs[third.id]).toBeUndefined()
-  expect(instance.getSnapshot().bySession[SESSION]!.layout.tabs[first.id]).toBeDefined()
-  const others = h.menus.resolve(target(first))
-  others.select('sidebar.close/others')
-  expect(Object.keys(instance.getSnapshot().bySession[SESSION]!.layout.tabs)).toEqual([first.id])
-  const close = h.menus.resolve(target(first))
-  close.select('sidebar.close/close')
-  expect(instance.getSnapshot().bySession[SESSION]!.layout.tabs[first.id]).toBeUndefined()
-  const fresh = add('fresh')
-  const stale = h.menus.resolve(target(fresh))
-  h.ctx.sidebarRight.closeIn(SESSION, fresh.id)
-  stale.select('sidebar.close/close')
-  expect(instance.getSnapshot().bySession[SESSION]!.layout.tabs[fresh.id]).toBeUndefined()
+  const target = { kind: 'tab', value: { sessionId: SESSION, paneId, tab: first } } as const
+  const bare = h.menus.resolve(target)
+  expect(bare.source.getSnapshot()).toEqual([])
+  bare.dispose()
+  const inspect = vi.fn()
+  const extend = h.menus.register({ id: 'plugin.text', target: 'tab', order: 200,
+    resolve: () => [{ id: 'inspect', label: 'Inspect', run: inspect }],
+  })
+  const withItem = h.menus.resolve(target)
+  expect(withItem.source.getSnapshot().map(action => action.id)).toEqual(['plugin.text/inspect'])
+  withItem.select('plugin.text/inspect')
+  expect(inspect).toHaveBeenCalledOnce()
+  extend()
+  expect(h.menus.resolve(target).source.getSnapshot()).toEqual([])
   instance.clearPersisted()
 })
