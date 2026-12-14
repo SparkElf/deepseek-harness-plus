@@ -66,6 +66,7 @@ import {
   retireDelegatedPermissionPreset,
   type StandalonePaths,
 } from './profile.ts'
+import { readOfficialRoster, writeProfilePnpmfile } from './profile-pnpmfile.ts'
 
 /** Edition the offline build projects when the caller names none. */
 const DEFAULT_EDITION = 'intranet-team'
@@ -904,7 +905,12 @@ function install(argv: readonly string[]): number {
   const options = parseInstallOptions(argv)
   const paths = resolvePaths(declarationAnchor(), process.env, options.edition)
   if (options.dryRun) {
-    const created = ensureProfile(paths, options.edition, options.exclude, true)
+    // With an official checkout at hand the skeleton pnpmfile already carries the live roster,
+    // so a shipped-lockfile fetch before `apply` sees the same bytes `apply` will rewrite.
+    const officialNames = options.dshRoot !== undefined && existsSync(options.dshRoot)
+      ? readOfficialRoster(options.dshRoot)
+      : []
+    const created = ensureProfile(paths, options.edition, options.exclude, true, false, officialNames)
     console.log((created ? 'Created the ' : 'Using the existing ') + paths.profileName + ' profile at ' + paths.profileDirectory)
     return 0
   }
@@ -936,6 +942,7 @@ interface ManifestOptions {
   readonly edition: string | undefined
   readonly exclude: readonly string[]
   readonly check: boolean
+  readonly officialRosterFrom: string | undefined
 }
 
 function parseManifestOptions(argv: readonly string[]): ManifestOptions {
@@ -944,6 +951,7 @@ function parseManifestOptions(argv: readonly string[]): ManifestOptions {
   let edition: string | undefined = DEFAULT_EDITION
   const exclude: string[] = []
   let check = false
+  let officialRosterFrom: string | undefined
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index]
     const value = argv[index + 1]
@@ -952,9 +960,10 @@ function parseManifestOptions(argv: readonly string[]): ManifestOptions {
     if (token === '--edition') { if (value === undefined) throw new Error('--edition requires a value'); edition = value; index += 1; continue }
     if (token === '--exclude') { if (value === undefined) throw new Error('--exclude requires a package name'); exclude.push(value); index += 1; continue }
     if (token === '--check') { check = true; continue }
+    if (token === '--official-roster-from') { if (value === undefined) throw new Error('--official-roster-from requires a value'); officialRosterFrom = value; index += 1; continue }
     throw new Error('unknown option: ' + String(token))
   }
-  return { distribution, out, edition, exclude, check }
+  return { distribution, out, edition, exclude, check, officialRosterFrom }
 }
 
 /**
@@ -970,6 +979,7 @@ async function manifest(argv: readonly string[]): Promise<number> {
   const projection = projectEdition(facts, options.edition, options.exclude)
   if (options.out === undefined) throw new Error('manifest requires --out <directory>')
   if (options.check) {
+    if (options.officialRosterFrom !== undefined) throw new Error('manifest: --official-roster-from cannot be combined with --check')
     const written = join(options.out, 'package.json')
     if (!existsSync(written)) throw new Error('manifest: ' + written + ' does not exist; run the generator')
     const actual = JSON.parse(readFileSync(written, 'utf8')) as {
@@ -995,6 +1005,12 @@ async function manifest(argv: readonly string[]): Promise<number> {
     return 0
   }
   writeProfileProjection(options.out, facts, options.edition, options.exclude)
+  let officialRoster: number | undefined
+  if (options.officialRosterFrom !== undefined) {
+    const roster = readOfficialRoster(options.officialRosterFrom)
+    writeProfilePnpmfile(options.out, roster)
+    officialRoster = roster.length
+  }
   console.log(JSON.stringify({
     profile: projection.profileName,
     runtime: facts.runtimeVersion,
@@ -1002,6 +1018,7 @@ async function manifest(argv: readonly string[]): Promise<number> {
     dependencies: Object.keys(projection.dependencies).length,
     overrides: Object.keys(projection.overrides).length,
     omitted: Object.keys(projection.omittedPackages),
+    ...(officialRoster === undefined ? {} : { officialRoster }),
   }))
   return 0
 }
@@ -1077,6 +1094,7 @@ const USAGE = [
   '  --edition <id>       product edition to project (default: ' + DEFAULT_EDITION + ')',
   '  --exclude <pkg>      drop a package and its bundle row (repeatable)',
   '  --check              compare --out with a fresh projection instead of writing',
+  '  --official-roster-from <dir>  also write .pnpmfile.cjs from a DSH checkout\'s official roster',
   '',
   'start options:',
   '  --port <n>     port to prefer (default ' + String(DEFAULT_PORT) + '; a taken port moves to the next free one)',

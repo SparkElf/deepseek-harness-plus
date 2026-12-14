@@ -167,7 +167,9 @@ echo "HEAD=$ACTUAL_HEAD"
 [ "$ACTUAL_HEAD" = "$BASE" ] || { echo "tag ${TAG:-<commit>} resolved to $ACTUAL_HEAD, expected $BASE"; exit 4; }
 
 echo "== create minimal skeleton profile =="
-DSH_HOME="$M" "$NODE" "$CLI_BIN" install --edition "$EDITION" --dry-run
+# --dsh-root seeds the skeleton pnpmfile with the official roster, so the shipped-lockfile
+# `pnpm fetch` below sees the same pnpmfile bytes the lockfile was generated with.
+DSH_HOME="$M" "$NODE" "$CLI_BIN" install --edition "$EDITION" --dry-run --dsh-root "$M"
 
 P="$M/profiles/plus"
 DIST_MANIFEST_DIR="$P/node_modules/@sparkelf/dsh-plus"

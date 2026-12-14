@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { profileInstallArgs } from '../src/apply.ts'
 import { repointCandidatesToPacks } from '../src/profile.ts'
-import { writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
+import { readOfficialRoster, writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
+import { createHash } from 'node:crypto'
 
 const nodeRequire = createRequire(import.meta.url)
 
@@ -54,13 +55,48 @@ describe('(c) profile install mode follows the profile lockfile', () => {
     expect(result.status).not.toBe(0)
     expect(result.stdout + result.stderr).toContain('ERR_PNPM_OUTDATED_LOCKFILE')
   }, 60_000)
+
+  it('frozen install accepts a lockfile whose pnpmfileChecksum matches the written pnpmfile', () => {
+    const profile = fixture()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'frozen-pnpmfile-proof', private: true, version: '0.0.0', dependencies: {},
+    }, null, 2) + '\n')
+    writeFileSync(join(profile, 'pnpm-workspace.yaml'), 'autoInstallPeers: false\n')
+    writeProfilePnpmfile(profile, ['@deepseek-ai/dsh-tools'])
+    const checksum = 'sha256-' + createHash('sha256').update(readFileSync(join(profile, '.pnpmfile.cjs'))).digest('base64')
+    writeFileSync(join(profile, 'pnpm-lock.yaml'),
+      'lockfileVersion: \'9.0\'\nsettings:\n  autoInstallPeers: false\n  excludeLinksFromLockfile: false\npnpmfileChecksum: ' + checksum + '\nimporters:\n  .:\n    dependencies: {}\n')
+    const result = spawnSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: profile, encoding: 'utf8' })
+    expect(result.stdout + result.stderr).not.toContain('ERR_PNPM_LOCKFILE_CONFIG_MISMATCH')
+    expect(result.status).toBe(0)
+  }, 60_000)
+
+  it('negative control: a pnpmfile whose bytes differ from the lockfile checksum is refused', () => {
+    const profile = fixture()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'frozen-pnpmfile-proof', private: true, version: '0.0.0', dependencies: {},
+    }, null, 2) + '\n')
+    writeFileSync(join(profile, 'pnpm-workspace.yaml'), 'autoInstallPeers: false\n')
+    writeProfilePnpmfile(profile, ['@deepseek-ai/dsh-tools'])
+    // The recorded checksum describes a different roster — the shape of the shipped-lockfile
+    // defect where generation and consumption wrote different pnpmfile bytes.
+    const other = fixture()
+    writeProfilePnpmfile(other, ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-session'])
+    const checksum = 'sha256-' + createHash('sha256').update(readFileSync(join(other, '.pnpmfile.cjs'))).digest('base64')
+    writeFileSync(join(profile, 'pnpm-lock.yaml'),
+      'lockfileVersion: \'9.0\'\nsettings:\n  autoInstallPeers: false\n  excludeLinksFromLockfile: false\npnpmfileChecksum: ' + checksum + '\nimporters:\n  .:\n    dependencies: {}\n')
+    const result = spawnSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: profile, encoding: 'utf8' })
+    expect(result.status).not.toBe(0)
+    expect(result.stdout + result.stderr).toContain('ERR_PNPM_LOCKFILE_CONFIG_MISMATCH')
+    expect(result.stdout + result.stderr).toContain('pnpmfileChecksum')
+  }, 60_000)
 })
 
 describe('(b) the profile pnpmfile strips source-linked official packages', () => {
   it('writes an OMITTED_OFFICIAL hook that removes official edges from third-party manifests', () => {
     const profile = fixture()
     const officials = ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-session']
-    expect(writeProfilePnpmfile(profile, undefined, officials)).toBe(true)
+    expect(writeProfilePnpmfile(profile, officials)).toBe(true)
     const pnpmfile = join(profile, '.pnpmfile.cjs')
     expect(existsSync(pnpmfile)).toBe(true)
     const content = readFileSync(pnpmfile, 'utf8')
@@ -85,11 +121,42 @@ describe('(b) the profile pnpmfile strips source-linked official packages', () =
     expect(read.peerDependencies).toEqual({ '@deepseek-ai/dsh-tools': '0.3.0-rc.1' })
   })
 
-  it('writes no pnpmfile when there is neither a vendored xlsx nor an official exclusion', () => {
+  it('writes deterministic bytes for an empty roster and reports no change on a second write', () => {
     const profile = fixture()
-    expect(writeProfilePnpmfile(profile, join(profile, 'absent-xlsx.tgz'), [])).toBe(false)
-    expect(existsSync(join(profile, '.pnpmfile.cjs'))).toBe(false)
+    expect(writeProfilePnpmfile(profile, [])).toBe(true)
+    expect(writeProfilePnpmfile(profile, [])).toBe(false)
+    const content = readFileSync(join(profile, '.pnpmfile.cjs'), 'utf8')
+    expect(content).toContain('new Set([])')
+    // The vendored-xlsx path resolves inside the hook at pnpm runtime, so neither the environment
+    // override nor the tarball's presence on this host may change the written bytes.
+    const other = fixture()
+    vi.stubEnv('DSH_PLUS_VENDORED_XLSX', join(profile, 'custom-xlsx.tgz'))
+    try {
+      expect(writeProfilePnpmfile(other, [])).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(readFileSync(join(other, '.pnpmfile.cjs'), 'utf8')).toBe(content)
   })
+
+  it('canonicalizes the roster: deduplicated and sorted regardless of input order', () => {
+    const a = fixture()
+    const b = fixture()
+    writeProfilePnpmfile(a, ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-tools'])
+    writeProfilePnpmfile(b, ['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-tools'])
+    expect(readFileSync(join(a, '.pnpmfile.cjs'), 'utf8')).toBe(readFileSync(join(b, '.pnpmfile.cjs'), 'utf8'))
+  })
+
+  it('readOfficialRoster enumerates the @deepseek-ai/* workspaces of a bare checkout', () => {
+    const root = fixture()
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'official-fixture', private: true }) + '\n')
+    writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*/*\n')
+    for (const [dir, name] of [['packages/core/tools', '@deepseek-ai/dsh-tools'], ['packages/core/session', '@deepseek-ai/dsh-session'], ['packages/bundle/plus', '@sparkelf/dsh-plus']] as const) {
+      mkdirSync(join(root, dir), { recursive: true })
+      writeFileSync(join(root, dir, 'package.json'), JSON.stringify({ name, version: '0.3.0-rc.1' }) + '\n')
+    }
+    expect(readOfficialRoster(root)).toEqual(['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-tools'])
+  }, 60_000)
 })
 
 // (a) Install-count reduction guards. The measured host flow (plus-201 build log) runs three

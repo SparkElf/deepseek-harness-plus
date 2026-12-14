@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-plus-shipped-lockfile-pnpmfile-single-source.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-plus-shipped-lockfile-pnpmfile-single-source.md
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile:
+  en: 0ac72236e8ced20b
+  zh: 31eb3b8fef9f78c1
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile/problem:
+  en: 91df405096d58c0e
+  zh: a3269ec4ecc9ef6c
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile/decision:
+  en: 10950db875f99410
+  zh: 1c62247a115386af
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile/alternatives-considered:
+  en: 0d452e95274e416d
+  zh: 3727f960ee580440
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile/consequences:
+  en: 48d48e6b9e41ad3a
+  zh: 87e3ebd90c672149
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile/testing:
+  en: 52de057dce2f76d7
+  zh: 7554bbbb099ade59
+/agent-note-plus-shipped-profile-lockfile-and-apply-write-one-pnpmfile/related:
+  en: 11de5913834a6c85
+  zh: 1e0e0939d174cfd5

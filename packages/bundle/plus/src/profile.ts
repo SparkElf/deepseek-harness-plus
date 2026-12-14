@@ -534,6 +534,9 @@ export function resolvePaths(anchor: string, env: NodeJS.ProcessEnv = process.en
  * @param editionId - product edition to materialize.
  * @param extraExcludes - packages the caller drops on top of the edition's own exclusions.
  * @param dryRun - write the profile files without installing their dependency tree.
+ * @param install - install the dependency tree after writing (defaults to the opposite of dryRun).
+ * @param officialNames - source-linked official roster for the profile pnpmfile; empty when the
+ *   caller has no official checkout at hand, and `apply` rewrites the pnpmfile with the live roster.
  * @returns whether this call created the manifest.
  */
 export function ensureProfile(
@@ -542,6 +545,7 @@ export function ensureProfile(
   extraExcludes: readonly string[] = [],
   dryRun = false,
   install = !dryRun,
+  officialNames: Iterable<string> = [],
 ): boolean {
   const manifestPath = join(paths.profileDirectory, 'package.json')
   const distribution = readDistributionProfile(paths.distributionDirectory, editionId, extraExcludes)
@@ -583,7 +587,7 @@ export function ensureProfile(
       distribution.allowBuilds,
       { ...paths.omittedPackages, ...distribution.omittedPackages },
     )
-    writeProfilePnpmfile(paths.profileDirectory)
+    writeProfilePnpmfile(paths.profileDirectory, officialNames)
     if (!dryRun && install) {
       installProfilePackages(
         paths,
@@ -612,7 +616,7 @@ export function ensureProfile(
     distribution.allowBuilds,
     { ...paths.omittedPackages, ...distribution.omittedPackages },
   )
-  writeProfilePnpmfile(paths.profileDirectory)
+  writeProfilePnpmfile(paths.profileDirectory, officialNames)
   if (!dryRun && install) {
     installProfilePackages(
       paths,

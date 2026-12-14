@@ -1,29 +1,52 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 // @ts-expect-error The generator is runtime JavaScript without declaration artifacts.
-import { absolutizeFileSpecs, excludeCarrierSelfPin, generateAll, generateEdition, readOfficialRoster, writeOmittedOfficialPnpmfile } from './generate-profile-lockfile.mjs'
+import { absolutizeFileSpecs, excludeCarrierSelfPin, generateAll, generateEdition, materializeOfficialCheckout } from './generate-profile-lockfile.mjs'
+import { readOfficialRoster, writeProfilePnpmfile } from '../../packages/bundle/plus/src/profile-pnpmfile.ts'
 
 const dirs: string[] = []
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
 function scratch(): string { const d = mkdtempSync(join(tmpdir(), 'gen-lockfile-spec-')); dirs.push(d); return d }
 
-/** A distribution fixture with a built CLI stub and two editions. */
+const OFFICIAL_ROSTER = ['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-tools']
+
+/** A distribution fixture with a built CLI stub, a pinned sourceBase, and two editions. */
 function distributionFixture(): string {
   const dist = scratch()
   mkdirSync(join(dist, 'lib'), { recursive: true })
   writeFileSync(join(dist, 'lib/bin.js'), 'void 0\n')
   writeFileSync(join(dist, 'package.json'), JSON.stringify({
     name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.280',
-    dshPlus: { runtime: { version: '0.3.0-rc.1' }, editions: { personal: {}, 'intranet-team': {} } },
+    dshPlus: {
+      runtime: { version: '0.3.0-rc.1' },
+      sourceBase: { revision: 'official-sourcebase-revision-fixture' },
+      editions: { personal: {}, 'intranet-team': {} },
+    },
   }))
   return dist
 }
 
-/** Mock CLI runner: writes the #931 edition projection — officials already excluded. */
-function mockCli() {
+/** A bare official source tree whose workspace roster `pnpm -r list` enumerates without install. */
+function officialWorkspaceFixture(dest: string): void {
+  mkdirSync(dest, { recursive: true })
+  writeFileSync(join(dest, 'package.json'), JSON.stringify({ name: 'official-fixture', private: true }) + '\n')
+  writeFileSync(join(dest, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*/*\n')
+  for (const [dir, name] of [['packages/core/tools', '@deepseek-ai/dsh-tools'], ['packages/core/session', '@deepseek-ai/dsh-session'], ['packages/bundle/plus', '@sparkelf/dsh-plus']] as const) {
+    mkdirSync(join(dest, dir), { recursive: true })
+    writeFileSync(join(dest, dir, 'package.json'), JSON.stringify({ name, version: '0.3.0-rc.1' }) + '\n')
+  }
+}
+
+/**
+ * Mock CLI runner: writes the edition projection — officials already excluded — and, when
+ * `--official-roster-from` is present, writes the pnpmfile through the product's own writer and
+ * roster enumeration, exactly as the real `manifest` command does. The sink captures the written
+ * bytes for the checksum-parity assertions.
+ */
+function mockCli(sink?: { pnpmfile?: string }) {
   return (_command: string, args: string[]) => {
     const out = args[args.indexOf('--out') + 1]!
     const edition = args[args.indexOf('--edition') + 1]!
@@ -37,24 +60,25 @@ function mockCli() {
       },
     }, null, 2))
     writeFileSync(join(out, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\nautoInstallPeers: false\noverrides: {}\n')
-    return { status: 0, stdout: '', stderr: '' }
+    let officialRoster: number | undefined
+    const rosterFrom = args.indexOf('--official-roster-from')
+    if (rosterFrom !== -1) {
+      const roster = readOfficialRoster(args[rosterFrom + 1]!)
+      writeProfilePnpmfile(out, roster)
+      officialRoster = roster.length
+      if (sink) sink.pnpmfile = readFileSync(join(out, '.pnpmfile.cjs'), 'utf8')
+    }
+    return { status: 0, stdout: JSON.stringify({ profile: 'dsh-profile-' + edition, ...(officialRoster === undefined ? {} : { officialRoster }) }), stderr: '' }
   }
 }
 
 /**
- * Mock pnpm runner: answers the workspace roster query; for --lockfile-only it simulates the
- * self-pin chicken-egg — a manifest still carrying the unpublished carrier self-pin fails with
- * ERR_PNPM_NO_MATCHING_VERSION, otherwise it writes a lockfile mirroring the manifest dependencies.
+ * Mock pnpm runner: for --lockfile-only it simulates the self-pin chicken-egg — a manifest still
+ * carrying the unpublished carrier self-pin fails with ERR_PNPM_NO_MATCHING_VERSION, otherwise it
+ * writes a lockfile mirroring the manifest dependencies.
  */
 function mockPnpm() {
   return (_command: string, args: string[]) => {
-    if (args.includes('list')) {
-      return { status: 0, stdout: JSON.stringify([
-        { name: '@deepseek-ai/dsh-tools', path: '/repo/packages/core/tools' },
-        { name: '@deepseek-ai/dsh-session', path: '/repo/packages/core/session' },
-        { name: '@sparkelf/dsh-plus', path: '/repo/packages/bundle/plus' },
-      ]), stderr: '' }
-    }
     const dir = args[args.indexOf('--dir') + 1]!
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
     if (manifest.dependencies['@sparkelf/dsh-plus'] !== undefined) {
@@ -66,41 +90,93 @@ function mockPnpm() {
   }
 }
 
-describe('readOfficialRoster', () => {
-  it('collects only @deepseek-ai/* workspace names, sorted', () => {
-    const roster = readOfficialRoster('/repo', mockPnpm())
-    expect(roster).toEqual(['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-tools'])
+/** Mock git/tar runner: the archive probe succeeds and extraction materializes the official fixture. */
+function mockGit(catFileStatus = 0) {
+  return (command: string, args: string[], _opts: { input?: Buffer } = {}) => {
+    if (command === 'git' && args.includes('cat-file')) return { status: catFileStatus, stdout: '', stderr: '' }
+    if (command === 'git' && args.includes('archive')) return { status: 0, stdout: Buffer.from('official-archive-fixture'), stderr: '' }
+    if (command === 'tar') {
+      officialWorkspaceFixture(args[args.indexOf('-C') + 1]!)
+      return { status: 0, stdout: '', stderr: '' }
+    }
+    throw new Error('unexpected command in mockGit: ' + command)
+  }
+}
+
+function sha256(text: string): string {
+  return 'sha256-' + createHash('sha256').update(text).digest('base64')
+}
+
+describe('materializeOfficialCheckout', () => {
+  it('extracts the pinned revision into a bare tree the roster enumeration reads', () => {
+    const dest = scratch()
+    materializeOfficialCheckout('/repo', 'official-sourcebase-revision-fixture', dest, mockGit())
+    expect(readOfficialRoster(dest)).toEqual(OFFICIAL_ROSTER)
+  }, 60_000)
+  it('refuses when the fork repository does not hold the pinned revision', () => {
+    expect(() => materializeOfficialCheckout('/repo', '0000000000000000000000000000000000000000', scratch(), mockGit(1)))
+      .toThrow(/not present in \/repo/u)
   })
 })
 
-describe('writeOmittedOfficialPnpmfile', () => {
-  it('writes a hook that strips source-linked official edges from third-party deps', () => {
-    const dir = scratch()
-    writeOmittedOfficialPnpmfile(dir, ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-session'])
-    const content = readFileSync(join(dir, '.pnpmfile.cjs'), 'utf8')
-    expect(content).toContain('OMITTED_OFFICIAL')
-    expect(content).toContain('@deepseek-ai/dsh-tools')
-    // Load the generated CommonJS hook and exercise it: an official dependency edge is removed,
-    // a third-party edge and a peer are kept.
-    const require = createRequire(import.meta.url)
-    const hook = require(join(dir, '.pnpmfile.cjs')) as { hooks: { readPackage: (pkg: Record<string, unknown>) => Record<string, unknown> } }
-    const pkg = {
-      dependencies: { '@deepseek-ai/dsh-tools': '0.3.0-rc.1', semver: '7.7.3' },
-      optionalDependencies: { '@deepseek-ai/dsh-session': '0.3.0-rc.1' },
-      peerDependencies: { '@deepseek-ai/dsh-tools': '0.3.0-rc.1' },
-    }
-    const result = hook.hooks.readPackage(pkg) as typeof pkg
-    expect(result.dependencies).toEqual({ semver: '7.7.3' })
-    expect(result.optionalDependencies).toEqual({})
-    expect(result.peerDependencies).toEqual({ '@deepseek-ai/dsh-tools': '0.3.0-rc.1' })
-  })
+describe('generation-time and apply-time pnpmfile checksum parity', () => {
+  it('the pnpmfile the generator ships is byte-identical to the one apply writes for the same roster', () => {
+    const dist = distributionFixture()
+    const out = scratch()
+    const sink: { pnpmfile?: string } = {}
+    const result = generateEdition({ distribution: dist, edition: 'personal', outDir: out, root: '/repo', runCli: mockCli(sink), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
+    expect(result.officials).toBe(2)
+    expect(sink.pnpmfile).toBeDefined()
+    // The apply-side writer with the roster of the same pinned official revision.
+    const applySide = scratch()
+    writeProfilePnpmfile(applySide, OFFICIAL_ROSTER)
+    expect(sha256(sink.pnpmfile!)).toBe(sha256(readFileSync(join(applySide, '.pnpmfile.cjs'), 'utf8')))
+  }, 60_000)
+
+  it('negative control: a roster superset (fork-roster drift) changes the checksum', () => {
+    const dist = distributionFixture()
+    const sink: { pnpmfile?: string } = {}
+    generateEdition({ distribution: dist, edition: 'personal', outDir: scratch(), root: '/repo', runCli: mockCli(sink), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
+    const drifted = scratch()
+    writeProfilePnpmfile(drifted, [...OFFICIAL_ROSTER, '@deepseek-ai/dsh-extra'])
+    expect(sha256(sink.pnpmfile!)).not.toBe(sha256(readFileSync(join(drifted, '.pnpmfile.cjs'), 'utf8')))
+  }, 60_000)
+
+  it('negative control: a second generator-owned template changes the checksum even with the same roster', () => {
+    const dist = distributionFixture()
+    const sink: { pnpmfile?: string } = {}
+    generateEdition({ distribution: dist, edition: 'personal', outDir: scratch(), root: '/repo', runCli: mockCli(sink), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
+    // The retired generator template: a different header and no runtime-resolved xlsx hook. A
+    // shipped lockfile generated from these bytes refuses every frozen consumer install.
+    const legacyTemplate = `// Generated by generate-profile-lockfile -- mirrors @sparkelf/dsh-plus profile-pnpmfile OMITTED_OFFICIAL.
+const OMITTED_OFFICIAL = new Set(${JSON.stringify(OFFICIAL_ROSTER)})
+const OMITTED_FIELDS = ['dependencies', 'optionalDependencies']
+module.exports = {
+  hooks: {
+    readPackage(pkg) {
+      if (OMITTED_OFFICIAL.size > 0) {
+        for (const field of OMITTED_FIELDS) {
+          const deps = pkg && pkg[field]
+          if (!deps) continue
+          for (const name of Object.keys(deps)) {
+            if (OMITTED_OFFICIAL.has(name)) delete deps[name]
+          }
+        }
+      }
+      return pkg
+    },
+  },
+}
+`
+    expect(sha256(sink.pnpmfile!)).not.toBe(sha256(legacyTemplate))
+  }, 60_000)
 })
 
 describe('generateEdition', () => {
   it('excludes the carrier self-pin: lockfile and shipped manifest cover only plugins + third-party', () => {
     const dist = distributionFixture()
     const out = scratch()
-    const result = generateEdition({ distribution: dist, edition: 'intranet-team', outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), log: () => {} })
+    const result = generateEdition({ distribution: dist, edition: 'intranet-team', outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
     expect(result.officials).toBe(2)
     expect(result.carrierRemoved).toBe(true)
     const dest = join(out, 'intranet-team')
@@ -113,7 +189,7 @@ describe('generateEdition', () => {
     const lock = readFileSync(join(dest, 'pnpm-lock.yaml'), 'utf8')
     expect(lock).not.toContain('@sparkelf/dsh-plus')
     expect(lock).toContain('@sparkelf/dsh-knowledge-base')
-  })
+  }, 60_000)
   it('negative control: a projection still carrying the unpublished carrier self-pin fails lockfile resolution', () => {
     const dir = scratch()
     writeFileSync(join(dir, 'package.json'), JSON.stringify({
@@ -126,8 +202,15 @@ describe('generateEdition', () => {
   })
   it('refuses when the distribution CLI is not built', () => {
     const dist = scratch()
-    writeFileSync(join(dist, 'package.json'), JSON.stringify({ dshPlus: { runtime: { version: '0.3.0-rc.1' }, editions: {} } }))
-    expect(() => generateEdition({ distribution: dist, edition: 'personal', outDir: scratch(), runCli: mockCli(), runPnpm: mockPnpm(), log: () => {} })).toThrow(/lib\/bin\.js/)
+    writeFileSync(join(dist, 'package.json'), JSON.stringify({ dshPlus: { runtime: { version: '0.3.0-rc.1' }, sourceBase: { revision: 'official-revision-fixture' }, editions: {} } }))
+    expect(() => generateEdition({ distribution: dist, edition: 'personal', outDir: scratch(), runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })).toThrow(/lib\/bin\.js/)
+  })
+  it('refuses when the distribution declares no sourceBase revision', () => {
+    const dist = scratch()
+    mkdirSync(join(dist, 'lib'), { recursive: true })
+    writeFileSync(join(dist, 'lib/bin.js'), 'void 0\n')
+    writeFileSync(join(dist, 'package.json'), JSON.stringify({ dshPlus: { runtime: { version: '0.3.0-rc.1' }, editions: { personal: {} } } }))
+    expect(() => generateEdition({ distribution: dist, edition: 'personal', outDir: scratch(), runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })).toThrow(/sourceBase\.revision/u)
   })
 })
 
@@ -190,7 +273,14 @@ function mockCliWithFile(fileSpec: string) {
       dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-cert-login': fileSpec, semver: '7.7.3' },
     }, null, 2))
     writeFileSync(join(out, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\nautoInstallPeers: false\noverrides: {}\n')
-    return { status: 0, stdout: '', stderr: '' }
+    let officialRoster: number | undefined
+    const rosterFrom = args.indexOf('--official-roster-from')
+    if (rosterFrom !== -1) {
+      const roster = readOfficialRoster(args[rosterFrom + 1]!)
+      writeProfilePnpmfile(out, roster)
+      officialRoster = roster.length
+    }
+    return { status: 0, stdout: JSON.stringify({ profile: 'dsh-profile-' + edition, ...(officialRoster === undefined ? {} : { officialRoster }) }), stderr: '' }
   }
 }
 
@@ -224,22 +314,22 @@ describe('absolutizeFileSpecs', () => {
     mkdirSync(target, { recursive: true })
     dirs.push(target)
     const out = scratch()
-    const result = generateEdition({ distribution: dist, edition: 'police', outDir: out, root: '/repo', runCli: mockCliWithFile('file:../cert-login'), runPnpm: mockPnpm(), log: () => {} })
+    const result = generateEdition({ distribution: dist, edition: 'police', outDir: out, root: '/repo', runCli: mockCliWithFile('file:../cert-login'), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
     expect(result.carrierRemoved).toBe(true)
     const manifest = JSON.parse(readFileSync(join(out, 'police/package.json'), 'utf8'))
     expect(manifest.dependencies['@sparkelf/dsh-cert-login']).toBe('file:' + target)
     expect(manifest.dependencies['@sparkelf/dsh-plus']).toBeUndefined()
     expect(existsSync(join(out, 'police/pnpm-lock.yaml'))).toBe(true)
-  })
+  }, 60_000)
 })
 
 describe('generateAll', () => {
   it('defaults to every declared edition', () => {
     const dist = distributionFixture()
     const out = scratch()
-    const result = generateAll({ distribution: dist, outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), log: () => {} })
+    const result = generateAll({ distribution: dist, outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
     expect(result.editions).toEqual(['personal', 'intranet-team'])
-  })
+  }, 120_000)
   it('dry run resolves the plan without generating', () => {
     const dist = distributionFixture()
     const result = generateAll({ distribution: dist, dryRun: true, log: () => {} })

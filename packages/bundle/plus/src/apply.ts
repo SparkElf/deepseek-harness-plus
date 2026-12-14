@@ -929,7 +929,7 @@ function writeProfileRequirements(
     writeFileSync(manifestPath, JSON.stringify(manifest, undefined, 2) + '\n')
   }
   if (workspaceChanged) writeFileSync(workspacePath, String(document))
-  const pnpmfileChanged = writeProfilePnpmfile(profileDirectory, undefined, officialNames)
+  const pnpmfileChanged = writeProfilePnpmfile(profileDirectory, officialNames)
   return manifestChanged || workspaceChanged || pnpmfileChanged
 }
 
