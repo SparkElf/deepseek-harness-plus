@@ -808,21 +808,6 @@
           "retireWhen": "官方包原生包含该 Plus 行为后退役"
         },
         {
-          "id": "session-query-sqlite-plus",
-          "dsh": ">=0.3.0-rc.1",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/session-query/session-query-sqlite/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-session-query-sqlite"
-            ]
-          },
-          "file": "./patches/session-query-sqlite-plus.patch",
-          "retireWhen": "官方包原生包含该 Plus 行为后退役"
-        },
-        {
           "id": "session-format-v3-to-v4-plus",
           "dsh": ">=0.3.0-rc.1",
           "target": {
@@ -2593,36 +2578,6 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-session-query-session-query-sqlite",
-          "dsh": ">=0.3.0-rc.1",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/session-query/session-query-sqlite/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-session-query-sqlite"
-            ]
-          },
-          "file": "./patches/residual-packages-session-query-session-query-sqlite.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
-          "id": "residual-packages-session-query-session-query",
-          "dsh": ">=0.3.0-rc.1",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/session-query/session-query/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-session-query"
-            ]
-          },
-          "file": "./patches/residual-packages-session-query-session-query.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-session-session-format-v3-to-v4",
           "dsh": ">=0.3.0-rc.1",
           "target": {
@@ -2635,21 +2590,6 @@
             ]
           },
           "file": "./patches/residual-packages-session-session-format-v3-to-v4.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
-          "id": "residual-packages-session-session-persistence-jsonl",
-          "dsh": ">=0.3.0-rc.1",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/session/session-persistence-jsonl/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-session-persistence-jsonl"
-            ]
-          },
-          "file": "./patches/residual-packages-session-session-persistence-jsonl.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
