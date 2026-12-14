@@ -720,8 +720,8 @@ function prepareSelection(
   for (const [id, groupVariants] of orderedGroups) {
     const candidates = groupVariants.flatMap((variant): SelectedPatch[] => {
       if (!satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return []
-      const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
       if (variant.target.kind === 'dsh-source') {
+        const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
         if (variant.target.baseRevision !== baseRevision) return []
         return [{
           id,
@@ -732,17 +732,8 @@ function prepareSelection(
           alreadyApplied: skipBuild || sourceStates.get(file.absoluteFile) === 'applied',
         }]
       }
-      const targetDirectory = variant.target.name in profileDependencySpecs ? profileDirectory : distributionDirectory
-      const targetVersion = tryResolveTargetVersion(targetDirectory, profileDirectory, variant.target.name, profileDependencySpecs)
-        ?? resolveInstalledPackage(targetDirectory, variant.target.name).version
-      if (!satisfies(targetVersion, variant.target.range, { includePrerelease: true })) return []
-      return [{
-        id,
-        patchPackage: { name: variant.patchPackage.name, version: variant.patchPackage.version },
-        file: file.relativeFile,
-        absoluteFile: file.absoluteFile,
-        target: { kind: 'npm', name: variant.target.name, version: targetVersion },
-      }]
+      const npm = selectNpmPatchVariant(id, variant, dshVersion, profileDirectory, distributionDirectory, profileDependencySpecs)
+      return npm === undefined ? [] : [npm]
     })
     const [candidate] = candidates
     if (candidate === undefined) throw new Error('no compatible patch variant for ' + id + ' on DSH ' + dshVersion)
@@ -780,6 +771,82 @@ function prepareSelection(
 }
 
 /** 保留每个独立payload，并为同一npm目标生成pnpm可消费的唯一组合patch。 */
+/**
+ * Select one npm patch variant for the profile's package graph, or undefined when it does not
+ * apply to this DSH version or resolved target version. Shared by `apply` selection and the
+ * lockfile-generation materialization so both record the same npm patches.
+ *
+ * @param id - patch entry id.
+ * @param variant - parsed patch variant whose target is an npm package.
+ * @param dshVersion - runtime DSH version the patch must satisfy.
+ * @param profileDirectory - profile root whose dependencies resolve the target version.
+ * @param distributionDirectory - installed Plus distribution directory.
+ * @param profileDependencySpecs - profile dependency specifiers keyed by package name.
+ * @returns the selected npm patch, or undefined when the variant does not apply.
+ */
+function selectNpmPatchVariant(
+  id: string,
+  variant: ParsedVariant,
+  dshVersion: string,
+  profileDirectory: string,
+  distributionDirectory: string,
+  profileDependencySpecs: Readonly<Record<string, string>>,
+): SelectedNpmPatch | undefined {
+  if (variant.target.kind !== 'npm') return undefined
+  if (!satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return undefined
+  const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
+  const targetDirectory = variant.target.name in profileDependencySpecs ? profileDirectory : distributionDirectory
+  const targetVersion = tryResolveTargetVersion(targetDirectory, profileDirectory, variant.target.name, profileDependencySpecs)
+    ?? resolveInstalledPackage(targetDirectory, variant.target.name).version
+  if (!satisfies(targetVersion, variant.target.range, { includePrerelease: true })) return undefined
+  return {
+    id,
+    patchPackage: { name: variant.patchPackage.name, version: variant.patchPackage.version },
+    file: file.relativeFile,
+    absoluteFile: file.absoluteFile,
+    target: { kind: 'npm', name: variant.target.name, version: targetVersion },
+  }
+}
+
+/**
+ * Materialize the distribution's npm patches into a profile exactly as `apply` does, so a lockfile
+ * generated against this profile records the same `patchedDependencies` a frozen consumer install
+ * requires. Without this the shipped lockfile omits `patchedDependencies` and every frozen install
+ * refuses with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`.
+ *
+ * @param profileDirectory - profile root whose `pnpm-workspace.yaml` and patch directory are written.
+ * @param distributionDirectory - installed Plus distribution declaring `thirdPartyPatches`.
+ * @param dshVersion - runtime DSH version selecting the applicable patches.
+ * @param profileDependencySpecs - profile dependency specifiers resolving each npm target version.
+ * @returns whether the profile workspace configuration changed.
+ */
+export function materializeProfileNpmPatches(
+  profileDirectory: string,
+  distributionDirectory: string,
+  dshVersion: string,
+  profileDependencySpecs: Readonly<Record<string, string>>,
+): boolean {
+  const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
+  const distributionName = requireString(distributionManifest.name, 'Plus distribution name')
+  const distribution = resolveInstalledPackage(distributionDirectory, distributionName)
+  const orderedGroups = [...groupPatchVariants(patchSetVariants(distribution))].sort(([left], [right]) => left.localeCompare(right))
+  const selected: SelectedNpmPatch[] = []
+  for (const [id, groupVariants] of orderedGroups) {
+    const candidates = groupVariants.flatMap((variant): SelectedNpmPatch[] => {
+      const npm = selectNpmPatchVariant(id, variant, dshVersion, profileDirectory, distributionDirectory, profileDependencySpecs)
+      return npm === undefined ? [] : [npm]
+    })
+    const [candidate] = candidates
+    if (candidate === undefined) continue
+    if (candidates.length > 1) throw new Error('multiple compatible patch variants for ' + id + ' on DSH ' + dshVersion)
+    selected.push(candidate)
+  }
+  const materialized = materializePatchFiles(profileDirectory, selected)
+  const workspace = profilePatchConfiguration(profileDirectory, materialized.npmPatchFiles)
+  if (workspace.changed) writeFileSync(resolve(profileDirectory, 'pnpm-workspace.yaml'), workspace.text)
+  return workspace.changed
+}
+
 function materializePatchFiles(profileDirectory: string, patches: readonly SelectedPatch[]): MaterializedPatches {
   const root = resolve(profileDirectory, '.dsh-plus', 'patches')
   rmSync(root, { recursive: true, force: true })

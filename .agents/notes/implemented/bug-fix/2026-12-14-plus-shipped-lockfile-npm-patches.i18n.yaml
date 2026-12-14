@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-plus-shipped-lockfile-npm-patches.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-plus-shipped-lockfile-npm-patches.md
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches:
+  en: 5fa35a2d4e1c064c
+  zh: e427fd608cc3fea8
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches/problem:
+  en: 77eec0a500ec9c94
+  zh: 48ed1ce121d8c492
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches/decision:
+  en: 1ae69b385ae3e2fb
+  zh: 8c7ca3c16105a144
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches/alternatives-considered:
+  en: 1afccf3c79f1aa7a
+  zh: f4a7ae61241467f5
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches/consequences:
+  en: 64bafe1af593a6ae
+  zh: d27bb8b2209bef7a
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches/testing:
+  en: 726f90ca9c94c012
+  zh: 06bddb79b32b138b
+/agent-note-plus-shipped-profile-lockfile-materializes-npm-patches/related:
+  en: 198b9e186562a774
+  zh: 41cb2e4ab599e37a
