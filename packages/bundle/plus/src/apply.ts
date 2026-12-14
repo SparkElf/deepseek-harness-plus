@@ -409,6 +409,26 @@ function pinnedVersionFromSpec(spec: string): string | undefined {
   return valid(version) === null ? undefined : version
 }
 
+/**
+ * The exact version the shipped profile lockfile resolved for one importer dependency.
+ *
+ * The host-generated lockfile travels inside the distribution tarball and pins every range, so a
+ * range dependency can be resolved exactly without an install pass. This is what lets the profile
+ * compose its full manifest before a single frozen/offline install instead of pre-installing to
+ * resolve ranges and then re-installing after composition.
+ * @param profileDirectory - Profile root whose `pnpm-lock.yaml` carries the resolved importer.
+ * @param name - Dependency name to resolve.
+ * @returns The resolved exact version, or undefined when no lockfile or entry exists.
+ */
+function lockfileResolvedVersion(profileDirectory: string, name: string): string | undefined {
+  const lockPath = resolve(profileDirectory, 'pnpm-lock.yaml')
+  if (!existsSync(lockPath)) return undefined
+  const document = parseDocument(readFileSync(lockPath, 'utf8'))
+  const version = document.getIn(['importers', '.', 'dependencies', name, 'version'])
+  if (typeof version !== 'string') return undefined
+  return pinnedVersionFromSpec(version)
+}
+
 function tryResolveTargetVersion(
   targetDirectory: string,
   profileDirectory: string,
@@ -421,7 +441,7 @@ function tryResolveTargetVersion(
   }
   if (targetDirectory === profileDirectory) {
     const spec = profileDependencySpecs[targetName]
-    if (spec !== undefined) return pinnedVersionFromSpec(spec)
+    if (spec !== undefined) return pinnedVersionFromSpec(spec) ?? lockfileResolvedVersion(profileDirectory, targetName)
   }
   return undefined
 }
@@ -563,6 +583,24 @@ function prepareSelection(
   const runtimeDependencySpecs = Object.entries(dependencies)
     .filter(([name]) => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/'))
     .map(([name, raw]) => [name, requireString(raw, 'distribution.dependencies.' + name)] as const)
+
+  // Compose the full manifest (runtime deps + bundles) BEFORE any install so the install sees the
+  // final graph. Versions resolve from disk, an exact pin, or the shipped lockfile; a range none of
+  // these resolves falls back to its raw spec so the single install pass resolves it. This removes
+  // the second profile install: composition used to run after a preinstall and change the manifest.
+  const tolerantVersion = (name: string, spec: string, searchDir: string): string =>
+    (existsSync(resolve(searchDir, 'node_modules', name, 'package.json'))
+      ? resolveInstalledPackage(searchDir, name).version
+      : undefined)
+    ?? pinnedVersionFromSpec(spec)
+    ?? lockfileResolvedVersion(profileDirectory, name)
+    ?? spec
+  const runtimePackagesPre = [
+    ...runtimeDependencySpecs.map(([name, spec]) => ({ name, version: tolerantVersion(name, spec, distributionDirectory) })),
+    ...Object.keys(profileDependencySpecs).sort().map(name => ({ name, version: tolerantVersion(name, profileDependencySpecs[name] ?? '', profileDirectory) })),
+  ].sort((left, right) => left.name.localeCompare(right.name))
+  const compositionChanged = writeProfileComposition(profileDirectory, bundles, runtimePackagesPre, profileDependencySpecs)
+
   // Only pre-install before patch selection when an npm patch target or distribution dependency
   // lacks an exact pin and is not yet present on disk; pinned plugins resolve in a single install pass.
   const canResolveWithoutPreinstall = [
@@ -572,7 +610,8 @@ function prepareSelection(
     existsSync(resolve(profileDirectory, 'node_modules', name, 'package.json'))
     || existsSync(resolve(distributionDirectory, 'node_modules', name, 'package.json'))
     || existsSync(resolve(distributionDirectory, '..', '..', name, 'package.json'))
-    || pinnedVersionFromSpec(spec) !== undefined,
+    || pinnedVersionFromSpec(spec) !== undefined
+    || lockfileResolvedVersion(profileDirectory, name) !== undefined,
   ) && orderedGroups.every(([, groupVariants]) =>
     groupVariants.every((variant) => {
       if (variant.target.kind !== 'npm' || !satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return true
@@ -660,7 +699,7 @@ function prepareSelection(
     allowBuilds,
     omittedPackages,
     officialPackages,
-    needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled),
+    needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled || compositionChanged),
     sourceRevision: checkoutRevision,
     lock: {
       formatVersion: FORMAT_VERSION,
@@ -1222,18 +1261,14 @@ export function runApply(argv: readonly string[]): void {
   const distributionDirectory = dirname(createRequire(resolve(profileDirectory, 'package.json'))
     .resolve('@sparkelf/dsh-plus/package.json'))
   const selection = prepareSelection(distributionDirectory, profileDirectory, dshRoot, skipBuild, edition, exclude)
-  const profileChanged = writeProfileComposition(
-    profileDirectory,
-    selection.bundles,
-    selection.runtimePackages,
-    selection.profileDependencySpecs,
-  )
+  // Composition already ran inside prepareSelection before the single install pass; the install
+  // trigger is needsProfileInstall (requirements/missing/composition) plus any npm-patch workspace change.
   const omittedSet = new Set(Object.keys(selection.omittedPackages))
   applySelectedPatches(
     profileDirectory,
     dshRoot,
     selection.patches,
-    profileChanged || selection.needsProfileInstall,
+    selection.needsProfileInstall,
     skipBuild,
     selection.sourceRevision,
   )

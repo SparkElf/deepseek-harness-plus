@@ -36,6 +36,7 @@ import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
 import { plusLineNames, syncLatestTags } from './sync-latest-tags.mjs'
 import { verifyBootSmokeEvidence } from '../deploy/registry-boot-smoke.mjs'
+import { generateAll } from './generate-profile-lockfile.mjs'
 
 const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const plusDir = resolve(rootDir, 'packages/bundle/plus')
@@ -60,11 +61,13 @@ function parseArgs(argv) {
   let skipBuild = false
   let withPlugins = false
   let bootSmokeEvidence
+  let skipLockfile = false
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--dry-run') { dryRun = true; continue }
     if (arg === '--skip-build') { skipBuild = true; continue }
     if (arg === '--with-plugins') { withPlugins = true; continue }
+    if (arg === '--skip-lockfile') { skipLockfile = true; continue }
     if (arg === '--tag') {
       const value = argv[i + 1]
       if (value === undefined || value === '' || value.startsWith('--')) {
@@ -85,7 +88,7 @@ function parseArgs(argv) {
     }
     throw new Error('publish-plus: unknown option ' + arg)
   }
-  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence }
+  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile }
 }
 
 /**
@@ -165,6 +168,21 @@ export function verifyPackedTarball(tarballPath, stagingDir) {
     }
   }
 
+  // The distribution ships a host-generated profile lockfile per edition so consumers install
+  // --frozen-lockfile --offline without re-resolving metadata. A manifest that declares editions
+  // must carry each edition's lockfile; a fixture without editions (the workspace-gate spec) skips.
+  const editions = packedManifest.dshPlus?.editions
+  if (editions !== undefined && editions !== null && typeof editions === 'object') {
+    for (const edition of Object.keys(editions)) {
+      for (const file of ['pnpm-lock.yaml', 'package.json']) {
+        const rel = 'profile-lockfile/' + edition + '/' + file
+        if (!existsSync(join(pkgRoot, rel))) {
+          throw new Error('publish-plus: packed tarball missing profile lockfile ' + rel)
+        }
+      }
+    }
+  }
+
   const builtJs = globSync('lib/**/*.js', { cwd: pkgRoot })
   if (builtJs.length === 0) throw new Error('publish-plus: no built JS files under lib/')
   for (const rel of builtJs) {
@@ -208,7 +226,7 @@ function publishPlugins({ tag, dryRun }) {
 }
 
 async function main() {
-  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence } = parseArgs(process.argv.slice(2))
+  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
   // Pre-publish governance: includes the edition projection gate that every bundle row
@@ -221,12 +239,22 @@ async function main() {
 
   if (withPlugins) publishPlugins({ tag, dryRun })
 
+  // Generate the per-edition profile lockfile on the host before packing, so the tarball carries it.
+  const lockfileDir = join(plusDir, 'profile-lockfile')
+  if (!skipLockfile) {
+    generateAll({ distribution: plusDir, outDir: lockfileDir })
+  }
+
   const original = readFileSync(manifestPath, 'utf8')
   const manifest = JSON.parse(original)
   rewrite(manifest.dependencies)
   rewrite(manifest.optionalDependencies)
   rewrite(manifest.devDependencies)
   rewrite(manifest.peerDependencies)
+  if (!skipLockfile) {
+    const files = Array.isArray(manifest.files) ? manifest.files : []
+    if (!files.includes('profile-lockfile/**')) manifest.files = [...files, 'profile-lockfile/**']
+  }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 
   const stagingDir = mkdtempSync(join(tmpdir(), 'dsh-plus-publish-'))
@@ -262,6 +290,7 @@ async function main() {
   } finally {
     writeFileSync(manifestPath, original)
     rmSync(stagingDir, { recursive: true, force: true })
+    if (!skipLockfile) rmSync(lockfileDir, { recursive: true, force: true })
   }
 
   // The plus-line `latest` policy applies after the release lands: a tagless install of any

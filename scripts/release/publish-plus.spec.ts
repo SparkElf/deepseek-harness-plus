@@ -85,3 +85,42 @@ describe('publish-plus packed tarball gate', () => {
     expect(() => { verifyPackedTarball(tarball, staging) }).not.toThrow()
   })
 })
+
+/** A distribution tarball that declares editions, with or without the per-edition profile lockfile. */
+function editionFixture(withLockfile: boolean): { tarball: string; staging: string } {
+  const staging = scratch()
+  const packageDir = join(staging, 'fixture', 'package')
+  mkdirSync(packageDir, { recursive: true })
+  const manifest = {
+    name: '@sparkelf/dsh-plus-fixture', version: '0.0.0',
+    dshPlus: { editions: { personal: {}, 'intranet-team': {} } },
+  }
+  writeFileSync(join(packageDir, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
+  for (const rel of PAYLOAD_FILES) {
+    const path = join(packageDir, rel)
+    mkdirSync(join(path, '..'), { recursive: true })
+    writeFileSync(path, rel.endsWith('.js') ? 'void 0\n' : '# fixture\n')
+  }
+  if (withLockfile) {
+    for (const edition of ['personal', 'intranet-team']) {
+      const dir = join(packageDir, 'profile-lockfile', edition)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\n")
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'dsh-profile-' + edition, private: true }))
+    }
+  }
+  const tarball = join(staging, 'fixture.tgz')
+  execFileSync('tar', ['-czf', tarball, '-C', join(staging, 'fixture'), 'package'])
+  return { tarball, staging }
+}
+
+describe('publish-plus profile lockfile gate', () => {
+  it('rejects a distribution tarball missing an edition lockfile', () => {
+    const { tarball, staging } = editionFixture(false)
+    expect(() => { verifyPackedTarball(tarball, staging) }).toThrow(/missing profile lockfile profile-lockfile\/personal\/pnpm-lock.yaml/u)
+  })
+  it('accepts a distribution tarball carrying every edition lockfile', () => {
+    const { tarball, staging } = editionFixture(true)
+    expect(() => { verifyPackedTarball(tarball, staging) }).not.toThrow()
+  })
+})
