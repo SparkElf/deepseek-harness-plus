@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-release-rehearsal-conductor.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-release-rehearsal-conductor.md
+/agent-note-release-rehearsal-conductor:
+  en: eaf19268cb465d1f
+  zh: 3ae62cfaec0211bc
+/agent-note-release-rehearsal-conductor/problem:
+  en: 82f9146758578e32
+  zh: b733e72bcdaf6fd2
+/agent-note-release-rehearsal-conductor/decision:
+  en: 6efe39e1cdbff5c4
+  zh: 94d61f177aa400ad
+/agent-note-release-rehearsal-conductor/alternatives-considered:
+  en: 97c2dca7bba66dd7
+  zh: f1096466093ebf72
+/agent-note-release-rehearsal-conductor/consequences:
+  en: a83187c59a34c1b1
+  zh: 9e67d01ebf1faa83
+/agent-note-release-rehearsal-conductor/runbook-mandatory-before-a-wave:
+  en: 12b0a20305c74c4e
+  zh: c8a7f752926a8766
