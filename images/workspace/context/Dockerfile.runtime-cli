@@ -19,8 +19,8 @@ ARG DSH_PLUS_VERSION
 # The sidebar pin is registry-published; the vendored tarball stays beside the profile as a
 # byte-for-byte mirror, so a later `pnpm install` in this image can still resolve the same
 # reviewed bytes offline.
-ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.33.0-sparkelf.1.tgz
-ARG DATAOPS_VENDORED_SIDEBAR_SHA256=8c9a4bae3d0a087d5c465c86b1ccd2a9ed1c48e9b288efd1171757aa3e983214
+ARG DATAOPS_VENDORED_SIDEBAR=sparkelf-dsh-better-sidebar-0.33.0-sparkelf.2.tgz
+ARG DATAOPS_VENDORED_SIDEBAR_SHA256=a5250f27b23aa423bd905214c5cd8ee4aa46117667163356336185b8638f7a6c
 COPY vendor/ /opt/dataops-vendor/
 COPY vendor/${DATAOPS_VENDORED_SIDEBAR} /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}
 RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}" | sha256sum -c -

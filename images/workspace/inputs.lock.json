@@ -20,13 +20,13 @@
     },
     {
       "path": "context/Dockerfile.plus-cli-src",
-      "bytes": 48246,
-      "sha256": "fcd4b2a291dd13e27e0f6210d0f60fae7c82161ab061324c009a06d23e33b44c"
+      "bytes": 49066,
+      "sha256": "e3bc565b785a3764d97f5b96b57eaa8016af3bdf582533fceeb935a5339af61c"
     },
     {
       "path": "context/Dockerfile.runtime-cli",
-      "bytes": 18780,
-      "sha256": "62ac88a000e7fab1c3669c2155de8cbb26b28e39834382067e9b524a557310f4"
+      "bytes": 18720,
+      "sha256": "617bc13d4818cb818dca590b23c0a927cd384c6f56508cbec782f2932f29d848"
     },
     {
       "path": "context/README.md",
@@ -296,7 +296,7 @@
     {
       "path": "context/profile-defaults/plugin-pins.json",
       "bytes": 1791,
-      "sha256": "ea13efdf07495a3cf43c25ce0dd243e1a5df7a7a984a7ce61cb9ac26b9d808f9"
+      "sha256": "05e8a2606826a1103bcd2f17f59d4f858f5ed61ddfa09bcfefce9649c368852b"
     },
     {
       "path": "context/profile-variants/im-test/cordis.patch.yml",
@@ -439,16 +439,16 @@
       }
     },
     {
-      "path": "context/vendor/sparkelf-dsh-better-sidebar-0.33.0-sparkelf.1.tgz",
-      "bytes": 5875199,
-      "sha256": "8c9a4bae3d0a087d5c465c86b1ccd2a9ed1c48e9b288efd1171757aa3e983214",
+      "path": "context/vendor/sparkelf-dsh-better-sidebar-0.33.0-sparkelf.2.tgz",
+      "bytes": 5847404,
+      "sha256": "a5250f27b23aa423bd905214c5cd8ee4aa46117667163356336185b8638f7a6c",
       "required": true,
       "requiredBy": "Dockerfile.plus-cli-src:121-125 and Dockerfile.runtime-cli:22-26",
       "source": {
         "kind": "npm",
         "package": "@sparkelf/dsh-better-sidebar",
-        "version": "0.33.0-sparkelf.1",
-        "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.33.0-sparkelf.1.tgz"
+        "version": "0.33.0-sparkelf.2",
+        "url": "https://registry.npmjs.org/@sparkelf/dsh-better-sidebar/-/dsh-better-sidebar-0.33.0-sparkelf.2.tgz"
       }
     }
   ],
