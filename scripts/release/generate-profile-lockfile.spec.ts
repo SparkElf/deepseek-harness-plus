@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 // @ts-expect-error The generator is runtime JavaScript without declaration artifacts.
-import { generateAll, generateEdition, readOfficialRoster, writeOmittedOfficialPnpmfile } from './generate-profile-lockfile.mjs'
+import { excludeCarrierSelfPin, generateAll, generateEdition, readOfficialRoster, writeOmittedOfficialPnpmfile } from './generate-profile-lockfile.mjs'
 
 const dirs: string[] = []
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
@@ -41,7 +41,11 @@ function mockCli() {
   }
 }
 
-/** Mock pnpm runner: answers the workspace roster query and writes a lockfile for --lockfile-only. */
+/**
+ * Mock pnpm runner: answers the workspace roster query; for --lockfile-only it simulates the
+ * self-pin chicken-egg — a manifest still carrying the unpublished carrier self-pin fails with
+ * ERR_PNPM_NO_MATCHING_VERSION, otherwise it writes a lockfile mirroring the manifest dependencies.
+ */
 function mockPnpm() {
   return (_command: string, args: string[]) => {
     if (args.includes('list')) {
@@ -52,7 +56,12 @@ function mockPnpm() {
       ]), stderr: '' }
     }
     const dir = args[args.indexOf('--dir') + 1]!
-    writeFileSync(join(dir, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies: {}\n")
+    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    if (manifest.dependencies['@sparkelf/dsh-plus'] !== undefined) {
+      return { status: 1, stdout: '', stderr: 'ERR_PNPM_NO_MATCHING_VERSION No matching version found for @sparkelf/dsh-plus@0.2.9-alpha.280' }
+    }
+    const deps = Object.keys(manifest.dependencies).map(n => '      ' + JSON.stringify(n) + ':\n        specifier: ' + manifest.dependencies[n] + '\n        version: ' + manifest.dependencies[n]).join('\n')
+    writeFileSync(join(dir, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n" + deps + '\n')
     return { status: 0, stdout: '', stderr: '' }
   }
 }
@@ -88,21 +97,57 @@ describe('writeOmittedOfficialPnpmfile', () => {
 })
 
 describe('generateEdition', () => {
-  it('projects via the CLI (officials excluded), writes the pnpmfile and lockfile to out/<edition>', () => {
+  it('excludes the carrier self-pin: lockfile and shipped manifest cover only plugins + third-party', () => {
     const dist = distributionFixture()
     const out = scratch()
     const result = generateEdition({ distribution: dist, edition: 'intranet-team', outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), log: () => {} })
     expect(result.officials).toBe(2)
+    expect(result.carrierRemoved).toBe(true)
     const dest = join(out, 'intranet-team')
     expect(existsSync(join(dest, 'pnpm-lock.yaml'))).toBe(true)
     const manifest = JSON.parse(readFileSync(join(dest, 'package.json'), 'utf8'))
+    expect(manifest.dependencies['@sparkelf/dsh-plus']).toBeUndefined()
     expect(Object.keys(manifest.dependencies).some((n: string) => n.startsWith('@deepseek-ai/'))).toBe(false)
     expect(manifest.dependencies['@sparkelf/dsh-knowledge-base']).toBe('0.6.81')
+    expect(manifest.dependencies.semver).toBe('7.7.3')
+    const lock = readFileSync(join(dest, 'pnpm-lock.yaml'), 'utf8')
+    expect(lock).not.toContain('@sparkelf/dsh-plus')
+    expect(lock).toContain('@sparkelf/dsh-knowledge-base')
+  })
+  it('negative control: a projection still carrying the unpublished carrier self-pin fails lockfile resolution', () => {
+    const dir = scratch()
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-personal', private: true,
+      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-knowledge-base': '0.6.81' },
+    }))
+    const result = mockPnpm()('pnpm', ['install', '--lockfile-only', '--dir', dir])
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('ERR_PNPM_NO_MATCHING_VERSION')
   })
   it('refuses when the distribution CLI is not built', () => {
     const dist = scratch()
     writeFileSync(join(dist, 'package.json'), JSON.stringify({ dshPlus: { runtime: { version: '0.3.0-rc.1' }, editions: {} } }))
     expect(() => generateEdition({ distribution: dist, edition: 'personal', outDir: scratch(), runCli: mockCli(), runPnpm: mockPnpm(), log: () => {} })).toThrow(/lib\/bin\.js/)
+  })
+})
+
+describe('excludeCarrierSelfPin', () => {
+  it('removes the distribution carrier self-pin from the projected manifest', () => {
+    const dist = distributionFixture()
+    const profile = scratch()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-personal', private: true,
+      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', semver: '7.7.3' },
+    }))
+    expect(excludeCarrierSelfPin(profile, dist)).toBe(true)
+    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
+    expect(manifest.dependencies).toEqual({ semver: '7.7.3' })
+  })
+  it('is a no-op when the projection carries no carrier self-pin', () => {
+    const dist = distributionFixture()
+    const profile = scratch()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({ name: 'dsh-profile-personal', private: true, dependencies: { semver: '7.7.3' } }))
+    expect(excludeCarrierSelfPin(profile, dist)).toBe(false)
   })
 })
 
