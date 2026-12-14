@@ -1,5 +1,5 @@
 // @ts-expect-error The classifier is runtime JavaScript without declaration artifacts.
-import { isBumpOnlyChangeSet, isPackSkippableChangeSet } from './ci-pr-scope.mjs'
+import { isBumpOnlyChangeSet, isDocsOnlyChangeSet, isPackSkippableChangeSet } from './ci-pr-scope.mjs'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
@@ -110,12 +110,61 @@ describe('isPackSkippableChangeSet', () => {
   })
 })
 
+/** A docs-only change set: documentation, website, note, root Markdown, and spec files. */
+const DOCS_ONLY_FILES = [
+  'docs/architecture.md',
+  'website/index.md',
+  '.agents/notes/implemented/process/2026-12-14-ci-docs-only-skip-filters.md',
+  'README.md',
+  'scripts/ci-pr-scope.spec.ts',
+  'packages/core/session/tests/example.spec.ts',
+]
+
+describe('isDocsOnlyChangeSet', () => {
+  it('admits documentation, website, note, root-Markdown, and spec-only change sets', () => {
+    expect(isDocsOnlyChangeSet(DOCS_ONLY_FILES, [])).toBe(true)
+    expect(isDocsOnlyChangeSet(['docs/architecture.md'], [])).toBe(true)
+    expect(isDocsOnlyChangeSet(['AGENTS.md'], [])).toBe(true)
+    expect(isDocsOnlyChangeSet(['scripts/release/pack.spec.ts'], [])).toBe(true)
+    expect(isDocsOnlyChangeSet(['packages/core/session/tests/example.test.ts'], [])).toBe(true)
+  })
+
+  it.each([
+    'packages/core/session/src/index.ts',
+    'packages/bundle/plus/package.json',
+    'pnpm-lock.yaml',
+    'scripts/run-gates.ts',
+    'scripts/ci-pr-scope.mjs',
+    '.github/workflows/ci.yml',
+    '.agents/skills/dsh-doc/SKILL.md',
+    'vendor/im/adapter-telegram/tests/rich.spec.ts',
+    'downstream/packages/plugins/knowledge-base/tests/example.spec.ts',
+    'packages/core/session/README.md',
+  ])('rejects a docs set carrying %s', path => {
+    expect(isDocsOnlyChangeSet([...DOCS_ONLY_FILES, path], [])).toBe(false)
+    expect(isDocsOnlyChangeSet([path], [])).toBe(false)
+  })
+
+  it('rejects an empty change set so a degenerate diff runs the full checks', () => {
+    expect(isDocsOnlyChangeSet([], [])).toBe(false)
+  })
+
+  it('has no label shortcut: the bump-only label does not assert docs-only', () => {
+    expect(isDocsOnlyChangeSet(['packages/core/session/src/index.ts'], ['bump-only'])).toBe(false)
+    expect(isDocsOnlyChangeSet([], ['bump-only'])).toBe(false)
+  })
+
+  it('lets the base-upgrade label win over whitelisted paths', () => {
+    expect(isDocsOnlyChangeSet(DOCS_ONLY_FILES, ['base-upgrade'])).toBe(false)
+  })
+})
+
 interface WorkflowJob {
   name?: string
   if?: string
   needs?: string | string[]
   outputs?: Record<string, string>
-  steps?: Array<{ id?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, unknown> }>
+  steps?: Array<{ id?: string; name?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, unknown> }>
 }
 
 function loadWorkflow(name: string): Record<string, WorkflowJob> {
@@ -132,6 +181,7 @@ describe('ci.yml skip filters', () => {
     const scope = jobs['pr-scope']!
     expect(scope.outputs).toEqual({
       'bump-only': '${{ steps.scope.outputs.bump-only }}',
+      'docs-only': '${{ steps.scope.outputs.docs-only }}',
       'pack-skippable': '${{ steps.scope.outputs.pack-skippable }}',
     })
     const step = scope.steps!.find(entry => entry.id === 'scope')!
@@ -147,6 +197,16 @@ describe('ci.yml skip filters', () => {
     expect(jobs.checks!.steps!.some(step => step.run === 'pnpm run verify:plus-governance')).toBe(true)
     expect(jobs.checks!.steps!.some(step => step.run === 'pnpm run verify-package-dependencies')).toBe(true)
     expect(jobs.checks!.steps!.some(step => step.run?.includes('scripts/typecheck-changed.ts') === true)).toBe(true)
+  })
+
+  it('skips the dependency-policy and typecheck steps on docs-only, keeping governance', () => {
+    const steps = jobs.checks!.steps!
+    const dependency = steps.find(step => step.run === 'pnpm run verify-package-dependencies')!
+    const typecheck = steps.find(step => step.run?.includes('scripts/typecheck-changed.ts') === true)!
+    const governance = steps.find(step => step.run === 'pnpm run verify:plus-governance')!
+    expect(dependency.if).toBe("${{ needs.pr-scope.outputs.docs-only != 'true' }}")
+    expect(typecheck.if).toBe("${{ needs.pr-scope.outputs.docs-only != 'true' }}")
+    expect(governance.if).toBeUndefined()
   })
 })
 

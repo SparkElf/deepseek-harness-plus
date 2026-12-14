@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       bump-only: ${{ steps.scope.outputs.bump-only }}
+      docs-only: ${{ steps.scope.outputs.docs-only }}
       pack-skippable: ${{ steps.scope.outputs.pack-skippable }}
     steps:
       - uses: actions/checkout@v6
@@ -94,9 +95,15 @@ jobs:
         run: pnpm run verify:plus-governance
 
       - name: Verify dependency policy
+        # A docs-only change set touches no manifest, so the policy is unchanged.
+        # Fail open: an empty classifier output (failed/skipped pr-scope) runs it.
+        if: ${{ needs.pr-scope.outputs.docs-only != 'true' }}
         run: pnpm run verify-package-dependencies
 
       - name: Typecheck changed projects
+        # A docs-only change set needs no compiler; this also skips before
+        # typecheck-changed would classify a scripts/*.spec.ts change as infra.
+        if: ${{ needs.pr-scope.outputs.docs-only != 'true' }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

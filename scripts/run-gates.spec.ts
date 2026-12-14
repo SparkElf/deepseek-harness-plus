@@ -273,6 +273,7 @@ describe('gate graph validation', () => {
       'typescript-compiler', 'plugin-record-callers', 'verify-kit-usage', 'evidence-upload-policy', 'exec-host-functions',
       'no-new-deprecated-api-uses', 'typed-errors', 'css-selectors', 'theme-attributes', 'cordis-root', 'no-top-level-await', 'plugin-entry-exports',
       'src-no-artifacts',
+      'vendor-assets-line',
       'cordis-config', 'runtime-closure',
     ])
   })
