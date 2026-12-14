@@ -4,6 +4,7 @@ import * as pageHelpers from './ego-page.mjs'
 import * as flowsModule from './flows.mjs'
 import * as shotModule from './shot.mjs'
 import * as assertModule from './assert.mjs'
+import { resolveTaskSpace } from './ego-space.mjs'
 
 const state = { builtins: new Map(), tests: [], config: null }
 
@@ -21,7 +22,7 @@ export function configure(config) {
     scope: 'worker',
     auto: false,
     fn: async ({ target }, use) => {
-      const task = await taskSpace(target.spaceName || 'verify-kit')
+      const { task } = await resolveTaskSpace(target.spaceName || 'verify-kit')
       const page = await pageHelpers.openPage(task, { viewport: pageHelpers.DESKTOP_VIEWPORT })
       await use(page)
       await task.finish({ keep: [] })
@@ -61,7 +62,7 @@ export function configure(config) {
     fn: async ({ page, target }, use) => {
       await use({
         VIEWPORTS: shotModule.VIEWPORTS,
-        set: options => shotModule.shotSet(page, { dir: target.shotDir, ...options }),
+        set: options => shotModule.shotSet(page, { dir: target.shotDir, distro: target.distro, ...options }),
       })
     },
   })

@@ -9,14 +9,17 @@
   en: 1973689854a7e37e
   zh: fd07092a292e90a6
 /verify-kit-shared-ui-acceptance-harness/modules:
-  en: e95d9556ba0dff50
-  zh: a6173cad424d171e
+  en: e303831e45608fa0
+  zh: fca2a3ac20fcb4fa
 /verify-kit-shared-ui-acceptance-harness/quick-start:
   en: 031b2013559e3307
   zh: fc77ab75fcaa4d65
 /verify-kit-shared-ui-acceptance-harness/login-semantics:
   en: b169c14f549bea8d
   zh: 0acbb43b398860c1
+/verify-kit-shared-ui-acceptance-harness/carrier-stability:
+  en: 64357a7749d4baee
+  zh: c9fba4c2fbef4259
 /verify-kit-shared-ui-acceptance-harness/self-test:
   en: f2c4f1e91e74337a
   zh: 95893624402ff1ef

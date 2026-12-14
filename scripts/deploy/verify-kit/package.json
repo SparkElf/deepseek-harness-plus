@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./fixtures": "./fixtures.mjs",
+    "./ego-space": "./ego-space.mjs",
     "./ego-login": "./ego-login.mjs",
     "./ego-page": "./ego-page.mjs",
     "./flows": "./flows.mjs",
