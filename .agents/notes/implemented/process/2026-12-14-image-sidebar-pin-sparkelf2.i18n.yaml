@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-image-sidebar-pin-sparkelf2.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-image-sidebar-pin-sparkelf2.md
+/agent-note-workspace-image-better-sidebar-pin-raises-to-0-33-0-sparkelf-2:
+  en: 987ac8a7741be0a0
+  zh: db2b48adcedd1b6e
+/agent-note-workspace-image-better-sidebar-pin-raises-to-0-33-0-sparkelf-2/problem:
+  en: 50e8051789fde221
+  zh: 26e3e51aa0a63cd5
+/agent-note-workspace-image-better-sidebar-pin-raises-to-0-33-0-sparkelf-2/decision:
+  en: 3fe405d4a717e4f5
+  zh: d5cc26287c1425fc
+/agent-note-workspace-image-better-sidebar-pin-raises-to-0-33-0-sparkelf-2/consequences:
+  en: 18b5c06ca0bedd1a
+  zh: cb58f0e946d8412b
+/agent-note-workspace-image-better-sidebar-pin-raises-to-0-33-0-sparkelf-2/alternatives-considered:
+  en: a802b12b6adc2ef0
+  zh: b3c891ec4c3be9e7
+/agent-note-workspace-image-better-sidebar-pin-raises-to-0-33-0-sparkelf-2/related:
+  en: f584294881da8791
+  zh: 680f9a17caf8f169

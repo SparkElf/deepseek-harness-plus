@@ -16,7 +16,7 @@
   "pins": {
     "@sparkelf/dsh-officecli": "0.3.5",
     "@sparkelf/dsh-office-viewer-fonts": "0.1.10",
-    "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1",
+    "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.2",
     "@sparkelf/dsh-knowledge-base": "0.6.81",
     "@sparkelf/dsh-dataops-managed": "0.4.12",
     "@sparkelf/dsh-data-insight": "0.1.8",
