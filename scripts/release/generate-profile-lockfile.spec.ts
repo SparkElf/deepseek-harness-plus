@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 // @ts-expect-error The generator is runtime JavaScript without declaration artifacts.
-import { excludeCarrierSelfPin, generateAll, generateEdition, readOfficialRoster, writeOmittedOfficialPnpmfile } from './generate-profile-lockfile.mjs'
+import { absolutizeFileSpecs, excludeCarrierSelfPin, generateAll, generateEdition, readOfficialRoster, writeOmittedOfficialPnpmfile } from './generate-profile-lockfile.mjs'
 
 const dirs: string[] = []
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
@@ -176,6 +176,60 @@ describe('excludeCarrierSelfPin', () => {
     const profile = scratch()
     writeFileSync(join(profile, 'package.json'), JSON.stringify({ name: 'dsh-profile-personal', private: true, dependencies: { semver: '7.7.3' } }))
     expect(excludeCarrierSelfPin(profile, dist)).toBe(false)
+  })
+})
+
+/** Mock CLI runner whose projection carries a relative file: source (the police cert-login shape). */
+function mockCliWithFile(fileSpec: string) {
+  return (_command: string, args: string[]) => {
+    const out = args[args.indexOf('--out') + 1]!
+    const edition = args[args.indexOf('--edition') + 1]!
+    mkdirSync(out, { recursive: true })
+    writeFileSync(join(out, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-' + edition, private: true,
+      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-cert-login': fileSpec, semver: '7.7.3' },
+    }, null, 2))
+    writeFileSync(join(out, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\nautoInstallPeers: false\noverrides: {}\n')
+    return { status: 0, stdout: '', stderr: '' }
+  }
+}
+
+describe('absolutizeFileSpecs', () => {
+  it('resolves a relative file: spec against the distribution dir, independent of cwd', () => {
+    const dist = distributionFixture()
+    const target = resolve(dist, '../cert-login')
+    mkdirSync(target, { recursive: true })
+    dirs.push(target)
+    const profile = scratch()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-police', private: true,
+      dependencies: { '@sparkelf/dsh-cert-login': 'file:../cert-login' },
+    }))
+    expect(absolutizeFileSpecs(profile, dist)).toBe(true)
+    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
+    expect(manifest.dependencies['@sparkelf/dsh-cert-login']).toBe('file:' + target)
+  })
+  it('fails loudly when the file: source directory does not exist (no silent lockfile)', () => {
+    const dist = distributionFixture()
+    const profile = scratch()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-police', private: true,
+      dependencies: { '@sparkelf/dsh-cert-login': 'file:../missing-cert-login' },
+    }))
+    expect(() => absolutizeFileSpecs(profile, dist)).toThrow(/does not exist/u)
+  })
+  it('police edition generates green: the relative cert-login file: source is absolutized before lockfile-only', () => {
+    const dist = distributionFixture()
+    const target = resolve(dist, '../cert-login')
+    mkdirSync(target, { recursive: true })
+    dirs.push(target)
+    const out = scratch()
+    const result = generateEdition({ distribution: dist, edition: 'police', outDir: out, root: '/repo', runCli: mockCliWithFile('file:../cert-login'), runPnpm: mockPnpm(), log: () => {} })
+    expect(result.carrierRemoved).toBe(true)
+    const manifest = JSON.parse(readFileSync(join(out, 'police/package.json'), 'utf8'))
+    expect(manifest.dependencies['@sparkelf/dsh-cert-login']).toBe('file:' + target)
+    expect(manifest.dependencies['@sparkelf/dsh-plus']).toBeUndefined()
+    expect(existsSync(join(out, 'police/pnpm-lock.yaml'))).toBe(true)
   })
 })
 

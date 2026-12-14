@@ -168,6 +168,41 @@ export function excludeCarrierSelfPin(profileDirectory, distribution, root = roo
 }
 
 /**
+ * Absolutize relative `file:` dependency specs against the distribution directory.
+ *
+ * The projection carries `file:` sources (the police edition's private cert-login checkout) spelled
+ * relative to the distribution dir (`packages/bundle/plus`). The projection manifest is materialized
+ * into a scratch tmp dir for `pnpm install --lockfile-only`, and pnpm resolves a relative `file:`
+ * from that tmp dir, not the distribution dir — so `file:../../../deepseek-harness-plus-police/...`
+ * would resolve to a nonexistent `/deepseek-harness-plus-police/...`. Resolving each relative `file:`
+ * against the distribution dir before the install pins the correct absolute target, independent of
+ * the process cwd or the tmp dir. A target that does not exist fails loudly rather than silently
+ * producing a lockfile pnpm cannot install.
+ * @param {string} profileDirectory - projected profile root holding the manifest to amend.
+ * @param {string} distribution - distribution dir the relative `file:` specs are spelled against.
+ * @returns {boolean} whether any spec was rewritten.
+ */
+export function absolutizeFileSpecs(profileDirectory, distribution) {
+  const manifestPath = resolve(profileDirectory, 'package.json')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  let changed = false
+  for (const [name, spec] of Object.entries(manifest.dependencies ?? {})) {
+    if (typeof spec !== 'string' || !spec.startsWith('file:')) continue
+    const absolute = resolve(distribution, spec.slice('file:'.length))
+    if (!existsSync(absolute)) {
+      throw new Error('generate-profile-lockfile: file: source for ' + name + ' does not exist: ' + absolute + ' (resolved against distribution ' + distribution + ')')
+    }
+    const next = 'file:' + absolute
+    if (next !== spec) {
+      manifest.dependencies[name] = next
+      changed = true
+    }
+  }
+  if (changed) writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+  return changed
+}
+
+/**
  * Generate one edition's lockfile into outDir/<edition>.
  * @param {object} opts - distribution dir, edition id, out dir, registry, source root, injected runners.
  * @returns {{edition:string, dest:string, officials:number}} the generation result.
@@ -180,6 +215,7 @@ export function generateEdition(opts) {
   try {
     runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp])
     const carrierRemoved = excludeCarrierSelfPin(tmp, distribution, root)
+    absolutizeFileSpecs(tmp, distribution)
     const officialNames = readOfficialRoster(root, runPnpm)
     writeOmittedOfficialPnpmfile(tmp, officialNames)
     runPnpm('pnpm', ['install', '--lockfile-only', '--dir', tmp, '--config.minimumReleaseAge=0'], {
