@@ -1,7 +1,7 @@
-/** Latest-tag policy: repaired/plus-line `latest` tracks the newest published version; the bundle stays frozen. */
+/** Latest-tag policy: every repaired/plus-line package, the distribution bundle included, tracks the newest published version on `latest`. */
 
 // @ts-expect-error The sync module is runtime JavaScript without declaration artifacts.
-import { BUNDLE_FROZEN_LATEST, BUNDLE_NAME, LATEST_TAG_EXEMPT, newestVersion, planLatestMoves, plusLineNames, repairedOfficialNames } from './sync-latest-tags.mjs'
+import { BUNDLE_NAME, distributionSyncNames, newestVersion, planLatestMoves, plusLineNames, repairedOfficialNames } from './sync-latest-tags.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,8 +15,8 @@ function packument(name: string, latest: string | undefined, versions: string[])
 }
 
 describe('newestVersion', () => {
-  it('orders the plus prerelease line numerically: alpha.279 beats alpha.253 and alpha.125', () => {
-    expect(newestVersion(['0.2.9-alpha.253', '0.2.9-alpha.279', '0.2.9-alpha.125'])).toBe('0.2.9-alpha.279')
+  it('orders the plus prerelease line numerically: alpha.280 beats alpha.279, alpha.253, and alpha.125', () => {
+    expect(newestVersion(['0.2.9-alpha.253', '0.2.9-alpha.280', '0.2.9-alpha.279', '0.2.9-alpha.125'])).toBe('0.2.9-alpha.280')
   })
 
   it('orders republish generation suffixes numerically: sparkelf.10 beats sparkelf.9', () => {
@@ -60,10 +60,13 @@ describe('planLatestMoves', () => {
     expect(planLatestMoves([packument('@sparkelf/dsh-dataops-model-default', undefined, [])])).toEqual([])
   })
 
-  it('never moves the bundle: its latest stays frozen while alpha carries the new line', () => {
-    expect(LATEST_TAG_EXEMPT.has(BUNDLE_NAME)).toBe(true)
-    expect(BUNDLE_FROZEN_LATEST).toBe('0.2.9-alpha.253')
-    const bundle = packument(BUNDLE_NAME, BUNDLE_FROZEN_LATEST, ['0.2.9-alpha.253', '0.2.9-alpha.279'])
+  it('moves the bundle latest off the retired frozen value to the newest published version', () => {
+    const bundle = packument(BUNDLE_NAME, '0.2.9-alpha.253', ['0.2.9-alpha.253', '0.2.9-alpha.279', '0.2.9-alpha.280'])
+    expect(planLatestMoves([bundle])).toEqual([{ name: BUNDLE_NAME, from: '0.2.9-alpha.253', to: '0.2.9-alpha.280' }])
+  })
+
+  it('leaves an aligned bundle latest alone', () => {
+    const bundle = packument(BUNDLE_NAME, '0.2.9-alpha.280', ['0.2.9-alpha.253', '0.2.9-alpha.279', '0.2.9-alpha.280'])
     expect(planLatestMoves([bundle])).toEqual([])
   })
 })
@@ -92,6 +95,13 @@ describe('population discovery', () => {
       if (manifest.private === true) expect(names).not.toContain(manifest.name)
     }
     expect(names).not.toContain(BUNDLE_NAME)
+  })
+
+  it('the publish-plus sync set adds the distribution bundle to the plus-line population', () => {
+    const names = distributionSyncNames(root)
+    expect(names).toEqual([...plusLineNames(root), BUNDLE_NAME])
+    expect(names).toContain(BUNDLE_NAME)
+    expect(names).toContain('@sparkelf/dsh-knowledge-base')
   })
 
   it('derives one scope-rewritten name per patched official package in the patchSet', () => {

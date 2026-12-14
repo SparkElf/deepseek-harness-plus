@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-bundle-latest-unfreeze.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-bundle-latest-unfreeze.md
+/agent-note-bundle-latest-unfreeze:
+  en: deef90641340130f
+  zh: fed5b1420dea2011
+/agent-note-bundle-latest-unfreeze/problem:
+  en: 3b9f777d79d52178
+  zh: bdd3bd9efbbf1feb
+/agent-note-bundle-latest-unfreeze/decision:
+  en: c4e830b7216de236
+  zh: 34d60fdb624a01c1
+/agent-note-bundle-latest-unfreeze/alternatives-considered:
+  en: 1a3119e9ad55a2ec
+  zh: 1a1965d58e6586db
+/agent-note-bundle-latest-unfreeze/consequences:
+  en: 8adb687a5112d8b7
+  zh: f75a3c224098c64a

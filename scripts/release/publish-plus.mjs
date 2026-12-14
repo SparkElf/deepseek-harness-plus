@@ -23,10 +23,8 @@
  * with its evidence. --dry-run is exempt so packing can be rehearsed without a carrier.
  *
  * After a successful non-dry-run publication, the plus-line population (downstream plugins and
- * packages/plus members) has its npm `latest` dist-tag synced to each package's newest published
- * version through scripts/release/sync-latest-tags.mjs. The distribution bundle itself is exempt:
- * its `latest` is frozen by product release-channel decision while the `alpha` tag carries the
- * new line.
+ * packages/plus members) and the distribution bundle itself have their npm `latest` dist-tag
+ * synced to each package's newest published version through scripts/release/sync-latest-tags.mjs.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -34,7 +32,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
-import { plusLineNames, syncLatestTags } from './sync-latest-tags.mjs'
+import { distributionSyncNames, syncLatestTags } from './sync-latest-tags.mjs'
 import { verifyBootSmokeEvidence } from '../deploy/registry-boot-smoke.mjs'
 import { generateAll } from './generate-profile-lockfile.mjs'
 
@@ -293,12 +291,12 @@ async function main() {
     if (!skipLockfile) rmSync(lockfileDir, { recursive: true, force: true })
   }
 
-  // The plus-line `latest` policy applies after the release lands: a tagless install of any
-  // plugin or member must resolve the newest published build, not a stale one a new baseline
-  // rejects. syncLatestTags never moves the bundle's own frozen `latest`.
+  // The `latest` policy applies after the release lands: a tagless install of any plugin, member,
+  // or the bundle itself must resolve the newest published build, not a stale one a new baseline
+  // rejects.
   if (!dryRun) {
-    const { applied } = await syncLatestTags({ names: plusLineNames(rootDir), registry: REGISTRY })
-    console.log(`publish-plus: ${applied} plus-line latest tag(s) moved`)
+    const { applied } = await syncLatestTags({ names: distributionSyncNames(rootDir), registry: REGISTRY })
+    console.log(`publish-plus: ${applied} latest tag(s) moved`)
   }
 }
 
