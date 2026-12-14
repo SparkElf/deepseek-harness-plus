@@ -61,7 +61,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 Ranking is deterministic: more actual FTS5 highlighted-match spans first, then shorter documents, with event time, session id, and seq breaking ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
 
-The `unicode61` tokenizer matches tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
+The `unicode61` tokenizer matches latin tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. CJK (Chinese/Japanese) runs are indexed as unigram then bigram tokens and the query is compiled to the matching bigrams, so a CJK query recalls substrings inside a longer run at any length. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
 
 ### When to defer or disable search
 
@@ -145,7 +145,7 @@ These limits define when this package is a poor fit or needs special operational
 
 - **No caller authorization** — this is a trusted context-wide service; a model tool or UI must enforce its own access policy.
 - **Synchronous query execution** — `DatabaseSync` blocks the JavaScript thread during MATCH execution and cannot interrupt a statement already running.
-- **Token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger token; use `filterEvents()` for literal scans.
+- **Latin token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger latin token; CJK runs recall substrings through their bigram index. Use `filterEvents()` for literal scans.
 - **Single-owner derived index** — one service in one process must own each index path; external writers and multi-process sharing are unsupported.
 
 <a id="dev-note"></a>
@@ -158,6 +158,6 @@ This Dev Note is working context for maintainers: open design questions and dire
 
 #### Future: alternate tokenizers and search providers
 
-The `unicode61` tokenizer choice trades substring recall for index size and two-character token support; the trigram alternative was measured and rejected. Switching tokenizers or adding another search backend would change indexed recall and require its own reconciliation and generation story.
+The `unicode61` tokenizer choice trades latin substring recall for index size and two-character token support; the trigram alternative was measured and rejected. CJK runs gain substring recall through a unigram/bigram index twin instead. Switching tokenizers or adding another search backend would change indexed recall and require its own reconciliation and generation story.
 
 </details>

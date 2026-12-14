@@ -28,8 +28,10 @@ import type {
 } from '@deepseek-ai/dsh-session-persistence'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SqliteSessionQueryEngine, {
+  SESSION_QUERY_SQLITE_APPLICATION_ID,
   SESSION_QUERY_SQLITE_SCHEMA_VERSION,
 } from '@deepseek-ai/dsh-session-query-sqlite'
+import { openSearchDatabase } from '../src/schema.ts'
 import {
   SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
   SessionQueryError,
@@ -565,7 +567,7 @@ describe('SQLite session search', () => {
     })).rejects.toThrow(expectCode('SESSION_QUERY_INVALID_FILTER'))
   })
 
-  it('uses literal phrase tokens, stable ties, and bounded Unicode snippets', async () => {
+  it('ANDs literal term tokens, stable ties, and bounded Unicode snippets', async () => {
     const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 10, snippetChars: 5 })
     await createLiveSession(ctx, { id: brandString<SessionId>('a'), seed: messageEvents('😀😀 alpha beta BRAID 😀😀', 10), meta: { createdAt: 1 } })
     await createLiveSession(ctx, { id: brandString<SessionId>('b'), seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
@@ -575,8 +577,11 @@ describe('SQLite session search', () => {
     await createLiveSession(ctx, { id: brandString<SessionId>('only'), seed: messageEvents('needle only', 10), meta: { createdAt: 1 } })
     await createLiveSession(ctx, { id: brandString<SessionId>('quote'), seed: messageEvents('say "needle" exactly', 10), meta: { createdAt: 1 } })
 
+    // Terms are ANDed literal tokens, not one phrase: a session holding both terms
+    // apart ('alpha middle beta') matches too. Shorter documents rank first, then
+    // session id breaks the tie between the two identical 'alpha beta' sessions.
     const phrase = await ctx.sessionQuery.searchSessions({ query: 'alpha beta' })
-    expect(phrase.items.map(item => item.header.id)).toEqual([brandString<SessionId>('b'), brandString<SessionId>('d'), brandString<SessionId>('a')])
+    expect(phrase.items.map(item => item.header.id)).toEqual([brandString<SessionId>('b'), brandString<SessionId>('d'), brandString<SessionId>('c'), brandString<SessionId>('a')])
     expect(phrase.items.every(item => Array.from(item.bestMatch.snippet).length <= 5)).toBe(true)
     await expect(ctx.sessionQuery.searchSessions({ query: 'AI' })).resolves.toEqual({ items: [] })
     await expect(ctx.sessionQuery.searchSessions({ query: 'needle OR absent' }))
@@ -584,6 +589,118 @@ describe('SQLite session search', () => {
     await expect(ctx.sessionQuery.searchSessions({ query: 'say "needle"' }))
       .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('quote') } }] })
     await expect(ctx.sessionQuery.searchSessions({ query: '*' })).resolves.toEqual({ items: [] })
+  })
+
+  it('recalls CJK substrings at any length through the bigram index twin', async () => {
+    const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 10 })
+    await createLiveSession(ctx, { id: brandString<SessionId>('zh'), seed: messageEvents('会话搜索性能优化', 10), meta: { createdAt: 1 } })
+    await createLiveSession(ctx, { id: brandString<SessionId>('other'), seed: messageEvents('unrelated latin text', 10), meta: { createdAt: 1 } })
+    // A two-code-point substring inside a longer run recalls the session.
+    await expect(ctx.sessionQuery.searchSessions({ query: '搜索' }))
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('zh') } }] })
+    // A longer query spanning the run also recalls it.
+    await expect(ctx.sessionQuery.searchSessions({ query: '会话搜索' }))
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('zh') } }] })
+    // A single code point keeps its unigram and still recalls.
+    await expect(ctx.sessionQuery.searchSessions({ query: '索' }))
+      .resolves.toMatchObject({ items: [{ header: { id: brandString<SessionId>('zh') } }] })
+    // The snippet shows the exact original characters, not the tokenized stream.
+    const page = await ctx.sessionQuery.searchSessions({ query: '搜索' })
+    expect(page.items[0]?.bestMatch.snippet).toContain('搜索')
+    expect(page.items[0]?.bestMatch.snippet).not.toContain('\u200B')
+  })
+
+  it('keeps the event loop responsive while observing a large live session', async () => {
+    const ctx = await liveContext({ path: ':memory:' })
+    // More than 512 events force the observation to yield to the event loop mid-log.
+    const seed: SessionEvent[] = Array.from({ length: 1200 }, (_, index) => ({
+      type: 'user/message',
+      seq: SessionSeq(index),
+      time: 1,
+      data: createUserMessage({ content: [{ type: 'text', text: 'needle' }], source: { kind: 'user' } }),
+      surfaceOp: 'append',
+    }))
+    await createLiveSession(ctx, { id: brandString<SessionId>('big-live'), seed })
+    // The warm-up opens the index and indexes the session, so the measured search's
+    // dominant work is re-observing the live log, not opening SQLite or re-indexing.
+    await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    let ticks = 0
+    let stop = false
+    const tick = (): void => {
+      if (stop) return
+      ticks += 1
+      setImmediate(tick)
+    }
+    setImmediate(tick)
+    await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    stop = true
+    // A synchronous whole-log observation blocks the loop until the search returns,
+    // so the pre-queued tick first runs after stop is set and never counts. Yielding
+    // observation lets the tick run during the search instead.
+    expect(ticks).toBeGreaterThan(0)
+  })
+
+  it('migrates a v9 index additively to the current schema, preserving docs and adding the title column', async () => {
+    const path = await temporaryPath('migrate-v9.db')
+    const seeded = new DatabaseSync(path)
+    seeded.exec(`PRAGMA application_id = ${SESSION_QUERY_SQLITE_APPLICATION_ID}`)
+    seeded.exec('CREATE TABLE search_state (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), global_generation INTEGER NOT NULL) STRICT')
+    seeded.exec('INSERT INTO search_state (singleton, global_generation) VALUES (1, 7)')
+    seeded.exec(`CREATE TABLE persisted_sessions (
+      id TEXT PRIMARY KEY, version INTEGER NOT NULL, created_at INTEGER NOT NULL, cwd TEXT,
+      parent_session TEXT, seed_length INTEGER, delegation_depth INTEGER, agent_preset TEXT,
+      revision TEXT NOT NULL, generation INTEGER NOT NULL
+    ) STRICT`)
+    seeded.exec(`CREATE VIRTUAL TABLE persisted_docs USING fts5(
+      text, session_id UNINDEXED, seq UNINDEXED, type UNINDEXED, time UNINDEXED,
+      surface UNINDEXED, codepoint_length UNINDEXED, tokenize = 'unicode61'
+    )`)
+    seeded.exec(`INSERT INTO persisted_sessions VALUES ('s', ${SESSION_FORMAT_VERSION}, 1, null, null, null, null, null, 'r', 7)`)
+    seeded.exec(`INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length) VALUES ('needle', 's', 0, 'user/message', 1, 'current', 6)`)
+    seeded.exec('PRAGMA user_version = 9')
+    seeded.close()
+
+    const db = await openSearchDatabase(path, 'wal')
+    try {
+      expect((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
+        .toBe(SESSION_QUERY_SQLITE_SCHEMA_VERSION)
+      const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
+      expect(columns.some(column => column.name === 'title')).toBe(true)
+      // The additive migration keeps the indexed docs instead of resetting the corpus.
+      expect(db.prepare('SELECT session_id FROM persisted_docs').all()).toHaveLength(1)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('resets a pre-migration index version that has no additive path', async () => {
+    const path = await temporaryPath('reset-v8.db')
+    const seeded = new DatabaseSync(path)
+    seeded.exec(`PRAGMA application_id = ${SESSION_QUERY_SQLITE_APPLICATION_ID}`)
+    seeded.exec('CREATE TABLE search_state (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), global_generation INTEGER NOT NULL) STRICT')
+    seeded.exec('INSERT INTO search_state (singleton, global_generation) VALUES (1, 7)')
+    seeded.exec(`CREATE TABLE persisted_sessions (
+      id TEXT PRIMARY KEY, version INTEGER NOT NULL, created_at INTEGER NOT NULL, cwd TEXT,
+      parent_session TEXT, seed_length INTEGER, delegation_depth INTEGER, agent_preset TEXT,
+      revision TEXT NOT NULL, generation INTEGER NOT NULL
+    ) STRICT`)
+    seeded.exec(`CREATE VIRTUAL TABLE persisted_docs USING fts5(
+      text, session_id UNINDEXED, seq UNINDEXED, type UNINDEXED, time UNINDEXED,
+      surface UNINDEXED, codepoint_length UNINDEXED, tokenize = 'unicode61'
+    )`)
+    seeded.exec(`INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length) VALUES ('needle', 's', 0, 'user/message', 1, 'current', 6)`)
+    seeded.exec('PRAGMA user_version = 8')
+    seeded.close()
+
+    const db = await openSearchDatabase(path, 'wal')
+    try {
+      expect((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
+        .toBe(SESSION_QUERY_SQLITE_SCHEMA_VERSION)
+      // No additive path from v8: the derived index resets and re-indexes on next search.
+      expect(db.prepare('SELECT session_id FROM persisted_docs').all()).toHaveLength(0)
+    } finally {
+      db.close()
+    }
   })
 
   it('ranks live and persisted matches on one source-comparable contract', async () => {

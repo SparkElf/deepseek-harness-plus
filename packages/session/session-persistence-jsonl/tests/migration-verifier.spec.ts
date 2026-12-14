@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setImmediate } from 'node:timers/promises'
-import { verifyCurrentGenerationInWorker } from '../src/migration-verifier.ts'
+import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
+import { decodeCurrentInWorker, verifyCurrentGenerationInWorker } from '../src/migration-verifier.ts'
 
 const state = vi.hoisted(() => ({ workers: [] as unknown[] }))
 
@@ -269,5 +270,53 @@ describe('migration verifier Worker lifecycle', () => {
       message: 'migration verifier aborted',
       cause: 'cancelled',
     })
+  })
+})
+
+describe('decodeCurrentInWorker cold-read offload', () => {
+  const decoded = {
+    meta: { id: 'session' },
+    inheritedEventCount: 0,
+    events: [],
+    tornTruncateTo: undefined,
+    recoveredTail: [],
+    identity: { dev: 1n, ino: 2n, size: 3n, mtimeNs: 4n, ctimeNs: 5n },
+  }
+
+  it('sends a decode request and retains the decoded log until natural exit', async () => {
+    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
+    const instance = worker()
+    expect(instance.options.workerData).toEqual({
+      kind: 'decode', path: '/log', compression: 'zstd', expectedId: 'session',
+    })
+    instance.emit('message', { ok: true, result: decoded })
+    instance.emit('exit', 0)
+    await expect(decoding).resolves.toEqual(decoded)
+    expect(instance.terminate).not.toHaveBeenCalled()
+  })
+
+  it('revives a parse-stage failure as corruption naming the raw log', async () => {
+    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
+    worker().emit('message', { ok: false, message: 'bad frame', name: 'Error', stage: 'parse' })
+    await expect(decoding).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
+    await expect(decoding).rejects.toThrow(/\/log/u)
+  })
+
+  it('revives a validate-stage unsupported refusal unchanged', async () => {
+    const decoding = decodeCurrentInWorker('/log', 'none', 'session')
+    worker().emit('message', { ok: false, message: 'unknown event type', name: 'SessionFormatUnsupportedError', stage: 'validate' })
+    await expect(decoding).rejects.toBeInstanceOf(SessionFormatUnsupportedError)
+  })
+
+  it('keeps a read-stage filesystem errno for absence handling', async () => {
+    const decoding = decodeCurrentInWorker('/log', 'none', 'session')
+    worker().emit('message', { ok: false, message: 'missing', name: 'Error', stage: 'read', code: 'ENOENT' })
+    await expect(decoding).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('fails closed as parse damage when the worker omits the stage marker', async () => {
+    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
+    worker().emit('message', { ok: false, message: 'unclassified', name: 'Error' })
+    await expect(decoding).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
   })
 })

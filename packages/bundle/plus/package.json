@@ -3041,6 +3041,53 @@
           },
           "file": "./patches/host-authentication-token-persistent-launch-token.patch",
           "retireWhen": "官方 @deepseek-ai/dsh-host-authentication-token 原生支持 launchTokenMode: persistent 后退役"
+        },
+        {
+          "id": "session-query-worker-cold-read-offload",
+          "dsh": ">=0.3.0-rc.1",
+          "target": {
+            "kind": "dsh-source",
+            "packages": [
+              "@deepseek-ai/dsh-session-persistence",
+              "@deepseek-ai/dsh-session-persistence-jsonl"
+            ],
+            "paths": [
+              "packages/session/session-persistence/",
+              "packages/session/session-persistence-jsonl/"
+            ]
+          },
+          "file": "./patches/session-query-worker-cold-read-offload.patch",
+          "retireWhen": "官方原生提供大日志 worker 冷读解码卸载（decodeCurrentInWorker）与异步事件校验（validateStoredEventsAsync）后退役"
+        },
+        {
+          "id": "session-query-async-document-build",
+          "dsh": ">=0.3.0-rc.1",
+          "target": {
+            "kind": "dsh-source",
+            "packages": [
+              "@deepseek-ai/dsh-session-query"
+            ],
+            "paths": [
+              "packages/session-query/session-query/"
+            ]
+          },
+          "file": "./patches/session-query-async-document-build.patch",
+          "retireWhen": "官方原生提供让出事件循环的异步搜索文档构建（buildSessionEventSearchDocumentsAsync）后退役"
+        },
+        {
+          "id": "session-query-sqlite-cjk-async-title",
+          "dsh": ">=0.3.0-rc.1",
+          "target": {
+            "kind": "dsh-source",
+            "packages": [
+              "@deepseek-ai/dsh-session-query-sqlite"
+            ],
+            "paths": [
+              "packages/session-query/session-query-sqlite/"
+            ]
+          },
+          "file": "./patches/session-query-sqlite-cjk-async-title.patch",
+          "retireWhen": "官方原生提供 CJK 分词召回、异步观察/批量索引、折叠标题索引与加性 schema 迁移（migrateDerivedSchema）后退役"
         }
       ]
     },

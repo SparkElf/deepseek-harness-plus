@@ -61,7 +61,7 @@ kind: "package-reference"
 
 排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，然后文档更短的在前，事件时间、会话 id 与 seq 打破平局。结果携带按 `snippetChars` 个 Unicode 码点截断的纯文本摘录，没有提供方专用数值分数。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
 
-`unicode61` tokenizer 匹配 token 与短语，而非任意子字符串：`AI` 不匹配 token `BRAID`。需要执行字面、空白灵活的字符串子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
+`unicode61` tokenizer 匹配拉丁 token 与短语，而非任意子字符串：`AI` 不匹配 token `BRAID`。CJK（中文/日文）串以 unigram 后 bigram 索引，查询被编译为匹配的 bigram，因此 CJK 查询能在任意长度召回更长串中的子串。需要执行字面、空白灵活的字符串子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
 
 ### 何时推迟或关闭搜索
 
@@ -145,7 +145,7 @@ kind: "package-reference"
 
 - **无调用方授权**——这是上下文范围内的可信服务；模型工具或 UI 必须强制执行自己的访问策略。
 - **同步查询执行**——`DatabaseSync` 在 MATCH 执行期间会阻塞 JavaScript 线程，且无法中断已运行的语句。
-- **Token 召回，而非任意子字符串**——`unicode61` tokenizer 不会匹配更大 token 中的子字符串；对字面扫描使用 `filterEvents()`。
+- **拉丁 token 召回，而非任意子字符串**——`unicode61` tokenizer 不会匹配更大拉丁 token 中的子字符串；CJK 串通过其 bigram 索引召回子串。对字面扫描使用 `filterEvents()`。
 - **单一所有者的派生索引**——每个索引路径必须仅归一个进程中的一个服务所有；不支持外部写入者与多进程共享。
 
 <a id="dev-note"></a>
@@ -158,6 +158,6 @@ kind: "package-reference"
 
 #### 未来：其他 tokenizer 与搜索提供方
 
-`unicode61` tokenizer 的选择牺牲子字符串召回，以换取较小的索引体积与双字符 token 支持；trigram 备选方案经实测后被否决。切换 tokenizer 或增加另一个搜索后端会改变索引召回，并需要各自的对账与世代方案。
+`unicode61` tokenizer 的选择牺牲拉丁子字符串召回，以换取较小的索引体积与双字符 token 支持；trigram 备选方案经实测后被否决。CJK 串改以 unigram/bigram 索引孪生体获得子串召回。切换 tokenizer 或增加另一个搜索后端会改变索引召回，并需要各自的对账与世代方案。
 
 </details>

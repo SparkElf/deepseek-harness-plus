@@ -1,0 +1,890 @@
+diff --git a/packages/session/session-persistence-jsonl/src/generation.ts b/packages/session/session-persistence-jsonl/src/generation.ts
+index 9641e24148..703b32c99f 100644
+--- a/packages/session/session-persistence-jsonl/src/generation.ts
++++ b/packages/session/session-persistence-jsonl/src/generation.ts
+@@ -26,7 +26,7 @@ import { scheduler } from 'node:timers/promises'
+ import { isDeepStrictEqual } from 'node:util'
+ import { constants, createZstdCompress } from 'node:zlib'
+ import { validateSessionLog } from '@deepseek-ai/dsh-session-store'
+-import type { SessionEvent } from '@deepseek-ai/dsh-session'
++import type { SessionEvent, SessionHeader, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
+ import { BlockAssembler, expandAssistantStream } from '@deepseek-ai/dsh-llm'
+ import { SessionFormatError } from '@deepseek-ai/dsh-session-format'
+ import type {
+@@ -36,7 +36,7 @@ import type {
+ } from '@deepseek-ai/dsh-session-format'
+ import { validateStoredEvents } from '@deepseek-ai/dsh-session-persistence'
+ import type { JsonlCompression } from './format.ts'
+-import { generationLogFilename, logSuffix, SessionLogScanner } from './format.ts'
++import { generationLogFilename, logSuffix, scanLog, SessionLogScanner } from './format.ts'
+ import { publishNewFileWin32 } from './win32.ts'
+ import {
+   compressZstdFrame,
+@@ -1056,3 +1056,181 @@ export async function readDecodedJsonlSource(
+   }
+   return { artifact, identity: source.identity }
+ }
++
++/** Assert that the independently decodable first frame contains only the header record.
++ * @param plaintext - the decoded first zstd frame.
++ */
++export function assertZstdHeaderFrame(plaintext: Buffer): void {
++  assertIndependentHeaderFrame(plaintext)
++}
++
++/** Parsed logical log before freezing/validation, shared by the host and the decode worker. */
++export interface DecodedJsonlLog {
++  meta: SessionHeader
++  inheritedEventCount: SessionLogOffsetType
++  events: SessionEvent[]
++  tornTruncateTo: number | undefined
++  /** Complete events recovered from the torn final frame; the write path rewrites them durably. */
++  recoveredTail: SessionEvent[]
++}
++
++/** One decoded current generation paired with the stable stat identity it was read from. */
++export interface DecodedJsonlCurrent extends DecodedJsonlLog {
++  identity: JsonlPhysicalIdentity
++}
++
++/** Cold-decode phase whose failure the worker boundary must classify distinctly. */
++export type JsonlColdDecodeStage = 'read' | 'parse' | 'identity' | 'validate'
++
++/**
++ * Internal scheduling constant, not deployment configuration: balance
++ * frame-boundary event-loop yields against `setImmediate` overhead. One frame
++ * remains an indivisible synchronous decode.
++ */
++const DECODE_YIELD_INTERVAL_MS = 500
++
++/**
++ * Decode a whole stored log buffer into plain events without freezing or validating.
++ * Zstd frames are parsed with periodic event-loop yields; the none path scans directly.
++ * A torn final zstd frame contributes its complete JSONL records to `recoveredTail`;
++ * a torn raw tail is one incomplete line and holds no complete record to recover.
++ * @param buffer - raw stored bytes.
++ * @param compression - configured physical encoding.
++ * @param signal - optional cancellation checked between frames.
++ * @returns the parsed header, events, and torn-tail recovery cursors.
++ */
++export async function decodeJsonlBuffer(
++  buffer: Buffer,
++  compression: JsonlCompression,
++  signal?: AbortSignal,
++): Promise<DecodedJsonlLog> {
++  signal?.throwIfAborted()
++  if (compression !== 'zstd') {
++    const { meta, inheritedEventCount, events, committedBytes } = scanLog(buffer)
++    signal?.throwIfAborted()
++    return {
++      meta,
++      inheritedEventCount,
++      events,
++      tornTruncateTo: committedBytes < buffer.byteLength ? committedBytes : undefined,
++      // A torn raw tail is one incomplete JSONL line; it holds no complete
++      // record to recover.
++      recoveredTail: [],
++    }
++  }
++  const { frames, tornStart } = scanZstdFrames(buffer)
++  signal?.throwIfAborted()
++  if (frames.length === 0) throw new Error('empty or header-less Zstandard session log')
++  const decoder = createZstdFrameDecoder()
++  let yieldDeadline = performance.now() + DECODE_YIELD_INTERVAL_MS
++  try {
++    const decodedFrames = decoder.decode(buffer, frames)
++    signal?.throwIfAborted()
++    const headerFrame = decodedFrames.next()
++    signal?.throwIfAborted()
++    /* v8 ignore next -- a non-empty structural frame list makes the decoder yield its first frame or throw. */
++    if (headerFrame.done) throw new Error('empty or header-less Zstandard session log')
++    assertZstdHeaderFrame(headerFrame.value)
++    const scanner = new SessionLogScanner(headerFrame.value)
++    let remainingFrames = frames.length - 1
++    for (const plaintext of decodedFrames) {
++      signal?.throwIfAborted()
++      scanner.write(plaintext)
++      remainingFrames -= 1
++      if (remainingFrames > 0 && performance.now() >= yieldDeadline) {
++        await scheduler.yield()
++        signal?.throwIfAborted()
++        yieldDeadline = performance.now() + DECODE_YIELD_INTERVAL_MS
++      }
++    }
++    signal?.throwIfAborted()
++    const complete = scanner.checkpoint()
++    if (complete.committedBytes !== complete.inputBytes) {
++      throw new Error('corrupt Zstandard session log: complete frame contains a torn JSONL record')
++    }
++    if (tornStart === undefined) {
++      const prefix = scanner.finish()
++      return {
++        meta: prefix.meta,
++        inheritedEventCount: prefix.inheritedEventCount,
++        events: prefix.events,
++        tornTruncateTo: undefined,
++        recoveredTail: [],
++      }
++    }
++    // A torn final frame's append never resolved, but complete JSONL records
++    // already flushed into it are real emitted events: recover them, and let
++    // the write path truncate the torn bytes and rewrite them durably.
++    let recoveredPlaintext: Buffer = Buffer.alloc(0)
++    try {
++      signal?.throwIfAborted()
++      recoveredPlaintext = await decompressZstdPrefix(buffer.subarray(tornStart))
++    } catch {
++      /* v8 ignore next -- decoder failure plus concurrent abort is timing-dependent */
++      if (signal?.aborted) signal.throwIfAborted()
++      // A structurally incomplete final frame may end before Node's decoder
++      // can emit any plaintext; the complete prior frames remain recoverable.
++    }
++    signal?.throwIfAborted()
++    scanner.write(recoveredPlaintext)
++    const prefix = scanner.finish()
++    return {
++      meta: prefix.meta,
++      inheritedEventCount: prefix.inheritedEventCount,
++      events: prefix.events,
++      tornTruncateTo: tornStart,
++      recoveredTail: prefix.events.slice(complete.eventCount),
++    }
++  } catch (error) {
++    /* v8 ignore next -- decoder failure plus concurrent abort is timing-dependent */
++    if (signal?.aborted) signal.throwIfAborted()
++    throw error
++  } finally {
++    decoder.close()
++  }
++}
++
++/**
++ * Mark the cold-decode phase that failed so the worker boundary can rebuild
++ * the exact host refusal class for it.
++ * @param stage - phase owning the operation.
++ * @param operation - one cold-decode phase.
++ * @returns the operation's result.
++ */
++async function coldDecodeStage<T>(stage: JsonlColdDecodeStage, operation: () => T | Promise<T>): Promise<T> {
++  try {
++    return await operation()
++  } catch (error: unknown) {
++    const failure = asError(error)
++    Object.defineProperty(failure, 'jsonlColdDecodeStage', { value: stage, enumerable: true, configurable: true })
++    throw failure
++  }
++}
++
++/**
++ * Read and decode one current generation for the decode worker: fs read, parse,
++ * identity, and validation, returning plain (unfrozen) events for the host to
++ * freeze and memoize. Failures carry a {@link JsonlColdDecodeStage} marker so
++ * the worker boundary can rebuild the exact host refusal class.
++ * @param path - current-generation artifact path.
++ * @param compression - configured physical encoding.
++ * @param expectedId - Session id expected in the decoded header.
++ * @param signal - optional cancellation.
++ * @returns the decoded logical log and the stable stat identity it was read from.
++ */
++export async function readAndDecodeJsonlCurrent(
++  path: string,
++  compression: JsonlCompression,
++  expectedId: string,
++  signal?: AbortSignal,
++): Promise<DecodedJsonlCurrent> {
++  const source = await coldDecodeStage('read', () => readStableJsonlFile(path, signal))
++  const decoded = await coldDecodeStage('parse', () => decodeJsonlBuffer(source.bytes, compression, signal))
++  await coldDecodeStage('identity', () => {
++    if (decoded.meta.id !== expectedId) {
++      throw new Error(`corrupt session log "${path}": requested id "${expectedId}" does not match header id "${decoded.meta.id}"`)
++    }
++  })
++  await coldDecodeStage('validate', () => validateStoredEvents(decoded.meta, decoded.events, { kind: 'jsonl', path }))
++  return { ...decoded, identity: source.identity }
++}
+diff --git a/packages/session/session-persistence-jsonl/src/index.ts b/packages/session/session-persistence-jsonl/src/index.ts
+index d96acb8114..d0b5057f1a 100644
+--- a/packages/session/session-persistence-jsonl/src/index.ts
++++ b/packages/session/session-persistence-jsonl/src/index.ts
+@@ -16,15 +16,13 @@ import {
+ import { readdirSync, type Dirent } from 'node:fs'
+ import { open, mkdir, readdir, realpath, link, rm, stat, truncate } from 'node:fs/promises'
+ import { dirname, join, resolve } from 'node:path'
+-import { performance } from 'node:perf_hooks'
+-import { scheduler } from 'node:timers/promises'
+ import { createHash, randomBytes } from 'node:crypto'
+ import pLimit, { type LimitFunction } from 'p-limit'
+ import {
+   SessionPersistence, SessionFormatUnsupportedError,
+   SessionPersistenceCorruptionError,
+   SessionAlreadyExistsError, SessionPersistenceNotFoundError,
+-  assertStoredId, materializeCreateHeader, sessionFormatVersionRefusal, validateStoredEvents,
++  assertStoredId, materializeCreateHeader, sessionFormatVersionRefusal, validateStoredEventsAsync,
+   type SessionAccess, type SessionHandle,
+   type SessionHandleReadResult,
+   type SessionLocation, type SessionPersistenceCreateOptions,
+@@ -39,20 +37,23 @@ import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-sessi
+ import type { SessionEvent, SessionId, SessionHeader, SessionOrigin, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
+ import {
+   assertNoRetiredHeaderFields, encodeSegment, eventLines, generationLogFilename, generationLogPath, logPath, logSuffix,
+-  parseGenerationLogFilename, projectDir, scanLog, sessionDir, SessionLogScanner, toHeaderLine,
++  parseGenerationLogFilename, projectDir, scanLog, sessionDir, toHeaderLine,
+   type JsonlCompression,
+ } from './format.ts'
+ import {
+-  compressZstdFrame, createZstdFrameDecoder, decompressZstdFrame, decompressZstdPrefix, scanZstdFrames,
++  compressZstdFrame, decompressZstdFrame, scanZstdFrames,
+ } from './zstd.ts'
+ import { ensureDurableDirectoryWin32, publishNewFileWin32 } from './win32.ts'
+-import { verifyCurrentGenerationInWorker } from './migration-verifier.ts'
++import { decodeCurrentInWorker, verifyCurrentGenerationInWorker } from './migration-verifier.ts'
+ import { prepareCatalogFacts } from './catalog-migration.ts'
+ import {
+   JsonlGenerationSourceChangedError,
+   JsonlGenerationUnsupportedMigrationError,
++  assertZstdHeaderFrame,
++  decodeJsonlBuffer,
+   prepareJsonlMigration,
+   readStableJsonlFile,
++  type DecodedJsonlLog,
+   type JsonlGenerationFormatAdapter,
+   type JsonlPhysicalIdentity,
+   type PreparedJsonlMigration,
+@@ -81,18 +82,10 @@ const COLD_LOG_MEMO_MAX_ENTRIES = 2
+ 
+ const DEFAULT_COMPRESSION: JsonlCompression = 'zstd'
+ /**
+- * Internal scheduling constant, not deployment configuration: balance
+- * frame-boundary event-loop yields against `setImmediate` overhead. One frame
+- * remains an indivisible synchronous decode.
++ * Internal offload threshold, not deployment configuration: logs larger than this
++ * decode in a worker so a big frame's synchronous JSONL parse never blocks the host.
+  */
+-const ZSTD_DECODE_YIELD_INTERVAL_MS = 500
+-
+-/** Assert that the independently decodable first frame contains only the header record. */
+-function assertZstdHeaderFrame(plaintext: Buffer): void {
+-  if (plaintext.length === 0 || plaintext.indexOf(0x0A) !== plaintext.length - 1) {
+-    throw new Error('corrupt Zstandard session log: first frame is not exactly one header line')
+-  }
+-}
++const WORKER_DECODE_THRESHOLD_BYTES = 8 * 1024 * 1024
+ 
+ /** Loader schema for the JSONL artifact's physical encoding. */
+ export const JsonlCompressionSchema: z<JsonlCompression> = z.union([
+@@ -186,8 +179,16 @@ function freezeStoredEvent(event: SessionEvent): void {
+ }
+ 
+ /** Establish immutable sharing for one decoded event graph and report that state. */
+-function freezeStoredEvents(events: SessionEvent[]): FrozenStoredEvents {
+-  for (const event of events) freezeStoredEvent(event)
++async function freezeStoredEvents(events: SessionEvent[], signal?: AbortSignal): Promise<FrozenStoredEvents> {
++  for (let index = 0; index < events.length; index++) {
++    freezeStoredEvent(events[index]!)
++    // Deep-freezing a large log is synchronous work; yield periodically so a search
++    // reconciliation budget can interrupt and the event loop stays responsive.
++    if ((index + 1) % 256 === 0) {
++      signal?.throwIfAborted()
++      await new Promise<void>(resolve => setImmediate(resolve))
++    }
++  }
+   Object.freeze(events)
+   return { eventState: 'shared-frozen', events }
+ }
+@@ -719,13 +720,20 @@ export class JsonlSessionPersistence extends SessionPersistence {
+         { kind: 'jsonl', path: selected.sourcePath },
+       )
+     }
+-    const probe = fileRevision(await stat(selected.sourcePath, { bigint: true }))
++    const physical = await stat(selected.sourcePath, { bigint: true })
++    const probe = fileRevision(physical)
+     const memoized = this.coldLogMemo.get(id)
+     if (memoized?.status === 'current' && memoized.revision === probe) {
+       this.coldLogMemo.delete(id)
+       this.coldLogMemo.set(id, memoized)
+       return memoized
+     }
++    // Large logs decode in a worker so the host event loop never blocks on a big
++    // frame's JSONL parse; small logs keep the synchronous path.
++    if (physical.size > WORKER_DECODE_THRESHOLD_BYTES) {
++      const decoded = await decodeCurrentInWorker(selected.sourcePath, this.compression, id, signal)
++      return this.decodeStoredLog(selected.sourcePath, id, Buffer.alloc(0), probe, signal, decoded)
++    }
+     const current = await readStableJsonlFile(selected.sourcePath, signal)
+     return this.decodeStoredLog(
+       selected.sourcePath,
+@@ -832,12 +840,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
+     const meta = this.currentHeader(prepared.artifact.header)
+     assertStoredId(id, meta)
+     const events = prepared.artifact.events as SessionEvent[]
+-    validateStoredEvents(meta, events, { kind: 'jsonl', path: selected.sourcePath })
++    await validateStoredEventsAsync(meta, events, { kind: 'jsonl', path: selected.sourcePath }, signal)
+     const stored: PreparedStoredLog = {
+       status: 'prepared',
+       validateRelatedSources,
+       meta,
+-      ...freezeStoredEvents(events),
++      ...await freezeStoredEvents(events, signal),
+       tornTruncateTo: undefined,
+       recoveredTail: [],
+       inheritedEventCount: SessionLogOffset(prepared.artifact.inheritedEventCount),
+@@ -923,6 +931,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+     buffer: Buffer,
+     revision: PersistenceRevision,
+     signal?: AbortSignal,
++    preParsed?: DecodedJsonlLog,
+   ): Promise<CurrentStoredLog> {
+     let parsed: {
+       meta: SessionHeader
+@@ -931,7 +940,9 @@ export class JsonlSessionPersistence extends SessionPersistence {
+       tornTruncateTo: number | undefined
+       recoveredTail: SessionEvent[]
+     }
+-    try {
++    if (preParsed !== undefined) {
++      parsed = { ...preParsed, inheritedEventCount: preParsed.inheritedEventCount as SessionLogOffsetType }
++    } else try {
+       if (this.compression === 'zstd') {
+         parsed = await this.readZstdPrefix(buffer, signal)
+       } else {
+@@ -964,12 +975,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
+     signal?.throwIfAborted()
+     assertStoredId(expectedId, parsed.meta)
+     const location = this.locate(parsed.meta)
+-    validateStoredEvents(parsed.meta, parsed.events, location)
++    await validateStoredEventsAsync(parsed.meta, parsed.events, location, signal)
+     const { events, ...rest } = parsed
+     const stored: CurrentStoredLog = {
+       status: 'current',
+       ...rest,
+-      ...freezeStoredEvents(events),
++      ...await freezeStoredEvents(events, signal),
+       revision,
+     }
+     this.memoizeStoredLog(expectedId, stored)
+@@ -1106,79 +1117,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+     tornTruncateTo: number | undefined
+     recoveredTail: SessionEvent[]
+   }> {
+-    signal?.throwIfAborted()
+-    const { frames, tornStart } = scanZstdFrames(buffer)
+-    signal?.throwIfAborted()
+-    if (frames.length === 0) throw new Error('empty or header-less Zstandard session log')
+-
+-    const decoder = createZstdFrameDecoder()
+-    let yieldDeadline = performance.now() + ZSTD_DECODE_YIELD_INTERVAL_MS
+-    try {
+-      const decodedFrames = decoder.decode(buffer, frames)
+-      signal?.throwIfAborted()
+-      const headerFrame = decodedFrames.next()
+-      signal?.throwIfAborted()
+-      /* v8 ignore next -- a non-empty structural frame list makes the decoder yield its first frame or throw. */
+-      if (headerFrame.done) throw new Error('empty or header-less Zstandard session log')
+-      assertZstdHeaderFrame(headerFrame.value)
+-      const scanner = new SessionLogScanner(headerFrame.value)
+-
+-      let remainingFrames = frames.length - 1
+-      for (const plaintext of decodedFrames) {
+-        signal?.throwIfAborted()
+-        scanner.write(plaintext)
+-        remainingFrames -= 1
+-        if (remainingFrames > 0 && performance.now() >= yieldDeadline) {
+-          await scheduler.yield()
+-          signal?.throwIfAborted()
+-          yieldDeadline = performance.now() + ZSTD_DECODE_YIELD_INTERVAL_MS
+-        }
+-      }
+-      signal?.throwIfAborted()
+-      const complete = scanner.checkpoint()
+-      if (complete.committedBytes !== complete.inputBytes) {
+-        throw new Error('corrupt Zstandard session log: complete frame contains a torn JSONL record')
+-      }
+-      if (tornStart === undefined) {
+-        const prefix = scanner.finish()
+-        return {
+-          meta: prefix.meta,
+-          inheritedEventCount: prefix.inheritedEventCount,
+-          events: prefix.events,
+-          tornTruncateTo: undefined,
+-          recoveredTail: [],
+-        }
+-      }
+-      // A torn final frame's append never resolved, but complete JSONL records
+-      // already flushed into it are real emitted events: recover them, and let
+-      // the write path truncate the torn bytes and rewrite them durably.
+-      let recoveredPlaintext: Buffer = Buffer.alloc(0)
+-      try {
+-        signal?.throwIfAborted()
+-        recoveredPlaintext = await decompressZstdPrefix(buffer.subarray(tornStart))
+-      } catch {
+-        /* v8 ignore next -- decoder failure plus concurrent abort is timing-dependent */
+-        if (signal?.aborted) signal.throwIfAborted()
+-        // A structurally incomplete final frame may end before Node's decoder
+-        // can emit any plaintext; the complete prior frames remain recoverable.
+-      }
+-      signal?.throwIfAborted()
+-      scanner.write(recoveredPlaintext)
+-      const prefix = scanner.finish()
+-      return {
+-        meta: prefix.meta,
+-        inheritedEventCount: prefix.inheritedEventCount,
+-        events: prefix.events,
+-        tornTruncateTo: tornStart,
+-        recoveredTail: prefix.events.slice(complete.eventCount),
+-      }
+-    } catch (error) {
+-      /* v8 ignore next -- decoder failure plus concurrent abort is timing-dependent */
+-      if (signal?.aborted) signal.throwIfAborted()
+-      throw error
+-    } finally {
+-      decoder.close()
+-    }
++    return decodeJsonlBuffer(buffer, 'zstd', signal)
+   }
+ 
+   /** Enumerate selected physical generations without interpreting their headers or bodies. */
+diff --git a/packages/session/session-persistence-jsonl/src/migration-verifier.ts b/packages/session/session-persistence-jsonl/src/migration-verifier.ts
+index 65b9b8c22f..55ace10ddf 100644
+--- a/packages/session/session-persistence-jsonl/src/migration-verifier.ts
++++ b/packages/session/session-persistence-jsonl/src/migration-verifier.ts
+@@ -1,10 +1,11 @@
+-/** Isolated verification for a staged or competing current JSONL generation. */
++/** Isolated worker operations for JSONL generations: verification and large cold-read decoding. */
+ 
+ import { fileURLToPath } from 'node:url'
+ import { Worker } from 'node:worker_threads'
+ import type { WorkerOptions } from 'node:worker_threads'
++import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
+ import type { JsonlCompression } from './format.ts'
+-import type { JsonlExpectedPrefix, JsonlVerifiedGeneration } from './generation.ts'
++import type { DecodedJsonlCurrent, JsonlColdDecodeStage, JsonlExpectedPrefix, JsonlVerifiedGeneration } from './generation.ts'
+ 
+ interface VerificationRequest {
+   readonly path: string
+@@ -14,11 +15,18 @@ interface VerificationRequest {
+   readonly expectedPrefix?: JsonlExpectedPrefix
+ }
+ 
++interface DecodeRequest {
++  readonly kind: 'decode'
++  readonly path: string
++  readonly compression: JsonlCompression
++  readonly expectedId: string
++}
++
+ type VerificationResponse =
+   | { readonly ok: true; readonly result: JsonlVerifiedGeneration }
+   | { readonly ok: false; readonly message: string; readonly stack?: string }
+ 
+-/** Process-wide memory bound for full-generation verification isolates. */
++/** Process-wide memory bound for full-generation worker isolates (verification and cold decode). */
+ const MAX_CONCURRENT_VERIFIERS = 2
+ 
+ class VerificationScheduler {
+@@ -71,7 +79,7 @@ class VerificationScheduler {
+ 
+ const verificationScheduler = new VerificationScheduler()
+ 
+-function workerSpawn(request: VerificationRequest): { readonly entry: string | URL; readonly options: WorkerOptions } {
++function workerSpawn(request: VerificationRequest | DecodeRequest): { readonly entry: string | URL; readonly options: WorkerOptions } {
+   // The single-file runtime resolves string Worker entries through its embedded filesystem.
+   /* v8 ignore next 3 -- built-worker coverage owns the bundled path. */
+   if (!import.meta.url.endsWith('.ts')) {
+@@ -198,3 +206,124 @@ function verifierAbortError(signal?: AbortSignal): Error {
+     ? reason
+     : new Error('migration verifier aborted', { cause: reason })
+ }
++
++/**
++ * Read and decode one current generation in a fresh Worker Thread so the host event
++ * loop never blocks on a large frame's JSONL parse.
++ * @param path - current-generation artifact path.
++ * @param compression - configured physical encoding.
++ * @param expectedId - Session id expected in the decoded header.
++ * @param signal - optional cancellation for scheduler wait and Worker execution.
++ * @returns the decoded logical log (plain, unfrozen events) and its stable stat identity.
++ */
++export function decodeCurrentInWorker(
++  path: string,
++  compression: JsonlCompression,
++  expectedId: string,
++  signal?: AbortSignal,
++): Promise<DecodedJsonlCurrent> {
++  return verificationScheduler.run(() => runDecodeWorker(path, compression, expectedId, signal), signal)
++}
++
++function runDecodeWorker(
++  path: string,
++  compression: JsonlCompression,
++  expectedId: string,
++  signal?: AbortSignal,
++): Promise<DecodedJsonlCurrent> {
++  signal?.throwIfAborted()
++  const request: DecodeRequest = { kind: 'decode', path, compression, expectedId }
++  const { entry, options } = workerSpawn(request)
++  const worker = new Worker(entry, options)
++  return new Promise((resolve, reject) => {
++    let settled = false
++    let success: { ok: true; result: DecodedJsonlCurrent } | undefined
++    const cleanup = (): void => { signal?.removeEventListener('abort', abort) }
++    const fail = (error: Error): void => {
++      /* v8 ignore next -- a late error/exit races only after another terminal callback settled. */
++      if (settled) return
++      settled = true
++      cleanup()
++      void worker.terminate().then(
++        () => { reject(error) },
++        (cleanupError: unknown) => { reject(new AggregateError([error, cleanupError], 'decode worker termination failed')) },
++      )
++    }
++    worker.once('message', (value: unknown) => {
++      /* v8 ignore next -- a duplicate message races only after another terminal callback settled. */
++      if (settled) return
++      if (typeof value !== 'object' || value === null || typeof (value as { ok?: unknown }).ok !== 'boolean') {
++        fail(new Error('decode worker returned an invalid response'))
++        return
++      }
++      const response = value as
++        | { ok: true; result: DecodedJsonlCurrent }
++        | { ok: false; message: string; stack?: string; name?: string; code?: string; stage?: JsonlColdDecodeStage }
++      if (!response.ok) {
++        fail(reviveDecodeFailure(response, path, expectedId))
++        return
++      }
++      success = response
++    })
++    worker.once('error', fail)
++    worker.once('exit', (code) => {
++      if (settled) return
++      settled = true
++      cleanup()
++      if (success === undefined) {
++        reject(new Error(`decode worker exited before reporting a result (code ${code})`))
++      } else if (code !== 0) {
++        reject(new Error(`decode worker exited after reporting a result (code ${code})`))
++      } else {
++        resolve(success.result)
++      }
++    })
++    const abort = (): void => { fail(verifierAbortError(signal)) }
++    signal?.addEventListener('abort', abort, { once: true })
++  })
++}
++
++/**
++ * Rebuild the exact host refusal for a worker-reported cold-decode failure.
++ * The worker tags each failure with its phase, error name, and any filesystem
++ * errno; the host's small-file path classifies those same phases identically,
++ * so a large-file refusal keeps the seam's stable error vocabulary.
++ * @param response - the worker's failure report.
++ * @param path - current-generation artifact path the worker read.
++ * @param expectedId - Session id the read requested.
++ * @returns the refusal the host's in-process path would have thrown.
++ */
++function reviveDecodeFailure(
++  response: { message: string; stack?: string; name?: string; code?: string; stage?: JsonlColdDecodeStage },
++  path: string,
++  expectedId: string,
++): Error {
++  const plain = new Error(response.message)
++  if (response.stack !== undefined) plain.stack = response.stack
++  if (response.stage === 'read') {
++    // Filesystem failures keep their errno so absence handling upstream works.
++    const errno: NodeJS.ErrnoException = plain
++    if (response.code !== undefined) errno.code = response.code
++    return errno
++  }
++  if (response.stage === 'validate') {
++    // Validation refusals already name the raw artifact and propagate unchanged.
++    if (response.name === 'SessionFormatUnsupportedError') {
++      return new SessionFormatUnsupportedError(response.message, { kind: 'jsonl', path })
++    }
++    if (response.name === 'SessionPersistenceCorruptionError') {
++      return new SessionPersistenceCorruptionError(response.message, {})
++    }
++    return plain
++  }
++  if (response.stage === 'identity') return plain
++  // Parse stage (the fail-closed default): reproduce decodeStoredLog's
++  // parse-time classification exactly.
++  if (response.name === 'SessionFormatUnsupportedError') {
++    return new SessionFormatUnsupportedError(`${response.message} (raw log: ${path})`, { kind: 'jsonl', path })
++  }
++  return new SessionPersistenceCorruptionError(
++    `session "${expectedId}": stored log is corrupt: ${String(plain)} (raw log: ${path})`,
++    { cause: plain },
++  )
++}
+diff --git a/packages/session/session-persistence-jsonl/src/worker.ts b/packages/session/session-persistence-jsonl/src/worker.ts
+index cc77016c30..b224f9bfa3 100644
+--- a/packages/session/session-persistence-jsonl/src/worker.ts
++++ b/packages/session/session-persistence-jsonl/src/worker.ts
+@@ -1,8 +1,8 @@
+ /** Worker entry for current-generation physical and logical verification. */
+ 
+ import { parentPort, workerData } from 'node:worker_threads'
+-import { verifyJsonlCurrentGeneration } from './generation.ts'
+-import type { JsonlExpectedPrefix } from './generation.ts'
++import { readAndDecodeJsonlCurrent, verifyJsonlCurrentGeneration } from './generation.ts'
++import type { JsonlColdDecodeStage, JsonlExpectedPrefix } from './generation.ts'
+ import type { JsonlCompression } from './format.ts'
+ 
+ interface VerificationRequest {
+@@ -33,9 +33,54 @@ function parseRequest(value: unknown): VerificationRequest {
+ if (parentPort === null) throw new Error('migration verifier requires a parent port')
+ const port = parentPort
+ 
+-const request = parseRequest(workerData)
++interface DecodeRequest {
++  readonly kind: 'decode'
++  readonly path: string
++  readonly compression: JsonlCompression
++  readonly expectedId: string
++}
++
++function isDecodeRequest(value: unknown): value is DecodeRequest {
++  if (typeof value !== 'object' || value === null) return false
++  const request = value as Partial<DecodeRequest>
++  return request.kind === 'decode'
++    && typeof request.path === 'string'
++    && (request.compression === 'none' || request.compression === 'zstd')
++    && typeof request.expectedId === 'string'
++}
++
++async function decode(request: DecodeRequest): Promise<void> {
++  try {
++    const result = await readAndDecodeJsonlCurrent(request.path, request.compression, request.expectedId)
++    port.postMessage({ ok: true, result })
++  } catch (error: unknown) {
++    const failure = error instanceof Error ? error : new Error(String(error))
++    // The host rebuilds its exact refusal class from the failed phase, the
++    // error name, and any filesystem errno; a missing marker fails closed as
++    // parse damage.
++    const stage = (failure as { jsonlColdDecodeStage?: JsonlColdDecodeStage }).jsonlColdDecodeStage
++    const code = (failure as NodeJS.ErrnoException).code
++    port.postMessage({
++      ok: false,
++      message: failure.message,
++      stack: failure.stack,
++      name: failure.name,
++      stage: stage ?? 'parse',
++      ...(typeof code === 'string' ? { code } : {}),
++    })
++  } finally {
++    port.close()
++  }
++}
++
++if (isDecodeRequest(workerData)) {
++  void decode(workerData)
++} else {
++  const request = parseRequest(workerData)
++  void verify(request)
++}
+ 
+-async function verify(): Promise<void> {
++async function verify(request: VerificationRequest): Promise<void> {
+   try {
+     const result = await verifyJsonlCurrentGeneration(
+       request.path,
+@@ -52,5 +97,3 @@ async function verify(): Promise<void> {
+     port.close()
+   }
+ }
+-
+-void verify()
+diff --git a/packages/session/session-persistence-jsonl/tests/migration-verifier.spec.ts b/packages/session/session-persistence-jsonl/tests/migration-verifier.spec.ts
+index 793c281ad6..5e3f024eeb 100644
+--- a/packages/session/session-persistence-jsonl/tests/migration-verifier.spec.ts
++++ b/packages/session/session-persistence-jsonl/tests/migration-verifier.spec.ts
+@@ -1,6 +1,7 @@
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { setImmediate } from 'node:timers/promises'
+-import { verifyCurrentGenerationInWorker } from '../src/migration-verifier.ts'
++import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
++import { decodeCurrentInWorker, verifyCurrentGenerationInWorker } from '../src/migration-verifier.ts'
+ 
+ const state = vi.hoisted(() => ({ workers: [] as unknown[] }))
+ 
+@@ -271,3 +272,51 @@ describe('migration verifier Worker lifecycle', () => {
+     })
+   })
+ })
++
++describe('decodeCurrentInWorker cold-read offload', () => {
++  const decoded = {
++    meta: { id: 'session' },
++    inheritedEventCount: 0,
++    events: [],
++    tornTruncateTo: undefined,
++    recoveredTail: [],
++    identity: { dev: 1n, ino: 2n, size: 3n, mtimeNs: 4n, ctimeNs: 5n },
++  }
++
++  it('sends a decode request and retains the decoded log until natural exit', async () => {
++    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
++    const instance = worker()
++    expect(instance.options.workerData).toEqual({
++      kind: 'decode', path: '/log', compression: 'zstd', expectedId: 'session',
++    })
++    instance.emit('message', { ok: true, result: decoded })
++    instance.emit('exit', 0)
++    await expect(decoding).resolves.toEqual(decoded)
++    expect(instance.terminate).not.toHaveBeenCalled()
++  })
++
++  it('revives a parse-stage failure as corruption naming the raw log', async () => {
++    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
++    worker().emit('message', { ok: false, message: 'bad frame', name: 'Error', stage: 'parse' })
++    await expect(decoding).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
++    await expect(decoding).rejects.toThrow(/\/log/u)
++  })
++
++  it('revives a validate-stage unsupported refusal unchanged', async () => {
++    const decoding = decodeCurrentInWorker('/log', 'none', 'session')
++    worker().emit('message', { ok: false, message: 'unknown event type', name: 'SessionFormatUnsupportedError', stage: 'validate' })
++    await expect(decoding).rejects.toBeInstanceOf(SessionFormatUnsupportedError)
++  })
++
++  it('keeps a read-stage filesystem errno for absence handling', async () => {
++    const decoding = decodeCurrentInWorker('/log', 'none', 'session')
++    worker().emit('message', { ok: false, message: 'missing', name: 'Error', stage: 'read', code: 'ENOENT' })
++    await expect(decoding).rejects.toMatchObject({ code: 'ENOENT' })
++  })
++
++  it('fails closed as parse damage when the worker omits the stage marker', async () => {
++    const decoding = decodeCurrentInWorker('/log', 'zstd', 'session')
++    worker().emit('message', { ok: false, message: 'unclassified', name: 'Error' })
++    await expect(decoding).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
++  })
++})
+diff --git a/packages/session/session-persistence/src/index.ts b/packages/session/session-persistence/src/index.ts
+index 23fa50515d..2eb123c044 100644
+--- a/packages/session/session-persistence/src/index.ts
++++ b/packages/session/session-persistence/src/index.ts
+@@ -42,6 +42,7 @@ export {
+   materializeAppendBatch,
+   materializeCreateHeader,
+   validateStoredEvents,
++  validateStoredEventsAsync,
+ } from './storage-contract.ts'
+ 
+ /**
+diff --git a/packages/session/session-persistence/src/storage-contract.ts b/packages/session/session-persistence/src/storage-contract.ts
+index 172a59a258..c1de172a5a 100644
+--- a/packages/session/session-persistence/src/storage-contract.ts
++++ b/packages/session/session-persistence/src/storage-contract.ts
+@@ -103,6 +103,61 @@ export function validateStoredEvents(
+   return events
+ }
+ 
++/**
++ * Async variant of {@link validateStoredEvents} that yields to the event loop every
++ * 256 events, so validating a large log does not block the host thread or a search
++ * reconciliation budget. Each event is checked and adopted in one traversal.
++ * @param meta - the stored header the events belong to.
++ * @param events - exclusively owned decoded events; validated in place.
++ * @param location - the backend's artifact location for refusals, when one exists.
++ * @param signal - optional cancellation checked between batches.
++ * @returns the same array, validated and frozen.
++ * @throws {SessionFormatUnsupportedError} for unknown event types.
++ * @throws {SessionPersistenceCorruptionError} for records that fail validation.
++ */
++export async function validateStoredEventsAsync(
++  meta: SessionHeader,
++  events: SessionEvent[],
++  location?: SessionLocation,
++  signal?: AbortSignal,
++): Promise<SessionEvent[]> {
++  for (let index = 0; index < events.length; index++) {
++    const event = events[index]!
++    if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) {
++      throw unsupported(
++        `session "${meta.id}" contains event type "${event.type}" (seq ${event.seq}) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness`,
++        location,
++      )
++    }
++    // The one retired shape hiding under a known type: the removed delta codec's
++    // full-header "fallback" reason. Everything else retired was a whole type.
++    if (event.type === 'request/header') {
++      const data: unknown = event.data
++      if (typeof data === 'object' && data !== null
++        && (data as Record<string, unknown>)['reason'] === 'fallback') {
++        throw unsupported(
++          `session "${meta.id}" contains a request/header event (seq ${event.seq}) with the unsupported legacy reason "fallback"; refusing to interpret the log — it was written by a retired pre-release harness`,
++          location,
++        )
++      }
++    }
++    try {
++      events[index] = adoptSessionEvent(event)
++    } catch (error: unknown) {
++      if (error instanceof SessionFormatUnsupportedError) throw error
++      throw new SessionPersistenceCorruptionError(
++        `stored session "${meta.id}" failed validation: ${String(error)}`,
++        { cause: error },
++      )
++    }
++    if ((index + 1) % 256 === 0) {
++      signal?.throwIfAborted()
++      await new Promise<void>(resolve => setImmediate(resolve))
++    }
++  }
++  return events
++}
++
+ /**
+  * Validate and deep-snapshot a header passed to `create` in one traversal.
+  * @param header - the caller's header.
+diff --git a/packages/session/session-persistence/tests/storage-contract.spec.ts b/packages/session/session-persistence/tests/storage-contract.spec.ts
+index 55b48c5a96..e0659a5e38 100644
+--- a/packages/session/session-persistence/tests/storage-contract.spec.ts
++++ b/packages/session/session-persistence/tests/storage-contract.spec.ts
+@@ -21,6 +21,7 @@ import {
+   materializeAppendBatch,
+   sessionFormatVersionRefusal,
+   validateStoredEvents,
++  validateStoredEventsAsync,
+ } from '../src/index.ts'
+ import type { SessionLocation } from '../src/index.ts'
+ import { meta } from './contract.ts'
+@@ -215,6 +216,39 @@ describe('validateStoredEvents', () => {
+   })
+ })
+ 
++describe('validateStoredEventsAsync', () => {
++  it('adopts and freezes in place like the sync validator, returning the same array', async () => {
++    const m = meta('async-adopted')
++    const events = [
++      { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
++      userMessage(1),
++    ] as SessionEvent[]
++    const validated = await validateStoredEventsAsync(m, events)
++    expect(validated).toBe(events)
++    expect(Object.isFrozen(validated[1]!.data)).toBe(true)
++  })
++
++  it('refuses an unknown event type with the same vocabulary', async () => {
++    const m = meta('async-unknown')
++    const events = [
++      { type: 'mystery/event', seq: 0, time: 1, data: {} },
++    ] as unknown as SessionEvent[]
++    await expect(validateStoredEventsAsync(m, events)).rejects.toThrow(SessionFormatUnsupportedError)
++    await expect(validateStoredEventsAsync(m, events, LOCATION)).rejects.toThrow(`(raw log: ${LOCATION.path})`)
++  })
++
++  it('honors cancellation between batches', async () => {
++    const m = meta('async-abort')
++    const events = Array.from({ length: 300 }, (_, index) => (
++      { type: 'turn/start', seq: index, time: index + 1, data: { turn: 1 } }
++    )) as unknown as SessionEvent[]
++    const controller = new AbortController()
++    const reason = new Error('cancelled mid-validation')
++    controller.abort(reason)
++    await expect(validateStoredEventsAsync(m, events, undefined, controller.signal)).rejects.toBe(reason)
++  })
++})
++
+ describe('materializeAppendBatch', () => {
+   it('returns a detached lossless-JSON snapshot of the batch', () => {
+     const original = [

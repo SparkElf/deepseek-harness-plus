@@ -24,8 +24,8 @@
   en: 95839696f252b309
   zh: 6b7294c50834dd5a
 /deepseek-ai-dsh-session-query-sqlite/use-this-package/search-behavior:
-  en: 6d60e3f919c6a661
-  zh: d5d13c1f35a035a9
+  en: 76a967954593ce69
+  zh: f9013915b985fdc1
 /deepseek-ai-dsh-session-query-sqlite/use-this-package/when-to-defer-or-disable-search:
   en: f99a1615bfdfae03
   zh: edab608000f13781
@@ -57,11 +57,11 @@
   en: ca75c51c89c2c9b0
   zh: f57cc48a1b5cbfa9
 /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work:
-  en: 9be1b4a66f06c413
-  zh: 39b29034f3cc08b1
+  en: 20e69251554a4f14
+  zh: 3ff977aa586a5392
 /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work/dev-note:
   en: d2f0d68fe29fb750
   zh: 323d21ee73a9e3f6
 /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work/dev-note/future-alternate-tokenizers-and-search-providers:
-  en: 66b67df07594267a
-  zh: 73b6e1fd6362f168
+  en: f1058e6ed3a071df
+  zh: 6da4201263ed86aa
