@@ -38,6 +38,10 @@ pre-commit:
       glob: '{tests/**,scripts/**,tools/agent-test-kit/**}'
       run: node_modules/.bin/tsx scripts/verify-verify-kit-usage.ts
 
+    - name: test-governance-lint
+      glob: '{tests/**,packages/**,apps/**,tools/agent-test-kit/**}'
+      run: node_modules/.bin/tsx tools/agent-test-kit/core/cli.ts lint --config tests/test-kit.config.ts
+
 pre-merge-commit:
   jobs:
     - name: translation pairing (staged records)

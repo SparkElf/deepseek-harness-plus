@@ -204,9 +204,13 @@ describe('ci.yml skip filters', () => {
     const dependency = steps.find(step => step.run === 'pnpm run verify-package-dependencies')!
     const typecheck = steps.find(step => step.run?.includes('scripts/typecheck-changed.ts') === true)!
     const governance = steps.find(step => step.run === 'pnpm run verify:plus-governance')!
+    const testGovernance = steps.find(step => step.name === 'Verify test governance')!
     expect(dependency.if).toBe("${{ needs.pr-scope.outputs.docs-only != 'true' }}")
     expect(typecheck.if).toBe("${{ needs.pr-scope.outputs.docs-only != 'true' }}")
     expect(governance.if).toBeUndefined()
+    expect(testGovernance.if).toBeUndefined()
+    expect(testGovernance.run).toContain('pnpm run verify-verify-kit-usage')
+    expect(testGovernance.run).toContain('pnpm run test:lint')
   })
 })
 

@@ -1,0 +1,29 @@
+{
+  "name": "@dsh/agent-test-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "test-kit": "./bin/test-kit.mjs"
+  },
+  "exports": {
+    ".": "./core/index.ts",
+    "./core": "./core/index.ts",
+    "./cli": "./core/cli.ts"
+  },
+  "dependencies": {
+    "js-yaml": "^4.3.2",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.20.1",
+    "tsx": "^4.23.13",
+    "vitest": "^4.1.11"
+  },
+  "scripts": {
+    "typecheck": "tsc-compat -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts"
+  }
+}

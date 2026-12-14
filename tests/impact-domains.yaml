@@ -1,0 +1,377 @@
+escalation:
+  - pnpm-lock.yaml
+  - package.json
+  - pnpm-workspace.yaml
+  - tsconfig.json
+  - tsconfig.base.json
+  - vitest*.config.ts
+  - vitest.shared.ts
+  - packages/bundle/plus/cordis.patch.yml
+  - packages/bundle/web-app/**
+  - packages/bundle/plus/**
+  - packages/bundle/base/**
+  - packages/boot/app-boot/**
+  - packages/boot/cmdline/**
+  - packages/boot/remote-config/**
+
+staticLeafPatterns:
+  - packages/util/**
+  - packages/typert/**
+  - packages/test-support/**
+  - packages/storage/**
+  - packages/spill/**
+  - packages/subprocess/**
+  - packages/shared-texture/**
+  - packages/identity/**
+  - packages/guard/**
+  - packages/telemetry/**
+  - packages/runtime-diagnostics/**
+  - packages/client/ui-primitives/**
+  - packages/client/ui-react/**
+  - packages/client/ui-renderer/**
+  - packages/client/ui-brand-official/**
+  - packages/client/locale/**
+  - packages/client/resources/**
+  - packages/plus/omitted/**
+  - vendor/**
+
+unmappedExempt:
+  - packages/*/README*
+  - packages/*/AGENTS.md
+  - packages/*/tsdown*.ts
+  - downstream/packages/plugins/wechat-miniprogram
+
+domains:
+  auth:
+    paths:
+      - packages/host/authentication-token/**
+      - packages/host/authentication-desktop/**
+      - packages/host/device-hub/**
+      - packages/host/open-in-app/**
+      - packages/account/**
+      - packages/api/remote-access/**
+      - packages/api/remotes/**
+      - packages/client/connection/**
+      - packages/client/remote-connection/**
+      - packages/client/ui-account-notifications/**
+      - packages/client/ui-device-info/**
+      - packages/client/ui-open-in-app/**
+      - packages/credentials/**
+      - packages/plus/mcp-credentials/**
+      - packages/plus/backup/**
+      - packages/boot/app-boot/**
+      - packages/boot/cmdline/**
+      - packages/boot/remote-config/**
+      - downstream/packages/plugins/credential-manager/**
+      - downstream/packages/plugins/dataops-account/**
+      - downstream/packages/plugins/workbench-vault/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - account-login.e2e.ts
+      - access-confirmation.e2e.ts
+      - remote-connection.e2e.ts
+      - device-pairing.e2e.ts
+      - server-restart.e2e.ts
+    journeys:
+      - auth.persistent-token-restart
+
+  workspace:
+    paths:
+      - packages/workspace/**
+      - packages/client/ui-workspace/**
+      - packages/client/ui-directory-picker-browse/**
+      - packages/client/ui-directory-picker-native/**
+      - packages/client/ui-file-actions/**
+      - packages/client/ui-file-drag/**
+      - packages/host/directory-picker/**
+      - packages/host/directory-picker-auto/**
+      - packages/host/directory-picker-browse/**
+      - packages/host/directory-picker-native/**
+      - packages/api/workspace-controller/**
+      - packages/api/workspace-files/**
+      - packages/session/working-directory/**
+      - packages/context/working-directory-context/**
+      - packages/context/file-reference/**
+      - packages/context/file-reference-local/**
+      - packages/deliverables/**
+      - packages/client/ui-deliverables/**
+      - packages/fs/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - default-workspace.e2e.ts
+      - workspace-management.e2e.ts
+      - workspace-new-session-folding.e2e.ts
+      - workspace-recency.e2e.ts
+      - exec-host-directory-browser.e2e.ts
+      - file-browser.e2e.ts
+
+  chat:
+    paths:
+      - packages/client/ui-chat/**
+      - packages/client/ui-conversation/**
+      - packages/client/ui-session/**
+      - packages/client/ui-session-panel/**
+      - packages/client/ui-session-status/**
+      - packages/client/ui-trajectory/**
+      - packages/client/ui-tool/**
+      - packages/client/ui-approval/**
+      - packages/client/ui-attachment/**
+      - packages/client/ui-action-cards/**
+      - packages/client/ui-commands/**
+      - packages/client/ui-context-menu/**
+      - packages/client/ui-goal/**
+      - packages/client/ui-input-trigger/**
+      - packages/client/ui-jobs/**
+      - packages/client/ui-message-feedback/**
+      - packages/client/ui-plan/**
+      - packages/client/ui-reference/**
+      - packages/client/ui-secret-mask/**
+      - packages/client/ui-subagent/**
+      - packages/client/ui-user-questions/**
+      - packages/client/ui-workflow-run/**
+      - packages/client/file-upload/**
+      - packages/core/**
+      - packages/session/**
+      - packages/session-query/**
+      - packages/api/gateway/**
+      - packages/api/session-controller/**
+      - packages/api/job-controller/**
+      - packages/api/terminal-controller/**
+      - packages/attachment/**
+      - packages/compaction/**
+      - packages/context/**
+      - packages/feedback/**
+      - packages/goal/**
+      - packages/interaction/**
+      - packages/jobs/**
+      - packages/plan/**
+      - packages/preset/**
+      - packages/subagent/**
+      - packages/team/**
+      - packages/todo/**
+      - packages/workflow/**
+      - packages/code-runtime/**
+      - packages/ptc-runtime/**
+      - packages/acp/**
+      - packages/llm/**
+      - packages/shell/**
+      - packages/sandbox/**
+      - packages/ssh/**
+      - packages/e2b/**
+      - packages/document/**
+      - packages/web/**
+      - packages/plus/web-search-mixed/**
+      - packages/plus/web-runtime-compat/**
+      - packages/plus/bot-agent/**
+      - packages/sdk/**
+      - packages/bundle/**
+      - packages/host/webserver/**
+      - packages/host/frontend-static/**
+      - packages/host/product-telemetry-otel/**
+      - packages/experimental/**
+      - downstream/packages/forks/dsh-genui/**
+      - downstream/packages/forks/dsh-quant-plus/**
+      - downstream/packages/plugins/api-client/**
+      - downstream/packages/plugins/artifact-app/**
+      - downstream/packages/plugins/chart/**
+      - downstream/packages/plugins/cockpit-3d-generator/**
+      - downstream/packages/plugins/data-insight/**
+      - downstream/packages/plugins/dataops-admin/**
+      - downstream/packages/plugins/dataops-integration/**
+      - downstream/packages/plugins/dataops-managed/**
+      - downstream/packages/plugins/dolphinscheduler/**
+      - downstream/packages/plugins/group-chat/**
+      - downstream/packages/plugins/image-hoist/**
+      - downstream/packages/plugins/officecli/**
+      - downstream/packages/plugins/ping/**
+      - downstream/packages/plugins/query-result-analysis/**
+      - downstream/packages/plugins/sql-workbench/**
+      - downstream/packages/plugins/ssh-manager/**
+      - downstream/packages/plugins/supervisor/**
+      - downstream/packages/plugins/task-bus/**
+      - apps/cli/**
+      - apps/web/**
+      - apps/desktop/**
+      - apps/desktop-host/**
+      - apps/desktop-publisher/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - cold-blank-session.e2e.ts
+      - chat-continuous-conversation.e2e.ts
+      - conversation-view-tabs.e2e.ts
+      - session-panel-layout.e2e.ts
+      - session-replay-reload.e2e.ts
+    subtags:
+      stream:
+        paths:
+          - packages/core/agent-loop/**
+          - packages/client/ui-trajectory/**
+          - packages/client/ui-conversation/**
+        replaySpecs:
+          - chat-continuous-conversation.e2e.ts
+          - submission-echo.e2e.ts
+      abort:
+        paths:
+          - packages/core/agent-loop/**
+          - packages/api/session-controller/**
+          - packages/client/ui-chat/**
+        replaySpecs:
+          - interrupted-turn.e2e.ts
+          - bash-abort-row.e2e.ts
+          - steering.e2e.ts
+          - fork-mid-turn.e2e.ts
+      export:
+        paths:
+          - packages/session-query/**
+          - packages/client/ui-settings-session-log/**
+        replaySpecs:
+          - session-log-upload.e2e.ts
+          - session-reading.e2e.ts
+
+  sidebar:
+    paths:
+      - packages/client/ui-sidebar/**
+      - packages/client/ui-sidebar-right/**
+      - packages/client/ui-sidebar-browser/**
+      - packages/client/ui-sidebar-documentpreview/**
+      - packages/client/ui-sidebar-files/**
+      - packages/client/ui-sidebar-terminal/**
+      - packages/client/ui-dockkit/**
+      - packages/client/ui-layout/**
+      - packages/client/ui-responsive/**
+      - packages/browser-use/**
+      - packages/computer-use/**
+      - packages/lsp/**
+      - packages/terminal/**
+      - downstream/packages/forks/dsh-better-sidebar/**
+      - downstream/packages/plugins/dsh-right-bg-anim/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - sidebar-right.e2e.ts
+      - sidebar-drawer.e2e.ts
+      - sidebar-fullscreen.e2e.ts
+      - anchored-panels.e2e.ts
+      - sidebar-alignment.e2e.ts
+
+  settings:
+    paths:
+      - packages/settings/**
+      - packages/api/settings-controller/**
+      - packages/schedule/**
+      - packages/plus/proactive-toggle/**
+      - packages/client/ui-settings/**
+      - packages/client/ui-settings-general/**
+      - packages/client/ui-settings-shell/**
+      - packages/client/ui-settings-account/**
+      - packages/client/ui-settings-agent-loop/**
+      - packages/client/ui-settings-models/**
+      - packages/client/ui-settings-session-log/**
+      - packages/client/ui-settings-subagent/**
+      - packages/client/ui-settings-web-search/**
+      - packages/client/ui-schedule/**
+      - packages/client/ui-theme/**
+      - packages/client/ui-model-selection/**
+      - packages/client/ui-shortcuts/**
+      - packages/client/ui-entry-customization/**
+      - packages/client/ui-permission-presets/**
+      - packages/client/ui-agent-preset/**
+      - packages/client/ui-agent-team/**
+      - packages/client/config/**
+      - packages/client/modules/**
+      - packages/client/store/**
+      - packages/client/shortcuts/**
+      - packages/client/product-analytics/**
+      - packages/client/script-realm/**
+      - packages/client/script-realm-iframe/**
+      - packages/client/ui-slots/**
+      - packages/client/web/**
+      - downstream/packages/plugins/proactive-agent/**
+      - downstream/packages/plugins/dataops-model-default/**
+      - downstream/packages/plugins/system-patrol/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - settings-appearance.e2e.ts
+      - settings-chrome.e2e.ts
+      - settings-group-dividers.e2e.ts
+      - settings-import.e2e.ts
+      - default-model.e2e.ts
+      - models-settings.e2e.ts
+      - schedule-manual.e2e.ts
+      - schedule-header.e2e.ts
+      - schedule-after.e2e.ts
+
+  skills-plugins:
+    paths:
+      - packages/client/ui-skill/**
+      - packages/client/ui-plugin-manager/**
+      - packages/client/ui-plugin-market/**
+      - packages/client/ui-plugin-recommendations/**
+      - packages/client/ui-creation-recommendations/**
+      - packages/client/ui-connector-account/**
+      - packages/client/hmr/**
+      - packages/plus/ui-skill-center/**
+      - packages/plus/mcp-server/**
+      - packages/mcp/**
+      - packages/skill/**
+      - packages/connector/**
+      - packages/boot/plugin-manager/**
+      - packages/boot/plugin-market/**
+      - packages/boot/hmr/**
+      - packages/boot/config-editor/**
+      - packages/extensions/**
+      - packages/host/plugin-inventory/**
+      - apps/plugin-market-generator/**
+      - downstream/packages/plugins/frontend-dev-skills/**
+      - downstream/packages/plugins/wechat/**
+      - downstream/packages/plugins/dataops-im/**
+      - downstream/packages/plugins/mobile-bridge/**
+      - downstream/packages/plugins/mobile-bridge-server/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - skill-invocation-policy.e2e.ts
+      - skill-menu-plugin-change.e2e.ts
+      - skill-tool-row.e2e.ts
+      - skill-user-invoke.e2e.ts
+      - plugin-config.e2e.ts
+      - plugin-hmr-lifecycle.e2e.ts
+      - plugin-manager.e2e.ts
+      - plugin-market-toolbar.e2e.ts
+      - plugin-recommendations.e2e.ts
+      - connectors-tab.e2e.ts
+      - connectors-custom-servers.e2e.ts
+      - client-plugin-live.e2e.ts
+      - wecom-connection.e2e.ts
+
+  knowledge:
+    paths:
+      - downstream/packages/plugins/knowledge-base/**
+      - downstream/packages/plugins/kb-citation/**
+      - downstream/packages/plugins/mineru/**
+      - downstream/packages/plugins/ocr/**
+      - downstream/packages/plugins/office-viewer-fonts/**
+    tiers:
+      - unit
+      - replay
+      - journeys
+    replaySpecs:
+      - document-preview.e2e.ts
+      - markdown-file-links.e2e.ts
+      - source-preview.e2e.ts
