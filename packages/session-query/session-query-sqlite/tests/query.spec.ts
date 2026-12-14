@@ -4,16 +4,21 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionSearchCursor, SessionQueryErrorCode } from '@deepseek-ai/dsh-session-query'
 import {
   buildEventWhere,
+  buildFtsQuery,
   buildSessionWhere,
+  CJK_SEPARATOR,
+  codepointLength,
+  decodeMarkedText,
   FTS_HIGHLIGHT_END,
   FTS_HIGHLIGHT_START,
+  isCjkChar,
   makeSnippet,
   normalizeEventRequest,
   normalizeSessionRequest,
-  quoteFtsData,
   requestFingerprint,
   SQLITE_FTS5_OUTER_PREDICATE_LIMIT,
   SQLITE_MAX_PAGE_LIMIT,
+  tokenizeSearchText,
   type NormalizedEventRequest,
   type NormalizedSessionRequest,
 } from '../src/query.ts'
@@ -204,8 +209,45 @@ describe('SQLite search predicate compilation', () => {
 })
 
 describe('SQLite query identity and presentation', () => {
-  it('quotes all caller MATCH syntax as data', () => {
-    expect(quoteFtsData('say "needle" OR *')).toBe('"say ""needle"" OR *"')
+  it('ANDs literal terms and quotes all caller MATCH syntax as data', () => {
+    expect(buildFtsQuery('say "needle" OR *')).toBe('"say" """needle""" "OR"')
+    expect(buildFtsQuery('alpha beta')).toBe('"alpha" "beta"')
+    // A punctuation-only query keeps one quoted whole-query phrase that matches nothing.
+    expect(buildFtsQuery('***')).toBe('"***"')
+  })
+
+  it('expands CJK query terms into the bigrams the index stores', () => {
+    // A multi-code-point CJK run becomes its adjacent bigrams; a single code point keeps its unigram.
+    expect(buildFtsQuery('会话')).toBe('"会话"')
+    expect(buildFtsQuery('会话搜索')).toBe('"会话" "话搜" "搜索"')
+    expect(buildFtsQuery('会')).toBe('"会"')
+    // Mixed CJK and latin terms stay ANDed literal tokens.
+    expect(buildFtsQuery('会话 needle')).toBe('"会话" "needle"')
+  })
+
+  it('tokenizes CJK document runs as unigrams then bigrams and round-trips through the decoder', () => {
+    const indexed = tokenizeSearchText('会话搜索')
+    // Unigram prefix then bigram zone, each token zero-width separated.
+    expect(indexed).toBe(['会', '话', '搜', '索', '会话', '话搜', '搜索'].join(CJK_SEPARATOR) + CJK_SEPARATOR)
+    // Non-CJK text passes through untouched.
+    expect(tokenizeSearchText('hello world')).toBe('hello world')
+    // The display decoder reads a complete marked run back to its exact original text.
+    const marked = `${FTS_HIGHLIGHT_START}会话${FTS_HIGHLIGHT_END}`
+    const decoded = decodeMarkedText(tokenizeSearchText(marked))
+    expect(decoded.text).toBe('会话')
+    expect(decoded.matchStart).toBe(0)
+    expect(codepointLength('会话搜索')).toBe(4)
+    expect(isCjkChar('会')).toBe(true)
+    expect(isCjkChar('a')).toBe(false)
+  })
+
+  it('decodes a CJK substring match inside a longer run', () => {
+    // Index a longer run, mark only the bigram a shorter query would match.
+    const indexed = tokenizeSearchText('会话搜索')
+    const marked = indexed.replace('话搜', `${FTS_HIGHLIGHT_START}话搜${FTS_HIGHLIGHT_END}`)
+    const decoded = decodeMarkedText(marked)
+    expect(decoded.text).toBe('会话搜索')
+    expect(decoded.matchStart).toBe(1)
   })
 
   it('canonicalizes request and filter ordering in both scopes', () => {

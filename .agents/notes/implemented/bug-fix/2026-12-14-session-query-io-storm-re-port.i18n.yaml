@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-session-query-io-storm-re-port.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-session-query-io-storm-re-port.md
+/agent-note-re-port-the-session-query-performance-optimizations-the-re-fork-silently-dropped:
+  en: a919e57530e18e3b
+  zh: 74a104d9271249d2
+/agent-note-re-port-the-session-query-performance-optimizations-the-re-fork-silently-dropped/problem:
+  en: d92efdb9f5885257
+  zh: 76a30d9c45a88938
+/agent-note-re-port-the-session-query-performance-optimizations-the-re-fork-silently-dropped/decision:
+  en: e39b065e85a981cd
+  zh: a270a309a738b257
+/agent-note-re-port-the-session-query-performance-optimizations-the-re-fork-silently-dropped/alternatives-considered:
+  en: e09aa028cc27dca4
+  zh: befcc33a0c7fd478
+/agent-note-re-port-the-session-query-performance-optimizations-the-re-fork-silently-dropped/consequences:
+  en: 1b6deaa78a372fed
+  zh: 6af80abe40cad46e
+/agent-note-re-port-the-session-query-performance-optimizations-the-re-fork-silently-dropped/testing:
+  en: 49cddd6e7b1b3dae
+  zh: b4531bc2e7fa60e6

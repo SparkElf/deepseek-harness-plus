@@ -16,6 +16,7 @@ import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import {
   buildSessionEventRecords,
   buildSessionEventSearchDocuments,
+  buildSessionEventSearchDocumentsAsync,
   compileSessionTextFilter,
   extractSessionEventText,
   filterSessionEventDocuments,
@@ -197,6 +198,17 @@ describe('session-query document and filter helpers', () => {
       [2, 'replacement', 'current'],
       [3, 'interrupted', 'log-only'],
     ])
+  })
+
+  it('builds the same documents asynchronously and honors cancellation between batches', async () => {
+    const sync = buildSessionEventSearchDocuments(id, events)
+    await expect(buildSessionEventSearchDocumentsAsync(id, events)).resolves.toEqual(sync)
+    // A one-event batch yields between every event; an aborted signal stops the build.
+    const controller = new AbortController()
+    const reason = new Error('cancelled mid-extraction')
+    controller.abort(reason)
+    await expect(buildSessionEventSearchDocumentsAsync(id, events, undefined, { batchSize: 1, signal: controller.signal }))
+      .rejects.toBe(reason)
   })
 
   it('applies every session clause with OR values and validates closed values', () => {

@@ -21,6 +21,7 @@ import {
   materializeAppendBatch,
   sessionFormatVersionRefusal,
   validateStoredEvents,
+  validateStoredEventsAsync,
 } from '../src/index.ts'
 import type { SessionLocation } from '../src/index.ts'
 import { meta } from './contract.ts'
@@ -212,6 +213,39 @@ describe('validateStoredEvents', () => {
       },
     } as unknown as SessionEvent
     expect(() => validateStoredEvents(m, [trap])).toThrow(passthrough)
+  })
+})
+
+describe('validateStoredEventsAsync', () => {
+  it('adopts and freezes in place like the sync validator, returning the same array', async () => {
+    const m = meta('async-adopted')
+    const events = [
+      { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
+      userMessage(1),
+    ] as SessionEvent[]
+    const validated = await validateStoredEventsAsync(m, events)
+    expect(validated).toBe(events)
+    expect(Object.isFrozen(validated[1]!.data)).toBe(true)
+  })
+
+  it('refuses an unknown event type with the same vocabulary', async () => {
+    const m = meta('async-unknown')
+    const events = [
+      { type: 'mystery/event', seq: 0, time: 1, data: {} },
+    ] as unknown as SessionEvent[]
+    await expect(validateStoredEventsAsync(m, events)).rejects.toThrow(SessionFormatUnsupportedError)
+    await expect(validateStoredEventsAsync(m, events, LOCATION)).rejects.toThrow(`(raw log: ${LOCATION.path})`)
+  })
+
+  it('honors cancellation between batches', async () => {
+    const m = meta('async-abort')
+    const events = Array.from({ length: 300 }, (_, index) => (
+      { type: 'turn/start', seq: index, time: index + 1, data: { turn: 1 } }
+    )) as unknown as SessionEvent[]
+    const controller = new AbortController()
+    const reason = new Error('cancelled mid-validation')
+    controller.abort(reason)
+    await expect(validateStoredEventsAsync(m, events, undefined, controller.signal)).rejects.toBe(reason)
   })
 })
 
