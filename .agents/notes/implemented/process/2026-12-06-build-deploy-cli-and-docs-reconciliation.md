@@ -16,7 +16,7 @@ Repeated build and port-3080 deployment failures stemmed from drift across the C
 ## Decision
 
 - Extract shared [`.pnpmfile.cjs` generator](../../../../packages/bundle/plus/src/profile-pnpmfile.ts) used by both `ensureProfile` and `apply.ts` (writing `.pnpmfile.cjs` whenever the vendored `xlsx` tarball exists on disk, with an `existsSync` guard inside the hook). Update `registryOrder` to honor `npm_config_registry` / `NPM_CONFIG_REGISTRY` and mainland IANA timezones before falling back to `https://registry.npmjs.org`.
-- Remove retired `packages/bundle/web-app` and `packages/client/connection` from `PATCHED_WORKSPACES` and rewrite `package-patched-official.spec.ts` to derive active workspaces from `dshPlus.patchSet.entries` (`dsh-source`) while asserting every `.patch` `diff --git` workspace header is declared in its entry's `target.packages`.
+- Derive the patched-official population from `dshPlus.patchSet.entries` (`dsh-source`), asserting every `.patch` `diff --git` workspace header is declared in its entry's `target.packages`. The [install-merge and republish retirement](2026-12-14-plus-install-merge-return-apply.md) owns the retired republish packaging module (`package-patched-official.mjs` and its spec) and keeps this single source.
 - Upgrade [`publish-plus.mjs`](../../../../scripts/release/publish-plus.mjs) with `--dry-run`, `--skip-build`, `tsc-compat` + `tsdown` build execution, `npm pack` inspection (required payload files, all declared `.patch` files, `node --check` on `lib/**/*.js`, and rejection of unexpanded `workspace:` ranges). Fix `bump-plus.mjs` glob discovery, align `verify-plus-mirror-promotion.ts` with `packages/bundle/plus/patches`, and expose `verify:plus-mirror-promotion` in root `package.json`.
 - Update `.agents/skills/{dsh-repo-release-pr,dsh-base-upgrade,dsh-promote-deployment,dsh-supervisor-restart}/SKILL.md`, [`scripts/PLUS_PROFILE_PROMOTION.md`](../../../../scripts/PLUS_PROFILE_PROMOTION.md), [`BUILD.md`](../../../../BUILD.md), and `downstream/README.md` to reflect the active 0.2.9+ tooling, supervisor-only restarts, and workspace-image vs. host-release boundaries.
 - Reconcile [`scripts/deploy/`](../../../../scripts/deploy/README.md) with host `/root/.dsh/`: standardize Node `v24.22.3`, support `Host: localhost:<port>` + `Origin: http://localhost:<port>` probes across `ws-check.mjs`, `dsh-plus-status`, `dsh-plus-switch`, and `dsh-3080-restart`, enforce `check-deploy-pins.mjs` on switch, remove hardcoded `plus-rc*` / `.22` assumptions, and add parameterized `build-personal-release.sh` using offline `dsh-plus manifest` and `origin/master` guardrails.
@@ -30,7 +30,7 @@ Repeated build and port-3080 deployment failures stemmed from drift across the C
 ## Consequences
 
 - Fresh `dsh-plus install` profiles in China/containerized hosts default to `npmmirror` and pre-wire `/opt/dsh-vendor/xlsx-0.20.3.tgz` automatically when present.
-- `package-patched-official.spec.ts`, `publish-plus.mjs --dry-run`, `bump-plus.mjs`, and `verify:plus-mirror-promotion` match `dshPlus.patchSet` and catch missing build outputs or workspace range leaks before npm publish.
+- `publish-plus.mjs --dry-run`, `bump-plus.mjs`, and `verify:plus-mirror-promotion` match `dshPlus.patchSet` and catch missing build outputs or workspace range leaks before npm publish.
 - Skills, docs, `scripts/deploy/`, and `/root/.dsh/` share one verified operational contract (`install-deploy-tools.sh --check --mode copy`).
 
 ## Verification

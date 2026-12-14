@@ -1,6 +1,7 @@
 # Agent Note: Retire the weighted approval status and check run
 
 Status: implemented
+Archived: 2026-12-14
 
 English | [中文](2026-12-03-retire-weighted-approval-checks.zh.md)
 
