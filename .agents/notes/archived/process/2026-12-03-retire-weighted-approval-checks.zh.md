@@ -1,6 +1,7 @@
 # Agent Note: 停止发布加权审批的提交状态与检查运行
 
 Status: implemented
+Archived: 2026-12-14
 
 [English](2026-12-03-retire-weighted-approval-checks.md) | 中文
 

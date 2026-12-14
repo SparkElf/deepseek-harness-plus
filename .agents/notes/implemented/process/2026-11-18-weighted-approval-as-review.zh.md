@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-本文记录提交状态仍用于强制执行计分策略时的试点。下文的规则集设置、凭据授权和观测结果描述的是试点阶段，而非当前配置。[退役决策](2026-12-03-retire-weighted-approval-checks.zh.md)取代了发布提交状态和检查运行的安排；机器账号身份和凭据分工仍然沿用。
+本文记录提交状态仍用于强制执行计分策略时的试点。下文的规则集设置、凭据授权和观测结果描述的是试点阶段，而非当前配置。[已归档的退役决策](../../archived/process/2026-12-03-retire-weighted-approval-checks.md)取代了发布提交状态和检查运行的安排；机器账号身份和凭据分工仍然沿用。
 
 必填的 `weighted approval` commit status 把审批决定留在 CI 检查组里。它在策略满足前一直是 `pending`，所以等待审批看起来像 CI 正在运行，并且用自定义 status 重复了仓库原生的 review 要求。Issue #6719 记录了后续 `pull_request_target` 运行可能让 merge box 停在 `Expected`，而 API 报告 `success`。
 

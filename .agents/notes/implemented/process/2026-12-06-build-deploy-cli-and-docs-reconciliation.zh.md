@@ -16,7 +16,7 @@ Status: implemented
 ## Decision
 
 - 抽离共享的 [`.pnpmfile.cjs` 生成 helper](../../../../packages/bundle/plus/src/profile-pnpmfile.ts) 供 `ensureProfile` 与 `apply.ts` 复用（仅当本地存在 vendor `xlsx` 包时写出并在 hook 内做 `existsSync` 防护）；更新 `registryOrder` 以优先识别 `npm_config_registry` / `NPM_CONFIG_REGISTRY` 及中国大陆时区（如 `Asia/Shanghai`、`PRC`）。
-- 从 `PATCHED_WORKSPACES` 移除已退役的 `packages/bundle/web-app` 与 `packages/client/connection`，并改写 `package-patched-official.spec.ts`，以 `dshPlus.patchSet.entries` 与各 `.patch` 的 `diff --git` 声明为唯一真源做双向校验。
+- patched-official 集合以 `dshPlus.patchSet.entries`（`dsh-source`）为唯一真源，并校验每个 `.patch` 的 `diff --git` workspace 头都声明在其 entry 的 `target.packages` 中。[install-merge 与 republish 退役](2026-12-14-plus-install-merge-return-apply.zh.md) 拥有已退役的 republish 打包模块（`package-patched-official.mjs` 及其 spec）并沿用这一唯一真源。
 - 为 [`publish-plus.mjs`](../../../../scripts/release/publish-plus.mjs) 补齐 `--dry-run`、`--skip-build`、`tsc-compat` + `tsdown` 构建、`npm pack` 解包校验（必需载荷文件、全部补丁文件、`lib/**/*.js` 的 `node --check`、禁止 `workspace:` 残留）；修复 `bump-plus.mjs` 与 `verify-plus-mirror-promotion.ts` 路径并在根 `package.json` 补齐 `verify:plus-mirror-promotion`。
 - 同步更新 `.agents/skills/{dsh-repo-release-pr,dsh-base-upgrade,dsh-promote-deployment,dsh-supervisor-restart}/SKILL.md`、[`scripts/PLUS_PROFILE_PROMOTION.md`](../../../../scripts/PLUS_PROFILE_PROMOTION.md)、[`BUILD.md`](../../../../BUILD.md) 与 `downstream/README.md`，清理重复章节、移除 `--family plus` 与 `--unit` 误导并明确工作区容器镜像与宿主 3080 release 的边界。
 - 双向对齐 [`scripts/deploy/`](../../../../scripts/deploy/README.zh.md) 与 `/root/.dsh/`：统一 Node `v24.22.3`，为 `ws-check.mjs`、`dsh-plus-status`、`dsh-plus-switch` 与 `dsh-3080-restart` 增加 `Host: localhost:<port>` / `Origin: http://localhost:<port>` 兼容探活，在 `dsh-plus-switch` 接入 `check-deploy-pins.mjs` 并去掉失效 `plus-rc*` 与 `.22` 硬编码，新增参数化 `build-personal-release.sh`（使用离线 `dsh-plus manifest` 并校验 `origin/master` 对齐）。
@@ -30,7 +30,7 @@ Status: implemented
 ## Consequences
 
 - 国内/容器化环境的冷安装 profile 默认命中 `npmmirror` 并自动挂载 `/opt/dsh-vendor/xlsx-0.20.3.tgz`。
-- `package-patched-official.spec.ts`、`publish-plus.mjs --dry-run`、`bump-plus.mjs` 与 `verify:plus-mirror-promotion` 均可正常通过并在发布前拦截空产物或协议泄漏。
+- `publish-plus.mjs --dry-run`、`bump-plus.mjs` 与 `verify:plus-mirror-promotion` 均可正常通过并在发布前拦截空产物或协议泄漏。
 - 文档、技能、仓库 `scripts/deploy/` 与 `/root/.dsh/` 恢复单一可信真源（可用 `install-deploy-tools.sh --check --mode copy` 验证零漂移）。
 
 ## Verification
