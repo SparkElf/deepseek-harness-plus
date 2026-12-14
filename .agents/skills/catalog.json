@@ -2,8 +2,13 @@
   "schemaVersion": 1,
   "repository": "SparkElf/deepseek-harness-plus",
   "source": ".agents/skills",
-  "skillCount": 30,
+  "skillCount": 42,
   "skills": [
+    {
+      "name": "agent-experience",
+      "description": "Use when writing or changing a model-facing tool definition (name, description, parameter schema, or its system-prompt section), and when designing skills, context loading, or multi-step workflows, to make information discoverable and use context efficiently.",
+      "path": ".agents/skills/agent-experience/SKILL.md"
+    },
     {
       "name": "architecture-planning",
       "description": "技术方案、设计模式优化、模块边界、任务拆解。工作流第二阶段。",
@@ -18,6 +23,11 @@
       "name": "code-review",
       "description": "边审边修，复评通过后进入测试。工作流第四阶段。",
       "path": ".agents/skills/code-review/SKILL.md"
+    },
+    {
+      "name": "cordis-styling-nitpicking",
+      "description": "Use during code review of DeepSeek Harness Cordis plugins and helpers reachable from their entrypoints, including pull requests, and during focused lifecycle audits. Checks singleton state, unreversed side effects, and cleanup dependencies released before consumers finish; reports substantiated P0 findings with ownership evidence and deterministic verification.",
+      "path": ".agents/skills/cordis-styling-nitpicking/SKILL.md"
     },
     {
       "name": "dataops-workspace-image-customization",
@@ -41,8 +51,13 @@
     },
     {
       "name": "dsh-ci-test-reliability",
-      "description": "Design, review, and diagnose DeepSeek Harness tests and fixtures that can fail nondeterministically under CI concurrency, shared host resources, clocks, process-global state, subprocesses, network listeners, or asynchronous teardown. Use when adding or changing tests with those risks, investigating flaky CI, or reviewing test isolation; use dsh-pre-push-checks separately to select outgoing commands.",
+      "description": "Design, review, and diagnose DeepSeek Harness tests and fixtures that can fail nondeterministically under CI concurrency, shared host resources, clocks, process-global state, subprocesses, network listeners, or asynchronous teardown, or that fail on a later run date. Use when adding or changing tests with those risks, investigating flaky CI, or reviewing test isolation; use dsh-pre-push-checks separately to select outgoing commands.",
       "path": ".agents/skills/dsh-ci-test-reliability/SKILL.md"
+    },
+    {
+      "name": "dsh-client-ui-ux",
+      "description": "Design and review DSH user-visible UI: alignment, spacing, icons, visual foundation, geometry and interaction. Use before UI changes in client, experimental and app packages; verify affected rendered results before handoff.",
+      "path": ".agents/skills/dsh-client-ui-ux/SKILL.md"
     },
     {
       "name": "dsh-code-review",
@@ -50,9 +65,29 @@
       "path": ".agents/skills/dsh-code-review/SKILL.md"
     },
     {
+      "name": "dsh-create-upgrade-guide",
+      "description": "Use when a deepseek-harness change breaks an externally perceptible surface (CLI, profiles, cordis.yml or settings keys, persisted user data, SDK or wire APIs, published package entry points), or when changing a surface that an unreleased upgrade guide already covers, to write or update docs/upgrade-guide/v<version>/<item>/guide.md.",
+      "path": ".agents/skills/dsh-create-upgrade-guide/SKILL.md"
+    },
+    {
+      "name": "dsh-cua-macos-signing",
+      "description": "Proactively recommend a personal fixed signing key to macOS DSH developers using Computer Use from source, rebuilding the helper, or switching worktrees, even before they ask about repeated permissions. After they choose it, generate or reuse the key outside DSH home and configure its path. Also handles unlocking and removal; installed release users do not need this setup.",
+      "path": ".agents/skills/dsh-cua-macos-signing/SKILL.md"
+    },
+    {
       "name": "dsh-doc",
       "description": "Create, restructure, review, audit, or migrate DeepSeek Harness Markdown documentation, package READMEs, and the documentation website using audience-first hierarchy, kind-mapped YAML metadata, bilingual line alignment, summary/contents navigation, progressive user-to-developer detail, executed-operation fact-checking, and repository validation. Use for new or revised DSH docs, docs-tree organization, documentation-quality audits and budgets, website page publishing, and bilingual documentation structure changes.",
       "path": ".agents/skills/dsh-doc/SKILL.md"
+    },
+    {
+      "name": "dsh-doc-writing",
+      "description": "Create, restructure, review, audit, or migrate DeepSeek Harness Markdown documentation, package READMEs, and the documentation website using audience-first hierarchy, kind-mapped YAML metadata, bilingual line alignment, summary/contents navigation, progressive user-to-developer detail, executed-operation fact-checking, and repository validation. Use for new or revised DSH docs, docs-tree organization, documentation-quality audits and budgets, website page publishing, and bilingual documentation structure changes.",
+      "path": ".agents/skills/dsh-doc-writing/SKILL.md"
+    },
+    {
+      "name": "dsh-error-handling",
+      "description": "Apply error-handling principles when designing or reviewing failures, error classes and codes, tool failures, recovery, retries, background tasks, and user-visible error reports.",
+      "path": ".agents/skills/dsh-error-handling/SKILL.md"
     },
     {
       "name": "dsh-find-simplifications",
@@ -65,9 +100,19 @@
       "path": ".agents/skills/dsh-merging-stacked-prs/SKILL.md"
     },
     {
+      "name": "dsh-official-plugin-artwork",
+      "description": "Draw and review official DeepSeek Harness plugin icons and optional feature previews, including experimental plugins. Use for package artwork and PluginArtwork glyphs; covers official references and palettes, feature previews, package metadata gates, and designer review, and links the shared drawing rules that the `dsh-doc` skill ships. Not for toolbar or action icons.",
+      "path": ".agents/skills/dsh-official-plugin-artwork/SKILL.md"
+    },
+    {
       "name": "dsh-plugin-ownership-and-distribution",
       "description": "Use before adding, moving, publishing, curating, default-mounting, or repairing a DSH capability — including a defect inside a capability another plugin owns — to decide plugin ownership, npm distribution, repository placement, and profile composition independently.",
       "path": ".agents/skills/dsh-plugin-ownership-and-distribution/SKILL.md"
+    },
+    {
+      "name": "dsh-pr-description",
+      "description": "Use when creating a deepseek-harness pull request, or when updating its description after later changes or a handled review round. Defines each description section, Issue references, module responsibilities and dependency edges, test design, change-specific disclosures, and the AI Usage section with its levels, stages, grading rules, AI-DECLARATION badge, and update timing.",
+      "path": ".agents/skills/dsh-pr-description/SKILL.md"
     },
     {
       "name": "dsh-pre-push-checks",
@@ -85,9 +130,24 @@
       "path": ".agents/skills/dsh-prose-standard/SKILL.md"
     },
     {
+      "name": "dsh-public-content-check",
+      "description": "Use when a deepseek-harness change affects how user data is collected, kept, sent, or shared; adds product or model names, external links, recordings, or test data; changes user-visible statements, labels, or the names of settings, flags, or environment variables; or lists, recommends, or describes third-party plugins, vendors, or projects — to check that public content is accurate and discloses nothing unintended, and to write the Public-facing impact statement of the pull request.",
+      "path": ".agents/skills/dsh-public-content-check/SKILL.md"
+    },
+    {
       "name": "dsh-repo-release-pr",
       "description": "在 SparkElf/deepseek-harness-plus（自有仓库）里发布 npm、开 PR、合并到 master 时使用。讲清 master 的服务端保护规则、加权批准（weighted approval）机制、为什么 PR 作者不能自己批准、以及 release:ship 的完整步骤顺序。排查「push 被拒」「PR 卡在 REVIEW_REQUIRED」「不知道谁来批准」时优先读它。",
       "path": ".agents/skills/dsh-repo-release-pr/SKILL.md"
+    },
+    {
+      "name": "dsh-responsive-ui",
+      "description": "Use when designing, implementing, or reviewing responsive client layouts, mobile and touch detection, text truncation, title wrapping, icon-only controls, mobile hover, tooltips and keyboard behavior, and focus during width changes in DeepSeek Harness.",
+      "path": ".agents/skills/dsh-responsive-ui/SKILL.md"
+    },
+    {
+      "name": "dsh-session-projection",
+      "description": "Use when creating, extending, or reviewing a DeepSeek Harness session projection, or migrating session-derived recovery state to one.",
+      "path": ".agents/skills/dsh-session-projection/SKILL.md"
     },
     {
       "name": "dsh-skill-discovery-links",
@@ -146,7 +206,7 @@
     },
     {
       "name": "test-governance",
-      "description": "治理正常功能开发后的 ego-browser UI 系统测试，以及测试脚本、fixture/SDK、CI 门禁和既有测试清理。系统测试只经 UI 操作完成真实前后端联调；只跑本次 diff 最小测试，本地并发上限 LOCAL_TEST_PARALLELISM_CAP=8。",
+      "description": "DSH 统一测试治理与闭环验收规范（Overlay）。Playwright 与普通 Chrome 已禁用/退役，全部 UI/E2E 与闭环链路强制使用 ego-lite（ego-browser 经 verify-kit + tools/agent-test-kit + serial-heavy.sh）；覆盖 tests/flows/*.flow.ts 语义复用、defineJourney 五步闭环（tier: ci-ego/real-carrier/both）、test:affected 增量路由（unit / dsh-llm-replay / journeys）、仅既有远程 CI 基线只读豁免、verify-verify-kit-usage 与 test:lint 门禁及 /root/.dsh/evidence/journeys/ 证据归档；本地并发上限 LOCAL_TEST_PARALLELISM_CAP=8。",
       "path": ".agents/skills/test-governance/SKILL.md"
     },
     {
