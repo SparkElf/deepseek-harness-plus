@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 // @ts-expect-error The generator is runtime JavaScript without declaration artifacts.
 import { absolutizeFileSpecs, excludeCarrierSelfPin, generateAll, generateEdition, materializeOfficialCheckout } from './generate-profile-lockfile.mjs'
 import { readOfficialRoster, writeProfilePnpmfile } from '../../packages/bundle/plus/src/profile-pnpmfile.ts'
+import { materializeProfileNpmPatches } from '../../packages/bundle/plus/src/apply.ts'
 
 const dirs: string[] = []
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
@@ -18,14 +19,19 @@ function distributionFixture(): string {
   const dist = scratch()
   mkdirSync(join(dist, 'lib'), { recursive: true })
   writeFileSync(join(dist, 'lib/bin.js'), 'void 0\n')
+  mkdirSync(join(dist, 'patches'), { recursive: true })
+  writeFileSync(join(dist, 'patches', 'demo.patch'), 'diff --git a/packages/web/web-frontend/x b/packages/web/web-frontend/x\n')
   writeFileSync(join(dist, 'package.json'), JSON.stringify({
     name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.280',
     dshPlus: {
       runtime: { version: '0.3.0-rc.1' },
       sourceBase: { revision: 'official-sourcebase-revision-fixture' },
+      patchSet: { formatVersion: 1, entries: [{ id: 'demo', dsh: '>=0.2.0', file: './patches/demo.patch', retireWhen: 'never', target: { kind: 'dsh-source', paths: ['packages/web/web-frontend/'] } }] },
       editions: { personal: {}, 'intranet-team': {} },
     },
   }))
+  mkdirSync(join(dist, 'node_modules', '@sparkelf'), { recursive: true })
+  symlinkSync(dist, join(dist, 'node_modules', '@sparkelf', 'dsh-plus'), 'dir')
   return dist
 }
 
@@ -68,6 +74,7 @@ function mockCli(sink?: { pnpmfile?: string }) {
       officialRoster = roster.length
       if (sink) sink.pnpmfile = readFileSync(join(out, '.pnpmfile.cjs'), 'utf8')
     }
+    materializeProfileNpmPatches(out, args[args.indexOf('--distribution') + 1]!, '0.3.0-rc.1', { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-knowledge-base': '0.6.81', semver: '7.7.3' })
     return { status: 0, stdout: JSON.stringify({ profile: 'dsh-profile-' + edition, ...(officialRoster === undefined ? {} : { officialRoster }) }), stderr: '' }
   }
 }
@@ -280,6 +287,7 @@ function mockCliWithFile(fileSpec: string) {
       writeProfilePnpmfile(out, roster)
       officialRoster = roster.length
     }
+    materializeProfileNpmPatches(out, args[args.indexOf('--distribution') + 1]!, '0.3.0-rc.1', { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-cert-login': fileSpec, semver: '7.7.3' })
     return { status: 0, stdout: JSON.stringify({ profile: 'dsh-profile-' + edition, ...(officialRoster === undefined ? {} : { officialRoster }) }), stderr: '' }
   }
 }

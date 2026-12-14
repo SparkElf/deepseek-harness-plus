@@ -20,7 +20,7 @@ import {
   writeProfileProjection,
   type DistributionFacts,
 } from './manifest.ts'
-import { runApply } from './apply.ts'
+import { materializeProfileNpmPatches, runApply } from './apply.ts'
 import { readPatchSet } from './patch-set.ts'
 import {
   CAPABILITIES,
@@ -1011,6 +1011,9 @@ async function manifest(argv: readonly string[]): Promise<number> {
     writeProfilePnpmfile(options.out, roster)
     officialRoster = roster.length
   }
+  // Materialize the npm patches apply will install, so a lockfile generated against this projection
+  // records the same patchedDependencies a frozen consumer install requires.
+  materializeProfileNpmPatches(options.out, directory, facts.runtimeVersion, projection.dependencies)
   console.log(JSON.stringify({
     profile: projection.profileName,
     runtime: facts.runtimeVersion,
