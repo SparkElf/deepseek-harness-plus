@@ -1232,7 +1232,11 @@ function applySelectedPatches(
     // npm patches are materialized: the shipped lockfile records patchedDependencies, and pnpm
     // refuses the fetch when the patch payload they name is not yet on disk.
     if (installArgs.includes('--frozen-lockfile')) {
-      runPnpm(profileDirectory, ['fetch', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')
+      // Fetch under the isolated linker: a hoisted fetch applies patches while laying out
+      // node_modules and chdirs into a package directory that does not exist yet (ENOENT). The
+      // isolated fetch only fills the content-addressable store; the hoisted frozen install then
+      // links from that store and applies the patches in its own layout pass.
+      runPnpm(profileDirectory, ['fetch', '--config.node-linker=isolated', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')
     }
     runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')
   }

@@ -230,11 +230,15 @@ describe('(d) frozen install fetch runs after npm-patch materialization', () => 
 
   it('apply fetches the store after materializing patches and before the frozen install', () => {
     const materialize = applySource.indexOf('const materialized = materializePatchFiles(profileDirectory, patches)')
-    const fetch = applySource.indexOf("runPnpm(profileDirectory, ['fetch', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')")
+    const fetch = applySource.indexOf("runPnpm(profileDirectory, ['fetch', '--config.node-linker=isolated', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')")
     const install = applySource.indexOf("runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')")
     expect(materialize).toBeGreaterThan(-1)
     expect(fetch).toBeGreaterThan(materialize)
     expect(install).toBeGreaterThan(fetch)
+    // The fetch must use the isolated linker: a hoisted fetch applies patches while laying out
+    // node_modules and chdirs into a package directory that does not exist yet (ENOENT exit 254).
+    expect(fetch).toBeGreaterThan(-1)
+    expect(applySource).toContain("'fetch', '--config.node-linker=isolated'")
   })
 
   it('negative control: pnpm fetch refuses a lockfile whose patchedDependencies payload is absent', () => {

@@ -167,6 +167,10 @@ describe('workspace image profile-lockfile reconciliation', () => {
     expect(applyPlus).not.toMatch(/npm_config_frozen_lockfile/)
     expect(applyPlus).not.toMatch(/npm_config_offline/)
     expect(applyPlus).toContain('PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile')
+    // The frozen install moves the staged carrier (excluded from the shipped lockfile) to
+    // .ignored; apply-plus.sh restores it idempotently so the profile keeps its launcher.
+    expect(applyPlus).toContain('node_modules/.ignored/@sparkelf/dsh-plus')
+    expect(applyPlus).toMatch(/mv "\$profile_dir\/node_modules\/\.ignored\/@sparkelf\/dsh-plus"/u)
   })
 
   it('build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply', () => {
@@ -174,5 +178,9 @@ describe('workspace image profile-lockfile reconciliation', () => {
     expect(buildPersonal).toContain('"$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}"')
     expect(buildPersonal).not.toMatch(/pnpm fetch/)
     expect(buildPersonal).toContain('cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"')
+    // The frozen install moves the staged carrier to .ignored; the builder restores it so
+    // check-deploy-pins still resolves node_modules/@sparkelf/dsh-plus.
+    expect(buildPersonal).toContain('node_modules/.ignored/@sparkelf/dsh-plus')
+    expect(buildPersonal).toMatch(/mv "\$P\/node_modules\/\.ignored\/@sparkelf\/dsh-plus"/u)
   })
 })

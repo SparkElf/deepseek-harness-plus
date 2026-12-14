@@ -237,6 +237,14 @@ fi
 echo "== dsh-plus apply (source patches, source build, profile install, official symlinks) =="
 ( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy "$NODE" "$CLI_BIN" apply --dsh-root "$M" --edition "$EDITION" )
 
+# The frozen install moves the manually staged carrier (excluded from the shipped lockfile) into
+# node_modules/.ignored; restore it so the profile keeps its launcher distribution. Idempotent.
+if [ -d "$P/node_modules/.ignored/@sparkelf/dsh-plus" ] && [ ! -e "$P/node_modules/@sparkelf/dsh-plus" ]; then
+  mkdir -p "$P/node_modules/@sparkelf"
+  mv "$P/node_modules/.ignored/@sparkelf/dsh-plus" "$P/node_modules/@sparkelf/dsh-plus"
+  echo "== restored carrier @sparkelf/dsh-plus from .ignored =="
+fi
+
 echo "== write cordis.yml and copy user layer =="
 "$NODE" - "$P" "$LAYER_SOURCE" <<'NODE'
 const fs = require('node:fs')
