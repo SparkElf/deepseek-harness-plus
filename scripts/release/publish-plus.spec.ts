@@ -124,3 +124,17 @@ describe('publish-plus profile lockfile gate', () => {
     expect(() => { verifyPackedTarball(tarball, staging) }).not.toThrow()
   })
 })
+
+// The --pack-out option (parseArgs `packOut`) is the retain destination. The npm pack --json
+// output must not shadow it: a local `const packOut = execFileSync('npm', ['pack' ...])` made the
+// retain block mkdir(dirname(<JSON string>)) and fail ENAMETOOLONG on every publish.
+describe('publish-plus --pack-out retain destination', () => {
+  const source = readFileSync(fileURLToPath(new URL('./publish-plus.mjs', import.meta.url)), 'utf8')
+  it('names the npm pack JSON output distinctly from the --pack-out option', () => {
+    expect(source).toContain("const packJson = execFileSync('npm', ['pack', '--json'")
+    expect(source).not.toContain("const packOut = execFileSync('npm', ['pack'")
+  })
+  it('retains the verified tarball at the --pack-out option path', () => {
+    expect(source).toContain('copyFileSync(tarballPath, packOut)')
+  })
+})
