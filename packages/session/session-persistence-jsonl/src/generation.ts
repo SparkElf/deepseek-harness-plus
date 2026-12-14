@@ -1030,39 +1030,11 @@ export function createJsonlGenerationRuntime(
 const defaultGenerationRuntime = createJsonlGenerationRuntime()
 
 /**
- * Read one stable source through the shared streaming parser without publishing a generation.
- * @param path - selected source generation path.
- * @param version - physical source version identified by its filename.
- * @param compression - source encoding.
- * @param format - codec/restore factory, independent of current-generation publication.
- * @param signal - cancellation observed during source reads and decode yields.
- * @returns decoded artifact and physical source identity for later revalidation.
- * @throws SessionFormatError for physical decoding failures; storage, cancellation, and unsupported migration errors retain their category.
+ * Internal scheduling constant, not deployment configuration: balance
+ * frame-boundary event-loop yields against `setImmediate` overhead. One frame
+ * remains an indivisible synchronous decode.
  */
-export async function readDecodedJsonlSource(
-  path: string,
-  version: number,
-  compression: JsonlCompression,
-  format: Pick<JsonlGenerationFormatAdapter, 'createRestore'>,
-  signal?: AbortSignal,
-): Promise<{ artifact: SessionFormatArtifact; identity: JsonlPhysicalIdentity }> {
-  const source = await readStableJsonlFile(path, signal)
-  let artifact: SessionFormatArtifact
-  try {
-    artifact = await decodeStreamingMigration(source.bytes, compression, version, format, undefined, signal)
-  } catch (error: unknown) {
-    if (signal?.aborted || error instanceof SessionFormatError) throw error
-    throw new SessionFormatError(String(error), { cause: error })
-  }
-  return { artifact, identity: source.identity }
-}
-
-/** Assert that the independently decodable first frame contains only the header record.
- * @param plaintext - the decoded first zstd frame.
- */
-export function assertZstdHeaderFrame(plaintext: Buffer): void {
-  assertIndependentHeaderFrame(plaintext)
-}
+const DECODE_YIELD_INTERVAL_MS = 500
 
 /** Parsed logical log before freezing/validation, shared by the host and the decode worker. */
 export interface DecodedJsonlLog {
@@ -1083,15 +1055,16 @@ export interface DecodedJsonlCurrent extends DecodedJsonlLog {
 export type JsonlColdDecodeStage = 'read' | 'parse' | 'identity' | 'validate'
 
 /**
- * Internal scheduling constant, not deployment configuration: balance
- * frame-boundary event-loop yields against `setImmediate` overhead. One frame
- * remains an indivisible synchronous decode.
+ * Assert that the independently decodable first Zstandard frame contains only the header record.
+ * @param plaintext - decompressed first-frame bytes.
  */
-const DECODE_YIELD_INTERVAL_MS = 500
+export function assertZstdHeaderFrame(plaintext: Buffer): void {
+  assertIndependentHeaderFrame(plaintext)
+}
 
 /**
  * Decode a whole stored log buffer into plain events without freezing or validating.
- * Zstd frames are parsed with periodic event-loop yields; the none path scans directly.
+ * Zstd frames are parsed with periodic event-loop yields; the `none` path scans directly.
  * A torn final zstd frame contributes its complete JSONL records to `recoveredTail`;
  * a torn raw tail is one incomplete line and holds no complete record to recover.
  * @param buffer - raw stored bytes.
@@ -1113,8 +1086,6 @@ export async function decodeJsonlBuffer(
       inheritedEventCount,
       events,
       tornTruncateTo: committedBytes < buffer.byteLength ? committedBytes : undefined,
-      // A torn raw tail is one incomplete JSONL line; it holds no complete
-      // record to recover.
       recoveredTail: [],
     }
   }
@@ -1130,7 +1101,7 @@ export async function decodeJsonlBuffer(
     signal?.throwIfAborted()
     /* v8 ignore next -- a non-empty structural frame list makes the decoder yield its first frame or throw. */
     if (headerFrame.done) throw new Error('empty or header-less Zstandard session log')
-    assertZstdHeaderFrame(headerFrame.value)
+    assertIndependentHeaderFrame(headerFrame.value)
     const scanner = new SessionLogScanner(headerFrame.value)
     let remainingFrames = frames.length - 1
     for (const plaintext of decodedFrames) {
@@ -1193,9 +1164,6 @@ export async function decodeJsonlBuffer(
 /**
  * Mark the cold-decode phase that failed so the worker boundary can rebuild
  * the exact host refusal class for it.
- * @param stage - phase owning the operation.
- * @param operation - one cold-decode phase.
- * @returns the operation's result.
  */
 async function coldDecodeStage<T>(stage: JsonlColdDecodeStage, operation: () => T | Promise<T>): Promise<T> {
   try {
@@ -1233,4 +1201,32 @@ export async function readAndDecodeJsonlCurrent(
   })
   await coldDecodeStage('validate', () => validateStoredEvents(decoded.meta, decoded.events, { kind: 'jsonl', path }))
   return { ...decoded, identity: source.identity }
+}
+
+/**
+ * Read one stable source through the shared streaming parser without publishing a generation.
+ * @param path - selected source generation path.
+ * @param version - physical source version identified by its filename.
+ * @param compression - source encoding.
+ * @param format - codec/restore factory, independent of current-generation publication.
+ * @param signal - cancellation observed during source reads and decode yields.
+ * @returns decoded artifact and physical source identity for later revalidation.
+ * @throws SessionFormatError for physical decoding failures; storage, cancellation, and unsupported migration errors retain their category.
+ */
+export async function readDecodedJsonlSource(
+  path: string,
+  version: number,
+  compression: JsonlCompression,
+  format: Pick<JsonlGenerationFormatAdapter, 'createRestore'>,
+  signal?: AbortSignal,
+): Promise<{ artifact: SessionFormatArtifact; identity: JsonlPhysicalIdentity }> {
+  const source = await readStableJsonlFile(path, signal)
+  let artifact: SessionFormatArtifact
+  try {
+    artifact = await decodeStreamingMigration(source.bytes, compression, version, format, undefined, signal)
+  } catch (error: unknown) {
+    if (signal?.aborted || error instanceof SessionFormatError) throw error
+    throw new SessionFormatError(String(error), { cause: error })
+  }
+  return { artifact, identity: source.identity }
 }

@@ -47,10 +47,10 @@ import { ensureDurableDirectoryWin32, publishNewFileWin32 } from './win32.ts'
 import { decodeCurrentInWorker, verifyCurrentGenerationInWorker } from './migration-verifier.ts'
 import { prepareCatalogFacts } from './catalog-migration.ts'
 import {
-  JsonlGenerationSourceChangedError,
-  JsonlGenerationUnsupportedMigrationError,
   assertZstdHeaderFrame,
   decodeJsonlBuffer,
+  JsonlGenerationSourceChangedError,
+  JsonlGenerationUnsupportedMigrationError,
   prepareJsonlMigration,
   readStableJsonlFile,
   type DecodedJsonlLog,
@@ -180,11 +180,12 @@ function freezeStoredEvent(event: SessionEvent): void {
 
 /** Establish immutable sharing for one decoded event graph and report that state. */
 async function freezeStoredEvents(events: SessionEvent[], signal?: AbortSignal): Promise<FrozenStoredEvents> {
-  for (let index = 0; index < events.length; index++) {
-    freezeStoredEvent(events[index]!)
+  signal?.throwIfAborted()
+  for (const [index, event] of events.entries()) {
+    freezeStoredEvent(event)
     // Deep-freezing a large log is synchronous work; yield periodically so a search
     // reconciliation budget can interrupt and the event loop stays responsive.
-    if ((index + 1) % 256 === 0) {
+    if ((index + 1) % 256 === 0 && index + 1 < events.length) {
       signal?.throwIfAborted()
       await new Promise<void>(resolve => setImmediate(resolve))
     }
@@ -720,28 +721,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
         { kind: 'jsonl', path: selected.sourcePath },
       )
     }
-    const physical = await stat(selected.sourcePath, { bigint: true })
-    const probe = fileRevision(physical)
-    const memoized = this.coldLogMemo.get(id)
-    if (memoized?.status === 'current' && memoized.revision === probe) {
-      this.coldLogMemo.delete(id)
-      this.coldLogMemo.set(id, memoized)
-      return memoized
-    }
-    // Large logs decode in a worker so the host event loop never blocks on a big
-    // frame's JSONL parse; small logs keep the synchronous path.
-    if (physical.size > WORKER_DECODE_THRESHOLD_BYTES) {
-      const decoded = await decodeCurrentInWorker(selected.sourcePath, this.compression, id, signal)
-      return this.decodeStoredLog(selected.sourcePath, id, Buffer.alloc(0), probe, signal, decoded)
-    }
-    const current = await readStableJsonlFile(selected.sourcePath, signal)
-    return this.decodeStoredLog(
-      selected.sourcePath,
-      id,
-      current.bytes,
-      fileRevision(current.identity),
-      signal,
-    )
+    return this.readStoredLog(selected.sourcePath, id, signal)
   }
 
   /** Probe the memo and otherwise decode one historical generation under backend cancellation. */
@@ -913,12 +893,19 @@ export class JsonlSessionPersistence extends SessionPersistence {
    */
   async readStoredLog(path: string, expectedId: SessionId, signal?: AbortSignal): Promise<CurrentStoredLog> {
     signal?.throwIfAborted()
-    const probe = fileRevision(await stat(path, { bigint: true }))
+    const physical = await stat(path, { bigint: true })
+    const probe = fileRevision(physical)
     const memoized = this.coldLogMemo.get(expectedId)
     if (memoized?.status === 'current' && memoized.revision === probe) {
       this.coldLogMemo.delete(expectedId)
       this.coldLogMemo.set(expectedId, memoized)
       return memoized
+    }
+    // Large logs decode in a worker so the host event loop never blocks on a big
+    // frame's JSONL parse; small logs keep the synchronous path.
+    if (physical.size > WORKER_DECODE_THRESHOLD_BYTES) {
+      const decoded = await decodeCurrentInWorker(path, this.compression, expectedId, signal)
+      return this.decodeStoredLog(path, expectedId, Buffer.alloc(0), fileRevision(decoded.identity), signal, decoded)
     }
     const { bytes, identity } = await readStableJsonlFile(path, signal)
     return this.decodeStoredLog(path, expectedId, bytes, fileRevision(identity), signal)
@@ -940,10 +927,10 @@ export class JsonlSessionPersistence extends SessionPersistence {
       tornTruncateTo: number | undefined
       recoveredTail: SessionEvent[]
     }
-    if (preParsed !== undefined) {
-      parsed = { ...preParsed, inheritedEventCount: preParsed.inheritedEventCount as SessionLogOffsetType }
-    } else try {
-      if (this.compression === 'zstd') {
+    try {
+      if (preParsed !== undefined) {
+        parsed = preParsed
+      } else if (this.compression === 'zstd') {
         parsed = await this.readZstdPrefix(buffer, signal)
       } else {
         signal?.throwIfAborted()
@@ -1110,13 +1097,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
   private async readZstdPrefix(
     buffer: Buffer,
     signal?: AbortSignal,
-  ): Promise<{
-    meta: SessionHeader
-    inheritedEventCount: SessionLogOffsetType
-    events: SessionEvent[]
-    tornTruncateTo: number | undefined
-    recoveredTail: SessionEvent[]
-  }> {
+  ): Promise<DecodedJsonlLog> {
     return decodeJsonlBuffer(buffer, 'zstd', signal)
   }
 

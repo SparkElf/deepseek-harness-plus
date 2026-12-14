@@ -84,6 +84,42 @@ const inventory: readonly InventoryItem[] = [
     source: 'packages/session-query/session-query-sqlite/src/index.ts',
     patchId: 'residual-packages-session-query-session-query-sqlite',
   },
+  {
+    name: 'bounded best-effort reconcile interruption & warning page',
+    marker: '_reconcileBestEffort',
+    source: 'packages/session-query/session-query-sqlite/src/index.ts',
+    patchId: 'session-query-sqlite-cjk-async-title',
+  },
+  {
+    name: 'opt-in session byte ceiling during reconciliation',
+    marker: 'maxIndexSessionBytes',
+    source: 'packages/session-query/session-query-sqlite/src/index.ts',
+    patchId: 'session-query-sqlite-cjk-async-title',
+  },
+  {
+    name: 'SQLite-side bounded snippet window projection',
+    marker: 'snippet_text',
+    source: 'packages/session-query/session-query-sqlite/src/index.ts',
+    patchId: 'session-query-sqlite-cjk-async-title',
+  },
+  {
+    name: 'unreadable log skip-and-warn classification',
+    marker: 'isUnreadableSessionLog',
+    source: 'packages/session-query/session-query-sqlite/src/index.ts',
+    patchId: 'session-query-sqlite-cjk-async-title',
+  },
+  {
+    name: 'degraded search warning surface on SessionSearchPage',
+    marker: 'warning?: string',
+    source: 'packages/session-query/session-query/src/types.ts',
+    patchId: 'session-query-async-document-build',
+  },
+  {
+    name: 'tool stale-cursor retry and page-cap bound',
+    marker: 'collectPagesWithStaleRetry',
+    source: 'packages/experimental/tool-session-query/src/operations.ts',
+    patchId: 'tool-session-query-plus',
+  },
 ]
 
 /** Read the registered patch payload for one entry id. */
@@ -115,10 +151,16 @@ describe('session-query optimization inventory', () => {
       'session-query-worker-cold-read-offload',
       'session-query-async-document-build',
       'session-query-sqlite-cjk-async-title',
+      'tool-session-query-plus',
     ]) {
       const entry = patchSet.entries.find(candidate => candidate.id === patchId)
       expect(entry, `missing registered entry ${patchId}`).toBeDefined()
       expect(entry?.target.kind).toBe('dsh-source')
     }
+  })
+
+  it('enables reconcileBudgetMs in Plus cordis.patch.yml for session-query-sqlite', () => {
+    const cordisPatch = readFileSync(resolve(distribution, 'cordis.patch.yml'), 'utf8')
+    expect(cordisPatch).toMatch(/id:\s*session-query-sqlite[\s\S]*reconcileBudgetMs:\s*25000/)
   })
 })

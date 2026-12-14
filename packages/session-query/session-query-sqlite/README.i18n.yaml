@@ -21,14 +21,14 @@
   en: d77054a6e8023089
   zh: d44f9a5cd54dd43a
 /deepseek-ai-dsh-session-query-sqlite/use-this-package/minimal-configuration:
-  en: 95839696f252b309
-  zh: 6b7294c50834dd5a
+  en: c98520ce78a984b0
+  zh: f4a425ea562d965b
 /deepseek-ai-dsh-session-query-sqlite/use-this-package/search-behavior:
-  en: 76a967954593ce69
-  zh: f9013915b985fdc1
+  en: 82fafead32eee5d8
+  zh: 425c975f12b00f2e
 /deepseek-ai-dsh-session-query-sqlite/use-this-package/when-to-defer-or-disable-search:
-  en: f99a1615bfdfae03
-  zh: edab608000f13781
+  en: e02e4f1b00bab674
+  zh: d277bd4b296e291e
 /deepseek-ai-dsh-session-query-sqlite/use-this-package/failures-and-recovery:
   en: 72d90dcf792f0bfd
   zh: 4dca5445b485b88b
@@ -36,8 +36,8 @@
   en: 1b4ba96f994a361d
   zh: 50148b7af190aa0c
 /deepseek-ai-dsh-session-query-sqlite/understand-the-implementation/design-philosophy:
-  en: 97d8f71fda5ed9b6
-  zh: fe1d0bd886dc2437
+  en: 2f4ab82eabe98451
+  zh: d38740815024f58c
 /deepseek-ai-dsh-session-query-sqlite/understand-the-implementation/source-map:
   en: b3815ff8f97ba2c2
   zh: 2955152a8f33b40a
@@ -45,8 +45,8 @@
   en: 3a99cf9f8f64ec0e
   zh: 40585b4764282881
 /deepseek-ai-dsh-session-query-sqlite/understand-the-implementation/schema-ownership:
-  en: cb1e6861a47a618c
-  zh: 18863cdd4986f4b7
+  en: bad3f8d87caf2085
+  zh: 9e30ca07be8dfba2
 /deepseek-ai-dsh-session-query-sqlite/further-exploration:
   en: b563921a29050088
   zh: 9a0b3d365b38bbb8
@@ -57,11 +57,11 @@
   en: ca75c51c89c2c9b0
   zh: f57cc48a1b5cbfa9
 /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work:
-  en: 20e69251554a4f14
-  zh: 3ff977aa586a5392
+  en: 9be1b4a66f06c413
+  zh: 39b29034f3cc08b1
 /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work/dev-note:
   en: d2f0d68fe29fb750
   zh: 323d21ee73a9e3f6
 /deepseek-ai-dsh-session-query-sqlite/known-limitations-and-deferred-work/dev-note/future-alternate-tokenizers-and-search-providers:
-  en: f1058e6ed3a071df
-  zh: 6da4201263ed86aa
+  en: 66b67df07594267a
+  zh: 73b6e1fd6362f168

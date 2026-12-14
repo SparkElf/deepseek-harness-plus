@@ -29,6 +29,23 @@ export function buildSessionEventRecords(
   }))
 }
 
+function extractEventDocument(
+  sessionId: SessionId,
+  event: SessionEvent,
+  surfaceBySeq: ReadonlyMap<SessionSeq, SessionEventSurface>,
+): SessionEventSearchDocument | undefined {
+  const text = extractSessionEventText(event)
+  if (text.length === 0) return undefined
+  return {
+    sessionId,
+    seq: event.seq,
+    type: event.type,
+    time: event.time,
+    surface: surfaceBySeq.get(event.seq) ?? 'log-only',
+    text,
+  }
+}
+
 /**
  * Build first-party semantic documents for one complete raw event log.
  * @param sessionId - session that owns the log.
@@ -44,16 +61,8 @@ export function buildSessionEventSearchDocuments(
   const surfaceBySeq = classifySurface(events, projections)
   const documents: SessionEventSearchDocument[] = []
   for (const event of events) {
-    const text = extractSessionEventText(event)
-    if (text.length === 0) continue
-    documents.push({
-      sessionId,
-      seq: event.seq,
-      type: event.type,
-      time: event.time,
-      surface: surfaceBySeq.get(event.seq) ?? 'log-only',
-      text,
-    })
+    const document = extractEventDocument(sessionId, event, surfaceBySeq)
+    if (document !== undefined) documents.push(document)
   }
   return documents
 }
@@ -77,22 +86,13 @@ export async function buildSessionEventSearchDocumentsAsync(
   projections: readonly SessionMessageProjection[] = currentSessionMessageProjections,
   options: { batchSize?: number; signal?: AbortSignal | undefined } = {},
 ): Promise<SessionEventSearchDocument[]> {
+  options.signal?.throwIfAborted()
   const surfaceBySeq = classifySurface(events, projections)
   const batchSize = options.batchSize ?? SESSION_DOCUMENT_EXTRACT_BATCH
   const documents: SessionEventSearchDocument[] = []
-  for (let index = 0; index < events.length; index++) {
-    const event = events[index]!
-    const text = extractSessionEventText(event)
-    if (text.length !== 0) {
-      documents.push({
-        sessionId,
-        seq: event.seq,
-        type: event.type,
-        time: event.time,
-        surface: surfaceBySeq.get(event.seq) ?? 'log-only',
-        text,
-      })
-    }
+  for (const [index, event] of events.entries()) {
+    const document = extractEventDocument(sessionId, event, surfaceBySeq)
+    if (document !== undefined) documents.push(document)
     if ((index + 1) % batchSize === 0 && index + 1 < events.length) {
       options.signal?.throwIfAborted()
       await new Promise<void>(resolve => setImmediate(resolve))

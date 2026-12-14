@@ -16,6 +16,7 @@ import {
   normalizeEventRequest,
   normalizeSessionRequest,
   requestFingerprint,
+  sanitizeFtsText,
   SQLITE_FTS5_OUTER_PREDICATE_LIMIT,
   SQLITE_MAX_PAGE_LIMIT,
   tokenizeSearchText,
@@ -211,7 +212,7 @@ describe('SQLite search predicate compilation', () => {
 describe('SQLite query identity and presentation', () => {
   it('ANDs literal terms and quotes all caller MATCH syntax as data', () => {
     expect(buildFtsQuery('say "needle" OR *')).toBe('"say" """needle""" "OR"')
-    expect(buildFtsQuery('alpha beta')).toBe('"alpha" "beta"')
+    expect(buildFtsQuery('alpha  beta')).toBe('"alpha" "beta"')
     // A punctuation-only query keeps one quoted whole-query phrase that matches nothing.
     expect(buildFtsQuery('***')).toBe('"***"')
   })
@@ -248,6 +249,36 @@ describe('SQLite query identity and presentation', () => {
     const decoded = decodeMarkedText(marked)
     expect(decoded.text).toBe('会话搜索')
     expect(decoded.matchStart).toBe(1)
+    expect(sanitizeFtsText(`记${CJK_SEPARATOR}忆`)).toBe('记忆')
+  })
+
+  it('decodes complete runs and window fragments back to readable text', () => {
+    const encoded = tokenizeSearchText('记忆插件')
+    const markedBigram = encoded.replace(`记忆${CJK_SEPARATOR}`, `${FTS_HIGHLIGHT_START}记忆${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}`)
+    expect(decodeMarkedText(markedBigram)).toEqual({ text: '记忆插件', matchStart: 0 })
+
+    // Unigram highlight on complete run sets matchStart in unigram loop.
+    const markedUnigram = encoded.replace(`插${CJK_SEPARATOR}`, `${FTS_HIGHLIGHT_START}插${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}`)
+    expect(decodeMarkedText(markedUnigram)).toEqual({ text: '记忆插件', matchStart: 2 })
+
+    // Fragment inside unigram zone anchored on marked unigram.
+    const unigramFrag = `记${CJK_SEPARATOR}${FTS_HIGHLIGHT_START}忆${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}插${CJK_SEPARATOR}`
+    expect(decodeMarkedText(unigramFrag)).toEqual({ text: '忆插', matchStart: 0 })
+
+    // Fragment with only unmarked unigrams keeps all unigrams.
+    expect(decodeMarkedText(`记${CJK_SEPARATOR}忆${CJK_SEPARATOR}`)).toEqual({ text: '记忆', matchStart: -1 })
+
+    // Fragment inside bigram zone anchored on marked bigram, with a trailing single-char or bigram token.
+    const bigramFrag = `忆${CJK_SEPARATOR}插${CJK_SEPARATOR}${FTS_HIGHLIGHT_START}插件${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}件末`
+    expect(decodeMarkedText(bigramFrag)).toEqual({ text: '插件末', matchStart: 0 })
+    const singleTailFrag = `忆${CJK_SEPARATOR}插${CJK_SEPARATOR}${FTS_HIGHLIGHT_START}插件${FTS_HIGHLIGHT_END}${CJK_SEPARATOR}末`
+    expect(decodeMarkedText(singleTailFrag)).toEqual({ text: '插件末', matchStart: 0 })
+
+    // Fragment with leading unmarked word + unmarked bigrams + trailing whitespace.
+    expect(decodeMarkedText(`prefix 记忆${CJK_SEPARATOR}忆插${CJK_SEPARATOR}   `)).toEqual({
+      text: 'prefix 记忆插',
+      matchStart: -1,
+    })
   })
 
   it('canonicalizes request and filter ordering in both scopes', () => {

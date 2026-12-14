@@ -51,23 +51,24 @@ kind: "package-reference"
 | `readWindowMax` | `50` | 继承的 `readEvent()` 的 `before`/`after` 原始事件数上限 |
 | `persistedReadConcurrency` | `4` | 继承批量读取的并发持久化日志读取数 |
 | `preparedSessionCacheSize` | `5` | 继承的 `observeSession` 读取器为复用保留的冷 prepared-Session 观察数 |
-| `reconcileBudgetMs` | 未设 | 单次对账观察的墙钟预算；设置即选择在持续变化语料下优雅搜索（见下） |
+| `maxIndexSessionBytes` | `0` | 可选的压缩日志字节上限；超过则跳过 FTS 索引并告警（`0` 为关闭，分片索引已支持大日志） |
+| `reconcileBudgetMs` | 未设 | 单次对账观察的墙钟预算；设置即选择在持续变化语料或大冷日志下优雅降级搜索（见下） |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-session-query-sqlite)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
 ### 搜索行为
 
-`searchSessions` 搜索整个语料库，并按每个会话匹配最强的事件分组结果；`searchEvents` 搜索一个逻辑会话。查询是字面短语：首尾空白会被移除、内部空白会被规范化，引号、`OR`、`NEAR` 和 `*` 等 FTS5 语法被视为数据，绝不作为可执行查询语法。元数据过滤器（会话 id、cwd、创建时间、父级、可用性、事件 seq/时间/类型/表层）在排序前缩小结果。默认搜索全部 `current`、`shadowed` 与 `log-only` 事件；传入表层过滤器可缩小范围。
+`searchSessions` 搜索整个语料库，并按每个会话匹配最强的事件分组结果；`searchEvents` 搜索一个逻辑会话。调用方查询词会被去除首尾空白、规范化内部空白，并编译为 `AND` 连接的字面 FTS5 token，引号、`OR`、`NEAR` 和 `*` 等 syntax 仅作数据处理，绝不执行；CJK 连续文本按 unigram + bigram（以 `U+200B` 分隔）写入索引，使任意长度的中文/日文子串都能在长句中召回。元数据过滤器（会话 id、cwd、创建时间、父级、可用性、事件 seq/时间/类型/表层）在排序前缩小结果。默认搜索全部 `current`、`shadowed` 与 `log-only` 事件；传入表层过滤器可缩小范围。
 
-排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，然后文档更短的在前，事件时间、会话 id 与 seq 打破平局。结果携带按 `snippetChars` 个 Unicode 码点截断的纯文本摘录，没有提供方专用数值分数。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
+排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，随后按事件时间从新到旧（`time DESC`）、文档更短、会话 id 与 seq 打破平局。摘录在 SQLite 内围绕首次命中截窗（`instr`/`substr`）后再还原 CJK 文本，按 `snippetChars` 个 Unicode 码点界定纯文本结果。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
 
-`unicode61` tokenizer 匹配拉丁 token 与短语，而非任意子字符串：`AI` 不匹配 token `BRAID`。CJK（中文/日文）串以 unigram 后 bigram 索引，查询被编译为匹配的 bigram，因此 CJK 查询能在任意长度召回更长串中的子串。需要执行字面、空白灵活的字符串子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
+对于非 CJK 字符，`unicode61` tokenizer 匹配整词与短语而非任意子字符串：`AI` 不匹配 token `BRAID`。需要对拉丁标识符执行字面、空白灵活的子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
 
 ### 何时推迟或关闭搜索
 
 使用 `openAt: first-search` 时，服务在不导入 `node:sqlite`、不打开索引的情况下激活，把 SQLite 的实验性警告推迟到首次实际搜索；无效数据库让首次搜索失败，而不是服务激活失败。使用 `openAt: never` 时，全文搜索对该部署关闭：`searchSessions` 与 `searchEvents` 在任何请求规范化之前就以 `SESSION_QUERY_SEARCH_DISABLED` 失败，而继承的全部精确读取、过滤与追踪保持可用。请求超过编译谓词预算（跨会话 14 个组合谓词、会话内 13 个）或 SQLite 可移植的 32,766 绑定上限时，会在准备语句前以 `SESSION_QUERY_INVALID_FILTER` 失败。
 
-默认情况下，只有两次连续持久化列举完全一致才接受观察，重试一次后以 `SESSION_QUERY_PERSISTENCE_FAILED` 失败；持续写入的语料永远满足不了该契约。设置 `reconcileBudgetMs` 即选择优雅对账：预算耗尽即不再开始新的冷读，始终不稳定的观察在重试后被接受（记一条告警）而非拒绝。每个被接受的会话经其钉住的 handle 读取，revision 检查在下次搜索重索引任何变化，因此结果可能滞后一个 revision 但永不阻塞。持久化绑定抖动仍然拒绝。同一预算还容忍分页之间语料库 generation 已移动的延续游标：该页在增量对账后按其 offset 续搜，而非以 `SESSION_QUERY_STALE_CURSOR` 拒绝，因此 agent 在自身 live 会话增长时翻页仍能作答。见 [优雅对账 Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.zh.md)。
+默认情况下，只有两次连续持久化列举完全一致（排除写入刷盘变化中的实时所有权会话）才接受观察，重试一次后以 `SESSION_QUERY_PERSISTENCE_FAILED` 失败。单个抛出 `SessionFormatUnsupportedError` 或 `SessionPersistenceCorruptionError`（或超出可选 `maxIndexSessionBytes` 上限）的持久化日志会记告警并跳过，不会阻塞整库检索。设置 `reconcileBudgetMs` 即选择优雅对账：预算耗尽后停止新冷读，正在进行中的读取或分批写入超出预算时安全中止并回滚当前会话，随后直接基于已索引语料作答并附带页面 `warning`；始终不稳定的观察也在重试后接受（记一条告警）而非拒绝。见[有界观察 Agent Note](../../../.agents/notes/implemented/bug-fix/2026-11-30-session-search-bounded-observation.zh.md)与[优雅对账 Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.zh.md)。
 
 ### 失败与恢复
 
@@ -88,9 +89,9 @@ kind: "package-reference"
 本后端建立在一个分离与三项承诺之上：
 
 - **派生索引，绝不动源存储。** FTS 行存放在专用可丢弃数据库中；这里的代码从不打开 session-persistence 数据库。
-- **实时优先的观察。** 一个串行化状态机比较持久化快照修订，只通过短生命周期读取句柄读取新增或已更改日志，并在一个事务中对账，因此搜索反映最新的稳定状态。
-- **世代绑定的游标。** 每次语料库变化都会递增世代；游标携带其创建时的世代，宁可陈旧失败也不返回偏移后的页面。
-- **字面短语即数据。** 调用方查询文本被引成一个 FTS5 短语，查询语法保持惰性；保留高亮标记在索引前从文档中剥离。
+- **实时优先的观察。** 一个串行化状态机比较持久化快照修订、不克隆事件日志流式计算实时指纹、只通过短生命周期读取句柄读取新增或已更改日志、按 512 事件分片提取文档并按 256 文档分片写入且逐会话提交并折叠标题，避免实时落盘抖动饿死稳定性检查。
+- **世代绑定的游标。** 每次语料库变化都会递增世代；游标携带其创建时的世代，宁可陈旧失败也不返回偏移后的页面（除非配置 `reconcileBudgetMs` 选择按 offset 续搜）。
+- **字面 token 与 CJK 扩展即数据。** 调用方查询词会被编译为带 CJK bigram 扩展的 `AND` 字面 token，查询语法保持惰性；保留标记在索引前从文档中剥离。
 
 设计历史记录在 [SQLite FTS5 会话搜索笔记](../../../.agents/notes/archived/feature/2026-07-10-sqlite-session-query-provider.md)与[统一服务决策](../../../.agents/notes/archived/architecture/2026-07-23-unified-session-query-service.md)中。
 
@@ -108,7 +109,7 @@ kind: "package-reference"
 
 ### Schema 归属
 
-数据库携带 application id 与 schema 版本 8。打开时拒绝其他应用程序拥有的文件或规范数据库，拒绝未知用户表；只有已识别的不兼容派生 schema 才会原地重置——因此不相关或 session-persistence 数据库绝不会被触碰。在 POSIX 文件系统上，缺失的目录与数据库文件以仅所有者可访问的方式创建（进程 umask 前为 `0700` 与 `0600`）。每个派生索引路径在一个进程中只能由一个服务拥有；世代与 TEMP 遮蔽状态由连接持有。
+数据库携带 application id 与 schema 版本 10。打开时拒绝其他应用程序拥有的文件或规范数据库，拒绝未知用户表，将 schema 版本 9 原地迁移到 10（补充 `title` 列以便按需懒回填而不重扫全文），并仅原地重置更早不兼容的派生 schema（`<= 8` 或 `> 10`）——因此不相关或 session-persistence 数据库绝不会被触碰。`readTitleSnapshots` 直接从已索引的 `title` 列返回标题（仅对 v9 迁移遗留的空标题行懒冷读一次并回填）。在 POSIX 文件系统上，缺失的目录与数据库文件以仅所有者可访问的方式创建（进程 umask 前为 `0700` 与 `0600`）。每个派生索引路径在一个进程中只能由一个服务拥有；世代与 TEMP 遮蔽状态由连接持有。
 
 </details>
 
@@ -145,7 +146,7 @@ kind: "package-reference"
 
 - **无调用方授权**——这是上下文范围内的可信服务；模型工具或 UI 必须强制执行自己的访问策略。
 - **同步查询执行**——`DatabaseSync` 在 MATCH 执行期间会阻塞 JavaScript 线程，且无法中断已运行的语句。
-- **拉丁 token 召回，而非任意子字符串**——`unicode61` tokenizer 不会匹配更大拉丁 token 中的子字符串；CJK 串通过其 bigram 索引召回子串。对字面扫描使用 `filterEvents()`。
+- **Token 召回，而非任意子字符串**——`unicode61` tokenizer 不会匹配更大 token 中的子字符串；对字面扫描使用 `filterEvents()`。
 - **单一所有者的派生索引**——每个索引路径必须仅归一个进程中的一个服务所有；不支持外部写入者与多进程共享。
 
 <a id="dev-note"></a>
@@ -158,6 +159,6 @@ kind: "package-reference"
 
 #### 未来：其他 tokenizer 与搜索提供方
 
-`unicode61` tokenizer 的选择牺牲拉丁子字符串召回，以换取较小的索引体积与双字符 token 支持；trigram 备选方案经实测后被否决。CJK 串改以 unigram/bigram 索引孪生体获得子串召回。切换 tokenizer 或增加另一个搜索后端会改变索引召回，并需要各自的对账与世代方案。
+`unicode61` tokenizer 的选择牺牲子字符串召回，以换取较小的索引体积与双字符 token 支持；trigram 备选方案经实测后被否决。切换 tokenizer 或增加另一个搜索后端会改变索引召回，并需要各自的对账与世代方案。
 
 </details>

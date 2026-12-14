@@ -472,6 +472,32 @@ describe('input validation and translation', () => {
       .not.toBe('SESSION_QUERY_INVALID_LIMIT')
   })
 
+  it('refuses recent-session search when caller has no workspace and prunes unauthorized parent filters', async () => {
+    const withoutCwd = await mount({}, null)
+    expect(errorCode(await withoutCwd.call('session_search', {}))).toBe('SESSION_QUERY_TOOL_UNAUTHORIZED')
+
+    const mounted = await mount()
+    await createSession(mounted.ctx, 'outside-parent', '/elsewhere', Date.now())
+    const empty = text(await mounted.call('session_search', { parent_session_ids: ['outside-parent'] }))
+    expect(empty).toBe('No prior session matches found.')
+  })
+
+  it('renders authorized parent ids and redacts outside-workspace parents in recent-session results', async () => {
+    const mounted = await mount()
+    const now = Date.now()
+    const inWorkspaceParent = await createSession(mounted.ctx, 'parent-in-work', '/work', now - 2000)
+    const outsideParent = await createSession(mounted.ctx, 'parent-outside', '/elsewhere', now - 2000)
+    await createSession(mounted.ctx, 'child-in', '/work', now - 1000, inWorkspaceParent.id)
+    await createSession(mounted.ctx, 'child-out', '/work', now - 500, outsideParent.id)
+
+    const body = text(await mounted.call('session_search', {}))
+    expect(body).toContain('child-in')
+    expect(body).toContain(`Parent: ${inWorkspaceParent.id}`)
+    expect(body).toContain('child-out')
+    expect(body).toContain('Parent: [outside workspace]')
+    expect(body).not.toContain('parent-outside')
+  })
+
   it('normalizes the query and compiles inclusive session/event filters with one parent OR clause', async () => {
     const mounted = await mount()
     await createSession(mounted.ctx, 'parent', '/work')
@@ -493,6 +519,7 @@ describe('input validation and translation', () => {
     expect(FakeQuery.sessionRequests).toHaveLength(1)
     expect(FakeQuery.sessionRequests[0]).toEqual({
       query: 'alpha beta',
+      limit: 100,
       sessionFilters: [
         { kind: 'id', values: ['a', 'b'] },
         {
@@ -1374,7 +1401,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     const result = await mounted.call('session_search', { query: 'needle' })
     const output = text(result)
     expect(FakeQuery.sessionRequests).toHaveLength(3)
-    expect(FakeQuery.sessionRequests.every(request => request.limit === undefined)).toBe(true)
+    expect(FakeQuery.sessionRequests.every(request => request.limit === 2)).toBe(true)
     expect(FakeQuery.sessionRequests.map(request => request.cursor)).toEqual([undefined, c1, c2])
     expect(output).toContain('Session a — Alpha')
     expect(output).toContain('Session b — Beta')
@@ -1637,7 +1664,7 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     expect(warn).toHaveBeenCalledTimes(1)
   })
 
-  it('preserves stale-cursor diagnostics without transparently restarting', async () => {
+  it('surfaces stale-cursor diagnostics after a bounded transparent retry', async () => {
     const mounted = await mount({ maxSearchResults: 2 })
     const cursor = brandString<SessionSearchCursor>('stale-next')
     FakeQuery.sessionSearch = request => request.cursor === undefined
@@ -1646,7 +1673,45 @@ describe('search paging, prior-history bounds, titles, and cancellation', () => 
     const result = await mounted.call('session_search', { query: 'needle' })
     expect(errorCode(result)).toBe('SESSION_QUERY_STALE_CURSOR')
     expect(text(result)).toContain('retry the complete search call')
-    expect(FakeQuery.sessionRequests).toHaveLength(2)
+    // The collection retries the whole page walk up to two extra times (three
+    // attempts) before surfacing the stale cursor; each attempt issues the
+    // first page plus the stale continuation, so six requests total.
+    expect(FakeQuery.sessionRequests).toHaveLength(6)
+  })
+
+  it('recovers transparently when a stale cursor resolves on retry and surfaces page warnings', async () => {
+    const mounted = await mount({ maxSearchResults: 2 })
+    const cursor = brandString<SessionSearchCursor>('stale-once')
+    let calls = 0
+    FakeQuery.sessionSearch = () => {
+      calls += 1
+      if (calls === 2) {
+        return Promise.reject(new SessionQueryError('stale provider generation', 'SESSION_QUERY_STALE_CURSOR'))
+      }
+      if (calls === 1) return Promise.resolve({ items: [], nextCursor: cursor })
+      return Promise.resolve({
+        items: [sessionHit('a', '/work')],
+        warning: 'Partial index warning.',
+      })
+    }
+    const recovered = text(await mounted.call('session_search', { query: 'needle' }))
+    expect(recovered).toContain('Note: Partial index warning.')
+    expect(recovered).toContain('Session a')
+
+    FakeQuery.sessionSearch = () => Promise.resolve({
+      items: [],
+      warning: 'Partial empty warning.',
+    })
+    expect(text(await mounted.call('session_search', { query: 'needle' })))
+      .toBe('No prior session matches found. Partial empty warning.')
+
+    FakeQuery.eventSearch = () => Promise.resolve({
+      session: header(mounted.caller.id, '/work'),
+      items: [],
+      warning: 'Partial event warning.',
+    })
+    expect(text(await mounted.call('session_event_search', { query: 'needle' })))
+      .toContain('Note: Partial event warning.')
   })
 
   it('rejects a repeated internal cursor instead of looping', async () => {

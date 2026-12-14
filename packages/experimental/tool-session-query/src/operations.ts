@@ -51,6 +51,7 @@ interface EventReadArgs extends EventTargetArgs {
 interface SearchCollection<T> {
   readonly items: T[]
   readonly capped: boolean
+  readonly warning?: string | undefined
 }
 
 async function executeSessionSearch(
@@ -82,7 +83,10 @@ async function executeSessionSearch(
     return presentation.formatEmptySessionSearch()
   }
   sessionFilters.push({ kind: 'cwd', values: [cwd] })
-  const collected = await collectPages(
+  // An active caller or background subagent can bump the corpus generation between
+  // pages while collectPages advances an internal cursor; retry from scratch up to
+  // two extra times before surfacing SESSION_QUERY_STALE_CURSOR.
+  const collected = await collectPagesWithStaleRetry(
     maxResults,
     exec.signal,
     cursor => serviceBoundary.call(ctx, exec.signal, 'session search', () =>
@@ -90,6 +94,9 @@ async function executeSessionSearch(
         query,
         sessionFilters,
         eventFilters,
+        // Fetch the whole result bound in one reconcile instead of one reconcile per
+        // 20-row page; the provider caps a page at its maxLimit (100).
+        limit: Math.min(maxResults, 100),
         ...cursor === undefined ? {} : { cursor },
       }, { signal: exec.signal })),
     hit => hit.header.id !== caller.id && workspaceAccess.recordAuthorized(hit, caller),
@@ -217,7 +224,7 @@ async function executeEventSearch(
     eventTypes: args.event_types,
     surfaces: args.surfaces,
   })
-  const collected = await collectPages(
+  const collected = await collectPagesWithStaleRetry(
     maxResults,
     exec.signal,
     async (cursor): Promise<SessionEventSearchPage> => {
@@ -226,6 +233,7 @@ async function executeEventSearch(
           sessionId,
           query,
           filters,
+          limit: Math.min(maxResults, 100),
           ...cursor === undefined ? {} : { cursor },
         }, { signal: exec.signal }))
       workspaceAccess.assertObservedTargetAuthorized(caller, sessionId, page.session)
@@ -309,30 +317,55 @@ async function executeEventRead(
   return presentation.formatEventRead(sessionId, title, window)
 }
 
+const MAX_STALE_CURSOR_RETRIES = 2
+
+type SearchPageRequest<T> = (cursor?: SessionSearchCursor) => Promise<{
+  readonly items: readonly T[]
+  readonly nextCursor?: SessionSearchCursor
+  readonly warning?: string | undefined
+}>
+
+async function collectPagesWithStaleRetry<T>(
+  maxResults: number,
+  signal: AbortSignal,
+  request: SearchPageRequest<T>,
+  accept: (item: T) => boolean,
+): Promise<SearchCollection<T>> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await collectPages(maxResults, signal, request, accept)
+    } catch (error) {
+      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_STALE_CURSOR' && attempt < MAX_STALE_CURSOR_RETRIES) {
+        continue
+      }
+      throw error
+    }
+  }
+}
+
 async function collectPages<T>(
   maxResults: number,
   signal: AbortSignal,
-  request: (cursor?: SessionSearchCursor) => Promise<{
-    readonly items: readonly T[]
-    readonly nextCursor?: SessionSearchCursor
-  }>,
+  request: SearchPageRequest<T>,
   accept: (item: T) => boolean,
 ): Promise<SearchCollection<T>> {
   const items: T[] = []
   const seen = new Set<SessionSearchCursor>()
   let cursor: SessionSearchCursor | undefined
+  let warning: string | undefined
   while (true) {
     signal.throwIfAborted()
     const page = await request(cursor)
     signal.throwIfAborted()
+    warning ??= page.warning
     for (const item of page.items) {
       if (!accept(item)) continue
       if (items.length === maxResults) {
-        return { items, capped: true }
+        return { items, capped: true, warning }
       }
       items.push(item)
     }
-    if (page.nextCursor === undefined) return { items, capped: false }
+    if (page.nextCursor === undefined) return { items, capped: false, warning }
     if (seen.has(page.nextCursor)) {
       throw new SessionQueryError(
         'session-search provider repeated a continuation cursor',

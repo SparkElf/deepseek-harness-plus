@@ -1,11 +1,92 @@
+diff --git a/packages/session-query/session-query/README.i18n.yaml b/packages/session-query/session-query/README.i18n.yaml
+index d62a1c73a0..6ca2398bc1 100644
+--- a/packages/session-query/session-query/README.i18n.yaml
++++ b/packages/session-query/session-query/README.i18n.yaml
+@@ -36,8 +36,8 @@
+   en: affc9ee353e6cbbd
+   zh: f96c7409f2af99d7
+ /deepseek-ai-dsh-session-query/understand-the-implementation/source-map:
+-  en: c3e235ca11691994
+-  zh: 3d580260514309ce
++  en: 58021e3278e1412c
++  zh: c04c32b27cb56b20
+ /deepseek-ai-dsh-session-query/understand-the-implementation/corpus-resolution:
+   en: 3254f25af5734621
+   zh: 3f8e8e0bbb83095e
+diff --git a/packages/session-query/session-query/README.md b/packages/session-query/session-query/README.md
+index c9699f5a3c..75b889f443 100644
+--- a/packages/session-query/session-query/README.md
++++ b/packages/session-query/session-query/README.md
+@@ -99,7 +99,7 @@ The decision history lives in the [unified service decision](../../../.agents/no
+ | [`src/config.ts`](src/config.ts) | Inherited config and the closed `SessionQueryError` taxonomy |
+ | [`src/filters.ts`](src/filters.ts) | Provider-independent predicates and the literal text scan |
+ | [`src/extraction.ts`](src/extraction.ts) | First-party semantic text extraction per event type |
+-| [`src/documents.ts`](src/documents.ts) | Surface-aware semantic document projection |
++| [`src/documents.ts`](src/documents.ts) | Surface-aware semantic document projection (sync and yielding async extraction) |
+ | [`src/tracing.ts`](src/tracing.ts) | One-shot session-lineage and event-relationship tracing |
+ | [`src/sources.ts`](src/sources.ts) | Immutable-header compatibility check |
+ 
+diff --git a/packages/session-query/session-query/README.zh.md b/packages/session-query/session-query/README.zh.md
+index d795fc8de2..a872b5f926 100644
+--- a/packages/session-query/session-query/README.zh.md
++++ b/packages/session-query/session-query/README.zh.md
+@@ -99,7 +99,7 @@ kind: "package-reference"
+ | [`src/config.ts`](src/config.ts) | 继承配置与封闭的 `SessionQueryError` 分类体系 |
+ | [`src/filters.ts`](src/filters.ts) | 提供方无关谓词与字面文本扫描 |
+ | [`src/extraction.ts`](src/extraction.ts) | 按事件类型的第一方语义文本提取 |
+-| [`src/documents.ts`](src/documents.ts) | 表层感知的语义文档投影 |
++| [`src/documents.ts`](src/documents.ts) | 表层感知的语义文档投影（同步与分片让出异步提取） |
+ | [`src/tracing.ts`](src/tracing.ts) | 一次性会话血缘与事件关系追踪 |
+ | [`src/sources.ts`](src/sources.ts) | 不可变 header 兼容性检查 |
+ 
 diff --git a/packages/session-query/session-query/src/documents.ts b/packages/session-query/session-query/src/documents.ts
-index e4c2d6329b..4529e0fd21 100644
+index e4c2d6329b..78867d896e 100644
 --- a/packages/session-query/session-query/src/documents.ts
 +++ b/packages/session-query/session-query/src/documents.ts
-@@ -58,6 +58,49 @@ export function buildSessionEventSearchDocuments(
-   return documents
+@@ -29,6 +29,23 @@ export function buildSessionEventRecords(
+   }))
  }
  
++function extractEventDocument(
++  sessionId: SessionId,
++  event: SessionEvent,
++  surfaceBySeq: ReadonlyMap<SessionSeq, SessionEventSurface>,
++): SessionEventSearchDocument | undefined {
++  const text = extractSessionEventText(event)
++  if (text.length === 0) return undefined
++  return {
++    sessionId,
++    seq: event.seq,
++    type: event.type,
++    time: event.time,
++    surface: surfaceBySeq.get(event.seq) ?? 'log-only',
++    text,
++  }
++}
++
+ /**
+  * Build first-party semantic documents for one complete raw event log.
+  * @param sessionId - session that owns the log.
+@@ -44,16 +61,42 @@ export function buildSessionEventSearchDocuments(
+   const surfaceBySeq = classifySurface(events, projections)
+   const documents: SessionEventSearchDocument[] = []
+   for (const event of events) {
+-    const text = extractSessionEventText(event)
+-    if (text.length === 0) continue
+-    documents.push({
+-      sessionId,
+-      seq: event.seq,
+-      type: event.type,
+-      time: event.time,
+-      surface: surfaceBySeq.get(event.seq) ?? 'log-only',
+-      text,
+-    })
++    const document = extractEventDocument(sessionId, event, surfaceBySeq)
++    if (document !== undefined) documents.push(document)
++  }
++  return documents
++}
++
 +/** Default event batch between event-loop yields during async document extraction. */
 +export const SESSION_DOCUMENT_EXTRACT_BATCH = 512
 +
@@ -25,33 +106,20 @@ index e4c2d6329b..4529e0fd21 100644
 +  projections: readonly SessionMessageProjection[] = currentSessionMessageProjections,
 +  options: { batchSize?: number; signal?: AbortSignal | undefined } = {},
 +): Promise<SessionEventSearchDocument[]> {
++  options.signal?.throwIfAborted()
 +  const surfaceBySeq = classifySurface(events, projections)
 +  const batchSize = options.batchSize ?? SESSION_DOCUMENT_EXTRACT_BATCH
 +  const documents: SessionEventSearchDocument[] = []
-+  for (let index = 0; index < events.length; index++) {
-+    const event = events[index]!
-+    const text = extractSessionEventText(event)
-+    if (text.length !== 0) {
-+      documents.push({
-+        sessionId,
-+        seq: event.seq,
-+        type: event.type,
-+        time: event.time,
-+        surface: surfaceBySeq.get(event.seq) ?? 'log-only',
-+        text,
-+      })
-+    }
++  for (const [index, event] of events.entries()) {
++    const document = extractEventDocument(sessionId, event, surfaceBySeq)
++    if (document !== undefined) documents.push(document)
 +    if ((index + 1) % batchSize === 0 && index + 1 < events.length) {
 +      options.signal?.throwIfAborted()
 +      await new Promise<void>(resolve => setImmediate(resolve))
 +    }
-+  }
-+  return documents
-+}
-+
- function classifySurface(
-   events: readonly SessionEvent[],
-   projections: readonly SessionMessageProjection[],
+   }
+   return documents
+ }
 diff --git a/packages/session-query/session-query/src/index.ts b/packages/session-query/session-query/src/index.ts
 index df19a88451..1f0db0a7cc 100644
 --- a/packages/session-query/session-query/src/index.ts
@@ -72,6 +140,23 @@ index df19a88451..1f0db0a7cc 100644
  export {
    compileSessionTextFilter,
    filterSessionEventDocuments,
+diff --git a/packages/session-query/session-query/src/types.ts b/packages/session-query/session-query/src/types.ts
+index 8be1b4bfc6..0fb77890f2 100644
+--- a/packages/session-query/session-query/src/types.ts
++++ b/packages/session-query/session-query/src/types.ts
+@@ -250,6 +250,12 @@ export interface SessionSearchPage<T> {
+   items: readonly T[]
+   /** Opaque continuation cursor, absent on the final page. */
+   nextCursor?: SessionSearchCursor
++  /**
++   * Present when reconciliation could not finish (budget exceeded or a skipped
++   * unreadable session) and the page was answered from the already-indexed corpus.
++   * Results may omit recently changed or unreadable sessions; callers should surface this hint.
++   */
++  warning?: string
+ }
+ 
+ /** Event-search results bound to the indexed target-session observation. */
 diff --git a/packages/session-query/session-query/tests/search-helpers.spec.ts b/packages/session-query/session-query/tests/search-helpers.spec.ts
 index 36a9ead302..bb987c0bac 100644
 --- a/packages/session-query/session-query/tests/search-helpers.spec.ts

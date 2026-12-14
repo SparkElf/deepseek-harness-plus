@@ -19,10 +19,13 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import {
+  assertZstdHeaderFrame,
+  decodeJsonlBuffer,
   JsonlGenerationSourceChangedError,
   JsonlGenerationTargetConflictError,
   JsonlGenerationUnsupportedMigrationError,
   prepareJsonlMigration,
+  readAndDecodeJsonlCurrent,
   readDecodedJsonlSource,
   verifyJsonlCurrentGeneration,
   type JsonlGenerationFormatAdapter,
@@ -1648,5 +1651,63 @@ describe('JSONL immutable generation publication', () => {
 
     await expect(ensureJsonlGenerationCurrent(request)).rejects.toThrow('cancelled migration')
     expect(await readdir(root)).toEqual(['session.jsonl'])
+  })
+
+  it('decodes current logs for both encodings and tags cold-decode stage failures', async () => {
+    const root = await tempRoot()
+    const headerRow = {
+      type: 'session',
+      version: SESSION_FORMAT_VERSION,
+      id: 'decode-session',
+      createdAt: 1,
+      delegationDepth: 0,
+      isSeeded: false,
+    }
+    const eventRow = { type: 'turn/start', seq: 0, time: 2, data: { turn: 1 } }
+    assertZstdHeaderFrame(Buffer.from(`${JSON.stringify(headerRow)}\n`))
+
+    // Plain encoding with a torn tail returns committed events cleanly.
+    const plainPath = join(root, `session.v${SESSION_FORMAT_VERSION}.jsonl`)
+    await writeFile(plainPath, `${line(headerRow)}${line(eventRow)}{"truncated"`)
+    const plainDecoded = await readAndDecodeJsonlCurrent(plainPath, 'none', 'decode-session')
+    expect(plainDecoded.events).toHaveLength(1)
+    expect(plainDecoded.tornTruncateTo).toBeTypeOf('number')
+
+    // Missing file tags stage 'read'.
+    const missingFailure = await readAndDecodeJsonlCurrent(join(root, 'absent.jsonl'), 'none', 'decode-session')
+      .then(() => undefined, (error: unknown) => error as { jsonlColdDecodeStage?: string; code?: string })
+    expect(missingFailure?.jsonlColdDecodeStage).toBe('read')
+    expect(missingFailure?.code).toBe('ENOENT')
+
+    // Corrupt header tags stage 'parse'.
+    const parseBadPath = join(root, 'bad-parse.jsonl')
+    await writeFile(parseBadPath, 'not-json\n')
+    const parseFailure = await readAndDecodeJsonlCurrent(parseBadPath, 'none', 'decode-session')
+      .then(() => undefined, (error: unknown) => error as { jsonlColdDecodeStage?: string })
+    expect(parseFailure?.jsonlColdDecodeStage).toBe('parse')
+
+    // Id mismatch tags stage 'identity'.
+    const idFailure = await readAndDecodeJsonlCurrent(plainPath, 'none', 'other-id')
+      .then(() => undefined, (error: unknown) => error as { jsonlColdDecodeStage?: string })
+    expect(idFailure?.jsonlColdDecodeStage).toBe('identity')
+
+    // Unsupported event type tags stage 'validate'.
+    const unsupportedPath = join(root, 'unsupported.jsonl')
+    await writeFile(unsupportedPath, `${line(headerRow)}${line({ type: 'future/unknown', seq: 0, time: 2, data: {} })}`)
+    const validateFailure = await readAndDecodeJsonlCurrent(unsupportedPath, 'none', 'decode-session')
+      .then(() => undefined, (error: unknown) => error as { jsonlColdDecodeStage?: string; name?: string })
+    expect(validateFailure?.jsonlColdDecodeStage).toBe('validate')
+    expect(validateFailure?.name).toBe('SessionFormatUnsupportedError')
+
+    // Multi-frame zstd yielding during decodeJsonlBuffer.
+    const zstdFrames = Buffer.concat([
+      await compressZstdFrame(Buffer.from(line(headerRow))),
+      await compressZstdFrame(Buffer.from(line(eventRow))),
+      await compressZstdFrame(Buffer.from(line({ type: 'turn/end', seq: 1, time: 3, data: { turn: 1 } }))),
+    ])
+    let now = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => now += 600)
+    const zstdDecoded = await decodeJsonlBuffer(zstdFrames, 'zstd')
+    expect(zstdDecoded.events).toHaveLength(2)
   })
 })

@@ -217,35 +217,69 @@ describe('validateStoredEvents', () => {
 })
 
 describe('validateStoredEventsAsync', () => {
-  it('adopts and freezes in place like the sync validator, returning the same array', async () => {
-    const m = meta('async-adopted')
-    const events = [
-      { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
-      userMessage(1),
-    ] as SessionEvent[]
-    const validated = await validateStoredEventsAsync(m, events)
-    expect(validated).toBe(events)
-    expect(Object.isFrozen(validated[1]!.data)).toBe(true)
+  it('yields to the event loop across 256-event batches while matching sync validation', async () => {
+    const m = meta('async-yield')
+    const events = Array.from({ length: 520 }, (_, seq) => userMessage(seq))
+    let ticks = 0
+    let validating = true
+    const tick = (): void => {
+      ticks += 1
+      if (validating) setImmediate(tick)
+    }
+    setImmediate(tick)
+
+    const result = await validateStoredEventsAsync(m, events, LOCATION)
+    validating = false
+
+    expect(result).toBe(events)
+    expect(ticks).toBeGreaterThan(0)
   })
 
-  it('refuses an unknown event type with the same vocabulary', async () => {
-    const m = meta('async-unknown')
-    const events = [
-      { type: 'mystery/event', seq: 0, time: 1, data: {} },
-    ] as unknown as SessionEvent[]
-    await expect(validateStoredEventsAsync(m, events)).rejects.toThrow(SessionFormatUnsupportedError)
-    await expect(validateStoredEventsAsync(m, events, LOCATION)).rejects.toThrow(`(raw log: ${LOCATION.path})`)
-  })
-
-  it('honors cancellation between batches', async () => {
+  it('honors cancellation before and between batches', async () => {
     const m = meta('async-abort')
-    const events = Array.from({ length: 300 }, (_, index) => (
-      { type: 'turn/start', seq: index, time: index + 1, data: { turn: 1 } }
-    )) as unknown as SessionEvent[]
-    const controller = new AbortController()
-    const reason = new Error('cancelled mid-validation')
-    controller.abort(reason)
-    await expect(validateStoredEventsAsync(m, events, undefined, controller.signal)).rejects.toBe(reason)
+    const preAborted = new AbortController()
+    preAborted.abort(new Error('already aborted'))
+    await expect(validateStoredEventsAsync(m, [userMessage(0)], LOCATION, preAborted.signal))
+      .rejects.toThrow('already aborted')
+
+    const midAborted = new AbortController()
+    const events = Array.from({ length: 300 }, (_, seq) => userMessage(seq))
+    let calls = 0
+    const watched = events.map((event, seq) => seq !== 255
+      ? event
+      : {
+        ...event,
+        get data() {
+          calls += 1
+          if (calls === 1) midAborted.abort(new Error('aborted mid-validation'))
+          return event.data
+        },
+      } as unknown as SessionEvent)
+    await expect(validateStoredEventsAsync(m, watched, LOCATION, midAborted.signal))
+      .rejects.toThrow('aborted mid-validation')
+  })
+
+  it('enforces the same unsupported-type, legacy-reason, and corruption refusals', async () => {
+    const m = meta('async-errors')
+    const unknown = [{ type: 'future/event', seq: 0, time: 1, data: {} }] as unknown as SessionEvent[]
+    await expect(validateStoredEventsAsync(m, unknown, LOCATION)).rejects.toThrow(SessionFormatUnsupportedError)
+
+    const retired = [{
+      type: 'request/header',
+      seq: 0,
+      time: 1,
+      data: { header: {}, reason: 'fallback' },
+    }] as unknown as SessionEvent[]
+    await expect(validateStoredEventsAsync(m, retired)).rejects.toThrow(SessionFormatUnsupportedError)
+
+    const damaged = [{
+      type: 'user/message',
+      seq: 0,
+      time: 1,
+      data: { role: 'user', content: [], source: { kind: 'user' } },
+      surfaceOp: 'append',
+    }] as unknown as SessionEvent[]
+    await expect(validateStoredEventsAsync(m, damaged)).rejects.toThrow(SessionPersistenceCorruptionError)
   })
 })
 

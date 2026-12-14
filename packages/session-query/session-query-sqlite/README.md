@@ -51,23 +51,24 @@ Choose it when you want full-text recall over prior sessions with ranking and pa
 | `readWindowMax` | `50` | Maximum `before`/`after` raw events for the inherited `readEvent()` |
 | `persistedReadConcurrency` | `4` | Concurrent persisted-log reads for inherited batch reads |
 | `preparedSessionCacheSize` | `5` | Cold prepared-Session observations the inherited `observeSession` reader retains for reuse |
-| `reconcileBudgetMs` | unset | Wall-clock budget for one reconciliation observation; setting it opts into graceful search under a continuously changing corpus (below) |
+| `maxIndexSessionBytes` | `0` | Optional compressed-log byte cap above which persisted logs skip FTS indexing (`0` disables; chunked indexing handles large logs) |
+| `reconcileBudgetMs` | unset | Wall-clock budget for one reconciliation observation; setting it opts into graceful search under a continuously changing corpus or slow cold logs (below) |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-session-query-sqlite) is the exhaustive source for every accepted field and its JSDoc.
 
 ### Search behavior
 
-`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Queries are literal phrases: they are trimmed and whitespace-normalized, and FTS5 syntax such as quotes, `OR`, `NEAR`, and `*` is treated as data, never as executable query syntax. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
+`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Caller terms are trimmed, whitespace-normalized, and compiled into ANDed literal FTS5 tokens so query syntax such as quotes, `OR`, `NEAR`, and `*` never executes; CJK runs are indexed as unigram + bigram tokens (`U+200B`-separated) so Chinese and Japanese substrings of any length recall matches inside longer runs. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
 
-Ranking is deterministic: more actual FTS5 highlighted-match spans first, then shorter documents, with event time, session id, and seq breaking ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
+Ranking is deterministic: more actual FTS5 highlighted-match spans first, then newer event time (`time DESC`), then shorter document length, with session id and seq breaking ties. Snippets are bounded directly inside SQLite around the first match (`instr`/`substr`) before decoding CJK runs back cleanly within `snippetChars` Unicode code points. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
 
-The `unicode61` tokenizer matches latin tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. CJK (Chinese/Japanese) runs are indexed as unigram then bigram tokens and the query is compiled to the matching bigrams, so a CJK query recalls substrings inside a longer run at any length. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
+The `unicode61` tokenizer (without CJK expansion) matches whole non-CJK words and phrases rather than arbitrary substrings inside Latin identifiers: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when an arbitrary Latin substring scan is required.
 
 ### When to defer or disable search
 
 With `openAt: first-search`, the service activates without importing `node:sqlite` or opening the index, deferring SQLite's experimental warning until the first actual search; an invalid database fails that first search instead of service activation. With `openAt: never`, full-text search is off for the deployment: `searchSessions` and `searchEvents` fail with `SESSION_QUERY_SEARCH_DISABLED` before any request normalization, while every inherited exact read, filter, and trace keeps working. Requests that exceed the compiled-predicate budget (14 combined predicates across sessions, 13 within a session) or SQLite's portable 32,766-binding limit fail with `SESSION_QUERY_INVALID_FILTER` before statement preparation.
 
-By default an observation is accepted only when two consecutive persistence listings are identical, retrying once and then failing with `SESSION_QUERY_PERSISTENCE_FAILED`; a corpus under continuous write never satisfies that contract. Setting `reconcileBudgetMs` opts into graceful reconciliation: cold reads stop starting once the budget is spent, and an observation that never stabilizes is accepted after its retry (logged as a warning) instead of refused. Each accepted session is read through its pinned handle, and the revision check re-indexes whatever changed on the next search, so results may lag one revision but never block. A flapping persistence binding still refuses. The same budget tolerates a continuation cursor whose corpus generation moved between pages: the page is served from its offset after the incremental reconcile rather than refused with `SESSION_QUERY_STALE_CURSOR`, so an agent paging while its own live session grows keeps answering. See the [graceful-reconcile Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.md).
+By default an observation is accepted only when two consecutive persistence listings are identical (excluding live-owned sessions whose write-behind revisions move dynamically), retrying once and then failing with `SESSION_QUERY_PERSISTENCE_FAILED`. Individual persisted logs that fail with `SessionFormatUnsupportedError` or `SessionPersistenceCorruptionError` (or exceed an opt-in `maxIndexSessionBytes` ceiling) are logged and skipped so one unreadable log never disables workspace search. Setting `reconcileBudgetMs` opts into graceful reconciliation: cold reads stop starting (and an over-budget read or batch insert interrupts cleanly and rolls back only that session) once the budget is spent, answering from the already-indexed corpus with a page `warning`, and an observation that never stabilizes is accepted after its retry (logged as a warning) instead of refused. See the [bounded-observation Agent Note](../../../.agents/notes/implemented/bug-fix/2026-11-30-session-search-bounded-observation.md) and the [graceful-reconcile Agent Note](../../../.agents/notes/implemented/architecture/2026-12-05-session-query-graceful-reconcile.md).
 
 ### Failures and recovery
 
@@ -88,9 +89,9 @@ This section explains the design decisions behind the backend and points at the 
 The backend is built on one separation and three commitments:
 
 - **Derived index, never the source store.** The FTS rows live in a dedicated disposable database; the session-persistence database is never opened here.
-- **Live-preferred observation.** One serialized state machine compares persistence snapshot revisions, reads only new or changed logs through short-lived read handles, and reconciles in one transaction, so a search reflects the newest stable state.
-- **Generation-bound cursors.** Every corpus change bumps a generation; cursors carry the generation they were created under and fail stale rather than returning a shifted page.
-- **Literal phrases as data.** Caller query text is quoted into one FTS5 phrase so query syntax stays inert, and reserved highlight markers are stripped from documents before indexing.
+- **Live-preferred observation.** One serialized state machine compares persistence snapshot revisions, streams live fingerprints without cloning event logs, reads only new or changed logs through short-lived read handles, extracts documents (512-event yields) and indexes them in batches (256-doc yields) with per-session commits and folded titles, and keeps live-owned write-behind churn from starving the stability gate.
+- **Generation-bound cursors.** Every corpus change bumps a generation; cursors carry the generation they were created under and fail stale rather than returning a shifted page (unless `reconcileBudgetMs` opts into offset continuation).
+- **Literal tokens and CJK expansion as data.** Caller query terms are compiled into ANDed literal FTS5 tokens with CJK bigram expansion so query syntax stays inert, and reserved markers are stripped before indexing.
 
 The design history lives in the [SQLite FTS5 session search note](../../../.agents/notes/archived/feature/2026-07-10-sqlite-session-query-provider.md) and the [unified service decision](../../../.agents/notes/archived/architecture/2026-07-23-unified-session-query-service.md).
 
@@ -108,7 +109,7 @@ Persisted FTS rows live in a dedicated derived database and survive restarts; li
 
 ### Schema ownership
 
-The database carries an application id and schema version 8. Opening refuses a file owned by another application or a canonical database, rejects unknown user tables, and only a recognized incompatible derived schema resets in place — so an unrelated or session-persistence database is never touched. On POSIX filesystems, missing directories and database files are created owner-only (`0700` and `0600` before the process umask). Exactly one service in one process owns a derived-index path; generations and TEMP shadow state are connection-owned.
+The database carries an application id and schema version 10. Opening refuses a file owned by another application or a canonical database, rejects unknown user tables, migrates schema version 9 to 10 in place (adding the `title` column for lazy backfill without reindexing), and resets earlier incompatible derived schemas (`<= 8` or `> 10`) in place so an unrelated or session-persistence database is never touched. `readTitleSnapshots` serves titles directly from the indexed `title` column (only lazily cold-reading and backfilling rows from pre-title v9 migrations). On POSIX filesystems, missing directories and database files are created owner-only (`0700` and `0600` before the process umask). Exactly one service in one process owns a derived-index path; generations and TEMP shadow state are connection-owned.
 
 </details>
 
@@ -145,7 +146,7 @@ These limits define when this package is a poor fit or needs special operational
 
 - **No caller authorization** — this is a trusted context-wide service; a model tool or UI must enforce its own access policy.
 - **Synchronous query execution** — `DatabaseSync` blocks the JavaScript thread during MATCH execution and cannot interrupt a statement already running.
-- **Latin token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger latin token; CJK runs recall substrings through their bigram index. Use `filterEvents()` for literal scans.
+- **Token recall, not arbitrary substrings** — the `unicode61` tokenizer does not match substrings inside a larger token; use `filterEvents()` for literal scans.
 - **Single-owner derived index** — one service in one process must own each index path; external writers and multi-process sharing are unsupported.
 
 <a id="dev-note"></a>
@@ -158,6 +159,6 @@ This Dev Note is working context for maintainers: open design questions and dire
 
 #### Future: alternate tokenizers and search providers
 
-The `unicode61` tokenizer choice trades latin substring recall for index size and two-character token support; the trigram alternative was measured and rejected. CJK runs gain substring recall through a unigram/bigram index twin instead. Switching tokenizers or adding another search backend would change indexed recall and require its own reconciliation and generation story.
+The `unicode61` tokenizer choice trades substring recall for index size and two-character token support; the trigram alternative was measured and rejected. Switching tokenizers or adding another search backend would change indexed recall and require its own reconciliation and generation story.
 
 </details>
