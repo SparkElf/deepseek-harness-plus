@@ -1,7 +1,7 @@
 ---
 name: cockpit-3d-generator
 summary: 生成 3D/2.5D 数字孪生驾驶舱大屏（离线自包含单文件，内网融合就绪）
-description: Design and generate single-file, interactive 100vh 3D and 2.5D digital twin cockpit dashboards (HTML/Three.js/Parallax/ECharts) with scenario-categorized visual styles (General + Policing), offline bundled GeoJSON assets, optional map surface textures, flexible information density, and an Agent intranet/offline fusion protocol. Use when the user asks to create a 3D or 2D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, or data visualization cockpit (驾驶舱, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 指挥中心大屏). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.
+description: Design and generate single-file, interactive 100vh 3D and 2.5D digital twin cockpit dashboards (HTML/Three.js/Parallax/ECharts) with scenario-categorized visual styles (General + Policing), offline bundled GeoJSON assets, optional map surface textures, flexible information density, reusable cockpit UI components (2D/3D administrative maps, a four-engine zoomable map facade MapLibre/Leaflet/esri-leaflet/@arcgis/core for intranet ArcGIS tile services with POI overlay, and a particle-flow standby screen with Three.js+GLSL / Canvas 2D dual tiers), and an Agent intranet/offline fusion protocol. Use when the user asks to create a 3D or 2D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, data visualization cockpit, a cockpit standby/idle particle animation, or an intranet ArcGIS tile basemap (驾驶舱, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 指挥中心大屏, 粒子待机, 待机动画, 驾驶舱组件, ArcGIS 瓦片底图, 内网地图服务). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.
 ---
 
 # Cockpit Generator (3D & 2.5D)
@@ -82,6 +82,12 @@ Load only the reference files and assets needed for the current user selection b
 - **Center stage module (choose based on presentation mode)**:
   - For 3D Map / 3D Entity / 3D Earth / AR: Read `references/stage-3d-engine.md`.
   - For 2D / 2.5D Part-Rigged Parallax / Isometric / Live2D-Style Stage: Read `references/stage-2d-parallax.md`.
+- **Reusable cockpit UI components (`components/`)**:
+  - For a zoomable basemap fed by an intranet **ArcGIS Server tile service** with POI overlay/search and GCJ-02/BD-09→WGS84 conversion: Read `components/map.md` (unified `CockpitUI.map`, four engines: MapLibre GPU primary / Leaflet CPU fallback / esri-leaflet / @arcgis/core hosted; inline the needed `vendor/` libs + `map-core.js` + adapters).
+  - For 2D / 3D administrative map widgets with shared selection state: Read `components/maps.md` (inline `map-common.js` → `map-2d.js` → `map-3d.js`; 3D needs `window.THREE` r128 from `vendor/three@0.128.0/`).
+  - For a standalone ArcGIS tile basemap (Leaflet only): Read `components/tile-map.md`.
+  - For the particle-flow standby / idle screen (auto-idle, manual trigger, wake, dual rendering tiers): Read `references/particle-standby.md` (inline `components/particle-standby.js`).
+  - Self-contained previews: `examples/map_preview.html` (four-engine map; enter service URL), `examples/component_preview.html` (standby + 2D/3D maps), `examples/tile_map_preview.html` (Leaflet ArcGIS basemap).
 - **Complete standalone reference examples (`examples/`)**:
   - Read `examples/README.md` to inspect all **11 prompt-annotated reference cockpits** spanning General presets (`G1`–`G3`), Policing presets (`P1`–`P4`), and the all-in-one flagship cockpit (`examples/nanning_police_all_styles_flagship.html` with live 4-style switcher, 4-mode texture switcher, Director Tour, 24h Temporal Replay, 3D Tactical Perimeter Rings, and HD Snapshot Export).
 - **Bundled offline assets (`assets/`)**:
@@ -108,6 +114,7 @@ Load only the reference files and assets needed for the current user selection b
 
 - **Quality-First Principle (视觉效果优先，不做降质瘦身)**: Inline all high-craft generated images, full-resolution offline GeoJSON boundaries (`assets/geojson/`), optional textures, and custom SVGs directly into a single self-contained HTML file (or host intranet bundle). Never sacrifice visual richness, boundary precision, or offline completeness to artificially shrink file size.
 - **Automated Engineering Audit (`scripts/audit_cockpit.py`)**: Run `python3 scripts/audit_cockpit.py <output.html>` to verify `100vh` / `overflow: hidden` lock, Pure Map toggle presence, balanced tags, real GeoJSON presence, and zero forbidden traps (`feTurbulence`, `wireframe: true`, `PMREMGenerator`, blocked external tile hosts, system color emojis). In intranet mode, additionally verify zero public CDN leakage.
+- **Component Integration Audit**: When a cockpit embeds the standby component, verify the header trigger, idle timer, wake-on-input, and that both rendering tiers move (Three.js+GLSL on WebGL2, Canvas 2D fallback). When it embeds the map facade, verify the chosen engine renders tiles + POI and `auto` degrades to Leaflet without WebGL2. The `@arcgis/core` engine is **hosted-only** (ESM+assets over http, not inlined; provision via `scripts/provision-arcgis.mjs` to a static host); MapLibre raster tiles require server CORS or same-origin, else use the Leaflet/esri tier. See `components/map.md` and `references/particle-standby.md`.
 - **Visual Screenshot Audit**: Render full-screen screenshots and verify zero console errors, accurate north-up map orientation (for maps), full label visibility (`interval: 0`), zero header overlap, unobstructed clickable stage mechanisms, and clean 100vh fit across `1280x720` and `1920x1080` before presenting.
 
 ## Gotchas

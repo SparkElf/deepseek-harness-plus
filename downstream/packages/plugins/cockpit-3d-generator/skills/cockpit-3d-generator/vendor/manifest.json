@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T13:25:30.090Z",
+  "generatedAt": "2026-12-14T17:10:16.769Z",
   "registry": "https://registry.npmmirror.com",
   "libs": {
     "three": {
@@ -60,6 +60,69 @@
         "lucide.min.js": {
           "bytes": 355975,
           "sha256": "1b22c6c04a1c69b75a41c64c7ea992657e8f628dabd6324984ffc61c3761a56a"
+        }
+      }
+    },
+    "maplibre-gl": {
+      "version": "5.24.1",
+      "dir": "maplibre-gl@5.24.1",
+      "license": "BSD-3-Clause",
+      "files": {
+        "maplibre-gl.css": {
+          "bytes": 70024,
+          "sha256": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732"
+        },
+        "maplibre-gl.js": {
+          "bytes": 1058059,
+          "sha256": "a9c9e2aa36d4d5b63b131f27c1272f1a28883eeecc0eddd1e0dbfae4033bc7c9"
+        }
+      }
+    },
+    "esri-leaflet": {
+      "version": "3.0.19",
+      "dir": "esri-leaflet@3.0.19",
+      "license": "Apache-2.0",
+      "files": {
+        "esri-leaflet.js": {
+          "bytes": 67534,
+          "sha256": "68e348e7e50ac6900f7bd111679d7108c84d5df200582b24c1429eac5ea72514"
+        }
+      }
+    },
+    "proj4leaflet": {
+      "version": "1.0.2",
+      "dir": "proj4leaflet@1.0.2",
+      "license": "MIT",
+      "files": {
+        "proj4leaflet.js": {
+          "bytes": 7738,
+          "sha256": "fdb7fe47dcd594e7c830d0ee3694ef88b4032537268dc2f3b58f49a1d7161c12"
+        }
+      }
+    },
+    "proj4": {
+      "version": "2.23.0",
+      "dir": "proj4@2.23.0",
+      "license": "MIT",
+      "files": {
+        "proj4.js": {
+          "bytes": 135971,
+          "sha256": "3c800c9082229fe58fef68ed458b720ec81d9e9a398e71908275aeaecd76b437"
+        }
+      }
+    },
+    "leaflet": {
+      "version": "1.9.4",
+      "dir": "leaflet@1.9.4",
+      "license": "BSD-2-Clause",
+      "files": {
+        "leaflet.css": {
+          "bytes": 14806,
+          "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+        },
+        "leaflet.js": {
+          "bytes": 147552,
+          "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
         }
       }
     }
